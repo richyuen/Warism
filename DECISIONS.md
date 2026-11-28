@@ -18,7 +18,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   1941, 47 of 48, 71 of 71, 90 of 90 (769k men, the whole army) and 93 of 100 in 1945; American 65 of 109 in 1943, 121
   of 127 in 1944 (1,352k of 1,392k) and 130 of 163 in 1945; German 37 of 223 in 1942, 37 of 79, 37 of 70 in 1944 (366k
   of 540k) and 38 of 66. In Western Europe, 10° W to 15° E, stood on 1 September 1944 120k Americans, 72k British and
-  30k Germans. It has been so since R62g1 (e67087f0, 10 November 2026; ADR-931).
+  30k Germans. It has been so since R62g1 (e67087f0, 10 November 2026; ADR-931). Pictures of 1 January 1944 in
+  `docs/evidence/R246/`: the stacks at Hammerfest; no army in Britain, France or the west of Germany.
 - **R247: the American army leaves Europe in September 1944.** The 12 American divisions in France (120k men) are sent
   home overseas from 15 to 17 September as the ground becomes France's (`FormationSentHome`, set on the spawn point);
   from the 18th to 10 May 1945 no American formation stands in Western Europe. An idle formation on ground neither of

@@ -1099,3 +1099,6 @@
   `snapshot-perf` (timed out at 90 s), green alone (43 s; the steady median 0.716 ms, p95 1.176, against its 2), as in
   R243's, R244a's and R244c's gates. The pin of seed 99 unchanged; typecheck, lint and build green. No browser spec's
   code changed, and the replay draws what it drew (its course is HEAD's).
+- After the push (the advisor's question: the guard of a stage ADR-977 keeps shut was added after the red run): the
+  committed test file on the old `track.ts` and `world.ts`, 15 red and 3 green, that guard among the green. The replay's
+  browser specs were not run by hand: its course is HEAD's.
