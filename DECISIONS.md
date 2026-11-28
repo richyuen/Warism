@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1170 · 2026-11-28 · the user's decision ("Yes, do the arrows first") · R244 in two parts, its arrows (R244a) taken before R242; the full cure asked again
+
+- **The case.** The user asked how R243 went and whether to extend it. Answered: R243 met every bar of its AT and is
+  deployed, at what cost (ADR-1168); and, read after it (`.cache/r243/arrows244.ts`, its logs `arrows244.fin.log` and
+  `arrows244.head.log`, each run's hash on 1 January 1941 that of its code's course), that every march R244 counts is
+  flagged by the worker as an advance onto a cell no holder beside it may take: bold arrows standing for months at a
+  few places on the Sudan's and Kenya's lines, the symptom of the user's first report (R235). The rule is R235's
+  (`advancing.ts` asks `holdsLand` of the marcher's nation, the territory system of the holder of a cell beside the
+  one taken); R243's course made it more often met (on the own seed to 9 February 1942, 1,979 formation-days on
+  R239's code, 3,568 on R243's).
+- **Put to the user:** write the arrows into R244 as its first part and take that before R242. Advised: the arrows
+  yes (the worker's alone, as read: the replay's course and the pin stay); R244's marches not as a promised one-item
+  fix (a way opens or shuts a nation's land whole, `passageOf`, and cannot shut one border and leave another open:
+  ADR-1167's question of two cells; who orders the marches is not read); R245 a seam of its own, kept as filed.
+- **Ruled** (the user, 2026-11-28: "Yes, do the arrows first"). R244 is split: R244a, the arrows, first of the open
+  items; R244b, the marches, where R244 stood, after R242, as filed, with the two reads named.
+- **Asked** (the user, in the same message: "Should we do the full cure?"). To be answered at the end of R244a's
+  sitting; not ruled.
+
 ## ADR-1169 · 2026-11-28 · accepted · An order given while the historical track runs ends it before it is judged, and is judged by the world the end sets free (R240)
 
 - **The case** (found by R236's review). The first command applied while the track runs ends it in that hour (ADR-945),

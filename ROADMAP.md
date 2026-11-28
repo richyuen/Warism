@@ -455,6 +455,28 @@ on separate P-cores (a ratio, not an absolute figure).
     more than 50: at 1,500 m/px that war's 12 advances in view were 3 arrows, its 11 are 2. The advancing
     formations in view that are in no arrow at all: 1 to 3 on three scenes before, none to 6 after (R242).
     Pictures before and after at 1,000 and 400 m/px in `docs/evidence/R241/`.
+- [ ] R244a **In the replay a guest's march at an ally's frozen line is drawn as an advance, and stands there for
+  months** (found after R243, `.cache/r243/arrows244.ts`; split from R244 and taken before R242 by the user's
+  decision, "Yes, do the arrows first": ADR-1170). A bold arrow is an advance, a march onto land it may take today
+  (R235, ADR-1162), and the worker asks it of the march's own nation (`advancing.ts`: `World.holdsLand(nation,
+  holder, cell)`). The territory system takes a cell for the holder of a cell beside it, at war with the cell's
+  holder and not held off from it there, the men of the nations fighting beside that holder counted for it
+  (`territory.ts`: `holdsLand(an, d, c)`, `Wars.together`). For a guest the two differ: a South African division on
+  the Sudan's land, its nation free against Italy and the Sudan's front with Italy held, presses on an Italian cell
+  that no holder beside it may take. On the replay's own seed to 9 February 1942, the marches on an ally's land
+  before a foe's cell, the ally's front with it held and the marcher's own free, counted at each day's first hour,
+  in a fight or not: on R243's code 3,568 formation-days, every one flagged as an advance and none onto a cell the
+  holder of its ground may take (East Africa 3,476: South Africa's, the Raj's, the Belgian Congo's, Palestine's,
+  Transjordan's and Southern Rhodesia's on the Sudan's and Kenya's lines; Germany's on Finland's before the Soviet
+  Union's in 1941, 92); on R239's code 1,979 (East Africa 1,414; Germany's, Italy's and Romania's on Finland's in
+  the autumn of 1941, 565), each flagged too. The rule is R235's; R243's course changed how often it is met. The
+  other way round, a guest of a nation held off from a foe, on an ally's fought front, presses on a cell its host
+  takes, and is no advance. AT: a test red before (a march on an ally's frozen line, its nation free, is no advance;
+  one on an ally's fought front, its nation held off, is one; a host's own march and a march with no hold as
+  before); the checker a rule `arrows` (no formation flagged as an advance onto a cell that no holder beside it on
+  its side may take, the timeline holding it), red on R243's code on the own seed, no line on the six seeds; a free
+  game's advances the same formations as before (seed 99, days 120, 240 and 365); the replay's course and the pin
+  unchanged; the arrows' specs green by hand; the frame budgets kept.
 - [ ] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
   arrow that would cross another of its nation stops before it (`cutAtCrossing`), and one left shorter than
   `ARROW_SHORTEST_PX` is not drawn: its formations are in no arrow, and their men in no arrow's width. Counted on
@@ -463,15 +485,22 @@ on separate P-cores (a ratio, not an absolute figure).
   14 May 1940 1 of 60 at 1,000 m/px, 1 of 31 at 400, 6 of 60 at 1,500, 2 of 60 at 2,500 (before R241: 2 of 71, 3 of
   48, 3 of 71, 3 of 71). AT: on those scenes at those zooms every advancing formation in view is in a bold arrow
   (one cut away joins the arrow that cuts it, its men in that arrow's width); the frame budgets kept.
-- [ ] R244 **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
-  probe; ADR-1168). A march waits before a cell an enemy holds until the territory system takes it (PLAN 1.14).
+- [ ] R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
+  probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these
+  marches (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to
+  their order); and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a
+  nation's land whole, by its holder: "round by its side's land" past the Sudan's line to a front that is fought may
+  need a question of two cells, ADR-1167's full cure). A march waits before a cell an enemy holds until the
+  territory system takes it (PLAN 1.14).
   Land is taken by the cells' holders (`holdsLand`), so across an ally's held front none is, whoever stands there.
   R236 closed a held foe's land to ways by the marcher's own nation (`passageOf`, `holdsPlan`), and a marcher whose
   nation is free against that foe is still routed over it: it stands on its ally's land with its order for as long
   as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the replay's own
   seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before a foe's
   cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on R243's
-  75 and 6,711, since its guests there no longer fight (ADR-1168). On R243's course: South Africa's on the Sudan's
+  75 and 6,711 (ADR-1168). Not for the fights its guests there no longer have: counted with the days in a fight, to
+  9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a); why they
+  stand longer is not read. On R243's course: South Africa's on the Sudan's
   land before Italy's 27 marches and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's
   11 and 916; Palestine's and Transjordan's 5 each, 638 and 636; South Africa's and Southern Rhodesia's on Kenya's
   8 and 816; Germany's on Finland's before the Soviet Union's 3 and 92 (the autumn of 1941); Ceylon's on the Raj's
