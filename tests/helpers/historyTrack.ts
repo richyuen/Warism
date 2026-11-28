@@ -53,8 +53,11 @@ import { deltaE } from '../../src/shared/color';
 //           the territory system takes a cell, for the holder of a cell beside it (`frontNeighbours`) at war with the
 //           cell's holder and not held off from it there (`World.holdsLand`), the formation's men counted for that
 //           holder (its own nation, or one it fights beside, `Wars.together`); where no cell of its side touches the
-//           one it presses on (a landing), asked of its own nation (R235). Before R244a the worker asked its own nation
-//           alone: South Africa's divisions on the Sudan's land pressed on Italy's cells under bold arrows for months.
+//           one it presses on, asked of the holder of the cell its route comes to it from where that holder is of its
+//           side (ROADMAP R244c, ADR-1172: a route that comes to it corner-wise), else of its own nation (R235: on the
+//           foe's land, a landing). Before R244a the worker asked its own nation alone: South Africa's divisions on the
+//           Sudan's land pressed on Italy's cells under bold arrows for months; before R244c, so did a march corner-wise
+//           (Finland's divisions on German-held ground before the Soviet Union's in August 1944).
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -220,10 +223,11 @@ function guests(w: World, seen: Map<number, string>): string[] {
 }
 
 /**
- * The land formations drawn advancing onto a cell no holder beside it on their side may take (`arrows`, R244a), at
- * this day's first hour: each march the worker calls an advance (`advancing`, of every formation on the march), and the
- * cell it presses on asked as the territory system takes a cell, apart from the worker's own question. A bold arrow is
- * drawn from the flag of every snapshot, so one read is a break.
+ * The land formations drawn advancing onto a cell no holder beside it on their side may take (`arrows`, R244a; with
+ * none beside it, the holder of the cell its route comes to it from, R244c), at this day's first hour: each march the
+ * worker calls an advance (`advancing`, of every formation on the march), and the cell it presses on asked as the
+ * territory system takes a cell, apart from the worker's own question (the cell come from found in the route from the
+ * march's step on). A bold arrow is drawn from the flag of every snapshot, so one read is a break.
  */
 function boldArrows(w: World): string[] {
   const c = w.formations.cols;
@@ -246,8 +250,18 @@ function boldArrows(w: World): string[] {
       side = true;
       if (!w.holdsLand(an, d, cell)) open = true;
     }
-    if (side ? !open : w.holdsLand(n, d, cell))
-      out.push(`arrows: a formation of ${tag(n)} is drawn advancing onto a cell of ${tag(d)} that no holder beside it on its side may take, the timeline holding it`);
+    // None of them (R244c): the holder of the cell its route comes to it from, where of its side (a march corner-wise
+    // from a host's land); else its own nation (on the foe's land, a landing; the cell it stands on, come from none).
+    let by = n;
+    if (!side) {
+      const path = w.paths.get(f)!;
+      let k = -1;
+      for (let i = c.pathStep[f]! + 1; i < path.length && k < 0; i++) if (path[i] === cell) k = i;
+      const p = k > 0 ? ctl[path[k - 1]!]! : 0;
+      if (p !== 0 && p !== n && w.wars.atWar(p, d) && w.wars.together(n, p, d)) by = p;
+    }
+    if (side ? !open : w.holdsLand(by, d, cell))
+      out.push(`arrows: a formation of ${tag(n)} is drawn advancing onto a cell of ${tag(d)} that no holder beside it on its side, or with none the holder of the cell it comes from, may take, the timeline holding it`);
   }
   return out;
 }

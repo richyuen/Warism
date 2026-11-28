@@ -287,6 +287,33 @@ describe('which marches are advances, and where each presses (R96: onto land an 
     expect(presses(2, along(103, 50, 96), 5, of2)).toEqual([99, 50]);
   });
 
+  // ROADMAP R244c (ADR-1172): where no cell of the march's side touches the cell it presses on, the worker asks the
+  // holder of the cell its route comes to it from. What `takes` is asked with: that cell, or none for the cell the
+  // march stands on.
+  it('the cell pressed on is asked with the cell of the route the march comes to it from; the one it stands on, with none', () => {
+    const asked: [number, number, number][] = [];
+    const takes = (holder: number, c: number, from: number): boolean => {
+      asked.push([holder, c, from]);
+      return true;
+    };
+    const ask = (path: number[], step: number, x: number, y: number): number => {
+      asked.length = 0;
+      return pressesAt(path, step, x, y, 1, W, 5, holderOf, atWar, takes);
+    };
+    // Over the front corner-wise: onto (100, 50) from (99, 49).
+    expect(ask(route(98, 48, 99, 49, 100, 50, 101, 51), 0, 98.5, 48.5)).toBe(2);
+    expect(asked).toEqual([[2, cell(100, 50), cell(99, 49)]]);
+    // In a line: from (99, 50).
+    expect(ask(along(97, 50, 104), 0, 97.5, 50.5)).toBe(3);
+    expect(asked).toEqual([[2, cell(100, 50), cell(99, 50)]]);
+    // Well along its route: from the cell it last reached.
+    expect(ask(along(95, 50, 104), 4, 99.5, 50.5)).toBe(5);
+    expect(asked).toEqual([[2, cell(100, 50), cell(99, 50)]]);
+    // On the enemy's land with none of it ahead, coming back: the cell it stands on, come to from none.
+    expect(ask(along(100, 50, 96), 0, 100.5, 50.5)).toBe(1);
+    expect(asked).toEqual([[2, cell(100, 50), -1]]);
+  });
+
   it('from the cell it stands in, not from its route’s start; with no route left, or none, no advance', () => {
     // The same route, the march 5 cells along it: the front is 2 cells on.
     expect(presses(1, along(93, 50, 104), 5, undefined, 0)).toBeNull();

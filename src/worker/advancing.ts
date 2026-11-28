@@ -21,10 +21,22 @@
  * nation. In the replay a South African division on the Sudan's land pressed on Italy's cells for months under a bold
  * arrow: its nation's front with Italy was free, the Sudan's held, and the Sudan's cells are the only ones that touch
  * them on its side, so none of them is ever taken.
+ *
+ * And where a route comes to the cell corner-wise since R244c (ADR-1172): a route steps 8-way, and from a cell of its
+ * side that touches the foe's at a corner alone no cell of its side touches the one it presses on. R244a asked it then
+ * of the march's own nation, as for a landing: Finland's divisions on German-held ground before the Soviet Union's,
+ * Germany's front with it held and Finland's free, were drawn advancing in August and September 1944. It is asked of
+ * the holder of the cell the route comes from, where that holder is of the march's side.
  */
 import { ADVANCE_REACH_KM, pressesAt } from '../shared/advances';
 import { frontNeighbours } from '../sim/systems/territory';
+import type { Wars } from '../sim/wars';
 import { Domain, type World } from '../sim/world';
+
+/** Whether `n`'s cells are of a march of `nation`'s side against `holder`: `nation` itself, or one it fights `holder` beside (`Wars.together`). */
+function ofSide(wars: Wars, nation: number, n: number, holder: number): boolean {
+  return n !== 0 && wars.atWar(n, holder) && (n === nation || wars.together(nation, n, holder));
+}
 
 /**
  * Whether a march of `nation` may take `cell`, held by `holder`, today (ROADMAP R244a, ADR-1171), as the territory
@@ -33,20 +45,24 @@ import { Domain, type World } from '../sim/world';
  * (`World.holdsLand`, by cell, so a stage's land in its days), the march's men counted for that holder: its own
  * nation's, or a nation's it fights `holder` beside (`Wars.together`). So a guest on an ally's frozen front presses on
  * a cell no one may take, and one on an ally's fought front, its own nation held off, on a cell its host takes. Where
- * no cell of its side touches the cell (a landing from the sea), asked of its own nation, as before (R235). A free
- * game has no hold: there every march that presses on an enemy's cell may take it, as before.
+ * no cell of its side touches the cell, asked of the holder of the cell its route comes to it from (`from`) where that
+ * holder is of its side (ROADMAP R244c, ADR-1172: a march that comes to it corner-wise, a guest's from its host's land
+ * as its host), else of its own nation, as before (R235: one on the foe's own land, a landing). A free game has no
+ * hold: there every march that presses on an enemy's cell may take it, as before.
  */
-function mayTake(world: World, nation: number, holder: number, cell: number, nb: number[]): boolean {
+function mayTake(world: World, nation: number, holder: number, cell: number, from: number, nb: number[]): boolean {
   const ctl = world.cells.controller;
   const wars = world.wars;
   let beside = false;
   for (const a of frontNeighbours(world, cell, nb)) {
     const an = ctl[a]!;
-    if (an === 0 || !wars.atWar(an, holder) || (an !== nation && !wars.together(nation, an, holder))) continue;
+    if (!ofSide(wars, nation, an, holder)) continue;
     if (!world.holdsLand(an, holder, cell)) return true;
     beside = true;
   }
-  return !beside && !world.holdsLand(nation, holder, cell);
+  if (beside) return false;
+  const by = from >= 0 && ofSide(wars, nation, ctl[from]!, holder) ? ctl[from]! : nation;
+  return !world.holdsLand(by, holder, cell);
 }
 
 /**
@@ -72,7 +88,7 @@ export function advancing(world: World, ids: readonly number[], kmPerCell: numbe
     if (!fighting.has(nation) || world.rules?.templates[c.template[id]!]?.domain !== Domain.land) continue;
     const path = world.paths.get(id);
     if (!path) continue;
-    const k = pressesAt(path, c.pathStep[id]!, c.x[id]!, c.y[id]!, nation, w, reach, holderOf, atWar, (holder, cell) => mayTake(world, nation, holder, cell, nb));
+    const k = pressesAt(path, c.pathStep[id]!, c.x[id]!, c.y[id]!, nation, w, reach, holderOf, atWar, (holder, cell, from) => mayTake(world, nation, holder, cell, from, nb));
     if (k >= 0) out.set(id, path[k]!);
   }
   return out;

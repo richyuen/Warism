@@ -1921,7 +1921,8 @@ to 27 July 1953, then sets the world free.
   left on a held foe's ground (R239, R243: found there a second day running, in whatever cells), no formation that
   stands for another nation a second day out of a fight that nation fights there, or in one it is held off from
   (`guest`, R243), no march drawn advancing onto a cell that no holder beside it on its side may take (`arrows`,
-  R244a). While it steers the invasion AI lands only within an objective of the lander's
+  R244a; with none beside it, the holder of the cell its route comes from where of its side, R244c). While it steers
+  the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not
   (R63, ADR-951).
 - **Matching history:** treaty borders are transfers and match by construction; land taken by fighting is
@@ -2027,7 +2028,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   worker says which, `FormationFlag.advancing`, and the cell, the snapshot's `front`; ROADMAP R235, ADR-1162: across
   a front the historical replay holds no march is one, but onto a stage's land in its days; asked as the territory
   system takes a cell, by the holders beside it on the march's side, R244a, ADR-1171: none on an ally's held front,
-  its own nation free or not, and where no cell of its side touches it, by its own nation) bold and for every
+  its own nation free or not; where no cell of its side touches it, by the holder of the cell its route comes to it
+  from where that holder is of its side, R244c, ADR-1172: a march that comes to it corner-wise from a host's land as
+  its host; else by its own nation: on the foe's land, a landing) bold and for every
   viewer, from the formation to the cell it presses on and no further (R241: on the two fronts its spec measures,
   its tip a cell and a half past the front at the most where a cell is 20 px or more; it ran its line to its target
   before, 2 cells past the front at 1,000 m/px and 6 at 5,000), never shorter than `ARROW_LEAST_PX` (26: past 1,000

@@ -181,41 +181,75 @@ describe('an advance is by its route, and presses on the first cell of it an ene
   }, 300_000);
 });
 
+// Germany against Poland and Czechoslovakia, the two on one side; Germany's front with Czechoslovakia held, with Poland
+// free (ROADMAP R244a, R244c).
+const WAR2: TimelineFile['events'][number] = { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['POL', 'CZS'] };
+const HOLD_CZS: TimelineFile['events'][number] = { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['GER'], ['CZS']], until: '1939-01-01' };
+/** The cells of central Europe looked in: Germany's borders with Poland and with Czechoslovakia. */
+const BOX = { x0: 1085, x1: 1150, y0: 245, y1: 300 };
+
+/** The world of `events` on `seed` three hours in, its AI off. */
+const still = (events: TimelineFile['events'], seed: number): Sim => {
+  const sim = new Sim({ scenario: '1938h', seed, assets: assets1938(SIZE_1938.w) }, { events });
+  sim.step(3, quiet);
+  sim.world.settings.aiEnabled = false;
+  return sim;
+};
+/** Formation `f` put in the middle of `cell`, off any march, in good order. */
+const put = (w: World, f: number, cell: number): void => {
+  const c = w.formations.cols;
+  c.x[f] = (cell % w.cells.w) + 0.5;
+  c.y[f] = Math.floor(cell / w.cells.w) + 0.5;
+  c.moving[f] = 0;
+  c.engaged[f] = 0;
+  c.retreat[f] = 0;
+  c.home[f] = 0;
+  c.org[f] = 1;
+  w.paths.delete(f);
+  w.playerOrders.delete(f);
+};
+/** Whether a cell of `nation`'s touches `cell` as the territory system has it (`frontNeighbours`). */
+const touches = (w: World, cell: number, nation: number): boolean => frontNeighbours(w, cell, []).some((a) => w.cells.controller[a] === nation);
+/** A land formation of `nation` that is none of `used`, then added to it. */
+const formationOf = (w: World, nation: number, used: number[]): number => {
+  const c = w.formations.cols;
+  let f = 0;
+  w.formations.forEach((g) => {
+    if (f === 0 && !used.includes(g) && c.nation[g] === nation && w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g) && !w.heroes.has(g)) f = g;
+  });
+  expect(f, `a land formation of nation ${nation}`).toBeGreaterThan(0);
+  used.push(f);
+  return f;
+};
+/** The places of the land formations ashore, and whether none is within 5 cells of a cell (`lonely`). */
+const lonelyOf = (w: World): ((cell: number) => boolean) => {
+  const c = w.formations.cols;
+  const W = w.cells.w;
+  const at: [number, number][] = [];
+  w.formations.forEach((g) => {
+    if (w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g)) at.push([c.x[g]!, c.y[g]!]);
+  });
+  return (cell) => at.every(([x, y]) => Math.hypot(x - (cell % W) - 0.5, y - Math.floor(cell / W) - 0.5) > 5);
+};
+/** The cells between two cells, by the larger of the two offsets (as the territory system's reach is). */
+const cellDistance = (W: number, a: number, b: number): number => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
+/** `marchTo`, ordered as before the hold began where `asBefore` (R236: no way over a held foe's land). */
+const orderMarch = (w: World, f: number, target: number, asBefore: boolean): boolean => {
+  TRACK_PROBE.holdsOff = asBefore;
+  try {
+    return marchTo(w, f, (target % w.cells.w) + 0.5, Math.floor(target / w.cells.w) + 0.5);
+  } finally {
+    TRACK_PROBE.holdsOff = false;
+  }
+};
+
 // ROADMAP R244a (ADR-1171; found after R243, `.cache/r243/arrows244.ts`; taken first by the user: ADR-1170). The
 // territory system takes a cell for the holder of a cell beside it, at war with the cell's holder and not held off
 // from it there, the men of the nations fighting beside that holder counted for it (PLAN 1.42b). The worker asked
 // the hold of the march's own nation: a South African division on the Sudan's land, its nation free against Italy and
 // the Sudan's front held, pressed on Italian cells under a bold arrow for months, and none of them was ever taken.
-// Now an advance is asked as the cell is taken: by the holders beside it on the marcher's side. Germany against Poland
-// and Czechoslovakia, the two on one side; Germany's front with Czechoslovakia held, with Poland free.
+// Now an advance is asked as the cell is taken: by the holders beside it on the marcher's side.
 describe("a guest's march is an advance as the territory system takes the cell it presses on (ROADMAP R244a)", () => {
-  const WAR2: TimelineFile['events'][number] = { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['POL', 'CZS'] };
-  const HOLD_CZS: TimelineFile['events'][number] = { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['GER'], ['CZS']], until: '1939-01-01' };
-  /** The cells of central Europe looked in: Germany's borders with Poland and with Czechoslovakia. */
-  const BOX = { x0: 1085, x1: 1150, y0: 245, y1: 300 };
-
-  /** The world of `events` on `seed` three hours in, its AI off. */
-  const still = (events: TimelineFile['events'], seed: number): Sim => {
-    const sim = new Sim({ scenario: '1938h', seed, assets: assets1938(SIZE_1938.w) }, { events });
-    sim.step(3, quiet);
-    sim.world.settings.aiEnabled = false;
-    return sim;
-  };
-  /** Formation `f` put in the middle of `cell`, off any march, in good order. */
-  const put = (w: World, f: number, cell: number): void => {
-    const c = w.formations.cols;
-    c.x[f] = (cell % w.cells.w) + 0.5;
-    c.y[f] = Math.floor(cell / w.cells.w) + 0.5;
-    c.moving[f] = 0;
-    c.engaged[f] = 0;
-    c.retreat[f] = 0;
-    c.home[f] = 0;
-    c.org[f] = 1;
-    w.paths.delete(f);
-    w.playerOrders.delete(f);
-  };
-  /** Whether a cell of `nation`'s touches `cell` as the territory system has it (`frontNeighbours`). */
-  const touches = (w: World, cell: number, nation: number): boolean => frontNeighbours(w, cell, []).some((a) => w.cells.controller[a] === nation);
   /**
    * A march of a land formation of `nation` (none of `used`, then added) put on a cell of `host`'s land, onto
    * Germany's land `depth` cells on from the German cell beside it: the first German cell of its route
@@ -239,19 +273,10 @@ describe("a guest's march is an advance as the territory system takes the cell i
     const c = w.formations.cols;
     const GER = id('GER');
     const km = kmPerCell(W);
-    const at: [number, number][] = [];
-    w.formations.forEach((g) => {
-      if (w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g)) at.push([c.x[g]!, c.y[g]!]);
-    });
-    const dist = (a: number, b: number): number => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
-    const lonely = (cell: number): boolean => at.every(([x, y]) => Math.hypot(x - (cell % W) - 0.5, y - Math.floor(cell / W) - 0.5) > 5);
+    const lonely = lonelyOf(w);
+    const dist = (a: number, b: number): number => cellDistance(W, a, b);
     const land = (cell: number, holder: number): boolean => ctl[cell] === holder && isLand(w.cells.terrain[cell]!);
-    let f = 0;
-    w.formations.forEach((g) => {
-      if (f === 0 && !used.includes(g) && c.nation[g] === nation && w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g) && !w.heroes.has(g)) f = g;
-    });
-    expect(f, `a land formation of nation ${nation}`).toBeGreaterThan(0);
-    used.push(f);
+    const f = formationOf(w, nation, used);
     for (let y = BOX.y0; y <= BOX.y1; y++) {
       for (let x = BOX.x0; x <= BOX.x1; x++) {
         const p = y * W + x;
@@ -260,14 +285,7 @@ describe("a guest's march is an advance as the territory system takes the cell i
           const t = q + (q - p) * depth;
           if (!land(q, GER) || !lonely(q) || !land(t, GER)) continue;
           put(w, f, p);
-          TRACK_PROBE.holdsOff = asBefore;
-          let given: boolean;
-          try {
-            given = marchTo(w, f, (t % W) + 0.5, Math.floor(t / W) + 0.5);
-          } finally {
-            TRACK_PROBE.holdsOff = false;
-          }
-          if (!given) continue;
+          if (!orderMarch(w, f, t, asBefore)) continue;
           const path = w.paths.get(f)!;
           const k = pressesAt(path, c.pathStep[f]!, c.x[f]!, c.y[f]!, nation, W, ADVANCE_REACH_KM / km, (cell) => ctl[cell]!, (a, b) => w.wars.atWar(a, b));
           if (k < 0 || ctl[path[k]!] !== GER || dist(p, path[k]!) > 1 || !ok(path[k]!)) continue;
@@ -327,6 +345,196 @@ describe("a guest's march is an advance as the territory system takes the cell i
       const plOnly = (cell: number): boolean => touches(w, cell, POL) && !touches(w, cell, CZS);
       expect(march(w, POL, CZS, 1, used, from, false, czOnly).advance, "the Polish guest on Czechoslovakia's land").toBe(true);
       expect(march(w, CZS, POL, 1, used, from, false, plOnly).advance, "the Czechoslovak guest on Poland's land").toBe(true);
+    }, 300_000);
+  }
+});
+
+// ROADMAP R244c (found after R244a's push by its own probe, `.cache/r244a/leak.ts`). A route steps corner-wise too
+// (8-way, no corner cut), and may come to the foe's cell from a cell of its side that touches it at a corner alone: no
+// cell of its side then touches the cell it presses on, and R244a asked it of the march's own nation, as for a landing.
+// In the replay Finland's divisions on German-held ground before the Soviet Union's, Germany's front with it held and
+// Finland's free, were drawn advancing on 34 days of August and September 1944, and none of those cells was taken. Now
+// it is asked of the holder of the cell the route comes from, where that holder is of the march's side (its own
+// nation, or one it fights the foe beside); else of its own nation.
+describe("a march that comes to the foe's cell corner-wise is asked of the holder of the cell it comes from (ROADMAP R244c)", () => {
+  /** The corners of a cell (dx, dy) a march comes off it at, in the order tried; the box has none to the south-east. */
+  const CORNERS: readonly (readonly [number, number])[] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  /**
+   * A march of a land formation of `nation` (none of `used`, then added) put on a cell `p` of `host`'s land in the box,
+   * corner-wise onto Germany's: to the cell `depth` cells on, diagonally, from the German cell `q` at a corner of `p`
+   * (of `corners`, in order). The two cells between `p` and `q` German land, and `q` touched by no cell of Poland's
+   * or Czechoslovakia's (`frontNeighbours`): no cell of the march's side touches the cell it presses on. Its route
+   * comes to `q` from `p`, `q` the first German cell of it (`pressesAt`, whatever may be taken). `apart`: no Polish cell
+   * within 5 cells of `q`, so that in a few holds' hours the front does not come round to it. The cells lonely (no land
+   * formation within 5 cells), 7 or more from where the marches of `from` stand (then added). `asBefore`: ordered as
+   * before the hold began (R236). The formation, the cells, the corner, and whether the worker calls it an advance.
+   */
+  const cornerMarch = (
+    w: World,
+    nation: number,
+    host: number,
+    depth: number,
+    used: number[],
+    from: number[],
+    asBefore: boolean,
+    corners: readonly (readonly [number, number])[] = CORNERS,
+    apart = false,
+  ): { f: number; p: number; pressed: number; corner: readonly [number, number]; advance: boolean } => {
+    const W = w.cells.w;
+    const ctl = w.cells.controller;
+    const c = w.formations.cols;
+    const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+    const km = kmPerCell(W);
+    const lonely = lonelyOf(w);
+    const land = (cell: number, holder: number): boolean => ctl[cell] === holder && isLand(w.cells.terrain[cell]!);
+    const nearPoland = (cell: number): boolean => {
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (ctl[cell + dy * W + dx] === POL) return true;
+      return false;
+    };
+    const f = formationOf(w, nation, used);
+    for (const corner of corners) {
+      const [dx, dy] = corner;
+      const step = dx + dy * W;
+      for (let y = BOX.y0; y <= BOX.y1; y++) {
+        for (let x = BOX.x0; x <= BOX.x1; x++) {
+          const p = y * W + x;
+          const q = p + step;
+          if (!land(p, host) || !land(q, GER) || !land(p + dx, GER) || !land(p + dy * W, GER) || !land(q + step * depth, GER)) continue;
+          if (touches(w, q, POL) || touches(w, q, CZS) || (apart && nearPoland(q))) continue;
+          if (!lonely(p) || !lonely(q) || from.some((r) => cellDistance(W, p, r) < 7)) continue;
+          put(w, f, p);
+          if (!orderMarch(w, f, q + step * depth, asBefore)) continue;
+          const path = w.paths.get(f)!;
+          const k = pressesAt(path, c.pathStep[f]!, c.x[f]!, c.y[f]!, nation, W, ADVANCE_REACH_KM / km, (cell) => ctl[cell]!, (a, b) => w.wars.atWar(a, b));
+          if (k < 1 || path[k] !== q || path[k - 1] !== p) continue;
+          from.push(p);
+          return { f, p, pressed: q, corner, advance: advancing(w, [f], km).has(f) };
+        }
+      }
+    }
+    throw new Error(`no march of nation ${nation} corner-wise from nation ${host}'s land onto Germany's (corners ${corners.map((k) => k.join(',')).join(' ')})`);
+  };
+  /** The case's own checks of where a march stands and presses: corner-wise, and no cell of its side beside the cell. */
+  const cornerWise = (w: World, m: { p: number; pressed: number }): void => {
+    const W = w.cells.w;
+    const [POL, CZS] = [id('POL'), id('CZS')];
+    expect([Math.abs((m.pressed % W) - (m.p % W)), Math.abs(Math.floor(m.pressed / W) - Math.floor(m.p / W))], 'the cell pressed on is at a corner of the one come from').toEqual([1, 1]);
+    expect(touches(w, m.pressed, POL) || touches(w, m.pressed, CZS), 'a cell of Poland or Czechoslovakia beside the one pressed on').toBe(false);
+  };
+
+  // Swept (ADR-829): two seeds, the target 1 and 3 cells into Germany's land.
+  for (const seed of [SEED_1938H, 7]) {
+    for (const depth of [1, 3]) {
+      it(`corner-wise from a held host's land a guest's march is none, its nation free; from a fought host's, one, its nation held off (seed ${seed}, ${depth} cells in)`, () => {
+        const sim = still([WAR2, HOLD_CZS], seed);
+        const w = sim.world;
+        const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+        expect(w.holds(GER, CZS) && !w.holds(GER, POL) && w.wars.together(POL, CZS, GER)).toBe(true);
+        const used: number[] = [];
+        const from: number[] = [];
+        // A Polish division at a corner of Czechoslovakia's land, held off from Germany: no advance (before R244c one,
+        // asked of its own nation, which is free).
+        const frozen = cornerMarch(w, POL, CZS, depth, used, from, false, CORNERS, true);
+        cornerWise(w, frozen);
+        expect(frozen.advance, "the Polish guest corner-wise from Czechoslovakia's held land is an advance").toBe(false);
+        // A Czechoslovak division at a corner of Poland's land, free against Germany (ordered as before the hold): an
+        // advance (before R244c none, asked of its own nation, which is held off).
+        const fought = cornerMarch(w, CZS, POL, depth, used, from, true);
+        cornerWise(w, fought);
+        expect(fought.advance, "the Czechoslovak guest corner-wise from Poland's fought land is an advance").toBe(true);
+        // The hosts' own corner-wise marches as before: from Czechoslovakia's land none, from Poland's one.
+        const czs = cornerMarch(w, CZS, CZS, depth, used, from, true);
+        const pol = cornerMarch(w, POL, POL, depth, used, from, false);
+        cornerWise(w, czs);
+        cornerWise(w, pol);
+        expect(czs.advance, "a Czechoslovak march corner-wise from Czechoslovakia's land is an advance").toBe(false);
+        expect(pol.advance, "a Polish march corner-wise from Poland's land is an advance").toBe(true);
+        // As the territory system has it, the others' marches taken back: the cell the Polish guest presses on is
+        // Germany's still when the one at Poland's corner has been taken for Poland (a cell between first, then it),
+        // and the Polish guest waits before it, no advance.
+        for (const g of used) {
+          if (g === frozen.f || g === fought.f) continue;
+          w.formations.cols.moving[g] = 0;
+          w.paths.delete(g);
+        }
+        const cap = 6 * holdHours(w);
+        let h = 0;
+        while (h < cap && w.cells.controller[fought.pressed] !== POL) {
+          sim.step(1, quiet);
+          h++;
+        }
+        expect(w.cells.controller[fought.pressed], `the cell at Poland's corner, ${h} hours on`).toBe(POL);
+        expect(w.cells.controller[frozen.pressed], `the cell at Czechoslovakia's corner, ${h} hours on`).toBe(GER);
+        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it').toBe(true);
+        expect(advancing(w, [frozen.f], kmPerCell(w.cells.w)).has(frozen.f), 'the Polish guest is an advance').toBe(false);
+      }, 300_000);
+    }
+    it(`each corner a march comes off at, the same: from a held host's land none, from a fought host's one (seed ${seed})`, () => {
+      const [POL, CZS] = [id('POL'), id('CZS')];
+      for (const corner of CORNERS.slice(0, 3)) {
+        // A world of its own for each corner: the box has few lonely corners of each, some near each other.
+        const w = still([WAR2, HOLD_CZS], seed).world;
+        const used: number[] = [];
+        const from: number[] = [];
+        const frozen = cornerMarch(w, POL, CZS, 1, used, from, false, [corner]);
+        const fought = cornerMarch(w, CZS, POL, 1, used, from, true, [corner]);
+        cornerWise(w, frozen);
+        cornerWise(w, fought);
+        expect(frozen.advance, `the Polish guest at Czechoslovakia's corner ${corner.join(', ')}`).toBe(false);
+        expect(fought.advance, `the Czechoslovak guest at Poland's corner ${corner.join(', ')}`).toBe(true);
+      }
+    }, 300_000);
+    it(`with no hold the same guests' marches corner-wise are advances, as in any war (seed ${seed})`, () => {
+      const w = still([WAR2], seed).world;
+      const [POL, CZS] = [id('POL'), id('CZS')];
+      const used: number[] = [];
+      const from: number[] = [];
+      const guest = cornerMarch(w, POL, CZS, 1, used, from, false);
+      const other = cornerMarch(w, CZS, POL, 1, used, from, false);
+      cornerWise(w, guest);
+      cornerWise(w, other);
+      expect(guest.advance, "the Polish guest corner-wise from Czechoslovakia's land").toBe(true);
+      expect(other.advance, "the Czechoslovak guest corner-wise from Poland's land").toBe(true);
+    }, 300_000);
+    // On the foe's own land (a formation the front went past, one whose beachhead was taken back), no cell of its side
+    // near: the cell its route comes from is the foe's, and the march is asked of its own nation, as before (R235).
+    it(`from the foe's own land asked of its own nation, as before: free, one; held off, none (seed ${seed})`, () => {
+      const w = still([WAR2, HOLD_CZS], seed).world;
+      const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+      const W = w.cells.w;
+      const ctl = w.cells.controller;
+      const c = w.formations.cols;
+      const km = kmPerCell(W);
+      const lonely = lonelyOf(w);
+      const land = (cell: number): boolean => ctl[cell] === GER && isLand(w.cells.terrain[cell]!);
+      /** No Polish or Czechoslovak cell within 6 cells. */
+      const deep = (cell: number): boolean => {
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (ctl[cell + dy * W + dx] === POL || ctl[cell + dy * W + dx] === CZS) return false;
+        return true;
+      };
+      const used: number[] = [];
+      const from: number[] = [];
+      for (const [nation, asBefore, advance] of [[POL, false, true], [CZS, true, false]] as const) {
+        const f = formationOf(w, nation, used);
+        let found = false;
+        for (let y = BOX.y0; y <= BOX.y1 && !found; y++) {
+          for (let x = BOX.x0; x <= BOX.x1 && !found; x++) {
+            const p = y * W + x;
+            if (!land(p) || !land(p + 3) || !deep(p) || !lonely(p) || from.some((r) => cellDistance(W, p, r) < 7)) continue;
+            put(w, f, p);
+            if (!orderMarch(w, f, p + 3, asBefore)) continue;
+            const path = w.paths.get(f)!;
+            const k = pressesAt(path, c.pathStep[f]!, c.x[f]!, c.y[f]!, nation, W, ADVANCE_REACH_KM / km, (cell) => ctl[cell]!, (a, b) => w.wars.atWar(a, b));
+            if (k !== c.pathStep[f]! + 1 || path[k - 1] !== p) continue;
+            expect(touches(w, path[k]!, POL) || touches(w, path[k]!, CZS), 'a cell of its side beside the one pressed on').toBe(false);
+            expect(ctl[path[k - 1]!], 'the cell come from').toBe(GER);
+            expect(advancing(w, [f], km).has(f), `a march of nation ${nation} from Germany's land`).toBe(advance);
+            from.push(p);
+            found = true;
+          }
+        }
+        expect(found, `a march of nation ${nation} from deep in Germany's land`).toBe(true);
+      }
     }, 300_000);
   }
 });

@@ -5,6 +5,71 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1172 · 2026-11-28 · accepted · A march that comes to the foe's cell corner-wise is asked of the holder of the cell it comes from, where that holder is of its side (R244c)
+
+- **The case** (found after R244a's push by its own probe, `.cache/r244a/leak.ts`). ADR-1171 asks whether a march may
+  take the cell it presses on as the territory system takes a cell, of the holders of the cells beside it on the
+  march's side; by its decision 3, where no cell of its side touches that cell ("a landing from the sea, a route that
+  comes to it corner-wise"), of the march's own nation. A route steps 8-way (`findRoute`, no corner cut), so it may come
+  to the foe's cell from a cell of its side that touches it at a corner alone. In the replay a Finnish division on
+  German-held ground east of Leningrad, Germany's front with the Soviet Union held and Finland's free, was drawn
+  advancing onto a Soviet cell across that held front from 1 August to 12 September 1944: 40 formation-days on the own
+  seed, none of whose cells was taken within 30 days. The checker's `arrows` asked the same way and passed it over.
+- **Decision.**
+  1. Where no cell of the march's side touches the cell it presses on, it is asked of the holder of the cell its route
+     comes to it from (`pressesAt` gives its `takes` the route's cell before the one pressed on), where that holder is
+     of the march's side against the cell's holder (its own nation, or one it fights that holder beside:
+     `Wars.together`): a guest's march that comes corner-wise from its host's land is asked as its host.
+  2. Else of the march's own nation, as before (R235): from the foe's own land (a formation the front went past, a
+     beachhead taken back) or another's, and for the cell a march stands on (`pressesAt`'s last branch, over the front:
+     come from none).
+  3. In the worker alone; the checker's `arrows` asks the same way, apart from it (the cell come from found in the route
+     from the march's step on). The sim is not touched: the replay's course, its hashes and the pin are as before.
+- **Why the cell come from.** Asked strictly as the territory system takes a cell, a cell touched at a corner alone is
+  taken by none of the march's side today, and every march that comes to the foe corner-wise would be no advance, on
+  a fought front too. There the cells between (foe's cells: had one been of the march's side, it would touch the cell
+  and be asked by decision 1 of ADR-1171) touch the cell come from, are taken for its holder, and then the cell is: the
+  front moves and the march with it. So the march is asked as that holder takes the cells between. Read on the own
+  seed: the Germans' marches corner-wise from Finnish ground in August and September 1944 (Finland's front free,
+  Germany's held), now advances, pressed on cells that were all taken within 30 days.
+- **Consequences.**
+  - The replay's own seed to 1991, both rules asked at each day's first hour (`.cache/r244c/diff.ts`): formation-days
+    on an advance 19,242 → 19,222. No longer 40: the Finnish division on German ground (1 August to 12 September 1944),
+    its cells taken within 7 and 30 days 0 and 0. Now 20: German formations on Finnish ground before the Soviet Union's,
+    corner-wise from Finnish cells, 16 (27 August to 18 September 1944; taken within 7 days 5, within 30 all 16); the
+    British on Polish ground before Germany's, corner-wise from Polish cells, 4 (27 and 28 September 1939, Poland's front
+    free and the United Kingdom's held; not taken: Poland was gone on the 29th), as R244a draws the British guests at
+    that front in the 4-way. The course R244a's: the hashes on six marked days, 1939 to 1991, the same.
+  - What decision 1 asks: of the advances by R244c whose cell no cell of their side touches, on the own seed to 1991,
+    251 formation-days come from a cell of a nation of the march's side; from its own 1,612; from the foe's land 3,455
+    and another foe's 495 (a march over the front counted there too: the cell drawn is its next, come to from the foe's
+    it stands on); from a cell nobody holds, none (water is no step of a land route, and a landing comes ashore onto a
+    cell it makes its nation's, PLAN 4.5b).
+  - A free game has no hold: its advances the same (seed 99, days 120, 240 and 365: 94, 26 and 72, formation for
+    formation and cell for cell).
+  - In the page, 8 August 1944 (the 1944 start): the division no longer drawn advancing, two other Finnish marches
+    still are; Finland's bold arrows 3 → 2 at 1,000 m/px, 1 → 0 at 400 and at 150 m/px; with Finland looked at its march
+    is drawn faint, to its own side. Pictures in `docs/evidence/R244c/`.
+- **Stands on** (ADR-803). ADR-1171 (R244a): its decision 3 amended, the route that comes corner-wise taken out of "its
+  own nation"; R244a's six tests in `advancing1938h.test.ts` green before and after. ADR-1162 (R235): a march on the
+  foe's land asked of its own nation as before (two tests, green before and after). ADR-1165 (R241): where an advance
+  presses, by its route, unchanged (`moveArrows.test.ts` green before and after). ADR-1088 (R96, the user's rule: an
+  arrow where a nation pushes through a front, none where none can): kept more closely. ADR-588 (a strait's shores are
+  front neighbours): as before. PLAN 1.14 (a march waits before an enemy's cell until it is taken): the tests' corner
+  cells as the territory system has them.
+- **Read.** `advancing1938h.test.ts`, ten tests more on two seeds: a Polish division at a corner of Czechoslovakia's
+  held land, Poland free, no advance; a Czechoslovak one at a corner of Poland's fought land, Czechoslovakia held off,
+  an advance (the target 1 and 3 cells into Germany's land; the geometry asserted: the cell pressed on at a corner of
+  the one come from, no Polish or Czechoslovak cell beside it); the hosts' own corner-wise marches as before; and as
+  the territory system has it, the cell at Poland's corner taken for Poland (a cell between first), the one at
+  Czechoslovakia's Germany's still, the Polish guest waiting before it. Each of the three corners the border has (none
+  to the south-east). Six red before, both ways (on HEAD the frozen guest flagged and the fought one not). With no
+  hold both guests corner-wise advances, and a march from deep in Germany's land asked of its own nation (free one,
+  held off none): four tests green before and after. `moveArrows.test.ts`: what `takes` is asked with (the cell come
+  from; for the cell a march stands on, none). The checker's `arrows` asked the same way: on R244a's worker (bundled
+  with HEAD's `advancing.ts` and `advances.ts`) a line at the first hour of 1 August 1944, Finland's; on R244c's none,
+  to day 2,480.
+
 ## ADR-1171 · 2026-11-28 · accepted · An advance presses on a cell the territory system may take: asked of the holders beside it on the march's side, not of the march's own nation (R244a)
 
 - **The case** (found after R243; ADR-1170, the user's "Yes, do the arrows first"). A bold arrow is an advance, a march

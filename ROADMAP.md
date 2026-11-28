@@ -492,7 +492,7 @@ on separate P-cores (a ratio, not an absolute figure).
     in `docs/evidence/R244a/`); `arrowReach1938h` and `orderLines1938` green by hand. The worker's question 0.03 to
     0.19 ms a call over every formation, at most 0.03 more; `npm run bench -- G` PASS (T0 174.4 fps, T2 82.5; the code
     before it 172.7 and 81.3 in the same sitting). The pin unchanged.
-- [ ] R244c **A guest's march that comes to the foe's cell corner-wise is drawn as an advance still** (found after
+- [x] R244c **A guest's march that comes to the foe's cell corner-wise is drawn as an advance still** (found after
   R244a's push by its own probe, `.cache/r244a/leak.ts`; the arrows, first by the user's decision: ADR-1170). R244a
   asks whether a march may take the cell it presses on of the holders of the cells beside it on the march's side
   (`mayTake`), and where no cell of its side touches that cell, of the march's own nation, as R235 did (for a landing
@@ -505,6 +505,22 @@ on separate P-cores (a ratio, not an absolute figure).
   own nation (a landing); a test red before (a guest's march corner-wise from its host's held land; a landing as
   before); the checker's `arrows` asked the same way, red on R244a's code on the own seed, no line on the six seeds; a
   free game's advances the same; the replay's course and the pin unchanged.
+  - Done (ADR-1172): `pressesAt` gives its `takes` the route's cell before the one pressed on, and `mayTake` asks its
+    holder where it is of the march's side, else the march's own nation (`advancing.ts`; the worker alone). Held by
+    `advancing1938h.test.ts`, ten tests more on two seeds, six red before both ways (a Polish guest at a corner of
+    Czechoslovakia's held land flagged, a Czechoslovak one at a corner of Poland's fought land not; 1 and 3 cells in;
+    each of the border's three corners), with the cells as the territory system has them (Poland's corner cell taken
+    for Poland, Czechoslovakia's not, the guest waiting before it); four green before and after (no hold; a march from
+    the foe's own land, asked of its own nation: "a landing", which in the run is always that, none comes from a cell
+    nobody holds); `moveArrows.test.ts` one more. The checker's `arrows` asked the same way: on R244a's worker a line
+    at the first hour of 1 August 1944 (Finland's), on R244c's none to day 2,480; the six seeds to the track's end no
+    line, no warning (658 s). The replay's own seed to 1991: formation-days on an advance 19,242 → 19,222 (no longer
+    40, Finland's on German ground, its cells never taken; now 16, Germany's on Finnish ground, every cell taken within
+    30 days, and 4, Britain's on Poland's fought front in its last two days); its course R244a's (six marked hashes).
+    A free game the same advances (seed 99: 94, 26, 72). In the page on 8 August 1944, Finland's bold arrows 3 → 2 at
+    1,000 m/px, 1 → 0 at 400 and 150 (pictures in `docs/evidence/R244c/`). The worker's question 0.017 to 0.096 ms a
+    call over every formation, at most 0.003 more; `npm run bench -- G` PASS (T0 398.5 fps, T2 154.8).
+    `arrowsHeld1938h`, `arrowReach1938h` and `orderLines1938` green by hand. The pin unchanged.
 - [ ] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
   arrow that would cross another of its nation stops before it (`cutAtCrossing`), and one left shorter than
   `ARROW_SHORTEST_PX` is not drawn: its formations are in no arrow, and their men in no arrow's width. Counted on

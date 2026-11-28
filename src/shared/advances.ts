@@ -23,10 +23,11 @@ export const ADVANCE_REACH_KM = 100;
  * map `w` cells wide; `step` the last of them it has reached) of the first cell after `step` that a nation at war
  * with `nation` holds, when the route comes to it before it first goes further than `reach` cells from where the
  * formation stands (`x`, `y` in cells; to the cell's middle as the crow flies, over the map's seam where that is
- * nearer) and the marcher may take it (`takes`: of that holder, that cell; always, where nothing says otherwise). -1
- * for none: no enemy's cell within reach, or the first of them one it may not take (the march waits before that
- * cell, or is made again round it). A march that has none ahead but has reached an enemy's land it may take presses
- * at its next cell (its last, where it has no next): it is over the front and goes on. Pure.
+ * nearer) and the marcher may take it (`takes`: of that holder, that cell, and the cell of the route it comes to it
+ * from, ROADMAP R244c; always, where nothing says otherwise). -1 for none: no enemy's cell within reach, or the first
+ * of them one it may not take (the march waits before that cell, or is made again round it). A march that has none
+ * ahead but has reached an enemy's land it may take presses at its next cell (its last, where it has no next): it is
+ * over the front and goes on; the cell it stands on is asked with none come from (-1). Pure.
  */
 export function pressesAt(
   path: ArrayLike<number>,
@@ -38,7 +39,7 @@ export function pressesAt(
   reach: number,
   holderOf: (cell: number) => number,
   atWar: (a: number, b: number) => boolean,
-  takes: (holder: number, cell: number) => boolean = () => true,
+  takes: (holder: number, cell: number, from: number) => boolean = () => true,
 ): number {
   const foe = (cell: number): number => {
     const holder = holderOf(cell);
@@ -51,9 +52,9 @@ export function pressesAt(
     if (dx > w / 2) dx = w - dx;
     if (Math.hypot(dx, y - (Math.floor(b / w) + 0.5)) > reach) break;
     const holder = foe(b);
-    if (holder !== 0) return takes(holder, b) ? k : -1;
+    if (holder !== 0) return takes(holder, b, path[k - 1]!) ? k : -1;
   }
   const from = path[step]!;
   const here = foe(from);
-  return here !== 0 && takes(here, from) ? Math.min(step + 1, path.length - 1) : -1;
+  return here !== 0 && takes(here, from, -1) ? Math.min(step + 1, path.length - 1) : -1;
 }

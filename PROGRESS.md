@@ -924,3 +924,67 @@
   critic does not wait on them. Batch 61's open items are now R244c, R242 and R245, then the critic run and the
   release, at whose stop the parked section is put to the user with what is next.
 - R244a's Pages deploy green (13 min).
+
+## 2026-11-28 — R244c: a march that comes to the foe's cell corner-wise is asked of the holder of the cell it comes from (ADR-1172)
+
+- The case (found after R244a's push by its own probe, `.cache/r244a/leak.ts`): R244a asked a march whose cell no cell
+  of its side touches of its own nation (ADR-1171's decision 3, "a landing from the sea, a route that comes to it
+  corner-wise"). A route steps 8-way, so it comes to the foe's cell from a cell of its side that touches it at a corner
+  alone: a Finnish division on German-held ground east of Leningrad, Germany's front with the Soviet Union held and
+  Finland's free, was drawn advancing onto a Soviet cell across that held front from 1 August to 12 September 1944.
+- The rule (the worker alone): `pressesAt` gives its `takes` the route's cell before the one pressed on (`advances.ts`;
+  for the cell a march stands on, over the front, none: -1); `mayTake` (`advancing.ts`) asks the holder of that cell
+  where it is of the march's side against the cell's holder (its own nation, or one beside it: `Wars.together`), else
+  its own nation as before. The checker's `arrows` asks the same way, apart from the worker (the cell come from found in
+  the route from the march's step on).
+- Tests: `advancing1938h.test.ts`, ten more on two seeds (its helpers shared by R244a's and R244c's cases now, R244a's
+  march the same). Red before, six, both ways (soft asserts on HEAD: the Polish guest at a corner of Czechoslovakia's
+  held land flagged, the Czechoslovak guest at a corner of Poland's fought land not; at 1 and 3 cells in, and at each of
+  the three corners the box has, none to the south-east). In the same tests, as the territory system has it, green
+  before too: the cell at Poland's corner taken for Poland within six holds' hours (a cell between first), the one at
+  Czechoslovakia's Germany's still, the Polish guest waiting before it; the hosts' own corner-wise marches as before.
+  Green before and after, four: with no hold both guests corner-wise advances; a march from deep in Germany's land,
+  come from Germany's cell, asked of its own nation (Poland's an advance, Czechoslovakia's not). `moveArrows.test.ts`,
+  one more: what `takes` is asked with (the cell come from, corner-wise and in a line, from the march's step on; for
+  the cell a march stands on, none).
+- The checker screened bundled on the own seed to day 2,480 (`.cache/r244c/check.ts`, `bundle.mjs` with HEAD's
+  `advancing.ts` and `advances.ts` swapped in): on R244a's worker 1 line (Finland's, at the first hour of 1 August 1944,
+  the checker's label day 2,403), on R244c's none; 143 s each.
+- The replay's own seed to 1991, both rules asked at each day's first hour (`.cache/r244c/diff.ts`, R244a's worker as
+  `advancingOld.ts`): formation-days on an advance 19,242 → 19,222. No longer 40: Finland's division on German ground
+  before the Soviet Union's, from a German cell (1 August to 12 September 1944); its cells taken from their holder
+  within 7 days 0, within 30 days 0. Now 20: German formations on Finnish ground before the Soviet Union's, from Finnish
+  cells, 16 (27 August to 18 September 1944; taken within 7 days 5, within 30 all 16); British ones on Polish ground
+  before Germany's, from Polish cells, 4 (27 and 28 September 1939: Poland's front with Germany free, the United
+  Kingdom's held, as R244a's 11 British days at that front in the 4-way; not taken, Poland gone on the 29th:
+  `.cache/r244c/poland.ts`). The course R244a's: the hashes on the six marked days the same as
+  `.cache/r244a/diff.fin.log`'s.
+- What the clause meets, by R244c's rule on that run: of the advances whose cell no cell of their side touches, 251
+  formation-days come from a cell of a nation of the march's side (asked of it now), 1,612 from its own, 3,455 from the
+  foe's land and 495 from another foe's (a march over the front there too), none from a cell nobody holds: a land route
+  has no water step and a landing makes the cell it comes ashore on its nation's (PLAN 4.5b), so "a landing" asked of
+  its own nation is in practice a march on the foe's land.
+- A free game (`.cache/r244c/free.ts`, seed 99, both rules): the same advances, formation for formation and cell for
+  cell, 94, 26 and 72 on days 120, 240 and 365.
+- R244's marches to 6 October 1944 (`.cache/r244c/leak.ts`): 6,777 formation-days, none drawn advancing (34 on R244a's
+  code); the hash a866bfaf, R244a's run's.
+- In the page (`.cache/r244c/look.spec.ts`, the replay from its 1944 start, rebuilt by `npm run saves` on this code:
+  its hash fcedfa58, R244a's course's), 8 August 1944 at Finland's front: 3 Finnish marches near the division, all drawn
+  advancing before; after, the division not (two others on Soviet-held ground in the north still are, asked of
+  Finland's own nation as before). Finland's bold arrows 3 → 2 at 1,000 m/px, 1 → 0 at 400 and at 150; with Finland
+  looked at, its march bold before and faint after, to its own side (`ownSideLength`). Pictures before and after,
+  `docs/evidence/R244c/`.
+- The checker's six seeds to the track's end (`tests/sweep/historyTrack1938h*.test.ts`, `.cache/r244c/track.sh`, 658 s;
+  R244a's 1,226 on a slow morning): green, no line on the own seed, no warning on seeds 1 to 5, each track run to its end.
+- The worker's question over every formation, both rules in one run (`.cache/r244c/time.ts`, bundled, alone; the median
+  of 21 rounds of 20 calls): 14 May 1940 (135 advances by both) 0.050 → 0.053 ms; 1 January 1941 (none) 0.017 →
+  0.020; 10 June 1944 (1) 0.096 → 0.092; 8 August 1944 (3 → 2) 0.085 → 0.085. The worker asks it once a snapshot, of
+  the formations shown.
+- The frame budgets, `npm run bench -- G`: PASS, T0 398.5 fps (budget 60), T2 154.8 (budget 30), draw cpu p50 1.60 and
+  5.40 (6); R241's day 402 and 151, R244a's slow one 174.4 and 82.5.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (517 files, 2,750 tests). One red in the crowd,
+  `snapshot-perf` (timed out at 90 s: its first full sync took 139 s in the crowd), green alone (43 s; the steady median
+  0.602 ms, p95 0.946, against its 2), as in R243's and R244a's gates. The pin of seed 99 unchanged; the build green.
+- By hand: `arrowsHeld1938h` (its figures as R244a's: 6 marches of the guests at the Sudan's and Kenya's lines on 1
+  January 1941, none advancing; 135 advances on 14 May 1940), `arrowReach1938h`, `orderLines1938`: 3 files, 4 tests,
+  green.
