@@ -5,7 +5,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
-## ADR-1175 · 2026-11-28 · proposed, the user's decision · Two defects of the replay found by R245's count: whether they join Batch 61 before the critic run (R246, R247)
+## ADR-1175 · 2026-11-28 · the user's decision ("Yes, take both") · Two defects of the replay found by R245's count join Batch 61 before the critic run (R246, R247)
 
 - **The question.** ADR-1170 (the user's): Batch 61 closes after R244c, R242 and R245, then the critic run and the
   release. R245 is done, and reading its case found two defects of the replay that are not its own. Do they join Batch
@@ -39,6 +39,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   the United Kingdom from 1941 and with France from November 1942 (no new pair at war); the United States joined into
   war 4 instead would put Romania, Hungary, Bulgaria and Croatia at war with the British too. Also seen and not read:
   225 American formations on British-held ground sent home on 27 and 28 July 1953.
+- **Ruled** (the user, 2026-11-28: "Yes, take both"). R246 and R247 are items of Batch 61, after R245, R246 first. Batch
+  61 closes after R247, then the critic run and the release (ADR-1170's closing, amended); what ADR-1170 parked (the full
+  cure of the holds, R244b) stays parked until after the release.
 
 ## ADR-1174 · 2026-11-28 · accepted · In a stage's days a nation at war with the stage's foe in a war of its own fights it there beside the taker; the fight alone is open to it (R245)
 

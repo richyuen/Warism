@@ -577,12 +577,46 @@ on separate P-cores (a ratio, not an absolute figure).
     the ground, seeds 3 and 5 left that course (a Bulgarian division left five days behind the German line, unsupplied):
     hence the two. The tick on the same hash 1.79 → 1.83 and 1.81 → 1.79 ms (two pairs of runs and a third by system), combat 0.395
     → 0.397. The pin unchanged. Filed: R246, R247 (ADR-1175).
+- [ ] R246 **In the replay the British and American armies, and much of Germany's, stand in the Arctic from 1941 to 1945**
+  (found by R245's count; ADR-1175). The ring of "Svalbard and Jan Mayen, held by the Allies" (the timeline's `transfer`
+  of 10 June 1940, R62g1, and its return of 8 May 1945) is the box from 10° W to 35° E and 70.5° to 82° N. It takes the
+  1,653 land cells of Svalbard, the 6 of Jan Mayen, and 116 of Norway's mainland: Finnmark's coast with the North Cape,
+  a land border of the United Kingdom's with Germany, where the AI sends its armies and the hold of 25 June 1940 ("no
+  land front between Germany and Britain") keeps them, idle, to D-Day. Read on the yearly starts of the own seed, the
+  formations in the box of northern Norway (cells 1120–1200 by 90–130, `.cache/r245/svalbard.ts`), 1941 to 1945: British
+  19 of 19, 47 of 48, 71 of 71, 90 of 90 (769k men) and 93 of 100; American 65 of 109 (1943), 121 of 127 (1,352k) and 130
+  of 163; German 12 of 194, 37 of 223, 37 of 79, 37 of 70 (366k of 540k) and 38 of 66. On 9 May 1945 130 American and 94
+  British formations are sent home from Norway. R62g2 read Britain's 765 cells in northern Norway in June 1941 as a
+  landing (ADR-932): perhaps this border, not read. Pictures of 1 January 1944 in `docs/evidence/R246/`: no army in
+  Britain, France or the west of Germany. The likely mend, the same in both events: an L that keeps north of
+  73.5° N east of the Greenwich meridian. AT: both rings take Svalbard's 1,653 cells and Jan Mayen's 6 and none of the
+  mainland's (a test of the timeline, red before); on the own seed's yearly starts of 1941 to 1945 at most a tenth of
+  the British and of the American land formations stand in that box, and where they stand is named; the replay's
+  ten-year tests green with their figures, D-Day's bar (a third of its samples) on seeds 1938, 37701 and 38701, the
+  fronts' census at its bars; the checker's six seeds; the pin unchanged.
+- [ ] R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
+  American divisions in France (120k men) are sent home overseas from 15 to 17 September 1944 as the ground becomes
+  France's (`FormationSentHome`), and from the 18th to 10 May 1945 no American formation stands in Western Europe
+  (`.cache/r245/yanks.ts`). An idle formation on ground foreign to it is sent home at 00:00, and ground is foreign that
+  is not its bloc's, a foe's or a nation's of its side in one war's record (`foreignTo`, `Wars.sameSide`): the United
+  States' war with Germany and France's are two records, so they are strangers there, as they were in R245. The own seed
+  to 1954 has no other case of a formation sent home from the ground of a nation fighting the same foe (`sent.ts`); six
+  American ones left Italy's ground so on 14 September 1943, Italy not yet at war with Germany. First the read: which
+  cure. The rules that ask `sameSide` of ground (`foreignTo`, the land and supply rules beside it); or the timeline's
+  records (a `war` event that names beside whom it is fought: the United States of one side with the United Kingdom from
+  1941 and with France from 13 November 1942, no new pair at war). Joining the United States into France's war would put
+  Romania, Hungary, Bulgaria and Croatia at war with the United Kingdom too. AT: on the own seed and seeds 1 and 2 no land
+  formation of a nation at war with Germany is sent home from the ground of another nation at war with Germany (12 on the
+  own seed today); American formations stand in Western Europe (36° to 56° N, 10° W to 15° E) on the first of each month
+  from October 1944 to May 1945 (none today); a test red before; a checker rule of the cure's; the replay's ten-year
+  tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged.
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
 Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
 until after this batch's release, R244b out of Batch 61 so that it closes after R244c, R242 and R245; or the cure the
-next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61.
+next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61; R246 and R247, found by
+its count, joined the batch after it (the user's "Yes, take both", ADR-1175).
 
 Not a batch: its entries have no box, so none is open, "continue" takes none, and the critic does not wait on them (it
 runs when no batch has an open item, ADR-1039). The section stays in ROADMAP.md at the release, whose commit moves the
@@ -622,43 +656,6 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped.
-
-Found by R245's count, and parked here until the user says (ADR-1175, proposed, the user's decision: into Batch 61
-before the critic run, R246 first, as advised; or left here until after the release):
-
-- R246 **In the replay the British and American armies, and much of Germany's, stand in the Arctic from 1941 to 1945**
-  (found by R245's count; ADR-1175). The ring of "Svalbard and Jan Mayen, held by the Allies" (the timeline's `transfer`
-  of 10 June 1940, R62g1, and its return of 8 May 1945) is the box from 10° W to 35° E and 70.5° to 82° N. It takes the
-  1,653 land cells of Svalbard, the 6 of Jan Mayen, and 116 of Norway's mainland: Finnmark's coast with the North Cape,
-  a land border of the United Kingdom's with Germany, where the AI sends its armies and the hold of 25 June 1940 ("no
-  land front between Germany and Britain") keeps them, idle, to D-Day. Read on the yearly starts of the own seed, the
-  formations in the box of northern Norway (cells 1120–1200 by 90–130, `.cache/r245/svalbard.ts`), 1941 to 1945: British
-  19 of 19, 47 of 48, 71 of 71, 90 of 90 (769k men) and 93 of 100; American 65 of 109 (1943), 121 of 127 (1,352k) and 130
-  of 163; German 12 of 194, 37 of 223, 37 of 79, 37 of 70 (366k of 540k) and 38 of 66. On 9 May 1945 130 American and 94
-  British formations are sent home from Norway. R62g2 read Britain's 765 cells in northern Norway in June 1941 as a
-  landing (ADR-932): perhaps this border, not read. Pictures of 1 January 1944 in `docs/evidence/R246/`: no army in
-  Britain, France or the west of Germany. The likely mend, the same in both events: an L that keeps north of
-  73.5° N east of the Greenwich meridian. AT: both rings take Svalbard's 1,653 cells and Jan Mayen's 6 and none of the
-  mainland's (a test of the timeline, red before); on the own seed's yearly starts of 1941 to 1945 at most a tenth of
-  the British and of the American land formations stand in that box, and where they stand is named; the replay's
-  ten-year tests green with their figures, D-Day's bar (a third of its samples) on seeds 1938, 37701 and 38701, the
-  fronts' census at its bars; the checker's six seeds; the pin unchanged.
-- R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
-  American divisions in France (120k men) are sent home overseas from 15 to 17 September 1944 as the ground becomes
-  France's (`FormationSentHome`), and from the 18th to 10 May 1945 no American formation stands in Western Europe
-  (`.cache/r245/yanks.ts`). An idle formation on ground foreign to it is sent home at 00:00, and ground is foreign that
-  is not its bloc's, a foe's or a nation's of its side in one war's record (`foreignTo`, `Wars.sameSide`): the United
-  States' war with Germany and France's are two records, so they are strangers there, as they were in R245. The own seed
-  to 1954 has no other case of a formation sent home from the ground of a nation fighting the same foe (`sent.ts`); six
-  American ones left Italy's ground so on 14 September 1943, Italy not yet at war with Germany. First the read: which
-  cure. The rules that ask `sameSide` of ground (`foreignTo`, the land and supply rules beside it); or the timeline's
-  records (a `war` event that names beside whom it is fought: the United States of one side with the United Kingdom from
-  1941 and with France from 13 November 1942, no new pair at war). Joining the United States into France's war would put
-  Romania, Hungary, Bulgaria and Croatia at war with the United Kingdom too. AT: on the own seed and seeds 1 and 2 no land
-  formation of a nation at war with Germany is sent home from the ground of another nation at war with Germany (12 on the
-  own seed today); American formations stand in Western Europe (36° to 56° N, 10° W to 15° E) on the first of each month
-  from October 1944 to May 1945 (none today); a test red before; a checker rule of the cure's; the replay's ten-year
-  tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged.
 
 ## Released
 

@@ -1102,3 +1102,8 @@
 - After the push (the advisor's question: the guard of a stage ADR-977 keeps shut was added after the red run): the
   committed test file on the old `track.ts` and `world.ts`, 15 red and 3 green, that guard among the green. The replay's
   browser specs were not run by hand: its course is HEAD's.
+
+## 2026-11-28 — R246 and R247 join Batch 61 (ADR-1175, the user's decision)
+
+- The user: "Yes, take both". R246 and R247 moved from ROADMAP.md's parked section to Batch 61 after R245, with their
+  boxes, R246 first; the critic run and the release after R247. The full cure of the holds and R244b stay parked.
