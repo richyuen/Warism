@@ -844,3 +844,67 @@
   change, 441 files and 2,068 tests. One red in each run, `snapshot-perf` past its 90 s in the crowd (137 s and
   141 s), green alone (a steady snapshot 0.70 and 0.73 ms at the median; its budget 2), as in R239's and R243's
   gates. The pin of seed 99 unchanged; the build green.
+
+## 2026-11-28 — The user on R243, and R244 split (ADR-1170)
+
+- The user asked how R243 went and whether to extend it. Answered from ADR-1168 (every bar of its AT met, deployed:
+  the Pages deploy and the nightly health of its commit green) and from a probe read after it
+  (`.cache/r243/arrows244.ts`, run on R243's code and on R239's, each run's hash on 1 January 1941 that of its code's
+  course): every march R244 counts is flagged by the worker as an advance onto a cell no holder beside it may take,
+  on the own seed to 9 February 1942 3,568 formation-days on R243's code and 1,979 on R239's, counted in a fight or
+  not (R239's 147 in a fight: the fights its guests no longer have, R244's "since its guests there no longer fight",
+  are not most of why its days rose; R244b says so now). The rule is R235's; R243's course changed how often it is
+  met.
+- Ruled ("Yes, do the arrows first"): R244 in two parts, R244a the arrows, taken before R242; R244b the marches, as
+  filed, with two reads named (who orders them; whether a way can be shut at one border and open at another). Asked in
+  the same message, "Should we do the full cure?": answered at the end of R244a's sitting (ADR-1170).
+
+## 2026-11-28 — R244a: an advance presses on a cell the territory system may take, asked of the holders beside it (ADR-1171)
+
+- The case (ADR-1170): the worker asked whether a march may take the cell it presses on of the march's own nation
+  (`holdsLand(nation, holder, cell)`), the territory system takes a cell for the holder of a cell beside it
+  (`holdsLand(an, d, c)`), the men of those fighting beside it counted for it (PLAN 1.42b). A guest on an ally's held
+  front, its own nation free, was drawn advancing onto cells none of which could be taken: the Sudan's and Kenya's
+  fronts with Italy, held to May 1943.
+- The rule (`advancing.ts`, `mayTake`; the worker alone): asked of each holder of a cell beside it (`frontNeighbours`)
+  at war with its holder that the march's men count for (its own nation, or one beside it: `Wars.together`), not held
+  off there (`World.holdsLand`, by cell); with no cell of its side beside it (a landing), of its own nation as before.
+- Tests: `advancing1938h.test.ts`, six more, four red before (soft asserts on the code before: the Polish guest at
+  Czechoslovakia's held line flagged, the Czechoslovak guest at Poland's fought front not, and two holds' hours on the
+  Polish guest flagged still); the hosts' own marches and the no-hold case green before. Its three tests of R235 and
+  R241 green before and after.
+- The checker: a rule `arrows` (no formation flagged as an advance onto a cell that no holder beside it on its side
+  may take, the timeline holding it), asked apart from the worker's function. Screened bundled on the own seed to day
+  1,200 (`.cache/r244a/check.ts`, `bundle.mjs`: R237's bundler with any file of `src/` swapped): on R243's
+  `advancing.ts` 5 lines (Palestine's from day 958, Transjordan's 961, Southern Rhodesia's 980, the Belgian Congo's
+  1,017, South Africa's 1,020), on R244a's none.
+- A free game (`.cache/r244a/free.ts`, seed 99): the advances by both rules the same formations and the same cells,
+  94, 26 and 72 on days 120, 240 and 365. The worker's km a cell and the projection's the same (19.5679).
+- The replay in the page, `arrowsHeld1938h.spec.ts` with a case of 1 January 1941: 6 marches of the guests at the
+  Sudan's border with Libya and Kenya's with Somaliland (South Africa's 3, Southern Rhodesia's, Palestine's,
+  Transjordan's), none drawn advancing; on R243's code 6 of 6, and 4 bold arrows of theirs in each of the four views
+  (1,000 and 400 m/px at both lines). Pictures before and after, `docs/evidence/R244a/` (at 400 m/px the arrow runs
+  from Palestine's and Transjordan's divisions over the held line into Libya; at 1,000 it lies under the counters).
+- The replay's own seed to 1991, both rules asked at each day's first hour (`.cache/r244a/diff.ts`): formation-days on
+  an advance 26,468 → 19,242. No longer 7,302: East Africa 7,058 (South Africa's on the Sudan's land 2,540, to
+  November 1942, and on Kenya's 617; the Raj's 1,291; the Belgian Congo's 1,010; Palestine's 678; Transjordan's 676;
+  Southern Rhodesia's 246), Ceylon's on the Raj's land before Japan's 124 (May to July 1942), Germany's on Finland's
+  before the Soviet Union's 120 (October and November 1941, Finland's front held). Now 76: Germany's on Finland's
+  front from 21 June to 19 September 1944 55 (R243's guests, fighting there), the British on Poland's land in
+  September 1939 11, Finland's on Germany's land in 1941 5, the Sudan's on British land in June 1941 3, two single
+  days. The course is R243's: the hashes on six marked days (1939 to 1991) the same as `.cache/r243/reach2.fin.log`'s.
+- The checker's six seeds to 1991 (`tests/sweep/historyTrack1938h*.test.ts`, 1,226 s): green, no line on the own
+  seed, no warning on seeds 1 to 5.
+- The worker's question over every formation, both rules in turn in one run (`.cache/r244a/time.ts`, the median of
+  21 rounds of 20 calls): 14 May 1940 (135 advances by both) 0.103 → 0.116 ms; 1 January 1941 (9 → 0) 0.030 →
+  0.026; 10 June 1944 (1 and 1) 0.156 → 0.185. The worker asks it once a snapshot, of the formations shown.
+- By hand: `arrowsHeld1938h` (its new case of 1941 too), `arrowReach1938h`, `orderLines1938`: 3 files, 4 tests, green.
+- The frame budgets, `npm run bench -- G`: PASS, T0 174.4 fps (budget 60), T2 82.5 (budget 30); the code before
+  R244a in the same sitting 172.7 and 81.3. Both near half of R241's 402 and 151 on its day: the machine's that day,
+  the two codes alike. `draw cpu p50` reads 9.60 and 9.80 against its 6 on both codes, a note of the bench beside its
+  verdict.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (517 files, 2,739 tests). 13 reds in 12 files in the
+  crowd, all of time (timeouts of 90 and 240 s in the world checkers, `efficiency`, `peaceWhy` and `trackHeld`; the
+  1938 world built in 5.2 s for its 2, a snapshot 7.3 ms for its 2, territory 34.7 for its 25), each green alone; R243's
+  gates had one (`snapshot-perf`). The machine read slow that morning, as the bench did. The pin of seed 99 unchanged;
+  the build green; `arrowsHeld1938h` green in its stage.

@@ -455,7 +455,7 @@ on separate P-cores (a ratio, not an absolute figure).
     more than 50: at 1,500 m/px that war's 12 advances in view were 3 arrows, its 11 are 2. The advancing
     formations in view that are in no arrow at all: 1 to 3 on three scenes before, none to 6 after (R242).
     Pictures before and after at 1,000 and 400 m/px in `docs/evidence/R241/`.
-- [ ] R244a **In the replay a guest's march at an ally's frozen line is drawn as an advance, and stands there for
+- [x] R244a **In the replay a guest's march at an ally's frozen line is drawn as an advance, and stands there for
   months** (found after R243, `.cache/r243/arrows244.ts`; split from R244 and taken before R242 by the user's
   decision, "Yes, do the arrows first": ADR-1170). A bold arrow is an advance, a march onto land it may take today
   (R235, ADR-1162), and the worker asks it of the march's own nation (`advancing.ts`: `World.holdsLand(nation,
@@ -477,6 +477,21 @@ on separate P-cores (a ratio, not an absolute figure).
   its side may take, the timeline holding it), red on R243's code on the own seed, no line on the six seeds; a free
   game's advances the same formations as before (seed 99, days 120, 240 and 365); the replay's course and the pin
   unchanged; the arrows' specs green by hand; the frame budgets kept.
+  - Done (ADR-1171): asked as the territory system takes a cell (`advancing.ts`, `mayTake`): by each holder of a
+    cell beside it (`frontNeighbours`) at war with its holder that the march's men count for (its own nation, or one
+    beside it: `Wars.together`), not held off from it there; where no cell of its side touches it (a landing), by its
+    own nation as before. The worker alone. Held by `advancing1938h.test.ts`, six tests more on two seeds, four red
+    before (a guest at an ally's held line, its nation free, no advance, the cell its foe's two holds' hours on; one
+    at an ally's fought front, its nation held off, an advance, the cell taken for its host; the hosts' own marches,
+    and with no hold, as before); the checker's `arrows`, red on R243's code on the own seed by day 1,020, no line on
+    the six seeds to 1991. The replay to 1991 on the own seed: formation-days on an advance 26,468 → 19,242, no
+    longer 7,302 (East Africa 7,058; Ceylon's before Japan's 124; Germany's on Finland's held front in 1941 120), now
+    76 (Germany's on Finland's fought front in 1944 55); its course R243's. A free game the same advances (seed 99,
+    94, 26 and 72). `arrowsHeld1938h.spec.ts` on 1 January 1941: the guests' 6 marches at the Sudan's and Kenya's
+    lines, 6 drawn advancing before and 4 bold arrows in each of four views, none after (pictures before and after
+    in `docs/evidence/R244a/`); `arrowReach1938h` and `orderLines1938` green by hand. The worker's question 0.03 to
+    0.19 ms a call over every formation, at most 0.03 more; `npm run bench -- G` PASS (T0 174.4 fps, T2 82.5; the code
+    before it 172.7 and 81.3 in the same sitting). The pin unchanged.
 - [ ] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
   arrow that would cross another of its nation stops before it (`cutAtCrossing`), and one left shorter than
   `ARROW_SHORTEST_PX` is not drawn: its formations are in no arrow, and their men in no arrow's width. Counted on
@@ -498,7 +513,7 @@ on separate P-cores (a ratio, not an absolute figure).
   as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the replay's own
   seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before a foe's
   cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on R243's
-  75 and 6,711 (ADR-1168). Not for the fights its guests there no longer have: counted with the days in a fight, to
+  75 and 6,711 (ADR-1168). Not mostly for the fights its guests there no longer have: counted with days in a fight, to
   9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a); why they
   stand longer is not read. On R243's course: South Africa's on the Sudan's
   land before Italy's 27 marches and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's

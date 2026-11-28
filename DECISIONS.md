@@ -5,6 +5,67 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1171 · 2026-11-28 · accepted · An advance presses on a cell the territory system may take: asked of the holders beside it on the march's side, not of the march's own nation (R244a)
+
+- **The case** (found after R243; ADR-1170, the user's "Yes, do the arrows first"). A bold arrow is an advance, a march
+  onto land it may take today, and ADR-1162 asked it by "the territory system's own question" (`World.holdsLand`, by
+  cell). The worker asked it of the march's own nation (`holdsLand(nation, holder, cell)`); the territory system takes
+  a cell for the holder of a cell beside it (`holdsLand(an, d, c)`, `territory.ts`), the men of the nations fighting
+  beside that holder counted for it (PLAN 1.42b). For a guest the two differ. In the replay the Sudan's and Kenya's
+  fronts with Italy are held to 13 May 1943 ("raids, not conquest"), and the divisions of the nations beside the
+  British there, their own nations free against Italy, stood with marches onto Italy's land under bold arrows, on
+  cells none of which could be taken: on the own seed to 9 February 1942, 3,568 formation-days at a day's first hour
+  on R243's code (1,979 on R239's), every one flagged (`.cache/r243/arrows244.ts`).
+- **Decision.**
+  1. Whether a march may take the cell it presses on is asked as the territory system takes a cell (`advancing.ts`,
+     `mayTake`): for the holder of a cell beside it (`frontNeighbours`: its 4-neighbours and a strait's other shores)
+     that is at war with the cell's holder and not held off from it there (`World.holdsLand`, by cell: a stage's land
+     in its days), the march's men counted for that holder: its own nation, or one it fights the cell's holder beside
+     (`Wars.together`).
+  2. So a guest's march on an ally's frozen front is no advance, its own nation free; and one on an ally's fought
+     front is an advance, its own nation held off (a march under way from before the hold: R236 orders none across it).
+  3. Where no cell of the march's side touches the cell it presses on (a landing from the sea, a route that comes to it
+     corner-wise), it is asked of the march's own nation, as before (R235).
+  4. In the worker alone. The sim is not touched: the replay's course, its hashes and the pin are as before. A free game
+     has no hold, so every march that presses on an enemy's cell may take it, by either rule.
+- **Consequences.**
+  - The replay's own seed to 1991, both rules asked at each day's first hour (`.cache/r244a/diff.ts`): formation-days
+    on an advance 26,468 → 19,242. No longer 7,302: East Africa 7,058 (South Africa's, the Raj's, the Belgian
+    Congo's, Palestine's, Transjordan's and Southern Rhodesia's on the Sudan's and Kenya's land before Italy's, from
+    August 1940 to November 1942, the Belgian Congo's to September 1943), Ceylon's on the Raj's land before Japan's
+    124 (1942), Germany's on Finland's before the Soviet Union's 120 (the autumn of 1941, Finland's front held). Now
+    76: Germany's on Finland's front from 21 June to 19 September 1944 55 (R243's guests, who fight there), the
+    British on Poland's land in September 1939 11, and four more pairs of 5 days or fewer. The course is R243's (its
+    hashes on six marked days, 1939 to 1991).
+  - The checker on its six seeds to 1991: no line, no warning. A free game (seed 99, days 120, 240 and 365): the same
+    94, 26 and 72 advances, formation for formation and cell for cell.
+  - The worker's question over every formation (`.cache/r244a/time.ts`, both rules in one run): 0.103 → 0.116 ms on
+    14 May 1940, 0.030 → 0.026 on 1 January 1941, 0.156 → 0.185 on 10 June 1944; asked once a snapshot, of the
+    formations shown. `npm run bench -- G` PASS, T0 174.4 and T2 82.5 fps (the code before it, the same sitting, 172.7
+    and 81.3).
+- **Not changed.** The marches themselves (R244b): the guests still stand there with their orders; a nation looked at
+  sees its own drawn faint, to its own side of the line (`ownSideLength`, R241). What an arrow is drawn from and to
+  (R241, `pressesAt`), and which marches are asked (R96). The fight (R243, `World.standsFor`) and the take
+  (`territorySystem`).
+- **Stands on** (ADR-803). ADR-1088 (R96, the user's rule: an arrow where a nation pushes through a front, none where
+  none can): kept, more closely. ADR-1162 (R235): its decision 1 asked as it says, by the territory system's own
+  question, amended from the march's own nation to the holders beside the cell; its tests (`advancing1938h.test.ts`,
+  the held front and the stage's days; `arrowsHeld1938h.spec.ts`) green before and after. ADR-1165 (R241: the cell an
+  advance presses on, by its route): `moveArrows.test.ts` and `advancing1938h.test.ts`'s R241 case green before and
+  after. ADR-588 (a strait's shores are front neighbours): the same neighbours as the territory system's. ADR-1168
+  (R243): the sim's fight of a guest, untouched.
+- **Read.** `advancing1938h.test.ts`, six tests more (two seeds, the target 1 and 3 cells into the foe's land; and with
+  no hold), four red before: a Polish division on Czechoslovakia's land at its held front with Germany, Poland free,
+  no advance (and, two holds' hours on, the cell Germany's still, the march waiting before it); a Czechoslovak division
+  on Poland's land at its fought front, Czechoslovakia held off, an advance (the cell taken for Poland); the hosts' own
+  marches as before; with no hold both guests advances, green before. The checker (`tests/helpers/historyTrack.ts`) a
+  rule `arrows`: no formation flagged as an advance onto a cell that no holder beside it on its side may take, the
+  timeline holding it; asked apart from the worker's own function. On R243's code it tells the own seed by day 1,020
+  (Palestine's from day 958, Transjordan's, Southern Rhodesia's, the Belgian Congo's, South Africa's). And
+  `arrowsHeld1938h.spec.ts` on 1 January 1941: at the Sudan's border with Libya and Kenya's with Somaliland, 6 marches
+  of the guests, 6 drawn advancing before (4 bold arrows in view at each of four views), none after; pictures in
+  `docs/evidence/R244a/`.
+
 ## ADR-1170 · 2026-11-28 · the user's decision ("Yes, do the arrows first") · R244 in two parts, its arrows (R244a) taken before R242; the full cure asked again
 
 - **The case.** The user asked how R243 went and whether to extend it. Answered: R243 met every bar of its AT and is
@@ -21,8 +82,14 @@ from AoC are tagged **[AoC-DEVIATION]**.
   ADR-1167's question of two cells; who orders the marches is not read); R245 a seam of its own, kept as filed.
 - **Ruled** (the user, 2026-11-28: "Yes, do the arrows first"). R244 is split: R244a, the arrows, first of the open
   items; R244b, the marches, where R244 stood, after R242, as filed, with the two reads named.
-- **Asked** (the user, in the same message: "Should we do the full cure?"). To be answered at the end of R244a's
-  sitting; not ruled.
+- **Asked** (the user, in the same message: "Should we do the full cure?"). Answered at the end of R244a's sitting,
+  the builder's advice: not now. After R244a what is left of the holds asked by pair is small and mostly unseen:
+  R244b's marches stand at the frozen lines with no bold arrow, a frozen front as the timeline means it ("raids, not
+  conquest"); R245's American formations outside France's stage are some days of September 1944. The full cure is
+  several sittings and the replay proved again from 1938 (ADR-1167), and it reaches the way-finding (`passageOf`'s
+  masks by nation, kept by key), the planner, combat, territory, the set-downs and the stages; R243, forecast as one
+  item, took three attempts and three full proofs and filed two items. It pays where more history is scripted
+  (ADR-1167): taken then, as a batch of its own after a release. Not ruled.
 
 ## ADR-1169 · 2026-11-28 · accepted · An order given while the historical track runs ends it before it is judged, and is judged by the world the end sets free (R240)
 

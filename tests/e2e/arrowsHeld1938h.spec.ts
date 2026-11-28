@@ -12,6 +12,10 @@ import { lookAt } from './mapView';
 // on. No arrow is bold across a held front, also in the days of a stage elsewhere (Southern Norway's, from 2 April
 // 1940: asked of Germany and France alone, the hold reads as lifted then); where land can be taken (Poland in
 // September 1939, a war the track holds no front of; the West from 10 May 1940) the advances are drawn as in any war.
+// ROADMAP R244a (ADR-1171): on an ally's held front a march is none either, its own nation free against the foe: the
+// Sudan's and Kenya's lines with Italy on 1 January 1941, where the advances of South Africa's, Southern Rhodesia's,
+// Palestine's and Transjordan's divisions were drawn for months (asked of their own nations, not as the territory
+// system takes a cell, by the holders beside it). Pictures before and after in `docs/evidence/R244a/`.
 
 const ready = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
@@ -50,6 +54,11 @@ const drawn = (page: Page): Promise<{ bold: string[]; faint: number }> =>
 // The cell at Strasbourg where the five German divisions of the report stand; the Ardennes.
 const STRASBOURG: [number, number] = [1068.5, 297.5];
 const ARDENNES: [number, number] = [1062.5, 289.5];
+// ROADMAP R244a: the cells South Africa's and the others' marches pressed on in the replay's own course, on the Sudan's
+// border with Libya (by Uweinat) and on Kenya's with Somaliland; the nations beside the British there.
+const SUDAN_LIBYA: [number, number] = [1165.5, 476.5];
+const KENYA: [number, number] = [1257.5, 600.5];
+const GUESTS = ['SAF', 'SRH', 'PAL', 'TRJ', 'BCO', 'RAJ'];
 /** In the West, cells: the Low Countries, the Rhine and France's east (Poland is east of it, Norway north). */
 const inWest = (a: { x: number; y: number }): boolean => a.x >= 1040 && a.x <= 1080 && a.y >= 275 && a.y <= 310;
 
@@ -118,4 +127,37 @@ test('the replay: no bold arrow across a held front, at any zoom; the fronts fou
     expect((await drawn(page)).bold.filter((t) => t === 'GER').length, `Germany's bold arrows in the West, ${m} m/px`).toBeGreaterThanOrEqual(1);
     await page.screenshot({ path: path.join(out, `ardennes-1940-05-14-${m}m.png`) });
   }
+
+  // 1 January 1941 (ROADMAP R244a, ADR-1171): the Sudan's and Kenya's fronts with Italy are held ("raids, not
+  // conquest", to May 1943). The armies of the nations beside the British there stand with marches onto Italy's land,
+  // their own nations free against Italy: Palestine's and Transjordan's on the Sudan's border with Libya, South
+  // Africa's and Southern Rhodesia's on Kenya's with Somaliland. No cell is taken there, for no holder beside the cells
+  // they press on may take one. Asked of each march's own nation, each was drawn advancing for months.
+  const shots = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R244a') : out;
+  mkdirSync(shots, { recursive: true });
+  await toDay(page, 1096);
+  expect(await page.locator('header').first().textContent()).toContain('1 January 1941');
+  const guests = await page.evaluate(
+    ({ places, tags }) => {
+      const v = window.__warsim!.view!;
+      const tagOf = new Map(window.__warsim!.hud.stats.value!.nations.map((n) => [n.id, n.name.replace('nation.', '')]));
+      return v
+        .formationIds()
+        .map((id) => ({ id, tag: tagOf.get(v.formationTitle(id)!.nation) ?? '?', at: v.formationPos(id)! }))
+        .filter((g) => tags.includes(g.tag) && v.formationMoving(g.id) && places.some(([x, y]) => Math.hypot(g.at[0] - x, g.at[1] - y) < 20))
+        .map((g) => ({ tag: g.tag, advancing: v.formationAdvancing(g.id) }));
+    },
+    { places: [SUDAN_LIBYA, KENYA], tags: GUESTS },
+  );
+  process.stderr.write(`R244a 1 Jan 1941: ${guests.length} marches of the guests at the two lines, ${guests.filter((g) => g.advancing).length} advancing: ${[...new Set(guests.map((g) => g.tag))].map((t) => `${t} ${guests.filter((g) => g.tag === t).length}`).join(', ')}\n`);
+  const pictures: [string, [number, number]][] = [['sudan-libya', SUDAN_LIBYA], ['kenya', KENYA]];
+  for (const [name, at] of pictures) {
+    for (const m of [1000, 400]) {
+      await lookAt(page, ...at, m);
+      await page.screenshot({ path: path.join(shots, `${name}-1941-01-01-${m}m.png`) });
+      expect((await drawn(page)).bold.filter((t) => GUESTS.includes(t)), `the guests' bold arrows at ${name}'s line, ${m} m/px`).toEqual([]);
+    }
+  }
+  expect(guests.length, "the guests' marches at the Sudan's and Kenya's lines").toBeGreaterThanOrEqual(3);
+  expect(guests.filter((g) => g.advancing), "the guests' marches drawn advancing").toEqual([]);
 });

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ADVANCE_REACH_KM } from '../../src/shared/advances';
+import { ADVANCE_REACH_KM, pressesAt } from '../../src/shared/advances';
+import { isLand } from '../../src/shared/terrain';
 import type { TimelineFile } from '../../src/sim/data/schemas';
 import { kmPerCell, project } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
-import { marchTo } from '../../src/sim/systems/movement';
+import { marchTo, waitsForFront } from '../../src/sim/systems/movement';
+import { frontNeighbours, holdHours } from '../../src/sim/systems/territory';
 import { FIGHT_DAYS, TRACK_PROBE } from '../../src/sim/track';
 import { Domain, type World } from '../../src/sim/world';
 import { advancing } from '../../src/worker/advancing';
@@ -177,4 +179,154 @@ describe('an advance is by its route, and presses on the first cell of it an ene
     expect(Array.from(w.paths.get(round)!).some((cell) => w.cells.controller[cell] === POL)).toBe(false);
     expect(advancing(w, [round], km).has(round)).toBe(false);
   }, 300_000);
+});
+
+// ROADMAP R244a (ADR-1171; found after R243, `.cache/r243/arrows244.ts`; taken first by the user: ADR-1170). The
+// territory system takes a cell for the holder of a cell beside it, at war with the cell's holder and not held off
+// from it there, the men of the nations fighting beside that holder counted for it (PLAN 1.42b). The worker asked
+// the hold of the march's own nation: a South African division on the Sudan's land, its nation free against Italy and
+// the Sudan's front held, pressed on Italian cells under a bold arrow for months, and none of them was ever taken.
+// Now an advance is asked as the cell is taken: by the holders beside it on the marcher's side. Germany against Poland
+// and Czechoslovakia, the two on one side; Germany's front with Czechoslovakia held, with Poland free.
+describe("a guest's march is an advance as the territory system takes the cell it presses on (ROADMAP R244a)", () => {
+  const WAR2: TimelineFile['events'][number] = { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['POL', 'CZS'] };
+  const HOLD_CZS: TimelineFile['events'][number] = { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['GER'], ['CZS']], until: '1939-01-01' };
+  /** The cells of central Europe looked in: Germany's borders with Poland and with Czechoslovakia. */
+  const BOX = { x0: 1085, x1: 1150, y0: 245, y1: 300 };
+
+  /** The world of `events` on `seed` three hours in, its AI off. */
+  const still = (events: TimelineFile['events'], seed: number): Sim => {
+    const sim = new Sim({ scenario: '1938h', seed, assets: assets1938(SIZE_1938.w) }, { events });
+    sim.step(3, quiet);
+    sim.world.settings.aiEnabled = false;
+    return sim;
+  };
+  /** Formation `f` put in the middle of `cell`, off any march, in good order. */
+  const put = (w: World, f: number, cell: number): void => {
+    const c = w.formations.cols;
+    c.x[f] = (cell % w.cells.w) + 0.5;
+    c.y[f] = Math.floor(cell / w.cells.w) + 0.5;
+    c.moving[f] = 0;
+    c.engaged[f] = 0;
+    c.retreat[f] = 0;
+    c.home[f] = 0;
+    c.org[f] = 1;
+    w.paths.delete(f);
+    w.playerOrders.delete(f);
+  };
+  /** Whether a cell of `nation`'s touches `cell` as the territory system has it (`frontNeighbours`). */
+  const touches = (w: World, cell: number, nation: number): boolean => frontNeighbours(w, cell, []).some((a) => w.cells.controller[a] === nation);
+  /**
+   * A march of a land formation of `nation` (none of `used`, then added) put on a cell of `host`'s land, onto
+   * Germany's land `depth` cells on from the German cell beside it: the first German cell of its route
+   * (`pressesAt`, whatever may be taken) within a cell of where it stands and one for which `ok`. The cells land, no
+   * land formation within 5 cells of them, 7 cells or more from where the marches of `from` stand (then added).
+   * `asBefore`: ordered as before the hold began (R236: no way over a held foe's land). The formation, the cell it
+   * presses on, and whether the worker calls the march an advance.
+   */
+  const march = (
+    w: World,
+    nation: number,
+    host: number,
+    depth: number,
+    used: number[],
+    from: number[],
+    asBefore: boolean,
+    ok: (pressed: number) => boolean,
+  ): { f: number; pressed: number; advance: boolean } => {
+    const W = w.cells.w;
+    const ctl = w.cells.controller;
+    const c = w.formations.cols;
+    const GER = id('GER');
+    const km = kmPerCell(W);
+    const at: [number, number][] = [];
+    w.formations.forEach((g) => {
+      if (w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g)) at.push([c.x[g]!, c.y[g]!]);
+    });
+    const dist = (a: number, b: number): number => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
+    const lonely = (cell: number): boolean => at.every(([x, y]) => Math.hypot(x - (cell % W) - 0.5, y - Math.floor(cell / W) - 0.5) > 5);
+    const land = (cell: number, holder: number): boolean => ctl[cell] === holder && isLand(w.cells.terrain[cell]!);
+    let f = 0;
+    w.formations.forEach((g) => {
+      if (f === 0 && !used.includes(g) && c.nation[g] === nation && w.rules?.templates[c.template[g]!]?.domain === Domain.land && !w.offLand(g) && !w.heroes.has(g)) f = g;
+    });
+    expect(f, `a land formation of nation ${nation}`).toBeGreaterThan(0);
+    used.push(f);
+    for (let y = BOX.y0; y <= BOX.y1; y++) {
+      for (let x = BOX.x0; x <= BOX.x1; x++) {
+        const p = y * W + x;
+        if (!land(p, host) || !lonely(p) || from.some((q) => dist(p, q) < 7)) continue;
+        for (const q of [p - 1, p + 1, p - W, p + W]) {
+          const t = q + (q - p) * depth;
+          if (!land(q, GER) || !lonely(q) || !land(t, GER)) continue;
+          put(w, f, p);
+          TRACK_PROBE.holdsOff = asBefore;
+          let given: boolean;
+          try {
+            given = marchTo(w, f, (t % W) + 0.5, Math.floor(t / W) + 0.5);
+          } finally {
+            TRACK_PROBE.holdsOff = false;
+          }
+          if (!given) continue;
+          const path = w.paths.get(f)!;
+          const k = pressesAt(path, c.pathStep[f]!, c.x[f]!, c.y[f]!, nation, W, ADVANCE_REACH_KM / km, (cell) => ctl[cell]!, (a, b) => w.wars.atWar(a, b));
+          if (k < 0 || ctl[path[k]!] !== GER || dist(p, path[k]!) > 1 || !ok(path[k]!)) continue;
+          from.push(p);
+          return { f, pressed: path[k]!, advance: advancing(w, [f], km).has(f) };
+        }
+      }
+    }
+    throw new Error(`no march of nation ${nation} from nation ${host}'s land onto Germany's for the case`);
+  };
+
+  // Swept (ADR-829): two seeds, the target 1 and 3 cells into Germany's land, the front with Czechoslovakia held or not.
+  for (const seed of [SEED_1938H, 7]) {
+    for (const depth of [1, 3]) {
+      it(`a march on an ally's frozen front, its nation free, is none; on an ally's fought front, its nation held off, one (seed ${seed}, ${depth} cells in)`, () => {
+        const sim = still([WAR2, HOLD_CZS], seed);
+        const w = sim.world;
+        const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+        expect(w.holds(GER, CZS) && !w.holds(GER, POL) && w.wars.together(POL, CZS, GER)).toBe(true);
+        const used: number[] = [];
+        const from: number[] = [];
+        const czOnly = (cell: number): boolean => touches(w, cell, CZS) && !touches(w, cell, POL);
+        const plOnly = (cell: number): boolean => touches(w, cell, POL) && !touches(w, cell, CZS);
+        // A Polish division on Czechoslovakia's land, before a German cell that of its side only Czechoslovakia's
+        // touch, held off from Germany: no advance (before R244a one: its own nation is free).
+        const frozen = march(w, POL, CZS, depth, used, from, false, czOnly);
+        expect(frozen.advance, "the Polish guest at Czechoslovakia's frozen line is an advance").toBe(false);
+        // A Czechoslovak division on Poland's land, before a German cell that of its side only Poland's touch, free
+        // against Germany (ordered as before the hold): an advance (before R244a none: its own nation is held off).
+        const fought = march(w, CZS, POL, depth, used, from, true, plOnly);
+        expect(fought.advance, "the Czechoslovak guest at Poland's fought front is an advance").toBe(true);
+        // The hosts' own marches as before (R235): from Czechoslovakia's land none, from Poland's one.
+        expect(march(w, CZS, CZS, depth, used, from, true, czOnly).advance, "a Czechoslovak march from Czechoslovakia's land is an advance").toBe(false);
+        expect(march(w, POL, POL, depth, used, from, false, plOnly).advance, "a Polish march from Poland's land is an advance").toBe(true);
+        // As the territory system has it, two holds' hours on, the others' marches taken back: the cell the Polish
+        // guest presses on is Germany's still, and it waits before it, no advance; the one by the Czechoslovak guest is
+        // taken, for Poland.
+        for (const g of used) {
+          if (g === frozen.f) continue;
+          w.formations.cols.moving[g] = 0;
+          w.paths.delete(g);
+        }
+        for (let h = 0; h < 2 * holdHours(w) + 2; h++) sim.step(1, quiet);
+        expect(w.cells.controller[frozen.pressed], "the cell at Czechoslovakia's frozen line").toBe(GER);
+        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it').toBe(true);
+        expect(advancing(w, [frozen.f], kmPerCell(w.cells.w)).has(frozen.f), 'the Polish guest is an advance').toBe(false);
+        expect(w.cells.controller[fought.pressed], "the cell at Poland's fought front").toBe(POL);
+      }, 300_000);
+    }
+    it(`with no hold the same guests' marches are advances, as in any war (seed ${seed})`, () => {
+      const w = still([WAR2], seed).world;
+      const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+      expect(w.holds(GER, CZS) || w.holds(GER, POL)).toBe(false);
+      const used: number[] = [];
+      const from: number[] = [];
+      const czOnly = (cell: number): boolean => touches(w, cell, CZS) && !touches(w, cell, POL);
+      const plOnly = (cell: number): boolean => touches(w, cell, POL) && !touches(w, cell, CZS);
+      expect(march(w, POL, CZS, 1, used, from, false, czOnly).advance, "the Polish guest on Czechoslovakia's land").toBe(true);
+      expect(march(w, CZS, POL, 1, used, from, false, plOnly).advance, "the Czechoslovak guest on Poland's land").toBe(true);
+    }, 300_000);
+  }
 });

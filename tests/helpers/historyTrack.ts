@@ -1,4 +1,4 @@
-import { project } from '../../src/sim/data/projection';
+import { kmPerCell, project } from '../../src/sim/data/projection';
 import type { Admin1Meta } from '../../src/shared/admin1';
 import { dayOfIso } from '../../src/shared/calendar';
 import { Refusal } from '../../src/shared/commands';
@@ -8,7 +8,9 @@ import { SEED_1938H, TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario19
 import { Sim } from '../../src/sim/sim';
 import { cellDist, CONTACT_CELLS, elementIndex } from '../../src/sim/systems/elements';
 import { waitsForFront } from '../../src/sim/systems/movement';
+import { frontNeighbours } from '../../src/sim/systems/territory';
 import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
+import { advancing } from '../../src/worker/advancing';
 import { matchColumns, referenceHolders, referenceOwners } from '../../tools/diag/historyMatch';
 import { Breaks, bondsOf, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
 import { assets1938 } from './earth';
@@ -46,6 +48,13 @@ import { deltaE } from '../../src/shared/color';
 //           another nation than its own is not found at two days' first hours running in contact with a foe's
 //           formation and out of the fight, the two not held off as they stand; nor in a fight, every foe's formation
 //           in its contact held off from it as they stand.
+//   arrows  no land formation is drawn advancing (the worker's `advancing`, `FormationFlag.advancing`: a bold arrow) onto
+//           a cell that no holder beside it on its side may take, the timeline holding it (ROADMAP R244a, ADR-1171): as
+//           the territory system takes a cell, for the holder of a cell beside it (`frontNeighbours`) at war with the
+//           cell's holder and not held off from it there (`World.holdsLand`), the formation's men counted for that
+//           holder (its own nation, or one it fights beside, `Wars.together`); where no cell of its side touches the
+//           one it presses on (a landing), asked of its own nation (R235). Before R244a the worker asked its own nation
+//           alone: South Africa's divisions on the Sudan's land pressed on Italy's cells under bold arrows for months.
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -211,6 +220,39 @@ function guests(w: World, seen: Map<number, string>): string[] {
 }
 
 /**
+ * The land formations drawn advancing onto a cell no holder beside it on their side may take (`arrows`, R244a), at
+ * this day's first hour: each march the worker calls an advance (`advancing`, of every formation on the march), and the
+ * cell it presses on asked as the territory system takes a cell, apart from the worker's own question. A bold arrow is
+ * drawn from the flag of every snapshot, so one read is a break.
+ */
+function boldArrows(w: World): string[] {
+  const c = w.formations.cols;
+  const ctl = w.cells.controller;
+  const ids: number[] = [];
+  w.formations.forEach((f) => {
+    if (c.moving[f] === 1) ids.push(f);
+  });
+  const out: string[] = [];
+  const nb: number[] = [];
+  for (const [f, cell] of advancing(w, ids, kmPerCell(w.cells.w))) {
+    const n = c.nation[f]!;
+    const d = ctl[cell]!;
+    // The holders beside the cell that the formation's men count for, at war with its holder (`territorySystem`).
+    let side = false;
+    let open = false;
+    for (const a of frontNeighbours(w, cell, nb)) {
+      const an = ctl[a]!;
+      if (an === 0 || !w.wars.atWar(an, d) || (an !== n && !w.wars.together(n, an, d))) continue;
+      side = true;
+      if (!w.holdsLand(an, d, cell)) open = true;
+    }
+    if (side ? !open : w.holdsLand(n, d, cell))
+      out.push(`arrows: a formation of ${tag(n)} is drawn advancing onto a cell of ${tag(d)} that no holder beside it on its side may take, the timeline holding it`);
+  }
+  return out;
+}
+
+/**
  * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
  * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
  */
@@ -264,7 +306,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       }
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
-      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted)]);
+      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...boldArrows(w)]);
       const hb = heldAt.get(w.tick);
       if (hb) {
         const [date, by, lon, lat] = hb;
