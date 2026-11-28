@@ -1882,8 +1882,9 @@ to 27 July 1953, then sets the world free.
   Japan's gains in China by `occupy` stages; the Phoney War a
   hold; the maps' `occupied`, measured as control (R62g0, ADR-930). 1940 in the West (R62g1, ADR-931): a nation
   overrun is annexed at its capitulation (Denmark a puppet), Vichy born, the occupied zone held at peace; `leave` (an
-  armistice) and `redeploy` (a front moved by rail). 1940-41 to Iran (R62g2, ADR-932): `withdraw` (an evacuation),
-  an owner's `occupy` (land taken back), `born` of a dead nation (a revival). Barbarossa by stages (R62g3,
+  armistice) and `redeploy` (a front moved by rail). 1940-41 to Iran (R62g2, ADR-932): `withdraw` (an evacuation; its
+  nation's formations at sea for that land turn back, their transports bound for the nearest port of their nation's off
+  it: R246c, ADR-1178), an owner's `occupy` (land taken back), `born` of a dead nation (a revival). Barbarossa by stages (R62g3,
   ADR-933): the Axis lines on their dates, the pockets taken (`withdraw` with `captured`); under a hold, the other
   formations a stage leaves behind its line, of `withdraw` or `occupy`, set down on the nearest land of their own or
   an ally's in the war, two to a cell at most, the pool only for one with none within reach over land (R66c, ADR-968).
@@ -1926,7 +1927,8 @@ to 27 July 1953, then sets the world free.
   (`guest`, R243), no formation in an open stage's area and days a second day in contact with a foe of its taker's and
   out of the fight, its own nation not at war with the taker (`stage`, R245), no march drawn advancing onto a cell that
   no holder beside it on its side may take (`arrows`, R244a; with none beside it, the holder of the cell its route comes
-  from where of its side, R244c). While it steers
+  from where of its side, R244c), no formation at sea in the hour of its nation's `withdraw` ashore from that voyage
+  on the land it was withdrawn from (`boats`, R246c). While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not
   (R63, ADR-951).

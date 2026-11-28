@@ -616,6 +616,31 @@ on separate P-cores (a ratio, not an absolute figure).
     168, 154 and 105 of 200 samples (174, 133, 126; bar 67), Uranus 26, 27, 23 of 28. The replay's five browser specs
     green by hand. The tick on the replay's eight years 1.84 → 1.63 and 1.77 → 1.73 ms (a pair at once, cores swapped;
     another course). Pictures before and after in `docs/evidence/R246/`.
+- [x] R246c **In the replay formations at sea for a land their army is taken from land there days later and hold it for
+  years** (found by R246b's read; ADR-1178; done before R246b, which stands on it). A `withdraw` takes the land formations
+  standing in its ring. One aboard a transport bound for that land sails on, lands after the surrender and takes the cell
+  it stands on. With East Africa's army taken on 19 May 1941 (R246b's draft) Axis boats at sea that hour still land at
+  Assab (own seed, 3 Italian formations and 4 German) and Berbera (seeds 2 and 4, German), and 39 to 50 British formations
+  stand round the one cell, to November 1942 or December 1943, with or without a hold between Italy and Britain. In the
+  replay as it stands the case is Corregidor's (6 May 1942): of the timeline's 53 withdraws, on eight seeds (1938, 1 to 5,
+  37701, 38701; `.cache/r246/bound.ts`), it alone has boats bound for its ring in its hour, 2, 3, 2, 2 and 3 American
+  divisions on seeds 1, 2, 3, 37701 and 38701. On four of the five they land on Mindanao, and the United States holds 249
+  to 251 of the stage's 785 cells from then on. AT: on those eight seeds no formation at sea in the hour of its nation's
+  `withdraw` comes ashore from that voyage on the land of the ring; the own seed's course, with no such boat, hash for
+  hash R246a's; a test red before that sweeps the hours out at sea, the hour of the day, the army captured or withdrawn and
+  the men aboard on two seeds; a checker rule, red on R246a's code; the checker's six seeds; the census at its bars and
+  D-Day's on 37701 and 38701; the pin unchanged.
+  - Done (a rule of the event's, ADR-1178): a `withdraw` turns back its nation's formations at sea for the ring's land.
+    Their transports sail for the nearest port of their nation's off it, and they go ashore where those stand next, as a
+    landing thrown back does. Held by `trackBoats1938h.test.ts` (6 tests, 4 red on R246a's code, its two controls green
+    before and after: a boat bound beside the ring, another nation's boat bound into it). The checker's new rule, `boats`,
+    reads the landings: on R246a's code it tells the Americans of 6 May 1942 on seeds 2, 3, 37701 and 38701 (day 1602) and
+    nothing on seed 1, whose boats do not land; with the rule no line on seeds 1938 and 1 to 5 to 1991 and on 37701 and
+    38701 to day 1660. The own seed: 24 marked days of 1 July 1940 to 1 September 1945 and the end of the 2nd (3a885d5e),
+    hash for hash R246a's. The census on 37701 and 38701: large land fronts with both sides near 22 of 24 and 19 of 25 (19
+    of 24 and 20 of 25; bar two thirds), both engaged 12 and 10 (13 and 11; bar 9), D-Day 125 and 122 of 200 samples (154
+    and 105; bar 67), Uranus 27 and 27 of 28 (27 and 23). On those five seeds the Philippines are Japan's whole; the
+    Americans who turned back go to Burma on four of them (R248). The pin unchanged.
 - [ ] R246b **In the replay Italy's army of East Africa is not taken in May 1941: with the British army there (R246a) Italy
   has Eritrea, and on some seeds Somalia, to September 1943** (found by R246a's read; ADR-1176). The timeline gives
   Ethiopia back on 5 May 1941 and Eritrea and Somalia to Britain's hands on the 19th (ADR-932), takes no army there, and
@@ -713,7 +738,9 @@ the critic run, as advised; or left here until after the release):
   1 January 1943, 42 (444k of 1,352k men) in 1944, 49 in 1945 with 60 in New Guinea, none of them in a fight. By seed on 22
   July 1942 (`.cache/r246/pacific.ts`), cells: Borneo 170 American; Borneo 197 British; the Philippines 251 American; the
   Philippines 251 American and Borneo 260 British; Borneo 219 American; Borneo 797 American (seeds 1938, 1 to 5). R245's
-  course has it too, but on the own seed and seed 4: the Philippines 226, 251, 251 and 225 on seeds 1, 2, 3 and 5. The
+  course has it too, but on the own seed and seed 4: the Philippines 226, 251, 251 and 225 on seeds 1, 2, 3 and 5. With
+  R246c the Philippines are Japan's on all of them, and on 22 July 1942 the United States holds land of Burma, 391, 178, 342
+  and 117 cells on seeds 1, 2, 3 and 37701 (17, 29, 31 and 26 of its formations there on 1 January 1943). The
   likely mend, the timeline's: on the hold's day the land of the Indies and the Philippines held as the map of 1 November
   1942 draws it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United
   Kingdom holds a cell of Borneo, Java, Sumatra or the Philippines from 23 July 1942 to 1 January 1944; on the own seed's

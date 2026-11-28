@@ -1,8 +1,10 @@
+import { forEachCellInRing } from '../../src/sim/data/ownership';
 import { kmPerCell, project } from '../../src/sim/data/projection';
 import type { Admin1Meta } from '../../src/shared/admin1';
 import { dayOfIso } from '../../src/shared/calendar';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
+import { isLand } from '../../src/shared/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
@@ -66,6 +68,10 @@ import { deltaE } from '../../src/shared/color';
 //           foe's land, a landing). Before R244a the worker asked its own nation alone: South Africa's divisions on the
 //           Sudan's land pressed on Italy's cells under bold arrows for months; before R244c, so did a march corner-wise
 //           (Finland's divisions on German-held ground before the Soviet Union's in August 1944).
+//   boats   no formation that is at sea in the hour a `withdraw` takes its nation's army out of a land comes ashore from
+//           that voyage on that land (ROADMAP R246c, ADR-1178), read from the landings (`FormationLanded`), its ring's
+//           land worked out here. Before R246c the American divisions bound for Mindanao on 6 May 1942 landed on it
+//           after Corregidor had surrendered, and held a third of its stage's land (251 of 785 cells) on 1 August 1942.
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -348,6 +354,50 @@ function boldArrows(w: World): string[] {
   return out;
 }
 
+/** A withdraw a formation was at sea in the hour of (`boats`, R246c): the event's number, and the land of its ring. */
+interface Left {
+  i: number;
+  land: ReadonlySet<number>;
+}
+
+/** Before an hour: the formations at sea of each nation a `withdraw` of this hour takes out of a land, noted in `seen`. */
+function atSea(w: World, seen: Map<number, Left[]>): void {
+  const t = w.track!;
+  for (let i = t.next; i < t.events.length && t.ticks[i]! <= w.tick; i++) {
+    const e = t.events[i]!;
+    if (e.kind !== 'withdraw') continue;
+    const n = TAGS_1938H.indexOf(e.nation) + 1;
+    const land = new Set<number>();
+    for (const f of w.embarked.keys()) {
+      if (w.formations.cols.nation[f] !== n) continue;
+      if (land.size === 0) {
+        forEachCellInRing(e.ring, w.cells.w, w.cells.h, (c) => {
+          if (isLand(w.cells.terrain[c]!)) land.add(c);
+        });
+      }
+      const l = seen.get(f) ?? [];
+      l.push({ i, land });
+      seen.set(f, l);
+    }
+  }
+}
+
+/** After an hour: those of `seen` that came ashore in it on the land they were to leave (`ev`: the hour's events); those off the sea are out of it. */
+function landedOnIt(w: World, seen: Map<number, Left[]>, ev: ArrayLike<number>): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < ev.length; k += 6) {
+    if (ev[k + 1] !== EventKind.FormationLanded) continue;
+    const cell = Math.floor(ev[k + 5]!) * w.cells.w + Math.floor(ev[k + 4]!);
+    for (const { i, land } of seen.get(ev[k + 2]!) ?? []) {
+      const e = w.track!.events[i]!;
+      if (land.has(cell)) out.push(`boats: a formation of ${tag(ev[k + 3]!)} at sea in the hour of event ${i + 1} (${e.date}${e.note ? `, ${e.note}` : ''}) comes ashore on the land it was withdrawn from`);
+    }
+    seen.delete(ev[k + 2]!);
+  }
+  for (const f of [...seen.keys()]) if (!w.embarked.has(f)) seen.delete(f);
+  return out;
+}
+
 /**
  * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
  * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
@@ -381,10 +431,12 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const behind = new Map<number, number>();
   const hosted = new Map<number, string>();
   const leftOutOf = new Set<number>();
+  const boats = new Map<number, Left[]>();
   const heldAt = new Map(own ? HELD_BY.map((h) => [(dayOfIso(h[0]) - dayOfIso('1938-01-01')) * 24 + 12, h] as const) : []);
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
     if (sim.tick >= t.endTick) handover = new Map(sim.world.alliances.list.map((a) => [tag(a.leader), a.members.map(tag).sort()]));
+    atSea(sim.world, boats);
     sim.step(1, (w: World) => {
       const ev = w.out.events;
       const where = `${label} day ${Math.floor((w.tick - 1) / 24)}`;
@@ -402,6 +454,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
           breaks.add(where, [`course: ${kind === EventKind.WarDeclared ? 'war' : 'peace'} ${tag(a)} and ${tag(b)} (kind ${kind}) in an hour of no timeline event`]);
       }
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
+      if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
       if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w)]);
       const hb = heldAt.get(w.tick);

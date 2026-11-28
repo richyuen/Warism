@@ -5,6 +5,42 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1178 · 2026-11-28 · accepted · A `withdraw` turns back its nation's boats bound for the land it leaves (R246c)
+
+- **The case** (found by R246b's read; ROADMAP R246c). A `withdraw` takes the land formations that stand in its ring, and
+  left one aboard a transport bound for that land to sail on. It lands days after its army has surrendered, on a cell that
+  is nobody's to defend, and what stands round the cell stands there for years. The replay's own case is Corregidor (6 May
+  1942; seeds 2, 3, 37701 and 38701: the Americans have a third of the Philippines' stage to the hold of 22 July 1942 and
+  on). The own seed has none, and with East Africa's army taken (R246b) it has Assab.
+- **Decision.** The event turns them back. Each formation of its nation aboard with a landing on the ring's land loses that
+  landing; its transports sail for the nearest port of its nation's that is not on that land, though the land be still its
+  own in that hour (an `occupy` of the same hour comes after); it goes ashore where they stand next, as one thrown back
+  from a beach does (PLAN 4.5b). Every `withdraw` does so, with or without `captured`: a nation that leaves a land sends
+  nobody on to it. Boats of its own bound elsewhere, and other nations', sail on.
+- **Why the event and not the landing.** The boats are not a landing the AI chose against the timeline (ADR-949 lets it land
+  within an objective alone): they are the ferry, which brings men to a front of the nation's own, and the front ends while
+  they are at sea. A hold between Italy and Britain from May 1941 (drafted, read on three seeds) leaves Assab and Berbera as
+  they are, for a ferry's landing on its own ground is not a move against a foe. A rule that a landing takes no cell of a
+  held foe's has no case: on eight seeds to September 1945 no voyage ends on a cell closed to it. A second `withdraw` some
+  days on would take men on a date history does not have, and only those ashore by then. Taken at sea with the army they
+  would be lost to a surrender they were never at.
+- **Why no flag.** On every withdraw of the timeline the event says the same (an evacuation, a pocket, a surrender): the
+  land is left. Of the 53, on eight seeds, it decides at one, on five of them.
+- **Consequences.**
+  - The own seed's course is R246a's, hash for hash. Seeds 4 and 5 have no boat to turn back. On 1, 2, 3, 37701 and 38701
+    another course from 6 May 1942; the census, D-Day's bar and the checker hold (ROADMAP R246c).
+  - On those five seeds the Philippines are Japan's whole. On four the divisions that turned back go to Burma, whose front
+    is open to Americans until 22 July 1942, and stay: R248's ground, moved and not mended, and named there.
+  - The checker has the rule, `boats` (ADR-804): no formation at sea in the hour of its nation's `withdraw` comes ashore
+    from that voyage on the ring's land, read from the landings, the ring's land worked out apart from the track's.
+- **Stands on** (ADR-803). ADR-932, ADR-933 and ADR-968 (`withdraw`, its pockets and its set-down): the formations standing
+  there as before, `trackLevers1938h`, `trackLeft1938h` green before and after. R62i0's `fleets`: the transports gone with
+  the fleet, the men aboard are lost with them, as before. ADR-1166 and SPEC §7.7 (one aboard is left): left where it is,
+  its landing alone is ended. PLAN 4.5b (thrown back): the same way ashore, `landingRepulse1938` green before and after.
+  ADR-949: the ferry as before. ADR-643 (a landing's target locked until ashore): left as it is, so its plan's other boats
+  do not aim there afresh; `invasionBound1938`, `ferry1938`, `landing1938` green before and after. PLAN 7.35b4b (a transport
+  group's home is its nation's ports): the same ports, without those on the land left.
+
 ## ADR-1177 · 2026-11-28 · proposed, the user's decision · The American army masses at a foothold the AI made in Asia in 1942: whether it joins Batch 61 before the critic run (R248)
 
 - **The question.** ADR-1175 said it was not known where the armies go with R246's ring mended. Read now: out of the

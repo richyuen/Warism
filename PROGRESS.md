@@ -1148,3 +1148,26 @@
   land. The test and the bars never used it.
 - Found and not this item's, parked until the user says (ADR-1177): R248. R247's and R244b's figures are of the course
   before: noted at each.
+
+## 2026-11-28 — R246c: a `withdraw` turns back its nation's boats bound for the land it leaves (ADR-1178)
+
+- Found by R246b's read: with Italy's army of East Africa taken on 19 May 1941 the Axis's boats at sea that hour still
+  landed at Assab and Berbera, and the British army stood round one cell for years (`stands.ts`, `landers.ts`, `flips.ts`).
+  A hold between Italy and Britain did not change it. So the rule first, alone, and East Africa on top of it.
+- The rule: `turnBack` (`track.ts`), called by `withdraw` after its formations; `nearestOwnPort` and `sailHome` take the
+  land not to sail to. One decision of the sim's, reached only from that event.
+- `trackBoats1938h.test.ts` (new, 6 tests; 4 red on R246a's code, 2 controls green on both): a boat 0, 1, 6, 24 and 96
+  hours out and two hours from landing, two hours of the day, captured or withdrawn, one and two aboard, seeds 1938 and 7;
+  the land its foe's two hours on. Two slips of its first drafts: the port's cell is not the landing's (Massawa lands one
+  cell off), and the one "0 h out" goes ashore within the event's own hour. Read again on HEAD's code after they were mended.
+- The checker's `boats` (`tests/helpers/historyTrack.ts`): on R246a's code red on seeds 2, 3, 37701 and 38701 (day 1602),
+  with the rule no line (`check.ts`, bundled): seeds 1938 and 1 to 5 to 1991, 37701 and 38701 to day 1660. Seed 1's two
+  boats land nowhere on the Philippines on R246a's code either: no line on it.
+- Where the rule decides (`bound.ts`, every withdraw on eight seeds): Corregidor, seeds 1, 2, 3, 37701, 38701. Marks of
+  the own seed equal R246a's (24 days of 1940 to 1945, the end 3a885d5e), compared as text: awk took `7848e650` for a number.
+- Census (`trackFronts.ts`) on 37701 and 38701, the Pacific before and after: ROADMAP R246c, R248.
+- Green by hand on it: `trackBoats1938h`, `trackLevers1938h`, `trackLeft1938h`, `trackFight1938h`, `landing1938`,
+  `landingRepulse1938`, `invasionBound1938`, `ferry1938` (50 tests), `specRefs`. No hot path touched: the tick not read
+  again (an event's work, and one set asked at a port when a port is sought with one).
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (520 files, 2,782 tests). One red in the crowd,
+  `snapshot-perf`, green alone, as in R243's to R245's gates. The pin of seed 99 unchanged; typecheck, lint, build green.

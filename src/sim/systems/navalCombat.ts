@@ -513,9 +513,10 @@ export function keyAt(world: World, keys: Int32Array, x: number, y: number): num
  * -1: one in the basin of the fleet's water (`basinOf`, PLAN 4.8o; the world's seas where the fleet
  * stands on no zone), not a port across land on a lake; nor one behind a passage shut to the
  * fleet's nation (`waterKeys`, PLAN 7.35d2d3a, ADR-553), whose way `orderSail` refuses. With none,
- * the fleet has no home it reaches, and `sailHome` leaves it where it is.
+ * the fleet has no home it reaches, and `sailHome` leaves it where it is. Not one on a cell of `but`
+ * (the land its nation is withdrawn from: ROADMAP R246c).
  */
-export function nearestOwnPort(world: World, id: number): number {
+export function nearestOwnPort(world: World, id: number, but?: ReadonlySet<number>): number {
   const c = world.formations.cols;
   const home = homeOf(world, id);
   const water = portSeaOf(world);
@@ -529,7 +530,7 @@ export function nearestOwnPort(world: World, id: number): number {
   world.ports.forEach((p, i) => {
     const at = water[i]!;
     // A zone of no basin (`basin` 0) is no port's water a ship reaches, as before the keys.
-    if (!home(world.cells.controller[p.cell]!) || at < 0 || basin[sea.zoneOf[at]!] === 0 || keys[sea.zoneOf[at]!] !== mine) return;
+    if (!home(world.cells.controller[p.cell]!) || at < 0 || basin[sea.zoneOf[at]!] === 0 || keys[sea.zoneOf[at]!] !== mine || but?.has(p.cell)) return;
     const d = seaKm(world, c.x[id]!, c.y[id]!, (at % w) + 0.5, Math.floor(at / w) + 0.5);
     if (d < bd) {
       bd = d;
@@ -553,9 +554,9 @@ export function atOwnPort(world: World, id: number): boolean {
   return dx <= world.atSize(AT_PORT_CELLS) && Math.abs(Math.floor(at / w) - Math.floor(c.y[id]!)) <= world.atSize(AT_PORT_CELLS);
 }
 
-/** Fleet `id` sails for `nearestOwnPort`; it stands where it is with none, or with no way to it. */
-export function sailHome(world: World, id: number): boolean {
-  const at = nearestOwnPort(world, id);
+/** Fleet `id` sails for `nearestOwnPort` (not one on `but`); it stands where it is with none, or with no way to it. */
+export function sailHome(world: World, id: number, but?: ReadonlySet<number>): boolean {
+  const at = nearestOwnPort(world, id, but);
   const w = world.cells.w;
   return at >= 0 && orderSail(world, id, (at % w) + 0.5, Math.floor(at / w) + 0.5);
 }

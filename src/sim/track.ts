@@ -31,6 +31,7 @@ import { applyTraits } from './traits';
 import { traitMask } from '../shared/traits';
 import { detonate } from './systems/nuclear';
 import { waitsForFront } from './systems/movement';
+import { sailHome } from './systems/navalCombat';
 import { leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
 import { applyCommand } from './tick';
 import { ATTACKERS, DEFENDERS } from './wars';
@@ -792,6 +793,24 @@ function setDownBehind(world: World, i: number, lost: ReadonlySet<number>, place
 }
 
 /**
+ * The boats of a nation withdrawn from the land of `lost` (R246c, ADR-1178): each formation of `n` aboard for a landing
+ * on that land turns back where it is. Its transports sail for their nearest port off that land, and it goes ashore where
+ * they stand next, as one thrown back does (PLAN 4.5b). Before, it landed days after its army had surrendered and took
+ * the cell (the Philippines in May 1942).
+ */
+function turnBack(world: World, n: number, lost: ReadonlySet<number>): void {
+  const fleets = new Set<number>();
+  for (const [i, e] of [...world.embarked].sort((a, b) => a[0] - b[0])) {
+    if (world.formations.cols.nation[i] !== n || !lost.has(e.land)) continue;
+    e.land = -1;
+    e.water = -1;
+    // Its transports gone with the nation's ships (a withdraw with `fleets`): it is lost with them.
+    if (world.formations.has(e.fleet)) fleets.add(e.fleet);
+  }
+  for (const f of fleets) sailHome(world, f, lost);
+}
+
+/**
  * A nation of the scenario born (R62d): unborn until now (or dead, brought back: R62g2), it takes the land in the ring of `from` as a transfer does,
  * with cores on the provinces whose centre it holds, its capital the city of its own nearest its table's (else
  * `relocateCapital`), the techs of the nation that gave most (the nuclear aside), START_GOLD and the scenario's
@@ -1194,6 +1213,7 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
         }
         applyCommand(world, { kind: 'removeFormation', id: i });
       }
+      turnBack(world, n, inRing);
       // Applied however many it found: a ring cleared (an empty pocket is no event passed over).
       return Refusal.None;
     }
