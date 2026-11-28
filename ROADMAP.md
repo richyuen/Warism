@@ -577,7 +577,7 @@ on separate P-cores (a ratio, not an absolute figure).
     the ground, seeds 3 and 5 left that course (a Bulgarian division left five days behind the German line, unsupplied):
     hence the two. The tick on the same hash 1.79 → 1.83 and 1.81 → 1.79 ms (two pairs of runs and a third by system), combat 0.395
     → 0.397. The pin unchanged. Filed: R246, R247 (ADR-1175).
-- [ ] R246 **In the replay the British and American armies, and much of Germany's, stand in the Arctic from 1941 to 1945**
+- [x] R246a **In the replay the British and American armies, and much of Germany's, stand in the Arctic from 1941 to 1945**
   (found by R245's count; ADR-1175). The ring of "Svalbard and Jan Mayen, held by the Allies" (the timeline's `transfer`
   of 10 June 1940, R62g1, and its return of 8 May 1945) is the box from 10° W to 35° E and 70.5° to 82° N. It takes the
   1,653 land cells of Svalbard, the 6 of Jan Mayen, and 116 of Norway's mainland: Finnmark's coast with the North Cape,
@@ -593,7 +593,49 @@ on separate P-cores (a ratio, not an absolute figure).
   mainland's (a test of the timeline, red before); on the own seed's yearly starts of 1941 to 1945 at most a tenth of
   the British and of the American land formations stand in that box, and where they stand is named; the replay's
   ten-year tests green with their figures, D-Day's bar (a third of its samples) on seeds 1938, 37701 and 38701, the
-  fronts' census at its bars; the checker's six seeds; the pin unchanged.
+  fronts' census at its bars; the checker's six seeds; the pin unchanged. (R246 as filed; R246b split from it, ADR-1176.)
+  - Done (the ring of ADR-931 mended, no rule and no event added): an L in both events, north of 73.5° N east of the
+    Greenwich meridian. It takes the 1,659 cells the timeline's own maps of 1 July 1940 and 1 June 1945 draw, and none of
+    the mainland's 116; the birth of 8 May 1945 has all 3,181 of the mainland's cells in its ring. A ring, not province
+    codes: 39 of Svalbard's cells have none and Jan Mayen's 6 are coded as Nordland's. Held by
+    `trackSvalbard1938h.test.ts` (both red before: 116 mainland cells, the North Cape British). In the AT's box on the
+    rebuilt starts of 1941 to 1945: none of 16, 20, 45, 64 and 76 British formations, none of 72, 93, 100, 122 and 156
+    American (Soviet ones alone, at Petsamo, in 1941 and 1945). On eight seeds (1938, 1 to 5, 37701, 38701), each day of
+    the 1,792 from 11 June 1940 to 7 May 1945: no cell of Norway's mainland held by anyone but Germany, none British
+    beside a German one; no British or American formation in the Arctic on any quarter's first day. Where they stand
+    (own seed): the British in East Africa from 1940 (16 of 16 at the start of 1941), in 1944 25 of 64 in French
+    Somaliland (199k of 449k men), 13 in Britain (90k), 10 in the Sudan; in 1945 15 in France; the Americans at home to
+    1942, then in Borneo (20 of 100 at the start of 1943, 42 of 122 in 1944, 444k of 1,352k men) and 74 at home, 29 of
+    them in Alaska; in 1945 49 in Borneo and 60 in New Guinea of 156. Those piles are not this ring's: R246b, R248. The
+    match: owners right on 1 July 1940 98.0 → 98.5 % ("ENG for GER 106" was in its list since R62g1), the land held a
+    little less (1 December 1941 96.4 → 95.0 % right, its bar 90: East Africa, R246b). Paris from 14 June 1940 and 766
+    French cells on the 22nd, as before; 10,111 Soviet cells after the stage of 1 December 1941 (10,249; bar 6,000); the
+    Soviet army 3,781k on 1 November 1942 (4,006k; bar 2,000k). The replay's ten-year tests green, the checker on six
+    seeds with no line and no warning. The census on 1938, 37701 and 38701: large land fronts with both sides near 21 of
+    25, 19 of 24, 20 of 25 (18 of 23, 20 of 23, 19 of 24; bar two thirds), both engaged 16, 13, 11 (12 each; bar 9), D-Day
+    168, 154 and 105 of 200 samples (174, 133, 126; bar 67), Uranus 26, 27, 23 of 28. The replay's five browser specs
+    green by hand. The tick on the replay's eight years 1.84 → 1.63 and 1.77 → 1.73 ms (a pair at once, cores swapped;
+    another course). Pictures before and after in `docs/evidence/R246/`.
+- [ ] R246b **In the replay Italy's army of East Africa is not taken in May 1941: with the British army there (R246a) Italy
+  has Eritrea, and on some seeds Somalia, to September 1943** (found by R246a's read; ADR-1176). The timeline gives
+  Ethiopia back on 5 May 1941 and Eritrea and Somalia to Britain's hands on the 19th (ADR-932), takes no army there, and
+  no hold keeps Italy and Britain apart on land before 4 November 1942: what stands behind the new line fights on. With
+  the British army in the Arctic the Empire's few divisions still had all but 34 cells by September. With it there, and
+  German divisions (10, 66k men, on 19 May on the own seed; how they come is not read), Italy holds of East Africa's land
+  (32–52° E, 3° S–19° N; `.cache/r246/eastafrica.ts`) on 1 December 1941 1,046, 34, 1,844, 34, 1,518 and 34 cells on seeds
+  1938 and 1 to 5 (34, 34, 289, 34, 34, 34 on R245's course), on 14 May 1943 406, 34, 1,728, 34, 1,728 and 34 (34 on each).
+  On the own seed that is Eritrea to September 1943 and British Somaliland to early 1942, and the British army stands
+  round it: 41 of its formations (255k men) in East Africa on 4 November 1942, 25 of 64 idle in French Somaliland from
+  1943 to April 1945. And on both courses the rings leave Italy strips: from 1941 30 cells of Ethiopia's Gambela salient
+  (33.1–34.4° E, 7.0–8.4° N) and 4 at its south (39.5° E, 3.5° N), from September 1943 84 at Cape Guardafui (49.0–51.2° E,
+  9.6–11.9° N), 8 by Assab and 1 at 36.5° E, 14.8° N; 43 of the 127 are Italy's to 1991 ("ITA for ETH 42" in the match), and
+  14 formations of the Empire (74k men) stood at the Gambela strip at the start of 1942, part of what R244b counts. The
+  likely mend, the timeline's: the Axis's formations in Italian East Africa taken on 19 May 1941 (Amba Alagi), as at
+  Tunis and Messina; the rings drawn over the strips. AT: on seeds 1938 and 1 to 5 Italy and Germany hold at most 10 cells
+  of East Africa on 1 December 1941, 4 November 1942 and 14 May 1943 and none on 10 September 1943; "ITA for ETH" gone from
+  the match; a test of the timeline red before; on the own seed's starts of 1942 to 1945 where the British stand is named;
+  the replay's ten-year tests green with their figures, D-Day's bar on the three seeds, the census at its bars; the
+  checker's six seeds; the pin unchanged.
 - [ ] R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
   American divisions in France (120k men) are sent home overseas from 15 to 17 September 1944 as the ground becomes
   France's (`FormationSentHome`), and from the 18th to 10 May 1945 no American formation stands in Western Europe
@@ -609,7 +651,9 @@ on separate P-cores (a ratio, not an absolute figure).
   formation of a nation at war with Germany is sent home from the ground of another nation at war with Germany (12 on the
   own seed today); American formations stand in Western Europe (36° to 56° N, 10° W to 15° E) on the first of each month
   from October 1944 to May 1945 (none today); a test red before; a checker rule of the cure's; the replay's ten-year
-  tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged.
+  tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged. (The figures
+  above are of R245's course. R246a moved it from June 1940: 18 American formations, 204k men, stand in France on 1
+  September 1944 and none on 1 October; read again when it starts.)
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
@@ -655,7 +699,27 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   order ends, as R236's do; a test red before; the replay's ten-year tests green, their figures named; the pin
   unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
-  waits at those lines), in the commit that ends them, and is not dropped.
+  waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
+  it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor.)
+
+Found by R246a's read, and parked here until the user says (ADR-1177, proposed, the user's decision: into Batch 61 before
+the critic run, as advised; or left here until after the release):
+
+- R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American army masses at
+  it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the Philippines (6 May, the
+  Americans in their ring taken); landings the AI makes after them are not undone, and the hold of 22 July 1942 ("The
+  Pacific: the timeline's stages") freezes the line they reached. The planner masses the army at it: on R246a's course,
+  own seed, the United States holds land of Borneo from 21 March 1942, 170 cells at the hold; 20 formations stand there on
+  1 January 1943, 42 (444k of 1,352k men) in 1944, 49 in 1945 with 60 in New Guinea, none of them in a fight. By seed on 22
+  July 1942 (`.cache/r246/pacific.ts`), cells: Borneo 170 American; Borneo 197 British; the Philippines 251 American; the
+  Philippines 251 American and Borneo 260 British; Borneo 219 American; Borneo 797 American (seeds 1938, 1 to 5). R245's
+  course has it too, but on the own seed and seed 4: the Philippines 226, 251, 251 and 225 on seeds 1, 2, 3 and 5. The
+  likely mend, the timeline's: on the hold's day the land of the Indies and the Philippines held as the map of 1 November
+  1942 draws it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United
+  Kingdom holds a cell of Borneo, Java, Sumatra or the Philippines from 23 July 1942 to 1 January 1944; on the own seed's
+  starts of 1943 and 1944 at most a tenth of the American formations stand there, and where they stand is named; a test of
+  the timeline red before; the replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the
+  checker's six seeds; the pin unchanged.
 
 ## Released
 

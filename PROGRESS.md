@@ -1107,3 +1107,44 @@
 
 - The user: "Yes, take both". R246 and R247 moved from ROADMAP.md's parked section to Batch 61 after R245, with their
   boxes, R246 first; the critic run and the release after R247. The full cure of the holds and R244b stay parked.
+
+## 2026-11-28 — R246a: the Allies' Svalbard and Jan Mayen are the islands alone (ADR-931's ring mended)
+
+- The case (found by R245's count; ADR-1175): the ring of the `transfer` of 10 June 1940 and of its return on 8 May 1945
+  took 116 cells of Finnmark's coast, a British land border with Germany, and the armies stood at it. Read by province
+  (`.cache/r246/codes.ts`): of the ring's 1,775 land cells 1,653 are Svalbard's (1,614 coded NOR-901, 39 with no code), 6
+  Jan Mayen's (coded NOR-75, Nordland) and 116 the mainland's (105 coded NOR-1062, 11 with no code). So the land is named
+  by a ring still, an L. The timeline's own maps draw the two islands apart from the coast, and the match had told it
+  since R62g1 ("ENG for GER 106" on 1 July 1940).
+- The mend: both rings an L, north of 73.5° N east of the Greenwich meridian. No event added (a History row names an event
+  by its number). The annexation an hour later gives the 116 cells to Germany, the birth of 8 May 1945 gives them back
+  (its ring has all 3,181 of the mainland's cells, 0 outside).
+- `trackSvalbard1938h.test.ts` (new, two tests, red before: 116 mainland cells in each ring; the North Cape British): the
+  rings' cells are those of the maps of 1 July 1940 and 1 June 1945; the four events run on a world, the islands British
+  and the mainland German with no cell of the one beside the other's, then all Norway's.
+- Where the armies stand (`svalbard.ts` on the rebuilt starts, `armies.ts`, `stack.ts`): ROADMAP R246a. On eight seeds,
+  each day of 11 June 1940 to 7 May 1945: none of Norway's mainland held by anyone but Germany.
+- The course from 10 June 1940 is another (own seed 1941-01-01 80f04191, 1944-01-01 6946933f, eight years 260f1d62; the
+  old ring, put back by the probe, gives R245's 2645b867 and fcedfa58). First `historyMatch1938h` alone (548 s), green:
+  Paris from 14 June 1940 and 766 French cells on 22 June as before, 10,111 Soviet cells after 1 December 1941, the Soviet
+  army 3,781k on 1 November 1942; owners right 98.5 (98.0), 97.8 (97.4), 97.9 (97.5), 98.2 (97.9), 97.7 (97.4), 97.1 %
+  (97.1) on the maps of 1940-07-01 to 1945-06-01, the land held right 97.7 (97.3), 96.6 (96.4), 95.0 (96.4), 96.0 (96.9),
+  96.4 (96.6), 96.0 % (96.5). Then the nine others at once (714 s; the checker on six seeds, the China front, the free
+  world after the replay), green, no line and no warning of the checker's.
+- The census (`trackFronts.ts`, 1942 to mid-1945): 1938 near 21 of 25, engaged 16; 37701 19 of 24, 13; 38701 20 of 25,
+  11; D-Day 168, 154, 105 of 200 samples; Uranus 26, 27, 23 of 28; the Sixth Army by Stalingrad 14 formations, 161k, on
+  each. No steering was needed.
+- Browser specs by hand: `arrowsHeld1938h` (its case of 1 January 1941 has 3 marches of the guests at the Sudan's and
+  Kenya's lines, its floor), `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15 passed.
+- The tick, the replay's eight years (two runs at once on cores of their own, swapped): 1.836 → 1.626 and 1.766 → 1.735
+  ms. Another course, fewer formations standing in one stack: no claim.
+- Looked at (1 January 1944, `docs/evidence/R246/*-after.png`): no army at the North Cape; 13 British formations at
+  London; a stack of 25 British ones at Djibouti, Italy's strips in Ethiopia, the Americans' foothold in Borneo.
+- Stands on: ADR-931 (Svalbard handed to the Allies: as it says, the islands), ADR-932 (the hold of 25 June 1940 stays),
+  ADR-934, ADR-937; no rule changed, so no checker rule (ADR-914).
+- What the mend changed for the worse: East Africa (ADR-1176; R246b, next). A probe's slip found while counting it: my
+  first counts of East Africa, the Pacific and Norway's mainland took land from forest on (`terrain >= 4`; plains are 2)
+  and were low (591 for 1,046, 112 for 170, 3,008 for 3,181); counted again, the figures above and in ROADMAP are of all
+  land. The test and the bars never used it.
+- Found and not this item's, parked until the user says (ADR-1177): R248. R247's and R244b's figures are of the course
+  before: noted at each.

@@ -5,6 +5,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1177 · 2026-11-28 · proposed, the user's decision · The American army masses at a foothold the AI made in Asia in 1942: whether it joins Batch 61 before the critic run (R248)
+
+- **The question.** ADR-1175 said it was not known where the armies go with R246's ring mended. Read now: out of the
+  Arctic, all of them; the British to East Africa (R246b, ADR-1176) and the American to Borneo, a front history did not
+  have. Does that one join Batch 61 before the critic run, or wait parked until after the release? Until the user says it
+  is parked (no box).
+- **The case.** Landings the AI makes between Japan's stages (9 March and 6 May 1942) and the hold of the Pacific (22 July
+  1942) stay for the hold's three years, and the planner masses the army at the line: on the own seed 170 cells of Borneo,
+  42 of 122 American formations there on 1 January 1944 (444k of 1,352k men), none in a fight. On R245's course the own
+  seed had none, its army in the Arctic; seeds 1, 2, 3 and 5 had the Philippines (225 to 251 cells).
+- **What it costs the replay today.** By the bars nothing. By the eye, a stack of 22 American formations in the middle of
+  Borneo in 1944 (`docs/evidence/R246/borneo-1944-01-01-1500m-after.png`), and no American army in Britain before D-Day.
+- **Advised: take it, after R247.** The timeline's data again (the land at the hold's start as the map of that year draws
+  it, the formations on it withdrawn), about half a sitting with a full proof (40 minutes of the machine). It is the same
+  thing the user took R246 for, and the larger of the two armies. Parked, the release carries it, on the own seed as a new
+  sight.
+- **Not advised here:** an AI that brings an army home from a theatre with no foe, and a planner that does not mass at a
+  front the timeline holds. Both are rules of the sim, next to the cure parked by ADR-1170; with them the cases would not
+  arise one by one.
+- **Not known yet.** Where the Americans go after it: at home, or the next held front (New Guinea, Burma's border, as on
+  seeds 2 and 3).
+
+## ADR-1176 · 2026-11-28 · accepted · R246 in two parts: Svalbard's ring (R246a), and East Africa, where the British army now fights (R246b)
+
+- **The case.** With Svalbard's ring mended (R246a) the British army is in East Africa from the summer of 1940. There the
+  timeline takes land and no army (5 and 19 May 1941, ADR-932), and no hold keeps Italy and Britain apart before November
+  1942: that was enough while the Empire's few divisions alone stood there (34 cells Italian on 1 December 1941 on five
+  seeds of six) and is not now (1,046, 34, 1,844, 34, 1,518, 34 on seeds 1938 and 1 to 5). On the own seed, the one a
+  player sees, Eritrea is Italy's to September 1943.
+- **Decision.** Every bar of R246's AT holds and the ring is right, so it lands as R246a, with that figure named; East
+  Africa is its own cause and its own commit, R246b, in Batch 61 straight after it. Not put to the user as a new item
+  (ADR-1175's way): it is what this item's mend changed for the worse, and a batch does not close on that.
+- **Stands on:** ADR-932 (Ethiopia, Eritrea and Somalia as it says), ADR-1175 (R246 and R247 the batch's last: R246b is
+  R246's, R247 after it).
+
 ## ADR-1175 · 2026-11-28 · the user's decision ("Yes, take both") · Two defects of the replay found by R245's count join Batch 61 before the critic run (R246, R247)
 
 - **The question.** ADR-1170 (the user's): Batch 61 closes after R244c, R242 and R245, then the critic run and the
