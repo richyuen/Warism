@@ -1890,14 +1890,17 @@ to 27 July 1953, then sets the world free.
   So is any land formation that a day's first hour finds standing, or waiting on a march, on the ground of a foe its
   nation holds a front with, outside the area of a stage whose days are open between the two (R239, ADR-1166,
   `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it, a hold or a change of sides
-  declared where it stood; by its own cell since R243, `World.holdsAt`: a stage's days lift the hold in the stage's
+  declared where it stood; by its own cell since R243, `World.holdsGround`: a stage's days lift the hold in the stage's
   area alone); not one on a march that does not wait, nor one a `forces` event keeps for its stage. And in the hour
   a cell is taken by fighting, each formation standing on it that is held off from its taker there, on a march or
   not (R243, ADR-1168, `Track.groundTaken`: a guest on an ally's fought front falls back with that ally's line); not
   one on the retreat.
   For FIGHT_DAYS (7) before an `occupy` stage, or its own `fightDays` (R77: the
   Normandy beachhead's 50, from the landing to 25 July), the hold is lifted in its
-  area (its ring's box and 120 km) for its taker's side and their foes; land goes across it only to the taker's side and
+  area (its ring's box and 120 km) for its taker's side and their foes, the taker's side being the nations on its side of
+  one war; and for the fight, no more, of a nation at war with such a foe in a war of its own and not with the taker
+  (R245, ADR-1174, `Track.fightOpen`: the United States beside France; no land is its to take there, no way or plan of
+  its goes over it, and what it has on the foe's ground is set down). Land goes across it only to the taker's side and
   only of the stage's land; no window opens while its taker's side has under a third of its foes' men on land in the area (ADR-977); a stage whose land its taker's side holds already is fulfilled (R66d, ADR-975). A `forces` event's `kept` date keeps its formations
   from the AI until that stage's window opens and from disbanding until the stage (R66e); a `transfer` between nations
   at war has a window as an `occupy` has (ADR-978); a `forces` arrival on an enemy's land makes its cell its own, a
@@ -1920,8 +1923,10 @@ to 27 July 1953, then sets the world free.
   timeline, the diplomatic rules kept, no march waiting a week at a front the timeline holds (R236), no formation
   left on a held foe's ground (R239, R243: found there a second day running, in whatever cells), no formation that
   stands for another nation a second day out of a fight that nation fights there, or in one it is held off from
-  (`guest`, R243), no march drawn advancing onto a cell that no holder beside it on its side may take (`arrows`,
-  R244a; with none beside it, the holder of the cell its route comes from where of its side, R244c). While it steers
+  (`guest`, R243), no formation in an open stage's area and days a second day in contact with a foe of its taker's and
+  out of the fight, its own nation not at war with the taker (`stage`, R245), no march drawn advancing onto a cell that
+  no holder beside it on its side may take (`arrows`, R244a; with none beside it, the holder of the cell its route comes
+  from where of its side, R244c). While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not
   (R63, ADR-951).

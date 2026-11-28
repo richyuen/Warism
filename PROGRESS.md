@@ -1042,3 +1042,60 @@
   at 5,000 m/px heading back 154° from it (that arrow at the most width already, 22 px: unchanged). Over the 22 views:
   25 joins, each joined formation within 10 px of the side of the arrow it joins or on it, the arrows up to 2.1 px
   wider, 19 turns of 40° to 90° (two 0°, four 135° or more); the most of a gap taken still 0.21 px.
+
+## 2026-11-28 — R245: in a stage's days a nation at war with the stage's foe in a war of its own fights it there (ADR-1174)
+
+- The case (found by R243's probe): a stage's days lift the holds in its area for its taker's side and their foes, the
+  side being the nations on the taker's side of one war's record. The United States' war with Germany is a record of its
+  own, so in the days of France's stage of September 1944 American formations beside British ones did not fight.
+- Counted first, on HEAD, at each day's first hour, six seeds (1938, 1 to 5) to 1991 (`.cache/r245/count.ts`): in the
+  days of an open stage no formation is held off so, on any seed; the 110, 165, 186, 537, 271 and 127 formation-days it
+  finds are of the taker's own side, in the days of stages ADR-977 keeps shut. R243 had closed the replay's case: the 12
+  American divisions in France stand on British-held ground to 15 September and stand for the United Kingdom. The count
+  is not blind (`control.ts`, the own seed from its 1944 start): asked by the two nations, as before R243, 27
+  formation-days, 17 of 8 formations on British ground (9 to 15 September, every one in the fight as they stand) and 10
+  in the window's first hour.
+- The rule (`track.ts`): `fightOpen` lifts the hold between a nation at war with the taker and one that fights it beside
+  the taker (`besideTaker`: the taker, its side, or a nation at war with that foe and not with the taker). The fight
+  alone: `takeOpen`, `pairOpen`, `outnumbered` and what an `occupy` counts as its taker's are as before. The ground a
+  formation stands on is asked apart, `World.holdsGround` (`Track.groundOpen`, the taker's side as before): the set-down
+  of those left on a held foe's ground and the checker's `left`.
+- Why apart: first built with one question (`holdsAt`) for both, the marked hashes of seeds 3 and 5 left HEAD's between 1
+  January 1944 and 1953. A counter in the new clause named it: 5 questions, Bulgaria beside France against Germany, 10 to
+  14 September 1944, one a day (the day's look, no fight). Traced (`bul.ts`): a Bulgarian division alone on its way west
+  (seed 3 in Germany, at 6.9° E, 48.8° N; seed 5 in occupied France, at 3.7° E), Bulgaria at war with Germany from the
+  9th, in the area of France's stage. HEAD takes it off at 00:00 on the 10th (12,292 and 12,268 men to the pool); with
+  one question it stood there without supply to the 15th (11,102 men), then was taken off (seed 3) or marched on
+  through France (seed 5, 10,223 men and falling on the 19th). With two, the course is HEAD's again.
+- Tests: `trackBeside1938h.test.ts` (new, 18 tests on two seeds; 15 red on HEAD's `track.ts` and `world.ts`; the three
+  guards green before and after; the ground's test red with one question). On HEAD the taker's own formation in the same
+  cell fights its six hours of six and the one beside it none. `trackFight1938h`, `trackGuest1938h`, `trackLeft1938h`
+  green before and after.
+- By hand in the replay (`placed.ts`, from the 1944 start, 9 September 1944, the area of France's stage): an American
+  division beside a German one on France's cell, on a cell of its own and on Germany's 0 hours of 6 in a fight before
+  and 6 after (157 and 70 men lost); on a British cell 6 both.
+- The checker (ADR-804): `stage` in `historyTrack.ts`, its stages, areas and shut days worked out apart from the track's
+  (`stagesOpen`); the contacts shared with `guest` (`inContact`, taken out of it). On R239's combat with the old rule
+  (bundled, the own seed to day 2,460, 148 s) 12 lines, 11 of `guest` as R243 read them and one of `stage`: an American
+  formation a second day in contact with a German one in the days of France's stage, day 2,442. With R239's combat and
+  this rule 10, none of `stage`. The six files to the track's end (`track.sh`, 640 s): green, no line on the own seed, no
+  warning on seeds 1 to 5.
+- The course (`course.ts`, the rule with a counter, asked of every two formations near each other in every hour): HEAD's
+  hash on 28 September and 1 October 1939, 1 January 1941 and 1944, 26 July 1953 and 30 December 1991 on seeds 1938 and
+  1 to 5 (c9042f97, 7cea62ef, 540baf13, 1a5e5109, 65e419fe, 287b8a11 on the last), and on 37701 and 38701 at each first
+  of January to 1 July 1945 (d5b420cb, e65bfcd7); the clause opened nothing. So the replay's ten-year tests were not run
+  again: their figures, the census and D-Day's bar on the three seeds are R243's, by the same course.
+- The tick (the replay 1938-45, pairs at once on cores of their own, masks swapped, the same hash 65a06864): 1.79 →
+  1.83 ms in two pairs (+1.9 and +2.6 %), 1.81 → 1.79 in a third by system (-1.5 %); the old build against itself the
+  same way 1.80 and 1.80. By system combat, which alone asks the rule, is 0.395 → 0.397 ms a tick, and the rest scatters
+  both ways: no change read.
+- Found on the way, not this item's, filed and parked until the user says (ADR-1175, proposed, the user's decision):
+  R246, the Svalbard ring takes the North Cape too, and the British army (90 of 90 formations at the start of 1944), the
+  American (121 of 127) and much of the German stand on that border from 1941 to 1945; R247, the American divisions in
+  France are sent home as the ground becomes France's, and none stands in Western Europe from 18 September 1944 to the
+  war's end. In the page on 1 January 1944 (the 1944 start, `look.spec.ts`; `docs/evidence/R246/`): no army in Britain,
+  France or the west of Germany, the stacks at Hammerfest.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (518 files, 2,774 tests). One red in the crowd,
+  `snapshot-perf` (timed out at 90 s), green alone (43 s; the steady median 0.716 ms, p95 1.176, against its 2), as in
+  R243's, R244a's and R244c's gates. The pin of seed 99 unchanged; typecheck, lint and build green. No browser spec's
+  code changed, and the replay draws what it drew (its course is HEAD's).

@@ -5,6 +5,103 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1175 · 2026-11-28 · proposed, the user's decision · Two defects of the replay found by R245's count: whether they join Batch 61 before the critic run (R246, R247)
+
+- **The question.** ADR-1170 (the user's): Batch 61 closes after R244c, R242 and R245, then the critic run and the
+  release. R245 is done, and reading its case found two defects of the replay that are not its own. Do they join Batch
+  61, before the critic run, or wait parked until after the release? Until the user says they are parked (ROADMAP.md's
+  section of that name, no box), and the standing ruling holds: the critic run is next.
+- **R246: the armies in the Arctic.** The ring by which the Allies hold Svalbard and Jan Mayen from 10 June 1940 (and
+  give it back on 8 May 1945) is a box from 70.5° N up, and it takes 116 cells of Norway's mainland too, the coast of
+  Finnmark with the North Cape: a British–German land border, and the AI's armies go to it. On the yearly starts (the own
+  seed; formations standing in the box of northern Norway, `.cache/r245/svalbard.ts`): British 19 of 19 at the start of
+  1941, 47 of 48, 71 of 71, 90 of 90 (769k men, the whole army) and 93 of 100 in 1945; American 65 of 109 in 1943, 121
+  of 127 in 1944 (1,352k of 1,392k) and 130 of 163 in 1945; German 37 of 223 in 1942, 37 of 79, 37 of 70 in 1944 (366k
+  of 540k) and 38 of 66. In Western Europe, 10° W to 15° E, stood on 1 September 1944 120k Americans, 72k British and
+  30k Germans. It has been so since R62g1 (e67087f0, 10 November 2026; ADR-931).
+- **R247: the American army leaves Europe in September 1944.** The 12 American divisions in France (120k men) are sent
+  home overseas from 15 to 17 September as the ground becomes France's (`FormationSentHome`, set on the spawn point);
+  from the 18th to 10 May 1945 no American formation stands in Western Europe. An idle formation on ground neither of
+  its bloc, nor at war with it, nor of its side in one war's record (`foreignTo`, `Wars.sameSide`) is sent home at
+  00:00. The United States' war with Germany (war 15) and France's (war 4) are two records, so the two are strangers to
+  that rule, as they were to R245's. Six American formations went so from Italy's ground on 14 September 1943.
+- **Advised: take both, R246 first.** They are what a player sees of the war in the West: the armies that the replay
+  shows on the map in 1944 stand in Lapland. R246's mend is the ring of two events (an L that leaves the mainland
+  out); R247's is a choice of rule or of record, its first read. Their cost: each moves the replay's course (R246 from
+  June 1940, R247 from September 1943), so each takes a full proof, about a sitting each; D-Day's bars and the fronts'
+  census will read differently with the armies back, and may ask for steering of their own. R247 after R246: with the
+  Americans out of the Arctic more of them stand in France to be sent home. Parked, the release carries both, as every
+  release since `release-2026-11-11` has carried R246's ring.
+- **Not known yet.** Where the armies go with the ring mended (the same AI sends them to the next threatened border);
+  whether R247's cure is the rules that ask `sameSide` (`foreignTo` and the land and supply rules beside it), or the
+  timeline's records: a `war` event that says beside whom it is fought, so that the United States is of one side with
+  the United Kingdom from 1941 and with France from November 1942 (no new pair at war); the United States joined into
+  war 4 instead would put Romania, Hungary, Bulgaria and Croatia at war with the British too. Also seen and not read:
+  225 American formations on British-held ground sent home on 27 and 28 July 1953.
+
+## ADR-1174 · 2026-11-28 · accepted · In a stage's days a nation at war with the stage's foe in a war of its own fights it there beside the taker; the fight alone is open to it (R245)
+
+- **The case** (found by R243's probe; ROADMAP R245). A stage's days lift the holds in its area for its taker's side
+  and their foes (ADR-975), that side being the taker and the nations on its side of one war's record
+  (`Wars.sameSide`). The United States' war with Germany (11 December 1941, ADR-934) is a record of its own, with
+  neither France nor the United Kingdom in it: in the days of France's stage of 15 September 1944 (from the 8th) the
+  rule let British formations in its area fight the Germans and not American ones. Read before R243: 33 formation-days
+  of American formations on British-held ground in contact with German ones, and out of the fight.
+- **Counted first** (`.cache/r245/count.ts`; HEAD, seeds 1938 and 1 to 5 to 1991; at each day's first hour every two
+  land formations in contact in the area of a stage in its days, one of a nation at war with its taker, the other's
+  nation not, that the timeline holds off from each other as they stand). In the days of an open stage: none, on any
+  seed. R243 had closed the replay's case: the 12 American divisions in France stand on British-held ground to the
+  15th, so they stand for the United Kingdom, which is of France's side; none stands on its own ground or France's in
+  contact. What the count does find (110, 165, 186, 537, 271 and 127 formation-days) is all in the days of stages
+  ADR-977 keeps shut and of the taker's own side: the rule's, not this item's. Not blind: the same count on the own
+  seed with each pair asked by their two nations, as before R243 (`control.ts`), reads 27 formation-days, 17 of 8
+  formations on British ground (9 to 15 September 1944, in the fight as they stand) and 10 in the window's first hour.
+- So the hole is real and no formation of the replay is in it today. Put there by hand on 9 September 1944 on the own
+  seed (`placed.ts`), an American division beside a German one in the area was in the fight 0 hours of 6 on France's
+  cell, on a cell of its own and on Germany's, and 6 on a British one; with the rule 6 on each.
+- **Decision.**
+  1. `Track.fightOpen`: in a stage's days, in its area, the hold is lifted between a nation at war with its taker and
+     one that fights it beside the taker (`besideTaker`): the taker, the nations of its side, and now a nation at war
+     with that foe, in whatever war, and not with the taker. The item's bracket (`Wars.together`) is read so: by the
+     letter it asks for one side of one record, which leaves out the United States and France, the item's own case.
+  2. The fight alone. Land (`takeOpen`), plans and ways (`pairOpen`), whether the stage is open at all (`outnumbered`)
+     and what an `occupy` has lost still ask the taker's side: the stage's land is its taker's side's (ADR-974, the
+     user's), a way opened over land a nation can take none of is a march that waits, and whose men open a stage is
+     ADR-977's.
+  3. The ground a formation stands on is asked apart from the fight: `World.holdsGround` (`Track.groundOpen`), for the
+     set-down of those left on a held foe's ground (R239, R243) and the checker's `left`, by the taker's side as before.
+- **Why the third.** First built with one question for both, seeds 3 and 5 left HEAD's course on 10 September 1944: a
+  Bulgarian division far behind the German line, on its way west as Germany's ally, Bulgaria at war with Germany from
+  the 9th, stood in the area of France's stage. HEAD takes it off on its first morning, its 12,000 men back to the
+  pool; so built it waited there five days without supply and lost 1,200 men, then was taken off (seed 3) or went on
+  through France, starving (seed 5). A co-belligerent takes no land there and no way of its goes over it, so what it has on the
+  foe's ground is cut off, not fighting for it.
+- **Consequences.**
+  - The replay's course is HEAD's, hash for hash on the six marked days of 1939 to 1991 on seeds 1938 and 1 to 5, and
+    each first of January to 1 July 1945 on 37701 and 38701; the new clause, asked of every two formations near each
+    other in every hour, opened none (`course.ts`, the rule with a counter). So the replay's ten-year figures and
+    D-Day's bar on the three seeds are HEAD's (as ADR-1169's). The pin is unchanged: no hold, no question.
+  - The checker has the rule, `stage` (ADR-804): a formation at two days' first hours running in contact with a foe of
+    an open stage's taker, in its area and days, its own nation not at war with the taker, and out of the fight; the
+    stages, their areas and whether one is shut worked out apart from the track's. With R239's combat (a formation held
+    as its own nation is) and the side rule it tells the Americans of September 1944 on the own seed (day 2,442, France's
+    stage) and nothing else to day 2,460; with R239's combat and this rule, nothing.
+- **Found, filed apart:** why those 12 divisions are the last Americans in Western Europe, and where the rest of the
+  armies stand (ADR-1175: R246, R247).
+- **Stands on** (ADR-803). ADR-974 (the user's: before a stage, in its area alone, land to the taker's side alone and
+  only of the stage's) and ADR-975, whose "taker's side" is widened for the fight: `trackFight1938h.test.ts` green
+  before and after; here, held off before the days, after the stage and outside its area, green before and after; no
+  land taken by the nation beside the taker. ADR-977 (a far outnumbered taker's stage stays shut): shut to it too,
+  green before and after. ADR-1166 and ADR-1168 (R239, R243): `trackLeft1938h`, `trackGuest1938h` green before and
+  after; the set-down on the foe's ground in the days and the area, green before and after, red with one question for
+  both. ADR-934 (the records of December 1941): as they are.
+- **Read.** `trackBeside1938h.test.ts`, 18 tests, 15 red before: Czechoslovakia at war with Poland in a record of its
+  own (begun by it, by Poland, by Poland with an ally), Germany's stage of western Poland, the hour (the days' first,
+  middle, last), the ground (its own, the taker's, the foe's), alone and beside a formation of the taker's, the foe's
+  formation of a lower id and a higher, two seeds: in the fight each hour, with men lost, as the taker's own. One at
+  war with the taker too is not let in, nor a fight with a foe of its own alone; a guest on the land of a nation beside
+  the taker fights as that nation; a save in the days plays on as its run.
+
 ## ADR-1173 · 2026-11-28 · accepted · An advance cut away by an arrow of its nation it would cross is drawn as one with that arrow, its men in its width (R242)
 
 - **The case** (found by R241's review; ROADMAP R242). Two arrows of a nation do not lie across each other (ADR-1074):

@@ -1527,6 +1527,15 @@ export class World {
   }
 
   /**
+   * Whether a land formation of `n` on `holder`'s cell `c`, the two at war, is held off there from its holder (R239): the
+   * historical track sets it down behind the line. Asked of the ground it stands on, where `holdsAt` is asked of a
+   * fight: a stage's days lift it for the taker's side and its foes alone (`Track.groundOpen`, R245).
+   */
+  holdsGround(n: number, holder: number, c: number): boolean {
+    return this.holds(n, holder) && !this.track!.groundOpen(this, n, holder, c);
+  }
+
+  /**
    * The nation a land formation of `n` in cell `c` is taken for against foe `m` in a fight (ROADMAP R243, ADR-1168):
    * on the land of an ally in its war with `m` (`Wars.together`: on one side, both at war with `m`), that ally; else
    * `n`. Where a formation stands decides how the historical track holds it, not whose it is: a guest on an ally's

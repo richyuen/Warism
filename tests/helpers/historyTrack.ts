@@ -9,6 +9,7 @@ import { Sim } from '../../src/sim/sim';
 import { cellDist, CONTACT_CELLS, elementIndex } from '../../src/sim/systems/elements';
 import { waitsForFront } from '../../src/sim/systems/movement';
 import { frontNeighbours } from '../../src/sim/systems/territory';
+import { FIGHT_BAND_KM, FIGHT_OUTNUMBERED, fightDaysOf } from '../../src/sim/track';
 import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
 import { advancing } from '../../src/worker/advancing';
 import { matchColumns, referenceHolders, referenceOwners } from '../../tools/diag/historyMatch';
@@ -36,7 +37,7 @@ import { deltaE } from '../../src/shared/color';
 //           ground it stands on, since ROADMAP R239.
 //   left    no land formation stands, or waits on a march, on the ground of a foe the timeline holds its front with
 //           at two days' first hours running, in whatever cells (ROADMAP R239, ADR-1166; R243, ADR-1168), outside
-//           the area of a stage whose days are open between the two (`World.holdsAt` of its own cell): the track
+//           the area of a stage whose days are open between the two (`World.holdsGround` of its own cell): the track
 //           sets it down behind the line at a day's first hour, and in the hour a cell is taken under it, or takes
 //           it off. Not one on a march that does not wait (it goes by itself), nor one the timeline keeps where it
 //           arrived for its stage. Before R243 the bar was two days in one cell, and a week in any (a guest on an
@@ -48,6 +49,13 @@ import { deltaE } from '../../src/shared/color';
 //           another nation than its own is not found at two days' first hours running in contact with a foe's
 //           formation and out of the fight, the two not held off as they stand; nor in a fight, every foe's formation
 //           in its contact held off from it as they stand.
+//   stage   in a stage's days (its hold lifted in its area, R66d; not one ADR-977 keeps shut) a land formation in its area
+//           of a nation at war with a foe of the stage's taker, and not with the taker, is not found at two days' first
+//           hours running in contact with that foe's formation and out of the fight (ROADMAP R245, ADR-1174): the
+//           taker's own, its allies in its war, and a nation that fights that foe in a war of its own. The stages, their
+//           areas and whether one is shut are worked out here, apart from the track's. Before R243 the Americans beside
+//           the British in the days of France's stage of September 1944 stood so; before R245 the rule let in the
+//           taker's side of one war's record alone.
 //   arrows  no land formation is drawn advancing (the worker's `advancing`, `FormationFlag.advancing`: a bold arrow) onto
 //           a cell that no holder beside it on its side may take, the timeline holding it (ROADMAP R244a, ADR-1171): as
 //           the territory system takes a cell, for the holder of a cell beside it (`frontNeighbours`) at war with the
@@ -134,8 +142,8 @@ function leftBehind(w: World, seen: Map<number, number>): string[] {
     const nation = c.nation[f]!;
     const cell = Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W;
     const holder = w.cells.controller[cell]!;
-    // Held off where it stands (`holdsAt` of its own cell): a stage's days lift the hold in the stage's area alone.
-    if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.holdsAt(nation, holder, cell, cell)) return;
+    // Held off where it stands (`holdsGround` of its own cell): a stage's days lift the hold in the stage's area alone.
+    if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.holdsGround(nation, holder, cell)) return;
     if (c.moving[f] === 1 && !waitsForFront(w, f)) return;
     if (w.playerOrders.get(f)?.kind === PlayerOrderKind.kept) return;
     now.set(f, holder);
@@ -147,13 +155,10 @@ function leftBehind(w: World, seen: Map<number, number>): string[] {
 }
 
 /**
- * The land formations that are not held as the nation they stand for (`guest`, R243), at this day's first hour: each
- * that stands for another nation than its own against a foe's formation in its contact (`World.standsFor`), and is
- * out of the fight though one such pair is not held off as the two stand (`World.holdsHere`), or in a fight though
- * every one is. Asked once a day, those found kept in `seen` (by formation: which of the two). One read may find a
- * formation so (the hour's ground was taken, or its foe fell, after the hour's fight); two running may not.
+ * Every two land formations in contact whose nations are at war (the lower id first) with the cells they stand in, as
+ * `findBattles` takes them: with men, not aboard, not on the retreat.
  */
-function guests(w: World, seen: Map<number, string>): string[] {
+function inContact(w: World, visit: (a: number, b: number, ca: number, cb: number) => void): void {
   const c = w.formations.cols;
   const W = w.cells.w;
   const idx = elementIndex(w);
@@ -162,10 +167,8 @@ function guests(w: World, seen: Map<number, string>): string[] {
   const bw = Math.ceil(W / side);
   const fighting = w.wars.nations();
   const cellOf = (f: number): number => Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W;
-  // As `findBattles` takes them: land formations with men, of nations at war, not on the retreat.
   const fighters: number[] = [];
   const buckets = new Map<number, number[]>();
-  const away = new Set<number>();
   w.formations.forEach((f) => {
     if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f) || c.retreat[f]! > 0 || !idx.has(f) || !fighting.has(c.nation[f]!)) return;
     fighters.push(f);
@@ -173,35 +176,46 @@ function guests(w: World, seen: Map<number, string>): string[] {
     let b = buckets.get(k);
     if (!b) buckets.set(k, (b = []));
     b.push(f);
-    if (w.cells.controller[cellOf(f)] !== c.nation[f]) away.add(f);
   });
-  // By formation off its own land: whether it stands for another nation against a foe in contact, and whether a pair
-  // of its contact is not held off as the two stand.
-  const guest = new Map<number, number>();
-  const open = new Set<number>();
   for (const a of fighters) {
-    const ma = c.nation[a]!;
     const bx = Math.floor(cellOf(a) % W / side);
     const by = Math.floor(c.y[a]! / side);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         for (const b of buckets.get((by + dy) * bw + ((bx + dx + bw) % bw)) ?? []) {
-          if (b <= a || (!away.has(a) && !away.has(b))) continue;
-          const mb = c.nation[b]!;
-          if (!w.wars.atWar(ma, mb) || cellDist(w, c.x[a]!, c.y[a]!, c.x[b]!, c.y[b]!) > contact) continue;
-          const [ca, cb] = [cellOf(a), cellOf(b)];
-          if (!w.holdsHere(ma, mb, ca, cb)) {
-            open.add(a);
-            open.add(b);
-          }
-          const sa = w.standsFor(ma, ca, mb);
-          const sb = w.standsFor(mb, cb, ma);
-          if (sa !== ma && !guest.has(a)) guest.set(a, sa * 65536 + mb);
-          if (sb !== mb && !guest.has(b)) guest.set(b, sb * 65536 + ma);
+          if (b <= a || !w.wars.atWar(c.nation[a]!, c.nation[b]!) || cellDist(w, c.x[a]!, c.y[a]!, c.x[b]!, c.y[b]!) > contact) continue;
+          visit(a, b, cellOf(a), cellOf(b));
         }
       }
     }
   }
+}
+
+/**
+ * The land formations that are not held as the nation they stand for (`guest`, R243), at this day's first hour: each
+ * that stands for another nation than its own against a foe's formation in its contact (`World.standsFor`), and is
+ * out of the fight though one such pair is not held off as the two stand (`World.holdsHere`), or in a fight though
+ * every one is. Asked once a day, those found kept in `seen` (by formation: which of the two). One read may find a
+ * formation so (the hour's ground was taken, or its foe fell, after the hour's fight); two running may not.
+ */
+function guests(w: World, seen: Map<number, string>): string[] {
+  const c = w.formations.cols;
+  // By formation off its own land: whether it stands for another nation against a foe in contact, and whether a pair
+  // of its contact is not held off as the two stand.
+  const guest = new Map<number, number>();
+  const open = new Set<number>();
+  inContact(w, (a, b, ca, cb) => {
+    const [ma, mb] = [c.nation[a]!, c.nation[b]!];
+    if (w.cells.controller[ca] === ma && w.cells.controller[cb] === mb) return;
+    if (!w.holdsHere(ma, mb, ca, cb)) {
+      open.add(a);
+      open.add(b);
+    }
+    const sa = w.standsFor(ma, ca, mb);
+    const sb = w.standsFor(mb, cb, ma);
+    if (sa !== ma && !guest.has(a)) guest.set(a, sa * 65536 + mb);
+    if (sb !== mb && !guest.has(b)) guest.set(b, sb * 65536 + ma);
+  });
   const out: string[] = [];
   const now = new Map<number, string>();
   for (const [f, key] of guest) {
@@ -219,6 +233,74 @@ function guests(w: World, seen: Map<number, string>): string[] {
   }
   seen.clear();
   for (const [f, kind] of now) seen.set(f, kind);
+  return out;
+}
+
+/**
+ * The stages whose days are running at this hour and that are open (`stage`, R245): each by its number, its taker and its
+ * area. Worked out from the timeline and the armies, apart from the track's own (`openStages`): an `occupy` or a
+ * `transfer` with a ring not yet applied, within its window of fighting; its area its ring's box grown by FIGHT_BAND_KM;
+ * shut while the taker's side has under FIGHT_OUTNUMBERED of its foes' men on land in it (ADR-977).
+ */
+function stagesOpen(w: World): { i: number; by: number; inArea: (cell: number) => boolean }[] {
+  const t = w.track!;
+  const { w: W, h: H } = w.cells;
+  const c = w.formations.cols;
+  const band = FIGHT_BAND_KM / kmPerCell(W);
+  const out: { i: number; by: number; inArea: (cell: number) => boolean }[] = [];
+  for (let i = t.next; i < t.events.length; i++) {
+    const e = t.events[i]!;
+    if ((e.kind !== 'occupy' && e.kind !== 'transfer') || !e.ring || t.ticks[i]! - w.tick > fightDaysOf(e) * 24) continue;
+    const by = TAGS_1938H.indexOf(e.kind === 'occupy' ? e.by : e.to) + 1;
+    const us = e.ring.map(([lon, lat]) => project(lon, lat));
+    const [x0, x1] = [Math.min(...us.map((p) => p[0])) * W - band, Math.max(...us.map((p) => p[0])) * W + band];
+    const [y0, y1] = [Math.min(...us.map((p) => p[1])) * H - band, Math.max(...us.map((p) => p[1])) * H + band];
+    const inArea = (cell: number): boolean => {
+      const [x, y] = [(cell % W) + 0.5, Math.floor(cell / W) + 0.5];
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    };
+    let [mine, theirs] = [0, 0];
+    w.formations.forEach((f) => {
+      if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
+      const n = c.nation[f]!;
+      const its = n === by || w.wars.sameSide(n, by);
+      if ((!its && !w.wars.atWar(n, by)) || !inArea(Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W)) return;
+      if (its) mine += c.strength[f]!;
+      else theirs += c.strength[f]!;
+    });
+    if (mine >= theirs * FIGHT_OUTNUMBERED) out.push({ i, by, inArea });
+  }
+  return out;
+}
+
+/**
+ * The land formations a stage's days leave out of its fight (`stage`, R245), at this day's first hour: in the area of an
+ * open stage, in contact with a formation there of a nation at war with the stage's taker, their own nation not at war
+ * with the taker, and in no fight. Asked once a day, those found kept in `seen` (the formation and the stage). One read
+ * may find a formation so (its stage's days begin in this hour, or its foe came up after the hour's fight); two running
+ * may not.
+ */
+function leftOut(w: World, seen: Set<number>): string[] {
+  const c = w.formations.cols;
+  const out: string[] = [];
+  const now = new Set<number>();
+  const stages = stagesOpen(w);
+  if (stages.length > 0) {
+    inContact(w, (a, b, ca, cb) => {
+      for (const s of stages) {
+        if (!s.inArea(ca) || !s.inArea(cb)) continue;
+        for (const [f, g] of [[a, b], [b, a]] as const) {
+          const [n, foe] = [c.nation[f]!, c.nation[g]!];
+          const key = f * 65536 + s.i;
+          if (!w.wars.atWar(foe, s.by) || w.wars.atWar(n, s.by) || c.engaged[f] === 1 || now.has(key)) continue;
+          now.add(key);
+          if (seen.has(key)) out.push(`stage: a formation of ${tag(n)} stands a second day in contact with ${tag(foe)}'s, in the area and the days of ${tag(s.by)}'s stage, out of the fight`);
+        }
+      }
+    });
+  }
+  seen.clear();
+  for (const key of now) seen.add(key);
   return out;
 }
 
@@ -298,6 +380,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const waited = new Map<number, { target: number; n: number }>();
   const behind = new Map<number, number>();
   const hosted = new Map<number, string>();
+  const leftOutOf = new Set<number>();
   const heldAt = new Map(own ? HELD_BY.map((h) => [(dayOfIso(h[0]) - dayOfIso('1938-01-01')) * 24 + 12, h] as const) : []);
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
@@ -320,7 +403,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       }
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
-      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...boldArrows(w)]);
+      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w)]);
       const hb = heldAt.get(w.tick);
       if (hb) {
         const [date, by, lon, lat] = hb;

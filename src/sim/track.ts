@@ -99,6 +99,16 @@ function takerSide(world: World, n: number, by: number): boolean {
 }
 
 /**
+ * Whether `n` fights `foe` beside a stage's taker `by` (ROADMAP R245, ADR-1174): `foe` at war with the taker, and `n` of
+ * the taker's side, or at war with `foe` in a war of its own and not with the taker (the United States beside France:
+ * its war with Germany has neither France nor the United Kingdom in it).
+ */
+function besideTaker(world: World, n: number, by: number, foe: number): boolean {
+  const { wars } = world;
+  return wars.atWar(foe, by) && (takerSide(world, n, by) || (wars.atWar(n, foe) && !wars.atWar(n, by)));
+}
+
+/**
  * Tests' switches (an A/B from one save): objectives weigh nothing; no front holds; no stage's days are open; the
  * formations left on a held foe's ground stay there (`leftOff`, R239). `onLeft`: told of each such formation as it is
  * set down (`to` its cell) or taken off (-1), with its nation and the holder of the ground it stood on.
@@ -284,12 +294,27 @@ export class Track {
   /**
    * Whether a hold between `a` (its formation in cell `ca`) and `b` (in `cb`) is lifted (R66d, ADR-974): within
    * FIGHT_DAYS before an `occupy` stage not yet applied, both cells inside its area (its ring's box grown by
-   * FIGHT_BAND_KM), one of them of its taker's side (the taker or an ally in its war) and the other at war with it.
+   * FIGHT_BAND_KM), one of them at war with its taker and the other fighting it beside the taker (`besideTaker`: the
+   * taker, an ally in its war, or since R245 a nation at war with that foe in a war of its own).
    */
   fightOpen(world: World, a: number, b: number, ca: number, cb: number): boolean {
     for (const s of this.openStages(world)) {
       if (!s.inArea(ca) || !s.inArea(cb)) continue;
-      if ((takerSide(world, a, s.by) && world.wars.atWar(b, s.by)) || (takerSide(world, b, s.by) && world.wars.atWar(a, s.by))) return true;
+      if (besideTaker(world, a, s.by, b) || besideTaker(world, b, s.by, a)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether the hold between `n` and `holder` is lifted on `holder`'s cell `c` for a formation of `n` that stands there
+   * (R239, R243): in a stage's days, in its area, one of the two of its taker's side and the other at war with it. Not
+   * for a nation beside the taker in a war of its own (R245), whose fight alone is open: it takes no land there
+   * (`takeOpen`) and no way of its goes over it (`pairOpen`), so what stands on it is cut off.
+   */
+  groundOpen(world: World, n: number, holder: number, c: number): boolean {
+    for (const s of this.openStages(world)) {
+      if (!s.inArea(c)) continue;
+      if ((takerSide(world, n, s.by) && world.wars.atWar(holder, s.by)) || (takerSide(world, holder, s.by) && world.wars.atWar(n, s.by))) return true;
     }
     return false;
   }
@@ -1319,8 +1344,8 @@ export function runTrack(world: World): void {
  *
  * Left where they are: one on a march that does not wait (it goes by itself: a step taken back, a way off that
  * ground); one aboard; one the timeline keeps where it arrived for its stage (`kept`, R66d); and one in the area of
- * a stage whose days are open between the two nations (`World.holdsAt` of its own cell: it may be fighting for that
- * land; since R243 by the cell, before it by the two nations wherever the formation stood).
+ * a stage whose days are open between the two nations (`World.holdsGround` of its own cell: it may be fighting for
+ * that land; since R243 by the cell, before it by the two nations wherever the formation stood).
  *
  * And in the hour a cell is taken by fighting (ROADMAP R243, ADR-1168; `taken`: the hour's flips, by
  * `Track.groundTaken`): each formation standing on such a cell, held off from the nation that has taken it, is set
@@ -1342,11 +1367,11 @@ function setDownLeft(world: World, t: Track, taken?: ReadonlySet<number>): void 
     if (world.rules?.templates[f.template[i]!]?.domain !== Domain.land || world.offLand(i)) return;
     const n = f.nation[i]!;
     const holder = controller[cell]!;
-    // Held off from the holder where it stands: by its own cell (`World.holdsAt`), not by the two nations
+    // Held off from the holder where it stands: by its own cell (`World.holdsGround`), not by the two nations
     // (`holdsPlan`). A stage's days lift the hold in the stage's area alone, and by the nations they passed over
     // every formation of the pair wherever it stood: German guests on cells Finland lost in the week of a Soviet
     // stage a front away stood there, seven mornings running (R243).
-    if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsAt(n, holder, cell, cell)) return;
+    if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell)) return;
     if (taken !== undefined ? f.retreat[i]! > 0 : f.moving[i] === 1 && !waitsForFront(world, i)) return;
     if (world.playerOrders.get(i)?.kind === PlayerOrderKind.kept) return;
     left.push([i, holder]);
