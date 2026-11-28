@@ -71,7 +71,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   of the guests, 6 drawn advancing before (4 bold arrows in view at each of four views), none after; pictures in
   `docs/evidence/R244a/`.
 
-## ADR-1170 · 2026-11-28 · the user's decision ("Yes, do the arrows first") · R244 in two parts, its arrows (R244a) taken before R242; the full cure asked again
+## ADR-1170 · 2026-11-28 · the user's decision ("Yes, do the arrows first") · R244 in two parts, its arrows (R244a) taken before R242; the full cure asked again and parked with R244b until after this batch's release
 
 - **The case.** The user asked how R243 went and whether to extend it. Answered: R243 met every bar of its AT and is
   deployed, at what cost (ADR-1168); and, read after it (`.cache/r243/arrows244.ts`, its logs `arrows244.fin.log` and
@@ -98,7 +98,15 @@ from AoC are tagged **[AoC-DEVIATION]**.
   three attempts and three full proofs and filed two items. It pays where more history is scripted (ADR-1167): the
   user's to say. Put as one choice: the cure parked with R244b until after this batch's release (R244b out of Batch
   61, so that it closes after R244c, R242 and R245), or the cure the next batch (R244b and R245 its first cases). Not
-  known yet: who orders R244b's marches; R245's count. Not ruled.
+  known yet: who orders R244b's marches; R245's count.
+- **The cure, ruled too** (the user, 2026-11-28: "Yes, park it"). The full cure is parked with R244b until after this
+  batch's release, and asked again then; it is not made the next batch (the other choice). R245 stays in Batch 61, as
+  advised. Batch 61 closes after R244c, R242 and R245, then the critic run and the release. How it is parked (the
+  builder's): R244b as filed, without its box, and a line for the cure go to a section of ROADMAP.md of their own under
+  the batches, "Parked until after Batch 61's release". Not a batch, it holds no open item: "continue" takes neither,
+  and the critic, which waits until no batch has one (ADR-1039), does not wait on them. The section stays in
+  ROADMAP.md at the release and is put to the user at the stop after the tag with what is next (PROMPT.md "Releases"
+  step 5, ADR-1139).
 
 ## ADR-1169 · 2026-11-28 · accepted · An order given while the historical track runs ends it before it is judged, and is judged by the world the end sets free (R240)
 

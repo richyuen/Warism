@@ -513,7 +513,37 @@ on separate P-cores (a ratio, not an absolute figure).
   14 May 1940 1 of 60 at 1,000 m/px, 1 of 31 at 400, 6 of 60 at 1,500, 2 of 60 at 2,500 (before R241: 2 of 71, 3 of
   48, 3 of 71, 3 of 71). AT: on those scenes at those zooms every advancing formation in view is in a bold arrow
   (one cut away joins the arrow that cuts it, its men in that arrow's width); the frame budgets kept.
-- [ ] R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
+- [ ] R245 **In the replay a stage's days are open to one war's side alone: the Americans stand outside France's
+  stage of September 1944** (found by R243's probe; ADR-1168). A stage's days lift a hold for its taker's side and
+  their foes (`Track.fightOpen`, R66d), and its side is the taker or a nation on its side of one war's record
+  (`Wars.sameSide`). The United States' war with Germany is a record of its own (11 December 1941, ADR-934), with
+  neither France nor the United Kingdom in it; the two are on one side only by the war with Japan. So in the days of
+  a French stage (France freed, 15 September 1944: from the 8th) British formations in its area fight the Germans
+  and American ones beside them do not. Read at a day's first hour on the own seed: on R239's course 33
+  formation-days of American formations on British-held ground in contact with German ones, 8 to 15 September 1944;
+  since R243 those on British-held ground fight as the United Kingdom does (27 on its course), and those on their
+  own ground or France's still do not (not counted yet). AT: counted on the six seeds, no formation of a nation at
+  war with a stage's foe beside its taker (`Wars.together`) stands in the stage's area in its days in contact with
+  that foe and out of the fight; a test red before; the replay's ten-year tests green, D-Day's bar (a third of its
+  samples) on seeds 1938, 37701 and 38701; the pin unchanged.
+
+## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
+
+Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
+until after this batch's release, R244b out of Batch 61 so that it closes after R244c, R242 and R245; or the cure the
+next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61.
+
+Not a batch: its entries have no box, so none is open, "continue" takes none, and the critic does not wait on them (it
+runs when no batch has an open item, ADR-1039). The section stays in ROADMAP.md at the release, whose commit moves the
+batches' items alone, and is put to the user at the stop after the tag with what is next (PROMPT.md "Releases" step 5,
+ADR-1139). An entry goes into a batch, with its box, only when the user says.
+
+- The full cure of the holds (ADR-1167). The timeline's holds name nations and dates and no place, and are asked by
+  pair in about a dozen places (combat, territory, movement, the operational AI, the arrows); the cure makes a freeze
+  the closed border between the land two sides hold, one question of two cells, where a formation stands deciding and
+  not whose it is. Its cost as read (ADR-1170): several sittings and the replay proved again from 1938, every bar on
+  six seeds. No AT yet: an item when the user takes it.
+- R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
   probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these
   marches (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to
   their order); and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a
@@ -541,19 +571,6 @@ on separate P-cores (a ratio, not an absolute figure).
   unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped.
-- [ ] R245 **In the replay a stage's days are open to one war's side alone: the Americans stand outside France's
-  stage of September 1944** (found by R243's probe; ADR-1168). A stage's days lift a hold for its taker's side and
-  their foes (`Track.fightOpen`, R66d), and its side is the taker or a nation on its side of one war's record
-  (`Wars.sameSide`). The United States' war with Germany is a record of its own (11 December 1941, ADR-934), with
-  neither France nor the United Kingdom in it; the two are on one side only by the war with Japan. So in the days of
-  a French stage (France freed, 15 September 1944: from the 8th) British formations in its area fight the Germans
-  and American ones beside them do not. Read at a day's first hour on the own seed: on R239's course 33
-  formation-days of American formations on British-held ground in contact with German ones, 8 to 15 September 1944;
-  since R243 those on British-held ground fight as the United Kingdom does (27 on its course), and those on their
-  own ground or France's still do not (not counted yet). AT: counted on the six seeds, no formation of a nation at
-  war with a stage's foe beside its taker (`Wars.together`) stands in the stage's area in its days in contact with
-  that foe and out of the fight; a test red before; the replay's ten-year tests green, D-Day's bar (a third of its
-  samples) on seeds 1938, 37701 and 38701; the pin unchanged.
 
 ## Released
 

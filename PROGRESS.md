@@ -914,3 +914,13 @@
   1 August to 12 September 1944; no other of R244's marches is. The checker's `arrows` asks the same way and does not
   see them. Filed: R244c, before R242. And R244b notes that its fix ends the marches `arrowsHeld1938h`'s case of 1941
   counts, so that case is carried to R244b's rule, not dropped.
+
+## 2026-11-28 — The user parks the full cure with R244b (ADR-1170)
+
+- Asked at the end of R244a's sitting, with the builder's advice "not now" (ADR-1170): the full cure of the holds
+  (ADR-1167) parked with R244b until after this batch's release, or the cure the next batch. Ruled: "Yes, park it".
+- R244b, as filed and without its box, and a line for the cure moved to a section of ROADMAP.md of their own under
+  the batches, "Parked until after Batch 61's release": not a batch, so no open item; "continue" takes neither and the
+  critic does not wait on them. Batch 61's open items are now R244c, R242 and R245, then the critic run and the
+  release, at whose stop the parked section is put to the user with what is next.
+- R244a's Pages deploy green (13 min).
