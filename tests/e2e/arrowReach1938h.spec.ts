@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { arrowsInView } from './arrowsInView';
 import { lookAt } from './mapView';
 
 // ROADMAP R241 (ADR-1165; the user, 2026-11-27: "the arrows in far zoom looked like they crossed far into enemy
@@ -68,9 +69,22 @@ const reaches = (page: Page): Promise<Reach[]> =>
 
 const median = (xs: number[]): number => (xs.length === 0 ? 0 : [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!);
 const most = (xs: number[]): number => Math.max(0, ...xs);
-/** The zooms the map shows a cell at (a cell 326 to 20 px), and those where a cell is under the arrow's least length. */
+/** The zooms the map shows a cell at (a cell 326 to 20 px), and those where a cell is under the arrow's least length (1,500 since R242). */
 const NEAR = [60, 150, 400, 1000];
-const FAR = [2500, 5000];
+const FAR = [1500, 2500, 5000];
+
+/**
+ * ROADMAP R242 (ADR-1173): every advancing formation in view is in a bold arrow, its men in the arrow's width. An arrow
+ * cut away by another of its nation it would cross was drawn nowhere: on 14 May 1940 in the West 11 of the 82
+ * advancing formations in view at 400 m/px, 4, 2 and 4 of 131 at 1,000, 1,500 and 2,500, 18 of 135 at 5,000; in the
+ * free game 1 of 52 at 2,500 m/px and 4 of 64 at 5,000.
+ */
+async function whole(page: Page, label: string): Promise<void> {
+  const r = await arrowsInView(page);
+  process.stderr.write(`WHOLE ${label}: ${r.lost.length} of ${r.advancing} advancing formations in view in no bold arrow\n`);
+  expect.soft(r.lost, `${label}: advancing formations in view in no bold arrow, of ${r.advancing}`).toEqual([]);
+  expect.soft(r.wrong, `${label}: bold arrows whose men or width are not their formations'`).toEqual([]);
+}
 /** An arrow's least length, CSS px (`ARROW_LEAST_PX`), and a pixel of its rounding. */
 const LEAST_PX = 26 + 1;
 /** How far past the front an advance's arrow may lie, cells: the cell it presses on, and the least length's part of one more. */
@@ -91,6 +105,7 @@ async function sweep(page: Page, label: string, at: [number, number], out: strin
       `REACH ${label} ${String(m).padStart(5)} m/px: ${String(bold.length).padStart(3)} bold arrows; past the front, cells: median ${median(deep).toFixed(2)}, most ${most(deep).toFixed(2)}; ` +
         `${bold.filter((r) => r.deep > PAST).length} more than ${PAST} past; long: median ${median(bold.map((r) => r.long)).toFixed(2)} cells, most ${most(bold.map((r) => r.px)).toFixed(0)} px\n`,
     );
+    await whole(page, `${label}, ${m} m/px`);
     if (out && (m === 400 || m === 1000 || m === 5000)) await page.screenshot({ path: path.join(out, `${label}-${m}m.png`) });
     // Past the front by the cell it presses on at the most; where a cell is smaller than the arrow's least length, by
     // that length (the sign of R96): never by the 70 to 136 px of its line it ran before.
@@ -114,6 +129,7 @@ async function faintSweep(page: Page, label: string, at: [number, number], natio
       `REACH ${label} ${String(m).padStart(5)} m/px, nation ${nation} looked at: ${String(faint.length).padStart(3)} faint arrows; over an enemy's land, cells: most ${most(faint.map((r) => r.over)).toFixed(2)}, ` +
         `${faint.filter((r) => r.over > OVER).length} more than ${OVER}\n`,
     );
+    await whole(page, `${label}, ${m} m/px, nation ${nation} looked at`);
     if (out && m === 2500) await page.screenshot({ path: path.join(out, `${label}-${m}m-looked-at.png`) });
     expect.soft(most(faint.map((r) => r.over)), `${label}, ${m} m/px: the faint arrow with the most of it over an enemy's land, cells`).toBeLessThanOrEqual(OVER);
   }

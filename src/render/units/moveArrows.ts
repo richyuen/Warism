@@ -54,7 +54,10 @@ export const ARROW_TAIL = 0.4;
 export const HEAD_WIDE = 2.1;
 export const HEAD_LONG = 1.7;
 export const HEAD_SHARE = 0.6;
-/** An arrow shorter than this on the screen is not drawn, CSS px: its formation's marker covers it. */
+/**
+ * An arrow shorter than this on the screen is not drawn, CSS px: its formation's marker covers it. A bold one cut so
+ * short by another of its nation it would cross is drawn as one with that one (ROADMAP R242).
+ */
 export const ARROW_SHORTEST_PX = 10;
 /**
  * How much of the way an arrow is drawn along, CSS px (before the unit size): ARROW_LONG_PX and
@@ -302,16 +305,30 @@ export const CROSS_GAP_PX = 4;
  * crosses none is given back as it is; one that would stop at its own start is empty of length.
  */
 export function cutAtCrossing(way: ArrayLike<number>, others: readonly { way: ArrayLike<number>; width: number; box?: readonly number[] }[]): number[] {
+  return crossingCut(way, others).way;
+}
+
+/**
+ * `cutAtCrossing`, and which of `others` it stops before (`by`, its index; -1 where it crosses none): the one whose
+ * crossing cuts it shortest, the first of them where two cut it alike (ROADMAP R242: an arrow cut away joins it).
+ */
+export function crossingCut(way: ArrayLike<number>, others: readonly { way: ArrayLike<number>; width: number; box?: readonly number[] }[]): { way: number[]; by: number } {
   // Those whose box (`x0, y0, x1, y1`, when given) the way's own does not touch cannot cross it.
   const [x0, y0, x1, y1] = boxOf(way);
-  others = others.filter((o) => !o.box || (o.box[0]! <= x1 && o.box[2]! >= x0 && o.box[1]! <= y1 && o.box[3]! >= y0));
-  if (others.length === 0) return Array.from(way);
+  const near: number[] = [];
+  for (let n = 0; n < others.length; n++) {
+    const b = others[n]!.box;
+    if (!b || (b[0]! <= x1 && b[2]! >= x0 && b[1]! <= y1 && b[3]! >= y0)) near.push(n);
+  }
+  if (near.length === 0) return { way: Array.from(way), by: -1 };
   let at = 0;
   let best = Infinity;
+  let hit = -1;
   for (let i = 2; i < way.length; i += 2) {
     const [ax, ay, bx, by] = [way[i - 2]!, way[i - 1]!, way[i]!, way[i + 1]!];
     const seg = Math.hypot(bx - ax, by - ay);
-    for (const o of others) {
+    for (const n of near) {
+      const o = others[n]!;
       for (let k = 2; k < o.way.length; k += 2) {
         const [cx, cy, dx, dy] = [o.way[k - 2]!, o.way[k - 1]!, o.way[k]!, o.way[k + 1]!];
         const den = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
@@ -321,12 +338,13 @@ export function cutAtCrossing(way: ArrayLike<number>, others: readonly { way: Ar
         if (t < 0 || t > 1 || u < 0 || u > 1) continue;
         // Back from the crossing by the other's half width and the gap, the more the flatter the two cross.
         const sin = Math.abs(den) / (seg * Math.hypot(dx - cx, dy - cy));
-        best = Math.min(best, at + t * seg - (o.width / 2 + CROSS_GAP_PX) / Math.max(sin, 0.3));
+        const stop = at + t * seg - (o.width / 2 + CROSS_GAP_PX) / Math.max(sin, 0.3);
+        if (stop < best) [best, hit] = [stop, n];
       }
     }
     at += seg;
   }
-  return best === Infinity ? Array.from(way) : wayStart(way, Math.max(best, 0));
+  return best === Infinity ? { way: Array.from(way), by: -1 } : { way: wayStart(way, Math.max(best, 0)), by: hit };
 }
 
 /** An arrow as it was drawn: whose, its marches, its width and the middle of its body, CSS px (tests, and what keeps clear of it). */
@@ -347,7 +365,8 @@ export interface DrawnArrow {
  * Draws `arrows` (already in the CSS-px transform of `ctx`, at its alpha): each along the start
  * of its way, filled in `colorOf` its nation with a dark rim (a nation's in one path, the nations
  * in the order of their strongest arrows); the most men first, one of fewer
- * cut short before one of its nation it would cross (`cutAtCrossing`); a faint one thinner and
+ * cut short before one of its nation it would cross (`crossingCut`), and a bold one cut away there (left shorter
+ * than ARROW_SHORTEST_PX) one with it, its men in that arrow's width (ROADMAP R242); a faint one thinner and
  * at FAINT_ALPHA, a bold one never shorter than ARROW_LEAST_PX. `project` gives a cell's place on the screen
  * for each copy of the world in `offs`. `own`: the nation looked at or played, whose arrows are whole where the
  * others' are OTHER_WIDE of their width (0: every nation's whole). Returns what it drew.
@@ -369,8 +388,9 @@ export function drawMoveArrows(
   // The bold before the faint (ROADMAP R96): an advance is never cut short for a march behind the lines, whatever
   // their men (with a nation looked at, one of its advances was: 10 bold arrows where 11 were without it).
   const order = [...arrows].sort((a, b) => Number(Boolean(a.faint)) - Number(Boolean(b.faint)) || b.men - a.men || a.ids[0]! - b.ids[0]!);
-  // By nation and copy of the world: the arrows drawn so far.
-  const before = new Map<string, { way: number[]; width: number; box: number[] }[]>();
+  // By nation and copy of the world: the arrows drawn so far, each with its men, what it returns as drawn and its
+  // outline's place in its path (one cut away by it may join it: ROADMAP R242).
+  const before = new Map<string, { way: number[]; width: number; box: number[]; men: number; faint: boolean; drawn: DrawnArrow; outlines: number[][]; slot: number }[]>();
   // The outlines by nation, faint or bold: one path, one rim and one fill each (those of a nation do not cross).
   const paths = new Map<string, { nation: number; faint: boolean; outlines: number[][] }>();
   for (const a of order) {
@@ -401,18 +421,37 @@ export function drawMoveArrows(
       const edge = width * HEAD_WIDE;
       const box = boxOf(start);
       if (box[2] < -edge || box[0] > vw + edge || box[3] < -edge || box[1] > vh + edge) continue;
-      const stub = cutAtCrossing(start, earlier);
+      const { way: stub, by } = crossingCut(start, earlier);
       const whole = arrowOutline(stub, width);
-      if (!whole) continue;
+      if (!whole) {
+        // Cut away by one of its nation it would cross (ROADMAP R242): an advance joins that arrow, drawn as it was laid,
+        // its men in the arrow's width (until R242 it was in no arrow). The bold are laid first, so an advance is cut by
+        // advances alone; a march behind the lines so cut is not drawn, as before, and never joins an advance (ADR-1075).
+        const host = by >= 0 ? earlier[by]! : null;
+        if (host && !a.faint && !host.faint) {
+          host.men += a.men;
+          host.width = arrowWidth(host.men) * size;
+          const grown = arrowOutline(host.way, host.width)!;
+          host.outlines[host.slot] = thin === 1 ? grown : (arrowOutline(host.way, host.width * thin) ?? grown);
+          host.drawn.men = host.men;
+          host.drawn.ids = [...host.drawn.ids, ...a.ids];
+          host.drawn.width = host.width * thin;
+        }
+        continue;
+      }
       const o = thin === 1 ? whole : (arrowOutline(stub, width * thin) ?? whole);
-      earlier.push({ way: stub, width, box: boxOf(stub) });
-      before.set(key, earlier);
       const pk = `${a.nation}/${a.faint ? 1 : 0}`;
-      const path = paths.get(pk);
-      if (path) path.outlines.push(o);
-      else paths.set(pk, { nation: a.nation, faint: Boolean(a.faint), outlines: [o] });
+      let path = paths.get(pk);
+      if (!path) {
+        path = { nation: a.nation, faint: Boolean(a.faint), outlines: [] };
+        paths.set(pk, path);
+      }
+      path.outlines.push(o);
       const [mx, my] = alongWay(stub, 1 / 3);
-      drawn.push({ nation: a.nation, men: a.men, ids: a.ids, faint: Boolean(a.faint), width: width * thin, x: mx, y: my, way: stub });
+      const shown: DrawnArrow = { nation: a.nation, men: a.men, ids: a.ids, faint: Boolean(a.faint), width: width * thin, x: mx, y: my, way: stub };
+      drawn.push(shown);
+      earlier.push({ way: stub, width, box: boxOf(stub), men: a.men, faint: Boolean(a.faint), drawn: shown, outlines: path.outlines, slot: path.outlines.length - 1 });
+      before.set(key, earlier);
     }
   }
   const alpha = ctx.globalAlpha;

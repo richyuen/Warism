@@ -4,6 +4,7 @@ import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+import { arrowsInView } from './arrowsInView';
 import { lookAt, open1938 } from './mapView';
 
 // PLAN 7.4b (ADR-441): at T1 an order line is drawn for what is looked at, not for every
@@ -165,18 +166,31 @@ test('a war shows its advances as arrows with nothing selected; a nation looked 
   let most = 0;
   /** The points of arrows' middle lines under a nation's name, over the zooms looked at, and those where the name is not told from the arrow. */
   const under = { points: 0, lost: 0 };
+  /**
+   * ROADMAP R242 (ADR-1173): every advancing formation in view is in a bold arrow, its men in the arrow's width, with
+   * nothing looked at and with Poland looked at. An arrow cut away by another of its nation it would cross was drawn
+   * nowhere: 1 of 6 to 22 advancing formations in view at 600 to 4,000 m/px at hour 48, 5 of 37 at 4,000 at hour 96.
+   */
+  const whole = async (label: string): Promise<void> => {
+    const r = await arrowsInView(page);
+    expect(r.lost, `${label}: advancing formations in view in no bold arrow, of ${r.advancing}`).toEqual([]);
+    expect(r.wrong, `${label}: bold arrows whose men or width are not their formations'`).toEqual([]);
+  };
   for (const hour of [6, 24, 48, 96]) {
     await page.evaluate((h) => window.__warsim!.sim.step(h - window.__warsim!.view!.lastTick), hour);
     await page.waitForFunction((h) => window.__warsim!.view!.lastTick >= h, hour, { timeout: 60_000 });
-    for (const m of [4000, 1500, 600, 100]) {
+    // (1,000 and 300 m/px since R242: the zooms of its count.)
+    for (const m of [4000, 1500, 1000, 600, 300, 100]) {
       await lookAt(page, cx, cy, m);
       const none = await seen();
       expect(none.atPeace, `hour ${hour}, ${m} m/px: a bold arrow of a nation at peace`).toEqual([]);
       expect(none.faint, `hour ${hour}, ${m} m/px: no faint arrow with nothing looked at`).toEqual([]);
       expect(none.crossing, `hour ${hour}, ${m} m/px: arrows of one nation across each other`).toBe(0);
       expect(none.bold.length, `hour ${hour}, ${m} m/px: a war read at a glance, not a web`).toBeLessThanOrEqual(60);
+      await whole(`hour ${hour}, ${m} m/px`);
       if (m >= 600) most = Math.max(most, none.bold.length);
-      if (hour === 48 && m >= 600) {
+      // The names under the arrows at the zooms they were looked at before R242.
+      if (hour === 48 && (m === 4000 || m === 1500 || m === 600)) {
         expect(none.bold.length, `the war's advances at ${m} m/px`).toBeGreaterThan(0);
         expect(new Set(none.bold).has(GER) || new Set(none.bold).has(POL), 'of Germany or Poland').toBe(true);
         await page.screenshot({ path: path.join(out, `war-none-${m}.png`) });
@@ -245,6 +259,7 @@ test('a war shows its advances as arrows with nothing selected; a nation looked 
       const pol = await seen();
       expect(pol.bold.length, `hour ${hour}, ${m} m/px: the advances the same with Poland looked at`).toBe(none.bold.length);
       expect(pol.faint.every((n) => n === POL), `hour ${hour}, ${m} m/px: faint arrows of Poland alone`).toBe(true);
+      await whole(`hour ${hour}, ${m} m/px, Poland looked at`);
       if (hour === 48 && m === 1500) await page.screenshot({ path: path.join(out, 'war-poland-1500.png') });
       await page.evaluate(() => window.__warsim!.view!.select(0));
     }

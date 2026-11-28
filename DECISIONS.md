@@ -5,6 +5,59 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1173 · 2026-11-28 · accepted · An advance cut away by an arrow of its nation it would cross is drawn as one with that arrow, its men in its width (R242)
+
+- **The case** (found by R241's review; ROADMAP R242). Two arrows of a nation do not lie across each other (ADR-1074):
+  the one of fewer men, laid after, stops `CROSS_GAP_PX` (4) before the side of the one it would cross
+  (`cutAtCrossing`), and one left shorter than `ARROW_SHORTEST_PX` (10) is not drawn. An advance so cut was in no
+  arrow, its men in no arrow's width: a push in view that the picture did not show. Read in the page on HEAD
+  (`.cache/r242/count.spec.ts`: the advancing formations whose block stands 60 px or more inside the view, against
+  the marches of the frame's bold arrows; the draw's layout run again on what the view draws from gave the page's
+  arrows in every view): Germany on Poland in a free game (seed 1938) at hour 48, 1 of 6, 11, 11 and 22 at 600,
+  1,000, 1,500 and 4,000 m/px, none at 300; at hour 96, none of 5 to 21 at 300 to 1,500 m/px and 5 of 37 at 4,000;
+  the West on the replay's 14 May 1940, 11 of 82 at 400 m/px and 4, 2 and 4 of 131 at 1,000, 1,500 and 2,500, none
+  at 60 and 150. Each was cut away so, each by one arrow; there was no other cause. The specs' sweeps on HEAD found
+  more of the same: the West 18 of 135 at 5,000 m/px; a free game (seed 99, day 120) 1 of 52 at 2,500 and 4 of 64 at
+  5,000; Germany on Poland 1 of 7 at 1,500 m/px at hour 24. (The item was read on R241's code: 1 of 31 at 400 m/px
+  and 1, 6 and 2 of 60 at 1,000, 1,500 and 2,500, of 64 advances that day; HEAD has 135. Which commit since moved the
+  replay's course was not read.)
+- **Decision.**
+  1. An advance's arrow cut so short (its outline under `ARROW_SHORTEST_PX`) is one with the arrow it would cross:
+     the one whose crossing stops it shortest, the first laid where two stop it alike (`crossingCut`, its `by`). Its
+     marches are that arrow's (`DrawnArrow.ids`), its men in that arrow's men and width. That arrow is drawn along
+     its way as it was laid, not lengthened for its new width: a longer one could cross those laid after it.
+  2. The arrows laid after it are cut before the width of the men together. Those laid between the two were cut
+     before the width it had then and are not laid again: in the 22 views read (the three scenes and seed 99's, 60 to
+     5,000 m/px) the most of their gap so taken is 0.21 px of the 4.
+  3. A march behind the lines is never one arrow with an advance (ADR-1075), nor, cut away, with another behind the
+     lines: it is drawn nowhere, as before. The bold are laid first (R96), so an advance is cut by advances alone.
+  4. Whether it is cut away is by its whole width, as where it is cut (R106): the same arrows whoever is looked at.
+- **Why.** In the 22 views read every one cut away stands within 10 px of the side of the arrow that cut it, or on
+  it: its marker (34 px) lies over that arrow. Drawn in it, its men are in what the picture shows of the push there;
+  the arrow is up to 2.1 px wider (one already at the most width, 22 px, not at all). Its own heading is not drawn,
+  as it was not before: the 25 joins in those views turn 0° to 154° from the arrow they join, 19 of them 40° to 90°,
+  two 0° and four 135° or more (the most, 13 German formations on the body of a German arrow in the West at 5,000
+  m/px, heading back from it). A way of its own from beyond the arrow it would cross would start where none of its
+  men stand; one across it is the web ADR-1074 ended.
+- **Consequences.**
+  - After, in the page on this code: on the three scenes and the free game of seed 99, at 60 to 5,000 m/px, with
+    nothing looked at and with a nation looked at, every advancing formation in view is in a bold arrow, and every
+    bold arrow's men and width are those of its formations together.
+  - The arrows' ways, where any is cut, and which marches are advances are as they were. `ARROW_SHORTEST_PX` stands
+    for an arrow nothing cut (its formation's marker covers it); no bold one is so short (`ARROW_LEAST_PX`) unless its
+    way has no length, and none was seen on the scenes.
+  - The frame budgets: `npm run bench -- G` PASS, T0 402.3 fps (budget 60), T2 151.2 (budget 30), draw cpu p50
+    1.60 and 5.50 ms (6): as R241's 402 and 151. An arrow's outline is made again only when another joins it.
+- **Read.** `moveArrows.test.ts`: six tests (which arrow a way is cut before, by its place among those given; one
+  beside a wider one heading across it, drawn with it at the width of the two; with a nation looked at, the same
+  arrows; an arrow laid after the joining cut before the joined width; a march behind the lines never joined; a seeded
+  scatter at three zooms, every advance in one arrow of its nation, its men and width its marches', none across
+  another), four red on HEAD's drawing and two green (which arrow, and a march behind the lines).
+  `orderLines1938.spec.ts` (Germany on Poland at hours 6 to 96, 100 to 4,000 m/px, 1,000 and 300 added; red on HEAD
+  at hour 24, 1,500 m/px) and `arrowReach1938h.spec.ts` (the West and seed 99 at 60 to 5,000 m/px, 1,500 added; red
+  on HEAD in twelve places): every advancing formation in view in a bold arrow, its men in the width, by
+  `tests/e2e/arrowsInView.ts`.
+
 ## ADR-1172 · 2026-11-28 · accepted · A march that comes to the foe's cell corner-wise is asked of the holder of the cell it comes from, where that holder is of its side (R244c)
 
 - **The case** (found after R244a's push by its own probe, `.cache/r244a/leak.ts`). ADR-1171 asks whether a march may

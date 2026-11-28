@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pressesAt } from '../../src/shared/advances';
-import { ARROW_PALE, OTHER_WIDE, ARROW_LONG_PX, ARROW_MAX_MEN, ARROW_MAX_PX, ARROW_MIN_MEN, ARROW_MIN_PX, ARROW_SHORTEST_PX, ARROW_TAIL, CROSS_GAP_PX, GROUP_START_PX, HEAD_WIDE, OWN_SIDE_STEP, arrowFill, arrowOutline, arrowWidth, cutAtCrossing, drawMoveArrows, groupMarches, ownSideLength, roundedWay, wayStart, type March } from '../../src/render/units/moveArrows';
+import { ARROW_PALE, OTHER_WIDE, ARROW_LONG_PX, ARROW_MAX_MEN, ARROW_MAX_PX, ARROW_MIN_MEN, ARROW_MIN_PX, ARROW_SHORTEST_PX, ARROW_TAIL, CROSS_GAP_PX, GROUP_START_PX, HEAD_WIDE, OWN_SIDE_STEP, arrowFill, arrowOutline, arrowWidth, crossingCut, cutAtCrossing, drawMoveArrows, groupMarches, ownSideLength, roundedWay, wayStart, type March, type MoveArrow } from '../../src/render/units/moveArrows';
 
 // ROADMAP R89a (ADR-1073, ADR-1074): a march is a thick arrow, as wide as its men are many; the
 // marches of a nation that start together and head the same way are one arrow.
@@ -399,5 +399,147 @@ describe("how much of a way runs before an enemy's land (R241)", () => {
       // And it is no shorter than a look less than the way to the front.
       expect(100 - cut[cut.length - 2]!).toBeLessThanOrEqual(OWN_SIDE_STEP + 1e-9);
     }
+  });
+});
+
+// ROADMAP R242 (ADR-1173): an arrow of fewer men is cut short before one of its nation it would cross (R89a), and one
+// left shorter than ARROW_SHORTEST_PX was drawn nowhere: its formations in no arrow, their men in no arrow's width. On
+// the replay's 14 May 1940, 11 of the 82 advancing formations in view at 400 m/px. An advance so cut is one with the
+// arrow that cut it.
+describe('an advance cut away by an arrow of its nation it would cross is one with that arrow (R242)', () => {
+  /** A context that draws nothing and keeps the outlines it is given, each from its `moveTo`. */
+  const outlines: number[][] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    moveTo(x: number, y: number) {
+      outlines.push([x, y]);
+    },
+    lineTo(x: number, y: number) {
+      outlines[outlines.length - 1]!.push(x, y);
+    },
+    closePath() {},
+    stroke() {},
+    fill() {},
+    globalAlpha: 1,
+    lineJoin: '',
+    strokeStyle: '',
+    lineWidth: 0,
+    fillStyle: '',
+  } as unknown as CanvasRenderingContext2D;
+  /** The arrows drawn of `arrows` (their ways in px, a view of 400 × 300), with `own` looked at. */
+  const draw = (arrows: MoveArrow[], own = 0): ReturnType<typeof drawMoveArrows> => {
+    outlines.length = 0;
+    return drawMoveArrows(ctx, arrows, (x, y) => [x, y], [0], 400, 300, () => '#fff', 1, own);
+  };
+  const arrow = (nation: number, men: number, ids: number[], line: number[], faint = false): MoveArrow => ({ nation, men, ids, line, ...(faint ? { faint: true } : {}) });
+  /** An advance of 60,000 men east along y = 150: its body 15.9 px wide, drawn from x = 50 along its first 117.7 px. */
+  const wide = (): MoveArrow => arrow(1, 60_000, [1], [50, 150, 350, 150]);
+  /** One of 8,000 men `below` px under the wide one's way at x = 100, north across it. */
+  const across = (below: number, faint = false): MoveArrow => arrow(1, 8_000, [2], [100, 150 + below, 100, 60], faint);
+  /** Whether two ways cross (their segments properly). */
+  const cross = (p: ArrayLike<number>, q: ArrayLike<number>): boolean => {
+    const side = (ax: number, ay: number, bx: number, by: number, x: number, y: number): number => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+    for (let i = 2; i < p.length; i += 2) {
+      for (let k = 2; k < q.length; k += 2) {
+        const [a, b, c, d, e, f, g, h] = [p[i - 2]!, p[i - 1]!, p[i]!, p[i + 1]!, q[k - 2]!, q[k - 1]!, q[k]!, q[k + 1]!];
+        if (side(a, b, c, d, e, f) * side(a, b, c, d, g, h) < 0 && side(e, f, g, h, a, b) * side(e, f, g, h, c, d) < 0) return true;
+      }
+    }
+    return false;
+  };
+
+  it('which arrow a way is cut before: the first it would cross along itself, by its place among those given; none, -1', () => {
+    const near = { way: [30, -40, 30, 40], width: 6 };
+    const far = { way: [80, -40, 80, 40], width: 6 };
+    // One whose box is apart from the way's: passed over, and the others keep their places.
+    const apart = { way: [500, 500, 600, 600], width: 6, box: [500, 500, 600, 600] };
+    expect(crossingCut([0, 0, 100, 0], [far, near])).toEqual({ way: [0, 0, 30 - 3 - CROSS_GAP_PX, 0], by: 1 });
+    expect(crossingCut([0, 0, 100, 0], [apart, far])).toEqual({ way: [0, 0, 80 - 3 - CROSS_GAP_PX, 0], by: 1 });
+    expect(crossingCut([0, 0, 100, 0], [apart])).toEqual({ way: [0, 0, 100, 0], by: -1 });
+    expect(crossingCut([0, 0, 20, 0], [far])).toEqual({ way: [0, 0, 20, 0], by: -1 });
+    // `cutAtCrossing` is its way.
+    expect(cutAtCrossing([0, 0, 100, 0], [far, near])).toEqual([0, 0, 30 - 3 - CROSS_GAP_PX, 0]);
+  });
+
+  it('one that starts beside a wider one and heads across it: drawn with it, its men in its width', () => {
+    const [a, b] = [wide(), across(6)];
+    const drawn = draw([a, b]);
+    expect(drawn.map((d) => d.ids)).toEqual([[1, 2]]);
+    expect(drawn[0]!.men).toBe(68_000);
+    expect(drawn[0]!.width).toBe(arrowWidth(68_000));
+    // Along its own way as it was laid, and its outline of that width: its head's corners HEAD_WIDE of it apart.
+    expect(drawn[0]!.way).toEqual([50, 150, 50 + ARROW_LONG_PX + 3 * arrowWidth(60_000), 150]);
+    expect(outlines).toHaveLength(1);
+    const spread = Math.max(...outlines[0]!.filter((_, i) => i % 2 === 1).map((y) => Math.abs(y - 150)));
+    expect(spread).toBeCloseTo((HEAD_WIDE * arrowWidth(68_000)) / 2, 9);
+    // What it was given is as it was.
+    expect([a.ids, a.men, b.ids, b.men]).toEqual([[1], 60_000, [2], 8_000]);
+    // 20 px below it, cut to 8 px: the same; 30 px below, cut to 18 px: an arrow of its own, short.
+    expect(draw([wide(), across(20)]).map((d) => [d.ids, d.men])).toEqual([[[1, 2], 68_000]]);
+    const short = draw([wide(), across(30)]);
+    expect(short.map((d) => [d.ids, d.men])).toEqual([[[1], 60_000], [[2], 8_000]]);
+    expect(short[1]!.way[3]! - 150).toBeCloseTo(arrowWidth(60_000) / 2 + CROSS_GAP_PX, 9);
+  });
+
+  it("with a nation looked at, the same arrows; another nation's OTHER_WIDE of the width of its men together", () => {
+    for (const own of [0, 1, 2]) {
+      const drawn = draw([wide(), across(6)], own);
+      expect(drawn.map((d) => [d.ids, d.men]), `own ${own}`).toEqual([[[1, 2], 68_000]]);
+      expect(drawn[0]!.width, `own ${own}`).toBeCloseTo(arrowWidth(68_000) * (own === 2 ? OTHER_WIDE : 1), 9);
+    }
+  });
+
+  it('an arrow laid after the joining is cut before the joined width', () => {
+    // 5,000 men 70 px below, north across it: it ends half the width of 68,000 men and the gap before its way.
+    const drawn = draw([wide(), across(6), arrow(1, 5_000, [3], [140, 220, 140, 60])]);
+    expect(drawn.map((d) => d.ids)).toEqual([[1, 2], [3]]);
+    expect(drawn[1]!.way[3]! - 150).toBeCloseTo(arrowWidth(68_000) / 2 + CROSS_GAP_PX, 9);
+  });
+
+  it('a march behind the lines is never one with an advance, nor with another behind the lines (ADR-1075): cut away, it is drawn nowhere, as before', () => {
+    const drawn = draw([wide(), across(6, true)]);
+    expect(drawn.map((d) => [d.ids, d.men, d.width, d.faint])).toEqual([[[1], 60_000, arrowWidth(60_000), false]]);
+    const faint = draw([{ ...wide(), faint: true }, across(6, true)]);
+    expect(faint.map((d) => [d.ids, d.men, d.faint])).toEqual([[[1], 60_000, true]]);
+    // An advance is never cut for a march behind the lines, whatever their men.
+    const bold = draw([arrow(1, 90_000, [5], [50, 150, 350, 150], true), across(6)]);
+    expect(bold.map((d) => [d.ids, d.faint])).toEqual([[[2], false], [[5], true]]);
+  });
+
+  it('on a seeded scatter at several zooms: every advance in view in one arrow of its nation, as wide as its men together; none across another of its nation', () => {
+    let s = 4242;
+    const rnd = (): number => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    let joined = 0;
+    for (const sc of [4, 10, 25]) {
+      for (let n = 0; n < 60; n++) {
+        // 12 advances of two nations about one place, each 20 to 140 px long: they cut each other away often.
+        const marches: March[] = [];
+        for (let i = 1; i <= 12; i++) {
+          const [x, y] = [(150 + rnd() * 100) / sc, (100 + rnd() * 100) / sc];
+          const [turn, long] = [rnd() * 2 * Math.PI, (20 + rnd() * 120) / sc];
+          marches.push(march(i, 1 + (i % 2), 1_000 + Math.floor(rnd() * 80_000), x, y, x + long * Math.cos(turn), y + long * Math.sin(turn)));
+        }
+        const arrows = groupMarches(marches, sc);
+        let first: number[][] | null = null;
+        for (const own of [0, 1, 2]) {
+          const drawn = drawMoveArrows(ctx, arrows, (x, y) => [x * sc, y * sc], [0], 400, 300, () => '#fff', 1, own);
+          const label = `zoom ${sc}, scatter ${n}, own ${own}`;
+          expect(drawn.flatMap((d) => d.ids).sort((a, b) => a - b), label).toEqual(marches.map((m) => m.id));
+          for (const d of drawn) {
+            const men = d.ids.reduce((t, id) => t + marches[id - 1]!.men, 0);
+            expect(d.men, label).toBe(men);
+            expect(d.width, label).toBeCloseTo(arrowWidth(men) * (own !== 0 && d.nation !== own ? OTHER_WIDE : 1), 9);
+            for (const id of d.ids) expect(marches[id - 1]!.nation, label).toBe(d.nation);
+          }
+          for (let i = 0; i < drawn.length; i++) for (let j = i + 1; j < drawn.length; j++) if (drawn[i]!.nation === drawn[j]!.nation) expect(cross(drawn[i]!.way, drawn[j]!.way), label).toBe(false);
+          const ids = drawn.map((d) => d.ids);
+          if (first) expect(ids, label).toEqual(first);
+          else [first, joined] = [ids, joined + arrows.length - drawn.length];
+        }
+      }
+    }
+    expect(joined, 'arrows cut away and joined in the scatter').toBeGreaterThan(30);
   });
 });

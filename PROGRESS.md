@@ -991,3 +991,54 @@
 - By hand: `arrowsHeld1938h` (its figures as R244a's: 6 marches of the guests at the Sudan's and Kenya's lines on 1
   January 1941, none advancing; 135 advances on 14 May 1940), `arrowReach1938h`, `orderLines1938`: 3 files, 4 tests,
   green.
+
+## 2026-11-28 — R242: an advance cut away by an arrow of its nation it would cross is drawn as one with it (ADR-1173)
+
+- The case: an arrow of fewer men stops before one of its nation it would cross (ADR-1074), and one left shorter than
+  `ARROW_SHORTEST_PX` was drawn nowhere: an advance in view with no arrow, its men in no arrow's width.
+- Read first on HEAD (`.cache/r242/count.spec.ts`, `probe.ts`): the advancing formations whose block stands 60 px or
+  more inside the view, against the marches of the frame's bold arrows; and the draw's layout run again in Node on what
+  the view draws from (each layer's marches, the camera), which gave the page's arrows in every view, to name each one's
+  cause. Germany on Poland (seed 1938) at hour 48: none of 0 at 300 m/px, 1 of 6 at 600, 1 of 11 at 1,000 and 1,500, 1
+  of 22 at 4,000; at hour 96 none of 5, 12, 21 and 21 at 300 to 1,500, 5 of 37 at 4,000. The West on the replay's 14 May
+  1940: none at 60 and 150 m/px, 11 of 82 at 400, 4, 2 and 4 of 131 at 1,000, 1,500 and 2,500. Every one cut away, each
+  by one arrow: no other cause. Eight of the 11 at 400 m/px were one arrow of 54,331 men, 94.6 px long and cut at its
+  root to 8.6 px. The item was read on R241's code (1 of 31 at 400 m/px, 1, 6 and 2 of 60), with 64 advances that day;
+  HEAD has 135 (which commit since moved the replay's course was not read).
+- The rule (`moveArrows.ts`): `crossingCut` is `cutAtCrossing` that also says which of the others it stops before (the
+  one whose crossing cuts it shortest, by its place among those given; `cutAtCrossing` is its way). In `drawMoveArrows`,
+  an advance whose outline is too short after the cut joins that arrow: its men are added and the arrow's outline is
+  made again at the width of the men together, along its way as it was laid; its ids are the arrow's. A march behind the
+  lines so cut is drawn nowhere, as before. Asked by the whole width, as the cut is.
+- Run offline first on HEAD's reads (`.cache/r242/offline.ts`, the module's own `drawMoveArrows` on each view, and a
+  replica of the loop that matched it): none in no bold arrow in any view; each arrow's men and width its marches'; 16
+  joins in the views, each joined formation within 10 px of the side of the arrow it joins, or on it; the arrows 0.2 to
+  2.1 px wider; the joins turned 0° to 135° from the arrow joined, 13 of them 40° to 90°; the most of the 4 px gap taken
+  from an arrow cut against one that grew after it, 0.21 px.
+- Tests: `moveArrows.test.ts`, six more (ADR-1173's list; 28 → 34); on HEAD's drawing with `crossingCut` added, four red
+  (the join, with a nation looked at, the cut after a join, the scatter) and two green (which arrow cuts, with
+  `cutAtCrossing` as before; a march behind the lines never joined). `tests/e2e/arrowsInView.ts` (new): the advancing
+  formations well inside the view in no bold arrow, and the bold arrows whose men or width are not their formations';
+  asked in `orderLines1938.spec.ts`'s war at every hour and zoom (1,000 and 300 m/px added; the names under the arrows
+  looked at at the three zooms they were) with nothing and with Poland looked at, and in `arrowReach1938h.spec.ts`'s
+  sweeps (1,500 m/px added to the far zooms). On HEAD's drawing: the war red at hour 24, 1,500 m/px (1 of 7); the reach
+  red in twelve places (the West 11 of 82 at 400 m/px, 4, 2, 4 and 18 at 1,000 to 5,000, the same with Germany looked
+  at; seed 99 1 of 52 at 2,500 and 4 of 64 at 5,000, the same with Italy looked at). On this code all green: 0
+  everywhere. `arrowsHeld1938h` by hand, green (its figures as R244c's).
+- In the page on this code (`count.spec.ts` again, and the specs): none of the advancing formations in view in no bold
+  arrow on any scene at any zoom. Pictures before and after (`docs/evidence/R242/`, the West on 14 May 1940 at 400 m/px:
+  the whole view, the changed part enlarged three times, before left and after right, and the pixels that changed): a
+  German arrow, a French one and a British one wider, nothing else moved. A view with no join, Poland at 600 m/px at
+  hour 96, is the same pixel for pixel; in the West at 1,000 m/px and Poland at 4,000 at hour 96 the arrows lie under
+  the markers and counters, and 57 and 165 px changed.
+- The frame budgets, `npm run bench -- G`: PASS, T0 402.3 fps (budget 60), T2 151.2 (budget 30), draw cpu p50 1.60 and
+  5.50 ms (6); R241's 402 and 151, R244c's 398.5 and 154.8.
+- The gate: `tests/e2e/arrowsInView.ts` is new, so the browser stage ran whole: 553 tests green, none run again; the
+  unit stage the two files the change reaches (46 tests, `specRefs.test.ts` among them); typecheck, lint and build
+  green. The full run rewrote tracked evidence shots and the critic's scenario file: put back (`git checkout`).
+- After the gate (the advisor's question: the figures of the joins were of 16 views, not the heaviest), the two sweeps'
+  views not read before, on this code and offline on its reads (`LABEL=wide`: the West at 5,000 m/px, seed 99's day 120
+  at 400 to 5,000): none in no bold arrow; 9 joins more, among them 13 German formations on the body of a German arrow
+  at 5,000 m/px heading back 154° from it (that arrow at the most width already, 22 px: unchanged). Over the 22 views:
+  25 joins, each joined formation within 10 px of the side of the arrow it joins or on it, the arrows up to 2.1 px
+  wider, 19 turns of 40° to 90° (two 0°, four 135° or more); the most of a gap taken still 0.21 px.

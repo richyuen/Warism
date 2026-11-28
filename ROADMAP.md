@@ -522,7 +522,7 @@ on separate P-cores (a ratio, not an absolute figure).
     1,000 m/px, 1 → 0 at 400 and 150 (pictures in `docs/evidence/R244c/`). The worker's question 0.017 to 0.096 ms a
     call over every formation, at most 0.003 more; `npm run bench -- G` PASS (T0 398.5 fps, T2 154.8).
     `arrowsHeld1938h`, `arrowReach1938h` and `orderLines1938` green by hand. The pin unchanged.
-- [ ] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
+- [x] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
   arrow that would cross another of its nation stops before it (`cutAtCrossing`), and one left shorter than
   `ARROW_SHORTEST_PX` is not drawn: its formations are in no arrow, and their men in no arrow's width. Counted on
   three scenes, the advancing formations well inside the view that are in no bold arrow: Germany on Poland in a
@@ -530,6 +530,22 @@ on separate P-cores (a ratio, not an absolute figure).
   14 May 1940 1 of 60 at 1,000 m/px, 1 of 31 at 400, 6 of 60 at 1,500, 2 of 60 at 2,500 (before R241: 2 of 71, 3 of
   48, 3 of 71, 3 of 71). AT: on those scenes at those zooms every advancing formation in view is in a bold arrow
   (one cut away joins the arrow that cuts it, its men in that arrow's width); the frame budgets kept.
+  - Done (ADR-1173): an advance's arrow cut so short is drawn as one with the arrow that cut it (`crossingCut` says
+    which), its marches that arrow's and its men in that arrow's width, the arrow along its way as it was laid; a march
+    behind the lines so cut is drawn nowhere, as before (ADR-1075). Read first on HEAD (`.cache/r242/count.spec.ts`; the
+    draw's layout run again on what the view draws from gave the page's arrows in every view): every advance in view in
+    no bold arrow was cut away so, each by one arrow. HEAD's counts are not the item's, which were read on R241's code
+    (64 advances that day; HEAD has 135): Germany on Poland 1 of 6 to 22 at 600 to 4,000 m/px at hour 48, 5 of 37 at
+    4,000 at hour 96; the West 11 of 82 at 400 m/px, 4, 2 and 4 of 131 at 1,000, 1,500 and 2,500, 18 of 135 at 5,000;
+    seed 99's day 120 1 of 52 at 2,500 and 4 of 64 at 5,000. After, none on any of them at 60 to 5,000 m/px, with
+    nothing and with a nation looked at, and each bold arrow's men and width its formations'. In the 22 views read the
+    25 joins' formations stand within 10 px of the side of the arrow they join, or on it; those arrows up to 2.1 px
+    wider; of the 4 px gap of an arrow cut before one that grew after, 0.21 px taken at the most. Held by
+    `moveArrows.test.ts` (six tests, four red on HEAD's drawing), `orderLines1938.spec.ts` (red on HEAD at hour 24,
+    1,500 m/px; 1,000 and 300 m/px added) and `arrowReach1938h.spec.ts` (red on HEAD in twelve places; 1,500 m/px
+    added), both by `tests/e2e/arrowsInView.ts`; `arrowsHeld1938h` green by hand. Pictures before and after in
+    `docs/evidence/R242/` (the West at 400 m/px: a German, a French and a British arrow wider by 2.1, 0.8 and 2.1 px).
+    `npm run bench -- G` PASS (T0 402.3 fps, T2 151.2; draw cpu p50 1.60 and 5.50 ms).
 - [ ] R245 **In the replay a stage's days are open to one war's side alone: the Americans stand outside France's
   stage of September 1944** (found by R243's probe; ADR-1168). A stage's days lift a hold for its taker's side and
   their foes (`Track.fightOpen`, R66d), and its side is the taker or a nation on its side of one war's record
