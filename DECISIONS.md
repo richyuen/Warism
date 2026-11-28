@@ -43,8 +43,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
     14 May 1940, 0.030 → 0.026 on 1 January 1941, 0.156 → 0.185 on 10 June 1944; asked once a snapshot, of the
     formations shown. `npm run bench -- G` PASS, T0 174.4 and T2 82.5 fps (the code before it, the same sitting, 172.7
     and 81.3).
+- **Found after the push** (`.cache/r244a/leak.ts`, R244's marches on this code to October 1944): decision 3 asks a
+  march that comes to the foe's cell corner-wise from its host's held land of its own nation, so Finland's divisions on
+  German-held ground before the Soviet Union's are drawn advancing still, 34 formation-days from 1 August to 12
+  September 1944 on the own seed; the checker's `arrows` asks the same way and passes them over. Filed: R244c.
 - **Not changed.** The marches themselves (R244b): the guests still stand there with their orders; a nation looked at
-  sees its own drawn faint, to its own side of the line (`ownSideLength`, R241). What an arrow is drawn from and to
+  sees its own drawn faint, to its own side of the line (`ownSideLength`, R241; as read from the code, not looked at
+  in the page). What an arrow is drawn from and to
   (R241, `pressesAt`), and which marches are asked (R96). The fight (R243, `World.standsFor`) and the take
   (`territorySystem`).
 - **Stands on** (ADR-803). ADR-1088 (R96, the user's rule: an arrow where a nation pushes through a front, none where
@@ -83,13 +88,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Ruled** (the user, 2026-11-28: "Yes, do the arrows first"). R244 is split: R244a, the arrows, first of the open
   items; R244b, the marches, where R244 stood, after R242, as filed, with the two reads named.
 - **Asked** (the user, in the same message: "Should we do the full cure?"). Answered at the end of R244a's sitting,
-  the builder's advice: not now. After R244a what is left of the holds asked by pair is small and mostly unseen:
-  R244b's marches stand at the frozen lines with no bold arrow, a frozen front as the timeline means it ("raids, not
-  conquest"); R245's American formations outside France's stage are some days of September 1944. The full cure is
-  several sittings and the replay proved again from 1938 (ADR-1167), and it reaches the way-finding (`passageOf`'s
-  masks by nation, kept by key), the planner, combat, territory, the set-downs and the stages; R243, forecast as one
-  item, took three attempts and three full proofs and filed two items. It pays where more history is scripted
-  (ADR-1167): taken then, as a batch of its own after a release. Not ruled.
+  the builder's advice: not now. R244a closed what a player saw in one attempt without touching the sim (but R244c,
+  a corner of it, filed after its push). What is left of the holds asked by pair is in the sim, and each change there
+  moves the replay's course and costs a full proof: R244b's marches stand at the frozen lines with no bold arrow, a
+  frozen front as the timeline means it ("raids, not conquest"), and their way is the question of two cells; R245's
+  American formations outside France's stage are some days of September 1944, not all counted. The full cure is
+  several sittings and the replay proved again from 1938 (ADR-1167); it reaches the way-finding (`passageOf`'s masks by
+  nation, kept by key), the planner, combat, territory, the set-downs and the stages; R243, forecast as one item, took
+  three attempts and three full proofs and filed two items. It pays where more history is scripted (ADR-1167): the
+  user's to say. Put as one choice: the cure parked with R244b until after this batch's release (R244b out of Batch
+  61, so that it closes after R244c, R242 and R245), or the cure the next batch (R244b and R245 its first cases). Not
+  known yet: who orders R244b's marches; R245's count. Not ruled.
 
 ## ADR-1169 · 2026-11-28 · accepted · An order given while the historical track runs ends it before it is judged, and is judged by the world the end sets free (R240)
 

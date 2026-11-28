@@ -908,3 +908,9 @@
   1938 world built in 5.2 s for its 2, a snapshot 7.3 ms for its 2, territory 34.7 for its 25), each green alone; R243's
   gates had one (`snapshot-perf`). The machine read slow that morning, as the bench did. The pin of seed 99 unchanged;
   the build green; `arrowsHeld1938h` green in its stage.
+- Found after the push, by R244a's own probe on its code (`.cache/r244a/leak.ts`, R244's marches to October 1944): a
+  march that comes to the foe's cell corner-wise from its host's held land is asked of its own nation (decision 3), so
+  Finland's divisions on German-held ground before the Soviet Union's are drawn advancing still, 34 formation-days from
+  1 August to 12 September 1944; no other of R244's marches is. The checker's `arrows` asks the same way and does not
+  see them. Filed: R244c, before R242. And R244b notes that its fix ends the marches `arrowsHeld1938h`'s case of 1941
+  counts, so that case is carried to R244b's rule, not dropped.

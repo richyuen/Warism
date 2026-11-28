@@ -492,6 +492,19 @@ on separate P-cores (a ratio, not an absolute figure).
     in `docs/evidence/R244a/`); `arrowReach1938h` and `orderLines1938` green by hand. The worker's question 0.03 to
     0.19 ms a call over every formation, at most 0.03 more; `npm run bench -- G` PASS (T0 174.4 fps, T2 82.5; the code
     before it 172.7 and 81.3 in the same sitting). The pin unchanged.
+- [ ] R244c **A guest's march that comes to the foe's cell corner-wise is drawn as an advance still** (found after
+  R244a's push by its own probe, `.cache/r244a/leak.ts`; the arrows, first by the user's decision: ADR-1170). R244a
+  asks whether a march may take the cell it presses on of the holders of the cells beside it on the march's side
+  (`mayTake`), and where no cell of its side touches that cell, of the march's own nation, as R235 did (for a landing
+  from the sea). A route steps corner-wise too (8-way, no corner cut): from a cell of its side's to a foe's cell that
+  touches none of its side's. On the own seed Finland's divisions on German-held ground before the Soviet Union's,
+  pressing from a German cell, are drawn advancing on 34 formation-days from 1 August to 12 September 1944 (Germany's
+  front with the Soviet Union held, Finland's free); no other of R244's marches is, to October 1944. The checker's
+  `arrows` asks the same way and passes them over. AT: where no cell of its side touches the cell, asked of the holder
+  of the cell its route presses from when that holder is of its side (its own nation, or one beside it), else of its
+  own nation (a landing); a test red before (a guest's march corner-wise from its host's held land; a landing as
+  before); the checker's `arrows` asked the same way, red on R244a's code on the own seed, no line on the six seeds; a
+  free game's advances the same; the replay's course and the pin unchanged.
 - [ ] R242 **An advance whose arrow is cut away by one it would cross has no arrow** (found by R241's review). An
   arrow that would cross another of its nation stops before it (`cutAtCrossing`), and one left shorter than
   `ARROW_SHORTEST_PX` is not drawn: its formations are in no arrow, and their men in no arrow's width. Counted on
@@ -525,7 +538,9 @@ on separate P-cores (a ratio, not an absolute figure).
   that measured; `stand` asked by where the march stands (the hold of the nation it stands for, `World.standsFor`)
   tells them on R243's code and is clean on the six seeds after: such a march goes round by its side's land or its
   order ends, as R236's do; a test red before; the replay's ten-year tests green, their figures named; the pin
-  unchanged.
+  unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
+  guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
+  waits at those lines), in the commit that ends them, and is not dropped.
 - [ ] R245 **In the replay a stage's days are open to one war's side alone: the Americans stand outside France's
   stage of September 1944** (found by R243's probe; ADR-1168). A stage's days lift a hold for its taker's side and
   their foes (`Track.fightOpen`, R66d), and its side is the taker or a nation on its side of one war's record
