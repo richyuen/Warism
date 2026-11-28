@@ -515,8 +515,9 @@ on separate P-cores (a ratio, not an absolute figure).
     nobody holds); `moveArrows.test.ts` one more. The checker's `arrows` asked the same way: on R244a's worker a line
     at the first hour of 1 August 1944 (Finland's), on R244c's none to day 2,480; the six seeds to the track's end no
     line, no warning (658 s). The replay's own seed to 1991: formation-days on an advance 19,242 → 19,222 (no longer
-    40, Finland's on German ground, its cells never taken; now 16, Germany's on Finnish ground, every cell taken within
-    30 days, and 4, Britain's on Poland's fought front in its last two days); its course R244a's (six marked hashes).
+    40, Finland's on German ground, its cells never taken; now 16, Germany's on Finnish ground at Finland's free front,
+    its cells taken by no one before the armistice of 19 September gave them back to Finland, and 4, Britain's on
+    Poland's free front in its last two days); its course R244a's (six marked hashes).
     A free game the same advances (seed 99: 94, 26, 72). In the page on 8 August 1944, Finland's bold arrows 3 → 2 at
     1,000 m/px, 1 → 0 at 400 and 150 (pictures in `docs/evidence/R244c/`). The worker's question 0.017 to 0.096 ms a
     call over every formation, at most 0.003 more; `npm run bench -- G` PASS (T0 398.5 fps, T2 154.8).

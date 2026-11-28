@@ -27,19 +27,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
      from the march's step on). The sim is not touched: the replay's course, its hashes and the pin are as before.
 - **Why the cell come from.** Asked strictly as the territory system takes a cell, a cell touched at a corner alone is
   taken by none of the march's side today, and every march that comes to the foe corner-wise would be no advance, on
-  a fought front too. There the cells between (foe's cells: had one been of the march's side, it would touch the cell
-  and be asked by decision 1 of ADR-1171) touch the cell come from, are taken for its holder, and then the cell is: the
-  front moves and the march with it. So the march is asked as that holder takes the cells between. Read on the own
-  seed: the Germans' marches corner-wise from Finnish ground in August and September 1944 (Finland's front free,
-  Germany's held), now advances, pressed on cells that were all taken within 30 days.
+  a fought front too. The two cells between touch the cell come from and the cell pressed on, and are not of the
+  march's side (one that was would touch the cell, and be asked by ADR-1171's decision 1): the foe's, or a third
+  nation's. The foe's are taken for the holder of the cell come from, and the cell after them: the front moves and the
+  march with it (`advancing1938h.test.ts`: at a corner of Poland's fought land the cell is taken for Poland within six
+  holds' hours, a cell between first; at Czechoslovakia's held one it stays Germany's). So the march is asked as that
+  holder takes the cells between. An advance is a march onto land it may take today, not one that will: on the own
+  seed the 12 cells the Germans' new advances from Finnish ground pressed on (below) were taken by no one before
+  Finland's armistice gave them back to it.
 - **Consequences.**
   - The replay's own seed to 1991, both rules asked at each day's first hour (`.cache/r244c/diff.ts`): formation-days
     on an advance 19,242 → 19,222. No longer 40: the Finnish division on German ground (1 August to 12 September 1944),
     its cells taken within 7 and 30 days 0 and 0. Now 20: German formations on Finnish ground before the Soviet Union's,
-    corner-wise from Finnish cells, 16 (27 August to 18 September 1944; taken within 7 days 5, within 30 all 16); the
-    British on Polish ground before Germany's, corner-wise from Polish cells, 4 (27 and 28 September 1939, Poland's front
-    free and the United Kingdom's held; not taken: Poland was gone on the 29th), as R244a draws the British guests at
-    that front in the 4-way. The course R244a's: the hashes on six marked days, 1939 to 1991, the same.
+    corner-wise from Finnish cells, 16 (27 August to 18 September 1944, Finland's front free and Germany's held): their
+    12 cells the Soviet Union's until the first hour of the 19th, when Finland's armistice gave them back to it, their
+    owner (`.cache/r244c/armistice.ts`), none taken by the fighting before; the British on Polish ground before
+    Germany's, corner-wise from Polish cells, 4 (27 and 28 September 1939, Poland's front free and the United Kingdom's
+    held; not taken: Poland was gone on the 29th), as R244a draws the British guests at that front in the 4-way. The
+    course R244a's: the hashes on six marked days, 1939 to 1991, the same.
   - What decision 1 asks: of the advances by R244c whose cell no cell of their side touches, on the own seed to 1991,
     251 formation-days come from a cell of a nation of the march's side; from its own 1,612; from the foe's land 3,455
     and another foe's 495 (a march over the front counted there too: the cell drawn is its next, come to from the foe's

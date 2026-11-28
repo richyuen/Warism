@@ -954,10 +954,13 @@
   `advancingOld.ts`): formation-days on an advance 19,242 → 19,222. No longer 40: Finland's division on German ground
   before the Soviet Union's, from a German cell (1 August to 12 September 1944); its cells taken from their holder
   within 7 days 0, within 30 days 0. Now 20: German formations on Finnish ground before the Soviet Union's, from Finnish
-  cells, 16 (27 August to 18 September 1944; taken within 7 days 5, within 30 all 16); British ones on Polish ground
-  before Germany's, from Polish cells, 4 (27 and 28 September 1939: Poland's front with Germany free, the United
-  Kingdom's held, as R244a's 11 British days at that front in the 4-way; not taken, Poland gone on the 29th:
-  `.cache/r244c/poland.ts`). The course R244a's: the hashes on the six marked days the same as
+  cells, 16 (27 August to 18 September 1944, Finland's front free and Germany's held). The diff read all their cells
+  "taken within 30 days", 5 within 7: by `.cache/r244c/armistice.ts` (after the push, the advisor's question), all 12
+  stayed the Soviet Union's until the first hour of 19 September, when Finland's armistice gave them back to it, their
+  owner; none was taken by the fighting. The "now" direction's proof is the unit test's corner cell, taken for Poland.
+  British ones on Polish ground before Germany's, from Polish cells, 4 (27 and 28 September 1939: Poland's front with
+  Germany free, the United Kingdom's held, as R244a's 11 British days at that front in the 4-way; not taken, Poland gone
+  on the 29th: `.cache/r244c/poland.ts`). The course R244a's: the hashes on the six marked days the same as
   `.cache/r244a/diff.fin.log`'s.
 - What the clause meets, by R244c's rule on that run: of the advances whose cell no cell of their side touches, 251
   formation-days come from a cell of a nation of the march's side (asked of it now), 1,612 from its own, 3,455 from the
