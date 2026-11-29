@@ -1937,7 +1937,8 @@ to 27 July 1953, then sets the world free.
   (R62g4, ADR-934): Pearl Harbor, 11 December's declarations, the first month's conquests by stages. From 1942 the
   fronts are held between their stages and move by them alone (R62h0, ADR-935); stages both ways, Italy's
   armistice and the Italian Social Republic (R62h1, ADR-936); D-Day to Germany's surrender, the states restored and
-  Germany in zones (R62h2, ADR-937). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
+  Germany in zones (R62h2, ADR-937), the armies of Normandy marched to the line by `redeploy` in September and November
+  1944 (R252, ADR-1187: that front is France's and frozen, so no planner of theirs has a sector on it). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
   Hiroshima and Nagasaki the only ones: the AI strikes nothing while the track steers), the Soviet entry, Japan's
   surrender, the colonies born again. 1946-49 (R62i1, ADR-940): the new states born on the lines history drew,
   their wars held on them. The Chinese civil war by stages of transfer (R62i2, ADR-941): `capital` (a seat

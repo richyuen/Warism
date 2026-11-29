@@ -1436,3 +1436,19 @@
 - The gate: `data/` and `tests/helpers/` changed, so the unit stage ran whole (527 files, 2,867 tests, 439 s;
   `snapshot-perf` red in the run and green alone, as the gate runs it again; the two changed specs, 2 passed). The pin
   of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R252: the armies of Normandy at the line in the autumn of 1944 (ADR-1187)
+
+- Read first (`why.ts`, from the own seed's start of 1945): the American planner's 20 sectors are all in the Pacific;
+  the front with Germany is France's and frozen, so what it has in France has no sector. Variants of the events tried
+  on six seeds, on the course of that hour (`monthly.ts`): the Americans in September and November, November's ring
+  from 4.5° E (the own seed's 4 of 15 left behind west of it); the British and Canadians with them, idle in Normandy
+  as well on that course on five seeds of six; November's ring over France north of 47.3° (15 of 15): taken.
+- Its test's worlds went another way after a save: R252a, done first (with R252b and R252c, found by R252a's proof).
+  Run again on that code, before and after, with the figures in ROADMAP R252.
+- Its proof: the test red before and green after, the census on sixteen seeds, the checker's six seeds to 1991 (0
+  lines), the yearly starts rebuilt (54), the ten-year tests (11 passed, 840 s beside the starts). Browser specs by
+  hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15 passed.
+  Pictures of 1 January 1945 looked at, before and after. Nothing for the tick.
+- The gate: `data/` changed, so the unit stage ran whole (528 files, 2,870 tests; `snapshot-perf` red in the run and
+  green alone, as the gate runs it again). The pin of seed 99 unchanged; typecheck, lint, build green.

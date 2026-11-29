@@ -5,6 +5,56 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1187 · 2026-11-29 · accepted · The armies of Normandy march to the line in the autumn of 1944 by the timeline's orders (R252)
+
+- **The case** (R247's read, ADR-1180; ROADMAP R252). The armies the timeline sets down in Normandy in the summer of
+  1944 stood there from September to the surrender. On R252a's course, seeds 1938 and 1 to 5 (`monthly.ts`): 15
+  Americans in Western Europe on each, of whom 1, 0, 1, 0, 2 and 2 stand within 200 km of the line (a cell of
+  Germany's beside one of France's) on 1 January 1945, and as many on 1 March, the farthest 480 to 546 km off; none in
+  a fight. The British (5 to 7) and the two Canadian divisions march up with the stage of 23 November on five seeds (6
+  of them by the line from December) and not on seed 1. Why, read on the own seed from its start of 1945 (`why.ts`):
+  from 15 September 1944 the front in the West is France's and frozen by the hold, so no planner but France's has a
+  sector on it (ADR-971; R252a, ADR-1186); the American plan of those days has 20 sectors, all in the Pacific, and
+  what has no sector is left where it stands.
+- **Decision** (the timeline's, as the item had it). Four `redeploy` events, each of all that its nation has in the
+  ring:
+  1. 15 September 1944, an hour after France is freed: the Americans in Normandy to Briey, Nancy, Épinal, Verdun and
+     Toul ("The American armies on the Moselle"); the British to Lille and Maubeuge ("The British 21st Army Group to
+     the Belgian border") and the Canadians to Bergues, by Dunkirk.
+  2. 23 November 1944, an hour after Alsace and Lorraine are France's: the Americans in France north of 47.3° to
+     Thionville, Forbach, Bitche, Haguenau and Strasbourg ("The American armies on the Saar and the Rhine").
+- **Why those places.** Belgium and Luxembourg are neutral in the replay from September 1944 (they are born and join
+  no war: R255, parked) and the Netherlands are Germany's to 5 May 1945, so the First Army's Belgium and the 21st Army
+  Group's Antwerp and Nijmegen are closed to them: they stand at the French cities nearest. The British, who on five
+  seeds stood by the line from December, are at Belgium's border now, all of them within 200 km of the line; the
+  Canadians by Dunkirk are not (they are of Germany's land beside Belgium's).
+- **Not done.** A partner's frozen front a sector of every ally's (the planner's): ADR-971's rule, kept by R252a after
+  it was measured, and the other side of R244b's question (parked). A `forces` event that sets the armies down there:
+  other men. To leave them to a stage's days alone: the timeline has none in the West between 23 November 1944 and the
+  surrender.
+- **Consequences.**
+  - On the six seeds 15 of 15 Americans stand within 200 km of the line on 1 October 1944 (14 on seed 3), and within
+    30 km on 1 January and 1 March 1945. In Algeria none from January 1944, as since R253. Germany's divisions within
+    100 km of its western border, 1 January 1945: 0, 1, 0, 0, 0 and 0 before (12k men at most), 5, 12, 3, 5, 9 and 5
+    with it (13k to 102k): its planner mans the line that is manned.
+  - The course is the one before to 15 September 1944 and another after it; the pin of seed 99 has no track and is
+    unchanged.
+  - The census on sixteen seeds: large land fronts 24.0 a seed, with both sides near 20.6, engaged at the hour 13.9,
+    samples with both in a fight 373 (24.0, 20.5, 13.4 and 360 at R252a); no seed under a bar: near at least two
+    thirds on each, D-Day 112 of 200 samples the least (bar 67); the own seed 22 of 24, 16 engaged (bar 9), D-Day 166,
+    Uranus 27 of 28.
+- **Stands on** (ADR-803). ADR-931 (`redeploy`: a march as a player's order, the AI leaving each alone till it is
+  there): `trackLevers1938h.test.ts`, green before and after. ADR-971 and ADR-1186 (whose front is whose):
+  `trackSaved1938h.test.ts`, green before and after. ADR-1184 (what no army is brought to): `trackShips1938h.test.ts`,
+  green before and after.
+- **Read.** `trackWest1938h.test.ts`, 3 tests, all red before: the timeline's own arrivals and orders on a world whose
+  front with Germany is France's and frozen, the planners at work: the Americans by the line three weeks after the
+  first order and within 60 km a week after the last, and where they stood a month later; the British and the
+  Canadians by the north-east's cities; each order after the event that gives it its road. `historyMatch1938h`: at
+  least half of the Americans in Western Europe within 200 km of the line on 1 January and 1 March 1945, at most two
+  in Algeria on each month's first from January 1944. The checker's six seeds to 1991, no line. Pictures:
+  `docs/evidence/R252/`.
+
 ## ADR-1186 · 2026-11-29 · accepted · While the replay runs a planner asks at each plan which enemies a front is with: a game saved and loaded goes on as the one played on (R252a)
 
 - **The case** (found by R252's proof, whose own test's world went another way after a save; ROADMAP R252a). The

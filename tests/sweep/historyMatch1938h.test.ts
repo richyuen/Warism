@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { dayOfIso } from '../../src/shared/calendar';
 import { project, unproject } from '../../src/sim/data/projection';
+import { neighbours4 } from '../../src/sim/nav/grid';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { EventKind } from '../../src/shared/events';
@@ -107,9 +108,19 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   };
   let asia: number[] = [];
   // The American army of Western Europe (R247; its AT's box of 36° to 56° N, 10° W to 15° E, from 43° N: without Algeria):
-  // its land formations ashore there on the first of each month from October 1944 to May 1945, none before R247.
-  const yanks: [string, number][] = [];
+  // its land formations ashore there on the first of each month from October 1944 to May 1945, none before R247; and those
+  // of them within 200 km of the line with Germany, a cell of Germany's beside one of France's (R252, ADR-1187).
+  const yanks: [string, number, number][] = [];
   const west = [project(-10, 56), project(15, 43)] as const;
+  // The Americans in Algeria, ashore, on the first of each month from January 1944 to May 1945 (R252).
+  const algeria: [string, number][] = [];
+  const algeriaBox = [project(-2.2, 37.4), project(8.7, 30)] as const;
+  const r = Math.PI / 180;
+  /** Kilometres between two places ([longitude, latitude]). */
+  const km = ([lon, lat]: readonly [number, number], [LON, LAT]: readonly [number, number]): number => {
+    const a = Math.sin(((lat - LAT) * r) / 2) ** 2 + Math.cos(LAT * r) * Math.cos(lat * r) * Math.sin(((lon - LON) * r) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(a));
+  };
   // The armies neither shipped to nor raised at a front the timeline holds (R253, ADR-1184): of the American and the British
   // land formations ashore on three dates, those within 150 km of Chittagong and of Gibraltar. [What, in all, at the two.]
   const piled: [string, number, number, number][] = [];
@@ -126,28 +137,35 @@ it('1938-39: the land owned as history had it, and the events fire on their date
       if (date === '1942-11-01') w.formations.forEach((i) => {
         if (w.formations.cols.nation[i] === id('SOV') && w.rules?.templates[w.formations.cols.template[i]!]?.domain === 0) soviet += w.formations.cols.strength[i]!;
       });
-      if (date >= '1944-10-01' && date <= '1945-05-01' && date.endsWith('-01')) {
+      if (date >= '1944-01-01' && date <= '1945-05-01' && date.endsWith('-01')) {
         const c = w.formations.cols;
-        let n = 0;
+        const ashore: [number, number][] = [];
         w.formations.forEach((i) => {
-          const [u, v] = [c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h];
-          if (c.nation[i] === id('USA') && w.rules?.templates[c.template[i]!]?.domain === 0 && !w.offLand(i) && u >= west[0][0] && u <= west[1][0] && v >= west[0][1] && v <= west[1][1]) n++;
+          if (c.nation[i] === id('USA') && w.rules?.templates[c.template[i]!]?.domain === 0 && !w.offLand(i)) ashore.push([c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h]);
         });
-        yanks.push([date, n]);
+        const within = ([a, b]: readonly (readonly [number, number])[]) => ashore.filter(([u, v]) => u >= a![0] && u <= b![0] && v >= a![1] && v <= b![1]);
+        algeria.push([date, within(algeriaBox).length]);
+        if (date >= '1944-10-01') {
+          const line: [number, number][] = [];
+          for (let k = 0; k < w.cells.controller.length; k++) {
+            if (w.cells.controller[k] !== id('GER') || !neighbours4(k, SIZE_1938.w, SIZE_1938.h, w.settings.loopingMap, []).some((q) => w.cells.controller[q] === id('FRA'))) continue;
+            line.push(unproject(((k % SIZE_1938.w) + 0.5) / SIZE_1938.w, (Math.floor(k / SIZE_1938.w) + 0.5) / SIZE_1938.h) as [number, number]);
+          }
+          const there = within(west);
+          yanks.push([date, there.length, there.filter(([u, v]) => line.some((q) => km(unproject(u, v) as [number, number], q) <= 200)).length]);
+        }
       }
       if (['1944-01-01', '1944-06-01', '1945-01-01'].includes(date)) {
         const c = w.formations.cols;
-        const r = Math.PI / 180;
         for (const t of ['USA', 'ENG']) {
           const near = [0, 0];
           let all = 0;
           w.formations.forEach((i) => {
             if (c.nation[i] !== id(t) || w.rules?.templates[c.template[i]!]?.domain !== 0 || w.offLand(i)) return;
             all++;
-            const [lon, lat] = unproject(c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h);
-            PILES.forEach(([LON, LAT], k) => {
-              const a = Math.sin(((lat - LAT) * r) / 2) ** 2 + Math.cos(LAT * r) * Math.cos(lat * r) * Math.sin(((lon - LON) * r) / 2) ** 2;
-              if (2 * 6371 * Math.asin(Math.sqrt(a)) <= 150) near[k]!++;
+            const at = unproject(c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h) as [number, number];
+            PILES.forEach((p, k) => {
+              if (km(at, p) <= 150) near[k]!++;
             });
           });
           piled.push([`${t} ${date}`, all, near[0]!, near[1]!]);
@@ -354,10 +372,17 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   process.stderr.write(`The Soviet army on 1 November 1942: ${Math.round(soviet / 1000)}k men
 `);
   expect(soviet).toBeGreaterThanOrEqual(2_000_000);
-  process.stderr.write(`American formations in Western Europe: ${yanks.map(([d, n]) => `${d} ${n}`).join(', ')}
+  process.stderr.write(`American formations in Western Europe (within 200 km of the line): ${yanks.map(([d, n, k]) => `${d} ${n} (${k})`).join(', ')}; in Algeria: ${algeria.map(([d, n]) => `${d} ${n}`).join(', ')}
 `);
   expect(yanks.length).toBe(8);
   for (const [d, n] of yanks) expect(n, d).toBeGreaterThan(0);
+  // R252 (ADR-1187): on 1 January and 1 March 1945 half of them and more by the line; at most two in Algeria from January 1944.
+  for (const d of ['1945-01-01', '1945-03-01']) {
+    const [, n, near] = yanks.find((y) => y[0] === d)!;
+    expect(near, `${d}, of ${n} within 200 km of the line`).toBeGreaterThanOrEqual(n / 2);
+  }
+  expect(algeria.length).toBe(17);
+  for (const [d, n] of algeria) expect(n, `${d}, in Algeria`).toBeLessThanOrEqual(2);
   process.stderr.write(`Land formations, at Chittagong, at Gibraltar: ${piled.map(([d, n, c, g]) => `${d} ${n}, ${c}, ${g}`).join('; ')}
 `);
   expect(piled.length).toBe(6);

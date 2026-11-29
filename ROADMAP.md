@@ -975,7 +975,7 @@ on separate P-cores (a ratio, not an absolute figure).
     replay's eight years, each code on its own course (on one state, 1942 from its start, 0.44 to 0.40); the tick 1.63
     to 1.81, 1942's 2.30 to 3.19 and 1943's 2.15 to 2.52: the combat of the stages' days (0.53 to 1.13 in 1942). In
     other worlds nothing.
-- [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
+- [x] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
   R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
   26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from
   December); why the planner leaves them there is not read. 18 more on the own seed, 4 to 25 on the others, stand in
@@ -984,6 +984,22 @@ on separate P-cores (a ratio, not an absolute figure).
   least half of the Americans in Western Europe stand within 200 km of the line with Germany on 1 January and 1 March
   1945, and at most 2 in Algeria from 1 January 1944; a test red before; the replay's ten-year tests green with their
   figures, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
+  - Done (ADR-1187): four `redeploy` events of the timeline's: on 15 September 1944 the Americans of Normandy to the
+    Moselle, the British to Lille and Maubeuge, the Canadians by Dunkirk; on 23 November the Americans to the Saar and
+    the Rhine. Read why they stood: their front is France's and frozen, no sector of theirs (ADR-971). Held by
+    `trackWest1938h.test.ts` (3 tests, red before) and by `historyMatch1938h`'s two bars. On the six seeds
+    (`monthly.ts`) of 15 Americans in Western Europe 1, 0, 1, 0, 2 and 2 within 200 km of the line before on 1 January
+    and 1 March 1945, all 15 with it on both days on each (within 30 km), none in Algeria from January 1944. The
+    census on sixteen seeds (R252a's in brackets): large land fronts 24.0 a seed (24.0), with both sides near 20.6
+    (20.5), engaged at the hour 13.9 (13.4), samples with both in a fight 373 (360); no seed under a bar: near at
+    least two thirds on each, D-Day 112 of 200 samples the least (112; bar 67); the own seed 22 of 24, 16 engaged (bar
+    9), D-Day 166, Uranus 27 of 28. The ten-year tests green (11, 840 s beside the starts'), no warning of a seed's
+    checker, and the checker's six seeds to 1991 with no line; the match as R252a's to September 1944: Paris from 12
+    June 1940 and 884 French cells on the 22nd, 10,773 Soviet cells after the stage of 1 December 1941, the Soviet
+    army 4,730k on 1 November 1942; owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5,
+    98.0, 97.6 % and the land held right 97.7, 97.4, 97.1, 97.4, 97.3, 97.2 %. The replay's five browser specs green
+    by hand (15 passed); pictures in `docs/evidence/R252/`. Found: Belgium and Luxembourg neutral from their freeing
+    (R255, parked).
 - [ ] R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read;
   ADR-1180). On 8 May 1945 Germany's wars end, and with them every side: what stands on an ally's ground is a stranger
   there at 00:00 and walks to its own zone without supply. Read on R248a's course (`.cache/r248/ve.ts`), all of a
@@ -1060,6 +1076,19 @@ Found by R253's proof, and parked here until the user says:
   to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
   January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
   census at its bars; the checker's six seeds; the pin unchanged.
+
+Found by R252's read, and parked here until the user says:
+
+- R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
+  join no war: on 1 January 1945 28 cells of Germany's border are Belgium's and 4 Luxembourg's, at peace (the
+  Netherlands on 5 May 1945), and the line in the West is France's 24 cells from Luxembourg to Basel. So no army of
+  the West stands in Belgium, the Ardennes are no front, and the British wait at Lille (R252); and no stage is told in
+  the West between 23 November 1944 and the zones of 8 May 1945. The likely mend, the timeline's: each a belligerent
+  at its birth (`join`), on the Western Allies' side of the hold of that autumn, and the armies' orders of R252 to
+  history's places. AT: on seeds 1938 and 1 to 5 Belgium and Luxembourg are at war with Germany from their birth to 8
+  May 1945, and on 1 January 1945 at least two thirds of the British and Canadians of the West stand within 100 km of
+  Germany's cells; a test red before; the replay's ten-year tests green with their figures, the maps' figures no
+  lower, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
 
 Found by R247's read, and parked here until the user says:
 
