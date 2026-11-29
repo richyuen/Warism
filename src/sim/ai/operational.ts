@@ -73,6 +73,12 @@
  * Long ways (PLAN 1.42h, ADR-422): an order is refused where its way is longer than LONG_WAY times
  * the straight line (`orderMove`'s `direct`); the formation then takes the nearest other sector of
  * its class within the range, by its own front cell, up to DIVERTS of them, and else holds.
+ * Held sectors (ROADMAP R257, ADR-1189): while the historical track steers, a sector none of whose front cells has
+ * beside it an enemy's land that n's ways lead onto (`passageOf`: not that of a foe whose front the timeline holds, R236)
+ * is not attacked and not fought over. It is one of the sectors that share what the threatened leave, by its cells and
+ * not by its threat; a formation that stands in it keeps it, up to its allotment, as one on the march into it does; and
+ * its formations man it along its length (`manHeld`). Before, its attack was ordered and refused: each formation stood
+ * where the last stage had left it, and the allotment by threat massed each side opposite the other's stacks.
  */
 import { atAnyPort, marchingToPort, transportPorts } from '../systems/amphibious';
 import { wrapDx } from '../systems/elements';
@@ -1205,6 +1211,13 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
     shape.threatAt = world.embarked.size;
     shape.order = null;
   } else for (let i = 0; i < list.length; i++) list[i]!.threat = shape.threat[i]!;
+  // Whose land is attacked: while the historical track steers, not that of a foe whose front the timeline holds (R236: no
+  // way of n's leads onto it). And the sectors with none beside them: held (R257).
+  const attackable = world.steered ? (m: number): boolean => enemyOf[m] === 1 && pass.ok[m] === 1 : enemy;
+  const held = new Uint8Array(world.steered ? sn : 0);
+  for (let i = 0; i < held.length; i++) if (attackCell(world, list[i]!, attackable, nb) < 0) held[i] = 1;
+  /** What sector i weighs among those with no threat to share by: 1 + threat/THREAT_UNIT; a held one its cells. */
+  const weightOf = (i: number): number => (held[i] === 1 ? list[i]!.count : 1 + list[i]!.threat / THREAT_UNIT);
   mark();
   const sectorOfCell = (c: number): number => Math.floor(Math.floor(c / w) / sector) * bw + Math.floor((c % w) / sector);
   /** The number in `list` of the sector of a bucket, if it has one. */
@@ -1334,12 +1347,13 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
     // objective's empty land had none (1938h: the front 7 cells short of an empty Paris from 6 to 22 June 1940).
     // × INVADED_WEIGHT where the enemy stands on the planner's own land at the sector's cell (ROADMAP R98c, ADR-1090):
     // of two fronts, the one that loses ground at home has the more of the army.
-    const heat = (k: number): number => Math.max(list[front[k]!]!.threat, aim(k) > 1 ? THREAT_UNIT : 0) * invadedWeight(list[front[k]!]!.hold);
+    // A held sector is not to be taken, an objective or not (R257): it is one of the rest.
+    const heat = (k: number): number => (held[front[k]!] === 1 ? 0 : Math.max(list[front[k]!]!.threat, aim(k) > 1 ? THREAT_UNIT : 0) * invadedWeight(list[front[k]!]!.hold));
     for (let k = 0; k < front.length; k++) (heat(k) > 0 ? hot : cold).push(k);
     const nearHot = new Set(hot.length > 0 ? ids.filter((id) => hot.some((k) => dist2(id, list[front[k]!]!) <= range2)) : []);
     const near = nearHot.size;
     const given = allot(hot, (k) => heat(k) * aim(k), pool, near, counts);
-    allot(cold, (k) => (1 + list[front[k]!]!.threat / THREAT_UNIT) * aim(k), pool, ids.length - given, counts);
+    allot(cold, (k) => weightOf(front[k]!) * aim(k), pool, ids.length - given, counts);
     const seen = OP_PROBE.sectors
       ? {
           ids: ids.length,
@@ -1353,11 +1367,11 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
         }
       : undefined;
     // Every sector gets one while formations last: take from the largest allotments of the
-    // sectors with no threat (PLAN 7.79b: not from the threatened).
+    // sectors with no threat and the held (PLAN 7.79b: not from the threatened).
     for (let k = 0; k < counts.length; k++) {
       if (counts[k]! > 0) continue;
       let j = -1;
-      for (let m = 0; m < counts.length; m++) if (counts[m]! > 1 && list[front[m]!]!.threat <= 0 && (j < 0 || counts[m]! > counts[j]!)) j = m;
+      for (let m = 0; m < counts.length; m++) if (counts[m]! > 1 && (list[front[m]!]!.threat <= 0 || held[front[m]!] === 1) && (j < 0 || counts[m]! > counts[j]!)) j = m;
       if (j < 0) break;
       counts[j]!--;
       counts[k] = 1;
@@ -1392,6 +1406,13 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
       free.delete(id);
       if (list[i]!.threat <= 0 && place[i]! >= 0 && nearHot.has(id) && !fromAfar(id, list[i]!)) yielding.set(id, i);
       else keep(id, i);
+    }
+    // One that stands in a held sector keeps it too, up to its allotment (R257), the lowest ids first.
+    for (const id of held.length > 0 ? [...free].sort((a, b) => a - b) : []) {
+      const i = indexOf(sectorOfCell(Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!)));
+      if (i === undefined || held[i] !== 1 || place[i]! < 0 || has[i]! >= counts[place[i]!]!) continue;
+      free.delete(id);
+      keep(id, i);
     }
     // Then nearest-first, most threatened sectors first, each sector from the formations
     // within the range of it; the threatened ones from those that yield too.
@@ -1584,7 +1605,7 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
         let manned = 0;
         let open = 0;
         for (let i = 0; i < sn; i++) {
-          const weight = 1 + list[i]!.threat / THREAT_UNIT;
+          const weight = weightOf(i);
           if (empty[i] === 1 && isAlone(i)) open += weight;
           else manned += weight;
         }
@@ -1629,8 +1650,12 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
   for (const gi of given.slice().sort((a, b) => a - b)) {
     const s = list[gi]!;
     if (s.formations.length === 0) continue;
+    if (held[gi] === 1) {
+      manHeld(world, s, pass);
+      continue;
+    }
     const attack = s.strength >= OFFENSIVE_RATIO * s.threat;
-    const target = attack ? attackCell(world, s, enemy, nb) : s.hold;
+    const target = attack ? attackCell(world, s, attackable, nb) : s.hold;
     if (target < 0) continue;
     // Spearheads: armour leads the attack, and where it does the rest hold the front.
     const lead = attack && s.formations.some(isArmour);
@@ -1906,6 +1931,44 @@ function joinFights(world: World, mine: number[], ownIds: readonly number[], ene
   const rest = mine.filter((id) => !sent.has(id));
   mine.length = 0;
   mine.push(...rest);
+}
+
+/**
+ * A held sector's formations man its front along its length (ROADMAP R257, ADR-1189): one to a cell, then a second to
+ * each, and so on. One that stands on a cell of it, or marches to one, keeps the cell while it has no more than that; the
+ * others, by id, go each to the cell with the fewest, of those the nearest, or where no way leads there to the next, up
+ * to DIVERTS of them.
+ */
+function manHeld(world: World, s: Sector, pass: Passage): void {
+  const f = world.formations.cols;
+  const { w } = world.cells;
+  const loop = world.settings.loopingMap;
+  const ids = s.formations.slice().sort((a, b) => a - b);
+  const load = new Map<number, number>();
+  for (const cells of s.cells) for (const c of cells) load.set(c, 0);
+  const each = Math.floor(ids.length / load.size);
+  let more = ids.length - each * load.size;
+  const free: number[] = [];
+  for (const id of ids) {
+    const at = f.moving[id] === 1 ? f.targetCell[id]! : Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!);
+    const has = load.get(at) ?? Infinity;
+    if (has > each || (has === each && more === 0)) {
+      free.push(id);
+      continue;
+    }
+    if (has === each) more--;
+    load.set(at, has + 1);
+  }
+  for (const id of free) {
+    const here = Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!);
+    const cells = [...load.keys()].sort((a, b) => load.get(a)! - load.get(b)! || cellDist(here, a, w, loop) - cellDist(here, b, w, loop) || a - b);
+    for (let k = 0; k <= DIVERTS && k < cells.length; k++) {
+      const to = cells[k]!;
+      if (to !== here && askMove(world, id, to, pass) !== 'ok') continue;
+      load.set(to, load.get(to)! + 1);
+      break;
+    }
+  }
 }
 
 /** The enemy cell touching the sector's front nearest its centre (lowest id on ties); over a crossing too (`frontNeighbours`). */

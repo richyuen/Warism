@@ -1498,3 +1498,16 @@
   division from Hungary onto German ground, 27 January 1945). Not an ordinary world's: there a march is left to
   itself. `tests/unit/trackStranger1938h.test.ts`, two cases (the peace at hours 0 and 13), red before (`0 0`, sent
   home) and green; its 32 tests green.
+- **R257a:** `planNation`'s held sectors, `manHeld` (`src/sim/ai/operational.ts`), only while the track steers.
+  `tests/unit/trackManned1938h.test.ts` (Germany and Poland, the Soviet Union and Poland, at war and held from the
+  first hour): within 4 cells ≥ 0.9 and within 2 ≥ 0.75 of each side's line on day 60, no order onto the held foe's
+  land, at most 10 orders from day 30 to 60; red on the planner before (within 4 cells Germany 46 % and the Soviet
+  Union 55 %, 131 and 233 orders). The checker's new rule `orders` (no order onto a held foe's land, the holds read
+  from the events): 11 lines by day 900 of the own seed before, 0 after.
+- The checker's lines that R257's drafts brought, traced: `home` (two seeds) R257d's; `left` (two seeds, the Soviets'
+  marches along Finland's border, turned round and back over the same corner of a Finnish cell a day later to the
+  hour) its own reading, now asked whether the formation left that ground between (`leftIt`, by the hour); Canton's
+  cells north of Hong Kong (China's, freed by its garrison) and a Bulgarian division in Normandy at Bulgaria's change
+  of sides: the timeline's (R257c).
+- R257a's tick (both at once on separate performance cores, swapped): 60 days of 1944 2.17 ms with it and 2.19 before
+  (three rounds), of 1942 2.85 and 3.11 (two).

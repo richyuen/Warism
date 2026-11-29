@@ -77,6 +77,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
   last release. The critic runs again after R257.
 - **The user (2026-11-29):** "Option (a)". Built as R257d, R257a, R257b and R257c, one cause each; what was built
   otherwise than drafted is below.
+- **The planner as built (R257a).** A sector is held where no front cell of it has beside it an enemy's land that the
+  planner's ways lead onto: its attack is not ordered, it is none of the threatened sectors, it weighs by its cells,
+  and its formations man it one to a cell, then a second to each (`manHeld`). Beyond the draft: a formation that
+  stands in a held sector keeps it, up to its allotment, the lowest ids first. Drafts measured on the months of 1942
+  to 1944, the mean share of the line's cells with an Axis (Soviet) formation within 100 km, own seed and seeds 1 to
+  4: the held sectors' threat set to 0 66 to 68 (64 to 68) %, formations walking along the line at every plan as the
+  sectors' order changed; the standing kept, the threat's order left as it is (as built) 75 to 76 (75 to 79) %.
 
 ## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
 

@@ -1735,6 +1735,7 @@ production and research. `src/sim/ai/`.
   keeps its sector unless it must yield. A threatened sector where the enemy stands on the planner's own land
   weighs `INVADED_WEIGHT` (4) times its threat (R98c, ADR-1090; not while the historical track steers): of two
   fronts, the one that loses ground at home has the more of the army. Test: `tests/unit/invadedFront1938.test.ts`.
+  A sector whose front the historical track holds shares with the others, by its cells (§7.7, R257).
 - **Orders:** a sector whose allotted strength is ≥ `OFFENSIVE_RATIO` (1.5) × its threat attacks (a
   threat of 0 always): its formations march on the enemy cell beside its front nearest its centre; with
   armour among them (≥ `SPEARHEAD_ARMOUR` (0.5) of a template's upkeep in tanks) the armour attacks and
@@ -1905,6 +1906,11 @@ to 27 July 1953, then sets the world free.
   (to raise for, over a strait too: `onFrozenFront`), but that a division is raised for one in a city of its nation's
   that reaches it by land and lies nearer it than its home (`frozenTheatre`: Japan's in Korea for China). Its army
   waits at home, and what a stage needs the timeline sets down.
+  A front the timeline holds is manned along its length (R257, ADR-1189; `tests/unit/trackManned1938h.test.ts`). A sector
+  is held where no front cell of it has beside it an enemy's land that the planner's ways lead onto (`passageOf`, R236):
+  it is not attacked, it is none of the threatened sectors, and it weighs by its cells and not by its threat. A formation
+  that stands in it keeps it, up to its allotment, and its formations stand one to a cell, then a second to each
+  (`manHeld`). In the days of a stage between the two nations their sectors are as in any war.
   No boat lands on a coast the timeline holds its nation off from (R252b, ADR-1185): one bound for a foe's cell that
   is no longer the nation's to take (`World.holdsLand`: the hold stands, and the cell is no open stage's land for its
   side) turns back in that hour, its transports bound for the nearest port of their nation's, and it goes ashore where
@@ -1973,7 +1979,8 @@ to 27 July 1953, then sets the world free.
   no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it
   to be brought to (`ships`, `raises`, R253), no land formation on ground foreign to it, or on its march home, at supply 0
   a second day running, none there a second day that is not on its way home, its nation with a home, nor on its way for
-  `HOMEWARD_DAYS` (150) (`strangers`, R251), and no save of it that, loaded and played on, is another world than the
+  `HOMEWARD_DAYS` (150) (`strangers`, R251), no order of the operational AI's onto the land of a foe whose front with the
+  formation's nation the timeline holds (`orders`, R257), and no save of it that, loaded and played on, is another world than the
   one played on (`saved`, R252a).
   While it steers
   the invasion AI lands only within an objective of the lander's

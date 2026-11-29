@@ -1065,7 +1065,7 @@ release with no critic run after them.
     an AI's march on ground that has become foreign, by the cell its step leaves, whatever the cell it is on its way
     to. AT: such a march makes its step and stands there; one whose step leads nowhere but on is sent home as before;
     the test red before.
-  - [ ] R257a **The planner mans a held front along its length** (ADR-1189 (a)): AT: no order onto the land of a foe
+  - [x] R257a **The planner mans a held front along its length** (ADR-1189 (a)): AT: no order onto the land of a foe
     whose front the timeline holds (the checker's `orders`), each side's line of a held front manned within 4 cells
     for 90 % of it and within 2 for 75 %, at most 10 orders in a month of it at rest; the test red before.
   - [ ] R257b **In the replay's wars the refills keep no reserve** while the army stands under its peacetime share
