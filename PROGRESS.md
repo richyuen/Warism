@@ -1242,3 +1242,17 @@
   army idle in Normandy, and in Algeria on seeds 3 and 4); R251 and R252 put to the user (ADR-1180).
 - The gate: `data/` changed, so the unit stage ran whole (522 files, 2,807 tests). One red in the crowd, `snapshot-perf`,
   green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-28 — R248b: Suez, 1956: the ceasefire's land is the stages', and Britain and France leave the war (ADR-1181)
+
+- Found by the checker rule of R248 (`taken`, next), run to 1991 on eight seeds: in November 1956 the only lines that are
+  not Asia's. Read hour by hour (`suezprobe.ts`): Egypt's 4 formations follow Israel's line over 23 cells of the Sinai and
+  take back Port Said's two on the day of the landing.
+- The mend (`timeline.json`): the two stages' rings again an hour after the ceasefire's hold; `leave` on 22 December (the
+  first draft had no `leave`: a boat landed at Port Said in the New Year on seeds 2 and 4). 1,210 events are 1,213.
+- `trackSuez1938h.test.ts` (new, 2 tests, red on the timeline before): the events run on a world, in their order.
+- Committed before R248a's part of the file, so that the checker's new rule has no line on either commit. The full proof
+  ran once, on the file with both parts (R248a's entry).
+- Stands on: ADR-985 (the days and the hold of Suez), ADR-1166 (R240's set-down); no rule changed, so no checker rule here.
+- The gate: `data/` changed, so the unit stage ran whole (523 files, 2,809 tests). One red in the crowd, `snapshot-perf`, green
+  alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

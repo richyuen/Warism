@@ -18137,6 +18137,68 @@
    "note": "Suez: the ceasefire, the UN's force between them"
   },
   {
+   "date": "1956-11-07",
+   "hour": 1,
+   "kind": "occupy",
+   "by": "ISR",
+   "of": [
+    "EGY"
+   ],
+   "ring": [
+    [
+     32.58,
+     31.32
+    ],
+    [
+     34.22,
+     31.32
+    ],
+    [
+     34.9,
+     29.5
+    ],
+    [
+     34.3,
+     27.75
+    ],
+    [
+     33.6,
+     27.9
+    ],
+    [
+     32.58,
+     29.95
+    ]
+   ]
+  },
+  {
+   "date": "1956-11-07",
+   "hour": 1,
+   "kind": "occupy",
+   "by": "ENG",
+   "of": [
+    "EGY"
+   ],
+   "ring": [
+    [
+     32.1,
+     30.95
+    ],
+    [
+     32.5,
+     30.95
+    ],
+    [
+     32.5,
+     31.4
+    ],
+    [
+     32.1,
+     31.4
+    ]
+   ]
+  },
+  {
    "date": "1956-12-22",
    "kind": "occupy",
    "by": "EGY",
@@ -18162,6 +18224,15 @@
     ]
    ],
    "note": "Suez: the last Anglo-French troops leave Port Said"
+  },
+  {
+   "date": "1956-12-22",
+   "kind": "leave",
+   "nations": [
+    "ENG",
+    "FRA"
+   ],
+   "against": "EGY"
   },
   {
    "date": "1957-01-01",

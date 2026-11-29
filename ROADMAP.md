@@ -748,6 +748,21 @@ on separate P-cores (a ratio, not an absolute figure).
   1 June 1945 at least R246a's (96.0, 96.4, 96.0 %; 95.0, 94.6, 93.5 now); a test of the timeline red before; the
   replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
   pin unchanged.
+- [x] R248b **In the replay Egypt has back a part of the Sinai and Port Said through the ceasefire of 1956** (found by
+  the checker rule R248 brings, `taken`; ADR-1181). The timeline gives Israel the Sinai on 2 November 1956 and Britain
+  Port Said on the 6th, and holds the fronts from the ceasefire of the 7th; in the days between Egypt's army walks back
+  over a part of both and has it through the hold. AT: on eight seeds (1938, 1 to 5, 37701, 38701) no cell of the two
+  stages' land is Egypt's from the hour after the ceasefire's events, Port Said's to 22 December 1956 and the Sinai's to 8
+  March 1957; a test of the timeline red before; the checker's six seeds; the map of 1 December 1956 no lower.
+  - Done (the timeline's data, no rule of the sim): an hour after the hold of 7 November 1956 the rings of the two stages
+    again (`occupy`, with no note), and on 22 December Britain and France out of the war (`leave`). Read hour by hour
+    (`.cache/r248/suezprobe.ts`, `taken3.ts`), each of the eight seeds alike: before, Egypt's 4 formations walk back over 23
+    of the Sinai's 194 cells from 3 to 6 November and both of Port Said's on the 6th, theirs to 8 March 1957 and 22
+    December; now 194 are Israel's and 2 Britain's from 02:00 on 7 November, and no cell Egypt's to those dates. With the two
+    stages alone a boat under way for Port Said landed there in January and February 1957 on seeds 2 and 4: hence the
+    `leave`. Held by `trackSuez1938h.test.ts` (2 tests, red before). The map of 1 December 1956: 99.1 % of the land that
+    moved held right, as before, 99.79 % of the whole (99.78). The checker's six seeds and the ten-year tests: R248a, whose
+    events were in the file they ran on.
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 

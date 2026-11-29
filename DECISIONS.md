@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1181 · 2026-11-28 · accepted · Suez, 1956: the ceasefire's land is the stages', and Britain and France leave the war with Port Said (R248b)
+
+- **The case** (found by the checker rule R248 brings, `taken`; ROADMAP R248b). The timeline gives Israel the Sinai on 2
+  November 1956 and Britain Port Said on the 6th, and holds the fronts from the ceasefire of the 7th (ADR-985). In the days
+  between the fronts are the AI's: on each of eight seeds (1938, 1 to 5, 37701, 38701) Egypt's 4 formations walk back over 23
+  of the Sinai's 194 cells (3 to 6 November) and both of Port Said's (the 6th). The hold then keeps them there, to 8 March
+  1957 and to 22 December.
+- **Decision** (the timeline's data, no rule).
+  1. In the hour after the hold the rings of the two stages again, as `occupy` events without a note: the ceasefire's land is
+     the stages', whatever Egypt took back, and its army on that land is set down behind its line (ADR-1166, R240). The hold
+     begins at 00:00 as before.
+  2. On 22 December, with the stage that gives Port Said back, Britain and France `leave` the war with Egypt.
+- **Why the `leave`.** With the two stages alone, a boat under way for Port Said comes ashore there in January or February
+  1957 on seeds 2 and 4: the ferry brings men to a front, and the front stood while Britain was at war. Their troops had
+  left in fact, and their part of the war has nothing more to tell; Israel's ends on 8 March, as before.
+- **Why not a hold from 2 November.** Port Said is landed at on the 6th, and a hold over the days before it would end the
+  fighting a ceasefire ended in fact.
+- **Consequences.** The course is the one before it to 7 November 1956 (the state's hash is another from the start: it has
+  the timeline's). 1,210 events are 1,213; a save of the timeline before ends its track with a row, as always.
+- **Stands on** (ADR-803). ADR-985 (Suez's days and its hold: as it says; Britain's and France's war ends with the last
+  troops now and not with Israel's). ADR-1166 and R240 (who is set down behind a line): `trackGuest1938h`, `trackLeft1938h`
+  green before and after. ADR-934 and ADR-1179 (war records; a `leave` takes the named nations out of theirs).
+- **Read.** `trackSuez1938h.test.ts`: the events run on a world, Egypt having back 0, 23, 95 and all of the Sinai's cells in
+  the hour before the ceasefire, its army on them; the leave, and the peace of 8 March. Both red on the timeline before.
+
 ## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West at the surrender and in the winter before it: do R251 and R252 join Batch 61 before the critic run?
 
 - **The question.** With R247 the American army stays in France from September 1944. Reading it found two things of that
