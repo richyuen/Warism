@@ -109,8 +109,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
 ## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West: idle in Normandy, unfed at the surrender, massed at held fronts: do R251, R252 and R253 join Batch 61 before the critic run? (rewritten after R248a)
 
 - **The question.** Three things of the American and the British army that are left after R247 and R248, each read on
-  six seeds and none of them its item's cause. Do their mends join Batch 61 before the critic run, after R248c, or wait
-  parked until after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
+  six seeds and none of them its item's cause. Do their mends join Batch 61 before the critic run, or wait parked until
+  after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
 - **R251: at the surrender the armies on an ally's ground march home unfed.** On 8 May 1945 Germany's wars end, and with
   them every side: what stands on an ally's ground is a stranger there at 00:00, without supply, and walks to its own
   zone. The Americans in Europe and North Africa, 8 May to 15 June 1945: 288k to 110k men on the own seed, and 206k to
@@ -127,13 +127,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
   formations on the own seed on 1 January 1944 and 33 of 128 (347k men) on 1 June; 72 of 127 (814k) on seed 3 (28 on
   seed 4 before R248a, none on the own seed). All of them came by the ferry. British divisions are raised at Gibraltar
   and stay: 17 to 32 of 50 to 71 on 1 January 1945. It is the massing R248 was taken for, at a smaller front and without
-  land taken. The likely mend, a rule of the sim while the timeline steers: no shipping to a held front and no raising
-  for it. ADR-1177 had it as "not advised": one rule instead of the cases one by one.
-- **Advised: R251 and R253 before the critic run, after R248c; R252 parked.** R251 by the timeline moves the course from
-  8 May 1945 alone. R253 is the case the player sees in 1944 (a stack of three dozen American divisions by the Burmese
-  border, in a fight with no one), and the last of R246's and R248's line; it moves the course from 1942 and asks for a
-  full proof (an hour of the machine) and, a rule of the sim, its checker rule. R252 asks for steering of its own, and
-  R253 may move that army again.
+  land taken, and the third front the pile has moved to as its place was taken from it (R246b's French Somaliland, R248a's
+  Borneo and Burma). The likely mend, a rule of the sim while the timeline steers, for a frozen front alone
+  (`frozenFront`, R66b: not the Phoney War's, which its armies must man): no shipping to it and no raising for it.
+  ADR-1177 had it as "not advised": one rule instead of the cases one by one. Its cause is read from the code and not
+  traced, and what it would cost and move is not known: its first step is a trace of the ferry's and the raising's choices.
+- **Advised: R253 and R251 before the critic run, R253 first; R252 parked.** R253 is the case the player sees in 1944 (a
+  stack of three dozen American divisions by the Burmese border, in a fight with no one), and the last of R246's and
+  R248's line. Taken, it comes before R248c's sweep: it would move the armies of Asia again, and with them Changsha. Its
+  proof is R248a's (the starts, the ten-year tests, the match, the census: some two hours of the machine) and, a rule of
+  the sim, a rule of the checker. R251 by the timeline moves the course from 8 May 1945 alone, and comes last. R252 asks
+  for steering of its own, and R253 may move that army too.
 - **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin,
   the sweeps); an AI that brings an army home from a theatre with no foe.
 

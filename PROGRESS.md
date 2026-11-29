@@ -1281,7 +1281,7 @@
   passed.
 - Looked at (`docs/evidence/R248/`, 1 January 1944): Borneo Japan's, half of it hatched American before with about a
   hundred formations on its line, in 1943 too; Hong Kong Japan's; Burma, the stack at Chittagong.
-- The tick, the replay's eight years (a pair at once, cores swapped): 1.79 → 1.77 and 1.65 → 1.65 ms. Another course
+- The tick, the replay's eight years (a pair at once, cores swapped): 1.79 → 1.77 and 1.65 → 1.65 ms by core. Another course
   from December 1941: no claim.
 - Filed: R248c (Changsha, next), R253 (armies shipped to held fronts); ADR-1180 rewritten with this course's figures,
   R251 and R252 too.

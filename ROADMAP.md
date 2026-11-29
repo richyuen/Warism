@@ -777,7 +777,7 @@ on separate P-cores (a ratio, not an absolute figure).
     seeds of 8 at the hour before and 2 now: R248c. American formations in Western Europe on the first of each month
     from October 1944 to May 1945 (R247's AT): 15 on the own seed (160k men, 19 before), 17, 18, 26, 16 and 16 on seeds
     1 to 5, supply 1.00. The replay's five browser specs green by hand (15 passed). The tick on the replay's eight years
-    1.79 → 1.77 and 1.65 → 1.65 ms (a pair at once, cores swapped; another course). Pictures in `docs/evidence/R248/` of
+    1.79 → 1.77 and 1.65 → 1.65 ms by core (a pair at once, cores swapped; another course). Pictures in `docs/evidence/R248/` of
     1 January 1944, before and after: Borneo, Hong Kong, Burma with Chittagong's stack.
 - [x] R248b **In the replay Egypt has back a part of the Sinai and Port Said through the ceasefire of 1956** (found by
   the checker rule R248 brings, `taken`; ADR-1181). The timeline gives Israel the Sinai on 2 November 1956 and Britain
@@ -899,7 +899,8 @@ Found by R247's and R248a's reads, and parked here until the user says (R251, R2
   seed 1 in 1944). From the code and not traced: the ferry's front is the nation's own cells, else its allies', beside
   any foe, held or not (`invasionAi`, `planFerry`; ADR-617), where the operational planner passes a partner's held front
   by (ADR-971). Where a new division is raised was not read. The likely mend, the sim's while the timeline steers: a
-  held front is no front to ship to or to raise for, so an army waits at home until its stage. AT: on seeds 1938 and 1
+  frozen front (`frozenFront`; not the Phoney War's) is no front to ship to or to raise for, so an army waits at home
+  until its stage; a trace of both choices first. AT: on seeds 1938 and 1
   to 5 at most a tenth of the American and of the British formations stand within 150 km of Chittagong and of Gibraltar
   on 1 January and 1 June 1944 and 1 January 1945, and where they stand is named; a test red before; a checker rule; the
   replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
