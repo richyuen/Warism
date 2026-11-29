@@ -1471,3 +1471,16 @@
   2.19 ms before and 2.20 with it (both at once, swapped).
 - The gate: `data/`, `tests/helpers/` changed, so the unit stage ran whole (2,900 tests in 529 files, 440 s;
   `snapshot-perf` red in the crowded run and green alone). The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — critic run 92 (focused, on f2bd4862): ADR-829's exit
+
+- Mode focused (ADR-1138), all fourteen dimensions scored afresh (thirteen touched by Batches 59 to 61, `performance`
+  by the rotation): `emergentDynamics` 7, the others 8: every score at its bar. One blocking issue, R92-B1; two
+  non-blocking, R92-N1 and R92-N2. The rule checkers on new seeds 0 broken (10 runs; the replay's checker to 1991 on
+  five seeds 0 lines), `landingFuzz` 3 of 90 `slowClick`, page errors 0 in 605 outputs, the 20-year hashes of plain
+  1938 7019 `608d6b5e` and 32019 `15cc29f9` (R224's change alone: Batches 60 and 61 leave them). Run 91's R91-N1 and
+  R91-N2 fixed on their own cases.
+- **ADR-829's exit:** R92-B1 is a regression by R236 (and by later items of Batch 61) of the armies on the replay's
+  fronts. The loop stops: ADR-1189, proposed, the user's decision. Filed as Batch 62: R257 (R92-B1), R258 (R92-N1),
+  R259 (R92-N2). Its design objections are in no dimension under its bar (ADR-843): not filed; the one on the refills'
+  three-month reserve (ADR-615) bears on R257 and is in ADR-1189.

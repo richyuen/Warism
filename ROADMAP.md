@@ -1037,6 +1037,39 @@ on separate P-cores (a ratio, not an absolute figure).
     at once, swapped). Found: the general question, with the armies of West Germany in 1949 and the garrisons of
     enclaves that no network reaches (R256, parked).
 
+## Batch 62 — critic run 92's findings (focused, on f2bd4862; one blocking issue, a regression)
+
+ADR-829's exit: R92-B1 is a regression, by R236 (ticked since release-2026-11-20) and by what came after it in Batch
+61, of the armies on the replay's fronts (ADR-958, ADR-970; CHANGELOG release-2026-11-13). Every score is at its bar
+(`emergentDynamics` 7, the others 8). The loop stops; ADR-1189 (proposed) waits on the user, and no item of
+`emergentDynamics` is taken till then.
+- [ ] R257 **R92-B1 (blocking): in the replay the Eastern Front is hardly manned from 1943, and by the summer of 1944
+  has almost no Germans on it.** Own seed, 1 July 1944: 20 % of the front's Axis cells have an Axis formation within
+  100 km (27 % a Soviet one), 5 German formations within 200 km of the line (21b070eb, before Batch 60: 65 (60) %,
+  82); seeds 1 to 4 129k, 181k, 156k and 247k Axis men there (476k, 410k, 469k, 435k). The census of the five great
+  Eastern stages of June 1943 to January 1945: the weaker side 964k men at the openings and 300k at the dates (1,950k
+  and 1,049k), both engaged in 101 of 140 samples (134). Bisected: it begins at R236 (`d184c065`, ADR-1163: 50 (21) %)
+  and falls again after R248c, not bisected. `critic/scripts/c92_frontPresence.ts`, `c92_bisect.sh`, `c92_fpSeeds.sh`,
+  `c92_tfcmp.py`. AT (the report's "Fixed when"): (1) on starts rebuilt on the mended code (`sh
+  critic/scripts/c92_starts.sh`), `npx tsx critic/scripts/c92_frontPresence.ts critic/c92_starts 1944
+  01-15,06-15,07-01,10-01` reads on the own seed Axis and Soviet coverage of at least 50 (50) % at the first three
+  dates and 40 (60) % at the last; (2) on seeds 1 to 4 at least 350k Axis men within 200 km of the line on 1 July 1944
+  (`c92_fpSeeds.sh`); (3) `npx tsx tools/diag/trackFronts.ts 1938 1943-06-01 1945-02-01` reads the five stages with at
+  least 1.8M men at the openings, 0.9M at the dates and 130 of 140 samples (`c92_tfcmp.py`); (4) the pages of the
+  report's pictures show both sides along the line from the Baltic to Romania (`c92_replayShots.mjs`); and the batch's
+  gains stay (D-Day, Uranus, 19 of 24 fronts near, the checker's six seeds, R236's `stand`).
+- [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
+  checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
+  way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best
+  way 5.6"; 92121 setup 15101, two groups: "t779's click of 270,271,272,273 not ashore after 9.5 days, its best way
+  2.4" (`npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30,90 2`, `... 92115 30 2 8`, `... 92121 15101
+  120 92121 30,90 2`). AT: the voyage of each named (held up, re-clicked or sailed round), and the three end with 0
+  broken with R223's rule as it is.
+- [ ] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
+  ADR-1153: a phone at Max and a desk at ×5, 4 to 5 s, the camera and panels where they were, the bar "Paused").
+  `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the
+  picture was lost and the game paused, or the game goes on as it was; a spec red before.
+
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
 Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
