@@ -76,6 +76,11 @@ import { deltaE } from '../../src/shared/color';
 //           the landings (`FormationLanded`), its ring's land worked out here. Before R246c the American divisions bound
 //           for Mindanao on 6 May 1942 landed on it after Corregidor had surrendered, and held a third of its stage's land
 //           (251 of 785 cells) on 1 August 1942.
+//   coasts  no formation comes ashore from its boats (`FormationLanded`) on a foe's cell that the timeline holds its nation
+//           off from (ROADMAP R252b, ADR-1185): its holder read before the hour, the hold from the timeline's events
+//           (`holdBetween`); but for the taker's side on the land of an open stage (its ring, an owner it names), and in
+//           an hour of a timeline event. Before R252b, on seven seeds of sixteen, the ferries to France of 1940 landed
+//           at Le Havre a week and more after Britain's front with Germany was frozen.
 //   home    no land formation is sent home (`FormationSentHome`), or set on a march home (`HOME_MARCH`, read in a day's
 //           first hour), from the ground of a nation that is at war with a foe of its own nation's, the two not at war
 //           (ROADMAP R247, ADR-1179): read from the war records, whatever the sim makes of sides. Before R247 the
@@ -365,8 +370,12 @@ function boldArrows(w: World): string[] {
   });
   const out: string[] = [];
   const nb: number[] = [];
-  for (const [f, cell] of advancing(w, ids, kmPerCell(w.cells.w))) {
+  for (const [f, pressed] of advancing(w, ids, kmPerCell(w.cells.w))) {
     const n = c.nation[f]!;
+    const path = w.paths.get(f)!;
+    // Over a foe's land already and on to its side's or nobody's: asked of the cell it has come to (R252b: before, of the
+    // next, no foe's: a Romanian's in Karelia in August 1944, from Finland's land to the Soviet Union's).
+    const cell = w.wars.atWar(n, ctl[pressed]!) ? pressed : path[c.pathStep[f]!]!;
     const d = ctl[cell]!;
     // The holders beside the cell that the formation's men count for, at war with its holder (`territorySystem`).
     let side = false;
@@ -381,7 +390,6 @@ function boldArrows(w: World): string[] {
     // from a host's land); else its own nation (on the foe's land, a landing; the cell it stands on, come from none).
     let by = n;
     if (!side) {
-      const path = w.paths.get(f)!;
       let k = -1;
       for (let i = c.pathStep[f]! + 1; i < path.length && k < 0; i++) if (path[i] === cell) k = i;
       const p = k > 0 ? ctl[path[k - 1]!]! : 0;
@@ -436,6 +444,44 @@ function landedOnIt(w: World, seen: Map<number, Left[]>, ev: ArrayLike<number>):
     seen.delete(ev[k + 2]!);
   }
   for (const f of [...seen.keys()]) if (!w.embarked.has(f)) seen.delete(f);
+  return out;
+}
+
+/** The cell each formation at sea is to land at, and its holder (`coasts`, R252b): read before an hour. */
+function boundFor(w: World): Map<number, { land: number; holder: number }> {
+  const out = new Map<number, { land: number; holder: number }>();
+  for (const [f, e] of w.embarked) if (e.land >= 0) out.set(f, { land: e.land, holder: w.cells.controller[e.land]! });
+  return out;
+}
+
+/**
+ * Those that came ashore in an hour of no timeline event (`ev`: its events; `was`: `boundFor` before it) on a foe's cell that
+ * a hold of the timeline's keeps their nation off, in the days of no stage of their side's whose land it is (`coasts`, R252b).
+ */
+function landedOnShut(w: World, was: Map<number, { land: number; holder: number }>, ev: ArrayLike<number>): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < ev.length; k += 6) {
+    if (ev[k + 1] !== EventKind.FormationLanded) continue;
+    const n = ev[k + 3]!;
+    const cell = Math.floor(ev[k + 5]!) * w.cells.w + Math.floor(ev[k + 4]!);
+    const b = was.get(ev[k + 2]!);
+    if (b?.land !== cell || b.holder === 0 || !w.wars.atWar(n, b.holder)) continue;
+    const hold = holdBetween(w, n, b.holder);
+    if (hold.i < 0) continue;
+    const open = stagesOpen(w).some(({ i, by }) => {
+      const e = w.track!.events[i]!;
+      if ((e.kind !== 'occupy' && e.kind !== 'transfer') || !e.ring || (by !== n && !inOneWar(w, n, by)) || !w.wars.atWar(b.holder, by)) return false;
+      if (!(e.kind === 'occupy' ? e.of : e.from).includes(tag(w.cells.owner[cell]!))) return false;
+      let its = false;
+      forEachCellInRing(e.ring, w.cells.w, w.cells.h, (c) => {
+        if (c === cell) its = true;
+      });
+      return its;
+    });
+    if (open) continue;
+    const h = w.track!.events[hold.i]!;
+    out.push(`coasts: a formation of ${tag(n)} comes ashore on ${tag(b.holder)}'s coast, held off from it by the hold of ${h.date}${h.note ? ` (${h.note})` : ''}`);
+  }
   return out;
 }
 
@@ -695,6 +741,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
     atSea(sim.world, boats, next, dueTo);
     const { controller, owner } = sim.world.cells;
     const was = next < t.events.length && t.ticks[next]! <= sim.tick ? { holder: controller.slice(), owner: owner.slice() } : null;
+    const bound = boundFor(sim.world);
     sim.step(1, (w: World) => {
       const ev = w.out.events;
       const where = `${label} day ${Math.floor((w.tick - 1) / 24)}`;
@@ -714,6 +761,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
       atSea(w, boats, next, t.next);
+      if (bound.size > 0 && !was) breaks.add(where, landedOnShut(w, bound, ev));
       breaks.add(where, sentHome(w, ev, marching));
       breaks.add(where, broughtTo(w, ev));
       if (was) noteTaken(w, next, was, taken);

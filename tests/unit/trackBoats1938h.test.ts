@@ -18,6 +18,9 @@ import { assets1938 } from '../helpers/earth';
 // R253a (found by R253's checker): those that go aboard in the withdraw's own hour, after it (the AI's orders, at
 // a day's first hour), turn back in the next. Before, two American divisions went aboard at Samoa for Java in the hour the
 // Indies were left, 9 March 1942, landed on it on 1 April and held 220 cells of Japan's stage to 1945 (seed 1).
+// R252b (ADR-1185; found by R252a's proof): no boat lands on a coast the timeline holds its nation off from. One bound for a
+// foe's cell that it holds turns back in that hour. Before, the ferries of 1940 landed at Le Havre and by Amsterdam a week
+// and more after Britain's front with Germany was frozen (25 June 1940), and a beach on the Dutch coast was theirs to 1944.
 
 const id = (t: string): number => TAGS_1938H.indexOf(t) + 1;
 const [ITA, ENG, GER] = [id('ITA'), id('ENG'), id('GER')];
@@ -277,6 +280,126 @@ describe('the boats at sea for a land its nation is withdrawn from turn back (RO
       sim.step(7, quiet);
       expect(w.embarked.get(divs[0]!)?.land).toBe(land);
       expect(ashore(sim, divs, 24 * 15).get(divs[0]!)?.cell).toBe(land);
+    }, 600_000);
+  }
+});
+
+/** Cyprus, Britain's own; Palestine, its subject's. */
+const CYPRUS: LonLat = [33.3, 35.2];
+const PALESTINE: LonLat = [34.9, 32.1];
+const CYPRUS_BOX: LonLat[] = [[32, 36], [35, 36], [35, 34.3], [32, 34.3]];
+const LEVANT_BOX: LonLat[] = [[34, 33.2], [35.8, 33.2], [35.8, 31], [34, 31]];
+const NEAR_CYPRUS: LonLat[] = [[28, 40], [40, 40], [40, 30], [28, 30]];
+/** The front of Italy (or another) and Britain held from DATE (or another) at `hour`. */
+const held = (o: { date?: string; hour?: number; side?: string } = {}): Event => ({ date: o.date ?? DATE, hour: o.hour ?? 0, kind: 'hold', sides: [[o.side ?? 'ITA'], ['ENG']], until: '1939-01-01' });
+
+/** The hours from Naples to Cyprus, or to Palestine, by a boat nothing is done to; it takes its beach. */
+function raid(seed: number, to: LonLat, box: LonLat[]): number {
+  const sim = still([], seed);
+  sim.step(24 - sim.tick, quiet);
+  const w = sim.world;
+  const { divs, land } = aboard(w, ITA, 'Naples', to);
+  const at = sim.tick;
+  const got = ashore(sim, divs, 24 * 30).get(divs[0]!)!;
+  expect(got.cell).toBe(land);
+  expect(inBox(placeOf(w, land), box)).toBe(true);
+  expect(w.cells.controller[land]).toBe(ITA);
+  return got.tick - at;
+}
+
+describe('no boat lands on a coast the timeline holds its nation off from (ROADMAP R252b)', () => {
+  for (const seed of SEEDS) {
+    // Swept: how far out they are when the front is held (an hour, six, a day, two hours short of the landing), the hour
+    // of it, one division aboard or two, Britain's own coast or its subject's.
+    it(`seed ${seed}: a hold begun while they are at sea turns them back in its hour, however far out: ashore on their nation's land, no cell of the coast theirs`, () => {
+      for (const [to, box] of [[CYPRUS, CYPRUS_BOX], [PALESTINE, LEVANT_BOX]] as const) {
+        const far = raid(seed, to, [...box]);
+        expect(far).toBeGreaterThan(24);
+        const outs = [1, 6, 24, far - 2];
+        for (let k = 0; k < outs.length; k++) {
+          const out = outs[k]!;
+          const hour = [0, 13, 5, 0][k]!;
+          const n = 1 + (k % 2);
+          const name = `bound for ${to.join(', ')}, ${out} h out, the hold at hour ${hour}, ${n} aboard`;
+          const sim = still([held({ hour })], seed);
+          const w = sim.world;
+          sim.step(DAY * 24 + hour - out - sim.tick, quiet);
+          const { fleet, divs, land } = aboard(w, ITA, 'Naples', to, n);
+          sim.step(out, quiet);
+          for (const f of divs) expect(w.embarked.get(f)?.land, `${name}: aboard, bound for the coast`).toBe(land);
+          sim.step(1, quiet);
+          expect(w.track!.next, name).toBe(w.track!.events.length);
+          for (const f of divs) expect(w.embarked.get(f)?.land ?? -1, `${name}: turned back`).toBe(-1);
+          const got = ashore(sim, divs, 24 * 15);
+          for (const f of divs) {
+            const g = got.get(f);
+            expect(g, `${name}: formation ${f} ashore`).toBeDefined();
+            expect(inBox(placeOf(w, g!.cell), [...box]), `${name}: ashore at ${placeOf(w, g!.cell).map((x) => x.toFixed(1)).join(', ')}`).toBe(false);
+            expect(w.cells.controller[g!.cell], name).toBe(ITA);
+            expect(w.formations.has(f), name).toBe(true);
+          }
+          expect(w.formations.has(fleet)).toBe(true);
+          expect(holds(w, ITA, [...box]), name).toBe(0);
+        }
+      }
+    }, 600_000);
+
+    it(`seed ${seed}: one bound for a port its nation loses to the held foe while it is at sea turns back in the next hour`, () => {
+      const far = voyage(seed, MASSAWA);
+      for (const out of [2, 24, far - 3]) {
+        const name = `${out} h out`;
+        const sim = still([held({ date: '1938-01-10' })], seed);
+        const w = sim.world;
+        sim.step(DAY * 24 - sim.tick, quiet);
+        const { divs, land } = aboard(w, ITA, 'Naples', MASSAWA);
+        sim.step(out, quiet);
+        // Italy's own coast, though the front is held: it sails on for it.
+        expect(w.embarked.get(divs[0]!)?.land, name).toBe(land);
+        w.setController(land, ENG);
+        sim.step(1, quiet);
+        expect(w.embarked.get(divs[0]!)?.land ?? -1, `${name}: turned back`).toBe(-1);
+        const got = ashore(sim, divs, 24 * 15).get(divs[0]!);
+        expect(got, `${name}: ashore`).toBeDefined();
+        expect(got!.cell, name).not.toBe(land);
+        expect(w.cells.controller[got!.cell], name).toBe(ITA);
+        expect(w.cells.controller[land], name).toBe(ENG);
+      }
+    }, 600_000);
+
+    it(`seed ${seed}: with no hold, or one of another nation's, they land and take their beach; in a stage's days too, on its land`, () => {
+      const far = raid(seed, CYPRUS, CYPRUS_BOX);
+      // Germany's front held, not Italy's: Italy's boat lands in its hour, Germany's beside it turns back.
+      {
+        const sim = still([held({ side: 'GER' })], seed);
+        const w = sim.world;
+        sim.step(DAY * 24 - 6 - sim.tick, quiet);
+        const a = aboard(w, ITA, 'Naples', CYPRUS);
+        const b = aboard(w, GER, 'Bari', CYPRUS);
+        const at = sim.tick;
+        sim.step(7, quiet);
+        expect(w.embarked.get(a.divs[0]!)?.land).toBe(a.land);
+        expect(w.embarked.get(b.divs[0]!)?.land).toBe(-1);
+        const got = ashore(sim, a.divs, 24 * 15).get(a.divs[0]!);
+        expect(got?.cell).toBe(a.land);
+        expect(got!.tick - at).toBe(far);
+        expect(w.cells.controller[a.land]).toBe(ITA);
+      }
+      // The front held from the 2nd, Cyprus a stage of Italy's on 10 February: its days open on 21 January (no foe's army by
+      // it: a taker outnumbered in its area keeps them shut, ADR-977).
+      for (const [day, lands] of [[DAY + 1, true], [8, false]] as const) {
+        const sim = still([held({ date: '1938-01-02' }), { date: '1938-02-10', hour: 1, kind: 'occupy', by: 'ITA', of: ['ENG'], ring: CYPRUS_BOX, fightDays: 20 }], seed);
+        const w = sim.world;
+        const near: number[] = [];
+        w.formations.forEach((f) => {
+          if (w.wars.atWar(w.formations.cols.nation[f]!, ITA) && !w.offLand(f) && inBox(placeOf(w, cellOf(w, f)), NEAR_CYPRUS)) near.push(f);
+        });
+        for (const f of near) destroyFormation(w, f);
+        sim.step(day * 24 - sim.tick, quiet);
+        const { divs, land } = aboard(w, ITA, 'Naples', CYPRUS);
+        const got = ashore(sim, divs, 24 * 12).get(divs[0]!);
+        expect(got?.cell === land, `sailed on day ${day}`).toBe(lands);
+        expect(w.cells.controller[land] === ITA, `sailed on day ${day}`).toBe(lands);
+      }
     }, 600_000);
   }
 });

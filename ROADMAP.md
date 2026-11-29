@@ -891,6 +891,29 @@ on separate P-cores (a ratio, not an absolute figure).
     replay's eight years (the pair at once, the cores swapped; another course). The replay's five browser specs green
     by hand (15 passed). Pictures in `docs/evidence/R253/`, before and after: North America and Chittagong on 1
     January 1944, Gibraltar on 1 January 1945. Left: no American army in the Pacific, Tunisia or Italy (R254, parked).
+- [x] R252b **In the replay boats land on a coast the timeline has closed to their nation since they sailed** (found
+  by R252a's proof). Britain's front with Germany is frozen on 25 June 1940, with the ferry of that month at sea for
+  ports that are Germany's by then. On R253's course a Canadian division lands at Le Havre on 1 July, or two Indian
+  ones on the 5th, on seven seeds of sixteen (1938, 1, 4, 6, 8, 9, 12); the cell is Vichy's again and they are sent
+  home (R253a's read). On the draft of R252a a beach in the Low Countries stays the lander's to 1944 on three seeds of
+  sixteen: on the own seed one Canadian cell by Amsterdam, at which 115 of 178 German formations stand on 5 June 1944.
+  AT: boats bound for a foe's cell that the timeline holds their nation off from turn back (a test, red before),
+  others sail on; a checker rule, with lines on the own seed before and none after on the six; the replay's ten-year
+  tests green with their figures, D-Day's bar, the census at its bars; the pin unchanged.
+  - Done (ADR-1185): `shutCoast` (`src/sim/systems/amphibious.ts`): while the track steers, boats bound for a cell of
+    a foe's that their nation may not take (`World.holdsLand`) turn back in that hour as from a beach they are thrown
+    back from. Held by `trackBoats1938h.test.ts` (three new tests on two seeds, six red before) and by the checker's
+    `coasts` (lines on seeds 1938, 1, 4 and 6 by July 1940 without the rule; none on the six to 1991 with it). The
+    census on sixteen seeds (1938, 1 to 13, 37701, 38701): large land fronts 24.1 a seed, with both sides near 20.0,
+    engaged at the hour 13.9, samples 353 (24.3, 19.9, 14.0 and 364 before); no seed under a bar: near at least two
+    thirds on each, D-Day 70 of 200 samples the least (bar 67); the own seed 22 of 24, 13 engaged (bar 9), D-Day 139,
+    Uranus 27 of 28; 37701 19 of 24, 13, 166, 27; 38701 19 of 24, 15, 159, 27. The ten-year tests green (780 s beside
+    a census), the checker's six seeds with no line but a false one on seed 1 (`arrows`, its question mended with the
+    item, ADR-1185; the six to June 1945 none); the match, R253's figures in brackets: Paris from 15 June 1940 and 895
+    French cells on the 22nd (the same), 10,107 Soviet cells after the stage of 1 December 1941 (10,462), the Soviet
+    army 4,052k on 1 November 1942 (3,656k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1,
+    98.2, 98.5, 98.0, 97.6 % and the land held right 97.7, 97.4, 97.1, 97.4, 97.3, 97.2 %. The replay's five browser
+    specs green by hand (15 passed). Nothing here for the tick (a question an hour of each formation aboard).
 - [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
   R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
   26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from

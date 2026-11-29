@@ -5,6 +5,53 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1185 · 2026-11-29 · accepted · Boats bound for a coast the timeline holds their nation off from turn back (R252b)
+
+- **The case** (found by R252a's proof; ROADMAP R252b). Britain's front with Germany is frozen on 25 June 1940, with
+  the ferry of that month at sea for France's ports and the Low Countries', Germany's by then. It landed as a landing
+  does, the cell it comes ashore on its nation's (the beachhead, PLAN 4.5b). On R253's course so on seven seeds of
+  sixteen (1938, 1, 4, 6, 8, 9, 12): a Canadian division at Le Havre on 1 July, or two Indian ones on the 5th. That
+  coast is Vichy's, which is no foe: the cell goes back to it, and the men are sent home in the next hour (read by
+  R253a, and left as no item). The Low Countries are Germany's own since May, and a beach there is the lander's: on
+  three seeds of sixteen of R252a's draft a cell or more is Canada's or Britain's from July 1940, kept by the hold to
+  the stages of 1944. On the own seed that is one cell by Amsterdam, taken on 2 July by one Canadian division; the
+  planner mans it as Germany's one front in the West (ADR-972), with 152 of 184 formations on 10 July 1940 and 115 of
+  178 (1,006k of 1,375k men) on 5 June 1944. D-Day's window had both sides in a fight in 69 of its 200 samples (bar
+  67).
+- **Decision** (the sim's, while the track steers; every other world as before). In the hour, boats bound for a cell
+  of a nation at war with theirs that theirs may not take (`World.holdsLand`: the hold stands, and the cell is no open
+  stage's land for its side) turn back: the landing is off, the transports sail for the nearest port of their
+  nation's, and the men go ashore where they stand next, as one thrown back from a beach does (PLAN 4.5b). No event
+  tells of it.
+- **Why at the boats and each hour.** The hold says that land is not taken across it, and a landing did not ask. (Nor
+  does an airhead; the AI drops men on a formation of its own in a fight alone, and no case is read.) Asked when a
+  hold begins (as a `withdraw` asks, ADR-1178) it would leave a port lost on the way while a hold stands, and a
+  stage's days that close; asked at the shore it would have the boats sail on for a fortnight to a coast they turn
+  back from. A landing on an open stage's land, and a ferry to its own side's, sail on.
+- **Mends** ADR-1178's "a rule that a landing takes no cell of a held foe's has no case": it has had one since. Its
+  own decision (a `withdraw` turns back its nation's boats, the land still its side's) stands.
+- **Consequences.**
+  - The course is R253's to 25 June 1940 and another from then on the seeds that have such boats, the own seed among
+    them; the pin of seed 99 has no track and is unchanged.
+  - The census on sixteen seeds (1938, 1 to 13, 37701, 38701): large land fronts 24.1 a seed, with both sides near
+    20.0, engaged at the hour 13.9, samples with both in a fight 353 (24.3, 19.9, 14.0 and 364 before); no seed under
+    a bar (near at least two thirds on each, D-Day 70 of 200 samples the least, bar 67; the own seed 22 of 24, 13
+    engaged where the bar is 9, D-Day 139, Uranus 27 of 28).
+  - A foothold that stands when the front is frozen is not this rule's: none on 24 seeds of this course.
+  - The proof's checker had one false line, `arrows` on seed 1 (25 August 1944): a Romanian march in Karelia, over
+    Finland's land and on to the Soviet Union's, its ally's, was asked of that next cell, which is no foe's. Asked now
+    of the cell it has come to, as the arrow is drawn.
+- **Stands on** (ADR-803). ADR-1178 and R253a (the boats of a `withdraw`): `trackBoats1938h`, its ten earlier tests as
+  they were. PLAN 4.5b, PLAN 4.8n (thrown back; ashore where they stand): `landingRepulse1938`, `landing1938`.
+  ADR-949, ADR-643 (which landings the AI plans, and the lock): untouched, `invasionBound1938`, `invasionAi1938`,
+  `ferry1938`. R66d, ADR-976 (a `forces` arrival's beachhead, the days of a stage): not by boats, `trackFight1938h`.
+  Each green before and after.
+- **Read.** `trackBoats1938h.test.ts`, three new tests on two seeds, six red before: a hold begun while they are an
+  hour, six, a day and two hours short of the landing out, for Britain's own coast and its subject's, one division and
+  two; a port lost to the held foe while they are at sea; with no hold, or another nation's, they land and take their
+  beach, and on the land of a stage in its days. The checker's `coasts`, its holds read from the timeline's events:
+  lines on seeds 1938, 1, 4 and 6 by July 1940 without the rule, none with it.
+
 ## ADR-1184 · 2026-11-29 · accepted · A front the timeline holds is none to ship an army to, nor to raise one for (R253)
 
 - **The case** (found by R248a's read; ADR-1180; ROADMAP R253). Traced on R248c's course, eight seeds (1938, 1 to 5,

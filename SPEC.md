@@ -1299,7 +1299,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   not engaged), sails alone (an escort is the AI's choice), and lands within `LANDING_REACH` (8 cells,
   not iced) of its target in a zone no enemy holds, an owned cell first, at org `LANDING_ORG` (0.5),
   then marches on. Repulsed, its transports sail home and it lands where they next stand, or stays
-  aboard. Sunk transports take it with them. A beachhead on a cell of a living nation not at war with it
+  aboard; so too, while the historical track steers, bound for a foe's cell it holds their nation off from (§7.7, R252b).
+  Sunk transports take it with them. A beachhead on a cell of a living nation not at war with it
   goes back to its owner. With no port or room, an order is a march (`seaBound`, an order given
   through `moveFormation`: to the nearest port of its land with transports that have room).
 - **The player's landings** (ROADMAP R17, R33; ADR-829, ADR-830; `src/sim/systems/landings.ts`): a
@@ -1894,6 +1895,10 @@ to 27 July 1953, then sets the world free.
   (to raise for, over a strait too: `onFrozenFront`), but that a division is raised for one in a city of its nation's
   that reaches it by land and lies nearer it than its home (`frozenTheatre`: Japan's in Korea for China). Its army
   waits at home, and what a stage needs the timeline sets down.
+  No boat lands on a coast the timeline holds its nation off from (R252b, ADR-1185): one bound for a foe's cell that
+  is no longer the nation's to take (`World.holdsLand`: the hold stands, and the cell is no open stage's land for its
+  side) turns back in that hour, its transports bound for the nearest port of their nation's, and it goes ashore where
+  they stand next.
   Japan's gains in China by `occupy` stages; the Phoney War a
   hold; the maps' `occupied`, measured as control (R62g0, ADR-930). 1940 in the West (R62g1, ADR-931): a nation
   overrun is annexed at its capitulation (Denmark a puppet), Vichy born, the occupied zone held at peace; `leave` (an
@@ -1943,7 +1948,8 @@ to 27 July 1953, then sets the world free.
   out of the fight, its own nation not at war with the taker (`stage`, R245), no march drawn advancing onto a cell that
   no holder beside it on its side may take (`arrows`, R244a; with none beside it, the holder of the cell its route comes
   from where of its side, R244c), no formation at sea in the hour of its nation's `withdraw`, or aboard in it (R253a), ashore
-  from that voyage on the land it was withdrawn from (`boats`, R246c), no formation sent home from the ground of a nation at war with a
+  from that voyage on the land it was withdrawn from (`boats`, R246c), none ashore from its boats on a foe's cell the
+  timeline holds its nation off from (`coasts`, R252b), no formation sent home from the ground of a nation at war with a
   foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
   a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a),
   no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it

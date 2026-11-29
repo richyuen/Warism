@@ -1372,3 +1372,22 @@
   San Francisco, 39k in Alaska.
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,841 tests). One red in the crowd,
   `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R252b: boats bound for a coast the timeline holds their nation off from turn back (ADR-1185)
+
+- Found by R252a's proof (the save's desync, next): with its draft the own seed's D-Day read 69 samples of 200, its
+  defenders 450k men at the opening where every other seed has 74k to 86k. Traced (`.cache/r252a/ger.ts`, `pocket.ts`,
+  `who.ts`): a Canadian division aboard since before 25 June 1940 lands by Amsterdam on 2 July, the hold a week old,
+  and keeps one cell to 1944.
+- How often (`closed.ts`, sixteen seeds to September 1945): on R253's course a landing on a coast closed to it on
+  seven, all in July 1940 at Le Havre, where R253a's read had seen it; on the draft's course on twelve, three of them
+  in the Low Countries. No voyage but these.
+- The mend asks `World.holdsLand` of the cell each boat is bound for, each hour. The checker's `coasts` reads the
+  holds from the timeline's events and the open stages by its own reading.
+- Its own proof: the census on sixteen seeds, the yearly starts rebuilt (54), the ten ten-year tests (11 green), the
+  checker on six seeds; figures in ROADMAP R252b. A false line of `arrows` on seed 1 traced and the checker's question
+  mended.
+- Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`:
+  15 passed.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,847 tests). One red in the crowd,
+  `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

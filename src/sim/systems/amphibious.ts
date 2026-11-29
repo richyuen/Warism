@@ -29,6 +29,9 @@
  * penalty in a fight is its disorder: a formation fires by its org (`ORG_FIRE`), at 0.625 of
  * its fire with `LANDING_ORG`, and recovers it as any formation.
  *
+ * While the historical track steers, boats bound for a foe's cell that the timeline holds their
+ * nation off from turn back in that hour (`shutCoast`, ROADMAP R252b).
+ *
  * Not here: the bombardment (PLAN 4.5c); the AI's invasions (PLAN 4.6).
  */
 import { EventKind, RejectReason } from '../../shared/events';
@@ -428,6 +431,15 @@ export function strayLanding(world: World, nation: number, at: number): number {
   return nearestCellWhere((k) => isLand(terrain[k]!) && comp[k] !== 0 && ours(k), (at % w) + 0.5, Math.floor(at / w) + 0.5, w, h, world.atSize(AT_PORT_CELLS), world.settings.loopingMap);
 }
 
+/**
+ * Whether `cell`, which boats of `nation` are bound for, is a foe's that the historical track holds the nation off from
+ * (`World.holdsLand`; ROADMAP R252b, ADR-1185): no cell of it is the nation's to take, by sea either.
+ */
+function shutCoast(world: World, nation: number, cell: number): boolean {
+  const holder = world.cells.controller[cell]!;
+  return holder !== 0 && world.wars.atWar(holder, nation) && world.holdsLand(nation, holder, cell);
+}
+
 export function amphibiousSystem(world: World): void {
   const f = world.formations;
   const c = f.cols;
@@ -463,6 +475,14 @@ export function amphibiousSystem(world: World): void {
     }
     c.x[id] = c.x[e.fleet]!;
     c.y[id] = c.y[e.fleet]!;
+    // Bound for a coast the timeline has shut (R252b): home with the transports, as one thrown back. Before, it landed
+    // and took its beach: a ferry of 1940 for a port lost to Germany since, after Britain's front with Germany was
+    // frozen (two Indian divisions at Le Havre on 5 July; a Canadian one by Amsterdam, where the German army stood to 1944).
+    if (world.steered && e.land >= 0 && shutCoast(world, c.nation[id]!, e.land)) {
+      e.water = -1;
+      e.land = -1;
+      sailHome(world, e.fleet);
+    }
     if (c.moving[e.fleet] === 1 || c.engaged[e.fleet] === 1) continue;
     // A player's landing gathering at its port, or sailing back to it (ROADMAP R33b): aboard until it is there.
     if (heldByLanding(world, e.fleet)) continue;
