@@ -168,7 +168,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Read.** `trackSuez1938h.test.ts`: the events run on a world, Egypt having back 0, 23, 95 and all of the Sinai's cells in
   the hour before the ceasefire, its army on them; the leave, and the peace of 8 March. Both red on the timeline before.
 
-## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West: idle in Normandy, unfed at the surrender, massed at held fronts: do R251, R252 and R253 join Batch 61 before the critic run? (rewritten after R248a)
+## ADR-1180 · 2026-11-28 · the user's decision ("Let's do all three") · The armies of the West: idle in Normandy, unfed at the surrender, massed at held fronts: R253, R252 and R251 join Batch 61 before the critic run (rewritten after R248a)
 
 - **The question.** Three things of the American and the British army that are left after R247 and R248, each read on
   six seeds (on R248a's course: R248c's is another from 8 June 1944, and was not read for these) and none of them its
@@ -203,6 +203,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
   alone, and comes last. R252 asks for steering of its own, and R253 may move that army too.
 - **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin,
   the sweeps); an AI that brings an army home from a theatre with no foe.
+- **Ruled** (the user, 2026-11-29: "Let's do all three"). R253, R252 and R251 are items of Batch 61, after R248c, in
+  that order: R253 moves the course from 1942, R252 from September 1944 and R251 from 8 May 1945 alone, so each is
+  proved on the course the one before it leaves. The batch closes after them, then the critic run and the release (the
+  closing of ADR-1170, ADR-1175 and ADR-1177, amended). R249, R250, R244b and the full cure of the holds stay parked
+  until after the release.
 
 ## ADR-1179 · 2026-11-28 · accepted · A war of the timeline's may be fought beside another: the two sides are partners, and in a stage each is its own war's (R247)
 

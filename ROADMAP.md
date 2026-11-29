@@ -828,14 +828,52 @@ on separate P-cores (a ratio, not an absolute figure).
     97.7, 97.4, 97.0, 97.3, 97.3, 97.2 %, each as before. American formations in Western Europe on the first of each
     month from October 1944 to May 1945 on the own seed: 15. The replay's five browser specs green by hand (15
     passed). Pictures in `docs/evidence/R248c/` of 16 June 1944, before and after.
+- [ ] R253 **In the replay the armies are shipped to, and raised at, fronts the timeline holds** (found by R248a's read;
+  ADR-1180). American formations at Chittagong, before the Raj's line with Japan in Burma, held from 20 May 1942 to
+  1945: 22, 10, 10, 39, 24 and 21 of 114 to 125 on 1 January 1944 (seeds 1938 and 1 to 5), 33 (347k men), 22, 22, 72
+  (814k), 33 and 36 of 122 to 131 on 1 June, none in a fight; every one came by sea (`.cache/r248/arrive.ts`, the own
+  seed and seed 3). British at Gibraltar 17, 26, 21, 32, 28 and 20 of 50 to 71 on 1 January 1945, every one raised
+  there; Americans in Samoa raised there (41 and 38), and others on the march by land across Canada to Nome (31 there on
+  seed 1 in 1944). From the code and not traced: the ferry's front is the nation's own cells, else its allies', beside
+  any foe, held or not (`invasionAi`, `planFerry`; ADR-617), where the operational planner passes a partner's held front
+  by (ADR-971). Where a new division is raised was not read. The likely mend, the sim's while the timeline steers: a
+  frozen front (`frozenFront`; not the Phoney War's) is no front to ship to or to raise for, so an army waits at home
+  until its stage; a trace of both choices first. AT: on seeds 1938 and 1
+  to 5 at most a tenth of the American and of the British formations stand within 150 km of Chittagong and of Gibraltar
+  on 1 January and 1 June 1944 and 1 January 1945, and where they stand is named; a test red before; a checker rule; the
+  replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
+  tick; the pin unchanged.
+- [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
+  R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
+  26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from
+  December); why the planner leaves them there is not read. 18 more on the own seed, 4 to 25 on the others, stand in
+  Algeria, most by Bône, ferried there from February to June 1943 for the Tunisian front. The likely mend, the
+  timeline's: a `redeploy` of the American army to the West Wall in September 1944. AT: on seeds 1938 and 1 to 5 at
+  least half of the Americans in Western Europe stand within 200 km of the line with Germany on 1 January and 1 March
+  1945, and at most 2 in Algeria from 1 January 1944; a test red before; the replay's ten-year tests green with their
+  figures, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
+- [ ] R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read;
+  ADR-1180). On 8 May 1945 Germany's wars end, and with them every side: what stands on an ally's ground is a stranger
+  there at 00:00 and walks to its own zone without supply. Read on R248a's course (`.cache/r248/ve.ts`), all of a
+  nation's in Europe and North Africa, 8 May to 15 June: Americans 288k to 110k men (own seed), 206k to 125k, 245k to
+  158k, 369k to 257k, 301k to 136k and 513k to 139k (seeds 1 to 5); those of Western Europe alone 160k on 1 May to 102k
+  on 1 June (own seed); Soviets 1,060k to 937k, 1,132k to 984k, 368k to 346k, 448k to 395k, 1,410k to 1,175k, 1,187k to
+  1,151k; British 376k to 338k on the own seed, 1k to 28k men fewer on the others. On R247's course the Americans of
+  France 193k to 119k (own seed, 1 June); the rule took the others' men before R247 as after it. The likely mend, the
+  timeline's: a `withdraw` of each army on an ally's ground after the zones of that day are drawn; or the sim's (a march
+  home over ground at peace is fed), every world's. AT: on seeds 1938 and 1 to 5 the men of the United States, the
+  United Kingdom, Canada and the Soviet Union in Europe and their pools together are no fewer on 15 June 1945 than 95 %
+  of 8 May's; a test red before; the replay's ten-year tests green with their figures; the checker's six seeds; the pin
+  unchanged.
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
 Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
 until after this batch's release, R244b out of Batch 61 so that it closes after R244c, R242 and R245; or the cure the
 next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61; R246 and R247, found by
-its count, joined the batch after it (the user's "Yes, take both", ADR-1175), and R248, found by R246's read, after R247 (the
-user's "Yes, let's take R248 before critic run", ADR-1177).
+its count, joined the batch after it (the user's "Yes, take both", ADR-1175), and R248, found by R246's read, after
+R247 (the user's "Yes, let's take R248 before critic run", ADR-1177); R253, R252 and R251, found by R247's and R248a's
+reads, after it (the user's "Let's do all three", ADR-1180).
 
 Not a batch: its entries have no box, so none is open, "continue" takes none, and the critic does not wait on them (it
 runs when no batch has an open item, ADR-1039). The section stays in ROADMAP.md at the release, whose commit moves the
@@ -877,7 +915,7 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
   it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
 
-Found by R247's and R248a's reads, and parked here until the user says (R251, R252 and R253: ADR-1180):
+Found by R247's read, and parked here until the user says:
 
 - R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
   timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
@@ -889,43 +927,6 @@ Found by R247's and R248a's reads, and parked here until the user says (R251, R2
   co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
   from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
   checker's six seeds; the pin unchanged.
-- R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read;
-  ADR-1180). On 8 May 1945 Germany's wars end, and with them every side: what stands on an ally's ground is a stranger
-  there at 00:00 and walks to its own zone without supply. Read on R248a's course (`.cache/r248/ve.ts`), all of a
-  nation's in Europe and North Africa, 8 May to 15 June: Americans 288k to 110k men (own seed), 206k to 125k, 245k to
-  158k, 369k to 257k, 301k to 136k and 513k to 139k (seeds 1 to 5); those of Western Europe alone 160k on 1 May to 102k
-  on 1 June (own seed); Soviets 1,060k to 937k, 1,132k to 984k, 368k to 346k, 448k to 395k, 1,410k to 1,175k, 1,187k to
-  1,151k; British 376k to 338k on the own seed, 1k to 28k men fewer on the others. On R247's course the Americans of
-  France 193k to 119k (own seed, 1 June); the rule took the others' men before R247 as after it. The likely mend, the
-  timeline's: a `withdraw` of each army on an ally's ground after the zones of that day are drawn; or the sim's (a march
-  home over ground at peace is fed), every world's. AT: on seeds 1938 and 1 to 5 the men of the United States, the
-  United Kingdom, Canada and the Soviet Union in Europe and their pools together are no fewer on 15 June 1945 than 95 %
-  of 8 May's; a test red before; the replay's ten-year tests green with their figures; the checker's six seeds; the pin
-  unchanged.
-- R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
-  R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
-  26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from
-  December); why the planner leaves them there is not read. 18 more on the own seed, 4 to 25 on the others, stand in
-  Algeria, most by Bône, ferried there from February to June 1943 for the Tunisian front. The likely mend, the
-  timeline's: a `redeploy` of the American army to the West Wall in September 1944. AT: on seeds 1938 and 1 to 5 at
-  least half of the Americans in Western Europe stand within 200 km of the line with Germany on 1 January and 1 March
-  1945, and at most 2 in Algeria from 1 January 1944; a test red before; the replay's ten-year tests green with their
-  figures, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
-- R253 **In the replay the armies are shipped to, and raised at, fronts the timeline holds** (found by R248a's read;
-  ADR-1180). American formations at Chittagong, before the Raj's line with Japan in Burma, held from 20 May 1942 to
-  1945: 22, 10, 10, 39, 24 and 21 of 114 to 125 on 1 January 1944 (seeds 1938 and 1 to 5), 33 (347k men), 22, 22, 72
-  (814k), 33 and 36 of 122 to 131 on 1 June, none in a fight; every one came by sea (`.cache/r248/arrive.ts`, the own
-  seed and seed 3). British at Gibraltar 17, 26, 21, 32, 28 and 20 of 50 to 71 on 1 January 1945, every one raised
-  there; Americans in Samoa raised there (41 and 38), and others on the march by land across Canada to Nome (31 there on
-  seed 1 in 1944). From the code and not traced: the ferry's front is the nation's own cells, else its allies', beside
-  any foe, held or not (`invasionAi`, `planFerry`; ADR-617), where the operational planner passes a partner's held front
-  by (ADR-971). Where a new division is raised was not read. The likely mend, the sim's while the timeline steers: a
-  frozen front (`frozenFront`; not the Phoney War's) is no front to ship to or to raise for, so an army waits at home
-  until its stage; a trace of both choices first. AT: on seeds 1938 and 1
-  to 5 at most a tenth of the American and of the British formations stand within 150 km of Chittagong and of Gibraltar
-  on 1 January and 1 June 1944 and 1 January 1945, and where they stand is named; a test red before; a checker rule; the
-  replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
-  tick; the pin unchanged.
 
 Found by R246b's read, and parked here until the user says (small, no player has named it):
 

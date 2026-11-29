@@ -1314,3 +1314,9 @@
   1944 (said there).
 - The gate: `data/` changed, so the unit stage ran whole (525 files, 2,820 tests). One red in the crowd,
   `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R253, R252 and R251 join Batch 61 (ADR-1180, the user's decision)
+
+- The user: "Let's do all three". R253, R252 and R251 moved from ROADMAP.md's parked section to Batch 61 after R248c,
+  with their boxes, in that order; the critic run and the release after them. R249, R250, R244b and the full cure of
+  the holds stay parked.
