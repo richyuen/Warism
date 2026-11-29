@@ -822,6 +822,20 @@ function turnBack(world: World, n: number, lost: ReadonlySet<number>): void {
 }
 
 /**
+ * The boats that went aboard in a `withdraw`'s own hour, after it (R253a, ADR-1178): the AI gives its orders at a day's
+ * first hour, the hour the withdraws have, when the land is its side's still. They turn back in the next hour, before its
+ * events. Before, they sailed on for a land the stage had given their foe, and landed on it (two American divisions on
+ * Java in April 1942, aboard in the hour the Indies were left: 220 cells of it theirs to 1945).
+ */
+function turnBackLate(world: World, t: Track): void {
+  if (world.embarked.size === 0) return;
+  for (let i = t.next - 1; i >= 0 && t.ticks[i]! >= world.tick - 1; i--) {
+    const e = t.events[i]!;
+    if (e.kind === 'withdraw') turnBack(world, t.id(e.nation), new Set(ringCells(world, e.ring)));
+  }
+}
+
+/**
  * A nation of the scenario born (R62d): unborn until now (or dead, brought back: R62g2), it takes the land in the ring of `from` as a transfer does,
  * with cores on the provinces whose centre it holds, its capital the city of its own nearest its table's (else
  * `relocateCapital`), the techs of the nation that gave most (the nuclear aside), START_GOLD and the scenario's
@@ -1352,6 +1366,7 @@ export function runTrack(world: World): void {
     endTrack(world, TrackEnd.timelineChanged);
     return;
   }
+  turnBackLate(world, t);
   if (t.next < t.events.length && t.ticks[t.next]! <= world.tick) applyDue(world, t);
   // The formations the timeline has left on a held foe's ground (R239): at a day's first hour, after its events.
   if (isDayStart(world.tick)) setDownLeft(world, t);

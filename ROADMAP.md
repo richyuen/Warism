@@ -828,6 +828,25 @@ on separate P-cores (a ratio, not an absolute figure).
     97.7, 97.4, 97.0, 97.3, 97.3, 97.2 %, each as before. American formations in Western Europe on the first of each
     month from October 1944 to May 1945 on the own seed: 15. The replay's five browser specs green by hand (15
     passed). Pictures in `docs/evidence/R248c/` of 16 June 1944, before and after.
+- [x] R253a **In the replay boats that go aboard in the hour of a `withdraw` sail on for the land it leaves** (found
+  by R253's proof: the checker's `taken`, on seed 1 of its course). A `withdraw` turns back its nation's boats at sea
+  for the land (R246c, ADR-1178) in its hour, 00:00, and the AI gives its orders in that hour after it, the land its
+  side's until the stage an hour later: a nation whose invasion turn falls on the day ships more there. Two American
+  divisions went aboard at Samoa for Java on 9 March 1942, in the hour the Indies were left, landed on it on 1 April,
+  and with two more after them held 220 cells of Japan's stage from the hold of 20 May to 1945. AT: a division that
+  goes aboard in the withdraw's hour, after it, turns back in the next and comes ashore off the land, and another
+  nation's sails on (a test, red before); the checker's `boats` has those; where the rule decides on the eight seeds
+  is named; the pin unchanged.
+  - Done (a mend of ADR-1178's rule, so no ADR of its own): `turnBackLate` (`src/sim/track.ts`): in the hour after a
+    withdraw's, before that hour's events, its nation's boats are looked for again. Held by `trackBoats1938h.test.ts`
+    (four new tests on two seeds, two of them red before: two divisions aboard at the hour's end, captured or
+    withdrawn, the land taken an hour or a day later, turn back in the next hour and come ashore on Italy's own land
+    off it; Germany's, aboard in that hour too, lands where it was bound; one that goes aboard an hour later sails
+    on). The checker's `boats` has the formations that go aboard in the hour. Where it decides, on the eight seeds
+    (1938, 1 to 5, 37701, 38701) to 1951, past the timeline's last withdraw: nowhere on this course (R248c's), hash
+    for hash at five dates each with and without it, so the ten-year tests' figures are R248c's; on R253's course on
+    seed 1 alone, the two at Samoa, where without it the checker's `boats` fires on day 1551 and `taken` on day 1600,
+    and with it neither.
 - [ ] R253 **In the replay the armies are shipped to, and raised at, fronts the timeline holds** (found by R248a's read;
   ADR-1180). American formations at Chittagong, before the Raj's line with Japan in Burma, held from 20 May 1942 to
   1945: 22, 10, 10, 39, 24 and 21 of 114 to 125 on 1 January 1944 (seeds 1938 and 1 to 5), 33 (347k men), 22, 22, 72

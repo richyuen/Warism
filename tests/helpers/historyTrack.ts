@@ -68,10 +68,11 @@ import { deltaE } from '../../src/shared/color';
 //           foe's land, a landing). Before R244a the worker asked its own nation alone: South Africa's divisions on the
 //           Sudan's land pressed on Italy's cells under bold arrows for months; before R244c, so did a march corner-wise
 //           (Finland's divisions on German-held ground before the Soviet Union's in August 1944).
-//   boats   no formation that is at sea in the hour a `withdraw` takes its nation's army out of a land comes ashore from
-//           that voyage on that land (ROADMAP R246c, ADR-1178), read from the landings (`FormationLanded`), its ring's
-//           land worked out here. Before R246c the American divisions bound for Mindanao on 6 May 1942 landed on it
-//           after Corregidor had surrendered, and held a third of its stage's land (251 of 785 cells) on 1 August 1942.
+//   boats   no formation that is at sea in the hour a `withdraw` takes its nation's army out of a land, or goes aboard in
+//           it (ROADMAP R253a), comes ashore from that voyage on that land (ROADMAP R246c, ADR-1178), read from
+//           the landings (`FormationLanded`), its ring's land worked out here. Before R246c the American divisions bound
+//           for Mindanao on 6 May 1942 landed on it after Corregidor had surrendered, and held a third of its stage's land
+//           (251 of 785 cells) on 1 August 1942.
 //   home    no land formation is sent home (`FormationSentHome`), or set on a march home (`HOME_MARCH`, read in a day's
 //           first hour), from the ground of a nation that is at war with a foe of its own nation's, the two not at war
 //           (ROADMAP R247, ADR-1179): read from the war records, whatever the sim makes of sides. Before R247 the
@@ -385,11 +386,13 @@ interface Left {
   land: ReadonlySet<number>;
 }
 
-/** Before an hour: the formations at sea of each nation a `withdraw` of this hour takes out of a land, noted in `seen`. */
-function atSea(w: World, seen: Map<number, Left[]>): void {
-  const t = w.track!;
-  for (let i = t.next; i < t.events.length && t.ticks[i]! <= w.tick; i++) {
-    const e = t.events[i]!;
+/**
+ * The formations at sea of each nation that a `withdraw` of the timeline's events from number `from` to before `to` takes
+ * out of a land, noted in `seen`: before the hour of those events, and after it those that went aboard in it (R253a).
+ */
+function atSea(w: World, seen: Map<number, Left[]>, from: number, to: number): void {
+  for (let i = from; i < to; i++) {
+    const e = w.track!.events[i]!;
     if (e.kind !== 'withdraw') continue;
     const n = TAGS_1938H.indexOf(e.nation) + 1;
     const land = new Set<number>();
@@ -401,7 +404,7 @@ function atSea(w: World, seen: Map<number, Left[]>): void {
         });
       }
       const l = seen.get(f) ?? [];
-      l.push({ i, land });
+      if (!l.some((x) => x.i === i)) l.push({ i, land });
       seen.set(f, l);
     }
   }
@@ -575,8 +578,10 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
     if (sim.tick >= t.endTick) handover = new Map(sim.world.alliances.list.map((a) => [tag(a.leader), a.members.map(tag).sort()]));
-    atSea(sim.world, boats);
     const next = t.next;
+    let dueTo = next;
+    while (dueTo < t.events.length && t.ticks[dueTo]! <= sim.tick) dueTo++;
+    atSea(sim.world, boats, next, dueTo);
     const { controller, owner } = sim.world.cells;
     const was = next < t.events.length && t.ticks[next]! <= sim.tick ? { holder: controller.slice(), owner: owner.slice() } : null;
     sim.step(1, (w: World) => {
@@ -597,6 +602,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       }
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
+      atSea(w, boats, next, t.next);
       breaks.add(where, sentHome(w, ev, marching));
       if (was) noteTaken(w, next, was, taken);
       if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));

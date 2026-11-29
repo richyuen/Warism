@@ -15,6 +15,9 @@ import { assets1938 } from '../helpers/earth';
 // took the cell they landed on, the beachhead of a front history had not (the Philippines after Corregidor, 6 May 1942,
 // on five seeds of eight; Assab and Berbera after Amba Alagi). Now they turn back in the withdraw's hour: their transports
 // sail for the nearest port of their nation's off that land, and they go ashore there.
+// R253a (found by R253's checker): those that go aboard in the withdraw's own hour, after it (the AI's orders, at
+// a day's first hour), turn back in the next. Before, two American divisions went aboard at Samoa for Java in the hour the
+// Indies were left, 9 March 1942, landed on it on 1 April and held 220 cells of Japan's stage to 1945 (seed 1).
 
 const id = (t: string): number => TAGS_1938H.indexOf(t) + 1;
 const [ITA, ENG, GER] = [id('ITA'), id('ENG'), id('GER')];
@@ -197,6 +200,55 @@ describe('the boats at sea for a land its nation is withdrawn from turn back (RO
       expect(inBox(placeOf(w, to), EAST_AFRICA), `bound for ${placeOf(w, to).map((x) => x.toFixed(1)).join(', ')}`).toBe(false);
       const got = ashore(sim, divs, 24 * 15).get(divs[0]!);
       expect(got && inBox(placeOf(w, got.cell), EAST_AFRICA)).toBe(false);
+    }, 600_000);
+
+    it(`seed ${seed}: one that goes aboard in the withdraw's own hour, after it, turns back in the next (R253a)`, () => {
+      // The land its foe's an hour later (as the timeline's stages), in that hour, or its nation's still.
+      const cases = [{ hour: 0, after: 1 }, { hour: 13, after: 1, captured: false }, { hour: 0, after: 24 }];
+      for (const { hour, after, captured = true } of cases) {
+        const name = `hour ${hour}, the land taken ${after} h after`;
+        const sim = still(leave(EAST_AFRICA, { hour, after, captured }), seed);
+        const w = sim.world;
+        sim.step(DAY * 24 + hour - sim.tick, quiet);
+        let boat: { fleet: number; divs: number[]; land: number } | undefined;
+        let other: typeof boat;
+        // The withdraw's hour: aboard at its end, as by an order given in it.
+        sim.step(1, (x) => {
+          boat = aboard(x, ITA, 'Naples', MASSAWA, 2);
+          other = aboard(x, GER, 'Bari', MASSAWA);
+          quiet(x);
+        });
+        const { divs, fleet, land } = boat!;
+        expect(inBox(placeOf(w, land), EAST_AFRICA), name).toBe(true);
+        for (const f of divs) expect(w.embarked.get(f)?.land, `${name}: aboard, bound for the land`).toBe(land);
+        sim.step(1, quiet);
+        for (const f of divs) expect(w.embarked.get(f)?.land ?? -1, `${name}: turned back`).toBe(-1);
+        const got = ashore(sim, divs, 24 * 15);
+        for (const f of divs) {
+          const g = got.get(f);
+          expect(g, `${name}: formation ${f} ashore`).toBeDefined();
+          expect(inBox(placeOf(w, g!.cell), EAST_AFRICA), `${name}: ashore at ${placeOf(w, g!.cell).map((x) => x.toFixed(1)).join(', ')}`).toBe(false);
+          expect(w.cells.controller[g!.cell], name).toBe(ITA);
+        }
+        expect(w.formations.has(fleet)).toBe(true);
+        if (after < 24) expect(holds(w, ITA), name).toBe(0);
+        // Germany's, aboard in that hour too, sails on.
+        expect(ashore(sim, other!.divs, 24 * 20).get(other!.divs[0]!)?.cell, name).toBe(other!.land);
+      }
+    }, 600_000);
+
+    it(`seed ${seed}: one that goes aboard an hour later for what its nation holds there still sails on (R253a)`, () => {
+      const sim = still(leave(EAST_AFRICA, { after: 24 * 60 }), seed);
+      const w = sim.world;
+      sim.step(DAY * 24 + 1 - sim.tick, quiet);
+      let boat: { divs: number[]; land: number } | undefined;
+      sim.step(1, (x) => {
+        boat = aboard(x, ITA, 'Naples', MASSAWA);
+        quiet(x);
+      });
+      sim.step(2, quiet);
+      expect(w.embarked.get(boat!.divs[0]!)?.land).toBe(boat!.land);
+      expect(ashore(sim, boat!.divs, 24 * 15).get(boat!.divs[0]!)?.cell).toBe(boat!.land);
     }, 600_000);
 
     it(`seed ${seed}: one bound for a port beside that land, and another nation's bound for it, keep their course`, () => {

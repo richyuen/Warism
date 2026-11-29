@@ -1320,3 +1320,27 @@
 - The user: "Let's do all three". R253, R252 and R251 moved from ROADMAP.md's parked section to Batch 61 after R248c,
   with their boxes, in that order; the critic run and the release after them. R249, R250, R244b and the full cure of
   the holds stay parked.
+
+## 2026-11-29 — R253a: boats that go aboard in the hour of a `withdraw` turn back too (mends ADR-1178)
+
+- Found by R253's proof: with its rule the checker's six seeds had one line, `taken` on seed 1: 220 cells of the
+  Netherlands Indies' stage the Americans' at the hold of 20 May 1942. Traced (`.cache/r253/java.ts`): two divisions
+  aboard at Samoa at 00:00 on 9 March for Java, an ally's open front in that hour, after the `withdraw` of the same
+  hour had turned back what was at sea; the stage comes at 01:00, they land on 1 April, and two more follow them to
+  what is now their own front.
+- The mend: the hour after, the withdraw's boats are looked for once more. Read from the events and the hour, so
+  nothing is kept in a save. A wider rule was read and not taken (`lands.ts`, `after.ts`, eight seeds to June 1945,
+  this course and R253's): that a voyage turns back when its port falls to a foe at sea and no objective names it. 3
+  to 12 formations a seed are aboard for such a port (Brielle and Le Havre in May to July 1940, Hong Kong, Malaya and
+  Borneo in 1941-42), some of them ashore on their own side's land instead; every foothold made so is gone within 200
+  days but Japan's on the Philippines, its own stage's land, and the one on Java. Not an item.
+- ADR-1178's read "on eight seeds to September 1945 no voyage ends on a cell closed to it" has an exception on this
+  course: on seeds 1938, 1, 2 and 4 a Canadian division lands at Le Havre on 1 July 1940, on a cell of Germany's, its
+  front with which is held from 25 June (the landing frees the cell to its owner, Vichy France), and is sent home the
+  next hour.
+- Stands on (ADR-803): ADR-1178 (`withdraw` and its boats; every test of `trackBoats1938h` green before and after),
+  ADR-932, 933 and 968 (what stands in the ring), ADR-949 and ADR-643 (which landings the AI plans, untouched), PLAN
+  4.5b (how a boat turned back comes ashore): `trackLevers1938h`, `trackLeft1938h`, `landingRepulse1938`,
+  `invasionBound1938`, `ferry1938`, `landing1938` in the gate's run, green.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (525 files, 2,824 tests). One red in the crowd,
+  `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
