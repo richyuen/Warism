@@ -94,9 +94,12 @@ export function fightDaysOf(e: { fightDays?: number | undefined }): number {
   return e.fightDays ?? FIGHT_DAYS;
 }
 
-/** Whether `n` is of `by`'s side: `by`, or an ally in its war. */
+/**
+ * Whether `n` is of `by`'s side: `by`, or an ally in its war (ADR-975). In one war: a war fought beside its own (`War.beside`,
+ * R247) makes no taker's side, whose are the stage's land, ways and odds (ADR-1174, ADR-1179).
+ */
 function takerSide(world: World, n: number, by: number): boolean {
-  return n === by || world.wars.sameSide(n, by);
+  return n === by || world.wars.inOneWar(n, by);
 }
 
 /**
@@ -521,8 +524,11 @@ function whyNot(world: World, n: number): Refusal {
   return world.nations.cols.living[n] === 1 ? Refusal.None : Refusal.DeadNation;
 }
 
-/** A war of these sides alone, each leader first with its puppets (the sim's calls of allies do not apply). */
-function war(world: World, attackers: readonly number[], defenders: readonly number[], without: readonly number[] = []): Refusal {
+/**
+ * A war of these sides alone, each leader first with its puppets (the sim's calls of allies do not apply). `beside` [a, b]
+ * (R247): the side that has `a` fights it beside `b`, on `b`'s side of the war `b` has with the other side's leader.
+ */
+function war(world: World, attackers: readonly number[], defenders: readonly number[], without: readonly number[] = [], beside?: readonly [number, number]): Refusal {
   for (const n of [...attackers, ...defenders]) {
     const why = whyNot(world, n);
     if (why) return why;
@@ -533,7 +539,12 @@ function war(world: World, attackers: readonly number[], defenders: readonly num
   if (a.some((x) => d.includes(x))) return Refusal.SameNation;
   if (a.some((x) => d.some((y) => world.wars.atWar(x, y)))) return Refusal.AtWar;
   const nc = world.nations.cols;
-  world.wars.start(a, d, world.tick, [nc.fightToDeath[a[0]!] === 1, nc.fightToDeath[d[0]!] === 1]);
+  const begun = world.wars.start(a, d, world.tick, [nc.fightToDeath[a[0]!] === 1, nc.fightToDeath[d[0]!] === 1]);
+  if (beside) {
+    const own = begun.sides.findIndex((m) => m.includes(beside[0]));
+    const other = own < 0 ? null : world.wars.between(beside[1], begun.sides[1 - own]![0]!);
+    if (other) world.wars.fightBeside(begun, own, other.war, other.side);
+  }
   // A pledge between the two sides lapses, as at any declaration.
   const al = world.alliances;
   const lapsed = al.guarantees.filter((g) => (a.includes(g.guarantor) && d.includes(g.target)) || (d.includes(g.guarantor) && a.includes(g.target)));
@@ -1042,7 +1053,7 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
   const id = (tag: string): number => t.id(tag);
   switch (e.kind) {
     case 'war':
-      return war(world, e.attackers.map(id), e.defenders.map(id), (e.without ?? []).map(id));
+      return war(world, e.attackers.map(id), e.defenders.map(id), (e.without ?? []).map(id), e.beside && [id(e.beside[0]), id(e.beside[1])]);
     case 'join':
       return join(world, id(e.nation), id(e.beside), id(e.against), (e.without ?? []).map(id));
     case 'peace':

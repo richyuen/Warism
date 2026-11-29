@@ -2,7 +2,8 @@
  * War records (SPEC §3.5, PLAN 1.16): sides, start tick, war score, exhaustion and fight-to-the-
  * death per side, plus truces. Saved as one JSON section. The pairwise `atWar` lookup (used in
  * every hot loop) is a derived key set rebuilt whenever the records change, and so is the set of
- * pairs fighting on the same side of a war (`sameSide`, PLAN 1.42b).
+ * pairs fighting on the same side of a war, or of wars fought beside one another (`sameSide`, PLAN
+ * 1.42b, R247).
  */
 import { takeSection, type Section } from './core/sections';
 import type { Stateful } from './core/state';
@@ -62,6 +63,11 @@ export interface War {
    */
   peakHeld?: [number, number];
   peakTick?: [number, number];
+  /**
+   * By side, the side of another war it is fought beside (R247, ADR-1179): twice that war's id plus the side; -1 for none
+   * (absent: neither). The timeline's alone (a `war` event's `beside`).
+   */
+  beside?: [number, number];
 }
 
 export interface Truce {
@@ -84,25 +90,63 @@ export class Wars implements Stateful {
   version = 0;
   private keys = new Set<number>();
   private sideKeys = new Set<number>();
+  /** Those of `sideKeys` that are of one side by a war fought beside another alone (`War.beside`). */
+  private besideKeys = new Set<number>();
 
   private static key(a: number, b: number): number {
     return a < b ? a * 65536 + b : b * 65536 + a;
   }
 
-  /** Rebuilds the derived pair set; call after any change to `list`. */
+  /** Rebuilds the derived pair sets; call after any change to `list`. */
   changed(): void {
     this.keys.clear();
     for (const w of this.list) for (const a of w.sides[0]) for (const d of w.sides[1]) if (a !== d) this.keys.add(Wars.key(a, d));
     this.sideKeys.clear();
     for (const w of this.list) for (const side of w.sides) for (const a of side) for (const b of side) if (a < b) this.sideKeys.add(Wars.key(a, b));
+    this.besideKeys.clear();
+    if (this.list.some((w) => w.beside)) this.addBeside();
     this.version++;
   }
 
-  /** Whether a and b fight on the same side of a war (and are not at war with each other). */
+  /** The pairs on one side by wars fought beside one another (`War.beside`). */
+  private addBeside(): void {
+    const groups = new Map<number, number[]>();
+    for (const w of this.list) {
+      w.sides.forEach((side, s) => {
+        const g = Wars.sideOf(w, s);
+        groups.set(g, [...(groups.get(g) ?? []), ...side]);
+      });
+    }
+    for (const group of groups.values()) {
+      for (const a of group) for (const b of group) if (a < b && !this.sideKeys.has(Wars.key(a, b))) this.besideKeys.add(Wars.key(a, b));
+    }
+    for (const k of this.besideKeys) this.sideKeys.add(k);
+  }
+
+  /** The side a war's side fights on: the one it is fought beside (`War.beside`), else itself (twice the war's id plus the side). */
+  private static sideOf(war: War, side: number): number {
+    const at = war.beside?.[side] ?? -1;
+    return at >= 0 ? at : 2 * war.id + side;
+  }
+
+  /** Has `war`'s `side` fought beside `other`'s `at` (`War.beside`): they are of one side, and no pair more is at war. */
+  fightBeside(war: War, side: number, other: War, at: number): void {
+    const beside: [number, number] = war.beside ?? [-1, -1];
+    beside[side] = Wars.sideOf(other, at);
+    war.beside = beside;
+    this.changed();
+  }
+
+  /** Whether a and b fight on the same side of a war, or of wars fought beside one another (and are not at war with each other). */
   sameSide(a: number, b: number): boolean {
     if (a === b) return false;
     const k = Wars.key(a, b);
     return this.sideKeys.has(k) && !this.keys.has(k);
+  }
+
+  /** Whether a and b fight on the same side of one war (`sameSide` but for the wars fought beside one another). */
+  inOneWar(a: number, b: number): boolean {
+    return this.sameSide(a, b) && !this.besideKeys.has(Wars.key(a, b));
   }
 
   /**

@@ -7,7 +7,7 @@ import { scanBorder } from '../../src/sim/border';
 import { Sim } from '../../src/sim/sim';
 import { destroyFormation } from '../../src/sim/systems/elements';
 import { frontierOf, HOLD_TICKS, territorySystem } from '../../src/sim/systems/territory';
-import { Wars } from '../../src/sim/wars';
+import { ATTACKERS, DEFENDERS, Wars } from '../../src/sim/wars';
 import { FlipCause, laneOf, navOf, type World } from '../../src/sim/world';
 import { acrossOf } from '../../src/sim/nav/crossings';
 import { assets1938 } from '../helpers/earth';
@@ -245,6 +245,52 @@ describe('partners on a front (PLAN 1.42b)', () => {
     expect(wars.sameSide(1, 2)).toBe(true);
     wars.end(war);
     expect(wars.sameSide(1, 2)).toBe(false);
+  });
+
+  it('wars fought beside one another: their sides are of one side, in no one war, and no pair more is at war (ROADMAP R247)', () => {
+    const wars = new Wars();
+    const first = wars.start([1, 2], [9], 0);
+    const second = wars.start([9, 8], [3, 4], 0);
+    const third = wars.start([5], [9], 0);
+    const pairs = (): string[] => {
+      const out: string[] = [];
+      for (let a = 1; a <= 9; a++) for (let b = a + 1; b <= 9; b++) if (wars.atWar(a, b)) out.push(`${a}${b}`);
+      return out;
+    };
+    const sides = (a: number, b: number): string => {
+      expect([wars.sameSide(b, a), wars.inOneWar(b, a)]).toEqual([wars.sameSide(a, b), wars.inOneWar(a, b)]);
+      return wars.inOneWar(a, b) ? 'one war' : wars.sameSide(a, b) ? 'one side' : 'none';
+    };
+    const before = pairs();
+    expect([sides(1, 2), sides(1, 3), sides(3, 4), sides(8, 9)]).toEqual(['one war', 'none', 'one war', 'one war']);
+    // The second beside the first, the third beside the second: all three on one side.
+    wars.fightBeside(second, DEFENDERS, first, ATTACKERS);
+    wars.fightBeside(third, ATTACKERS, second, DEFENDERS);
+    expect(pairs()).toEqual(before);
+    const all = (): string[] => [sides(1, 2), sides(1, 3), sides(2, 4), sides(1, 5), sides(3, 5), sides(3, 4)];
+    expect(all()).toEqual(['one war', 'one side', 'one side', 'one side', 'one side', 'one war']);
+    expect([wars.together(1, 3, 9), wars.together(3, 5, 9), wars.together(1, 3, 8)], 'together against a foe of both').toEqual([true, true, false]);
+    // Their foes' sides are not: the first war's 9 and the second's are one nation, but 8 is in the second alone.
+    expect([sides(1, 8), sides(1, 9), sides(5, 8)]).toEqual(['none', 'none', 'none']);
+    // At war with one another elsewhere, they are no partners; one that leaves its war, or joins one, is in it as of then.
+    const other = wars.start([1], [3], 0);
+    expect([sides(1, 3), sides(1, 4)]).toEqual(['none', 'one side']);
+    wars.end(other);
+    expect(sides(1, 3)).toBe('one side');
+    wars.leave(second, [4]);
+    second.sides[DEFENDERS].push(6);
+    wars.changed();
+    expect([sides(1, 4), sides(1, 6), sides(5, 6)]).toEqual(['none', 'one side', 'one side']);
+    // Saved and loaded.
+    const copy = new Wars();
+    copy.deserialize(wars.serialize());
+    expect([copy.sameSide(1, 6), copy.inOneWar(1, 6), copy.inOneWar(1, 2)]).toEqual([true, false, true]);
+    expect(copy.serialize()).toEqual(wars.serialize());
+    // The first over: the other two are beside one another still.
+    wars.end(first);
+    expect([sides(1, 2), sides(1, 3), sides(3, 5), sides(3, 6)]).toEqual(['none', 'none', 'one side', 'one war']);
+    // A world with none of it is as it was: no field in a record.
+    expect(JSON.stringify(new Wars().start([1], [2], 0))).not.toContain('beside');
   });
 
   it('an ally’s army pushes the front of the member that holds it; the ground goes to that member', () => {

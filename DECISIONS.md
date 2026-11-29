@@ -5,6 +5,97 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West at the surrender and in the winter before it: do R251 and R252 join Batch 61 before the critic run?
+
+- **The question.** With R247 the American army stays in France from September 1944. Reading it found two things of that
+  army's that are not R247's cause. Do their mends join Batch 61 before the critic run, after R248, or wait parked until
+  after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
+- **R251: at the surrender the armies on an ally's ground march home unfed.** On 8 May 1945 Germany's wars end, and with
+  them every side: what stands on an ally's ground is a stranger there at 00:00, without supply, and walks to its own zone.
+  The Americans of France on the own seed 193k men (19 divisions) on 8 May, 165k on the 16th, 119k on 1 June, 18 of 19 in
+  their zone by 15 June; on seed 2 178k are 104k on 1 June, on seed 3 530k (47) are 305k. The rule is old and takes the
+  others' men before R247 as after it: on R246b's course the British of seed 2 70k to 46k, of seed 3 69k to 43k, the
+  Soviets 1,581k to 1,474k (own seed) and 1,962k to 1,784k (seed 3), on R247's course 2,040k to 1,720k (own seed). What
+  R247 adds is that the Americans are there: before it they had gone home in September with their men. The likely mend:
+  the timeline's (a `withdraw` of each army on an ally's ground after that day's zones are drawn, its men to the pool, as
+  they were sent home in fact), or the sim's (a march home over ground at peace is fed), which asks in every world.
+- **R252: the American army of France stands idle in Normandy from September 1944 to May 1945**, fed, none of its
+  divisions in a fight or east of 1° E to the end of April (16 to 19 on seeds 1938, 1, 2 and 5; why the planner leaves them
+  there is not read). On seeds 3 and 4 more stand idle in Algeria (22 and 12, 259k and 118k men), ferried there from
+  February to June 1943 for the Tunisian front. Before R247 no American stood in either place. The likely mend, the
+  timeline's: a `redeploy` of the American army to the West Wall in September 1944, as the German one of 1941 to the east.
+- **Advised: R251 before the critic run, after R248; R252 parked.** R251's is the part R247 made larger (by ADR-1176's
+  reasoning a batch does not close on that; it is put to the user all the same, the rule being older than the batch), and
+  by the timeline it moves the course from 8 May 1945 alone: the fronts' census and D-Day stand. R252 asks for steering of
+  its own, and R248 may move those armies again: its read is after R248's.
+- **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin, the
+  sweeps).
+
+## ADR-1179 · 2026-11-28 · accepted · A war of the timeline's may be fought beside another: the two sides are partners, and in a stage each is its own war's (R247)
+
+- **The case** (found by R245's count; ADR-1175; ROADMAP R247). The United States' war with Germany (11 December 1941,
+  ADR-934) and the Kingdom of Italy's (13 October 1943) are records of their own, since `join` refuses a nation at war with
+  one of the other side. So `Wars.sameSide`, one side of one record, made the United States a stranger on France's ground
+  and Italy's, as Italy on Britain's: no supply, no way over it, no base, and an idle formation there is sent home at 00:00.
+  Read on six seeds to 1991 from the records (`.cache/r247/homes.ts`: a formation sent home, or put on a march home, from
+  the ground of a nation with a foe of its own, the two not at war): the United States' alone; from France 19 (own seed),
+  15, 17, 20, 15 and 15 from 15 to 25 September 1944, from Morocco 2 and 1 (seeds 2 and 4, 31 December 1942 and 1 January
+  1943), from Italy 3, 6 and 2 (seeds 2 to 4, October 1943).
+- **Which cure** (an A/B from one save of 14 September 1944, the own seed, `.cache/r247/ab.ts`; the American divisions of
+  France, 19):
+  - v1, a foe of both asked by the ground rule alone (`foreignTo`): they stand and starve, 105k men on 14 October, 21k on 1
+    January 1945, none on 1 May.
+  - v2, a foe of both asked by the ground, the supply and the retreat: they stand, fed (189k, supply 1.00).
+  - v3, the records (a war fought beside another's side, `sameSide` of both): the same.
+  - v4, v3 with a stage's questions by one war's record: the same; the cure.
+- **Decision.**
+  1. A `war` event may say `beside` [a, b]: a's side of it is fought beside b's side of b's war with the other side's
+     leader (`War.beside`, saved by the war's side). The nations of sides so joined are partners (`Wars.sameSide`): ground,
+     ways, supply, bases, fronts, the push and the defence of a cell. No pair more is at war. A `beside` whose nation has no
+     such war at that hour joins nothing; that war over, so is the link.
+  2. Two events have it: 11 December 1941 (the United States beside the United Kingdom, with France's there in it) and 13
+     October 1943 (the Kingdom of Italy beside the United Kingdom). Not the Soviet Union's war and not China's: no formation
+     of theirs is sent home so, and a link would open ground, ways and fronts between them that the replay does not have.
+  3. In a stage the taker's side stays one war's record's (`Wars.inOneWar`): whose its land is, the ways opened to it,
+     whether its taker is outnumbered, what an `occupy` has lost, and the land freed to an owner in its days (ADR-1049's
+     clause). So ADR-974 (the user's), 975, 977 and 1174 say what they said.
+- **Why the records and not v2.** A foe of both is asked by every world: in a free game two nations at war with a third, in
+  no alliance and for no common cause, would stand, be fed and base on each other's ground, a rule with a proof of its own
+  to make there (the pin, the sweeps). Whose war is fought beside whose is the timeline's to say, as its wars are; a world
+  with no track has no link, and asks one `some` more when a war's record changes.
+- **Why not a `join`** into France's war: Romania, Hungary and Bulgaria, at war with the United States, and Croatia would be
+  at war with the United Kingdom too.
+- **What the link decides** (counted by the call site on the final rule: `.cache/r247/sitecount.ts`, seeds 1938, 1, 2, 3 to
+  4 September 1945, each hash equal to a plain run's on the seeds compared). Asked of a link: where planes base and fly, the
+  ferry's and the landings' ports, the ground rule (35,255 times on the own seed), the sectors, a war theatre's output, the
+  retreat (5), supply (108,160). Never: a push on a cell (`together` is not asked of one), the fall-back cell of a
+  set-down; `World.standsFor` on 15 September 1944 alone (412, 144, 24 and 125 times). The defence of a cell is asked (916,
+  203, 11,842 and 17,105 cell-hours) and no outcome differs. So no cell changes hands by the link on those seeds.
+- **The linked nation's men push its partner's front** (ADR-1174's decision 2, the fight alone, is wider by it): beside a
+  cell the taker's stage would take, an American formation pushes it as the taker's own and the land is the taker's still.
+  The replay has no case of it; `trackBeside1938h.test.ts` has the taker's and the linked nation's, both.
+- **Consequences.**
+  - The course is R246b's, day for day, to 25 January 1943 on seeds 1938 and 1 and to 30 December 1942 on seed 2; the first
+    that differs: American wings base in Lebanon (they based in Palestine), American divisions in Morocco fed (supply 0
+    before). The pin of seed 99 is unchanged.
+  - The American army stands in France to the surrender: idle, fed (R252), then it marches home and starves as the others'
+    do (R251): both in ADR-1180. On seeds 3 and 4 22 and 12 American divisions stay in Algeria, ferried there in February
+    to June 1943 for the Tunisian front (R252).
+  - The checker has the rule, `home` (ADR-804): no land formation sent home, or set on a march home, from the ground of a
+    nation at war with a foe of its own nation's, the two not at war, by the war records. On R246b's code it tells France's
+    on all six seeds (day 2,449), Morocco's on two (1,825, 1,826) and Italy's on three (2,116, 2,126), and no other line.
+- **Stands on** (ADR-803). ADR-50 (partners fight on each other's fronts: the link is such a partnership). ADR-934 (the
+  records of December 1941: two records, as they are, now linked). ADR-973 (`fallBackCell` by `sameSide`: green before
+  and after, asked of a link never). ADR-974 (the user's) and ADR-975, 977, 1174 (above): `trackFight1938h`,
+  `trackBeside1938h` (27 tests, the linked record among their four), `trackLeft1938h`, `trackGuest1938h` green. ADR-1049
+  and R82b (the land freed in a stage's days): `territory.test.ts` and the two mutants (`takerSide` by `sameSide`: 3 red;
+  `freed` by `sameSide`: 1 red). ADR-1166 and ADR-1168 (where a formation stands on a held foe's land): as they are.
+  ADR-1175 (the read of which cure: this one).
+- **Read.** `trackOneSide1938h.test.ts`, 11 tests, all red on R246b's code and timeline: guests by land and overseas fed
+  and left to stand, on swept records and two seeds, sent home when the wars are apart; partners, no new pair at war, save
+  and load; a `beside` that names no war, and one whose war is over; the timeline's own two wars; the Americans in France,
+  Morocco and Italy; a control at Stockholm, sent home still. `territory.test.ts`'s case of wars fought beside one another.
+
 ## ADR-1178 · 2026-11-28 · accepted · A `withdraw` turns back its nation's boats bound for the land it leaves (R246c)
 
 - **The case** (found by R246b's read; ROADMAP R246c). A `withdraw` takes the land formations that stand in its ring, and

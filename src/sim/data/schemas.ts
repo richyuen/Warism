@@ -519,9 +519,10 @@ const byCode = { countries: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).min(1).op
 export const TimelineEvent = z.discriminatedUnion('kind', [
   /**
    * A war of these sides alone (each leader first, its puppets with it but those `without`, which stay neutral, R62f):
-   * the sim's calls of allies do not apply.
+   * the sim's calls of allies do not apply. `beside` [a, b] (R247, ADR-1179): `a`'s side fights it beside `b`, on `b`'s side
+   * of the war `b` has with the other side's leader; no nation more is at war.
    */
-  z.strictObject({ ...when, kind: z.literal('war'), attackers: tags, defenders: tags, without: tags.optional() }),
+  z.strictObject({ ...when, kind: z.literal('war'), attackers: tags, defenders: tags, without: tags.optional(), beside: z.tuple([tag, tag]).optional() }),
   /** `nation` (with its puppets but those `without`) joins the war between `beside` and `against`, on `beside`'s side. */
   z.strictObject({ ...when, kind: z.literal('join'), nation: tag, beside: tag, against: tag, without: tags.optional() }),
   /** The war between `a` and `b` ends: white (each keeps its own) or on its score, as the sim's peace (its terms). */
@@ -685,7 +686,7 @@ export function timelineTags(e: TimelineEvent): string[] {
     case 'cityName':
       return [];
     case 'war':
-      return [...e.attackers, ...e.defenders, ...(e.without ?? [])];
+      return [...e.attackers, ...e.defenders, ...(e.without ?? []), ...(e.beside ?? [])];
     case 'join':
       return [e.nation, e.beside, e.against, ...(e.without ?? [])];
     case 'peace':

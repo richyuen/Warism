@@ -28,12 +28,19 @@ const hold = (...sides: [string[], string[]]): Event => ({ date: '1938-01-01', h
 /** The taker's war, and its front held with that of the nation beside it. */
 const WAR = war(['GER'], ['POL']);
 const HOLD = hold(['GER', 'CZS'], ['POL']);
-/** Czechoslovakia's war with the same foe, a record of its own: begun by it, by the foe, or by the foe and another. */
+/**
+ * Czechoslovakia's war with the same foe, a record of its own: begun by it, by the foe, or by the foe and another; and,
+ * since R247 (ADR-1179), one the timeline has fought beside the taker's, which makes them partners and no taker's side.
+ */
 const RECORDS: [string, Event][] = [
   ['begun by it', war(['CZS'], ['POL'])],
   ['begun by the foe', war(['POL'], ['CZS'])],
   ['begun by the foe with an ally', war(['POL', 'ROM'], ['CZS'])],
+  ["fought beside the taker's", { date: '1938-01-01', kind: 'war', attackers: ['CZS'], defenders: ['POL'], beside: ['CZS', 'GER'] }],
 ];
+/** The record with which each of the other tests is run: a war apart, and one fought beside the taker's. */
+const TWO = [RECORDS[0]!, RECORDS[3]!] as const;
+const isBeside = (record: Event): boolean => record.kind === 'war' && record.beside !== undefined;
 // Western Poland, as the sibling tests have it: a stage of Germany's on 15 January. Its area, the ring's box grown by
 // FIGHT_BAND_KM, has the Czech border's west in it and not its east.
 const RING: [number, number][] = [[14.0, 54.5], [19.0, 54.5], [19.0, 50.0], [14.0, 50.0]];
@@ -75,6 +82,11 @@ function landOf(w: World, nation: number): number[] {
   });
   return out.sort((a, b) => a - b);
 }
+/** Whether no cell within `far` of a place is `n`'s. */
+const awayFrom = (w: World, n: number, far: number) => (x: number, y: number): boolean => {
+  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) if (w.cells.controller[(y + dy) * w.cells.w + x + dx] === n) return false;
+  return true;
+};
 /** Formation `f` put in the middle of `cell`, off any march, in good order. */
 function put(w: World, f: number, cell: number): void {
   const c = w.formations.cols;
@@ -99,6 +111,12 @@ function lonely(w: World, cell: number, far: number): boolean {
   });
   return alone;
 }
+/** Whether a cell is in the stage's ring, whole. */
+const inRing = (x: number, y: number): boolean => {
+  const [u0, v0] = project(14.0, 54.5);
+  const [u1, v1] = project(19.0, 50.0);
+  return x >= u0 * SIZE_1938.w && x + 1 <= u1 * SIZE_1938.w && y >= v0 * (SIZE_1938.w / 2) && y + 1 <= v1 * (SIZE_1938.w / 2);
+};
 /** Two land cells side by side, the first held by `a` and the second by `b`, both where `where` holds, no formation within `far` cells of either. */
 function sideBySide(w: World, a: number, b: number, where: (x: number, y: number) => boolean, far = 4): [number, number] {
   const W = w.cells.w;
@@ -178,7 +196,8 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
           for (const when of [OPEN + 5, OPEN + 3 * 24 + 11, DUE - 10]) {
             const sim = still([WAR, record, HOLD, ARRIVALS, STAGE], when, seed);
             const w = sim.world;
-            expect(w.wars.atWar(CZS, POL) && w.wars.atWar(GER, POL) && !w.wars.atWar(CZS, GER) && !w.wars.sameSide(CZS, GER), 'two wars, one foe').toBe(true);
+            expect(w.wars.atWar(CZS, POL) && w.wars.atWar(GER, POL) && !w.wars.atWar(CZS, GER) && !w.wars.inOneWar(CZS, GER), 'two wars, one foe').toBe(true);
+            expect(w.wars.sameSide(CZS, GER)).toBe(isBeside(record));
             expect(w.holds(CZS, POL) && w.holds(GER, POL)).toBe(true);
             const poles = order === 'lower' ? landOf(w, POL).slice(0, 6) : landOf(w, POL).slice(-6);
             for (const p of poles) for (const c of landOf(w, CZS).slice(0, 6)) expect(order === 'lower' ? p < c : p > c).toBe(true);
@@ -187,7 +206,7 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
               const [ca, cb] = [cellOf(w, f.own), cellOf(w, f.foe)];
               // The taker's own would fight there (R66d), and so does it.
               expect(w.holdsAt(GER, POL, ca, cb), `${f.name}: the taker's own`).toBe(false);
-              expect(w.standsFor(CZS, ca, POL), f.name).toBe(CZS);
+              expect(w.standsFor(CZS, ca, POL), f.name).toBe(isBeside(record) && w.cells.controller[ca] === GER ? GER : CZS);
             }
             const { hours, lost } = through(sim, fights);
             expect(hours, `the hours of six each was in the fight, hour ${when}`).toEqual(each(fights, 6));
@@ -198,9 +217,9 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     }
   }
 
-  it("it is held off as before: before the days and after the stage, in the days outside its area, and through a stage's days that stay shut", () => {
+  for (const [name, record] of TWO) it(`its war ${name}: it is held off as before: before the days and after the stage, in the days outside its area, and through a stage's days that stay shut`, () => {
     const [GER, POL, CZS, HUN] = [id('GER'), id('POL'), id('CZS'), id('HUN')];
-    const sim = still([WAR, RECORDS[0]![1], HOLD, STAGE], OPEN - 12);
+    const sim = still([WAR, record, HOLD, STAGE], OPEN - 12);
     const w = sim.world;
     const inArea = areaOf(w);
     // The hours before the days: the taker's own do not fight there either.
@@ -217,8 +236,11 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     expect(w.track!.next).toBe(w.track!.events.length);
     const after = fightsOf(w, CZS, landOf(w, POL), inArea, GROUNDS, 0);
     expect(through(sim, after).hours, 'after the stage').toEqual(each(after, 0));
-    // The same land Hungary's stage, Hungary with no army in its area: its days stay shut (ADR-977), to all.
-    const other = still([war(['HUN'], ['POL']), RECORDS[0]![1], hold(['HUN', 'CZS'], ['POL']), { ...STAGE, by: 'HUN' } as Event], OPEN + 5);
+    // The same land Hungary's stage, Hungary with no army in its area: its days stay shut (ADR-977), to all. Nor do the men
+    // of a nation whose war is fought beside Hungary's count for it (R247: they are no taker's side).
+    const beside = isBeside(record) ? ({ ...record, beside: ['CZS', 'HUN'] } as Event) : record;
+    const other = still([war(['HUN'], ['POL']), beside, hold(['HUN', 'CZS'], ['POL']), { ...STAGE, by: 'HUN' } as Event], OPEN + 5);
+    expect(other.world.wars.sameSide(CZS, HUN)).toBe(isBeside(record));
     expect(other.world.holds(CZS, POL) && other.world.wars.atWar(HUN, POL) && other.world.holdsPlan(HUN, POL), 'shut').toBe(true);
     const shut = fightsOf(other.world, CZS, landOf(other.world, POL), inArea, ['its own', "the foe's"]);
     expect(through(other, shut).hours, 'a stage whose days are shut').toEqual(each(shut, 0));
@@ -256,16 +278,11 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     }
   }, 300_000);
 
-  it("it takes none of the stage's land in the days; the taker does", () => {
+  for (const [name, record] of TWO) it(`its war ${name}: it takes none of the stage's land in the days; the taker does`, () => {
     const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
     // A stack of ten on the first cell, its foe's one formation beside it on the stage's land, for two days.
-    const inRing = (x: number, y: number): boolean => {
-      const [u0, v0] = project(14.0, 54.5);
-      const [u1, v1] = project(19.0, 50.0);
-      return x >= u0 * SIZE_1938.w && x + 1 <= u1 * SIZE_1938.w && y >= v0 * (SIZE_1938.w / 2) && y + 1 <= v1 * (SIZE_1938.w / 2);
-    };
     for (const n of [CZS, GER]) {
-      const sim = still([WAR, RECORDS[0]![1], HOLD, STAGE], OPEN + 5);
+      const sim = still([WAR, record, HOLD, STAGE], OPEN + 5);
       const w = sim.world;
       const [p, q] = sideBySide(w, n, POL, inRing);
       const pole = landOf(w, POL)[0]!;
@@ -285,13 +302,58 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
       let taken = 0;
       for (let c = 0; c < before.length; c++) if (before[c] === POL && w.cells.controller[c] === CZS) taken++;
       expect(taken, "cells of Poland's taken by Czechoslovakia").toBe(0);
-      expect(w.cells.controller[q], `the cell ${n === GER ? 'the taker' : 'Czechoslovakia'} pressed`).toBe(n === GER ? GER : POL);
+      // In a war fought beside the taker's a partner's men push the taker's front, which takes the cell (below).
+      expect(w.cells.controller[q], `the cell ${n === GER ? 'the taker' : 'Czechoslovakia'} pressed`).toBe(n === GER || isBeside(record) ? GER : POL);
     }
   }, 300_000);
 
-  it("on the foe's ground it is set down behind the line at a day's first hour, in the days and the area too: the taker's own is left there", () => {
+  it("in a war fought beside the taker's its men push the taker's front, as a partner's do (ADR-50), and the land is the taker's; in a war apart they do not", () => {
     const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
-    const sim = still([WAR, RECORDS[0]![1], HOLD, STAGE], OPEN + 5);
+    for (const [name, record] of TWO) {
+      const sim = still([WAR, record, HOLD, STAGE], OPEN + 5);
+      const w = sim.world;
+      // Ten Czechs on Germany's cell, a Pole beside them on the stage's land, no German near.
+      const [p, q] = sideBySide(w, GER, POL, inRing);
+      const stack = landOf(w, CZS).slice(0, 10);
+      for (const f of stack) put(w, f, p);
+      put(w, landOf(w, POL)[0]!, q);
+      const before = w.cells.controller.slice();
+      for (let h = 0; h < 48; h++) {
+        for (const f of stack) if (w.formations.has(f)) w.formations.cols.org[f] = 1;
+        sim.step(1, quiet);
+      }
+      const gained = new Map<number, number>();
+      for (let c = 0; c < before.length; c++) if (before[c] === POL && w.cells.controller[c] !== POL) gained.set(w.cells.controller[c]!, (gained.get(w.cells.controller[c]!) ?? 0) + 1);
+      expect(gained.has(CZS), `${name}: land of Czechoslovakia's`).toBe(false);
+      expect(w.cells.controller[q], `${name}: the cell pressed`).toBe(isBeside(record) ? GER : POL);
+      // The stage's own land alone.
+      for (let c = 0; c < before.length; c++) if (before[c] === POL && w.cells.controller[c] === GER) expect(inRing(c % w.cells.w, Math.floor(c / w.cells.w)), `${name}: in the ring`).toBe(true);
+    }
+  }, 300_000);
+
+  it("land of its own that the taker takes back in the days is the taker's, as the stage will give it, in a war apart or one fought beside the taker's; its own in the taker's war", () => {
+    const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+    const IN_ONE: [string, Event] = ["of the taker's side of one war", { date: '1938-01-01', kind: 'join', nation: 'CZS', beside: 'GER', against: 'POL' }];
+    for (const [name, record] of [...TWO, IN_ONE]) {
+      const sim = still([WAR, record, HOLD, { ...STAGE, of: ['POL', 'CZS'] } as Event], OPEN + 5);
+      const w = sim.world;
+      const [p, q] = sideBySide(w, GER, POL, inRing);
+      // The cell is Czechoslovakia's, in Poland's hands.
+      w.cells.owner[q] = CZS;
+      const stack = landOf(w, GER).slice(0, 10);
+      for (const f of stack) put(w, f, p);
+      put(w, landOf(w, POL)[0]!, q);
+      for (let h = 0; h < 48 && w.cells.controller[q] === POL; h++) {
+        for (const f of stack) if (w.formations.has(f)) w.formations.cols.org[f] = 1;
+        sim.step(1, quiet);
+      }
+      expect(w.cells.controller[q], `its war ${name}`).toBe(record === IN_ONE[1] ? CZS : GER);
+    }
+  }, 300_000);
+
+  for (const [name, record] of TWO) it(`its war ${name}: on the foe's ground it is set down behind the line at a day's first hour, in the days and the area too: the taker's own is left there`, () => {
+    const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+    const sim = still([WAR, record, HOLD, STAGE], OPEN + 5);
     const w = sim.world;
     const inArea = areaOf(w);
     // No foe near: Czechs on Poland's ground beside the Czech border, one in the area and one east of it, and a German
@@ -305,7 +367,9 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     const spot = (n: number, where: (x: number, y: number) => boolean): number => sideBySide(w, POL, POL, (x, y) => where(x, y) && near(n)(x, y))[0];
     const [inside, outside] = landOf(w, CZS);
     const [german] = landOf(w, GER);
-    put(w, inside!, spot(CZS, inArea));
+    // Off the taker's land, where its war is fought beside the taker's: there its men would have the cell the taker's.
+    const off = isBeside(record) ? awayFrom(w, GER, 3) : () => true;
+    put(w, inside!, spot(CZS, (x, y) => inArea(x, y) && off(x, y)));
     put(w, outside!, spot(CZS, (x, y) => !inArea(x, y) && x > 1138));
     const stays = spot(GER, inArea);
     put(w, german!, stays);

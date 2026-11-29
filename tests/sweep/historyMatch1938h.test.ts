@@ -106,6 +106,10 @@ it('1938-39: the land owned as history had it, and the events fire on their date
     return k;
   };
   let asia: number[] = [];
+  // The American army of Western Europe (R247; its AT's box of 36° to 56° N, 10° W to 15° E, from 43° N: without Algeria):
+  // its land formations ashore there on the first of each month from October 1944 to May 1945, none before R247.
+  const yanks: [string, number][] = [];
+  const west = [project(-10, 56), project(15, 43)] as const;
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
   const riga = Math.floor(rv * SIZE_1938.h) * SIZE_1938.w + Math.floor(ru * SIZE_1938.w);
@@ -118,6 +122,15 @@ it('1938-39: the land owned as history had it, and the events fire on their date
       if (date === '1942-11-01') w.formations.forEach((i) => {
         if (w.formations.cols.nation[i] === id('SOV') && w.rules?.templates[w.formations.cols.template[i]!]?.domain === 0) soviet += w.formations.cols.strength[i]!;
       });
+      if (date >= '1944-10-01' && date <= '1945-05-01' && date.endsWith('-01')) {
+        const c = w.formations.cols;
+        let n = 0;
+        w.formations.forEach((i) => {
+          const [u, v] = [c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h];
+          if (c.nation[i] === id('USA') && w.rules?.templates[c.template[i]!]?.domain === 0 && !w.offLand(i) && u >= west[0][0] && u <= west[1][0] && v >= west[0][1] && v <= west[1][1]) n++;
+        });
+        yanks.push([date, n]);
+      }
       if (date === '1945-06-01') living = STATES.map(([t]) => w.nations.cols.living[id(t)]!);
       if (date === '1945-05-07' || date === '1945-05-09') fleets.set(`SOV ${date}`, fleetOf(w, 'SOV'));
       // The Reich's end told by its note, not as the Soviet Union's annexation of Germany (R64d, critic run 62's R62-N4).
@@ -319,6 +332,10 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   process.stderr.write(`The Soviet army on 1 November 1942: ${Math.round(soviet / 1000)}k men
 `);
   expect(soviet).toBeGreaterThanOrEqual(2_000_000);
+  process.stderr.write(`American formations in Western Europe: ${yanks.map(([d, n]) => `${d} ${n}`).join(', ')}
+`);
+  expect(yanks.length).toBe(8);
+  for (const [d, n] of yanks) expect(n, d).toBeGreaterThan(0);
   for (const { date, control } of maps) {
     if (!control) continue;
     expect(control.movedRight, date).toBeGreaterThanOrEqual(0.9);

@@ -4501,6 +4501,10 @@
    "without": [
     "DEN"
    ],
+   "beside": [
+    "USA",
+    "ENG"
+   ],
    "note": "Germany and Italy declare war on the United States"
   },
   {
@@ -10181,6 +10185,10 @@
    ],
    "without": [
     "DEN"
+   ],
+   "beside": [
+    "ITA",
+    "ENG"
    ],
    "note": "The Kingdom of Italy declares war on Germany"
   },

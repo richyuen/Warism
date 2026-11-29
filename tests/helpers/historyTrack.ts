@@ -9,7 +9,7 @@ import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { cellDist, CONTACT_CELLS, elementIndex } from '../../src/sim/systems/elements';
-import { waitsForFront } from '../../src/sim/systems/movement';
+import { HOME_MARCH, waitsForFront } from '../../src/sim/systems/movement';
 import { frontNeighbours } from '../../src/sim/systems/territory';
 import { FIGHT_BAND_KM, FIGHT_OUTNUMBERED, fightDaysOf } from '../../src/sim/track';
 import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
@@ -72,6 +72,10 @@ import { deltaE } from '../../src/shared/color';
 //           that voyage on that land (ROADMAP R246c, ADR-1178), read from the landings (`FormationLanded`), its ring's
 //           land worked out here. Before R246c the American divisions bound for Mindanao on 6 May 1942 landed on it
 //           after Corregidor had surrendered, and held a third of its stage's land (251 of 785 cells) on 1 August 1942.
+//   home    no land formation is sent home (`FormationSentHome`), or set on a march home (`HOME_MARCH`, read in a day's
+//           first hour), from the ground of a nation that is at war with a foe of its own nation's, the two not at war
+//           (ROADMAP R247, ADR-1179): read from the war records, whatever the sim makes of sides. Before R247 the
+//           American army of France was sent home so in September 1944, and Americans from Italy and Morocco.
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -269,7 +273,7 @@ function stagesOpen(w: World): { i: number; by: number; inArea: (cell: number) =
     w.formations.forEach((f) => {
       if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
       const n = c.nation[f]!;
-      const its = n === by || w.wars.sameSide(n, by);
+      const its = n === by || inOneWar(w, n, by);
       if ((!its && !w.wars.atWar(n, by)) || !inArea(Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W)) return;
       if (its) mine += c.strength[f]!;
       else theirs += c.strength[f]!;
@@ -399,14 +403,58 @@ function landedOnIt(w: World, seen: Map<number, Left[]>, ev: ArrayLike<number>):
 }
 
 /**
- * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
- * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
+ * Whether two nations are on one side of one war, by its records, and not at war: a stage's taker's side (R66d). A war
+ * fought beside another (R247) makes none.
  */
+function inOneWar(w: World, a: number, b: number): boolean {
+  return !w.wars.atWar(a, b) && w.wars.list.some((x) => x.sides.some((s) => s.includes(a) && s.includes(b)));
+}
+
+/** A nation both `a` and `b`, not at war, are at war with, by the records (0: none). */
+function foeOfBoth(w: World, a: number, b: number): number {
+  const foes = (n: number): number[] => w.wars.list.flatMap((x) => x.sides.flatMap((s, k) => (s.includes(n) ? x.sides[1 - k]! : [])));
+  const of = foes(a);
+  if (of.includes(b)) return 0;
+  const its = new Set(foes(b));
+  return of.find((d) => its.has(d)) ?? 0;
+}
+
+/**
+ * The land formations sent home in this hour (`ev`), and in a day's first hour those newly on a march home (`marching`: those
+ * on one before), from the ground of a nation with a foe of their own (`home`, R247).
+ */
+function sentHome(w: World, ev: ArrayLike<number>, marching: Set<number>): string[] {
+  const out: string[] = [];
+  const c = w.formations.cols;
+  const at = (x: number, y: number): number => w.cells.controller[Math.floor(y) * w.cells.w + (((Math.floor(x) % w.cells.w) + w.cells.w) % w.cells.w)]!;
+  const check = (n: number, holder: number, how: string): void => {
+    if (holder === 0 || holder === n) return;
+    const d = foeOfBoth(w, n, holder);
+    if (d !== 0) out.push(`home: a formation of ${tag(n)} ${how} from ${tag(holder)}'s ground, both at war with ${tag(d)}`);
+  };
+  for (let k = 0; k < ev.length; k += 6) if (ev[k + 1] === EventKind.FormationSentHome) check(ev[k + 3]!, at(ev[k + 4]!, ev[k + 5]!), 'is sent home');
+  if (w.tick % 24 === 1) {
+    const now = new Set<number>();
+    w.formations.forEach((f) => {
+      if (c.home[f] !== HOME_MARCH) return;
+      now.add(f);
+      if (!marching.has(f)) check(c.nation[f]!, at(c.x[f]!, c.y[f]!), 'marches home');
+    });
+    marching.clear();
+    for (const f of now) marching.add(f);
+  }
+  return out;
+}
+
 /** The nations holding warheads (R69f, ADR-989), by tag, sorted. */
 export function arsenals(w: World): string[] {
   return [...w.warheads.entries()].filter(([, s]) => s.stock > 0).map(([n]) => TAGS_1938H[n - 1]!).sort();
 }
 
+/**
+ * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
+ * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
+ */
 export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle?: (w: World) => void): TrackRun {
   useTags(tag);
   const assets = assets1938(SIZE_1938.w);
@@ -432,6 +480,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const hosted = new Map<number, string>();
   const leftOutOf = new Set<number>();
   const boats = new Map<number, Left[]>();
+  const marching = new Set<number>();
   const heldAt = new Map(own ? HELD_BY.map((h) => [(dayOfIso(h[0]) - dayOfIso('1938-01-01')) * 24 + 12, h] as const) : []);
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
@@ -455,6 +504,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       }
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
+      breaks.add(where, sentHome(w, ev, marching));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
       if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w)]);
       const hb = heldAt.get(w.tick);
@@ -499,5 +549,5 @@ function heldByTimeline(w: World, line: string): boolean {
   const m = /^held: (\S+) on (\S+),/.exec(line);
   if (!m) return false;
   const k = TAGS_1938H.indexOf(m[1]!) + 1;
-  return w.track!.events.some((e) => e.kind === 'occupy' && e.of.includes(m[2]!) && (e.by === m[1] || w.wars.sameSide(k, TAGS_1938H.indexOf(e.by) + 1)));
+  return w.track!.events.some((e) => e.kind === 'occupy' && e.of.includes(m[2]!) && (e.by === m[1] || inOneWar(w, k, TAGS_1938H.indexOf(e.by) + 1)));
 }

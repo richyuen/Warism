@@ -1212,3 +1212,33 @@
 
 - The user: "Yes, let's take R248 before critic run". R248 moved from ROADMAP.md's parked section to Batch 61 after R247, with
   its box; the critic run and the release after it. R249, the full cure of the holds and R244b stay parked.
+
+## 2026-11-28 — R247: a war of the timeline's may be fought beside another; the American army stays in France (ADR-1179)
+
+- Read first (`homes.ts`, from the war records, six seeds to 1991): formations sent home from the ground of a nation with a
+  foe of their own are Americans alone (France in September 1944 on all six; Morocco on two, Italy on three). Then which
+  cure, an A/B from one save (`ab.ts`, v1 to v4: ADR-1179); the advisor read v4 before it was built.
+- The cure: `War.beside` and `Wars.fightBeside`, `addBeside`, `inOneWar` (`wars.ts`), a `war` event's `beside`
+  (`schemas.ts`, `track.ts`), the stages' side and the land freed in their days by `inOneWar` (`track.ts`,
+  `territory.ts`); two events of the timeline. A save of the old timeline ends its track with a row, as always.
+- `trackOneSide1938h.test.ts` (new, 11 tests, all red on R246b's code and timeline); `trackBeside1938h.test.ts` runs its
+  cases for a linked record too (27 tests); `territory.test.ts`'s case. Mutants: `takerSide` by `sameSide` 3 red, `freed` by
+  `sameSide` 1 red. Two slips of a first draft, the test's own: a war of January 1938 named a nation not yet born, and the
+  event was passed over in silence (the test now asserts none is); a cell the linked nation presses goes to the taker.
+- The checker's `home` (`tests/helpers/historyTrack.ts`): red on R246b's code on the six seeds (ADR-1179), no line on the
+  tree; its own `inOneWar`, from the records, in the stage's side and in `heldByTimeline`.
+- What the link decides, by the call site (`sitecount.ts`, seeds 1938, 1, 2, 3; hashes equal to plain runs'): ADR-1179. No
+  cell's taking differs by it.
+- Where it differs from R246b first: own seed and seed 1 25 January 1943, seed 2 30 December 1942. R248's figures of 22 July
+  1942 stand.
+- The full proof: `historyMatch1938h` (504 s) and the census at once; the starts rebuilt; the nine other ten-year tests
+  (667 s), green, no line and no warning of the checker's. Figures: ROADMAP R247.
+- Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`:
+  15 passed.
+- Looked at (`docs/evidence/R247/`): 1 January 1945, the American army from Cherbourg to Rennes; none before.
+- The tick, the replay's eight years (a pair at once, cores swapped): 1.78 → 1.69 and 1.68 → 1.81 ms. Another course from
+  1943: no claim.
+- Not this item's, filed: R250 (the hours between two events of one day), R251 (the march home at the surrender), R252 (the
+  army idle in Normandy, and in Algeria on seeds 3 and 4); R251 and R252 put to the user (ADR-1180).
+- The gate: `data/` changed, so the unit stage ran whole (522 files, 2,807 tests). One red in the crowd, `snapshot-perf`,
+  green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

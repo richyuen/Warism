@@ -719,12 +719,13 @@ gives the painted flag, else the scenario's (a tagged nation not `founded`), els
 ### 3.5 Diplomacy
 **State.** Saved: `world.wars` (`src/sim/wars.ts`: each war's `id`, `sides` (two lists, the leader
 first), `startTick`, `score`, `capitalBonus`, `exhaustion`, `fightToDeath` and `startMen` by side,
-and its strike, frontless and peak records; the truces {a, b, untilTick}; `lastFought`);
+its strike, frontless and peak records, and the side of another war each of its sides is fought beside
+(`beside`, the timeline's alone, §7.7); the truces {a, b, untilTick}; `lastFought`);
 `world.alliances` (`src/sim/alliances.ts`: each alliance's `id`, `nameKey`, `leader`, `founder`,
 `members`, `loyalty` by member, `unity`, `union`; the `past` alliances; the one-way `guarantees`
 {guarantor, target}); the nation columns `overlord`, `autonomy`, `loyalty`, `integration` and
-`fightToDeath`; `world.nukeShock`. Derived: `atWar` and `sameSide` (pair sets), `allianceOf`, a
-nation's realm (itself or its overlord: `blocOf`) and the land tallies (`src/sim/landCounts.ts`,
+`fightToDeath`; `world.nukeShock`. Derived: `atWar` and `sameSide` (pair sets: on one side of one war,
+`inOneWar`, or of wars fought beside one another [ADR-1179]), `allianceOf`, a nation's realm (itself or its overlord: `blocOf`) and the land tallies (`src/sim/landCounts.ts`,
 km², integers). A realm has one head: a puppet's overlord is never a puppet [ADR-810].
 
 **Declaring war** (`src/sim/systems/war.ts`):
@@ -1870,6 +1871,11 @@ to 27 July 1953, then sets the world free.
   before 1946 has none: the world goes on as plain 1938 would (R76a, R66-N1).
 - **The 1938-39 period** (R62f, ADR-928): its events, objectives and the `maps` it is measured against
   (`tools/diag/historyMatch.ts`); `buff` and `forces` events (phase buffs, arrivals); `without` on `war` and `join`.
+  A `war` event's `beside` [a, b] (R247, ADR-1179): a's side of it is fought beside b's side of b's war with the other
+  side's leader. The nations of the two sides are partners (`Wars.sameSide`: ground, ways, supply, bases, fronts and the
+  push on them), no pair more is at war, and neither is of the other's side in a stage (`Wars.inOneWar`: whose land it
+  is, its ways, its odds): the United States' war with Germany from 1941 and the Kingdom of Italy's from 1943, beside
+  the United Kingdom's, with France's in it.
   The China front (R62f2, ADR-929): `hold` events, two sides (and their puppets) at war that do not fight on land,
   take land or plan attacks on each other until a date (with `air`, R74h, nor fly at each other: the Sino-Soviet
   border war of 1969), nor march over each other's land (R236, ADR-1163, `passageOf`: a way goes round by their own
@@ -1928,7 +1934,8 @@ to 27 July 1953, then sets the world free.
   out of the fight, its own nation not at war with the taker (`stage`, R245), no march drawn advancing onto a cell that
   no holder beside it on its side may take (`arrows`, R244a; with none beside it, the holder of the cell its route comes
   from where of its side, R244c), no formation at sea in the hour of its nation's `withdraw` ashore from that voyage
-  on the land it was withdrawn from (`boats`, R246c). While it steers
+  on the land it was withdrawn from (`boats`, R246c), no formation sent home from the ground of a nation at war with a
+  foe of its own nation's, the two not at war (`home`, R247). While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not
   (R63, ADR-951).

@@ -685,7 +685,7 @@ on separate P-cores (a ratio, not an absolute figure).
     Uranus 27, 27, 26 of 28. The replay's five browser specs green by hand. The tick on the replay's eight years 1.67 →
     1.66 and 1.60 → 1.78 ms (a pair at once, cores swapped; another course). Pictures in `docs/evidence/R246/`
     (`*-R246b.png`): the Horn on 1 January 1942 and 1944 with no strip of Italy's, Borneo on 1 January 1944.
-- [ ] R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
+- [x] R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
   American divisions in France (120k men) are sent home overseas from 15 to 17 September 1944 as the ground becomes
   France's (`FormationSentHome`), and from the 18th to 10 May 1945 no American formation stands in Western Europe
   (`.cache/r245/yanks.ts`). An idle formation on ground foreign to it is sent home at 00:00, and ground is foreign that
@@ -703,6 +703,31 @@ on separate P-cores (a ratio, not an absolute figure).
   tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged. (The figures
   above are of R245's course. R246a moved it from June 1940: 18 American formations, 204k men, stand in France on 1
   September 1944 and none on 1 October; R246b again from May 1941: read again when it starts.)
+  - Done (a word of the timeline's records, ADR-1179): a `war` event may name beside whom it is fought (`beside`); the two
+    sides are partners (`Wars.sameSide`), no pair more is at war, and in a stage the taker's side stays one war's record's
+    (`Wars.inOneWar`). The United States' war with Germany (11 December 1941) and the Kingdom of Italy's (13 October 1943)
+    are fought beside the United Kingdom's, with France's in it. Read again on R246b's course (`.cache/r247/homes.ts`, from
+    the war records, to 1991): sent home from the ground of a nation with a foe of their own are Americans alone, from
+    France 19, 15, 17, 20, 15 and 15 (seeds 1938 and 1 to 5), from Morocco 2 and 1 (seeds 2 and 4), from Italy 3, 6 and 2
+    (seeds 2 to 4); now none, on any of the six. On the first of each month from October 1944 to May 1945 American
+    formations stand in the AT's box on each: 19 (193k men) on the own seed, 16, 16, 41, 28 and 16 (178k, 178k, 462k, 270k,
+    165k) on seeds 1 to 5, supply 1.00; none on any before. They stand and are fed, and they are idle: those of France in
+    Normandy, none in a fight, none east of 1° E until the end of April, 4 to 10 on the march to 3.7° E on 1 May; 22 of
+    seed 3's and 12 of seed 4's in Algeria (R252). Held by `trackOneSide1938h.test.ts` (11 tests, all red before), by the
+    linked record among the records of `trackBeside1938h.test.ts` (27 tests, 18 before) and by `territory.test.ts`; the
+    checker's `home` tells France's on R246b's code on all six seeds, Morocco's on two, Italy's on three and no other
+    line. By the call site on four seeds to September 1945 no cell changes hands by the link (ADR-1179). The course is
+    R246b's, day for day, to 25 January 1943 (own seed, seed 1) and 30 December 1942 (seed 2). The ten-year tests green,
+    the checker on six seeds with no line and no warning: Paris from 14 June 1940 and 766 French cells on the 22nd, 10,863
+    Soviet cells after the stage of 1 December 1941 (bar 6,000), the Soviet army 4,123k on 1 November 1942 (bar 2,000k), all
+    as before; owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 %, the land held
+    right 97.7, 97.4, 97.0, 95.0, 94.6, 93.5 % (as before; bar 90); the match's own count of Americans in Western Europe 19
+    on each of the eight days. The census on 1938, 37701 and 38701: large land fronts with both sides near 17, 20, 21 of 24
+    (18, 19, 19 before; bar two thirds), both engaged 14, 13, 12 (13, 14, 13; bar 9), D-Day 154, 166 and 77 of 200 samples
+    (143, 163, 176; bar 67; on 38701 the Germans keep 50k of 85k men, 19k of 86k before), Uranus 27, 27, 26 of 28
+    (27, 27, 26). The replay's five browser specs green by hand (15 passed). The tick on the replay's eight years
+    1.78 → 1.69 and 1.68 → 1.81 ms (a pair at once, cores swapped; another course). Pictures in `docs/evidence/R247/` of 1
+    January 1945, before and after. Filed: R250, R251, R252 (ADR-1180).
 - [ ] R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American and the
   British army mass at it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the
   Philippines (6 May, the Americans in their ring taken); landings the AI makes before and after them are not undone,
@@ -771,6 +796,39 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
   it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
+
+Found by R247's read, and parked here until the user says (R251 and R252: ADR-1180):
+
+- R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
+  timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
+  00:00. On 8 September 1943 Italy leaves the Axis's war at hour 0, a neutral from that hour: of the Allies on its ground 4
+  British and an Australian (own seed), 14 British and 4 Americans (seed 1), 18 Americans and an Australian (seed 3), 17
+  Americans (seed 4) are sent home, and what stays stands on a neutral's ground to 13 October. On 27 February 1945
+  the Philippines are born at hour 0, the United States' puppet from hour 1 and of its war from hour 3: an American
+  formation is sent home. The likely mend, the timeline's: the hours of those events in another order, or the Kingdom's
+  co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
+  from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
+  checker's six seeds; the pin unchanged.
+- R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read; ADR-1180).
+  On 8 May 1945 Germany's wars end, and with them every side: what stands on an ally's ground is a stranger there at 00:00
+  and walks to its own zone without supply. The Americans of France on the own seed 193k men on 8 May, 165k on the 16th,
+  119k on 1 June (18 of 19 divisions in their zone by 15 June); on seeds 2 and 3 178k to 104k and 530k to 305k. The others'
+  men before R247 as after it: the British of seeds 2 and 3 70k to 46k and 69k to 43k, the Soviets of the own seed 1,581k
+  to 1,474k (2,040k to 1,720k on R247's course) and of seed 3 1,962k to 1,784k. On seeds 3 and 4 the Americans of Algeria
+  march by Spanish Morocco and Spain in August and September 1945, their zone being the nearest land of their own. The
+  likely mend, the timeline's: a `withdraw` of each army on an ally's ground after the zones of that day are drawn; or the
+  sim's (a march home over ground at peace is fed), every world's. AT: on seeds 1938 and 1 to 5 the men of the United
+  States, the United Kingdom, Canada and the Soviet Union in Europe and their pools together are no fewer on 15 June 1945
+  than 95 % of 8 May's; a test red before; the replay's ten-year tests green with their figures; the checker's six seeds;
+  the pin unchanged.
+- R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
+  R247's read; ADR-1180). 19 divisions (193k men) on the own seed, 16 to 19 in France on the six seeds, none in a fight and
+  none east of 1° E to the end of April (`.cache/r247/monthly.ts`); why the planner leaves them there is not read. On seeds
+  3 and 4 22 and 12 more (259k and 118k men) stand in Algeria by Bône, ferried there from February to June 1943 for the
+  Tunisian front. The likely mend, the timeline's: a `redeploy` of the American army to the West Wall in September 1944. AT:
+  on seeds 1938 and 1 to 5 at least half of the Americans in Western Europe stand within 200 km of the line with Germany
+  on 1 January and 1 March 1945, and at most 2 in Algeria from 1 January 1944; a test red before; the replay's ten-year
+  tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
 
 Found by R246b's read, and parked here until the user says (small, no player has named it):
 
