@@ -5,6 +5,68 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1183 · 2026-11-29 · accepted · Changsha, June 1944: the divisions that took the city are set down before it, its garrison stays to the stage (R248c)
+
+- **The case** (found by R248a's census; ADR-1182 decision 8; ROADMAP R248c). For the stage of 18 June 1944 the
+  timeline sets down four Japanese divisions at Yueyang on the 8th and four Chinese at Changsha on the 1st (ADR-976),
+  134 km apart, and leaves both to the planners from the 11th, when the stage's window opens. On R247's course they
+  were in a fight at the hour on 8 seeds of 8, and on R248a's on 2. Traced on the own seed and seed 5
+  (`.cache/r248c/plan.ts`: both nations' plans, sector by sector):
+  1. Japan attacks, and not for Changsha. The four hold a beachhead with China's land round it and have no supply from
+     noon of the 8th (20.6k men a division that day, 17.0k on the 18th). On the own seed the plan has three of them
+     attack from the 11th (58k men against a threat of 4k, 57k to 52k against 33k from the 12th), but an attacking
+     sector's target is the enemy cell nearest its centre (`attackCell`): 113.1° E 29.5° N, then 112.6, 29.3, then
+     112.8, 29.7, round the landing place and at last past the stage's ring (29.5° N), where the march waits; the
+     fourth is ordered to Henan, and waits too. On seed 5 all four are ordered to Henan and stand at 113.1, 29.5.
+  2. China's garrison leaves. China's planner spreads 63 to 69 formations over 102 to 117 sectors, and at 18:00 on the
+     11th, the day the window opens, sends three of the four to Henan and one to 113.1° E 29.7° N (the own seed; on
+     seed 5 two leave by the 14th, for 116.8, 34.3 and 119.1, 45.2); they stand at 112.9, 29.0 from the 15th, three
+     cells from either Japanese stack.
+  So the contact was chance on every course: on R247's the Japanese marched for the beachhead at Hong Kong and met the
+  Chinese on the way. An objective at Changsha weighs the allotment of formations to sectors, not the target, and
+  changed nothing (R248a's draft).
+- **Variants** (each run from the eight seeds' worlds of 1 June 1944, `.cache/r248c/sweep.ts`; the seeds in a fight at
+  the hour and the samples of the window with both sides in a fight, of 224: 2/23 before, 8/72 on R247's course):
+  - the four farther south on 8 June at 113.05° E: 28.35° N 4/130, 28.4 3/132, 28.45 4/104, 28.5 3/98, 28.55 4/107,
+    28.6 7/139, 28.65 6/112, 28.75 5/104, 28.9 3/36, 29.05 3/72;
+  - with the garrison kept in the city: at 29.4 (as they stood) 2/15, 28.75 1/61, 28.65 2/68, 28.6 6/115, 28.45 to
+    28.55 6/99, 28.4 3/132;
+  - four in contact with a kept garrison on 12, 13, 14, 15 and 16 June: 0/114, 0/105, 0/99, 5/88, 8/56: they beat it
+    in some 2.75 days. A garrison of 5, 6, 8 or 10 on the 14th: 0/109, 0/105, 8/120, 8/120;
+  - two in contact, two at Yueyang, the garrison of four kept, on 12, 13, 14, 15 and 16 June: 8/184, 8/158, 8/130,
+    8/104, 8/79; the garrison not kept, on the 14th at 113.05, 28.4 6/96, at 113.0, 28.35 5/87 and at 113.1, 28.3
+    6/96; three in contact and one at Yueyang 6/133;
+  - where the two stand on the 14th, within 40 km of the city: 113.05, 28.4; 113.0, 28.35; 113.1, 28.3; 112.85, 28.3;
+    113.15, 28.2; 113.0, 28.05 (in contact, up to 23 km) 8/130 each; out of contact 113.05, 28.45 3/43 and 113.05,
+    28.55 4/49.
+- **Decision** (the timeline's data, no rule of the sim).
+  1. On 8 June two divisions at Yueyang, for four.
+  2. On 14 June two, the 34th and the 58th, at 113.05° E 28.4° N, 23 km from the garrison (1.26 cells; contact is
+     1.5).
+  3. The garrison is kept in the city to the stage's hour: `kept` 25 June for the 18th (the AI has it from FIGHT_DAYS
+     before that date), and the stage's set-down ends the order.
+- **Why two, and on the 14th.** As in fact: the 34th and 58th Divisions closed on Changsha on 14 June, and the city
+  fell on the 18th. And two divisions against the garrison's four fight on for some 6.75 days; four beat it in 2.75.
+  In the window Japan loses 10k of 80k men and China 6k of 41k on the mean, and 35 cells are taken in it (22 before,
+  37 to 40 on R247's course).
+- **Why no rule of the sim.** To attack an army, and not the nearest cell, is a rule of the planner's for every world.
+  Where the timeline's arrivals stand is the timeline's to say, and the stage needs no more.
+- **Consequences.** The course is R248a's to 8 June 1944. 1,223 events are 1,224; a save of the timeline before ends
+  its track with a row, as always. It stands on another course: the contact is the timeline's own from the hour of 14
+  June, whatever the planners do (the test runs it with the AI off). Of the census's 24 large land fronts
+  (`.cache/r248c/census8.py`, samples of the eight seeds): Bagration 193 → 196 → 210 on R247's, R248a's and this
+  course, the Vistula to the Oder 189 → 187 → 201, northern Italy 83 → 62 → 99, France freed 173 → 114 → 112, each
+  read as the course's and none of them this item's. Guilin is fought on none of the three (its arrivals stand 290 km
+  apart, not fought since ADR-976): not this item's either.
+- **Stands on** (ADR-803). ADR-974, 975, 977 (a stage's days) and ADR-976 (an arrival on an enemy's land is a
+  beachhead, and is kept for its stage): `trackFight1938h`, `trackBeside1938h`. ADR-1166, ADR-1168 (set down behind a
+  line): `trackGuest1938h`, `trackLeft1938h`. ADR-1182 (the course before it): `trackAsia1938h`. All green before and
+  after, in the whole unit suite. No rule changed, so no rule of the checker's.
+- **Read.** `trackChangsha1938h.test.ts`, 3 tests: the timeline's events of the three weeks before the stage run on a
+  world with the AI off, the armies in a fight on 16 of 29 six-hour samples and more and at the stage's hour (red
+  before: none); with the AI on, the garrison in the city and kept to the hour (red before: none there on 13 June);
+  the stage's land Japan's and the garrison set down behind the new line, its order over (green before and after).
+
 ## ADR-1182 · 2026-11-28 · accepted · Japan's conquests of 1941–42 take the allies' armies too, and its fronts in the south are held from the last of them (R248a)
 
 - **The case** (found by R246a's read; ADR-1177; ROADMAP R248a). Read each day on R247's course
@@ -109,8 +171,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
 ## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West: idle in Normandy, unfed at the surrender, massed at held fronts: do R251, R252 and R253 join Batch 61 before the critic run? (rewritten after R248a)
 
 - **The question.** Three things of the American and the British army that are left after R247 and R248, each read on
-  six seeds and none of them its item's cause. Do their mends join Batch 61 before the critic run, or wait parked until
-  after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
+  six seeds (on R248a's course: R248c's is another from 8 June 1944, and was not read for these) and none of them its
+  item's cause. Do their mends join Batch 61 before the critic run, or wait parked until after the release? Until the
+  user says they are parked (ROADMAP.md's section of that name, no box).
 - **R251: at the surrender the armies on an ally's ground march home unfed.** On 8 May 1945 Germany's wars end, and with
   them every side: what stands on an ally's ground is a stranger there at 00:00, without supply, and walks to its own
   zone. The Americans in Europe and North Africa, 8 May to 15 June 1945: 288k to 110k men on the own seed, and 206k to
@@ -132,12 +195,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (`frozenFront`, R66b: not the Phoney War's, which its armies must man): no shipping to it and no raising for it.
   ADR-1177 had it as "not advised": one rule instead of the cases one by one. Its cause is read from the code and not
   traced, and what it would cost and move is not known: its first step is a trace of the ferry's and the raising's choices.
-- **Advised: R253 and R251 before the critic run, R253 first; R252 parked.** R253 is the case the player sees in 1944 (a
-  stack of three dozen American divisions by the Burmese border, in a fight with no one), and the last of R246's and
-  R248's line. Taken, it comes before R248c's sweep: it would move the armies of Asia again, and with them Changsha. Its
-  proof is R248a's (the starts, the ten-year tests, the match, the census: some two hours of the machine) and, a rule of
-  the sim, a rule of the checker. R251 by the timeline moves the course from 8 May 1945 alone, and comes last. R252 asks
-  for steering of its own, and R253 may move that army too.
+- **Advised: R253 and R251 before the critic run, R253 first; R252 parked.** R253 is the case the player sees in 1944
+  (a stack of three dozen American divisions by the Burmese border, in a fight with no one), and the last of R246's
+  and R248's line. R248c, done since, stands on another course (its places are the timeline's own, ADR-1183), and
+  waits for nothing. R253's proof is R248a's (the starts, the ten-year tests, the match, the census: some two hours of
+  the machine) and, a rule of the sim, a rule of the checker. R251 by the timeline moves the course from 8 May 1945
+  alone, and comes last. R252 asks for steering of its own, and R253 may move that army too.
 - **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin,
   the sweeps); an AI that brings an army home from a theatre with no foe.
 

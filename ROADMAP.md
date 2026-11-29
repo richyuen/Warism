@@ -794,7 +794,7 @@ on separate P-cores (a ratio, not an absolute figure).
     `leave`. Held by `trackSuez1938h.test.ts` (2 tests, red before). The map of 1 December 1956: 99.1 % of the land that
     moved held right, as before, 99.79 % of the whole (99.78). The checker's six seeds and the ten-year tests: R248a, whose
     events were in the file they ran on.
-- [ ] R248c **In the replay Japan's 11th Army no longer fights for Changsha in June 1944** (found by R248a's census;
+- [x] R248c **In the replay Japan's 11th Army no longer fights for Changsha in June 1944** (found by R248a's census;
   ADR-1182 decision 8; R248a's own, ADR-1176's reasoning: a batch does not close on what its item changed for the
   worse). The timeline sets down four Japanese divisions at Yueyang on 8 June 1944 and four Chinese at Changsha
   (ADR-976), 134 km apart, and the stage's days open on the 11th. On R247's course the four marched south from that day
@@ -807,6 +807,27 @@ on separate P-cores (a ratio, not an absolute figure).
   and at least 72 samples in all, the place swept (four or more within 40 km) and each figure named; a test of the
   timeline red before; the census on 1938, 37701 and 38701 at its bars and D-Day's; the replay's ten-year tests green
   with their figures; the checker's six seeds; the pin unchanged.
+  - Done (the timeline's data, no rule of the sim; ADR-1183, which has the trace and the variants read): two of the
+    four Japanese divisions arrive at Yueyang on 8 June, and two, the 34th and the 58th, on 14 June at 113.05° E 28.4°
+    N, 23 km from the garrison at Changsha (the day they closed on the city, in fact; it fell on the 18th); the
+    garrison stays in the city to the stage's hour. Why neither side went for the other: an attacking sector's target
+    is the enemy cell nearest its centre, so the four at Yueyang took the cells round their landing place, unfed, and
+    China's planner sent three of the garrison's four to Henan at 18:00 on the 11th, the day the window opened (the
+    own seed; on seed 5 two leave by the 14th): where they met they met by chance. The place, swept, on the eight
+    seeds (1938, 1 to 5, 37701, 38701), eight places within 40 km of the city on 14 June, the seeds in a fight at the
+    hour and the samples of 224: in contact with the garrison (six places, up to 23 km) 8 and 130 each, out of contact
+    (28.45 and 28.55° N) 3 and 43, 4 and 49. With the file itself 8 seeds of 8 and 130 samples (2 and 23 before, 8 and
+    72 on R247's course; the AT 7 and 72). Held by `trackChangsha1938h.test.ts` (3 tests, two red before). The census
+    on 1938, 37701 and 38701: large land fronts with both sides near 19 of 23, 18 of 23, 18 of 24 (bar two thirds),
+    both engaged at the hour 12, 10, 12 (bar 9 on the own seed), D-Day 180, 118 and 124 of 200 samples (bar 67),
+    Uranus 27, 26, 24 of 28; on the eight, with the windows' samples, near 19.3 of 23.5 on the mean (19.8 before),
+    engaged 12.8 (10.9), samples with both in a fight 326 (307; 326 on R247's). The ten-year tests green (702 s), the
+    checker on six seeds with no line and no warning; the match: Paris from 14 June 1940 and 766 French cells on the
+    22nd, 10,863 Soviet cells after the stage of 1 December 1941, the Soviet army 3,932k on 1 November 1942, owners
+    right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 % and the land held right
+    97.7, 97.4, 97.0, 97.3, 97.3, 97.2 %, each as before. American formations in Western Europe on the first of each
+    month from October 1944 to May 1945 on the own seed: 15. The replay's five browser specs green by hand (15
+    passed). Pictures in `docs/evidence/R248c/` of 16 June 1944, before and after.
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 

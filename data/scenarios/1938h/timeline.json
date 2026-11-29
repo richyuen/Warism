@@ -11647,7 +11647,7 @@
     28.2
    ],
    "note": "The Chinese Ninth War Area at Changsha",
-   "kept": "1944-06-18"
+   "kept": "1944-06-25"
   },
   {
    "date": "1944-06-04",
@@ -11756,7 +11756,7 @@
    "kind": "forces",
    "nation": "JAP",
    "template": "infantry_div_square",
-   "count": 4,
+   "count": 2,
    "at": [
     113.1,
     29.4
@@ -11789,6 +11789,19 @@
    ],
    "kept": "1944-07-25",
    "note": "The Normandy build-up: the British Second Army's follow-up divisions"
+  },
+  {
+   "date": "1944-06-14",
+   "kind": "forces",
+   "nation": "JAP",
+   "template": "infantry_div_square",
+   "count": 2,
+   "at": [
+    113.05,
+    28.4
+   ],
+   "note": "The Japanese 34th and 58th Divisions before Changsha",
+   "kept": "1944-06-18"
   },
   {
    "date": "1944-06-18",

@@ -1287,3 +1287,30 @@
   R251 and R252 too.
 - The gate: `data/` and `tests/helpers/` changed, so the unit stage ran whole (524 files, 2,817 tests). One red in the
   crowd, `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R248c: Changsha, June 1944: the divisions that took the city are set down before it (ADR-1183)
+
+- Read first, by a trace (`plan.ts`, the plans of both nations sector by sector, the own seed and seed 5): why neither
+  side went for the other across 134 km (ADR-1183). Japan's plan attacks, but an attacking sector's target is the
+  enemy cell nearest its centre; China's sends the garrison to Henan. The contact was chance on every course, and an
+  objective weighs the allotment and not the target.
+- Then the mend, by variants of the timeline from the eight seeds' worlds of 1 June 1944 (`sweep.ts`, five sweeps, 82
+  variants a seed, in process; every figure in ADR-1183): the four set down nearer are, by themselves, in a fight on
+  at most 7 seeds of 8; the decision, two of the four in contact with the garrison on 14 June and the garrison kept,
+  on 8 of 8.
+- The mend (`timeline.json`, `apply.py` writes it from 0743ff9c's file): `count` 4 to 2, a new `forces` event, the
+  garrison's `kept`. 1,223 events are 1,224; a save of the timeline before ends its track with a row, as always.
+- `trackChangsha1938h.test.ts` (new, 3 tests; two red on the timeline before): the events run on a world, in their
+  order, with the AI off and on. No rule changed, so no checker rule here.
+- The census of the eight seeds and `historyMatch1938h` (501 s) first, at once; the starts rebuilt (54 years); the
+  nine other ten-year tests (702 s), green, no line and no warning of the checker's on its six seeds. Figures: ROADMAP
+  R248c.
+- Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`:
+  15 passed.
+- Looked at (`docs/evidence/R248c/`, 16 June 1944 from the 1944 start, 400 m/px before and after and 120 m/px after;
+  1200 m/px and 120 m/px before looked at and not kept): the garrison gone from the city before; after, two Japanese
+  divisions before it, in a fight with its four (swords at the stack), and the news' line.
+- No code of the sim changed: no tick measured. ADR-1180's figures are R248a's course, which is this one to 8 June
+  1944 (said there).
+- The gate: `data/` changed, so the unit stage ran whole (525 files, 2,820 tests). One red in the crowd,
+  `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
