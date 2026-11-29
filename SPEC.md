@@ -791,7 +791,8 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   player's sent home in one day start are also one `FormationsSentHome` (the nation, how many), kept
   in History and told by one row naming the first and counting the rest (ROADMAP R21d). While the
   replay's timeline steers (R251, ADR-1188) such a formation is fed on that ground and on the way
-  (§4.1); an AI's march it was on ends too, unless it leads to where a network feeds it; the way home
+  (§4.1); an AI's march it was on ends too, unless it leads to where a network feeds it or its step leads
+  off that ground, to its nation's land or that of one beside it (R257d); the way home
   is to the nearest cell on its nation's own network; and with none in reach over land, or a war across
   its way, it is set on its spawn point at once.
 - *God commands:* `forceWar`, `forcePeace`, `setWarFightToDeath`.

@@ -708,12 +708,17 @@ export function repatriationSystem(world: World): void {
     const nation = c.nation[id]!;
     const bloc = blocOf(world, nation);
     // A march by its path: its place may be over a cell beside the path's (a step's way over land).
-    const cell = (moving ? world.paths.get(id)?.[c.pathStep[id]!] : undefined) ?? Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
+    const path = moving ? world.paths.get(id) : undefined;
+    const cell = path?.[c.pathStep[id]!] ?? Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
     const holder = controller[cell]!;
     const shut = holder === 0 && shutIn(world, nation, cell);
     if (!shut && !foreignTo(world, nation, holder)) return;
     // Nor one that leads off that ground to where a network feeds it (come ashore on a neutral's beach beside an ally's land).
     if (moving && netFeeds(world, nation, bloc, supply[c.targetCell[id]!]!)) return;
+    // Nor one whose step leads off it, to its nation's land or that of one beside it (ROADMAP R257d): the Indians on their
+    // last step from Syria into Palestine were set down in India in the first hour of the armistice of Acre.
+    const onto = controller[path?.[c.pathStep[id]! + 1] ?? cell]!;
+    if (moving && onto !== 0 && !world.wars.atWar(nation, onto) && !foreignTo(world, nation, onto)) return;
     let way = ways.get(nation);
     if (!way) ways.set(nation, (way = homeward(world, nation)));
     // Shut in on a crossing (ADR-589): to the spawn point, not to the nearest of its own cells,

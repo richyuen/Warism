@@ -254,6 +254,60 @@ describe('an army the timeline leaves a stranger where it stands (ROADMAP R251)'
     }
   }
 
+  // ROADMAP R257d (found by R257's checker): the Indians on their last step from Syria into Palestine, at war beside Britain,
+  // were set down in India in the first hour of the armistice of Acre (14 July 1941).
+  for (const hour of [0, 13]) {
+    it(`its war's end at hour ${hour}: one in the middle of its step off that ground, to the land of one beside it, makes the step and stands there`, () => {
+      const other: Event[] = [
+        { date: '1938-01-01', kind: 'war', attackers: ['ITA'], defenders: ['FRA', 'ENG'] },
+        { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['ITA'], ['FRA', 'ENG']], until: '1939-01-01' },
+      ];
+      const sim = world({ events: [...WAR.slice(0, 2), ...other, FORCES('ENG', 2, [4.35, 50.85]), PEACE('BEL', hour), PEACE('NED', hour)] }, SEED_1938H);
+      const w = sim.world;
+      const c = w.formations.cols;
+      const { controller, terrain } = w.cells;
+      const of = (tag: string, k: number): boolean => controller[k] === id(tag) && isLand(terrain[k]!);
+      sim.step(5 * 24 + (hour === 0 ? -24 : 0) - 1 - sim.tick, quiet);
+      // From Belgium over a cell of France's into Belgium again; and from Belgium into Belgium.
+      const way = (over: string): [number, number, number] => {
+        for (let b = 2 * W; b < W * (H - 2); b++) {
+          if (!of(over, b)) continue;
+          const ends = [b - 1, b + 1, b - W, b + W].filter((k) => of('BEL', k));
+          if (ends.length >= 2) return [ends[0]!, b, ends[1]!];
+        }
+        throw new Error(`no way over ${over}'s land`);
+      };
+      const army: number[] = [];
+      w.formations.forEach((f) => void (c.nation[f] === id('ENG') && w.rules?.templates[c.template[f]!]?.domain === Domain.land && !w.offLand(f) && onGround(w, f) === 'BEL' && army.push(f)));
+      expect(army.length).toBe(2);
+      const men = army.map((f) => c.strength[f]!);
+      const ways = [way('FRA'), way('BEL')];
+      army.forEach((f, i) => {
+        const path = ways[i]!;
+        [c.x[f], c.y[f]] = w.cellPoint(path[0]);
+        c.moving[f] = 1;
+        c.home[f] = 0;
+        c.retreat[f] = 0;
+        c.originCell[f] = path[0];
+        c.targetCell[f] = path[2];
+        c.pathStep[f] = 0;
+        c.stepFrac[f] = 0.5;
+        w.paths.set(f, Int32Array.from(path));
+      });
+      // The midnight's hour, the hour after it.
+      sim.step(2, quiet);
+      expect(w.tick % 24).toBe(1);
+      expect([w.wars.sameSide(id('ENG'), id('FRA')), w.wars.sameSide(id('ENG'), id('BEL'))]).toEqual([true, false]);
+      expect(`${c.moving[army[0]!]} ${c.home[army[0]!]}`).toBe('1 0');
+      expect(`${onGround(w, army[1]!)} ${c.moving[army[1]!]}`).toBe('ENG 0');
+      sim.step(23, quiet);
+      expect(`${cellOf(w, army[0]!)}: ${onGround(w, army[0]!)}, ${c.moving[army[0]!]}`).toBe(`${ways[0]![1]}: FRA, 0`);
+      sim.step(5 * 24, quiet);
+      expect(onGround(w, army[0]!)).toBe('FRA');
+      for (const [i, f] of army.entries()) expect(c.strength[f]! / men[i]!).toBeGreaterThanOrEqual(1);
+    }, 300_000);
+  }
+
   it("a march along its own border whose place is over the neighbour's cell at midnight goes on", () => {
     /** The steps between two cells of one nation's whose way passes over a third, of another's at peace with it: from, to, whose. */
     const steps = (w: World): [number, number, number][] => {

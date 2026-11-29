@@ -1041,8 +1041,9 @@ on separate P-cores (a ratio, not an absolute figure).
 
 ADR-829's exit: R92-B1 is a regression, by R236 (ticked since release-2026-11-20) and by what came after it in Batch
 61, of the armies on the replay's fronts (ADR-958, ADR-970; CHANGELOG release-2026-11-13). Every score is at its bar
-(`emergentDynamics` 7, the others 8). The loop stops; ADR-1189 (proposed) waits on the user, and no item of
-`emergentDynamics` is taken till then.
+(`emergentDynamics` 7, the others 8). The loop stopped for ADR-1189; the user's decision (2026-11-29): "Option (a)". R257
+is built as its four parts, one cause each; the critic runs again after it, and R258 and R259 are fixed before the
+release with no critic run after them.
 - [ ] R257 **R92-B1 (blocking): in the replay the Eastern Front is hardly manned from 1943, and by the summer of 1944
   has almost no Germans on it.** Own seed, 1 July 1944: 20 % of the front's Axis cells have an Axis formation within
   100 km (27 % a Soviet one), 5 German formations within 200 km of the line (21b070eb, before Batch 60: 65 (60) %,
@@ -1058,6 +1059,20 @@ ADR-829's exit: R92-B1 is a regression, by R236 (ticked since release-2026-11-20
   least 1.8M men at the openings, 0.9M at the dates and 130 of 140 samples (`c92_tfcmp.py`); (4) the pages of the
   report's pictures show both sides along the line from the Baltic to Romania (`c92_replayShots.mjs`); and the batch's
   gains stay (D-Day, Uranus, 19 of 24 fronts near, the checker's six seeds, R236's `stand`).
+  - [x] R257d **In the replay a march in the middle of its step off a stranger's ground is set down at home** (found
+    by R257's checker: an Indian division on its last step from Syria into Palestine, in the first hour of the
+    armistice of Acre, set down in India, own seed; a Slovak one from Hungary onto German ground, seed 4). R251 ends
+    an AI's march on ground that has become foreign, by the cell its step leaves, whatever the cell it is on its way
+    to. AT: such a march makes its step and stands there; one whose step leads nowhere but on is sent home as before;
+    the test red before.
+  - [ ] R257a **The planner mans a held front along its length** (ADR-1189 (a)): AT: no order onto the land of a foe
+    whose front the timeline holds (the checker's `orders`), each side's line of a held front manned within 4 cells
+    for 90 % of it and within 2 for 75 %, at most 10 orders in a month of it at rest; the test red before.
+  - [ ] R257b **In the replay's wars the refills keep no reserve** while the army stands under its peacetime share
+    (ADR-1189 (a), ADR-615's rule). AT: such a nation's divisions refilled on one month's income, not one over its
+    share, at peace or in an ordinary world; the test red before.
+  - [ ] R257c **The timeline's German divisions** (ADR-1189 (a)), and what the checker's six seeds ask of it. AT:
+    R257's (1) to (4), its bars in the ten-year test, the checker's six seeds 0 lines.
 - [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
   checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
   way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best

@@ -5,7 +5,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
-## ADR-1189 · 2026-11-29 · proposed, the user's decision · The replay's Eastern Front is hardly manned from 1943 (R92-B1; ADR-829's exit)
+## ADR-1189 · 2026-11-29 · accepted, the user's decision: (a) · The replay's Eastern Front is hardly manned from 1943 (R92-B1; ADR-829's exit)
 
 - **The case** (critic run 92, focused, on f2bd4862; ROADMAP R257). In the replay the Eastern Front of 1943 to 1945 is
   hardly manned, and by the summer of 1944 there are almost no Germans on it. Own seed, 1 July 1944: an Axis formation
@@ -75,6 +75,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Also in the run:** non-blocking, R92-N1 (R258: `slowClick` on 3 of 90 new `landingFuzz` runs) and R92-N2 (R259: a
   lost WebGL context comes back paused, unsaid): fixed before the release with no critic run after them, as at the
   last release. The critic runs again after R257.
+- **The user (2026-11-29):** "Option (a)". Built as R257d, R257a, R257b and R257c, one cause each; what was built
+  otherwise than drafted is below.
 
 ## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
 

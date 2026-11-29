@@ -1488,3 +1488,13 @@
   no source change): (a) the planner mans a held front along its length, the refills keep no reserve in the replay's
   wars and the timeline gives Germany 26 divisions (recommended), (b) the planner and the timeline alone (52
   divisions), (c) R236's clause out, (d) the full cure of the holds, (e) the bar.
+
+## 2026-11-29 — R257 (ADR-1189, the user's "Option (a)"): the replay's Eastern Front manned
+
+- **R257d** (first, its rule stands without the others): `repatriationSystem` left out a march whose step leads off
+  the stranger's ground, to its nation's land or that of one beside it. Found by R257's checker on the planner's draft
+  (own seed, `home`, 14 July 1941: t866 of the Raj at 0.87 of its step from a Syrian cell to a Palestinian one, Syria
+  its owner's again in that hour, its march's end in Lebanon unfed: set down in India) and on seed 4 (a Slovak
+  division from Hungary onto German ground, 27 January 1945). Not an ordinary world's: there a march is left to
+  itself. `tests/unit/trackStranger1938h.test.ts`, two cases (the peace at hours 0 and 13), red before (`0 0`, sent
+  home) and green; its 32 tests green.
