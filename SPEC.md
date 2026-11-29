@@ -955,8 +955,9 @@ nations only the first. God grants a tech with its prerequisites (`grantTech`).
   not aboard, not a hero, short of men, gets up to `REFILL_MONTH` (0.3) of its template a month, a man
   of the pool a man and gold at the template's gold ÷ its manpower a man, slot by slot, dead slots
   made again; a nation without AI is refilled too. In peace the refills keep the next order's price,
-  at war a warship's while the nation saves for one. Fleets and wings are not refilled; carrier decks
-  are manned again (`manDecks`).
+  at war a warship's while the nation saves for one. They keep `RESERVE_MONTHS` of income; at war while the
+  historical track steers, with the army's upkeep under its peacetime share, `WAR_RESERVE_MONTHS` as its orders
+  do (R257b, ADR-1189). Fleets and wings are not refilled; carrier decks are manned again (`manDecks`).
 - *Hollow formations* (`src/sim/ai/hollow.ts`): a remnant under `HOLLOW_MEN` (500, or its template's
   men) merges into a formation of its nation within `MERGE_KM` (50), for a nation whose army AI runs;
   not a player's or a hero.

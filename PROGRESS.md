@@ -1511,3 +1511,9 @@
   of sides: the timeline's (R257c).
 - R257a's tick (both at once on separate performance cores, swapped): 60 days of 1944 2.17 ms with it and 2.19 before
   (three rounds), of 1942 2.85 and 3.11 (two).
+- **R257b:** `refill` (`src/sim/ai/economic.ts`) keeps `WAR_RESERVE_MONTHS` for a nation at war while the track steers
+  and its army's upkeep is under `peaceShare` of its income, else `RESERVE_MONTHS` as before.
+  `tests/unit/refill.test.ts`, two tests: on one month's income a German division bled to half gets `REFILL_MONTH` of
+  its men back at war under the track (0 before), none with its army over that share, at peace, or in a war of an
+  ordinary 1938 world. The tests of ADR-435, 437, 514 and 615 green before and after (`refill`, `economicAi`,
+  `navyBudget1938`).

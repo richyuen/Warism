@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { budgetOf, economicAi, peaceShare, REFILL_MONTH, RESERVE_MONTHS } from '../../src/sim/ai/economic';
+import type { TimelineFile } from '../../src/sim/data/schemas';
 import { BUILD_MIX_1938, ECONOMY_TABLES_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+import { SEED_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { bleedFormation, destroyFormation, elementIndex, settleFormation } from '../../src/sim/systems/elements';
 import { monthlyAccounts, UPKEEP_SCALE } from '../../src/sim/systems/economy';
@@ -217,5 +219,65 @@ describe("a formation is refilled from its nation's pool (PLAN 7.3e1)", () => {
     // a warship's price over the reserve from the refills too: none on 0.9 of a cadre division over it.
     const naval = atWarWith(false);
     expect(naval.w.formations.cols.strength[naval.id]!).toBe(naval.before);
+  });
+});
+
+// ROADMAP R257b (ADR-1189; critic run 92, R92-B1 and its design objection). In the replay's wars the refills keep no
+// reserve while the army stands under its peacetime share, as the army's orders do (PLAN 7.65, ADR-615). Before, Germany's
+// 124 formations of 1 June 1943 were short of 1,067k men with 13.1k gold, 11.0k of it kept back, and 3.7M men in the pool.
+describe('in the wars of the historical track the refills keep no reserve (ROADMAP R257b)', () => {
+  const WAR: TimelineFile['events'][number] = { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['POL'] };
+  /** The men a German division bled to half gets back in a month with one month's income in the treasury, the AI off. */
+  const gain = (w: World, aggression: number): { got: number; full: number; upkeep: number; share: number } => {
+    const nc = w.nations.cols;
+    const fc = w.formations.cols;
+    const id = germanDivision(w);
+    bleedFormation(w, id, 0.5);
+    nc.aggression[GER] = aggression;
+    nc.aiOff[GER] = 1;
+    const { income } = budgetOf(w, GER, monthlyAccounts(w, ECONOMY_TABLES_1938));
+    nc.gold[GER] = income;
+    nc.manpower[GER] = 1e6;
+    let upkeep = 0;
+    w.formations.forEach((x) => {
+      if (fc.nation[x] !== GER || w.isFleet(x) || w.isWing(x) || w.offLand(x)) return;
+      const full = ECONOMY_TABLES_1938.templateStrength[fc.template[x]!] ?? 0;
+      if (full > 0) upkeep += (UPKEEP_SCALE * (ECONOMY_TABLES_1938.templateUpkeep[fc.template[x]!] ?? 0) * fc.strength[x]!) / full;
+    });
+    const before = fc.strength[id]!;
+    // The economic AI's hour: a month's first.
+    w.tick = 0;
+    month(w);
+    return { got: fc.strength[id]! - before, full: fullOf(w, id), upkeep, share: peaceShare(aggression) * income };
+  };
+  const steered = (events: TimelineFile['events']): World => {
+    const sim = new Sim({ scenario: '1938h', seed: SEED_1938H, assets: assets1938(SIZE_1938.w) }, { events });
+    sim.step(2, (w) => {
+      w.out.events.length = 0;
+      w.out.fires.length = 0;
+    });
+    expect(sim.world.steered).toBe(true);
+    return sim.world;
+  };
+  const atWar = (w: World): boolean => w.wars.atWar(GER, POL);
+
+  it("at war under the track with its army under its peacetime share: refilled on one month's income", () => {
+    const w = steered([WAR]);
+    expect(atWar(w)).toBe(true);
+    const r = gain(w, 100);
+    expect(r.upkeep).toBeLessThan(r.share);
+    expect(r.got).toBeGreaterThan(0.95 * REFILL_MONTH * r.full);
+  });
+  it('not with its army over that share, not at peace, and not in a war of an ordinary world', () => {
+    const over = gain(steered([WAR]), 0);
+    expect(over.upkeep).toBeGreaterThan(over.share);
+    expect(over.got).toBe(0);
+    const peace = steered([{ ...WAR, attackers: ['ITA'] }]);
+    expect(atWar(peace)).toBe(false);
+    expect(gain(peace, 100).got).toBe(0);
+    const w = world1938();
+    expect(declareWar(w, GER, POL)).not.toBeNull();
+    expect(w.steered).toBe(false);
+    expect(gain(w, 100).got).toBe(0);
   });
 });

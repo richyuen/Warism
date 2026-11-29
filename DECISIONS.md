@@ -84,6 +84,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
   to 1944, the mean share of the line's cells with an Axis (Soviet) formation within 100 km, own seed and seeds 1 to
   4: the held sectors' threat set to 0 66 to 68 (64 to 68) %, formations walking along the line at every plan as the
   sectors' order changed; the standing kept, the threat's order left as it is (as built) 75 to 76 (75 to 79) %.
+- **The refills as built (R257b).** No reserve at war under the track while the army's upkeep is under its peacetime
+  share of the income: ADR-615's rule for the army's orders, where the draft had none whatever the army. On the own
+  seed and seeds 1 to 4 with the planner, the German army is the same (446k to 567k men on 1 July 1944, 462k to 611k
+  with none, 279k to 368k with the refills as they were), and the Soviets' is nearer history's (3.0M to 3.2M on 1 July
+  1942, 2.5M to 2.8M with none): a nation whose army is over that share keeps its reserve as before.
 
 ## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
 

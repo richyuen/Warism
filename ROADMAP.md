@@ -1068,7 +1068,7 @@ release with no critic run after them.
   - [x] R257a **The planner mans a held front along its length** (ADR-1189 (a)): AT: no order onto the land of a foe
     whose front the timeline holds (the checker's `orders`), each side's line of a held front manned within 4 cells
     for 90 % of it and within 2 for 75 %, at most 10 orders in a month of it at rest; the test red before.
-  - [ ] R257b **In the replay's wars the refills keep no reserve** while the army stands under its peacetime share
+  - [x] R257b **In the replay's wars the refills keep no reserve** while the army stands under its peacetime share
     (ADR-1189 (a), ADR-615's rule). AT: such a nation's divisions refilled on one month's income, not one over its
     share, at peace or in an ordinary world; the test red before.
   - [ ] R257c **The timeline's German divisions** (ADR-1189 (a)), and what the checker's six seeds ask of it. AT:

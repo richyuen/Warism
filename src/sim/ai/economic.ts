@@ -181,7 +181,9 @@ export const DELIVERY_RESERVE_MONTHS = 1;
  * its armour, while its army (with its orders in training) stands under its peacetime share
  * (PLAN 7.65, ADR-615; ADR-592 a, the user's): none. With RESERVE_MONTHS, the defenders of an
  * income of 150-500 a month were stopped by gold in 549 of 751 months at war (PLAN 7.49e). The
- * warship's saving, the refills, the fleets and the wings keep RESERVE_MONTHS.
+ * warship's saving, the refills, the fleets and the wings keep RESERVE_MONTHS; but the refills of a nation at war under
+ * the historical track keep this too (ROADMAP R257b, ADR-1189): on 1 June 1943 of the replay Germany's 124 formations
+ * were short of 1,067k men with 13.1k gold, 11.0k of it kept back, and 3.7M men in the pool.
  */
 export const WAR_RESERVE_MONTHS = 0;
 export const PARALLEL_INCOME = 400;
@@ -401,9 +403,12 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
      * template's men, a man of the pool for a man and gold at the template's price a man, under
      * what bounds a new order: the treasury keeps RESERVE_MONTHS of income, the balance stays above
      * the need with the men's upkeep, and the army's upkeep under `cap`; and `keep` gold more (the
-     * price of the next order, PLAN 7.3e3). Returns what is left.
+     * price of the next order, PLAN 7.3e3). At war while the historical track steers, and the army's
+     * upkeep is under its peacetime share, it keeps WAR_RESERVE_MONTHS, as the army's orders do
+     * (ROADMAP R257b, ADR-1189). Returns what is left.
      */
     const refill = (n: number, income: number, need: number, balance: number, upkeep: number, cap: number, keep = 0): { balance: number; upkeep: number } => {
+      const short = world.steered && world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n)) ? peaceShare(nc.aggression[n]!) * income : 0;
       for (const id of own.get(n) ?? []) {
         if (upkeep >= cap || nc.manpower[n]! < 1) break;
         if (!refillable(world, id)) continue;
@@ -412,7 +417,8 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const perMan = rule.gold / rule.manpower;
         const full = tables.templateStrength[t] ?? 0;
         const upkeepPerMan = full > 0 ? upkeepOfTemplate(t) / full : 0;
-        const byGold = perMan > 0 ? (nc.gold[n]! - RESERVE_MONTHS * income - keep) / perMan : Infinity;
+        const reserve = (upkeep < short ? WAR_RESERVE_MONTHS : RESERVE_MONTHS) * income;
+        const byGold = perMan > 0 ? (nc.gold[n]! - reserve - keep) / perMan : Infinity;
         const byUpkeep = upkeepPerMan > 0 ? Math.min(balance - need, cap - upkeep) / upkeepPerMan : Infinity;
         const men = Math.min(REFILL_MONTH * rule.manpower, nc.manpower[n]!, byGold, byUpkeep);
         if (!(men >= 1)) continue;
