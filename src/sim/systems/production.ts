@@ -24,6 +24,12 @@
  * its port nearest one of them by sea, where the ferry boards. Before, it raised its whole army at
  * home: the Netherlands' 16 divisions on a one-cell Caribbean islet with no port (critic run 11,
  * seed 1129 year 20), where no transport could take them aboard.
+ * While the historical track steers, a front it holds is no theatre (ROADMAP R253, ADR-1184): of its allies' cells, none
+ * it passes by (`World.passesBy`); of its own frozen front's (`onFrozenFront`), those alone that a city of its own reaches
+ * by land and lies nearer than its home does, the formation raised in that city (`frozenTheatre`: Japan's in Korea for
+ * China). With no other front it is raised at home, as an army that waits for its stage. Before, Britain's were raised at
+ * Gibraltar for every held front of Europe, Asia and Africa, neutral Spain between, and stood there (17 to 32 of 50 to 71
+ * on 1 January 1945), and the United States' in Samoa for New Guinea's.
  *
  * Ships (PLAN 4.2e): a fleet of a sea template is queued only by a nation that controls a port a
  * ship reaches (`shipyard`), and is delivered at the water of that port on its ready day (its
@@ -47,8 +53,10 @@ import { knowsTechs } from '../tech';
 import { basinOf, Domain, navOf, portSeaOf, seaOf, type World } from '../world';
 import { portShut } from './bombing';
 import { waterOf } from './sail';
-import { frontierOf } from './territory';
+import { frontierOf, onFrozenFront } from './territory';
 import { neighbours4 } from '../nav/grid';
+import { mayReach } from '../nav/provinceGraph';
+import { passageOf } from './movement';
 import { seaKm } from './navalCombat';
 
 export const SPAWN_REACH_CELLS = 40;
@@ -192,18 +200,26 @@ export function musterPoint(world: World, nation: number): [number, number] | nu
     if (world.settings.loopingMap && dx > w / 2) dx = w - dx;
     return dx * dx + (y - ty) * (y - ty);
   };
-  // The front cell nearest the capital (lowest id on ties); a front on the home landmass wins.
+  // The front cell nearest the capital (lowest id on ties); a front on the home landmass wins. Those of a front the
+  // historical track has frozen are asked apart (R253).
   let front = -1;
   let fd = Infinity;
+  const frozen: [number, number][] = [];
   for (const c of frontierOf(world)) {
     if (controller[c] !== nation) continue;
     if (comp[c] === homeComp) return home;
     const d = dist2((c % w) + 0.5, Math.floor(c / w) + 0.5, nc.capitalX[nation]!, nc.capitalY[nation]!);
+    if (world.steered && onFrozenFront(world, nation, c)) {
+      frozen.push([d, c]);
+      continue;
+    }
     if (d < fd || (d === fd && c < front)) {
       fd = d;
       front = c;
     }
   }
+  const city = frozenTheatre(world, nation, home, front < 0 ? frozen : frozen.filter(([d, c]) => d < fd || (d === fd && c < front)), dist2);
+  if (city !== 0) return cityStand(world, city);
   if (front < 0) return allyTheatre(world, nation, dist2) ?? home;
   const fx = (front % w) + 0.5;
   const fy = Math.floor(front / w) + 0.5;
@@ -223,9 +239,50 @@ export function musterPoint(world: World, nation: number): [number, number] | nu
 }
 
 /**
+ * The city a nation raises a land formation in for a front the historical track has frozen (R253, ADR-1184; module
+ * comment), 0 for none. `frozen`: its front cells there, each with its distance from the capital (sorted here). The
+ * nearest the capital that a city of the nation's (owned and controlled) reaches by land (`mayReach`) and lies nearer than
+ * `home` does, and the nearest of those cities.
+ */
+function frozenTheatre(world: World, nation: number, home: readonly [number, number], frozen: [number, number][], dist2: (x: number, y: number, tx: number, ty: number) => number): number {
+  if (frozen.length === 0) return 0;
+  const { w, controller, owner } = world.cells;
+  const nav = navOf(world);
+  const comp = nav.grid.component;
+  const pass = passageOf(world, nation);
+  const cc = world.cities.cols;
+  // The cities that reach a cell, by its landmass and group of provinces (`mayReach`'s).
+  const reaching = new Map<string, number[]>();
+  frozen.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [, c] of frozen) {
+    const node = nav.graph.nodeOf[c]!;
+    const key = `${comp[c]}:${node === 0 ? '' : pass.group![node]}`;
+    let ids = reaching.get(key);
+    if (!ids) {
+      const found: number[] = [];
+      world.cities.forEach((id) => {
+        const cell = cc.cell[id]!;
+        if (owner[cell] === nation && controller[cell] === nation && mayReach(nav.grid, nav.graph, cell, c, pass)) found.push(id);
+      });
+      reaching.set(key, (ids = found));
+    }
+    const fx = (c % w) + 0.5;
+    const fy = Math.floor(c / w) + 0.5;
+    let best = 0;
+    let bd = dist2(home[0], home[1], fx, fy);
+    for (const id of ids) {
+      const d = dist2(cc.x[id]!, cc.y[id]!, fx, fy);
+      if (d < bd) [bd, best] = [d, id];
+    }
+    if (best !== 0) return best;
+  }
+  return 0;
+}
+
+/**
  * Where a nation at war with no front cell of its own raises a land formation (PLAN 7.67, ADR-619;
  * module comment), or null for home: the theatre is its allies' cells beside the enemies it fights
- * with them (`wars.together`, the ferry's front, ADR-617). Its city (owned and controlled) on a
+ * with them (`wars.together`, the ferry's front, ADR-617; none it passes by, R253). Its city (owned and controlled) on a
  * landmass of those cells nearest one of them on it; with none there, its port with water nearest
  * one of them by sea (`seaKm`), at its city in the port's cell, else the port's cell.
  */
@@ -239,7 +296,7 @@ function allyTheatre(world: World, nation: number, dist2: (x: number, y: number,
   for (const c of frontierOf(world)) {
     const a = controller[c]!;
     if (a === 0 || a === nation || !world.wars.sameSide(nation, a)) continue;
-    if (!neighbours4(c, w, h, world.settings.loopingMap, nb).some((q) => controller[q] !== 0 && world.wars.together(nation, a, controller[q]!))) continue;
+    if (!neighbours4(c, w, h, world.settings.loopingMap, nb).some((q) => controller[q] !== 0 && world.wars.together(nation, a, controller[q]!) && !world.passesBy(nation, a, controller[q]!))) continue;
     front.push(c);
     lands.add(comp[c]!);
   }

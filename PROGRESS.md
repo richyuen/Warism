@@ -1344,3 +1344,31 @@
   `invasionBound1938`, `ferry1938`, `landing1938` in the gate's run, green.
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (525 files, 2,824 tests). One red in the crowd,
   `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R253: a front the timeline holds is none to ship an army to, nor to raise one for (ADR-1184)
+
+- Read first, by a trace of every land formation that went aboard for its own side's land and every one raised, with
+  the front it was for (`trace.ts`, eight seeds to June 1945): three choices ask which front an army is brought to
+  (`planFerry`, `musterPoint`, `wantsFerry`), and none asked whether the timeline holds it. The figures are
+  ADR-1184's.
+- Then the rule, by variants (`mk.py` to `mk6.py` write the copies; eight seeds each, the census on sixteen and on 24
+  where eight did not settle it). Six were rejected by their figures (ADR-1184): one had Germany's army drawn to the
+  coast for Somaliland in 1942, one a German camp at Rotterdam, one a pile in Alaska for the one at Chittagong.
+- The mend: `World.passesBy`, `Track.oneFront`, `onFrozenFront` (`territory.ts`), `frozenTheatre` (`production.ts`),
+  the ferry's `openCells` (`invasion.ts`) and `wantsFerry` (`economic.ts`). With no track steering each is as before;
+  the pin of seed 99 unchanged.
+- The proof found two holes: boats aboard in a withdraw's hour on seed 1 (R253a, its own commit, before this one), and
+  on the own seed, on 30 December 1949, the strait at Haikou that neither the checker's `raises` nor the rule's
+  `onFrozenFront` counted. The checker run bundled to 1945 had not reached it: the first ten-year proof did, and its
+  second run is the one quoted. The course did not move with the strait (the census of sixteen seeds the same to the
+  byte, and the hashes of 1 January 1943 and 1945 on six seeds).
+- `trackShips1938h.test.ts` (new, 17 tests, 12 red with HEAD's `invasion.ts`, `economic.ts` and `production.ts`); the
+  checker's `ships` and `raises`; the match's piles. The census on sixteen seeds, the starts rebuilt (54 years), the
+  ten ten-year tests (717 s, 11 green). Figures: ROADMAP R253.
+- Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`:
+  15 passed. Looked at (`docs/evidence/R253/`, six pictures, before from the published build with its own starts): 22
+  American (217k) and 4 British formations at Chittagong, 17 British (192k) at Gibraltar, stacks of 12k to 274k strung
+  over Canada; after, the Raj's and Japan's own on the Burma line, nobody at Gibraltar, 1.13M at Washington, 154k at
+  San Francisco, 39k in Alaska.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,841 tests). One red in the crowd,
+  `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

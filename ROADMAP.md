@@ -847,7 +847,7 @@ on separate P-cores (a ratio, not an absolute figure).
     for hash at five dates each with and without it, so the ten-year tests' figures are R248c's; on R253's course on
     seed 1 alone, the two at Samoa, where without it the checker's `boats` fires on day 1551 and `taken` on day 1600,
     and with it neither.
-- [ ] R253 **In the replay the armies are shipped to, and raised at, fronts the timeline holds** (found by R248a's read;
+- [x] R253 **In the replay the armies are shipped to, and raised at, fronts the timeline holds** (found by R248a's read;
   ADR-1180). American formations at Chittagong, before the Raj's line with Japan in Burma, held from 20 May 1942 to
   1945: 22, 10, 10, 39, 24 and 21 of 114 to 125 on 1 January 1944 (seeds 1938 and 1 to 5), 33 (347k men), 22, 22, 72
   (814k), 33 and 36 of 122 to 131 on 1 June, none in a fight; every one came by sea (`.cache/r248/arrive.ts`, the own
@@ -862,6 +862,35 @@ on separate P-cores (a ratio, not an absolute figure).
   on 1 January and 1 June 1944 and 1 January 1945, and where they stand is named; a test red before; a checker rule; the
   replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
   tick; the pin unchanged.
+  - Done (ADR-1184, which has the trace and the variants): while the track steers, a front it holds is none to ship
+    to, to raise for or to want transports for. Traced first (R248c's course, eight seeds together): 302 American
+    formations shipped to the Raj's frozen front, 308 to their own frozen one in New Guinea and 146 to Australia's, 98
+    and 46 to Tunisia's, and the free army on the march to the ports; the British raised at Gibraltar, 274 Americans
+    in Samoa and 87 Germans at Tarvisio and in Epirus for fronts over the sea. An ally's front is passed by where the
+    timeline holds the two or has frozen the nation's own with that foe, but for one hold of both from their war's
+    first day (the Phoney War); a nation's own frozen front is none to ship to, and one to raise for only where a city
+    of its own reaches it by land and lies nearer than home (Japan's in Korea). Held by `trackShips1938h.test.ts` (17
+    tests, 12 red before), by the checker's new rules `ships` and `raises` (lines on all six seeds before, none now to
+    1991) and by `historyMatch1938h` (the piles). Within 150 km of Chittagong no American or British formation and of
+    Gibraltar none, at the three dates, on the eight seeds (1938, 1 to 5, 37701, 38701; the AT a tenth). Where they
+    stand: the Americans at home, 110 to 113 of 120 to 125 on 1 January 1944, 119 or 120 of 127 to 134 on 1 June, 130
+    to 132 of 155 to 159 on 1 January 1945 (at Washington 91 to 96, 99 to 102 and 111 to 115), in Alaska 6 to 11, in
+    Samoa and Hawaii 2 to 4, in Western Europe the timeline's 15 from October 1944; none in Canada, India or the
+    Mediterranean. The British in England, 35 to 53 of 39 to 64, 45 to 63 of 49 to 74 and 59 to 77 of 70 to 91; in
+    southern Libya 2 to 6, up to 5 each at 20° N 22° E and in Oman, 3 at Kuwait or Basra, 3 to 7 in Normandy in 1945.
+    The census on sixteen seeds (1938, 1 to 13, 37701, 38701): large land fronts 24.3 a seed, with both sides near
+    19.9, engaged at the hour 14.0, samples with both in a fight 364 (23.5, 19.4, 12.5 and 319 before); no seed under
+    a bar: near at least two thirds on each, D-Day 104 of 200 samples the least (bar 67); the own seed 21 of 25, 15
+    engaged (bar 9), D-Day 127, Uranus 24 of 28; 37701 19 of 24, 12, 163, 27; 38701 19 of 24, 15, 159, 27. The
+    ten-year tests green (717 s), the checker on six seeds with no line and no warning; the match, R248c's figures in
+    brackets: Paris from 15 June 1940 (the 14th) and 895 French cells on the 22nd (766), 10,462 Soviet cells after the
+    stage of 1 December 1941 (10,863), the Soviet army 3,656k on 1 November 1942 (3,932k); owners right on the six
+    maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 % and the land held right 97.7, 97.4, 97.0,
+    97.3, 97.3, 97.2 %, the twelve as before. American formations in Western Europe on the first of each month from
+    October 1944 to May 1945 on the own seed: 15. The tick: by core 1.795 to 1.713 and 1.646 to 1.600 ms over the
+    replay's eight years (the pair at once, the cores swapped; another course). The replay's five browser specs green
+    by hand (15 passed). Pictures in `docs/evidence/R253/`, before and after: North America and Chittagong on 1
+    January 1944, Gibraltar on 1 January 1945. Left: no American army in the Pacific, Tunisia or Italy (R254, parked).
 - [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
   R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
   26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from
@@ -933,6 +962,19 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
   it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
+
+Found by R253's proof, and parked here until the user says:
+
+- R254 **In the replay the United States has no army in the Pacific, in Tunisia or in Italy** (found by R253's proof;
+  ADR-1184). The stages there take the land for it by the timeline (Morocco, Attu and Kiska, Sicily, Hollandia,
+  Sansapor, Guam, Leyte, Okinawa), and no division of its stands on it: since R253 none is shipped to a front the
+  timeline holds, and the timeline's American `forces` are the 15 of Normandy. Read on eight seeds: of 120 to 125
+  American formations on 1 January 1944 110 to 113 wait at home, of 155 to 159 on 1 January 1945 130 to 132 (111 to
+  115 in one stack at Washington), 15 in France, 6 to 11 in Alaska, 2 to 4 in Samoa and Hawaii. The likely mend, the
+  timeline's: a few divisions by `forces` at those stages, kept to their stage, then the AI's. AT: on seeds 1938 and 1
+  to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
+  January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
+  census at its bars; the checker's six seeds; the pin unchanged.
 
 Found by R247's read, and parked here until the user says:
 

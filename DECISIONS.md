@@ -5,6 +5,112 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1184 · 2026-11-29 · accepted · A front the timeline holds is none to ship an army to, nor to raise one for (R253)
+
+- **The case** (found by R248a's read; ADR-1180; ROADMAP R253). Traced on R248c's course, eight seeds (1938, 1 to 5,
+  37701, 38701; `.cache/r253/trace.ts`, to June 1945: each land formation that went aboard for its own side's land and
+  each raised, with the front it was for; the counts are the eight seeds' together). Three choices ask which front an
+  army is brought to, and none asked whether the timeline holds it:
+  1. The ferry (`planFerry`; ADR-612, ADR-617): the nation's own cells beside any foe, else its allies'. Of the
+     Americans 302 formations went to the Raj's front with Japan, frozen from 20 May 1942; 308 in 1944 and 1945 to
+     their own in New Guinea and 146 before that to Australia's; 98 to France's and 46 to Britain's in Tunisia; 24 to
+     Sicily's. The free army marches to the ports where transports stand (`sendToPort`), so 20 to 71 of them were
+     strung out over Canada and Alaska on 1 January 1944, on the way to Nome. Germany shipped 58 in 1940 and 1941 for
+     the Sudan's front and for Somaliland's.
+  2. The raising (`musterPoint`; ADR-619): the same front, at the nation's own city nearest it on its landmass.
+     Gibraltar is Britain's one city on Europe's, Asia's and Africa's side of the Channel, so its divisions were
+     raised there for France's front, Italy's and Libya's, neutral Spain between, and stood there: 17, 26, 21, 32, 28
+     and 20 of 50 to 71 on 1 January 1945 (seeds 1938 and 1 to 5). 274 Americans were raised in Samoa for New Guinea,
+     87 Germans at Tarvisio and in Epirus for the Sudan.
+  3. The transports (`wantsFerry`; ADR-618): built for an army over the sea from such a front: Japan's for China, from
+     1938.
+  The planner had passed a partner's frozen front by since ADR-971. Such a front moves by the timeline's stages alone,
+  and a stage's days have the divisions the timeline sets down.
+- **Decision** (the sim's, while the track steers; every other world as before).
+  1. An ally's front with a foe is none to bring an army to (`World.passesBy`) where the timeline holds the two, or
+     has frozen the nation's own front with that foe; but for one hold of the two from their war's first day, which
+     freezes no war in progress (`Track.oneFront`: the Phoney War; the British go to France).
+  2. A nation's own front is none to ship to, nor to want transports for, where the timeline has frozen it: a cell
+     whose every foe is held off so (`World.frozenFront`). A nation whose own cells are all such ships nobody; its
+     allies' are not asked instead, as they were not.
+  3. To raise for, its own open fronts are as before. Of its frozen ones (`onFrozenFront`: every foe beside the cell,
+     over a strait too, held off by a frozen front), the cells that a city of its own, owned and held, reaches by land
+     (`mayReach`) and lies nearer than its home does: the division is raised in that city (`frozenTheatre`: Japan's in
+     Korea for China). The nearest the capital, open or frozen, as before; with none, its allies' by 1; with none, at
+     home.
+  4. So an army with no front but held ones waits at home, and what a stage needs the timeline sets down. The ferry's
+     test of who on a front's land reaches it (`frontReach`) is as it was.
+  5. The checker's rules (ADR-804): `ships`, no land formation aboard for its own side's land while the timeline
+     leaves its nation no front to be brought to; `raises`, none raised off its nation's home but for such a front or
+     for a frozen one of its own that the place reaches by land, nearer than home. The holds and what they freeze are
+     read there from the timeline's events, the way by land by another function than the rule's (`reachesOnLand`).
+- **Variants** (copies of the three files, each run on the eight seeds, and the census on sixteen, 6 to 13 with them,
+  where the eight did not settle it; before: large land fronts 23.5 a seed, with both sides near 19.4, engaged at the
+  hour 12.5, samples of the windows 319; bars: two thirds of the fronts near, D-Day 67 samples of 200, 9 engaged on
+  the own seed):
+  - an ally's frozen front alone passed by, and one with a foe the nation's own front with is frozen: the Americans go
+    to Karachi, for a front held from its war's first day and not frozen (Germany's with the Italians);
+  - any held front of either passed by: no British army in France in 1939 and 1940;
+  - an ally's held front passed by, the Phoney War's not, and a frozen front of the nation's own raised for in a city
+    that reaches it or at home: near 18.2 of 23.9, the own seed at its bar (16 of 24). Germany's own front with
+    Britain frozen, an ally's open one drew its army to the coast, for Somaliland: the German army 462k men on 1 June
+    1942 on the mean of the eight seeds (588k before). Hence "or has frozen the nation's own with that foe";
+  - with that too: near 19.2, engaged 13.9, samples 355, and 8 engaged on the own seed;
+  - and no ferry to a frozen front of the nation's own: D-Day 55 and 44 on seeds 4 and 6. On 3 seeds of 24 Britain
+    keeps a pocket on the Dutch coast (two Indian divisions ashore at 51.7° N 4.0° E on 7 July 1940), for which
+    Germany raises at the city on its side that reaches it, however far from home: 104 to 153 divisions at Rotterdam
+    to 1944. Hence "nearer than its home";
+  - a city nearer than home, and the ferry to a frozen front of the nation's own as before: 19.1, 13.2 and 340, and
+    the pile moves: 41, 7, 54, 15, 59, 12, 14 and no Americans in Alaska on 1 June 1945, 10 to 65 on the road across
+    Canada from October 1944;
+  - a city nearer than home, and no such ferry (the decision): near 19.9 of 24.3, engaged 14.0, samples 364; no seed
+    of sixteen under a bar (D-Day 104 the least); no such pocket on 24 seeds.
+- **Why an ally's held front and one's own frozen.** A hold from a war's first day (the Phoney War; Germany and the
+  United States, December 1941) is a front history had an army on, and a nation's own one it has to man: the ferry and
+  the raising keep it. An ally's is a reason to go only where the nation may stand on that front in fact, which the
+  one hold of both says. Frozen ones are kept by those who stand there, by the planner, without end (ADR-972): what is
+  brought to one stays there until its stage, years on.
+- **Consequences.**
+  - The course is another from January 1938 (Japan's transports); the pin of seed 99 has no track and is unchanged.
+  - Within 150 km of Chittagong no American or British formation, and of Gibraltar none, on 1 January and 1 June 1944
+    and 1 January 1945, on the eight seeds (before: the Americans at Chittagong 22, 10, 10, 39, 24 and 21, then 33,
+    22, 22, 72, 33 and 36 on seeds 1938 and 1 to 5; the British at Gibraltar 0 to 9, 8 to 18, 17 to 32).
+  - Where they stand. The Americans: at home 110 to 113 of 120 to 125 on 1 January 1944, 119 or 120 of 127 to 134 on 1
+    June, 130 to 132 of 155 to 159 on 1 January 1945 (at Washington 91 to 96, 99 to 102 and 111 to 115, San Francisco
+    16 to 19); in Alaska 6 to 11 (6 or 7 at Nome, on seed 5 five more on the peninsula, there by 1 January 1943; why
+    not read); in Samoa and Hawaii 2 to 4; from October 1944 in Western Europe exactly the timeline's 15, on every
+    seed. In Canada, India and the Mediterranean none. The British: in England 35 to 53 of 39 to 64, 45 to 63 of 49 to
+    74, 59 to 77 of 70 to 91; in southern Libya 2 to 6, at 20° N 22° E up to 5, in Oman up to 5, at Kuwait or Basra 3
+    on two seeds, in Normandy 3 to 7 in 1945.
+  - No American army in the Pacific (26 to 104 in New Guinea on 1 January 1945 before), in Tunisia or in Italy: their
+    stages there take the land by the timeline, with no army of its own set down, and the army waits in one stack at
+    Washington (1.13M men on the own seed on 1 January 1944). History's could be set down, by arrivals: data, not this
+    rule's (R254, parked).
+  - Still raised at Gibraltar: the British of the Phoney War (6 to 11 a seed in September 1939 to May 1940), ferried
+    on to France.
+  - A part of R252's case is met: no American in Algeria.
+  - The proof's checker found two holes. Seed 1's Java, where boats went aboard in the hour of a `withdraw` (R253a,
+    its own commit). And a division of China's raised at Haikou for its front with the Communists over the Qiongzhou
+    strait, on 30 December 1949: held from that war's first day and not frozen, so as the rule says, but the checker's
+    rule did not count a strait; nor did `onFrozenFront`, which took a frozen front over one for an open one (none on
+    the course: the census of sixteen seeds is the same to the byte with and without). Both do now.
+- **Stands on** (ADR-803). ADR-612, ADR-613 (the ferry and its port), ADR-616, ADR-617, ADR-624, ADR-636, ADR-637,
+  ADR-643 (whose front, the beachhead, who is free, the turn): `ferry1938`, `invasionAi1938`, `invasionBound1938`,
+  `landing1938`, `landingPort1938`. ADR-618 (`wantsFerry`) and ADR-619 (`musterPoint`): `ferry1938`, `production`,
+  `ships1938`. ADR-949 (landings within an objective). ADR-971, ADR-972 (a partner's frozen front passed by, one's own
+  manned): `trackLevers1938h`, `trackFight1938h`. ADR-1163 (ways shut by holds), ADR-1168 (guests), ADR-1178 (boats
+  turned back), ADR-1179 (partners): `trackGuest1938h`, `trackBoats1938h`, `trackBeside1938h`. Each green before and
+  after, in the whole unit suite; none asserts what a held front is shipped.
+- **Read.** `trackShips1938h.test.ts`, 17 tests, 12 of them red with the three choices as before: the ferry (an ally's
+  front open, frozen, held from its war's first day with the nation's own not held, open with the nation's own frozen,
+  and the Phoney War's; its own, open and frozen), the transports wanted for the same, and the raising (an ally's
+  front passed by, at home and not at Gibraltar; Japan's in Korea for China; with no city that reaches it, at home; in
+  none that lies farther than home; over a strait; the nearest the capital of open and frozen ones; off the track as
+  ever). The checker's `ships` and `raises`, with the three choices as before, have lines on all six seeds by 1945 (33
+  kinds on the own seed, 24 to 30 on the others); with the rule none to 1991. `historyMatch1938h` holds the piles: at
+  most a tenth of the Americans and of the British ashore within 150 km of Chittagong and of Gibraltar at the three
+  dates.
+
 ## ADR-1183 · 2026-11-29 · accepted · Changsha, June 1944: the divisions that took the city are set down before it, its garrison stays to the stage (R248c)
 
 - **The case** (found by R248a's census; ADR-1182 decision 8; ROADMAP R248c). For the stage of 18 June 1944 the

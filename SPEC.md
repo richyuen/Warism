@@ -935,9 +935,10 @@ nations only the first. God grants a tech with its prerequisites (`grantTech`).
   or the techs, for a dead nation, a fleet with no shipyard, a wing with no airfield with room. The
   orders train in parallel; a bankrupt nation's slip a day each day.
 - *Delivery:* land at the capital or the nearest controlled cell within `SPAWN_REACH_CELLS` (40,
-  scaled), or at the front overseas or an ally's theatre (`musterPoint`, `allyTheatre`); a fleet at its
-  shipyard's water, a wing at its airfield; with no place, it waits. New formations have full
-  elements, supply and org 1; a carrier group comes with its wings (`manDecks`).
+  scaled), or at the front overseas or an ally's theatre (`musterPoint`, `allyTheatre`; while the historical
+  track steers, for no front it holds but as §7.7 says: R253); a fleet at its shipyard's water, a wing at its
+  airfield; with no place, it waits. New formations have full elements, supply and org 1; a carrier group comes with
+  its wings (`manDecks`).
 - *Levy* (`levyFormation`): cadre divisions for manpower alone, for a nation outnumbered on a land
   front (§7).
 - *Manpower* (`economy.ts`): monthly + `MANPOWER_MONTHLY_RATE` (0.0005) × `manpowerMult` × (1 +
@@ -1460,7 +1461,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
 - **The invasion AI** (`src/sim/ai/invasion.ts`): for a war with no land front, a landing on the
   nearest enemy port or coastal capital in the same waters (`planLanding`); with its own front held, a
   landing of the free army far from it scored by city worth (`planNormandy`); island armies ferried to
-  a front's port (`planFerry`). A nation with a landing at sea plans no other landing.
+  a front's port (`planFerry`; while the historical track steers, to no front it holds: §7.7, R253). A nation with a
+  landing at sea plans no other landing.
 
 ### 6.3 Aircraft
 `src/sim/systems/air.ts` and its neighbours; hourly in the air system: repairs (at 00:00), the day's
@@ -1885,6 +1887,13 @@ to 27 July 1953, then sets the world free.
   held as that ally is, its front fought or frozen (a German division on Finland's land fights the Soviet Union from 9
   June 1944, the Eastern Front held to May 1945; South Africa's on Kenya's held front does not fight Italy). Land,
   ways, plans and arrows are asked of the nations, as before.
+  No army is brought to a front the timeline holds (R253, ADR-1184): neither shipped to it (`planFerry`), nor raised
+  for it (`musterPoint`), nor are transports built for one (`wantsFerry`). Of its allies' fronts a nation passes by
+  (`World.passesBy`) those the timeline holds and those with a foe its own front with is frozen, but for one hold of
+  the two from their war's first day (`Track.oneFront`: the Phoney War, whose armies man it); of its own, those frozen
+  (to raise for, over a strait too: `onFrozenFront`), but that a division is raised for one in a city of its nation's
+  that reaches it by land and lies nearer it than its home (`frozenTheatre`: Japan's in Korea for China). Its army
+  waits at home, and what a stage needs the timeline sets down.
   Japan's gains in China by `occupy` stages; the Phoney War a
   hold; the maps' `occupied`, measured as control (R62g0, ADR-930). 1940 in the West (R62g1, ADR-931): a nation
   overrun is annexed at its capitulation (Denmark a puppet), Vichy born, the occupied zone held at peace; `leave` (an
@@ -1936,7 +1945,9 @@ to 27 July 1953, then sets the world free.
   from where of its side, R244c), no formation at sea in the hour of its nation's `withdraw`, or aboard in it (R253a), ashore
   from that voyage on the land it was withdrawn from (`boats`, R246c), no formation sent home from the ground of a nation at war with a
   foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
-  a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a).
+  a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a),
+  no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it
+  to be brought to (`ships`, `raises`, R253).
   While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not

@@ -7,10 +7,13 @@ import { EventKind } from '../../src/shared/events';
 import { isLand } from '../../src/shared/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
+import { groundReader, reachesOnLand } from '../../src/sim/ai/operational';
+import { neighbours4 } from '../../src/sim/nav/grid';
 import { Sim } from '../../src/sim/sim';
 import { cellDist, CONTACT_CELLS, elementIndex } from '../../src/sim/systems/elements';
-import { HOME_MARCH, waitsForFront } from '../../src/sim/systems/movement';
-import { frontNeighbours } from '../../src/sim/systems/territory';
+import { HOME_MARCH, passageOf, waitsForFront } from '../../src/sim/systems/movement';
+import { spawnPoint } from '../../src/sim/systems/production';
+import { frontierOf, frontNeighbours } from '../../src/sim/systems/territory';
 import { FIGHT_BAND_KM, FIGHT_OUTNUMBERED, fightDaysOf } from '../../src/sim/track';
 import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
 import { advancing } from '../../src/worker/advancing';
@@ -83,6 +86,16 @@ import { deltaE } from '../../src/shared/color';
 //           front moves by the timeline alone, so it was lost again before the hold. Off it: what the timeline's own
 //           events give another since; the days of a stage of the holder's side, in its area. Before R248a the British
 //           and the Americans had back Borneo, Burma and Hong Kong by the hold of 22 July 1942, and to 1945 from it.
+//   ships   no land formation goes aboard for its own side's land (`FormationEmbarked`, its target not a foe's: no landing)
+//           while the timeline leaves its nation no front to be brought to (ROADMAP R253, ADR-1184): a cell of its own
+//           beside a foe its front with is not frozen; or, with no cell of its own beside a foe, an ally's beside a foe of
+//           both that the timeline does not hold the ally off from (nor by the one hold that is the nation's too, not a
+//           frozen one), the nation's own front with that foe not frozen. The holds, and which of them freeze a war in
+//           progress, are read here from the timeline's events, apart from the track's. Before R253 the Americans were
+//           shipped to the Raj's frozen front in Burma, to Australia's in New Guinea and to their own.
+//   raises  no land formation is raised (`FormationSpawned`) off its nation's home but for such a front, or for one of its
+//           own that is frozen, which the place reaches by land and lies nearer than home (R253). Before R253 the British
+//           were raised at Gibraltar for every held front of Europe, Asia and Africa.
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -538,6 +551,104 @@ function lostAgain(w: World, note: Map<number, Taken>): string[] {
   return [...by].map(([key, k]) => `taken: ${k} cells ${key}, the front between the two held by the timeline`);
 }
 
+/**
+ * The first hold of the timeline's standing between `a` and `b`, or their overlords, by its events (`ships`, R253): its
+ * number, and whether it freezes a war in progress (no `war` or `join` of its date names both its sides). -1 for none.
+ */
+function holdBetween(w: World, a: number, b: number): { i: number; frozen: boolean } {
+  const t = w.track!;
+  const lord = w.nations.cols.overlord;
+  const on = (tags: readonly string[], n: number): boolean => tags.some((g) => t.id(g) === n || (lord[n] !== 0 && t.id(g) === lord[n]));
+  for (let i = 0; i < t.next; i++) {
+    const e = t.events[i]!;
+    if (e.kind !== 'hold' || (dayOfIso(e.until) - dayOfIso('1938-01-01')) * 24 <= w.tick) continue;
+    if (!(on(e.sides[0], a) && on(e.sides[1], b)) && !(on(e.sides[0], b) && on(e.sides[1], a))) continue;
+    const begun = t.events.some((x) => {
+      if (x.date !== e.date) return false;
+      const named = x.kind === 'war' ? [...x.attackers, ...x.defenders] : x.kind === 'join' ? [x.nation, x.beside, x.against] : [];
+      return e.sides[0].some((g) => named.includes(g)) && e.sides[1].some((g) => named.includes(g));
+    });
+    return { i, frozen: !begun };
+  }
+  return { i: -1, frozen: false };
+}
+
+/**
+ * Whether the timeline leaves nation `n` a front to bring an army to (`ships`, `raises`, R253). `place`: the cell a
+ * formation of its is raised in, whose way by land to a frozen front of its own counts, nearer it than `home`; -1 for a
+ * voyage, that a frozen front of its own is no reason for, and bars its allies' too.
+ */
+function frontFor(w: World, n: number, place = -1, home = -1): boolean {
+  const { w: W, h: H, controller } = w.cells;
+  const asked = new Map<number, { i: number; frozen: boolean }>();
+  const hold = (a: number, b: number): { i: number; frozen: boolean } => {
+    const key = a * 65536 + b;
+    const now = asked.get(key) ?? holdBetween(w, a, b);
+    asked.set(key, now);
+    return now;
+  };
+  const cells = [...frontierOf(w)];
+  const foesAt = (c: number, at: (m: number) => boolean, over = false): number[] =>
+    (over ? frontNeighbours(w, c, []) : neighbours4(c, W, H, w.settings.loopingMap, [])).map((q) => controller[q]!).filter((m) => m !== 0 && m !== controller[c] && at(m));
+  const frozen: number[] = [];
+  for (const c of cells) {
+    if (controller[c] !== n) continue;
+    // The raising's front is over a strait too (Hainan's in 1949); the ferry's is not.
+    const foes = foesAt(c, (m) => w.wars.atWar(n, m), place >= 0);
+    if (foes.some((m) => !hold(n, m).frozen)) return true;
+    if (foes.length > 0) frozen.push(c);
+  }
+  if (frozen.length > 0) {
+    if (place < 0) return false;
+    const pass = passageOf(w, n);
+    const ground = groundReader(w, pass);
+    const far = (a: number, b: number): number => {
+      let dx = Math.abs((a % W) - (b % W));
+      if (w.settings.loopingMap && dx > W / 2) dx = W - dx;
+      return Math.hypot(dx, Math.floor(a / W) - Math.floor(b / W));
+    };
+    // A city's place and its cell's middle may be a cell apart.
+    if (frozen.some((c) => far(place, c) <= far(home, c) + 2 && reachesOnLand(w, pass, ground, place, c))) return true;
+  }
+  return cells.some((c) => {
+    const a = controller[c]!;
+    if (a === 0 || a === n || !w.wars.sameSide(n, a)) return false;
+    return foesAt(c, (m) => w.wars.together(n, a, m)).some((m) => {
+      const its = hold(a, m);
+      const mine = hold(n, m);
+      return !mine.frozen && (its.i < 0 || (!its.frozen && its.i === mine.i));
+    });
+  });
+}
+
+/**
+ * The land formations gone aboard in this hour for their own side's land (`ships`, R253), and those raised off their home
+ * (`raises`), with no front left to bring them to (`ev`: the hour's events).
+ */
+function broughtTo(w: World, ev: ArrayLike<number>): string[] {
+  const out: string[] = [];
+  const W = w.cells.w;
+  const cellAt = (x: number, y: number): number => Math.floor(y) * W + (((Math.floor(x) % W) + W) % W);
+  const left = new Map<number, boolean>();
+  for (let k = 0; k < ev.length; k += 6) {
+    const [kind, f, n] = [ev[k + 1]!, ev[k + 2]!, ev[k + 3]!];
+    if (kind === EventKind.FormationEmbarked) {
+      const target = w.embarked.get(f)?.target ?? -1;
+      const holder = target >= 0 ? w.cells.controller[target]! : 0;
+      if (holder === 0 || w.wars.atWar(n, holder)) continue;
+      if (!left.has(n)) left.set(n, frontFor(w, n));
+      if (!left.get(n)) out.push(`ships: a formation of ${tag(n)} goes aboard for ${tag(holder)}'s land, the timeline leaving it no front`);
+    } else if (kind === EventKind.FormationSpawned) {
+      if (!w.formations.has(f) || w.isFleet(f) || w.isWing(f)) continue;
+      const home = spawnPoint(w, n);
+      const place = cellAt(ev[k + 4]!, ev[k + 5]!);
+      if (!home || place === cellAt(home[0], home[1]) || frontFor(w, n, place, cellAt(home[0], home[1]))) continue;
+      out.push(`raises: a formation of ${tag(n)} is raised off its home, the timeline leaving it no front`);
+    }
+  }
+  return out;
+}
+
 /** The nations holding warheads (R69f, ADR-989), by tag, sorted. */
 export function arsenals(w: World): string[] {
   return [...w.warheads.entries()].filter(([, s]) => s.stock > 0).map(([n]) => TAGS_1938H[n - 1]!).sort();
@@ -604,6 +715,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
       atSea(w, boats, next, t.next);
       breaks.add(where, sentHome(w, ev, marching));
+      breaks.add(where, broughtTo(w, ev));
       if (was) noteTaken(w, next, was, taken);
       if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));

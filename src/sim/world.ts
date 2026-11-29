@@ -1519,6 +1519,16 @@ export class World {
   }
 
   /**
+   * Whether `n` brings no army to its ally `a`'s front with their foe `e`, by sea or by raising it there (ROADMAP R253,
+   * ADR-1184): the historical track holds that front, or has frozen `n`'s own with `e`. Not one front of the two held from
+   * their war's first day (the Phoney War: its armies man it). False in every other world.
+   */
+  passesBy(n: number, a: number, e: number): boolean {
+    if (!this.steered) return false;
+    return this.frozenFront(n, e) || (this.holds(a, e) && !this.track!.oneFront(n, a, e, this.tick, this.nations.cols.overlord));
+  }
+
+  /**
    * Whether `a` (its formation in cell `ca`) and `b` (in `cb`) do not fight on land (ROADMAP R62f2): a hold stands
    * between them, not lifted there in the days before a stage (R66d, `Track.fightOpen`).
    */

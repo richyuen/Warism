@@ -1007,13 +1007,18 @@ export function wantsFerry(world: World, n: number, own: readonly number[]): boo
   const cells: number[] = [];
   const z = seaOf(world);
   let landing = false;
+  // Any front cell of its own, one of a frozen front too, which is none to ship to (R253).
+  let onFront = false;
   for (const c of frontierOf(world)) {
     if (controller[c] !== n) continue;
     let front = false;
     let beach = false;
     for (const k of neighbours4(c, w, h, world.settings.loopingMap, nb)) {
       const m = controller[k]!;
-      if (m !== 0 && m !== n && world.wars.atWar(n, m)) front = true;
+      if (m !== 0 && m !== n && world.wars.atWar(n, m)) {
+        onFront = true;
+        if (!world.frozenFront(n, m)) front = true;
+      }
       const zone = z.zoneOf[k]!;
       if (zone !== 0 && z.closed[zone] !== 1) beach = true;
     }
@@ -1023,14 +1028,14 @@ export function wantsFerry(world: World, n: number, own: readonly number[]): boo
     if (beach) landing = true;
   }
   // With no front cell of its own, its allies' cells beside the enemies it fights with them, as the
-  // ferry's front (PLAN 7.66, ADR-618; the ferry's since PLAN 7.64, ADR-617).
-  if (fronts.size === 0) {
+  // ferry's front (PLAN 7.66, ADR-618; the ferry's since PLAN 7.64, ADR-617), but for those it passes by (R253).
+  if (!onFront) {
     for (const c of frontierOf(world)) {
       const a = controller[c]!;
       if (a === 0 || !world.wars.sameSide(n, a)) continue;
       for (const k of neighbours4(c, w, h, world.settings.loopingMap, nb)) {
         const m = controller[k]!;
-        if (m !== 0 && world.wars.together(n, a, m)) {
+        if (m !== 0 && world.wars.together(n, a, m) && !world.passesBy(n, a, m)) {
           fronts.add(comp[c]!);
           cells.push(c);
           break;

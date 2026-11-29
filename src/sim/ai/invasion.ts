@@ -75,11 +75,15 @@ export function invasionAi(world: World): void {
   const acting = new Set(actors);
   const faced = new Map<number, Set<number>>();
   const frontCells = new Map<number, number[]>();
+  // Those the ferry ships to: while the historical track steers, none whose every foe is held off by a frozen front (R253).
+  const { steered } = world;
+  const openCells = steered ? new Map<number, number[]>() : frontCells;
   const nb: number[] = [];
   for (const c of frontierOf(world)) {
     const a = controller[c]!;
     if (!acting.has(a)) continue;
     let onFront = false;
+    let open = false;
     for (const q of neighbours4(c, w, h, world.settings.loopingMap, nb)) {
       const b = controller[q]!;
       if (b !== 0 && b !== a && world.wars.atWar(a, b)) {
@@ -87,12 +91,15 @@ export function invasionAi(world: World): void {
         if (!s) faced.set(a, (s = new Set()));
         s.add(b);
         onFront = true;
+        if (steered && !world.frozenFront(a, b)) open = true;
       }
     }
     if (onFront) (frontCells.get(a) ?? frontCells.set(a, []).get(a)!).push(c);
+    if (open) (openCells.get(a) ?? openCells.set(a, []).get(a)!).push(c);
   }
   // An actor at war with no front cell of its own: the ferry's front is its allies' cells beside the
-  // enemies it fights with them (`wars.together`; PLAN 7.64, ADR-617).
+  // enemies it fights with them (`wars.together`; PLAN 7.64, ADR-617), but for those the historical track has it
+  // pass by (`passesBy`, R253).
   const allyFront = new Map<number, number[]>();
   const bare = actors.filter((n) => !frontCells.has(n));
   if (bare.length > 0) {
@@ -106,7 +113,7 @@ export function invasionAi(world: World): void {
       if (mates.length === 0) continue;
       const next = neighbours4(c, w, h, world.settings.loopingMap, nb);
       for (const n of mates) {
-        if (!next.some((q) => controller[q] !== 0 && world.wars.together(n, a, controller[q]!))) continue;
+        if (!next.some((q) => controller[q] !== 0 && world.wars.together(n, a, controller[q]!) && !world.passesBy(n, a, controller[q]!))) continue;
         (allyFront.get(n) ?? allyFront.set(n, []).get(n)!).push(c);
       }
     }
@@ -127,7 +134,7 @@ export function invasionAi(world: World): void {
     // The enemies of its wars in which it has no front (PLAN 7.26c3a).
     const mine = faced.get(n);
     const front = frontCells.get(n) ?? [];
-    const ferried = front.length > 0 ? front : (allyFront.get(n) ?? []);
+    const ferried = front.length > 0 ? (openCells.get(n) ?? []) : (allyFront.get(n) ?? []);
     let groups: ReturnType<AtPorts> | undefined;
     // Not a group on a player's order (ADR-759).
     const atPorts: AtPorts = () => (groups ??= transportGroupsAtPort(world, n).filter((g) => !playerHeld(world, g.fleet)));
@@ -782,6 +789,11 @@ export function frontReach(world: World, n: number, front: readonly number[], pa
  *   their cells beside the enemies it fights with them (`wars.together`; PLAN 7.64, ADR-617).
  *   Before, it was never ferried (critic run 11: 793 island formations of such nations on day 1 of
  *   the 48 saves, Latvia's 40 on 5309 year 20).
+ * - while the historical track steers, a front it holds is no front to ship to (ROADMAP R253, ADR-1184): of the nation's
+ *   own cells, none whose every foe the track has frozen its front with (`World.frozenFront`); of its allies', none it
+ *   passes by (`World.passesBy`). With no other front its army stays at home: what a stage needs, the timeline sets down.
+ *   Before, 8 to 72 American divisions stood on the Raj's frozen front at Chittagong in 1944, and 20 to 71 were strung out
+ *   over Canada and Alaska, on the march to the ports whose transports were to take them to it and to others.
  *
  * In the landing's turn: a nation's actor day, a landing in a war with no front planned first (the
  * ferry takes the turn when it gave no order). Not in the landing's lock (PLAN 7.89, ADR-643): with

@@ -119,6 +119,24 @@ function flippingOf(world: World): Set<number> {
 }
 
 /**
+ * Whether cell `c` of nation `n`'s lies on a front the historical track has frozen, and on no other (ROADMAP R253): beside a
+ * foe, over a crossing too (`frontNeighbours`), every one of them held off from `n` by a frozen front (`World.frozenFront`).
+ * False in every other world.
+ */
+export function onFrozenFront(world: World, n: number, c: number): boolean {
+  if (!world.steered) return false;
+  const { controller } = world.cells;
+  let on = false;
+  for (const q of frontNeighbours(world, c, [])) {
+    const m = controller[q]!;
+    if (m === 0 || m === n || !world.wars.atWar(n, m)) continue;
+    if (!world.frozenFront(n, m)) return false;
+    on = true;
+  }
+  return on;
+}
+
+/**
  * The frontier set, rebuilt only when invalidated: from the cells of the border index in ascending
  * order (PLAN 7.1l1: it scanned the grid, about 12 ms a rebuild on the 1938 map). Four AIs read the
  * set in its order, so a rebuild adds its cells in that order, as the scan did.

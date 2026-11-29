@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { dayOfIso } from '../../src/shared/calendar';
-import { project } from '../../src/sim/data/projection';
+import { project, unproject } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { EventKind } from '../../src/shared/events';
@@ -110,6 +110,10 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   // its land formations ashore there on the first of each month from October 1944 to May 1945, none before R247.
   const yanks: [string, number][] = [];
   const west = [project(-10, 56), project(15, 43)] as const;
+  // The armies neither shipped to nor raised at a front the timeline holds (R253, ADR-1184): of the American and the British
+  // land formations ashore on three dates, those within 150 km of Chittagong and of Gibraltar. [What, in all, at the two.]
+  const piled: [string, number, number, number][] = [];
+  const PILES = [[91.9, 22.2], [-5.4, 36.2]] as const;
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
   const riga = Math.floor(rv * SIZE_1938.h) * SIZE_1938.w + Math.floor(ru * SIZE_1938.w);
@@ -130,6 +134,24 @@ it('1938-39: the land owned as history had it, and the events fire on their date
           if (c.nation[i] === id('USA') && w.rules?.templates[c.template[i]!]?.domain === 0 && !w.offLand(i) && u >= west[0][0] && u <= west[1][0] && v >= west[0][1] && v <= west[1][1]) n++;
         });
         yanks.push([date, n]);
+      }
+      if (['1944-01-01', '1944-06-01', '1945-01-01'].includes(date)) {
+        const c = w.formations.cols;
+        const r = Math.PI / 180;
+        for (const t of ['USA', 'ENG']) {
+          const near = [0, 0];
+          let all = 0;
+          w.formations.forEach((i) => {
+            if (c.nation[i] !== id(t) || w.rules?.templates[c.template[i]!]?.domain !== 0 || w.offLand(i)) return;
+            all++;
+            const [lon, lat] = unproject(c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h);
+            PILES.forEach(([LON, LAT], k) => {
+              const a = Math.sin(((lat - LAT) * r) / 2) ** 2 + Math.cos(LAT * r) * Math.cos(lat * r) * Math.sin(((lon - LON) * r) / 2) ** 2;
+              if (2 * 6371 * Math.asin(Math.sqrt(a)) <= 150) near[k]!++;
+            });
+          });
+          piled.push([`${t} ${date}`, all, near[0]!, near[1]!]);
+        }
       }
       if (date === '1945-06-01') living = STATES.map(([t]) => w.nations.cols.living[id(t)]!);
       if (date === '1945-05-07' || date === '1945-05-09') fleets.set(`SOV ${date}`, fleetOf(w, 'SOV'));
@@ -336,6 +358,14 @@ it('1938-39: the land owned as history had it, and the events fire on their date
 `);
   expect(yanks.length).toBe(8);
   for (const [d, n] of yanks) expect(n, d).toBeGreaterThan(0);
+  process.stderr.write(`Land formations, at Chittagong, at Gibraltar: ${piled.map(([d, n, c, g]) => `${d} ${n}, ${c}, ${g}`).join('; ')}
+`);
+  expect(piled.length).toBe(6);
+  for (const [d, n, c, g] of piled) {
+    expect(n, d).toBeGreaterThan(20);
+    expect(c, `${d}, at Chittagong`).toBeLessThanOrEqual(n / 10);
+    expect(g, `${d}, at Gibraltar`).toBeLessThanOrEqual(n / 10);
+  }
   for (const { date, control } of maps) {
     if (!control) continue;
     expect(control.movedRight, date).toBeGreaterThanOrEqual(0.9);

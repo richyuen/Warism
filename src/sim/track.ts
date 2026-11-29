@@ -480,6 +480,15 @@ export class Track {
     return this.holdOf(a, b, tick, overlord)?.frozen ?? false;
   }
 
+  /**
+   * Whether the hold between `a` and `e` at `tick` is the one between `n` and `e` too, and freezes no war in progress (R253):
+   * one front of two allies from their war's first day (the Phoney War).
+   */
+  oneFront(n: number, a: number, e: number, tick: number, overlord: ArrayLike<number>): boolean {
+    const h = this.holdOf(a, e, tick, overlord);
+    return h !== null && !h.frozen && this.holdOf(n, e, tick, overlord) === h;
+  }
+
   /** Whether the hold between `a` and `b` that stands at `tick` holds the air too (`air`, R74h). */
   heldAir(a: number, b: number, tick: number, overlord: ArrayLike<number>): boolean {
     return this.holdOf(a, b, tick, overlord)?.air ?? false;
