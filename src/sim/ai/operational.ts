@@ -395,8 +395,20 @@ interface SectorShape {
   rows: Int32Array;
   /** The sectors by threat, most first, then by key (`threat` as it is; null: not asked since it was summed). */
   order: Int32Array | null;
-  /** Made with the planner's own front kept apart (a frozen front, R66b): its part is the holder's `|own`. */
-  manned: boolean;
+  /** While the historical track steers, the planner's own front's part (the shape is its alone); null in every other world. */
+  own: FrontPart | null;
+}
+
+/**
+ * While the historical track steers, whether planner `n` has `holder`'s front with its enemy `m` for a front (ADR-971,
+ * R252a). Its own: with every enemy; but with a frozen front somewhere (`manned`, `World.frozenFront`: the Eastern Front,
+ * China, the Pacific) with none held off from it by a hold that freezes no war, outside a stage's days. A partner's: with
+ * those the partner fights (`theirs`, `foesOf`), and with one held off from both by one hold from their war's first day
+ * (`World.oneFront`: the Phoney War, whose armies man it).
+ */
+function frontsOn(world: World, n: number, holder: number, m: number, theirs: Uint8Array, manned: boolean): boolean {
+  if (holder === n) return !manned || !world.holdsPlan(n, m) || world.frozenFront(n, m);
+  return theirs[m] === 1 || (world.wars.atWar(holder, m) && world.oneFront(n, holder, m));
 }
 
 /**
@@ -420,25 +432,32 @@ function sectorShape(world: World, side: number[], frontier: Map<number, Front>,
     SHAPE.gen = 1;
   }
   const { stamp, at, gen } = SHAPE;
-  const manned = world.steered && enemies.some((m) => world.frozenFront(n, m));
+  const { steered } = world;
+  const manned = steered && enemies.some((m) => world.frozenFront(n, m));
+  let own: FrontPart | null = null;
   for (const holder of side) {
     let held = stand.fronts.get(holder);
     if (!held) stand.fronts.set(holder, (held = new Map()));
-    // A planner with a frozen front (`World.frozenFront`: the Eastern Front, China, the Pacific) has its own front cached
-    // apart from its front as a partner's (`foesOf`, without held foes) (R66b, ADR-971): before, whichever planner of
-    // the tick came first set it for both, and when a partner planned before Germany, Germany's plan had no sector
-    // against the Soviet Union (1 July 1942: 23 sectors, all in Africa). Otherwise shared, as before: kept apart in the
-    // Phoney War, Germany's army was not on the French border in May 1940 and Paris fell on 20-23 June on six seeds,
-    // not by the fighting on 11-15.
-    const partKey = holder === n && manned ? `${enemyKey}|own` : enemyKey;
+    // While the track steers, a part is kept by the foes it faces (R252a, ADR-1186): which of its enemies a planner has a
+    // holder's front with is asked at each plan (`frontsOn`), as a hold begins or ends and a stage's days open or close.
+    // Before, by all its enemies (a planner with a frozen front its own apart, R66b): whoever planned first made the part
+    // for all, it was kept through the hold's beginning and its end, and a game saved and loaded, which keeps none, went
+    // another way than the one played on.
+    let foes = enemies;
+    let partKey = enemyKey;
+    if (steered) {
+      const theirs = holder === n ? enemyOf : foesOf(world, holder, fighting, stand);
+      foes = enemies.filter((m) => frontsOn(world, n, holder, m, theirs, manned));
+      partKey = foes.join(',');
+    }
     let part = held.get(partKey);
     if (!part) {
-      const theirs = holder === n ? enemyOf : foesOf(world, holder, fighting, stand);
+      const theirs = steered || holder === n ? enemyOf : foesOf(world, holder, fighting, stand);
       const foe = new Uint8Array(world.nations.highWater);
-      // Its own, kept apart: it faces a held foe only across a frozen front (`World.frozenFront`).
-      for (const m of enemies) if (theirs[m] === 1 && (partKey === enemyKey || !world.holdsPlan(n, m) || world.frozenFront(n, m))) foe[m] = 1;
+      for (const m of foes) if (theirs[m] === 1) foe[m] = 1;
       held.set(partKey, (part = frontPart(world, frontier.get(holder)!, foe, bw)));
     }
+    if (steered && holder === n) own = part;
     for (let j = 0; j < part.keys.length; j++) {
       const key = part.keys[j]!;
       let i: number;
@@ -475,7 +494,7 @@ function sectorShape(world: World, side: number[], frontier: Map<number, Front>,
     while (i < list.length && list[i]!.key < r * bw) i++;
     rows[r] = i;
   }
-  return { list, threat: [], threatAt: -1, rows, order: null, manned };
+  return { list, threat: [], threatAt: -1, rows, order: null, own };
 }
 
 /**
@@ -500,7 +519,8 @@ interface FrontPart {
  * holds while no war changed (`Wars.version`) and no cell of the holder or next to one of its cells
  * changed hands. A flip of cell c is logged with its two holders (`World.flipLog`), and the holders
  * of c's neighbours now are the others it touched: one that held a neighbour then and does not now
- * lost it by a flip logged after.
+ * lost it by a flip logged after. What else a part's making asked is in its key: the planner's enemies, or, while the
+ * historical track steers, those of them the holder's front is with for it (`frontsOn`, R252a).
  */
 interface FrontParts {
   wars: number;
@@ -820,7 +840,7 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
   }
   // n's own: the sectors of its front cells (a holder of the sector, `sectorShape`), by key.
   if (side.includes(n)) {
-    for (const key of stand.fronts.get(n)!.get(shape.manned ? `${enemyKey}|own` : enemyKey)!.keys) owned.push(slotAt[key]!);
+    for (const key of (shape.own ?? stand.fronts.get(n)!.get(enemyKey)!).keys) owned.push(slotAt[key]!);
     owned.sort((a, b) => a - b);
     for (const i of owned) list[i]!.own = true;
   }

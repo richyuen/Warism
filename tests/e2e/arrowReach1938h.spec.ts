@@ -31,9 +31,10 @@ interface Reach {
   /** The arrow's length as drawn, CSS px and cells. */
   px: number;
   long: number;
-  /** How much of it lies past where it first comes onto land a nation at war with its own holds, cells and CSS px. */
+  /** How much of it lies past where it first comes onto land a nation at war with its own holds, cells. */
   deep: number;
-  deepPx: number;
+  /** The same less what lies on land held by none such behind it (a clipped corner of a foe's cell, then its own side's), CSS px. */
+  pastPx: number;
   /** How much of it lies over such land in all, cells. */
   over: number;
 }
@@ -52,18 +53,22 @@ const reaches = (page: Page): Promise<Reach[]> =>
       let len = 0;
       let entered = -1;
       let over = 0;
+      let back = 0;
       for (let i = 2; i < w.length; i += 2) {
         const seg = Math.hypot(w[i]! - w[i - 2]!, w[i + 1]! - w[i - 1]!);
         for (let s = 0; s <= seg; s += 1) {
           const holder = v.nationAt(w[i - 2]! + ((w[i]! - w[i - 2]!) * s) / (seg || 1), w[i - 1]! + ((w[i + 1]! - w[i - 1]!) * s) / (seg || 1));
-          if (holder === 0 || holder === a.nation || !atWar(a.nation, holder)) continue;
+          if (holder === 0 || holder === a.nation || !atWar(a.nation, holder)) {
+            if (entered >= 0) back++;
+            continue;
+          }
           if (entered < 0) entered = len + s;
           over++;
         }
         len += seg;
       }
       const deepPx = entered < 0 ? 0 : len - entered;
-      return { nation: a.nation, faint: a.faint, px: len, long: len / pxPerCell, deep: deepPx / pxPerCell, deepPx, over: over / pxPerCell };
+      return { nation: a.nation, faint: a.faint, px: len, long: len / pxPerCell, deep: deepPx / pxPerCell, pastPx: deepPx - back, over: over / pxPerCell };
     });
   });
 
@@ -108,9 +113,11 @@ async function sweep(page: Page, label: string, at: [number, number], out: strin
     await whole(page, `${label}, ${m} m/px`);
     if (out && (m === 400 || m === 1000 || m === 5000)) await page.screenshot({ path: path.join(out, `${label}-${m}m.png`) });
     // Past the front by the cell it presses on at the most; where a cell is smaller than the arrow's least length, by
-    // that length (the sign of R96): never by the 70 to 136 px of its line it ran before.
+    // that length (the sign of R96): never by the 70 to 136 px of its line it ran before. An arrow of two cells may clip
+    // the corner of a foe's cell and run on over its own side's to the cell it presses on, and that stretch is not past
+    // the front (R252a: 5 px of a French cell, 16 of Germany's, 10 of the next French one).
     const cellPx = (CELL_KM * 1000) / m;
-    expect.soft(most(bold.map((r) => r.deepPx)), `${label}, ${m} m/px: the arrow furthest past the front, px (a cell ${cellPx.toFixed(1)} px)`).toBeLessThanOrEqual(Math.max(PAST * cellPx, LEAST_PX));
+    expect.soft(most(bold.map((r) => r.pastPx)), `${label}, ${m} m/px: the arrow furthest past the front, px (a cell ${cellPx.toFixed(1)} px)`).toBeLessThanOrEqual(Math.max(PAST * cellPx, LEAST_PX));
     if (NEAR.includes(m)) seen += bold.length;
     else expect(bold.length, `${label}, ${m} m/px: bold arrows`).toBeGreaterThan(0);
   }

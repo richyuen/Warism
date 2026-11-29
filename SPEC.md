@@ -317,7 +317,8 @@ it is spent on.
   `undefined` where a number is kept: a typed array takes it as a NaN, with bits of the engine's
   own (PLAN 3.5f: a peace signed by nobody, in the history).
 - **Invariant tests** (must always pass): (I1) same seed + commands → same hash
-  at N ticks; (I2) save → load → continue == uninterrupted, bit-identical bytes;
+  at N ticks; (I2) save → load → continue == uninterrupted, bit-identical bytes (in the
+  replay too, R252a: `tests/unit/trackSaved1938h.test.ts`, and the checker's `saved` on any seed);
   (I3) Node run == worker run; (I4) random viewport/subscription churn leaves the hash
   unchanged (and so does any question asked of the world between two ticks: what a tick keeps of
   its own working, as the historical track's open stages, is made by the tick, R237,
@@ -1713,7 +1714,9 @@ production and research. `src/sim/ai/`.
 ((tick ÷ 6 + id) mod `STAGGER` (4) = 0).
 - **Fronts:** the frontier cells held by the nation or a partner beside an enemy cell, bucketed into
   sectors of `SECTOR_CELLS` (4) × 4 cells; a sector's threat is the enemy's land strength in the 3 × 3
-  sectors round it.
+  sectors round it. A front's cells are kept from plan to plan and mended at the cells that changed
+  hands (`World.frontParts`, derived, PLAN 7.139), by what else their making asked. While the historical
+  track steers, which enemies a front is with is asked at each plan (§7.7, R252a).
 - **Free formations:** not engaged, retreating, marching home, aboard, player-held, marching to a port
   where its transports stand (the invasion AI's), or a hero sent to a fight (`joinFights`). They are
   grouped by what they can reach (landmass, province group, pocket of up to `POCKET_CELLS` (4,096) open
@@ -1899,6 +1902,11 @@ to 27 July 1953, then sets the world free.
   is no longer the nation's to take (`World.holdsLand`: the hold stands, and the cell is no open stage's land for its
   side) turns back in that hour, its transports bound for the nearest port of their nation's, and it goes ashore where
   they stand next.
+  With whom a front is, for a planner, is asked at each of its plans, as a hold begins or ends and a stage's days open
+  or close (R252a, ADR-1186, `frontsOn`): on its own land with every enemy, but, where one front of its is frozen,
+  with none it is held off from by a hold that freezes no war; on a partner's with those the partner may fight, and
+  with one held off from both by one hold from their war's first day (the Phoney War's line, which the British man
+  beside the French).
   Japan's gains in China by `occupy` stages; the Phoney War a
   hold; the maps' `occupied`, measured as control (R62g0, ADR-930). 1940 in the West (R62g1, ADR-931): a nation
   overrun is annexed at its capitulation (Denmark a puppet), Vichy born, the occupied zone held at peace; `leave` (an
@@ -1953,7 +1961,8 @@ to 27 July 1953, then sets the world free.
   foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
   a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a),
   no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it
-  to be brought to (`ships`, `raises`, R253).
+  to be brought to (`ships`, `raises`, R253), and no save of it that, loaded and played on, is another world than the
+  one played on (`saved`, R252a).
   While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not

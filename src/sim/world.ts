@@ -1525,7 +1525,15 @@ export class World {
    */
   passesBy(n: number, a: number, e: number): boolean {
     if (!this.steered) return false;
-    return this.frozenFront(n, e) || (this.holds(a, e) && !this.track!.oneFront(n, a, e, this.tick, this.nations.cols.overlord));
+    return this.frozenFront(n, e) || (this.holds(a, e) && !this.oneFront(n, a, e));
+  }
+
+  /**
+   * Whether the hold between `a` and `e` is `n`'s with `e` too, and freezes no war in progress (`Track.oneFront`): one
+   * front of two allies from their war's first day. False in every other world.
+   */
+  oneFront(n: number, a: number, e: number): boolean {
+    return this.steered && this.track!.oneFront(n, a, e, this.tick, this.nations.cols.overlord);
   }
 
   /**

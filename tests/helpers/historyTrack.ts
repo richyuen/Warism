@@ -44,7 +44,7 @@ import { deltaE } from '../../src/shared/color';
 //           at two days' first hours running, in whatever cells (ROADMAP R239, ADR-1166; R243, ADR-1168), outside
 //           the area of a stage whose days are open between the two (`World.holdsGround` of its own cell): the track
 //           sets it down behind the line at a day's first hour, and in the hour a cell is taken under it, or takes
-//           it off. Not one on a march that goes by itself, unless the two hours find it in the one cell (R252c: one a
+//           it off. Not one on a march that goes by itself, unless the two hours find it in the one place (R252c: one a
 //           fight holds up), nor one the timeline keeps where it arrived for its stage. Before R243 the bar was two
 //           days in one cell, and a week in any (a guest on an ally's land that the held foe took cell by cell was set
 //           down each morning and overrun again the same day: a German and a Romanian on Finland's in August 1944), and
@@ -58,9 +58,10 @@ import { deltaE } from '../../src/shared/color';
 //           of a nation at war with a foe of the stage's taker, and not with the taker, is not found at two days' first
 //           hours running in contact with that foe's formation and out of the fight (ROADMAP R245, ADR-1174): the
 //           taker's own, its allies in its war, and a nation that fights that foe in a war of its own. The stages, their
-//           areas and whether one is shut are worked out here, apart from the track's. Before R243 the Americans beside
-//           the British in the days of France's stage of September 1944 stood so; before R245 the rule let in the
-//           taker's side of one war's record alone.
+//           areas and whether one is shut are worked out here, apart from the track's; a foe's formation is taken for the
+//           nation it stands for where it stands (R252a). Before R243 the Americans beside the British in the days of
+//           France's stage of September 1944 stood so; before R245 the rule let in the taker's side of one war's record
+//           alone.
 //   arrows  no land formation is drawn advancing (the worker's `advancing`, `FormationFlag.advancing`: a bold arrow) onto
 //           a cell that no holder beside it on its side may take, the timeline holding it (ROADMAP R244a, ADR-1171): as
 //           the territory system takes a cell, for the holder of a cell beside it (`frontNeighbours`) at war with the
@@ -101,7 +102,16 @@ import { deltaE } from '../../src/shared/color';
 //   raises  no land formation is raised (`FormationSpawned`) off its nation's home but for such a front, or for one of its
 //           own that is frozen, which the place reaches by land and lies nearer than home (R253). Before R253 the British
 //           were raised at Gibraltar for every held front of Europe, Asia and Africa.
+//   saved   the replay saved, loaded and played on is the one played on (ROADMAP R252a, ADR-1186): every SAVED_EVERY days
+//           (SAVED_LATER from 1950) a save is taken, and SAVED_DAYS later a world loaded from it and played as far has this
+//           one's hash. Before R252a 41 of 288 pairs of 15 days from the yearly starts had another (the own seed): what the
+//           planner keeps of the fronts from tick to tick was as it was before a hold began or ended. Not with `meddle`,
+//           which the world loaded does not have.
 
+/** How often a save is taken (days), from 1950 on, and how long it is played on (`saved`, R252a). */
+export const SAVED_EVERY = 120;
+export const SAVED_LATER = 720;
+export const SAVED_DAYS = 5;
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
 
@@ -163,18 +173,18 @@ function standing(w: World, days: Map<number, { target: number; n: number }>): s
 
 /**
  * The land formations found on a held foe's ground at this day's first hour (`left`, R239), no stage's days open between
- * the two; asked once a day, those seen kept in `seen` (by formation: the holder of its ground, its cell, whether it was
+ * the two; asked once a day, those seen kept in `seen` (by formation: the holder of its ground, its place, whether it was
  * on a march that does not wait). One read may find a formation there: the track's own look comes in the tick after it.
  * Two running may not: standing, or waiting on a march, in whatever cells (the look did not take it, or it was set down
- * and overrun again, R243); and on a march that does not wait, in the one cell (R252c: a march that gets no further in a
- * day goes nowhere, whatever holds it up. Before, such were passed over here as in the rule itself, and one in a fight
- * stood five days on Germany's ground).
+ * and overrun again, R243); and whatever its order, in the one place (R252c: a march that gets no further in a day goes
+ * nowhere, whatever holds it up. Before, such were passed over here as in the rule itself, and one in a fight stood five
+ * days on Germany's ground. By the place, not the cell (R252a): a retreat that ends in the cell has gone on in it).
  */
-function leftBehind(w: World, seen: Map<number, { holder: number; cell: number; goes: boolean }>): string[] {
+function leftBehind(w: World, seen: Map<number, { holder: number; place: number; goes: boolean }>): string[] {
   const c = w.formations.cols;
   const W = w.cells.w;
   const out: string[] = [];
-  const now = new Map<number, { holder: number; cell: number; goes: boolean }>();
+  const now = new Map<number, { holder: number; place: number; goes: boolean }>();
   w.formations.forEach((f) => {
     if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
     const nation = c.nation[f]!;
@@ -184,9 +194,10 @@ function leftBehind(w: World, seen: Map<number, { holder: number; cell: number; 
     if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.holdsGround(nation, holder, cell)) return;
     if (w.playerOrders.get(f)?.kind === PlayerOrderKind.kept) return;
     const goes = c.moving[f] === 1 && !waitsForFront(w, f);
+    const place = c.y[f]! * W + c.x[f]!;
     const was = seen.get(f);
-    now.set(f, { holder, cell, goes });
-    if (was?.holder === holder && (was.cell === cell || (!goes && !was.goes))) out.push(`left: a formation of ${tag(nation)} is found a second day on the ground of ${tag(holder)}, whose front the timeline holds`);
+    now.set(f, { holder, place, goes });
+    if (was?.holder === holder && (was.place === place || (!goes && !was.goes))) out.push(`left: a formation of ${tag(nation)} is found a second day on the ground of ${tag(holder)}, whose front the timeline holds`);
   });
   seen.clear();
   for (const [f, found] of now) seen.set(f, found);
@@ -330,9 +341,11 @@ function stagesDue(w: World): StageArea[] {
 /**
  * The land formations a stage's days leave out of its fight (`stage`, R245), at this day's first hour: in the area of an
  * open stage, in contact with a formation there of a nation at war with the stage's taker, their own nation not at war
- * with the taker, and in no fight. Asked once a day, those found kept in `seen` (the formation and the stage). One read
- * may find a formation so (its stage's days begin in this hour, or its foe came up after the hour's fight); two running
- * may not.
+ * with the taker, and in no fight. A foe's formation is asked for the nation it stands for where it stands (R243, R252a:
+ * a German division on the Social Republic's land, in the area of a Soviet stage of January 1945, is of the Italian front,
+ * the republic not at war with the Soviet Union). Asked once a day, those found kept in `seen` (the formation and the
+ * stage). One read may find a formation so (its stage's days begin in this hour, or its foe came up after the hour's
+ * fight); two running may not.
  */
 function leftOut(w: World, seen: Set<number>): string[] {
   const c = w.formations.cols;
@@ -343,8 +356,9 @@ function leftOut(w: World, seen: Set<number>): string[] {
     inContact(w, (a, b, ca, cb) => {
       for (const s of stages) {
         if (!s.inArea(ca) || !s.inArea(cb)) continue;
-        for (const [f, g] of [[a, b], [b, a]] as const) {
-          const [n, foe] = [c.nation[f]!, c.nation[g]!];
+        for (const [f, g, cg] of [[a, b, cb], [b, a, ca]] as const) {
+          const n = c.nation[f]!;
+          const foe = w.standsFor(c.nation[g]!, cg, n);
           const key = f * 65536 + s.i;
           if (!w.wars.atWar(foe, s.by) || w.wars.atWar(n, s.by) || c.engaged[f] === 1 || now.has(key)) continue;
           now.add(key);
@@ -704,6 +718,12 @@ export function arsenals(w: World): string[] {
   return [...w.warheads.entries()].filter(([, s]) => s.stock > 0).map(([n]) => TAGS_1938H[n - 1]!).sort();
 }
 
+const SAVED_FROM = (dayOfIso('1950-01-01') - dayOfIso('1938-01-01')) * 24;
+const quiet = (w: World): void => {
+  w.out.events.length = 0;
+  w.out.fires.length = 0;
+};
+
 /**
  * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
  * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
@@ -729,15 +749,27 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   breaks.add(`${label} day 0`, worldBreaks(sim.world).filter((l) => !l.startsWith('held')));
   let handover = new Map<string, string[]>();
   const waited = new Map<number, { target: number; n: number }>();
-  const behind = new Map<number, { holder: number; cell: number; goes: boolean }>();
+  const behind = new Map<number, { holder: number; place: number; goes: boolean }>();
   const hosted = new Map<number, string>();
   const leftOutOf = new Set<number>();
   const boats = new Map<number, Left[]>();
   const marching = new Set<number>();
   const taken = new Map<number, Taken>();
+  let saved: { tick: number; bytes: Uint8Array } | null = null;
+  let again: Sim | null = null;
   const heldAt = new Map(own ? HELD_BY.map((h) => [(dayOfIso(h[0]) - dayOfIso('1938-01-01')) * 24 + 12, h] as const) : []);
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
+    if (saved !== null && sim.tick === saved.tick + SAVED_DAYS * 24) {
+      again ??= new Sim({ scenario: '1938h', seed, assets });
+      again.load(saved.bytes);
+      again.step(SAVED_DAYS * 24, quiet);
+      if (again.hash() !== sim.hash()) breaks.add(`${label} day ${saved.tick / 24}`, ['saved: the replay saved and loaded is another than the one played on']);
+      saved = null;
+    }
+    // Off a day's first hour: a save may be taken in any.
+    const every = (sim.tick < SAVED_FROM ? SAVED_EVERY : SAVED_LATER) * 24;
+    if (!meddle && sim.tick % every === 12 * 24 + (Math.floor(sim.tick / every) * 7) % 24) saved = { tick: sim.tick, bytes: new Uint8Array(sim.save()) };
     if (sim.tick >= t.endTick) handover = new Map(sim.world.alliances.list.map((a) => [tag(a.leader), a.members.map(tag).sort()]));
     const next = t.next;
     let dueTo = next;

@@ -927,22 +927,54 @@ on separate P-cores (a ratio, not an absolute figure).
   - Done (mends ADR-1166 and ADR-1174's third decision, no ADR of its own): `setDownLeft` (`src/sim/track.ts`) takes a
     march that a fight holds up (`heldInFight`) as one that stands. Held by `trackBeside1938h.test.ts` (8 new tests,
     red before: a war apart or fought beside the taker's, the march on into the foe or to its own land beside it, two
-    seeds; the taker's own in its fight beside it left there) and by the checker's `left`, which now asks of a march
-    that does not wait whether two days' first hours find it in the one cell: on the code before lines on seeds 1938
-    (a Hungarian division on the Soviet Union's ground, 13 September 1944) and 2 (a Soviet one on Finland's, 30
-    November 1941), none on the six to 1991 with the rule. On sixteen seeds to September 1945 the clause decides for
-    71 formations, each in a fight as a transfer or a hold comes in a day's first hour: 42 British at Poland's
-    partition (28 September 1939), 5 British at the hold of 25 June 1940, 21 German as France is freed (15 September
-    1944), 3 German at Königsberg (9 April 1945): set down in that hour and no longer a day later. The census on
-    sixteen seeds (1938, 1 to 13, 37701, 38701; R252b's in brackets): large land fronts 24.2 a seed (24.1), with both
-    sides near 20.1 (20.0), engaged at the hour 13.5 (13.9), samples with both in a fight 364 (353); no seed under a
-    bar: near at least two thirds on each, D-Day 88 of 200 samples the least (70; bar 67); the own seed 22 of 24, 15
-    engaged (bar 9), D-Day 88, Uranus 27 of 28. The ten-year tests green (11, 829 s beside the starts'), the checker's
-    six seeds with no line; the match: Paris from 12 June 1940 and 872 French cells on the 22nd (15 June, 895), 10,385
-    Soviet cells after the stage of 1 December 1941 (10,107), the Soviet army 3,281k on 1 November 1942 (4,052k; bar
-    2,000k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 % and the
-    land held right 97.7, 97.4, 97.2, 97.5, 97.4, 97.2 %. The replay's five browser specs green by hand (15 passed).
-    Nothing here for the tick (the same look once a day).
+    seeds; the taker's own in its fight beside it left there) and by the checker's `left`, which asks of a march that
+    does not wait, too, whether two days' first hours find it in the one place (by the cell in this commit, by the
+    place since R252a: the lines first told here of the code before, seeds 1938 and 2, were retreats that ended in
+    their cell): on R252a's course a line on the own seed without the clause (10 September 1944, the Bulgarian
+    division), none on the six to 1991 with it. On sixteen seeds to September 1945 the clause decides for 71
+    formations, each in a fight as a transfer or a hold comes in a day's first hour: 42 British at Poland's partition
+    (28 September 1939), 5 British at the hold of 25 June 1940, 21 German as France is freed (15 September 1944), 3
+    German at Königsberg (9 April 1945): set down in that hour and no longer a day later. The census on sixteen seeds
+    (1938, 1 to 13, 37701, 38701; R252b's in brackets): large land fronts 24.2 a seed (24.1), with both sides near
+    20.1 (20.0), engaged at the hour 13.5 (13.9), samples with both in a fight 364 (353); no seed under a bar: near at
+    least two thirds on each, D-Day 88 of 200 samples the least (70; bar 67); the own seed 22 of 24, 15 engaged (bar
+    9), D-Day 88, Uranus 27 of 28. The ten-year tests green (11, 829 s beside the starts'), the checker's six seeds
+    with no line; the match: Paris from 12 June 1940 and 872 French cells on the 22nd (15 June, 895), 10,385 Soviet
+    cells after the stage of 1 December 1941 (10,107), the Soviet army 3,281k on 1 November 1942 (4,052k; bar 2,000k);
+    owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 % and the land held
+    right 97.7, 97.4, 97.2, 97.5, 97.4, 97.2 %. The replay's five browser specs green by hand (15 passed). Nothing
+    here for the tick (the same look once a day).
+- [x] R252a **In the replay a game saved and loaded goes another way than the one played on** (found by R252's proof).
+  The planner keeps the cells of each front from plan to plan (PLAN 7.139), and what their making asked of the
+  timeline's holds is not asked again as a hold begins or ends or a stage's days open and close; a save keeps no
+  front. 41 of 288 pairs of 15 days from the own seed's yearly starts of 1938 to 1956 end in another world; with no
+  front kept, none. AT: a replay's world saved and loaded in any hour has the hash of the one played on (a test, red
+  before, over holds that begin and end and a stage's days); a checker rule, with lines on the six seeds before and
+  none after; no pair of the yearly starts' differs; the replay's ten-year tests green with their figures, D-Day's
+  bar, the census at its bars; the tick; the pin unchanged.
+  - Done (ADR-1186): while the track steers a front's part is kept by the foes it is with, asked at each plan
+    (`frontsOn`, `src/sim/ai/operational.ts`): its own land's every enemy (with a frozen front, none of a hold that
+    freezes no war), a partner's those the partner may fight and the one front of two allies held from their war's
+    first day (`World.oneFront`). Held by `trackSaved1938h.test.ts` (12 tests, 11 red before) and by the checker's
+    `saved` (a save every 120 days, 720 from 1950, played on for five: lines on all six seeds before, read every 60
+    days, the first on 14 May 1938; none on the six to 1991). From the 54 yearly starts 1,296 pairs of 15 days, none
+    differs. The British of the Phoney War man its line by rule (24 of 32 by the border on 1 February 1940, 16 before;
+    ADR-1186), so the German attack of May 1940 is 2.3 (2.0), Paris by 22 June on 15 of sixteen seeds; and Germany's
+    own land in the Low Countries is its again as Britain's front is frozen (an `occupy`, one run of 96). The census
+    on sixteen seeds (R252c's in brackets): large land fronts 24.0 a seed (24.2), with both sides near 20.5 (20.1),
+    engaged at the hour 13.4 (13.5), samples with both in a fight 360 (364); no seed under a bar: near at least two
+    thirds on each, D-Day 112 of 200 samples the least (88; bar 67); the own seed 20 of 24, 13 engaged (bar 9), D-Day
+    166, Uranus 27 of 28. The ten-year tests green: ten of eleven in one run (1,196 s beside a census and two
+    campaigns), the own seed's checker with two lines of `left` in it, both a retreat that ended in its cell: the
+    question R252c had made asks by the place now, and the own seed's alone is green (two tests, 696 s alone); the
+    checker's six seeds with no line. The match: Paris from 12 June 1940 and 884 French cells on the 22nd (12 June,
+    872), 10,773 Soviet cells after the stage of 1 December 1941 (10,385), the Soviet army 4,730k on 1 November 1942
+    (3,281k; bar 2,000k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6
+    % and the land held right 97.7, 97.4, 97.1, 97.4, 97.3, 97.2 %. The replay's five browser specs green by hand (15
+    passed; two changed with the item, ADR-1186). The tick: the planner's part 0.23 to 0.27 ms a tick over the
+    replay's eight years, each code on its own course (on one state, 1942 from its start, 0.44 to 0.40); the tick 1.63
+    to 1.81, 1942's 2.30 to 3.19 and 1943's 2.15 to 2.52: the combat of the stages' days (0.53 to 1.13 in 1942). In
+    other worlds nothing.
 - [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
   R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
   26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from
@@ -986,34 +1018,35 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   not whose it is. Its cost as read (ADR-1170): several sittings and the replay proved again from 1938, every bar on
   six seeds. No AT yet: an item when the user takes it.
 - R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
-  probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these
-  marches (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to
-  their order); and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a
-  nation's land whole, by its holder: "round by its side's land" past the Sudan's line to a front that is fought may
-  need a question of two cells, ADR-1167's full cure). A march waits before a cell an enemy holds until the
-  territory system takes it (PLAN 1.14).
-  Land is taken by the cells' holders (`holdsLand`), so across an ally's held front none is, whoever stands there.
-  R236 closed a held foe's land to ways by the marcher's own nation (`passageOf`, `holdsPlan`), and a marcher whose
-  nation is free against that foe is still routed over it: it stands on its ally's land with its order for as long
-  as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the replay's own
-  seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before a foe's
-  cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on R243's
-  75 and 6,711 (ADR-1168). Not mostly for the fights its guests there no longer have: counted with days in a fight, to
-  9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a); why they
-  stand longer is not read. On R243's course: South Africa's on the Sudan's
-  land before Italy's 27 marches and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's
-  11 and 916; Palestine's and Transjordan's 5 each, 638 and 636; South Africa's and Southern Rhodesia's on Kenya's
-  8 and 816; Germany's on Finland's before the Soviet Union's 3 and 92 (the autumn of 1941); Ceylon's on the Raj's
-  before Japan's 3 and 79; Finland's on Germany's 2 and 24 (August 1944). And `stand`, with the step R236 shuts,
-  still asks a stage's days by the two nations (`holdsPlan`), as `left` did before R243 (ADR-1168's decision 5): a
-  march outside the stage's area is passed over in those days and its count begins again; not measured yet. AT:
-  that measured; `stand` asked by where the march stands (the hold of the nation it stands for, `World.standsFor`)
-  tells them on R243's code and is clean on the six seeds after: such a march goes round by its side's land or its
-  order ends, as R236's do; a test red before; the replay's ten-year tests green, their figures named; the pin
-  unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
-  guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
-  waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
-  it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
+  probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
+  (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);
+  and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a nation's land
+  whole, by its holder: "round by its side's land" past the Sudan's line to a front that is fought may need a question
+  of two cells, ADR-1167's full cure). A march waits before a cell an enemy holds until the territory system takes it
+  (PLAN 1.14). Land is taken by the cells' holders (`holdsLand`), so across an ally's held front none is, whoever
+  stands there. R236 closed a held foe's land to ways by the marcher's own nation (`passageOf`, `holdsPlan`), and a
+  marcher whose nation is free against that foe is still routed over it: it stands on its ally's land with its order
+  for as long as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the
+  replay's own seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before
+  a foe's cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on
+  R243's 75 and 6,711 (ADR-1168). Not mostly for the fights its guests there no longer have: counted with days in a
+  fight, to 9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a);
+  why they stand longer is not read. On R243's course: South Africa's on the Sudan's land before Italy's 27 marches
+  and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's 11 and 916; Palestine's and
+  Transjordan's 5 each, 638 and 636; South Africa's and Southern Rhodesia's on Kenya's 8 and 816; Germany's on
+  Finland's before the Soviet Union's 3 and 92 (the autumn of 1941); Ceylon's on the Raj's before Japan's 3 and 79;
+  Finland's on Germany's 2 and 24 (August 1944). And `stand`, with the step R236 shuts, still asks a stage's days by
+  the two nations (`holdsPlan`), as `left` did before R243 (ADR-1168's decision 5): a march outside the stage's area
+  is passed over in those days and its count begins again; not measured yet. AT: that measured; `stand` asked by where
+  the march stands (the hold of the nation it stands for, `World.standsFor`) tells them on R243's code and is clean on
+  the six seeds after: such a march goes round by its side's land or its order ends, as R236's do; a test red before;
+  the replay's ten-year tests green, their figures named; the pin unchanged. Its marches are those of
+  `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the guests' at the Sudan's and Kenya's
+  lines, none drawn advancing): ended, that case asks R244b's rule there (none waits at those lines), in the commit
+  that ends them, and is not dropped. (Its counts are of R243's course; R246a moved it from June 1940, and on 1
+  January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941. R252a's: on the own seed to
+  July 1945 132 marches of a week or more and 4,486 formation-days, 50 and 2,485 before it; the case finds its day
+  since, the first of days ten apart from 27 September 1940 with three.)
 
 Found by R253's proof, and parked here until the user says:
 

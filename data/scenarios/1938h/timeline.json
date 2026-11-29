@@ -1410,7 +1410,7 @@
    "kind": "buff",
    "nation": "GER",
    "buff": "attack",
-   "magnitude": 2.0,
+   "magnitude": 2.3,
    "until": "1940-06-25",
    "note": "The campaign in the West: the armour massed"
   },
@@ -1926,6 +1926,33 @@
    ],
    "until": "1944-06-06",
    "note": "No land front between Germany and Britain but the timeline's stages, to D-Day"
+  },
+  {
+   "date": "1940-06-25",
+   "hour": 1,
+   "kind": "occupy",
+   "by": "GER",
+   "of": [
+    "GER"
+   ],
+   "ring": [
+    [
+     2.5,
+     53.7
+    ],
+    [
+     7.4,
+     53.7
+    ],
+    [
+     7.4,
+     49.4
+    ],
+    [
+     2.5,
+     49.4
+    ]
+   ]
   },
   {
    "date": "1940-06-28",

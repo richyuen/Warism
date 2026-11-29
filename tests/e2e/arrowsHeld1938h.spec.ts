@@ -13,7 +13,7 @@ import { lookAt } from './mapView';
 // 1940: asked of Germany and France alone, the hold reads as lifted then); where land can be taken (Poland in
 // September 1939, a war the track holds no front of; the West from 10 May 1940) the advances are drawn as in any war.
 // ROADMAP R244a (ADR-1171): on an ally's held front a march is none either, its own nation free against the foe: the
-// Sudan's and Kenya's lines with Italy on 1 January 1941, where the advances of South Africa's, Southern Rhodesia's,
+// Sudan's and Kenya's lines with Italy in the winter of 1940-41, where the advances of South Africa's, Southern Rhodesia's,
 // Palestine's and Transjordan's divisions were drawn for months (asked of their own nations, not as the territory
 // system takes a cell, by the holders beside it). Pictures before and after in `docs/evidence/R244a/`.
 
@@ -128,33 +128,40 @@ test('the replay: no bold arrow across a held front, at any zoom; the fronts fou
     await page.screenshot({ path: path.join(out, `ardennes-1940-05-14-${m}m.png`) });
   }
 
-  // 1 January 1941 (ROADMAP R244a, ADR-1171): the Sudan's and Kenya's fronts with Italy are held ("raids, not
+  // The autumn of 1940 (ROADMAP R244a, ADR-1171): the Sudan's and Kenya's fronts with Italy are held ("raids, not
   // conquest", to May 1943). The armies of the nations beside the British there stand with marches onto Italy's land,
   // their own nations free against Italy: Palestine's and Transjordan's on the Sudan's border with Libya, South
   // Africa's and Southern Rhodesia's on Kenya's with Somaliland. No cell is taken there, for no holder beside the cells
-  // they press on may take one. Asked of each march's own nation, each was drawn advancing for months.
+  // they press on may take one. Asked of each march's own nation, each was drawn advancing for months. On which days
+  // three of them march there is the course's (1 January 1941 had three to R252c, and one from R252a on): the first
+  // found, ten days apart from 27 September 1940.
   const shots = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R244a') : out;
   mkdirSync(shots, { recursive: true });
-  await toDay(page, 1096);
-  expect(await page.locator('header').first().textContent()).toContain('1 January 1941');
-  const guests = await page.evaluate(
-    ({ places, tags }) => {
-      const v = window.__warsim!.view!;
-      const tagOf = new Map(window.__warsim!.hud.stats.value!.nations.map((n) => [n.id, n.name.replace('nation.', '')]));
-      return v
-        .formationIds()
-        .map((id) => ({ id, tag: tagOf.get(v.formationTitle(id)!.nation) ?? '?', at: v.formationPos(id)! }))
-        .filter((g) => tags.includes(g.tag) && v.formationMoving(g.id) && places.some(([x, y]) => Math.hypot(g.at[0] - x, g.at[1] - y) < 20))
-        .map((g) => ({ tag: g.tag, advancing: v.formationAdvancing(g.id) }));
-    },
-    { places: [SUDAN_LIBYA, KENYA], tags: GUESTS },
-  );
-  process.stderr.write(`R244a 1 Jan 1941: ${guests.length} marches of the guests at the two lines, ${guests.filter((g) => g.advancing).length} advancing: ${[...new Set(guests.map((g) => g.tag))].map((t) => `${t} ${guests.filter((g) => g.tag === t).length}`).join(', ')}\n`);
+  const marches = (): Promise<{ tag: string; advancing: boolean }[]> =>
+    page.evaluate(
+      ({ places, tags }) => {
+        const v = window.__warsim!.view!;
+        const tagOf = new Map(window.__warsim!.hud.stats.value!.nations.map((n) => [n.id, n.name.replace('nation.', '')]));
+        return v
+          .formationIds()
+          .map((id) => ({ id, tag: tagOf.get(v.formationTitle(id)!.nation) ?? '?', at: v.formationPos(id)! }))
+          .filter((g) => tags.includes(g.tag) && v.formationMoving(g.id) && places.some(([x, y]) => Math.hypot(g.at[0] - x, g.at[1] - y) < 20))
+          .map((g) => ({ tag: g.tag, advancing: v.formationAdvancing(g.id) }));
+      },
+      { places: [SUDAN_LIBYA, KENYA], tags: GUESTS },
+    );
+  let guests = await marches();
+  for (let day = 1000; guests.length < 3 && day <= 1700; day += 10) {
+    await toDay(page, day);
+    guests = await marches();
+  }
+  const date = (await page.locator('header').first().textContent())!.match(/\d+ [A-Z][a-z]+ \d{4}/)![0];
+  process.stderr.write(`R244a ${date}: ${guests.length} marches of the guests at the two lines, ${guests.filter((g) => g.advancing).length} advancing: ${[...new Set(guests.map((g) => g.tag))].map((t) => `${t} ${guests.filter((g) => g.tag === t).length}`).join(', ')}\n`);
   const pictures: [string, [number, number]][] = [['sudan-libya', SUDAN_LIBYA], ['kenya', KENYA]];
   for (const [name, at] of pictures) {
     for (const m of [1000, 400]) {
       await lookAt(page, ...at, m);
-      await page.screenshot({ path: path.join(shots, `${name}-1941-01-01-${m}m.png`) });
+      await page.screenshot({ path: path.join(shots, `${name}-${date.replace(/ /g, '-')}-${m}m.png`) });
       expect((await drawn(page)).bold.filter((t) => GUESTS.includes(t)), `the guests' bold arrows at ${name}'s line, ${m} m/px`).toEqual([]);
     }
   }

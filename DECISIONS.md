@@ -5,6 +5,87 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1186 · 2026-11-29 · accepted · While the replay runs a planner asks at each plan which enemies a front is with: a game saved and loaded goes on as the one played on (R252a)
+
+- **The case** (found by R252's proof, whose own test's world went another way after a save; ROADMAP R252a). The
+  planner keeps the cells of each holder's front from plan to plan and mends them at the cells that change hands
+  (`World.frontParts`, PLAN 7.139), by the holder and the planner's enemies. Which of those enemies the front is with,
+  it asked as it made the part: of the holds and the stages' days of that hour, as the planner that came first reads
+  them (its own front has its held foes, a partner's has not, ADR-971), for every planner with those enemies. A part
+  made before a hold began was the front all through it, one made in it was none when it ended, until the enemies
+  changed. And a save keeps no part: a game saved and loaded plans by fronts of the hour it was loaded in. Over 15
+  days from 288 saves (the own seed's yearly starts of 1938 to 1946, 1949, 1950 and 1956, each 15 days of the year:
+  `saveload.ts`) 41 worlds were others than the ones played on (1939 4, 1940 5, 1941 7, 1942 6, 1943 5, 1944 7, 1945
+  5, 1950 2); with every part forgotten each hour, none. The kept parts are the one cause: invariant I2 (SPEC §2.6),
+  broken in the replay, and the start from a year was not the replay's own year.
+- **Decision** (the sim's, while the track steers; every other world as before). A part is kept by the holder and the
+  enemies it is with, and which those are is asked at each plan (`frontsOn`), as a hold begins or ends and a stage's
+  days open or close:
+  1. Of its own land, with every enemy; but a planner with a frozen front somewhere (`World.frozenFront`: the Eastern
+     Front, China, the Pacific) with none it is held off from by a hold that freezes no war, outside a stage's days
+     (ADR-971's rule, kept apart from the partners' parts as it was).
+  2. Of a partner's land, with those the partner may fight (`foesOf`), and with one held off from both by one hold
+     from their war's first day (`World.oneFront`, R253's: the Phoney War, "whose armies man it", ADR-1184).
+  3. Which planner plans first decides nothing any more, nor what the front was before.
+- **Why the second.** Before, it was one or the other by who planned first and when: on sixteen seeds (1938, 1 to 13,
+  37701, 38701; `paris.ts`) a seed's mean of 16 of 32 British divisions in France stands by the line (60 km of
+  Germany's border or Belgium's) on 1 February 1940, 16 of 45 on 1 April and 45 of 53 on 9 May. With a partner's held
+  front never one (the plainer rule, tried first) 0 of 32, 0 of 45 and 45 of 53: the army of the Phoney War waits by
+  Nice. With the one front of two allies a front, 24 of 32, 32 of 45 and 41 of 53.
+- **What it costs, and the timeline's two events.** That army at the line makes the campaign of May 1940 the harder:
+  Paris fell by 22 June on all sixteen seeds before (9 to 15 June, 1,688 French cells Germany's on the 22nd, the mean)
+  and falls on fifteen with it. The `buff` of the German attack from 10 May goes from 2.0 to 2.3: 11 to 16 June and
+  1,710 cells, the own seed on the 12th; with 2.0 11 to 20 June and 1,739, the own seed on the 15th, with 2.5 two
+  seeds not (the date is chaotic, ADR-931, ADR-971; history's is the 14th). On the draft's first measures, before
+  R252c, 2.0 left the own seed's Paris French on the 22nd (3 seeds of sixteen), which is why it was looked for; on the
+  tree as committed the choice is of the dates alone. And an `occupy` of Germany's own land in the Low Countries and
+  northern France, an hour after Britain's front is frozen on 25 June (no note, so not told): on one run of 96
+  (`foot.ts`, seed 37701) a British foothold of four cells by Amsterdam stood at the freeze, kept by the hold to 1944
+  with 1,061k of Germany's men at it, D-Day's window 48 of 200 samples (bar 67). R252b turned back the boats that came
+  after the freeze; this is the one that came before.
+- **Not done.** Frontier parts made again for every plan (no keeping): the tick (PLAN 7.139). A part's making noted in
+  the save: what is derived is not saved, and the stale answer would be saved with it. The hold's hours as events that
+  empty the parts: every stage's days open and close by the armies' odds too (ADR-977), at any hour.
+- **Consequences.**
+  - The course is another from September 1939 on; the pin of seed 99 has no track and is unchanged, and so is every
+    other world's course (`steered` is false in it).
+  - The census on sixteen seeds: large land fronts 24.0 a seed, with both sides near 20.5, engaged at the hour 13.4,
+    samples with both in a fight 360 (24.2, 20.1, 13.5 and 364 at R252c); no seed under a bar: near at least two
+    thirds on each, D-Day 112 of 200 samples the least (88 before; bar 67); the own seed 20 of 24, 13 engaged (bar 9),
+    D-Day 166, Uranus 27 of 28.
+  - Two questions of the checker's mended, each with a false line on this course: `stage` takes a foe's formation for
+    the nation it stands for where it stands (R243: a German division on the Social Republic's land, in the box of a
+    Soviet stage of January 1945, is of the Italian front; seeds 1 and 5), and `left` asks by the place, no longer by
+    the cell (R252c's own; a retreat that ends in the cell; the own seed, a Hungarian and a Romanian division in
+    Karelia, August 1944).
+  - The stages' days are fought again: from the start of 1942, the year through, 1,211 formation-days in a fight by
+    the code before, 4,321 with the rule, 5,618 by the code before with its parts forgotten each hour (`fights.ts`):
+    the stale parts had kept the armies of the East off the line in the weeks before its stages (19 to 25 August 1942:
+    none in a fight, 100 to 294 a day now).
+  - The tick: the planner's part 0.23 to 0.27 ms a tick over the replay's eight years, each code on its own course (on
+    one state, 1942 from its start, 0.44 to 0.40); the tick 1.63 to 1.81, 1942's 2.30 to 3.19 and 1943's 2.15 to 2.52:
+    the combat of the stages' days (0.53 to 1.13 in 1942). In other worlds nothing.
+  - Two browser specs read the own seed's course on one day. `arrowsHeld1938h` finds its day now (the guests' three
+    marches and more at the Sudan's and Kenya's lines, the first of days ten apart from 27 September 1940: 17 October,
+    four; 1 January 1941 has one; none drawn advancing): R244b's marches are still there (on the own seed to July 1945
+    132 of a week or more and 4,486 days, 50 and 2,485 before; on seeds 1 and 2 88 and 107 for 76 and 142).
+    `arrowReach1938h` counts as past the front what lies on the foe's land: one arrow of 14 May 1940 clips 5 px of a
+    French cell, runs on over 16 of Germany's and ends 10 into the cell it presses on, 1.59 cells from where it first
+    touched the foe's.
+- **Stands on** (ADR-803). ADR-971 (a planner's own front across a frozen hold, not a partner's copy): its tests in
+  `trackLevers1938h.test.ts`, green before and after. ADR-1184 (R253: the Phoney War's armies man it; what no army is
+  brought to): `trackShips1938h.test.ts`, green before and after, its `passesBy` the same question by
+  `World.oneFront`. PLAN 7.139 (the kept parts are what one made now would be): `frontParts1938.test.ts`, green before
+  and after; `staleFrontParts` 0 in the replay's worlds too. ADR-1185, ADR-931, ADR-972: as they are.
+- **Read.** `trackSaved1938h.test.ts`, 12 tests, 11 red before: five worlds on two seeds (a hold a day into the war,
+  the same over on 14 January, a hold from the war's first day, the same over, a stage's days and its stage), the same
+  hash each day as played on, with the parts forgotten each hour and from a save every four days, in a day's first
+  hour and the middle of one; and the British of the Phoney War at the line, off a frozen one, and back as a stage's
+  days open or the hold ends. The checker's `saved` (a save every 120 days, 720 from 1950, played on for
+  five): lines on all six seeds without the rule (read with a save every 60 days: the first on 14 May 1938), none on
+  the six to 1991 with it. From the 54 yearly
+  starts 1,296 pairs of 15 days: none differs.
+
 ## ADR-1185 · 2026-11-29 · accepted · Boats bound for a coast the timeline holds their nation off from turn back (R252b)
 
 - **The case** (found by R252a's proof; ROADMAP R252b). Britain's front with Germany is frozen on 25 June 1940, with

@@ -1410,3 +1410,29 @@
   passed.
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,855 tests, 432 s; `snapshot-perf` red
   in the run and green alone, as the gate runs it again). The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R252a: a replay saved and loaded goes on as the one played on (ADR-1186)
+
+- Found by R252's test, whose worlds went another way after a save: `saveload.ts` over the yearly starts (41 of 288
+  pairs of 15 days), and the same with `frontParts` forgotten each hour (none). What a part's making asked is not in
+  its key.
+- Two readings of a partner's held front tried on sixteen seeds to 22 June 1940 (the plainer one leaves the British at
+  Nice to May); the campaign in the West measured with the buff at 2.0, 2.15, 2.3 and 2.5. The footholds at the freeze
+  (`foot.ts`, 96 runs: one).
+- Two items found by its proof went first: R252b (boats bound for a coast closed since they sailed) and R252c (a march
+  a fight holds up).
+- The checker's new rule `saved` is run by the six ten-year tests. Its proof's first run: lines of `stage` on seeds 1
+  and 5 and of `home` on the own seed (R252c's entry); its second, on R252c: two lines of `left` on the own seed, a
+  Hungarian division in Karelia (8 August 1944: beaten at 64.2° N 34.7° E, its retreat ends at 03:00 of the 9th in the
+  cell that midnight found it in, and it waits there to the 10th, when the look takes it) and a Romanian one on the
+  20th. The question asked by the cell, R252c's; it asks by the place now.
+- With that, R252c's line "on the code before lines on seeds 1938 and 2" is corrected in ROADMAP: those two were
+  retreats as well. By the place the code before has no line on the six seeds of R252b's course, and one on R252a's
+  (the own seed, 10 September 1944: the Bulgarian division R252c was made for), none with the clause.
+- Its own proof: the census on sixteen seeds, the yearly starts rebuilt (54), the ten ten-year tests (the own seed's
+  again alone: two tests, 696 s), 1,296 pairs from the starts, a tick pair; figures in ROADMAP R252a. Browser specs by hand:
+  `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15 passed; two changed
+  with the item, ADR-1186.
+- The gate: `data/` and `tests/helpers/` changed, so the unit stage ran whole (527 files, 2,867 tests, 439 s;
+  `snapshot-perf` red in the run and green alone, as the gate runs it again; the two changed specs, 2 passed). The pin
+  of seed 99 unchanged; typecheck, lint, build green.
