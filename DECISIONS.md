@@ -41,7 +41,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   do not aim there afresh; `invasionBound1938`, `ferry1938`, `landing1938` green before and after. PLAN 7.35b4b (a transport
   group's home is its nation's ports): the same ports, without those on the land left.
 
-## ADR-1177 · 2026-11-28 · proposed, the user's decision · The American and British armies mass at a foothold the AI made in Asia in 1942: whether it joins Batch 61 before the critic run (R248; rewritten after R246b)
+## ADR-1177 · 2026-11-28 · the user's decision ("Yes, let's take R248 before critic run") · The American and British armies mass at a foothold the AI made in Asia in 1942: R248 joins Batch 61 before the critic run (rewritten after R246b)
 
 - **The question.** ADR-1175 said it was not known where the armies go with R246's ring mended. Read after R246a, and again
   after R246b: out of the Arctic and out of East Africa, and to Borneo, a front history did not have. Does its mend join
@@ -68,6 +68,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   front the timeline holds. Both are rules of the sim, next to the cure parked by ADR-1170; with them the cases would not
   arise one by one.
 - **Not known yet.** Where the armies go after it: at home, or the next held front (New Guinea, India's border).
+- **Ruled** (the user, 2026-11-28: "Yes, let's take R248 before critic run"). R248 is an item of Batch 61, after R247. The
+  batch closes after it, then the critic run and the release (the closing of ADR-1170 and ADR-1175, amended). R249, the full
+  cure of the holds and R244b stay parked until after the release.
 
 ## ADR-1176 · 2026-11-28 · accepted · R246 in two parts: Svalbard's ring (R246a), and East Africa, where the British army now fights (R246b)
 

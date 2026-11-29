@@ -1202,3 +1202,13 @@
   rule (ADR-914).
 - The gate: `data/` changed, so the unit stage ran whole (521 files, 2,786 tests). One red in the crowd, `snapshot-perf`,
   green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+- Read again after the push on the committed tree, the eight seeds and seven dates (the advisor's question: some of those
+  figures were the draft's bundle): the cells held by Italy or Germany between 20 and 55° E, 12° S and 22° N are Libya's 270
+  by Kufra on the four dates to 4 November 1942 and none on 14 May, 9 and 10 September 1943, on each. The draft's bundle
+  read another hash on seed 2 on 20 May 1941 (9fff3ba2 for 6ed9b853, alike from 1 June): it sent the boats to any port of
+  their nation's, the lost land's own too, as a bundle of today's tree without that clause does (9fff3ba2 again).
+
+## 2026-11-28 — R248 joins Batch 61 (ADR-1177, the user's decision)
+
+- The user: "Yes, let's take R248 before critic run". R248 moved from ROADMAP.md's parked section to Batch 61 after R247, with
+  its box; the critic run and the release after it. R249, the full cure of the holds and R244b stay parked.

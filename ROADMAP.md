@@ -703,13 +703,34 @@ on separate P-cores (a ratio, not an absolute figure).
   tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged. (The figures
   above are of R245's course. R246a moved it from June 1940: 18 American formations, 204k men, stand in France on 1
   September 1944 and none on 1 October; R246b again from May 1941: read again when it starts.)
+- [ ] R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American and the
+  British army mass at it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the
+  Philippines (6 May, the Americans in their ring taken); landings the AI makes before and after them are not undone,
+  and the hold of 22 July 1942 ("The Pacific: the timeline's stages") freezes the line they reached. The planner masses
+  the armies at it. By seed on 22 July 1942 on R246b's course (`.cache/r246/pacific.ts`; cells of land that is not its
+  holder's by the start of 1938): the own seed 953 of Borneo American and 14 British; seeds 1 to 5 Burma 342 American,
+  Borneo 962 British, 387 British, 935 British, 943 American; 37701 Borneo 604 British and Burma 3 American; 38701
+  Borneo 846 British. On the own seed on 1 January 1944 86 of 124 American formations (942k of 1,383k men) stand in
+  Borneo, and 28 of 37 British (249k of 340k) there and at Hong Kong, none of them in a fight; in 1945 118 of 157 in the
+  Indies and Sarawak, and 41 of 58. On R246a's course it was 170 cells and 42 of 122 American (the British in French
+  Somaliland); on R245's none on the own seed and seed 4, the Philippines (225 to 251 cells) on 1, 2, 3 and 5; R246c
+  took the Philippines' away, and its Americans went to Burma on four seeds. The likely mend, the timeline's: on the
+  hold's day the land of the Indies, British Borneo, the Philippines and Burma held as the map of 1 November 1942 draws
+  it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United Kingdom
+  holds a cell of Borneo, Java, Sumatra, the Philippines or Burma that the map of 1 November 1942 gives Japan, from 23
+  July 1942 to 1 January 1944; on the own seed's starts of 1943 and 1944 at most a tenth of the American and of the
+  British formations stand there, and where they stand is named; the land held right on 1 November 1942, 5 June 1944 and
+  1 June 1945 at least R246a's (96.0, 96.4, 96.0 %; 95.0, 94.6, 93.5 now); a test of the timeline red before; the
+  replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
+  pin unchanged.
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
 Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
 until after this batch's release, R244b out of Batch 61 so that it closes after R244c, R242 and R245; or the cure the
 next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61; R246 and R247, found by
-its count, joined the batch after it (the user's "Yes, take both", ADR-1175).
+its count, joined the batch after it (the user's "Yes, take both", ADR-1175), and R248, found by R246's read, after R247 (the
+user's "Yes, let's take R248 before critic run", ADR-1177).
 
 Not a batch: its entries have no box, so none is open, "continue" takes none, and the critic does not wait on them (it
 runs when no batch has an open item, ADR-1039). The section stays in ROADMAP.md at the release, whose commit moves the
@@ -750,30 +771,6 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
   it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
-
-Found by R246a's read, and parked here until the user says (ADR-1177, proposed, the user's decision: into Batch 61 before
-the critic run, as advised; or left here until after the release):
-
-- R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American and the
-  British army mass at it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the
-  Philippines (6 May, the Americans in their ring taken); landings the AI makes before and after them are not undone,
-  and the hold of 22 July 1942 ("The Pacific: the timeline's stages") freezes the line they reached. The planner masses
-  the armies at it. By seed on 22 July 1942 on R246b's course (`.cache/r246/pacific.ts`; cells of land that is not its
-  holder's by the start of 1938): the own seed 953 of Borneo American and 14 British; seeds 1 to 5 Burma 342 American,
-  Borneo 962 British, 387 British, 935 British, 943 American; 37701 Borneo 604 British and Burma 3 American; 38701
-  Borneo 846 British. On the own seed on 1 January 1944 86 of 124 American formations (942k of 1,383k men) stand in
-  Borneo, and 28 of 37 British (249k of 340k) there and at Hong Kong, none of them in a fight; in 1945 118 of 157 in the
-  Indies and Sarawak, and 41 of 58. On R246a's course it was 170 cells and 42 of 122 American (the British in French
-  Somaliland); on R245's none on the own seed and seed 4, the Philippines (225 to 251 cells) on 1, 2, 3 and 5; R246c
-  took the Philippines' away, and its Americans went to Burma on four seeds. The likely mend, the timeline's: on the
-  hold's day the land of the Indies, British Borneo, the Philippines and Burma held as the map of 1 November 1942 draws
-  it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United Kingdom
-  holds a cell of Borneo, Java, Sumatra, the Philippines or Burma that the map of 1 November 1942 gives Japan, from 23
-  July 1942 to 1 January 1944; on the own seed's starts of 1943 and 1944 at most a tenth of the American and of the
-  British formations stand there, and where they stand is named; the land held right on 1 November 1942, 5 June 1944 and
-  1 June 1945 at least R246a's (96.0, 96.4, 96.0 %; 95.0, 94.6, 93.5 now); a test of the timeline red before; the
-  replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
-  pin unchanged.
 
 Found by R246b's read, and parked here until the user says (small, no player has named it):
 
