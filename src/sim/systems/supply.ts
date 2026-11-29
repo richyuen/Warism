@@ -29,6 +29,12 @@
  * not in contact gets ORG_RATE of org back per hour (PLAN 3.5a: none in contact).
  * With no org left there its vehicles and towed guns break down: BREAKDOWN_PER_DAY of them a
  * day besides (PLAN 3.2d).
+ *
+ * While the historical track steers (ROADMAP R251, ADR-1188) a formation on ground foreign to it (`foreignTo`: at
+ * peace with it, neither of its realm nor beside it in a war) is fed there too, and on its march home. In a replay only
+ * the timeline makes a stranger, by a peace, a birth or a transfer under the armies that stand there, and the march home
+ * (`repatriationSystem`) was unfed: on the scenario's own seed the Soviet army of Finland lost 178,000 men on it in March
+ * 1940, that of Poland 146,000 in May 1945, the British of Malaysia 356,000 in August 1966.
  */
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
@@ -37,6 +43,7 @@ import { Mobility } from '../nav/grid';
 import { airOf, Domain, navOf, type World } from '../world';
 import { AIR_SUPPLY, airSuperiority } from './airSuperiority';
 import { bleedFormation, breakDown } from './elements';
+import { foreignTo, HOME_MARCH } from './movement';
 import { markSeaLinks, seaBeaches, seaFeeds, type SeaFeeds } from './seaSupply';
 
 /** Network refresh period (12 h since PLAN 1.25: armies in motion keep it dirty; dry within 12 + 8 h). */
@@ -83,6 +90,11 @@ const TERRAIN_ATTRITION = terrainJson.terrain.map((t) => t.supplyAttrition);
 export function blocOf(world: World, nation: number): number {
   const o = world.nations.cols.overlord[nation] ?? 0;
   return o !== 0 ? o : nation;
+}
+
+/** Whether the network of bloc `net` (0: none) feeds a formation of `nation`, whose bloc is `bloc`. */
+export function netFeeds(world: World, nation: number, bloc: number, net: number): boolean {
+  return net !== 0 && (net === bloc || world.wars.sameSide(net, bloc) || world.wars.sameSide(net, nation));
 }
 
 const seeds: number[] = [];
@@ -664,8 +676,10 @@ export function supplySystem(world: World): void {
   const wrap = world.settings.loopingMap;
   let nation = 0;
   let bloc = 0;
+  // While the historical track steers, a formation on ground foreign to it, or on its march home, is fed (ROADMAP R251, ADR-1188).
+  const { steered } = world;
   /** Whether the network `net` feeds the formation at hand. */
-  const feeds = (net: number): boolean => net !== 0 && (net === bloc || world.wars.sameSide(net, bloc) || world.wars.sameSide(net, nation));
+  const feeds = (net: number): boolean => netFeeds(world, nation, bloc, net);
   // A nation's air superiority by air zone, this hour (PLAN 5.8t1): the same for each of its formations there.
   const air = world.airPower.size > 0 ? airOf(world) : null;
   const zones = air ? air.zoneOf : null;
@@ -707,10 +721,10 @@ export function supplySystem(world: World): void {
     const cell = Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
     nation = c.nation[id]!;
     bloc = blocOf(world, nation);
-    let inSupply = feeds(supply[cell]!);
+    const ctl = controller[cell]!;
+    let inSupply = feeds(supply[cell]!) || (steered && (foreignTo(world, nation, ctl) || (c.home[id] === HOME_MARCH && !world.wars.atWar(nation, ctl))));
     let beach = false;
     if (!inSupply) {
-      const ctl = controller[cell]!;
       const ctlBloc = ctl === 0 ? 0 : blocOf(world, ctl);
       const own = ctl !== 0 && (ctlBloc === bloc || world.wars.sameSide(ctl, nation) || world.wars.sameSide(ctlBloc, bloc));
       if (!own) {

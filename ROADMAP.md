@@ -1000,7 +1000,7 @@ on separate P-cores (a ratio, not an absolute figure).
     98.0, 97.6 % and the land held right 97.7, 97.4, 97.1, 97.4, 97.3, 97.2 %. The replay's five browser specs green
     by hand (15 passed); pictures in `docs/evidence/R252/`. Found: Belgium and Luxembourg neutral from their freeing
     (R255, parked).
-- [ ] R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read;
+- [x] R251 **In the replay the armies on an ally's ground march home unfed at the surrender** (found by R247's read;
   ADR-1180). On 8 May 1945 Germany's wars end, and with them every side: what stands on an ally's ground is a stranger
   there at 00:00 and walks to its own zone without supply. Read on R248a's course (`.cache/r248/ve.ts`), all of a
   nation's in Europe and North Africa, 8 May to 15 June: Americans 288k to 110k men (own seed), 206k to 125k, 245k to
@@ -1013,6 +1013,29 @@ on separate P-cores (a ratio, not an absolute figure).
   United Kingdom, Canada and the Soviet Union in Europe and their pools together are no fewer on 15 June 1945 than 95 %
   of 8 May's; a test red before; the replay's ten-year tests green with their figures; the checker's six seeds; the pin
   unchanged.
+  - Done (ADR-1188), by the sim for every such date while the track steers, and by the timeline: a formation on ground
+    foreign to it is fed there and on its march home; the march ends on its nation's own network, or with none in
+    reach over land, or a war across its way, it is set on its spawn point at once; a stranger on a march the AI
+    ordered goes home too, unless the march leads to where it is fed. On 8 May 1945 a `redeploy` to their zones for
+    the Americans, the British and the Canadians; `withdraw` for Vichy's army (27 November 1942) and Hungary's (8 May
+    1945), left with no home. The AT read by the same formations (the pools of 3 to 7 million make "with their pools"
+    true of any loss): their men of 8 May on 15 June, seeds 1938 and 1 to 5, before and after: Americans 88.8, 78.4,
+    44.2, 103.3, 65.5, 89.7 % and 111.2, 111.8, 110.0, 108.6, 111.5, 120.1 %; Canadians 99.4, 80.4, 81.1, 79.2, 78.5,
+    98.3 % and 100.0 % on each; Soviets 95.1, 99.6, 89.8, 98.4, 98.1, 94.0 % and 100.0 % on each but seed 4's 99.6 %;
+    British 98.0 to 99.7 % and 100.0 %. Held by `trackStranger1938h.test.ts` (30 tests, 27 red before),
+    `historyMatch1938h` and the checker's new rule `strangers` (no line on six seeds to 1991; 158, 173, 152, 160, 147
+    and 164 before). The census on sixteen seeds (R252's in brackets): large land fronts 24.0 a seed (24.0), with both
+    sides near 20.4 (20.6), engaged at the hour 14.4 (13.9), samples with both in a fight 367 (373); no seed under a
+    bar: near at least two thirds on each, D-Day 140 of 200 samples the least (112; bar 67); the own seed 19 of 24, 14
+    engaged (bar 9), D-Day 145, Uranus 27 of 28. The ten-year tests green (11, 1,395 s beside the starts'), no warning
+    of a seed's checker; the match: Paris from 12 June 1940, 916 French cells on the 22nd (884), 10,210 Soviet cells
+    after the stage of 1 December 1941 (10,773; bar 6,000), the Soviet army 3,614k on 1 November 1942 (4,730k; bar
+    2,000k; 3,281k to 4,730k on the last items' courses); owners right on the six maps of 1940-07-01 to 1945-06-01
+    98.5, 98.1, 98.2, 98.5, 98.1, 97.6 % (98.5, 98.1, 98.2, 98.5, 98.0, 97.6) and the land held right 97.7, 97.4,
+    96.8, 97.1, 97.2, 97.2 % (97.7, 97.4, 97.1, 97.4, 97.3, 97.2). The replay's five browser specs green by hand (15
+    passed); pictures in `docs/evidence/R251/`; the tick of two months of 1944 2.19 ms before and 2.20 with it (both
+    at once, swapped). Found: the general question, with the armies of West Germany in 1949 and the garrisons of
+    enclaves that no network reaches (R256, parked).
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
@@ -1076,6 +1099,17 @@ Found by R253's proof, and parked here until the user says:
   to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
   January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
   census at its bars; the checker's six seeds; the pin unchanged.
+
+Left by R251, and parked here until the user says:
+
+- R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
+  leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
+  with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a
+  war bars the way (ADR-222): in the replay to 1975 2.86M men on the own seed before R251. An alliance makes no guest:
+  in the replay the American and British armies of West Germany go home on 23 May 1949. And land of a nation's that no
+  network of its reaches and no foe holds in (the British zone of Austria, 1945 to 1955; a strip of the Carpathians)
+  starves its own garrison. To decide: feed a stranger everywhere; let an ally's army stay; feed a garrison at peace.
+  It moves the pin of seed 99. No AT yet: an item when the user takes it.
 
 Found by R252's read, and parked here until the user says:
 

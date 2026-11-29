@@ -789,7 +789,11 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   [ADR-222]; a formation is set on its spawn point only where no land leads there
   (`FormationSentHome`: the player is told of one of theirs below the ticker, ROADMAP R20). The
   player's sent home in one day start are also one `FormationsSentHome` (the nation, how many), kept
-  in History and told by one row naming the first and counting the rest (ROADMAP R21d).
+  in History and told by one row naming the first and counting the rest (ROADMAP R21d). While the
+  replay's timeline steers (R251, ADR-1188) such a formation is fed on that ground and on the way
+  (§4.1); an AI's march it was on ends too, unless it leads to where a network feeds it; the way home
+  is to the nearest cell on its nation's own network; and with none in reach over land, or a war across
+  its way, it is set on its spawn point at once.
 - *God commands:* `forceWar`, `forcePeace`, `setWarFightToDeath`.
 
 **Alliances** [ADR-30] (`src/sim/systems/alliances.ts`, monthly):
@@ -985,7 +989,9 @@ month's start only).
 - **A formation's supply** (0–1, hourly; fleets, wings and troops aboard are not fed this way): fed
   when its cell is on its bloc's or a partner's network, or, off its own side's ground, a network lies
   within `SUPPLY_REACH` (2 cells, Chebyshev, scaled); else from the beach layer (`supplyBeach`, saved:
-  landings supplied over the shore, §6.2). Fed: + `SUPPLY_RATE` (1/8) an hour, × (1 + the air
+  landings supplied over the shore, §6.2); and while the replay's timeline steers on ground foreign to it
+  (`foreignTo`: a nation's at peace with it, neither of its realm nor beside it in a war) and on its march
+  home but on a foe's ground (§3.5, R251, ADR-1188). Fed: + `SUPPLY_RATE` (1/8) an hour, × (1 + the air
   superiority term, §6.3); beach-fed: towards `BEACH_SUPPLY` (0.75) at `BEACH_RATE` (1/16). Unfed: −1/8,
   and − `MARCH_BURN` (1/320) × its template's fuel while marching and not engaged. An encircled
   formation is dry within 8–20 hours.
@@ -1938,7 +1944,9 @@ to 27 July 1953, then sets the world free.
   fronts are held between their stages and move by them alone (R62h0, ADR-935); stages both ways, Italy's
   armistice and the Italian Social Republic (R62h1, ADR-936); D-Day to Germany's surrender, the states restored and
   Germany in zones (R62h2, ADR-937), the armies of Normandy marched to the line by `redeploy` in September and November
-  1944 (R252, ADR-1187: that front is France's and frozen, so no planner of theirs has a sector on it). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
+  1944 (R252, ADR-1187: that front is France's and frozen, so no planner of theirs has a sector on it) and to their zones
+  on 8 May 1945 (R251, ADR-1188; with the armies left no home taken off by `withdraw`: Vichy's on 27 November 1942,
+  Hungary's on 8 May 1945). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
   Hiroshima and Nagasaki the only ones: the AI strikes nothing while the track steers), the Soviet entry, Japan's
   surrender, the colonies born again. 1946-49 (R62i1, ADR-940): the new states born on the lines history drew,
   their wars held on them. The Chinese civil war by stages of transfer (R62i2, ADR-941): `capital` (a seat
@@ -1962,7 +1970,9 @@ to 27 July 1953, then sets the world free.
   foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
   a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a),
   no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it
-  to be brought to (`ships`, `raises`, R253), and no save of it that, loaded and played on, is another world than the
+  to be brought to (`ships`, `raises`, R253), no land formation on ground foreign to it, or on its march home, at supply 0
+  a second day running, none there a second day that is not on its way home, its nation with a home, nor on its way for
+  `HOMEWARD_DAYS` (150) (`strangers`, R251), and no save of it that, loaded and played on, is another world than the
   one played on (`saved`, R252a).
   While it steers
   the invasion AI lands only within an objective of the lander's

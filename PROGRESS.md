@@ -1452,3 +1452,22 @@
   Pictures of 1 January 1945 looked at, before and after. Nothing for the tick.
 - The gate: `data/` changed, so the unit stage ran whole (528 files, 2,870 tests; `snapshot-perf` red in the run and
   green alone, as the gate runs it again). The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R251: the armies of a peace go home with their men (ADR-1188)
+
+- Read first: the AT's "with their pools" is true of any loss (pools of 3 to 7 million), so it is read by the same
+  formations, wherever they stand. Traced on seed 2 (`trace.ts`); then the cause read over the whole replay
+  (`home.ts`), which is why the mend is a rule and not one date's events.
+- Drafts measured on six seeds: the feeding alone (divisions starved in the Givet pocket and in the British zone of
+  Austria); with the marches of the AI's turned home (the bar met; 13 Commonwealth formations on Siam's beach sent
+  home by it, found by listing every formation sent home, `sent.ts`); with the march's own cell and its end asked (a
+  march over a border's corner, 57 such steps on the 1938 map); with the timeline's orders of 8 May (all 15 Americans
+  in their zone on six seeds). Two armies with no home left lived on as stacks (Vichy's 674 days, Hungary's up to 541:
+  `stretch.ts`): the two `withdraw` events.
+- Its proof: the test red before on 27 of 30 and green after, the census on sixteen seeds, the checker with the new
+  rule on six seeds to 1991 before and after, the yearly starts rebuilt (54), the ten-year tests (11 passed, 1,395 s
+  beside the starts). Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`,
+  `trackView1938h`: 15 passed. Pictures of 15 June 1945 looked at, before and after. The tick of two months of 1944
+  2.19 ms before and 2.20 with it (both at once, swapped).
+- The gate: `data/`, `tests/helpers/` changed, so the unit stage ran whole (2,900 tests in 529 files, 440 s;
+  `snapshot-perf` red in the crowded run and green alone). The pin of seed 99 unchanged; typecheck, lint, build green.

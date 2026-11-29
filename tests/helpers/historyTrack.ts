@@ -102,6 +102,14 @@ import { deltaE } from '../../src/shared/color';
 //   raises  no land formation is raised (`FormationSpawned`) off its nation's home but for such a front, or for one of its
 //           own that is frozen, which the place reaches by land and lies nearer than home (R253). Before R253 the British
 //           were raised at Gibraltar for every held front of Europe, Asia and Africa.
+//   strangers  a land formation on ground foreign to it (its holder of another realm, not at war with it, of no side of a war
+//           with it, with no foe of both: read from the war records) is fed there and on its march home, and goes home at once
+//           (ROADMAP R251, ADR-1188). Out of a fight, not on a retreat, with no order of the timeline's, its nation with a home
+//           (`spawnPoint`), it is not found so at two days' first hours running but on its march home (`HOME_MARCH`), on a walk
+//           back (`HOME_BACK`) or on a march that leads to its own land or its side's; nor on its way at HOMEWARD_DAYS days'
+//           first hours running. And with a home or none it is not found at supply 0 at two. Before R251 the armies of a peace,
+//           a birth or a transfer walked home unfed (the Americans of Germany lost 11 to 56 % of their men from 8 May to 15
+//           June 1945 on five seeds of six), however far: the French army of Korea walked home from China for months.
 //   saved   the replay saved, loaded and played on is the one played on (ROADMAP R252a, ADR-1186): every SAVED_EVERY days
 //           (SAVED_LATER from 1950) a save is taken, and SAVED_DAYS later a world loaded from it and played as far has this
 //           one's hash. Before R252a 41 of 288 pairs of 15 days from the yearly starts had another (the own seed): what the
@@ -112,6 +120,8 @@ import { deltaE } from '../../src/shared/color';
 export const SAVED_EVERY = 120;
 export const SAVED_LATER = 720;
 export const SAVED_DAYS = 5;
+/** The days' first hours running at which a formation may be found on its way home over foreign ground (`strangers`, R251). */
+export const HOMEWARD_DAYS = 150;
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
 
@@ -547,6 +557,69 @@ function sentHome(w: World, ev: ArrayLike<number>, marching: Set<number>): strin
   return out;
 }
 
+/** A formation found on foreign ground or on its march home (`strangers`, R251): its nation, and the days' first hours running. */
+interface Stranger {
+  nation: number;
+  /** On foreign ground or on its march home, out of a fight. */
+  days: number;
+  /** At supply 0 besides. */
+  dry: number;
+  /** On foreign ground with no march home. */
+  idle: number;
+}
+
+/**
+ * The land formations on ground foreign to them that are unfed, or do not go home, or never come there (`strangers`, R251),
+ * at this day's first hour, those found kept in `seen`.
+ */
+function strangers(w: World, seen: Map<number, Stranger>): string[] {
+  const c = w.formations.cols;
+  const W = w.cells.w;
+  const lord = w.nations.cols.overlord;
+  const realm = (n: number): number => lord[n] || n;
+  const asked = new Map<number, boolean>();
+  const foreign = (n: number, h: number): boolean => {
+    if (h === 0 || h === n || realm(h) === realm(n)) return false;
+    const key = n * 65536 + h;
+    const now = asked.get(key) ?? (!w.wars.atWar(n, h) && !inOneWar(w, n, h) && foeOfBoth(w, n, h) === 0);
+    asked.set(key, now);
+    return now;
+  };
+  const homes = new Map<number, boolean>();
+  const homeOf = (n: number): boolean => {
+    const now = homes.get(n) ?? spawnPoint(w, n) !== null;
+    homes.set(n, now);
+    return now;
+  };
+  const out: string[] = [];
+  const now = new Map<number, Stranger>();
+  w.formations.forEach((f) => {
+    if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f) || c.engaged[f] === 1) return;
+    const n = c.nation[f]!;
+    const march = c.home[f] === HOME_MARCH;
+    // On a march the cell of its path: its place may be over a cell beside it.
+    const onPath = c.moving[f] === 1 ? w.paths.get(f)?.[c.pathStep[f]!] : undefined;
+    const holder = w.cells.controller[onPath ?? Math.floor(c.y[f]!) * W + (((Math.floor(c.x[f]!) % W) + W) % W)]!;
+    const on = foreign(n, holder);
+    // (A march home that a war has caught on a foe's ground walks out of it, unfed: ADR-222.)
+    if (!on && (!march || w.wars.atWar(n, holder))) return;
+    const was = seen.get(f);
+    const s: Stranger = was?.nation === n ? was : { nation: n, days: 0, dry: 0, idle: 0 };
+    s.days++;
+    s.dry = c.supply[f] === 0 ? s.dry + 1 : 0;
+    // A march that leads off that ground, to its own or its side's, is its way home.
+    const off = c.moving[f] === 1 && (c.home[f] !== 0 || !foreign(n, w.cells.controller[c.targetCell[f]!]!));
+    s.idle = on && !off && c.retreat[f] === 0 && !w.playerOrders.has(f) && homeOf(n) ? s.idle + 1 : 0;
+    now.set(f, s);
+    if (s.dry === 2) out.push(`strangers: a formation of ${tag(n)} is unfed on ${tag(holder)}'s ground, foreign to it${march ? ', on its march home' : ''}`);
+    if (s.idle === 2) out.push(`strangers: a formation of ${tag(n)} on ${tag(holder)}'s ground, foreign to it, does not go home`);
+    if (s.days === HOMEWARD_DAYS && homeOf(n)) out.push(`strangers: a formation of ${tag(n)} on ${tag(holder)}'s ground has been ${HOMEWARD_DAYS} days on its way home`);
+  });
+  seen.clear();
+  for (const [f, s] of now) seen.set(f, s);
+  return out;
+}
+
 /** Land a stage has given its taker (`taken`, R248a): the taker, the event's number and its hour. */
 interface Taken {
   by: number;
@@ -754,6 +827,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const leftOutOf = new Set<number>();
   const boats = new Map<number, Left[]>();
   const marching = new Set<number>();
+  const away = new Map<number, Stranger>();
   const taken = new Map<number, Taken>();
   let saved: { tick: number; bytes: Uint8Array } | null = null;
   let again: Sim | null = null;
@@ -803,7 +877,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       if (was) noteTaken(w, next, was, taken);
       if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
-      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w)]);
+      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w), ...strangers(w, away)]);
       const hb = heldAt.get(w.tick);
       if (hb) {
         const [date, by, lon, lat] = hb;

@@ -5,6 +5,77 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
+
+- **The case** (R247's read, ADR-1180; ROADMAP R251). On 8 May 1945 Germany's wars end, and with them every side: what
+  stands on an ally's ground is a stranger there at 00:00 and walks home without supply, 2 % of its men a day. On
+  R252's course, the men of the land formations in Europe on 8 May, the same formations' on 15 June, seeds 1938 and 1
+  to 5 (`at.ts`): Americans 88.8, 78.4, 44.2, 103.3, 65.5 and 89.7 %, Canadians 99.4, 80.4, 81.1, 79.2, 78.5 and 98.3
+  %, Soviets 95.1, 99.6, 89.8, 98.4, 98.1 and 94.0 %, British 98.0 to 99.7 %. Traced (`trace.ts`, seed 2): the
+  American planner, with a front of its own again in Austria's zones from 27 April, sends the army there; on 9 May it
+  stands before shut passes and goes home through Switzerland unfed, or ends in the British zone of Austria,
+  landlocked, which no network reaches.
+- **The cause is not the date's.** Read over the replay to 1975 (`home.ts`: the men lost by strangers and on the march
+  home): 2.86M on the own seed, 3.30M on seed 2. The own seed's largest: the Soviet army of Finland 178k in March
+  1940, that of Poland 146k in May 1945, of Germany 202k in October 1949; the French, Belgian and Dutch armies of
+  Korea 977k in 1953 (they walked home from Hong Kong through China); the British of Malaysia 356k in August 1966. In
+  a replay only the timeline makes a stranger, by a peace, a birth or a transfer under the armies that stand there; in
+  history they went home or stayed by agreement.
+- **Decision.** While the track steers (`World.steered`):
+  1. A formation on ground foreign to it (`foreignTo`), or on its march home but on a foe's ground, is fed
+     (`supplySystem`).
+  2. The march home is to its nation's nearest cell on its own network within `REPATRIATE_CELLS` (the nearest may be a
+     pocket where it starves: the Givet salient, a strip of Carpatho-Ukraine). With none in reach over land, or a war
+     across its way, it is set on its spawn point at once (`FormationSentHome`), off any march.
+  3. At 00:00 a stranger on a march the AI ordered is taken as an idle one, unless the march leads to ground whose
+     network feeds it; not one on its way home, on a retreat or on an order of the timeline's. On a march it stands
+     where its path is, not its place (a step's way over land lies over a neighbour's cell at 57 borders of the 1938
+     map).
+- **And the timeline's.** A `redeploy` of 8 May 1945, hour 6, after the zones: the Americans to Frankfurt, Nuremberg,
+  Munich, Heilbronn and Kassel, the British to Hamburg, Hanover, Münster and Cologne, the Canadians to Oldenburg and
+  Aurich. A `withdraw` of two armies that had no home left to go to and would have lived on as idle stacks, where
+  hunger had taken them off before: Vichy's on 27 November 1942 ("The Armistice Army disbanded", its men back to the
+  pool) and Hungary's on 8 May 1945 (taken with the Wehrmacht).
+- **Every other world as it was**: with no track and after the track's end a stranger is unfed and walks home however
+  far (ADR-169), and a war across its way keeps it where it is (ADR-222). Whether an ordinary game should have it so
+  too is the user's: R256, parked.
+- **Not done.** The same in every world: it moves the pin and an ordinary game's peace. A `withdraw` of each army on 8
+  May alone (the item's other mend): one date of a dozen. Every stranger set down at home at one hour of a day: it
+  sends home those who are strangers for the hours between two events of one day (R250). The third clause left out: on
+  15 June the Americans are at 72 % on one seed, the Canadians at 64 and 81 % on two. The third clause for every AI's
+  march on foreign ground: 13 Commonwealth formations ashore on Siam's beach beside Malaya in 1963 and 1964 were set
+  down at home off their march.
+- **Consequences.**
+  - The same formations' men of 8 May on 15 June 1945, seeds 1938 and 1 to 5: Americans 111.2, 111.8, 110.0, 108.6,
+    111.5 and 120.1 % (refilled on the way), all 15 in the American zone on each; British and Canadians 100.0 % on
+    each, the Canadians in the British zone; Soviets 100.0 % and on seed 4 99.6 % (a division in a pocket of the
+    Carpathians). Over the replay, six seeds to 1991, none on foreign ground or on its march home is unfed at a day's
+    first hour, and none is 150 days on the way (the checker). The men lost by strangers and on the march home to
+    1975: under 3k on the own seed (2.86M before) and under 10k on seed 2 (3.30M).
+  - The American and the British armies of West Germany go home at its birth on 23 May 1949 (15 and 5 to 7 formations:
+    no land of theirs on their network within reach); before they walked to Austria's zones and starved there. An
+    alliance makes no guest (ADR-169): R256. On 8 September 1943, for the hours Italy is a neutral, 15, 13, 13, 13, 17
+    and 11 formations of the Allies in Libya are set down at home (13, 5, 11, 2, 10 and 1 before, and others on foot:
+    R250, parked); of the British there are 6, 2, 0, 0, 3 and 3 on 1 June 1944 (12, 14, 11, 14, 12 and 0).
+  - The course is another from 1939 on; the pin of seed 99 has no track and is unchanged. The tick of two months of
+    1944 2.19 ms before and 2.20 with it (both at once, swapped).
+  - The census on sixteen seeds (R252's in brackets): large land fronts 24.0 a seed (24.0), with both sides near 20.4
+    (20.6), engaged at the hour 14.4 (13.9), samples with both in a fight 367 (373); no seed under a bar: near at
+    least two thirds on each, D-Day 140 of 200 samples the least (112; bar 67); the own seed 19 of 24, 14 engaged (bar
+    9), D-Day 145, Uranus 27 of 28.
+- **Stands on** (ADR-803). ADR-169 and ADR-222 (the march home, and an enemy's ground): `landingNeutral1938`,
+  `sentHomeMany1938` and `movement` tests; ADR-589 (shut in on a crossing): `straitShutIn1938`; ADR-931 (`withdraw`,
+  `redeploy`): `trackLevers1938h`; ADR-1179 (wars fought beside each other make one side): `trackOneSide1938h`;
+  ADR-1186 (a replay saved goes on): `trackSaved1938h`: 125 tests with their neighbours, green before and after.
+- **Read.** `trackStranger1938h.test.ts`, 30 tests, 27 red before (the three others guard the rest): at two seeds and
+  five hours of the peace, French divisions in Belgium and the Netherlands fed there and on the way, home with their
+  men; marches of the AI's, the timeline's own orders, the British over the sea; strangers far from home, behind a
+  war, over the sea, at three hours; a march along a border; a march home caught by a war; no track, and after its
+  end. The checker's new rule `strangers` (its own reading of the wars' records): no line on six seeds to 1991; 158,
+  173, 152, 160, 147 and 164 before. `historyMatch1938h`: each nation's men of 8 May at 95 % and more on 15 June, 80 %
+  of the Americans in their zone, no Vichy formation left in France on 28 November 1942 nor Hungarian in Europe on 9
+  May 1945. Pictures: `docs/evidence/R251/`.
+
 ## ADR-1187 · 2026-11-29 · accepted · The armies of Normandy march to the line in the autumn of 1944 by the timeline's orders (R252)
 
 - **The case** (R247's read, ADR-1180; ROADMAP R252). The armies the timeline sets down in Normandy in the summer of

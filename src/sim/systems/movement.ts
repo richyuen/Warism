@@ -55,7 +55,7 @@
  * The march home crosses any nation (PLAN 3.7h, ADR-169). This order, and no other, is routed
  * over all ground (`everywhere`), and the formation is marked (`formations.home`): its march does
  * not end before a third nation's cell, and it is
- * not fed on the way. Any other order takes the mark away, and so does the march's end. A
+ * not fed on the way (but in the replay, below). Any other order takes the mark away, and so does the march's end. A
  * formation is set on its spawn point only where no land leads home (another landmass): it was
  * set there whenever the way crossed a second nation at peace with it, an army gone from one
  * place and standing in another, 80 times in a year of two seeds.
@@ -72,6 +72,13 @@
  *   formation is its nation's to order as any other, and the midnights after ask for a way again;
  * - no formation is set on its spawn point across a war: only where no land leads there.
  * The walk back (`HOME_BACK`) loses its mark before an enemy's cell too, and waits as any march.
+ *
+ * While the historical track steers (ROADMAP R251, ADR-1188) only the timeline makes such a formation, by a peace, a birth
+ * or a transfer. It is fed where it stands and on its way (`supplySystem`), a march the AI ordered before ends unless it
+ * leads to where a network feeds it, and the way home is to its nation's nearest cell on its own network; with none in
+ * reach over land, or a war across its way, it is set on its spawn point at once. The march was unfed and had no longest
+ * way: the French, Belgian and Dutch armies of Korea walked home through China from July 1953 and lost a million men on
+ * it that year, and South Africa's divisions at Hong Kong set out for Pretoria on foot in May 1961.
  */
 import { EventKind, RejectReason } from '../../shared/events';
 import { atan2 } from '../core/dmath';
@@ -88,7 +95,7 @@ import { AT_PORT_CELLS } from './navalCombat';
 import { noteMove } from './elements';
 import { spawnPoint } from './production';
 import { orderSail, sailStep } from './sail';
-import { blocOf } from './supply';
+import { blocOf, netFeeds } from './supply';
 import { FALLOUT_SLOW, falloutAt } from './nuclear';
 
 /** Share of each hour a formation marches (rest, forming up, roads): infantry ≈ 29 km/day. */
@@ -685,35 +692,51 @@ export function repatriationSystem(world: World): void {
   if (!isDayStart(world.tick)) return;
   const f = world.formations;
   const c = f.cols;
-  const { w, h, controller } = world.cells;
+  const { w, h, controller, supply } = world.cells;
+  const { steered } = world;
   const comp = navOf(world).grid.component;
   // The ground of the day's marches home, by nation.
   const ways = new Map<number, Passage>();
   // The player's formations set on their spawn point (ROADMAP R21d): one event for them all.
   let sent = 0;
   f.forEach((id) => {
-    if (c.moving[id] === 1 || c.engaged[id] === 1 || !world.rules?.templates[c.template[id]!] || world.offLand(id)) return;
+    if (c.engaged[id] === 1 || !world.rules?.templates[c.template[id]!] || world.offLand(id)) return;
+    // On a march: left to it. While the historical track steers, one the AI ordered before the timeline made its formation a
+    // stranger ends (R251): to a front of the war that is over. Not a march home, nor one of the timeline's own orders.
+    const moving = c.moving[id] === 1;
+    if (moving && (!steered || c.home[id] !== 0 || c.retreat[id]! > 0 || world.playerOrders.has(id))) return;
     const nation = c.nation[id]!;
-    const cell = Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
+    const bloc = blocOf(world, nation);
+    // A march by its path: its place may be over a cell beside the path's (a step's way over land).
+    const cell = (moving ? world.paths.get(id)?.[c.pathStep[id]!] : undefined) ?? Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
     const holder = controller[cell]!;
     const shut = holder === 0 && shutIn(world, nation, cell);
     if (!shut && !foreignTo(world, nation, holder)) return;
+    // Nor one that leads off that ground to where a network feeds it (come ashore on a neutral's beach beside an ally's land).
+    if (moving && netFeeds(world, nation, bloc, supply[c.targetCell[id]!]!)) return;
     let way = ways.get(nation);
     if (!way) ways.set(nation, (way = homeward(world, nation)));
     // Shut in on a crossing (ADR-589): to the spawn point, not to the nearest of its own cells,
     // which on a strait is an enclave as shut (8011: German Gibraltar, in Nationalist Spain).
-    const home = shut ? -1 : nearestCellWhere((k) => controller[k] === nation && comp[k] === comp[cell], c.x[id]!, c.y[id]!, w, h, world.atSize(REPATRIATE_CELLS), world.settings.loopingMap);
+    // In the replay to a cell of its nation's network: the nearest may be a pocket where it starves (R251: the Givet salient,
+    // a strip of Carpatho-Ukraine).
+    const home = shut ? -1 : nearestCellWhere((k) => controller[k] === nation && comp[k] === comp[cell] && (!steered || supply[k] === bloc), c.x[id]!, c.y[id]!, w, h, world.atSize(REPATRIATE_CELLS), world.settings.loopingMap);
     if (home >= 0 && order(world, id, (home % w) + 0.5, Math.floor(home / w) + 0.5, way, HOME_MARCH)) return;
     const at = spawnPoint(world, nation);
     if (!at) return;
-    // Further from home than that: to the spawn point on foot, if land leads there.
-    if (comp[Math.floor(at[1]) * w + Math.floor(at[0])] === comp[cell]) {
+    // Further from home than that: to the spawn point on foot, if land leads there. Not while the historical track steers
+    // (ROADMAP R251, ADR-1188): there it is set there at once, nor does a war that bars its way keep it where it is.
+    if (!steered && comp[Math.floor(at[1]) * w + Math.floor(at[0])] === comp[cell]) {
       if (order(world, id, at[0], at[1], way, HOME_MARCH)) return;
       // A war bars the way (ADR-222): it stands where it is, and is asked again tomorrow.
       if (way.open !== undefined) return;
     }
     world.out.emit(world.tick, EventKind.FormationSentHome, id, nation, c.x[id]!, c.y[id]!);
     if (nation === world.settings.player) sent++;
+    // Off the march it was on (the replay's).
+    c.moving[id] = 0;
+    c.home[id] = 0;
+    world.paths.delete(id);
     c.x[id] = at[0];
     c.y[id] = at[1];
   });

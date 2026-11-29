@@ -5,6 +5,7 @@ import { neighbours4 } from '../../src/sim/nav/grid';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { EventKind } from '../../src/shared/events';
+import type { World } from '../../src/sim/world';
 import { historyRows } from '../../src/worker/historyRows';
 import { runMatch } from '../../tools/diag/historyMatch';
 import { STRAY_BAR } from '../helpers/historyTrack';
@@ -125,6 +126,19 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   // land formations ashore on three dates, those within 150 km of Chittagong and of Gibraltar. [What, in all, at the two.]
   const piled: [string, number, number, number][] = [];
   const PILES = [[91.9, 22.2], [-5.4, 36.2]] as const;
+  // The victors' armies at the surrender (R251, ADR-1188): of the land formations ashore in Europe (35° to 60° N, 11° W to 45° E)
+  // at the first hour of 8 May 1945, by nation, their men then and on 15 June, wherever they stand; and how many of the
+  // Americans stand on American ground then (the zone). The armies with no home left to go to: Vichy's land formations in
+  // France on 28 November 1942, Hungary's in Europe on 9 May 1945.
+  const victors = new Map<string, Map<number, number>>();
+  const brought: [string, number, number][] = [];
+  let zone: [number, number] = [0, 0];
+  const homeless: [string, number][] = [];
+  const europe = [project(-11, 60), project(45, 35)] as const;
+  const inEurope = (w: World, i: number): boolean => {
+    const [u, v] = [w.formations.cols.x[i]! / SIZE_1938.w, w.formations.cols.y[i]! / SIZE_1938.h];
+    return !w.offLand(i) && u >= europe[0][0] && u <= europe[1][0] && v >= europe[0][1] && v <= europe[1][1];
+  };
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
   const riga = Math.floor(rv * SIZE_1938.h) * SIZE_1938.w + Math.floor(ru * SIZE_1938.w);
@@ -169,6 +183,37 @@ it('1938-39: the land owned as history had it, and the events fire on their date
             });
           });
           piled.push([`${t} ${date}`, all, near[0]!, near[1]!]);
+        }
+      }
+      if (date === '1945-05-08') {
+        const c = w.formations.cols;
+        for (const t of ['USA', 'ENG', 'CAN', 'SOV']) {
+          const men = new Map<number, number>();
+          w.formations.forEach((i) => {
+            if (c.nation[i] === id(t) && w.rules?.templates[c.template[i]!]?.domain === 0 && inEurope(w, i)) men.set(i, c.strength[i]!);
+          });
+          victors.set(t, men);
+        }
+      }
+      if (date === '1942-11-28' || date === '1945-05-09') {
+        const t = date === '1942-11-28' ? 'VIC' : 'HUN';
+        let n = 0;
+        w.formations.forEach((i) => {
+          if (w.formations.cols.nation[i] === id(t) && w.rules?.templates[w.formations.cols.template[i]!]?.domain === 0 && inEurope(w, i)) n++;
+        });
+        homeless.push([`${t} ${date}`, n]);
+      }
+      if (date === '1945-06-15') {
+        const c = w.formations.cols;
+        const usa = [...victors.get('USA')!.keys()].filter((i) => w.formations.has(i) && c.nation[i] === id('USA'));
+        zone = [usa.filter((i) => w.cells.controller[Math.floor(c.y[i]!) * SIZE_1938.w + Math.floor(c.x[i]!)] === id('USA') && inEurope(w, i)).length, usa.length];
+        for (const [t, men] of victors) {
+          let [was, now] = [0, 0];
+          for (const [i, m] of men) {
+            was += m;
+            if (w.formations.has(i) && w.formations.cols.nation[i] === id(t)) now += w.formations.cols.strength[i]!;
+          }
+          brought.push([t, was, now]);
         }
       }
       if (date === '1945-06-01') living = STATES.map(([t]) => w.nations.cols.living[id(t)]!);
@@ -383,6 +428,13 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   }
   expect(algeria.length).toBe(17);
   for (const [d, n] of algeria) expect(n, `${d}, in Algeria`).toBeLessThanOrEqual(2);
+  process.stderr.write(`The men of 8 May 1945 in Europe on 15 June: ${brought.map(([t, was, now]) => `${t} ${Math.round(was / 1000)}k to ${Math.round(now / 1000)}k (${((100 * now) / was).toFixed(1)} %)`).join(', ')}; Americans in their zone ${zone.join(' of ')}; no home: ${homeless.map(([t, n]) => `${t} ${n}`).join(', ')}
+`);
+  // R251 (ADR-1188): no fewer of them than 95 %.
+  expect(brought.map(([t]) => t)).toEqual(['USA', 'ENG', 'CAN', 'SOV']);
+  for (const [t, was, now] of brought) expect(now / was, t).toBeGreaterThanOrEqual(0.95);
+  expect(zone[0] / zone[1], `${zone[1]} Americans, in their zone`).toBeGreaterThanOrEqual(0.8);
+  expect(homeless).toEqual([['VIC 1942-11-28', 0], ['HUN 1945-05-09', 0]]);
   process.stderr.write(`Land formations, at Chittagong, at Gibraltar: ${piled.map(([d, n, c, g]) => `${d} ${n}, ${c}, ${g}`).join('; ')}
 `);
   expect(piled.length).toBe(6);
