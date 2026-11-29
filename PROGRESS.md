@@ -1171,3 +1171,34 @@
   again (an event's work, and one set asked at a port when a port is sought with one).
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (520 files, 2,782 tests). One red in the crowd,
   `snapshot-perf`, green alone, as in R243's to R245's gates. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-28 — R246b: Italian East Africa is taken whole, its army with it (ADR-932's East Africa mended; ADR-1176)
+
+- Read first (`strips.ts`, `stands.ts`, `landers.ts`, `flips.ts`): the rings of Ethiopia's birth and of Eritrea and Somalia
+  pass by 127 of Italy's 4,615 cells; the armies behind them fight on; German divisions come by the ferry (10 on 19 May on
+  the own seed, to Italy's front), and the boats under way that hour land after the army is taken. That last is a rule's,
+  not the timeline's: R246c, done and pushed first.
+- The mend (`timeline.json`): three events on 19 May 1941 (`withdraw` ITA `captured`, `withdraw` GER, `occupy` ENG of ENG in
+  British Somaliland), the rings of six events, Ethiopia's birth by `countries`. No hold between Italy and Britain: drafted,
+  and it changed nothing the rule had not (ADR-1178). 1,207 events are 1,210; a save of the old timeline ends its track with a
+  row, as always (`timelineHash`).
+- `trackEastAfrica1938h.test.ts` (new, 4 tests, red on HEAD's timeline): the events run on a world, in their order, against the
+  map of 1 June 1941. Two figures of its first draft were wrong and were the test's: the map's list by country does not name
+  four cells with no province, and the colonies' cells are counted without it now. Run again red and green after that.
+- The course is another from 5 May 1941 (own seed 1942-01-01 37b995d2, 1944-01-01 4ae709b0, eight years 56f33186; R246c's
+  260f1d62). First `historyMatch1938h` alone (532 s), green, and the census; then the starts rebuilt and the nine other
+  ten-year tests (730 s; the checker on six seeds, the China front, the free world after the replay), green, no line and no
+  warning of the checker's. Figures: ROADMAP R246b.
+- The Sixth Army near Stalingrad's stage 19 formations, 192k, on the own seed (14, 161k before and on the two other seeds).
+- Browser specs by hand: `arrowsHeld1938h` (1 January 1941 still 3 marches at the two lines, its floor), `arrowReach1938h`,
+  `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15 passed.
+- Looked at (`docs/evidence/R246/*-R246b.png`): the Horn on 1 January 1942 and 1944, Eritrea and Somalia hatched British,
+  Ethiopia whole, no strip; Borneo on 1 January 1944, the line of American and British stacks across it.
+- The tick, the replay's eight years (a pair at once, cores swapped): 1.67 → 1.66 and 1.60 → 1.78 ms. Another course: no
+  claim.
+- What it changed for the worse: the armies' pile in Borneo (R248; ADR-1177 rewritten with the figures, still the user's).
+- Found and not this item's: R249 (lone coast cells with no province at the independences named by code; 53 in 1991).
+- Stands on: ADR-932 (the events' days, the owners: as it says), ADR-1178 (the boats), ADR-1176; no rule changed, so no checker
+  rule (ADR-914).
+- The gate: `data/` changed, so the unit stage ran whole (521 files, 2,786 tests). One red in the crowd, `snapshot-perf`,
+  green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

@@ -41,27 +41,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
   do not aim there afresh; `invasionBound1938`, `ferry1938`, `landing1938` green before and after. PLAN 7.35b4b (a transport
   group's home is its nation's ports): the same ports, without those on the land left.
 
-## ADR-1177 · 2026-11-28 · proposed, the user's decision · The American army masses at a foothold the AI made in Asia in 1942: whether it joins Batch 61 before the critic run (R248)
+## ADR-1177 · 2026-11-28 · proposed, the user's decision · The American and British armies mass at a foothold the AI made in Asia in 1942: whether it joins Batch 61 before the critic run (R248; rewritten after R246b)
 
-- **The question.** ADR-1175 said it was not known where the armies go with R246's ring mended. Read now: out of the
-  Arctic, all of them; the British to East Africa (R246b, ADR-1176) and the American to Borneo, a front history did not
-  have. Does that one join Batch 61 before the critic run, or wait parked until after the release? Until the user says it
-  is parked (no box).
-- **The case.** Landings the AI makes between Japan's stages (9 March and 6 May 1942) and the hold of the Pacific (22 July
-  1942) stay for the hold's three years, and the planner masses the army at the line: on the own seed 170 cells of Borneo,
-  42 of 122 American formations there on 1 January 1944 (444k of 1,352k men), none in a fight. On R245's course the own
-  seed had none, its army in the Arctic; seeds 1, 2, 3 and 5 had the Philippines (225 to 251 cells).
-- **What it costs the replay today.** By the bars nothing. By the eye, a stack of 22 American formations in the middle of
-  Borneo in 1944 (`docs/evidence/R246/borneo-1944-01-01-1500m-after.png`), and no American army in Britain before D-Day.
-- **Advised: take it, after R247.** The timeline's data again (the land at the hold's start as the map of that year draws
-  it, the formations on it withdrawn), about half a sitting with a full proof (40 minutes of the machine). It is the same
-  thing the user took R246 for, and the larger of the two armies. Parked, the release carries it, on the own seed as a new
-  sight.
+- **The question.** ADR-1175 said it was not known where the armies go with R246's ring mended. Read after R246a, and again
+  after R246b: out of the Arctic and out of East Africa, and to Borneo, a front history did not have. Does its mend join
+  Batch 61 before the critic run, or wait parked until after the release? Until the user says it is parked (no box).
+- **The case.** Landings the AI makes in Asia before the hold of the Pacific (22 July 1942), around Japan's stages of 9
+  March and 6 May, stay for the hold's three years, and the planner masses the armies at the line. On the own seed the
+  United States holds 953 cells of Borneo; on 1 January 1944 86 of 124 American formations (942k of 1,383k men) stand in
+  Borneo, and 28 of 37 British (249k of 340k) there and at Hong Kong, none in a fight. Every one of eight seeds has such a
+  foothold (387 to 967 cells of Borneo; Burma, 342, on seed 1).
+- **It is R246's own.** On R245's course the own seed had none, its armies in the Arctic. R246a brought it (170 cells, 42 of
+  122 American formations, 444k men; the British in French Somaliland); R246b, by which the British army is out of East
+  Africa from May 1941 and goes to Asia in 1942, made it five times the land and twice the men. By ADR-1176's reasoning (a
+  batch does not close on what its item changed for the worse) it would be R246's next part and need no asking. It is put to
+  the user all the same: the cause is older than R246 (R245's course has it on four seeds of six, in the Philippines), this
+  ADR had asked already, and it is one more full proof before the release.
+- **What it costs the replay today.** The bars hold. The land held right falls to 95.0 % on 1 November 1942, 94.6 % on 5 June
+  1944 and 93.5 % on 1 June 1945 (R245's course 96.9, 96.6, 96.5; bar 90). By the eye, a line of about a hundred formations
+  across Borneo in 1944 (`docs/evidence/R246/borneo-1944-01-01-1500m-R246b.png`); in Britain 3 British formations on D-Day
+  (13 after R246a) and no American.
+- **Advised: take it, after R247.** The timeline's data again (the land at the hold's start as the map of 1 November 1942
+  draws it, the formations on it withdrawn), about half a sitting with a full proof (40 minutes of the machine). It is what
+  the user took R246 for, "the armies that the replay shows on the map in 1944". Parked, the release shows them in Borneo.
 - **Not advised here:** an AI that brings an army home from a theatre with no foe, and a planner that does not mass at a
   front the timeline holds. Both are rules of the sim, next to the cure parked by ADR-1170; with them the cases would not
   arise one by one.
-- **Not known yet.** Where the Americans go after it: at home, or the next held front (New Guinea, Burma's border, as on
-  seeds 2 and 3).
+- **Not known yet.** Where the armies go after it: at home, or the next held front (New Guinea, India's border).
 
 ## ADR-1176 · 2026-11-28 · accepted · R246 in two parts: Svalbard's ring (R246a), and East Africa, where the British army now fights (R246b)
 

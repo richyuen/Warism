@@ -641,7 +641,7 @@ on separate P-cores (a ratio, not an absolute figure).
     of 24 and 20 of 25; bar two thirds), both engaged 12 and 10 (13 and 11; bar 9), D-Day 125 and 122 of 200 samples (154
     and 105; bar 67), Uranus 27 and 27 of 28 (27 and 23). On those five seeds the Philippines are Japan's whole; the
     Americans who turned back go to Burma on four of them (R248). The pin unchanged.
-- [ ] R246b **In the replay Italy's army of East Africa is not taken in May 1941: with the British army there (R246a) Italy
+- [x] R246b **In the replay Italy's army of East Africa is not taken in May 1941: with the British army there (R246a) Italy
   has Eritrea, and on some seeds Somalia, to September 1943** (found by R246a's read; ADR-1176). The timeline gives
   Ethiopia back on 5 May 1941 and Eritrea and Somalia to Britain's hands on the 19th (ADR-932), takes no army there, and
   no hold keeps Italy and Britain apart on land before 4 November 1942: what stands behind the new line fights on. With
@@ -661,6 +661,30 @@ on separate P-cores (a ratio, not an absolute figure).
   the match; a test of the timeline red before; on the own seed's starts of 1942 to 1945 where the British stand is named;
   the replay's ten-year tests green with their figures, D-Day's bar on the three seeds, the census at its bars; the
   checker's six seeds; the pin unchanged.
+  - Done (the timeline's alone, on R246c; three events added, no hold): on 19 May 1941 a `withdraw` takes Italy's
+    formations in East Africa (Amba Alagi, `captured`), one sends Germany's home, an `occupy` gives Britain British
+    Somaliland back; Eritrea's and Somalia's rings (of 1941, 1943, 1950 and 1952) take each colony whole; Ethiopia's
+    birth names its land by country. Held by `trackEastAfrica1938h.test.ts` (4 tests, all red before): Italy's 4,615
+    cells there against the map of 1 June 1941, drawn apart from the events (3,008 Ethiopia's, 1,607 Italy's in
+    Britain's hands; four have no province, which the map does not name); the army taken, its men lost, the Germans' in
+    the pool, the British there still; British Somaliland back; whole after 1943, 1950 and 1952. On eight seeds (1938, 1
+    to 5, 37701, 38701) no cell of East Africa is Italy's or Germany's on 20 May, 1 June and 1 December 1941, 4 November
+    1942, 14 May and 10 September 1943 (`stands.ts`, `eastafrica.ts`; bars 10 and none). "ITA for ETH" is gone from the
+    match; two coast cells of Somalia stay Italy's after 1960 (43 before: R249). Where the British stand on the own
+    seed's starts: 1942 7 of 23 formations (74k of 161k men) in British Somaliland, 5 in the Sudan, 3 in Sarawak, 7 at
+    sea; 1943 21 of 28 (180k of 254k) in Borneo and at Hong Kong, 5 in East Africa; 1944 28 of 37 (249k of 340k) in
+    Borneo and at Hong Kong, 4 at home, none in East Africa; 1945 41 of 58 (388k of 519k) in Borneo and at Hong Kong, 6
+    in France. That pile is R248's, and this item made it larger: ADR-1177. The ten-year tests green, the checker on six
+    seeds with no line and no warning: Paris from 14 June 1940 and 766 French cells on the 22nd, as before; 10,863
+    Soviet cells after the stage of 1 December 1941 (10,111; bar 6,000); the Soviet army 4,123k on 1 November 1942
+    (3,781k; bar 2,000k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 %
+    (98.5, 97.8, 97.9, 98.2, 97.7, 97.1), the land held right 97.7, 97.4, 97.0, 95.0, 94.6, 93.5 % (97.7, 96.6, 95.0,
+    96.0, 96.4, 96.0; bar 90): better to 1941 by East Africa, worse from 1942 by Borneo. The census on 1938, 37701 and
+    38701: large land fronts with both sides near 18, 19, 19 of 24 (21 of 25, 22 of 24, 19 of 25 before; bar two
+    thirds), both engaged 13, 14, 13 (16, 12, 10; bar 9), D-Day 143, 163 and 176 of 200 samples (168, 125, 122; bar 67),
+    Uranus 27, 27, 26 of 28. The replay's five browser specs green by hand. The tick on the replay's eight years 1.67 →
+    1.66 and 1.60 → 1.78 ms (a pair at once, cores swapped; another course). Pictures in `docs/evidence/R246/`
+    (`*-R246b.png`): the Horn on 1 January 1942 and 1944 with no strip of Italy's, Borneo on 1 January 1944.
 - [ ] R247 **In the replay the American army leaves Europe in September 1944** (found by R245's count; ADR-1175). The 12
   American divisions in France (120k men) are sent home overseas from 15 to 17 September 1944 as the ground becomes
   France's (`FormationSentHome`), and from the 18th to 10 May 1945 no American formation stands in Western Europe
@@ -678,7 +702,7 @@ on separate P-cores (a ratio, not an absolute figure).
   from October 1944 to May 1945 (none today); a test red before; a checker rule of the cure's; the replay's ten-year
   tests green with their figures, D-Day's bar on the three seeds; the checker's six seeds; the pin unchanged. (The figures
   above are of R245's course. R246a moved it from June 1940: 18 American formations, 204k men, stand in France on 1
-  September 1944 and none on 1 October; read again when it starts.)
+  September 1944 and none on 1 October; R246b again from May 1941: read again when it starts.)
 
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
@@ -725,28 +749,42 @@ ADR-1139). An entry goes into a batch, with its box, only when the user says.
   unchanged. Its marches are those of `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the
   guests' at the Sudan's and Kenya's lines, none drawn advancing): ended, that case asks R244b's rule there (none
   waits at those lines), in the commit that ends them, and is not dropped. (Its counts are of R243's course; R246a moved
-  it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor.)
+  it from June 1940, and on 1 January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941.)
 
 Found by R246a's read, and parked here until the user says (ADR-1177, proposed, the user's decision: into Batch 61 before
 the critic run, as advised; or left here until after the release):
 
-- R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American army masses at
-  it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the Philippines (6 May, the
-  Americans in their ring taken); landings the AI makes after them are not undone, and the hold of 22 July 1942 ("The
-  Pacific: the timeline's stages") freezes the line they reached. The planner masses the army at it: on R246a's course,
-  own seed, the United States holds land of Borneo from 21 March 1942, 170 cells at the hold; 20 formations stand there on
-  1 January 1943, 42 (444k of 1,352k men) in 1944, 49 in 1945 with 60 in New Guinea, none of them in a fight. By seed on 22
-  July 1942 (`.cache/r246/pacific.ts`), cells: Borneo 170 American; Borneo 197 British; the Philippines 251 American; the
-  Philippines 251 American and Borneo 260 British; Borneo 219 American; Borneo 797 American (seeds 1938, 1 to 5). R245's
-  course has it too, but on the own seed and seed 4: the Philippines 226, 251, 251 and 225 on seeds 1, 2, 3 and 5. With
-  R246c the Philippines are Japan's on all of them, and on 22 July 1942 the United States holds land of Burma, 391, 178, 342
-  and 117 cells on seeds 1, 2, 3 and 37701 (17, 29, 31 and 26 of its formations there on 1 January 1943). The
-  likely mend, the timeline's: on the hold's day the land of the Indies and the Philippines held as the map of 1 November
-  1942 draws it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United
-  Kingdom holds a cell of Borneo, Java, Sumatra or the Philippines from 23 July 1942 to 1 January 1944; on the own seed's
-  starts of 1943 and 1944 at most a tenth of the American formations stand there, and where they stand is named; a test of
-  the timeline red before; the replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the
-  checker's six seeds; the pin unchanged.
+- R248 **In the replay a foothold the AI makes in Asia before 22 July 1942 stays to 1945, and the American and the
+  British army mass at it** (found by R246a's read; ADR-1177). Japan's stages of 1942 take the Indies (9 March) and the
+  Philippines (6 May, the Americans in their ring taken); landings the AI makes before and after them are not undone,
+  and the hold of 22 July 1942 ("The Pacific: the timeline's stages") freezes the line they reached. The planner masses
+  the armies at it. By seed on 22 July 1942 on R246b's course (`.cache/r246/pacific.ts`; cells of land that is not its
+  holder's by the start of 1938): the own seed 953 of Borneo American and 14 British; seeds 1 to 5 Burma 342 American,
+  Borneo 962 British, 387 British, 935 British, 943 American; 37701 Borneo 604 British and Burma 3 American; 38701
+  Borneo 846 British. On the own seed on 1 January 1944 86 of 124 American formations (942k of 1,383k men) stand in
+  Borneo, and 28 of 37 British (249k of 340k) there and at Hong Kong, none of them in a fight; in 1945 118 of 157 in the
+  Indies and Sarawak, and 41 of 58. On R246a's course it was 170 cells and 42 of 122 American (the British in French
+  Somaliland); on R245's none on the own seed and seed 4, the Philippines (225 to 251 cells) on 1, 2, 3 and 5; R246c
+  took the Philippines' away, and its Americans went to Burma on four seeds. The likely mend, the timeline's: on the
+  hold's day the land of the Indies, British Borneo, the Philippines and Burma held as the map of 1 November 1942 draws
+  it, the formations on it withdrawn. AT: on seeds 1938 and 1 to 5 neither the United States nor the United Kingdom
+  holds a cell of Borneo, Java, Sumatra, the Philippines or Burma that the map of 1 November 1942 gives Japan, from 23
+  July 1942 to 1 January 1944; on the own seed's starts of 1943 and 1944 at most a tenth of the American and of the
+  British formations stand there, and where they stand is named; the land held right on 1 November 1942, 5 June 1944 and
+  1 June 1945 at least R246a's (96.0, 96.4, 96.0 %; 95.0, 94.6, 93.5 now); a test of the timeline red before; the
+  replay's ten-year tests green with their figures, D-Day's bar, the census at its bars; the checker's six seeds; the
+  pin unchanged.
+
+Found by R246b's read, and parked here until the user says (small, no player has named it):
+
+- R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
+  event that names its land by `countries` or `provinces` (R69b) passes by the land cells with no province, single cells
+  on the coast. On the yearly starts (`.cache/r246/noprov.ts`), such cells owned by a nation that owns none of the land
+  beside them: none in 1946, 11 in 1961, 34 in 1975, 53 in 1991 (18 the United Kingdom's, from Kuwait's coast to Fiji; 8
+  Australia's in Papua New Guinea; 5 French West Africa's; 4 Pakistan's in Bangladesh; Italy's two in Somalia). R80l
+  mended Libya's alone, by a ring. The likely mend, the events': land named by code takes the cells of its `from` with
+  no province whose land neighbours it all takes. AT: none on the starts of 1961, 1975 and 1991; a test red before; the
+  match's figures no lower; the replay's ten-year tests green; the pin unchanged.
 
 ## Released
 
