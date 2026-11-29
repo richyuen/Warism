@@ -5,6 +5,82 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1182 · 2026-11-28 · accepted · Japan's conquests of 1941–42 take the allies' armies too, and its fronts in the south are held from the last of them (R248a)
+
+- **The case** (found by R246a's read; ADR-1177; ROADMAP R248a). Read each day on R247's course
+  (`.cache/r248/foothold.ts`): on every one of seeds 1938 and 1 to 5 the United States or the United Kingdom holds 340
+  to 1,176 cells of Borneo or Burma that the map of 1 November 1942 gives Japan, on 529 days of 529 from 23 July 1942 to
+  1 January 1944, and the planner masses their armies there (89 of 124 American and 28 of 37 British formations on the
+  own seed in 1944; 107 of 128 American in Burma on seed 1). Four roots:
+  1. A stage takes the army of the nation whose land it takes, and no other. In the hour before 9 March 1942 4 to 11
+     British divisions (29k to 80k men) and 1 or 2 American stand in the Indies and Borneo, and have back what the stage
+     gave.
+  2. Sarawak: whole in Japan's hands, it is annexed at once, and no stage names land of Japan's own that a foe holds.
+  3. Boats under way come ashore after a fall: at Hong Kong from 5 to 10 January 1942 on all eight seeds; at Rangoon in
+     June (1 to 3 American divisions aboard on 20 May on five), where the Raj and Burma alone were held.
+  4. The hold of 22 July 1942 (ADR-935) froze what they had reached.
+- **Which mend** (variants of the timeline, the cells on 23 July 1942 on up to eight seeds, `.cache/r248/apply.py`):
+  - the likely one of ROADMAP (on the hold's day the allies sent home and the land occupied again): 964, 340, 957 and
+    931 cells stay on the own seed, 1, 2 and 4, Japan's own land by then;
+  - the allies sent home on 9 March alone: Burma American on seven seeds (54 to 359), Borneo British on three (760, 528,
+    231);
+  - with that the stage over all of Borneo, Sarawak and British Borneo, and the hold from 20 May: Burma 1 American cell
+    on seven, Borneo 124, 214 and 58 British on seeds 2, 4 and 38701;
+  - with that land Japan owns too, and Burma's Americans sent home: none on eight; the armies go to the beachhead at
+    Hong Kong (13 British and 5 American divisions on 1 January 1944 on the own seed, 23 British in June);
+  - with Hong Kong's garrison taken: none on eight seeds, and no one at Hong Kong. But with nothing to fight in Borneo
+    Japan's army there walks into Papua: 54 and 117 of Australia's cells on 1 November 1942 on the own seed and seed 1
+    (17 on the others and before);
+  - with Japan's front with Australia held from 9 March too: 17 on all six. The decision.
+- **Decision** (the timeline's data, no rule of the sim).
+  1. Hong Kong, 25 December 1941: the British, Indian and Canadian formations there are taken (`captured`), as its
+     garrison was; Americans there go home. The boats bound for it turn back (R246c).
+  2. The Indies, 9 March 1942: after the Dutch army is taken, the British, American, Australian and Indian formations in
+     the ring go home, their men to the pool, their boats back; the stage takes all of Borneo with the Indies, `of` the
+     Indies, Sarawak, the United Kingdom and Japan itself. Its ring is the Indies' without Mindanao.
+  3. Burma, 20 May 1942: the Americans there go home with the British and the Indians.
+  4. The Pacific's hold (Japan against the United States and the United Kingdom) from 20 May, the hour after Burma's,
+     the last of Japan's conquests, and not from 22 July (it amends ADR-935). What the AI could take in those two months
+     it keeps no more; Attu, Kiska and northern New Guinea are stages, whose days lift a hold in their area (ADR-974,
+     ADR-975).
+  5. Japan's front with Australia is held from 9 March 1942 (new): New Guinea by the timeline's stages, as its notes
+     say.
+  6. The maps of 1 November 1942, 5 June 1944 and 1 June 1945 have Hong Kong's three cells held by Japan: they had been
+     passed over.
+  7. The checker's rule `taken` (ADR-804): no land a stage of a war gave its taker in the hands of a foe of that war
+     whose front with the taker is held, outside the days of a stage of that foe's side. It asks the stages alone, not
+     the maps.
+  8. What the mend changed for the worse is R248c, its own part and its own commit (ADR-1176's reasoning): Changsha.
+- **Why home and not captured in the Indies.** The divisions there are the AI's: in history Britain and the United
+  States had a few thousand men there, lost with Java. As at Dunkirk and in Burma, an army history never lost is not
+  lost to the timeline. Hong Kong's was lost in fact.
+- **Why no rule of the sim.** That a stage takes the army of every foe of its taker's on its land would decide at each
+  of the 138 stages of the file, most of them drawn round a front that is fought (Stalingrad, Normandy); which armies
+  were taken is the timeline's to say, as ADR-932 and ADR-968 have it.
+- **Consequences.**
+  - The course is R247's, hour for hour, to 25 December 1941.
+  - The armies: ROADMAP R248a. In Normandy the British are more (17 formations for 8, 15 for 16, 29 for 13, 13 for 9 on
+    15 September 1944 on 1938, 1, 37701, 4). A part of the American army goes to Chittagong (R253, ADR-1180).
+  - The census (`.cache/r248/census8.py`, eight seeds, the samples of the stages' windows with both sides in a fight):
+    of 24 large land fronts four change by more than a fifth: Changsha 72 to 23 (R248c), France freed 173 to 114 (the
+    few Germans beaten sooner by more British), Lae, Salamaua and Buna 35 to 0 (taken in March and July 1942 without a
+    fight in fact; Lae's of September 1943 is fought), northern Italy 83 to 62 (not read). The others are as before; at
+    the hour itself 13.4 fronts of 23.6 are in a fight on the mean before and 10.9 of 23.5 now, 37701's 8 the lowest
+    (the bar of 9 is the own seed's, ADR-976: 11).
+- **Stands on** (ADR-803). ADR-934 (the records of December 1941) and ADR-935 (the Pacific's hold: its day moves, its
+  sides and its end as they were): `trackLevers1938h` green before and after. ADR-949 (landings within an objective):
+  `invasionBound1938`. ADR-971, ADR-972 (frozen fronts: the planner mans its own): the new hold is one, on a war in
+  progress. ADR-974, 975, 977 (a stage's days): `trackFight1938h`, `trackBeside1938h`. ADR-1166, ADR-1168 (set down
+  behind a line): `trackGuest1938h`, `trackLeft1938h`. ADR-1178 (boats turned back): `trackBoats1938h`. ADR-1179
+  (partners; the stage's side by one record). All green before and after, in the whole unit suite.
+- **Read.** `trackAsia1938h.test.ts`, 8 tests, all red on R247's timeline: the land, held by each of four allies in turn
+  before each stage, Sarawak its own or annexed, against the map of 1 November 1942 (914 of 5,756 cells left before);
+  the armies in fourteen places, and four beside them that stay; Hong Kong's garrison; Burma's Americans; five boats;
+  the Pacific's hold (31 cells taken from a beachhead at Rangoon before); New Guinea's (11); the maps' Hong Kong. The
+  checker's `taken` on R247's timeline to day 1,680, six seeds: the footholds on five and Burma's on one, Hong Kong's
+  three cells on all, one or two of Canton's on all (China's, helped by Hong Kong's beachhead), and no other line; on
+  the file none on eight seeds to 1991.
+
 ## ADR-1181 · 2026-11-28 · accepted · Suez, 1956: the ceasefire's land is the stages', and Britain and France leave the war with Port Said (R248b)
 
 - **The case** (found by the checker rule R248 brings, `taken`; ROADMAP R248b). The timeline gives Israel the Sinai on 2
@@ -30,31 +106,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Read.** `trackSuez1938h.test.ts`: the events run on a world, Egypt having back 0, 23, 95 and all of the Sinai's cells in
   the hour before the ceasefire, its army on them; the leave, and the peace of 8 March. Both red on the timeline before.
 
-## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West at the surrender and in the winter before it: do R251 and R252 join Batch 61 before the critic run?
+## ADR-1180 · 2026-11-28 · proposed, the user's decision · The armies of the West: idle in Normandy, unfed at the surrender, massed at held fronts: do R251, R252 and R253 join Batch 61 before the critic run? (rewritten after R248a)
 
-- **The question.** With R247 the American army stays in France from September 1944. Reading it found two things of that
-  army's that are not R247's cause. Do their mends join Batch 61 before the critic run, after R248, or wait parked until
-  after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
+- **The question.** Three things of the American and the British army that are left after R247 and R248, each read on
+  six seeds and none of them its item's cause. Do their mends join Batch 61 before the critic run, after R248c, or wait
+  parked until after the release? Until the user says they are parked (ROADMAP.md's section of that name, no box).
 - **R251: at the surrender the armies on an ally's ground march home unfed.** On 8 May 1945 Germany's wars end, and with
-  them every side: what stands on an ally's ground is a stranger there at 00:00, without supply, and walks to its own zone.
-  The Americans of France on the own seed 193k men (19 divisions) on 8 May, 165k on the 16th, 119k on 1 June, 18 of 19 in
-  their zone by 15 June; on seed 2 178k are 104k on 1 June, on seed 3 530k (47) are 305k. The rule is old and takes the
-  others' men before R247 as after it: on R246b's course the British of seed 2 70k to 46k, of seed 3 69k to 43k, the
-  Soviets 1,581k to 1,474k (own seed) and 1,962k to 1,784k (seed 3), on R247's course 2,040k to 1,720k (own seed). What
-  R247 adds is that the Americans are there: before it they had gone home in September with their men. The likely mend:
-  the timeline's (a `withdraw` of each army on an ally's ground after that day's zones are drawn, its men to the pool, as
+  them every side: what stands on an ally's ground is a stranger there at 00:00, without supply, and walks to its own
+  zone. The Americans in Europe and North Africa, 8 May to 15 June 1945: 288k to 110k men on the own seed, and 206k to
+  125k, 245k to 158k, 369k to 257k, 301k to 136k, 513k to 139k on seeds 1 to 5; the Soviets 1,060k to 937k on the own
+  seed, 1,410k to 1,175k on seed 4. The rule is old and took the others' men before R247. The likely mend: the
+  timeline's (a `withdraw` of each army on an ally's ground after that day's zones are drawn, its men to the pool, as
   they were sent home in fact), or the sim's (a march home over ground at peace is fed), which asks in every world.
-- **R252: the American army of France stands idle in Normandy from September 1944 to May 1945**, fed, none of its
-  divisions in a fight or east of 1° E to the end of April (16 to 19 on seeds 1938, 1, 2 and 5; why the planner leaves them
-  there is not read). On seeds 3 and 4 more stand idle in Algeria (22 and 12, 259k and 118k men), ferried there from
-  February to June 1943 for the Tunisian front. Before R247 no American stood in either place. The likely mend, the
-  timeline's: a `redeploy` of the American army to the West Wall in September 1944, as the German one of 1941 to the east.
-- **Advised: R251 before the critic run, after R248; R252 parked.** R251's is the part R247 made larger (by ADR-1176's
-  reasoning a batch does not close on that; it is put to the user all the same, the rule being older than the batch), and
-  by the timeline it moves the course from 8 May 1945 alone: the fronts' census and D-Day stand. R252 asks for steering of
-  its own, and R248 may move those armies again: its read is after R248's.
-- **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin, the
-  sweeps).
+- **R252: the American army of France stands idle in Normandy from September 1944 to May 1945**, fed (supply 1.00), none
+  in a fight: 15 divisions on the own seed, 16 to 26 on the others, none east of 1.1° E to the end of April (seed 4's
+  excepted). In Algeria stand 18 more on the own seed, 4 to 25 on the others, ferried there in 1943 for the Tunisian
+  front. The likely mend, the timeline's: a `redeploy` of the American army to the West Wall in September 1944.
+- **R253: the armies are shipped to fronts the timeline holds.** R248a took the pile out of Borneo, and a part of it
+  moved: at Chittagong, before the Raj's line with Japan in Burma, held from 1942 to 1945, stand 22 of 118 American
+  formations on the own seed on 1 January 1944 and 33 of 128 (347k men) on 1 June; 72 of 127 (814k) on seed 3 (28 on
+  seed 4 before R248a, none on the own seed). All of them came by the ferry. British divisions are raised at Gibraltar
+  and stay: 17 to 32 of 50 to 71 on 1 January 1945. It is the massing R248 was taken for, at a smaller front and without
+  land taken. The likely mend, a rule of the sim while the timeline steers: no shipping to a held front and no raising
+  for it. ADR-1177 had it as "not advised": one rule instead of the cases one by one.
+- **Advised: R251 and R253 before the critic run, after R248c; R252 parked.** R251 by the timeline moves the course from
+  8 May 1945 alone. R253 is the case the player sees in 1944 (a stack of three dozen American divisions by the Burmese
+  border, in a fight with no one), and the last of R246's and R248's line; it moves the course from 1942 and asks for a
+  full proof (an hour of the machine) and, a rule of the sim, its checker rule. R252 asks for steering of its own, and
+  R253 may move that army again.
+- **Not advised here:** the sim's rule of a march home that is fed, which is every world's, its proof with it (the pin,
+  the sweeps); an AI that brings an army home from a theatre with no foe.
 
 ## ADR-1179 · 2026-11-28 · accepted · A war of the timeline's may be fought beside another: the two sides are partners, and in a stage each is its own war's (R247)
 
@@ -184,6 +265,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   front the timeline holds. Both are rules of the sim, next to the cure parked by ADR-1170; with them the cases would not
   arise one by one.
 - **Not known yet.** Where the armies go after it: at home, or the next held front (New Guinea, India's border).
+  Known since R248a: India's border before Burma (10 to 39 American formations on 1 January 1944, 22 to 72 on 1 June), New
+  Guinea, the march to Alaska, Gibraltar: R253 (ADR-1180, ADR-1182).
 - **Ruled** (the user, 2026-11-28: "Yes, let's take R248 before critic run"). R248 is an item of Batch 61, after R247. The
   batch closes after it, then the critic run and the release (the closing of ADR-1170 and ADR-1175, amended). R249, the full
   cure of the holds and R244b stay parked until after the release.

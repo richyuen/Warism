@@ -1935,7 +1935,9 @@ to 27 July 1953, then sets the world free.
   no holder beside it on its side may take (`arrows`, R244a; with none beside it, the holder of the cell its route comes
   from where of its side, R244c), no formation at sea in the hour of its nation's `withdraw` ashore from that voyage
   on the land it was withdrawn from (`boats`, R246c), no formation sent home from the ground of a nation at war with a
-  foe of its own nation's, the two not at war (`home`, R247). While it steers
+  foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
+  a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a).
+  While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not
   (R63, ADR-951).

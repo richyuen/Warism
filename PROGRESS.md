@@ -1256,3 +1256,34 @@
 - Stands on: ADR-985 (the days and the hold of Suez), ADR-1166 (R240's set-down); no rule changed, so no checker rule here.
 - The gate: `data/` changed, so the unit stage ran whole (523 files, 2,809 tests). One red in the crowd, `snapshot-perf`, green
   alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-28 — R248a: Japan's conquests of 1941–42 take the allies' armies too (ADR-1182)
+
+- Read first (`.cache/r248/foothold.ts`, `cells.ts`, `flips.ts`, `who.ts`): the roots, on eight seeds. Then the mends,
+  variants of the timeline (`apply.py` writes them from 745ef496's file): ROADMAP's likely one leaves most of the land;
+  the decision has none on eight seeds (ADR-1182).
+- The mend (`timeline.json`): nine `withdraw` events, the Indies' stage wider, the Pacific's hold moved, New Guinea's
+  new, Hong Kong on three maps. 1,213 events are 1,223; a save of the timeline before ends its track with a row, as
+  always.
+- `trackAsia1938h.test.ts` (new, 8 tests, red on R247's timeline): the events run on a world, in their order. Its
+  drafts' slips: Portugal's Timor is the map's and no stage's; a formation put ashore takes nothing without the cell it
+  stands on.
+- The checker's `taken` (`tests/helpers/historyTrack.ts`), `stagesDue` split out of `stagesOpen`. A first draft asked
+  the maps and had false lines in the east; the rule asks the stages of the running war. A hole closed: in an event's
+  own hour a noted cell that left its taker is let go only if an event gave it, its owner changed or the two are no
+  longer at war.
+- The full proof, once, on the file with R248b's events in it: `historyMatch1938h` and the census at once; the starts
+  rebuilt; the nine other ten-year tests (682 s), green, no line and no warning of the checker's on its six seeds.
+  `taken` as a probe (`taken3.ts`) on eight seeds to 1991: no line. Figures: ROADMAP R248a.
+- The advisor, asked at the census: 37701's 8 is no miss (the bar is the own seed's), Changsha a part of its own, the
+  armies' pile moved and not gone.
+- Browser specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15
+  passed.
+- Looked at (`docs/evidence/R248/`, 1 January 1944): Borneo Japan's, half of it hatched American before with about a
+  hundred formations on its line, in 1943 too; Hong Kong Japan's; Burma, the stack at Chittagong.
+- The tick, the replay's eight years (a pair at once, cores swapped): 1.79 → 1.77 and 1.65 → 1.65 ms. Another course
+  from December 1941: no claim.
+- Filed: R248c (Changsha, next), R253 (armies shipped to held fronts); ADR-1180 rewritten with this course's figures,
+  R251 and R252 too.
+- The gate: `data/` and `tests/helpers/` changed, so the unit stage ran whole (524 files, 2,817 tests). One red in the
+  crowd, `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.

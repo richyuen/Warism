@@ -76,6 +76,12 @@ import { deltaE } from '../../src/shared/color';
 //           first hour), from the ground of a nation that is at war with a foe of its own nation's, the two not at war
 //           (ROADMAP R247, ADR-1179): read from the war records, whatever the sim makes of sides. Before R247 the
 //           American army of France was sent home so in September 1944, and Americans from Italy and Morocco.
+//   taken   no land a stage of a war has given its taker (an `occupy`, a `transfer` with a ring: the land of its ring the
+//           taker holds in the hour it is applied) is found at a day's first hour in the hands of a nation of that war's
+//           other side whose front with the taker the timeline holds (ROADMAP R248a, ADR-1182): between stages a held
+//           front moves by the timeline alone, so it was lost again before the hold. Off it: what the timeline's own
+//           events give another since; the days of a stage of the holder's side, in its area. Before R248a the British
+//           and the Americans had back Borneo, Burma and Hong Kong by the hold of 22 July 1942, and to 1945 from it.
 
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
@@ -252,12 +258,36 @@ function guests(w: World, seen: Map<number, string>): string[] {
  * `transfer` with a ring not yet applied, within its window of fighting; its area its ring's box grown by FIGHT_BAND_KM;
  * shut while the taker's side has under FIGHT_OUTNUMBERED of its foes' men on land in it (ADR-977).
  */
-function stagesOpen(w: World): { i: number; by: number; inArea: (cell: number) => boolean }[] {
+function stagesOpen(w: World): StageArea[] {
+  const W = w.cells.w;
+  const c = w.formations.cols;
+  return stagesDue(w).filter(({ by, inArea }) => {
+    let [mine, theirs] = [0, 0];
+    w.formations.forEach((f) => {
+      if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
+      const n = c.nation[f]!;
+      const its = n === by || inOneWar(w, n, by);
+      if ((!its && !w.wars.atWar(n, by)) || !inArea(Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W)) return;
+      if (its) mine += c.strength[f]!;
+      else theirs += c.strength[f]!;
+    });
+    return mine >= theirs * FIGHT_OUTNUMBERED;
+  });
+}
+
+/** A stage in its days: its event's number, its taker, its area. */
+interface StageArea {
+  i: number;
+  by: number;
+  inArea: (cell: number) => boolean;
+}
+
+/** The stages whose days are running at this hour, open or shut. */
+function stagesDue(w: World): StageArea[] {
   const t = w.track!;
   const { w: W, h: H } = w.cells;
-  const c = w.formations.cols;
   const band = FIGHT_BAND_KM / kmPerCell(W);
-  const out: { i: number; by: number; inArea: (cell: number) => boolean }[] = [];
+  const out: StageArea[] = [];
   for (let i = t.next; i < t.events.length; i++) {
     const e = t.events[i]!;
     if ((e.kind !== 'occupy' && e.kind !== 'transfer') || !e.ring || t.ticks[i]! - w.tick > fightDaysOf(e) * 24) continue;
@@ -269,16 +299,7 @@ function stagesOpen(w: World): { i: number; by: number; inArea: (cell: number) =
       const [x, y] = [(cell % W) + 0.5, Math.floor(cell / W) + 0.5];
       return x >= x0 && x <= x1 && y >= y0 && y <= y1;
     };
-    let [mine, theirs] = [0, 0];
-    w.formations.forEach((f) => {
-      if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
-      const n = c.nation[f]!;
-      const its = n === by || inOneWar(w, n, by);
-      if ((!its && !w.wars.atWar(n, by)) || !inArea(Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W)) return;
-      if (its) mine += c.strength[f]!;
-      else theirs += c.strength[f]!;
-    });
-    if (mine >= theirs * FIGHT_OUTNUMBERED) out.push({ i, by, inArea });
+    out.push({ i, by, inArea });
   }
   return out;
 }
@@ -446,6 +467,74 @@ function sentHome(w: World, ev: ArrayLike<number>, marching: Set<number>): strin
   return out;
 }
 
+/** Land a stage has given its taker (`taken`, R248a): the taker, the event's number and its hour. */
+interface Taken {
+  by: number;
+  i: number;
+  tick: number;
+}
+
+/**
+ * After an hour in which the timeline's events from number `from` were applied (`taken`, R248a): the land its stages have
+ * given their takers noted in `note`, by cell. Off it, the cells that hour's events gave another (`was`: the holders and
+ * the owners before the hour): gone from its taker to a nation it is not at war with after it, with a new owner, or in a
+ * ring of one of them (else lost in a fight of that hour: it stays on).
+ */
+function noteTaken(w: World, from: number, was: { holder: ArrayLike<number>; owner: ArrayLike<number> }, note: Map<number, Taken>): void {
+  const t = w.track!;
+  const { controller, owner, terrain, w: W, h: H } = w.cells;
+  const inRing = new Set<number>();
+  for (let i = from; i < t.next; i++) {
+    const e = t.events[i]!;
+    if ('ring' in e && e.ring) forEachCellInRing(e.ring, W, H, (c) => inRing.add(c));
+  }
+  for (const [c, n] of note) {
+    const h = controller[c]!;
+    if (h === n.by || was.holder[c] !== n.by) continue;
+    if (inRing.has(c) || was.owner[c] !== owner[c] || !w.wars.atWar(h, n.by)) note.delete(c);
+  }
+  for (let i = from; i < t.next; i++) {
+    const e = t.events[i]!;
+    if ((e.kind !== 'occupy' && e.kind !== 'transfer') || !e.ring) continue;
+    const by = t.id(e.kind === 'occupy' ? e.by : e.to);
+    const of = new Set([by, ...(e.kind === 'occupy' ? e.of.map((n) => t.id(n)) : [])]);
+    forEachCellInRing(e.ring, W, H, (c) => {
+      if (!isLand(terrain[c]!) || !of.has(owner[c]!)) return;
+      if (controller[c] === by) note.set(c, { by, i, tick: t.ticks[i]! });
+      else note.delete(c);
+    });
+  }
+}
+
+/** The stages' land found with a held foe of their war's at this day's first hour (`taken`, R248a), by stage and holder. */
+function lostAgain(w: World, note: Map<number, Taken>): string[] {
+  // By nation: its foes it is held off from, each with the hour its war began.
+  const heldFoes = new Map<number, Map<number, number>>();
+  for (const x of w.wars.list) {
+    for (const a of x.sides[0]) {
+      for (const b of x.sides[1]) {
+        if (!w.holds(a, b)) continue;
+        for (const [n, d] of [[a, b], [b, a]] as const) {
+          const m = heldFoes.get(n) ?? heldFoes.set(n, new Map()).get(n)!;
+          m.set(d, Math.min(x.startTick, m.get(d) ?? Infinity));
+        }
+      }
+    }
+  }
+  if (heldFoes.size === 0) return [];
+  const stages = stagesDue(w);
+  const by = new Map<string, number>();
+  for (const [c, n] of note) {
+    const h = w.cells.controller[c]!;
+    if (h === n.by || (heldFoes.get(n.by)?.get(h) ?? Infinity) > n.tick) continue;
+    if (stages.some((s) => (s.by === h || inOneWar(w, s.by, h)) && s.inArea(c))) continue;
+    const e = w.track!.events[n.i]!;
+    const key = `${tag(n.by)}'s by its stage of ${e.date}${e.note ? ` (${e.note})` : ''} held by ${tag(h)}`;
+    by.set(key, (by.get(key) ?? 0) + 1);
+  }
+  return [...by].map(([key, k]) => `taken: ${k} cells ${key}, the front between the two held by the timeline`);
+}
+
 /** The nations holding warheads (R69f, ADR-989), by tag, sorted. */
 export function arsenals(w: World): string[] {
   return [...w.warheads.entries()].filter(([, s]) => s.stock > 0).map(([n]) => TAGS_1938H[n - 1]!).sort();
@@ -481,11 +570,15 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const leftOutOf = new Set<number>();
   const boats = new Map<number, Left[]>();
   const marching = new Set<number>();
+  const taken = new Map<number, Taken>();
   const heldAt = new Map(own ? HELD_BY.map((h) => [(dayOfIso(h[0]) - dayOfIso('1938-01-01')) * 24 + 12, h] as const) : []);
   while (!t.ended && sim.tick < hours) {
     meddle?.(sim.world);
     if (sim.tick >= t.endTick) handover = new Map(sim.world.alliances.list.map((a) => [tag(a.leader), a.members.map(tag).sort()]));
     atSea(sim.world, boats);
+    const next = t.next;
+    const { controller, owner } = sim.world.cells;
+    const was = next < t.events.length && t.ticks[next]! <= sim.tick ? { holder: controller.slice(), owner: owner.slice() } : null;
     sim.step(1, (w: World) => {
       const ev = w.out.events;
       const where = `${label} day ${Math.floor((w.tick - 1) / 24)}`;
@@ -505,6 +598,8 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       breaks.add(where, silentExits(w, before, bonds.overlord, ev));
       if (boats.size > 0) breaks.add(where, landedOnIt(w, boats, ev));
       breaks.add(where, sentHome(w, ev, marching));
+      if (was) noteTaken(w, next, was, taken);
+      if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
       if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w)]);
       const hb = heldAt.get(w.tick);
