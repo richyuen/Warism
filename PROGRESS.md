@@ -1484,3 +1484,7 @@
   fronts. The loop stops: ADR-1189, proposed, the user's decision. Filed as Batch 62: R257 (R92-B1), R258 (R92-N1),
   R259 (R92-N2). Its design objections are in no dimension under its bar (ADR-843): not filed; the one on the refills'
   three-month reserve (ADR-615) bears on R257 and is in ADR-1189.
+- **ADR-1189 written, the loop stopped (ADR-829):** R257's options for the user, drafted and measured (`.cache/r257/`;
+  no source change): (a) the planner mans a held front along its length, the refills keep no reserve in the replay's
+  wars and the timeline gives Germany 26 divisions (recommended), (b) the planner and the timeline alone (52
+  divisions), (c) R236's clause out, (d) the full cure of the holds, (e) the bar.

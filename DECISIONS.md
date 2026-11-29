@@ -5,6 +5,77 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1189 · 2026-11-29 · proposed, the user's decision · The replay's Eastern Front is hardly manned from 1943 (R92-B1; ADR-829's exit)
+
+- **The case** (critic run 92, focused, on f2bd4862; ROADMAP R257). In the replay the Eastern Front of 1943 to 1945 is
+  hardly manned, and by the summer of 1944 there are almost no Germans on it. Own seed, 1 July 1944: an Axis formation
+  within 100 km of 20 % of the line's Axis cells and a Soviet one of 27 % (before Batch 60, 21b070eb: 65 and 60 %), 5
+  German formations within 200 km of it (82). The five great Eastern stages of June 1943 to January 1945, the weaker
+  side's men summed: 964k at the openings, 300k at the dates, both sides engaged in 101 of 140 samples (1,950k,
+  1,049k, 134).
+- **Why the loop stopped:** a blocking issue that is a regression of items ticked since the last release (ADR-829). It
+  begins at R236 (ADR-1163, `d184c065`: 50 (21) %) and falls again through Batch 61 (R247 40 (30), R251 20 (27)).
+  Every score is at its bar (`emergentDynamics` 7, held there by it). No item of that dimension is taken till the user
+  decides.
+- **The cause, two parts** (traced on HEAD, `.cache/r257/`):
+  - **The planner's orders are refused at a held front.** Since R236 no way leads onto a held foe's ground, and the
+    planner still aims its attacks there: on the own seed from 1 to 15 January 1944 1,502 of 1,689 Soviet orders and
+    93 of 143 German ones were refused. A formation stands where the last stage left it, and the allotment by threat
+    masses each side opposite the other's stacks, away from the rest of the line. Before R236 the marches waited at
+    the line where each way crossed it, which spread them.
+  - **Germany's army does not grow back.** 1,886k men on 1 July 1942, 519k on 1 January 1943, 128k on 1 January 1944
+    (before Batch 60 1,012k, 612k, 429k). The refills keep three months' income back also at war (a design objection
+    of the run's, ADR-615: on 1 June 1943 124 formations, 123 short by 1,067k men, 11.0k of 13.1k gold kept back), and
+    the timeline gives Germany no reserve in the East after October 1942 (the Soviets 20 divisions every other month
+    to May 1944).
+- **The options**, drafted and measured on the own seed and seeds 1 to 4 (rules of a steered world, so the pin and
+  every ordinary game stay as they are). Coverage: the Axis (Soviet) share of the line's Axis cells with a formation
+  within 100 km, own seed, on 15 January, 15 June, 1 July and 1 October 1944. Men: the Axis's within 200 km on 1 July,
+  seeds 1 to 4. Stages: the five stages' openings and dates on the own seed and their engaged samples of 140. The
+  critic's bars: 50 (50) % at the first three dates and 40 (60) % at the last; 350k on each seed; 1.8M, 0.9M and 130.
+
+  | | coverage, 1944 | men, 1 July | stages |
+  |---|---|---|---|
+  | before Batch 60 | 64 (62), 67 (65), 65 (60), 49 (81) | 476k, 410k, 469k, 435k | 1,950k, 1,049k, 134 |
+  | HEAD | 21 (30), 15 (24), 20 (27), 4 (40) | 129k, 181k, 156k, 247k | 964k, 300k, 101 |
+  | **(a)** planner, refills, 26 divisions | 76 (81), 63 (87), 54 (73), 53 (88) | 538k, 445k, 565k, 456k | 2,419k, 1,744k, 136 |
+  | **(b)** planner, 52 divisions | 71 (75), 78 (83), 76 (76), 66 (92) | 392k, 475k, 448k, 558k | 2,059k, 1,530k, 135 |
+  | the planner alone | 70 (75), 62 (78), 62 (87), 42 (83) | 189k, 247k, 338k, 374k | 1,269k, 860k, 136 |
+  | planner and refills | 75 (81), 72 (80), 69 (85), 54 (76) | 427k, 329k, 371k, 322k | 1,734k, 1,173k, 136 |
+  | the timeline alone, 130 divisions | 22 (17), 21 (24), 15 (17), 15 (44) | 734k, 436k, 662k, 644k | not run |
+  | **(c)** R236's clause out of HEAD | 57 (54), 41 (51) on 1 July | – | – |
+
+  - **(a) (recommended) The planner mans a held front along its length, in the replay's wars the refills keep no
+    reserve, and the timeline gives Germany two divisions every other month from December 1942 to December 1944
+    (26).** A sector whose attack no way leads onto is manned evenly, a formation to each cell of the line in turn.
+    Meets every bar on all five seeds. Own seed: Stalingrad is fought (its two stages engaged in 22 and 27 of 28
+    samples, 0 and 0 on HEAD), D-Day 171 of 200 samples (145), large fronts near 22 of 24 (19), engaged 16 (14). The
+    Soviets' army on 1 November 1942 is 2.7M to 3.0M men (HEAD 3.4M to 4.1M, the planner alone 3.3M to 4.4M; bar
+    2.0M).
+  - **(b) The planner and the timeline alone:** four divisions every other month (52), the refills as they are. Meets
+    every bar too, but Stalingrad's two stages stay without a fight on the own seed and the refills' objection stays.
+    Simpler in rules, heavier in the timeline.
+  - **(c) R236's clause taken back:** a march waits at a held line with its order and its arrow as long as the hold
+    lasts again (R236's case: 155 of them on one day of November 1939), and 1 July's bar is still missed (41 (51) %):
+    the German army is the other half.
+  - **(d) The full cure of the holds** (ADR-1167, parked): a freeze as the closed border between the land two sides
+    hold, one question of two cells. Several sittings, the replay proved again from 1938; not measured.
+  - **(e) The bar:** release as it is, R257 parked, and the CHANGELOG says that the replay's East is thinly manned
+    from 1943. Not recommended: its battles are what the CHANGELOG sells.
+- **What (a) or (b) would still need** (the drafts prove the direction, not the item): the checker on six seeds to
+  1991 reads 0 lines on the own seed and a line or two on others (2 cells of Canton's stage held by China on 8
+  December 1941 on four seeds in (a) and three in (b); 3 cells of Hong Kong's by the British on one in (b); a
+  formation of British India sent home from Palestine on seed 3 in both; HEAD 0 on all six): traced and mended in the
+  item. A unit test red before (no order refused at a held front, the line manned along its length), SPEC §7.7, the
+  starts rebuilt, the ten-year tests, the pages' specs. Two or three commits, one cause each. Finland's summer of 1944
+  (its front is open from June) is fought: on 1 September the Soviets hold 640 cells of Finland's on the own seed
+  (HEAD 218), 685 on seed 1 (HEAD 0, and the Finns 1,362 of the Soviets'); none on 1 October.
+- **Not an option by itself:** the German reserves by the timeline with the planner as it is: 130 divisions read 15
+  (17) % on 1 July. The men stand in a few stacks: the planner's part is first.
+- **Also in the run:** non-blocking, R92-N1 (R258: `slowClick` on 3 of 90 new `landingFuzz` runs) and R92-N2 (R259: a
+  lost WebGL context comes back paused, unsaid): fixed before the release with no critic run after them, as at the
+  last release. The critic runs again after R257.
+
 ## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
 
 - **The case** (R247's read, ADR-1180; ROADMAP R251). On 8 May 1945 Germany's wars end, and with them every side: what
