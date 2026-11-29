@@ -44,11 +44,11 @@ import { deltaE } from '../../src/shared/color';
 //           at two days' first hours running, in whatever cells (ROADMAP R239, ADR-1166; R243, ADR-1168), outside
 //           the area of a stage whose days are open between the two (`World.holdsGround` of its own cell): the track
 //           sets it down behind the line at a day's first hour, and in the hour a cell is taken under it, or takes
-//           it off. Not one on a march that does not wait (it goes by itself), nor one the timeline keeps where it
-//           arrived for its stage. Before R243 the bar was two days in one cell, and a week in any (a guest on an
-//           ally's land that the held foe took cell by cell was set down each morning and overrun again the same
-//           day: a German and a Romanian on Finland's in August 1944), and a stage's days anywhere passed over
-//           every formation of its two nations.
+//           it off. Not one on a march that goes by itself, unless the two hours find it in the one cell (R252c: one a
+//           fight holds up), nor one the timeline keeps where it arrived for its stage. Before R243 the bar was two
+//           days in one cell, and a week in any (a guest on an ally's land that the held foe took cell by cell was set
+//           down each morning and overrun again the same day: a German and a Romanian on Finland's in August 1944), and
+//           a stage's days anywhere passed over every formation of its two nations.
 //   guest   in a fight a land formation is held as the nation it stands for where it stands (ROADMAP R243, ADR-1168,
 //           `World.standsFor`: on the land of an ally in its war with that foe, that ally). One that stands for
 //           another nation than its own is not found at two days' first hours running in contact with a foe's
@@ -162,16 +162,19 @@ function standing(w: World, days: Map<number, { target: number; n: number }>): s
 }
 
 /**
- * The land formations found on a held foe's ground at this day's first hour (`left`, R239): standing, or waiting on a
- * march, no stage's days open between the two; asked once a day, those seen kept in `seen` (by formation: the holder
- * of its ground). One read may find a formation there: the track's own look comes in the tick after it. Two running
- * may not, in whatever cells: the look did not take it, or it was set down and overrun again (R243).
+ * The land formations found on a held foe's ground at this day's first hour (`left`, R239), no stage's days open between
+ * the two; asked once a day, those seen kept in `seen` (by formation: the holder of its ground, its cell, whether it was
+ * on a march that does not wait). One read may find a formation there: the track's own look comes in the tick after it.
+ * Two running may not: standing, or waiting on a march, in whatever cells (the look did not take it, or it was set down
+ * and overrun again, R243); and on a march that does not wait, in the one cell (R252c: a march that gets no further in a
+ * day goes nowhere, whatever holds it up. Before, such were passed over here as in the rule itself, and one in a fight
+ * stood five days on Germany's ground).
  */
-function leftBehind(w: World, seen: Map<number, number>): string[] {
+function leftBehind(w: World, seen: Map<number, { holder: number; cell: number; goes: boolean }>): string[] {
   const c = w.formations.cols;
   const W = w.cells.w;
   const out: string[] = [];
-  const now = new Map<number, number>();
+  const now = new Map<number, { holder: number; cell: number; goes: boolean }>();
   w.formations.forEach((f) => {
     if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
     const nation = c.nation[f]!;
@@ -179,13 +182,14 @@ function leftBehind(w: World, seen: Map<number, number>): string[] {
     const holder = w.cells.controller[cell]!;
     // Held off where it stands (`holdsGround` of its own cell): a stage's days lift the hold in the stage's area alone.
     if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.holdsGround(nation, holder, cell)) return;
-    if (c.moving[f] === 1 && !waitsForFront(w, f)) return;
     if (w.playerOrders.get(f)?.kind === PlayerOrderKind.kept) return;
-    now.set(f, holder);
-    if (seen.get(f) === holder) out.push(`left: a formation of ${tag(nation)} is found a second day on the ground of ${tag(holder)}, whose front the timeline holds`);
+    const goes = c.moving[f] === 1 && !waitsForFront(w, f);
+    const was = seen.get(f);
+    now.set(f, { holder, cell, goes });
+    if (was?.holder === holder && (was.cell === cell || (!goes && !was.goes))) out.push(`left: a formation of ${tag(nation)} is found a second day on the ground of ${tag(holder)}, whose front the timeline holds`);
   });
   seen.clear();
-  for (const [f, holder] of now) seen.set(f, holder);
+  for (const [f, found] of now) seen.set(f, found);
   return out;
 }
 
@@ -725,7 +729,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   breaks.add(`${label} day 0`, worldBreaks(sim.world).filter((l) => !l.startsWith('held')));
   let handover = new Map<string, string[]>();
   const waited = new Map<number, { target: number; n: number }>();
-  const behind = new Map<number, number>();
+  const behind = new Map<number, { holder: number; cell: number; goes: boolean }>();
   const hosted = new Map<number, string>();
   const leftOutOf = new Set<number>();
   const boats = new Map<number, Left[]>();

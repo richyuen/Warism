@@ -733,6 +733,12 @@ function holdsInFight(world: World, id: number): boolean {
   return world.formations.cols.engaged[id] === 1 && world.playerOrders.get(id)?.through !== true;
 }
 
+/** Whether land formation `id` is on a march, no retreat, that the fight it is in holds up (R252c). */
+export function heldInFight(world: World, id: number): boolean {
+  const c = world.formations.cols;
+  return c.moving[id] === 1 && c.retreat[id] === 0 && holdsInFight(world, id);
+}
+
 /**
  * Whether land formation `id` on the march waits for the front (PLAN 1.14; ROADMAP R104b): its next step is onto the
  * ground of a nation at war with its own, which it enters only once the territory system has taken the cell. Not in

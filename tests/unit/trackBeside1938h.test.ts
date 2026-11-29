@@ -4,6 +4,7 @@ import type { TimelineFile } from '../../src/sim/data/schemas';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
+import { marchTo } from '../../src/sim/systems/movement';
 import { FIGHT_BAND_KM, FIGHT_DAYS, TRACK_PROBE } from '../../src/sim/track';
 import { Domain, FlipCause, type World } from '../../src/sim/world';
 import { isLand } from '../../src/shared/terrain';
@@ -381,6 +382,59 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     expect([inside!, outside!].map((f) => w.cells.controller[cellOf(w, f)])).toEqual([CZS, CZS]);
     expect(cellOf(w, german!)).toBe(stays);
   }, 300_000);
+
+  // R252c (found by R252a's proof): as the last, in a fight there and with a march ordered, which the fight holds up. Before,
+  // such a march was taken for one that goes by itself, and the formation fought on until the stage.
+  for (const seed of SEEDS) {
+    for (const [name, record] of TWO) {
+      for (const target of ['on into the foe', "to its own land beside it"] as const) {
+        it(`its war ${name}: in a fight on the foe's ground, its march ${target} held up by it, it is set down at a day's first hour; the taker's own fights on, seed ${seed}`, () => {
+          const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+          const sim = still([WAR, record, HOLD, STAGE], OPEN + 5, seed);
+          const w = sim.world;
+          const W = w.cells.w;
+          const inArea = areaOf(w);
+          const near = (n: number, p: number): number => [p - 1, p + 1, p - W, p + W].find((q) => w.cells.controller[q] === n) ?? -1;
+          const off = isBeside(record) ? awayFrom(w, GER, 3) : () => true;
+          const [czech] = landOf(w, CZS);
+          const [german] = landOf(w, GER);
+          const poles = landOf(w, POL);
+          // Each on a cell of Poland's beside its own land, a Pole in the next.
+          const pair = (n: number, f: number, pole: number, where: (x: number, y: number) => boolean): number => {
+            const [p, q] = sideBySide(w, POL, POL, (x, y) => inArea(x, y) && where(x, y) && (near(n, y * W + x) >= 0 || near(n, y * W + x - 1) >= 0 || near(n, y * W + x + 1) >= 0 || near(n, (y - 1) * W + x) >= 0 || near(n, (y + 1) * W + x) >= 0));
+            const [a, b] = near(n, p) >= 0 ? [p, q] : [q, p];
+            put(w, f, a);
+            put(w, pole, b);
+            return a;
+          };
+          const at = pair(CZS, czech!, poles[0]!, off);
+          const of = pair(GER, german!, poles[1]!, (x, y) => Math.hypot(x - (at % W), y - Math.floor(at / W)) > 8);
+          sim.step(2, quiet);
+          const to = (n: number, from: number): [number, number] => {
+            const k = target === 'on into the foe' ? cellOf(w, n === CZS ? poles[0]! : poles[1]!) : near(n, from);
+            return [(k % W) + 0.5, Math.floor(k / W) + 0.5];
+          };
+          expect(marchTo(w, czech!, ...to(CZS, at))).toBe(true);
+          expect(marchTo(w, german!, ...to(GER, of))).toBe(true);
+          const told: number[][] = [];
+          TRACK_PROBE.onLeft = (formation, n, holder) => void told.push([formation, n, holder]);
+          const c = w.formations.cols;
+          // To the hour before the day's first: in the fight, the march held up by it.
+          while (sim.tick % 24 !== 0) {
+            for (const f of [czech!, german!, poles[0]!, poles[1]!]) c.org[f] = 1;
+            sim.step(1, quiet);
+            expect([czech!, german!].map((f) => [c.engaged[f], c.moving[f], cellOf(w, f)]), `hour ${sim.tick}`).toEqual([[1, 1, at], [1, 1, of]]);
+          }
+          expect(told).toEqual([]);
+          sim.step(1, quiet);
+          expect(told).toEqual([[czech, CZS, POL]]);
+          expect(w.cells.controller[cellOf(w, czech!)], "the ground it is set down on").not.toBe(POL);
+          expect(c.moving[czech!]).toBe(0);
+          expect(cellOf(w, german!)).toBe(of);
+        }, 300_000);
+      }
+    }
+  }
 
   it("a guest on the land of a nation beside the taker stands for that nation, and fights as it does", () => {
     const [GER, POL, CZS, HUN] = [id('GER'), id('POL'), id('CZS'), id('HUN')];

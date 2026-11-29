@@ -30,7 +30,7 @@ import { spawnCity } from './scenarioEdit';
 import { applyTraits } from './traits';
 import { traitMask } from '../shared/traits';
 import { detonate } from './systems/nuclear';
-import { waitsForFront } from './systems/movement';
+import { heldInFight, waitsForFront } from './systems/movement';
 import { sailHome } from './systems/navalCombat';
 import { leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
 import { applyCommand } from './tick';
@@ -1385,8 +1385,8 @@ export function runTrack(world: World): void {
 
 /**
  * The land formations left on the ground of a foe their nation holds a front with (ROADMAP R239, ADR-1166), at a
- * day's first hour: each that stands there with no march, or waits on one before a cell an enemy holds, is set down
- * behind the line as a stage's cut-off formations are (R66c, ADR-968: on the nearest land of its own side within
+ * day's first hour: each that stands there with no march, or waits on one before a cell an enemy holds, or is held up on
+ * one by a fight (R252c), is set down behind the line as a stage's cut-off formations are (R66c, ADR-968: on the nearest land of its own side within
  * FALL_BACK_CELLS, SET_DOWN_PER_CELL to a cell); with none in reach it is taken off, its men back to its nation's
  * pool, as a `withdraw`'s are (a hero stays: it is not men).
  *
@@ -1397,10 +1397,12 @@ export function runTrack(world: World): void {
  * Poland's partition under seven British divisions), a stage's days closing with them on the foe's cells, a hold or a
  * change of sides declared where they stood, an arrival on land the foe had taken.
  *
- * Left where they are: one on a march that does not wait (it goes by itself: a step taken back, a way off that
- * ground); one aboard; one the timeline keeps where it arrived for its stage (`kept`, R66d); and one in the area of
- * a stage whose days are open between the two nations (`World.holdsGround` of its own cell: it may be fighting for
- * that land; since R243 by the cell, before it by the two nations wherever the formation stood).
+ * Left where they are: one on a march that goes by itself (a step taken back, a way off that ground), so neither waiting
+ * nor held up by a fight (R252c: a Bulgarian division on its way to Normandy stood in one on Germany's ground for five
+ * days from Bulgaria's change of sides, and marched on into France); one aboard; one the timeline keeps where it arrived
+ * for its stage (`kept`, R66d); and one in the area of a stage whose days are open between the two nations
+ * (`World.holdsGround` of its own cell: it may be fighting for that land; since R243 by the cell, before it by the two
+ * nations wherever the formation stood).
  *
  * And in the hour a cell is taken by fighting (ROADMAP R243, ADR-1168; `taken`: the hour's flips, by
  * `Track.groundTaken`): each formation standing on such a cell, held off from the nation that has taken it, is set
@@ -1427,7 +1429,7 @@ function setDownLeft(world: World, t: Track, taken?: ReadonlySet<number>): void 
     // every formation of the pair wherever it stood: German guests on cells Finland lost in the week of a Soviet
     // stage a front away stood there, seven mornings running (R243).
     if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell)) return;
-    if (taken !== undefined ? f.retreat[i]! > 0 : f.moving[i] === 1 && !waitsForFront(world, i)) return;
+    if (taken !== undefined ? f.retreat[i]! > 0 : f.moving[i] === 1 && !waitsForFront(world, i) && !heldInFight(world, i)) return;
     if (world.playerOrders.get(i)?.kind === PlayerOrderKind.kept) return;
     left.push([i, holder]);
   });

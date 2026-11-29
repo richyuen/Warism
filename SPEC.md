@@ -1908,14 +1908,14 @@ to 27 July 1953, then sets the world free.
   ADR-933): the Axis lines on their dates, the pockets taken (`withdraw` with `captured`); under a hold, the other
   formations a stage leaves behind its line, of `withdraw` or `occupy`, set down on the nearest land of their own or
   an ally's in the war, two to a cell at most, the pool only for one with none within reach over land (R66c, ADR-968).
-  So is any land formation that a day's first hour finds standing, or waiting on a march, on the ground of a foe its
-  nation holds a front with, outside the area of a stage whose days are open between the two (R239, ADR-1166,
-  `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it, a hold or a change of sides
-  declared where it stood; by its own cell since R243, `World.holdsGround`: a stage's days lift the hold in the stage's
-  area alone); not one on a march that does not wait, nor one a `forces` event keeps for its stage. And in the hour
-  a cell is taken by fighting, each formation standing on it that is held off from its taker there, on a march or
-  not (R243, ADR-1168, `Track.groundTaken`: a guest on an ally's fought front falls back with that ally's line); not
-  one on the retreat.
+  So is any land formation that a day's first hour finds standing, waiting on a march, or held up on one by a fight
+  (R252c), on the ground of a foe its nation holds a front with, outside the area of a stage whose days are open
+  between the two (R239, ADR-1166, `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it,
+  a hold or a change of sides declared where it stood; by its own cell since R243, `World.holdsGround`: a stage's days
+  lift the hold in the stage's area alone); not one on a march that goes by itself, nor one a `forces` event keeps for
+  its stage. And in the hour a cell is taken by fighting, each formation standing on it that is held off from its
+  taker there, on a march or not (R243, ADR-1168, `Track.groundTaken`: a guest on an ally's fought front falls back
+  with that ally's line); not one on the retreat.
   For FIGHT_DAYS (7) before an `occupy` stage, or its own `fightDays` (R77: the
   Normandy beachhead's 50, from the landing to 25 July), the hold is lifted in its
   area (its ring's box and 120 km) for its taker's side and their foes, the taker's side being the nations on its side of

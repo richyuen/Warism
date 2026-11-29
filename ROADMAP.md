@@ -914,6 +914,35 @@ on separate P-cores (a ratio, not an absolute figure).
     army 4,052k on 1 November 1942 (3,656k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1,
     98.2, 98.5, 98.0, 97.6 % and the land held right 97.7, 97.4, 97.1, 97.4, 97.3, 97.2 %. The replay's five browser
     specs green by hand (15 passed). Nothing here for the tick (a question an hour of each formation aboard).
+- [x] R252c **In the replay a division on a held foe's ground is left there while a fight holds up its march** (found
+  by R252a's proof). The day's first hour sets down what the timeline leaves on a held foe's ground (R239), but not
+  one on a march that does not wait, which goes by itself; and a march that a fight holds up was passed over as such a
+  one. On R252a's course (the own seed) a Bulgarian division, bound for Normandy as Germany's ally, stands in a fight
+  at 48.8° N 3.7° E when Bulgaria changes sides (9 September 1944): it fights five days on Germany's ground, to
+  France's stage, marches on through France and goes home from Normandy. ADR-1174 reads the same division, in no
+  fight, as taken off on its first morning. The checker's `left` passed over the same marches. AT: in a fight on a
+  held foe's ground, with a march ordered, a formation is set down at the day's first hour (a test, red before); one
+  that goes by itself, and the taker's own in a stage's days, are left; the checker asks by the cell; the replay's
+  ten-year tests green with their figures, D-Day's bar, the census at its bars; the pin unchanged.
+  - Done (mends ADR-1166 and ADR-1174's third decision, no ADR of its own): `setDownLeft` (`src/sim/track.ts`) takes a
+    march that a fight holds up (`heldInFight`) as one that stands. Held by `trackBeside1938h.test.ts` (8 new tests,
+    red before: a war apart or fought beside the taker's, the march on into the foe or to its own land beside it, two
+    seeds; the taker's own in its fight beside it left there) and by the checker's `left`, which now asks of a march
+    that does not wait whether two days' first hours find it in the one cell: on the code before lines on seeds 1938
+    (a Hungarian division on the Soviet Union's ground, 13 September 1944) and 2 (a Soviet one on Finland's, 30
+    November 1941), none on the six to 1991 with the rule. On sixteen seeds to September 1945 the clause decides for
+    71 formations, each in a fight as a transfer or a hold comes in a day's first hour: 42 British at Poland's
+    partition (28 September 1939), 5 British at the hold of 25 June 1940, 21 German as France is freed (15 September
+    1944), 3 German at Königsberg (9 April 1945): set down in that hour and no longer a day later. The census on
+    sixteen seeds (1938, 1 to 13, 37701, 38701; R252b's in brackets): large land fronts 24.2 a seed (24.1), with both
+    sides near 20.1 (20.0), engaged at the hour 13.5 (13.9), samples with both in a fight 364 (353); no seed under a
+    bar: near at least two thirds on each, D-Day 88 of 200 samples the least (70; bar 67); the own seed 22 of 24, 15
+    engaged (bar 9), D-Day 88, Uranus 27 of 28. The ten-year tests green (11, 829 s beside the starts'), the checker's
+    six seeds with no line; the match: Paris from 12 June 1940 and 872 French cells on the 22nd (15 June, 895), 10,385
+    Soviet cells after the stage of 1 December 1941 (10,107), the Soviet army 3,281k on 1 November 1942 (4,052k; bar
+    2,000k); owners right on the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.0, 97.6 % and the
+    land held right 97.7, 97.4, 97.2, 97.5, 97.4, 97.2 %. The replay's five browser specs green by hand (15 passed).
+    Nothing here for the tick (the same look once a day).
 - [ ] R252 **In the replay the American army of France stands idle in Normandy from September 1944 to May 1945** (found by
   R247's read; ADR-1180). On R248a's course (`.cache/r248/monthly.ts`) 15 divisions (160k men) on the own seed, 17, 18,
   26, 16 and 16 on seeds 1 to 5, none in a fight and none east of 1.1° E to the end of April (seed 4's 5.2° from

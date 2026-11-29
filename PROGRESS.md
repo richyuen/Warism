@@ -1391,3 +1391,22 @@
   15 passed.
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,847 tests). One red in the crowd,
   `snapshot-perf`, green alone, as before. The pin of seed 99 unchanged; typecheck, lint, build green.
+
+## 2026-11-29 — R252c: a formation on a held foe's ground whose march a fight holds up is set down too (mends ADR-1166)
+
+- Found by R252a's proof: its checker had three lines on this course, none of the new rule's. Two (`stage`, seeds 1
+  and 5, 25 January 1945) are the checker's own (a German division on the Social Republic's land at the Adriatic end
+  of the Gothic Line, in the box of a Soviet stage: R252a mends the question). The third (`home`, the own seed, 29
+  September 1944: a Bulgarian formation marches home from France's ground) is this item's.
+- Traced (`.cache/r252a/ita.ts`): the division marches from the Balkans for Normandy as Germany's ally; on 9 September
+  Bulgaria is at war with Germany and the division in a fight by Sézanne. The look of the 10th passes it by: on a
+  march, and not waiting (`waitsForFront` is false in a fight). Five days there, then France's ground round it, and
+  the march goes on to its end on the Channel, where it is a stranger and walks home.
+- The checker's `left` had the rule's own exemption (the clause was copied), so six clean seeds proved nothing of it:
+  it asks by the cell now, whatever the order.
+- Its own proof: the yearly starts rebuilt (54), the ten ten-year tests (11 green), the census on sixteen seeds with a
+  counter in the clause, the checker with the old rule on six seeds to June 1945; figures in ROADMAP R252c. Browser
+  specs by hand: `arrowsHeld1938h`, `arrowReach1938h`, `replayYear1938h`, `scenario1938h`, `trackView1938h`: 15
+  passed.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (526 files, 2,855 tests, 432 s; `snapshot-perf` red
+  in the run and green alone, as the gate runs it again). The pin of seed 99 unchanged; typecheck, lint, build green.
