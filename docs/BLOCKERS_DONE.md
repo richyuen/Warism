@@ -3,6 +3,29 @@
 The resolved entries of BLOCKERS.md, moved here on 2026-11-02 (ADR-804) in the order they stood. Searched, not
 read. New resolved entries are moved here when they are resolved.
 
+### R260 (5): Normandy's 173 of 200 samples, "as it is", reads 158 on the own seed (2026-11-30)
+**RESOLVED** 2026-11-30: accepted as read (the user, ADR-1199).
+- **The bar:** critic run 93's "Fixed when" (5): R92-B1's cases, Normandy's 173 of 200, Uranus's 27 of 28 and the
+  checker's six seeds stay as they are. All else of R260's AT holds (ROADMAP).
+- **What was read:** 173 with R260a, R260c and the rings of the draft; 158 once the German stages' rings take in the
+  Crimea's southern tip (a Soviet cell at Yalta before). Sixteen seeds: mean 165, least 146; HEAD on six: 159, 147.
+  With R266 and R265b (2026-11-30) the own seed reads 153, least of sixteen 148.
+  With R254, R255, R250 and R249 (2026-11-30) it reads 188, over the bar; least of sixteen 148, mean 164.
+  The replay's standing bar (67) holds.
+- **The user's decision:** the bar as met by that course (188) is accepted, or the tip is left out and the replay proved again. R260's
+  code is in meanwhile; its box is open; the loop takes R265 with R244b.
+
+### R265: R263's "without a red line" and the tick of seed 3 (2026-11-30)
+**RESOLVED** 2026-11-30: accepted as read (the user, ADR-1199).
+- **The bar:** critic run 93's: R263's comparison with no red line against the commit before; the tick within 3 %.
+- **What was read:** 18 red lines, 17 within the spread of the seeds (how ADR-1195 reads the bar), one beyond: the Axis's men in
+  the East on 20 March 1945, -10 to -15 % on three seeds (`docs/evidence/R265/red-lines.txt`). The tick: own seed and
+  seed 1 0 to -2 %, seed 3 +5 to +8 %, its course having more formations and more in the fight (the rule's own calls 0.8 %).
+  Also read: the hand-placed test's stranger is a nation in no war (its march home crosses any ground but an enemy's,
+  ADR-169), so it is asked not to fight, and not that it does not cross.
+- **The user's decision:** accept the three readings, and the box is ticked; or name which is to be worked on. The code is
+  in; R265's parent box is open; the loop takes R254, R255, R250, R249.
+
 ### RESOLVED 2026-11-26 (ADR-1156: the test waits for the section of its zoom; green on the GPU and on SwiftShader, off `tools/gate/knownRed.json`) · shipMarks1938's T3 test, again: red at 16.5 px against 17 in a gate and on HEAD (2026-11-18); on `tools/gate/knownRed.json`
 - **The bar:** at 20 m/px on the fleets of seed 2251's first Italy-UK sea battle, a destroyer's median hull length over
   17 px (`shipMarks1938.spec.ts`, PLAN 7.35c; about 19 by the rule). Resolved once on 2026-11-03 (`docs/BLOCKERS_DONE.md`).

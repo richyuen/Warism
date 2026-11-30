@@ -5,6 +5,15 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1199 · 2026-11-30 · accepted (the user's decision) · R260 and R265 accepted as read; the Dongting divisions an item (R267)
+
+- **Asked** (the message after R265): accept R265's two readings of its bar (R263 read by the seeds' spread with one line
+  beyond it, the Axis's men in the East on 20 March 1945; seed 3's tick +5 to 8 % by its course) and its stranger asked not to fight;
+  accept R260's Normandy (153 of 200 on the own seed then, bar 173; 188 after R254, 164 the mean of sixteen); and the list's
+  one entry.
+- **Ruled:** "Accept R265/R260. Can we fix the Japanese divisions west of Dongting lake?" Both boxes are ticked; their BLOCKERS
+  entries are resolved; the entry is R267, before R256.
+
 ## ADR-1198 · 2026-11-30 · accepted · The timeline's armies and hours of 1942 to 1945 (R250, R254, R255)
 
 - **R250.** A day whose later hours undo a neutrality of its first begins in its second hour: the sending home runs at

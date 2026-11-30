@@ -1146,7 +1146,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
 
 **Then run 93's blocking issue** (one proof for its two parts).
 
-- [ ] R260 (built; one bar not as it was, BLOCKERS: the user's decision; the loop goes on with R265) **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
+- [x] R260 (one bar not as it was; accepted by the user, ADR-1199) **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
   a pocket the planner mans and the timeline cuts off.** Own seed, January to June 1942, men lost unfed and out of any
   fight (GER, ITA, ROM, HUN): 1,451k (f2bd4862 44k, 21b070eb 128k); the year 1,977k (45k, 148k) against 591k in its
   fights; the German army 1,903k on 1 January and 954k on 1 July. R257a's held sectors weigh and man their cells
@@ -1264,7 +1264,7 @@ holds, and it is a blocking regression.
   day 1812). AT: no ring crosses itself (a unit test, red before); the checker's line gone; the group's proof (R265b's).
   - Done (2026-11-30): the two corners swapped in all 22; `tests/unit/trackRings1938h.test.ts`. A cause of its own,
     committed before R265b and proved with it.
-- [ ] R265 **The full cure of the holds: a freeze is a border, not a pair of nations** (ADR-1167). The timeline's 81
+- [x] R265 (two readings of its bar accepted by the user, ADR-1199) **The full cure of the holds: a freeze is a border, not a pair of nations** (ADR-1167). The timeline's 81
   holds name nations and dates and no place, and are asked by pair in about a dozen places (combat, territory,
   movement, the operational AI, the arrows). The cure: a freeze is the closed border between the land two sides hold;
   one question, of two cells: is the border between them closed (no shot, step, way, plan or capture across it); where
@@ -1402,6 +1402,12 @@ holds, and it is a blocking regression.
     and moved-right on the 44 readings no lower than HEAD's on that map (strays +0.01 % on five, of 0.1); on the old map 0.01
     lower from 1956. `trackLandByCode1938h` (red before); the checker's `lone` every 90 days, six seeds 0 lines. The group's
     proof is R254's.
+- [ ] R267 **In the replay a few Japanese divisions starve west of the Dongting lake, June 1944 to 1945** (found by R260b's
+  proof; the user's, ADR-1199; older than `release-2026-11-20`). At 111 to 113 E, 29.5 N up to four stand unfed a month and
+  more at once; Japan's hunger of 1944 reads 115k men at `release-2026-11-20`, 114k before R260 and as much after. AT: on seeds 1938 and 1
+  to 5 no Japanese formation between 110 and 114 E, 28.5 and 30.5 N unfed 30 days running from June 1944 to August 1945;
+  Japan's men of 1944 lost unfed at most half of before; a test red before; the replay's ten-year tests green with their
+  figures, the maps' figures no lower, the census at its bars; the checker's six seeds; R263's comparison; the pin unchanged.
 - [ ] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
   leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
   with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a
@@ -1465,10 +1471,7 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
-- **In the replay a few Japanese divisions starve west of the Dongting lake, June 1944 to 1945** (111 to 113 E, 29.5 N):
-  up to four stand unfed a month and more at once; Japan's hunger of 1944 reads 115k men at `release-2026-11-20`, 114k
-  before R260 and as much after. A player sees their bars empty in a quiet pocket. Cost: as R260b's rings (a stage's
-  ring and its long proof), about 2 h.
+None on the list.
 
 ## Released
 

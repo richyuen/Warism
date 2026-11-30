@@ -1631,3 +1631,7 @@
 
 - Specs by hand: arrowReach, arrowsHeld, replayYear, scenario1938h, trackView (15 of 15). The own seed's Normandy reads 188
   (bar 173 of R260). **Next: R256 (moves the pin).**
+
+## 2026-11-30 — the user's decisions: R260 and R265 accepted, R267 filed (ADR-1199)
+
+- **Next: R267 (the Dongting divisions), then R256.**
