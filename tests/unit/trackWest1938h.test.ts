@@ -12,14 +12,14 @@ import { assets1938 } from '../helpers/earth';
 
 // ROADMAP R252 (ADR-1187; found by R247's read). The armies the timeline lands in Normandy stood there from September 1944
 // to May 1945: the front in the West is frozen and an ally's, France's, so no planner of theirs has a sector there (ADR-971),
-// and the timeline gave them no order after their last stage. Now it does: to the Moselle and the Belgian border as France
+// and the timeline gave them no order after their last stage. Now it does: to the Moselle and northern Belgium as France
 // is freed, and the Americans to the Saar and the Rhine with Alsace and Lorraine. Told by the timeline's own arrivals and
 // orders, run on a world whose front with Germany is France's and frozen, the planners at work.
 
 type Of<K extends TimelineEvent['kind']> = Extract<TimelineEvent, { kind: K }>;
 const { w: W, h: H } = SIZE_1938;
 const id = (tag: string): number => TAGS_1938H.indexOf(tag) + 1;
-const [FRA, GER] = [id('FRA'), id('GER')];
+const [FRA, GER, BEL] = [id('FRA'), id('GER'), id('BEL')];
 const ARMIES = ['USA', 'ENG', 'CAN'];
 const quiet = (w: World): void => {
   w.out.events.length = 0;
@@ -39,11 +39,11 @@ const FIRST = dayOfIso('1944-09-15') - 9;
 const day = (iso: string): string => new Date(Date.UTC(1938, 0, 1 + dayOfIso(iso) - FIRST)).toISOString().slice(0, 10);
 const tickOf = (iso: string): number => (dayOfIso(iso) - FIRST) * 24;
 
-/** The world of the events a day in: France at war with Germany beside the three, the front frozen, their armies in Normandy. */
+/** The world of the events a day in: France and Belgium (freed days before, R255) at war with Germany beside the three, the front frozen, their armies in Normandy. */
 function world(): Sim {
   const told: Event[] = [
-    { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['FRA', ...ARMIES] },
-    { date: '1938-01-02', kind: 'hold', sides: [['GER'], ['FRA', ...ARMIES]], until: '1939-01-01' },
+    { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ['FRA', 'BEL', ...ARMIES] },
+    { date: '1938-01-02', kind: 'hold', sides: [['GER'], ['FRA', 'BEL', ...ARMIES]], until: '1939-01-01' },
     ...LANDED.map((e) => ({ date: '1938-01-02', hour: 1, kind: e.kind, nation: e.nation, template: e.template, count: e.count, at: e.at })),
     ...ORDERS.map((e) => ({ ...e, date: day(e.date) })),
   ];
@@ -72,7 +72,7 @@ function line(w: World): [number, number][] {
   }
   return out;
 }
-/** A nation's land formations on France's ground or Germany's, with how far each stands from the line. */
+/** A nation's land formations on France's ground, Belgium's or Germany's, with how far each stands from the line. */
 function inTheWest(w: World, tag: string): { f: number; km: number; on: number }[] {
   const c = w.formations.cols;
   const l = line(w);
@@ -81,7 +81,7 @@ function inTheWest(w: World, tag: string): { f: number; km: number; on: number }
     if (c.nation[f] !== id(tag) || w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
     const on = w.cells.controller[Math.floor(c.y[f]!) * W + Math.floor(c.x[f]!)]!;
     const p = geo(w, f);
-    if ((on === FRA || on === GER) && p[0] > -6 && p[0] < 12 && p[1] > 42 && p[1] < 52) out.push({ f, km: l.reduce((m, q) => Math.min(m, km(p, q)), Infinity), on });
+    if ((on === FRA || on === BEL || on === GER) && p[0] > -6 && p[0] < 12 && p[1] > 42 && p[1] < 52) out.push({ f, km: l.reduce((m, q) => Math.min(m, km(p, q)), Infinity), on });
   });
   return out;
 }
@@ -114,11 +114,11 @@ describe('the armies of Normandy in the autumn of 1944 (ROADMAP R252)', () => {
     expect(w.track!.ended).toBe(false);
   });
 
-  it('the British and the Canadians go to the Belgian border, Belgium a neutral, and stay', () => {
+  it('the British and the Canadians go to northern Belgium, at war with Germany since R255, and stay', () => {
     const sim = world();
     const w = sim.world;
-    // By the north-east's cities: Lille, Maubeuge, Dunkirk.
-    const north = (tag: string): number => inTheWest(w, tag).filter(({ f }) => { const [lon, lat] = geo(w, f); return lat > 50 && lon > 2 && lon < 4.4; }).length;
+    // North of Brussels, from Ghent to Hasselt, on Belgium's ground.
+    const north = (tag: string): number => inTheWest(w, tag).filter(({ f, on }) => { const [lon, lat] = geo(w, f); return on === BEL && lat > 50.8 && lon > 3.5 && lon < 6; }).length;
     for (const tag of ['ENG', 'CAN']) expect(`${tag} ${north(tag)}`).toBe(`${tag} 0`);
     sim.step(tickOf('1944-10-06') - sim.tick, quiet);
     for (const tag of ['ENG', 'CAN']) expect(`${tag} ${north(tag)}`).toBe(`${tag} ${landed(tag)}`);

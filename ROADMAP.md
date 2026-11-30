@@ -1350,7 +1350,7 @@ holds, and it is a blocking regression.
   to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
   January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
   census at its bars; the checker's six seeds; the pin unchanged.
-- [ ] R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
+- [x] R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
   join no war: on 1 January 1945 28 cells of Germany's border are Belgium's and 4 Luxembourg's, at peace (the
   Netherlands on 5 May 1945), and the line in the West is France's 24 cells from Luxembourg to Basel. So no army of
   the West stands in Belgium, the Ardennes are no front, and the British wait at Lille (R252); and no stage is told in
@@ -1360,6 +1360,10 @@ holds, and it is a blocking regression.
   May 1945, and on 1 January 1945 at least two thirds of the British and Canadians of the West stand within 100 km of
   Germany's cells; a test red before; the replay's ten-year tests green with their figures, the maps' figures no
   lower, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
+  - Done (2026-11-30, ADR-1198): `hold` and `join` at each birth; the British and Canadians to northern Belgium. Seeds 1938 and 1
+    to 5: at war from birth, and on 1 January 1945 all 8 to 9 of the British and Canadians of the West within 100 km of
+    Germany's cells (2 to 6 of 4 to 9 before on four seeds). `trackHours1938h` (red before); the ten-year match asks it. `trackWest1938h`'s case
+    of R252's order, the British and Canadians at the border of a neutral Belgium, is now of northern Belgium, at war. Proof R254's.
 - [x] R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
   timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
   00:00. On 8 September 1943 Italy leaves the Axis's war at hour 0, a neutral from that hour: of the Allies on its ground 4

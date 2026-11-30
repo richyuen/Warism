@@ -13323,6 +13323,30 @@
    "note": "Belgium freed"
   },
   {
+   "date": "1944-09-04",
+   "hour": 1,
+   "kind": "hold",
+   "sides": [
+    [
+     "GER"
+    ],
+    [
+     "BEL"
+    ]
+   ],
+   "until": "1945-05-09",
+   "note": "Belgium and Germany: the timeline's stages"
+  },
+  {
+   "date": "1944-09-04",
+   "hour": 2,
+   "kind": "join",
+   "nation": "BEL",
+   "beside": "ENG",
+   "against": "GER",
+   "note": "Belgium at war again"
+  },
+  {
    "date": "1944-09-09",
    "kind": "withdraw",
    "nation": "BUL",
@@ -13408,6 +13432,30 @@
     ]
    ],
    "note": "Luxembourg freed"
+  },
+  {
+   "date": "1944-09-10",
+   "hour": 1,
+   "kind": "hold",
+   "sides": [
+    [
+     "GER"
+    ],
+    [
+     "LUX"
+    ]
+   ],
+   "until": "1945-05-09",
+   "note": "Luxembourg and Germany: the timeline's stages"
+  },
+  {
+   "date": "1944-09-10",
+   "hour": 2,
+   "kind": "join",
+   "nation": "LUX",
+   "beside": "ENG",
+   "against": "GER",
+   "note": "Luxembourg at war again"
   },
   {
    "date": "1944-09-14",
@@ -13525,15 +13573,15 @@
    "share": 1,
    "to": [
     [
-     3.06,
-     50.63
+     5.33,
+     51.1
     ],
     [
-     3.95,
-     50.25
+     4.95,
+     51.1
     ]
    ],
-   "note": "The British 21st Army Group to the Belgian border"
+   "note": "The British 21st Army Group in northern Belgium"
   },
   {
    "date": "1944-09-15",
@@ -13561,8 +13609,8 @@
    "share": 1,
    "to": [
     [
-     2.6,
-     50.9
+     4.1,
+     51.25
     ]
    ]
   },

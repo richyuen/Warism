@@ -10,10 +10,11 @@ import { HOME_MARCH } from '../../src/sim/systems/movement';
 import { Domain, type World } from '../../src/sim/world';
 import { assets1938 } from '../helpers/earth';
 
-// ROADMAP R250: the timeline's own events of a day, told in January 1938 on a world made ready for them.
+// ROADMAP R250 and R255: the timeline's own events of a day, told in January 1938 on a world made ready for them.
 // R250: formations were sent home in the first hour of a day whose later hours make them guests or foes again: at Italy's
 // armistice the Allies of Libya and Sicily, at the Philippines' birth the Japanese. An idle formation on ground foreign to
 // it is sent home at a day's first hour alone, so such a day's events begin in its second.
+// R255: Belgium and Luxembourg, freed, fight Germany from their first day, their front with it held.
 
 type Event = TimelineFile['events'][number];
 const { w: W } = SIZE_1938;
@@ -109,5 +110,33 @@ describe.each([1938, 5])('the hours of a day of events, seed %i', (seed) => {
     const out = homeward(sim, ['JAP']);
     expect(sim.world.wars.atWar(id('PHI'), id('JAP'))).toBe(true);
     expect(out).toEqual([]);
+  }, 120_000);
+});
+
+describe('the Low Countries freed (R255)', () => {
+  it('Belgium and Luxembourg at war with Germany from their birth, beside Britain, their front with it held', () => {
+    const sim = run(
+      1938,
+      [
+        { date: '1938-01-02', kind: 'war', attackers: ['GER'], defenders: ['ENG', 'FRA'] },
+        { date: '1938-01-02', hour: 1, kind: 'hold', sides: [['GER'], ['ENG', 'FRA']], until: '1938-06-01' },
+        { date: '1938-01-03', kind: 'annex', annexer: 'GER', target: 'BEL' },
+        { date: '1938-01-03', kind: 'annex', annexer: 'GER', target: 'LUX' },
+      ],
+      told(['1944-09-04', '1944-09-10'], (e) => ['born', 'hold', 'join'].includes(e.kind)),
+    );
+    sim.step(10 * 24, quiet);
+    const w = sim.world;
+    for (const t of ['BEL', 'LUX']) {
+      expect(w.nations.cols.living[id(t)], t).toBe(1);
+      expect(w.wars.atWar(id(t), id('GER')), t).toBe(true);
+      expect(w.holds(id(t), id('GER')), t).toBe(true);
+      expect(w.wars.atWar(id(t), id('ENG')), t).toBe(false);
+    }
+    const held = (): number => w.cells.controller.reduce((n, o) => n + (o === id('BEL') || o === id('LUX') ? 1 : 0), 0);
+    const before = held();
+    expect(before).toBeGreaterThan(20);
+    sim.step(20 * 24, quiet);
+    expect(held()).toBe(before);
   }, 120_000);
 });
