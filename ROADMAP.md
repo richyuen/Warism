@@ -1480,7 +1480,9 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
-None on the list.
+- **The gate does not run the tests that read the sources from the disk** (`loopBounds`, `lint-rules`, `dmath`): they import
+  nothing of `src/`, so `vitest related` leaves them out, and `loopBounds` was red on `main` from 111a69dc (29 November 2026) until
+  the next full run. A player sees nothing. Since ADR-1143's test (R215). Guess: an hour (run them with `specRefs` on any change in `src/`, 4 s).
 
 ## Released
 

@@ -1645,3 +1645,7 @@
 ## 2026-11-30 — the user's decisions: the replay's red lines within the spread, and those beyond it so far (ADR-1201)
 
 - **Next: R256.**
+
+## 2026-11-30 — R260a: `stillFed` writes its loop's bound itself (ADR-1143); main's `loopBounds` was red
+
+- Red since 111a69dc: the test reads the sources from the disk, so `vitest related` never runs it. The course is unchanged.

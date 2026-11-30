@@ -1359,14 +1359,16 @@ function stillFed(world: World, lost: ReadonlySet<number>): Uint8Array {
   for (const c of lost) on[c] = TAKEN;
   const queue = new Int32Array(w * h);
   let n = 0;
-  const reach = (c: number): void => {
+  // The loop's own bound is written here and not by the closure (ADR-1143).
+  const reach = (c: number, at: number): number => {
     on[c] = FED;
-    queue[n++] = c;
+    queue[at] = c;
+    return at + 1;
   };
   const cc = world.cities.cols;
   world.cities.forEach((ci) => {
     const c = cc.cell[ci]!;
-    if (on[c] === 0 && supply[c] !== 0 && controller[c] !== 0 && owner[c] === controller[c]) reach(c);
+    if (on[c] === 0 && supply[c] !== 0 && controller[c] !== 0 && owner[c] === controller[c]) n = reach(c, n);
   });
   for (let i = 0; i < n; i++) {
     const c = queue[i]!;
@@ -1376,10 +1378,10 @@ function stillFed(world: World, lost: ReadonlySet<number>): Uint8Array {
     const down = c + w;
     const left = x > 0 ? c - 1 : wrap ? c + w - 1 : -1;
     const right = x < w - 1 ? c + 1 : wrap ? c - w + 1 : -1;
-    if (up >= 0 && on[up] === 0 && supply[up] === net) reach(up);
-    if (down < w * h && on[down] === 0 && supply[down] === net) reach(down);
-    if (left >= 0 && on[left] === 0 && supply[left] === net) reach(left);
-    if (right >= 0 && on[right] === 0 && supply[right] === net) reach(right);
+    if (up >= 0 && on[up] === 0 && supply[up] === net) n = reach(up, n);
+    if (down < w * h && on[down] === 0 && supply[down] === net) n = reach(down, n);
+    if (left >= 0 && on[left] === 0 && supply[left] === net) n = reach(left, n);
+    if (right >= 0 && on[right] === 0 && supply[right] === net) n = reach(right, n);
   }
   return on;
 }
