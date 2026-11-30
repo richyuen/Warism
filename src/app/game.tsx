@@ -341,7 +341,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   // The view does not rebuild its GPU state in place; the game is saved and boots again from the save, at the same
   // view. Before the game has started (`started`) a save could overwrite the player's with a world not yet loaded:
   // the page only boots again. The view kept is the camera and what was open (ADR-1153): the selected nation, the
-  // formation's panel, the played nation's selected formations, the top-centre panel and the God tab.
+  // formation's panel, the played nation's selected formations, the top-centre panel and the God tab; and whether the
+  // game ran, to go on as it was (R259).
   let started = false;
   if (view) {
     view.onContextLost = () => {
@@ -354,8 +355,10 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
           selection: player && player.nation.peek() !== 0 ? [...view.selectedFormations] : [],
           panel: CENTRE_PANELS.find((p) => hud[CENTRE_SIGNALS[p]].peek()) ?? null,
           god: hud.godMode.peek(),
+          running: !hud.paused.peek(),
         };
-        sessionStorage.setItem(VIEW_AFTER_LOSS, JSON.stringify(kept));
+        // Lost again before that boot has started: what the first loss kept stands (R259).
+        if (started || sessionStorage.getItem(VIEW_AFTER_LOSS) === null) sessionStorage.setItem(VIEW_AFTER_LOSS, JSON.stringify(kept));
       } catch {
         // No storage: the game boots at its usual view.
       }
@@ -497,6 +500,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     else if (kept.panel === 'editor') hud.toggleEditor();
     if (kept.god && !hud.godMode.peek()) hud.toggleGod();
     if (player && kept.player !== 0 && kept.selection.length > 0) player.restoreSelection(kept.player, kept.selection);
+    // A game that ran goes on as it was: the boot from a save starts paused, and nothing would say why (ROADMAP R259).
+    if (kept.running) hud.paused.value = false;
   }
   // Persisted speed and pause (PLAN 1.8). ?paused=1 paused the start at boot (above, R70c); not forced again here, or a
   // Resume pressed while the world was building would be undone (ROADMAP R74a, critic run 65 R65-N7).

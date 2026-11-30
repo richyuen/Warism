@@ -1674,3 +1674,7 @@
 ## 2026-11-30 — R258 (R92-N1): no landing waits for a group freed far away (ADR-1203)
 
 - `landings.ts`, `slowClick.ts`. **Next: R259.**
+
+## 2026-11-30 — R259 (R92-N2): a running game goes on after a lost WebGL context (ADR-1151, ADR-1153)
+
+- `viewAfterLoss.ts`, `game.tsx`. By hand: `contextLost1938` (8). **Next: R262, R269, R270 (the replay's course: one proof).**

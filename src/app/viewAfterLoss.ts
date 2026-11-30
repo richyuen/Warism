@@ -9,8 +9,9 @@ export type CentrePanel = (typeof CENTRE_PANELS)[number];
 
 /**
  * The view at a lost context (ADR-1153): the camera, the selected nation (its panel), the formation whose panel is open,
- * the played nation's selected formations, the top-centre panel open and the God tab. Ids are the save's own: the boot
- * loads the save the loss wrote, so a nation or formation that is gone by then simply is not found.
+ * the played nation's selected formations, the top-centre panel open and the God tab; and whether the game ran (R259).
+ * Ids are the save's own: the boot loads the save the loss wrote, so a nation or formation that is gone by then simply
+ * is not found.
  */
 export interface ViewAfterLoss {
   cam: Camera;
@@ -21,6 +22,8 @@ export interface ViewAfterLoss {
   selection: number[];
   panel: CentrePanel | null;
   god: boolean;
+  /** Whether the game ran: after the boot it goes on as it was (ROADMAP R259). */
+  running: boolean;
 }
 
 const id = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
@@ -40,11 +43,11 @@ export function parseViewAfterLoss(raw: string | null): ViewAfterLoss | null {
   } catch {
     return null;
   }
-  if (isCamera(v)) return { cam: v, nation: 0, formation: 0, player: 0, selection: [], panel: null, god: false };
+  if (isCamera(v)) return { cam: v, nation: 0, formation: 0, player: 0, selection: [], panel: null, god: false, running: false };
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   if (!isCamera(o.cam)) return null;
   const panel = (CENTRE_PANELS as readonly unknown[]).includes(o.panel) ? (o.panel as CentrePanel) : null;
   const selection = Array.isArray(o.selection) ? [...new Set(o.selection.map(id).filter((x) => x !== 0))] : [];
-  return { cam: o.cam, nation: id(o.nation), formation: id(o.formation), player: id(o.player), selection, panel, god: o.god === true };
+  return { cam: o.cam, nation: id(o.nation), formation: id(o.formation), player: id(o.player), selection, panel, god: o.god === true, running: o.running === true };
 }

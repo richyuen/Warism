@@ -1479,7 +1479,7 @@ check and the three below are done, with what it finds that does not block, and 
     by a division no longer the click's. The three 0 broken (1 each on HEAD, run the same day), in the unit test by name;
     `landingFuzz` first 92101 0 of 90 (3 on HEAD), first 268001 0 of 90; `landingInvariants1938` and `slowClick1938` green.
     Against AT: "R223's rule as it is" (the checker's two needed a change of it): ADR-1203, told to the user. The pin unchanged.
-- [ ] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
+- [x] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
   ADR-1153: a phone at Max and a desk at ×5, 4 to 5 s, the camera and panels where they were, the bar "Paused").
   `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the
   picture was lost and the game paused, or the game goes on as it was; a spec red before.
@@ -1488,6 +1488,8 @@ check and the three below are done, with what it finds that does not block, and 
     kept with the view; after the boot a game that ran is unpaused, and a loss before the boot is done does not
     overwrite what the first loss kept. The unit test green (4); the spec (the five sizes, and two losses in a row)
     NOT RUN. To do: the spec red on HEAD and green; SPEC's line of ADR-1151 and ADR-1153.
+  - Done (2026-11-30): the game goes on as it was; a paused one stays paused, and a loss while it boots keeps what the first kept. Six of
+    `contextLost1938`'s eight cases new, red before (five sizes; two losses in a row), green now.
 - [x] R261 **R93-N1: the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). The
   Paris treaties end the land link to the Soviet zone of Austria: 87k men in September to December 1947 and 10k in
   early 1948 (8 formations at 48° N, 13 to 17° E, 108 days unfed). The checker's `strangers` does not see them (they
