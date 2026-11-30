@@ -10545,6 +10545,7 @@
   },
   {
    "date": "1943-09-08",
+   "hour": 1,
    "kind": "leave",
    "nations": [
     "ITA"
@@ -10554,6 +10555,7 @@
   },
   {
    "date": "1943-09-08",
+   "hour": 1,
    "kind": "leave",
    "nations": [
     "ITA"
@@ -10562,6 +10564,7 @@
   },
   {
    "date": "1943-09-08",
+   "hour": 1,
    "kind": "leave",
    "nations": [
     "ITA"
@@ -10570,7 +10573,7 @@
   },
   {
    "date": "1943-09-08",
-   "hour": 1,
+   "hour": 2,
    "kind": "occupy",
    "by": "ENG",
    "of": [
@@ -10598,7 +10601,7 @@
   },
   {
    "date": "1943-09-08",
-   "hour": 1,
+   "hour": 2,
    "kind": "occupy",
    "by": "ENG",
    "of": [
@@ -10625,7 +10628,7 @@
   },
   {
    "date": "1943-09-08",
-   "hour": 1,
+   "hour": 2,
    "kind": "occupy",
    "by": "ENG",
    "of": [
@@ -10676,10 +10679,38 @@
   },
   {
    "date": "1943-09-08",
-   "hour": 1,
+   "hour": 2,
    "kind": "allianceLeave",
    "nation": "ITA",
    "note": "Italy out of the Axis"
+  },
+  {
+   "date": "1943-09-08",
+   "hour": 2,
+   "kind": "occupy",
+   "by": "USA",
+   "of": [
+    "ITA"
+   ],
+   "ring": [
+    [
+     12.2,
+     38.4
+    ],
+    [
+     15.7,
+     38.4
+    ],
+    [
+     15.7,
+     36.5
+    ],
+    [
+     12.2,
+     36.5
+    ]
+   ],
+   "note": "Sicily held by the Allies still"
   },
   {
    "date": "1943-09-09",
@@ -10940,6 +10971,34 @@
     "ENG"
    ],
    "note": "The Kingdom of Italy declares war on Germany"
+  },
+  {
+   "date": "1943-10-13",
+   "hour": 2,
+   "kind": "occupy",
+   "by": "ITA",
+   "of": [
+    "ITA"
+   ],
+   "ring": [
+    [
+     12.2,
+     38.4
+    ],
+    [
+     15.7,
+     38.4
+    ],
+    [
+     15.7,
+     36.5
+    ],
+    [
+     12.2,
+     36.5
+    ]
+   ],
+   "note": "Sicily"
   },
   {
    "date": "1943-10-15",
@@ -14289,6 +14348,7 @@
   },
   {
    "date": "1945-02-27",
+   "hour": 1,
    "kind": "born",
    "nation": "PHI",
    "from": [
@@ -14316,7 +14376,7 @@
   },
   {
    "date": "1945-02-27",
-   "hour": 1,
+   "hour": 2,
    "kind": "puppet",
    "overlord": "USA",
    "subject": "PHI",
@@ -14324,7 +14384,7 @@
   },
   {
    "date": "1945-02-27",
-   "hour": 2,
+   "hour": 3,
    "kind": "occupy",
    "by": "JAP",
    "of": [
@@ -14352,7 +14412,7 @@
   },
   {
    "date": "1945-02-27",
-   "hour": 2,
+   "hour": 3,
    "kind": "occupy",
    "by": "JAP",
    "of": [
@@ -14379,7 +14439,7 @@
   },
   {
    "date": "1945-02-27",
-   "hour": 3,
+   "hour": 4,
    "kind": "join",
    "nation": "PHI",
    "beside": "USA",

@@ -1360,7 +1360,7 @@ holds, and it is a blocking regression.
   May 1945, and on 1 January 1945 at least two thirds of the British and Canadians of the West stand within 100 km of
   Germany's cells; a test red before; the replay's ten-year tests green with their figures, the maps' figures no
   lower, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
-- [ ] R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
+- [x] R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
   timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
   00:00. On 8 September 1943 Italy leaves the Axis's war at hour 0, a neutral from that hour: of the Allies on its ground 4
   British and an Australian (own seed), 14 British and 4 Americans (seed 1), 18 Americans and an Australian (seed 3), 17
@@ -1370,6 +1370,10 @@ holds, and it is a blocking regression.
   co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
   from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
   checker's six seeds; the pin unchanged.
+  - Done (2026-11-30, ADR-1198): the day's events begin in its second hour (nobody is sent home but at a day's first), so Libya,
+    Eritrea and Somalia are Britain's again before anyone is asked; Sicily stays the Americans' to the Kingdom's war of 13
+    October. Seeds 1938 and 1 to 5: none sent home from Italy's ground on 8 September 1943 (17 to 29 before), none from the
+    Philippines' on 27 February 1945 (3 to 4 Japanese before). `trackHours1938h` (red before, two seeds). Proof R254's.
 - [x] R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
   event that names its land by `countries` or `provinces` (R69b) passes by the land cells with no province, single cells
   on the coast. On the yearly starts (`.cache/r246/noprov.ts`), such cells owned by a nation that owns none of the land

@@ -1618,3 +1618,7 @@
 ## 2026-11-30 — R249: a lone coast cell goes with the land beside it (ADR-1197)
 
 - `src/sim/track.ts` `loneCells`; the timeline's four patches dropped; the judge's map mended. Proof with R254.
+
+## 2026-11-30 — R250: none sent home between two events of a day (ADR-1198)
+
+- The hours of 8 September 1943 and 27 February 1945; Sicily. Proof with R254.

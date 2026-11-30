@@ -5,6 +5,18 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1198 · 2026-11-30 · accepted · The timeline's armies and hours of 1942 to 1945 (R250, R254, R255)
+
+- **R250.** A day whose later hours undo a neutrality of its first begins in its second hour: the sending home runs at
+  a day's first hour alone. Sicily stays occupied by the Americans from the armistice to 13 October 1943; the Kingdom's declaration of
+  war keeps its date. Not taken: the Kingdom's war from 8 September.
+- **R255.** Belgium and Luxembourg are held off from Germany and join its war beside Britain at their birth; the 21st
+  Army Group goes to northern Belgium on 15 September 1944 (before: the Belgian border). The Netherlands' birth is unchanged.
+- **R254.** American divisions by `forces` at the stages: Morocco 2 and eastern Algeria 3 (1942), Attu 1, Sicily 4 (the
+  Africans withdrawn), Naples 5 (Sicily's withdrawn), who march to Rome, to the Gothic line and to the Po with the stages and go over
+  to Austria (withdrawn on 2 May 1945, set down on the 8th: the march there crosses a strip no network feeds); Hollandia 4,
+  Sansapor 1, Guam 2, Leyte 5, Luzon 5, Okinawa 3. A force moved over the sea is a `withdraw` and a `forces`.
+
 ## ADR-1197 · 2026-11-30 · accepted · Land named by code takes the lone coast cells beside it (R249)
 
 - **The case.** A birth or handover by `countries` or `provinces` (ADR-985) passed by the land cells of no province, single cells
