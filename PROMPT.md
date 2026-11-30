@@ -117,7 +117,8 @@ critic run waits on (ADR-1191). The message after a critic run puts the list to 
 4. When all hold: a CHANGELOG.md entry, then tag the commit `release-<YYYY-MM-DD>` (`git tag -a`,
    `git push --tags`). In the tag's commit, DECISIONS.md's ADRs and PROGRESS.md's entries move to
    `docs/history/DECISIONS-<tag>.md` and `PROGRESS-<tag>.md`, as the batch's items move to `ROADMAP-<tag>.md`
-   (ADR-918); the release's own PROGRESS entry goes last before the move.
+   (ADR-918); the release's own PROGRESS entry goes last before the move. `docs/replayProof.json` is made again in it
+   (`npx tsx tools/diag/replayProof.ts --release <tag>`, ADR-1193).
 5. **After the tag the loop stops** (ADR-1139, the user's decision): it tells the user the release and asks what is
    next. "continue" with nothing open asks the same. The next critic run comes when the next release is wanted, after
    the user's next batch is done.

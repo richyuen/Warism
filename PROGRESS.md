@@ -1560,3 +1560,12 @@
 - The user asked why the batches since the release took so long, then accepted the six changes and put every parked
   item before the next critic run. Documents alone: PROMPT.md, ROADMAP.md, DECISIONS.md. New items: R263 (the
   comparison with the last release), R264 (the gate), R265 (the full cure). Nothing built. **Next: R263.**
+
+## 2026-11-30 — R263: the replay's proof compared with the last release (ADR-1191 (4), ADR-1193)
+
+- `tools/diag/replayProof.ts` with its reader and its comparison; `tests/unit/replayProof.test.ts` (6 tests);
+  `docs/replayProof.json` made on release-2026-11-20 (bc9fa5ed). AT read: f2bd4862 93 red (48 the Eastern Front's),
+  17b43be8 34 (the hunger of 1942 on four seeds), HEAD against itself 0; 2.2 min a code. The critic's own figures of R92-B1 come
+  out of it to the point (own seed, 15 January, 1 July and 1 October 1944).
+- Luck measured on HEAD (four seeds against four others): 26 and 13 red lines, 1 and 2 beyond the seeds' spread. Put to
+  the user in ADR-1193. No source of the sim touched. **Next: R264.**

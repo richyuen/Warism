@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1193 · 2026-11-30 · built as ADR-1191 (4) rules; its last point proposed, the user's decision · How the replay's proof is compared with the last release
+
+- **Built (R263):** `tools/diag/replayProof.ts` runs the replay from 1938 to 1946 on seeds 1938, 1, 3 and 5 and compares
+  with the last release's figures (`docs/replayProof.json`, made again in each tag's commit: PROMPT.md "RELEASES" 4)
+  and with the commit before (`--before`: the commit before a group). The figures: the four great fronts (Eastern,
+  Western, Italian, China) on 23 dates, R92-B1's among them: each side's men within 200 km and its share of the line's
+  cells with a formation within 100 and 200 km; eight powers' men on each 1 January and 1 July; men lost unfed and in no
+  fight by nation and year (run 93's count). A code's runs are kept by the hash of its bundle.
+- **A red line** is ADR-1191's: a tenth worse on two seeds or more, and at least 5 points of a share or 25k men (the
+  build's floor: a tenth of little is not a fall). Exit 1 with any.
+- **What luck alone makes:** HEAD's four seeds against four others of the same code read 26 red lines one way and 13 the
+  other, 1 and 2 of them with means apart by twice the standard error of the seeds. That is the most luck makes (a
+  proof reads the same seeds on both codes): 17b43be8 against the commit before read 3, all within the spread. So each
+  line says whether it is within the seeds' spread.
+- **Proposed, the user's decision:** a line within the spread is named in the item's record and needs no mending (ADR-1191 has
+  every red line mended or put to the user: 3 of the one commit measured, up to 26 where a change moves the whole course). Until the user says so, every
+  red line is put to the user.
+
 ## ADR-1192 · 2026-11-29 · the user's decision ("add all the parked items before the next critic as well") · The parked items join Batch 63 before the critic run, the full cure of the holds among them
 
 - **Ruled:** what ADR-1170, ADR-1175, ADR-1177, ADR-1180, ADR-1184 and ADR-1188 left parked goes into Batch 63 before the next critic

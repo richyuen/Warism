@@ -1101,7 +1101,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
 
 **The process's changes first (ADR-1191): they guard and shorten what follows.**
 
-- [ ] R263 **The replay's proof is compared with the last release** (ADR-1191 (4)). The bars are fixed floors, mostly on
+- [x] R263 **The replay's proof is compared with the last release** (ADR-1191 (4)). The bars are fixed floors, mostly on
   the own seed: R236 emptied the Eastern Front and R257a starved 1.45 million men inside every one of them. A tool
   (`tools/diag/`, in `docs/TOOLS.md`) runs the replay on seeds 1938, 1, 3 and 5 and prints, beside the same figures of
   the last release's code and of the commit before: each side's men and the share of line cells with a formation within
@@ -1110,6 +1110,19 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
   a tenth on two seeds or more is a red line; it is named, and either mended or put to the user. AT: run on f2bd4862
   against `release-2026-11-20` it is red for the Eastern Front, on 17b43be8 for the hunger of 1942; HEAD against itself
   reads no line; its time is named.
+  - Done (2026-11-30, ADR-1193): `npx tsx tools/diag/replayProof.ts` (`replayProofRead.ts`, `replayProofCompare.ts`,
+    `tests/unit/replayProof.test.ts`), the release's figures in `docs/replayProof.json`. f2bd4862 against the release: 93
+    red of 365, 48 of them the Eastern Front's (own seed 1 July 1944 Axis and Soviet coverage 65 -> 20 and 60 -> 27 %, as
+    run 92 read); 17b43be8: 34 red, the hunger of 1942 on all four seeds (German 224k, 390k, 292k and 145k -> 1,397k,
+    832k, 506k and 1,185k; Italian, Romanian and Hungarian with it) and no share of the line within 100 km; HEAD (its
+    sim 17b43be8's, taken from the cache by the bundle's hash) against HEAD 0. 2.2 min for a code's four seeds (eight runs
+    at once took as long), 1 s for a code already read. By luck alone (HEAD's seeds against 2, 4, 7 and 9 of the same code, both ways)
+    26 and 13 lines, 1 and 2 of them beyond the seeds' spread: each line says which (ADR-1193's question).
+  - **HEAD's 34 lines against the release,** for R260b's proof (28 beyond the spread): the hunger of 1942 to 1944 (6
+    nations and years; R260's) and China's of 1938 (0 -> 25k on three seeds; not R260's); Britain's army 1941 to 1944 (1 January 1941 124k -> 48k on seed 1, 3 of 4 seeds; 1943
+    521k -> 340k), Italy's 1942 and 1943 (278k -> 167k on 1 January 1943), China's 1945 and its men at its front, the
+    Soviets' of 1940 to 1943 and their men within 200 km on 1 November 1942 (-18 %) and 1 October 1944, the Allies at
+    Normandy on 1 July 1944 (-20 %). What R260 leaves of them is mended in the batch or put to the user.
 - [ ] R264 **The gate does not run again what it has proved** (ADR-1191 (5)). Read in the 60 hours from 2026-11-26: 13
   full gates ran again because only records had changed on an uncommitted tree (1.8 h); `snapshot-perf` was red in the
   crowd in 35 of 66 saved logs and green alone; a change of `data/scenarios/1938h/timeline.json` alone, or of
@@ -1184,7 +1197,8 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
     Austria are at peace, not this rule's. Then `npm run data -- --check`; the ten-year tests (`npx vitest run
     --config vitest.sweep.config.ts tests/sweep/historyMatch1938h.test.ts` and `historyTrack1938h*`; their output
     searched for WARNING); the replay's five specs
-    (`tests/e2e/{arrowReach,arrowsHeld,replayYear,scenario,trackView}1938h.spec.ts`); pictures before and after in
+    (`tests/e2e/{arrowReach,arrowsHeld,replayYear,scenario,trackView}1938h.spec.ts`); R263's comparison (`--before` the commit before R260a), the lines listed under R263 read again and
+    those left mended or put to the user; pictures before and after in
     `docs/evidence/R260/` (the pocket on 1 February 1942, the Caucasus on 5 January 1944, the Baltic on 5 February
     1945); SPEC §7.7.
     - Draft: `.cache/r260/a_timeline.patch` (`git apply`; made by `mk_timeline.py` with the parts `nckep`, then the
@@ -1207,7 +1221,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
 **Then what was parked** (the user, 2026-11-29: "add all the parked items before the next critic as well"; ADR-1192).
 Three groups, each proved once, on its last commit, and pushed at once (ADR-1191 (3)): R265 with R244b; R254, R255, R250
 and R249, all the timeline's; R256, which moves the pin. An AT's "the replay's ten-year tests, the census, the checker's
-six seeds" is its group's proof, with R263's comparison. After R260 and not before: R260's drafts are measured on today's
+six seeds" is its group's proof, with R263's comparison (the lines listed under R263 among them). After R260 and not before: R260's drafts are measured on today's
 holds, and it is a blocking regression.
 
 - [ ] R265 **The full cure of the holds: a freeze is a border, not a pair of nations** (ADR-1167). The timeline's 81

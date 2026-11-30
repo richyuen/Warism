@@ -93,3 +93,9 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
 - `npx tsx tools/diag/pragueFall.ts <seed> [days] [--no-massing] [--invaded W]`: Germany's war on Czechoslovakia by
   God Mode on the first day: who holds Prague every ten days, Germany's men and their share at that front, the land
   each holds of the other's, Germany's enemies (ROADMAP R102).
+- `npx tsx tools/diag/replayProof.ts [rev = the working tree] [--before rev|none] [--seeds 1938,1,3,5] [--parallel 12]
+  [--all]`: the replay's fronts, armies and hunger from 1938 to 1946 beside the last release's (`docs/replayProof.json`)
+  and the commit before's (for a group, `--before` the commit before the group); a figure a tenth worse on two seeds or more is a RED line,
+  with `(within the spread)` where the seeds' own spread can make it; exit 1 with any. A code's runs are kept in
+  `.cache/replayProof/` by the hash of its bundle. `--release <tag> [rev]` makes the release's file again. 2.2 min a
+  code (R263, ADR-1193).
