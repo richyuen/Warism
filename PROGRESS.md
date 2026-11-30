@@ -1653,3 +1653,10 @@
 ## 2026-11-30 — R256: strangers, and garrisons no foe shuts in, are fed in every world (ADR-1202); R261 by it
 
 - The pin moved. Specs by hand: arrowReach, arrowsHeld, replayYear, scenario1938h, trackView. **Next: the critic (focused), with R258, R259 and R262 open.**
+
+## 2026-11-30 — critic run 94 (focused, on 49b8eb0d)
+
+- Nine dimensions fresh: `emergentDynamics` 7, the others 8, every score at its bar. One blocking issue, R94-B1, the checker's and no
+  regression (R268); four non-blocking (R94-N1 R269, R94-N2 with R262, R94-N3 R270, R94-N4 R271), R92-N1 and R92-N2 open
+  (R258, R259). R93-B1 fixed on all five of its cases. Checkers on new seeds 1 broken of 10 (R94-B1), the replay's 0 of 5 to
+  1991, `landingFuzz` 0 of 90, page errors 0 of 494. Objections in no dimension under its bar (ADR-843): not filed.

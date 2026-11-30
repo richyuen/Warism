@@ -1,0 +1,39 @@
+npx tsx critic/scripts/c90_peaceTruth.ts 3 89401 4 10 > critic/c94_pt3b_89401.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 3 90411 6 10 > critic/c94_pt3b_90411.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 3 90431 8 10 > critic/c94_pt3c_90431.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 2 90441 6 10 > critic/c94_pt2c_90441.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 3 94411 8 10 > critic/c94_pt3n_94411.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 2 94441 8 10 > critic/c94_pt2n_94441.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 1 94461 3 3 > critic/c94_pt1n_94461.log 2>&1
+npx tsx critic/scripts/c94_peaceHist.ts 3 89401 6 10 > critic/c94_ph3_89401.log 2>&1
+npx tsx critic/scripts/c94_peaceHist.ts 3 94481 8 10 > critic/c94_ph3_94481.log 2>&1
+npx tsx critic/scripts/c94_peaceHist.ts 2 94491 8 10 > critic/c94_ph2_94491.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 90103 3517 120 90103 30 2 8 > critic/c94_li_90103_r221.log 2>&1
+npx tsx tools/diag/workerDeterminism.ts 94059 4380 24 critic/c94_wd_94059.json > critic/c94_wd_94059.log 2>&1
+npx tsx critic/scripts/c77_topArea.ts 94097 25 critic/c94_toparea_94097.json > critic/c94_toparea_94097.log 2>&1
+npx tsx critic/scripts/c77_farConquests.ts 0 94161,94163,94165,94167,94169 730 > critic/c94_farc.log 2>&1
+npx tsx tools/diag/nukeIntercepts.ts 94501 22 > critic/c94_nukeIntercepts_94501.log 2>&1
+npx tsx critic/scripts/c77_nukecount.ts 94503 22 > critic/c94_nc_94503.log 2>&1
+npx tsx critic/scripts/c77_nukecount.ts 94505 22 > critic/c94_nc_94505.log 2>&1
+npx tsx critic/scripts/c77_nukecount.ts 94507 22 > critic/c94_nc_94507.log 2>&1
+npx tsx tools/diag/heroBattle.ts 94081 3 > critic/c94_heroBattle_94081.log 2>&1
+npx tsx tools/diag/heroCeiling.ts 94181 3 > critic/c94_heroCeiling3_94181.log 2>&1
+npx tsx tools/diag/warOpening.ts critic/c94_warOpening.json --years 3 94211 94213 94215 > critic/c94_warOpening.log 2>&1
+npx tsx tools/diag/pragueFall.ts 94201 > critic/c94_prague_94201.log 2>&1
+npx tsx tools/diag/frontArrivals.ts 94205 GER,POL 60 > critic/c94_fa_94205.log 2>&1
+npx tsx tools/diag/frontArrivals.ts 94207 JAP,CHI 60 > critic/c94_fa_94207.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 3 94401 6 10 > critic/c94_few3.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 2 94421 6 10 > critic/c94_few2.log 2>&1
+npx tsx critic/scripts/c77_firstdecl.ts 60 94821 94823 94825 94827 94829 94831 94833 94835 94837 94839 > critic/c94_firstdecl.log 2>&1
+npx tsx critic/scripts/c77_piles.ts 365 --plain 94139 94141 94143 94145 94147 > critic/c94_piles_p.log 2>&1
+npx tsx critic/scripts/c77_piles.ts 365 94149 94151 94153 94155 94157 > critic/c94_piles_h.log 2>&1
+npx tsx critic/scripts/c77_massTold.ts 3 94611 94613 94615 > critic/c94_massTold.log 2>&1
+npx tsx tools/diag/borderLog.ts --seed 94099 --years 20 > critic/c94_borderLog_94099.log 2>&1
+npx tsx tools/diag/heldAtEnd.ts 94311 > critic/c94_heldAtEnd_94311.log 2>&1
+npx tsx critic/scripts/c77_interceptTold.ts > critic/c94_interceptTold.log 2>&1
+npx tsx critic/scripts/c78_trackTexts.ts > critic/c94_trackTexts.log 2>&1
+npx tsx tools/diag/trackFronts.ts 94701 > critic/c94_tf_94701.log 2>&1
+npx tsx tools/diag/capitalMoves.ts critic/c94_capitalMoves.json 365 7019:critic/c94_seed7019_y20.bin 32019:critic/c94_seed32019_y20.bin > critic/c94_capitalMoves.log 2>&1
+npx tsx tools/diag/capitalFar.ts 7019 critic/c94_seed7019_y20.bin > critic/c94_capitalFar_7019.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 3 89401 6 10 > critic/c94_few3_89401.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 3 85401 6 10 > critic/c94_few3_85401.log 2>&1

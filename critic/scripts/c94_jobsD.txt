@@ -1,0 +1,6 @@
+npx tsx critic/scripts/c94_dry.ts 1938 94031 10 > critic/c94_dry_94031.log 2>&1
+npx tsx critic/scripts/c94_dry.ts 1938 94033 10 > critic/c94_dry_94033.log 2>&1
+npx tsx critic/scripts/c94_dry.ts random 94035 10 20 > critic/c94_dry_94035.log 2>&1
+npx tsx critic/scripts/c94_dry.ts random 94037 10 60 > critic/c94_dry_94037.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_dry.ts 1938 94031 10 > ../../c94_dry_old_94031.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_dry.ts random 94035 10 20 > ../../c94_dry_old_94035.log 2>&1

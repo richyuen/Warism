@@ -1442,7 +1442,14 @@ holds, and it is a blocking regression.
     61 %). Italy's men of 1942 are 156k more on the four seeds: HEAD's seeds 1938 and 3 disband 27 formations on 1 January 1942
     (of eight seeds those two; none of the eight now), a threshold of money met by luck. `docs/evidence/R256/red-lines.txt`; put to the user.
 
-**Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259 and R262 open (R261 done by R256).
+- [ ] R268 **R94-B1 (blocking): `diploInvariants` reports `mass` on a world where nothing is wrong** (new seed 94003, random
+  diplomacy, day 50; the same on 17b43be8). The strategic AI begins Lithuania's massing on Poland with its men at the border; the
+  Soviet Union takes that border's one cell later in the hour, and `massBreaks` reads the hour's end. AT: `npx tsx
+  tools/diag/diploInvariants.ts 94003 random 1826` 0 broken, the rule still red on the code before R217, 94001, 94005,
+  94007, 94009 and 94011 0; a test of the case red before.
+
+**Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259 and R262 open (R261 done by R256). Run 94 was it: R268 blocks; the critic
+runs again after it with those and R269, R270 and R271 open.
 A blocking issue of it becomes an item above them; with none, and every score at its bar, that run is the release
 check and the three below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
 
@@ -1485,6 +1492,19 @@ check and the three below are done, with what it finds that does not block, and 
   division on them), 4 by Trieste and single cells at Antwerp and Eupen; Romania 11 cells in Podolia and 6 by Odessa
   (`critic/scripts/c93_holders.ts`). AT: 0 such cells from 1947, measured at the same dates; a bar in the ten-year
   test red before.
+  - Run 94's R94-N2: the slivers draw home the divisions of Hungary and Romania from 15 September 1947: 16 (173k men), later 27 (300k) in
+    Dalmatia and 13 at the Iron Gates on the own seed. AT besides: 0 Soviet divisions in the two boxes on 1 February 1948 on
+    the own seed and 1, 3, 94711 (`critic/scripts/c94_sliverTrace.ts`).
+- [ ] R269 **R94-N1: armies set down on a neutral's ground wait there for a year, with an order across an enemy's line they never take** (R256
+  feeds what starved there). The AI's landing for the Congo comes ashore on Portugal's bank; its next step is a foe's cell that
+  no cell of its nation is beside (`waitsForFront`), and `repatriationSystem` leaves a march alone: 20 German divisions (219k men) at
+  Matadi, up to 354 days (94031), 17 on 94033. AT: `critic/scripts/c94_wait.ts` no wait of over 60 days and no more than
+  30k men at once on 94031, 94033, 94041, 94043 and 99, ten years; a test red before. Moves the pin.
+- [ ] R270 **R94-N3: on some seeds a stage takes a whole allied army off the map in an hour** (2 to 3 January 1942: 39 Italian divisions,
+  378k men, on 94713; 19 on 93711, to the pool; before R256 27 divisions on the own seed and 3; `c94_gone.ts none 1941-12-30 10
+  ITA`). AT: under 50k men of it on 94713, or a news row that says so; the cause traced first.
+- [ ] R271 **R94-N4: at 734 × 343 the chart opened from the ranking lies under it** (15 % of it and its close button; the same on run 93's
+  build). AT: `critic/scripts/c94_chartOver.mjs` `covered` 0 and `closeUnder` false there.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

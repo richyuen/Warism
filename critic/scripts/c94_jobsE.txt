@@ -1,0 +1,16 @@
+npx tsx tools/diag/trackFronts.ts 1938 1938-01-01 1954-01-01 critic/c94_tf_head.json > critic/c94_tf_head.log 2>&1
+npx tsx critic/scripts/c94_track.ts 1938 > critic/c94_track_1938.log 2>&1
+npx tsx critic/scripts/c94_track.ts 94701 > critic/c94_track_94701.log 2>&1
+bash critic/scripts/c94_fpSeeds.sh 1
+bash critic/scripts/c94_fpSeeds.sh 2
+bash critic/scripts/c94_fpSeeds.sh 3
+bash critic/scripts/c94_fpSeeds.sh 4
+bash critic/scripts/c94_fpSeeds.sh 94711
+bash critic/scripts/c94_fpSeeds.sh 94713
+bash critic/scripts/c94_fpSeeds.sh 94711 old
+npx tsx critic/scripts/c94_track.ts 94703 > critic/c94_track_94703.log 2>&1
+npx tsx critic/scripts/c94_track.ts 94705 > critic/c94_track_94705.log 2>&1
+npx tsx critic/scripts/c94_track.ts 94707 > critic/c94_track_94707.log 2>&1
+npx tsx tools/diag/trackFronts.ts 93717 1938-01-01 1954-01-01 critic/c94_tf_head_93717.json > critic/c94_tf_head_93717.log 2>&1
+npx tsx tools/diag/trackFronts.ts 93719 1938-01-01 1954-01-01 critic/c94_tf_head_93719.json > critic/c94_tf_head_93719.log 2>&1
+npx tsx tools/diag/trackFronts.ts 94717 1938-01-01 1954-01-01 critic/c94_tf_head_94717.json > critic/c94_tf_head_94717.log 2>&1

@@ -1,0 +1,10 @@
+npx tsx critic/scripts/c77_topArea.ts 93097 25 critic/c94_toparea_93097.json > critic/c94_toparea_93097.log 2>&1
+npx tsx critic/scripts/c77_farConquests.ts 0 93161,93163,93165,93167,93169 730 > critic/c94_farc_93.log 2>&1
+npx tsx critic/scripts/c77_nukecount.ts 93505 22 > critic/c94_nc_93505.log 2>&1
+npx tsx critic/scripts/c77_nukecount.ts 93507 22 > critic/c94_nc_93507.log 2>&1
+npx tsx tools/diag/warOpening.ts critic/c94_warOpening_93.json --years 3 93211 93213 93215 > critic/c94_warOpening_93.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 3 93401 6 10 > critic/c94_few3_93401.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 2 93421 6 10 > critic/c94_few2_93421.log 2>&1
+npx tsx tools/diag/heroCeiling.ts 93181 3 > critic/c94_heroCeiling3_93181.log 2>&1
+npx tsx critic/scripts/c77_massTold.ts 3 93611 93613 93615 > critic/c94_massTold_93.log 2>&1
+npx tsx critic/scripts/c77_piles.ts 365 93149 93151 93153 93155 93157 > critic/c94_piles_h93.log 2>&1

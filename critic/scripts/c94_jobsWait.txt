@@ -1,0 +1,9 @@
+npx tsx critic/scripts/c94_wait.ts 94031 10 > critic/c94_wait_head_94031.log 2>&1
+npx tsx critic/scripts/c94_wait.ts 94033 10 > critic/c94_wait_head_94033.log 2>&1
+npx tsx critic/scripts/c94_wait.ts 94041 10 > critic/c94_wait_head_94041.log 2>&1
+npx tsx critic/scripts/c94_wait.ts 94043 10 > critic/c94_wait_head_94043.log 2>&1
+npx tsx critic/scripts/c94_wait.ts 99 10 > critic/c94_wait_head_99.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_wait.ts 94031 10 > ../../c94_wait_old_94031.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_wait.ts 94033 10 > ../../c94_wait_old_94033.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_wait.ts 94041 10 > ../../c94_wait_old_94041.log 2>&1
+cd critic/wtb/17b43be8 && ../../../node_modules/.bin/tsx critic/scripts/c94_wait.ts 99 10 > ../../c94_wait_old_99.log 2>&1

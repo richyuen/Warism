@@ -1,0 +1,11 @@
+npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30,90 2 > critic/c94_sc_92115_a.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30 2 8 > critic/c94_sc_92115_b.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 92121 15101 120 92121 30,90 2 > critic/c94_sc_92121.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 27037 3517 120 27037 30,90 2 > critic/c94_n1_27037_3517_g2.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 31103 15101 120 31103 30,90 1 > critic/c94_n1_31103_15101_g1.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 31103 15101 120 31103 30,90 2 > critic/c94_n1_31103_15101_g2.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 31153 3517 120 31153 30,90 2 > critic/c94_n1_31153_3517_g2.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 31165 3517 120 31165 30,90 2 > critic/c94_n1_31165_3517_g2.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 31157 3517 120 31157 30,90 1 > critic/c94_n1_31157_3517_g1.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 90103 3517 120 90103 30 2 8 > critic/c94_n1_90103_3517.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 3 91415 1 15 > critic/c94_n2_91415_15y.log 2>&1

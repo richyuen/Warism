@@ -1,340 +1,255 @@
-# Critic report, run 93 (focused): R257 (Batch 62, ADR-1189's option (a)), on `17b43be8`
+# Critic report, run 94 (focused): Batch 63 (R260, R265, R266, R249, R250, R254, R255, R267, R256), on `49b8eb0d`
 
 ## The run
 
 - **Mode: focused** (ADR-1138: every run).
-- **Commit judged:** `17b43be81960cd10b47efdf040554b2ed02df7fe`, HEAD at the start (`critic/c93_commit.txt`); the tree did not change during
-  the run (`critic/c93_treewatch.log`, each minute).
-- **Last report:** run 92, focused, on `f2bd4862`.
-- **Time:** 19:20 to 21:03 by the machine's clock. A builder's `landingFuzz` in `.cache/r258/wt` ran beside this run for most of it, so
-  no time in this report is a measurement.
+- **Commit judged:** `49b8eb0d496c4ea539cd9221e6b31781194c43b6`, HEAD at the start (`critic/c94_commit.txt`); the tree did not change during
+  the run (`critic/c94_treewatch.log`, each minute).
+- **Last report:** run 93, focused, on `17b43be8`.
+- **Time:** 12:53 to about 14:35 by the machine's clock, the machine loaded with my own jobs throughout, so no time in this report is a measurement.
 - **The sizes** (ADR-1141): fresh scores rest on 393 × 659, 393 × 852, 734 × 343, 852 × 393 (touch, pixel ratio 3 where a
-  probe takes it) and 2560 × 1305. A probe that takes no size ran at its own 1600 × 900 (said where it matters).
-- **Left out for time:** a real background tab (as runs 89 to 92); Malta's 18 landings on the page and run 85's nuke-seed set (both left
-  out by run 92 too); lane D (editor, scenarios, statistics: carried dimensions); run 91's lanes X, A, E, B (runs 86 to 89's cases, none behind an
-  issue of run 92; what is kept of them ran as lanes K and L); `c93_arrowTruth.ts`, `c93_closeHash.mjs` and `c93_free44.mjs` (run 92's cases of a score or an
-  objection that this diff does not reach). Of the 39 every-run headless jobs (`critic/scripts/c93_jobsH.txt`: free worlds, but for `trackFronts`, `heldAtEnd` and `trackTexts`, the replay's) 38 ended; one was stopped with the report: `c90_peaceTruth 3 93411`, 6 of its 8 seeds read. No score can move by it (free worlds have f2bd4862's hashes).
-- **Faults of mine, mended:** a first `c93_replayShots.mjs` without `BASE` asked a port nobody served and was run again; a copy of
-  `c93_gerArmy.ts` on f2bd4862's starts with HEAD's code went to nothing.
+  probe takes it) and 2560 × 1305. A probe that takes no size ran at its own 1600 × 900.
+- **Left out for time:** a real background tab (as runs 89 to 93); Malta's 18 landings and run 85's nuke-seed set (as runs 92 and 93); run 91's
+  lanes X, A, E, B; four of the 39 headless jobs, stopped with the report: `c90_peaceTruth` 94411 and 94441 (read as far as they got), `fewNationWars 3 85401`,
+  `heldAtEnd 94311` (`critic/scripts/c94_jobsH.txt`; `trackFronts` ran on 94701 in 93701's place). Pictures taken and not looked at: Tunisia and Sicily 1943, the Caucasus, Courland, 20 March and 25 April 1945 and others not cited here. None holds a score under its bar.
+- **Not run by me:** R263's `replayProof.ts` (the builder's; my figures are by my own probes), the browser suite.
 
-### What changed since run 92
+### What changed since run 93
 
-`git diff --stat f2bd4862 HEAD`: 13 files of code, data and tests. Batch 62 (R257, ADR-1189, the user's "Option (a)"):
-`src/sim/ai/operational.ts` (R257a: while the track steers, a sector none of whose front cells has beside it a foe's land that the planner's ways
-lead onto is held: not attacked, weighed by its cells, manned one formation to a cell by `manHeld`), `src/sim/ai/economic.ts` (R257b: the refills
-of a nation at war keep no reserve while its army stands under its peacetime share), `src/sim/systems/movement.ts` (R257d), and
-`data/scenarios/1938h/timeline.json` (R257c: 26 German divisions from December 1942 to December 1944, 28 for Case Blue, the Japanese 38th before
-Hong Kong, Bulgaria's divisions of the West withdrawn), SPEC §3.5, §3.7, §7.7 and tests. Nothing under `src/render/`, `src/app/` or `src/ui/`.
-R258 (R92-N1) and R259 (R92-N2) are open.
+`git diff --stat 17b43be8 HEAD`: under `src/` the timeline's and the supply's rules alone: `src/sim/track.ts`, `world.ts`, `systems/movement.ts`,
+`systems/supply.ts`, `nav/provinceGraph.ts`, `nav/grid.ts`, `ai/operational.ts` (three lines), `systems/{amphibious,combat,territory}.ts` (the
+question's new name, `World.closed`), `src/worker/advancing.ts`; `src/shared/advances.ts` a comment; and
+`data/scenarios/1938h/timeline.json`. Nothing under `src/render/`, `src/app/` or `src/ui/`.
 
-- **No world without the timeline moved:** five free worlds (1938 93931 plain and 93933 with heroes, random 93935 with heroes of 20 nations,
-  93937 of 60, 93939 of 3 for two years) have one hash on HEAD's code and on f2bd4862's at each of four quarters (`critic/scripts/c93_gate.ts`,
-  `critic/c93_gate_head.log`, `c93_gate_old.log`), and the 20-year hashes of plain 1938 are run 92's (below).
-- The sim changed under `src/sim/systems/` and `src/sim/ai/`, so no bulk set of run 92's report is carried (ADR-917, ADR-959): they ran (Naval).
+- **R256 moved every world** (the pin 9aaa81c1 -> ea629de9), by design: no bulk set is carried, and no free world's figure can be compared hash by hash
+  with run 93's. Where the same seeds were run on both codes I say so.
 
 ### Scored afresh, and why; the rest carried
 
 | Dimension | Why |
 |---|---|
-| `diplomacyWarDepth`, `emergentDynamics`, `stability`, `naval`, `tanks`, `aircraft`, `aiNukes` | touched: `src/sim/`, `data/` (`emergentDynamics` also blocked by R92-B1) |
-| `mapVisuals`, `godMode` | the rotation: all fourteen were fresh at run 92, ties in order, the first two not touched |
-| `editorScenarios` 8, `statsHistory` 8, `uiUxPolish` 8, `performance` 8, `semanticZoom` 8 | **carried** from run 92 (`f2bd4862`) |
+| `diplomacyWarDepth`, `emergentDynamics`, `stability`, `naval`, `tanks`, `aircraft`, `aiNukes` | touched: `src/sim/`, `src/worker/`, `data/` (`emergentDynamics` also blocked by R93-B1) |
+| `editorScenarios`, `statsHistory` | the rotation: of the five last fresh at run 92 the first two in order |
+| `mapVisuals` 8, `godMode` 8 | **carried** from run 93 (`17b43be8`); their probes ran all the same (below), nothing new |
+| `uiUxPolish` 8, `performance` 8, `semanticZoom` 8 | **carried** from run 92 (`f2bd4862`) |
 
 ### Setup
 
-- **HEAD's build:** `critic/c93_dist` (`sh critic/scripts/c93_build.sh`, exit 0), on 127.0.0.1:5494 with the 54 yearly starts of the replay
-  rebuilt on HEAD (`sh critic/scripts/c93_starts.sh`, all 54 differ from f2bd4862's, by design); run 92's build with its own starts on 5495.
-- **Code copies** by `git archive` in `critic/wtb/` (`critic/scripts/c93_mkwtb.sh`): `f2bd4862` (run 92's), `21b070eb` (the code before Batch
-  60, the last release's sim), and two of HEAD with one change each for R93-B1 (`critic/scripts/c93_abl.py`). Deleted at the end.
-- **Lanes** (`critic/scripts/c93_lane*.sh` by `c93_groups.sh`; run 92's on new seeds 93xxx): M, Mk, C, V, N, T, P, Ctx, Stab, K, L, W. Headless:
-  `c93_long.sh` (every-run jobs), `c93_runQ.sh` with `c93_jobsE.txt`, `c93_jobsH.txt`, `c93_jobsN.txt`, `c93_bulk.sh`, `c93_slq.sh`.
-- **New scripts:** `c93_hunger.ts` with `c93_hgAll.sh`, `c93_hgSeeds.sh`, `c93_hgSum.py`, `c93_hgRead.py` (who starves in the replay, and
-  where), `c93_pocket.ts` (a pocket's traffic and the planner's orders into it), `c93_boxMen.ts`, `c93_lineCells.ts`, `c93_supMap.ts`,
-  `c93_holders.ts`, `c93_onFoe.ts`, `c93_gone.ts`, `c93_vAfter.ts`, `c93_abl.py`, `c93_gate.ts`, `c93_starvePage.mjs`, `c93_armyChart.mjs`, `c93_tfAll.py`, `c93_tfYears.py`,
-  `c93_fpSeeds.sh`, `c93_fpSeedsOld.sh`, `c93_fpAll.sh`, `c93_runQ.sh`, `c93_mkwtb.sh`, `c93_ringAt.py`, `c93_bulkcmp.py`.
+- **HEAD's build:** `critic/c94_dist` (`critic/scripts/c94_build.sh`, exit 0), on 127.0.0.1:5496, with the replay's 54 yearly starts rebuilt on HEAD
+  (`c94_starts.sh`; all 54 differ from run 93's, by design); run 93's build on 5497.
+- **The old code:** `git archive 17b43be8` in `critic/wtb/` (`c94_mkwtb.sh`), deleted at the end.
+- **Lanes** (`c94_lane*.sh`): M, Mk, C, D, V, P, Stab, N, T, Ctx, K, L, W. Headless: `c94_long.sh`, `c94_runQ.sh` with
+  `c94_jobs{E,H,N,C,D,Wait}.txt`, `c94_bulk.sh`, `c94_fixed.sh` (R93-B1's own commands), `c94_fpAll.sh`, `c94_hgAll.sh`, `c94_slq.sh`, `c94_pics.sh`.
+- **New scripts:** `c94_dry.ts` (R256, off the builder's checker), `c94_away.ts`, `c94_jam.ts`, `c94_wait.ts`, `c94_jamPage.mjs` (R94-N1),
+  `c94_sliverTrace.ts` (R94-N2), `c94_mass.ts`, `c94_mass2.ts` (R94-B1), `c94_rings.py` (R266), `c94_statsExplore.mjs`, `c94_statsPhone.mjs`, `c94_chartOver.mjs` (R94-N4), `c94_fixed.sh`,
+  `c94_pics.sh`, `c94_srRev.sh`, `c94_mk.py`.
 
 ## Verdict
 
-**One blocking issue, R93-B1** (`emergentDynamics` 7, at its bar; every other dimension at its bar). **Run 92's R92-B1 is fixed** on all
-four of its cases. R93-B1 is the price: the planner that now mans the whole of a held front mans ground no supply reaches. In the replay every
-player sees, 1.45 million Axis men starve in the first half of 1942 with no fight, most of them in a German pocket east of Lake Ladoga that a
-stage of the timeline cuts off on 2 January, into which the planner goes on sending divisions until the summer. The German army halves between 1 January
-and 1 July 1942 (1,903k to 954k) and nothing on the page says why.
+**R93-B1 is fixed**, on every case of its "Fixed when", on new seeds and on the page. **Every dimension is at its bar.** **One blocking issue, R94-B1,
+by the letter of the brief:** a rule checker reports a broken rule on a new seed (`diploInvariants 94003 random`, `mass`). I traced it: the game did nothing
+wrong, the checker's question is asked too late in the hour. The brief has every rule a checker reports broken blocking ("Every other rule a checker
+reports broken stays blocking", ADR-914) and gives me no leave to waive it; it is as old as the rule (the same on `17b43be8`), no player can
+see it, and its fix is the checker's.
 
-**The rule checkers on new seeds:** 10 runs of five years, 0 broken: `diploInvariants` 93001, 93005 (heroes), random 93003;
-`worldInvariants` 93051, 93053 (heroes), random 93055; the war-and-peace rules on random worlds of three and two nations
-(`c90_diploN.ts`) 93601 and 93603 each (`critic/c93_diploinv_*.log`, `c93_wi_*.log`, `c93_diploN*_*.log`). The replay's
-own checker (`c93_track.ts`, to 1991, with its new rule `orders`) on its seed 1938 and on 93701, 93703, 93705, 93707: 0 broken
-(`critic/c93_track_*.log`). None of them asks whether an army is fed on its own side's ground.
+**The rule checkers on new seeds:** 10 runs of five years, 9 with 0 broken: `diploInvariants` 94001, 94005 (heroes), **random 94003: 1 broken (R94-B1)**;
+`worldInvariants` with its new rule set `supply` 94051, 94053 (heroes), random 94055; the war-and-peace rules on random worlds of three and two nations
+(`c90_diploN.ts`) 94601, 94603 each (`critic/c94_diploinv_*.log`, `c94_wi_*.log`, `c94_diploN*_*.log`). Three more of random diplomacy to day
+730 (94007, 94009, 94011): 0 broken. The replay's own checker (`c94_track.ts`, to 1991, with its new `pocket`, `lone` and the wider `strangers`) on its
+seed 1938 and on 94701, 94703, 94705, 94707: 0 broken (`critic/c94_track_*.log`).
 
-**`landingFuzz --seeds 15 --first 93101`:** 0 of 90 runs broken (`slowClick` 0 of 90; `critic/c93_landingFuzz.log`).
+**`landingFuzz --seeds 15 --first 94101`:** 0 of 90 runs broken (`slowClick` 0 of 90; `critic/c94_landingFuzz.log`).
 
-**The 20-year hashes of plain 1938:** 7019 `608d6b5e`, 32019 `15cc29f9`, run 92's (`critic/c93_seed7019_save.log`, `c93_seed32019_save.log`).
+**The 20-year hashes of plain 1938:** 7019 `919bc3e3`, 32019 `9af7c658` (run 93's `608d6b5e`, `15cc29f9`; R256, by design)
+(`critic/c94_seed7019_save.log`, `c94_seed32019_save.log`).
 
-**Monkeys:** five on new seeds at the five supported sizes (93803, 93811, 93813, 93815, 93817; 1,020 s) and three on pages of their own (the
-replay of 1944 at 2560 × 1305, of 1941 at 393 × 852, a random world at 852 × 393; 550 s): 0 page errors, none hung (`critic/c93_monkey.*.log`,
-`c93_mk_*.log`).
+**Monkeys:** five on new seeds at the five supported sizes (94803, 94811, 94813, 94815, 94817; 1,020 s), three on the replay of 1944, of 1941 and a random
+world (550 s): 0 page errors, none hung (`critic/c94_monkey.*.log`, `c94_mk_*.log`).
 
-**Page errors:** 0 in 470 outputs of this run (`node critic/scripts/c93_scan.mjs`).
+**Page errors:** 0 in 494 outputs of this run (`node critic/scripts/c94_scan.mjs`).
 
-## R257 against its claims
-
-Re-measured off the builder's tools where I could.
+## Batch 63 against its claims
 
 | Item | Claim | HEAD | Evidence |
 |---|---|---|---|
-| R92-B1 (1), coverage of 1944 (own seed) | 50 (50) % on 15 January, 15 June, 1 July; 40 (60) % on 1 October | **met**: 74 (84), 68 (85), 67 (66), 55 (77); 25 dates from 15 December 1941 to 25 April 1945 read 48 to 97 (48 to 98) % | `critic/c93_fp_case1.log`, `c93_fp_head_194*.log` |
-| R92-B1 (2), Axis men within 200 km on 1 July 1944 | 350k on seeds 1 to 4 | **met**: 539k, 456k, 514k, 432k; new seeds 93711, 93713, 93715 466k, 469k, 436k (f2bd4862 236k, 126k, 135k) | `critic/c93_fps_head_*.log`, `c93_fps_old_*.log` |
-| R92-B1 (3), the five stages of June 1943 to January 1945 | 1.8M at the openings, 0.9M at the dates, 130 of 140 samples | **met**: 2,038k, 1,456k, 135 | `python critic/scripts/c93_tfcmp.py critic/c93_tf_head.json critic/c93_tf_old.json` |
-| R92-B1 (4), the pages | both sides along the line | **met** (eight pictures, each looked at: 28 May, 1 July, 26 August, 15 October 1944, 10 and 25 January, 20 March, 25 April 1945; 0 errors): both sides along the line from Estonia to Romania (at 3,000 m/px most marks hold both, "171.5k +1"); 10 January 1945 German divisions every few dozen kilometres from Memel to Slovakia; 20 March 85k at Danzig, 37k on the Oder, 50k and 24k before Slovakia and Vienna, where run 92's build has one of 16k | `critic/shots/c93rs_1944_*`, `c93rs_1945_*`; run 92's `critic/shots/c92rs_1945_03-20_20_52_3000_2560x1305.png` |
-| R257a | no order onto the land of a held foe; the line manned | **met** as stated: the checker's `orders` 0 on five seeds; independent of its loosened `left`, 25 spells on a held foe's ground in 1942 and 1943 and 43 in 1944 and 1945, none over 24 hours (f2bd4862 3 and 8). **But R93-B1** | `critic/c93_onFoe_head_*.log` |
-| R257a's other fronts | (none) | the census of all large stages 1938 to 1954, smaller side's men: own seed 7,603k at the openings (f2bd4862 6,570k), both engaged 759 of 2,520 (608); 93717 7,379k (5,838k), 683 (590); 93719 8,182k (5,555k), 757 (575). Every year from 1943 on better; 1942 on the own seed worse (1,605k for 2,036k), on the other two better | `critic/c93_tf_*.json`, `python critic/scripts/c93_tfYears.py ...` |
-| R257b | refills keep no reserve under the peacetime share | the own seed's army of 1 July 1944 is 695k (a bar of the builder's: met); Germany's monthly turns of 1943 give 12k to 34k men, those of February to August 1942 3k to 28k, with 94 to 141 formations refillable, short by 1.0M to 1.6M men, and 2.0k to 2.3k gold lying: what bounds the turn I did not trace | `critic/c93_gr_1942.log`, `c93_gr_1943.log` |
-| R257c | the armies of Case Blue, reserves | on the page: twelve divisions (149.5k) in one stack in the Donets on 6 July 1942, told ("5 July 1942 The German armies of Case Blue in the Donets Basin"). Stalingrad's stage (25 August) is fought: 199k against 562k, 14 of 28 samples (f2bd4862 0k, 0); Uranus 27 of 28; Normandy 173 of 200 (145) | `critic/shots/c93rs_1942_07-06_38_48_1500_2560x1305.png`, `critic/c93_tf_head.json` |
-| R257d | a march mid-step off a stranger's ground makes the step | `strangers` 0 on five seeds; off the checker, no victor's army unfed from June 1945 to December (`c93_hunger.ts`, all nations). On 1 August and 1 December 1945 the victors' armies of 8 May stand at 100 % of their men (the Soviet Union's, 267 of 267 formations, 3,106k), 101 to 103 % (the United Kingdom's, 88 of 89) and 110 to 111 % (the United States', 15 of 15), none unfed, none on foreign ground (`critic/scripts/c93_vAfter.ts`). | `critic/c93_track_*.log`, `c93_hg_head_1945.log`, `c93_va_head.log` |
+| R260, R93-B1 (1), own seed | Axis hunger of 1942: at most 250k January to June, 300k the year; German 1943 and 1944 60k and 100k | **met**: 0k, 0k (GER, ITA, ROM, HUN each 0); German 2k, 22k. (1,451k, 1,977k, 234k, 282k) | `critic/c94_fx_hunger_194{2,3,4}.log`, `python critic/scripts/c94_hgRead.py` |
+| (2), seeds 1, 3, 93711, 93713 | at most 400k each, January to June | **met**: 0k each; new seed 94713 0k | `critic/c94_fx_hunger_s*.log` |
+| (3), the pocket on 3 January, 1 February, 1 March 1942 | at most 25 Axis formations unfed | **met**: 0, 0, 0 (9, 10 and 12 Axis formations there, fed) | `critic/c94_fx_pocket.log` |
+| (4), the German army on 1 July 1942 | 1.4M | **met**: 2,211k (seeds 1 to 4, 94711: 2,202k, 2,226k, 2,172k, 2,111k, 2,164k; 94711 on 17b43be8 1,068k) | `critic/c94_fx_army.log`, `c94_fps_*.log` |
+| (5), what stood | R92-B1's coverage and men, Normandy 173, Uranus 27 | **met** but Normandy 158 of 200 (accepted at 153 by the user, ADR-1199; my seed 94717 154): coverage within 100 km on 15 January, 15 June, 1 July and 1 October 1944 90, 87, 84, 95 % (Soviet 65, 57, 63, 100); Axis men near on 1 July 673k (seeds 1 to 4: 693k, 585k, 805k, 536k; 94711 603k, 94713 521k); 25 dates of 1941 to 1945 looked at; the five great stages 2,788k at the openings (2,038k), 1,647k at the dates (1,456k), 135 of 140 samples (135) | `critic/c94_fp_head_*.log`, `c94_fps_head_*.log`, `c94_tfcmp.py`, `c94_tf_head.log` |
+| R257a's census since | (none) | large stages 1938 to 1954, smaller side's men at the openings: own seed 9,480k (run 93 7,205k), 93717 8,902k (7,388k), 93719 9,882k (7,948k); both engaged samples 672 (732), 666 (683), 693 (737): more men, fights a little shorter | `python critic/scripts/c94_tfAll.py`, `c94_tfYears.py` |
+| R260b's other pockets | no German land off every network | every year 1938 to 1953, 1960, 1966 and 1971, all nations: no place with over 15k men of hunger but the Soviet pocket of Vyazma in 1941 (37k, in the fights) | `critic/c94_hg_head_*.log` |
+| R260 on the page | the army chart, Ladoga | **met**: the German line of the chart stands at 2.0M to 2.2M until Case Blue (run 93: off a cliff to 0.95M); stacks on the line, "Supply" full; 0 errors | `critic/shots/c94chart_1941_1943-01-01_panel.png`, `c94rs_1942_03-01_37_61_1500_2560x1305.png` |
+| R265 | one question of a border, none on its far side | the checker 0 on five seeds; off its `left` (loosened once more by ADR-1202), my own count of spells on a held foe's ground: 35 in 1942 and 1943, 98 in 1944 and 1945, one of 25 hours (a retreat, marching), none longer | `critic/scripts/c94_onFoe.ts`, `critic/c94_onFoe_194*.log` |
+| R266 | no ring crosses itself | 0 crossings of 470 rings (three lists that "cross", events 426, 493 and 494, are the landing points of `redeploy` events, not rings) | `python critic/scripts/c94_rings.py` |
+| R254 | Americans in Italy, Tunisia, the Pacific | seen: five divisions (61.5k) before Naples on 1 January 1944, 36.9k at Rome's front on 1 July, five (62.3k) on Leyte on 20 February 1945 | `critic/shots/c94rs_1944_01-01_13_41_1200_*`, `c94rs_1945_02-20_121_15_1500_*` |
+| R255 | Belgium and Luxembourg at war | seen: the front line runs along both on 1 January 1945, the British (23.9k) and Canadians (9.4k) at it. (698k British stand at London: the kept objection) | `critic/shots/c94rs_1945_01-01_5_51_1200_2560x1305.png` |
+| R267 | none starves at the Dongting | Japan's hunger of 1944 under 1k in every place of the box | `critic/c94_hg_head_1944.log`, `critic/shots/c94rs_1944_06-10_113_29_1500_2560x1305.png` |
+| R261 | none of Austria's Soviets unfed | **met**: 11 divisions (127k) on 1 November 1947 and 1 March 1948, 0 unfed | `critic/c94_fx_austria.log` |
+| R256 | strangers' losses of ten years to 0, garrisons at peace to 0 | **met** off the builder's checker, same seeds on both codes: 1938 94031 strangers 1,843k -> 0.9k men, garrisons at peace 52k -> 0; random 94035 2,682k -> 0, 73k -> 0; 94033 and random 94037 0 and 0. What it brings: R94-N1 | `critic/scripts/c94_dry.ts`, `critic/c94_dry_*.log` |
 
 ## Scores
 
-### Map visuals and readability: **8** (scored afresh: the rotation)
-- **Every tier at the five sizes, new seeds, 0 errors** (`look` 93901 at 2560 × 1305 on days 45, 180 and 400; 93903 at 393 × 852, 93907 at
-  852 × 393, 93909 at 734 × 343, 93911 at 393 × 659). Europe at 3,000 m/px on 6 February 1939: names on their land, counts on flags, the heroes' plates, the
-  war row, the legend and the news clear of each other (`critic/shots/c85look_93901_2560x1305_d400_3eur3000.png`); a front in Korea at 250 m/px,
-  two dozen divisions each with its tag on a leader, the line and the nuclear-yellow of a battle on it
-  (`critic/shots/c85look_93901_2560x1305_d400_f0_250m.png`); the world at 14,000 (`..._d400_1world14000.png`); Germany on the upright and the
-  sideways phone, the bars, news and war row whole (`critic/shots/c85phone_93903_393x852_d240_3eur3000.png`,
-  `c85phone_93907_852x393_d120_3eur3000.png`).
-- **Markers** (`c88_markers` 93951, days 10 to 30, 600 to 1,800 m/px): 33 to 72 marks, none over another by more than 30 %; **the page's boxes in the map modes**
-  (`c88_sizes` 93901, 88901 at the five sizes): 0 errors, `outs` []; `modeRow` 85901 and 84901, `deskAttack` 93907: `fit0` [], `stale` [],
-  `covering` [] in every mode (`critic/c93_sz_*.log`, `c93_mr_*.log`, `c93_dr_*.log`, `c93_da_*.log`).
-- **The replay's pictures** (above): 22 of the Eastern Front at 1,500 and 3,000 m/px, 0 errors; stacks read by their flag, count and `×n`.
-- **Not 9:** kept: the heroes' plates over labels (ADR-1111; "Maus 206.0k" half under "Sovetsky Soyuz" at 14,000 m/px in the picture above); the
-  AI's bomb as a faint spot (R172); R93-N2's slivers.
+### Diplomacy, war, alliances, puppets, revolts: **8** (scored afresh: touched; holds the blocking R94-B1, which is the checker's)
+- **Checkers:** the Verdict. The one line reported is not the game's (R94-B1).
+- **R219's cases:** `peaceWeek` 90441 "At peace for now" every day to the war of day 98, and 89406 (the seed that took 89401's place with R256) to that of
+  day 1175: "No nation here has a reason for peace that holds: a war may yet come." (`critic/c94_pw_*.log`); 91415's two wars 1 day after a read with no reason.
+- **On the page:** the peace line at five sizes (`c90_peace.mjs` 94403, 94407, 94409, 94447, 94449): exit 0, each run's end hash the headless world's,
+  5 of 5 (`critic/c94_laneP.out`); R222's rows at the five sizes, 10 runs, exit 0; `fw2_forcewar` 94935, 94939, `peacebtn` at 852 × 393 and 2560 × 1305,
+  `manywars`, `rg_relations` ×2, `joinseen`, `histgrep`, `warsof`, `x_few` ×2: exit 0, 0 errors (`critic/c94_laneC.out`).
+- **Headless:** 33 few-nation seeds of `c90_peaceTruth`: 71 wars, 3 after a day with reasons, none within 30 days (two of the jobs partial); `c94_peaceHist` 89401 to 89406, 94481 to
+  94488, 94491 to 94498: 8, 4 and 3 rows, none during a war, 0 flips back, none within 30 days before a war (`critic/c94_ph*.log`). `warOpening` on run 93's seeds: the defender ahead in
+  land at day 30 in 5, 3, 2 of 27, 18, 20 (run 93: 2, 6, 2 of 21, 26, 23); 94211, 94213, 94215: 3, 2, 2 of 19, 22, 21. `c77_piles` with heroes on run 93's
+  seeds: none over 4:1 (run 93 one); on new seeds four (not compared): Germany over England 2:9 on 94139 and 2:11 on 94141, Italy over Portugal 1:6 on 94147, all plain, and Germany over the Netherlands 2:9 on 94149 with heroes. `massTold` on run 93's seeds: told 52, a war after 45, 7 given up, 2 told again (run 93: 54, 42, 11, 0; a swing of a few
+  on the same seeds, worlds moved); new seeds from 94611: told 55, a war after 46, 9 given up, none told twice. `firstdecl`: 52 first declarations, 0 over 6,000 km. `pragueFall 94201`: day 17. `frontArrivals`: Germany 58 % of its men at Poland's front, Poland 85 %, Japan 60 %, China 93 %.
+- **Not 9:** the peace line says nothing of when (run 90's objection).
 
-### Diplomacy, war, alliances, puppets, revolts: **8** (scored afresh: touched)
-- **Checkers:** 10 runs on new seeds and five replays to 1991, 0 broken (Verdict).
-- **R219's cases hold:** `peaceWeek` 90441 "At peace for now" every day to the war of day 98, 89401 to that of day 1603 (`critic/c93_pw_*.log`); run 92's
-  91415 as it was: wars on days 587 and 1754, a reason on 3,585 of 4,938 peace days (`critic/c93_n2_91415_15y.log`).
-- **On the page:** the peace line at five sizes (`c90_peace.mjs` 93403, 93407, 93409, 93447, 93449): exit 0, each run's end hash the headless
-  world's at its hour, 5 of 5 (`critic/c93_laneP.out`).
-- **On the page, new seeds, all exit 0 with 0 errors** (`critic/c93_laneC.out`): `fw2_forcewar` 93935 and 93939, `peacebtn` 93217 at 852 × 393 and 2560 × 1305
-  ("5 February 1938 Germany made peace with Poland"), `manywars 93219` at 393 × 852, `rg_relations` 93929 at 2560 × 1305 and 93931 at 393 × 852,
-  `joinseen 93427`, `histgrep` and `warsof` 93309, `x_few` 89403 and 93403.
-- **Headless:** ADR-1148's 24 seeds: 62 wars, 1 after a day with reasons, none within 30 days of one (as run 92); fourteen new worlds of two and three nations (`c90_peaceTruth.ts` 2 93441 to 93448,
-  3 93411 to 93416): 25 wars, 1 after a day with reasons (36 days), none within 30; every read and unread hash the same, 41 of 41 (`FILES="c93_pt3n_* c93_pt2n_*" bash critic/scripts/c93_peaceWars.sh`).
-  `c93_peaceHist.ts` on 22 seeds (89401 to 89406, 93481 to 93488, 93491 to 93498): 15 PeaceHeld rows, none during a war, 0 flips back, none within 30 days before a war (`critic/c93_ph3_*.log`, `c93_ph2_93491.log`).
-  `warOpening` 93211, 93213, 93215 over three years: 163 wars; the defender ahead in land at day 30 in 2, 6 and 2 of 21, 26 and 23 with a border that ran 30 days (`critic/c93_warOpening.log`; run 92's seeds: 3, 0, 2 of 23, 22, 17; new
-  seeds, not compared). `c77_firstdecl` on ten seeds: 47 first declarations in 60 days, 0 over 6,000 km. `c77_piles` at day 365: none over 4:1 on five plain seeds, one on five with heroes (ITA vs POL 1:7 on 93153).
-  `pragueFall 93201`: Prague on day 17. `frontArrivals` at day 60: Germany 60 % of its men at the Polish front, Poland 97 % at Germany's, Japan 75 % at China's, China 90 % at Japan's (`critic/c93_fa_*.log`).
-  `c77_massTold` on three seeds: told 54, a war after 42, given up 11 (7 called off in a row, 4 with the war come another way), 1 open, 0 told twice, 0 told again after a call-off; 23 wars after a massing never told (run 92's seeds: 52 of 55 told, 28 never told; new
-  seeds, not compared; 19 to 34 in runs 74 to 92) (`critic/c93_massTold.log`).
-- **Not 9:** the line still says nothing of when (run 90's design objection, kept by ADR-1148).
-
-### Emergent world dynamics: **7** (scored afresh; at its bar; holds the blocking R93-B1)
-- **R92-B1, which held it at 7, is fixed** (above): the Eastern Front of 1943 to 1945 has two armies on it again, on the own seed and seven others, and
-  the great stages of those years are fought by twice the men (2,038k for 964k at the openings).
-- **Why it stays 7:** R93-B1 (below), a regression of R257a, shown on the same seeds on both codes.
-- **The 12-year watch on the page** (`long_watch2 93945`, heroes on, 2560 × 1305, beside the other lanes): 59.8 to 60 frames a second each
-  year, the longest gap 133 ms, 1 to 3 wars in the row in each of the 12 years, `ok []` (`critic/c93_long_watch2.93945_12__heroes_on_hon.log`).
-- **The free worlds hold** (hashes are f2bd4862's; new seeds, not compared with run 92's): three nations 93401 to 93406 a war on 6 of 6 (first days 96 to 216), run 90's 89401 to 89406 on 5 of 6 and 85401 a war on day 110 (as run 92);
-  two nations 93421 to 93426 on 2 of 6 (days 58 and 3,205; run 92's seeds 3 of 6) (`critic/c93_few*.log`). `c77_topArea 93097`, 25 years: the first three by land changed 9 times, 7 orders (run 92's seed 11 and 10)
-  (`critic/c93_toparea_93097.log`). `c77_farConquests`, five seeds, two years: 29.2 capitals taken a seed, 9.8 far (27.4 and 8.8) (`critic/c93_farc.log`). `borderLog 93099`, 20 years: 19 of 19 yearly maps alike after
-  replay, the record 2.86 % of the save (bar 7 %). `capitalMoves` on the two 20-year saves: 7 moves, 7 on the most-held land of 7 possible. `heldAtEnd 93311`: 0 held lines at the track's end.
-- **The replay's fronts on a new seed** (`trackFronts 93701`): of 24 land fronts of the large stages both sides are near on 22 and both engaged on 19 (`critic/c93_tf_93701.log`).
-- **Not 8:** R93-B1. **What would earn 8 again:** its "Fixed when".
-
-### God Mode: **8** (scored afresh: the rotation)
-- **New seeds, exit 0 with 0 errors** (`critic/c93_laneC.out`): `a_god_nuke` 93917 and 93927, `q_god_tools` 93919 and 93923, `undo2` 93211 and 93213
-  (nuke, revolt, nation and city each undone to the start hash), `fw2_forcewar` 93935 and 93939, `h_god`; `h_godtab` at 393 × 852, 393 × 659 and
-  852 × 393 ("Any God Mode act ends the replay of history" told before the act, "History's course ended at your first intervention" after it).
-- **The replay on starts rebuilt on HEAD:** `godpeace 1942 JAP 'United States'`, `god42 1942 93542`, `takescore 1942 GER 240`: exit 0, `errors` [].
-- **Breakthrough** (`k_breakthrough` 93979, `kw_breakthrough` 93923, `kwhist` 93951): told in the news, in History and in its CSV.
-- **Not 9:** as runs 90 to 92 (R172's ring; the phone's God toolbar two rows of the upright view).
-
-### Editor and scenarios, stats and history, UI/UX and polish, performance, semantic zoom: **8** each (carried from run 92, `f2bd4862`)
-- No path of theirs is in the diff. Met in passing: `saveload_page 93937` and `x_continue 93415` the same world; R222's History rows at the
-  five sizes (`critic/c93_phh.*.log`, 10 runs, nothing cut); the lost WebGL context on 11 cases (R92-N2 stands: below); `heroPop` 85905, 56901, 57905
-  and 88905 (2 to 10 jumps zooming, 1 to 5 panning, none in 20 s of play; run 92: 2 to 9 and 1 to 9); `legendOpen 84901` 0 errors.
+### Emergent world dynamics: **7** (scored afresh: touched and blocked; at its bar)
+- **R93-B1 is fixed** (above), and the replay's East is fought by more men than at any run before: 9 to 10M at the openings of the large stages on three seeds.
+- **The free worlds hold:** `c94_dry.ts`: 1.8M to 2.7M men a decade no longer die on a walk home. `c77_topArea` 93097 over 25 years: the first three by land changed 6
+  times, 5 orders (run 93 9 and 7, same seed); 94097: 9 and 9. `c77_farConquests` run 93's seeds: 32.0 capitals a seed, 10.0 far (29.2, 9.8); new: 32.0, 11.2. Three
+  nations 93401 to 93406: a war on 6 of 6; two 93421 to 93426 on 2 of 6 (as run 93); new: three nations 94401 to 94405 on 5 of 5 (days 61, 125, 96, 25, 1483), two 94421 to 94424 on 2 of 4. `trackFronts 94701`: 24 of 24 land fronts with both sides near, 18 engaged
+  (93701 at run 93: 22 and 19). `borderLog 94099`: 19 of 19 maps alike, the record 2.70 % of the save (bar 7 %). `capitalMoves` on the two 20-year saves: 24 moves, 20 to the most-held land; four on 7019 not (Japan twice, the Netherlands, Denmark), not traced.
+- **The 12-year watch on the page** (`long_watch2 94945`, heroes, 2560 × 1305, beside other lanes): 59.8 to 60 frames a second each year, the longest gap 133 ms, 3 wars in the
+  row in each year, `ok []`.
+- **Not 8:** what R256 leaves in plain sight, R94-N1 and R94-N2: whole armies that stand for a year or for forty where they can do nothing. Not blocking: no figure
+  of either is a broken rule of a checker, and a player does not leave over them, but the world reads stuck there. **What the bar of 8 needs:** their "Seen better when".
 
 ### Stability: **8** (scored afresh: touched)
-- **The page against the headless world:** `c88_sameWorldMsgs 88901 400 12`: one end hash, `403266384` (run 92's); `pageHash 88901` 10 of 10 at
-  `41707ffc`, `pageHash 1307` 10 of 10 at `865dd99c`; `c88_playHash 88901 9600 6` 6 of 6 and `c88_playHash2` 5 of 5 at the headless hash of their tick
-  (`node critic/scripts/c90_phCmp.mjs critic/c90_headHash_88901_from9600.log critic/c93_ph_88901_9600_6.log`); the long step (`c89_longStep`, 9,600 hours,
-  8 loads a seed) on six new plain seeds 93901 to 93911 and two with heroes 93921, 93923: one end hash a seed, each plain one the headless hash
-  (`critic/c93_ls_head*_9600.log`, `c93_headHash_939*.log`); `workerDeterminism 93059 4380 24` all four arms `e4528ea6`; the peace line's five page runs at the headless hash.
-- **I2, save and load** (`c93_slq.sh`): the replay at 1938, 1939, 1940, 1942, 1944, 1945, 1950 and 1965 (54 saves), 1938 with heroes from
-  day 900 and plain from day 2500, a random world: 70 cases, the same at 10, 30, 60 and 120 days, 0 broken (`critic/c93_sl_*.log`).
-- **What holds besides:** 0 page errors in every output; eight monkeys, 1,570 s, none hung; `c93_ctxLost` 11 cases, 0 errors, back in 4 to 5 s
-  with the camera and the panels; the checkers, 90 `landingFuzz` runs, five replays to 1991.
-- **Not 9:** as run 91 (no player route to R88-B1's old fault ruled out; one seed pins it).
+- **The page against the headless world:** `c88_sameWorldMsgs 88901 400 12`: one end hash, `709735425` (run 93's world `403266384`; R256); `pageHash 88901` 10 of 10 at
+  `8ae64a01`, `1307` 10 of 10 at `35b79111`; `c88_playHash 88901 9600 6` 6 of 6 and `c88_playHash2` 5 of 5 at the headless hash of their tick (regenerated on HEAD,
+  `critic/c94_headHash_88901_from9600.log`); the long step (9,600 hours, 8 loads a seed) on 94901 to 94911 plain, each load at the headless hash, and 94921, 94923 with heroes: one end hash a seed;
+  `workerDeterminism 94059`: all arms `cbf62168`; the peace line's five.
+- **I2, save and load** (`c94_slq.sh`): the replay of 1938, 1939, 1940, 1942, 1944, 1945, 1950, 1965: 54 cases, 0 broken; the free worlds 16 cases, 0 broken; 70 in all (`critic/c94_sl_*.log`).
+- **What holds besides:** 0 page errors in every output; eight monkeys none hung; `c94_ctxLost` 11 cases, exit 0; five replays to 1991.
+- **Not 9:** R92-N2 (R259 open): a running game comes back from a lost context paused, unsaid.
 
 ### Naval warfare: **8** (scored afresh: touched)
-- **`landingFuzz` on 15 new seeds:** 0 of 90 broken (run 92: 3 of 90 on its seeds). **R92-N1's three cases** are still broken, each in its one `slowClick` line
-  as run 92 had it (R258 is open). **R91-N1's seven:** 0 broken (`critic/c93_sc_*.log`, `c93_n1_*.log`).
-- **The bulk landing sets, in full** (due: the sim changed): every one of the 717 files is run 92's to the line, the seconds stripped: the 396 named `landingInvariants` setups 1 broken (30041 setup 3517 one
-  group, old), stuck-return 0 of 153, next voyage 2 of 168 (30041 and 31175, setup 3517 one group, old) (`critic/scripts/c93_bulk.sh`, `c93_bulkRev.sh`, `python critic/scripts/c93_bulkcmp.py`, `critic/c93_bulkcmp_py.log`).
-- **Sea fights of three new worlds** (`seaBattles` 93061: 52 battles and 63 sinkings out of battle; 93069: 54 and 45; random 93067: 36 and 9);
-  `seaBattlesLook`: 52 of 52 and 54 of 54 seen at their camera, 0 with no fleet to see (2 and 6 with one side alone) (`critic/c93_sbl_*.log`). **Repulses** (`c77_repulse`
-  93071, 93073): `broken 0`.
-- **On the page, new seeds, all exit 0 with 0 errors** (`critic/c93_laneN.out`): `lland` ×3 (Norwich: "the transports of their landing were sunk, and no others can
-  come to their port: the landing is over"; Bremerhaven and Shanghai "over: 3 landed"), `lhold 93905` (Valletta "over: 2 landed"), `turnback 93901` ("cancelled: back at
-  Tokyo, Ōsaka; the AI commands them again"), `whotold 93215`, `lbar 93221` at 393 × 852 and 734 × 343, `lbox 93223` at 852 × 393 and 2560 × 1305 ("at sea:
-  lands in about 3 days", then 2), `nvpage` ×2, `seaclick 93913`, `sb_seaballs`.
-- **Not 9:** a held-up landing says nothing of how long; R92-N1.
+- **`landingFuzz`:** 0 of 90. **R92-N1's three cases** still broken in their one line each (R258 open); R91-N1's seven: 0 broken (`critic/c94_sc_*.log`, `c94_n1_*.log`).
+- **The bulk landing sets** (due): all 717 runs ended: 1 of 396, 0 of 153, 2 of 168 broken. Nothing new is broken: the named 30041 setup 3517 one group (old), and next voyage 30041 and 31175 (old). Files that
+  differ from run 93's do so because R256 moved the worlds; no count of broken runs changed.
+- **Sea fights:** `seaBattles` 94061 (47 battles, 68 sinkings out of battle), 94069 (57, 22), random 94067 (40, 38); `seaBattlesLook`: 47 of 47 and 57 of 57 seen at their
+  camera, 0 with no fleet to see; repulses 94071, 94073: `broken 0`.
+- **On the page, new seeds, exit 0, 0 errors** (`critic/c94_laneN.out`): `lland` ×3 (Shanghai "over: 3 landed"), `lhold` (Valletta "over: 2 landed"), `turnback`
+  ("cancelled: back at Tokyo, Ōsaka; the AI commands them again"), `whotold`, `lbar` ×2, `lbox` ×2, `nvpage` ×2, `seaclick`, `sb_seaballs`.
+- **Not 9:** R92-N1; R94-N1 is the AI's landing on a neutral's beach.
 
-### Tanks: **8** (scored afresh: touched)
-- **On the page, new seeds, exit 0 with 0 errors** (`critic/c93_laneT.out`): `c_battle` 93915 and 7781 (marks at 3,000 m/px, 5,643 and 6,234 elements at 900,
-  figures at 250 and closer), `k_breakthrough 93979`, `kw_breakthrough 93923`, `kwhist 93951`, `hero` 93425 and 93427 (393 × 852), `heropanel 93929`.
-- **The gate:** free worlds have f2bd4862's hashes, so every battle of them is run 92's. `heroBattle 93081`: exit 0; `heroCeiling 93181`: 3 of 3 lives at or above the top decile (run 92's seed 17 of 23; new seeds, not compared) (`critic/c93_heroBattle_93081.log`, `c93_heroCeiling3_93181.log`).
-- **Not 9:** nothing in a battle at 25 m/px says which side is winning; heroes' lives under the decile.
-
-### Aircraft: **8** (scored afresh: touched)
-- `pl_planes 93925 GER POL` at 2560 × 1305: a mark at every tier in both looks, `errors` []; `w_wing 93927`: the followed wing's mark kept at
-  3,000 m/px on 55 of 55 samples, the camera on it.
-- `seaBattles`: 63, 45 and 9 sinkings out of battle by carriers' wings. `peacebtn`'s and the replay's news tell the month's strikes ("Japan's air force struck
-  China over the past month").
-- **Not 9:** a wing at 60 m/px has no tag saying whose it is (as runs 90 to 92).
+### Tanks: **8**, Aircraft: **8** (scored afresh: touched)
+- **On the page, new seeds, exit 0, 0 errors** (`critic/c94_laneT.out`): `c_battle` 94915 and 7781, `k_breakthrough 94979`, `kw_breakthrough 94923`, `kwhist`, `hero` 94425 and
+  94427 (393 × 852), `heropanel`; `pl_planes 94925`, `w_wing 94927` (the followed wing's mark in every sample, `noMark` 0).
+- **Heroes:** `heroCeiling 94181` 7 of 10 lives at or above the top decile, run 93's seed 93181 8 of 11 (then 3 of 3; its world is another); `heroBattle 94081` exit 0.
+  `seaBattles`: 68, 22 and 38 sinkings by carriers' wings.
+- **Not 9:** nothing in a battle at 25 m/px says who is winning; a wing at 60 m/px has no tag of its nation.
 
 ### AI nuclear use: **8** (scored afresh: touched)
-- **On the page:** this run's own year-13 save of 93511 strikes ("Germany struck France with an atomic bomb near Mindelo: 3,000 civilians killed; 22,366 men
-  and 80 guns lost", and near Funchal), run 79's 64511 as in runs 85 to 92 ("Soviet Union struck France with an atomic bomb near Paris: 183,000 civilians
-  killed"), each with its "Go to"; 7019 and 32019 (year 20): none in 400 days, `ok []` (`critic/c93_an_ainuke.*.log`).
-- **Headless, 22 years:** `nukeIntercepts 93501`: 8 launches, 0 stopped (expected 0.40); `c77_nukecount` 93503: none launched; 93505: 11 launched, 11 detonated; 93507: 18 and 18; 0 intercepted (`critic/c93_nukeIntercepts_93501.log`,
-  `c93_nc_*.log`; run 92's seeds: 5 and 0, 8, 12, 8 with 1 intercepted; new seeds, not compared).
-- **Not 9:** as run 91 (a faint spot at 600 m/px).
+- **On the page:** run 79's 64511 strikes as in runs 85 to 93 ("Soviet Union struck France with an atomic bomb near Paris: 183,000 civilians killed", and Clermont-Ferrand, each
+  with "Go to"); this run's own saves 94511 (13 y), 7019 and 32019 (20 y): no AI strike in 400 days, `ok []`. The player's nuke on `a_god_nuke` 94917, 94927: exit 0.
+- **Headless, 22 years:** `nukeIntercepts 94501`: 4 launches (bombers 0, stopped 0); `c77_nukecount` run 93's 93505: 17 launched, 17 detonated (run 93: 11, 11); 93507: 3
+  launched, 1 intercepted, 2 detonated (18, 18); 94503: none; new 94505: 10 launched, 5 intercepted, 5 detonated; 94507: 16, 0, 16.
+- **Not 9:** a faint spot at 600 m/px (R172).
+
+### Editor and scenarios: **8** (scored afresh: the rotation)
+- `g_editor` 94921 and, at 2560 × 1305, 94925: fleets, wings and warheads placed, saved as a scenario, started, the wars told (Poland's bombs on Berlin: "334,000 civilians
+  killed"); `x_editor` 94443, 94445: a painted province, undo, redo, exported (592 kB) and loaded back with the same owners; `os2_scen`: run 26's file loads and starts; 0 errors in all five
+  (`critic/c94_g_editor*.log`, `c94_x_editor*.log`, `c94_os2*.log`).
+- **On the replay** the editor at 734 × 343 says before any act: "Any act here ends the replay of history. The wars it froze go on from where their fronts stand..."
+  (`critic/shots/c94st_734x343_rep_editor.png`). No control out of the window at 2560 × 1305, 393 × 659 or 734 × 343 (`outside` [] in each).
+- **Not 9:** on a phone on its side the panel covers half the map it edits; no undo past a load.
+
+### Statistics and history: **8** (scored afresh: the rotation)
+- **The sums agree** (`critic/scripts/c94_statsExplore.mjs`): on the replay of July 1944 History has 1,253 events and the 23 types' counts add up to 1,253 at three sizes; on a random world
+  27 and 27; the ten metrics of the chart draw at 2560 × 1305 (looked at: casualties there, men at 734 × 343, casualties at 393 × 659, the army's panel of 1941 to 1943). By touch the Statistics button toggles the ranking, which opens on, and the ranking's Charts opens
+  the chart (`c94_statsPhone.mjs`: 393 × 659 and 734 × 343, 0 errors); R94-N4 is what it meets at 734 × 343. The army chart tells R93-B1's cure by itself (above).
+- `timeLapse` 94941 (2560 × 1305), 94945 (393 × 852, 734 × 343): the slider, steps and Escape as they were, the world paused at its tick (`critic/shots/c85tl_head_94941_2560x1305_8mid.png`:
+  August 1938 in a game of February 1939, the cities and borders of that month); `tlMonths 94947`; `histPlace 94961` at 2560 × 1305 and 393 × 659: each row's "go to" lands in view (the picture of
+  Bilbao with its row); 0 errors.
+- **Not 9:** nothing in the charts or History marks a change of sides or a nation's army sent home, so the reader meets such steps unexplained (the Soviet line of 1941 falls by 1.2M in the chart).
+
+### Map visuals 8, God Mode 8 (carried from run 93); UI/UX 8, performance 8, semantic zoom 8 (carried from run 92)
+- No path of theirs is in the diff. Met in passing, all as before: `look` at the five sizes, `c88_sizes` 94901 and 88901, `markers` 94951 (33 to 71 marks, 0 over another by more than 30 %), `modeRow`, `deskRow`,
+  `deskAttack` (`fit0`, `stale`, `covering` []); `undo2` 94211, 94213 (nuke, revolt, nation and city undone to the start hash), `q_god_tools` ×2, `h_god`, `h_godtab` at three sizes, `godpeace`, `god42`,
+  `takescore`; `heroPop` (0 to 4 jumps zooming, 1 to 3 panning, 0 in 20 s of play).
 
 ## Blocking issues
 
-### R93-B1 (emergentDynamics): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in a pocket the planner mans and the timeline cuts off
+### R94-B1 (diplomacyWarDepth): `diploInvariants` reports the rule `mass` broken on a world where nothing is wrong
 
-**What a player sees** (own seed, the run every player watches; 2560 × 1305, HEAD):
+**What is reported:** `npx tsx tools/diag/diploInvariants.ts 94003 random 1826` (the 1938 map, random diplomacy): "94003 random day 50: mass: LIT began a massing on POL with no man on its border's lands", 1 broken
+(`critic/c94_diploinv_94003r.log`, `c94_dip94003_60.log`). The same on `17b43be8` (`critic/c94_dip94003_old60.log`): not a regression.
 
-- The chart of the armies (Statistics, "Army (men)"): Germany's line falls off a cliff in January 1942, from 1.9M to 1.37M in a month and to 0.95M by July, with
-  no battle anywhere in Europe from 31 December 1941 to 17 July 1942 (`critic/shots/c93chart_1941_1943-01-01_panel.png`; run 92's build, where it stands at 1.8M until Case
-  Blue: `critic/shots/c93chart_old_1941_1943-01-01_panel.png`). On the firsts of January to July the page has 1,901,945, 1,365,555, 1,316,438, 1,159,125,
-  1,051,023, 988,590 and 950,850 German men; no row of the news or of History speaks of it (`critic/c93_starvePage.log`).
-- The map: German stacks of ×14 (70.9k), ×7, ×11 (83.2k) and ×8 march round Lake Ladoga through Finland into a hatched German land east of it, on whose line stand
-  Italian and German divisions of 673 to 2.9k men (`critic/shots/c93rs_1942_03-01_37_61_1500_2560x1305.png`; run 92's build, the same land empty:
-  `critic/shots/c93old_1942_03-01_37_61_1500_2560x1305.png`). Selected on 1 March: "Infantry division 165 ... Germany Men 5,025 of 12,460 Supply 0% ... On
-  the march", "Infantry division 300 ... Italy Men 3,585 of 12,460 Supply 0% ... Holding", "Infantry division 479 ... Men 613 of 12,460 Supply 0% ... On the
-  march" (`critic/shots/c93starve_37_2560x1305.png`, `_39_`, `_34.5_`).
+**The cause, traced** (`critic/scripts/c94_mass.ts`, `c94_mass2.ts`): at the start of the hour 1200 to 1201 Lithuania's three divisions (12,460 men each) stand on the land component 56 and Poland holds one cell of its
+border, (1164, 244), beside Lithuania's points (1163, 244), (1164, 243), (1165, 244), on the same component: `borderOnLands` is true and the strategic AI begins its massing. Later in that hour the Soviet Union takes that cell. At the hour's end `massPoints` is empty, so `borderOnLands` is false, and the checker, which reads after every system of the tick (`massBreaks` in `stepChecked`), calls the massing begun with no man at the border.
+No massing is told (the events of the next 20 days hold none of Lithuania's) and it is gone within days. Nothing a player can see.
 
-**The figures** (`critic/scripts/c93_hunger.ts`: every 6 hours each land formation ashore; men lost while unfed (supply under 0.05) and out of any fight, and in fights; the
-whole timeline's run, months of 1942):
+**Why it is here and not below:** the brief: an issue "breaks a rule checker", and "Every other rule a checker reports broken stays blocking" (ADR-914, the user's decision, gives `slowClick` the one exception). I do not waive it. It is the
+checker's question that is wrong, not the rule.
 
-| Axis men (GER, ITA, ROM, HUN) lost in 1942 | HEAD | f2bd4862 (run 92's) | 21b070eb (the last release's sim) |
-|---|---|---|---|
-| to hunger, January to June, own seed | **1,451k** (GER 998k, ITA 372k, ROM 48k, HUN 33k) | 44k | 128k |
-| to hunger, the year, own seed | **1,977k** (GER 1,397k, ITA 477k) | 45k | 148k |
-| in fights, the year, own seed | 591k | 2,057k | 568k |
-| German, January to June, seeds 1, 2, 3, 93711, 93713 | 506k, 887k, 506k, 913k, 857k | 48k, 908k, 12k (and 1,103k set into the pool, below), 166k, 29k | not run |
-| Italian, the same | 302k, 411k, 220k, 339k, 501k | 131k, 383k, 43k, 58k, 64k | not run |
+**Fix:** ask `mass` of the border as the hour opened (keep the points of each nation's neighbours, or `borderOnLands`, from the hour before; or call it broken only where the border is still there), with the case red before and none
+on this seed after; the rule itself stays.
 
-In January 70 German and 31 Italian formations are unfed on the mean day; the longest stays 197 days. Later years, German men to hunger: 1943 234k (f2bd4862 14k), 1944 282k (50k),
-1945 50k (0k): other ground off every network that the planner mans (the Kuban and the Caucasus in January to April 1944, about 130k; north of Leningrad in June and September 1944
-to January 1945, about 100k; Estonia in February 1945, 45k) (`critic/c93_hg_*.log`, `c93_hgs_*.log`; `python critic/scripts/c93_hgSum.py 1942,1943,1944,1945 10`, `c93_hgRead.py`).
-
-**The cause, traced:**
-
-- **R257a's held sectors weigh their cells, fed or not.** The hold of 1 December 1941 makes the whole line held, and the planner spreads the Axis armies along it, one to a cell, also into
-  the German bulge between Ladoga and Lake Onega (489 German cells on HEAD; 252 on f2bd4862, 276 on 21b070eb): on 1 January 80 Axis formations, 769k men, stand there
-  (72 of them German or Italian); f2bd4862 none.
-- **The timeline's stage of 2 January 1942 ("The Moscow counter-offensive: Tikhvin ... retaken") takes the land south of 59.9° N and leaves the bulge without a network**, and in its first
-  hour sets 51 more German formations (420k men) and five of its allies down into it: the set-down of those a stage leaves behind its line (R66c) goes to the nearest land of their own, and asks nothing of supply.
-  From 46 to 97 German formations in one hour, all unfed on 3 January (`npx tsx critic/scripts/c93_boxMen.ts critic/c93_starts 1942-01-02T00,1942-01-02T01,1942-01-02T06
-  "pocket:32.5,41.5,59.9,62.6"`; f2bd4862: 9).
-- **Then the planner sends more.** Its orders onto the pocket's cells, January to July: 62, 70, 59, 49, 57, 59, 40 (f2bd4862: 32, 0, 0, 0; 21b070eb: 6, 0, 2, 2); German formations that
-  come in, February to July: 27, 45, 28, 32, 32, 28 (166k, 278k, 216k, 159k, 183k, 109k men), and their losses there 72k, 180k, 131k, 111k, 96k, 78k (`critic/scripts/c93_pocket.ts`,
-  `critic/c93_pocket_1942.log`, `c93_pocket_old_1942.log`, `c93_pocket_21b_1942.log`).
-- **How much of the line is like that:** of the Axis's cells beside Soviet land no network reaches 77 of 238 from 15 January to December 1942 (3 of 156 on 1 January), 118 of 228 on 1 July
-  1944, 143 of 338 on 15 January 1945 and 192 of 402 on 20 March (`critic/scripts/c93_lineCells.ts`, `critic/c93_line_a.log`, `c93_line_b.log`).
-- **Taken out, it goes:** HEAD with R257a's held sectors off and nothing else (a copy, `critic/scripts/c93_abl.py` ablA): hunger January to June GER 22k, ITA 103k; 2 formations in the
-  pocket on 1 January and 13 on the 2nd (`critic/c93_hg_ablA.log`, `c93_pocket_men_ablA.log`).
-
-**Why blocking.** It would make a player quit: the war in the East is the centrepiece of the replay (the CHANGELOG's "Armies on the replay's fronts. Stalingrad, Normandy and the other great battles are fought by
-armies standing on them"), and in the winter of 1942 the player who watches it sees that army come apart with no enemy in sight and no word why: the chart falls off a cliff, whole corps march round a lake to a panel that says
-"Supply 0%". It takes more than three men for each one the year's fights take (1,977k for 591k). It is a regression of an item ticked since the last release (R257a: 44k to 1,451k men on the same seed, ablA back to 146k), and the rules it
-joins disagree (the goal "rules that agree"): the planner orders armies, month after month, onto ground where SPEC §4.1 kills 2 % of them a day, and the set-down that ADR-968 wrote because armies left behind the
-line starved (120k men in two months) sets 56 formations down to starve. On the own seed the army is missed where it counts: Case Blue (24 July 1942) opens with 241k Germans against 427k (f2bd4862 961k against 1,075k) and takes 43k
-and 25k men (141k and 197k), and the builder gave it 28 divisions by the timeline because "the own seed's Stalingrad had no fight with the 26 alone" (ADR-1189).
-Not a design objection: SPEC §7.7 and ADR-1189's (a) have a held line manned along its length and weighed by its cells; neither says, nor did ADR-1189's table ask, what of cells no network reaches, and the design that does speak of
-them (§4.1's attrition, ADR-968's set-down) is against it. The rule checkers do not look.
-
-**What is to be said against it:** the army of 1 July 1942 is no smaller than the last release's (954k for 1,012k) and its mean engaged of 1942 is like it (6.8 for 7.4; f2bd4862 19.7), so a player of the
-release loses no battle he had; R257 made the battles of 1943 to 1945 twice as strong, Moscow's (20 of 28 samples, 0 on f2bd4862) and Stalingrad's are fought at all, and on seeds 93717 and 93719 the census of 1942
-is better on HEAD too (1,309k and 1,464k for 710k and 784k); f2bd4862 starved as many on seed 2 and on seed 3 the same stage of 2 January took 138 German formations, 1,103k men, off
-the map into the pool in one hour (HEAD, own seed: 22 formations, 154k; `critic/scripts/c93_gone.ts`, `critic/c93_gone_1942.log`, `c93_gone_old_s3.log`), so it is an old stage's fault that R257a's manning
-makes worse. Nobody asked ADR-1189's option (a) for supply: it was measured by coverage, and a starving division
-covers a line as well as a fed one.
-
-**Fix (one of, or both):**
-(1) in `planNation`, count and man only those cells of a held sector that a network reaches, keep no formation in a sector with none, and have those that stand there march out; and
-set a stage's left-behind down on fed land (`setDownLeft`, `withdraw`). A draft of the first half alone (four lines, `c93_abl.py` ablB): German army 1,555k on 1 July 1942 (954k) and 965k on 1 July 1943 (684k),
-German hunger January to June 337k (998k), R92-B1's four coverages kept (67 (70), 68 (82), 55 (79) and 63 (94) %, 444k men on 1 July 1944), but the Italians and the 92 German formations of 2 January stay
-where the stage put them (ITA 487k), so the set-down is the other half (`critic/c93_hg_ablB.log`, `c93_fp_ablB.log`, `c93_pocket_men_ablB.log`);
-(2) the timeline gives the pocket away: the stage of 2 January 1942 takes its land too (no German stood between Ladoga and Onega in 1942), and the pockets of Leningrad, Estonia and the Kuban go on their dates.
-And a checker rule, for the next such: no formation of the AI's found unfed on ground it is kept on for longer than a march, under a hold.
-
-**Fixed when:** on rebuilt starts, (1) own seed, `npx tsx critic/scripts/c93_hunger.ts <starts> 1942 1 12 GER,ITA,ROM,HUN,SOV 4` (sums by `python critic/scripts/c93_hgRead.py <log>`) reads Axis hunger (GER + ITA + ROM + HUN) of at most
-250k in January to June and 300k in the year (HEAD 1,451k and 1,977k; f2bd4862 44k and 45k; 21b070eb 128k and 148k; HEAD without R257a's held sectors 146k and 147k), and the same of 1943 and 1944 at most 60k and 100k German
-(HEAD 234k, 282k; f2bd4862 14k, 50k); (2) seeds 1, 3, 93711 and 93713 (`SEED=n npx tsx critic/scripts/c93_hunger.ts none 1942 1 12 GER,ITA,ROM,HUN,SOV 4`) at most 400k in January to June each (HEAD 888k, 806k, 1,314k,
-1,430k; f2bd4862 190k, 66k, 260k, 111k); (3) own seed, `npx tsx critic/scripts/c93_boxMen.ts <starts> 1942-01-03,1942-02-01,1942-03-01 "pocket:32.5,41.5,59.9,62.6"` reads at most 25 Axis formations unfed on each date
-(HEAD 133, 77, 77; f2bd4862 10, 1, 0; without R257a's held sectors 13 on each), so the stage's set-down is mended too, or the pocket has gone; (4) own seed, `npx tsx critic/scripts/c93_frontPresence.ts <starts> 1942 07-01` reads "All Germans on
-land" at least 1.4M men (HEAD 954k; the draft 1,555k); (5) R92-B1's cases (1) to (4), Normandy's 173 of 200, Uranus's 27 of 28 and the checker's six seeds stay as they are.
+**Fixed when:** `npx tsx tools/diag/diploInvariants.ts 94003 random 1826` reads 0 broken with the rule `mass` still able to fire (its own unit case red on the code before R217), and 94001, 94005, 94007, 94009, 94011 stay 0.
 
 ## Non-blocking issues (prioritised)
 
-1. **R92-N1 (naval; R258, open): `slowClick` on the three named runs, unchanged.** 92115 setup 3517 two groups throughout ("t573's click of 366 not ashore after 13.9 days, its best way
-   6.9"), the same for 8 days ("t48's click of 367 not ashore after 12.6 days, its best way 5.6"), 92121 setup 15101 two groups ("t779's click of 270,271,272,273 not ashore after 9.5
-   days, its best way 2.4"): 1 broken each, as run 92 (`critic/c93_sc_*.log`). On 90 new runs: 0.
-2. **R92-N2 (uiUxPolish; R259, open): after a lost WebGL context a running game comes back paused, unsaid.** Two running cases (a desk at ×5 and a phone at Max) come back paused at their tick
-   with camera and panels; nothing says so (`critic/c93_ctx_desk_running.log`, `c93_ctx_phone_running_max.log`).
-3. **R93-N1 (emergentDynamics): the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). "The Paris treaties in force: Hungary sovereign" ends the land link
-   to the Soviet zone of Austria, and the divisions there lose their supply and 20 % of their men in the first fortnight: HEAD 87k men in September to December 1947 and 10k in early 1948 (8 formations at 48° N,
-   13 to 17° E, 108 days unfed; 763k and 96k on f2bd4862, where 70 stood there) (`critic/c93_hg_head_1947.log`, `c93_hg_old_1947.log`, `critic/c93_sup_1947.log`;
-   `critic/shots/c93rs_1947_11-01_16_48_1200_2560x1305.png`: the Soviet stacks of 9.9k, 22.4k and 4.9k by Vienna). The `strangers` rule does not see them (they stand on land their own nation holds). **Seen better
-   when:** none unfed on 1 November 1947 (`c93_boxMen.ts`), or they go home by the treaty.
-4. **R93-N2 (mapVisuals): the replay leaves slivers of the wrong flag for decades** (both codes). From 8 May 1945 to 1991 the Soviet Union holds and owns 8 cells of Italy's Adriatic coast near
-   Pescara, 11 of Dalmatia's coast (a Soviet division on them), 4 by Trieste, and single cells at Antwerp and Eupen: the Reich's leftovers ("and the rest under Soviet rule"); Romania 11 cells in
-   Podolia and 6 by Odessa, from the same year to 1991 (`critic/scripts/c93_holders.ts`, `critic/c93_holders_head.log`, `c93_holders_old.log`; the picture above, red strips on Italy's and Dalmatia's coasts and a yellow one
-   in the Ukraine). **Seen better when:** 0 such cells from 1947.
-5. **Kept:** the heroes' tags' jumps while zooming (`heroPop`), the opened legend over the news on a phone on its side, R172, R192, ADR-1111.
+1. **R94-N1 (emergentDynamics, naval): armies set down on a neutral's ground wait there, with an order across an enemy's line they never take, and now do not die of it.** Seen on 4 of 5 plain 1938 seeds over ten years
+   (`critic/scripts/c94_wait.ts <seed> 10`: the marches that stood 30 days or more on the ground of a nation at peace with theirs, next step a foe's): 94031 Germany at 6° S 13° E on Portuguese Angola before the Belgian Congo, 20 divisions, 219k men
+   at once, up to 354 days, the last of days 2132 to 3650; 94033 the same place, 17 divisions, 143k, 332 days, and Germany on Sweden, Poland and Soviet ground (79k, 65k); 94043 China on Siam (39k, 274 days, open) and the Dutch East Indies' divisions on
+   Burma (385 days); 94041 three of 16k (37 days); 99 none. On `17b43be8` the same seeds (another course of the world from the first year) have waits of the kind, the most men at once 18k (94031), 7k (94033), 1k, 13k. `c94_wait.ts` does not measure hunger; `c94_dry.ts` does: there such men starved (the strangers of the R256 row), and R256 feeds them, so they pile up. The page:
+   "20 divisions, 218.9k" under a bold arrow at Matadi on 28 July 1944, a German army of 218,900 men in a quiet corner of Africa for a year, war score 0 (`critic/shots/c94jam_94031_d2400_1200.png`), the panel "On the march", "Supply 100%"
+   (`..._sel.png`). **Cause, traced** (`critic/scripts/c94_jam.ts 94031 1 25,632,758 2136 2165`): the AI's landing for the Congo comes ashore on Portugal's bank of the river beside it and its next step is a Belgian Congo cell, day after day. Read from the code, not measured: `waitsForFront` has it wait for and
+   the territory system never flips (no cell of Germany's beside it), and `repatriationSystem` leaves any march alone (`if (moving && ...) return` outside the replay), so "formations on the land of a nation not of their realm march home" (SPEC §3.5) never asks it.
+   More divisions are shipped in for months. The war over (day 2500), they all walk home at once: 18 to 20 German divisions from Angola over the Sahara, Egypt and Anatolia (94033: day 3000 to 3280) (`critic/c94_away_*.log`; that walk is ADR-169's, specified).
+   **Seen better when:** `c94_wait.ts` reads no wait of over 60 days and no more than 30k men at once on 94031, 94033, 94041, 94043 and 99 (over ten years); a march that waits on such ground with no front of its own there is sent home or its landing is not made there.
+2. **R94-N2 (emergentDynamics, mapVisuals; R262, open): the Soviet Union's slivers of the replay now hold an army.** R93-N2's red strips (on 1 November 1947, by boxes near run 93's: Dalmatia 11 cells, Pescara 3, Trieste 4, the coast from Antwerp to Zealand 1, Belgium's border 2, Carpathia 16; Romania 5 by Odessa, and a yellow strip in the Ukraine in the picture: `critic/c94_holders2.log`)
+   draw home the divisions that stood in Hungary and Romania: when the Paris treaties end their occupation on 15 September 1947, the march home goes to the "nearest own cell", and a sliver is one. Own seed, divisions there: Dalmatia 0 before, 16 (173k men) from late September 1947, 27 (300k) from before 1965 to 1990; at the Iron
+   Gates 8 (91k) in 1946, 13 (140k) from September 1947 to 1990 (`critic/c94_sliver_head.log`, `c94_sliverTrace.log`; the page: a stack of 173.4k on the coast of Yugoslavia, `critic/shots/c94rs_1947_11-01_16_48_1200_2560x1305.png`). On `17b43be8` own seed 1 division there
+   (`c94_sliver_old.log`); seeds 1, 3, 94711 on HEAD 13, 12, 14 and seed 1 on `17b43be8` 18: an old fault, luck of the course. No rule sees it: they are fed, on their own land. **Seen better when:** R262's bar (0 such cells from 1947), and 0 divisions of the Soviet Union in the two boxes on 1 February 1948
+   on the own seed and 1, 3, 94711 (`c94_sliverTrace.ts`).
+3. **R94-N3 (emergentDynamics): on some seeds a stage takes a whole allied army off the map in an hour.** On 2 to 3 January 1942 the pool takes 39 Italian divisions (378k men) on 94713 and 19 (196k) on 93711 (`SEED=n npx tsx critic/scripts/c94_gone.ts none 1941-12-30 10 ITA`:
+   at 56 to 60° N, 40 to 44° E; "pool +377.5k"), and 57k Romanians and as many Hungarians on 94713; the own seed 23k Romanians alone. The men are not lost (they join the pool), but the rule R260a writes the pool as the last resort "with none within reach", and the picture's Italian half of the front is gone between two
+   hours with no row. Own seed and seeds 1, 2, 3, 4: none of that size. Not traced further. **Seen better when:** on 94713 under 50k men go to the pool in that hour, or a news row says so.
+4. **R94-N4 (statsHistory, uiUxPolish; not a regression, the same on run 93's build): at 734 × 343 (a phone on its side with the browser's bars) the chart opened from the ranking lies under it.** 15 % of the chart, its newest dates, is covered, and its close button lies under a rank row
+   (`closeUnder: "rank-row"`): `critic/scripts/c94_chartOver.mjs`, `critic/shots/c94sp_734x343_chart_men.png`, `c94co_734x343.png`. Closing the ranking by its toggle clears it; 0 % at 852 × 393, 393 × 659 and 393 × 852. **Seen better when:** `covered` 0 and `closeUnder` false at 734 × 343.
+5. **R92-N1 (naval; R258, open): `slowClick` on the three named runs, unchanged** (92115 setup 3517 two groups, throughout and for 8 days; 92121 setup 15101 two groups): 1 broken each (`critic/c94_sc_*.log`). On 90 new runs: 0.
+6. **R92-N2 (uiUxPolish; R259, open): after a lost WebGL context a running game comes back paused, unsaid** (`critic/c94_ctx_desk_running.log`, `c94_ctx_phone_running_max.log`).
+7. **Kept:** the heroes' tags' jumps while zooming (`heroPop`), the opened legend over the news on a phone on its side, R172, R192, ADR-1111.
 
-## Run 92's cases re-run
+## Run 93's cases re-run
 
-| Run 92 case | Run 92 (`f2bd4862`) | HEAD (`17b43be8`) | Evidence |
+| Run 93 case | Run 93 (`17b43be8`) | HEAD (`49b8eb0d`) | Evidence |
 |---|---|---|---|
-| R92-B1 (1) to (4) | 21 (30), 15 (24), 20 (27), 4 (40) %; 129k to 247k; 964k, 300k, 101 of 140; almost no Germans | **fixed**: 74 (84), 68 (85), 67 (66), 55 (77) %; 432k to 539k; 2,038k, 1,456k, 135 of 140; both sides along the line | the table above |
-| R92-N1 | 1 broken each | the same (R258 open) | `critic/c93_sc_*.log` |
-| R92-N2 | paused, unsaid | the same (R259 open) | `critic/c93_ctx_*.log` |
-| R91-N1's seven; 91415 | 0 broken; wars on days 587 and 1754 | the same | `critic/c93_n1_*.log`, `c93_n2_91415_15y.log` |
-| Checkers, `landingFuzz` | 10 runs and 5 replays 0 broken; 3 of 90 | 10 and 5, 0 broken; 0 of 90 (new seeds) | Verdict |
-| 20-year hashes 7019, 32019 | `608d6b5e`, `15cc29f9` | the same | `critic/c93_seed*_save.log` |
-| Replay's starts | rebuilt | 54 of 54 differ (R257, by design) | `critic/c93_starts.log` |
-| R219 `peaceWeek` 90441, 89401; R222's rows 89403, 55404 | as stated | the same | `critic/c93_pw_*.log`, `c93_phh.*.log` |
-| R88-B1's cases | one hash; 10/10 ×2; 6/6, 5/5 | one hash `403266384`; 10/10 ×2; 6/6, 5/5 | Stability |
-| I2 (70 save-and-load cases) | 0 broken | 0 broken | `critic/c93_sl_*.log` |
-| Kept `heroPop 85905`, 56901, 57905, 88905 | 2 and 5; 9 and 1; 5 and 1; 6 and 9 | 2 and 2; 10 and 1; 5 and 2; 6 and 5 (zooming and panning) | `critic/c93_heroPop.*.log` |
-| Bulk landing sets | 1 of 396, 0 of 153, 2 of 168 broken | the same, every file to the line | Naval |
+| R93-B1 (1) to (5) | 1,451k and 1,977k; 888k, 806k, 1,314k, 1,430k; 133, 77, 77; 954k | **fixed**: 0k and 0k; 0k on each; 0, 0, 0; 2,211k; the rest as claimed but Normandy 158 (accepted) | the table above |
+| R93-N1 (Austria) | 87k men of hunger in 1947 | **fixed** (R261 by R256): 0 unfed | `critic/c94_fx_austria.log` |
+| R93-N2 (slivers; R262 open) | 8 + 11 + 4 + 2 Soviet cells and 17 Romanian | Pescara 3 (9 in a wider box), Dalmatia 11, Trieste 4, the Low Countries 3; Romania 5 by Odessa: not mended (R262 open; R94-N2) | `critic/c94_holders2.log` |
+| R92-N1, R92-N2 | open | the same (R258, R259 open) | `critic/c94_sc_*.log`, `c94_ctx_*.log` |
+| R92-B1's (1) to (4) | fixed | fixed, and better | above |
+| R91-N1's seven; 91415 | 0 broken | 0 broken; two wars, each a day after a read with no reason | `critic/c94_n1_*.log`, `c94_n2_91415_15y.log` |
+| Checkers, `landingFuzz` | 0 of 10 and of 5 replays; 0 of 90 | R94-B1 (1 of 10), 0 of 5 replays; 0 of 90 (new seeds) | Verdict |
+| 20-year hashes 7019, 32019 | `608d6b5e`, `15cc29f9` | `919bc3e3`, `9af7c658` (R256) | `critic/c94_seed*_save.log` |
+| R219 `peaceWeek` 90441, 89401 | as stated | 90441 as it was; 89401's case has moved to 89406 (ADR-1202) | `critic/c94_pw_*.log` |
+| R88-B1's cases | one hash; 10/10 ×2; 6/6, 5/5 | one hash `709735425`; 10/10 ×2; 6/6, 5/5 | Stability |
+| I2 | 70 cases 0 broken | 70 cases 0 broken | `critic/c94_sl_*.log` |
+| Kept `heroPop` | 2 to 10 zooming, 1 to 5 panning | 0 to 4 zooming, 1 to 3 panning, 0 in play | `critic/c94_heroPop.*.log` |
+| Bulk landing sets | 1 of 396, 0 of 153, 2 of 168 broken | 1 of 396, 0 of 153, 2 of 168: the same runs | Naval |
 
 ## Design objections (none blocking, no score)
 
-- **A held line is weighed by its cells alone** (SPEC §7.7, ADR-1189's (a), the user's). Where the line runs round pockets the timeline left behind, the Red Army mans them too:
-  on 20 January 1945 2,183k of its 3,049k men stand in the north (56.5 to 64° N), round Leningrad, Estonia, Courland and Ladoga, with 129k Germans in there, and the Vistula-Oder is fought by 798k;
-  on f2bd4862 527k and 2,493k. On 25 April 1945 1,716k of 3,009k (251k of 2,813k) (`critic/scripts/c93_boxMen.ts`, `critic/c93_boxMen_head.log`, `c93_boxMen_old.log`; the picture of 20 March 1945: 636k
-  Soviets in one stack in the woods north of Leningrad, 92k before Berlin). 180 of the line's 338 Axis cells lie there. The battle the war ends with has a third of its army; the cure may be the timeline's (R93-B1).
-- **The replay's long quiets** (SPEC §7.7: from 1942 the fronts move by their stages alone): Europe with no land fight 31 December 1941 to 17 July 1942 (198 days), 31 March to 24 August 1943 (146),
-  31 December 1943 to 24 May 1944 (145), 15 September 1944 to 21 January 1945 (128); Asia 851 days from 1 September 1939 and 729 from 20 May 1942 (`critic/c93_fights_head.log`).
-- **The refills at war** (ADR-615, ADR-1189: R257b frees them while the army stands under its peacetime share): Germany of February to August 1942 is short by 1.05M to 1.6M men in 204 to 213 formations, 94 to 141
-  of them refillable, with 2.0k to 2.3k gold and 2.6M to 2.8M men in the pool, and a month's turn gives 3k to 28k men (`critic/c93_gr_1942.log`; the bound not traced). With R93-B1 the army does not come back.
-- **The American and British armies at home** (R253, R254, the user's "not now"); **an old replay save ends its track** (by design, told); **run 88's two** (the opened legend over the news
-  on a phone on its side; the ranking's toggle hidden while the legend is open); **run 90's on ADR-1145** (the peace line is silent on when): all stand as run 92 left them.
+- **R256's red lines** (`docs/evidence/R256/red-lines.txt`): the Soviet share of the line on 15 April 1943 beyond the seeds' spread, D-Day 188 -> 158 on the own seed. They are put to the user; my dates read the line of 1 April 1943 at 45 % (Soviet,
+  within 100 km) against 64 to 69 % on the neighbouring dates, 98 % for the Axis: thin, not a hole (`critic/c94_fp_head_1943.log`).
+- **The replay's long quiets, the British army at London** (698k on 1 January 1945, 24k at the front), **the refills at war**: as run 93 left them.
+- **A march home of 600 days** (Angola to Germany, day 3000 to 3280 on 94033): ADR-169's, and R256 makes it whole armies instead of their remains; a player who sees 18 divisions under one flag cross Egypt and Turkey in peace sees a design at work, not a fault.
+- **Run 88's two, run 90's on ADR-1145, an old replay save ends its track:** stand as run 93 left them.
 
 ## Ideas from other games (not scored)
 
-- **Hearts of Iron IV** puts a skull and the days left on a division without supply; here the map has no mark for an army that starves, only a "Supply 0%" in a panel nobody opens.
-- A news row for an army cut off ("120,000 men are cut off east of Ladoga") would make a pocket a story instead of a loss.
+- **Hearts of Iron IV** lets an army be "in exile" on an ally's soil and shows transit rights; here a neutral's bank of a river serves as a landing ground with no mark that its host has not been asked.
+- **Europa Universalis** sends an army "stuck on foreign soil" home by a timer the player can read.
 
 ## Strengths (verified)
 
-- **R92-B1's cure is real**: coverage, men, stages and pictures all better than the last release's sim on eight seeds, and nothing outside the replay moved (five free worlds hash for hash, two 20-year worlds).
-- **The same world every way it is asked**: 70 saves loaded and played on, 8 × 8 long steps, 20 page runs of a year, all at the headless hash.
+- **R93-B1's cure is complete**: 0 Axis hunger of 1942 on the own seed and on six others, the pocket empty of starving men, the chart's cliff gone, and the East fought by a third more men than before.
+- **R256 does what it says, off its own checker**: 1.8M and 2.7M men a decade saved on the same two seeds, none lost at peace.
+</content>
+</invoke>
+<invoke name="Bash">
+<parameter name="command">cd /c/Git/Warism; cat critic/c94_slq.done 2>/dev/null; grep -ah "cases broken" critic/c94_sl_*.log; cat critic/c94_jobsH.progress | wc -l; for d in li sr nv; do ls critic/c94_$d | grep -v tmp | wc -l; done; python critic/scripts/c94_bulkcmp.py | grep broken | cut -c1-260; tail -n 2 critic/c94_ph2_88901_9600_5.log | cut -c1-200; node critic/scripts/c90_phCmp.mjs critic/c94_headHash_88901_from9600.log critic/c94_ph2_88901_9600_5.log | tail -1; date; cat critic/c94_fx_pocket.log | cut -c1-150; grep -c . critic/c94_hg_head_1944.log; grep "JAP" critic/c94_hg_head_1944.log | grep hunger | head -3 | cut -c1-120; grep -a "cells" critic/c94_holders_c93starts.log | head -9; cut -c1-200 critic/c94_holders_c93starts.log
