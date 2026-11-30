@@ -1399,7 +1399,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   the tooltip (R43b, ADR-839); on a phone the first tap opens the row to them, the next flies (R43c, ADR-840).
   An hour's orders edit it as a batch (`landingOrders`, before they are applied): one click ordering all
   of a gathering landing's divisions to one other place over the sea from its port redirects it, its port
-  and groups kept, or merges it into one gathering for that place at the same port (`redirectGathering`;
+  and groups kept, or merges it into one gathering for that place at the same port (`redirectGathering`; its groups with it but
+  one not there within that one's wait, which is the AI's again, R258;
   R39-B1, R40-B1: one by one, each found its groups held by the rest); where one gathers for that place at
   another port of their land and none of these stands at its own port yet, each order joins that one, keeping
   the hour it joined the landing it leaves (`World.rejoined`; R33d, the grid's recall: re-sent elsewhere and
@@ -1417,7 +1418,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   for land formations in no landing on open sea with no coast near, `plain`, "tooltip.bySeaOpenPlain". Some of
   those aboard at sea: refused `AtSea` (20, "it is at sea with its landing, which goes as one", ROADMAP R33c). A division ashore ordered elsewhere leaves its landing
   (`detachDivision`: the groups it no longer needs are free, those at its port first, R40-B1; the hour's
-  `World.freed`, which the landing its order makes or joins takes first, R37a: freed to the AI at once,
+  `World.freed`, which the landing its order makes or joins takes first, a gathering one only those at its port or there within its wait,
+  R37a, R258: freed to the AI at once,
   the one needed was off on an errand when the new landing sailed short) and takes the order; refused, it is back in it as it was (R24a). It is told it leaves (`LeftLanding`, the
   news "leftLanding") where the landing goes on with others, once the hour's orders are in
   (`tellLandingsLeft`; a whole click sent elsewhere is not told, R25b, R27c). An order for the landing

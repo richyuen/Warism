@@ -26,15 +26,20 @@ export const SLOW_CLICK_DAYS = 7;
  * three in China set a 2.5-day best for the one crossing from Honshu, whose own was 10.2).
  */
 export function clickBest(w: World, ids: readonly number[], water: number, land = -1): number {
+  return Math.min(Infinity, ...clickWays(w, ids, water, land).values());
+}
+
+/** The divisions of a click `clickBest` reckons, each with its own best way, hours. */
+export function clickWays(w: World, ids: readonly number[], water: number, land = -1): Map<number, number> {
   const comp = navOf(w).grid.component;
   const c = w.formations.cols;
   const W = w.cells.w;
-  let best = Infinity;
+  const out = new Map<number, number>();
   for (const id of ids) {
     if (land >= 0 && comp[Math.floor(c.y[id]!) * W + Math.floor(c.x[id]!)] === comp[land]) continue;
-    best = Math.min(best, bestWayHours(w, id, water));
+    out.set(id, bestWayHours(w, id, water));
   }
-  return best;
+  return out;
 }
 
 interface Click {
@@ -44,7 +49,11 @@ interface Click {
   water: number;
   /** Its divisions still its own: not re-clicked since, not refused at it, alive. */
   ids: Set<number>;
-  /** Its best single-division way, hours. */
+  /** Its divisions a later click left in the landing they were in (`hour`, R258): the landing's id. Ashore, they are its first. */
+  beside: Map<number, number>;
+  /** The best way of each of its divisions at the click, hours; null where it was given its best alone (`add`). */
+  ways: Map<number, number> | null;
+  /** Its best single-division way, hours: of its divisions not taken from it since (R258). */
   best: number;
   /** Whether the first hour after the click has been read (its refusals). */
   read: boolean;
@@ -57,9 +66,9 @@ export class SlowClicks {
   private open: Click[] = [];
   /**
    * Divisions a click of this hour takes from their earlier clicks, once its refusals are read (`hour`); with the
-   * landing each was aboard (its id), or -1, and the new click's water (-1: no landing).
+   * landing each was in (its id; -1: none), whether aboard, and the new click's water (-1: no landing).
    */
-  private taken: { k: Click; id: number; aboard: number; water: number }[] = [];
+  private taken: { k: Click; id: number; landing: number; aboard: boolean; water: number }[] = [];
   /** Clicks reckoned (a finite best way) and not (no way to reckon: not judged). */
   reckoned = 0;
   unreckoned = 0;
@@ -92,6 +101,13 @@ export class SlowClicks {
    * run 91's R91-N1: 31103's 270, aboard t269's landing, ordered home at t455 and kept, broke t269's click at t485;
    * 27037, 31153, 31165 the same: a landing's water is the same in the hour after a home order, as after a click the
    * sim keeps it on, so only a new click that is itself a landing is kept so).
+   * What a click taken from is judged by (ROADMAP R258; critic run 92's R92-N1). The best way of those still its own: a
+   * division the player sends elsewhere or home takes its way with it (92115's t48 click of 364 at Tokyo, 5.6 days, and
+   * 367 at Sapporo, 10.4: 364 ordered home at t86, 367 ashore after 12.9, its group's way round Honshu and on). And one
+   * at its port whose new click leaves it in the same landing is still that landing's: not judged by the earlier click
+   * (28041's rule above), but ashore it is its first (92115's t573 click: 365, at Shizuoka, clicked a few cells off at
+   * t684, sailed in its landing and was ashore after 11.8 days; 366 alone, left for the group's second voyage, was
+   * judged by the click's 6.9-day best).
    */
   click(w: World, ids: readonly number[], water: number, land = -1): void {
     for (const k of this.open)
@@ -101,21 +117,22 @@ export class SlowClicks {
           this.kept++;
           continue;
         }
-        this.taken.push({ k, id, aboard: w.embarked.has(id) ? (landingOfDivision(w, id)?.id ?? -1) : -1, water });
+        this.taken.push({ k, id, landing: landingOfDivision(w, id)?.id ?? -1, aboard: w.embarked.has(id), water });
       }
     if (water < 0 || ids.length === 0) return;
-    const best = clickBest(w, ids, water, land);
+    const ways = clickWays(w, ids, water, land);
+    const best = Math.min(Infinity, ...ways.values());
     if (!Number.isFinite(best)) {
       this.unreckoned++;
       return;
     }
-    this.add(w.tick, ids, best, water);
+    this.add(w.tick, ids, best, water, ways);
   }
 
   /** A click made at `t0` whose best way was reckoned then (`clickBest`): a grid case's from its base's saved state. */
-  add(t0: number, ids: readonly number[], best: number, water = -1): void {
+  add(t0: number, ids: readonly number[], best: number, water = -1, ways: Map<number, number> | null = null): void {
     this.reckoned++;
-    this.open.push({ t0, water, ids: new Set(ids), best, read: false, broke: false });
+    this.open.push({ t0, water, ids: new Set(ids), beside: new Map(), ways, best, read: false, broke: false });
   }
 
   /**
@@ -125,16 +142,26 @@ export class SlowClicks {
   hour(w: World, landed: ReadonlySet<number>, refused: ReadonlySet<number>): void {
     const f = w.formations;
     const r = w.atSize(SAME_LANDING_CELLS);
-    for (const { k, id, aboard, water } of this.taken) {
+    for (const { k, id, landing, aboard, water } of this.taken) {
       if (refused.has(id)) continue;
-      const l = aboard >= 0 && water >= 0 && k.water >= 0 && w.embarked.has(id) ? landingOfDivision(w, id) : undefined;
-      if (l !== undefined && l.id === aboard && near(w, l.water, k.water, r)) {
+      const l = landing >= 0 && water >= 0 && k.water >= 0 ? landingOfDivision(w, id) : undefined;
+      const same = l !== undefined && l.id === landing && near(w, l.water, k.water, r);
+      if (same && aboard && w.embarked.has(id)) {
         this.kept++;
         continue;
       }
       k.ids.delete(id);
+      if (same && !aboard) k.beside.set(id, landing);
+      else this.goes(k, id);
     }
     this.taken = [];
+    // Out of that landing since (a later click, a cancel, its end), and not by coming ashore: it is of the click no more.
+    for (const k of this.open)
+      for (const [id, at] of [...k.beside])
+        if (!landed.has(id) && (!f.has(id) || landingOfDivision(w, id)?.id !== at)) {
+          k.beside.delete(id);
+          this.goes(k, id);
+        }
     this.open = this.open.filter((k) => k.ids.size > 0);
     for (const k of this.open) {
       if (!k.read) {
@@ -142,9 +169,9 @@ export class SlowClicks {
         for (const id of k.ids) if (refused.has(id)) k.ids.delete(id);
         k.read = true;
       }
-      const first = [...k.ids].find((id) => landed.has(id));
+      const first = [...k.ids, ...k.beside.keys()].find((id) => landed.has(id));
       const over = w.tick - (k.t0 + k.best);
-      const what = (verb: string): string => `t${w.tick} slowClick: t${k.t0}'s click of ${[...k.ids].join(',')} ${verb} ${((w.tick - k.t0) / 24).toFixed(1)} days, its best way ${(k.best / 24).toFixed(1)}`;
+      const what = (verb: string): string => `t${w.tick} slowClick: t${k.t0}'s click of ${[...k.ids, ...k.beside.keys()].join(',')} ${verb} ${((w.tick - k.t0) / 24).toFixed(1)} days, its best way ${(k.best / 24).toFixed(1)}`;
       if (first !== undefined) {
         this.ashore++;
         if (!this.worst || over > this.worst.over) this.worst = { over, line: what('ashore after') };
@@ -160,6 +187,11 @@ export class SlowClicks {
       }
     }
     this.open = this.open.filter((k) => k.ids.size > 0);
+  }
+
+  /** Division `id` is taken from click `k`: its way goes with it (R258). */
+  private goes(k: Click, id: number): void {
+    if (k.ways?.delete(id)) k.best = Math.min(Infinity, ...k.ways.values());
   }
 
   /** The figure for a report: clicks reckoned, ashore, and the worst's hours over its best way. */

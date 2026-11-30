@@ -1457,7 +1457,7 @@ no blocking issue, every score at its bar; the open items below before the relea
 A blocking issue of it becomes an item above them; with none, and every score at its bar, that run is the release
 check and the three below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
 
-- [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
+- [x] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
   checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
   way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best
   way 5.6"; 92121 setup 15101, two groups: "t779's click of 270,271,272,273 not ashore after 9.5 days, its best way
@@ -1475,6 +1475,10 @@ check and the three below are done, with what it finds that does not block, and 
     92101`) 0 broken (3 on HEAD); 66 fresh runs (first 258001) 1 broken on both (258001 setup 3517, two groups, t312's
     click of 365: another kind). To do: named runs in `tests/unit/landingInvariants1938.test.ts`; SPEC's sentences on
     `redirectGathering` and `World.freed`; the named setups and the fuzz before and after; the pin.
+  - Done (2026-11-30, ADR-1203): the draft. 92121: its four waited at Cardiff for a group freed far away; 92115's two were judged
+    by a division no longer the click's. The three 0 broken (1 each on HEAD, run the same day), in the unit test by name;
+    `landingFuzz` first 92101 0 of 90 (3 on HEAD), first 268001 0 of 90; `landingInvariants1938` and `slowClick1938` green.
+    Against AT: "R223's rule as it is" (the checker's two needed a change of it): ADR-1203, told to the user. The pin unchanged.
 - [ ] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
   ADR-1153: a phone at Max and a desk at ×5, 4 to 5 s, the camera and panels where they were, the bar "Paused").
   `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the

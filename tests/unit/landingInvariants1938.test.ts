@@ -148,3 +148,15 @@ describe('`stuck` is a stall, not a march (ADR-835)', () => {
     expect(landingBreaks({ seed: 19207, setup: 3517, days: 120, orders: 19207, probeDays: [30] })).toEqual([]);
   }, 300_000);
 });
+
+// ROADMAP R258 (critic run 92, R92-N1; ADR-1203). 92121, the UK at 15101: t779's click of 270 to 273 stood ten days at Cardiff
+// beside group 1069 for 1076, freed off the Caribbean by the same click. 92115, Japan: t573's click was judged by 366
+// alone, left for the second voyage, its mate 365 ashore in time by a later click to the same landing; t48's by the
+// best way of 364, ordered home since (the checker's two).
+describe('a click waits for no group far away, and is judged by its own (ROADMAP R258)', () => {
+  for (const [seed, setup, orderDays] of [[92121, 15101, undefined], [92115, 3517, undefined], [92115, 3517, 8]] as const) {
+    it(`seed ${seed} (${setup === 3517 ? 'Japan' : 'Britain'}, 2 groups${orderDays ? `, orders for ${orderDays} days` : ''}): 120 days, none broken`, () => {
+      expect(landingBreaks({ seed, setup, days: 120, orders: seed, probeDays: [30, 90], groups: 2, ...(orderDays ? { orderDays } : {}) })).toEqual([]);
+    }, 300_000);
+  }
+});

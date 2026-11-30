@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1203 · 2026-11-30 · accepted · A gathering landing takes no group freed far away; `slowClick` judges a click by its own (R258, R92-N1)
+
+- **The game** (92121). A group a click frees joined the gathering landing of its division wherever on the map it was; four divisions stood ten
+  days at Cardiff beside a group with room. `freedGroup` for a gathering landing takes one at its port, or there within its
+  wait (`thereWithin`, the rule of one called); `redirectGathering`'s join takes only such or those carrying; the rest are the AI's.
+- **The checker** (92115, twice). `slowClick` (ADR-846, R223) kept a click's best way after the division that had it was ordered elsewhere by the
+  player; now the way goes with it. A division whose later click leaves it in the same landing is that landing's still, and ashore it is
+  the click's first. The item's AT had the checker as it is; those two are no wait of the game's, so the reading is changed and
+  the case that is one (92121) still breaks with the new checker on the old game.
+- **Stands on** (ADR-803): R37a (`World.freed`), R39-B1 and R40-B1 (`redirectGathering`), R56a (`callWithin`): their named runs green.
+
 ## ADR-1202 · 2026-11-30 · accepted · A stranger is fed in every world, and a garrison that no foe shuts in (R256)
 
 - **The count** (HEAD; men lost unfed in no fight, ten years of seeds 99, 7 and 1938): strangers, standing or marching home,

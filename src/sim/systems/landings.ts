@@ -202,14 +202,23 @@ function freeAtPort(world: World, nation: number, men: number, i: number): numbe
 /**
  * Of the groups this hour's orders freed (`World.freed`), the first by id of `nation`'s with room for `men`,
  * in no landing and carrying no one, whose port is one of the land at cell `here`: it and its port; null for none.
+ * For gathering landing `join`: one at its port, or there within its wait, as one called (`callWithin`; ROADMAP R258,
+ * critic run 92's R92-N1: 92121's four stood ten days at Cardiff beside 1069 for 1076, freed off the Caribbean).
  */
-function freedGroup(world: World, nation: number, men: number, here: number): { port: number; fleet: number } | null {
+function freedGroup(world: World, nation: number, men: number, here: number, join?: Landing): { port: number; fleet: number } | null {
   const c = world.formations.cols;
   for (const [o, port] of [...world.freed].sort((a, b) => a[0] - b[0])) {
     if (!world.formations.has(o) || c.nation[o] !== nation || c.engaged[o] === 1 || inLanding(world, o) || carrying(world, o) || transportRoom(world, o) < men) continue;
-    if (ownPort(world, nation, here, port)) return { port, fleet: o };
+    if (!ownPort(world, nation, here, port)) continue;
+    if (join && !thereWithin(world, join, o)) continue;
+    return { port, fleet: o };
   }
   return null;
+}
+
+/** Whether group `o` is at gathering landing `l`'s port, or there within its wait, as one called (`callWithin`; R258). */
+function thereWithin(world: World, l: Landing, o: number): boolean {
+  return atPort(world, l, o) || sailHours(world, o, ...pointOf(world, portSeaOf(world)[l.port]!)) <= callWithin(world, l);
 }
 
 /** What a player's order over the sea of division `id` to cell `target` takes (`chooseTransports`). */
@@ -262,7 +271,7 @@ export function chooseTransports(world: World, id: number, target: number): Land
     // its click's landing at port 239 and walked to it 15 days), as a sailed landing's next voyage is not (R55c).
     if (far(l.port) && farVoyage(world, id, port, l.port)) continue;
     if (roomOf(world, l) - menOf(world, l) >= men) return { join: l, port: l.port, fleet: 0 };
-    const o = freedGroup(world, nation, men, here)?.fleet || freeAtPort(world, nation, men, l.port) || callTransports(world, id, l.port, false, callWithin(world, l));
+    const o = freedGroup(world, nation, men, here, l)?.fleet || freeAtPort(world, nation, men, l.port) || callTransports(world, id, l.port, false, callWithin(world, l));
     if (o !== 0) return { join: l, port: l.port, fleet: o };
     if (l.fleets.some((g) => transportRoom(world, g) >= men)) return { join: l, port: l.port, fleet: 0 };
   }
@@ -595,8 +604,10 @@ function redirectGathering(world: World, l: Landing, last: ReadonlyMap<number, {
   if (join) {
     for (const [id, at] of l.divisions) join.divisions.set(id, at);
     for (const [id, at] of l.left) join.left.set(id, Math.min(at, join.left.get(id) ?? at));
-    for (const o of l.fleets) if (!join.fleets.includes(o)) join.fleets.push(o);
-    join.fleets.sort((a, b) => a - b);
+    // Its groups with it, but one not there within the other's wait, which is the AI's again (R258).
+    const come = l.fleets.filter((o) => !join.fleets.includes(o) && (carrying(world, o) || thereWithin(world, join, o)));
+    for (const o of l.fleets) if (!come.includes(o) && !join.fleets.includes(o)) world.playerOrders.delete(o);
+    join.fleets = [...join.fleets, ...come].sort((a, b) => a - b);
     join.ordered = world.tick;
     world.landings.delete(l.id);
     for (const e of world.escorts.values()) if (e.convoy === l.id) e.convoy = join.id;
