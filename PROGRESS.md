@@ -1547,3 +1547,8 @@
   no source file changed). Recommended (a): the timeline's rings on history's lines with one set-down rule; own seed
   Axis hunger of 1942 0 (HEAD 1,976k), the German army of 1 July 1942 1,960k (954k), the battles as HEAD's or better.
   The loop stops for the decision.
+- **ADR-1190 accepted, the user's decision: (a)** ("Let's do a, but let's just set it up to run after clearing
+  context."). R260 split into R260a (the set-down rule) and R260b (the timeline), each written whole in ROADMAP with
+  its draft's path; R258 and R259 moved behind it, after the critic run, with their drafts (`.cache/r258/r258.patch`,
+  `r259.patch`). The drafts apply to this commit (`git apply --check`); no source file changed. The rule narrowed to a
+  stage's set-downs (ADR-1190's last entry: the wider draft broke 19 tests of ADR-1166 and ADR-1168). **Next: R260a.**

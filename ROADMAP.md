@@ -1042,8 +1042,8 @@ on separate P-cores (a ratio, not an absolute figure).
 ADR-829's exit: R92-B1 is a regression, by R236 (ticked since release-2026-11-20) and by what came after it in Batch
 61, of the armies on the replay's fronts (ADR-958, ADR-970; CHANGELOG release-2026-11-13). Every score is at its bar
 (`emergentDynamics` 7, the others 8). The loop stopped for ADR-1189; the user's decision (2026-11-29): "Option (a)". R257
-is built as its four parts, one cause each; the critic runs again after it, and R258 and R259 are fixed before the
-release with no critic run after them.
+is built as its four parts, one cause each; the critic ran again after it (run 93, Batch 63). R258 and R259, open, stand
+in Batch 63 after R260.
 - [x] R257 **R92-B1 (blocking): in the replay the Eastern Front is hardly manned from 1943, and by the summer of 1944
   has almost no Germans on it.** Own seed, 1 July 1944: 20 % of the front's Axis cells have an Axis formation within
   100 km (27 % a Soviet one), 5 German formations within 200 km of the line (21b070eb, before Batch 60: 65 (60) %,
@@ -1086,23 +1086,16 @@ release with no critic run after them.
       the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.1, 97.6 % (the same) and the land held right
       97.7, 97.4, 96.9, 97.3, 97.3, 97.2 % (97.7, 97.4, 96.8, 97.1, 97.2, 97.2). The replay's five browser specs green
       by hand (15 passed).
-- [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
-  checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
-  way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best
-  way 5.6"; 92121 setup 15101, two groups: "t779's click of 270,271,272,273 not ashore after 9.5 days, its best way
-  2.4" (`npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30,90 2`, `... 92115 30 2 8`, `... 92121 15101
-  120 92121 30,90 2`). AT: the voyage of each named (held up, re-clicked or sailed round), and the three end with 0
-  broken with R223's rule as it is.
-- [ ] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
-  ADR-1153: a phone at Max and a desk at ×5, 4 to 5 s, the camera and panels where they were, the bar "Paused").
-  `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the
-  picture was lost and the game paused, or the game goes on as it was; a spec red before.
 
-## Batch 63 — critic run 93's findings (focused, on 17b43be8; one blocking issue, a regression)
+## Batch 63 — critic run 93's findings (focused, on 17b43be8; one blocking issue, a regression), and what run 92 left open
 
 ADR-829's exit: R93-B1 is a regression of R257a, ticked since release-2026-11-20. Run 92's R92-B1 is fixed on its four
-cases; every score is at its bar (`emergentDynamics` 7, the others 8). The loop stops for the user's decision
-(ADR-1190). R258 and R259 stay open in Batch 62.
+cases; every score is at its bar (`emergentDynamics` 7, the others 8). The loop stopped for ADR-1190; the user's
+decision (2026-11-29): "Let's do a, but let's just set it up to run after clearing context." **The order, top-down:**
+R260 as its two parts, one cause each, the rule first; then the critic runs (focused) with R258, R259, R261 and R262
+open (ADR-1138); then those four, and what that run finds that does not block, before the release, with no critic run
+after them (ADR-1139); then PROMPT.md "RELEASES" steps 3 to 5. The drafts named below lie on this machine's disk, not
+in git (`.cache/`); each item says enough to make its draft again without them.
 - [ ] R260 **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
   a pocket the planner mans and the timeline cuts off.** Own seed, January to June 1942, men lost unfed and out of any
   fight (GER, ITA, ROM, HUN): 1,451k (f2bd4862 44k, 21b070eb 128k); the year 1,977k (45k, 148k) against 591k in its
@@ -1121,6 +1114,95 @@ cases; every score is at its bar (`emergentDynamics` 7, the others 8). The loop 
   formations unfed on each date (133, 77, 77); (4) own seed, `npx tsx critic/scripts/c93_frontPresence.ts <starts>
   1942 07-01` "All Germans on land" at least 1.4M men (954k); (5) R92-B1's cases (1) to (4), Normandy's 173 of 200,
   Uranus's 27 of 28 and the checker's six seeds as they are.
+  - [ ] R260a **A stage sets its left-behind down on land that feeds them** (ADR-1190 (a); `fallBackCell` and its
+    callers, `src/sim/track.ts`; R66c: ADR-968, ADR-973). For a formation an `occupy` or a `withdraw` leaves behind
+    its line: the nearest land of its own side's (`blocOf`) that feeds it, within twice FALL_BACK_CELLS; else the
+    nearest of an ally's in its war that feeds it, within FALL_BACK_CELLS; else the nearest of either's, as before;
+    the pool for one with none. Feeds: a network of its side's (`netFeeds` of `cells.supply`) that the cell stays on
+    with the stage's land taken out (`stillFed`: a flood over the networks' cells outside it from the cities their
+    holder owns; the layer itself is refreshed twice a day), or the beach's (`supplyBeach`). The day's look and the
+    hour a cell is taken (`setDownLeft`: R239, ADR-1166; R243, ADR-1168) set down as before: the draft measured for
+    ADR-1190 had the rule there too, and 19 tests of `trackGuest1938h` and `trackLeft1938h` fell with it. AT: a unit
+    test red before: a stage of each kind, at two hours and on two seeds, the nearest land outside its ring a pocket
+    of the nation's that no network reaches: every formation it leaves behind on fed land of its side's, two to a cell
+    at most; with an ally's fed land alone in reach, on that; with none fed, on the nearest as before; the tests of
+    ADR-968, ADR-973, ADR-1166 and ADR-1168 as they are; the pin as it is (a steered world's rule). SPEC §7.7's
+    sentence of R66c.
+    - Draft: `.cache/r260/a_rule.patch` (`git apply`; lint and types clean; with R260b's the 370 unit tests of the
+      replay, `npx vitest run tests/unit/track 1938h timeline supply`, green). Not measured: the rule with HEAD's
+      timeline. The replay's long proof (ten-year tests, the checker to 1991, the specs, the pictures) is R260b's, on
+      both, as R257's parts were proved at R257c.
+  - [ ] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
+    Each Soviet stage of the East is a pair, Germany's `withdraw` (hour 0) and the Soviets' `occupy` (hour 1), whose
+    one ring ends `…,[50,41],[50,59.9]`. With FIN =
+    `[50,63.6],[35.9,63.6],[35.6,62.1],[33.2,60.95],[30.6,60.85],[30.1,60.17],[29.4,60.2]` (Finland's line of 1941)
+    and TAMAN = `[38.4,45.5],[38.0,44.8],[37.3,44.6],[37.0,43.0],[50,41]`: 1942-01-02 `[50,59.9]` becomes FIN;
+    1942-12-31 (after `[37.4,45.0]`) `[37.0,44.7],[37.0,43.0],[50,41]`, FIN; 1943-03-31 and 1943-08-31 (after
+    `[37.6,46.4]`) TAMAN, FIN; 1943-12-31 (after `[33.7,46.15]`) `[36.7,45.6],[36.6,45.0],[36.5,43.0],[50,41]`, FIN;
+    1944-05-31 (after `[30.2,45.9]`) `[31.0,44.0],[37.0,43.0],[50,41]`, FIN, `[28.0,59.8]`, and in the four rings of
+    that date (the Soviets' `withdraw` and Germany's `occupy` of hours 2 and 3 too, the other way round) `[27.8,58.8]`
+    becomes `[27.7,59.0],[27.4,58.6],[27.6,58.1]`; 1944-08-31 `[50,59.9]` becomes `[50,60.2],[30.0,60.0],[28.0,59.8]`;
+    1945-01-31 `[50,60.2],[27.0,59.95],[21.0,59.5]`. A new event after 1944-09-19's Petsamo `transfer`: `redeploy`
+    (hour 2, SOV, share 0.85) from `[20,59.9],[45,59.9],[45,71.5],[20,71.5]` to
+    `[22.6,54.5],[22.0,53.2],[21.4,52.5],[21.6,51.5],[21.8,50.6],[21.8,49.6],[24.2,57.0],[23.4,55.9]` ("The armies of
+    the Finnish front moved to Poland and the Baltic"). AT: R260's (1) to (5) on rebuilt starts (`npm run saves`).
+    Rules and bars it adds: the own seed's men lost unfed and in no fight in `tests/sweep/historyMatch1938h.test.ts`
+    (R260 (1)'s four figures at their bars, red before); a rule of the checker (`tests/helpers/historyTrack.ts`), red
+    before and 0 lines on the six seeds: no AI's formation unfed, in no fight and off any march for longer than a
+    march (30 days) on its side's ground while a hold freezes its front (R261's Soviets in Austria are at peace, not
+    this rule's). Then `npm run data -- --check`; the ten-year tests (`npx vitest run --config vitest.sweep.config.ts
+    tests/sweep/historyMatch1938h.test.ts` and `historyTrack1938h*`; their output searched for WARNING); the replay's
+    five specs (`tests/e2e/{arrowReach,arrowsHeld,replayYear,scenario,trackView}1938h.spec.ts`); pictures before and
+    after in `docs/evidence/R260/` (the pocket on 1 February 1942, the Caucasus on 5 January 1944, the Baltic on 5
+    February 1945); SPEC §7.7.
+    - Draft: `.cache/r260/a_timeline.patch` (`git apply`; made by `mk_timeline.py` with the parts `nckep`, then the
+      `redeploy`; `python .cache/r260/difft.py` prints what it changes). Left to do beside the tests: the Crimea's
+      southern tip (the German stages' rings run `[33.4,44.35],[35.0,44.6]` and leave a Soviet cell at Yalta: e.g.
+      `[33.4,44.2],[34.4,44.3],[35.2,44.7]`, then measured again); seed 5's two lines of the checker traced to their
+      cause and mended, or the checker's reading corrected with the proof (day 2422, below; HEAD 0 on all six).
+    - Both drafts together, from 1938 on twelve seeds (1938, 1 to 5, 7, 93711, 93713, 93715, 93717, 93719;
+      `.cache/r260/`: `bash .cache/r260/q.sh <parallel> <label:seed …>` runs `meas.<label>.mjs`, made by
+      `TLJSON=<timeline> node .cache/r260/bundle.mjs meas <label> track.ts=<copy in .cache/r260>`, 4 minutes a seed;
+      `rd.py` reads them): own seed Axis hunger 0 in January to June 1942, 0 in the year, German 1k in 1943 and 14k in
+      1944; the twelve 0, 0 to 2k, 0 to 4k and 11k to 29k; the pocket 0, 0, 0; the German army of 1 July 1942 1,960k;
+      large fronts near 22 of 24, engaged 17, Normandy 173 of 200 samples (157 the least of six seeds), Uranus 27 of
+      28, Stalingrad's stages 27, 27 and 27 of 28, the five great stages 2,570k men at the openings and 1,518k at the
+      dates, 136 of 140 samples. The checker's six seeds to 1991 (`bash .cache/r257/chk.sh r260P3 r260P3`): 0 lines on
+      1938 and 1 to 4, two on seed 5 (day 2422, 19 August 1944: `left`, a German and a Hungarian formation found a
+      second day on Soviet ground whose front the timeline holds; the wider draft's one line there was another,
+      `strangers`, on day 2699).
+
+**Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259, R261 and R262 open.
+A blocking issue of it becomes an item above them; with none, and every score at its bar, that run is the release
+check and the four below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
+
+- [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
+  checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
+  way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best
+  way 5.6"; 92121 setup 15101, two groups: "t779's click of 270,271,272,273 not ashore after 9.5 days, its best way
+  2.4" (`npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30,90 2`, `... 92115 30 2 8`, `... 92121 15101
+  120 92121 30,90 2`). AT: the voyage of each named (held up, re-clicked or sailed round), and the three end with 0
+  broken with R223's rule as it is.
+  - Draft: `.cache/r258/r258.patch` (`git apply`; `src/sim/systems/landings.ts`, `tests/helpers/slowClick.ts`). 92121:
+    its four divisions stood ten days at Cardiff beside group 1069 for group 1076, freed off the Caribbean.
+    `freedGroup` takes for a gathering landing only a group at its port or there within its wait (`thereWithin`:
+    `callWithin`), and `redirectGathering`'s join only such groups or those carrying, the others the AI's again.
+    92115's two are the checker's: a division that a later click takes away takes its best way with it, and one whose
+    later click leaves it in the same landing is, ashore, still its first. That changes R223's checker, which the AT
+    as filed keeps as it is: an ADR, with the case that still breaks on the old rule (92121 does). Read: the three 0
+    broken; `landingInvariants1938` and `slowClick1938` green (28 tests); the critic's 90 runs (`--seeds 15 --first
+    92101`) 0 broken (3 on HEAD); 66 fresh runs (first 258001) 1 broken on both (258001 setup 3517, two groups, t312's
+    click of 365: another kind). To do: named runs in `tests/unit/landingInvariants1938.test.ts`; SPEC's sentences on
+    `redirectGathering` and `World.freed`; the named setups and the fuzz before and after; the pin.
+- [ ] R259 **R92-N2: after a lost WebGL context a running game comes back paused, and nothing says so** (ADR-1151,
+  ADR-1153: a phone at Max and a desk at ×5, 4 to 5 s, the camera and panels where they were, the bar "Paused").
+  `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the
+  picture was lost and the game paused, or the game goes on as it was; a spec red before.
+  - Draft: `.cache/r258/r259.patch` (`git apply`; `src/app/viewAfterLoss.ts`, `src/app/game.tsx`,
+    `tests/unit/viewAfterLoss.test.ts`, `tests/e2e/contextLost1938.spec.ts`): the game goes on as it was. `running` is
+    kept with the view; after the boot a game that ran is unpaused, and a loss before the boot is done does not
+    overwrite what the first loss kept. The unit test green (4); the spec (the five sizes, and two losses in a row)
+    NOT RUN. To do: the spec red on HEAD and green; SPEC's line of ADR-1151 and ADR-1153.
 - [ ] R261 **R93-N1: the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). The
   Paris treaties end the land link to the Soviet zone of Austria: 87k men in September to December 1947 and 10k in
   early 1948 (8 formations at 48° N, 13 to 17° E, 108 days unfed). The checker's `strangers` does not see them (they

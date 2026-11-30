@@ -5,7 +5,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
-## ADR-1190 · 2026-11-29 · proposed, the user's decision · In the replay an Axis army starves in pockets the timeline's stages leave (R93-B1; ADR-829's exit)
+## ADR-1190 · 2026-11-29 · accepted, the user's decision: (a) · In the replay an Axis army starves in pockets the timeline's stages leave (R93-B1; ADR-829's exit)
 
 - **The case** (critic run 93, focused, on 17b43be8; ROADMAP R260). In the replay every player sees, 1.45 million Axis
   men starve in the first half of 1942 with no fight, most of them in a German pocket east of Lake Ladoga; the German
@@ -80,6 +80,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
   90 runs 0 broken), R259 (drafted), R261 and R262 before the release with no critic run after them, as at the last
   release. On three of five seeds 0.35M to 0.5M Germans still stand in Finland in 1942 in (a) (HEAD 0.2M to 0.6M in
   the pocket and beside it, starving): the free fighting of 1941 took them east of Onega.
+- **The user's decision (2026-11-29):** "Let's do a, but let's just set it up to run after clearing context." Option
+  (a), built in a fresh session: ROADMAP R260a (the rule) and R260b (the timeline), each described whole there; the
+  drafts as patches in `.cache/r260/`.
+- **The rule narrowed, found while setting it up:** the draft measured above set down every formation by it, also
+  those of the day's look and of the hour a cell is taken (`setDownLeft`). 19 tests of `trackGuest1938h` and
+  `trackLeft1938h` fell with it: the accepted rules of ADR-1166 (R239: an ally's land serves where it is the nearest)
+  and ADR-1168 (R243: a guest falls back with its host's line). The option says "a stage sets its left-behind down":
+  the rule is a stage's alone (`occupy`, `withdraw`), `setDownLeft` as before, and the replay's 370 unit tests are
+  green. Measured again with the same timeline: own seed 0, 0; 1k, 14k; the four other seeds 0, 0, 0, 0; the pocket 0,
+  0, 0; the German army 1,960k on 1 July 1942; large fronts near 22 of 24, engaged 17, Normandy 173 of 200 samples
+  (157 the least of six seeds), Uranus 27 of 28, Stalingrad's stages 27, 27 and 27 of 28, the five great stages 2,570k
+  men at the openings and 1,518k at the dates, 136 of 140 samples. The checker's six seeds to 1991: 0 lines on 1938
+  and 1 to 4, two on seed 5 (day 2422, 19 August 1944: `left`, a German and a Hungarian formation found a second day
+  on Soviet ground whose front the timeline holds; the wider draft's one line there was another, `strangers`, on day
+  2699). On twelve seeds Axis hunger of 1942 0 to 2k, German of 1943 0 to 4k, of 1944 11k to 29k. The other figures of
+  (a) above (the line's coverage and the men near it, the Red Army's latitudes, the land held, all nations' hunger)
+  are the wider draft's, to be read again on the rebuilt starts.
 
 ## ADR-1189 · 2026-11-29 · accepted, the user's decision: (a) · The replay's Eastern Front is hardly manned from 1943 (R92-B1; ADR-829's exit)
 
