@@ -70,14 +70,20 @@ game's assets or code.
    finds it (ADR-1155).
 10. An item that fails three attempts, or whose run misses its AT's bar, gets a BLOCKERS.md entry
     (the bar, what moved, what is left) and the loop takes the next item. The cause found becomes a
-    ROADMAP item of its own.
+    ROADMAP item of its own (this item's alone, not what is found in passing: 11).
+11. **A flaw found in passing is not an item** (ADR-1191, the user's decision). One that an item of this cycle
+    caused is fixed in the batch, with that item where it can be. Any other, however bad, goes to ROADMAP's "Found,
+    for the user to pick": a line or two, what a player sees, since which release, the cost guessed. No
+    question and no tracing beyond that. A broken `main` is step 2's.
 
 # RELEASES (ADR-804, ADR-805, ADR-1138, ADR-1139)
 
 Items come in batches (a ROADMAP section). The critic runs only when no batch in ROADMAP.md has an open item
 (ADR-1039, the user's decision): a batch done while another is open goes on to that one's items, and a fix filed
 from a critic run is done with every other open item before the critic runs again; a run's non-blocking items are the
-exception (step 3: no critic run after them). Then:
+exception (step 3: no critic run after them). A batch holds what the user asked for, the critic's findings, what a
+check of a release found and what this cycle broke; flaws found in passing are on the list (EACH ITEM 11), which no
+critic run waits on (ADR-1191). The message after a critic run puts the list to the user and does not wait. Then:
 1. Spawn the `critic` subagent with no hints (every run is focused, ADR-1138), wait for it, check that its report names HEAD, commit
    `critic/` with a line in PROGRESS.md (scores, blocking count). Git takes only its report, JSON,
    scripts and scenario files; its logs and dumps stay on disk (`.gitignore`, ADR-914). That commit carries `critic/`,
@@ -121,6 +127,14 @@ A feature the user asks for during a batch joins the next batch, unless the user
 # KEEPING WORK SHORT
 
 - One cause per commit.
+- The effort is the session's setting, the user's (ADR-1191): medium or high for an item; max only to trace a cause
+  that two attempts did not find, asked for in the message that says so. The advisor once an item, before its commit.
+- A user's report that can be read two ways is asked about before the first fix, with the reading taken (ADR-1191):
+  the one exception to "ask no questions".
+- The replay (ADR-1191): items that change its course are proved in groups of two to five, one commit a cause, each
+  with its gate, the long proof once on the last, then pushed together. Drafts run on 3 or 4 seeds; the census of 16
+  and the checker's six once a group, on the final code; an item alone only when it blocks. The proof compares with the
+  last release (R263): a red line is mended or put to the user, never let through because the fixed bars hold.
 - An acceptance test names a number and a stop: the figure, its bar and the run that reads it.
 - An AT for an order, a click or a timing sweeps its parameters, not one point (ADR-829): the hour
   (e.g. 6 h, 1, 2, 3, 5 days), the cell offset, which unit (the one aboard, one walking, all), how
@@ -152,7 +166,7 @@ A feature the user asks for during a batch joins the next batch, unless the user
 - Keep `main` runnable; push every commit.
 - Never commit `reference/` or anything derived from another game's assets.
 - Record every data or art source and its licence in DATA_SOURCES.md.
-- Ask no questions during the work; make the best decision and record it in DECISIONS.md. A
+- Ask no questions during the work (but of a report read two ways, above); make the best decision and record it in DECISIONS.md. A
   decision that only the user can make (a change of goal, of process, or a missed bar) is written
   as an ADR marked "proposed, the user's decision", and the next message to the user starts with it.
 - Never act as the critic, and never edit anything in `critic/` but by committing its output.

@@ -5,6 +5,38 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1192 · 2026-11-29 · the user's decision ("add all the parked items before the next critic as well") · The parked items join Batch 63 before the critic run, the full cure of the holds among them
+
+- **Ruled:** what ADR-1170, ADR-1175, ADR-1177, ADR-1180, ADR-1184 and ADR-1188 left parked goes into Batch 63 before the next critic
+  run: the full cure of the holds (filed as R265), R244b, R254, R255, R250, R249, R256. ADR-1170's parking ends.
+- **The order (the builder's):** R263 and R264 (ADR-1191), R260 (a blocking regression, its drafts measured on today's
+  holds), R265 with R244b, then the timeline's four on the final rules in one proof, then R256, which moves the pin. R258, R259,
+  R261 and R262 stay behind the critic run (ADR-1138): they were not on the parked list.
+- **Known cost:** the critic run comes after some ten items instead of one, and R265 proves the replay again from 1938.
+  R263 stands first so that a regression is seen at its own group's proof.
+
+## ADR-1191 · 2026-11-29 · the user's decision ("Yes, let's accept these changes") · What made Batches 60 to 63 slow, and six changes of process
+
+- **The case.** Read from the sessions' transcripts: 40 items in 54.5 h of build (model, tools, own waits), 1.4 h an
+  item against 0.6 over the six cycles before (266 items). Model time 30 min an item against 5 (every session at max
+  effort, before at medium), tools 52 against 32. Batch 61: one report, misread, became 26 items; R241, which answered
+  it, took 1.2 h, and 21 more items and 35 h followed it. The first critic run came after 36 items and found R236's
+  regression 50 h late; its cure (R257) brought R260.
+- **Ruled,** all six:
+  1. Medium or high effort for routine items, max only to trace a hard cause; the advisor once an item.
+  2. A flaw found in passing goes on a list the user picks from after the critic run, unless this cycle caused it. EACH
+     ITEM 10 is of a blocked item's own cause; it had been read as of everything found.
+  3. Replay items proved in groups; drafts on 3 or 4 seeds.
+  4. The replay's proof compares with the last release on several seeds (R263); the critic runs when the user's items
+     are done (ADR-1039 amended: what is found in passing holds no run up).
+  5. The gate: records ignored in a tree it has passed, `snapshot-perf` alone, fewer tests for a timeline-only change
+     (R264).
+  6. The full cure of the frozen fronts is decided: taken (ADR-1192).
+- **Added with them (the builder's):** a report that can be read two ways is asked about before the first fix.
+- **Consequences:** PROMPT.md (EACH ITEM 10 and 11, RELEASES, KEEPING WORK SHORT, RULES), ROADMAP.md's rules and its
+  list. Known flaws ship until picked; some defects are caught later than at max effort; a red group proof is harder to
+  trace to one item.
+
 ## ADR-1190 · 2026-11-29 · accepted, the user's decision: (a) · In the replay an Axis army starves in pockets the timeline's stages leave (R93-B1; ADR-829's exit)
 
 - **The case** (critic run 93, focused, on 17b43be8; ROADMAP R260). In the replay every player sees, 1.45 million Axis

@@ -1554,3 +1554,9 @@
   stage's set-downs (ADR-1190's last entry: the wider draft broke 19 tests of ADR-1166 and ADR-1168). The rule alone,
   on HEAD's timeline, is a step and not the cure (own seed 700k of January to June 1942 for 1,451k; the five seeds in
   ROADMAP R260a): the two parts are proved together and pushed at once. **Next: R260a.**
+
+## 2026-11-29 — the process's changes (ADR-1191) and the parked items in Batch 63 (ADR-1192)
+
+- The user asked why the batches since the release took so long, then accepted the six changes and put every parked
+  item before the next critic run. Documents alone: PROMPT.md, ROADMAP.md, DECISIONS.md. New items: R263 (the
+  comparison with the last release), R264 (the gate), R265 (the full cure). Nothing built. **Next: R263.**

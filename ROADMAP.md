@@ -12,6 +12,7 @@ Rules:
 - Tick it (`- [x]`) in the commit that finishes it, with one line under it: the evidence. That
   commit's subject starts with the item's id (`R225: …`), so `git log --grep '^R225:'` finds it; no
   follow-up commit names its hash (ADR-1155). Ticked items stay until the batch's release, then move to CHANGELOG.md.
+- A flaw found in passing that this cycle did not cause is no item: it goes to "Found, for the user to pick" (ADR-1191).
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
@@ -1091,11 +1092,37 @@ in Batch 63 after R260.
 
 ADR-829's exit: R93-B1 is a regression of R257a, ticked since release-2026-11-20. Run 92's R92-B1 is fixed on its four
 cases; every score is at its bar (`emergentDynamics` 7, the others 8). The loop stopped for ADR-1190; the user's
-decision (2026-11-29): "Let's do a, but let's just set it up to run after clearing context." **The order, top-down:**
-R260 as its two parts, one cause each, the rule first; then the critic runs (focused) with R258, R259, R261 and R262
-open (ADR-1138); then those four, and what that run finds that does not block, before the release, with no critic run
-after them (ADR-1139); then PROMPT.md "RELEASES" steps 3 to 5. The drafts named below lie on this machine's disk, not
-in git (`.cache/`); each item says enough to make its draft again without them.
+decision (2026-11-29): "Let's do a, but let's just set it up to run after clearing context." **The order, top-down**
+(ADR-1191, ADR-1192, the user's decision of 2026-11-29): R263 and R264, the process's; R260 as its two parts, one cause
+each, the rule first; what was parked (R265, R244b, R254, R255, R250, R249, R256); then the critic runs (focused) with
+R258, R259, R261 and R262 open (ADR-1138); then those four, and what that run finds that does not block, before the
+release, with no critic run after them (ADR-1139); then PROMPT.md "RELEASES" steps 3 to 5. The drafts named
+below lie on this machine's disk, not in git (`.cache/`); each item says enough to make its draft again without them.
+
+**The process's changes first (ADR-1191): they guard and shorten what follows.**
+
+- [ ] R263 **The replay's proof is compared with the last release** (ADR-1191 (4)). The bars are fixed floors, mostly on
+  the own seed: R236 emptied the Eastern Front and R257a starved 1.45 million men inside every one of them. A tool
+  (`tools/diag/`, in `docs/TOOLS.md`) runs the replay on seeds 1938, 1, 3 and 5 and prints, beside the same figures of
+  the last release's code and of the commit before: each side's men and the share of line cells with a formation within
+  100 and 200 km on the great fronts (the dates of R92-B1), each great power's men on 1 January and 1 July, men lost
+  unfed and in no fight by nation and year. The release's figures are kept in a file, made again at each tag. A fall of
+  a tenth on two seeds or more is a red line; it is named, and either mended or put to the user. AT: run on f2bd4862
+  against `release-2026-11-20` it is red for the Eastern Front, on 17b43be8 for the hunger of 1942; HEAD against itself
+  reads no line; its time is named.
+- [ ] R264 **The gate does not run again what it has proved** (ADR-1191 (5)). Read in the 60 hours from 2026-11-26: 13
+  full gates ran again because only records had changed on an uncommitted tree (1.8 h); `snapshot-perf` was red in the
+  crowd in 35 of 66 saved logs and green alone; a change of `data/scenarios/1938h/timeline.json` alone, or of
+  `tests/helpers/historyTrack.ts`, ran all of some 530 unit files. AT: (1) a green gate's tree is matched without its
+  documents: records edited after it run nothing, or with SPEC.md or a document gone `specRefs.test.ts` alone; a code
+  file edited runs as today; (2) `snapshot-perf.test.ts` runs after the crowd and alone, once, its bar as it is; (3) a
+  change of that timeline alone runs every unit file that reaches it (found by a run that fails when the file is read
+  by a test the list lacks, so that a new test cannot be missed), and `historyTrack.ts` runs those that import it, all
+  else of `data/` and `tests/helpers/` as today; each held by a case of the gate's own tests, red before. The unit
+  stage's time before and after is named; `check:full` and `check:review` as they are.
+
+**Then run 93's blocking issue** (one proof for its two parts).
+
 - [ ] R260 **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
   a pocket the planner mans and the timeline cuts off.** Own seed, January to June 1942, men lost unfed and out of any
   fight (GER, ITA, ROM, HUN): 1,451k (f2bd4862 44k, 21b070eb 128k); the year 1,977k (45k, 148k) against 591k in its
@@ -1177,6 +1204,107 @@ in git (`.cache/`); each item says enough to make its draft again without them.
       second day on Soviet ground whose front the timeline holds; the wider draft's one line there was another,
       `strangers`, on day 2699).
 
+**Then what was parked** (the user, 2026-11-29: "add all the parked items before the next critic as well"; ADR-1192).
+Three groups, each proved once, on its last commit, and pushed at once (ADR-1191 (3)): R265 with R244b; R254, R255, R250
+and R249, all the timeline's; R256, which moves the pin. An AT's "the replay's ten-year tests, the census, the checker's
+six seeds" is its group's proof, with R263's comparison. After R260 and not before: R260's drafts are measured on today's
+holds, and it is a blocking regression.
+
+- [ ] R265 **The full cure of the holds: a freeze is a border, not a pair of nations** (ADR-1167). The timeline's 81
+  holds name nations and dates and no place, and are asked by pair in about a dozen places (combat, territory,
+  movement, the operational AI, the arrows). The cure: a freeze is the closed border between the land two sides hold;
+  one question, of two cells: is the border between them closed (no shot, step, way, plan or capture across it); where
+  a formation stands decides and not whose it is; nobody stands on its far side, seen to when a border closes or an
+  event moves it. Its first sitting reads the callers and the ADRs it could contradict (ADR-803: 1163, 1166, 1168,
+  1169, 1172, 1174, 1184 to 1186 and 1189 at least), says what becomes of `standsFor`, `holdsGround` and the two
+  set-downs, and splits it into lettered parts here. AT: the four questions (`holds`, `holdsAt`, `holdsLand`,
+  `holdsPlan`) answered by the one, no caller asking by pair but those the ADR names with their reason (the holds with
+  `air`, R74h); a formation placed by hand on each side of a held border, its own nation's, a guest's and a stranger's,
+  on two fronts and two seeds, does not cross, shoot, plan or take; the tests of the ADRs above green or changed by an
+  ADR that says why; the replay's ten-year tests, the census and the checker's six seeds at their bars; R263's
+  comparison without a red line; the tick of 1938 to 1945 within 3 %; the pin unchanged; SPEC §7.7. Several sittings
+  (its cost as read, ADR-1170). The stop: three failed attempts, or a missed bar, is a BLOCKERS entry and the next item.
+- [ ] R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
+  probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
+  (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);
+  and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a nation's land
+  whole, by its holder: "round by its side's land" past the Sudan's line to a front that is fought may need a question
+  of two cells, ADR-1167's full cure). A march waits before a cell an enemy holds until the territory system takes it
+  (PLAN 1.14). Land is taken by the cells' holders (`holdsLand`), so across an ally's held front none is, whoever
+  stands there. R236 closed a held foe's land to ways by the marcher's own nation (`passageOf`, `holdsPlan`), and a
+  marcher whose nation is free against that foe is still routed over it: it stands on its ally's land with its order
+  for as long as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the
+  replay's own seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before
+  a foe's cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on
+  R243's 75 and 6,711 (ADR-1168). Not mostly for the fights its guests there no longer have: counted with days in a
+  fight, to 9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a);
+  why they stand longer is not read. On R243's course: South Africa's on the Sudan's land before Italy's 27 marches
+  and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's 11 and 916; Palestine's and
+  Transjordan's 5 each, 638 and 636; South Africa's and Southern Rhodesia's on Kenya's 8 and 816; Germany's on
+  Finland's before the Soviet Union's 3 and 92 (the autumn of 1941); Ceylon's on the Raj's before Japan's 3 and 79;
+  Finland's on Germany's 2 and 24 (August 1944). And `stand`, with the step R236 shuts, still asks a stage's days by
+  the two nations (`holdsPlan`), as `left` did before R243 (ADR-1168's decision 5): a march outside the stage's area
+  is passed over in those days and its count begins again; not measured yet. AT: that measured; `stand` asked by where
+  the march stands (the hold of the nation it stands for, `World.standsFor`) tells them on R243's code and is clean on
+  the six seeds after: such a march goes round by its side's land or its order ends, as R236's do; a test red before;
+  the replay's ten-year tests green, their figures named; the pin unchanged. Its marches are those of
+  `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the guests' at the Sudan's and Kenya's
+  lines, none drawn advancing): ended, that case asks R244b's rule there (none waits at those lines), in the commit
+  that ends them, and is not dropped. (Its counts are of R243's course; R246a moved it from June 1940, and on 1
+  January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941. R252a's: on the own seed to
+  July 1945 132 marches of a week or more and 4,486 formation-days, 50 and 2,485 before it; the case finds its day
+  since, the first of days ten apart from 27 September 1940 with three.)
+- [ ] R254 **In the replay the United States has no army in the Pacific, in Tunisia or in Italy** (found by R253's proof;
+  ADR-1184). The stages there take the land for it by the timeline (Morocco, Attu and Kiska, Sicily, Hollandia,
+  Sansapor, Guam, Leyte, Okinawa), and no division of its stands on it: since R253 none is shipped to a front the
+  timeline holds, and the timeline's American `forces` are the 15 of Normandy. Read on eight seeds: of 120 to 125
+  American formations on 1 January 1944 110 to 113 wait at home, of 155 to 159 on 1 January 1945 130 to 132 (111 to
+  115 in one stack at Washington), 15 in France, 6 to 11 in Alaska, 2 to 4 in Samoa and Hawaii. The likely mend, the
+  timeline's: a few divisions by `forces` at those stages, kept to their stage, then the AI's. AT: on seeds 1938 and 1
+  to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
+  January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
+  census at its bars; the checker's six seeds; the pin unchanged.
+- [ ] R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
+  join no war: on 1 January 1945 28 cells of Germany's border are Belgium's and 4 Luxembourg's, at peace (the
+  Netherlands on 5 May 1945), and the line in the West is France's 24 cells from Luxembourg to Basel. So no army of
+  the West stands in Belgium, the Ardennes are no front, and the British wait at Lille (R252); and no stage is told in
+  the West between 23 November 1944 and the zones of 8 May 1945. The likely mend, the timeline's: each a belligerent
+  at its birth (`join`), on the Western Allies' side of the hold of that autumn, and the armies' orders of R252 to
+  history's places. AT: on seeds 1938 and 1 to 5 Belgium and Luxembourg are at war with Germany from their birth to 8
+  May 1945, and on 1 January 1945 at least two thirds of the British and Canadians of the West stand within 100 km of
+  Germany's cells; a test red before; the replay's ten-year tests green with their figures, the maps' figures no
+  lower, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
+- [ ] R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
+  timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
+  00:00. On 8 September 1943 Italy leaves the Axis's war at hour 0, a neutral from that hour: of the Allies on its ground 4
+  British and an Australian (own seed), 14 British and 4 Americans (seed 1), 18 Americans and an Australian (seed 3), 17
+  Americans (seed 4) are sent home, and what stays stands on a neutral's ground to 13 October. On 27 February 1945
+  the Philippines are born at hour 0, the United States' puppet from hour 1 and of its war from hour 3: an American
+  formation is sent home. The likely mend, the timeline's: the hours of those events in another order, or the Kingdom's
+  co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
+  from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
+  checker's six seeds; the pin unchanged.
+- [ ] R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
+  event that names its land by `countries` or `provinces` (R69b) passes by the land cells with no province, single cells
+  on the coast. On the yearly starts (`.cache/r246/noprov.ts`), such cells owned by a nation that owns none of the land
+  beside them: none in 1946, 11 in 1961, 34 in 1975, 53 in 1991 (18 the United Kingdom's, from Kuwait's coast to Fiji; 8
+  Australia's in Papua New Guinea; 5 French West Africa's; 4 Pakistan's in Bangladesh; Italy's two in Somalia). R80l
+  mended Libya's alone, by a ring. The likely mend, the events': land named by code takes the cells of its `from` with
+  no province whose land neighbours it all takes. AT: none on the starts of 1961, 1975 and 1991; a test red before; the
+  match's figures no lower; the replay's ten-year tests green; the pin unchanged.
+- [ ] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
+  leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
+  with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a
+  war bars the way (ADR-222): in the replay to 1975 2.86M men on the own seed before R251. An alliance makes no guest:
+  in the replay the American and British armies of West Germany go home on 23 May 1949. And land of a nation's that no
+  network of its reaches and no foe holds in (the British zone of Austria, 1945 to 1955; a strip of the Carpathians)
+  starves its own garrison. To decide: feed a stranger everywhere; let an ally's army stay; feed a garrison at peace.
+  It moves the pin of seed 99. AT (set when the user took it, ADR-1192): first a count on HEAD of men lost unfed by
+  formations at peace with the holder of their ground, and by garrisons at peace that no network feeds (seeds 99, 7 and
+  1938, ten years; the replay's own seed to 1975); an ADR takes of the three what the count asks for; after it each
+  count at most a tenth of HEAD's; a test red before for each rule taken; `npm run sweep:quick` at its bars; the pin
+  moved in its own commit. R261's date (1 November 1947) is read with it: if 0 are unfed, R261 is ticked by it.
+
 **Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259, R261 and R262 open.
 A blocking issue of it becomes an item above them; with none, and every score at its bar, that run is the release
 check and the four below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
@@ -1219,116 +1347,13 @@ check and the four below are done, with what it finds that does not block, and n
   (`critic/scripts/c93_holders.ts`). AT: 0 such cells from 1947, measured at the same dates; a bar in the ten-year
   test red before.
 
-## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
+## Found, for the user to pick (ADR-1191 (2))
 
-Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b
-until after this batch's release, R244b out of Batch 61 so that it closes after R244c, R242 and R245; or the cure the
-next batch, R244b and R245 its first cases. The user: "Yes, park it". R245 stays in Batch 61; R246 and R247, found by
-its count, joined the batch after it (the user's "Yes, take both", ADR-1175), and R248, found by R246's read, after
-R247 (the user's "Yes, let's take R248 before critic run", ADR-1177); R253, R252 and R251, found by R247's and R248a's
-reads, after it (the user's "Let's do all three", ADR-1180).
-
-Not a batch: its entries have no box, so none is open, "continue" takes none, and the critic does not wait on them (it
-runs when no batch has an open item, ADR-1039). The section stays in ROADMAP.md at the release, whose commit moves the
-batches' items alone, and is put to the user at the stop after the tag with what is next (PROMPT.md "Releases" step 5,
-ADR-1139). An entry goes into a batch, with its box, only when the user says.
-
-- The full cure of the holds (ADR-1167). The timeline's holds name nations and dates and no place, and are asked by
-  pair in about a dozen places (combat, territory, movement, the operational AI, the arrows); the cure makes a freeze
-  the closed border between the land two sides hold, one question of two cells, where a formation stands deciding and
-  not whose it is. Its cost as read (ADR-1170): several sittings and the replay proved again from 1938, every bar on
-  six seeds. No AT yet: an item when the user takes it.
-- R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
-  probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
-  (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);
-  and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a nation's land
-  whole, by its holder: "round by its side's land" past the Sudan's line to a front that is fought may need a question
-  of two cells, ADR-1167's full cure). A march waits before a cell an enemy holds until the territory system takes it
-  (PLAN 1.14). Land is taken by the cells' holders (`holdsLand`), so across an ally's held front none is, whoever
-  stands there. R236 closed a held foe's land to ways by the marcher's own nation (`passageOf`, `holdsPlan`), and a
-  marcher whose nation is free against that foe is still routed over it: it stands on its ally's land with its order
-  for as long as the hold lasts. The checker's `stand` asks by the two nations too and does not see it. Read on the
-  replay's own seed to 1991 (`.cache/r243/reach.ts`: marches of a week or more with one order on an ally's land before
-  a foe's cell, the ally's front held, the marcher's free): on R239's course 72 marches and 2,524 formation-days; on
-  R243's 75 and 6,711 (ADR-1168). Not mostly for the fights its guests there no longer have: counted with days in a
-  fight, to 9 February 1942, 1,979 formation-days on R239's code, 147 of them in a fight, and 3,568 on R243's (R244a);
-  why they stand longer is not read. On R243's course: South Africa's on the Sudan's land before Italy's 27 marches
-  and 2,325 days, the longest 203; the Raj's there 11 and 1,185; the Belgian Congo's 11 and 916; Palestine's and
-  Transjordan's 5 each, 638 and 636; South Africa's and Southern Rhodesia's on Kenya's 8 and 816; Germany's on
-  Finland's before the Soviet Union's 3 and 92 (the autumn of 1941); Ceylon's on the Raj's before Japan's 3 and 79;
-  Finland's on Germany's 2 and 24 (August 1944). And `stand`, with the step R236 shuts, still asks a stage's days by
-  the two nations (`holdsPlan`), as `left` did before R243 (ADR-1168's decision 5): a march outside the stage's area
-  is passed over in those days and its count begins again; not measured yet. AT: that measured; `stand` asked by where
-  the march stands (the hold of the nation it stands for, `World.standsFor`) tells them on R243's code and is clean on
-  the six seeds after: such a march goes round by its side's land or its order ends, as R236's do; a test red before;
-  the replay's ten-year tests green, their figures named; the pin unchanged. Its marches are those of
-  `arrowsHeld1938h.spec.ts`'s case of 1 January 1941 (R244a: 3 or more of the guests' at the Sudan's and Kenya's
-  lines, none drawn advancing): ended, that case asks R244b's rule there (none waits at those lines), in the commit
-  that ends them, and is not dropped. (Its counts are of R243's course; R246a moved it from June 1940, and on 1
-  January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941. R252a's: on the own seed to
-  July 1945 132 marches of a week or more and 4,486 formation-days, 50 and 2,485 before it; the case finds its day
-  since, the first of days ten apart from 27 September 1940 with three.)
-
-Found by R253's proof, and parked here until the user says:
-
-- R254 **In the replay the United States has no army in the Pacific, in Tunisia or in Italy** (found by R253's proof;
-  ADR-1184). The stages there take the land for it by the timeline (Morocco, Attu and Kiska, Sicily, Hollandia,
-  Sansapor, Guam, Leyte, Okinawa), and no division of its stands on it: since R253 none is shipped to a front the
-  timeline holds, and the timeline's American `forces` are the 15 of Normandy. Read on eight seeds: of 120 to 125
-  American formations on 1 January 1944 110 to 113 wait at home, of 155 to 159 on 1 January 1945 130 to 132 (111 to
-  115 in one stack at Washington), 15 in France, 6 to 11 in Alaska, 2 to 4 in Samoa and Hawaii. The likely mend, the
-  timeline's: a few divisions by `forces` at those stages, kept to their stage, then the AI's. AT: on seeds 1938 and 1
-  to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
-  January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
-  census at its bars; the checker's six seeds; the pin unchanged.
-
-Left by R251, and parked here until the user says:
-
-- R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
-  leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
-  with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a
-  war bars the way (ADR-222): in the replay to 1975 2.86M men on the own seed before R251. An alliance makes no guest:
-  in the replay the American and British armies of West Germany go home on 23 May 1949. And land of a nation's that no
-  network of its reaches and no foe holds in (the British zone of Austria, 1945 to 1955; a strip of the Carpathians)
-  starves its own garrison. To decide: feed a stranger everywhere; let an ally's army stay; feed a garrison at peace.
-  It moves the pin of seed 99. No AT yet: an item when the user takes it.
-
-Found by R252's read, and parked here until the user says:
-
-- R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
-  join no war: on 1 January 1945 28 cells of Germany's border are Belgium's and 4 Luxembourg's, at peace (the
-  Netherlands on 5 May 1945), and the line in the West is France's 24 cells from Luxembourg to Basel. So no army of
-  the West stands in Belgium, the Ardennes are no front, and the British wait at Lille (R252); and no stage is told in
-  the West between 23 November 1944 and the zones of 8 May 1945. The likely mend, the timeline's: each a belligerent
-  at its birth (`join`), on the Western Allies' side of the hold of that autumn, and the armies' orders of R252 to
-  history's places. AT: on seeds 1938 and 1 to 5 Belgium and Luxembourg are at war with Germany from their birth to 8
-  May 1945, and on 1 January 1945 at least two thirds of the British and Canadians of the West stand within 100 km of
-  Germany's cells; a test red before; the replay's ten-year tests green with their figures, the maps' figures no
-  lower, D-Day's bar, the census at its bars; the checker's six seeds; the pin unchanged.
-
-Found by R247's read, and parked here until the user says:
-
-- R250 **In the replay formations are sent home in the hours between two events of one day** (found by R247's read). The
-  timeline's events of a day come an hour after one another, and an idle formation on ground foreign to it is sent home at
-  00:00. On 8 September 1943 Italy leaves the Axis's war at hour 0, a neutral from that hour: of the Allies on its ground 4
-  British and an Australian (own seed), 14 British and 4 Americans (seed 1), 18 Americans and an Australian (seed 3), 17
-  Americans (seed 4) are sent home, and what stays stands on a neutral's ground to 13 October. On 27 February 1945
-  the Philippines are born at hour 0, the United States' puppet from hour 1 and of its war from hour 3: an American
-  formation is sent home. The likely mend, the timeline's: the hours of those events in another order, or the Kingdom's
-  co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
-  from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
-  checker's six seeds; the pin unchanged.
-
-Found by R246b's read, and parked here until the user says (small, no player has named it):
-
-- R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
-  event that names its land by `countries` or `provinces` (R69b) passes by the land cells with no province, single cells
-  on the coast. On the yearly starts (`.cache/r246/noprov.ts`), such cells owned by a nation that owns none of the land
-  beside them: none in 1946, 11 in 1961, 34 in 1975, 53 in 1991 (18 the United Kingdom's, from Kuwait's coast to Fiji; 8
-  Australia's in Papua New Guinea; 5 French West Africa's; 4 Pakistan's in Bangladesh; Italy's two in Somalia). R80l
-  mended Libya's alone, by a ring. The likely mend, the events': land named by code takes the cells of its `from` with
-  no province whose land neighbours it all takes. AT: none on the starts of 1961, 1975 and 1991; a test red before; the
-  match's figures no lower; the replay's ten-year tests green; the pin unchanged.
+Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
+release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
+put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
+answer. An entry goes into a batch, with its box, only when the user says. None now: those parked since ADR-1170 went
+into Batch 63 (ADR-1192).
 
 ## Released
 
