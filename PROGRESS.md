@@ -1664,3 +1664,9 @@
 ## 2026-11-30 — R268 (R94-B1): `mass` asks of the hour the AI chose in
 
 - `tests/helpers/diploInvariants.ts`; nothing under `src/`. **Next: the critic again (focused), R258, R259, R262, R269 to R271 open.**
+
+## 2026-11-30 — critic run 95 (focused, on 330f9149): the release check (ADR-1139)
+
+- Three dimensions fresh (`diplomacyWarDepth`, `uiUxPolish`, `performance`, each 8), the rest carried: `emergentDynamics` 7, the others 8.
+  No blocking issue; R94-B1 fixed and its rule not blinded. New, not blocking: R95-N1 (R272), R95-N3 (R273), R95-N2 (the
+  watch list). Checkers on new seeds 0 broken of 13, the replay's 0, `landingFuzz` 0 of 90. **Next: R258.**

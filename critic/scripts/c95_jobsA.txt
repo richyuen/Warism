@@ -1,0 +1,33 @@
+npx tsx critic/scripts/c95_massFire.ts case > critic/c95_mf_case.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94003 random 1826 > critic/c95_dip_94003r.log 2>&1
+npx tsx critic/scripts/c95_massFire.ts fire 89404 3 3650 > critic/c95_mf_fire_89404.log 2>&1
+npx tsx critic/scripts/c95_massFire.ts fire 95407 3 1826 > critic/c95_mf_fire_95407.log 2>&1
+npx tsx critic/scripts/c95_massFire.ts loose 95021 scenario 730 > critic/c95_mf_loose_s.log 2>&1
+npx tsx critic/scripts/c95_massFire.ts loose 95023 random 730 > critic/c95_mf_loose_r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94001 1938 1826 > critic/c95_dip_94001.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94005 1938 1826 --heroes > critic/c95_dip_94005h.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94007 random 1826 > critic/c95_dip_94007r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94009 random 1826 > critic/c95_dip_94009r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 94011 random 1826 > critic/c95_dip_94011r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 95007 random 1826 > critic/c95_dip_95007r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 95009 random 1826 > critic/c95_dip_95009r.log 2>&1
+npx tsx tools/diag/diploInvariants.ts 95011 random 1826 --heroes > critic/c95_dip_95011rh.log 2>&1
+npx tsx critic/scripts/c94_track.ts 95701 > critic/c95_track_95701.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30,90 2 > critic/c95_sc_92115_a.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 92115 3517 120 92115 30 2 8 > critic/c95_sc_92115_b.log 2>&1
+npx tsx tools/diag/landingInvariants.ts 92121 15101 120 92121 30,90 2 > critic/c95_sc_92121.log 2>&1
+npx tsx critic/scripts/c94_wait.ts 94031 10 > critic/c95_wait_94031.log 2>&1
+SEED=94713 npx tsx critic/scripts/c94_gone.ts none 1941-12-30 10 ITA > critic/c95_gone_94713.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 3 95411 8 10 > critic/c95_pt3n_95411.log 2>&1
+npx tsx critic/scripts/c90_peaceTruth.ts 2 95441 6 10 > critic/c95_pt2n_95441.log 2>&1
+npx tsx critic/scripts/c94_peaceHist.ts 3 95481 8 10 > critic/c95_ph3_95481.log 2>&1
+npx tsx critic/scripts/c94_peaceHist.ts 2 95491 8 10 > critic/c95_ph2_95491.log 2>&1
+npx tsx tools/diag/warOpening.ts critic/c95_warOpening.json --years 3 95211 95213 95215 > critic/c95_warOpening.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 3 95401 6 10 > critic/c95_few3.log 2>&1
+npx tsx tools/diag/fewNationWars.ts 2 95421 6 10 > critic/c95_few2.log 2>&1
+npx tsx critic/scripts/c77_firstdecl.ts 60 95821 95823 95825 95827 95829 95831 95833 95835 95837 95839 > critic/c95_firstdecl.log 2>&1
+npx tsx critic/scripts/c77_piles.ts 365 --plain 95139 95141 95143 95145 95147 > critic/c95_piles_p.log 2>&1
+npx tsx critic/scripts/c77_piles.ts 365 95149 95151 95153 95155 95157 > critic/c95_piles_h.log 2>&1
+npx tsx critic/scripts/c77_massTold.ts 3 95611 95613 95615 > critic/c95_massTold.log 2>&1
+npx tsx tools/diag/frontArrivals.ts 95205 GER,POL 60 > critic/c95_fa_95205.log 2>&1
+npx tsx tools/diag/workerDeterminism.ts 95059 4380 24 critic/c95_wd_95059.json > critic/c95_wd_95059.log 2>&1

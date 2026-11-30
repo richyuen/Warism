@@ -572,3 +572,9 @@ Suspicions and intermittent reds not worth an open entry; searched, not read (AD
     editorDrag1938 (a timeout, green alone) and declutter1938 (red once alone, then green alone
     on this commit and the one before). The ten-year stage: all three seeds through their ten
     years with no rule broken, seeds 1 and 3 over the 600 s (719 and 731 s).
+
+## R95-N2 (critic run 95, 2026-11-30): a running world at 0 ticks, seen once
+
+- A monkey on the replay of 1941 (seed 95823, 393 × 852, pixel ratio 3) beside some sixty processes: a new 1938 world opened by its acts went from
+  tick 1469 to 1478 in 20 s and stood there for 70 s, unpaused, no error, the page answering. Ten runs since under 90 % load ticked. Likely a
+  starved worker. A second sight under normal load makes it an item.
