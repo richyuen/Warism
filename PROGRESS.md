@@ -1600,3 +1600,8 @@
 - R265's first sitting: the callers and the ADRs read, three parts. Most of the cure stood already; ways and the step
   are left (R265b, R244b's). R244b's marches traced to their order: the planner's, all.
 - `World.closed` with its act: the six seeds' hashes to 1991 R260b's. **Next: R265b.**
+
+## 2026-11-30 — R266: no ring of the timeline crosses itself
+
+- 22 rings of the Eastern Front (10 July 1941 to 31 May 1944), their first two corners swapped; the test. Found by R265b's
+  proof (seed 3's Romanians); proved and pushed with R265b.

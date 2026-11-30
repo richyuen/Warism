@@ -1256,6 +1256,14 @@ and R249, all the timeline's; R256, which moves the pin. An AT's "the replay's t
 six seeds" is its group's proof, with R263's comparison (the lines listed under R263 among them). After R260 and not before: R260's drafts are measured on today's
 holds, and it is a blocking regression.
 
+- [x] R266 **Twenty-two rings of the Eastern Front cross themselves** (found in R265b's proof; older than
+  `release-2026-11-20`). Their first two corners stood the wrong way round (44 N before 60.5 N at 20 E), so a wedge of
+  the German rear, from the Baltic to the lower Dniester, was no stage's: what the fighting left there the hold of 1
+  December 1941 froze. On R265b's course of seed 3 a Soviet pocket of 7 cells and 25 Romanian ones off every network at 29.8 E
+  48.2 N, where Romania's planner sent 8 to 12 of its 8 to 16 formations in turn and they starved (the checker's `pocket`,
+  day 1812). AT: no ring crosses itself (a unit test, red before); the checker's line gone; the group's proof (R265b's).
+  - Done (2026-11-30): the two corners swapped in all 22; `tests/unit/trackRings1938h.test.ts`. A cause of its own,
+    committed before R265b and proved with it.
 - [ ] R265 **The full cure of the holds: a freeze is a border, not a pair of nations** (ADR-1167). The timeline's 81
   holds name nations and dates and no place, and are asked by pair in about a dozen places (combat, territory,
   movement, the operational AI, the arrows). The cure: a freeze is the closed border between the land two sides hold;
