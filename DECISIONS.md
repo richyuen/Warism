@@ -5,6 +5,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1201 · 2026-11-30 · accepted (the user's decision) · The open points of the replay's proof, as recommended
+
+- **Asked:** ADR-1193's last point, ADR-1194's red lines, R254's (the Axis in the West on 20 March 1945).
+- **Ruled:** "Accept all your recommendations for decisions."
+  1. ADR-1193: a red line of R263's comparison within the seeds' spread is named in the item's record and needs no mending
+     nor a question. One beyond the spread is still mended or put to the user.
+  2. ADR-1194's red lines, against the commit before and against the release, are accepted as they read.
+  3. R254's is accepted. It is the dip ADR-1194 (c) traced: the planner sends the last of the West to the Oder from about 8 March.
+- **Not ruled by it:** choices not yet put. Each later one is asked as before.
+
 ## ADR-1200 · 2026-11-30 · accepted · Yueyang and the railway from Wuhan are a stage of Ichigo (R267)
 
 - **The case.** The Changsha stage's ring (29.5 to 26.5 N) and the Wuhan front (from 30.1 N) had Chinese cells between them; so had
@@ -120,7 +130,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   made 13 and 26 lines (ADR-1193). It is read as: no line beyond the seeds' spread, each other line named. The user's
   to say, with ADR-1193's point.
 
-## ADR-1194 · 2026-11-30 · built as ADR-1190 (a) rules; what it leaves is put to the user · What R260's two parts and R260c leave, and the checker's bound
+## ADR-1194 · 2026-11-30 · accepted; what it leaves by the user (ADR-1201) · What R260's two parts and R260c leave, and the checker's bound
 
 - **The bound of `pocket`** (`tests/helpers/historyTrack.ts`): more than 6 land formations of one nation that have stood
   unfed, in no fight and off any march, on their side's ground, 30 days' first hours running, a front of theirs
@@ -146,7 +156,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   Normandy's was touched: read as the course's luck, not shown to be. The item's box stays open (BLOCKERS) until the
   user says: take 158 as the figure, or leave the tip out (a Soviet cell at Yalta stays) and prove the replay again.
 
-## ADR-1193 · 2026-11-30 · built as ADR-1191 (4) rules; its last point proposed, the user's decision · How the replay's proof is compared with the last release
+## ADR-1193 · 2026-11-30 · accepted; its last point by the user (ADR-1201) · How the replay's proof is compared with the last release
 
 - **Built (R263):** `tools/diag/replayProof.ts` runs the replay from 1938 to 1946 on seeds 1938, 1, 3 and 5 and compares
   with the last release's figures (`docs/replayProof.json`, made again in each tag's commit: PROMPT.md "RELEASES" 4)
