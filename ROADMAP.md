@@ -1146,7 +1146,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
 
 **Then run 93's blocking issue** (one proof for its two parts).
 
-- [ ] R260 **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
+- [ ] R260 (built; one bar not as it was, BLOCKERS: the user's decision; the loop goes on with R265) **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
   a pocket the planner mans and the timeline cuts off.** Own seed, January to June 1942, men lost unfed and out of any
   fight (GER, ITA, ROM, HUN): 1,451k (f2bd4862 44k, 21b070eb 128k); the year 1,977k (45k, 148k) against 591k in its
   fights; the German army 1,903k on 1 January and 954k on 1 July. R257a's held sectors weigh and man their cells
@@ -1194,7 +1194,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
     go to (`retreatsOff`); one that stands, or whose last cell is its own side's, as before.
     - Done (2026-11-30): a case in `tests/unit/trackGuest1938h.test.ts` (retreats of one and two steps, the last cell the
       foe's or the host's, two seeds), red before; seed 5 reads 0 lines on R260b's draft timeline (2 before).
-  - [ ] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
+  - [x] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
     Each Soviet stage of the East is a pair, Germany's `withdraw` (hour 0) and the Soviets' `occupy` (hour 1), whose
     one ring ends `…,[50,41],[50,59.9]`. With FIN =
     `[50,63.6],[35.9,63.6],[35.6,62.1],[33.2,60.95],[30.6,60.85],[30.1,60.17],[29.4,60.2]` (Finland's line of 1941)
@@ -1220,6 +1220,19 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
     those left mended or put to the user; pictures before and after in
     `docs/evidence/R260/` (the pocket on 1 February 1942, the Caucasus on 5 January 1944, the Baltic on 5 February
     1945); SPEC §7.7.
+    - Done (2026-11-30, ADR-1194), on rebuilt starts: R260 (1) Axis hunger January to June 1942 0k, the year 0k; German
+      1943 1k, 1944 8k. (2) seeds 1, 3, 93711 and 93713 0k each. (3) unfed in the pocket 0, 0, 0. (4) the German army
+      on 1 July 1942 1,960k. (5) R92-B1: Axis coverage of the Eastern line of 1944 85, 87, 89 and 93 % (noon, the critic's script; the ten-year test, at
+      midnight, 85, 88, 89 and 92 % and 562k men), Axis men within 200 km on 1 July 1944 572k (654k, 719k, 693k, 516k, 685k on seeds 1, 3, 5, 93711, 93713); the great stages'
+      openings 2,702k men and dates 1,619k, 142 of 168 samples (HEAD 2,045k, 1,463k, 135); Uranus 27 of 28; the
+      checker's six seeds 0 lines. **One bar not as it was: Normandy on the own seed 158 of 200 (HEAD 173)**, with the
+      Crimea's tip (its rings, not R260c). Sixteen seeds: mean 165, least 146; HEAD on six: mean 159, least 147: no
+      fall over seeds; the standing bar (67) holds. Not re-scoped here: BLOCKERS, the user's (ADR-1194).
+    - The hunger bars are in `tests/sweep/historyMatch1938h.test.ts`; the checker's rule `pocket` (30 days, 6 of a
+      nation's) is red on the old code and reads 0 on six seeds to 1991; ten-year tests green, no WARNING; the five
+      specs green; `npm run data -- --check` clean; pictures before and after looked at.
+    - R263's comparison: against the release 22 red (5 within the spread), no hunger among them; against the commit
+      before R260a 18 (10 within); every line in `docs/evidence/R260/red-lines.txt`. Left, and why: ADR-1194. All put to the user.
     - Draft: `.cache/r260/a_timeline.patch` (`git apply`; made by `mk_timeline.py` with the parts `nckep`, then the
       `redeploy`; `python .cache/r260/difft.py` prints what it changes). Left to do beside the tests: the Crimea's
       southern tip (the German stages' rings run `[33.4,44.35],[35.0,44.6]` and leave a Soviet cell at Yalta: e.g.
@@ -1385,8 +1398,13 @@ check and the four below are done, with what it finds that does not block, and n
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
 release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
-answer. An entry goes into a batch, with its box, only when the user says. None now: those parked since ADR-1170 went
-into Batch 63 (ADR-1192).
+answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
+Batch 63 (ADR-1192).
+
+- **In the replay a few Japanese divisions starve west of the Dongting lake, June 1944 to 1945** (111 to 113 E, 29.5 N):
+  up to four stand unfed a month and more at once; Japan's hunger of 1944 reads 115k men at `release-2026-11-20`, 114k
+  before R260 and as much after. A player sees their bars empty in a quiet pocket. Cost: as R260b's rings (a stage's
+  ring and its long proof), about 2 h.
 
 ## Released
 

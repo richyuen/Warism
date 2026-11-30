@@ -124,6 +124,8 @@ export function runMatch(
   log: (s: string) => void = () => {},
   until?: string,
   daily?: (w: Sim['world'], date: string) => void,
+  /** Every 6 hours. */
+  quarter?: (w: Sim['world'], date: string) => void,
 ): { maps: { date: string; cols: MatchColumns; control?: MatchColumns }[]; skipped: number[]; nukes: number[][]; sim: Sim } {
   const assets = loadAssets1938(SIZE_1938.w);
   const meta = JSON.parse(new TextDecoder().decode(assets.admin1Meta)) as Admin1Meta[];
@@ -147,6 +149,7 @@ export function runMatch(
   const to = (tick: number): void => {
     while (sim.tick < tick) {
       if (daily && sim.tick % 24 === 0) daily(sim.world, new Date((day0 + sim.tick / 24) * 864e5).toISOString().slice(0, 10));
+      if (quarter && sim.tick % 6 === 0) quarter(sim.world, new Date((day0 + Math.floor((sim.tick - 1) / 24)) * 864e5).toISOString().slice(0, 10));
       sim.step(1, (x) => {
         const ev = x.out.events;
         for (let i = 0; i < ev.length; i += 6) {

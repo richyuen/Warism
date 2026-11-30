@@ -146,6 +146,11 @@ it('1938-39: the land owned as history had it, and the events fire on their date
     const [u, v] = [w.formations.cols.x[i]! / SIZE_1938.w, w.formations.cols.y[i]! / SIZE_1938.h];
     return !w.offLand(i) && u >= europe[0][0] && u <= europe[1][0] && v >= europe[0][1] && v <= europe[1][1];
   };
+  // The men lost unfed and in no fight (R260, ADR-1190; critic run 93's count, R93-B1): every 6 hours from 1942 to 1944, a land
+  // formation ashore unfed at two looks running and in a fight at neither; of the Axis's four and of Germany, by month.
+  const starved = new Map<string, number>();
+  const starving = ['GER', 'ITA', 'ROM', 'HUN'].map(id);
+  let looked = new Map<number, { nation: number; men: number; dry: boolean }>();
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
   const riga = Math.floor(rv * SIZE_1938.h) * SIZE_1938.w + Math.floor(ru * SIZE_1938.w);
@@ -372,6 +377,24 @@ it('1938-39: the land owned as history had it, and the events fire on their date
       // The land of France Germany took by the fighting, on the armistice's day.
       if (date === '1940-06-22') for (let c = 0; c < w.cells.owner.length; c++) if (w.cells.owner[c] === id('FRA') && w.cells.controller[c] === id('GER')) taken++;
     },
+    (w, date) => {
+      if (date < '1942-01-01' || date > '1944-12-31') return;
+      const c = w.formations.cols;
+      const now: typeof looked = new Map();
+      w.formations.forEach((i) => {
+        const nation = c.nation[i]!;
+        if (!starving.includes(nation) || w.rules?.templates[c.template[i]!]?.domain !== 0 || w.offLand(i)) return;
+        const look = { nation, men: c.strength[i]!, dry: c.supply[i]! < 0.05 && c.engaged[i] === 0 };
+        now.set(i, look);
+        const was = looked.get(i);
+        if (!was || was.nation !== nation || !was.dry || !look.dry || was.men <= look.men) return;
+        for (const who of nation === id('GER') ? ['AXI', 'GER'] : ['AXI']) {
+          const key = `${who} ${date.slice(0, 7)}`;
+          starved.set(key, (starved.get(key) ?? 0) + was.men - look.men);
+        }
+      });
+      looked = now;
+    },
   );
   log.push(`Paris held by Germany from ${parisFell}; French cells held by Germany on 22 June 1940: ${taken}`);
   process.stderr.write(`${log.join('\n')}\n`);
@@ -455,6 +478,15 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   expect(homeless).toEqual([['VIC 1942-11-28', 0], ['HUN 1945-05-09', 0]]);
   process.stderr.write(`The Eastern Front of 1944, its cells with an Axis (a Soviet) formation within 100 km: ${manned.map(([d, m]) => `${d} ${Math.round(100 * m.axis)} (${Math.round(100 * m.soviet)}) % of ${m.cells}, ${Math.round(m.axisMen / 1000)}k and ${Math.round(m.sovietMen / 1000)}k men within 200 km`).join('; ')}. Stalingrad's days of fighting: ${[...fought].map(([m, n]) => `${m} ${n} of 7`).join(', ')}
 `);
+  // R260 (ADR-1190): as critic run 93 asked of it.
+  const lost = (who: string, from: string, to: string): number => [...starved].filter(([k]) => k.startsWith(who) && k.slice(4) >= from && k.slice(4) <= to).reduce((t, [, n]) => t + n, 0);
+  const hunger = [lost('AXI', '1942-01', '1942-06'), lost('AXI', '1942-01', '1942-12'), lost('GER', '1943-01', '1943-12'), lost('GER', '1944-01', '1944-12')];
+  process.stderr.write(`Men lost unfed and in no fight: the Axis January to June 1942 and the year ${hunger.slice(0, 2).map((n) => `${Math.round(n / 1000)}k`).join(', ')}; Germany 1943 and 1944 ${hunger.slice(2).map((n) => `${Math.round(n / 1000)}k`).join(', ')}
+`);
+  expect(hunger[0], 'the Axis, January to June 1942').toBeLessThanOrEqual(250_000);
+  expect(hunger[1], 'the Axis, 1942').toBeLessThanOrEqual(300_000);
+  expect(hunger[2], 'Germany, 1943').toBeLessThanOrEqual(60_000);
+  expect(hunger[3], 'Germany, 1944').toBeLessThanOrEqual(100_000);
   // R257 (ADR-1189): as critic run 92 asked of it.
   expect(manned.length).toBe(4);
   for (const [d, m] of manned) {

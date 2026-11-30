@@ -1587,3 +1587,10 @@
 
 - `retreatsOff` (`src/sim/track.ts`) narrows R243's exemption of the retreating; its case in `trackGuest1938h.test.ts`.
   Found by R260b's proof (seed 5, day 2422), one cause of its own.
+
+## 2026-11-30 — R260b: the timeline's rings follow history's lines; R260's parts built (ADR-1190 (a), ADR-1194)
+
+- The Soviet stages' rings end at Finland's line of 1941, take in the Caucasus, the Kuban, the Crimea and Estonia on
+  their dates; the Finnish front's armies march south in September 1944. Own seed's hunger of 1942: 1,977k -> 0.
+- The checker's `pocket`, four hunger bars in the ten-year test, pictures in `docs/evidence/R260/`. Figures in ROADMAP.
+- Put to the user: the red lines left (ADR-1194), Normandy 158 (173), ADR-1193's point. **Next: R265 with R244b.**

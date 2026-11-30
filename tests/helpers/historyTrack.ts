@@ -115,6 +115,10 @@ import { deltaE } from '../../src/shared/color';
 //           events (`holdBetween`), outside the days of a stage of either's side (`stagesDue`). Before R257a the planner
 //           aimed its attacks there and 89 of 100 Soviet orders of January 1944 were refused, each formation standing where
 //           the last stage had left it.
+//   pocket  no nation has more than POCKET_MANY land formations at once that have stood unfed POCKET_DAYS days' first hours
+//           running, in no fight and off any march, on its side's ground, while a front of its is frozen (`World.frozenFront`;
+//           ROADMAP R260b, ADR-1190). Before R260 17 to 60 of one nation did, in the pockets the Soviet stages left behind
+//           (four seeds); on the code of R260 at most 4 (six seeds to 1991: Japan's, west of the Dongting lake in 1944).
 //   saved   the replay saved, loaded and played on is the one played on (ROADMAP R252a, ADR-1186): every SAVED_EVERY days
 //           (SAVED_LATER from 1950) a save is taken, and SAVED_DAYS later a world loaded from it and played as far has this
 //           one's hash. Before R252a 41 of 288 pairs of 15 days from the yearly starts had another (the own seed): what the
@@ -127,6 +131,9 @@ export const SAVED_LATER = 720;
 export const SAVED_DAYS = 5;
 /** The days' first hours running at which a formation may be found on its way home over foreign ground (`strangers`, R251). */
 export const HOMEWARD_DAYS = 150;
+/** The days' first hours running a formation stands unfed before it counts, and how many of a nation's may at once (`pocket`, R260b). */
+export const POCKET_DAYS = 30;
+export const POCKET_MANY = 6;
 /** The least ΔE of two land neighbours' colours on the world's map at the track's end (R84d; the critic's bar). */
 export const END_COLOUR_DE = 30;
 
@@ -644,6 +651,40 @@ function strangers(w: World, seen: Map<number, Stranger>): string[] {
   return out;
 }
 
+/**
+ * The nations with more than POCKET_MANY land formations unfed POCKET_DAYS days' first hours running (`pocket`, R260b), those
+ * found unfed kept in `dry` (by formation: its nation, the days).
+ */
+function pockets(w: World, dry: Map<number, { nation: number; days: number }>): string[] {
+  const c = w.formations.cols;
+  const W = w.cells.w;
+  const frozen = new Map<number, boolean>();
+  const held = (n: number): boolean => {
+    let now = frozen.get(n);
+    if (now === undefined) {
+      now = TAGS_1938H.some((_, i) => i + 1 !== n && w.wars.atWar(n, i + 1) && w.frozenFront(n, i + 1));
+      frozen.set(n, now);
+    }
+    return now;
+  };
+  const now = new Set<number>();
+  const many = new Map<number, number>();
+  w.formations.forEach((f) => {
+    if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f)) return;
+    const n = c.nation[f]!;
+    if (c.supply[f]! >= 0.05 || c.engaged[f] === 1 || c.moving[f] === 1 || !held(n)) return;
+    const holder = w.cells.controller[Math.floor(c.y[f]!) * W + (((Math.floor(c.x[f]!) % W) + W) % W)]!;
+    if (holder !== n && !w.wars.sameSide(n, holder)) return;
+    now.add(f);
+    const was = dry.get(f);
+    const days = was?.nation === n ? was.days + 1 : 1;
+    dry.set(f, { nation: n, days });
+    if (days > POCKET_DAYS) many.set(n, (many.get(n) ?? 0) + 1);
+  });
+  for (const f of [...dry.keys()]) if (!now.has(f)) dry.delete(f);
+  return [...many].filter(([, k]) => k > POCKET_MANY).map(([n]) => `pocket: more than ${POCKET_MANY} formations of ${tag(n)} have stood unfed ${POCKET_DAYS} days, a front of its frozen`);
+}
+
 /** Land a stage has given its taker (`taken`, R248a): the taker, the event's number and its hour. */
 interface Taken {
   by: number;
@@ -869,6 +910,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const boats = new Map<number, Left[]>();
   const marching = new Set<number>();
   const away = new Map<number, Stranger>();
+  const dry = new Map<number, { nation: number; days: number }>();
   const taken = new Map<number, Taken>();
   let saved: { tick: number; bytes: Uint8Array } | null = null;
   let again: Sim | null = null;
@@ -924,7 +966,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       if (was) noteTaken(w, next, was, taken);
       if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
-      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w), ...strangers(w, away)]);
+      if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w), ...strangers(w, away), ...pockets(w, dry)]);
       const hb = heldAt.get(w.tick);
       if (hb) {
         const [date, by, lon, lat] = hb;

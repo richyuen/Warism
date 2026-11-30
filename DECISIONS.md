@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1194 · 2026-11-30 · built as ADR-1190 (a) rules; what it leaves is put to the user · What R260's two parts and R260c leave, and the checker's bound
+
+- **The bound of `pocket`** (`tests/helpers/historyTrack.ts`): more than 6 land formations of one nation that have stood
+  unfed, in no fight and off any march, on their side's ground, 30 days' first hours running, a front of theirs
+  frozen. Read on the final code at most 4 at once (Japan's west of the Dongting lake, 1944), on the old code 17 to 60
+  (four seeds): the bound lies between, with room for a chance of two.
+- **R260c, a cause of its own:** R243's hour (ADR-1168) passed over all on the retreat. Setting down every one that does
+  not march broke ADR-1168's accepted test (one that stands is left to the morning), so only those still marching to
+  ground their nation is held off from are no longer passed over.
+- **The red lines of R263's comparison, none mended; all put to the user** (until ADR-1193's point is decided):
+  - Against the commit before: (a) the Soviet share of the Eastern line, 1942 to 1944 (e.g. 15 June 1944 within 100 km
+    85 -> 64 %): the Finnish sector's, 60 to 66 N, alone; the Soviet mass that held the pocket's line is gone with the
+    pocket, and the south reads 75 to 98 % as before. (b) Soviet men near the line on 1 October 1944 (2,732k ->
+    1,231k): the `redeploy` is on the march, back to 2.3M to 3.1M by 1 November. (c) Germans at the Western line on
+    20 March 1945 (75k -> 11k, 45k -> 0): a dip of three weeks; the planner sends them to the Oder from about 8
+    March, 47k to 52k are back by 1 April; the release had none there on that date. The ten others lie within the seeds' spread (Britain's army of July 1941 and January 1942, the
+    Western Front of 1 October 1944, the Eastern Front of 1941 to 1943 and of January 1945, China's of March 1945).
+    All forty: `docs/evidence/R260/red-lines.txt`.
+  - Against the release, from before R260: Britain's army 1941 to 1944 (1 January 1943 521k ->
+    356k on seed 1), China's of 1939 and 1945 and its men at its front (March 1945 293k -> 160k), the Allies at
+    Normandy on 1 July 1944 (212k -> 149k on seed 1). R260's own: (a) (the Soviet share of 1 July 1942) and (b).
+- **Normandy's 173 of 200 was to stay as it is (R260 (5)) and reads 158** on the own seed; over sixteen seeds no fall
+  (mean 165, least 146; HEAD's six 159, 147). It came with the Crimea's tip, which the item names, and no rule of
+  Normandy's was touched: read as the course's luck, not shown to be. The item's box stays open (BLOCKERS) until the
+  user says: take 158 as the figure, or leave the tip out (a Soviet cell at Yalta stays) and prove the replay again.
+
 ## ADR-1193 · 2026-11-30 · built as ADR-1191 (4) rules; its last point proposed, the user's decision · How the replay's proof is compared with the last release
 
 - **Built (R263):** `tools/diag/replayProof.ts` runs the replay from 1938 to 1946 on seeds 1938, 1, 3 and 5 and compares

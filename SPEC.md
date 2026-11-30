@@ -1933,6 +1933,9 @@ to 27 July 1953, then sets the world free.
   on land that feeds them where there is some (R260a, ADR-1190, `fallBackCell`): the nearest of their own side's bloc's
   on a network of theirs that the cell stays on with the stage's land taken out (`stillFed`), or on a beach's, within
   twice FALL_BACK_CELLS (40); else the nearest fed of an ally's within FALL_BACK_CELLS; else the nearest of either's.
+  The Soviet stages' rings end at Finland's line of 1941 in the north and take in the Caucasus, the Kuban and the Crimea
+  on their dates and Estonia on 31 January 1945, so that no German land is left off every network behind them; from
+  September 1944 85 % of the Red Army of the Finnish front marches to Poland and the Baltic (`redeploy`) (R260b, ADR-1190).
   So is any land formation that a day's first hour finds standing, waiting on a march, or held up on one by a fight
   (R252c), on the ground of a foe its nation holds a front with, outside the area of a stage whose days are open
   between the two (R239, ADR-1166, `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it,

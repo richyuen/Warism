@@ -5,6 +5,15 @@ resolved is marked **RESOLVED** with the date and fix and moved to `docs/BLOCKER
 
 ## Open
 
+### R260 (5): Normandy's 173 of 200 samples, "as it is", reads 158 on the own seed (2026-11-30)
+- **The bar:** critic run 93's "Fixed when" (5): R92-B1's cases, Normandy's 173 of 200, Uranus's 27 of 28 and the
+  checker's six seeds stay as they are. All else of R260's AT holds (ROADMAP).
+- **What was read:** 173 with R260a, R260c and the rings of the draft; 158 once the German stages' rings take in the
+  Crimea's southern tip (a Soviet cell at Yalta before). Sixteen seeds: mean 165, least 146; HEAD on six: 159, 147.
+  The replay's standing bar (67) holds.
+- **The user's decision:** 158 is accepted as the figure, or the tip is left out and the replay proved again. R260's
+  code is in meanwhile; its box is open; the loop takes R265 with R244b.
+
 ### R81h: the critic's 52.5-55.8 "fps" at 120 m/px is the view's draws, not its frames; the bar read as written missed (2026-11-14)
 - **The bar:** on 7019's year-20 world at Max, the minimum of the critic's samples at 120 m/px at least 57 fps, the
   other zooms kept; or the cause answered with numbers here.
