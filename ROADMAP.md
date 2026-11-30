@@ -1098,6 +1098,40 @@ release with no critic run after them.
   `critic/scripts/c92_ctxLost.mjs`. AT: at the five supported sizes a line in the news or by the bar says that the
   picture was lost and the game paused, or the game goes on as it was; a spec red before.
 
+## Batch 63 — critic run 93's findings (focused, on 17b43be8; one blocking issue, a regression)
+
+ADR-829's exit: R93-B1 is a regression of R257a, ticked since release-2026-11-20. Run 92's R92-B1 is fixed on its four
+cases; every score is at its bar (`emergentDynamics` 7, the others 8). The loop stops for the user's decision
+(ADR-1190). R258 and R259 stay open in Batch 62.
+- [ ] R260 **R93-B1 (blocking): in the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in
+  a pocket the planner mans and the timeline cuts off.** Own seed, January to June 1942, men lost unfed and out of any
+  fight (GER, ITA, ROM, HUN): 1,451k (f2bd4862 44k, 21b070eb 128k); the year 1,977k (45k, 148k) against 591k in its
+  fights; the German army 1,903k on 1 January and 954k on 1 July. R257a's held sectors weigh and man their cells
+  whether a network reaches them or not (77 of the line's 238 Axis cells have none from 2 January 1942); the stage of
+  2 January 1942 cuts off the German land between Ladoga and Onega and sets 56 more formations down in it (R66c's
+  set-down asks nothing of supply), and the planner orders 40 to 70 a month in. HEAD with the held sectors off: 146k.
+  Other ground off every network the same way: the Kuban and the Caucasus, north of Leningrad, Estonia (German hunger
+  234k in 1943, 282k in 1944). `critic/scripts/c93_hunger.ts`, `c93_hgRead.py`, `c93_boxMen.ts`, `c93_pocket.ts`,
+  `c93_lineCells.ts`, `c93_abl.py`. AT (the report's "Fixed when"), on rebuilt starts: (1) own seed, `npx tsx
+  critic/scripts/c93_hunger.ts <starts> 1942 1 12 GER,ITA,ROM,HUN,SOV 4` (sums by `python critic/scripts/c93_hgRead.py
+  <log>`) reads Axis hunger of at most 250k in January to June and 300k in the year, and the same of 1943 and 1944 at
+  most 60k and 100k German; (2) seeds 1, 3, 93711 and 93713 (`SEED=n npx tsx critic/scripts/c93_hunger.ts none 1942 1
+  12 GER,ITA,ROM,HUN,SOV 4`) at most 400k in January to June each (888k, 806k, 1,314k, 1,430k); (3) own seed, `npx tsx
+  critic/scripts/c93_boxMen.ts <starts> 1942-01-03,1942-02-01,1942-03-01 "pocket:32.5,41.5,59.9,62.6"` at most 25 Axis
+  formations unfed on each date (133, 77, 77); (4) own seed, `npx tsx critic/scripts/c93_frontPresence.ts <starts>
+  1942 07-01` "All Germans on land" at least 1.4M men (954k); (5) R92-B1's cases (1) to (4), Normandy's 173 of 200,
+  Uranus's 27 of 28 and the checker's six seeds as they are.
+- [ ] R261 **R93-N1: the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). The
+  Paris treaties end the land link to the Soviet zone of Austria: 87k men in September to December 1947 and 10k in
+  early 1948 (8 formations at 48° N, 13 to 17° E, 108 days unfed). The checker's `strangers` does not see them (they
+  stand on land their own nation holds). AT: none unfed on 1 November 1947 (`c93_boxMen.ts`), or they go home by the
+  treaty; a test red before.
+- [ ] R262 **R93-N2: the replay leaves slivers of the wrong flag for decades** (both codes). From 8 May 1945 to 1991
+  the Soviet Union holds and owns 8 cells of Italy's Adriatic coast near Pescara, 11 of Dalmatia's coast (a Soviet
+  division on them), 4 by Trieste and single cells at Antwerp and Eupen; Romania 11 cells in Podolia and 6 by Odessa
+  (`critic/scripts/c93_holders.ts`). AT: 0 such cells from 1947, measured at the same dates; a bar in the ten-year
+  test red before.
+
 ## Parked until after Batch 61's release (the user's decision, 2026-11-28: ADR-1170)
 
 Asked at the end of R244a's sitting, with the builder's advice "not now": the full cure of the holds parked with R244b

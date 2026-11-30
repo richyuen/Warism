@@ -1,5 +1,5 @@
 {
- "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4",
+ "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe",
  "mode": "focused",
  "scores": {
   "mapVisuals": 8,
@@ -19,20 +19,20 @@
  },
  "fresh": {
   "mapVisuals": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "diplomacyWarDepth": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "emergentDynamics": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "godMode": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "editorScenarios": {
    "run": 92,
@@ -51,37 +51,37 @@
    "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
   },
   "stability": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "semanticZoom": {
    "run": 92,
    "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
   },
   "naval": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "tanks": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "aircraft": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   },
   "aiNukes": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 93,
+   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
   }
  },
  "blocking": [
   {
-   "id": "R92-B1",
-   "title": "In the replay the Eastern Front is hardly manned from 1943 and by the summer of 1944 has almost no Germans on it: the claimed battles of 1943 to 1945 have one army (emergentDynamics)",
-   "evidence": "CHANGELOG release-2026-11-13 and ADR-958 claim armies standing and fighting on the replay's fronts. Own seed (the run every player sees), coverage of the front's Axis cells by an Axis (Soviet) formation within 100 km, 21b070eb (before Batch 60) -> HEAD: 15 Jan 1944 64 (62) -> 21 (30) %, 15 June 67 (65) -> 15 (24) %, 1 July 65 (60) -> 20 (27) %, 1 Oct 49 (81) -> 4 (40) %; German formations within 200 km on 1 July 82 -> 5; seeds 1 to 4 lower too (Axis men near the line 444k -> 162k in the mean of five). The builder's census (tools/diag/trackFronts.ts), five Eastern stages June 1943 to Jan 1945: weaker side 1,950k -> 964k at the openings, 1,049k -> 300k at the dates, both engaged 134 -> 101 of 140 samples; Bagration 148k in 44 formations -> 6k in 3 against 2.0M. Germany's army on 1 Jan 1944 429k in 98 formations -> 128k in 34 with 4M men in the pool and 13k gold idle. First lower at R236's commit (d184c065: 50 (21) % on 1 July 1944); a lead, not a cause: HEAD with passageOf's holdsPlan clause taken out reads 57 (54) % on 15 Jan 1944. The user's bar (ADR-969, fronts with both sides near) passes: 19 of 24. critic/shots/c92_east_pair_28may1944.png, c92_east_pair_1jul1944.png, c92_east_pair_26aug1944.png; critic/c92_fp_*.log, c92_fps_*.log, c92_fpb_*.log, c92_tfcmp.log, c92_ga_head.log, c92_ga_wt.log, c92_fpb_abl236.log",
-   "fix": "Trace what the planners' orders along a frozen front meet since R236 (passageOf closes the held foe's ground to every way; formations stay in the stacks a stage set them down in, and a window takes the stack) and man the front along its length again, or set the armies of the Eastern stages down as Normandy's are; and give the census a bar that counts men. Fixed when: (1) on rebuilt starts, own seed, c92_frontPresence.ts 1944 01-15,06-15,07-01,10-01 reads at least 50 (50) % at the first three dates and 40 (60) % at the last (before 64 (62), 67 (65), 65 (60), 49 (81); HEAD 21 (30), 15 (24), 20 (27), 4 (40)); (2) on seeds 1 to 4 at least 350k Axis men within 200 km of the line on 1 July 1944 (before 410k to 476k; HEAD 129k to 247k; c92_bisect.sh, then c92_fpSeeds.sh 1 2 3 4); (3) trackFronts.ts 1938 1943-06-01 1945-02-01 reads the five Eastern stages with at least 1.8M at the openings, 0.9M at the dates and 130 of 140 samples; (4) the pages of 28 May, 1 July and 26 August 1944 show both sides along the line; and D-Day, Uranus, 19 of 24 fronts near, the checker's six seeds and R236's stand check stay as now."
+   "id": "R93-B1",
+   "title": "In the replay 1.45 million Axis men starve in the first half of 1942 with no fight, in a pocket the planner mans and the timeline cuts off (emergentDynamics; a regression of R257a)",
+   "evidence": "Own seed (the run every player sees), critic/scripts/c93_hunger.ts, men lost while unfed (supply under 0.05) and out of any fight, January to June 1942, GER+ITA+ROM+HUN: HEAD 1,451k (GER 998k, ITA 372k), f2bd4862 44k, 21b070eb (the last release's sim) 128k; the year 1,977k / 45k / 148k against 591k / 2,057k / 568k lost in fights. Germans on seeds 1, 2, 3, 93711, 93713: 506k, 887k, 506k, 913k, 857k (f2bd4862 48k, 908k, 12k, 166k, 29k). The German army 1,903k on 1 January 1942 -> 954k on 1 July (f2bd4862 1,886k). The page's chart of the armies falls off a cliff with no battle and no news: critic/shots/c93chart_1941_1943-01-01_panel.png (run 92's build: c93chart_old_...); panels 'Supply 0%' critic/shots/c93starve_*.png; stacks marching round Lake Ladoga into the pocket critic/shots/c93rs_1942_03-01_37_61_1500_2560x1305.png (old: c93old_...). Cause, traced: R257a's held sectors weigh and man their cells whether a network reaches them or not (77 of the line's 238 Axis cells have none from 2 January 1942, 118 of 228 on 1 July 1944); 80 Axis formations stand in the bulge between Ladoga and Onega on 1 January (f2bd4862 none); the stage of 2 January cuts it off and sets 56 more down in it in its first hour; the planner then orders 40 to 70 a month in (f2bd4862 0). HEAD with R257a's held sectors off (c93_abl.py, ablA): GER 22k, ITA 103k. ADR-968 wrote the set-down because 120k men starved. critic/c93_hg_*.log, c93_hgs_*.log, c93_pocket*.log, c93_line_*.log, c93_boxMen*.log",
+   "fix": "Count and man only those cells of a held sector that a network reaches, have formations march out of a sector with none, and set a stage's left-behind down on fed land (a draft of the first half, c93_abl.py ablB: German army 1,555k on 1 July 1942, R92-B1's four coverages kept); or let the timeline's stages take the pockets too (that of 2 January 1942 the land between Ladoga and Onega; Leningrad, Estonia and the Kuban on their dates); and a checker rule for an army unfed where the AI keeps it. Fixed when, on rebuilt starts: (1) own seed, c93_hunger.ts <starts> 1942 1 12 GER,ITA,ROM,HUN,SOV 4 (sums by c93_hgRead.py) reads Axis hunger (GER + ITA + ROM + HUN) of at most 250k in January to June and 300k in the year (HEAD 1,451k, 1,977k; f2bd4862 44k, 45k; 21b070eb 128k, 148k; HEAD without R257a's held sectors 146k, 147k), and 1943 and 1944 at most 60k and 100k German (HEAD 234k, 282k); (2) seeds 1, 3, 93711, 93713 (SEED=n c93_hunger.ts none 1942 1 12 GER,ITA,ROM,HUN,SOV 4) at most 400k in January to June each (HEAD 888k, 806k, 1,314k, 1,430k; f2bd4862 190k, 66k, 260k, 111k); (3) own seed, c93_boxMen.ts <starts> 1942-01-03,1942-02-01,1942-03-01 'pocket:32.5,41.5,59.9,62.6' at most 25 Axis formations unfed on each date (HEAD 133, 77, 77; f2bd4862 10, 1, 0; without R257a's held sectors 13 on each); (4) own seed, c93_frontPresence.ts <starts> 1942 07-01 'All Germans on land' at least 1.4M men (HEAD 954k; the draft 1,555k); (5) R92-B1's cases (1) to (4), Normandy's 173 of 200 samples, Uranus's 27 of 28 and the checker's six seeds stay."
   }
  ],
- "timestamp": "2026-11-29T15:37:58-05:00"
+ "timestamp": "2026-11-29T21:04:06-05:00"
 }

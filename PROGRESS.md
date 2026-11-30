@@ -1528,3 +1528,16 @@
   5 of 7; red on 00fd8c1a, before R257: 21 (30), 15 (24), 20 (27) and 2 (39) %, 90k, 0 and 0 days); the census on six
   seeds (ADR-1189's figures); the replay's five specs by hand (15 passed); pictures in `docs/evidence/R257/`, the
   before of 00fd8c1a's build with its own starts.
+
+## 2026-11-29 — critic run 93 (focused, on 17b43be8): ADR-829's exit again
+
+- Mode focused (ADR-1138); nine dimensions scored afresh (seven touched by R257, `mapVisuals` and `godMode` by the
+  rotation): `emergentDynamics` 7, the others 8, every score at its bar. One blocking issue, R93-B1; four
+  non-blocking, R92-N1 and R92-N2 (open: R258, R259), R93-N1 and R93-N2. R92-B1 fixed on its four cases. The rule
+  checkers on new seeds 0 broken (10 runs; the replay's checker to 1991 on five seeds 0 lines), `landingFuzz` 0 of 90,
+  page errors 0 in 470 outputs, the 20-year hashes of plain 1938 as run 92's, five free worlds hash for hash
+  f2bd4862's. The scratch `landingFuzz` of R258's draft ran beside it for most of it, so no time in it is a
+  measurement (its own word).
+- **ADR-829's exit:** R93-B1 is a regression of R257a. Filed as Batch 63: R260 (R93-B1), R261 (R93-N1), R262 (R93-N2).
+  Its design objections are in no dimension under its bar (ADR-843): not filed; the one on a held line weighed by its
+  cells alone bears on R260. ADR-1190 to follow.

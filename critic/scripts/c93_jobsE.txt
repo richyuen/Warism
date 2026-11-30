@@ -1,0 +1,21 @@
+npx tsx tools/diag/trackFronts.ts 1938 1938-01-01 1954-01-01 critic/c93_tf_head.json > critic/c93_tf_head.log 2>&1
+cd critic/wtb/f2bd4862 && ../../../node_modules/.bin/tsx tools/diag/trackFronts.ts 1938 1938-01-01 1954-01-01 ../../c93_tf_old.json > ../../c93_tf_old.log 2>&1
+npx tsx critic/scripts/c93_track.ts 1938 > critic/c93_track_1938.log 2>&1
+npx tsx critic/scripts/c93_track.ts 93701 > critic/c93_track_93701.log 2>&1
+bash critic/scripts/c93_fpSeeds.sh 1
+bash critic/scripts/c93_fpSeeds.sh 2
+bash critic/scripts/c93_fpSeeds.sh 3
+bash critic/scripts/c93_fpSeeds.sh 4
+bash critic/scripts/c93_fpSeeds.sh 93711
+bash critic/scripts/c93_fpSeeds.sh 93713
+bash critic/scripts/c93_fpSeeds.sh 93715
+bash critic/scripts/c93_fpSeedsOld.sh 93711
+bash critic/scripts/c93_fpSeedsOld.sh 93713
+bash critic/scripts/c93_fpSeedsOld.sh 93715
+npx tsx critic/scripts/c93_track.ts 93703 > critic/c93_track_93703.log 2>&1
+npx tsx critic/scripts/c93_track.ts 93705 > critic/c93_track_93705.log 2>&1
+npx tsx critic/scripts/c93_track.ts 93707 > critic/c93_track_93707.log 2>&1
+npx tsx tools/diag/trackFronts.ts 93717 1938-01-01 1954-01-01 critic/c93_tf_head_93717.json > critic/c93_tf_head_93717.log 2>&1
+cd critic/wtb/f2bd4862 && ../../../node_modules/.bin/tsx tools/diag/trackFronts.ts 93717 1938-01-01 1954-01-01 ../../c93_tf_old_93717.json > ../../c93_tf_old_93717.log 2>&1
+npx tsx tools/diag/trackFronts.ts 93719 1938-01-01 1954-01-01 critic/c93_tf_head_93719.json > critic/c93_tf_head_93719.log 2>&1
+cd critic/wtb/f2bd4862 && ../../../node_modules/.bin/tsx tools/diag/trackFronts.ts 93719 1938-01-01 1954-01-01 ../../c93_tf_old_93719.json > ../../c93_tf_old_93719.log 2>&1
