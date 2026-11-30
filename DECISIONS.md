@@ -5,6 +5,82 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1190 · 2026-11-29 · proposed, the user's decision · In the replay an Axis army starves in pockets the timeline's stages leave (R93-B1; ADR-829's exit)
+
+- **The case** (critic run 93, focused, on 17b43be8; ROADMAP R260). In the replay every player sees, 1.45 million Axis
+  men starve in the first half of 1942 with no fight, most of them in a German pocket east of Lake Ladoga; the German
+  army goes from 1,903k on 1 January 1942 to 954k on 1 July (the code before R257, f2bd4862: 45k starved, 1,886k on 1
+  July). German hunger of 1943 and 1944 235k and 284k (14k, 50k).
+- **Why the loop stopped:** a blocking issue that is a regression of an item ticked since the last release (R257a,
+  ADR-1189 (a)): ADR-829. Every score is at its bar (`emergentDynamics` 7, held there by it).
+- **The cause, three parts** (traced on HEAD, `.cache/r260/`):
+  - **The stages' rings end too early.** The Soviet stages of the East are drawn as polygons that close at 59.9° N and
+    by a straight line from the front's southern end to the Caspian. What the free fighting of 1941 took north of
+    59.9° N (on the own seed Leningrad, and 502 cells from Ladoga past Onega) therefore stays German until 8 May 1945,
+    the 502 cut off since the stage of 2 January 1942; in history Leningrad never fell and no German stood past the
+    Svir. In the same way: a strip of the Caucasus from 31 March 1943 to 31 May 1944 (left in March 1943, the Kuban in
+    October), the southern Crimea from 31 May 1944, the coast at Leningrad and Lake Peipus's east shore from then,
+    Estonia from 31 January 1945. Courland and Samland are history's, and fed from the sea.
+  - **The planner mans them.** Since R257a a held line is manned along its length, fed or not: 77 of the Axis's 371
+    line cells of 1 July 1942 are on no network, 121 of 460 on 1 July 1944, and the Red Army stands round them (72 %
+    of it north of 56.5° N on 20 January 1945; the Vistula-Oder is fought by a fifth).
+  - **A stage sets its left-behind down there.** R66c's set-down (ADR-968) takes the nearest land of their own side
+    and asks nothing of supply: on 2 January 1942 56 formations into the pocket, and 22 off the map into the pool (no
+    land within 40 cells). With the rings mended alone (option (c)) it takes them into Finland, whence no way leads
+    back.
+- **The options**, drafted as bundles of 17b43be8 and measured in runs from 1938, the steered world alone changed (the
+  pin and every ordinary game as they are). Hunger: men lost unfed and in no fight, GER, ITA, ROM and HUN, January to
+  June 1942 and the whole year, then German in 1943 and 1944. Other seeds: January to June 1942 on 1, 3, 93711 and
+  93713. Pocket: Axis formations unfed in it on 3 January, 1 February and 1 March 1942. Battles: large land fronts
+  with both sides near (of 24), engaged, Normandy's samples (of 200) on the own seed, and Normandy's least of six
+  seeds. The critic's bars: 250k, 300k, 60k, 100k; 400k on each; 25; 1.4M men; the battles as HEAD's.
+
+  | | hunger, own seed | other seeds | pocket | German army, 1 July 1942 | battles | checker, six seeds to 1991 |
+  |---|---|---|---|---|---|---|
+  | f2bd4862, before R257 | 45k, 45k; 14k, 50k | 190k, 66k, 260k, 111k | 10, 1, 0 | 1,886k | 19, 14, 145 | 0 |
+  | HEAD | 1,451k, 1,976k; 235k, 284k | 888k, 805k, 1,313k, 1,429k | 133, 77, 77 | 954k | 21, 17, 173; 147 | 0 |
+  | **(a)** the rings and the set-down | 0, 0; 3k, 12k | 0, 0, 0, 0 | 0, 0, 0 | 1,960k | 22, 17, 178; 157 | 0 on five, 1 line on seed 5 |
+  | **(b)** (a) and the planner's fed cells | 0, 0; 4k, 10k | 0, 0, 0, 0 | 0, 0, 0 | 1,992k | 23, 17, 182; 136 | 0 |
+  | **(c)** the rings alone | 0, 0; 2k, 43k | 0, 0, 0, 0 | 0, 0, 0 | 1,448k | 21, 15, 152; 152 | not run |
+  | **(d)** the rules alone | 549k, 552k; 5k, 77k | 932k, 725k, 500k, 892k | 78, 72, 69 | 1,534k | not run | not run |
+  | **(e)** R257a's held sectors out | 146k, 147k; 0k, 15k | not run | 13, 13, 13 | 1,998k | not run | not run |
+
+  - **(a) (recommended) The timeline's rings follow history's lines, and a stage sets its left-behind down on land
+    that feeds them.** Data: the rings of the eight Soviet stages of the East from 2 January 1942 to 31 January 1945
+    (each with its `withdraw`) end at Finland's line of 1941 in the north and take in the Caucasus, the Kuban and the
+    Crimea on their dates, Estonia on 31 January 1945; and after Finland's armistice 85 % of the Red Army north of
+    59.9° N marches to Poland and the Baltic (`redeploy`, the kind Normandy's armies use). One rule: the set-down
+    takes the nearest land of the formation's own side that stays on its network, the stage's land taken out, within
+    twice FALL_BACK_CELLS; else an ally's that feeds it, within FALL_BACK_CELLS; else as before. Meets every bar of
+    the critic's on the own seed and on the four seeds; on twelve seeds Axis hunger of 1942 0 to 2k, German of 1943 0
+    to 4k, of 1944 5k to 21k; all nations' of 1942 40k (HEAD 2,020k, f2bd4862 119k). What it brings besides:
+    Stalingrad's stages fought 27, 27 and 27 of 28 samples (27, 14, 22), the five great stages of 1943 to 1945 2,660k
+    men at the openings and 1,586k at the dates (2,039k, 1,457k), the line's coverage of 1944 88 (66), 89 (62), 79
+    (66) and 95 (93) % (74 (84), 68 (85), 67 (66), 55 (77)), 606k Axis men near it on 1 July (529k; seeds 1 to 4 650k,
+    608k, 687k, 592k), 35 % of the Red Army north of 56.5° N on 20 January 1945 and 1,446k of it between 49 and 56.5°
+    N (72 %, 589k), the land held as on history's maps 99.54 % on 1 November 1942 and 99.48 % on 5 June 1944 (99.50,
+    99.44), Leningrad Soviet from 2 January 1942.
+  - **(b) (a), and the planner counts and mans only those cells of a held line that a network feeds** (the critic's
+    first fix). Nothing left to gain on these seeds; a guard for a pocket that a later change may open. One more rule
+    in the planner, and Normandy's least of six seeds falls to 136.
+  - **(c) The rings alone, no code:** the hunger's bars are met, but the set-down puts the Germans of the north into
+    Finland on three of five seeds (own seed, 1 July 1942: 1,168k Axis men north of 59.5° N, 241k in (a)), where they
+    stay to 1944, and Normandy falls to 152.
+  - **(d) The rules alone** (fed cells, set-down on the nearest fed land): the pocket stays on the map, and 0.5 to 0.9
+    million still starve in it. Misses the bars.
+  - **(e) R257a's held sectors taken back:** R92-B1 comes back (a formation within 200 km of 48 (46), 38 (37), 42 (45)
+    and 18 (86) % of the line in 1944, HEAD 82 (95), 82 (89), 86 (73), 66 (90)).
+  - **(f) The bar:** release as it is, R260 parked, the CHANGELOG says that the replay's German army starves in 1942.
+    Not recommended: the last release's sim (21b070eb) starved 148k in that year.
+- **What (a) would still need** (the drafts prove the direction): the one line of seed 5 traced (an American formation
+  unfed on Italy's ground on 23 May 1945; HEAD 0 on all six), the Crimea's southern tip (a cell the German stages'
+  rings miss); a unit test of the set-down red before, a bar on the men starved in the ten-year test of the own seed,
+  SPEC §7.7, the starts rebuilt, the ten-year tests, the pages' specs, pictures. Two commits, the rule first, then the
+  timeline. Then the critic again (focused), then R258 (its fix drafted and measured: the three cases and the critic's
+  90 runs 0 broken), R259 (drafted), R261 and R262 before the release with no critic run after them, as at the last
+  release. On three of five seeds 0.35M to 0.5M Germans still stand in Finland in 1942 in (a) (HEAD 0.2M to 0.6M in
+  the pocket and beside it, starving): the free fighting of 1941 took them east of Onega.
+
 ## ADR-1189 · 2026-11-29 · accepted, the user's decision: (a) · The replay's Eastern Front is hardly manned from 1943 (R92-B1; ADR-829's exit)
 
 - **The case** (critic run 92, focused, on f2bd4862; ROADMAP R257). In the replay the Eastern Front of 1943 to 1945 is

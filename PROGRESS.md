@@ -1541,3 +1541,9 @@
 - **ADR-829's exit:** R93-B1 is a regression of R257a. Filed as Batch 63: R260 (R93-B1), R261 (R93-N1), R262 (R93-N2).
   Its design objections are in no dimension under its bar (ADR-843): not filed; the one on a held line weighed by its
   cells alone bears on R260. ADR-1190 to follow.
+- **ADR-1190 (proposed, the user's decision):** R93-B1 traced (the Soviet stages' rings close at 59.9° N and by a
+  straight line in the south, and leave four pockets; the planner of R257a mans them; the set-down asks nothing of
+  supply) and six options drafted, five of them measured from 1938 on five to twelve seeds (scratch: `.cache/r260/`;
+  no source file changed). Recommended (a): the timeline's rings on history's lines with one set-down rule; own seed
+  Axis hunger of 1942 0 (HEAD 1,976k), the German army of 1 July 1942 1,960k (954k), the battles as HEAD's or better.
+  The loop stops for the decision.
