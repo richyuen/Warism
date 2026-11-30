@@ -37,7 +37,7 @@
 import { EventKind, RejectReason } from '../../shared/events';
 import { isLand } from '../../shared/terrain';
 import { nearestCellWhere } from '../data/ownership';
-import { FlipCause, navOf, PlayerOrderKind, portSeaOf, seaOf, seaRangeOf, type World } from '../world';
+import { BorderAct, FlipCause, navOf, NOWHERE, PlayerOrderKind, portSeaOf, seaOf, seaRangeOf, type World } from '../world';
 import { destroyFormation, elementIndex } from './elements';
 import { AT_PORT_CELLS, sailHome } from './navalCombat';
 import { foreignTo, orderMove } from './movement';
@@ -433,11 +433,11 @@ export function strayLanding(world: World, nation: number, at: number): number {
 
 /**
  * Whether `cell`, which boats of `nation` are bound for, is a foe's that the historical track holds the nation off from
- * (`World.holdsLand`; ROADMAP R252b, ADR-1185): no cell of it is the nation's to take, by sea either.
+ * (`World.closed`; ROADMAP R252b, ADR-1185): no cell of it is the nation's to take, by sea either.
  */
 function shutCoast(world: World, nation: number, cell: number): boolean {
   const holder = world.cells.controller[cell]!;
-  return holder !== 0 && world.wars.atWar(holder, nation) && world.holdsLand(nation, holder, cell);
+  return holder !== 0 && world.wars.atWar(holder, nation) && world.closed(nation, NOWHERE, holder, cell, BorderAct.take);
 }
 
 export function amphibiousSystem(world: World): void {

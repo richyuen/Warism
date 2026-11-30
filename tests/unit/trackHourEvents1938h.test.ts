@@ -5,7 +5,7 @@ import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/tick';
-import { Domain, type World } from '../../src/sim/world';
+import { BorderAct, NOWHERE, Domain, type World } from '../../src/sim/world';
 import { assets1938 } from '../helpers/earth';
 
 // ROADMAP R238 (found by R237). The historical track keeps an hour's open stages (R66d, ADR-974) from the hour's first
@@ -91,7 +91,7 @@ describe("the open stages an hour's systems go by are of all the hour's events (
     step(w, [
       (x) => {
         byEvents = asked();
-        inTick = x.holdsLand(GER, POL, cell);
+        inTick = x.closed(GER, NOWHERE, POL, cell, BorderAct.take);
       },
     ]);
     expect(byEvents, 'the arrival asked while the events were applied').toBeGreaterThan(0);
@@ -112,7 +112,7 @@ describe("the open stages an hour's systems go by are of all the hour's events (
     w.formations.forEach((f) => {
       if (c.nation[f] === GER && w.rules?.templates[c.template[f]!]?.domain === Domain.land) c.strength[f] = 1;
     });
-    expect(w.holdsLand(GER, POL, cell), 'before the arrivals').toBe(true);
+    expect(w.closed(GER, NOWHERE, POL, cell, BorderAct.take), 'before the arrivals').toBe(true);
     const asked = arrivalAsks(w);
     // The hour: the arrival at Warsaw (which asks, Germany still outnumbered), the forty divisions, then a system.
     let byEvents = -1;
@@ -120,7 +120,7 @@ describe("the open stages an hour's systems go by are of all the hour's events (
     step(w, [
       (x) => {
         byEvents = asked();
-        inTick = x.holdsLand(GER, POL, cell);
+        inTick = x.closed(GER, NOWHERE, POL, cell, BorderAct.take);
       },
     ]);
     expect(byEvents, 'the arrival asked while the events were applied').toBeGreaterThan(0);

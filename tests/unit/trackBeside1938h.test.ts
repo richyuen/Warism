@@ -6,7 +6,7 @@ import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { marchTo } from '../../src/sim/systems/movement';
 import { FIGHT_BAND_KM, FIGHT_DAYS, TRACK_PROBE } from '../../src/sim/track';
-import { Domain, FlipCause, type World } from '../../src/sim/world';
+import { BorderAct, NOWHERE, Domain, FlipCause, type World } from '../../src/sim/world';
 import { isLand } from '../../src/shared/terrain';
 import { assets1938 } from '../helpers/earth';
 
@@ -206,7 +206,7 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
             for (const f of fights) {
               const [ca, cb] = [cellOf(w, f.own), cellOf(w, f.foe)];
               // The taker's own would fight there (R66d), and so does it.
-              expect(w.holdsAt(GER, POL, ca, cb), `${f.name}: the taker's own`).toBe(false);
+              expect(w.closed(GER, ca, POL, cb, BorderAct.fight), `${f.name}: the taker's own`).toBe(false);
               expect(w.standsFor(CZS, ca, POL), f.name).toBe(isBeside(record) && w.cells.controller[ca] === GER ? GER : CZS);
             }
             const { hours, lost } = through(sim, fights);
@@ -258,7 +258,7 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
       const [h, pole] = [landOf(w, HUN)[0]!, landOf(w, POL)[0]!];
       put(w, h, p);
       put(w, pole, q);
-      expect(w.holdsAt(GER, POL, p, q), "the taker's own would fight there").toBe(false);
+      expect(w.closed(GER, p, POL, q, BorderAct.fight), "the taker's own would fight there").toBe(false);
       expect(fought(sim, [h, pole], 6).hours).toEqual([0, 0]);
     }
     {
@@ -291,7 +291,7 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
       for (const f of stack) put(w, f, p);
       put(w, pole, q);
       expect(w.cells.owner[q]).toBe(POL);
-      expect(w.holdsLand(GER, POL, q), "the taker's own may take it").toBe(false);
+      expect(w.closed(GER, NOWHERE, POL, q, BorderAct.take), "the taker's own may take it").toBe(false);
       const before = w.cells.controller.slice();
       let fights = 0;
       for (let h = 0; h < 48; h++) {
@@ -459,7 +459,7 @@ describe("a stage's days are open to a nation at war with its foe in a war of it
     const [x, y] = sideBySide(w, CZS, POL, areaOf(w));
     put(w, c2!, x);
     put(w, p2!, y);
-    expect(w.holdsAt(GER, POL, x, y)).toBe(false);
+    expect(w.closed(GER, x, POL, y, BorderAct.fight)).toBe(false);
     expect(fought(sim, [c1!, p1!, c2!, p2!], 6).hours, "in the days: the guest's fight, and one on its own land").toEqual([6, 6, 6, 6]);
   }, 300_000);
 

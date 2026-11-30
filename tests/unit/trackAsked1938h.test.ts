@@ -7,7 +7,7 @@ import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/tick';
 import { FIGHT_DAYS } from '../../src/sim/track';
-import { Domain, type World } from '../../src/sim/world';
+import { BorderAct, NOWHERE, Domain, type World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 import { assets1938 } from '../helpers/earth';
 
@@ -16,8 +16,8 @@ import { assets1938 } from '../helpers/earth';
 // by then and of the formations as they then stand (`outnumbered`, ADR-977). Asked between two ticks, the list was
 // made before the hour's commands and events, and the hour's systems then went by it: at a stage's own hour its land
 // was fought for an hour more. The worker asks at every picture since R235 (which marches are advances, ADR-1162:
-// `World.holdsLand`), so the replay in the page went another way than the replay: on the scenario's own seed, by the
-// worker's picture once a day, another hash from the first year on (day 300); by `holdsLand` alone once a day, from
+// `World.closed`), so the replay in the page went another way than the replay: on the scenario's own seed, by the
+// worker's picture once a day, another hash from the first year on (day 300); by that question alone once a day, from
 // late September 1939. The list is a tick's own: forgotten when a tick begins (`Track.tickBegins`).
 //
 // The first two tests are the mechanism, red before. The four after them are I4 on a world with a track (the toy
@@ -85,13 +85,13 @@ function plain(seed: number): string[] {
   return hashes(sim, () => sim.step(1, quiet), () => undefined);
 }
 
-/** How many times `World.holdsLand` is asked from now on. */
+/** How many times `World.closed` is asked of a cell's taking from now on. */
 function countAsks(w: World): () => number {
   let n = 0;
-  const real = w.holdsLand.bind(w);
-  w.holdsLand = (an: number, d: number, c: number): boolean => {
-    n++;
-    return real(an, d, c);
+  const real = w.closed.bind(w);
+  w.closed = (a, ca, b, cb, act): boolean => {
+    if (act === BorderAct.take) n++;
+    return real(a, ca, b, cb, act);
   };
   return () => n;
 }
@@ -103,10 +103,10 @@ describe('the open stages a tick goes by are of its own asking (ROADMAP R237)', 
     const w = sim.world;
     const cell = ringCell(w);
     // Between two ticks, the last hour of the stage's days: Germany may take the stage's land.
-    expect(w.holdsLand(GER, POL, cell)).toBe(false);
+    expect(w.closed(GER, NOWHERE, POL, cell, BorderAct.take)).toBe(false);
     // The tick of the stage's hour: its event, then a system that asks the same.
     let inTick: boolean | null = null;
-    step(w, [(x) => void (inTick = x.holdsLand(GER, POL, cell))]);
+    step(w, [(x) => void (inTick = x.closed(GER, NOWHERE, POL, cell, BorderAct.take))]);
     expect(w.cells.controller[cell], "the stage's land is Germany's").toBe(GER);
     expect(inTick, 'the hold stands on the land the stage gave, in the hour it gave it').toBe(true);
   }, 300_000);
@@ -117,17 +117,17 @@ describe('the open stages a tick goes by are of its own asking (ROADMAP R237)', 
     const w = sim.world;
     const cell = ringCell(w);
     // Between two ticks, a day into the stage's days: its land may be taken.
-    expect(w.holdsLand(GER, POL, cell)).toBe(false);
+    expect(w.closed(GER, NOWHERE, POL, cell, BorderAct.take)).toBe(false);
     // The tick: a system before the first asking leaves Germany a man a formation (far outnumbered in the stage's
     // area, ADR-977: its days are shut), then a system asks.
     let inTick: boolean | null = null;
     step(w, [
       (x) => x.formations.forEach((f) => void (x.formations.cols.nation[f] === GER && x.rules?.templates[x.formations.cols.template[f]!]?.domain === Domain.land && (x.formations.cols.strength[f] = 1))),
-      (x) => void (inTick = x.holdsLand(GER, POL, cell)),
+      (x) => void (inTick = x.closed(GER, NOWHERE, POL, cell, BorderAct.take)),
     ]);
     expect(inTick, 'the stage is shut by the men of the hour, not by those of the question before it').toBe(true);
     // And asked again between two ticks, of the men as they now stand: shut.
-    expect(w.holdsLand(GER, POL, cell)).toBe(true);
+    expect(w.closed(GER, NOWHERE, POL, cell, BorderAct.take)).toBe(true);
   }, 300_000);
 });
 
@@ -143,11 +143,11 @@ describe('a question asked of the historical track between two ticks changes not
         (w) => {
           // Of two cells in the stage's ring's box, as combat, the planners and the territory system ask.
           const c = Math.floor(0.2 * w.cells.h) * w.cells.w + Math.floor(0.55 * w.cells.w);
-          if (w.holdsAt(GER, POL, c, c)) held++;
+          if (w.closed(GER, c, POL, c, BorderAct.fight)) held++;
           if (w.holdsPlan(GER, POL)) held++;
-          if (w.holdsLand(GER, POL, c)) held++;
+          if (w.closed(GER, NOWHERE, POL, c, BorderAct.take)) held++;
           // And by where two formations stand (ROADMAP R243), as combat and the checker ask.
-          w.holdsHere(GER, POL, c, c);
+          w.closed(GER, c, POL, c, BorderAct.fight);
         },
       );
       // The hold stood and was asked of (three questions an hour, each true outside the stage's days).

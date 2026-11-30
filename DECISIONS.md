@@ -5,6 +5,50 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1195 · 2026-11-30 · accepted (the cure is the user's, ADR-1192; the split is the builder's) · The holds asked by one question of a border; what is left of the full cure (R265's first sitting)
+
+- **Read: the callers.** Since ADR-1167 named the cure, items of one cause each have moved most of it already. Of the
+  four questions: *the fight* goes by where the two stand (R243, ADR-1168); *land* by the holders of the two cells
+  (ADR-929); *the ground stood on* by its holder (R239, ADR-1166; R243, R260c); *plans* by the holder of each front's
+  cells (`frontsOn`, ADR-1186), *advances* by the holders beside the cell pressed on (ADR-1171, ADR-1172), *boats* by
+  the coast (ADR-1185). Asked of the marcher's nation wherever it stands: **ways and the step before a foe's cell**
+  (`passageOf`, `movementSystem`; ADR-1163), which is R244b.
+- **Decision.**
+  1. One question, `World.closed(a, cell, b, cell, act)`: each is taken for the nation it stands for there
+     (`standsFor`), a hold of the timeline stands between the two, and no stage's days open it to the act.
+     `holdsAt`, `holdsHere`, `holdsGround` and `holdsLand` are gone; `holdsPlan` is it, asked of no place.
+  2. **The act stays part of it** (`BorderAct`: fight, stand, take, plan). A border is not closed to all acts alike in
+     a stage's days: the fight is open in the area to both sides and those beside the taker (ADR-975, ADR-1174), the
+     land to the taker's side alone and only the stage's (ADR-974, the user's), the ground stood on to the taker's
+     side in the area (ADR-1174's third). One answer for all acts would undo three rulings.
+  3. **Asked of two nations still, with the reason:** `airFoes` (a hold with `air`, R74h: wings have no ground);
+     `frozenFront`, `oneFront` and `passesBy` (ADR-971, ADR-1184: what kind of hold it is and which army is brought to
+     it, asked beside a cell's holder); `foesOf`, `frontsOn` and `passageOf`'s holders (a set of nations, made once for
+     many cells); a stage's own set-downs (`occupy`, `withdraw`: held off from the taker, ADR-968, ADR-973) and
+     `endTrack` (the war's pairs, ADR-1063).
+  4. **`standsFor`** stays: it is the question's reading of a place. **`holdsGround`** is its act `stand`. **The two
+     set-downs** stay as they are: a stage's own (ADR-968, R260a) and the look at the day's first hour and in the hour
+     of a flip (ADR-1166, ADR-1168, R260c): they are the cure's "nobody stands on its far side, seen to when a border
+     closes or an event moves it".
+  5. **Not taken: a guest led over an ally's fought front** where its own nation is held off (Germany's on Finland's
+     land in the summer of 1944). The cure's letter would open the Soviet Union's whole land to Germany's ways by that
+     one border; it fights where it stands and leads no advance (ADR-1168's "Not changed").
+- **The parts:** R265a the one question, changing nothing; R265b ways and the step by the border (R244b's marches, its
+  AT); R265c the AT's formations placed by hand.
+- **R244b's first read, done** (own seed, seeds 1 and 3 to July 1945, `.cache/r265/who.ts`, on R260's code: marches of
+  a week or more 108, 66 and 83, formation-days 7,268, 4,290 and 5,294): **all are the planner's orders**
+  (`planNation`, `askMove`), none a stage's, a muster's or a ferry's; none is in a fight. They go to land of their own
+  side beyond the foe's (own, the host's or another ally's: 66, 59 and 61 % of the days) or to the foe's land
+  (33, 40 and 37 %; a little to a third nation's): Britain's,
+  the Raj's, Canada's and others' from the Sudan over Italian East Africa, its front held with the Sudan alone; Germany's from
+  Finland over Soviet land. A way is made over a foe's land whole (`Passage.ok` by its holder), so it crosses the one
+  border that is closed. The second read: a way can be shut at one border and left open at another in `findPath`
+  alone, a step from holder to holder; the provinces' answers (`open`, `group`, `joined`) stay an upper bound, and
+  what is kept of a refused search (`regions`, `barred`, `refusedOrders`) is not kept for such a nation.
+- **The AT's "R263's comparison without a red line"** cannot be met as written by any change of the course: luck alone
+  made 13 and 26 lines (ADR-1193). It is read as: no line beyond the seeds' spread, each other line named. The user's
+  to say, with ADR-1193's point.
+
 ## ADR-1194 · 2026-11-30 · built as ADR-1190 (a) rules; what it leaves is put to the user · What R260's two parts and R260c leave, and the checker's bound
 
 - **The bound of `pocket`** (`tests/helpers/historyTrack.ts`): more than 6 land formations of one nation that have stood

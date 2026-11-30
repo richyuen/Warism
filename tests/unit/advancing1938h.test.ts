@@ -16,7 +16,7 @@ import { assets1938 } from '../helpers/earth';
 // ROADMAP R235 (ADR-1162; the user: "the arrows are misleading here", the replay's 23 November 1939 at Strasbourg):
 // a march is an advance, and its arrow bold, only onto land its nation may take today. Across a front the historical
 // track holds no march is one; in the days before a stage, a march of the taker's side onto the stage's land is, and
-// no other. Asked of the world by the worker (`advancing`), as the territory system asks it (`World.holdsLand`).
+// no other. Asked of the world by the worker (`advancing`), as the territory system asks it (`World.closed`).
 
 const id = (t: string): number => TAGS_1938H.indexOf(t) + 1;
 const quiet = (w: World): void => {

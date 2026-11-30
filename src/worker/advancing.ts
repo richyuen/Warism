@@ -4,7 +4,7 @@
  * where its arrow ends.
  *
  * Asked here, of the world, since R235. Whether land an enemy holds can be taken today is the sim's to say
- * (`World.holdsLand`, the territory system's own question): a front the historical track holds is taken by no one,
+ * (`World.closed`, the territory system's own question): a front the historical track holds is taken by no one,
  * but in the days and on the land of one of its stages. The view, which knows only who is at war, drew an advance
  * over every held front its marches' lines clipped: five German divisions at Strasbourg on 23 November 1939, each
  * under a bold arrow over the Rhine for three weeks without a step.
@@ -31,7 +31,7 @@
 import { ADVANCE_REACH_KM, pressesAt } from '../shared/advances';
 import { frontNeighbours } from '../sim/systems/territory';
 import type { Wars } from '../sim/wars';
-import { Domain, type World } from '../sim/world';
+import { BorderAct, Domain, NOWHERE, type World } from '../sim/world';
 
 /** Whether `n`'s cells are of a march of `nation`'s side against `holder`: `nation` itself, or one it fights `holder` beside (`Wars.together`). */
 function ofSide(wars: Wars, nation: number, n: number, holder: number): boolean {
@@ -42,7 +42,7 @@ function ofSide(wars: Wars, nation: number, n: number, holder: number): boolean 
  * Whether a march of `nation` may take `cell`, held by `holder`, today (ROADMAP R244a, ADR-1171), as the territory
  * system takes a cell (`territorySystem`, PLAN 1.42b): for the holder of a cell beside it (`frontNeighbours`: the
  * 4-neighbours, and a strait's other shores) that is at war with `holder` and not held off from it there
- * (`World.holdsLand`, by cell, so a stage's land in its days), the march's men counted for that holder: its own
+ * (`World.closed`, by cell, so a stage's land in its days), the march's men counted for that holder: its own
  * nation's, or a nation's it fights `holder` beside (`Wars.together`). So a guest on an ally's frozen front presses on
  * a cell no one may take, and one on an ally's fought front, its own nation held off, on a cell its host takes. Where
  * no cell of its side touches the cell, asked of the holder of the cell its route comes to it from (`from`) where that
@@ -57,12 +57,11 @@ function mayTake(world: World, nation: number, holder: number, cell: number, fro
   for (const a of frontNeighbours(world, cell, nb)) {
     const an = ctl[a]!;
     if (!ofSide(wars, nation, an, holder)) continue;
-    if (!world.holdsLand(an, holder, cell)) return true;
+    if (!world.closed(an, NOWHERE, holder, cell, BorderAct.take)) return true;
     beside = true;
   }
   if (beside) return false;
-  const by = from >= 0 && ofSide(wars, nation, ctl[from]!, holder) ? ctl[from]! : nation;
-  return !world.holdsLand(by, holder, cell);
+  return !world.closed(nation, from, holder, cell, BorderAct.take);
 }
 
 /**

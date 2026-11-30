@@ -37,7 +37,7 @@ import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { acrossOf } from '../nav/crossings';
 import { neighbours4 } from '../nav/grid';
 import { CORRIDOR_PRESSURE, CORRIDOR_RATE, inCorridor } from './majorBattles';
-import { FlipCause, type FlipCauseId, navOf, type World } from '../world';
+import { BorderAct, FlipCause, type FlipCauseId, navOf, NOWHERE, type World } from '../world';
 import { heroHealth } from './heroes';
 import { blocOf } from './supply';
 
@@ -381,7 +381,7 @@ export function territorySystem(world: World): void {
         const an = controller[a]!;
         // A held front (ROADMAP R62f2): no land taken across it, but the stage's own land in its window, by its taker's
         // side (R66d).
-        if (an === 0 || an === bestNation || !wars.atWar(an, d) || world.holdsLand(an, d, c)) continue;
+        if (an === 0 || an === bestNation || !wars.atWar(an, d) || world.closed(an, NOWHERE, d, c, BorderAct.take)) continue;
         let own = 0;
         let mine = 0;
         for (let e = first; e !== -1; e = entryNext[e]!) {

@@ -5,7 +5,7 @@
  *
  * Judged by the worker since ROADMAP R235 (ADR-1162), which sets `FormationFlag.advancing` on the snapshot's
  * formations: whether land an enemy holds can be taken today is the sim's to say. In the historical replay a front
- * the track holds (`World.holdsLand`, by cell) is one no march pushes through, and the view, which knew only who is
+ * the track holds (`World.closed`, by cell) is one no march pushes through, and the view, which knew only who is
  * at war, drew an advance for every march whose line clipped the foe's land there: on 23 November 1939 five German
  * divisions stood at Strasbourg for three weeks, each under a bold arrow over the Rhine.
  *

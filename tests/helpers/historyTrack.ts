@@ -15,7 +15,7 @@ import { HOME_MARCH, passageOf, waitsForFront } from '../../src/sim/systems/move
 import { spawnPoint } from '../../src/sim/systems/production';
 import { frontierOf, frontNeighbours } from '../../src/sim/systems/territory';
 import { FIGHT_BAND_KM, FIGHT_OUTNUMBERED, fightDaysOf } from '../../src/sim/track';
-import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
+import { BorderAct, NOWHERE, Domain, PlayerOrderKind, type World } from '../../src/sim/world';
 import { advancing } from '../../src/worker/advancing';
 import { matchColumns, referenceHolders, referenceOwners } from '../../tools/diag/historyMatch';
 import { Breaks, bondsOf, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
@@ -42,7 +42,7 @@ import { deltaE } from '../../src/shared/color';
 //           ground it stands on, since ROADMAP R239.
 //   left    no land formation stands, or waits on a march, on the ground of a foe the timeline holds its front with
 //           at two days' first hours running, in whatever cells (ROADMAP R239, ADR-1166; R243, ADR-1168), outside
-//           the area of a stage whose days are open between the two (`World.holdsGround` of its own cell): the track
+//           the area of a stage whose days are open between the two (`World.closed` of its own cell): the track
 //           sets it down behind the line at a day's first hour, and in the hour a cell is taken under it, or takes
 //           it off. Not one on a march that goes by itself, unless the two hours find it in the one place (R252c: one a
 //           fight holds up), nor one the timeline keeps where it arrived for its stage. Before R243 the bar was two
@@ -65,7 +65,7 @@ import { deltaE } from '../../src/shared/color';
 //   arrows  no land formation is drawn advancing (the worker's `advancing`, `FormationFlag.advancing`: a bold arrow) onto
 //           a cell that no holder beside it on its side may take, the timeline holding it (ROADMAP R244a, ADR-1171): as
 //           the territory system takes a cell, for the holder of a cell beside it (`frontNeighbours`) at war with the
-//           cell's holder and not held off from it there (`World.holdsLand`), the formation's men counted for that
+//           cell's holder and not held off from it there (`World.closed`), the formation's men counted for that
 //           holder (its own nation, or one it fights beside, `Wars.together`); where no cell of its side touches the
 //           one it presses on, asked of the holder of the cell its route comes to it from where that holder is of its
 //           side (ROADMAP R244c, ADR-1172: a route that comes to it corner-wise), else of its own nation (R235: on the
@@ -225,8 +225,8 @@ function leftBehind(w: World, seen: Map<number, Found>): string[] {
     const nation = c.nation[f]!;
     const cell = Math.floor(c.y[f]!) * W + ((Math.floor(c.x[f]!) % W) + W) % W;
     const holder = w.cells.controller[cell]!;
-    // Held off where it stands (`holdsGround` of its own cell): a stage's days lift the hold in the stage's area alone.
-    if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.holdsGround(nation, holder, cell)) return;
+    // Held off where it stands (`World.closed` of its own cell): a stage's days lift the hold in the stage's area alone.
+    if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.closed(nation, cell, holder, cell, BorderAct.stand)) return;
     if (w.playerOrders.get(f)?.kind === PlayerOrderKind.kept) return;
     const goes = c.moving[f] === 1 && !waitsForFront(w, f);
     const place = c.y[f]! * W + c.x[f]!;
@@ -285,7 +285,7 @@ function inContact(w: World, visit: (a: number, b: number, ca: number, cb: numbe
 /**
  * The land formations that are not held as the nation they stand for (`guest`, R243), at this day's first hour: each
  * that stands for another nation than its own against a foe's formation in its contact (`World.standsFor`), and is
- * out of the fight though one such pair is not held off as the two stand (`World.holdsHere`), or in a fight though
+ * out of the fight though one such pair is not held off as the two stand (`World.closed`), or in a fight though
  * every one is. Asked once a day, those found kept in `seen` (by formation: which of the two). One read may find a
  * formation so (the hour's ground was taken, or its foe fell, after the hour's fight); two running may not.
  */
@@ -298,7 +298,7 @@ function guests(w: World, seen: Map<number, string>): string[] {
   inContact(w, (a, b, ca, cb) => {
     const [ma, mb] = [c.nation[a]!, c.nation[b]!];
     if (w.cells.controller[ca] === ma && w.cells.controller[cb] === mb) return;
-    if (!w.holdsHere(ma, mb, ca, cb)) {
+    if (!w.closed(ma, ca, mb, cb, BorderAct.fight)) {
       open.add(a);
       open.add(b);
     }
@@ -443,7 +443,7 @@ function boldArrows(w: World): string[] {
       const an = ctl[a]!;
       if (an === 0 || !w.wars.atWar(an, d) || (an !== n && !w.wars.together(n, an, d))) continue;
       side = true;
-      if (!w.holdsLand(an, d, cell)) open = true;
+      if (!w.closed(an, NOWHERE, d, cell, BorderAct.take)) open = true;
     }
     // None of them (R244c): the holder of the cell its route comes to it from, where of its side (a march corner-wise
     // from a host's land); else its own nation (on the foe's land, a landing; the cell it stands on, come from none).
@@ -454,7 +454,7 @@ function boldArrows(w: World): string[] {
       const p = k > 0 ? ctl[path[k - 1]!]! : 0;
       if (p !== 0 && p !== n && w.wars.atWar(p, d) && w.wars.together(n, p, d)) by = p;
     }
-    if (side ? !open : w.holdsLand(by, d, cell))
+    if (side ? !open : w.closed(by, NOWHERE, d, cell, BorderAct.take))
       out.push(`arrows: a formation of ${tag(n)} is drawn advancing onto a cell of ${tag(d)} that no holder beside it on its side, or with none the holder of the cell it comes from, may take, the timeline holding it`);
   }
   return out;

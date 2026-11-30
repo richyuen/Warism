@@ -36,7 +36,7 @@ import { blocOf, netFeeds } from './systems/supply';
 import { leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
 import { applyCommand } from './tick';
 import { ATTACKERS, DEFENDERS } from './wars';
-import { Domain, FlipCause, navOf, PlayerOrderKind, portSeaOf, type World } from './world';
+import { BorderAct, Domain, FlipCause, navOf, PlayerOrderKind, portSeaOf, type World } from './world';
 
 /**
  * How many times a front sector, or a city to land by, within a war objective weighs (R62e). Its sectors take this many
@@ -1458,7 +1458,7 @@ function retreatsOff(world: World, i: number): boolean {
   const cell = f.targetCell[i]!;
   const holder = world.cells.controller[cell]!;
   const n = f.nation[i]!;
-  return holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell);
+  return holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.closed(n, cell, holder, cell, BorderAct.stand);
 }
 
 /**
@@ -1479,7 +1479,7 @@ function retreatsOff(world: World, i: number): boolean {
  * nor held up by a fight (R252c: a Bulgarian division on its way to Normandy stood in one on Germany's ground for five
  * days from Bulgaria's change of sides, and marched on into France); one aboard; one the timeline keeps where it arrived
  * for its stage (`kept`, R66d); and one in the area of a stage whose days are open between the two nations
- * (`World.holdsGround` of its own cell: it may be fighting for that land; since R243 by the cell, before it by the two
+ * (`World.closed` of its own cell: it may be fighting for that land; since R243 by the cell, before it by the two
  * nations wherever the formation stood).
  *
  * And in the hour a cell is taken by fighting (ROADMAP R243, ADR-1168; `taken`: the hour's flips, by
@@ -1503,11 +1503,11 @@ function setDownLeft(world: World, t: Track, taken?: ReadonlySet<number>): void 
     if (world.rules?.templates[f.template[i]!]?.domain !== Domain.land || world.offLand(i)) return;
     const n = f.nation[i]!;
     const holder = controller[cell]!;
-    // Held off from the holder where it stands: by its own cell (`World.holdsGround`), not by the two nations
+    // Held off from the holder where it stands: by its own cell (`World.closed`), not by the two nations
     // (`holdsPlan`). A stage's days lift the hold in the stage's area alone, and by the nations they passed over
     // every formation of the pair wherever it stood: German guests on cells Finland lost in the week of a Soviet
     // stage a front away stood there, seven mornings running (R243).
-    if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell)) return;
+    if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.closed(n, cell, holder, cell, BorderAct.stand)) return;
     if (taken !== undefined ? f.retreat[i]! > 0 && retreatsOff(world, i) : f.moving[i] === 1 && !waitsForFront(world, i) && !heldInFight(world, i)) return;
     if (world.playerOrders.get(i)?.kind === PlayerOrderKind.kept) return;
     left.push([i, holder]);

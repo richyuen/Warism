@@ -1913,7 +1913,7 @@ to 27 July 1953, then sets the world free.
   that stands in it keeps it, up to its allotment, and its formations stand one to a cell, then a second to each
   (`manHeld`). In the days of a stage between the two nations their sectors are as in any war.
   No boat lands on a coast the timeline holds its nation off from (R252b, ADR-1185): one bound for a foe's cell that
-  is no longer the nation's to take (`World.holdsLand`: the hold stands, and the cell is no open stage's land for its
+  is no longer the nation's to take (`World.closed`: the hold stands, and the cell is no open stage's land for its
   side) turns back in that hour, its transports bound for the nearest port of their nation's, and it goes ashore where
   they stand next.
   With whom a front is, for a planner, is asked at each of its plans, as a hold begins or ends and a stage's days open
@@ -1939,7 +1939,7 @@ to 27 July 1953, then sets the world free.
   So is any land formation that a day's first hour finds standing, waiting on a march, or held up on one by a fight
   (R252c), on the ground of a foe its nation holds a front with, outside the area of a stage whose days are open
   between the two (R239, ADR-1166, `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it,
-  a hold or a change of sides declared where it stood; by its own cell since R243, `World.holdsGround`: a stage's days
+  a hold or a change of sides declared where it stood; by its own cell since R243, `World.closed`: a stage's days
   lift the hold in the stage's area alone); not one on a march that goes by itself, nor one a `forces` event keeps for
   its stage. And in the hour a cell is taken by fighting, each formation standing on it that is held off from its
   taker there, on a march or not (R243, ADR-1168, `Track.groundTaken`: a guest on an ally's fought front falls back

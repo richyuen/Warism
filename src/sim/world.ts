@@ -884,6 +884,12 @@ import type { SeaControl } from './systems/seaControl';
  * mission; `called`: transports a player's landing called or holds (ROADMAP R33d, R43-N1), the AI's again
  * when standing with no landing and nobody aboard, where a fleet the player ordered keeps its order.
  */
+/** What a closed border of the historical track's is asked about (`World.closed`, ROADMAP R265): a shot across it, ground of the foe's stood on, a cell taken, an attack planned or a way made. */
+export const BorderAct = { fight: 0, stand: 1, take: 2, plan: 3 } as const;
+export type BorderActId = (typeof BorderAct)[keyof typeof BorderAct];
+/** No cell (`World.closed`): the nation itself is asked, wherever it stands. */
+export const NOWHERE = -1;
+
 export const PlayerOrderKind = { march: 0, rebase: 1, mission: 2, called: 3, kept: 4 } as const;
 export type PlayerOrderKind = (typeof PlayerOrderKind)[keyof typeof PlayerOrderKind];
 
@@ -1537,51 +1543,45 @@ export class World {
   }
 
   /**
-   * Whether `a` (its formation in cell `ca`) and `b` (in `cb`) do not fight on land (ROADMAP R62f2): a hold stands
-   * between them, not lifted there in the days before a stage (R66d, `Track.fightOpen`).
+   * Whether the border between where `a` stands (cell `ca`) and where `b` stands (`cb`) is closed to `act` by the
+   * historical track (ROADMAP R265, ADR-1195): the one question of the holds. Each is taken for the nation it stands
+   * for there (`standsFor`: an ally's on that ally's land), a hold of the timeline stands between the two, and no
+   * stage's days open it to that act (`Opens`). NOWHERE for a cell: the nation itself, wherever it stands. False in
+   * every other world.
    */
-  holdsAt(a: number, b: number, ca: number, cb: number): boolean {
-    return this.holds(a, b) && !this.track!.fightOpen(this, a, b, ca, cb);
+  closed(a: number, ca: number, b: number, cb: number, act: BorderActId): boolean {
+    if (this.track === null) return false;
+    const x = this.standsFor(a, ca, b);
+    const y = this.standsFor(b, cb, a);
+    if (!this.holds(x, y)) return false;
+    const t = this.track;
+    switch (act) {
+      case BorderAct.fight:
+        return !t.fightOpen(this, x, y, ca, cb);
+      case BorderAct.stand:
+        return !t.groundOpen(this, x, y, cb);
+      case BorderAct.take:
+        return !t.takeOpen(this, x, y, cb);
+      case BorderAct.plan:
+        return !t.pairOpen(this, x, y);
+    }
   }
 
   /**
-   * Whether a land formation of `n` on `holder`'s cell `c`, the two at war, is held off there from its holder (R239): the
-   * historical track sets it down behind the line. Asked of the ground it stands on, where `holdsAt` is asked of a
-   * fight: a stage's days lift it for the taker's side and its foes alone (`Track.groundOpen`, R245).
-   */
-  holdsGround(n: number, holder: number, c: number): boolean {
-    return this.holds(n, holder) && !this.track!.groundOpen(this, n, holder, c);
-  }
-
-  /**
-   * The nation a land formation of `n` in cell `c` is taken for against foe `m` in a fight (ROADMAP R243, ADR-1168):
-   * on the land of an ally in its war with `m` (`Wars.together`: on one side, both at war with `m`), that ally; else
-   * `n`. Where a formation stands decides how the historical track holds it, not whose it is: a guest on an ally's
-   * front has that ally's front, fought or frozen.
+   * The nation a land formation of `n` in cell `c` is taken for against foe `m` (ROADMAP R243, ADR-1168): on the land
+   * of an ally in its war with `m` (`Wars.together`: on one side, both at war with `m`), that ally; else `n`. Where a
+   * formation stands decides how the historical track holds it, not whose it is: a guest on an ally's front has that
+   * ally's front, fought or frozen.
    */
   standsFor(n: number, c: number, m: number): number {
+    if (c === NOWHERE) return n;
     const h = this.cells.controller[c]!;
     return h !== 0 && h !== n && this.wars.together(n, h, m) ? h : n;
   }
 
-  /**
-   * Whether a land formation of `a` in cell `ca` and one of `b` in `cb`, their nations at war, do not fight (R243):
-   * `holdsAt` asked of the nations the two stand for where they stand (`standsFor`). A German division on Finland's
-   * land fights the Soviet Union beside Finland once the Finnish front's hold has ended, the Eastern Front's still
-   * standing; one on Finland's frozen front does not, Germany's own front free.
-   */
-  holdsHere(a: number, b: number, ca: number, cb: number): boolean {
-    return this.steered && this.holdsAt(this.standsFor(a, ca, b), this.standsFor(b, cb, a), ca, cb);
-  }
-
-  /** Whether `a` plans no attack on `b` (R62f2): a hold stands, no stage's window open between them (R66d). */
+  /** Whether `a` plans no attack on `b`, nor makes a way over its land (R62f2, R236): asked of the two nations, wherever they stand (ADR-1195). */
   holdsPlan(a: number, b: number): boolean {
-    return this.holds(a, b) && !this.track!.pairOpen(this, a, b);
-  }
-
-  /** Whether `an` takes no cell `c` from `d` (R62f2): a hold stands, not lifted for that cell (R66d, `Track.takeOpen`). */
-  holdsLand(an: number, d: number, c: number): boolean {
-    return this.holds(an, d) && !this.track!.takeOpen(this, an, d, c);
+    return this.closed(a, NOWHERE, b, NOWHERE, BorderAct.plan);
   }
 
   /** The weight of a place (cells) to nation `n`'s plans: the historical track's objectives (ROADMAP R62e), else 1. */

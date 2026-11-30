@@ -6,7 +6,7 @@ import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { CONTACT_CELLS } from '../../src/sim/systems/elements';
 import { FALL_BACK_CELLS, FIGHT_DAYS, SET_DOWN_PER_CELL, TRACK_PROBE } from '../../src/sim/track';
-import { Domain, FlipCause, type World } from '../../src/sim/world';
+import { BorderAct, Domain, FlipCause, NOWHERE, type World } from '../../src/sim/world';
 import { isLand } from '../../src/shared/terrain';
 import { assets1938 } from '../helpers/earth';
 
@@ -126,7 +126,7 @@ describe("a formation on an ally's land is held as that ally is (ROADMAP R243)",
         put(w, german!, q);
         if (company !== 'alone') put(w, pole!, p);
         expect(w.standsFor(CZS, p, GER)).toBe(POL);
-        expect(w.holdsHere(CZS, GER, p, q)).toBe(false);
+        expect(w.closed(CZS, p, GER, q, BorderAct.fight)).toBe(false);
         const fs = company === 'alone' ? [czech!, german!] : [czech!, german!, pole!];
         const got = fought(sim, fs, 6);
         expect(got.hours, 'the hours each was in the fight').toEqual(fs.map(() => 6));
@@ -145,7 +145,7 @@ describe("a formation on an ally's land is held as that ally is (ROADMAP R243)",
         put(w, czech!, p);
         put(w, german!, q);
         if (company !== 'alone') put(w, pole!, p);
-        expect(w.holdsHere(CZS, GER, p, q)).toBe(true);
+        expect(w.closed(CZS, p, GER, q, BorderAct.fight)).toBe(true);
         const fs = company === 'alone' ? [czech!, german!] : [czech!, german!, pole!];
         const got = fought(sim, fs, 6);
         expect(got.hours, 'the hours each was in a fight').toEqual(fs.map(() => 0));
@@ -185,14 +185,14 @@ describe("a formation on an ally's land is held as that ally is (ROADMAP R243)",
     const [p, q] = sideBySide(w, POL, GER, [], (x, y) => x >= 1100 && x <= 1125 && y >= 262 && y <= 285);
     put(w, czech!, p);
     put(w, german!, q);
-    expect(w.holdsHere(CZS, GER, p, q), 'before the days of the stage').toBe(true);
+    expect(w.closed(CZS, p, GER, q, BorderAct.fight), 'before the days of the stage').toBe(true);
     expect(fought(sim, [czech!, german!], 6).hours).toEqual([0, 0]);
     // The stage's days: the hold is lifted there for Germany's side and their foes (R66d).
     sim.step(OPEN + 5 - sim.tick, quiet);
     expect(w.holdsPlan(POL, GER), "the stage's days are open").toBe(false);
     put(w, czech!, p);
     put(w, german!, q);
-    expect(w.holdsHere(CZS, GER, p, q), 'in the days of the stage').toBe(false);
+    expect(w.closed(CZS, p, GER, q, BorderAct.fight), 'in the days of the stage').toBe(false);
     const got = fought(sim, [czech!, german!], 3);
     expect(got.hours).toEqual([3, 3]);
   }, 300_000);
@@ -435,7 +435,7 @@ describe('a guest falls back with its host\'s line: set down in the hour a cell 
     // that its days open (ADR-977).
     const ring: [number, number][] = [[12.3, 50.6], [14.0, 50.6], [14.0, 49.2], [12.3, 49.2]];
     const elsewhere: Event = { date: '1938-01-15', hour: 1, kind: 'occupy', by: 'GER', of: ['CZS'], ring };
-    const there = (w: World, c: number): boolean => w.holdsAt(CZS, GER, c, c);
+    const there = (w: World, c: number): boolean => w.closed(CZS, NOWHERE, GER, c, BorderAct.stand);
     const { sim, czechs, p } = pressed([WAR, hold('CZS'), elsewhere], OPEN + 5, { guests: 2, inside: (x, y, w) => there(w, y * w.cells.w + x) });
     const w = sim.world;
     const W = w.cells.w;

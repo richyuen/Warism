@@ -35,7 +35,7 @@ import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { hash32, hashToUnit } from '../core/hash';
 import { TERRAIN_IDS } from '../../shared/terrain';
-import { airOf, ARM_ALL, ARM_ARMOUR, ARM_ARTILLERY, ARM_AT, ARM_INFANTRY, type UnitRule, type World } from '../world';
+import { airOf, ARM_ALL, ARM_ARMOUR, ARM_ARTILLERY, ARM_AT, ARM_INFANTRY, BorderAct, type UnitRule, type World } from '../world';
 import { airSuperiority } from './airSuperiority';
 import { applyLoss, applyWholeLoss, cellDist as dist, CONTACT_CELLS, deployAll, elementIndex, elementPlace, settleFormation, slotCount } from './elements';
 import { MAJOR_LOSS_MULT, updateMajorBattles } from './majorBattles';
@@ -211,7 +211,7 @@ export function findBattles(world: World): number[][] {
     return r;
   };
   // R72c: what two nations are to each other in this call (it changes no war, hold or overlord), by nation pair: 0 not
-  // yet asked, NOT_AT_WAR, FIGHT, or HELD (a hold stands: asked again by the cells, `holdsAt`). Was asked of each pair
+  // yet asked, NOT_AT_WAR, FIGHT, or HELD (a hold stands: asked again by the cells, `World.closed`). Was asked of each pair
   // of formations, most of a front's pairs of one nation or of allies.
   const hw = world.nations.highWater;
   if (relations.length < hw * hw) relations = new Uint8Array(hw * hw);
@@ -239,7 +239,7 @@ export function findBattles(world: World): number[][] {
       // are held as their nations are (`r`, as before).
       const sa = stood[a] === ma ? ma : world.standsFor(ma, cellOf(a), mb);
       const sb = stood[b] === mb ? mb : world.standsFor(mb, cellOf(b), ma);
-      if (sa === ma && sb === mb ? r === HELD && world.holdsAt(ma, mb, cellOf(a), cellOf(b)) : world.holdsAt(sa, sb, cellOf(a), cellOf(b))) return;
+      if ((sa !== ma || sb !== mb || r === HELD) && world.closed(ma, cellOf(a), mb, cellOf(b), BorderAct.fight)) return;
     }
     let dx = Math.abs(c.x[a]! - c.x[b]!);
     if (dx > w / 2 && looping) dx = w - dx;

@@ -1270,6 +1270,16 @@ holds, and it is a blocking regression.
   ADR that says why; the replay's ten-year tests, the census and the checker's six seeds at their bars; R263's
   comparison without a red line; the tick of 1938 to 1945 within 3 %; the pin unchanged; SPEC §7.7. Several sittings
   (its cost as read, ADR-1170). The stop: three failed attempts, or a missed bar, is a BLOCKERS entry and the next item.
+  - [x] R265a **One question** (ADR-1195): `World.closed(a, cell, b, cell, act)` answers the fight, the ground stood on,
+    land taken, plans; `holdsAt`, `holdsHere`, `holdsGround` and `holdsLand` gone, `holdsPlan` it asked of no place. AT:
+    no course changes: the checker's six seeds to 1991 on the hashes of R260b, and the pin.
+    - Done (2026-11-30): six seeds (1938, 1 to 5) to 1991 on the hashes of R260b (2515316718, 1057456935, 409393840, 141137442,
+      3797032779, 2705180211), 0 lines; the replay's unit tests as they were but for the question's name.
+  - [ ] R265b **Ways and the step before a foe's cell by the border** (R244b's item and AT, below; ADR-1195): a step from
+    the land of an ally whose front with a foe is held onto that foe's land is closed to a nation free against it,
+    in `findPath` by the two cells' holders and in the march under way; from its own land and its other allies' open.
+  - [ ] R265c **The AT's formations placed by hand**: one on each side of a held border, its own nation's, a guest's
+    and a stranger's, on two fronts and two seeds, does not cross, shoot, plan or take; the tick; SPEC §7.7.
 - [ ] R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
   probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
   (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);

@@ -1594,3 +1594,9 @@
   their dates; the Finnish front's armies march south in September 1944. Own seed's hunger of 1942: 1,977k -> 0.
 - The checker's `pocket`, four hunger bars in the ten-year test, pictures in `docs/evidence/R260/`. Figures in ROADMAP.
 - Put to the user: the red lines left (ADR-1194), Normandy 158 (173), ADR-1193's point. **Next: R265 with R244b.**
+
+## 2026-11-30 — R265a: the holds asked by one question of a border (ADR-1195)
+
+- R265's first sitting: the callers and the ADRs read, three parts. Most of the cure stood already; ways and the step
+  are left (R265b, R244b's). R244b's marches traced to their order: the planner's, all.
+- `World.closed` with its act: the six seeds' hashes to 1991 R260b's. **Next: R265b.**

@@ -6,7 +6,7 @@ import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { FIGHT_BAND_KM, FIGHT_DAYS, FIGHT_OUTNUMBERED } from '../../src/sim/track';
-import { Domain, PlayerOrderKind, type World } from '../../src/sim/world';
+import { BorderAct, Domain, PlayerOrderKind, type World } from '../../src/sim/world';
 import { assets1938 } from '../helpers/earth';
 
 // ROADMAP R66d (ADR-974): for FIGHT_DAYS before an `occupy` stage its area's hold is lifted for its taker's side and
@@ -132,7 +132,7 @@ describe('a window of fighting before a stage (ROADMAP R66d)', () => {
     };
     // The Luxembourgers in the area are under a third of the Germans there.
     expect(men(LUX)).toBeLessThan(men(GER) * FIGHT_OUTNUMBERED);
-    expect(w.holdsAt(LUX, GER, 0, 0)).toBe(true);
+    expect(w.closed(LUX, 0, GER, 0, BorderAct.fight)).toBe(true);
     while (sim.tick < STAGE) {
       sim.step(1, quiet);
       w.formations.forEach((i) => {

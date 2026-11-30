@@ -270,7 +270,7 @@ describe('which marches are advances, and where each presses (R96: onto land an 
   });
 
   // ROADMAP R235 (ADR-1162): land an enemy holds that cannot be taken today is no advance's. The worker asks the world
-  // (`World.holdsLand`: a front the historical track holds); here, nation 2's land from row 60 south.
+  // (`World.closed`: a front the historical track holds); here, nation 2's land from row 60 south.
   it('the first cell of the enemy that the march comes to may not be taken: no advance, whatever lies beyond', () => {
     const takes = (_holder: number, c: number): boolean => Math.floor(c / W) < 60;
     // Over the front where the land may be taken.
