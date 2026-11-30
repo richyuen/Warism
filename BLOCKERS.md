@@ -11,8 +11,9 @@ resolved is marked **RESOLVED** with the date and fix and moved to `docs/BLOCKER
 - **What was read:** 173 with R260a, R260c and the rings of the draft; 158 once the German stages' rings take in the
   Crimea's southern tip (a Soviet cell at Yalta before). Sixteen seeds: mean 165, least 146; HEAD on six: 159, 147.
   With R266 and R265b (2026-11-30) the own seed reads 153, least of sixteen 148.
+  With R254, R255, R250 and R249 (2026-11-30) it reads 188, over the bar; least of sixteen 148, mean 164.
   The replay's standing bar (67) holds.
-- **The user's decision:** the figure (153 now) is accepted, or the tip is left out and the replay proved again. R260's
+- **The user's decision:** the bar as met by that course (188) is accepted, or the tip is left out and the replay proved again. R260's
   code is in meanwhile; its box is open; the loop takes R265 with R244b.
 
 ### R265: R263's "without a red line" and the tick of seed 3 (2026-11-30)

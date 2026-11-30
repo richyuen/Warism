@@ -127,6 +127,12 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   // land formations ashore on three dates, those within 150 km of Chittagong and of Gibraltar. [What, in all, at the two.]
   const piled: [string, number, number, number][] = [];
   const PILES = [[91.9, 22.2], [-5.4, 36.2]] as const;
+  // The American army where the timeline takes land for it (R254): its land formations ashore in Italy on 1 January 1944 and
+  // 1945, and in the Pacific's west (east of 95 E to the date line, south of 50 N) on the latter. Freed Belgium and Luxembourg (R255):
+  // at war with Germany on 1 January 1945; of the British and Canadians ashore in the West that day, those within 100 km of a
+  // cell of Germany's. [What, in Italy, in the Pacific; those in the West, of them near.]
+  const placed: [string, number, number][] = [];
+  let lowlands: [boolean, boolean, number, number] = [false, false, 0, 0];
   // The victors' armies at the surrender (R251, ADR-1188): of the land formations ashore in Europe (35° to 60° N, 11° W to 45° E)
   // at the first hour of 8 May 1945, by nation, their men then and on 15 June, wherever they stand; and how many of the
   // Americans stand on American ground then (the zone). The armies with no home left to go to: Vichy's land formations in
@@ -195,6 +201,28 @@ it('1938-39: the land owned as history had it, and the events fire on their date
             });
           });
           piled.push([`${t} ${date}`, all, near[0]!, near[1]!]);
+        }
+      }
+      if (date === '1944-01-01' || date === '1945-01-01') {
+        const c = w.formations.cols;
+        const [italy, pacific, west, german] = [[0], [0], [] as [number, number][], [] as [number, number][]];
+        w.formations.forEach((i) => {
+          if (w.rules?.templates[c.template[i]!]?.domain !== 0 || w.offLand(i)) return;
+          const at = unproject(c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h) as [number, number];
+          const on = w.cells.controller[Math.floor(c.y[i]!) * SIZE_1938.w + Math.floor(c.x[i]!)];
+          if (c.nation[i] === id('USA') && (on === id('ITA') || on === id('RSI')) && at[0] < 19) italy[0]!++;
+          if (c.nation[i] === id('USA') && at[0] >= 95 && at[1] < 50) pacific[0]!++;
+          // France and the Low Countries, not Britain.
+          if ((c.nation[i] === id('ENG') || c.nation[i] === id('CAN')) && at[0] > -2 && at[0] < 10 && at[1] > 46 && at[1] < 54 && !(at[0] < 1.8 && at[1] > 50.6)) west.push(at);
+        });
+        placed.push([date, italy[0]!, pacific[0]!]);
+        if (date === '1945-01-01') {
+          for (let k = 0; k < w.cells.controller.length; k++) {
+            if (w.cells.controller[k] !== id('GER')) continue;
+            const q = unproject(((k % SIZE_1938.w) + 0.5) / SIZE_1938.w, (Math.floor(k / SIZE_1938.w) + 0.5) / SIZE_1938.h) as [number, number];
+            if (q[0] < 12 && q[1] > 46) german.push(q);
+          }
+          lowlands = [w.wars.atWar(id('BEL'), id('GER')), w.wars.atWar(id('LUX'), id('GER')), west.length, west.filter((x) => german.some((q) => km(x, q) <= 100)).length];
         }
       }
       if (['1944-01-15', '1944-06-15', '1944-07-01', '1944-10-01'].includes(date)) manned.push([date, eastFront(w)]);
@@ -467,6 +495,15 @@ it('1938-39: the land owned as history had it, and the events fire on their date
     const [, n, near] = yanks.find((y) => y[0] === d)!;
     expect(near, `${d}, of ${n} within 200 km of the line`).toBeGreaterThanOrEqual(n / 2);
   }
+  process.stderr.write(`Americans in Italy, in the Pacific's west: ${placed.map(([d, a, b]) => `${d} ${a}, ${b}`).join('; ')}. Belgium and Luxembourg at war on 1 January 1945: ${lowlands[0]}, ${lowlands[1]}; of ${lowlands[2]} British and Canadians in the West within 100 km of Germany's cells: ${lowlands[3]}
+`);
+  // R254 and R255.
+  expect(placed.length).toBe(2);
+  for (const [d, italy] of placed) expect(italy, `${d}, Americans in Italy`).toBeGreaterThanOrEqual(4);
+  expect(placed[1]![2], 'Americans in the Pacific').toBeGreaterThanOrEqual(10);
+  expect(lowlands.slice(0, 2)).toEqual([true, true]);
+  expect(lowlands[2]).toBeGreaterThan(0);
+  expect(lowlands[3]).toBeGreaterThanOrEqual((2 * lowlands[2]) / 3);
   expect(algeria.length).toBe(17);
   for (const [d, n] of algeria) expect(n, `${d}, in Algeria`).toBeLessThanOrEqual(2);
   process.stderr.write(`The men of 8 May 1945 in Europe on 15 June: ${brought.map(([t, was, now]) => `${t} ${Math.round(was / 1000)}k to ${Math.round(now / 1000)}k (${((100 * now) / was).toFixed(1)} %)`).join(', ')}; Americans in their zone ${zone.join(' of ')}; no home: ${homeless.map(([t, n]) => `${t} ${n}`).join(', ')}

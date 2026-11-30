@@ -1,0 +1,8 @@
+against before: HEAD (54826dd7): 6 red of 364, 4 of them within the seeds' spread
+  RED Western Front, 1945-03-20: Axis share of the line within 100 km, %: 1 96 -> 35, 3 96 -> 0, 5 65 -> 39, 1938 91 -> 78
+  RED Western Front, 1945-03-20: Axis men within 200 km: 1 37k -> 5k, 3 47k -> 5k
+  RED (within the spread) Eastern Front, 1944-06-15: Soviet share of the line within 100 km, %: 1 70 -> 59, 5 72 -> 63
+  RED (within the spread) Eastern Front, 1944-10-01: Axis men within 200 km: 1 454k -> 382k, 3 399k -> 345k
+  RED (within the spread) China Front, 1945-03-20: Chinese share of the line within 100 km, %: 1 45 -> 34, 1938 54 -> 46
+  RED (within the spread) China Front, 1945-03-20: Chinese share of the line within 200 km, %: 1 59 -> 52, 5 64 -> 56
+done: 29 red, 218 s

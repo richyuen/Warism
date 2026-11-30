@@ -7854,6 +7854,20 @@
    "note": "Torch: Algeria"
   },
   {
+   "date": "1942-11-08",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    -7.35,
+    33.2
+   ],
+   "note": "Torch: the American divisions at Casablanca",
+   "kept": "1943-08-17"
+  },
+  {
    "date": "1942-11-11",
    "kind": "occupy",
    "by": "GER",
@@ -8021,6 +8035,20 @@
    "beside": "ENG",
    "against": "GER",
    "note": "France at war again"
+  },
+  {
+   "date": "1942-11-13",
+   "hour": 4,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 3,
+   "at": [
+    6.61,
+    36.37
+   ],
+   "note": "The American II Corps in eastern Algeria",
+   "kept": "1943-05-13"
   },
   {
    "date": "1942-11-15",
@@ -10144,6 +10172,19 @@
    ]
   },
   {
+   "date": "1943-08-15",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 1,
+   "at": [
+    173.2,
+    52.9
+   ],
+   "kept": "1945-09-02"
+  },
+  {
    "date": "1943-08-17",
    "kind": "withdraw",
    "nation": "GER",
@@ -10218,6 +10259,45 @@
     ]
    ],
    "note": "Sicily"
+  },
+  {
+   "date": "1943-08-17",
+   "hour": 2,
+   "kind": "withdraw",
+   "nation": "USA",
+   "ring": [
+    [
+     -13.5,
+     38.0
+    ],
+    [
+     11.9,
+     38.0
+    ],
+    [
+     11.9,
+     27.5
+    ],
+    [
+     -13.5,
+     27.5
+    ]
+   ],
+   "note": "The Americans of North Africa to Sicily"
+  },
+  {
+   "date": "1943-08-17",
+   "hour": 3,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 4,
+   "at": [
+    13.75,
+    37.6
+   ],
+   "note": "The American Seventh Army in Sicily",
+   "kept": "1943-10-13"
   },
   {
    "date": "1943-08-31",
@@ -10999,6 +11079,45 @@
     ]
    ],
    "note": "Sicily"
+  },
+  {
+   "date": "1943-10-13",
+   "hour": 2,
+   "kind": "withdraw",
+   "nation": "USA",
+   "ring": [
+    [
+     12.2,
+     38.4
+    ],
+    [
+     15.7,
+     38.4
+    ],
+    [
+     15.7,
+     36.5
+    ],
+    [
+     12.2,
+     36.5
+    ]
+   ],
+   "note": "The Americans of Sicily to Naples"
+  },
+  {
+   "date": "1943-10-13",
+   "hour": 3,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 5,
+   "at": [
+    14.33,
+    41.07
+   ],
+   "note": "The American Fifth Army at Naples and Caserta",
+   "kept": "1945-05-09"
   },
   {
    "date": "1943-10-15",
@@ -11784,6 +11903,20 @@
    "note": "Hollandia"
   },
   {
+   "date": "1944-04-24",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 4,
+   "at": [
+    140.5,
+    -2.6
+   ],
+   "note": "The American Sixth Army at Hollandia",
+   "kept": "1945-02-27"
+  },
+  {
    "date": "1944-05-15",
    "kind": "forces",
    "nation": "SOV",
@@ -12427,6 +12560,42 @@
    "note": "Rome falls to the Allies"
   },
   {
+   "date": "1944-06-04",
+   "hour": 1,
+   "kind": "redeploy",
+   "nation": "USA",
+   "from": [
+    [
+     11.5,
+     42.6
+    ],
+    [
+     16.5,
+     42.6
+    ],
+    [
+     16.5,
+     39.5
+    ],
+    [
+     11.5,
+     39.5
+    ]
+   ],
+   "share": 1,
+   "to": [
+    [
+     12.9,
+     41.5
+    ],
+    [
+     12.1,
+     42.4
+    ]
+   ],
+   "note": "The American Fifth Army to Rome"
+  },
+  {
    "date": "1944-06-05",
    "hour": 23,
    "kind": "forces",
@@ -12750,6 +12919,19 @@
    "note": "Sansapor"
   },
   {
+   "date": "1944-07-30",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 1,
+   "at": [
+    132.1,
+    -0.5
+   ],
+   "kept": "1945-02-27"
+  },
+  {
    "date": "1944-08-01",
    "kind": "forces",
    "nation": "USA",
@@ -12800,6 +12982,20 @@
     ]
    ],
    "note": "Guam"
+  },
+  {
+   "date": "1944-08-10",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    144.8,
+    13.5
+   ],
+   "note": "The American III Amphibious Corps on Guam",
+   "kept": "1945-06-22"
   },
   {
    "date": "1944-08-15",
@@ -13202,6 +13398,42 @@
     ]
    ],
    "note": "Bagration and Lvov-Sandomierz; Romania"
+  },
+  {
+   "date": "1944-08-31",
+   "hour": 1,
+   "kind": "redeploy",
+   "nation": "USA",
+   "from": [
+    [
+     10.5,
+     43.0
+    ],
+    [
+     16.5,
+     43.0
+    ],
+    [
+     16.5,
+     39.5
+    ],
+    [
+     10.5,
+     39.5
+    ]
+   ],
+   "share": 1,
+   "to": [
+    [
+     11.25,
+     43.77
+    ],
+    [
+     10.6,
+     43.65
+    ]
+   ],
+   "note": "The American Fifth Army to the Gothic line"
   },
   {
    "date": "1944-08-31",
@@ -14064,6 +14296,20 @@
    "note": "Leyte"
   },
   {
+   "date": "1944-12-25",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 5,
+   "at": [
+    124.95,
+    11.1
+   ],
+   "note": "The American Sixth Army on Leyte",
+   "kept": "1945-02-27"
+  },
+  {
    "date": "1945-01-20",
    "kind": "leave",
    "nations": [
@@ -14494,6 +14740,20 @@
    "against": "JAP"
   },
   {
+   "date": "1945-02-27",
+   "hour": 6,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 5,
+   "at": [
+    121.0,
+    14.75
+   ],
+   "note": "The American Sixth Army on Luzon",
+   "kept": "1945-09-02"
+  },
+  {
    "date": "1945-03-09",
    "kind": "transfer",
    "to": "ROM",
@@ -14700,6 +14960,42 @@
     ]
    ],
    "note": "The north freed: the Italian Social Republic ends"
+  },
+  {
+   "date": "1945-04-25",
+   "hour": 1,
+   "kind": "redeploy",
+   "nation": "USA",
+   "from": [
+    [
+     9.5,
+     44.2
+    ],
+    [
+     16.5,
+     44.2
+    ],
+    [
+     16.5,
+     39.5
+    ],
+    [
+     9.5,
+     39.5
+    ]
+   ],
+   "share": 1,
+   "to": [
+    [
+     11.34,
+     44.5
+    ],
+    [
+     11.0,
+     45.44
+    ]
+   ],
+   "note": "The American Fifth Army to the Po"
   },
   {
    "date": "1945-04-27",
@@ -14935,6 +15231,31 @@
     ]
    ],
    "note": "Istria and Trieste, Italian until the treaty"
+  },
+  {
+   "date": "1945-05-02",
+   "hour": 1,
+   "kind": "withdraw",
+   "nation": "USA",
+   "ring": [
+    [
+     9.0,
+     46.4
+    ],
+    [
+     16.5,
+     46.4
+    ],
+    [
+     16.5,
+     39.5
+    ],
+    [
+     9.0,
+     39.5
+    ]
+   ],
+   "note": "The American Fifth Army out of Italy"
   },
   {
    "date": "1945-05-03",
@@ -15818,8 +16139,16 @@
      46.2
     ],
     [
-     7.0,
+     9.0,
      46.2
+    ],
+    [
+     9.0,
+     45.0
+    ],
+    [
+     7.0,
+     45.0
     ],
     [
      7.0,
@@ -15967,6 +16296,19 @@
    ]
   },
   {
+   "date": "1945-05-08",
+   "hour": 6,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 5,
+   "at": [
+    13.04,
+    47.8
+   ],
+   "note": "The American Fifth Army to its zone of Austria"
+  },
+  {
    "date": "1945-06-22",
    "kind": "occupy",
    "by": "USA",
@@ -15992,6 +16334,20 @@
     ]
    ],
    "note": "Okinawa"
+  },
+  {
+   "date": "1945-06-22",
+   "hour": 1,
+   "kind": "forces",
+   "nation": "USA",
+   "template": "infantry_div",
+   "count": 3,
+   "at": [
+    127.8,
+    26.4
+   ],
+   "note": "The American Tenth Army on Okinawa",
+   "kept": "1945-09-02"
   },
   {
    "date": "1945-07-05",

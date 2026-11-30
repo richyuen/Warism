@@ -1340,7 +1340,7 @@ holds, and it is a blocking regression.
   January 1941 that case has 3 marches at the two lines, its floor; R246b from May 1941. R252a's: on the own seed to
   July 1945 132 marches of a week or more and 4,486 formation-days, 50 and 2,485 before it; the case finds its day
   since, the first of days ten apart from 27 September 1940 with three.)
-- [ ] R254 **In the replay the United States has no army in the Pacific, in Tunisia or in Italy** (found by R253's proof;
+- [x] R254 **In the replay the United States has no army in the Pacific, in Tunisia or in Italy** (found by R253's proof;
   ADR-1184). The stages there take the land for it by the timeline (Morocco, Attu and Kiska, Sicily, Hollandia,
   Sansapor, Guam, Leyte, Okinawa), and no division of its stands on it: since R253 none is shipped to a front the
   timeline holds, and the timeline's American `forces` are the 15 of Normandy. Read on eight seeds: of 120 to 125
@@ -1350,6 +1350,16 @@ holds, and it is a blocking regression.
   to 5 at least 10 American formations in the Pacific west of Hawaii on 1 January 1945, and at least 4 in Italy on 1
   January 1944 and 1945; a test red before; the replay's ten-year tests green with their figures, D-Day's bar, the
   census at its bars; the checker's six seeds; the pin unchanged.
+  - Done (2026-11-30, ADR-1198). Seeds 1938 and 1 to 5: 5 Americans in Italy on 1 January 1944 and 1945, 12 in the Pacific's west
+    on 1 January 1945 (0 and 0). The ten-year match asks it (red before). Pictures: `docs/evidence/R254/`.
+  - The group's proof (R249, R250, R255 and R254, together): the checker's six seeds to 1991 0 lines; the ten-year tests green, no
+    WARNING (Axis hunger of 1942 0k, German 1943 1k, 1944 6k; Paris 16 June 1940, 840 cells; coverage of 1944 86, 78, 81, 96 %);
+    the census on sixteen seeds near 22.7 of 24.0, engaged 16.8, samples 459 (21.8, 16.9, 446), least near share 0.913, D-Day
+    188 on the own seed, least 148; R263 against HEAD 6 red, 4 within the spread; two beyond: the Axis's men and share in the
+    West on 20 March 1945. Read on nine seeds they are 0 to 45k on HEAD (mean 17k) and 0 to 18k here (mean 4k): the last
+    divisions left there march east in the first days of March. Of the four items R255 alone keeps 17k, R250 and R254 alone
+    13k and 14k (five seeds, HEAD 24k on those): no one line of them is its cause. `docs/evidence/R254/red-lines.txt`; put to the user.
+    The tick, own seed, pairs at once, cores swapped: +1.2 and +0.3 %. Five specs by hand 15 of 15, on starts built anew.
 - [x] R255 **In the replay freed Belgium and Luxembourg are neutral** (found by R252's read). Born in September 1944 they
   join no war: on 1 January 1945 28 cells of Germany's border are Belgium's and 4 Luxembourg's, at peace (the
   Netherlands on 5 May 1945), and the line in the West is France's 24 cells from Luxembourg to Basel. So no army of

@@ -1626,3 +1626,8 @@
 ## 2026-11-30 — R255: freed Belgium and Luxembourg fight Germany (ADR-1198)
 
 - Proof with R254.
+
+## 2026-11-30 — R254: the United States' divisions in the Pacific, Tunisia and Italy (ADR-1198); the group's proof
+
+- Specs by hand: arrowReach, arrowsHeld, replayYear, scenario1938h, trackView (15 of 15). The own seed's Normandy reads 188
+  (bar 173 of R260). **Next: R256 (moves the pin).**
