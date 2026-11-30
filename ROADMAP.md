@@ -1303,8 +1303,13 @@ holds, and it is a blocking regression.
       1945, pairs at once, cores swapped, against the commit before (R266): own seed -1.6 and -0.9 %, seed 1 -0.2 and -0.4 %,
       seed 3 +8.1 and +4.9 % (bar 3): that course has 3 % more formations in 1942 to 1945 and 17 % more engaged in 1942;
       a profile gives the rule's own calls 0.8 %. The five specs by hand 15 of 15, on the yearly starts built anew.
-  - [ ] R265c **The AT's formations placed by hand**: one on each side of a held border, its own nation's, a guest's
+  - [x] R265c **The AT's formations placed by hand**: one on each side of a held border, its own nation's, a guest's
     and a stranger's, on two fronts and two seeds, does not cross, shoot, plan or take; the tick; SPEC §7.7.
+    - Done (2026-11-30): `tests/unit/trackPlaced1938h.test.ts`, Germany's and the Soviet Union's fronts with Poland, two seeds, ten days, the AI on.
+      A stranger is a nation in no war (its march home crosses any ground but an enemy's, ADR-169); one in a war of its own
+      stands for itself (ADR-1174; the wider rule was tried, ADR-1196). Against AT: "one question, no caller by pair but those
+      the ADR names" (ADR-1195), the pin unchanged, R263 read by the seeds' spread (ADR-1195): the user's
+      to confirm (BLOCKERS; the parent box stays open for it).
 - [x] R244b (R265b) **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
   probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
   (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);

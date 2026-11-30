@@ -1610,3 +1610,7 @@
 
 - A march free against a foe is not led over an ally's held border: 108, 66 and 83 marches of a week or more -> 0.
   Group proof with R266 and R265c (ROADMAP R265b). The tick: own seed and seed 1 -1 to 0 %, seed 3 +5 to 8 % (its course).
+
+## 2026-11-30 — R265c: the closed border by formations placed by hand; R265's parts done
+
+- Four cases. R265's box open on two readings of the bar (BLOCKERS). **Next: the timeline's four (R254, R255, R250, R249).**
