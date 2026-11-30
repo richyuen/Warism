@@ -132,31 +132,41 @@ test('the replay: no bold arrow across a held front, at any zoom; the fronts fou
   // conquest", to May 1943). The armies of the nations beside the British there stand with marches onto Italy's land,
   // their own nations free against Italy: Palestine's and Transjordan's on the Sudan's border with Libya, South
   // Africa's and Southern Rhodesia's on Kenya's with Somaliland. No cell is taken there, for no holder beside the cells
-  // they press on may take one. Asked of each march's own nation, each was drawn advancing for months. On which days
-  // three of them march there is the course's (1 January 1941 had three to R252c, and one from R252a on): the first
-  // found, ten days apart from 27 September 1940.
+  // they press on may take one. Asked of each march's own nation, each was drawn advancing for months (R244a), and
+  // stood there with its order after that.
   const shots = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R244a') : out;
   mkdirSync(shots, { recursive: true });
-  const marches = (): Promise<{ tag: string; advancing: boolean }[]> =>
+  const there = (): Promise<{ id: number; tag: string; moving: boolean; advancing: boolean; at: [number, number] }[]> =>
     page.evaluate(
       ({ places, tags }) => {
         const v = window.__warsim!.view!;
         const tagOf = new Map(window.__warsim!.hud.stats.value!.nations.map((n) => [n.id, n.name.replace('nation.', '')]));
         return v
           .formationIds()
-          .map((id) => ({ id, tag: tagOf.get(v.formationTitle(id)!.nation) ?? '?', at: v.formationPos(id)! }))
-          .filter((g) => tags.includes(g.tag) && v.formationMoving(g.id) && places.some(([x, y]) => Math.hypot(g.at[0] - x, g.at[1] - y) < 20))
-          .map((g) => ({ tag: g.tag, advancing: v.formationAdvancing(g.id) }));
+          .map((id) => ({ id, tag: tagOf.get(v.formationTitle(id)!.nation) ?? '?', at: v.formationPos(id)! as [number, number] }))
+          .filter((g) => tags.includes(g.tag) && places.some(([x, y]) => Math.hypot(g.at[0] - x, g.at[1] - y) < 20))
+          .map((g) => ({ ...g, moving: v.formationMoving(g.id), advancing: v.formationAdvancing(g.id) }));
       },
       { places: [SUDAN_LIBYA, KENYA], tags: GUESTS },
     );
-  let guests = await marches();
-  for (let day = 1000; guests.length < 3 && day <= 1700; day += 10) {
+  // Since R265b (R244b's rule) none of them waits there: an order over the held line is refused, or its march ends at it.
+  let most = 0;
+  const waited: string[] = [];
+  let guests = await there();
+  for (const day of [1000, 1090, 1180, 1270]) {
     await toDay(page, day);
-    guests = await marches();
+    const first = await there();
+    await toDay(page, day + 7);
+    guests = await there();
+    most = Math.max(most, guests.length);
+    for (const g of guests) {
+      const was = first.find((x) => x.id === g.id);
+      if (was?.moving && g.moving && Math.hypot(was.at[0] - g.at[0], was.at[1] - g.at[1]) < 0.01) waited.push(`day ${day}: ${g.tag}`);
+    }
   }
   const date = (await page.locator('header').first().textContent())!.match(/\d+ [A-Z][a-z]+ \d{4}/)![0];
-  process.stderr.write(`R244a ${date}: ${guests.length} marches of the guests at the two lines, ${guests.filter((g) => g.advancing).length} advancing: ${[...new Set(guests.map((g) => g.tag))].map((t) => `${t} ${guests.filter((g) => g.tag === t).length}`).join(', ')}\n`);
+  process.stderr.write(`R265b ${date}: the guests' formations at the two lines at most ${most}; on the march in one place a week apart: ${waited.length ? waited.join(', ') : 'none'}
+`);
   const pictures: [string, [number, number]][] = [['sudan-libya', SUDAN_LIBYA], ['kenya', KENYA]];
   for (const [name, at] of pictures) {
     for (const m of [1000, 400]) {
@@ -165,6 +175,7 @@ test('the replay: no bold arrow across a held front, at any zoom; the fronts fou
       expect((await drawn(page)).bold.filter((t) => GUESTS.includes(t)), `the guests' bold arrows at ${name}'s line, ${m} m/px`).toEqual([]);
     }
   }
-  expect(guests.length, "the guests' marches at the Sudan's and Kenya's lines").toBeGreaterThanOrEqual(3);
+  expect(most, "the guests' formations at the Sudan's and Kenya's lines").toBeGreaterThanOrEqual(1);
+  expect(waited, 'marches of the guests that wait at the two lines').toEqual([]);
   expect(guests.filter((g) => g.advancing), "the guests' marches drawn advancing").toEqual([]);
 });

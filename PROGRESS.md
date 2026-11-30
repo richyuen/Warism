@@ -1605,3 +1605,8 @@
 
 - 22 rings of the Eastern Front (10 July 1941 to 31 May 1944), their first two corners swapped; the test. Found by R265b's
   proof (seed 3's Romanians); proved and pushed with R265b.
+
+## 2026-11-30 — R265b (R244b): ways and the step before a foe's cell go by the border (ADR-1196)
+
+- A march free against a foe is not led over an ally's held border: 108, 66 and 83 marches of a week or more -> 0.
+  Group proof with R266 and R265c (ROADMAP R265b). The tick: own seed and seed 1 -1 to 0 %, seed 3 +5 to 8 % (its course).

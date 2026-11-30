@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1196 · 2026-11-30 · accepted · A way is closed at a border and not at a nation: the steps from an ally's held land onto the foe's (R265b, R244b)
+
+- **The case.** R236 closed a held foe's land to ways by the marcher's own nation (ADR-1163), so a nation free against the
+  foe was led over an ally's closed border, and stood there with its order as long as the hold lasted (ADR-1195: 108
+  marches of a week or more on the own seed, 7,268 formation-days). `passageOf` opens or shuts a holder's land whole.
+- **Decision.**
+  1. `Passage.borders`: the pairs of holders (an ally of the marcher's in its war with the foe, that foe) whose border the
+     timeline holds closed with no stage's days open (`World.closed`, act `plan`). `findPath` takes no step from the first's
+     cell to the second's; every other step as before (a formation on the foe's ground walks off it onto the ally's).
+  2. The route over the provinces goes by parts (`coarseByHolder`): a province of two holders is as many parts as its cells
+     are by holder and reach. By the nodes alone a way round was not found: the corridor over a province of two nations led
+     across the closed border, the cells refused it (Poznan to Breslau by Czechoslovakia).
+  3. A march under way asks the same of its next step (the place it stands). It is made again or halts, as R236's. By where it
+     stands and no more by its own nation: one already on the march from a free ally's ground onto a foe its own nation is held
+     off goes on, where R236 halted it (amends ADR-1163 (2)). Asked by R236's predicates on this code, own seed and seeds
+     1 and 3 to 1946, marches of a week or more: one (Germans on Finland's ground before the Soviet Union, 10 days from
+     30 June 1944).
+  4. What a search refused is not kept for a nation with such a border (`refusedOrders`): a flip between two open holders
+     moves a border. `regions` and `barred` hold (the step closed is one way only, so what is reached from a cell they hold
+     is no more than they say).
+  5. Closed the one way alone (ADR-1195's fifth): a guest whose own nation is held off is led over no border.
+- **Not changed.** A stage's days open ways between the two nations everywhere, as ADR-1163's. The answers by nodes and
+  pockets (`open`, `group`, `joined`) stay upper bounds: an order over a closed border is refused by the search.
+- **Stands on** (ADR-803): ADR-1163 (`heldFrontMarch1938h`), ADR-1168 (`trackGuest1938h`), ADR-1171 and ADR-1172
+  (`advancing1938h`: the guests' marches at a frozen line are ordered as before the hold now, and halt where they waited),
+  ADR-1174 (`trackBeside1938h`: a nation in a war of its own on the taker's land stands for itself; a wider `standsFor`,
+  any nation at war with the foe, was tried and failed 12 of its tests, so `together` stays), ADR-1189 and ADR-1190.
+- **R263's lines** (`docs/evidence/R265/red-lines.txt`): one beyond the seeds' spread, the Axis's men in the East on 20 March
+  1945 (-10 to -15 % on three seeds); the others within. Put to the user with ADR-1194's.
+
 ## ADR-1195 · 2026-11-30 · accepted (the cure is the user's, ADR-1192; the split is the builder's) · The holds asked by one question of a border; what is left of the full cure (R265's first sitting)
 
 - **Read: the callers.** Since ADR-1167 named the cure, items of one cause each have moved most of it already. Of the

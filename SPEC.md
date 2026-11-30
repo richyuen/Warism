@@ -1898,8 +1898,10 @@ to 27 July 1953, then sets the world free.
   days of a stage; an order sent while the track runs ends it before it is judged, R240). Who fights is asked by
   where a formation stands (R243, ADR-1168, `World.standsFor`): on the land of an ally in its war with that foe it is
   held as that ally is, its front fought or frozen (a German division on Finland's land fights the Soviet Union from 9
-  June 1944, the Eastern Front held to May 1945; South Africa's on Kenya's held front does not fight Italy). Land,
-  ways, plans and arrows are asked of the nations, as before.
+  June 1944, the Eastern Front held to May 1945; South Africa's on Kenya's held front does not fight Italy). Land is
+  asked of the holders of the two cells, plans of each front's holder, and a way of where it crosses: from an ally's land
+  whose front with a foe is held no step leads onto that foe's, free as the marcher's own nation is (R265b, ADR-1196,
+  `Passage.borders`; such a march under way is made again or halts). One question answers all (`World.closed`, R265a, ADR-1195).
   No army is brought to a front the timeline holds (R253, ADR-1184): neither shipped to it (`planFerry`), nor raised
   for it (`musterPoint`), nor are transports built for one (`wantsFerry`). Of its allies' fronts a nation passes by
   (`World.passesBy`) those the timeline holds and those with a foe its own front with is frozen, but for one hold of

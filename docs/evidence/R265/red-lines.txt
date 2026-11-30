@@ -1,0 +1,43 @@
+R263's comparison of R266 + R265b (seeds 1938, 1, 3, 5), ADR-1196
+against release-2026-11-20: 21 red of 363, 2 of them within the seeds' spread
+  RED Army, 1939-01-01: CHI men: 1 683k -> 613k, 5 690k -> 615k
+  RED China Front, 1940-07-01: Chinese men within 200 km: 1 367k -> 291k, 3 356k -> 276k, 5 344k -> 281k, 1938 353k -> 272k
+  RED Army, 1941-01-01: ENG men: 1 124k -> 52k, 3 164k -> 107k, 5 127k -> 58k, 1938 137k -> 106k
+  RED Army, 1941-07-01: ENG men: 1 217k -> 166k, 3 258k -> 111k, 5 220k -> 135k, 1938 230k -> 196k
+  RED Army, 1942-01-01: ENG men: 1 335k -> 225k, 3 351k -> 238k, 5 338k -> 210k, 1938 335k -> 278k
+  RED Army, 1942-07-01: ENG men: 1 416k -> 253k, 3 444k -> 282k, 5 419k -> 222k, 1938 416k -> 196k
+  RED China Front, 1942-07-01: Japanese men within 200 km: 1 829k -> 663k, 3 801k -> 719k, 5 800k -> 700k
+  RED Eastern Front, 1942-11-01: Soviet men within 200 km: 1 3384k -> 2805k, 5 3130k -> 2806k, 1938 3069k -> 2717k
+  RED Army, 1943-01-01: ENG men: 1 521k -> 352k, 3 549k -> 361k, 5 524k -> 327k, 1938 521k -> 345k
+  RED Army, 1943-07-01: ENG men: 1 608k -> 465k, 3 636k -> 489k, 5 611k -> 442k, 1938 608k -> 484k
+  RED Army, 1944-01-01: ENG men: 1 713k -> 584k, 3 710k -> 582k, 5 704k -> 573k, 1938 715k -> 565k
+  RED Army, 1944-01-01: CHI men: 3 357k -> 320k, 1938 356k -> 315k
+  RED Army, 1944-07-01: ENG men: 1 823k -> 707k, 5 834k -> 713k, 1938 811k -> 720k
+  RED Western Front, 1944-07-01: Allied men within 200 km: 1 212k -> 147k, 3 218k -> 180k, 5 211k -> 161k, 1938 194k -> 167k
+  RED China Front, 1944-07-01: Chinese men within 200 km: 3 295k -> 265k, 5 295k -> 256k, 1938 309k -> 245k
+  RED Eastern Front, 1944-10-01: Soviet men within 200 km: 1 2740k -> 1744k, 3 2780k -> 1934k, 5 2855k -> 2110k, 1938 3086k -> 1920k
+  RED Army, 1945-01-01: CHI men: 3 340k -> 289k, 5 338k -> 301k, 1938 346k -> 301k
+  RED China Front, 1945-03-20: Chinese men within 200 km: 1 261k -> 212k, 3 290k -> 208k, 5 284k -> 203k, 1938 293k -> 209k
+  RED Army, 1945-07-01: CHI men: 3 326k -> 260k, 5 297k -> 259k, 1938 313k -> 254k
+  RED (within the spread) Army, 1940-07-01: SOV men: 5 1160k -> 954k, 1938 1081k -> 966k
+  RED (within the spread) Army, 1942-07-01: ITA men: 3 660k -> 440k, 1938 555k -> 475k
+against before: HEAD (414bcf00): 18 red of 363, 17 of them within the seeds' spread
+  RED Eastern Front, 1945-03-20: Axis men within 200 km: 1 503k -> 449k, 5 516k -> 438k, 1938 487k -> 423k
+  RED (within the spread) Eastern Front, 1941-12-15: Soviet share of the line within 100 km, %: 3 59 -> 30, 5 52 -> 44
+  RED (within the spread) Army, 1942-01-01: SOV men: 3 763k -> 678k, 5 767k -> 675k
+  RED (within the spread) Army, 1942-07-01: ITA men: 3 577k -> 440k, 1938 604k -> 475k
+  RED (within the spread) Eastern Front, 1942-11-01: Soviet share of the line within 200 km, %: 3 85 -> 73, 1938 87 -> 69
+  RED (within the spread) Eastern Front, 1942-11-01: Soviet men within 200 km: 1 3146k -> 2805k, 1938 3402k -> 2717k
+  RED (within the spread) Eastern Front, 1943-04-15: Axis men within 200 km: 3 1189k -> 909k, 5 1422k -> 1133k
+  RED (within the spread) Eastern Front, 1943-04-15: Soviet share of the line within 100 km, %: 1 85 -> 69, 5 86 -> 67
+  RED (within the spread) Eastern Front, 1943-07-01: Axis men within 200 km: 3 1380k -> 1133k, 5 1629k -> 1460k
+  RED (within the spread) Eastern Front, 1944-01-15: Axis men within 200 km: 1 714k -> 616k, 3 752k -> 620k
+  RED (within the spread) Eastern Front, 1944-01-15: Soviet share of the line within 200 km, %: 1 99 -> 87, 5 99 -> 85
+  RED (within the spread) Eastern Front, 1944-06-15: Axis share of the line within 100 km, %: 3 89 -> 74, 1938 87 -> 73
+  RED (within the spread) Eastern Front, 1944-06-15: Axis men within 200 km: 3 701k -> 549k, 5 684k -> 598k
+  RED (within the spread) Eastern Front, 1944-06-15: Soviet share of the line within 100 km, %: 3 66 -> 52, 1938 64 -> 52
+  RED (within the spread) Eastern Front, 1944-07-01: Axis share of the line within 100 km, %: 3 91 -> 68, 1938 89 -> 80
+  RED (within the spread) Eastern Front, 1944-07-01: Axis men within 200 km: 3 719k -> 529k, 5 693k -> 584k
+  RED (within the spread) Eastern Front, 1945-01-20: Axis men within 200 km: 5 335k -> 289k, 1938 418k -> 312k
+  RED (within the spread) Hunger, 1942: JAP men lost unfed and in no fight: 1 33k -> 78k, 1938 14k -> 42k
+done: 39 red, 192 s

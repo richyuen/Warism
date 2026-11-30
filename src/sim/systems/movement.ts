@@ -88,7 +88,7 @@ import { nearestCellWhere } from '../data/ownership';
 import { dropRuns, findDirectRoute, findRoute, JOIN_PROBE, joinedKept, nodeGroups, type ProvinceGraph } from '../nav/provinceGraph';
 import { isDayStart } from '../../shared/calendar';
 import { isLand } from '../../shared/terrain';
-import { Domain, navOf, portSeaOf, type TemplateRule, type World } from '../world';
+import { BorderAct, Domain, navOf, portSeaOf, type TemplateRule, type World } from '../world';
 import { carrying, landingOf, near, neutralLanding, transportsPort, tryLanding } from './amphibious';
 import { bindDivision, chooseTransports, detachDivision, escortConvoy, inLanding, LandingState, landingOfDivision, sameLandingAs } from './landings';
 import { AT_PORT_CELLS } from './navalCombat';
@@ -136,12 +136,66 @@ export function passageOf(world: World, nation: number, shared?: Map<string, Pas
     // hold stands, and a march onto it would wait at the front for the hold's end.
     if (foreignTo(world, nation, m) || world.holdsPlan(nation, m)) ok[m] = 0;
   });
+  // Nor over a border that is closed from an ally's land (ROADMAP R265b, R244b): a way to a foe the nation is free
+  // against goes by another border.
+  const borders = world.steered ? closedBorders(world, nation, ok) : undefined;
   const key = ok.join('');
-  const made = shared?.get(key);
+  const sharedKey = borders === undefined || shared === undefined ? key : `${key}|${pairsOf(borders)}`;
+  const made = shared?.get(sharedKey);
   if (made) return made;
   const pass = passageWith(world, ok, nodeParts(world, ok, key));
-  shared?.set(key, pass);
+  if (borders !== undefined) {
+    pass.borders = borders;
+    pass.holdersOf = openHolders(world, ok);
+  }
+  shared?.set(sharedKey, pass);
   return pass;
+}
+
+/**
+ * The borders a nation's ways do not cross though the ground beyond is open to it (`Passage.borders`; ROADMAP R265b,
+ * ADR-1195): from the land of an ally in its war with a foe onto that foe's, the two held off from each other by the
+ * historical track and no stage's days open between them (`World.closed`: on that ally's land a formation stands for
+ * the ally). undefined for none.
+ */
+function closedBorders(world: World, nation: number, ok: Uint8Array): Uint8Array | undefined {
+  let made: Uint8Array | undefined;
+  world.nations.forEach((m) => {
+    if (ok[m] !== 1 || !world.wars.atWar(nation, m)) return;
+    world.nations.forEach((h) => {
+      if (h === nation || h === m || !world.wars.together(nation, h, m) || !world.holdsPlan(h, m)) return;
+      made ??= new Uint8Array(ok.length * ok.length);
+      made[h * ok.length + m] = 1;
+    });
+  });
+  return made;
+}
+
+/** The pairs a `Passage.borders` closes, as a key. */
+function pairsOf(borders: Uint8Array): string {
+  let key = '';
+  for (let i = 0; i < borders.length; i++) if (borders[i] === 1) key += `${i},`;
+  return key;
+}
+
+/** `Passage.holdersOf`: the open holders of each node, ascending, read as a node is first asked. */
+function openHolders(world: World, ok: Uint8Array): (node: number) => readonly number[] {
+  let by: Map<number, number[]> | undefined;
+  const none: number[] = [];
+  return (node) => {
+    if (by === undefined) {
+      by = new Map();
+      for (const k of world.heldByNode().keys()) {
+        if (ok[k % 65536] !== 1) continue;
+        const a = Math.floor(k / 65536);
+        const list = by.get(a);
+        if (list) list.push(k % 65536);
+        else by.set(a, [k % 65536]);
+      }
+      for (const list of by.values()) list.sort((p, q) => p - q);
+    }
+    return by.get(node) ?? none;
+  };
 }
 
 /**
@@ -873,11 +927,11 @@ export function movementSystem(world: World): void {
         // Nor a march home that stands on that enemy's ground (ADR-222): it walks on and out.
         if (world.wars.atWar(nation, holder) && c.retreat[id] === 0 && !(c.home[id] === HOME_MARCH && world.cells.controller[a] === holder)) {
           // Nor does a march wait for ground that will not be taken (ROADMAP R236, ADR-1163): a foe's whose front the
-          // historical track holds. Its way is made again below by the ground of now, round that foe's (`passageOf`),
+          // historical track holds where the march stands (R265b: an ally's, on that ally's land). Its way is made again below by the ground of now, round that foe's (`passageOf`),
           // or it halts here. Not one that stands on that foe's own ground: a way from closed ground walks on it, and
           // would be the same way again. The track sets that one down behind the line at the day's first hour
           // (ROADMAP R239).
-          if (c.home[id] !== HOME_MARCH && world.cells.controller[a] !== holder && world.holdsPlan(nation, holder)) {
+          if (c.home[id] !== HOME_MARCH && world.cells.controller[a] !== holder && world.closed(nation, a, holder, b, BorderAct.plan)) {
             shut = true;
             frac = 0;
             break;

@@ -1700,6 +1700,8 @@ const REFUSED_KEPT = 16;
  * while the provinces' `open` and `shut` are the same, the cell stood on is open, and no cell of
  * the corridor's provinces has gone from a closed holder to an open one (`corridorHolds`); a cell
  * lost to a closed holder, or a flip elsewhere on the map, does not undo it.
+ * On a passage with closed borders (`Passage.borders`, ROADMAP R265b) none is kept: a flip between two open holders
+ * moves such a border.
  */
 export function askMove(world: World, id: number, to: number, pass: Passage): 'ok' | 'refused' | 'long' {
   if (!timing) return asked(world, id, to, pass);
@@ -1723,7 +1725,7 @@ function asked(world: World, id: number, to: number, pass: Passage): 'ok' | 'ref
   const nav = navOf(world);
   const from = Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!);
   const comp = nav.grid.component;
-  const kept = f.moving[id] !== 1 && !world.embarked.has(id) && comp[from] !== 0 && (comp[from] === comp[to] || !atAnyPort(world, from));
+  const kept = pass.borders === undefined && f.moving[id] !== 1 && !world.embarked.has(id) && comp[from] !== 0 && (comp[from] === comp[to] || !atAnyPort(world, from));
   const was = world.refusedOrders.get(id);
   const now = world.flipLogBase + world.flipLog.length;
   // The formation and the holders open to it are those the refusals of `was` were read on, and

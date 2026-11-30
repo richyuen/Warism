@@ -3,6 +3,7 @@
  * per mobility class, and cell-level A* (8-connected, no corner cutting past impassable cells).
  * Pure and deterministic: costs and heuristics use exact IEEE arithmetic only.
  */
+import type { GroundParts } from './provinceGraph';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { cos, PI, sqrt } from '../core/dmath';
 import { millerLat, Y_TOP } from '../data/projection';
@@ -313,6 +314,17 @@ export interface Passage {
   ok: Uint8Array;
   holder: Uint16Array;
   /**
+   * The borders no route crosses though the ground beyond is open (ROADMAP R265b): 1 at `from * ok.length + to` for a
+   * step from a cell `from` holds to one `to` holds. Asked by `findPath` and by the route over the provinces
+   * (`coarseByHolder`); what the groups and the pockets answer is then an upper bound of where a route leads.
+   * undefined in any world but one the historical track steers.
+   */
+  borders?: Uint8Array;
+  /** With `borders`: the open holders of each node, read as first asked; the ground part by part (nav/provinceGraph.ts); the routes over the nodes asked, by mobility and ends. */
+  holdersOf?: (node: number) => readonly number[];
+  parts?: GroundParts;
+  ways?: Map<number, number[] | null>;
+  /**
    * By node of the province graph, for a start on open ground: whether the node has open
    * ground, and the group of such nodes it is joined to by neighbours (0 = none). A route runs
    * inside one group; `findRoute` asks this before any search, and plans a long route over
@@ -531,6 +543,8 @@ export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: 
   if (!passable(start) || !passable(goal) || g.component[start] !== g.component[goal]) return null;
   const ok = pass?.ok;
   const holder = pass?.holder;
+  const borders = pass?.borders;
+  const holders = ok === undefined ? 0 : ok.length;
   // Closed ground is entered from its own holder's cells only, so a route that ends on it began
   // on it: no search for a goal on another's.
   if (ok !== undefined && ok[holder![goal]!] !== 1 && holder![goal] !== holder![start]) return null;
@@ -599,6 +613,7 @@ export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: 
       const cost = costRow[terrain[n]!]!;
       if (cost === Infinity || (on !== undefined && on[nodeOf![n]!] !== 1)) continue;
       if (ok !== undefined && ok[holder![n]!] !== 1 && holder![n] !== hc) continue;
+      if (borders !== undefined && borders[hc * holders + holder![n]!] === 1) continue;
       // No corner cutting: a diagonal step needs both orthogonal neighbours passable (c's row and
       // n's column, n's row and c's column).
       if (dx !== 0 && dy !== 0 && (!passable(n - dy * w) || !passable(c + dy * w))) continue;

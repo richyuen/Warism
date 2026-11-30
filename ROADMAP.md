@@ -1283,12 +1283,29 @@ holds, and it is a blocking regression.
     no course changes: the checker's six seeds to 1991 on the hashes of R260b, and the pin.
     - Done (2026-11-30): six seeds (1938, 1 to 5) to 1991 on the hashes of R260b (2515316718, 1057456935, 409393840, 141137442,
       3797032779, 2705180211), 0 lines; the replay's unit tests as they were but for the question's name.
-  - [ ] R265b **Ways and the step before a foe's cell by the border** (R244b's item and AT, below; ADR-1195): a step from
+  - [x] R265b **Ways and the step before a foe's cell by the border** (R244b's item and AT, below; ADR-1195): a step from
     the land of an ally whose front with a foe is held onto that foe's land is closed to a nation free against it,
     in `findPath` by the two cells' holders and in the march under way; from its own land and its other allies' open.
+    - Done (2026-11-30, ADR-1196): `Passage.borders`, asked by `findPath`, by the route over the provinces
+      (`coarseByHolder`, part by part where a border runs inside one) and by the march under way (`World.closed`).
+      R244b's marches of a week or more, own seed and seeds 1 and 3 to July 1945: 108, 66 and 83 -> 0, 0, 0. The checker's
+      `stand` asks by where the march stands: lines on the rule before (10 on the own seed to day 1500, from day 982 on
+      seed 1), none now. Tests: `trackBorder1938h` (7, all red before); `arrowsHeld1938h.spec.ts`'s
+      case asks that none of the guests waits at the Sudan's and Kenya's lines.
+    - R244b's last question, measured: in a stage's days marches of its pair wait outside its area as ADR-1163 has them, 7 to
+      12 days (the days' length; the Raj's before Japan's up to 54, its stages' long days), some 1,700 a seed to July 1945:
+      left, a way is by holders and a stage's area by cells.
+    - The group's proof, with R266 and R265c: the checker's six seeds to 1991 0 lines; the ten-year tests green, no
+      WARNING (Axis hunger of 1942 0k, German 1943 2k, 1944 5k; Paris from 16 June 1940, 840 French cells); the census
+      on sixteen seeds near 21.8 of 24.0, engaged 16.9, samples 446 (21.8, 16.4, 447); least near share 0.875, D-Day 148
+      the least (146), own seed 153 (158); R92-B1's coverage 87, 71, 80, 100 %. R263's comparison: against the commit before
+      18 red, 17 within the seeds' spread; against the release 21; `docs/evidence/R265/red-lines.txt`. The tick of 1938 to
+      1945, pairs at once, cores swapped, against the commit before (R266): own seed -1.6 and -0.9 %, seed 1 -0.2 and -0.4 %,
+      seed 3 +8.1 and +4.9 % (bar 3): that course has 3 % more formations in 1942 to 1945 and 17 % more engaged in 1942;
+      a profile gives the rule's own calls 0.8 %. The five specs by hand 15 of 15, on the yearly starts built anew.
   - [ ] R265c **The AT's formations placed by hand**: one on each side of a held border, its own nation's, a guest's
     and a stranger's, on two fronts and two seeds, does not cross, shoot, plan or take; the tick; SPEC §7.7.
-- [ ] R244b **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
+- [x] R244b (R265b) **In the replay a march of a nation free against a foe waits on an ally's frozen line** (found by R243's
   probe; ADR-1168; its arrows are R244a, ADR-1170). Two reads first, named when it was split: who orders these marches
   (the planner gives a partner's front that partner's foes, `foesOf`, and the marches were not traced to their order);
   and whether a way can be shut at one border and left open at another (`passageOf` opens or shuts a nation's land

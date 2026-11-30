@@ -181,8 +181,10 @@ function standing(w: World, days: Map<number, { target: number; n: number }>): s
     if (!waitsForFront(w, f)) return;
     const nation = c.nation[f]!;
     const path = w.paths.get(f)!;
-    const holder = w.cells.controller[path[c.pathStep[f]! + 1]!]!;
-    if (!w.holdsPlan(nation, holder)) return;
+    const to = path[c.pathStep[f]! + 1]!;
+    const holder = w.cells.controller[to]!;
+    // As it stands (R265b): on an ally's land that ally's front, held or free.
+    if (!w.closed(nation, path[c.pathStep[f]!]!, holder, to, BorderAct.plan)) return;
     waiting.add(f);
     const d = days.get(f);
     const n = d && d.target === c.targetCell[f] ? d.n + 1 : 1;

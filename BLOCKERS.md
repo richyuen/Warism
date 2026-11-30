@@ -10,9 +10,20 @@ resolved is marked **RESOLVED** with the date and fix and moved to `docs/BLOCKER
   checker's six seeds stay as they are. All else of R260's AT holds (ROADMAP).
 - **What was read:** 173 with R260a, R260c and the rings of the draft; 158 once the German stages' rings take in the
   Crimea's southern tip (a Soviet cell at Yalta before). Sixteen seeds: mean 165, least 146; HEAD on six: 159, 147.
+  With R266 and R265b (2026-11-30) the own seed reads 153, least of sixteen 148.
   The replay's standing bar (67) holds.
-- **The user's decision:** 158 is accepted as the figure, or the tip is left out and the replay proved again. R260's
+- **The user's decision:** the figure (153 now) is accepted, or the tip is left out and the replay proved again. R260's
   code is in meanwhile; its box is open; the loop takes R265 with R244b.
+
+### R265: R263's "without a red line" and the tick of seed 3 (2026-11-30)
+- **The bar:** critic run 93's: R263's comparison with no red line against the commit before; the tick within 3 %.
+- **What was read:** 18 red lines, 17 within the spread of the seeds (how ADR-1195 reads the bar), one beyond: the Axis's men in
+  the East on 20 March 1945, -10 to -15 % on three seeds (`docs/evidence/R265/red-lines.txt`). The tick: own seed and
+  seed 1 0 to -2 %, seed 3 +5 to +8 %, its course having more formations and more in the fight (the rule's own calls 0.8 %).
+  Also read: the hand-placed test's stranger is a nation in no war (its march home crosses any ground but an enemy's,
+  ADR-169), so it is asked not to fight, and not that it does not cross.
+- **The user's decision:** accept the three readings, and the box is ticked; or name which is to be worked on. The code is
+  in; R265's parent box is open; the loop takes R254, R255, R250, R249.
 
 ### R81h: the critic's 52.5-55.8 "fps" at 120 m/px is the view's draws, not its frames; the bar read as written missed (2026-11-14)
 - **The bar:** on 7019's year-20 world at Max, the minimum of the critic's samples at 120 m/px at least 57 fps, the

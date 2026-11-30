@@ -310,8 +310,9 @@ describe("a guest's march is an advance as the territory system takes the cell i
         const czOnly = (cell: number): boolean => touches(w, cell, CZS) && !touches(w, cell, POL);
         const plOnly = (cell: number): boolean => touches(w, cell, POL) && !touches(w, cell, CZS);
         // A Polish division on Czechoslovakia's land, before a German cell that of its side only Czechoslovakia's
-        // touch, held off from Germany: no advance (before R244a one: its own nation is free).
-        const frozen = march(w, POL, CZS, depth, used, from, false, czOnly);
+        // touch, held off from Germany: no advance (before R244a one: its own nation is free). Ordered as before the hold:
+        // since R265b no way is made over that border.
+        const frozen = march(w, POL, CZS, depth, used, from, true, czOnly);
         expect(frozen.advance, "the Polish guest at Czechoslovakia's frozen line is an advance").toBe(false);
         // A Czechoslovak division on Poland's land, before a German cell that of its side only Poland's touch, free
         // against Germany (ordered as before the hold): an advance (before R244a none: its own nation is held off).
@@ -321,7 +322,7 @@ describe("a guest's march is an advance as the territory system takes the cell i
         expect(march(w, CZS, CZS, depth, used, from, true, czOnly).advance, "a Czechoslovak march from Czechoslovakia's land is an advance").toBe(false);
         expect(march(w, POL, POL, depth, used, from, false, plOnly).advance, "a Polish march from Poland's land is an advance").toBe(true);
         // As the territory system has it, two holds' hours on, the others' marches taken back: the cell the Polish
-        // guest presses on is Germany's still, and it waits before it, no advance; the one by the Czechoslovak guest is
+        // guest presses on is Germany's still, and it has halted before it (R265b), no advance; the one by the Czechoslovak guest is
         // taken, for Poland.
         for (const g of used) {
           if (g === frozen.f) continue;
@@ -330,7 +331,7 @@ describe("a guest's march is an advance as the territory system takes the cell i
         }
         for (let h = 0; h < 2 * holdHours(w) + 2; h++) sim.step(1, quiet);
         expect(w.cells.controller[frozen.pressed], "the cell at Czechoslovakia's frozen line").toBe(GER);
-        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it').toBe(true);
+        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it (R265b: its march ends at the closed border)').toBe(false);
         expect(advancing(w, [frozen.f], kmPerCell(w.cells.w)).has(frozen.f), 'the Polish guest is an advance').toBe(false);
         expect(w.cells.controller[fought.pressed], "the cell at Poland's fought front").toBe(POL);
       }, 300_000);
@@ -434,7 +435,7 @@ describe("a march that comes to the foe's cell corner-wise is asked of the holde
         const from: number[] = [];
         // A Polish division at a corner of Czechoslovakia's land, held off from Germany: no advance (before R244c one,
         // asked of its own nation, which is free).
-        const frozen = cornerMarch(w, POL, CZS, depth, used, from, false, CORNERS, true);
+        const frozen = cornerMarch(w, POL, CZS, depth, used, from, true, CORNERS, true);
         cornerWise(w, frozen);
         expect(frozen.advance, "the Polish guest corner-wise from Czechoslovakia's held land is an advance").toBe(false);
         // A Czechoslovak division at a corner of Poland's land, free against Germany (ordered as before the hold): an
@@ -451,7 +452,7 @@ describe("a march that comes to the foe's cell corner-wise is asked of the holde
         expect(pol.advance, "a Polish march corner-wise from Poland's land is an advance").toBe(true);
         // As the territory system has it, the others' marches taken back: the cell the Polish guest presses on is
         // Germany's still when the one at Poland's corner has been taken for Poland (a cell between first, then it),
-        // and the Polish guest waits before it, no advance.
+        // and the Polish guest has halted before it (R265b), no advance.
         for (const g of used) {
           if (g === frozen.f || g === fought.f) continue;
           w.formations.cols.moving[g] = 0;
@@ -465,7 +466,7 @@ describe("a march that comes to the foe's cell corner-wise is asked of the holde
         }
         expect(w.cells.controller[fought.pressed], `the cell at Poland's corner, ${h} hours on`).toBe(POL);
         expect(w.cells.controller[frozen.pressed], `the cell at Czechoslovakia's corner, ${h} hours on`).toBe(GER);
-        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it').toBe(true);
+        expect(waitsForFront(w, frozen.f), 'the Polish guest waits before it (R265b: its march ends at the closed border)').toBe(false);
         expect(advancing(w, [frozen.f], kmPerCell(w.cells.w)).has(frozen.f), 'the Polish guest is an advance').toBe(false);
       }, 300_000);
     }
@@ -476,7 +477,7 @@ describe("a march that comes to the foe's cell corner-wise is asked of the holde
         const w = still([WAR2, HOLD_CZS], seed).world;
         const used: number[] = [];
         const from: number[] = [];
-        const frozen = cornerMarch(w, POL, CZS, 1, used, from, false, [corner]);
+        const frozen = cornerMarch(w, POL, CZS, 1, used, from, true, [corner]);
         const fought = cornerMarch(w, CZS, POL, 1, used, from, true, [corner]);
         cornerWise(w, frozen);
         cornerWise(w, fought);

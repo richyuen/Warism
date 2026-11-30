@@ -6,7 +6,7 @@
  * province), so it is rebuilt identically after a load and never saved.
  */
 import { Terrain } from '../../shared/terrain';
-import { boundKm, findPath, neighbours4, MIN_COST, MOVE_COST, POCKET_CELLS, type JoinRuns, type MobilityId, type NavGrid, type Passage, type PathResult, type WideLinks } from './grid';
+import { boundKm, findPath, Heap, neighbours4, MIN_COST, MOVE_COST, POCKET_CELLS, type JoinRuns, type MobilityId, type NavGrid, type Passage, type PathResult, type WideLinks } from './grid';
 
 export interface ProvinceGraph {
   /** Node per cell (0 = none: water). Every walkable cell has one. */
@@ -220,6 +220,143 @@ export function coarseRoute(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId,
   }
   return route.reverse();
 }
+/**
+ * The ground of a passage with closed borders, part by part (`Passage.borders`, ROADMAP R265b): a node of one open holder is
+ * one part; in a node of more, where a closed border may run, the cells of one holder that a step joins inside it are one.
+ */
+export interface GroundParts {
+  node: number[];
+  holder: number[];
+  /** Of a part of a node of more than one open holder: the open cells beside it that are of another part; null for a whole node. */
+  out: (number[] | null)[];
+  /** The part of a whole node, the parts of one of more, and the part of each cell of such a node. */
+  whole: Map<number, number>;
+  split: Map<number, number[]>;
+  at: Map<number, number>;
+}
+
+/** The parts of node `a`, made as first asked. */
+function partsOf(g: NavGrid, pg: ProvinceGraph, pass: Passage, gp: GroundParts, a: number): readonly number[] {
+  const made = gp.split.get(a);
+  if (made !== undefined) return made;
+  const holders = pass.holdersOf!(a);
+  const list: number[] = [];
+  gp.split.set(a, list);
+  if (holders.length === 0) return list;
+  if (holders.length === 1) {
+    list.push(gp.node.length);
+    gp.whole.set(a, gp.node.length);
+    gp.node.push(a);
+    gp.holder.push(holders[0]!);
+    gp.out.push(null);
+    return list;
+  }
+  const { holder, ok } = pass;
+  const cells = cellsByNode(pg);
+  for (let i = cells.start[a]!; i < cells.start[a + 1]!; i++) {
+    const first = cells.list[i]!;
+    const x = holder[first]!;
+    if (ok[x] !== 1 || gp.at.has(first)) continue;
+    const id = gp.node.length;
+    const out: number[] = [];
+    list.push(id);
+    gp.node.push(a);
+    gp.holder.push(x);
+    gp.out.push(out);
+    gp.at.set(first, id);
+    const stack = [first];
+    while (stack.length > 0) {
+      const c = stack.pop()!;
+      for (let k = 0; k < 8; k++) {
+        const q = stepOf(g, c, k);
+        if (q < 0 || ok[holder[q]!] !== 1) continue;
+        if (pg.nodeOf[q] !== a || holder[q] !== x) out.push(q);
+        else if (!gp.at.has(q)) {
+          gp.at.set(q, id);
+          stack.push(q);
+        }
+      }
+    }
+  }
+  return list;
+}
+
+/** The part open cell `c` lies in, or -1. */
+function partAt(g: NavGrid, pg: ProvinceGraph, pass: Passage, gp: GroundParts, c: number): number {
+  const a = pg.nodeOf[c]!;
+  if (a === 0) return -1;
+  partsOf(g, pg, pass, gp, a);
+  return gp.whole.get(a) ?? gp.at.get(c) ?? -1;
+}
+
+/**
+ * `coarseRoute` on a passage with closed borders (`Passage.borders`, ROADMAP R265b), for two ends on open ground: over the
+ * parts of the open nodes (`GroundParts`), from a part to one whose cells it touches with no closed border between their
+ * holders. The nodes it goes over (one twice running told once), or null where there is none.
+ */
+export function coarseByHolder(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start: number, goal: number, pass: Passage): number[] | null {
+  const cost = pg.meanCost[mobility]!;
+  const { open, shut, borders, ok } = pass;
+  const gp = (pass.parts ??= { node: [], holder: [], out: [], whole: new Map(), split: new Map(), at: new Map() });
+  const from = partAt(g, pg, pass, gp, start);
+  const to = partAt(g, pg, pass, gp, goal);
+  if (from < 0 || to < 0) return null;
+  const end = gp.node[to]!;
+  if (!Number.isFinite(cost[gp.node[from]!]!) || !Number.isFinite(cost[end]!)) return null;
+  const n = ok.length;
+  const price = (a: number): number => (shut![a] === 1 ? SHUT_PRICE * cost[a]! : cost[a]!);
+  const h = (a: number): number => boundKm(g, pg.centre[a]!, pg.centre[end]!) * MIN_COST[mobility]!;
+  const dist = new Map<number, number>([[from, 0]]);
+  const came = new Map<number, number>();
+  const closed = new Set<number>();
+  const queue = new Heap();
+  queue.push(h(gp.node[from]!), from);
+  while (queue.size > 0) {
+    const p = queue.pop();
+    if (p === to) break;
+    if (closed.has(p)) continue;
+    closed.add(p);
+    const a = gp.node[p]!;
+    const x = gp.holder[p]!;
+    const d = dist.get(p)!;
+    const reach = (q: number): void => {
+      const y = gp.holder[q]!;
+      if (closed.has(q) || (y !== x && borders![x * n + y] === 1)) return;
+      const b = gp.node[q]!;
+      if (b !== a && (open![b] !== 1 || !Number.isFinite(cost[b]!))) return;
+      const t = b === a ? d : d + boundKm(g, pg.centre[a]!, pg.centre[b]!) * 0.5 * (price(a) + price(b));
+      const was = dist.get(q);
+      if (was !== undefined && t >= was) return;
+      dist.set(q, t);
+      came.set(q, p);
+      queue.push(t + h(b), q);
+    };
+    const out = gp.out[p]!;
+    if (out !== null) {
+      for (const c of out) {
+        const q = partAt(g, pg, pass, gp, c);
+        if (q >= 0) reach(q);
+      }
+      continue;
+    }
+    // A whole node: the nodes next to it, whole; of one of more holders the parts that touch it.
+    for (const b of pg.adj[a]!) {
+      for (const q of partsOf(g, pg, pass, gp, b)) {
+        const its = gp.out[q]!;
+        if (its === null || its.some((c) => pg.nodeOf[c] === a)) reach(q);
+      }
+    }
+  }
+  if (!dist.has(to)) return null;
+  const route = [end];
+  for (let p = to; p !== from; ) {
+    p = came.get(p)!;
+    const a = gp.node[p]!;
+    if (route[route.length - 1] !== a) route.push(a);
+  }
+  return route.reverse();
+}
+
 /** By graph, `coarseRoute`'s arrays, kept between calls. */
 const COARSE_SCRATCH = new WeakMap<ProvinceGraph, { dist: Float64Array; f: Float64Array; came: Int32Array; first: Int32Array; at: Int32Array; heap: Int32Array; stamp: Uint32Array; gen: number }>();
 
@@ -1009,6 +1146,15 @@ function routeOver(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, a: numbe
   return route;
 }
 
+/** `routeOver` on a passage with closed borders (R265b): by the part each end lies in, of the hour's cells, so kept by the passage. */
+function routeRound(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start: number, goal: number, pass: Passage): number[] | null {
+  const ways = (pass.ways ??= new Map());
+  const key = (mobility * g.w * g.h + start) * g.w * g.h + goal;
+  let route = ways.get(key);
+  if (route === undefined) ways.set(key, (route = coarseByHolder(g, pg, mobility, start, goal, pass)));
+  return route;
+}
+
 /**
  * The regions of searches in a corridor over open ground that found no way (PLAN 7.124): every cell a
  * refused search reached, by the nodes of its ends, its mobility and its passage's `ok`. Kept only while
@@ -1066,7 +1212,7 @@ function searchRoute(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start:
   if (a !== 0 && b !== 0 && (open !== undefined || (a !== b && boundKm(g, start, goal) > COARSE_ABOVE_KM))) {
     const was = g.barred;
     if (open !== undefined && was && was.goal === goal && was.from === a && was.mobility === mobility && was.ok === pass!.ok && g.scratch!.stamp[start] === was.closed) return null;
-    const route = routeOver(g, pg, mobility, a, b, open, pass);
+    const route = pass?.borders !== undefined && open !== undefined ? routeRound(g, pg, mobility, start, goal, pass) : routeOver(g, pg, mobility, a, b, open, pass);
     if (!route) return null;
     if (longest < Infinity && route.length > 2) {
       let way = steps(g, start, pg.centre[route[1]!]!) + steps(g, pg.centre[route[route.length - 2]!]!, goal);
