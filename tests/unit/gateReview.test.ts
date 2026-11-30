@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SUITE } from '../../tools/gate/render';
-import { again, codeTree, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
+import { again, ALONE, codeTree, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
 
 // ADR-297 (the user's decision): the phase review's full run is recorded by `npm run check:review`
 // under a code key, and judged against a list of known reds, so that the commit that ticks the
@@ -225,6 +225,46 @@ describe('npm run check:review (ADR-297)', () => {
     expect(red).toEqual(['unit/then.test.ts › red when it runs', `unit/twice.test.ts › ${FILE_RED}`]);
     // Each file red in the first run was run again alone (`twice` leaves no mark).
     expect(again).toEqual(['once.test.ts', 'red.test.ts', 'then.test.ts']);
+  }, 300_000);
+
+  // ROADMAP R264: `snapshot-perf` was red in the crowd of 35 runs of 66 and green alone each time.
+  it('a file run alone is out of the crowd, run after it, once: its red stands, and it is not run where nothing relates (R264)', () => {
+    const files = {
+      ...UNIT_FIXTURE,
+      'alone.config.ts': ["import { defineConfig } from 'vitest/config';", '', "export default defineConfig({ test: { include: ['<rel>/unit/alone.test.ts'], environment: 'node' } });"],
+      'unit/src.ts': ['export const one = 1;'],
+      'unit/other.ts': ['export const two = 2;'],
+      // Red in its first run, green in a second: the second would be a run again.
+      'unit/alone.test.ts': ["import { existsSync, writeFileSync } from 'node:fs';", "import { expect, it } from 'vitest';", "import { one } from './src';", ...FIRST_RUN, "it('its measure', () => {", '  expect(first).toBe(one === 2);', '});'],
+    };
+    const stage = (related: string | undefined): { red: string[]; runs: string[] } =>
+      withFixture(files, (dir, rel) => {
+        const at: RunAt = { config: `--config ${rel}/vitest.config.ts`, out: path.join(dir, 'report.json'), quiet: true };
+        const red = unitRedTwice(related === undefined ? undefined : [`${rel}/${related}`], at, [`${rel}/unit/alone.test.ts`], `--config ${rel}/alone.config.ts`).map((t) => t.replace(`${rel}/`, ''));
+        return { red, runs: readdirSync(path.join(dir, 'unit')).filter((f) => f.includes('.ran')).sort() };
+      });
+    // In full: red once and for all, beside a red of the crowd that its run alone cleared.
+    expect(stage(undefined)).toEqual({ red: ['unit/alone.test.ts › its measure'], runs: ['alone.test.ts.ran', 'red.test.ts.ran', 'red.test.ts.ran.again'] });
+    // Related: where the imports reach it, and not else.
+    expect(stage('unit/src.ts')).toEqual({ red: ['unit/alone.test.ts › its measure'], runs: ['alone.test.ts.ran'] });
+    expect(stage('unit/other.ts')).toEqual({ red: [], runs: [] });
+    // The gate's own: the list, and the config of its run.
+    expect(ALONE).toEqual(['tests/unit/snapshot-perf.test.ts']);
+    for (const f of ALONE) expect(readFileSync(path.join(ROOT, 'tools/gate/alone.config.ts'), 'utf8')).toContain(`'${f}'`);
+  }, 300_000);
+
+  // ROADMAP R264: the list of the timeline's readers cannot miss a new test.
+  it("a unit file that reads the replay's timeline and is not on the list is red, by the module or the disk, its error swallowed or not (R264)", () => {
+    const unit = (from: string[]): string[] => ["import { readFileSync } from 'node:fs';", "import { it } from 'vitest';", ...from];
+    const files = {
+      'vitest.config.ts': ["import { defineConfig } from 'vitest/config';", '', "export default defineConfig({ test: { include: ['<rel>/unit/*.test.ts'], exclude: ['**/node_modules/**'], environment: 'node', setupFiles: ['tests/helpers/setup.ts'] } });"],
+      'unit/module.test.ts': unit(["import { TIMELINE_1938H } from '../../../../src/sim/scenario1938h';", "it('looks into it', () => void TIMELINE_1938H.events.length);"]),
+      'unit/disk.test.ts': unit(["it('reads it', () => void readFileSync('data/scenarios/1938h/timeline.json'));"]),
+      'unit/swallowed.test.ts': unit(["it('reads it', () => { try { readFileSync('data/scenarios/1938h/timeline.json'); } catch { /* none */ } });"]),
+      // Imports it and looks into none of it; reads another file of that folder.
+      'unit/none.test.ts': unit(["import { SEED_1938H } from '../../../../src/sim/scenario1938h';", "it('does not', () => void [SEED_1938H, readFileSync('data/scenarios/1938h/flags.json')]);"]),
+    };
+    expect(unitStage(files).red).toEqual(['unit/disk.test.ts › reads it', 'unit/module.test.ts › looks into it', `unit/swallowed.test.ts › ${FILE_RED}`]);
   }, 300_000);
 
   // ROADMAP R231 (ADR-1160). vitest fails a run for an error it caught outside the tests (a rejection nothing handled,

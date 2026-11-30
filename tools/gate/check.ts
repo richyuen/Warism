@@ -4,6 +4,7 @@
  *   nothing changed, and the gate has passed this very tree           → nothing
  *   only documents changed (Markdown anywhere, anything under docs/)  → nothing; the tree is recorded
  *     with SPEC.md among them, or one of them gone                    → the test of SPEC.md's references alone
+ *     since HEAD, or since a tree the gate has passed with the code as it is uncommitted (ROADMAP R264)
  *   no sim input changed                                             → everything but the 10-year sweep tests
  *   otherwise                                                        → everything, the sweep stage the pin alone
  *
@@ -22,6 +23,11 @@
  * not run; a file red as a whole must pass alone as a whole (ROADMAP R230, ADR-1159: `review.ts`).
  * An error vitest caught outside the tests (a rejection nothing handled) is red as its file is, and
  * as the run where vitest names no file for it (ROADMAP R231, ADR-1160: `vitestErrors.ts`).
+ *
+ * A timing test that the crowd of the parallel run slows past its bar is left out of it and run
+ * alone after it, once (`ALONE`); `check:full` and `check:review` run it as any other. A change of
+ * the replay's timeline runs the unit files that read it, by their list (`TIMELINE_TESTS`, which
+ * `tests/helpers/timelineGuard.ts` keeps whole) (ROADMAP R264, ADR-1191).
  *
  * Of the sweep stage (ADR-278, the user's decision): every 10-year test only when git cannot tell
  * what changed, or FULL is set; otherwise only the pinned state
@@ -53,7 +59,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { e2eRedTwice, e2eRuns, KNOWN, knownRed, splitKnown, unitRedTwice } from './review';
+import { ALONE, e2eRedTwice, e2eRuns, KNOWN, knownRed, splitKnown, unitRedTwice } from './review';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const STAMP_DIR = path.join(ROOT, '.cache/gate');
@@ -112,6 +118,17 @@ export function planSweep(files: readonly string[] | null): 'full' | 'pin' {
  */
 export const UNIT_SHARED = ['vitest.config.ts', 'tests/helpers/', 'package.json', 'package-lock.json', 'tsconfig.json', 'data/', 'public/data/', 'tools/headless/'];
 
+/** The replay's timeline, and the list of the unit files that read it (ROADMAP R264; `tests/helpers/timelineGuard.ts`). */
+const TIMELINE = 'data/scenarios/1938h/timeline.json';
+export const TIMELINE_LIST = 'tools/gate/timelineTests.json';
+/** A helper only its importers stand on, big and changed with the timeline: related by its imports (ROADMAP R264). */
+const HISTORY_TRACK = 'tests/helpers/historyTrack.ts';
+
+/** The unit files that read the replay's timeline. */
+export function timelineTests(): string[] {
+  return (JSON.parse(readFileSync(path.join(ROOT, TIMELINE_LIST), 'utf8')) as { tests: string[] }).tests;
+}
+
 export interface UnitPlan {
   /** 'full': every unit test. 'related': the test files whose imports reach `files`. 'none': the stage is left out. */
   mode: 'full' | 'related' | 'none';
@@ -125,17 +142,24 @@ export interface UnitPlan {
  *
  * The test of SPEC.md's references (`SPEC_TEST`) is no file's by its imports: it joins the related tests whenever a
  * change can break a line of SPEC.md (`touchesSpec`; ROADMAP R233, ADR-1161), and is the stage alone when nothing else is.
+ *
+ * Two files under the shared ones run less than all (ROADMAP R264): the replay's timeline, the files that read it
+ * (`readers`, the list); `historyTrack.ts`, those that import it.
  */
-export function planUnit(files: readonly string[] | null, exists: (f: string) => boolean): UnitPlan {
+export function planUnit(files: readonly string[] | null, exists: (f: string) => boolean, readers: () => string[] = timelineTests): UnitPlan {
   if (files === null) return { mode: 'full', files: [], why: 'what changed is not known' };
   const live = files.filter((f) => !ignored(f));
   const changed = live.filter((f) => !isDocument(f));
-  const shared = changed.find((f) => UNIT_SHARED.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p)));
-  if (shared !== undefined) return { mode: 'full', files: [], why: `${shared} changed` };
-  const code = changed.filter((f) => (f.startsWith('src/') || f.startsWith('tools/') || f.startsWith('tests/unit/')) && /\.(ts|tsx|js|json)$/.test(f));
-  const gone = code.find((f) => !exists(f));
+  const timeline = changed.includes(TIMELINE);
+  const gone = changed.find((f) => (f === TIMELINE || f === HISTORY_TRACK) && !exists(f));
   if (gone !== undefined) return { mode: 'full', files: [], why: `${gone} removed` };
+  const shared = changed.find((f) => f !== TIMELINE && f !== HISTORY_TRACK && UNIT_SHARED.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p)));
+  if (shared !== undefined) return { mode: 'full', files: [], why: `${shared} changed` };
+  const code = changed.filter((f) => ((f.startsWith('src/') || f.startsWith('tools/') || f.startsWith('tests/unit/')) && /\.(ts|tsx|js|json)$/.test(f)) || f === HISTORY_TRACK);
+  const removed = code.find((f) => !exists(f));
+  if (removed !== undefined) return { mode: 'full', files: [], why: `${removed} removed` };
   const spec = live.some((f) => touchesSpec(f, exists));
+  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), SPEC_TEST])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, and SPEC.md's references` };
   if (code.length === 0) return spec ? { mode: 'related', files: [SPEC_TEST], why: "no source or unit test changed: SPEC.md's references alone" } : { mode: 'none', files: [], why: 'no source or unit test changed' };
   return { mode: 'related', files: [...new Set([...code, SPEC_TEST])], why: "the tests that import what changed, and SPEC.md's references" };
 }
@@ -260,6 +284,26 @@ export function gatedTrees(): string[] {
   }
 }
 
+/** The files that differ between two trees of this repository, or null when git cannot tell (a tree git has let go). */
+const treeDiff = (a: string, b: string): string[] | null => {
+  const out = git(['diff-tree', '-r', '-z', '--name-only', '--no-renames', a, b]);
+  return out === null ? null : out.split('\0').filter((f) => f !== '');
+};
+
+/**
+ * What changed since the newest tree the gate has passed that has `tree`'s code (ROADMAP R264): the documents that
+ * differ, none too; null when no passed tree has it. The records are written after the code is proved and often put
+ * right after that, with the code uncommitted: the same code is not proved twice.
+ */
+export function documentsSince(tree: string | null, trees: readonly string[] = gatedTrees(), diff: (a: string, b: string) => string[] | null = treeDiff): string[] | null {
+  if (tree === null) return null;
+  for (const t of [...trees].reverse()) {
+    const files = t === tree ? [] : diff(t, tree)?.filter((f) => !ignored(f));
+    if (files?.every(isDocument)) return files;
+  }
+  return null;
+}
+
 function recordGreen(tree: string | null): void {
   if (tree === null) return;
   const trees = gatedTrees().filter((t) => t !== tree);
@@ -269,10 +313,13 @@ function recordGreen(tree: string | null): void {
 }
 
 function main(): void {
-  const files = process.env['FULL'] ? null : changedFiles();
+  let files = process.env['FULL'] ? null : changedFiles();
   const head = git(['rev-parse', 'HEAD^{tree}']);
   const onDisk = (f: string): boolean => existsSync(path.join(ROOT, f));
-  const stages = planGate(files, head !== null && gatedTrees().includes(head), onDisk);
+  // Code changed since HEAD, and the gate has passed it: what is left to prove is the documents edited since (R264).
+  const since = files?.some((f) => !ignored(f) && !isDocument(f)) ? documentsSince(worktreeTree()) : null;
+  if (since !== null) files = since;
+  const stages = planGate(files, since !== null || (head !== null && gatedTrees().includes(head)), onDisk);
   const sweep = planSweep(files);
   if (stages.length === 0) {
     // Documents alone (or nothing) changed: record the tree, so the clean tree after the commit runs nothing.
@@ -302,7 +349,7 @@ function main(): void {
   if (stages.includes('test:sweep')) console.log(`gate: sweep ${sweep === 'full' ? 'in full' : `the pin alone (${PIN_TEST}); every sweep test in npm run check:full`}`);
   for (const stage of stages) {
     if (stage === 'test') {
-      const red = unitRedTwice(unit.mode === 'related' ? unit.files : undefined);
+      const red = unitRedTwice(unit.mode === 'related' ? unit.files : undefined, {}, process.env['FULL'] ? [] : ALONE);
       if (red.length === 0) continue;
       console.error(`gate: red in the ${unit.mode} run and again alone:\n  ${red.join('\n  ')}`);
       console.error('gate: FAILED at test');

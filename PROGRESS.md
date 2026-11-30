@@ -1569,3 +1569,11 @@
   out of it to the point (own seed, 15 January, 1 July and 1 October 1944).
 - Luck measured on HEAD (four seeds against four others): 26 and 13 red lines, 1 and 2 beyond the seeds' spread. Put to
   the user in ADR-1193. No source of the sim touched. **Next: R264.**
+
+## 2026-11-30 — R264: the gate does not run again what it has proved (ADR-1191 (5))
+
+- Three changes of `tools/gate/`: a tree matched without its documents, `snapshot-perf` after the crowd, the timeline's
+  readers by a list that a guard in every unit file's setup keeps whole. `checkpoint.ts` reads the sim's inputs for its
+  key past the guard. Figures in ROADMAP R264. No source of the sim touched.
+- The gate: `tests/helpers/` changed, so the unit stage ran whole (531 files, 2,916 tests, four of them new; no red),
+  pin unchanged, 8.4 min. **Next: R260a.**

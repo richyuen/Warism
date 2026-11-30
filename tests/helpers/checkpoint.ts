@@ -4,6 +4,7 @@ import { xxhash32 } from '../../src/sim/core/hash';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { assets1938 } from './earth';
+import { rawRead } from './timelineGuard';
 
 // ADR-279: the 1938 world of a seed after a number of hours, saved once and loaded by every test
 // that only needs it there (a pure run: no command, nothing looked at on the way). A checkpoint
@@ -29,7 +30,7 @@ let key: string | undefined;
 export function simKey(): string {
   if (key === undefined) {
     let h = 0;
-    for (const f of INPUTS.flatMap(filesOf)) h = xxhash32(readFileSync(path.join(ROOT, f)), xxhash32(new TextEncoder().encode(f), h));
+    for (const f of INPUTS.flatMap(filesOf)) h = xxhash32(rawRead(path.join(ROOT, f)), xxhash32(new TextEncoder().encode(f), h));
     key = (h >>> 0).toString(16).padStart(8, '0');
   }
   return key;

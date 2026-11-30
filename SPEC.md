@@ -2494,12 +2494,18 @@ URL options: `?scenario=1938|random|toy` (none: the title screen), `?seed=`, `?p
 changed since HEAD [ADR-48, ADR-55]:
 - a clean tree the gate has passed, or documents only (Markdown, `docs/`): nothing runs; the tree
   is recorded (`.cache/gate/green.json`). With SPEC.md among the documents, or one of them removed,
-  the unit stage runs for the test of what SPEC.md cites alone [ADR-1161];
+  the unit stage runs for the test of what SPEC.md cites alone [ADR-1161]. Code changed and not
+  committed whose tree the gate has passed but for the documents is the same: what is left is the
+  documents since [ADR-1191];
 - code: typecheck (`tsc -b`), lint (`eslint .`), the unit tests whose imports reach a changed file
   (`vitest related`; all of them when something they all stand on changed: the vitest config,
   `tests/helpers/`, `data/`, `public/data/`, `tools/headless/`, `package.json`, the lock file)
   [ADR-280], the build, the e2e specs that changed (all when a helper or the config changed), and,
-  when a sim input changed (`SWEEP_INPUTS`), the pin alone.
+  when a sim input changed (`SWEEP_INPUTS`), the pin alone. Of the files under those folders two run
+  less [ADR-1191]: the replay's timeline (`data/scenarios/1938h/timeline.json`) the unit files that
+  read it, by their list (`tools/gate/timelineTests.json`; one that reads it and is not listed fails in
+  any run of it, `tests/helpers/timelineGuard.ts`), and `tests/helpers/historyTrack.ts` those that
+  import it. `tests/unit/snapshot-perf.test.ts` is run after the others, alone and once.
 - The test of what SPEC.md cites (`tests/unit/specRefs.test.ts`: every path, name and script exists)
   reads SPEC.md and the working tree from the disk, where no import reaches: it joins the unit stage
   whenever a change can break a line [ADR-1161]: SPEC.md itself, anything that is not a document, a

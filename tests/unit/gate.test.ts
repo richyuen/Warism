@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
-import { ALL_STAGES, changedFiles, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, worktreeTree } from '../../tools/gate/check';
+import { ALL_STAGES, changedFiles, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
 // gate has already passed runs nothing. ADR-805: the plan's phase reviews no longer widen it; the
@@ -95,6 +95,54 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     // No source and no unit test (a spec, a picture, the critic's output): no test by its imports.
     expect(planUnit(['tests/e2e/fire1938.spec.ts', 'docs/evidence/4.7/a.png', 'critic/x.json'], on).files).toEqual([SPEC_TEST]);
     expect(planUnit(['docs/evidence/4.7/a.png', 'critic/x.json'], on).mode).toBe('none');
+  });
+
+  // ROADMAP R264 (ADR-1191 (5)): the records are put right after the gate has proved the code, all of it uncommitted.
+  it('a tree the gate passed is matched without its documents: what is left to prove is the documents since (R264)', () => {
+    const diffs: Record<string, string[] | null> = { old: ['src/sim/world.ts', 'PROGRESS.md'], code: ['src/sim/world.ts'], docs: ['PROGRESS.md', 'docs/TOOLS.md', 'critic/x.json'], spec: ['SPEC.md', 'PROGRESS.md'], gone: null };
+    const diff = (a: string, b: string): string[] | null => {
+      expect(b).toBe('now');
+      return diffs[a]!;
+    };
+    expect(documentsSince('now', ['old', 'now'], diff)).toEqual([]);
+    expect(documentsSince('now', ['docs', 'old'], diff)).toEqual(['PROGRESS.md', 'docs/TOOLS.md']);
+    // The newest of them; one git has let go, and one of other code, are passed over.
+    expect(documentsSince('now', ['docs', 'spec', 'gone', 'code'], diff)).toEqual(['SPEC.md', 'PROGRESS.md']);
+    // Code edited since: as today.
+    expect(documentsSince('now', ['old', 'code', 'gone'], diff)).toBeNull();
+    expect(documentsSince('now', [], diff)).toBeNull();
+    expect(documentsSince(null, ['docs'], diff)).toBeNull();
+    // What is left is planned as documents on a tree the gate passed: nothing, or SPEC.md's references alone.
+    expect(planGate([], true)).toEqual([]);
+    expect(planGate(['PROGRESS.md', 'docs/TOOLS.md'], true)).toEqual([]);
+    expect(planGate(['SPEC.md', 'PROGRESS.md'], true)).toEqual(['test']);
+    expect(planGate(['docs/PARITY.md'], true, () => false)).toEqual(['test']);
+    expect(planUnit(['SPEC.md', 'PROGRESS.md'], () => true).files).toEqual([SPEC_TEST]);
+    // On this repository's own trees: HEAD's against itself with a document in it differs by nothing else.
+    const tree = worktreeTree()!;
+    expect(documentsSince(tree, [tree])).toEqual([]);
+    expect(documentsSince(tree, ['0'.repeat(40)])).toBeNull();
+  });
+
+  // ROADMAP R264: the timeline's readers are 46 of some 530 files, historyTrack.ts's none.
+  it("a change of the replay's timeline runs the files that read it, one of historyTrack.ts those that import it (R264)", () => {
+    const on = (): boolean => true;
+    const TL = 'data/scenarios/1938h/timeline.json';
+    const readers = (): string[] => ['tests/unit/a.test.ts', 'tests/unit/b.test.ts'];
+    expect(planUnit([TL, 'SPEC.md', 'PROGRESS.md'], on, readers)).toEqual({ mode: 'related', files: [...readers(), SPEC_TEST], why: expect.any(String) });
+    expect(planUnit(['tests/helpers/historyTrack.ts'], on, readers)).toEqual({ mode: 'related', files: ['tests/helpers/historyTrack.ts', SPEC_TEST], why: expect.any(String) });
+    // With other code: that code's importers beside them.
+    expect(planUnit([TL, 'src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts'], on, readers).files).toEqual(['src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts', SPEC_TEST]);
+    // With anything else of data/ or tests/helpers/, or gone: all of them, as before.
+    for (const f of ['data/scenarios/1938h/flags.json', 'data/scenarios/1938/timeline.json', 'tests/helpers/historyTrackWarn.ts', 'tests/helpers/setup.ts', 'vitest.config.ts']) expect(planUnit([TL, f], on, readers).mode, f).toBe('full');
+    for (const f of [TL, 'tests/helpers/historyTrack.ts']) expect(planUnit([f], (g) => g !== f, readers).mode, f).toBe('full');
+    // The rest of the gate as before: the pin with the sim's input.
+    expect(planGate([TL])).toEqual([...ALL_STAGES]);
+    // The list: each once, of a file that exists; the replay's own tests on it.
+    const list = timelineTests();
+    expect(new Set(list).size).toBe(list.length);
+    for (const f of list) expect(existsSync(path.resolve(import.meta.dirname, '../..', f)), f).toBe(true);
+    for (const f of ['trackAsia1938h', 'trackSuez1938h', 'trackText', 'data-schemas', 'trackHeld']) expect(list).toContain(`tests/unit/${f}.test.ts`);
   });
 
   it('the working tree has a tree id, the same when asked twice; the record of passed trees is a list of ids', () => {

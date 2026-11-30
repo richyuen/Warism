@@ -332,14 +332,29 @@ export function again(first: string[], rerun: (file: string) => string[] | null)
   return red;
 }
 
+/** The unit tests whose measure is a time the crowd of a parallel run takes from them: the ordinary gate runs them after it (ROADMAP R264). */
+export const ALONE = ['tests/unit/snapshot-perf.test.ts'];
+/** The vitest config of their run: those files alone. */
+const ALONE_CONFIG = '--config tools/gate/alone.config.ts';
+
 /**
  * The unit tests in full, or with `related` those whose imports reach these files (`vitest
  * related`), a test red in that run run again alone (its file): the ids red both times. The
  * ordinary gate's unit stage (ADR-423, ADR-427), as this run's. `at`: for a test of the stage.
+ * `alone` (`ALONE`): left out of that run and run after it, once, its red as it stands (ROADMAP R264): of a related
+ * run, where the imports reach it.
  */
-export function unitRedTwice(related?: string[], at: RunAt = {}): string[] {
-  const first = related ? vitest('--passWithNoTests', related, 'test', 'related --run', at) : vitest('', [], 'test', 'run', at);
-  return first === null ? ['stage:test'] : again(first, (f) => vitest('', [f], 'test', 'run', at));
+export function unitRedTwice(related?: string[], at: RunAt = {}, alone: readonly string[] = [], aloneConfig = ALONE_CONFIG): string[] {
+  const out = alone.map((f) => `--exclude ${f}`).join(' ');
+  const run = (config: string, where: RunAt): string[] | null =>
+    related ? vitest(`--passWithNoTests ${config}`.trim(), related, 'test', 'related --run', where) : vitest(config, [], 'test', 'run', where);
+  const first = run(out, at);
+  const red = first === null ? ['stage:test'] : again(first, (f) => vitest('', [f], 'test', 'run', at));
+  if (alone.length === 0) return red;
+  // Its own config takes the place of the repository's, and of a fixture's.
+  const { config: _, ...where } = at;
+  const last = run(aloneConfig, where);
+  return [...red, ...(last ?? ['stage:test']).filter((t) => !red.includes(t))];
 }
 
 /** A run of the browser suite: a project's specs (its arguments to `npx playwright test`). */

@@ -1123,7 +1123,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
     521k -> 340k), Italy's 1942 and 1943 (278k -> 167k on 1 January 1943), China's 1945 and its men at its front, the
     Soviets' of 1940 to 1943 and their men within 200 km on 1 November 1942 (-18 %) and 1 October 1944, the Allies at
     Normandy on 1 July 1944 (-20 %). What R260 leaves of them is mended in the batch or put to the user.
-- [ ] R264 **The gate does not run again what it has proved** (ADR-1191 (5)). Read in the 60 hours from 2026-11-26: 13
+- [x] R264 **The gate does not run again what it has proved** (ADR-1191 (5)). Read in the 60 hours from 2026-11-26: 13
   full gates ran again because only records had changed on an uncommitted tree (1.8 h); `snapshot-perf` was red in the
   crowd in 35 of 66 saved logs and green alone; a change of `data/scenarios/1938h/timeline.json` alone, or of
   `tests/helpers/historyTrack.ts`, ran all of some 530 unit files. AT: (1) a green gate's tree is matched without its
@@ -1133,6 +1133,16 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
   by a test the list lacks, so that a new test cannot be missed), and `historyTrack.ts` runs those that import it, all
   else of `data/` and `tests/helpers/` as today; each held by a case of the gate's own tests, red before. The unit
   stage's time before and after is named; `check:full` and `check:review` as they are.
+  - Done (2026-11-30, ADR-1191 (5)): (1) `documentsSince` (`tools/gate/check.ts`): the newest passed tree that differs
+    by documents alone; read live on this item, its records edited after its green gate of 8.4 min: SPEC.md's test
+    alone, 7 s; then nothing, 1 s. (2) `ALONE` (`tools/gate/review.ts`, `tools/gate/alone.config.ts`): out of the
+    crowd, run after it once; in a related run only where the imports reach it. (3) `tools/gate/timelineTests.json`, 46
+    of 531 files, recorded by a full run; `tests/helpers/timelineGuard.ts` fails any unit file that reads the
+    timeline (its module or the disk) off the list. `historyTrack.ts`: no unit file imports it. With other code changed
+    beside them, that code's importers run too; with anything else of `data/` or `tests/helpers/`, all.
+    Unit stage: a change of the timeline 63 s (419 s in full and 46 s for `snapshot-perf` again alone, red in the crowd);
+    of `historyTrack.ts` 5 s (the same); a full run 416 s and 47 s, `snapshot-perf` green. Tests: two in
+    `gate.test.ts`, two in `gateReview.test.ts` (fixtures run for real).
 
 **Then run 93's blocking issue** (one proof for its two parts).
 
