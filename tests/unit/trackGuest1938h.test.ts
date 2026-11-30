@@ -354,6 +354,7 @@ describe('a guest falls back with its host\'s line: set down in the hour a cell 
 
   it("left where they stand in that hour: one of a nation the foe is not held off from, one on the retreat (until the day's first hour), and all in a stage's days", () => {
     const [GER, POL, CZS] = [id('GER'), id('POL'), id('CZS')];
+    let cases = 0;
     {
       // A Polish formation (Poland's front is fought): its cell taken, it stays and fights, as before.
       const { sim, pole, german, p } = pressed([WAR, hold('CZS')], 3, { guests: 0, host: true, fight: true });
@@ -381,6 +382,36 @@ describe('a guest falls back with its host\'s line: set down in the hour a cell 
       expect(told, "at the day's first hour").toEqual([czech]);
       expect(holderOf(w, czech!)).toBe(POL);
     }
+    for (const seed of SEEDS)
+      for (const steps of [1, 2])
+        for (const taken of [true, false]) {
+          // A guest walking back (R260c): it is left to walk where its last cell is its host's still, and set down in that
+          // hour where the foe has that cell too (it ended its retreat there, beside the foe until the next morning).
+          const { sim, czechs, p } = pressed([WAR, hold('CZS')], 3, { seed });
+          const w = sim.world;
+          const c = w.formations.cols;
+          const [czech] = czechs;
+          const W = w.cells.w;
+          const way = [-1, 1, -W, W].map((d) => Array.from({ length: steps + 1 }, (_, k) => p + d * k)).find((k) => k.slice(1).every((q) => w.cells.controller[q] === (taken ? GER : POL) && isLand(w.cells.terrain[q]!)));
+          if (!way) continue;
+          cases++;
+          const told: number[] = [];
+          TRACK_PROBE.onLeft = (formation) => void told.push(formation);
+          untilTaken(sim, [], p, 48, () => {
+            if (w.cells.controller[p] === GER) return;
+            put(w, czech!, p);
+            c.retreat[czech!] = 30;
+            c.moving[czech!] = 1;
+            c.originCell[czech!] = p;
+            c.targetCell[czech!] = way.at(-1)!;
+            c.pathStep[czech!] = 0;
+            c.stepFrac[czech!] = 0;
+            w.paths.set(czech!, Int32Array.from(way));
+          });
+          expect(told, `seed ${seed}, ${steps} steps, its last cell ${taken ? "the foe's" : "its host's"}`).toEqual(taken ? [czech] : []);
+          if (taken) expect([holderOf(w, czech!), c.retreat[czech!], c.moving[czech!]]).toEqual([POL, 0, 0]);
+        }
+    expect(cases, 'retreats walked, of 8').toBeGreaterThanOrEqual(6);
     {
       // Both held off, a stage of Germany's on Poland's land: in its days the cell is fought for, and a guest whose
       // cell is taken then stays where it stands (the hold is lifted between the two there, R66d).

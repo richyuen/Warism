@@ -1582,3 +1582,8 @@
 
 - `stillFed` and `fallBackCell` (`src/sim/track.ts`), as drafted; `tests/unit/trackFedGround1938h.test.ts`. Proved
   together with R260c and R260b and pushed with them; the figures are R260b's entry.
+
+## 2026-11-30 — R260c: one that walks back to ground the foe has taken too is set down at once
+
+- `retreatsOff` (`src/sim/track.ts`) narrows R243's exemption of the retreating; its case in `trackGuest1938h.test.ts`.
+  Found by R260b's proof (seed 5, day 2422), one cause of its own.

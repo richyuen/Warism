@@ -1940,7 +1940,7 @@ to 27 July 1953, then sets the world free.
   lift the hold in the stage's area alone); not one on a march that goes by itself, nor one a `forces` event keeps for
   its stage. And in the hour a cell is taken by fighting, each formation standing on it that is held off from its
   taker there, on a march or not (R243, ADR-1168, `Track.groundTaken`: a guest on an ally's fought front falls back
-  with that ally's line); not one on the retreat.
+  with that ally's line); not one on the retreat, but one that walks back to ground its nation is held off from (R260c).
   For FIGHT_DAYS (7) before an `occupy` stage, or its own `fightDays` (R77: the
   Normandy beachhead's 50, from the landing to 25 July), the hold is lifted in its
   area (its ring's box and 120 km) for its taker's side and their foes, the taker's side being the nations on its side of

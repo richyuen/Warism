@@ -1451,6 +1451,16 @@ export function runTrack(world: World): void {
   if (world.tick >= t.endTick) endTrack(world, TrackEnd.date);
 }
 
+/** Whether formation `i`'s retreat ends on ground its nation is not held off from (R260c). */
+function retreatsOff(world: World, i: number): boolean {
+  const f = world.formations.cols;
+  if (f.moving[i] !== 1) return true;
+  const cell = f.targetCell[i]!;
+  const holder = world.cells.controller[cell]!;
+  const n = f.nation[i]!;
+  return holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell);
+}
+
 /**
  * The land formations left on the ground of a foe their nation holds a front with (ROADMAP R239, ADR-1166), at a
  * day's first hour: each that stands there with no march, or waits on one before a cell an enemy holds, or is held up on
@@ -1475,7 +1485,8 @@ export function runTrack(world: World): void {
  * And in the hour a cell is taken by fighting (ROADMAP R243, ADR-1168; `taken`: the hour's flips, by
  * `Track.groundTaken`): each formation standing on such a cell, held off from the nation that has taken it, is set
  * down the same way in that hour, on a march or not (its march was over ground that is the foe's now); not one on
- * the retreat, which walks off that ground by itself. A guest fights on an ally's front as that ally does
+ * the retreat, which walks off that ground by itself, where its retreat ends on ground it is not held off from (R260c:
+ * one whose last cell is taken in that hour too ended its retreat there, beside the foe until the next morning). A guest fights on an ally's front as that ally does
  * (`World.standsFor`), and on the cell the foe took from its host it was the pair's hold's again: it stood beside
  * the foe until the next morning, was set down on its host's next cell and overrun there the same day (a cell back
  * each morning, seven running on seed 5). It falls back with its host's line as the line is lost.
@@ -1497,7 +1508,7 @@ function setDownLeft(world: World, t: Track, taken?: ReadonlySet<number>): void 
     // every formation of the pair wherever it stood: German guests on cells Finland lost in the week of a Soviet
     // stage a front away stood there, seven mornings running (R243).
     if (holder === 0 || holder === n || !world.wars.atWar(n, holder) || !world.holdsGround(n, holder, cell)) return;
-    if (taken !== undefined ? f.retreat[i]! > 0 : f.moving[i] === 1 && !waitsForFront(world, i) && !heldInFight(world, i)) return;
+    if (taken !== undefined ? f.retreat[i]! > 0 && retreatsOff(world, i) : f.moving[i] === 1 && !waitsForFront(world, i) && !heldInFight(world, i)) return;
     if (world.playerOrders.get(i)?.kind === PlayerOrderKind.kept) return;
     left.push([i, holder]);
   });

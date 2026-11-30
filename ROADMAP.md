@@ -1187,6 +1187,13 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
       R260b's), then committed as two, the rule first, and pushed at once.
     - Done (2026-11-30): `tests/unit/trackFedGround1938h.test.ts`, 24 cases (two kinds, two hours, two seeds, the three
       grounds), 16 of them red before; the rule's older tests as they are; pin unchanged. Proved with R260b.
+  - [x] R260c **One that walks back to ground the foe has taken too is set down at once** (found in R260b's proof: seed
+    5's two lines of the checker's `left`, day 2422). A German and a Hungarian formation on the retreat, their last
+    cell taken in the same hour, ended their walk on the foe's ground each day and stood there until the next morning's
+    look: R243's hour (`setDownLeft`, ADR-1168) passes over one on the retreat. Now only one that still has ground to
+    go to (`retreatsOff`); one that stands, or whose last cell is its own side's, as before.
+    - Done (2026-11-30): a case in `tests/unit/trackGuest1938h.test.ts` (retreats of one and two steps, the last cell the
+      foe's or the host's, two seeds), red before; seed 5 reads 0 lines on R260b's draft timeline (2 before).
   - [ ] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
     Each Soviet stage of the East is a pair, Germany's `withdraw` (hour 0) and the Soviets' `occupy` (hour 1), whose
     one ring ends `…,[50,41],[50,59.9]`. With FIN =
