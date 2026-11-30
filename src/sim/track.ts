@@ -32,6 +32,7 @@ import { traitMask } from '../shared/traits';
 import { detonate } from './systems/nuclear';
 import { heldInFight, waitsForFront } from './systems/movement';
 import { sailHome } from './systems/navalCombat';
+import { blocOf, netFeeds } from './systems/supply';
 import { leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
 import { applyCommand } from './tick';
 import { ATTACKERS, DEFENDERS } from './wars';
@@ -786,19 +787,21 @@ function occupy(world: World, by: number, of: readonly number[], ring: readonly 
     if (lost.has(Math.floor(f.y[i]!) * w + ((Math.floor(f.x[i]!) % w) + w) % w)) left.push(i);
   });
   const placed = new Map<number, number>();
-  for (const i of left.sort((a, b) => a - b)) setDownBehind(world, i, lost, placed);
+  const still = left.length > 0 ? stillFed(world, lost) : null;
+  for (const i of left.sort((a, b) => a - b)) setDownBehind(world, i, lost, placed, still);
   return lost.size > 0 ? Refusal.None : Refusal.NoEffect;
 }
 
 /**
- * Sets land formation `i` down on the nearest land of its nation's outside `lost` (`fallBackCell`), off any march, as a
- * landing sets one down (R66c, ADR-968); false where there is none within FALL_BACK_CELLS.
+ * Sets land formation `i` down on land of its side's outside `lost` (`fallBackCell`), off any march, as a landing sets one
+ * down (R66c, ADR-968); false where there is none. `still` (R260): for one a stage leaves behind, what stays on a network
+ * without the land of `lost`.
  */
-function setDownBehind(world: World, i: number, lost: ReadonlySet<number>, placed: Map<number, number>): boolean {
+function setDownBehind(world: World, i: number, lost: ReadonlySet<number>, placed: Map<number, number>, still: Uint8Array | null): boolean {
   const f = world.formations.cols;
   const { w } = world.cells;
   if (world.embarked.has(i)) return false;
-  const to = fallBackCell(world, Math.floor(f.y[i]!) * w + ((Math.floor(f.x[i]!) % w) + w) % w, f.nation[i]!, lost, placed);
+  const to = fallBackCell(world, Math.floor(f.y[i]!) * w + ((Math.floor(f.x[i]!) % w) + w) % w, f.nation[i]!, lost, placed, still);
   if (to < 0) return false;
   placed.set(to, (placed.get(to) ?? 0) + 1);
   f.home[i] = 0;
@@ -1224,6 +1227,7 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
         if (held) break;
       }
       const placed = new Map<number, number>();
+      let still: Uint8Array | null = null;
       const f = world.formations.cols;
       const { w } = world.cells;
       const gone: number[] = [];
@@ -1242,7 +1246,7 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
         // front; only one with none within FALL_BACK_CELLS (an evacuation over the sea: Dunkirk) leaves the theatre,
         // its men back to the pool.
         if (e.captured !== true && land) {
-          if (held && setDownBehind(world, i, inRing, placed)) continue;
+          if (held && setDownBehind(world, i, inRing, placed, (still ??= stillFed(world, inRing)))) continue;
           world.nations.cols.manpower[n] = world.nations.cols.manpower[n]! + f.strength[i]!;
         }
         applyCommand(world, { kind: 'removeFormation', id: i });
@@ -1282,26 +1286,90 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
 /** How many formations a stage sets down on one cell (R66c): a stage's along its line, not all on its nearest cell. */
 export const SET_DOWN_PER_CELL = 2;
 
-/** How far over land (cells at the 1938 map's size, `World.atSize`) a formation looks for its own land behind a stage's line (R66c). */
+/**
+ * How far over land (cells at the 1938 map's size, `World.atSize`) a formation looks for land behind a stage's line (R66c);
+ * one a stage leaves behind, for its own side's that feeds it, twice as far (R260).
+ */
 export const FALL_BACK_CELLS = 40;
 
+/** Of `stillFed`: a cell that stays on its network, and a cell of the land taken out. */
+const FED = 1;
+const TAKEN = 2;
+
 /**
- * The nearest land cell (4-neighbour steps over land, within FALL_BACK_CELLS; the lowest index of equals) that `n`
- * or an ally of its in a war holds, that is not in the ring and that has fewer than SET_DOWN_PER_CELL of this stage's set down on it (`placed`),
- * from `start`; -1 for none.
+ * The cells that stay on a network when the land of `lost` is taken out (R260, ADR-1190): FED for those joined to one of
+ * its cities (a city its holder owns) over the network's cells as it stands. A stage's set-downs ask it, whose land changes
+ * hands in this hour: the layer itself is refreshed twice a day. In the pocket a stage cuts off they starved.
  */
-function fallBackCell(world: World, start: number, n: number, inRing: ReadonlySet<number>, placed: ReadonlyMap<number, number>): number {
-  const { w, h, terrain, controller } = world.cells;
+function stillFed(world: World, lost: ReadonlySet<number>): Uint8Array {
+  const { w, h, supply, owner, controller } = world.cells;
+  const wrap = world.settings.loopingMap;
+  const on = new Uint8Array(w * h);
+  for (const c of lost) on[c] = TAKEN;
+  const queue = new Int32Array(w * h);
+  let n = 0;
+  const reach = (c: number): void => {
+    on[c] = FED;
+    queue[n++] = c;
+  };
+  const cc = world.cities.cols;
+  world.cities.forEach((ci) => {
+    const c = cc.cell[ci]!;
+    if (on[c] === 0 && supply[c] !== 0 && controller[c] !== 0 && owner[c] === controller[c]) reach(c);
+  });
+  for (let i = 0; i < n; i++) {
+    const c = queue[i]!;
+    const net = supply[c]!;
+    const x = c % w;
+    const up = c - w;
+    const down = c + w;
+    const left = x > 0 ? c - 1 : wrap ? c + w - 1 : -1;
+    const right = x < w - 1 ? c + 1 : wrap ? c - w + 1 : -1;
+    if (up >= 0 && on[up] === 0 && supply[up] === net) reach(up);
+    if (down < w * h && on[down] === 0 && supply[down] === net) reach(down);
+    if (left >= 0 && on[left] === 0 && supply[left] === net) reach(left);
+    if (right >= 0 && on[right] === 0 && supply[right] === net) reach(right);
+  }
+  return on;
+}
+
+/**
+ * Where a formation of `n` at `start` is set down (R66c): the nearest land cell (4-neighbour steps over land; the lowest
+ * index of equals) that `n` or an ally of its in a war holds (ADR-973: the Italians in Russia have none of their own
+ * within reach), that is not in the ring and has fewer than SET_DOWN_PER_CELL of this event's set down on it (`placed`),
+ * within FALL_BACK_CELLS; -1 for none. One a stage leaves behind (`still`, R260, ADR-1190), on land that feeds it: its own
+ * side's (its bloc's), within twice FALL_BACK_CELLS; else an ally's; else, fed by none, as any. Fed: on a network of its
+ * side's that the cell stays on, or the beach's. The nearest of all was the pocket the stage cut off.
+ */
+function fallBackCell(world: World, start: number, n: number, inRing: ReadonlySet<number>, placed: ReadonlyMap<number, number>, still: Uint8Array | null): number {
+  const { w, h, terrain, controller, supply } = world.cells;
   const wrap = world.settings.loopingMap;
   const seen = new Set<number>([start]);
   let ring = [start];
   const far = world.atSize(FALL_BACK_CELLS);
-  // Its own land, or an ally's in its war (ADR-973: the Italians in Russia have none of their own within reach).
   const ours = (m: number): boolean => m === n || (m !== 0 && world.wars.sameSide(m, n));
-  for (let step = 0; step <= far && ring.length > 0; step++) {
+  const bloc = blocOf(world, n);
+  const fed = (c: number): boolean => still === null || (still[c] === FED && netFeeds(world, n, bloc, supply[c]!)) || netFeeds(world, n, bloc, world.supplyBeach.at(c));
+  const reach = still === null ? far : 2 * far;
+  let ally = -1;
+  let unfed = -1;
+  for (let step = 0; step <= reach && ring.length > 0; step++) {
     let best = -1;
-    for (const c of ring) if (ours(controller[c]!) && !inRing.has(c) && (placed.get(c) ?? 0) < SET_DOWN_PER_CELL && (best < 0 || c < best)) best = c;
+    let allys = -1;
+    let bare = -1;
+    for (const c of ring) {
+      if (!ours(controller[c]!) || inRing.has(c) || (placed.get(c) ?? 0) >= SET_DOWN_PER_CELL) continue;
+      if (!fed(c)) {
+        if (bare < 0 || c < bare) bare = c;
+      } else if (still !== null && blocOf(world, controller[c]!) !== bloc) {
+        if (allys < 0 || c < allys) allys = c;
+      } else if (best < 0 || c < best) best = c;
+    }
     if (best >= 0) return best;
+    if (step <= far) {
+      if (ally < 0) ally = allys;
+      if (unfed < 0) unfed = bare;
+    }
     const next: number[] = [];
     for (const c of ring) {
       const x = c % w;
@@ -1315,7 +1383,7 @@ function fallBackCell(world: World, start: number, n: number, inRing: ReadonlySe
     }
     ring = next;
   }
-  return -1;
+  return ally >= 0 ? ally : unfed;
 }
 
 /** The first nation an event names. */
@@ -1441,7 +1509,7 @@ function setDownLeft(world: World, t: Track, taken?: ReadonlySet<number>): void 
   const placed = new Map<number, number>();
   for (const [i, holder] of left.sort((a, b) => a[0] - b[0])) {
     const n = f.nation[i]!;
-    if (setDownBehind(world, i, nowhere, placed)) {
+    if (setDownBehind(world, i, nowhere, placed, null)) {
       TRACK_PROBE.onLeft?.(i, n, holder, Math.floor(f.y[i]!) * w + Math.floor(f.x[i]!));
       continue;
     }

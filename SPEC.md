@@ -1929,7 +1929,10 @@ to 27 July 1953, then sets the world free.
   bound for the nearest port of their nation's off it: R246c, ADR-1178), an owner's `occupy` (land taken back), `born` of a dead nation (a revival). Barbarossa by stages (R62g3,
   ADR-933): the Axis lines on their dates, the pockets taken (`withdraw` with `captured`); under a hold, the other
   formations a stage leaves behind its line, of `withdraw` or `occupy`, set down on the nearest land of their own or
-  an ally's in the war, two to a cell at most, the pool only for one with none within reach over land (R66c, ADR-968).
+  an ally's in the war, two to a cell at most, the pool only for one with none within reach over land (R66c, ADR-968);
+  on land that feeds them where there is some (R260a, ADR-1190, `fallBackCell`): the nearest of their own side's bloc's
+  on a network of theirs that the cell stays on with the stage's land taken out (`stillFed`), or on a beach's, within
+  twice FALL_BACK_CELLS (40); else the nearest fed of an ally's within FALL_BACK_CELLS; else the nearest of either's.
   So is any land formation that a day's first hour finds standing, waiting on a march, or held up on one by a fight
   (R252c), on the ground of a foe its nation holds a front with, outside the area of a stage whose days are open
   between the two (R239, ADR-1166, `setDownLeft`: land ceded under it by a `transfer`, a stage's days closed over it,

@@ -1577,3 +1577,8 @@
   key past the guard. Figures in ROADMAP R264. No source of the sim touched.
 - The gate: `tests/helpers/` changed, so the unit stage ran whole (531 files, 2,916 tests, four of them new; no red),
   pin unchanged, 8.4 min. **Next: R260a.**
+
+## 2026-11-30 — R260a: a stage sets its left-behind down on land that feeds them (ADR-1190 (a))
+
+- `stillFed` and `fallBackCell` (`src/sim/track.ts`), as drafted; `tests/unit/trackFedGround1938h.test.ts`. Proved
+  together with R260c and R260b and pushed with them; the figures are R260b's entry.

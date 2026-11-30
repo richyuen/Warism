@@ -1164,7 +1164,7 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
   formations unfed on each date (133, 77, 77); (4) own seed, `npx tsx critic/scripts/c93_frontPresence.ts <starts>
   1942 07-01` "All Germans on land" at least 1.4M men (954k); (5) R92-B1's cases (1) to (4), Normandy's 173 of 200,
   Uranus's 27 of 28 and the checker's six seeds as they are.
-  - [ ] R260a **A stage sets its left-behind down on land that feeds them** (ADR-1190 (a); `fallBackCell` and its
+  - [x] R260a **A stage sets its left-behind down on land that feeds them** (ADR-1190 (a); `fallBackCell` and its
     callers, `src/sim/track.ts`; R66c: ADR-968, ADR-973). For a formation an `occupy` or a `withdraw` leaves behind
     its line: the nearest land of its own side's (`blocOf`) that feeds it, within twice FALL_BACK_CELLS; else the
     nearest of an ally's in its war that feeds it, within FALL_BACK_CELLS; else the nearest of either's, as before;
@@ -1185,6 +1185,8 @@ below lie on this machine's disk, not in git (`.cache/`); each item says enough 
       11k, 283k, 296k), of 1944 36k, 57k, 33k, 85k and 91k (284k, 303k, 308k, 330k, 312k): a step and not the cure,
       since the pocket stays on the map. So both parts are built and proved together (the replay's long proof,
       R260b's), then committed as two, the rule first, and pushed at once.
+    - Done (2026-11-30): `tests/unit/trackFedGround1938h.test.ts`, 24 cases (two kinds, two hours, two seeds, the three
+      grounds), 16 of them red before; the rule's older tests as they are; pin unchanged. Proved with R260b.
   - [ ] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
     Each Soviet stage of the East is a pair, Germany's `withdraw` (hour 0) and the Soviets' `occupy` (hour 1), whose
     one ring ends `…,[50,41],[50,59.9]`. With FIN =
