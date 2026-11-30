@@ -1442,11 +1442,14 @@ holds, and it is a blocking regression.
     61 %). Italy's men of 1942 are 156k more on the four seeds: HEAD's seeds 1938 and 3 disband 27 formations on 1 January 1942
     (of eight seeds those two; none of the eight now), a threshold of money met by luck. `docs/evidence/R256/red-lines.txt`; put to the user.
 
-- [ ] R268 **R94-B1 (blocking): `diploInvariants` reports `mass` on a world where nothing is wrong** (new seed 94003, random
+- [x] R268 **R94-B1 (blocking): `diploInvariants` reports `mass` on a world where nothing is wrong** (new seed 94003, random
   diplomacy, day 50; the same on 17b43be8). The strategic AI begins Lithuania's massing on Poland with its men at the border; the
   Soviet Union takes that border's one cell later in the hour, and `massBreaks` reads the hour's end. AT: `npx tsx
   tools/diag/diploInvariants.ts 94003 random 1826` 0 broken, the rule still red on the code before R217, 94001, 94005,
   94007, 94009 and 94011 0; a test of the case red before.
+  - Done (2026-11-30): `mass` is asked of the hour's end and, where that says no, of the day's first hour as it opened, when the AI
+    chose (`openingOf`). 94003, 94007, 94009, 94011 random, 94001 and 94005 (with heroes too): 0 broken to day 1826; the test red before;
+    with R217's rule taken out 89404 is red as it was. No source of the game changed.
 
 **Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259 and R262 open (R261 done by R256). Run 94 was it: R268 blocks; the critic
 runs again after it with those and R269, R270 and R271 open.

@@ -1660,3 +1660,7 @@
   regression (R268); four non-blocking (R94-N1 R269, R94-N2 with R262, R94-N3 R270, R94-N4 R271), R92-N1 and R92-N2 open
   (R258, R259). R93-B1 fixed on all five of its cases. Checkers on new seeds 1 broken of 10 (R94-B1), the replay's 0 of 5 to
   1991, `landingFuzz` 0 of 90, page errors 0 of 494. Objections in no dimension under its bar (ADR-843): not filed.
+
+## 2026-11-30 — R268 (R94-B1): `mass` asks of the hour the AI chose in
+
+- `tests/helpers/diploInvariants.ts`; nothing under `src/`. **Next: the critic again (focused), R258, R259, R262, R269 to R271 open.**

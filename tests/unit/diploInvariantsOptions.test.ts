@@ -19,4 +19,10 @@ describe('the rules of war and peace hold together: the heroes and the random wo
   it('the random world of 3, seed 89404: the same rules, no massing begun with no man on its border', () => {
     expect(diploBreaks({ seed: 89404, diplomacy: 'scenario', world: 'random', nations: 3, days: 180, probeDays: [60, 150], perKind: 4 })).toEqual([]);
   }, 300_000);
+
+  // ROADMAP R268 (critic run 94, R94-B1): Lithuania's massing on Poland, its men at the border, whose one cell the Soviet Union
+  // took later in the hour (red before: the checker asked the hour's end).
+  it('seed 94003, random diplomacy: a border taken in the hour its massing began is no broken rule', () => {
+    expect(diploBreaks({ seed: 94003, diplomacy: 'random', days: 52, probeDays: [], perKind: 4 })).toEqual([]);
+  }, 300_000);
 });

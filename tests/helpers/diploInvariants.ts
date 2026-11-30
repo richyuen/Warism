@@ -9,7 +9,7 @@ import { FREE_ABOVE, PROTEST_FROM, puppetSystem, REVOLT_LOYALTY } from '../../sr
 import { declareWar, forceWar, whyNotWar } from '../../src/sim/systems/war';
 import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
-import type { World } from '../../src/sim/world';
+import { navOf, type World } from '../../src/sim/world';
 import { assets1938 } from './earth';
 import { realmWars } from './realmWars';
 
@@ -36,7 +36,9 @@ import { realmWars } from './realmWars';
 //           holder's on a nation a revolt made or revived, `RevoltSpawned`, `NationRevived`): no choice of target
 //           (ROADMAP R145, ADR-1125).
 //   mass    no massing begins with no man of its nation on its border's lands (`armyLands`, `massPoints`; ROADMAP R217:
-//           89404's nation 2 began nine in ten years on a land none of its men stood on, none ever ready).
+//           89404's nation 2 began nine in ten years on a land none of its men stood on, none ever ready). Asked of the
+//           hour's end and, where that says no, of the day's first hour as it opened, when the strategic AI chose: the one
+//           cell of a border may be a third nation's by the hour's end (R268, critic run 94's 94003).
 //   bloc    where the blocs are (`blocsOf`), at most two; once an `allianceEnd` has been applied, at most one, and none
 //           led by a leader whose bloc ended; no `BlocAid` in an hour with fewer than two blocs (ROADMAP R80b, ADR-1045).
 
@@ -257,15 +259,43 @@ export function massOffBreaks(w: World, events: number[]): string[] {
   return out;
 }
 
+/** The holders of the cells and the lands each nation's men stand on as a day's first hour opens (`mass`, R268). */
+export interface Opening {
+  controller: Uint16Array;
+  lands: Map<number, Set<number>>;
+}
+export function openingOf(w: World): Opening {
+  const lands = new Map<number, Set<number>>();
+  w.nations.forEach((n) => {
+    if (w.nations.cols.living[n] === 1) lands.set(n, armyLands(w, [n]));
+  });
+  return { controller: w.cells.controller.slice(), lands };
+}
+
+/** Whether `n` had, as the hour opened, a cell beside one of `t`'s (of four) on a land its men stood on. */
+function borderAtOpening(w: World, o: Opening, n: number, t: number): boolean {
+  const { w: width, h } = w.cells;
+  const { controller } = o;
+  const lands = o.lands.get(n);
+  if (!lands) return false;
+  const comp = navOf(w).grid.component;
+  for (let c = 0; c < controller.length; c++) {
+    if (controller[c] !== n || !lands.has(comp[c]!)) continue;
+    const x = c % width;
+    if ((c >= width && controller[c - width] === t) || (c < (h - 1) * width && controller[c + width] === t) || controller[x > 0 ? c - 1 : c + width - 1] === t || controller[x < width - 1 ? c + 1 : c - width + 1] === t) return true;
+  }
+  return false;
+}
+
 /**
  * The massings begun since `was` (each nation's `since` the hour before) whose nation has no man on its border's lands
- * (ROADMAP R217). Updates `was` to the world's.
+ * (ROADMAP R217), now nor (a day's first hour) as the hour opened (`opening`, R268). Updates `was` to the world's.
  */
-export function massBreaks(w: World, was: Map<number, number>): string[] {
+export function massBreaks(w: World, was: Map<number, number>, opening: Opening | null = null): string[] {
   const out: string[] = [];
   for (const [n, m] of w.massing) {
     if (was.get(n) === m.since) continue;
-    if (!borderOnLands(w, n, m.target, armyLands(w, [n]))) out.push(`mass: ${tag(n)} began a massing on ${tag(m.target)} with no man on its border's lands`);
+    if (!borderOnLands(w, n, m.target, armyLands(w, [n])) && !(opening && borderAtOpening(w, opening, n, m.target))) out.push(`mass: ${tag(n)} began a massing on ${tag(m.target)} with no man on its border's lands`);
   }
   was.clear();
   for (const [n, m] of w.massing) was.set(n, m.since);
@@ -279,6 +309,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
   // The lifts before a day's first hour, when the strategic AI declares; none known before the run's first hour.
   let lifts = new Map<number, { men: number; room: number }>();
   if (s.world.tick % 24 === 0) lifts = liftsOf(s.world);
+  let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   s.step(ticks, (w) => {
     const where = `${label} day ${Math.floor(w.tick / 24)}`;
@@ -286,11 +317,13 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
     breaks.add(where, pileBreaks(w, w.out.events));
     breaks.add(where, massOffBreaks(w, w.out.events));
-    if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings));
+    if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
+    opening = null;
     if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts));
     if (w.tick % 24 === 0) {
       breaks.add(where, worldBreaks(w));
       lifts = liftsOf(w);
+      opening = openingOf(w);
     }
     w.out.events.length = 0;
     w.out.fires.length = 0;
