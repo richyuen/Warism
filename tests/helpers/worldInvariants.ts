@@ -47,10 +47,13 @@ import { assets1938 } from './earth';
 //            nation has none; a puppet and its overlord are never at war; autonomy, loyalty and
 //            integration within 0..100; an alliance has two living members or more, a leader among
 //            them, unity within 0..100, a loyalty per member; a nation in one alliance at most; a
-//            guarantee binds two living nations, not at war with each other (R4e).
+//            guarantee binds two living nations, not at war with each other (R4e);
+//   supply   no land formation out of a fight is found at supply 0 at two days' first hours running on the ground of
+//            a nation of another realm with which its own is at peace, has no war on one side and no common foe, nor on
+//            ground of its own realm while its nation is in no war (by the war records; R256, ADR-1202).
 
-export type RuleSet = 'economy' | 'navy' | 'air' | 'nukes' | 'bonds' | 'heroes';
-export const RULE_SETS: readonly RuleSet[] = ['economy', 'navy', 'air', 'nukes', 'bonds', 'heroes'];
+export type RuleSet = 'economy' | 'navy' | 'air' | 'nukes' | 'bonds' | 'heroes' | 'supply';
+export const RULE_SETS: readonly RuleSet[] = ['economy', 'navy', 'air', 'nukes', 'bonds', 'heroes', 'supply'];
 
 export interface WorldCase {
   seed: number;
@@ -423,6 +426,50 @@ export function heroBreaks(w: World, tag: (n: number) => string): string[] {
   return out;
 }
 
+/** The land formations unfed at peace at this day's first hour (`supply`, R256), counted in `dry` by formation and nation. */
+function supplyBreaks(w: World, dry: Map<number, [nation: number, days: number]>, tag: (n: number) => string): string[] {
+  const c = w.formations.cols;
+  const lord = w.nations.cols.overlord;
+  const realm = (n: number): number => {
+    let r = n;
+    for (let i = 0; lord[r] && i < 8; i++) r = lord[r]!;
+    return r;
+  };
+  const foes = new Map<number, Set<number>>();
+  const friends = new Map<number, Set<number>>();
+  for (const war of w.wars.list) {
+    war.sides.forEach((side, k) => {
+      for (const n of side) {
+        for (const [of, others] of [[foes, war.sides[1 - k]!], [friends, side]] as const) {
+          const set = of.get(n) ?? new Set<number>();
+          of.set(n, set);
+          for (const o of others) set.add(o);
+        }
+      }
+    });
+  }
+  const none: ReadonlySet<number> = new Set();
+  const out: string[] = [];
+  const now = new Map<number, [number, number]>();
+  w.formations.forEach((f) => {
+    if (w.rules?.templates[c.template[f]!]?.domain !== Domain.land || w.offLand(f) || c.engaged[f] === 1 || c.supply[f]! > 0) return;
+    const n = c.nation[f]!;
+    const holder = w.cells.controller[Math.floor(c.y[f]!) * w.cells.w + (((Math.floor(c.x[f]!) % w.cells.w) + w.cells.w) % w.cells.w)]!;
+    if (holder === 0) return;
+    const mine = foes.get(n) ?? none;
+    const its = foes.get(holder) ?? none;
+    const own = realm(holder) === realm(n);
+    if (own ? mine.size > 0 : mine.has(holder) || (friends.get(n) ?? none).has(holder) || [...mine].some((d) => its.has(d))) return;
+    const was = dry.get(f);
+    const days = was?.[0] === n ? was[1] + 1 : 1;
+    now.set(f, [n, days]);
+    if (days === 2) out.push(own ? `supply: a formation of ${tag(n)}, in no war, is unfed on ${tag(holder)}'s ground` : `supply: a formation of ${tag(n)} is unfed on ${tag(holder)}'s ground, foreign to it`);
+  });
+  dry.clear();
+  for (const [f, v] of now) dry.set(f, v);
+  return out;
+}
+
 /** The broken lines of one run of `c.days` days, each rule set's checked every hour. */
 export function worldBreaks(c: WorldCase): string[] {
   const breaks = new Breaks();
@@ -463,6 +510,7 @@ export function hourChecks(start: World, rules: ReadonlySet<RuleSet>, tag: (n: n
   const sunk = new Set<number>();
   const late = new Map<number, number>();
   const fought = new Set<number>();
+  const dry = new Map<number, [number, number]>();
   const check = (w: World): void => {
     const where = `${label} day ${Math.floor((w.tick - 1) / 24)}`;
     if (rules.has('economy')) breaks.add(where, economyBreaks(w, b, w.out.events, tag));
@@ -471,6 +519,7 @@ export function hourChecks(start: World, rules: ReadonlySet<RuleSet>, tag: (n: n
     if (rules.has('nukes')) breaks.add(where, nukeBreaks(w, b, w.out.events, tag));
     if (rules.has('bonds')) breaks.add(where, bondBreaks(w, tag));
     if (rules.has('heroes')) breaks.add(where, heroBreaks(w, tag));
+    if (rules.has('supply') && isDayStart(w.tick - 1)) breaks.add(where, supplyBreaks(w, dry, tag));
     w.out.events.length = 0;
     w.out.fires.length = 0;
     b = before(w);

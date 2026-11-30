@@ -110,6 +110,8 @@ import { deltaE } from '../../src/shared/color';
 //           first hours running. And with a home or none it is not found at supply 0 at two. Before R251 the armies of a peace,
 //           a birth or a transfer walked home unfed (the Americans of Germany lost 11 to 56 % of their men from 8 May to 15
 //           June 1945 on five seeds of six), however far: the French army of Korea walked home from China for months.
+//           Nor is one found at supply 0 at two on ground of its own realm, its nation in no war (R256, ADR-1202: the
+//           Soviet divisions of Austria, 1947).
 //   orders  no order of the operational AI's (`askMove`, read by `OP_PROBE.ask`) is onto the land of a foe whose front with
 //           the formation's nation the timeline holds (ROADMAP R257a, ADR-1189): the holds read here from the timeline's
 //           events (`holdBetween`), outside the days of a stage of either's side (`stagesDue`). Before R257a the planner
@@ -230,7 +232,8 @@ function leftBehind(w: World, seen: Map<number, Found>): string[] {
     // Held off where it stands (`World.closed` of its own cell): a stage's days lift the hold in the stage's area alone.
     if (holder === 0 || holder === nation || !w.wars.atWar(nation, holder) || !w.closed(nation, cell, holder, cell, BorderAct.stand)) return;
     if (w.playerOrders.get(f)?.kind === PlayerOrderKind.kept) return;
-    const goes = c.moving[f] === 1 && !waitsForFront(w, f);
+    // A beaten one is under way to the end of its retreat, its steps done or not.
+    const goes = c.retreat[f]! > 0 || (c.moving[f] === 1 && !waitsForFront(w, f));
     const place = c.y[f]! * W + c.x[f]!;
     const was = seen.get(f);
     now.set(f, { holder, place, goes, off: false });
@@ -618,6 +621,7 @@ function strangers(w: World, seen: Map<number, Stranger>): string[] {
     asked.set(key, now);
     return now;
   };
+  const atWar = new Set<number>(w.wars.list.flatMap((x) => [...x.sides[0], ...x.sides[1]]));
   const homes = new Map<number, boolean>();
   const homeOf = (n: number): boolean => {
     const now = homes.get(n) ?? spawnPoint(w, n) !== null;
@@ -635,16 +639,18 @@ function strangers(w: World, seen: Map<number, Stranger>): string[] {
     const holder = w.cells.controller[onPath ?? Math.floor(c.y[f]!) * W + (((Math.floor(c.x[f]!) % W) + W) % W)]!;
     const on = foreign(n, holder);
     // (A march home that a war has caught on a foe's ground walks out of it, unfed: ADR-222.)
-    if (!on && (!march || w.wars.atWar(n, holder))) return;
+    const rest = !on && holder !== 0 && realm(holder) === realm(n) && !atWar.has(n);
+    if (!on && !rest && (!march || w.wars.atWar(n, holder))) return;
     const was = seen.get(f);
     const s: Stranger = was?.nation === n ? was : { nation: n, days: 0, dry: 0, idle: 0 };
-    s.days++;
+    s.days = rest && !march ? 0 : s.days + 1;
     s.dry = c.supply[f] === 0 ? s.dry + 1 : 0;
     // A march that leads off that ground, to its own or its side's, is its way home.
     const off = c.moving[f] === 1 && (c.home[f] !== 0 || !foreign(n, w.cells.controller[c.targetCell[f]!]!));
     s.idle = on && !off && c.retreat[f] === 0 && !w.playerOrders.has(f) && homeOf(n) ? s.idle + 1 : 0;
     now.set(f, s);
-    if (s.dry === 2) out.push(`strangers: a formation of ${tag(n)} is unfed on ${tag(holder)}'s ground, foreign to it${march ? ', on its march home' : ''}`);
+    if (s.dry === 2 && rest) out.push(`strangers: a formation of ${tag(n)}, in no war, is unfed on ${tag(holder)}'s ground`);
+    else if (s.dry === 2) out.push(`strangers: a formation of ${tag(n)} is unfed on ${tag(holder)}'s ground, foreign to it${march ? ', on its march home' : ''}`);
     if (s.idle === 2) out.push(`strangers: a formation of ${tag(n)} on ${tag(holder)}'s ground, foreign to it, does not go home`);
     if (s.days === HOMEWARD_DAYS && homeOf(n)) out.push(`strangers: a formation of ${tag(n)} on ${tag(holder)}'s ground has been ${HOMEWARD_DAYS} days on its way home`);
   });

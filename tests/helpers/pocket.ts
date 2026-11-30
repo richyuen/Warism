@@ -69,6 +69,8 @@ export function setUp(cut: boolean): { s: Sim; pz: number; inf: number; mot: num
   const centre = quietCell(world, 'SOV', 45.0, 62.0, R + 2);
   const at = centre - (R - 2);
   const [pz, inf, mot, rifle, idle] = [PZ, INF, MOT, RIFLE, PZ].map((t) => spawn(world, t, at)) as [number, number, number, number, number];
+  // A pocket of a war: a nation at peace is fed on its own ground, network or not (R256, ADR-1202).
+  world.wars.start([nationId('GER')], [nationId('SOV')], 0);
   if (cut) {
     const cx = centre % W;
     const cy = (centre - cx) / W;

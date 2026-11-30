@@ -785,13 +785,12 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   land of a nation not of their realm, not at war with them and not beside them in a war, or shut
   in on a crossing, march to their nation's nearest cell within `REPATRIATE_CELLS` (80, scaled), else
   to their spawn point. That march alone crosses a neutral's ground (`formations.home`) [ADR-169],
-  unfed there, the operational AI leaving it be; it keeps off enemies' ground and is ordered round it
+  fed there as on the ground it leaves (§4.1, R256, ADR-1202), the operational AI leaving it be; it keeps off enemies' ground and is ordered round it
   [ADR-222]; a formation is set on its spawn point only where no land leads there
   (`FormationSentHome`: the player is told of one of theirs below the ticker, ROADMAP R20). The
   player's sent home in one day start are also one `FormationsSentHome` (the nation, how many), kept
   in History and told by one row naming the first and counting the rest (ROADMAP R21d). While the
-  replay's timeline steers (R251, ADR-1188) such a formation is fed on that ground and on the way
-  (§4.1); an AI's march it was on ends too, unless it leads to where a network feeds it or its step leads
+  replay's timeline steers (R251, ADR-1188) an AI's march it was on ends too, unless it leads to where a network feeds it or its step leads
   off that ground, to its nation's land or that of one beside it (R257d); the way home
   is to the nearest cell on its nation's own network; and with none in reach over land, or a war across
   its way, it is set on its spawn point at once.
@@ -991,9 +990,11 @@ month's start only).
 - **A formation's supply** (0–1, hourly; fleets, wings and troops aboard are not fed this way): fed
   when its cell is on its bloc's or a partner's network, or, off its own side's ground, a network lies
   within `SUPPLY_REACH` (2 cells, Chebyshev, scaled); else from the beach layer (`supplyBeach`, saved:
-  landings supplied over the shore, §6.2); and while the replay's timeline steers on ground foreign to it
+  landings supplied over the shore, §6.2); on ground foreign to it
   (`foreignTo`: a nation's at peace with it, neither of its realm nor beside it in a war) and on its march
-  home but on a foe's ground (§3.5, R251, ADR-1188). Fed: + `SUPPLY_RATE` (1/8) an hour, × (1 + the air
+  home but on a foe's ground (§3.5, R256, ADR-1202; R251, ADR-1188); and on its realm's ground off every network while
+  its nation is in no war, or where the patch (`quietPatch`: the realm's cells joined by their sides) is beside no cell of
+  a foe of its nation's and no water. Fed: + `SUPPLY_RATE` (1/8) an hour, × (1 + the air
   superiority term, §6.3); beach-fed: towards `BEACH_SUPPLY` (0.75) at `BEACH_RATE` (1/16). Unfed: −1/8,
   and − `MARCH_BURN` (1/320) × its template's fuel while marching and not engaged. An encircled
   formation is dry within 8–20 hours.
@@ -1990,8 +1991,8 @@ to 27 July 1953, then sets the world free.
   foe of its own nation's, the two not at war (`home`, R247), no land a stage of a war has given its taker in the hands of
   a foe of that war whose front with the taker is held, outside the days of a stage of that foe's side (`taken`, R248a),
   no land formation aboard for its own side's land, nor raised off its nation's home, with no front the timeline leaves it
-  to be brought to (`ships`, `raises`, R253), no land formation on ground foreign to it, or on its march home, at supply 0
-  a second day running, none there a second day that is not on its way home, its nation with a home, nor on its way for
+  to be brought to (`ships`, `raises`, R253), no land formation on ground foreign to it, or on its march home, or on its realm's ground with
+  its nation in no war (R256), at supply 0 a second day running, none there a second day that is not on its way home, its nation with a home, nor on its way for
   `HOMEWARD_DAYS` (150) (`strangers`, R251), no order of the operational AI's onto the land of a foe whose front with the
   formation's nation the timeline holds (`orders`, R257), and no save of it that, loaded and played on, is another world than the
   one played on (`saved`, R252a). The ten-year test of the own seed (`tests/sweep/historyMatch1938h.test.ts`) asks too that
@@ -2483,7 +2484,7 @@ Every check runs the same `src/sim/` as the page. Tools run TypeScript through `
   or day of a run, on many seeds. `tests/helpers/diploInvariants.ts` holds war and peace (`held`,
   `exit`, `realm`, `bond`, `rise`), on the days of a run and on the wars a player or God could
   declare in it; `tests/helpers/worldInvariants.ts` holds the other systems by rule set
-  (`RULE_SETS`: economy, navy, air, nukes, bonds, heroes). Unit tests run them on fixed seeds of
+  (`RULE_SETS`: economy, navy, air, nukes, bonds, heroes, supply). Unit tests run them on fixed seeds of
   the 1938 and the random world (`diploInvariants*.test.ts`, `worldInvariants*.test.ts`), each red
   on a rule patched to break it; `tools/diag/diploInvariants.ts` and `tools/diag/worldInvariants.ts`
   run them on any seed. A feature that adds rules adds them to a checker.

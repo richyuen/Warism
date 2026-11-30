@@ -1417,7 +1417,7 @@ holds, and it is a blocking regression.
     sixteen seeds near 23.7 of 24.0, engaged 17.5, samples 466 (22.7, 16.8, 459), least near share 0.958, D-Day 176 (least 154);
     R263 against HEAD 4 red, all within the spread; the tick +1.0 and +1.9 %; five specs 15 of 15 on starts built anew. Picture:
     `docs/evidence/R267/`.
-- [ ] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
+- [x] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
   leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
   with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a
   war bars the way (ADR-222): in the replay to 1975 2.86M men on the own seed before R251. An alliance makes no guest:
@@ -1429,10 +1429,22 @@ holds, and it is a blocking regression.
   1938, ten years; the replay's own seed to 1975); an ADR takes of the three what the count asks for; after it each
   count at most a tenth of HEAD's; a test red before for each rule taken; `npm run sweep:quick` at its bars; the pin
   moved in its own commit. R261's date (1 November 1947) is read with it: if 0 are unfed, R261 is ticked by it.
+  - Done (2026-11-30, ADR-1202): a stranger is fed in every world, and on its realm's ground off every network a formation of a nation
+    in no war, or one no foe and no water is beside (`quietPatch`). Strangers' losses of ten years 1,635k, 1,310k and 1,251k men
+    (seeds 99, 7, 1938) -> 0; garrisons at peace 43k, 137k, 2k -> 0; the replay's to 1975 397k -> 0. The pin 9aaa81c1 -> ea629de9.
+    `sweep:quick` at its bars (limits 10 of 10). Tests red before: two of `supply.test.ts`, `worldInvariantsSupply` (new rule
+    set), `movement`, `trackStranger1938h`; the replay checker's own lines 6 -> 0.
+  - The replay's proof: the checker's six seeds to 1991 0 lines; the ten-year tests green, no WARNING (Axis hunger of 1942 0k,
+    Germany 1943 2k, 1944 22k of 100k; coverage of 1944 91, 87, 85, 95 %); the census on sixteen seeds near 23.8 of 23.9, engaged
+    16.8, samples 461 (HEAD 22.7 of 24.0, 16.8, 459), least near share 0.958, D-Day 158 on the own seed (188), least 150. The
+    tick, pairs at once, cores swapped: +0.4 and +0.6 %. Five specs by hand, 15 of 15, on starts built anew.
+  - R263 against HEAD 10 red, 8 within the spread; two beyond: the Soviet share of the line of 15 April 1943 (within 100 km 72 ->
+    61 %). Italy's men of 1942 are 156k more on the four seeds: HEAD's seeds 1938 and 3 disband 27 formations on 1 January 1942
+    (of eight seeds those two; none of the eight now), a threshold of money met by luck. `docs/evidence/R256/red-lines.txt`; put to the user.
 
-**Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259, R261 and R262 open.
+**Here the critic runs** (focused, PROMPT.md "RELEASES" steps 1 and 2; ADR-1138), with R258, R259 and R262 open (R261 done by R256).
 A blocking issue of it becomes an item above them; with none, and every score at its bar, that run is the release
-check and the four below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
+check and the three below are done, with what it finds that does not block, and no critic run after them (ADR-1139).
 
 - [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
   checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
@@ -1461,11 +1473,13 @@ check and the four below are done, with what it finds that does not block, and n
     kept with the view; after the boot a game that ran is unpaused, and a loss before the boot is done does not
     overwrite what the first loss kept. The unit test green (4); the spec (the five sizes, and two losses in a row)
     NOT RUN. To do: the spec red on HEAD and green; SPEC's line of ADR-1151 and ADR-1153.
-- [ ] R261 **R93-N1: the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). The
+- [x] R261 **R93-N1: the Soviet divisions of Austria starve from 15 September 1947** (peacetime; both codes). The
   Paris treaties end the land link to the Soviet zone of Austria: 87k men in September to December 1947 and 10k in
   early 1948 (8 formations at 48° N, 13 to 17° E, 108 days unfed). The checker's `strangers` does not see them (they
   stand on land their own nation holds). AT: none unfed on 1 November 1947 (`c93_boxMen.ts`), or they go home by the
   treaty; a test red before.
+  - Done by R256 (2026-11-30): on 1 November 1947 and 1 March 1948 0 of the 11 Soviet divisions there unfed, nor on 1 November
+    1950; they stay (the zone is theirs until 1955). Red before: the checker's `strangers`, day 3545.
 - [ ] R262 **R93-N2: the replay leaves slivers of the wrong flag for decades** (both codes). From 8 May 1945 to 1991
   the Soviet Union holds and owns 8 cells of Italy's Adriatic coast near Pescara, 11 of Dalmatia's coast (a Soviet
   division on them), 4 by Trieste and single cells at Antwerp and Eupen; Romania 11 cells in Podolia and 6 by Odessa

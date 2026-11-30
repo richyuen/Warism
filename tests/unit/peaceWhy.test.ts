@@ -84,7 +84,8 @@ describe('a world of few nations at peace and why (R216)', () => {
   // R219 (critic run 90, R90-B1): what holds a peace today and ends before the cap gives no reason. 90441: "no rival
   // within its reach" for both to day 90, their transports at port on day 91, war on day 98. 89401: a truce with 2 days
   // left read as a bond and the next rival named, war on the truce's party on day 1604.
-  for (const [seed, nations, from, war] of [[90441, 2, 80, 98], [89401, 3, 1590, 1604]] as const)
+  // 89406 since R256, whose rule gave 89401 another course: with no look at the truce a reason is given on days 1161 to 1167.
+  for (const [seed, nations, from, war] of [[90441, 2, 80, 98], [89406, 3, 1161, 1175]] as const)
     it(`${seed}: no reason given in the days before its war on day ${war} (a lift on its way, a truce near its end)`, { timeout: 180_000 }, () => {
       const sim = world(seed, nations);
       days(sim, from);

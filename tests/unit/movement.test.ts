@@ -550,9 +550,8 @@ describe('no march across a nation that is not in the war (PLAN 3.4Rl)', () => {
     expect(third.length, 'nations crossed between Germany and Italy').toBeGreaterThan(0);
     expect(third.every((n) => n === nationId('AUT') || n === nationId('SWI'))).toBe(true);
     expect([...stood.get(near)!].sort((a, b) => a - b)).toEqual([nationId('FRA'), nationId('ITA')].sort((a, b) => a - b));
-    // Not fed on the way (ADR-143): the march costs men.
-    expect(c.strength[far]).toBeLessThan(men);
-    expect(c.strength[far]).toBeGreaterThan(men * 0.5);
+    // Fed on the way (R256, ADR-1202; unfed until then by ADR-143): the march costs no men.
+    expect(c.strength[far]).toBeGreaterThanOrEqual(men);
     // At home it stays.
     s.step(48);
     expect(c.moving[far]).toBe(0);

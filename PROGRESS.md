@@ -1649,3 +1649,7 @@
 ## 2026-11-30 — R260a: `stillFed` writes its loop's bound itself (ADR-1143); main's `loopBounds` was red
 
 - Red since 111a69dc: the test reads the sources from the disk, so `vitest related` never runs it. The course is unchanged.
+
+## 2026-11-30 — R256: strangers, and garrisons no foe shuts in, are fed in every world (ADR-1202); R261 by it
+
+- The pin moved. Specs by hand: arrowReach, arrowsHeld, replayYear, scenario1938h, trackView. **Next: the critic (focused), with R258, R259 and R262 open.**

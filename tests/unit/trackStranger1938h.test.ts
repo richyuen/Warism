@@ -396,7 +396,7 @@ describe('an army the timeline leaves a stranger where it stands (ROADMAP R251)'
     ["after the track's end", () => world({ end: '1938-01-03', events: [] }, SEED_1938H)],
   ];
   for (const [name, make] of OTHERS) {
-    it(`a world ${name}: the march home is unfed and on foot however far, as before (ADR-169)`, () => {
+    it(`a world ${name}: the march home is on foot however far, as before (ADR-169), and fed (R256, ADR-1202)`, () => {
       const sim = make();
       const w = sim.world;
       sim.step(4 * 24 - sim.tick, quiet);
@@ -407,7 +407,7 @@ describe('an army the timeline leaves a stranger where it stands (ROADMAP R251)'
       for (const p of all) {
         const o = went.get(p.name)!;
         expect(`${p.name}: ${o.went}, at its spawn point ${o.atHome}`, o.at).toBe(`${p.name}: marches home, at its spawn point false`);
-        expect(o.supply, `${p.name}, its least supply`).toBe(0);
+        expect(o.supply, `${p.name}, its least supply`).toBe(1);
       }
     }, 300_000);
   }

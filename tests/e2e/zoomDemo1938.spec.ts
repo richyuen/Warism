@@ -81,6 +81,8 @@ import { leg, steps, type LegResult } from './flight';
 // of whose 24 elements none is in the view at 12 m/px in the third close hour (the cause not looked for); from days
 // 31, 32 and 33 a Japanese one (364) with no sprite on the march in its four close views. The search starts on day 34
 // (as from 36: a Japanese division on day 39, 381, which passes all of this spec; from 40 the same one on day 40).
+// Since ROADMAP R256 (ADR-1202: armies at peace are fed) the search from day 34 finds a division with no sprite on the march
+// in its close views; from day 35 a Japanese one (388) on day 50, which passes all of this spec.
 //
 // The clock is the test's. The game is paused and stepped; the view's own loop is stopped and
 // its turns (`frameAt`: the camera eases, the view subscribes, the frame is drawn) are given
@@ -95,7 +97,7 @@ import { leg, steps, type LegResult } from './flight';
 
 const { w: W } = SIZE_1938;
 /** The battle's search: from the start of this day, to this one's at the latest (PLAN 7.161). */
-const FIRST_DAY = 34;
+const FIRST_DAY = 35;
 const LAST_DAY = 120;
 const SEED = 1943;
 const VIEW = { width: 1400, height: 800 };

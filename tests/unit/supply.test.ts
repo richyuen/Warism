@@ -128,6 +128,8 @@ describe('supply v1 (PLAN 1.12)', () => {
   it('an encircled formation runs out of supply within a day and attrits; a supplied one does not', () => {
     const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
     const pocket = quietCell(s.world, 'SOV', 45.0, 62.0, 4); // Russian north, no city in the pocket
+    s.world.settings.aiEnabled = false;
+    s.world.wars.start([nationId('GER')], [nationId('SOV')], 0); // at peace it would be fed (R256, ADR-1202)
     const cut = spawnAt(s.world, 'SOV', pocket);
     const free = spawn(s.world, 'POL', 20.0, 52.0);
     encircle(s.world, pocket, 'GER', 2, 4);
@@ -178,6 +180,7 @@ describe('supply v1 (PLAN 1.12)', () => {
     const w = s.world;
     w.settings.aiEnabled = false;
     const pocket = quietCell(w, 'SOV', 45.0, 62.0, 5);
+    w.wars.start([nationId('GER')], [nationId('SOV')], 0); // at peace it would be fed (R256, ADR-1202)
     encircle(w, pocket, 'GER', 2, 2); // one cell of ring: the Soviet network is two cells from the pocket's edge
     w.supplyDirty = true;
     const edge = spawnAt(w, 'SOV', pocket + 1);
@@ -191,6 +194,8 @@ describe('supply v1 (PLAN 1.12)', () => {
   it('supply is restored when the pocket is relieved', () => {
     const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
     const pocket = quietCell(s.world, 'SOV', 45.0, 62.0, 4);
+    s.world.settings.aiEnabled = false;
+    s.world.wars.start([nationId('GER')], [nationId('SOV')], 0); // at peace it would be fed (R256, ADR-1202)
     const id = spawnAt(s.world, 'SOV', pocket);
     const before = new Uint16Array(s.world.cells.controller);
     encircle(s.world, pocket, 'GER', 2, 4);
@@ -206,9 +211,12 @@ describe('supply v1 (PLAN 1.12)', () => {
     const run = (split: boolean): number => {
       const s = new Sim({ scenario: '1938', seed: 3, assets: assets1938(W) });
       const pocket = quietCell(s.world, 'SOV', 45.0, 62.0, 4);
-      spawnAt(s.world, 'SOV', pocket);
+      s.world.wars.start([nationId('GER')], [nationId('SOV')], 0); // at peace it would be fed (R256, ADR-1202)
+      const id = spawnAt(s.world, 'SOV', pocket);
       encircle(s.world, pocket, 'GER', 2, 4);
       s.step(9); // mid refresh interval
+      const dry = s.world.formations.cols.supply[id]!;
+      expect(dry).toBeLessThan(1);
       if (!split) {
         s.step(40);
         return s.hash();
@@ -221,7 +229,7 @@ describe('supply v1 (PLAN 1.12)', () => {
     expect(run(true)).toBe(run(false));
   });
 
-  it('an army on the soil of a nation it fights beside is fed and stays; otherwise it starves and is sent home (PLAN 1.42b)', () => {
+  it('an army on the soil of a nation it fights beside is fed and stays; otherwise it is sent home, fed (PLAN 1.42b, R256)', () => {
     const run = (together: boolean): { supply: number; moving: number } => {
       const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
       const w = s.world;
@@ -235,7 +243,55 @@ describe('supply v1 (PLAN 1.12)', () => {
       return { supply: w.formations.cols.supply[id]!, moving: w.formations.cols.moving[id]! };
     };
     expect(run(true)).toEqual({ supply: 1, moving: 0 });
-    expect(run(false)).toEqual({ supply: 0, moving: 1 }); // repatriation: marching home
+    expect(run(false)).toEqual({ supply: 1, moving: 1 }); // repatriation: marching home, fed (ADR-1202)
+  });
+
+  it('a garrison on its own realm off every network is fed while its nation is at no war, and dry in a war (R256, ADR-1202)', () => {
+    for (const foe of ['', 'POL']) {
+      const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
+      const w = s.world;
+      w.settings.aiEnabled = false;
+      const pocket = quietCell(w, 'SOV', 45.0, 62.0, 5);
+      encircle(w, pocket, 'POL', 2, 4);
+      w.supplyDirty = true;
+      const at = nationId('SOV');
+      if (foe) w.wars.start([nationId(foe)], [at], 0);
+      const id = spawnAt(w, 'SOV', pocket);
+      s.step(24);
+      expect(w.cells.supply[pocket], foe).toBe(0);
+      expect(w.formations.cols.supply[id], foe).toBe(foe ? 0 : 1);
+      if (!foe) {
+        s.step(24 * 10);
+        expect(w.formations.cols.supply[id]).toBe(1);
+        expect(w.formations.cols.strength[id]).toBe(10_000);
+        w.wars.start([nationId('POL')], [at], 0);
+        s.step(24);
+        expect(w.formations.cols.supply[id], 'the day after its nation goes to war').toBe(0);
+      }
+    }
+  });
+
+  it('in a war elsewhere too, where no foe shuts it in; beside one foe cell, or at the water, it is dry (R256, ADR-1202)', () => {
+    for (const ring of ['POL', 'one foe cell', 'one water cell']) {
+      const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
+      const w = s.world;
+      w.settings.aiEnabled = false;
+      const pocket = quietCell(w, 'SOV', 45.0, 62.0, 5);
+      encircle(w, pocket, 'POL', 2, 4);
+      if (ring === 'one foe cell') w.cells.controller[pocket + 2] = nationId('JAP');
+      if (ring === 'one water cell') {
+        w.cells.terrain[pocket + 2] = Terrain.Water;
+        w.cells.controller[pocket + 2] = 0;
+      }
+      w.supplyDirty = true;
+      w.wars.start([nationId('JAP')], [nationId('SOV')], 0);
+      // Two of them on two cells of the patch: one answer.
+      const ids = [spawnAt(w, 'SOV', pocket), spawnAt(w, 'SOV', pocket - 1)];
+      s.step(14);
+      expect(w.cells.controller[pocket]).toBe(nationId('SOV'));
+      expect(w.cells.supply[pocket], ring).toBe(0);
+      expect(ids.map((id) => w.formations.cols.supply[id]), ring).toEqual(ring === 'POL' ? [1, 1] : [0, 0]);
+    }
   });
 
   it('the span flood equals the cell-by-cell rule, for a full and for a partial refresh (PLAN 1.42a)', () => {

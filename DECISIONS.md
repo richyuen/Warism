@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1202 · 2026-11-30 · accepted · A stranger is fed in every world, and a garrison that no foe shuts in (R256)
+
+- **The count** (HEAD; men lost unfed in no fight, ten years of seeds 99, 7 and 1938): strangers, standing or marching home,
+  1,635k, 1,310k and 1,251k; garrisons of nations in no war 43k, 137k and 2k. The replay's own seed to 1975: strangers 0
+  (R251), such garrisons 397k (the Soviets of Austria 1947, the Americans there 1949, East Pakistan's 1971).
+- **Decision.**
+  1. A formation on ground foreign to it (`foreignTo`), or on its march home off a foe's ground, is fed in every world (R251's rule,
+     ADR-1188, without its steering). Its march stays on foot, over the land of any nation at peace (ADR-169), and no other of
+     R251's clauses goes with it.
+  2. On its realm's ground off every network it is fed while its nation is in no war; and in a war where the patch (`quietPatch`)
+     is beside no cell of a foe of its nation's and no water. With "in no war" alone the men of the first kind died a year later: the
+     Americans of Austria, saved in 1949, starved when Korea began (41k lost in patches no foe touches -> 121k; 11k with `quietPatch`).
+     A patch at the water in a war starves as before: a foe's fleet is what shuts it in (§4.1).
+  3. "Let an ally's army stay" (the item's second) is not taken: the count asks for it nowhere once strangers are fed.
+- **After it**: strangers 0, 0, 0 (no more than 0.5k), garrisons 0, 0, 0; the replay 0 and 0. The days formations spend as strangers
+  20.2k -> 16.3k, 17.2k -> 15.4k, 11.8k -> 11.5k.
+- **The pin of seed 99**: 9aaa81c1 -> ea629de9 (an army of the first year walks home fed). The replay's course is another from 1939 on.
+- **Tests.** Pockets built with no war (`tests/helpers/pocket.ts`, `supply.test.ts`) are pockets of a war now; the cases that stated
+  ADR-143's unfed march (`movement`, `supply`, `trackStranger1938h`) state this rule. New: two cases of `supply.test.ts`,
+  `worldInvariantsSupply.test.ts` (the rule set `supply`, red before on every seed) and the replay checker's `strangers`
+  (6 lines before on the own seed). Its `left` takes a formation on its retreat for one under way (a beaten division of 770 men,
+  thrown back each day along the Finnish front as it fell in, was called left behind; seed 3).
+  `peaceWhy.test.ts`'s case of a truce near its end is seed 89406 now (89401's course has a war on day 1590): found by a scan of 56
+  worlds, ten with such a war, none given a reason with R219's look at the truce, all ten without it.
+- **Stands on** (ADR-803): ADR-169 and ADR-222 (unchanged but for the hunger), ADR-1188, ADR-143 (its unfed march is superseded).
+
 ## ADR-1201 · 2026-11-30 · accepted (the user's decision) · The open points of the replay's proof, as recommended
 
 - **Asked:** ADR-1193's last point, ADR-1194's red lines, R254's (the Axis in the West on 20 March 1945).

@@ -30,11 +30,11 @@
  * With no org left there its vehicles and towed guns break down: BREAKDOWN_PER_DAY of them a
  * day besides (PLAN 3.2d).
  *
- * While the historical track steers (ROADMAP R251, ADR-1188) a formation on ground foreign to it (`foreignTo`: at
- * peace with it, neither of its realm nor beside it in a war) is fed there too, and on its march home. In a replay only
- * the timeline makes a stranger, by a peace, a birth or a transfer under the armies that stand there, and the march home
- * (`repatriationSystem`) was unfed: on the scenario's own seed the Soviet army of Finland lost 178,000 men on it in March
- * 1940, that of Poland 146,000 in May 1945, the British of Malaysia 356,000 in August 1966.
+ * A formation on ground foreign to it (`foreignTo`: at peace with it, neither of its realm nor beside it in a war) is fed
+ * there, and on its march home but on a foe's ground (ROADMAP R256, ADR-1202; while the historical track steers since
+ * R251, ADR-1188). A peace makes whole armies strangers at once, and the march home (`repatriationSystem`) was unfed: 1.3M to
+ * 1.6M men of a ten-year game. Nor does a garrison at peace starve (R256): on ground of its realm that no network reaches,
+ * its nation in no war, or the patch beside no foe's cell and no water (`quietPatch`), it is fed (the zones of Austria, 1945 to 1955).
  */
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
@@ -658,6 +658,55 @@ export function refreshBeaches(world: World): void {
 let superiorityOf = new Float64Array(0);
 let superiorityAt = new Uint32Array(0);
 let superiorityCall = 0;
+/** Per nation, whether it is in any war this hour (`supplySystem`). */
+let inWar = new Uint8Array(0);
+/** Per cell, the call of `supplySystem` and the nation that asked whether its patch is shut in by no foe, and the answer (`quietPatch`). */
+let patchAsked = new Float64Array(0);
+let patchQuiet = new Uint8Array(0);
+let patchQueue = new Int32Array(0);
+let patchCall = 0;
+
+/**
+ * Whether the patch of `nation`'s realm at `cell`, off every network, is one no foe holds it in (R256, ADR-1202): its cells
+ * joined by their sides, none beside a cell of a nation at war with it, nor beside water (by sea a foe's fleet may shut it
+ * in, §4.1). Answered once an hour for the patch's cells.
+ */
+function quietPatch(world: World, nation: number, bloc: number, cell: number): boolean {
+  const { w, h, supply, terrain, controller } = world.cells;
+  const wrap = world.settings.loopingMap;
+  const key = patchCall * 65536 + nation;
+  if (patchAsked[cell] === key) return patchQuiet[cell] === 1;
+  let tail = 0;
+  patchQueue[tail++] = cell;
+  patchAsked[cell] = key;
+  patchQuiet[cell] = 2;
+  let quiet = true;
+  for (let head = 0; head < tail && quiet; head++) {
+    const c = patchQueue[head]!;
+    const x = c % w;
+    for (let k = 0; k < 4; k++) {
+      const n = k === 0 ? c - w : k === 1 ? c + w : k === 2 ? (x > 0 ? c - 1 : wrap ? c + w - 1 : -1) : x < w - 1 ? c + 1 : wrap ? c - w + 1 : -1;
+      if (n < 0 || n >= w * h) continue;
+      const ctl = controller[n]!;
+      if (terrain[n] === Terrain.Water || terrain[n] === Terrain.Crossing || (ctl !== 0 && world.wars.atWar(nation, ctl))) {
+        quiet = false;
+        break;
+      }
+      if (ctl === 0 || blocOf(world, ctl) !== bloc || netFeeds(world, nation, bloc, supply[n]!)) continue;
+      if (patchAsked[n] === key) {
+        // Of this search, or of one that ended at a foe or a shore.
+        if (patchQuiet[n] === 2) continue;
+        quiet = patchQuiet[n] === 1;
+        break;
+      }
+      patchAsked[n] = key;
+      patchQuiet[n] = 2;
+      patchQueue[tail++] = n;
+    }
+  }
+  for (let i = 0; i < tail; i++) patchQuiet[patchQueue[i]!] = quiet ? 1 : 0;
+  return quiet;
+}
 /** Per template, 1 when its formations are not fed over land: a fleet's, an air wing's (`World.offLand`). */
 let offLandTemplate = new Uint8Array(0);
 
@@ -676,8 +725,19 @@ export function supplySystem(world: World): void {
   const wrap = world.settings.loopingMap;
   let nation = 0;
   let bloc = 0;
-  // While the historical track steers, a formation on ground foreign to it, or on its march home, is fed (ROADMAP R251, ADR-1188).
-  const { steered } = world;
+  // Whether a nation is in any war (1 yes, 2 no, 0 not asked yet), for the garrisons at peace (R256).
+  if (inWar.length < world.nations.highWater + 1) inWar = new Uint8Array(world.nations.highWater + 1);
+  else inWar.fill(0);
+  const atPeace = (n: number): boolean => {
+    if (inWar[n] === 0) inWar[n] = world.wars.list.some((war) => war.sides[0].includes(n) || war.sides[1].includes(n)) ? 1 : 2;
+    return inWar[n] === 2;
+  };
+  if (patchAsked.length < w * h) {
+    patchAsked = new Float64Array(w * h);
+    patchQuiet = new Uint8Array(w * h);
+    patchQueue = new Int32Array(w * h);
+  }
+  patchCall++;
   /** Whether the network `net` feeds the formation at hand. */
   const feeds = (net: number): boolean => netFeeds(world, nation, bloc, net);
   // A nation's air superiority by air zone, this hour (PLAN 5.8t1): the same for each of its formations there.
@@ -722,7 +782,7 @@ export function supplySystem(world: World): void {
     nation = c.nation[id]!;
     bloc = blocOf(world, nation);
     const ctl = controller[cell]!;
-    let inSupply = feeds(supply[cell]!) || (steered && (foreignTo(world, nation, ctl) || (c.home[id] === HOME_MARCH && !world.wars.atWar(nation, ctl))));
+    let inSupply = feeds(supply[cell]!) || foreignTo(world, nation, ctl) || (c.home[id] === HOME_MARCH && !world.wars.atWar(nation, ctl));
     let beach = false;
     if (!inSupply) {
       const ctlBloc = ctl === 0 ? 0 : blocOf(world, ctl);
@@ -777,6 +837,8 @@ export function supplySystem(world: World): void {
         }
       }
     }
+    // Nor the beach's: on ground of its realm it is fed all the same with its nation at peace, or where no foe shuts it in (R256).
+    if (!inSupply && ctl !== 0 && blocOf(world, ctl) === bloc && (atPeace(nation) || quietPatch(world, nation, bloc, cell))) inSupply = true;
     const s = c.supply[id]!;
     const rule = world.rules?.templates[c.template[id]!];
     const burn = c.moving[id] === 1 && c.engaged[id] !== 1 ? MARCH_BURN * (rule?.fuel ?? 0) : 0;
