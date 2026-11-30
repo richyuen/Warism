@@ -1517,3 +1517,14 @@
   its men back at war under the track (0 before), none with its army over that share, at peace, or in a war of an
   ordinary 1938 world. The tests of ADR-435, 437, 514 and 615 green before and after (`refill`, `economicAi`,
   `navyBudget1938`).
+- **R257c:** the timeline's German divisions (`data/scenarios/1938h/timeline.json`, 1,251 events): 26 as the option
+  says (two every other month from 15 December 1942 to 15 December 1944, at Warsaw, from August 1944 at Breslau), and
+  28 for Case Blue (12 in the Donets Basin on 5 July 1942, 16 on the Don on 10 August, each kept for its stage): with
+  the 26 alone the own seed's Stalingrad had no fight. The checker's lines mended by the timeline: the Japanese 38th
+  Division before Hong Kong, Bulgaria's divisions in the West disbanded. `npm run data -- --check` clean.
+- R257's proof: the yearly starts rebuilt; the ten-year tests (ten files, 11 tests, 770 s beside the starts') green
+  with no warning of a seed's checker; the new bars of the own seed in `historyMatch1938h` (74 (84), 69 (84), 68 (74)
+  and 56 (77) % along the line on the four dates of 1944, 519k Axis men on 1 July, Stalingrad's days of fighting 4 and
+  5 of 7; red on 00fd8c1a, before R257: 21 (30), 15 (24), 20 (27) and 2 (39) %, 90k, 0 and 0 days); the census on six
+  seeds (ADR-1189's figures); the replay's five specs by hand (15 passed); pictures in `docs/evidence/R257/`, the
+  before of 00fd8c1a's build with its own starts.

@@ -1044,7 +1044,7 @@ ADR-829's exit: R92-B1 is a regression, by R236 (ticked since release-2026-11-20
 (`emergentDynamics` 7, the others 8). The loop stopped for ADR-1189; the user's decision (2026-11-29): "Option (a)". R257
 is built as its four parts, one cause each; the critic runs again after it, and R258 and R259 are fixed before the
 release with no critic run after them.
-- [ ] R257 **R92-B1 (blocking): in the replay the Eastern Front is hardly manned from 1943, and by the summer of 1944
+- [x] R257 **R92-B1 (blocking): in the replay the Eastern Front is hardly manned from 1943, and by the summer of 1944
   has almost no Germans on it.** Own seed, 1 July 1944: 20 % of the front's Axis cells have an Axis formation within
   100 km (27 % a Soviet one), 5 German formations within 200 km of the line (21b070eb, before Batch 60: 65 (60) %,
   82); seeds 1 to 4 129k, 181k, 156k and 247k Axis men there (476k, 410k, 469k, 435k). The census of the five great
@@ -1071,8 +1071,21 @@ release with no critic run after them.
   - [x] R257b **In the replay's wars the refills keep no reserve** while the army stands under its peacetime share
     (ADR-1189 (a), ADR-615's rule). AT: such a nation's divisions refilled on one month's income, not one over its
     share, at peace or in an ordinary world; the test red before.
-  - [ ] R257c **The timeline's German divisions** (ADR-1189 (a)), and what the checker's six seeds ask of it. AT:
+  - [x] R257c **The timeline's German divisions** (ADR-1189 (a)), and what the checker's six seeds ask of it. AT:
     R257's (1) to (4), its bars in the ten-year test, the checker's six seeds 0 lines.
+    - Done (ADR-1189): 26 German divisions as the option says, 28 for Case Blue (the own seed's Stalingrad had no
+      fight without them), the Japanese 38th Division before Hong Kong, Bulgaria's divisions in the West disbanded at
+      its change of sides. (1) On the rebuilt starts 74 (84), 68 (85), 67 (66) and 55 (77) %; (2) seeds 1 to 4 539k,
+      456k, 514k and 432k men; (3) 2,039k at the openings, 1,457k at the dates, 135 of 140 samples; (4) both sides
+      stand along the line from the Baltic to Romania (`docs/evidence/R257/`, before and after: 24 August 1942, 1 July
+      1944 from two heights, 10 January 1945). The gains stay: near 21 of 24 (HEAD 19), engaged 17, D-Day 173 of 200
+      samples (the least of six seeds 147), Uranus 27 of 28, Stalingrad's two stages 14 and 22 of 28 (HEAD 0 and 0),
+      the checker's six seeds 0 lines to 1991 (`stand` among them). The ten-year tests green (11, 770 s), no warning
+      of a seed's checker; the match: Paris from 11 June 1940, 832 French cells on the 22nd (916), 10,669 Soviet cells
+      after the stage of 1 December 1941 (10,210), the Soviet army 2,952k on 1 November 1942 (3,614k); owners right on
+      the six maps of 1940-07-01 to 1945-06-01 98.5, 98.1, 98.2, 98.5, 98.1, 97.6 % (the same) and the land held right
+      97.7, 97.4, 96.9, 97.3, 97.3, 97.2 % (97.7, 97.4, 96.8, 97.1, 97.2, 97.2). The replay's five browser specs green
+      by hand (15 passed).
 - [ ] R258 **R92-N1: `slowClick` on 3 of 90 new `landingFuzz` runs** (ADR-914: under 5, not blocking; with R223's
   checker). 92115 setup 3517, two groups, orders throughout: "t573's click of 366 not ashore after 13.9 days, its best
   way 6.9" (ashore after 23.3); the same, orders for 8 days: "t48's click of 367 not ashore after 12.6 days, its best

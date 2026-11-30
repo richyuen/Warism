@@ -1948,13 +1948,16 @@ to 27 July 1953, then sets the world free.
   from the AI until that stage's window opens and from disbanding until the stage (R66e); a `transfer` between nations
   at war has a window as an `occupy` has (ADR-978); a `forces` arrival on an enemy's land makes its cell its own, a
   beachhead (R66d, ADR-976). The Pacific opening
-  (R62g4, ADR-934): Pearl Harbor, 11 December's declarations, the first month's conquests by stages. From 1942 the
+  (R62g4, ADR-934): Pearl Harbor, 11 December's declarations, the first month's conquests by stages (the Japanese 38th
+  Division before Hong Kong by `forces`, R257c). From 1942 the
   fronts are held between their stages and move by them alone (R62h0, ADR-935); stages both ways, Italy's
   armistice and the Italian Social Republic (R62h1, ADR-936); D-Day to Germany's surrender, the states restored and
-  Germany in zones (R62h2, ADR-937), the armies of Normandy marched to the line by `redeploy` in September and November
+  Germany in zones (R62h2, ADR-937), the German armies of the East brought up by `forces` (R257c, ADR-1189: 28 divisions
+  for Case Blue, 12 in the Donets Basin on 5 July 1942 and 16 on the Don on 10 August, and two every other month from
+  December 1942 to December 1944), the armies of Normandy marched to the line by `redeploy` in September and November
   1944 (R252, ADR-1187: that front is France's and frozen, so no planner of theirs has a sector on it) and to their zones
   on 8 May 1945 (R251, ADR-1188; with the armies left no home taken off by `withdraw`: Vichy's on 27 November 1942,
-  Hungary's on 8 May 1945). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
+  Hungary's on 8 May 1945; and Bulgaria's divisions in the West at its change of sides, R257c). The Pacific's end (R62h3, ADR-938): `nuke` (a strike of the timeline's,
   Hiroshima and Nagasaki the only ones: the AI strikes nothing while the track steers), the Soviet entry, Japan's
   surrender, the colonies born again. 1946-49 (R62i1, ADR-940): the new states born on the lines history drew,
   their wars held on them. The Chinese civil war by stages of transfer (R62i2, ADR-941): `capital` (a seat
@@ -1982,7 +1985,9 @@ to 27 July 1953, then sets the world free.
   a second day running, none there a second day that is not on its way home, its nation with a home, nor on its way for
   `HOMEWARD_DAYS` (150) (`strangers`, R251), no order of the operational AI's onto the land of a foe whose front with the
   formation's nation the timeline holds (`orders`, R257), and no save of it that, loaded and played on, is another world than the
-  one played on (`saved`, R252a).
+  one played on (`saved`, R252a). The ten-year test of the own seed (`tests/sweep/historyMatch1938h.test.ts`) asks too that
+  the Eastern Front of 1944 is manned along its length on four dates (`tests/helpers/eastFront.ts`) and that
+  Stalingrad's two stages of 1942 are fought for (R257c).
   While it steers
   the invasion AI lands only within an objective of the lander's
   (R62l, ADR-949), and the operational AI takes a front sector within one of its objectives as threatened, empty or not

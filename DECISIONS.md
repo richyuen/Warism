@@ -89,6 +89,29 @@ from AoC are tagged **[AoC-DEVIATION]**.
   seed and seeds 1 to 4 with the planner, the German army is the same (446k to 567k men on 1 July 1944, 462k to 611k
   with none, 279k to 368k with the refills as they were), and the Soviets' is nearer history's (3.0M to 3.2M on 1 July
   1942, 2.5M to 2.8M with none): a nation whose army is over that share keeps its reserve as before.
+- **The timeline as built (R257c).** The option's 26 divisions as drafted: two on the 15th of every other month from
+  December 1942 to December 1944, at Warsaw, from August 1944 at Breslau. Beyond the option's words, each asked for by
+  the item's proof:
+  - **28 more German divisions, for Case Blue** (12 in the Donets Basin on 5 July 1942, 16 on the Don on 10 August,
+    each kept for its stage, as the Sixth Army's of October are): on the rules as built the own seed's Stalingrad had
+    no fight with the 26 alone. Samples of 28 with both sides in a fight, the stages of 24 July, 25 August and 31
+    October 1942, own seed: HEAD 27, 0 and 0; the 26 alone 20, 0 and 0; as built 27, 14 and 22 (seeds 1 to 5: 25 to
+    27, 27 and 27). A stage's window stays shut while its taker's side has under a third of its foes' men there
+    (ADR-977), and the German south was empty: its divisions stood in the center, whose sectors they kept. History had
+    two army groups there.
+  - **The Japanese 38th Division before Hong Kong** (one, 8 December 1941, kept to 1 January 1942): two cells of
+    Canton's stage north of it were China's on four seeds, freed by Hong Kong's garrison with the Japanese divisions
+    of Canton at sectors of their own. Kept to the 25th only, it was freed seven days before and marched off.
+  - **Bulgaria's divisions in the West disbanded** at its change of sides (9 September 1944, `withdraw`): one stood in
+    Normandy, held off from those it stood among (`left`).
+- **Measured as built** (own seed; seeds 1 to 4, or 1 to 5, in brackets where given). Coverage, the Axis (Soviet)
+  share, on the four dates of 1944 from the yearly start: 74 (84), 68 (85), 67 (66), 55 (77) %. Axis men within 200 km
+  on 1 July: 529k (539k, 456k, 514k, 432k). The five stages: 2,039k men at the openings, 1,457k at the dates, 135 of
+  140 samples (the mean of six seeds 2,221k, 1,539k, 135). The battles, HEAD's in brackets: large land fronts with
+  both sides near 21 of 24 (19), engaged 17 (14), D-Day 173 of 200 samples (145; the least of six seeds 147), Uranus
+  27 of 28 on each. The Soviet army on 1 November 1942 2.95M men (bar 2.0M). The checker: no line on six seeds to
+  1991. Finland's summer of 1944: 551 cells held by the Soviets on 1 September (396 to 1,009), none on 1 October.
+  Pictures: `docs/evidence/R257/`.
 
 ## ADR-1188 · 2026-11-29 · accepted · In the replay an army on ground foreign to it is fed there and goes home with its men (R251)
 

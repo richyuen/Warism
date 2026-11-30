@@ -8,6 +8,7 @@ import { EventKind } from '../../src/shared/events';
 import type { World } from '../../src/sim/world';
 import { historyRows } from '../../src/worker/historyRows';
 import { runMatch } from '../../tools/diag/historyMatch';
+import { eastFront, type EastFront } from '../helpers/eastFront';
 import { STRAY_BAR } from '../helpers/historyTrack';
 
 // ROADMAP R62f (SPEC §7.7, ADR-928): 1938h, its own seed, to 1 April 1940 against the timeline's maps of 1 October
@@ -134,6 +135,12 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   const brought: [string, number, number][] = [];
   let zone: [number, number] = [0, 0];
   const homeless: [string, number][] = [];
+  // The Eastern Front manned along its length (R257, ADR-1189; critic run 92, R92-B1), on four dates of 1944. Stalingrad fought: of
+  // the seven days before its two stages (25 August and 31 October 1942), those with a German and a Soviet land formation in a fight
+  // between 40° and 45.5° E, 43° and 50° N.
+  const manned: [string, EastFront][] = [];
+  const fought = new Map<string, number>([['1942-08', 0], ['1942-10', 0]]);
+  const stalingrad = [project(40, 50), project(45.5, 43)] as const;
   const europe = [project(-11, 60), project(45, 35)] as const;
   const inEurope = (w: World, i: number): boolean => {
     const [u, v] = [w.formations.cols.x[i]! / SIZE_1938.w, w.formations.cols.y[i]! / SIZE_1938.h];
@@ -184,6 +191,17 @@ it('1938-39: the land owned as history had it, and the events fire on their date
           });
           piled.push([`${t} ${date}`, all, near[0]!, near[1]!]);
         }
+      }
+      if (['1944-01-15', '1944-06-15', '1944-07-01', '1944-10-01'].includes(date)) manned.push([date, eastFront(w)]);
+      if ((date >= '1942-08-18' && date < '1942-08-25') || (date >= '1942-10-24' && date < '1942-10-31')) {
+        const c = w.formations.cols;
+        const there = new Set<number>();
+        w.formations.forEach((i) => {
+          const [u, v] = [c.x[i]! / SIZE_1938.w, c.y[i]! / SIZE_1938.h];
+          const [a, b] = stalingrad;
+          if (c.engaged[i] === 1 && w.rules?.templates[c.template[i]!]?.domain === 0 && u >= a[0] && u <= b[0] && v >= a[1] && v <= b[1]) there.add(c.nation[i]!);
+        });
+        if (there.has(id('GER')) && there.has(id('SOV'))) fought.set(date.slice(0, 7), fought.get(date.slice(0, 7))! + 1);
       }
       if (date === '1945-05-08') {
         const c = w.formations.cols;
@@ -435,6 +453,16 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   for (const [t, was, now] of brought) expect(now / was, t).toBeGreaterThanOrEqual(0.95);
   expect(zone[0] / zone[1], `${zone[1]} Americans, in their zone`).toBeGreaterThanOrEqual(0.8);
   expect(homeless).toEqual([['VIC 1942-11-28', 0], ['HUN 1945-05-09', 0]]);
+  process.stderr.write(`The Eastern Front of 1944, its cells with an Axis (a Soviet) formation within 100 km: ${manned.map(([d, m]) => `${d} ${Math.round(100 * m.axis)} (${Math.round(100 * m.soviet)}) % of ${m.cells}, ${Math.round(m.axisMen / 1000)}k and ${Math.round(m.sovietMen / 1000)}k men within 200 km`).join('; ')}. Stalingrad's days of fighting: ${[...fought].map(([m, n]) => `${m} ${n} of 7`).join(', ')}
+`);
+  // R257 (ADR-1189): as critic run 92 asked of it.
+  expect(manned.length).toBe(4);
+  for (const [d, m] of manned) {
+    expect(m.axis, `${d}, the Axis along the line`).toBeGreaterThanOrEqual(d === '1944-10-01' ? 0.4 : 0.5);
+    expect(m.soviet, `${d}, the Soviets along the line`).toBeGreaterThanOrEqual(d === '1944-10-01' ? 0.6 : 0.5);
+  }
+  expect(manned.find(([d]) => d === '1944-07-01')![1].axisMen).toBeGreaterThanOrEqual(350_000);
+  for (const [m, n] of fought) expect(n, `Stalingrad, ${m}`).toBeGreaterThanOrEqual(2);
   process.stderr.write(`Land formations, at Chittagong, at Gibraltar: ${piled.map(([d, n, c, g]) => `${d} ${n}, ${c}, ${g}`).join('; ')}
 `);
   expect(piled.length).toBe(6);

@@ -4489,6 +4489,20 @@
    "kept": "1942-02-15"
   },
   {
+   "date": "1941-12-08",
+   "hour": 2,
+   "kind": "forces",
+   "nation": "JAP",
+   "template": "infantry_div_square",
+   "count": 1,
+   "at": [
+    114.1,
+    22.8
+   ],
+   "note": "The Japanese 38th Division before Hong Kong",
+   "kept": "1942-01-01"
+  },
+  {
    "date": "1941-12-10",
    "kind": "occupy",
    "by": "JAP",
@@ -6090,6 +6104,19 @@
    "note": "To El Alamein"
   },
   {
+   "date": "1942-07-05",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 12,
+   "at": [
+    37.8,
+    48.1
+   ],
+   "note": "The German armies of Case Blue in the Donets Basin",
+   "kept": "1942-07-24"
+  },
+  {
    "date": "1942-07-15",
    "kind": "forces",
    "nation": "SOV",
@@ -6527,6 +6554,19 @@
     ]
    ],
    "note": "Kharkov, Sevastopol, Case Blue to the Don and Rostov"
+  },
+  {
+   "date": "1942-08-10",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 16,
+   "at": [
+    42.3,
+    48.7
+   ],
+   "note": "The German armies of Case Blue on the Don",
+   "kept": "1942-08-25"
   },
   {
    "date": "1942-08-15",
@@ -7996,6 +8036,18 @@
    "note": "The Armistice Army disbanded"
   },
   {
+   "date": "1942-12-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ],
+   "note": "German reserves for the East"
+  },
+  {
    "date": "1942-12-31",
    "kind": "withdraw",
    "nation": "GER",
@@ -9023,6 +9075,17 @@
    "note": "Libya held by Britain"
   },
   {
+   "date": "1943-02-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1943-03-15",
    "kind": "forces",
    "nation": "SOV",
@@ -9683,6 +9746,17 @@
    "note": "The Caucasus left; Kharkov retaken by the Germans: west of the line"
   },
   {
+   "date": "1943-04-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1943-05-13",
    "kind": "withdraw",
    "nation": "GER",
@@ -9778,6 +9852,17 @@
    ]
   },
   {
+   "date": "1943-06-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1943-07-15",
    "kind": "forces",
    "nation": "SOV",
@@ -9814,6 +9899,17 @@
     ]
    ],
    "note": "Attu and Kiska retaken"
+  },
+  {
+   "date": "1943-08-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
   },
   {
    "date": "1943-08-17",
@@ -10534,6 +10630,17 @@
    "note": "The Kingdom of Italy declares war on Germany"
   },
   {
+   "date": "1943-10-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1943-11-15",
    "kind": "forces",
    "nation": "SOV",
@@ -10542,6 +10649,17 @@
    "at": [
     37.62,
     55.75
+   ]
+  },
+  {
+   "date": "1943-12-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
    ]
   },
   {
@@ -11117,6 +11235,17 @@
    ]
   },
   {
+   "date": "1944-02-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1944-03-15",
    "kind": "forces",
    "nation": "SOV",
@@ -11164,6 +11293,17 @@
    ],
    "kept": "1944-06-13",
    "note": "The German Panzer Group West in Normandy"
+  },
+  {
+   "date": "1944-04-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
   },
   {
    "date": "1944-04-24",
@@ -11855,6 +11995,17 @@
    "kept": "1944-06-18"
   },
   {
+   "date": "1944-06-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    21.0,
+    52.2
+   ]
+  },
+  {
    "date": "1944-06-18",
    "kind": "occupy",
    "by": "JAP",
@@ -12094,6 +12245,17 @@
     ]
    ],
    "note": "Guam"
+  },
+  {
+   "date": "1944-08-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    17.0,
+    51.1
+   ]
   },
   {
    "date": "1944-08-23",
@@ -12591,6 +12753,38 @@
   },
   {
    "date": "1944-09-09",
+   "kind": "withdraw",
+   "nation": "BUL",
+   "ring": [
+    [
+     -10.0,
+     36.0
+    ],
+    [
+     18.5,
+     36.0
+    ],
+    [
+     18.5,
+     45.0
+    ],
+    [
+     20.0,
+     50.0
+    ],
+    [
+     20.0,
+     57.0
+    ],
+    [
+     -10.0,
+     57.0
+    ]
+   ],
+   "note": "Bulgaria's divisions in the West disbanded"
+  },
+  {
+   "date": "1944-09-09",
    "kind": "leave",
    "nations": [
     "BUL"
@@ -12968,6 +13162,17 @@
    "kept": "1944-11-24"
   },
   {
+   "date": "1944-10-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    17.0,
+    51.1
+   ]
+  },
+  {
    "date": "1944-11-14",
    "kind": "forces",
    "nation": "JAP",
@@ -13140,6 +13345,17 @@
     ]
    ],
    "note": "Albania freed"
+  },
+  {
+   "date": "1944-12-15",
+   "kind": "forces",
+   "nation": "GER",
+   "template": "infantry_div",
+   "count": 2,
+   "at": [
+    17.0,
+    51.1
+   ]
   },
   {
    "date": "1944-12-25",
