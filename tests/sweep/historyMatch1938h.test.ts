@@ -153,9 +153,9 @@ it('1938-39: the land owned as history had it, and the events fire on their date
     return !w.offLand(i) && u >= europe[0][0] && u <= europe[1][0] && v >= europe[0][1] && v <= europe[1][1];
   };
   // The men lost unfed and in no fight (R260, ADR-1190; critic run 93's count, R93-B1): every 6 hours from 1942 to 1944, a land
-  // formation ashore unfed at two looks running and in a fight at neither; of the Axis's four and of Germany, by month.
+  // formation ashore unfed at two looks running and in a fight at neither; of the Axis's four, of Germany and of Japan (R267), by month.
   const starved = new Map<string, number>();
-  const starving = ['GER', 'ITA', 'ROM', 'HUN'].map(id);
+  const starving = ['GER', 'ITA', 'ROM', 'HUN', 'JAP'].map(id);
   let looked = new Map<number, { nation: number; men: number; dry: boolean }>();
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
@@ -416,7 +416,7 @@ it('1938-39: the land owned as history had it, and the events fire on their date
         now.set(i, look);
         const was = looked.get(i);
         if (!was || was.nation !== nation || !was.dry || !look.dry || was.men <= look.men) return;
-        for (const who of nation === id('GER') ? ['AXI', 'GER'] : ['AXI']) {
+        for (const who of nation === id('GER') ? ['AXI', 'GER'] : nation === id('JAP') ? ['JAP'] : ['AXI']) {
           const key = `${who} ${date.slice(0, 7)}`;
           starved.set(key, (starved.get(key) ?? 0) + was.men - look.men);
         }
@@ -517,13 +517,15 @@ it('1938-39: the land owned as history had it, and the events fire on their date
 `);
   // R260 (ADR-1190): as critic run 93 asked of it.
   const lost = (who: string, from: string, to: string): number => [...starved].filter(([k]) => k.startsWith(who) && k.slice(4) >= from && k.slice(4) <= to).reduce((t, [, n]) => t + n, 0);
-  const hunger = [lost('AXI', '1942-01', '1942-06'), lost('AXI', '1942-01', '1942-12'), lost('GER', '1943-01', '1943-12'), lost('GER', '1944-01', '1944-12')];
-  process.stderr.write(`Men lost unfed and in no fight: the Axis January to June 1942 and the year ${hunger.slice(0, 2).map((n) => `${Math.round(n / 1000)}k`).join(', ')}; Germany 1943 and 1944 ${hunger.slice(2).map((n) => `${Math.round(n / 1000)}k`).join(', ')}
+  const hunger = [lost('AXI', '1942-01', '1942-06'), lost('AXI', '1942-01', '1942-12'), lost('GER', '1943-01', '1943-12'), lost('GER', '1944-01', '1944-12'), lost('JAP', '1944-01', '1944-12')];
+  process.stderr.write(`Men lost unfed and in no fight: the Axis January to June 1942 and the year ${hunger.slice(0, 2).map((n) => `${Math.round(n / 1000)}k`).join(', ')}; Germany 1943 and 1944 ${hunger.slice(2, 4).map((n) => `${Math.round(n / 1000)}k`).join(', ')}; Japan 1944 ${Math.round(hunger[4]! / 1000)}k
 `);
   expect(hunger[0], 'the Axis, January to June 1942').toBeLessThanOrEqual(250_000);
   expect(hunger[1], 'the Axis, 1942').toBeLessThanOrEqual(300_000);
   expect(hunger[2], 'Germany, 1943').toBeLessThanOrEqual(60_000);
   expect(hunger[3], 'Germany, 1944').toBeLessThanOrEqual(100_000);
+  // R267: 113k before.
+  expect(hunger[4], 'Japan, 1944').toBeLessThanOrEqual(57_000);
   // R257 (ADR-1189): as critic run 92 asked of it.
   expect(manned.length).toBe(4);
   for (const [d, m] of manned) {

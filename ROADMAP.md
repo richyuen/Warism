@@ -1402,12 +1402,21 @@ holds, and it is a blocking regression.
     and moved-right on the 44 readings no lower than HEAD's on that map (strays +0.01 % on five, of 0.1); on the old map 0.01
     lower from 1956. `trackLandByCode1938h` (red before); the checker's `lone` every 90 days, six seeds 0 lines. The group's
     proof is R254's.
-- [ ] R267 **In the replay a few Japanese divisions starve west of the Dongting lake, June 1944 to 1945** (found by R260b's
+- [x] R267 **In the replay a few Japanese divisions starve west of the Dongting lake, June 1944 to 1945** (found by R260b's
   proof; the user's, ADR-1199; older than `release-2026-11-20`). At 111 to 113 E, 29.5 N up to four stand unfed a month and
   more at once; Japan's hunger of 1944 reads 115k men at `release-2026-11-20`, 114k before R260 and as much after. AT: on seeds 1938 and 1
   to 5 no Japanese formation between 110 and 114 E, 28.5 and 30.5 N unfed 30 days running from June 1944 to August 1945;
   Japan's men of 1944 lost unfed at most half of before; a test red before; the replay's ten-year tests green with their
   figures, the maps' figures no lower, the census at its bars; the checker's six seeds; R263's comparison; the pin unchanged.
+  - Done (2026-11-30, ADR-1200). The cause: no stage gave Japan the land between Wuhan's front and the Changsha stage's, so no
+    network of Japan's reached any of what 1944's stages gave, and whoever the planner sent there starved. A stage of 8 June
+    1944 gives Yueyang and the railway from Wuhan; Guilin's ring meets Changsha's. On seeds 1938 and 1 to 5 no Japanese formation in
+    the box is unfed a day from June 1944 to August 1945 (before: 185 to 229 days running), Japan's men of 1944 lost unfed 112k to
+    115k -> 0, of 1945 19k to 20k -> 0. `trackIchigo1938h` (703 of 732 cells off the network before, none now); the ten-year match asks
+    the figure. Proof: the checker's six seeds to 1991 0 lines; the ten-year tests green, the maps' figures no lower; the census on
+    sixteen seeds near 23.7 of 24.0, engaged 17.5, samples 466 (22.7, 16.8, 459), least near share 0.958, D-Day 176 (least 154);
+    R263 against HEAD 4 red, all within the spread; the tick +1.0 and +1.9 %; five specs 15 of 15 on starts built anew. Picture:
+    `docs/evidence/R267/`.
 - [ ] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
   leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
   with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a

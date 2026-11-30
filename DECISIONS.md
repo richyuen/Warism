@@ -5,6 +5,14 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1200 · 2026-11-30 · accepted · Yueyang and the railway from Wuhan are a stage of Ichigo (R267)
+
+- **The case.** The Changsha stage's ring (29.5 to 26.5 N) and the Wuhan front (from 30.1 N) had Chinese cells between them; so had
+  Guilin's and Changsha's. The land of both was on no network of Japan's: 113k men of 1944 starved there, unfought.
+- **Decision.** An `occupy` of 8 June 1944 (`fightDays` 2), the day the 11th Army is set down at Yueyang; Guilin's ring drawn to Hengyang's;
+  the map of 1 June 1945 the same. Not taken: Yueyang from November 1938, its date in history, which would move every course and
+  the maps from 1939.
+
 ## ADR-1199 · 2026-11-30 · accepted (the user's decision) · R260 and R265 accepted as read; the Dongting divisions an item (R267)
 
 - **Asked** (the message after R265): accept R265's two readings of its bar (R263 read by the seeds' spread with one line

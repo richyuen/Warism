@@ -37,6 +37,7 @@
   "tests/unit/trackFocus1938h.test.ts",
   "tests/unit/trackHeld.test.ts",
   "tests/unit/trackHours1938h.test.ts",
+  "tests/unit/trackIchigo1938h.test.ts",
   "tests/unit/trackIntervention1938h.test.ts",
   "tests/unit/trackOneSide1938h.test.ts",
   "tests/unit/trackRings1938h.test.ts",

@@ -1635,3 +1635,9 @@
 ## 2026-11-30 — the user's decisions: R260 and R265 accepted, R267 filed (ADR-1199)
 
 - **Next: R267 (the Dongting divisions), then R256.**
+
+## 2026-11-30 — R267: the Japanese divisions west of the Dongting lake are fed (ADR-1200)
+
+- 1944's hunger of Japan 113k -> 0. Specs by hand: arrowReach, arrowsHeld, replayYear, scenario1938h, trackView (15 of 15).
+  A draft's checker line on seed 2 (an Indian division's retreat ended in the first hour of a day after the ceasefire of 1962: it went home the
+  next day) is gone on the final course. **Next: R256 (moves the pin).**
