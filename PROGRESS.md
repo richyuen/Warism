@@ -1551,4 +1551,6 @@
   context."). R260 split into R260a (the set-down rule) and R260b (the timeline), each written whole in ROADMAP with
   its draft's path; R258 and R259 moved behind it, after the critic run, with their drafts (`.cache/r258/r258.patch`,
   `r259.patch`). The drafts apply to this commit (`git apply --check`); no source file changed. The rule narrowed to a
-  stage's set-downs (ADR-1190's last entry: the wider draft broke 19 tests of ADR-1166 and ADR-1168). **Next: R260a.**
+  stage's set-downs (ADR-1190's last entry: the wider draft broke 19 tests of ADR-1166 and ADR-1168). The rule alone,
+  on HEAD's timeline, is a step and not the cure (own seed 700k of January to June 1942 for 1,451k; the five seeds in
+  ROADMAP R260a): the two parts are proved together and pushed at once. **Next: R260a.**

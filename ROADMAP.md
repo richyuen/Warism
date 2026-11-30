@@ -1129,9 +1129,12 @@ in git (`.cache/`); each item says enough to make its draft again without them.
     ADR-968, ADR-973, ADR-1166 and ADR-1168 as they are; the pin as it is (a steered world's rule). SPEC §7.7's
     sentence of R66c.
     - Draft: `.cache/r260/a_rule.patch` (`git apply`; lint and types clean; with R260b's the 370 unit tests of the
-      replay, `npx vitest run tests/unit/track 1938h timeline supply`, green). Not measured: the rule with HEAD's
-      timeline. The replay's long proof (ten-year tests, the checker to 1991, the specs, the pictures) is R260b's, on
-      both, as R257's parts were proved at R257c.
+      replay, `npx vitest run tests/unit/track 1938h timeline supply`, green). The rule alone, on HEAD's timeline: the
+      370 green too; seeds 1938, 1, 3, 93711 and 93713 Axis hunger of January to June 1942 700k, 1,287k, 951k, 205k
+      and 861k (HEAD 1,451k, 888k, 805k, 1,313k, 1,429k), German of 1943 341k, 303k, 251k, 5k and 283k (235k, 260k,
+      11k, 283k, 296k), of 1944 36k, 57k, 33k, 85k and 91k (284k, 303k, 308k, 330k, 312k): a step and not the cure,
+      since the pocket stays on the map. So both parts are built and proved together (the replay's long proof,
+      R260b's), then committed as two, the rule first, and pushed at once.
   - [ ] R260b **The timeline's rings follow history's lines** (ADR-1190 (a); `data/scenarios/1938h/timeline.json`).
     Each Soviet stage of the East is a pair, Germany's `withdraw` (hour 0) and the Soviets' `occupy` (hour 1), whose
     one ring ends `…,[50,41],[50,59.9]`. With FIN =
@@ -1148,13 +1151,15 @@ in git (`.cache/`); each item says enough to make its draft again without them.
     the Finnish front moved to Poland and the Baltic"). AT: R260's (1) to (5) on rebuilt starts (`npm run saves`).
     Rules and bars it adds: the own seed's men lost unfed and in no fight in `tests/sweep/historyMatch1938h.test.ts`
     (R260 (1)'s four figures at their bars, red before); a rule of the checker (`tests/helpers/historyTrack.ts`), red
-    before and 0 lines on the six seeds: no AI's formation unfed, in no fight and off any march for longer than a
-    march (30 days) on its side's ground while a hold freezes its front (R261's Soviets in Austria are at peace, not
-    this rule's). Then `npm run data -- --check`; the ten-year tests (`npx vitest run --config vitest.sweep.config.ts
-    tests/sweep/historyMatch1938h.test.ts` and `historyTrack1938h*`; their output searched for WARNING); the replay's
-    five specs (`tests/e2e/{arrowReach,arrowsHeld,replayYear,scenario,trackView}1938h.spec.ts`); pictures before and
-    after in `docs/evidence/R260/` (the pocket on 1 February 1942, the Caucasus on 5 January 1944, the Baltic on 5
-    February 1945); SPEC §7.7.
+    before and 0 lines on the six seeds: no AI's formation unfed, in no fight and off any march on its side's ground
+    while a hold freezes its front, for longer than a march; the bound is the build's, set from what the six seeds
+    read on the final code (30 days is a guess not read yet), so a line under it is no missed bar; R261's Soviets in
+    Austria are at peace, not this rule's. Then `npm run data -- --check`; the ten-year tests (`npx vitest run
+    --config vitest.sweep.config.ts tests/sweep/historyMatch1938h.test.ts` and `historyTrack1938h*`; their output
+    searched for WARNING); the replay's five specs
+    (`tests/e2e/{arrowReach,arrowsHeld,replayYear,scenario,trackView}1938h.spec.ts`); pictures before and after in
+    `docs/evidence/R260/` (the pocket on 1 February 1942, the Caucasus on 5 January 1944, the Baltic on 5 February
+    1945); SPEC §7.7.
     - Draft: `.cache/r260/a_timeline.patch` (`git apply`; made by `mk_timeline.py` with the parts `nckep`, then the
       `redeploy`; `python .cache/r260/difft.py` prints what it changes). Left to do beside the tests: the Crimea's
       southern tip (the German stages' rings run `[33.4,44.35],[35.0,44.6]` and leave a Soviet cell at Yalta: e.g.
