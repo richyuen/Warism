@@ -19137,34 +19137,6 @@
    "note": "Libya independent: the United Kingdom of Libya"
   },
   {
-   "date": "1951-12-24",
-   "hour": 1,
-   "kind": "transfer",
-   "to": "LBY",
-   "from": [
-    "ITA"
-   ],
-   "ring": [
-    [
-     9.0,
-     34.0
-    ],
-    [
-     25.5,
-     34.0
-    ],
-    [
-     25.5,
-     19.5
-    ],
-    [
-     9.0,
-     19.5
-    ]
-   ],
-   "note": "Italy's last coast cells of Libya Libya's (R80l)"
-  },
-  {
    "date": "1952-02-18",
    "kind": "allianceJoin",
    "nation": "GRE",
@@ -20636,70 +20608,6 @@
     "KEN"
    ],
    "note": "Kenya independent"
-  },
-  {
-   "date": "1963-12-12",
-   "hour": 1,
-   "kind": "transfer",
-   "to": "KEN",
-   "from": [
-    "BEA"
-   ],
-   "ring": [
-    [
-     40.5,
-     -1.6
-    ],
-    [
-     41.6,
-     -1.6
-    ],
-    [
-     41.6,
-     -2.5
-    ],
-    [
-     40.5,
-     -2.5
-    ]
-   ],
-   "note": "Lamu to Kenya"
-  },
-  {
-   "date": "1963-12-12",
-   "hour": 1,
-   "kind": "transfer",
-   "to": "ZAN",
-   "from": [
-    "BEA"
-   ],
-   "ring": [
-    [
-     39.0,
-     -5.5
-    ],
-    [
-     39.9,
-     -5.5
-    ],
-    [
-     39.9,
-     -6.6
-    ],
-    [
-     39.0,
-     -6.6
-    ]
-   ],
-   "note": "Zanzibar's coast"
-  },
-  {
-   "date": "1963-12-12",
-   "hour": 2,
-   "kind": "annex",
-   "annexer": "TGK",
-   "target": "BEA",
-   "note": "The last of British East Africa"
   },
   {
    "date": "1964-01-12",

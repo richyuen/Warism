@@ -1370,7 +1370,7 @@ holds, and it is a blocking regression.
   co-belligerence from 8 September. AT: on seeds 1938 and 1 to 5 none sent home from Italy's ground on 8 September 1943 nor
   from the Philippines' on 27 February 1945; a test red before; the replay's ten-year tests green with their figures; the
   checker's six seeds; the pin unchanged.
-- [ ] R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
+- [x] R249 **In the replay a lone coast cell stays its colonial owner's at an independence** (found by R246b's read). An
   event that names its land by `countries` or `provinces` (R69b) passes by the land cells with no province, single cells
   on the coast. On the yearly starts (`.cache/r246/noprov.ts`), such cells owned by a nation that owns none of the land
   beside them: none in 1946, 11 in 1961, 34 in 1975, 53 in 1991 (18 the United Kingdom's, from Kuwait's coast to Fiji; 8
@@ -1378,6 +1378,12 @@ holds, and it is a blocking regression.
   mended Libya's alone, by a ring. The likely mend, the events': land named by code takes the cells of its `from` with
   no province whose land neighbours it all takes. AT: none on the starts of 1961, 1975 and 1991; a test red before; the
   match's figures no lower; the replay's ten-year tests green; the pin unchanged.
+  - Done (2026-11-30, ADR-1197): `loneCells`, for land named by code; the timeline's four patches of it are gone (Libya's last
+    cells, Lamu, Zanzibar's coast, the annexation of the last of British East Africa). The own seed's 1946, 1961, 1975 and
+    1991: 0, 0, 0, 0 (0, 11, 34, 53). The map it is judged by had the same cells wrong (`referenceOwners`), mended with it: whole
+    and moved-right on the 44 readings no lower than HEAD's on that map (strays +0.01 % on five, of 0.1); on the old map 0.01
+    lower from 1956. `trackLandByCode1938h` (red before); the checker's `lone` every 90 days, six seeds 0 lines. The group's
+    proof is R254's.
 - [ ] R256 **A peace leaves armies to starve on the way home, in every world but the replay** (the general question R251
   leaves; ADR-1188). In an ordinary game, and after a replay's end, a formation on the ground of a nation at peace
   with its own walks home unfed, 2 % of its men a day, however far over land (ADR-169), and stands where it is when a

@@ -1614,3 +1614,7 @@
 ## 2026-11-30 — R265c: the closed border by formations placed by hand; R265's parts done
 
 - Four cases. R265's box open on two readings of the bar (BLOCKERS). **Next: the timeline's four (R254, R255, R250, R249).**
+
+## 2026-11-30 — R249: a lone coast cell goes with the land beside it (ADR-1197)
+
+- `src/sim/track.ts` `loneCells`; the timeline's four patches dropped; the judge's map mended. Proof with R254.

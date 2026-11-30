@@ -695,14 +695,63 @@ function ringCells(world: World, ring: readonly (readonly [number, number])[]): 
   return out.sort((a, b) => a - b);
 }
 
-/** Land named by a ring, by countries and by provinces (R69b, ADR-985): the land cells of any, in order. */
+/**
+ * Land named by a ring, by countries and by provinces (R69b, ADR-985): the land cells of any, in order; of land named by
+ * code the coast cells of no province beside it too (`loneCells`).
+ */
 export interface Land {
   ring?: readonly (readonly [number, number])[] | undefined;
   countries?: readonly string[] | undefined;
   provinces?: readonly string[] | undefined;
 }
 
-function landCells(world: World, t: Track, land: Land): number[] {
+/**
+ * The cells of no province that go with land taken by code from `from` (R249): single cells of the coast (a few together),
+ * of a giver that holds no land beside them once `taken` is gone, beside land of `taken`. Before, they stayed the
+ * giver's for good (the United Kingdom's 18 in 1991, from Kuwait's coast to Fiji).
+ */
+function loneCells(world: World, taken: ReadonlySet<number>, from: readonly number[]): number[] {
+  const { w, h, owner, province, terrain } = world.cells;
+  const of = new Set(from.filter((n) => n !== 0));
+  // The eight cells about `c`.
+  const about = (c: number): number[] => {
+    const x = c % w;
+    const out: number[] = [];
+    for (let y = Math.max(0, Math.floor(c / w) - 1); y <= Math.min(h - 1, Math.floor(c / w) + 1); y++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const k = y * w + ((x + dx + w) % w);
+        if (k !== c && (world.settings.loopingMap || Math.abs((k % w) - x) <= 1)) out.push(k);
+      }
+    }
+    return out;
+  };
+  const bare = (c: number): boolean => province[c] === 0 && terrain[c]! >= Terrain.Plains && of.has(owner[c]!) && !taken.has(c);
+  const seen = new Set<number>();
+  const out: number[] = [];
+  for (const t of taken) {
+    for (const first of about(t)) {
+      if (seen.has(first) || !bare(first)) continue;
+      const o = owner[first]!;
+      const group = [first];
+      seen.add(first);
+      let held = false;
+      for (let i = 0; i < group.length; i++) {
+        for (const k of about(group[i]!)) {
+          if (terrain[k]! < Terrain.Plains || owner[k] !== o || taken.has(k) || seen.has(k)) continue;
+          if (!bare(k)) held = true;
+          else {
+            seen.add(k);
+            group.push(k);
+          }
+        }
+      }
+      if (!held) out.push(...group);
+    }
+  }
+  return out;
+}
+
+function landCells(world: World, t: Track, land: Land, from: readonly number[]): number[] {
   const cells = new Set(land.ring ? ringCells(world, land.ring) : []);
   if (land.countries || land.provinces) {
     const countries = new Set(land.countries ?? []);
@@ -713,6 +762,8 @@ function landCells(world: World, t: Track, land: Land): number[] {
     });
     const { province, terrain } = world.cells;
     for (let c = 0; c < province.length; c++) if (named[province[c]!] === 1 && terrain[c]! >= Terrain.Plains) cells.add(c);
+    const { owner } = world.cells;
+    for (const c of loneCells(world, new Set([...cells].filter((c) => from.includes(owner[c]!))), from)) cells.add(c);
   }
   return [...cells].sort((a, b) => a - b);
 }
@@ -727,7 +778,7 @@ function transfer(world: World, t: Track, to: number, from: readonly number[], l
   const { owner, w } = world.cells;
   const of = new Set(from.filter((n) => n !== 0 && n !== to));
   const gave = new Map<number, { cells: number; sx: number; sy: number }>();
-  for (const c of landCells(world, t, land)) {
+  for (const c of landCells(world, t, land, from)) {
     const o = owner[c]!;
     if (!of.has(o)) continue;
     world.setOwner(c, to);
@@ -859,7 +910,7 @@ function born(world: World, t: Track, n: number, from: readonly number[], land: 
   if (world.nations.cols.living[n] === 1) return Refusal.Alive;
   const { owner } = world.cells;
   const before = new Map<number, number>();
-  const cells = landCells(world, t, land).filter((c) => from.includes(owner[c]!) && owner[c] !== n);
+  const cells = landCells(world, t, land, from).filter((c) => from.includes(owner[c]!) && owner[c] !== n);
   if (cells.length === 0) return Refusal.NoCoreLand;
   for (const c of cells) before.set(owner[c]!, (before.get(owner[c]!) ?? 0) + 1);
   let giver = 0;

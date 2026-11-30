@@ -882,6 +882,31 @@ const quiet = (w: World): void => {
 };
 
 /**
+ * The land cells of no province whose owner owns none of the land about them, and other land is (`lone`, R249): the single
+ * cells of the coast a birth or a handover by code passed by.
+ */
+function loneCellsOf(w: World): number[] {
+  const { owner, province, terrain, w: cw, h: ch } = w.cells;
+  const out: number[] = [];
+  for (let c = 0; c < owner.length; c++) {
+    if (!isLand(terrain[c]!) || province[c] !== 0 || owner[c] === 0) continue;
+    let beside = 0;
+    let own = false;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const y = Math.floor(c / cw) + dy;
+        const k = y * cw + (((c % cw) + dx + cw) % cw);
+        if (k === c || y < 0 || y >= ch || !isLand(terrain[k]!)) continue;
+        beside++;
+        if (owner[k] === owner[c]) own = true;
+      }
+    }
+    if (beside > 0 && !own) out.push(c);
+  }
+  return out;
+}
+
+/**
  * Runs 1938h on `seed` to the track's end (or `hours`), checked hour by hour; held and realm each day. `meddle` acts on
  * the world before each hour, not by a command (a test of the checker itself: a command would end the track).
  */
@@ -896,6 +921,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
   const maps = TIMELINE_1938H.maps ?? [];
   const mapAt = new Map(maps.flatMap((m, k) => (m.occupied && !own ? [[(dayOfIso(m.date) - dayOfIso('1938-01-01')) * 24 + 12, k] as const] : [])));
   const startOwner = sim.world.cells.owner.slice();
+  const startLone = new Set(loneCellsOf(sim.world));
   const startHeld = sim.world.cells.controller.slice();
   const due = new Set(t.ticks);
   const breaks = new Breaks();
@@ -967,6 +993,7 @@ export function historyTrack(seed: number = SEED_1938H, hours = Infinity, meddle
       leftIt(w, behind);
       if (was) noteTaken(w, next, was, taken);
       if (w.tick % 24 === 0) breaks.add(where, lostAgain(w, taken));
+      if (w.tick % (24 * 90) === 0) breaks.add(where, loneCellsOf(w).filter((c) => !startLone.has(c)).map((c) => `lone: a coast cell of no province is ${tag(w.cells.owner[c]!)}'s among others' land`));
       if (w.tick % 24 === 0) breaks.add(where, worldBreaks(w).filter((l) => !l.startsWith('held') || !heldByTimeline(w, l)));
       if (w.tick % 24 === 0) breaks.add(where, [...standing(w, waited), ...leftBehind(w, behind), ...guests(w, hosted), ...leftOut(w, leftOutOf), ...boldArrows(w), ...strangers(w, away), ...pockets(w, dry)]);
       const hb = heldAt.get(w.tick);

@@ -69,6 +69,47 @@ describe('land named by its codes (ROADMAP R69b)', () => {
     expect(moved).toBe(0);
   });
 
+  it('the single coast cells of no province go with the land beside them, and no cell beside land the giver keeps (R249)', () => {
+    const tl: TimelineFile = {
+      events: [
+        { date: '1938-01-02', kind: 'transfer', to: 'GER', from: ['FRA', 'AOF', 'AEF', 'TUN', 'ENG', 'AST'], countries: ['MRT', 'GUI', 'CIV', 'GAB', 'DZA', 'PNG', 'SLE', 'FJI', 'GUY'] },
+        { date: '1938-01-02', kind: 'born', nation: 'LAO', from: ['INC'], countries: ['LAO'] },
+      ],
+    };
+    const sim = new Sim({ scenario: '1938h', seed: SEED_1938H, assets }, tl);
+    const w = sim.world;
+    const { province, terrain, w: cw, h: ch } = w.cells;
+    const was = w.cells.owner.slice();
+    const about = (c: number): number[] => {
+      const out: number[] = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const y = Math.floor(c / cw) + dy;
+          const k = y * cw + (((c % cw) + dx + cw) % cw);
+          if (k !== c && y >= 0 && y < ch && terrain[k]! >= 2) out.push(k);
+        }
+      }
+      return out;
+    };
+    sim.step(25, quiet);
+    const { owner } = w.cells;
+    let lone = 0;
+    let moved = 0;
+    for (let c = 0; c < owner.length; c++) {
+      if (province[c] !== 0 || terrain[c]! < 2 || owner[c] === 0) continue;
+      const near = about(c);
+      if (was[c] !== owner[c]) {
+        moved++;
+        // None taken from a giver that holds land beside it.
+        expect(near.some((k) => owner[k] === was[c]), `cell ${c}`).toBe(false);
+      }
+      const given = near.some((k) => was[k] === owner[c] && owner[k] !== was[k]);
+      if (given && near.every((k) => owner[k] !== owner[c])) lone++;
+    }
+    expect(moved).toBeGreaterThan(5);
+    expect(lone).toBe(0);
+  });
+
   it('a transfer or a birth that names no land is refused by the schema', () => {
     const bad = TimelineSchema.safeParse({ events: [{ date: '1938-01-02', kind: 'transfer', to: 'ITA', from: ['TUN'] }] });
     expect(bad.success).toBe(false);

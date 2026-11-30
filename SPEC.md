@@ -1816,7 +1816,8 @@ to 27 July 1953, then sets the world free.
   held, with a `LandCeded` row per giver; an `occupy` sets the holder only. Rings are rasterised at the hour by the
   rule of `ownership.json`'s regions (a cell whose centre is inside). A `transfer` or `born` may name its land by the
   map's codes instead or as well (R69b, ADR-985): whole countries (`adm0`) and provinces (`adm1`); a transfer so named
-  is a handover, with no window of fighting.
+  is a handover, with no window of fighting. Land named by code takes with it the coast cells of no province beside it that
+  belong to one of its `from` with no other land beside them (R249, ADR-1197).
 - **Regime changes** (R71a, ADR-992): a `regime` event (a coup, a revolution) sets a nation's aggression and its static
   command efficiency, told by its note; its alignment is the same day's alliance or guarantee events.
 - **Bombs** (R69f, ADR-989): a `bomb` event is a nation's test: it knows the bomb from then; while the track steers no

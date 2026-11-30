@@ -5,6 +5,18 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1197 · 2026-11-30 · accepted · Land named by code takes the lone coast cells beside it (R249)
+
+- **The case.** A birth or handover by `countries` or `provinces` (ADR-985) passed by the land cells of no province, single cells
+  on the coast: 11 in 1961, 34 in 1975, 53 in 1991 stayed the colonial owner's.
+- **Decision.** Such a cell (or a few together) owned by one of the event's `from`, beside land the event takes, goes with it when
+  the giver owns none of the land beside it once that is gone. So a cell beside land the giver keeps stays the giver's. Not
+  "where the event takes all its neighbours" (the item's sketch): at Kuwait, Guinea and Cambodia a third nation's land is
+  beside the cell too. Land by a ring takes its cells as before.
+- **The judge.** `referenceOwners` left the same cells at the start's owner and so called the mend wrong; a cell of no province
+  alone among others' land is its neighbours' there too, but where it was so at the start.
+- **Stands on** (ADR-803): ADR-985 (`trackLandByCode1938h`: no other land changes hands), ADR-1056.
+
 ## ADR-1196 · 2026-11-30 · accepted · A way is closed at a border and not at a nation: the steps from an ally's held land onto the foe's (R265b, R244b)
 
 - **The case.** R236 closed a held foe's land to ways by the marcher's own nation (ADR-1163), so a nation free against the

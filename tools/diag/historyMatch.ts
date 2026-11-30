@@ -53,6 +53,28 @@ export function referenceOwners(start: Uint16Array, province: Uint16Array, terra
       });
     }
   }
+  // The coast cells of no province (R249): no code names them, so one among others' land alone, where it was not at the
+  // start, is the land's beside it (most cells; the lower nation of equals).
+  const beside = (c: number): number[] => {
+    const near: number[] = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const y = Math.floor(c / w) + dy;
+        const q = y * w + (((c % w) + dx + w) % w);
+        if (q !== c && y >= 0 && y < h && land(q)) near.push(q);
+      }
+    }
+    return near;
+  };
+  for (let c = 0; c < out.length; c++) {
+    if (province[c] !== 0 || !land(c) || out[c] === 0) continue;
+    const near = beside(c);
+    if (near.length === 0 || near.some((q) => out[q] === out[c]) || near.every((q) => start[q] !== start[c])) continue;
+    const count = new Map<number, number>();
+    for (const q of near) count.set(out[q]!, (count.get(out[q]!) ?? 0) + 1);
+    const to = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
+    if (to !== 0) out[c] = to;
+  }
   return out;
 }
 
