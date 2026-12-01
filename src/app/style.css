@@ -2992,6 +2992,52 @@ button.unit-icon.on {
    10 tiles, the Actions tab's air-wing controls below the screen). The height the portrait panel leaves to the news
    below it is the screen's whole here: the panel is wide and reaches the bar, standing over the news while it is
    open, and the Build grid has four columns. */
+/* A phone's rows of the bar answer a tap over 28 px each (R273, critic run 95: 22 px high, the rows 25 px apart). */
+@media (max-width: 600px), (max-height: 500px) {
+  .bottombar,
+  .god-tools {
+    row-gap: 1px;
+  }
+  .bottombar .bar-btn,
+  .god-tools-pick select {
+    min-height: 28px;
+  }
+  #ui .title-year-slider {
+    height: 28px;
+    margin-block: 0;
+  }
+  [data-testid='title-mode-replay'],
+  [data-testid='title-mode-free'] {
+    min-height: 28px;
+  }
+}
+/* With God Mode on and a nation's panel open on a phone on its side (R272, critic run 95: at 734 × 343 on the replay the bar
+   took 160 of 343 px and the panel's heading, Take control, red line and tabs its 128): the tools' heading and
+   their red line give way (the panel says its own), the replay's next event stands beside the date, and the panel's
+   red line beside Take control. */
+@media (max-height: 400px) {
+  #ui:has(.nation-panel) .god-tools-name,
+  #ui:has(.nation-panel) .god-tools-hint[data-testid='god-ends-track'] {
+    display: none;
+  }
+  #ui:has(.god-tools) .bar-date.has-track {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  .nation-panel > .panel-control {
+    width: auto;
+    vertical-align: middle;
+  }
+  .nation-panel > [data-testid='take-ends-track'] {
+    display: inline-block;
+    margin: 0 0 0.4rem 0.5rem;
+    vertical-align: middle;
+  }
+  .nation-panel .panel-tabs .tab {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+}
 @media (max-height: 500px) {
   /* Its height with its padding and border (ROADMAP R59d; critic run 60, R60-N4: they took the 0.4 rem left above the
      bar and 10 px more, the last row half under the bar from 667 × 375 to 1024 × 500). */
@@ -3024,8 +3070,8 @@ button.unit-icon.on {
   /* The graph its panel's height (R185, critic run 82, R82-N1: at 667 × 375 it was 55 px high under two rows of filters,
      the zoom row and its hint): the panel down to the bar, the filters one row that scrolls, no hint. */
   #ui .relations-panel {
-    max-height: calc(100% - 3.4rem - var(--bar-top, 2.8rem) - 0.4rem);
-    height: calc(100% - 3.4rem - var(--bar-top, 2.8rem) - 0.4rem);
+    max-height: calc(100% - 3.4rem - var(--bar-top, 2.8rem) - 0.2rem);
+    height: calc(100% - 3.4rem - var(--bar-top, 2.8rem) - 0.2rem);
     box-sizing: border-box;
   }
   .relations-filters {
@@ -3075,6 +3121,11 @@ button.unit-icon.on {
   /* The news beside the graph's half, not under it (R191: the taller panel of R185 stood over both rows). */
   #ui:has([data-testid='relations-panel']) .ticker.compact {
     left: calc(50vw + 0.25rem);
+  }
+  /* The ranking gives way to the charts (R271, critic run 94: at 734 × 343 the charts opened from
+     it lay under it, their close button too); it is back, opened as it was, as they close. */
+  #ui:has(.stats-chart) .stats-ranking {
+    display: none;
   }
   /* The ranking opened stops above the bar, its rows scrolling (R188, critic run 82, R82-N3: at 844 × 390 its fifteen rows
      lay over the bar's History, Relations and Editor). */

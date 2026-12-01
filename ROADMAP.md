@@ -1545,15 +1545,21 @@ check and the three below are done, with what it finds that does not block, and 
   test, red before); the group's proof.
   - Done (2026-11-30, ADR-1205): eight of the twenty divisions of 15 January 1943 are the Karelian Front (Murmansk, Kandalaksha, Ukhta, Belomorsk, two each),
     kept to 4 September 1944. Ten seeds on 15 January 1944: 62 to 79 %, mean 69; the own seed 71 (49 to 77, mean 60, without). Proved with R262.
-- [ ] R271 **R94-N4: at 734 × 343 the chart opened from the ranking lies under it** (15 % of it and its close button; the same on run 93's
+- [x] R271 **R94-N4: at 734 × 343 the chart opened from the ranking lies under it** (15 % of it and its close button; the same on run 93's
   build). AT: `critic/scripts/c94_chartOver.mjs` `covered` 0 and `closeUnder` false there.
-- [ ] R272 **R95-N1: at 734 × 343 the replay with God Mode on leaves a nation's panel with none of its content** (the bottom bar takes 160
+  - Done (2026-11-30): on a phone on its side the ranking gives way to the charts and is back as they close
+    (`phoneTaps1938`, red before: 70 points covered).
+- [x] R272 **R95-N1: at 734 × 343 the replay with God Mode on leaves a nation's panel with none of its content** (the bottom bar takes 160
   of 343 px, the panel keeps 128 and its heading, Take control, red line and tabs take all; `critic/scripts/c95_godPanel.mjs 734 343 rep`).
   AT: at least 60 px of a tab's content there without scrolling; a spec red before.
-- [ ] R273 **R95-N3: on a phone the bottom bar's buttons are 22 px high** and nothing about them answers a tap (the speed's 22 × 27, the
+  - Done (2026-11-30, ADR-1208): in a view at most 400 px high, with a nation's panel open, the God tools' heading and red line give way; the red line of
+    the panel stands beside Take control, the replay's next event beside the date. 60 px and more of each of its three tabs (5 before; `phoneTaps1938`).
+- [x] R273 **R95-N3: on a phone the bottom bar's buttons are 22 px high** and nothing about them answers a tap (the speed's 22 × 27, the
   camera's 21 × 36, rows 25 px apart; the title's year slider 16, Replay / Play free 23; `critic/scripts/c95_godToggle.mjs`). AT: each row
   answers taps over at least 28 px at the four touch sizes; a spec red before. R95-N2 (a world at 0 ticks under sixty processes, not
   reproduced in ten runs) is on the watch list.
+  - Done (2026-11-30): every button of the bar, God Mode's too, 28 px high on a phone; the title's year slider, Replay and Play free
+    the same (`phoneTaps1938`, red before at all four sizes).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -5,6 +5,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1208 · 2026-11-30 · accepted · On a short phone the wars' sentence of God Mode gives way to a nation's panel (R272)
+
+- R86d has "The wars it froze go on ..." once on screen while God Mode is on, in the God tools. In a view at most 400 px high it
+  stands there until a nation's panel opens; then the panel's "Ends the replay of history" and its God tab's line say it, and the wars'
+  sentence is Take control's title. At 734 x 343 the sentence took what the panel had left.
+
 ## ADR-1207 · 2026-11-30 · accepted · No AI's landing is for a neutral's beach, and a march that no front will open ends (R269)
 
 - **The case.** `landingOf` took the land nearest the water whoever held it, and `repatriationSystem` left every march alone outside

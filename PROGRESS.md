@@ -1698,3 +1698,7 @@
 ## 2026-11-30 — R269 (R94-N1): no army waits for a year on a neutral's ground (ADR-1207); the pin moved
 
 - `movement.ts`, `amphibious.ts`. The whole unit suite, `sweep:quick`. **Next: R271.**
+
+## 2026-11-30 — R271, R272, R273: the phone's chart, God Mode's panel, the bar's rows (ADR-1208)
+
+- `style.css`, `phoneTaps1938.spec.ts`. By hand: 231 tests at phone sizes. **Next: the release.**
