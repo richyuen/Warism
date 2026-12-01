@@ -2,6 +2,33 @@
 
 What each release of Warism brought, for players. Play it at https://richyuen.github.io/Warism/
 
+## release-2026-11-30 — a replay whose armies are there, fed and on the right side of the line
+
+**The replay of history**
+- **The Eastern Front is manned.** The planners hold a front along its length, Germany keeps its reserves coming, and a
+  Soviet front stands in Karelia: in 1944 both sides are on most of the line, and Stalingrad and Normandy are fought.
+- **Armies no longer starve behind a stage.** One that a stage leaves behind is set down on land that feeds it, an allied army
+  too; the rings of the timeline follow history's lines and no longer cut pockets out of them.
+- **A front that history holds is a closed border.** No march leads over it, no arrow points at a land that cannot be taken, a guest on
+  an ally's land fights as its host does, and no army is raised or shipped for a front that is frozen.
+- **New on their dates:** Japan's conquests of 1941 and 1942 with the allies' armies in them, the United States' divisions in the Pacific,
+  Tunisia and Italy, Ichigo's road from Wuhan to Changsha, Normandy's armies at the line of autumn 1944, freed Belgium and
+  Luxembourg at war with Germany, Suez as it ended in 1956.
+- No flag out of place: the single coast cells and slivers that kept the wrong owner for decades are gone.
+- A replay saved and loaded goes on as the one played on.
+
+**Changed**
+- **An army on a neutral's ground is fed and goes home with its men,** in every world; a garrison that no foe shuts in does not starve.
+- The AI lands on no neutral's beach, and no army stands for a year before a line that nobody will take.
+- One arrow where two of a nation's would cross; an arrow ends at the cell its march presses on.
+- The game is quicker at Max, and lighter on a phone.
+
+**Fixes**
+- The map's picture lost by the device (a phone that went to sleep): the game saves, comes back as it was, at its speed, with what was open.
+- A landing no longer waits for ships that were freed far away.
+- Phones: every button of the bottom bar is tall enough for a finger, the title's year and mode too; sideways, the charts
+  open above the ranking and a nation's panel keeps its room with God Mode on.
+
 ## release-2026-11-20 — small worlds that say why they keep the peace, and armies that find their way to a war
 
 **New**
