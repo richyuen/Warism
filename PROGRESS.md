@@ -31,3 +31,9 @@
 - By hand, the whole browser suite: 574 of 585. Of the eleven, `airRead1938` pinned the old ticker (changed), `tagsOnMap1938` (three) had a tag under "N more"
   (the ticker whole is now an obstacle of the map's tags), `formationClickPanel1938` and `trackView1938h` were green alone, and five are red alone on the
   release's code too (ROADMAP "Found"). The title's specs open Advanced each for itself: a shared helper would make the gate run the suite with those five.
+
+## 2026-12-01 — R281: the peace of one called into a war (found by a review after ccf71db1)
+
+- A peace is logged under its two leaders; the one called in had no alert. `calledInto` in `alertRows`; the unit test has a capital taken and a peace.
+- Hold for a defender, not in the test (its AI alone orders no such march, so there is nothing to compare): China against Japan, seed 99, a month: 0.
+- Not a paired timing: Japan played, the tick 2.0 to 3.2 ms over five runs of ten days, the order's part lost in the war's growth; `playerFronts` 0.13 ms a second.

@@ -439,6 +439,27 @@ export function directorRows(world: World, from: number, nationName: (id: number
   return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
 }
 
+/**
+ * Whether the peace in row `i` ends a war nation `n` was called into: a peace names the two leaders alone. The last
+ * declaration of the same two before it (no peace of theirs between), with `n`'s joining in its hour, and `n` not out of it since.
+ */
+function calledInto(rows: readonly number[], i: number, n: number): boolean {
+  const [a, b] = [rows[i + 2]!, rows[i + 3]!];
+  const same = (k: number): boolean => (rows[k + 2] === a && rows[k + 3] === b) || (rows[k + 2] === b && rows[k + 3] === a);
+  for (let j = i - HISTORY_STRIDE; j >= 0; j -= HISTORY_STRIDE) {
+    const kind = rows[j + 1];
+    if (kind === EventKind.PeaceSigned && same(j)) return false;
+    if (kind === EventKind.WarEnded && rows[j + 3] === n && (rows[j + 2] === a || rows[j + 2] === b)) return false;
+    if (kind !== EventKind.WarDeclared || !same(j)) continue;
+    for (let k = j + HISTORY_STRIDE; k < i && rows[k] === rows[j]; k += HISTORY_STRIDE) {
+      if (rows[k + 1] === EventKind.WarDeclared) break;
+      if (rows[k + 1] === EventKind.WarJoined && rows[k + 2] === n) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
 /** The alerts of nation `player` (ROADMAP R281): the rows of ALERT_KINDS that name it, from row `from` of the log, the last DIRECTOR_ROWS. */
 export function alertRows(world: World, from: number, player: number, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
   if (player === 0) return [];
@@ -449,7 +470,7 @@ export function alertRows(world: World, from: number, player: number, nationName
     if (!ALERT_KINDS.has(rows[i + 1]!)) continue;
     const [a, b] = [rows[i + 2]!, rows[i + 3]!];
     // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's.
-    if (rows[i + 1] === EventKind.WarJoined ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player) at.push(i);
+    if (rows[i + 1] === EventKind.WarJoined ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
   }
   return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
 }

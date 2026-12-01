@@ -14,6 +14,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Pull back** is a distance, not a line drawn: 8 steps, ten days, then the army stands. A line kept for ever would be walked back
   for ever as the enemy follows; the player gives the order again, or Hold to man what is the front then. The ground is left to the enemy.
 - **Attack** ignores the odds (OFFENSIVE_RATIO) and draws four times the weight; it does not empty the other fronts.
+- **No checker rule:** the checkers (ADR-803, ADR-804) step worlds nobody plays, and the order is of the nation played alone; its cases are the unit test's.
 - **Needs the army's AI:** with its box off nobody marches, so the buttons are disabled and say so.
 - **Found on the way:** two assist boxes ticked within a second lost one (1 run in 6 on HEAD): the mask was read from the last
   statistics. A box now builds on what was last sent. The alerts' words take no pointer (a right-click on the map under them did nothing),
@@ -26,7 +27,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Headlines:** the tallies (`REPORT_KINDS`) are told by the ticker only when it has nothing else, History lists them on request, and the
   exports keep them: nothing is lost. A carrier's strike folds behind "N more" while an event stands; sea battles do not.
 - **Alerts:** the worker tells the rows naming the played nation since its last message, as it does the Director's, so a load tells
-  nothing again. A join is told to the one that joined; its allies' calls would be a page of rows. A massing is told to the one whose border it is on.
+  nothing again. A peace names the two leaders: one called into the war is told of it by its joining (`calledInto`; one at war from the
+  scenario's start, with no row of it, is not). A join is told to the one that joined; its allies' calls would be a page of rows. A massing is told to the one whose border it is on.
   The alert never pauses by itself: Pause is one click, and a game run fast to watch would stop at each.
 - **Why not toasts that fade with time alone:** at ×5 ten days pass in seconds, and paused none do; so both a game age and a reading time.
 

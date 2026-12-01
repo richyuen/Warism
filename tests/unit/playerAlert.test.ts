@@ -64,6 +64,22 @@ describe('what the worker tells (R280, R281)', () => {
     }
     // From the next row on, none is told again.
     expect(alertRows(s.world, s.world.history.length, GER, name)).toEqual([]);
+    // Poland's capital taken: told to the two, and to no other.
+    const then = s.world.history.length;
+    const taken = (n: number): number => alertRows(s.world, then, n, name).filter((r) => r.kind === EventKind.CapitalCaptured).length;
+    const { w } = SIZE_1938;
+    const [cx, cy] = [Math.floor(s.world.nations.cols.capitalX[POL]!), Math.floor(s.world.nations.cols.capitalY[POL]!)];
+    s.command({ kind: 'paintControl', x: cx, y: cy, r: 3, nation: GER });
+    for (let h = 0; h < 24 * 4 && taken(GER) === 0; h++) s.step(1);
+    expect(s.world.cells.controller[cy * w + cx]).toBe(GER);
+    expect([taken(GER), taken(POL), taken(called[0]!), taken(BRA)]).toEqual([1, 1, 0, 0]);
+    // The peace, named for the two leaders: told to the one called in too.
+    const end = s.world.history.length;
+    s.command({ kind: 'forcePeace', war: war.id });
+    s.step(1);
+    const peace = (n: number): number => alertRows(s.world, end, n, name).filter((r) => r.kind === EventKind.PeaceSigned).length;
+    expect([peace(GER), peace(POL), peace(BRA)]).toEqual([1, 1, 0]);
+    for (const n of called) expect(peace(n), String(n)).toBe(1);
   });
 
   it('a month of war: no tally in the ticker while it has a headline; with none, the tallies', () => {
