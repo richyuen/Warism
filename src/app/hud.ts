@@ -21,6 +21,9 @@ import type { EditorState } from '../shared/editorState';
 import type { EconomyBreakdown, RefusedBase } from '../shared/protocol';
 import { RANK_LISTS, type RankList } from '../shared/ranking';
 import { SEA_PAIR_MARGIN } from './battleView';
+import { EventKind } from '../shared/events';
+import type { TickerRow } from '../shared/history';
+import { nextPlayerAlerts, type PlayerAlert } from '../shared/playerAlert';
 
 /** Order news kept on the screen at most (PLAN 4.9c), a loss told of several in one hour counted once (`keepOrderNews`). */
 const ORDER_NEWS_KEPT = 4;
@@ -171,6 +174,17 @@ export class Hud {
       });
   }
 
+  /** The played nation's alerts on the screen (ROADMAP R281). */
+  readonly playerAlerts = signal<readonly PlayerAlert[]>([]);
+  /** An alert's Show: to the player's part of the war it is of, while it lasts; else to its place. */
+  showAlert(r: TickerRow): void {
+    const s = this.stats.peek();
+    const me = s?.player ?? 0;
+    const between = s?.wars.find((w) => [r.a, r.b].some((n) => n !== me && (w.attackers.includes(me) ? w.defenders : w.attackers).includes(n)) && (w.attackers.includes(me) || w.defenders.includes(me)));
+    if (between && r.kind !== EventKind.CapitalCaptured) this.toWar(between.id, me);
+    else this.onShowPlace(r.x, r.y);
+  }
+
   /** To the fight of the formation whose panel is open (PLAN 3.11b): its block and the block of the enemy it faces, both in the view. Out of contact the camera stays. */
   toFight(): void {
     const f = this.formationInfo.value?.fight;
@@ -280,6 +294,8 @@ export class Hud {
   /** Speed and pause as last reported by the worker (snapshots), for tests and diagnostics. */
   readonly worker = signal<{ speed: number | 'max'; paused: boolean } | null>(null);
 
+  private alertsOf = '';
+
   constructor(
     readonly sim: SimClient,
     readonly startDay: number,
@@ -292,6 +308,11 @@ export class Hud {
     sim.onStats((m) => {
       this.stats.value = m;
       this.director.add(m.director);
+      // A world loaded or begun since: the alerts were of the one before.
+      const before = this.alertsOf === `${m.world}:${m.player}` ? this.playerAlerts.peek() : [];
+      this.alertsOf = `${m.world}:${m.player}`;
+      const next = nextPlayerAlerts(before, m.alerts ?? [], m.player, m.tick, performance.now());
+      if (next !== this.playerAlerts.peek()) this.playerAlerts.value = next;
       // A nation that has died is not selected any more (PLAN 2.17e3): its panel is gone, and the
       // legend, the diplomacy colours and the brush were its still. By the statistics that list it
       // dead, not when a Kill is sent: a Kill that is refused keeps its nation and its words.

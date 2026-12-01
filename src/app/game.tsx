@@ -64,6 +64,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   const hud = new Hud(sim, scenario.startDay);
   // A forced paused start is shown so while the world is built (R70c; critic run 64: the bar said "Pause" until then).
   if (params.get('paused') === '1') hud.paused.value = true;
+  // And a start to be watched runs, whatever the last game was left as (R278).
+  else if (params.get('paused') === '0') hud.paused.value = false;
   if (view) hud.nameOf = (id) => view.formationTitle(id)?.name;
   let player: PlayerControl | null = null;
   hud.installKeys(window);
@@ -196,7 +198,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     // each banner's own box, for they are a row in the middle and not a band across the view.
     // Nor under the page's panels (PLAN 7.4f21): the top bar, the legend, a nation's or a
     // formation's panel, the ranking, a top-centre panel and the ticker's rows. Nor under the top clock (ROADMAP R100).
-    view.tagObstacles = () => [...document.querySelectorAll('.war-banner, .war-more, .bottombar, .topbar, .topclock, .map-legend, .nation-panel, .stats-ranking, .history-panel, .ticker-row')].map((e) => {
+    view.tagObstacles = () => [...document.querySelectorAll('.war-banner, .war-more, .bottombar, .topbar, .topclock, .map-legend, .nation-panel, .stats-ranking, .history-panel, .ticker, .player-alert, .director-caption')].map((e) => {
       const r = e.getBoundingClientRect();
       return { x: r.left, y: r.top, w: r.width, h: r.height };
     });
@@ -479,6 +481,23 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   }
   autosave.start(() => !hud.paused.value);
   started = true;
+  // The title's starts (ROADMAP R278), in a new game alone: the director on, or a nation taken and gone to, once the
+  // page knows the world (its first stats).
+  if (view && player && params.get('continue') !== '1') {
+    const p = player;
+    const tag = params.get('play');
+    const id = tag === null ? 0 : scenario.nationTags.indexOf(tag) + 1;
+    const open = (): void => {
+      const s = hud.stats.peek();
+      if (!s) return void setTimeout(open, 50);
+      if (params.get('watch') === '1' && !hud.director.on.peek()) hud.director.toggle(s.ticker);
+      if (id !== 0 && s.nations.some((n) => n.id === id)) {
+        p.take(id);
+        hud.onGoToNation(id);
+      }
+    };
+    open();
+  }
   // Booted again after a lost WebGL context: the view the player had, and what was open on it (ADR-1153).
   let kept: ViewAfterLoss | null = null;
   try {

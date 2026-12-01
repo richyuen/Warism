@@ -129,6 +129,7 @@ test('a new game at another map size: the picker, the URL, the sim and the view 
 test('a new game at the largest map size from the title screen: the sim and the view at L', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('opt-size').selectOption('L');
   await Promise.all([page.waitForURL(/size=L/), page.getByTestId('settings-new-game').click()]);

@@ -6,6 +6,10 @@
 import { TRAIT_MASK_END } from './traits';
 import type { GameOptions } from './gameOptions';
 
+/** The order to a front of the nation played (ROADMAP R282): its AI decides, attack, hold the line, pull back. */
+export const FrontStance = { auto: 0, attack: 1, hold: 2, back: 3 } as const;
+export type FrontStance = (typeof FrontStance)[keyof typeof FrontStance];
+
 export type Command =
   /**
    * Place a formation at (x, y). With `template` (an index of the scenario's templates) it has
@@ -125,6 +129,8 @@ export type Command =
   | { kind: 'setPlayer'; nation: number }
   /** The player's AI assist (ADR-759): the mask of the AI's layers (`AiLayer`, 0–63) that act for the nation played. */
   | { kind: 'setPlayerAi'; layers: number }
+  /** The played nation's order to its front with `enemy` (ROADMAP R282), a `FrontStance`; `nation` the one that gives it. */
+  | { kind: 'setFrontOrder'; nation: number; target: number; stance: FrontStance }
   /**
    * PLAN 1.35 editor: paint `value` (nation id, 0 = unowned; or a land terrain class) with a tool;
    * `x2, y2` end a line; `mask` limits it to cells of one terrain or nation. Undoable.
@@ -217,6 +223,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   proposeAlliance: true,
   setPlayer: true,
   setPlayerAi: true,
+  setFrontOrder: true,
   editPaint: true,
   importLayer: true,
   editUndo: true,
@@ -373,6 +380,8 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
       return Number.isInteger(cmd.mask) && cmd.mask >= 0 && cmd.mask < TRAIT_MASK_END;
     case 'setPlayerAi':
       return Number.isInteger(cmd.layers) && cmd.layers >= 0 && cmd.layers <= 63;
+    case 'setFrontOrder':
+      return Number.isInteger(cmd.stance) && cmd.stance >= 0 && cmd.stance <= 3;
     case 'createAlliance':
       return Array.isArray(cmd.members) && cmd.members.every(id) && new Set([cmd.leader, ...cmd.members]).size === cmd.members.length + 1;
     default:

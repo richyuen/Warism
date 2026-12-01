@@ -52,6 +52,8 @@ test("a carrier's strike has its row, which shows the struck ships and the bombs
   expect(k, "a battle of a carrier's wings alone by hour 200").toBeGreaterThanOrEqual(0);
   const battle = await page.evaluate(() => window.__warsim!.view!.seaBattles().find((b) => b.pair === null && b.strike !== null)!);
   const strike = battle.strike!;
+  // Behind the headlines (R280): the news opened.
+  await page.getByTestId('ticker-more').click();
   const row = page.getByTestId('sea-battle-row').nth(k);
   await expect(row).toContainText('Carrier strike');
   // PLAN 7.35c (left by 7.35a): its tooltip says what it shows; since PLAN 7.84a the carrier and the struck fleet.

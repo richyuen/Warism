@@ -13,3 +13,21 @@
   the page's Lato and "the longest names give way first" was red at 375 px. Kept in Arial.
 - By hand: toBattle1938, warBannerRows1938, warToDeath1938, director1938, reviewBatch1938, phoneLayout1938, barNarrow1938,
   settings1938, phoneTaps1938: green. `toBattle1938`'s clicks on the banner are on its swords now (its middle may be a name).
+
+## 2026-12-01 — R278 to R281: three starts, captions, headlines, alerts (ADR-1211, ADR-1212)
+
+- The title's three starts, the Director's caption, the ticker and History without tallies, and the played nation's alerts. No sim rule changed; no pin moved.
+- Found by the specs: at 390 px the caption lay on the folded legend (now below it), and the alert's × was 22 px (28). The landings' bar stood where
+  the caption does: it goes below it, and gives way to an alert as to a nuclear one.
+- Specs changed as the feature changed: the form's open Advanced first; History's counts tick Reports; a carrier's row is looked for with the news
+  opened; "N more" counts the carriers' rows folded.
+- The gate's first run: `airHistory1938` wanted the air rows in the ticker; it now reads them with the headlines out of the log.
+
+## 2026-12-01 — R282: the front command (ADR-1213)
+
+- `World.frontOrders`, `frontOrders.ts`, the plan's sectors by the order, the Actions tab's Fronts.
+- Judging Hold by the targets an hour on counted 13 marches a month onto enemy land: 12 bound for an own cell lost that same hour, one
+  a retreat's old target. Judged by the holder as the order found it: 0, where Japan's AI alone orders some.
+- By hand, the whole browser suite: 574 of 585. Of the eleven, `airRead1938` pinned the old ticker (changed), `tagsOnMap1938` (three) had a tag under "N more"
+  (the ticker whole is now an obstacle of the map's tags), `formationClickPanel1938` and `trackView1938h` were green alone, and five are red alone on the
+  release's code too (ROADMAP "Found"). The title's specs open Advanced each for itself: a shared helper would make the gate run the suite with those five.

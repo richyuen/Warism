@@ -23,6 +23,8 @@ import { LandingsBar } from '../ui/LandingsBar';
 import { NukeAlerts } from '../ui/NukeAlert';
 import { GodToolbar } from '../ui/GodToolbar';
 import { noticeOld, orderNewsBrief, orderNewsText, staleNotice } from '../ui/orderNewsText';
+import { DirectorCaption } from '../ui/DirectorCaption';
+import { PlayerAlerts } from '../ui/PlayerAlerts';
 import { FirstCue } from '../ui/FirstCue';
 import { TopBar } from '../ui/TopBar';
 import type { Hud } from './hud';
@@ -165,6 +167,7 @@ export function App({
         }
       />
       <FirstCue paused={hud.paused.value} phone={phone} />
+      {stats && hud.director.caption.value ? <DirectorCaption row={hud.director.caption.value} byId={byId} date={dateText(dateOfTick(hud.startDay, hud.director.caption.value.tick))} /> : null}
       {/* The world built in the worker (R65c; critic run 63: a grey map, no nations, for 2 s at a start, a file's or
           plain 1938's): said over the map until its first stats. The toy world has none. */}
       {!stats && scenarioIdOf(base) !== 'toy' ? (
@@ -270,6 +273,15 @@ export function App({
       ) : null}
       {stats && hud.nukeAlerts.value.length > 0 ? (
         <NukeAlerts alerts={hud.nukeAlerts.value} onGo={(r) => hud.onShowPlace(r.x, r.y)} onClose={(r) => (hud.nukeAlerts.value = hud.nukeAlerts.value.filter((a) => a.row.i !== r.i))} />
+      ) : null}
+      {stats && hud.playerAlerts.value.length > 0 ? (
+        <PlayerAlerts
+          alerts={hud.playerAlerts.value}
+          paused={hud.paused.value}
+          onShow={(r) => hud.showAlert(r)}
+          onPause={() => hud.togglePause()}
+          onClose={(r) => (hud.playerAlerts.value = hud.playerAlerts.value.filter((a) => a.row.i !== r.i))}
+        />
       ) : null}
       {stats ? <WarBanners wars={stats.wars} byId={byId} onSelect={(id) => hud.onSelectNation(id)} onWar={(war, nation) => hud.toWar(war, nation)} phone={phone} player={player?.nation.value ?? 0} tick={stats.tick} world={stats.world} peace={stats.peace} /> : null}
       {hud.showSettings.value ? (
@@ -461,6 +473,8 @@ export function App({
                   selected: player.selectedCount.value,
                   dropArmed: player.dropArmed.value,
                   onArmDrop: () => player.armDrop(),
+                  fronts: stats.fronts ?? [],
+                  onFront: (fr) => hud.onShowPlace(fr.x, fr.y),
                   assist: { layers: stats.playerAi, onChange: (layers) => hud.command({ kind: 'setPlayerAi', layers }) },
                 }
               : null

@@ -49,6 +49,8 @@ export interface ScenarioInfo {
    * the flag its scenario gives it (PLAN 2.16b).
    */
   nationTags: readonly string[];
+  /** The tags of those alive at the start (R278: the nations a player may start as). */
+  livingTags: readonly string[];
   /** Its map's sizes (PLAN 7.1b8): the new-game picker's, when there is more than one. */
   sizes: readonly MapSize[];
   /** The size it is at unless a game asks another. */
@@ -122,6 +124,9 @@ export const SCENARIO_GEOMETRY: Record<ScenarioId, ScenarioGeometry> = {
   random: geometry(earthMap, scenarioRandom),
 };
 
+/** 1938's nations with no land at its start. */
+const DEAD_TAGS: ReadonlySet<string> = new Set((nations1938.nations as { tag: string; alive?: boolean }[]).filter((n) => n.alive === false).map((n) => n.tag));
+
 function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, nations: number, nationTags: readonly string[] = [], diplomacy = false, heroes = false): ScenarioInfo {
   return {
     geometry: SCENARIO_GEOMETRY[id],
@@ -133,6 +138,7 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, nations: num
     nations,
     hidden: scenario.hidden === true,
     nationTags,
+    livingTags: nationTags.filter((g) => !DEAD_TAGS.has(g)),
     sizes: map.sizes.map((s) => ({ id: s.id, w: s.w, h: s.h })),
     defaultSize: scenario.size ?? map.defaultSize,
     diplomacy,

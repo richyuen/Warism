@@ -22,7 +22,8 @@ import { frameOf, symbolOf, Weapon, weaponOf, wreckOf } from '../shared/unitLook
 import { Terrain, TERRAIN_IDS } from '../shared/terrain';
 import { wayLine } from '../shared/wayLine';
 import { encodeRuns } from '../shared/mapImport';
-import { directorRows, historyRows, nearestCity, strikeRows, struckSince, tickerNews, tickerRows } from './historyRows';
+import { playerFronts } from '../sim/ai/frontOrders';
+import { alertRows, directorRows, historyRows, nearestCity, strikeRows, struckSince, tickerNews, tickerRows } from './historyRows';
 import { Lives } from './lives';
 import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
@@ -886,8 +887,10 @@ export class SimServer {
     const strikes = this.newsFrom < 0 ? [] : strikeRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
     // The director's rows since the message before (ROADMAP R142).
     const director = this.newsFrom < 0 ? [] : directorRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
+    const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
     this.newsFrom = world.history.length;
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, world: this.worldNo, wings: playerWings(world), ...trackNext(world), ...this.peaceOf(world) }, []);
+    const fronts = playerFronts(world);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
   /** `peaceWhy`'s last reading and its key (the world, its day, its edits and the AI switch): asked once a day at most. */

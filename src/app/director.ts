@@ -30,6 +30,8 @@ export interface DirectorShot {
   y: number;
   /** The page's clock when it came (ms). */
   came: number;
+  /** Its row: what the caption says (R279). */
+  row: TickerRow;
 }
 
 /** A row's key: the same in History's rows and the ticker's (the test's measure). */
@@ -37,6 +39,9 @@ export const shotKey = (r: { tick: number; kind: number; a: number; b: number })
 
 export class Director {
   readonly on = signal(false);
+  /** What the camera is on (ROADMAP R279): the row of the shot it was last cut to, or of one that came into its view since; null when off. */
+  readonly caption = signal<TickerRow | null>(null);
+  private captionAt = Number.NEGATIVE_INFINITY;
   /** Flies the camera to a place (`MapView.showPlace`). */
   go: (x: number, y: number) => void = () => {};
   /** Whether a place is in the view, `inset` px inside it (`MapView.inView`). */
@@ -58,6 +63,8 @@ export class Director {
     this.queue = [];
     this.lastCut = Number.NEGATIVE_INFINITY;
     this.on.value = !this.on.value;
+    this.caption.value = null;
+    this.captionAt = Number.NEGATIVE_INFINITY;
     if (this.on.value) this.add(latest.filter((r) => DIRECTOR_KINDS.has(r.kind)).slice(-1), now);
   }
 
@@ -65,6 +72,7 @@ export class Director {
   stop(): void {
     if (!this.on.value) return;
     this.on.value = false;
+    this.caption.value = null;
     this.queue = [];
   }
 
@@ -72,7 +80,7 @@ export class Director {
   add(rows: readonly TickerRow[], now = performance.now()): void {
     if (!this.on.value) return;
     for (const r of rows) {
-      const shot = { key: shotKey(r), kind: r.kind, x: r.x, y: r.y, came: now };
+      const shot = { key: shotKey(r), kind: r.kind, x: r.x, y: r.y, came: now, row: r };
       if (r.kind === EventKind.NukeCasualties) this.queue.unshift(shot);
       else this.queue.push(shot);
     }
@@ -89,6 +97,8 @@ export class Director {
       this.queue = this.queue.filter((s) => {
         if (!this.inView(s.x, s.y, DIRECTOR_INSET_PX)) return true;
         this.record(this.seen, { key: s.key, at: now });
+        // Seen where the camera stands: said once the caption before has had its time.
+        if (now - this.captionAt >= DIRECTOR_HOLD_MS) this.say(s.row, now);
         return false;
       });
     }
@@ -97,10 +107,16 @@ export class Director {
     const next = this.queue.shift()!;
     this.lastCut = now;
     this.record(this.cuts, now);
+    this.say(next.row, now);
     this.wasMoving = true;
     this.go(next.x, next.y);
     // The shot flown to is seen when the camera stands (it is then in the view): it waits as the others do.
     this.queue.unshift(next);
+  }
+
+  private say(row: TickerRow, now: number): void {
+    this.caption.value = row;
+    this.captionAt = now;
   }
 
   private record<T>(list: T[], v: T): void {

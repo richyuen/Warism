@@ -27,16 +27,21 @@ Rules:
 - [x] R277 **The war indicator: each nation answers a click, and the camera goes to a front** (the user's report). AT: the second name of a
   banner selects that nation and flies to its part of the war; a war with no battle of the hour flies to its front line.
   - Done: `warPlace`; `warBattle.test.ts` (14), `toBattle1938` (both names, both wars), `warBannerRows1938` 18 of 18.
-- [ ] R278 **The title's three starts, and nations to play** (ideas 9 and 10). AT: a first visit starts each of Watch history, Play a
+- [x] R278 **The title's three starts, and nations to play** (ideas 9 and 10). AT: a first visit starts each of Watch history, Play a
   nation and Random chaos in one click with no option shown; Watch and Random run with the director on; Play opens with the
   chosen nation taken and in view, paused; every option of today's form is behind "Advanced"; the cards' buttons on the first screen of a desk, each 28 px or more on a phone.
-- [ ] R279 **The director says what it shows** (idea 1). AT: over 90 s of seeds 7 and 1938 every cut has its caption, shown while the
+  - Done: `starts.spec.ts` (7), `title.spec.ts` and the specs of the form behind Advanced green; six nations measured on 8 seeds × 6 years.
+- [x] R279 **The director says what it shows** (idea 1). AT: over 90 s of seeds 7 and 1938 every cut has its caption, shown while the
   camera is there, gone with the director; under no panel at 1280 × 720 and 390 × 844.
-- [ ] R280 **Headlines before tallies** (idea 2). AT: the ticker's rows hold no month's air tally and no carrier strike while a headline of the last 30 days is there;
+  - Done: `director1938` (17 and 15 cuts, each with its caption), `newsForPlayer1938` at both sizes.
+- [x] R280 **Headlines before tallies** (idea 2). AT: the ticker's rows hold no month's air tally and no carrier strike while a headline of the last 30 days is there;
   History opens without the tallies ("Reports" shows them), its exports whole.
-- [ ] R281 **Your nation's alerts** (idea 3). AT: with a nation played, a war declared on it or by it, a war it joined (and why), its capital taken, a peace of its own: each an alert with Show and Pause, once, within a second of the stats; none with no nation played, none told again on a load.
-- [ ] R282 **Simple command: a front held, attacked with or pulled back from** (idea 12). AT: in a held world the player's army on a front told Hold
+  - Done: `playerAlert.test.ts` (a month of war, no tally in the ticker; with the headlines gone, the tallies), `newsForPlayer1938` (History, export), `ticker1938`.
+- [x] R281 **Your nation's alerts** (idea 3). AT: with a nation played, a war declared on it or by it, a war it joined (and why), its capital taken, a peace of its own: each an alert with Show and Pause, once, within a second of the stats; none with no nation played, none told again on a load.
+  - Done: `playerAlert.test.ts`, `newsForPlayer1938` (once, Show within 12 cells of the front, none for another's war, none after a load).
+- [x] R282 **Simple command: a front held, attacked with or pulled back from** (idea 12). AT: in a held world the player's army on a front told Hold
   orders no march onto enemy land, told Attack it does at a ratio the AI would hold at, told Pull back it stands 4 cells or more behind the line in 10 days; saved, loaded and replayed alike; no other nation's plan changes (the pin).
+  - Done: `frontOrders.test.ts` (8: the held border, Japan in China for a month with every AI on, saves), `frontOrders1938.spec.ts` at three sizes; the pin of seed 99 unmoved.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -46,7 +51,10 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
-(none)
+- **Five browser tests red on `release-2026-11-30`'s own code and alone** (4487a89f, run 1 December 2026; the release check had them green):
+  `nukeAlertTwo1938` (both: one banner or none where two strikes fell), `enemyClickPanel1938` seed 6827 (one click of 12 opens no panel),
+  `cityNames1938` (no name fades in the running watch), `warBannerRows1938` "a phone's row" (393 px: one of Nationalist Spain's two wars on the row).
+  A player may miss the second strike's banner. Not looked into: the tests' worlds or the game. Cost: an hour or two.
 
 ## Released
 

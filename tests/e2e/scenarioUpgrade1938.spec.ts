@@ -18,6 +18,7 @@ test("the run-26 scenario file starts, saying it was made before nation traits",
   const buffer = readFileSync(FILE);
   const { header } = await decodeScenarioFile(new Uint8Array(buffer));
   await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-screen')).toBeVisible();
   await page.getByTestId('title-scenario-file').setInputFiles({ name: 'c26_critic_standoff.warsim-scenario', mimeType: 'application/octet-stream', buffer });

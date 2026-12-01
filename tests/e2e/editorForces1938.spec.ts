@@ -89,6 +89,7 @@ test('the editor places a fleet, an air wing and warheads; a shared scenario has
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scenario-export').click()]);
   const file = path.join(info.outputPath(), dl.suggestedFilename());
   await dl.saveAs(file);
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-file').setInputFiles(file);
   await expect(page.getByTestId('title-file-name')).toHaveText('British standoff');
@@ -175,6 +176,7 @@ test("the critic's North Sea standoff: fleets placed in the editor hold their se
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scenario-export').click()]);
   const file = path.join(info.outputPath(), dl.suggestedFilename());
   await dl.saveAs(file);
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-file').setInputFiles(file);
   await Promise.all([page.waitForURL(/load=scenario/), page.getByTestId('title-file-start').click()]);

@@ -43,10 +43,18 @@ export function yearStartOptions(params: URLSearchParams, after: number | undefi
   return after !== undefined ? { ...o, after } : o;
 }
 
+/** How a game opens from one of the title's starts (ROADMAP R278): running with the director on, or paused with a nation taken. */
+export interface Opening {
+  watch?: true;
+  play?: string;
+}
+
 /** `start` (ROADMAP R68c): the historical replay from 1 January of a year, going on or free (`?year=&mode=`). */
-export function newGameUrl(base: string, seed: number, o: GameOptions, start?: { year: number; free: boolean }): string {
-  // A new game starts paused, so the new world can be looked at first.
-  const q = new URLSearchParams({ scenario: base, seed: String(seed), paused: '1' });
+export function newGameUrl(base: string, seed: number, o: GameOptions, start?: { year: number; free: boolean }, how: Opening = {}): string {
+  // A new game starts paused, so the new world can be looked at first; one to be watched runs (R278).
+  const q = new URLSearchParams({ scenario: base, seed: String(seed), paused: how.watch ? '0' : '1' });
+  if (how.watch) q.set('watch', '1');
+  if (how.play !== undefined) q.set('play', how.play);
   if (o.loopingMap === false) q.set('looping', '0');
   if (o.aggression === 'random') q.set('aggr', 'random');
   if (o.traits === 'random') q.set('traits', 'random');

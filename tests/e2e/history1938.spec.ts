@@ -30,6 +30,8 @@ test('history log: filters reduce rows, CSV and JSON exports match the filtered 
   await page.getByTestId('history-btn').click();
   const panel = page.getByTestId('history-panel');
   await expect(panel).toBeVisible();
+  // Every row, the tallies with them (R280).
+  await page.getByTestId('history-reports').check();
   await expect.poll(() => count(page), { timeout: 20_000 }).toBe(Math.min(rows.length, 400));
   await expect(page.getByTestId('history-count')).toContainText(`${rows.length} of ${rows.length}`);
   await expect(page.getByTestId('history-row').first()).toContainText(/\d{4}/);

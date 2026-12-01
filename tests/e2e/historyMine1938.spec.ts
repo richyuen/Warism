@@ -40,6 +40,8 @@ for (const [name, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] a
     const box = page.getByTestId('history-mine');
     await expect(box).toBeVisible();
     await expect(box).toBeInViewport();
+    // The tallies with them (R280).
+    await page.getByTestId('history-reports').check();
     await box.check();
     await expect.poll(() => count(page), { timeout: 20_000 }).toBe(Math.min(mine.length, 400));
     await expect(page.getByTestId('history-count')).toContainText(`${mine.length} of ${rows.length}`);

@@ -28,6 +28,18 @@ for (const seed of [1938, 7]) {
     await open(page, seed);
     const director = page.getByTestId('director-btn');
     await expect(director).toHaveAttribute('aria-pressed', 'false');
+    // R279: each caption as it comes, with the cuts made by then.
+    await page.evaluate(() => {
+      const d = window.__warsim!.hud.director;
+      const w = window as unknown as { captions: { cuts: number; shown: string }[] };
+      w.captions = [];
+      d.caption.subscribe((r) => {
+        if (!r) return;
+        const entry = { cuts: d.cuts.length, shown: '' };
+        w.captions.push(entry);
+        setTimeout(() => (entry.shown = document.querySelector('[data-testid=director-caption]')?.textContent ?? ''), 100);
+      });
+    });
     await director.click();
     await expect(director).toHaveAttribute('aria-pressed', 'true');
     const from = await page.evaluate(() => window.__warsim!.hud.stats.value!.tick);
@@ -55,6 +67,11 @@ for (const seed of [1938, 7]) {
     expect(report.share, `rows seen; missed ${report.missed.join(', ')}`).toBeGreaterThanOrEqual(0.8);
     expect(report.shortestGapMs ?? 4000, 'the shortest time between cuts').toBeGreaterThanOrEqual(4000);
     await page.screenshot({ path: path.join(out, 'director.png') });
+    const captions = await page.evaluate(() => (window as unknown as { captions: { cuts: number; shown: string }[] }).captions);
+    const captioned = new Set(captions.map((c) => c.cuts));
+    for (let k = 1; k <= cuts.length; k++) expect(captioned.has(k), `cut ${k} of ${cuts.length} has its caption`).toBe(true);
+    // Read on the page 100 ms on.
+    expect(captions.slice(0, -1).filter((c) => c.shown.length > 8).length).toBeGreaterThanOrEqual(captions.length - 2);
 
     // The player's wheel: off within a frame, and no cut after it.
     const taken = await page.evaluate(async () => {
@@ -67,6 +84,7 @@ for (const seed of [1938, 7]) {
       return { off, n };
     });
     expect(taken.off, 'off a frame after the wheel').toBe(true);
+    await expect(page.getByTestId('director-caption')).toHaveCount(0);
     await expect(director).toHaveAttribute('aria-pressed', 'false');
     await page.waitForTimeout(6000);
     expect(await page.evaluate(() => window.__warsim!.hud.director.cuts.length)).toBe(taken.n);

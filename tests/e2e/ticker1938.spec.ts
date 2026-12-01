@@ -378,21 +378,27 @@ test('the news on a desk: the latest event alone, "N more" opens the earlier one
     if (made < n) throw new Error(`only ${made} of ${n} events made`);
     return held();
   }, n);
+  /** The carriers' rows, folded behind a headline (R280): the sea rows folded but for a battle's, as none is waited for here. */
+  const carriers = (): Promise<number> => page.evaluate(() => {
+    const all = window.__warsim!.hud.seaBattles.value.filter((b) => b.pair !== null || b.strike !== null || b.closing !== null);
+    return all.length + window.__warsim!.hud.carrierRaids.value.length - (all.some((b) => b.pair !== null) ? 1 : 0);
+  });
   // No news: no row and nothing to open.
   await expect(rows).toHaveCount(0);
   await expect(more).toHaveCount(0);
-  // One event: its row, and nothing more to open.
+  // One event: its row, and nothing more to open but what the carriers do.
   expect(await events(1)).toBe(1);
   await expect(rows).toHaveCount(1);
-  await expect(more).toHaveCount(0);
+  await expect(more).toHaveCount((await carriers()) > 0 ? 1 : 0);
   // Two, three and five: the latest alone, and how many more the news holds.
   for (const n of [1, 1, 2]) {
     const held = await events(n);
     expect(held, 'the news holds the events').toBeGreaterThan(1);
-    await expect(more).toHaveAttribute('data-more', String(held - 1));
+    const rest = held - 1 + (await carriers());
+    await expect(more).toHaveAttribute('data-more', String(rest));
     await expect(rows).toHaveCount(1);
     await expect(more).toHaveAttribute('aria-expanded', 'false');
-    await expect(more).toContainText(`${held - 1} more`);
+    await expect(more).toContainText(`${rest} more`);
   }
   const latest = await rows.first().textContent();
   // Opened: every row, the latest last as it was; the row above folds them.

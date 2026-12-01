@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { dateOfTick } from '../shared/calendar';
-import { filterHistory, followsAbove, historyPlace, kindName, newestHourFirst, NO_FILTER, toCsv, toExport, type HistoryFilter, type HistoryRow } from '../shared/history';
+import { filterHistory, followsAbove, historyPlace, kindName, newestHourFirst, NO_FILTER, REPORT_KINDS, toCsv, toExport, type HistoryFilter, type HistoryRow } from '../shared/history';
 import { t, type MessageKey } from './i18n';
 import { historyText } from './historyText';
 import { displayName } from './NationPanel';
@@ -49,9 +49,12 @@ export function HistoryPanel({ load, refreshKey, startDay, nations, player = 0, 
       live = false;
     };
   }, [refreshKey]);
+  // The tallies are listed when asked for, by the box or by their kind (R280).
+  const [reports, setReports] = useState(false);
   const kinds = [...new Set(rows.map((r) => r.kind))].sort((a, b) => a - b);
   // "My wars only" holds for the nation played now; with none played, off.
   const shown = filterHistory(rows, { ...f, mine: f.mine !== null && player > 0 ? player : null }, startDay);
+  const listed = reports || f.kind !== null ? shown : shown.filter((r) => !REPORT_KINDS.has(r.kind));
   const exported = () => toExport(shown, startDay, displayName, historyText);
   const num = (v: string): number | null => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v));
   const sorted = [...nations].sort((a, b) => displayName(a.name).localeCompare(displayName(b.name)));
@@ -86,12 +89,16 @@ export function HistoryPanel({ load, refreshKey, startDay, nations, player = 0, 
             {t('history.mine')}
           </label>
         ) : null}
+        <label class="history-mine" title={t('history.reportsHint')}>
+          <input type="checkbox" data-testid="history-reports" checked={reports} onChange={(e) => setReports((e.currentTarget as HTMLInputElement).checked)} />
+          {t('history.reports')}
+        </label>
         <input data-testid="history-from" type="number" placeholder={t('history.from')} value={f.fromYear ?? ''} onInput={(e) => setF({ ...f, fromYear: num((e.currentTarget as HTMLInputElement).value) })} />
         <input data-testid="history-to" type="number" placeholder={t('history.to')} value={f.toYear ?? ''} onInput={(e) => setF({ ...f, toYear: num((e.currentTarget as HTMLInputElement).value) })} />
       </div>
       <div class="god-row">
         <span class="god-war-name" data-testid="history-count">
-          {t('history.count', { n: shown.length, total: rows.length })}
+          {t('history.count', { n: listed.length, total: rows.length })}
         </span>
         <button type="button" class="god-btn" data-testid="history-csv" onClick={() => download('warism-history.csv', 'text/csv', toCsv(exported()))}>
           {t('history.exportCsv')}
@@ -107,7 +114,7 @@ export function HistoryPanel({ load, refreshKey, startDay, nations, player = 0, 
       </div>
       <ol class="history-list">
         {(() => {
-          const order = newestHourFirst(shown.slice(-SHOWN));
+          const order = newestHourFirst(listed.slice(-SHOWN));
           // A row that follows the one above in its hour (R60e): under it, marked, its date that row's.
           const then = followsAbove(order);
           return order.map((r, i) => {

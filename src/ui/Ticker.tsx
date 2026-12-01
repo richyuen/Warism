@@ -74,7 +74,7 @@ export function Ticker({
     const d = dateOfTick(startDay, tick);
     return t('date.format', { day: d.day, month: t(`month.${d.month}` as MessageKey), year: d.year });
   };
-  const phoneSea = lastOrders.length === 0 ? merged.slice(0, 1) : [];
+  const phoneSea = lastOrders.length === 0 ? merged.filter((b) => rows.length === 0 || b.kind === 'pair').slice(0, 1) : [];
   const [allEvs, allSs, os] = compact
     ? [lastOrders.length > 1 ? [] : rows.slice(lastOrders.length + phoneSea.length > 0 ? -1 : -TICKER_SHORT), phoneSea, lastOrders]
     : short
@@ -83,8 +83,9 @@ export function Ticker({
   // On a desk, until opened: the latest event and the first sea battle (R94b).
   const fold = !compact && !open;
   const evs = fold ? allEvs.slice(-1) : allEvs;
-  const ss = fold ? allSs.slice(0, 1) : allSs;
-  const more = allEvs.length - Math.min(1, allEvs.length) + allSs.length - Math.min(1, allSs.length);
+  // Of the sea, folded: a battle; a carrier's raid or strike only while there is no headline (R280).
+  const ss = fold ? (allEvs.length > 0 ? allSs.filter((b) => b.kind === 'pair') : allSs).slice(0, 1) : allSs;
+  const more = allEvs.length - Math.min(1, allEvs.length) + allSs.length - (fold ? ss.length : Math.min(1, allSs.length));
   return (
     <div class={compact ? 'ticker short compact' : short ? 'ticker short' : 'ticker'} data-testid="ticker" role="log" aria-live="polite" aria-label={t('ticker.title')}>
       {!compact && !short && onToggle && more > 0 ? (

@@ -41,6 +41,7 @@ test('the 1938 card replays history; Start opens it', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-scenario-1938h')).toHaveCount(0);
   await page.getByTestId('title-scenario-1938').click();

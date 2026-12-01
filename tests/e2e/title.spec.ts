@@ -43,6 +43,7 @@ test('/ opens the title screen and no world', async ({ page }, info) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   // The pseudo-locale is the tester's (PLAN 7.16c): offered where `warsim.testLocale` is set.
   await page.addInitScript(() => localStorage.setItem('warsim.testLocale', '1'));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page).toHaveTitle('Warism');
   await expect(page.getByTestId('title-screen')).toBeVisible();
@@ -134,6 +135,7 @@ test('the title screen starts the 1938 world with the chosen seed and options; M
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-1938').click();
   const nations = Number(await page.getByTestId('title-nations').textContent());
@@ -208,6 +210,7 @@ test('Continue resumes the autosave with the seed and options of its game', asyn
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   // Nothing saved yet: no Continue.
   await expect(page.getByTestId('title-screen')).toHaveAttribute('data-save', 'none');
@@ -273,6 +276,7 @@ test('a scenario file chosen on the title screen starts its game; a file that do
   const error = page.getByTestId('title-file-error');
 
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(error).toHaveCount(0);
 
@@ -387,6 +391,7 @@ test('the title screen starts a random world with the chosen number of nations, 
   const shots = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/2.16') : info.outputPath();
   mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
 
   // Second on the list, after the 1938 world (its historical track the 1938 card's, R68c); the 1938 world has no field
@@ -501,6 +506,7 @@ test('Continue with a save that does not fit returns to the title, which says so
   sections[at] = { ...sections[at]!, data: sections[at]!.data.slice(0, sections[at]!.data.length - 1) };
   const packed = await packSave(encodeSections(sections));
   const b64 = Buffer.from(packed).toString('base64');
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-screen')).toBeVisible();
   // Of this version's state format (PLAN 7.152a): a save that claims to fit and does not.
@@ -564,6 +570,7 @@ test('an autosave of an older state format is shown as from an older version, no
   node.step(72);
   const packed = await packSave(node.save());
   const b64 = Buffer.from(packed).toString('base64');
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-screen')).toBeVisible();
   // A record as every autosave before PLAN 7.152a: no format.
@@ -632,6 +639,7 @@ test('an autosave written by this version carries its state format and is offere
       }),
   );
   expect(format).toBe(STATE_FORMAT);
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-continue')).toBeVisible();
   await expect(page.getByTestId('title-save-older')).toHaveCount(0);
@@ -652,6 +660,7 @@ test("a save and a scenario file lacking parts this version reads: refused on th
   const strip = (bytes: Uint8Array): Uint8Array => encodeSections(decodeSections(bytes).filter((s) => s.name !== 'formations.struck' && s.name !== 'world.airStart'));
   const old = strip(node.save());
   const b64 = Buffer.from(await packSave(old)).toString('base64');
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await expect(page.getByTestId('title-screen')).toBeVisible();
   await page.evaluate(
@@ -694,6 +703,7 @@ test("a save and a scenario file lacking parts this version reads: refused on th
 test('a game from the title has the heroes on; the settings panel keeps the game\'s own choice', async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-1938').click();
   await expect(page.getByTestId('opt-heroes')).toHaveValue('on');

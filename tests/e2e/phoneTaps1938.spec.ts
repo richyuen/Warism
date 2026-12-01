@@ -92,6 +92,7 @@ for (const [width, height] of SIZES) {
 
   test(`${width} × ${height}: the title's Replay, Play free and year answer taps over at least 28 px (R273)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
     await page.goto('/');
     for (const id of ['title-start-year', 'title-mode-replay', 'title-mode-free']) {
       expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(28);

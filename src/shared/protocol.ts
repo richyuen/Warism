@@ -8,7 +8,7 @@ import type { LandMask } from './landMask';
  * is busy, ticks keep running: dirty tiles accumulate and events queue, so a later
  * snapshot carries everything that changed (coalescing) and no event is lost.
  */
-import type { Command } from './commands';
+import type { Command, FrontStance } from './commands';
 import type { TickerRow } from './history';
 
 /** `restraintOf`'s reasons but `none` (PLAN 7.37f; `src/sim/systems/nuclear.ts`, `RestraintReason`). */
@@ -508,7 +508,7 @@ export type FromWorker =
   /** Nation label curves (PLAN 1.29; LABEL_STRIDE records) and per-label names (i18n key, or '=' + literal). */
   | { type: 'labels'; data: Float64Array; names: string[] }
   /** Per-nation panel data and active wars (PLAN 1.31), at most once a second while ticks advance; the ticker's rows (PLAN 3.12c), the kinds of every major event since the message before (`news`, PLAN 3.12Rh2: the ticker's rows are the last five), and the number of the worker's world, which a new game or a load changes (PLAN 3.12d). */
-  | { type: 'nationStats'; tick: number; nations: NationStat[]; wars: WarStat[]; dead: { id: number; name: string; color: number }[]; lives: NationLife[]; aiEnabled: boolean; nukesEnabled: boolean; rules: WorldRules; player: number; playerAi: number; edits: { undo: number; redo: number }; godUndo?: number; ticker: TickerRow[]; news: number[]; strikes: TickerRow[]; director: TickerRow[]; world: number; wings: PlayerWing[]; trackNext?: TrackNext; peace?: PeaceWhy };
+  | { type: 'nationStats'; tick: number; nations: NationStat[]; wars: WarStat[]; dead: { id: number; name: string; color: number }[]; lives: NationLife[]; aiEnabled: boolean; nukesEnabled: boolean; rules: WorldRules; player: number; playerAi: number; edits: { undo: number; redo: number }; godUndo?: number; ticker: TickerRow[]; news: number[]; strikes: TickerRow[]; director: TickerRow[]; alerts?: TickerRow[]; fronts?: PlayerFront[]; world: number; wings: PlayerWing[]; trackNext?: TrackNext; peace?: PeaceWhy };
 
 /**
  * Why a realm of a world of few nations at peace declares no war (R216, ADR-1145; `peaceWhy`), by the strategic AI's
@@ -624,6 +624,17 @@ export interface NationLife {
   wars: number;
   /** Nations that rose on its land. */
   revolts: number;
+}
+
+/** A land front of the nation played (ROADMAP R282): the enemy, its cells, both armies' men about it, the order to it (`FrontStance`) and its place. */
+export interface PlayerFront {
+  enemy: number;
+  cells: number;
+  mine: number;
+  theirs: number;
+  stance: FrontStance;
+  x: number;
+  y: number;
 }
 
 /** One living nation for the UI panels (PLAN 1.31). Names are i18n keys or '=' + literal. */

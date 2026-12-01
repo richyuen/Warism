@@ -79,6 +79,10 @@
  * not by its threat; a formation that stands in it keeps it, up to its allotment, as one on the march into it does; and
  * its formations man it along its length (`manHeld`). Before, its attack was ordered and refused: each formation stood
  * where the last stage had left it, and the allotment by threat massed each side opposite the other's stacks.
+ * The player's front orders (ROADMAP R282, ADR-1213, `frontOrders.ts`): of the nation played, a sector with no enemy's land beside
+ * it but those it holds against is manned so too (`manHeld`), by its threat; one beside an enemy it attacks is taken as threatened,
+ * weighs ATTACK_WEIGHT times, and attacks whatever the odds, that enemy first; one beside none but those it has pulled back from
+ * is no sector of the plan's.
  */
 import { atAnyPort, marchingToPort, transportPorts } from '../systems/amphibious';
 import { wrapDx } from '../systems/elements';
@@ -87,6 +91,8 @@ import { frontierOf, frontNeighbours, GARRISON, PRESSURE_RADIUS } from '../syste
 import { pocketOf, type MobilityId, type Passage } from '../nav/grid';
 import { CORRIDOR_REFUSAL, keepRegions, openRoute, wideJoined, wideLinked, wideNode, type CorridorRefusal } from '../nav/provinceGraph';
 import { navOf, type World } from '../world';
+import { FrontStance } from '../../shared/commands';
+import { ATTACK_WEIGHT, fallsBack, hasFrontOrders, pruneFrontOrders, pullBack, stanceOf } from './frontOrders';
 import { AiLayer, aiRuns, playerHeld } from './layers';
 
 export const STAGGER = 4;
@@ -315,6 +321,7 @@ function planAll(world: World, armour: readonly number[]): void {
   range2 = range * range;
   spare2 = SPARE_RANGES * SPARE_RANGES * range2;
   take = takeMen(world);
+  if (world.frontOrders.size > 0) pruneFrontOrders(world);
   if (!world.settings.aiEnabled || world.tick % 6 !== 0 || world.wars.list.length === 0) return;
   const step = world.tick / 6;
   const nc = world.nations.cols;
@@ -328,7 +335,7 @@ function planAll(world: World, armour: readonly number[]): void {
     // Not one on a player's order (ADR-759): the AI leaves it alone until the order is done.
     if (f.engaged[id] !== 1 && f.retreat[id] === 0 && f.home[id] === 0 && !world.offLand(id) && !playerHeld(world, id)) free[f.nation[id]!]!++;
   });
-  const actors = [...fighting].filter((n) => nc.living[n] === 1 && aiRuns(world, n, AiLayer.army) && (step + n) % STAGGER === 0 && free[n]! > 0).sort((a, b) => a - b);
+  const actors = [...fighting].filter((n) => nc.living[n] === 1 && aiRuns(world, n, AiLayer.army) && (step + n) % STAGGER === 0 && (free[n]! > 0 || fallsBack(world, n))).sort((a, b) => a - b);
   if (actors.length === 0) return;
   const { w, controller } = world.cells;
   // The frontier by holder, once for all of this tick's planners. Each planner reads only its own
@@ -899,7 +906,11 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
     if (f.strength[id]! > take) holds[k]!++;
     if (f.engaged[id] !== 1 && f.retreat[id] === 0 && f.home[id] === 0 && !playerHeld(world, id) && (ports.length === 0 || !marchingToPort(world, id, ports))) mine.push(id);
   }
-  if (world.heroes.size > 0) joinFights(world, mine, ownIds, enemyOf, passageOf(world, n, passages));
+  // The player's orders to its fronts (R282); no other nation has any.
+  const commanded = hasFrontOrders(world, n);
+  if (commanded) pullBack(world, n, mine, ownIds, (id, to) => askMove(world, id, to, passageOf(world, n, passages)) === 'ok');
+  const stays = commanded && enemies.some((m) => stanceOf(world, m) >= FrontStance.hold);
+  if (world.heroes.size > 0 && !stays) joinFights(world, mine, ownIds, enemyOf, passageOf(world, n, passages));
   if (mine.length === 0) return;
   const dist2 = (id: number, s: Sector): number => {
     let dx = Math.abs(f.x[id]! - s.cx);
@@ -1088,7 +1099,11 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
     known[ci]![i] = r ? 1 : 2;
     return r;
   };
+  // The sectors beside no enemy but those the player has pulled back from (R282): not the plan's.
+  const left = new Uint8Array(stays ? sn : 0);
+  if (stays) for (let i = 0; i < sn; i++) if (attackCell(world, list[i]!, (m) => enemyOf[m] === 1 && stanceOf(world, m) !== FrontStance.back, nb) < 0) left[i] = 1;
   const reachAsk = (ci: number, i: number): boolean => {
+    if (left[i] === 1) return false;
     const hold = list[i]!.hold;
     const from = classCell[ci]!;
     const g = classGroup[ci]!;
@@ -1213,9 +1228,20 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
   } else for (let i = 0; i < list.length; i++) list[i]!.threat = shape.threat[i]!;
   // Whose land is attacked: while the historical track steers, not that of a foe whose front the timeline holds (R236: no
   // way of n's leads onto it). And the sectors with none beside them: held (R257).
-  const attackable = world.steered ? (m: number): boolean => enemyOf[m] === 1 && pass.ok[m] === 1 : enemy;
+  const open = world.steered ? (m: number): boolean => enemyOf[m] === 1 && pass.ok[m] === 1 : enemy;
+  // Nor, of the player's, that of an enemy it holds the line against or has pulled back from (R282).
+  const attackable = stays ? (m: number): boolean => open(m) && stanceOf(world, m) < FrontStance.hold : open;
   const held = new Uint8Array(world.steered ? sn : 0);
-  for (let i = 0; i < held.length; i++) if (attackCell(world, list[i]!, attackable, nb) < 0) held[i] = 1;
+  for (let i = 0; i < held.length; i++) if (attackCell(world, list[i]!, open, nb) < 0) held[i] = 1;
+  // Manned along its length and not attacked: the held, and those the player's orders leave no land to attack beside.
+  const manned = stays ? new Uint8Array(sn) : held;
+  if (stays) for (let i = 0; i < sn; i++) if (held[i] === 1 || attackCell(world, list[i]!, attackable, nb) < 0) manned[i] = 1;
+  // Beside an enemy the player attacks: the cell of it to take, or -1.
+  const pressed = (m: number): boolean => open(m) && stanceOf(world, m) === FrontStance.attack;
+  const strikes = commanded && enemies.some((m) => stanceOf(world, m) === FrontStance.attack);
+  const strike = new Int32Array(strikes ? sn : 0);
+  for (let i = 0; i < strike.length; i++) strike[i] = attackCell(world, list[i]!, pressed, nb);
+  const struck = (i: number): boolean => strikes && strike[i]! >= 0;
   /** What sector i weighs among those with no threat to share by: 1 + threat/THREAT_UNIT; a held one its cells. */
   const weightOf = (i: number): number => (held[i] === 1 ? list[i]!.count : 1 + list[i]!.threat / THREAT_UNIT);
   mark();
@@ -1348,7 +1374,7 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
     // × INVADED_WEIGHT where the enemy stands on the planner's own land at the sector's cell (ROADMAP R98c, ADR-1090):
     // of two fronts, the one that loses ground at home has the more of the army.
     // A held sector is not to be taken, an objective or not (R257): it is one of the rest.
-    const heat = (k: number): number => (held[front[k]!] === 1 ? 0 : Math.max(list[front[k]!]!.threat, aim(k) > 1 ? THREAT_UNIT : 0) * invadedWeight(list[front[k]!]!.hold));
+    const heat = (k: number): number => (held[front[k]!] === 1 ? 0 : Math.max(list[front[k]!]!.threat, aim(k) > 1 || struck(front[k]!) ? THREAT_UNIT : 0) * invadedWeight(list[front[k]!]!.hold) * (struck(front[k]!) ? ATTACK_WEIGHT : 1));
     for (let k = 0; k < front.length; k++) (heat(k) > 0 ? hot : cold).push(k);
     const nearHot = new Set(hot.length > 0 ? ids.filter((id) => hot.some((k) => dist2(id, list[front[k]!]!) <= range2)) : []);
     const near = nearHot.size;
@@ -1408,9 +1434,9 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
       else keep(id, i);
     }
     // One that stands in a held sector keeps it too, up to its allotment (R257), the lowest ids first.
-    for (const id of held.length > 0 ? [...free].sort((a, b) => a - b) : []) {
+    for (const id of manned.length > 0 ? [...free].sort((a, b) => a - b) : []) {
       const i = indexOf(sectorOfCell(Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!)));
-      if (i === undefined || held[i] !== 1 || place[i]! < 0 || has[i]! >= counts[place[i]!]!) continue;
+      if (i === undefined || manned[i] !== 1 || place[i]! < 0 || has[i]! >= counts[place[i]!]!) continue;
       free.delete(id);
       keep(id, i);
     }
@@ -1650,12 +1676,13 @@ function planNation(world: World, n: number, fighting: Set<number>, frontier: Ma
   for (const gi of given.slice().sort((a, b) => a - b)) {
     const s = list[gi]!;
     if (s.formations.length === 0) continue;
-    if (held[gi] === 1) {
+    if (left[gi] === 1) continue;
+    if (manned[gi] === 1) {
       manHeld(world, s, pass);
       continue;
     }
-    const attack = s.strength >= OFFENSIVE_RATIO * s.threat;
-    const target = attack ? attackCell(world, s, attackable, nb) : s.hold;
+    const attack = struck(gi) || s.strength >= OFFENSIVE_RATIO * s.threat;
+    const target = struck(gi) ? strike[gi]! : attack ? attackCell(world, s, attackable, nb) : s.hold;
     if (target < 0) continue;
     // Spearheads: armour leads the attack, and where it does the rest hold the front.
     const lead = attack && s.formations.some(isArmour);

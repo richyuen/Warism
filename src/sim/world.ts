@@ -2,6 +2,7 @@
  * The authoritative world state (SPEC §3). Everything here is serialized and hashed;
  * nothing outside this object influences a tick except queued commands.
  */
+import type { FrontStance } from '../shared/commands';
 import { BorderLog } from './borderLog';
 import { makeNavGrid, type NavGrid } from './nav/grid';
 import { buildLaneGraph, portWaters, seaBasins, type LaneGraph, type SeaBasins, type SeaPassage } from './nav/lanes';
@@ -468,6 +469,7 @@ class WorldCore implements Stateful {
       ...(w.sunk.size === 0 ? [] : [{ name: 'world.sunk', dtype: 'f64' as const, data: Float64Array.from([...w.sunk].sort((a, b) => a - b)) }]),
       // The player's AI assist and direct orders (ADR-759): only while not the default, not empty.
       ...(w.playerAi === PLAYER_AI_DEFAULT ? [] : [{ name: 'world.playerAi', dtype: 'i32' as const, data: Int32Array.from([w.playerAi]) }]),
+      ...(w.frontOrders.size === 0 ? [] : [{ name: 'world.frontOrders', dtype: 'i32' as const, data: Int32Array.from([...w.frontOrders].sort((a, b) => a[0] - b[0]).flatMap(([m, o]) => [m, o.stance, o.since])) }]),
       ...(w.playerOrders.size === 0 ? [] : [{ name: 'world.playerOrders', dtype: 'f64' as const, data: Float64Array.from([...w.playerOrders].sort((a, b) => a[0] - b[0]).flatMap(([id, o]) => [id, o.kind, o.until, o.through ? 1 : 0])) }]),
       // The heroes (PLAN 7.184): [nation, template, x, y] a row; [formation, row] a hero alive. Only with the option.
       ...(w.heroRoster.length === 0 ? [] : [{ name: 'world.heroRoster', dtype: 'f64' as const, data: Float64Array.from(w.heroRoster.flatMap((r) => [r.nation, r.template, r.x, r.y])) }]),
@@ -658,6 +660,9 @@ class WorldCore implements Stateful {
     const stations = sections.find((s) => s.name === 'world.station')?.data as Float64Array | undefined;
     for (let at = 0; stations && at < stations.length; at += 3) w.station.set(stations[at]!, [stations[at + 1]!, stations[at + 2]!]);
     w.playerAi = (sections.find((s) => s.name === 'world.playerAi')?.data as Int32Array | undefined)?.[0] ?? PLAYER_AI_DEFAULT;
+    w.frontOrders = new Map();
+    const fronts = sections.find((s) => s.name === 'world.frontOrders')?.data as Int32Array | undefined;
+    for (let at = 0; fronts && at < fronts.length; at += 3) w.frontOrders.set(fronts[at]!, { stance: fronts[at + 1]! as FrontStance, since: fronts[at + 2]! });
     w.playerOrders = new Map();
     const orders = sections.find((s) => s.name === 'world.playerOrders')?.data as Float64Array | undefined;
     for (let at = 0; orders && at < orders.length; at += 4) w.playerOrders.set(orders[at]!, { kind: orders[at + 1]! as PlayerOrderKind, until: orders[at + 2]!, through: orders[at + 3] === 1 });
@@ -1621,6 +1626,11 @@ export class World {
    * until the order is done (`playerOrderSystem`). State, saved while not empty.
    */
   playerOrders = new Map<number, PlayerOrder>();
+  /**
+   * The player's orders to its fronts (ROADMAP R282, ADR-1213; `ai/frontOrders.ts`), by the enemy across: the order
+   * (`FrontStance`, never auto) and the day (tick / 24) it was given. State, saved while not empty.
+   */
+  frontOrders = new Map<number, { stance: FrontStance; since: number }>();
   /**
    * The formations whose march from afar (or to spare) was refused (PLAN 7.117, ADR-703), by id: the
    * day (tick / 24) before which the operational AI gives it no such march again. State, saved while

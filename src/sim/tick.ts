@@ -20,7 +20,7 @@ import { orderMission, orderRebase } from './systems/air';
 import { orderParadrop } from './systems/airLift';
 import { landingOrders, migrateLegacyLandings, tellLandingsLeft } from './systems/landings';
 import { tellMassingsOff } from './ai/massing';
-import { finiteCommand, inRange, Refusal, type Command } from '../shared/commands';
+import { finiteCommand, inRange, Refusal, type Command, FrontStance } from '../shared/commands';
 import { EventKind, TrackEnd } from '../shared/events';
 import { destroyFormation, equipFormation } from './systems/elements';
 import { declareWar, forceWar, makePeace, offerPeace, whyNotWar } from './systems/war';
@@ -411,6 +411,7 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       if (cmd.nation !== prev) {
         world.playerAi = PLAYER_AI_DEFAULT;
         world.playerOrders.clear();
+        world.frontOrders.clear();
       }
       world.settings.player = cmd.nation;
       return Refusal.None;
@@ -418,6 +419,15 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
     case 'setPlayerAi':
       world.playerAi = cmd.layers;
       return Refusal.None;
+    case 'setFrontOrder': {
+      if (cmd.nation === 0 || cmd.nation !== world.settings.player) return Refusal.NoSuch;
+      const why = whyNotNation(world, cmd.target);
+      if (why) return why;
+      if (cmd.stance === FrontStance.auto) world.frontOrders.delete(cmd.target);
+      else if (!world.wars.atWar(cmd.nation, cmd.target)) return Refusal.NoSuch;
+      else world.frontOrders.set(cmd.target, { stance: cmd.stance, since: Math.floor(world.tick / 24) });
+      return Refusal.None;
+    }
     case 'spawnCity':
       return done(spawnCity(world, cmd.x, cmd.y, cmd.name, cmd.size) !== 0);
     case 'removeCity':

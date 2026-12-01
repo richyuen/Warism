@@ -35,7 +35,7 @@
  * Albania ended: Albania is now a puppet of Italy").
  */
 import { EventKind, JoinedBy, PEACE_BY_TRACK_END, TrackEnd } from '../shared/events';
-import { DIRECTOR_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
+import { DIRECTOR_KINDS, ALERT_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
@@ -280,6 +280,8 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
   };
   /** tick * 256 + kind of the one-an-hour rows taken (PLAN 5.11a). */
   const taken = new Set<number>();
+  // The tallies, kept for a ticker with no headline (R280).
+  const tallies: TickerRow[] = [];
   for (let i = rows.length - HISTORY_STRIDE; i >= 0 && out.length < TICKER_ROWS; i -= HISTORY_STRIDE) {
     const [tick, kind, a, b] = [rows[i]!, rows[i + 1]!, rows[i + 2]!, rows[i + 3]!];
     if (world.tick - tick > TICKER_HOURS) break;
@@ -288,6 +290,10 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
     if (TICKER_ONE_AN_HOUR.has(kind)) {
       if (taken.has(tick * 256 + kind)) continue;
       taken.add(tick * 256 + kind);
+    }
+    if (REPORT_KINDS.has(kind)) {
+      if (tallies.length < TICKER_ROWS) tallies.push(tickerRowAt(world, i, nation, cityName, defName));
+      continue;
     }
     if (kind === EventKind.NationEliminated) {
       let told = false;
@@ -300,7 +306,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
     const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
     out.push(tickerRowAt(world, rose >= 0 ? rose : i, nation, cityName, defName));
   }
-  return causeFirst(out.reverse());
+  return causeFirst((out.length > 0 ? out : tallies).reverse());
 }
 
 /**
@@ -398,6 +404,8 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     if (e) row.trackKind = e.kind;
     if (e?.kind === 'allianceJoin' && e.nameKey) row.trackAlliance = e.nameKey;
   }
+  // Why it joined, as History says it (R281: the player's alert).
+  if (kind === EventKind.WarJoined && (y === JoinedBy.alliance || y === JoinedBy.guarantee)) row.as = y === JoinedBy.guarantee ? 'guarantee' : 'alliance';
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
   if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
@@ -428,6 +436,21 @@ export function directorRows(world: World, from: number, nationName: (id: number
   const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
   const at: number[] = [];
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) if (DIRECTOR_KINDS.has(rows[i + 1]!)) at.push(i);
+  return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
+}
+
+/** The alerts of nation `player` (ROADMAP R281): the rows of ALERT_KINDS that name it, from row `from` of the log, the last DIRECTOR_ROWS. */
+export function alertRows(world: World, from: number, player: number, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
+  if (player === 0) return [];
+  const rows = world.history.rows;
+  const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
+  const at: number[] = [];
+  for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
+    if (!ALERT_KINDS.has(rows[i + 1]!)) continue;
+    const [a, b] = [rows[i + 2]!, rows[i + 3]!];
+    // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's.
+    if (rows[i + 1] === EventKind.WarJoined ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player) at.push(i);
+  }
   return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
 }
 

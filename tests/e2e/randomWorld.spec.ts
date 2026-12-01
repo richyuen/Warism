@@ -31,6 +31,7 @@ const ready = (page: Page): Promise<unknown> =>
 
 /** Starts a random world from the title screen and waits for its first frames. */
 async function startFromTitle(page: Page, nations: number, seed: number): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-random').click();
   await page.getByTestId('settings-nations').fill(String(nations));
@@ -64,6 +65,7 @@ test('a random world from the title screen: every nation has a name, a flag and 
   await page.setViewportSize({ width: 1400, height: 800 });
 
   // The title screen says the range once: among the scenario's facts, not again beside the field.
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-random').click();
   await expect(page.getByTestId('title-nations')).toHaveText('2 to 200');
@@ -157,6 +159,7 @@ test('a scenario file exported from a random world loads again from the title sc
 
   // From the title screen: the game of the random world starts with the file's state, its
   // names and its made flags, and its new-game form has the number of nations the world has.
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-file').setInputFiles(file);
   // Started from its card (PLAN 7.13b: a chosen file asks before it starts).
@@ -202,6 +205,7 @@ test('a continue URL without the number of nations: the new-game form has the nu
 
   // The save made from here keeps the number, as the title screen's Continue needs it.
   await page.evaluate(() => window.__warsim!.autosave.saveNow());
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await Promise.all([page.waitForURL(/continue=1/), page.getByTestId('title-continue').click()]);
   expect(page.url()).toContain('nations=24');

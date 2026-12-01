@@ -13,7 +13,7 @@ const int = (s: string | null): number => Number((s ?? '').replace(/[^0-9]/g, ''
 /** The first number of a text ("399 (21)": 399), its separators dropped. */
 const first = (s: string | null): number => Number(((s ?? '').match(/[\d,]+/)?.[0] ?? '').replace(/,/g, ''));
 
-test('a month of war: the air war in the ticker, the history and the nation panel', async ({ page }, info) => {
+test('a month of war: the air war in the reports of History and the nation panel, not among the headlines', async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   // The news opened, as a player who asked for the earlier rows has it (ROADMAP R94b: on a desk the latest alone until then).
@@ -27,9 +27,9 @@ test('a month of war: the air war in the ticker, the history and the nation pane
   await page.evaluate(() => window.__warsim!.sim.step(24 * 31 + 2));
   await page.waitForFunction(() => window.__warsim!.view!.lastTick >= 24 * 31 + 2);
 
-  // The ticker: the month's largest air war and raids.
-  await expect(page.getByText(/fought in the air over the past month/).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/air force struck .+ over the past month/).first()).toBeVisible();
+  // The ticker has the war's headlines, and so no tally (ROADMAP R280; with none it has them: `airHistory1938.test.ts`).
+  await expect(page.getByTestId('ticker-row').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('ticker')).not.toContainText('over the past month');
 
   // The nation panel: Germany's aircraft and losses, Poland's toll of the strikes.
   await page.evaluate((n) => window.__warsim!.view!.select(n), id('GER'));
@@ -46,6 +46,7 @@ test('a month of war: the air war in the ticker, the history and the nation pane
   // The history: its rows, by name and with their numbers.
   await page.evaluate(() => window.__warsim!.hud.toggleHistory());
   const history = page.getByTestId('history-panel');
+  await page.getByTestId('history-reports').check();
   await expect(history.getByText(/fought in the air over the past month: .+ lost [\d,]+ aircraft/).first()).toBeVisible({ timeout: 20_000 });
   await expect(history.getByText(/Germany's air force struck Poland over the past month: [\d,]+ men, guns and vehicles lost/)).toBeVisible();
   await page.screenshot({ path: path.join(out, 'air-history.png') });

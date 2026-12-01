@@ -110,6 +110,7 @@ test('the 1938 card: a slider of years, replay or free, reach the game', async (
   // 1941's map: the random world's preview stands in for it.
   await page.route('**/data/scenarios/1938h/start/1941.png', (r) => r.fulfill({ path: 'public/data/scenarios/random/preview.png', contentType: 'image/png' }));
   const card = async (): Promise<void> => {
+    await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
     await page.goto('/');
     await expect(page.getByTestId('title-scenario-1938h')).toHaveCount(0);
     await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
@@ -187,6 +188,7 @@ test('the 1938 card at a later year of an older index: the map and count of 1938
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/data/scenarios/1938h/start/years.json', (r) => r.fulfill({ json: { format: STATE_FORMAT, seed: 1938, years: [{ year: 1938, tick: 0, hash: 0 }, { year: 1960, tick: 1, hash: 0 }] } }));
   await page.route('**/data/scenarios/1938h/start/1960.png', (r) => r.fulfill({ status: 404, body: 'no' }));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-start-year').fill('1960');
   await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');
@@ -212,6 +214,7 @@ test("the 1938 card names the year's great powers", async ({ page }) => {
   ];
   await page.route('**/data/scenarios/1938h/start/years.json', (r) => r.fulfill({ json: { format: STATE_FORMAT, seed: 1938, years } }));
   await page.route('**/data/scenarios/1938h/start/*.png', (r) => r.fulfill({ path: 'public/data/scenarios/random/preview.png', contentType: 'image/png' }));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   const powers = page.getByTestId('title-powers');
   await expect(powers).toHaveText('United States, Soviet Union, Germany, United Kingdom, France, Italy, Japan');
@@ -242,6 +245,7 @@ test('a year played free names the wars history holds past 1991, and only where 
   ];
   await page.route('**/data/scenarios/1938h/start/years.json', (r) => r.fulfill({ json: { format: STATE_FORMAT, seed: 1938, years } }));
   await page.route('**/data/scenarios/1938h/start/*.png', (r) => r.fulfill({ path: 'public/data/scenarios/random/preview.png', contentType: 'image/png' }));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-start-year').fill('1960');
   await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');

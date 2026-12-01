@@ -65,12 +65,18 @@ describe('the air war in the history log (PLAN 5.11a)', () => {
     const told = historyRows(sim.world, (n) => `nation.${NATIONS_1938[n - 1]!.tag}`, () => '').filter((r) => r.kind === EventKind.AirWar || r.kind === EventKind.AirRaids).map(historyText);
     expect(told.find((s) => s.includes('fought in the air'))).toMatch(/^.+ and .+ fought in the air over the past month: .+ lost [\d,]+ aircraft, .+ [\d,]+$/);
     expect(told.find((s) => s.startsWith('Germany\'s air force struck Poland'))).toMatch(/: [\d,]+ men, guns and vehicles lost$/);
-    // The ticker: one row of each, the month's largest (the last logged).
+    // The ticker: none while it has a headline (ROADMAP R280); with the headlines out of the log, one row of each, the
+    // month's largest (the last logged).
+    const log = sim.world.history.rows;
+    const kept = log.slice();
+    expect(tickerRows(sim.world, (n) => `nation.${NATIONS_1938[n - 1]!.tag}`).some((r) => r.kind === EventKind.AirWar || r.kind === EventKind.AirRaids)).toBe(false);
+    for (let i = 0; i < log.length; i += HISTORY_STRIDE) if (log[i + 1] !== EventKind.AirWar && log[i + 1] !== EventKind.AirRaids) log[i + 1] = EventKind.CommandApplied;
     const ticker = tickerRows(sim.world, (n) => `nation.${NATIONS_1938[n - 1]!.tag}`);
     const tickerAir = (kind: number): number[] => ticker.filter((r) => r.kind === kind).map((r) => r.b);
     expect(tickerAir(EventKind.AirWar)).toEqual([wars.at(-1)![2]]);
     expect(tickerAir(EventKind.AirRaids)).toEqual([raids.at(-1)![2]]);
     expect(ticker.find((r) => r.kind === EventKind.AirRaids)!.an, 'named in the ticker').not.toBe('');
+    for (let i = 0; i < log.length; i++) log[i] = kept[i]!;
     // Each nation's totals (PLAN 5.11b): Germany's aircraft lost, what the strikes took of Poland.
     expect(sim.world.airTotals.get(id('GER'))?.lost ?? 0, 'Germany\'s aircraft lost').toBeGreaterThan(0);
     expect(sim.world.airTotals.get(id('POL'))?.bombed ?? 0, 'what the strikes took of Poland').toBeGreaterThan(0);

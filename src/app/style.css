@@ -1478,6 +1478,114 @@ textarea,
   margin: 0 0 0.6rem;
   opacity: 0.85;
 }
+/* The three starts (ROADMAP R278). */
+.title-advanced {
+  align-self: center;
+  min-height: 2rem;
+  padding-inline: 0.8rem;
+}
+.title-starts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(74rem, 100%);
+}
+.title-starts > [data-testid='title-save'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1rem;
+}
+.title-starts > [data-testid='title-save'] .title-sub {
+  margin: 0;
+}
+.title-starts > [data-testid='title-save'] .start-btn {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding-inline: 2rem;
+}
+.start-cards {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+.start-card {
+  display: flex;
+  flex-direction: column;
+}
+.start-card .start-btn {
+  margin-top: auto;
+  min-height: 2.4rem;
+}
+.start-card .title-sub {
+  font-size: 1.05rem;
+}
+.start-map {
+  display: block;
+  width: 100%;
+  height: 7.5rem;
+  object-fit: cover;
+  margin-bottom: 0.6rem;
+  background: #1d3557;
+  border: 1px solid var(--frame-edge);
+  border-radius: 9px;
+}
+.start-nations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+.start-nation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.5rem;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.start-nation:hover {
+  background: var(--ui-hover);
+}
+.start-nation.active {
+  background: linear-gradient(180deg, rgba(242, 193, 78, 0.24), rgba(242, 193, 78, 0.08));
+  border-color: rgba(242, 193, 78, 0.7);
+}
+.start-nation-name {
+  font-weight: 700;
+}
+.start-challenge {
+  font-size: 0.8rem;
+  color: var(--ui-muted);
+}
+.start-challenge.easy {
+  color: #8fd18f;
+}
+.start-challenge.medium {
+  color: #f2c14e;
+}
+.start-challenge.hard {
+  color: #ff9d8a;
+}
+.start-why {
+  min-height: 2.6em;
+}
+@media (max-width: 860px) {
+  .start-cards {
+    grid-template-columns: 1fr;
+  }
+  .start-map {
+    height: 4.5rem;
+  }
+}
+
 /* The chosen scenario: its map and facts beside the new-game form. */
 .title-detail-grid {
   display: grid;
@@ -1732,6 +1840,88 @@ textarea,
   gap: 0.3rem;
   max-width: min(44rem, calc(100% - 2rem));
   z-index: 30;
+}
+/* The director's caption (R279): under the clock, as a film's. */
+.director-caption {
+  position: absolute;
+  top: 3.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(34rem, calc(100% - 1.5rem));
+  padding: 0.35rem 0.9rem;
+  background: rgba(12, 16, 22, 0.8);
+  border-bottom: 2px solid #f2c14e;
+  border-radius: 6px;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+#ui > .director-caption {
+  pointer-events: none;
+}
+.director-caption-date,
+.director-caption-men {
+  font-size: 0.8rem;
+  color: #d9c48a;
+}
+.director-caption-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+/* It gives way to what stands there. */
+#ui:has(.history-panel, .relations-panel, .settings-panel, .editor-panel, .nuke-alert, .player-alert, .first-cue, .charts-panel, .stats-chart) .director-caption {
+  display: none;
+}
+/* The played nation's alerts (R281): where the nuclear ones stand, and below them. */
+.player-alerts {
+  position: absolute;
+  top: calc(var(--alert-bottom, 3rem) + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: min(40rem, calc(100% - 2rem));
+  z-index: 29;
+}
+#ui > .player-alerts {
+  pointer-events: none;
+}
+.player-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  background: linear-gradient(180deg, #5a3a1c, #3c2612);
+  border: 1px solid #f2c14e;
+  border-radius: 8px;
+  color: #fff3d6;
+  /* Its buttons alone take the pointer: the map under its words is the map. */
+  pointer-events: none;
+}
+.player-alert button {
+  pointer-events: auto;
+}
+.player-alert .god-btn {
+  flex: 0 0 auto;
+  min-height: 28px;
+}
+.player-alert-text {
+  font-weight: 700;
+}
+.player-alert[data-kind-name='PeaceSigned'],
+.player-alert[data-kind-name='WarEnded'] {
+  background: linear-gradient(180deg, #2c4a34, #1c3222);
+  border-color: #8fd18f;
+}
+#ui:has(.history-panel, .relations-panel, .settings-panel, .editor-panel) .player-alerts {
+  display: none;
 }
 .nuke-alert {
   display: flex;
@@ -2721,6 +2911,61 @@ button.unit-icon.on {
   }
 }
 
+/* The director's caption and the player's alerts below the folded legend there (R279, R281); the caption gives way to
+   what fills the width, and to the opened legend. */
+@media (max-width: 800px), (max-height: 500px) {
+  .director-caption {
+    top: 6.3rem;
+  }
+  .player-alerts {
+    top: max(6.3rem, calc(var(--alert-bottom, 3rem) + 0.4rem));
+    width: calc(100% - 1.5rem);
+    max-width: 40rem;
+  }
+  .player-alert .nuke-close {
+    min-width: 28px;
+    min-height: 28px;
+  }
+  #ui:has(.nation-panel, .stats-ranking:not(.folded), .map-legend.foldable[data-open='true']) .director-caption {
+    display: none;
+  }
+}
+/* Beside an open nation's panel there, not on its tabs: right of it; on an upright phone, whose panel takes the width, above the news. */
+@media (max-width: 800px), (max-height: 500px) {
+  #ui:has(.nation-panel) .player-alerts {
+    left: auto;
+    right: 0.5rem;
+    transform: none;
+    width: min(17rem, calc(100% - 20.5rem));
+  }
+}
+@media (max-width: 600px) {
+  #ui:has(.nation-panel) .player-alerts {
+    top: auto;
+    left: 0.5rem;
+    width: auto;
+    bottom: calc(var(--bar-top, 2.8rem) + 0.4rem + var(--banners-h, 2.2rem) + 2.2rem);
+  }
+}
+/* The landings below the caption, and giving way to the alerts as to the nuclear ones; a short view has no room for both. */
+#ui:has(.director-caption) .landings-bar {
+  --landings-top: 8.6rem;
+  top: var(--landings-top);
+}
+@media (max-width: 600px) {
+  #ui:has(.director-caption) .landings-bar {
+    --landings-top: 12rem;
+  }
+}
+#ui:has(.player-alert) .landings-bar {
+  display: none;
+}
+@media (max-height: 500px) {
+  #ui:has(.landings-bar) .director-caption {
+    display: none;
+  }
+}
+
 /* A legend folded to its title, a phone's or a narrow desk's (R200): the title its toggle. */
 .map-legend.foldable[data-open='false'] .legend-title {
   margin-bottom: 0;
@@ -2765,6 +3010,38 @@ button.unit-icon.on {
   color: #f6ead2;
 }
 /* The AI assist's boxes at the top of the Actions tab (ADR-759). */
+.act-front {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.25rem 0;
+}
+.act-front-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.2rem;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.act-front-name:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.act-front-orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.act-front-orders .god-btn {
+  flex: 1 1 auto;
+  min-height: 28px;
+}
 .act-assist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

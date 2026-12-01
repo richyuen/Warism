@@ -78,6 +78,8 @@ test("a carrier strike's row shows the carrier's ships, the struck ships and the
   while (hour < 900 && (await page.evaluate(strikeRow, { jap, usa })) < 0) hour = await stepHours(page, 2);
   const k = await page.evaluate(strikeRow, { jap, usa });
   expect(k, "a battle Japan's carriers fight alone by hour 900").toBeGreaterThanOrEqual(0);
+  // Behind the headlines (R280): the news opened.
+  await page.getByTestId('ticker-more').click();
   const row = page.getByTestId('sea-battle-row').nth(k);
   await expect(row).toContainText('Carrier strike: Japan');
   await row.click();

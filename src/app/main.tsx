@@ -1,4 +1,6 @@
 import { askCue } from '../ui/FirstCue';
+import { randomSeed } from '../ui/NewGameForm';
+import { ROLL_NATIONS } from '../shared/suggested';
 import { render } from 'preact';
 import { unpackSave } from '../shared/saveCodec';
 import { sameStateFormat } from '../shared/saveFormat';
@@ -57,6 +59,21 @@ if (scenarioId !== null) {
         onStart={(id, seed, options, start) => {
           askCue();
           location.assign(newGameUrl(id, seed, options, start));
+        }}
+        starts={{
+          tags: SCENARIO_INFO['1938'].livingTags,
+          onWatch: (year) => {
+            askCue('watch');
+            location.assign(newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, year === 1938 ? undefined : { year, free: false }, { watch: true }));
+          },
+          onPlay: (tag) => {
+            askCue('play');
+            location.assign(newGameUrl('1938', randomSeed(), { heroes: 'on' }, undefined, { play: tag }));
+          },
+          onRandom: () => {
+            askCue('watch');
+            location.assign(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
+          },
         }}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
         startYears={replayYears}

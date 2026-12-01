@@ -5,6 +5,7 @@ import type { ScenarioId } from '../shared/protocol';
 import type { ScenarioInfo } from '../shared/scenarios';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
+import { StartCards, type StartCardsProps } from './StartCards';
 
 /** What the title screen shows of a saved game. */
 export interface SavedGame {
@@ -32,6 +33,8 @@ export interface TitleScreenProps {
   startYears?: () => Promise<{ year: number; nations?: number; powers?: string[]; whitePeace?: string[][] }[]>;
   /** The map of a later year's start (R74b, critic run 65 R65-N6); the scenario's own where it has none. */
   yearPreviewUrl?: (year: number) => string;
+  /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
+  starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
   readSave: () => Promise<SavedGame | null>;
   onContinue: () => void;
@@ -73,7 +76,17 @@ export interface ReplayStart {
  */
 const HEROES_ON: GameOptions = { heroes: 'on' };
 
-export function TitleScreen({ scenarios, previewUrl, onStart, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+/** Whether the title opens on its advanced form (ROADMAP R278): as it was left. */
+const KEY_ADVANCED = 'warsim.titleAdvanced';
+function advancedLeft(): boolean {
+  try {
+    return localStorage.getItem(KEY_ADVANCED) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function TitleScreen({ scenarios, previewUrl, onStart, starts, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -93,6 +106,16 @@ export function TitleScreen({ scenarios, previewUrl, onStart, replays = {}, star
   // it was asked in, and at its year once the site's years are read and it is one of them (R76e, critic run 66 R66-N5).
   const [history, setHistory] = useState(startFailed !== undefined && !startFailedFree);
   const [year, setYear] = useState(1938);
+  // The three starts, or the whole form (R278): the form where something in it failed, and has its notice there.
+  const [advanced, setAdvanced] = useState(() => loadFailed || startFailed !== undefined || advancedLeft());
+  const toggleAdvanced = (): void => {
+    setAdvanced(!advanced);
+    try {
+      localStorage.setItem(KEY_ADVANCED, advanced ? '0' : '1');
+    } catch {
+      // No storage: for this page.
+    }
+  };
   const notice = useRef<HTMLDivElement>(null);
   useEffect(() => {
     void startYears?.()
@@ -128,19 +151,8 @@ export function TitleScreen({ scenarios, previewUrl, onStart, replays = {}, star
   // The replay's world: history replayed, or a later year's world played free.
   const replayed = replay !== undefined && (history || year > 1938);
   const info = replayed ? replay.info : own;
-  return (
-    <main class="title-screen" data-testid="title-screen" data-save={save === undefined ? 'reading' : save ? 'found' : 'none'}>
-      <header class="title-head">
-        <div>
-          <h1 class="title-name" data-testid="app-title">
-            {t('app.title')}
-          </h1>
-          <p class="title-tagline">{t('app.tagline')}</p>
-        </div>
-      </header>
-      <div class="title-body">
-        <div class="title-column">
-          {save ? (
+  const startYearsOf = [...new Set([1938, ...built.map((y) => y.year)])].sort((p, q) => p - q);
+  const saved = save ? (
             <section class="title-card" data-testid="title-save">
               <h2 class="title-sub">{t('title.savedGame')}</h2>
               <div class="title-scenario-name">{t(save.info.nameKey as MessageKey)}</div>
@@ -160,7 +172,30 @@ export function TitleScreen({ scenarios, previewUrl, onStart, replays = {}, star
                 </button>
               )}
             </section>
-          ) : null}
+          ) : null;
+  return (
+    <main class="title-screen" data-testid="title-screen" data-save={save === undefined ? 'reading' : save ? 'found' : 'none'}>
+      <header class="title-head">
+        <div>
+          <h1 class="title-name" data-testid="app-title">
+            {t('app.title')}
+          </h1>
+          <p class="title-tagline">{t('app.tagline')}</p>
+        </div>
+        <button type="button" class="god-btn title-advanced" data-testid="title-advanced" aria-pressed={advanced} title={t('title.advancedHint')} onClick={toggleAdvanced}>
+          {t(advanced ? 'title.simple' : 'title.advanced')}
+        </button>
+      </header>
+      {advanced ? null : (
+        <div class="title-starts">
+          {saved}
+          <StartCards {...starts} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
+        </div>
+      )}
+      {advanced ? (
+      <div class="title-body">
+        <div class="title-column">
+          {saved}
           <section class="title-card title-list">
             <h2 class="title-sub">{t('title.scenarios')}</h2>
             <ul>
@@ -340,6 +375,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, replays = {}, star
           </div>
         </section>
       </div>
+      ) : null}
     </main>
   );
 }

@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { daysWith, priceWith } from '../shared/traits';
-import type { Command } from '../shared/commands';
-import type { NationStat, PlayerWing, TemplateInfo, WarStat } from '../shared/protocol';
+import { FrontStance, type Command } from '../shared/commands';
+import type { NationStat, PlayerFront, PlayerWing, TemplateInfo, WarStat } from '../shared/protocol';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { peaceVerdict } from '../shared/peace';
@@ -29,7 +29,21 @@ export interface ActionsTabProps {
   onArmDrop: () => void;
   /** The AI assist (ADR-759): the mask of the AI's layers that act for this nation, and its change. */
   assist?: { layers: number; onChange: (layers: number) => void } | null;
+  /** Its land fronts (ROADMAP R282), and the camera to one. */
+  fronts?: readonly PlayerFront[];
+  onFront?: (front: PlayerFront) => void;
 }
+
+/** How long a mask of the boxes sent stands for the world's, unless the world has it first (ms). */
+const SENT_MS = 3000;
+
+/** The orders to a front, in the order shown (`FrontStance`). */
+const STANCES = [
+  ['auto', FrontStance.auto],
+  ['attack', FrontStance.attack],
+  ['hold', FrontStance.hold],
+  ['back', FrontStance.back],
+] as const;
 
 /** The AI assist's boxes (ADR-759), in the order shown, with their bits (`AiLayer` of the sim). */
 const ASSIST: readonly { key: 'army' | 'navy' | 'air' | 'diplomacy' | 'economy' | 'nukes'; bit: number }[] = [
@@ -61,10 +75,14 @@ function wingWhere(wg: PlayerWing, templates: readonly { nameKey: string }[]): s
   return wg.base !== '' ? t('act.wingAt', { base: wg.base }) : t('act.wingAirbase');
 }
 
-export function ActionsTab({ nation, nations, wars, templates, onCommand, wings, wingOrder, onArmWing, followedWing, onFollowWing, selected, dropArmed, onArmDrop, assist }: ActionsTabProps) {
+export function ActionsTab({ nation, nations, wars, templates, onCommand, wings, wingOrder, onArmWing, followedWing, onFollowWing, selected, dropArmed, onArmDrop, assist, fronts = [], onFront }: ActionsTabProps) {
   const n = nation.id;
   const others = nations.filter((o) => o.id !== n).sort((a, b) => displayName(a.name).localeCompare(displayName(b.name)));
   const [target, setTarget] = useState(0);
+  // The boxes just ticked (R282): the world's word comes with the next statistics, and a second box ticked before it
+  // was read over the mask without the first.
+  const sent = useRef<{ layers: number; at: number } | null>(null);
+  if (sent.current && assist && (sent.current.layers === assist.layers || Date.now() - sent.current.at > SENT_MS)) sent.current = null;
   // No nation until one is chosen (PLAN 7.164): the list opened on the first by name, one click from war.
   const tgt = target !== 0 && others.some((o) => o.id === target) ? target : 0;
   const myWars = wars.filter((w) => w.attackers.includes(n) || w.defenders.includes(n));
@@ -79,6 +97,42 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
   };
   return (
     <section class="god-tab actions-tab" data-testid="panel-actions">
+      {fronts.length > 0 ? (
+        <div class="act-part act-part-fronts" data-testid="act-fronts">
+          <div class="panel-sub" title={t('act.frontsHint')}>
+            {t('act.fronts')}
+          </div>
+          {assist && (assist.layers & 1) === 0 ? (
+            <div class="panel-note" data-testid="act-fronts-why">
+              {t('act.frontsArmy')}
+            </div>
+          ) : null}
+          {fronts.map((fr) => (
+            <div key={fr.enemy} class="act-front" data-testid={`act-front-${fr.enemy}`} data-stance={fr.stance}>
+              <button type="button" class="act-front-name" data-testid={`act-front-${fr.enemy}-show`} title={t('act.frontShow')} onClick={() => onFront?.(fr)}>
+                <span>{nameOf(fr.enemy)}</span>
+                <span class="act-cost">{t('act.frontMen', { a: num(fr.mine), b: num(fr.theirs) })}</span>
+              </button>
+              <div class="act-front-orders" role="group" aria-label={nameOf(fr.enemy)}>
+                {STANCES.map(([key, stance]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    class={fr.stance === stance ? 'god-btn active' : 'god-btn'}
+                    aria-pressed={fr.stance === stance}
+                    data-testid={`act-front-${fr.enemy}-${key}`}
+                    title={t(`act.frontHint.${key}`)}
+                    disabled={assist ? (assist.layers & 1) === 0 : false}
+                    onClick={() => onCommand({ kind: 'setFrontOrder', nation: n, target: fr.enemy, stance })}
+                  >
+                    {t(`act.front.${key}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {/* Three parts, in this order on a phone upright; on its side diplomacy and the wars take the left column, the
           assist and the air the right, so a war's row and its reason stand at the top (ROADMAP R58d). */}
       {assist ? (
@@ -89,7 +143,12 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
           <div class="act-assist" data-testid="act-assist" title={t('act.assistHint')}>
             {ASSIST.map(({ key, bit }) => (
               <label key={key} class="act-assist-box">
-                <input type="checkbox" data-testid={`act-assist-${key}`} checked={(assist.layers & bit) !== 0} onChange={(e) => assist.onChange((e.currentTarget as HTMLInputElement).checked ? assist.layers | bit : assist.layers & ~bit)} />
+                <input type="checkbox" data-testid={`act-assist-${key}`} checked={((sent.current?.layers ?? assist.layers) & bit) !== 0} onChange={(e) => {
+                  const was = sent.current?.layers ?? assist.layers;
+                  const layers = (e.currentTarget as HTMLInputElement).checked ? was | bit : was & ~bit;
+                  sent.current = { layers, at: Date.now() };
+                  assist.onChange(layers);
+                }} />
                 {t(`act.assist.${key}` as MessageKey)}
               </label>
             ))}

@@ -90,6 +90,7 @@ test('what ends the replay is said before; the end is told in the ticker', async
   const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R64') : info.outputPath();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-mode-replay').click();
   await expect(page.getByTestId('settings-fixed')).toContainText(/ends the replay/i);

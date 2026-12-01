@@ -1742,6 +1742,12 @@ production and research. `src/sim/ai/`.
   weighs `INVADED_WEIGHT` (4) times its threat (R98c, ADR-1090; not while the historical track steers): of two
   fronts, the one that loses ground at home has the more of the army. Test: `tests/unit/invadedFront1938.test.ts`.
   A sector whose front the historical track holds shares with the others, by its cells (§7.7, R257).
+  **The player's front orders** (`src/sim/ai/frontOrders.ts`, `World.frontOrders`, saved while not empty; R282 [ADR-1213]), by the enemy
+  across, of the nation played alone: *Hold*: no sector is attacked for that enemy's land, and one with no other's beside it is manned along its length by its
+  threat (`manHeld`); no land hero joins a fight while a front holds or falls back. *Attack*: a sector beside that enemy is taken as threatened, weighs
+  `ATTACK_WEIGHT` (4) times and attacks whatever the odds. *Pull back*: for `BACK_DAYS` (10) its formations within `BACK_CELLS` (8) steps of the front, over its
+  side's land, march to that line, through a fight too (as a march the player gives there), and then stand; its sectors are no part of the plan. An order
+  ends with its war, with another nation played, or by the AI's choice asked back. Landings, the air and the fleet are not told by it.
 - **Orders:** a sector whose allotted strength is ≥ `OFFENSIVE_RATIO` (1.5) × its threat attacks (a
   threat of 0 always): its formations march on the enemy cell beside its front nearest its centre; with
   armour among them (≥ `SPEARHEAD_ARMOUR` (0.5) of a template's upkeep in tanks) the armour attacks and
@@ -2226,7 +2232,12 @@ builds).
 
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
-  behind it. A saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
+  behind it. It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
+  a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
+  its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
+  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). The rest is behind "Advanced"
+  (kept, `warsim.titleAdvanced`; opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
+  and turns no Director on. Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
   an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random
   world's from seed `PREVIEW_RANDOM_SEED` 7), description, start date, map and nations; the new-game form;
@@ -2275,6 +2286,12 @@ builds).
   The player's wheel, press on the map, double click or camera key (`CameraController.onTaken`) turns it off; so does
   each of the page's links to a place or a fight (a ticker row, a war banner, History's rows, an alert, a formation's
   fight: the hud's `onShowPlace`, `onShowPlaceClear`, `onShowBattle`, `onShowSeaBattle`; R146).
+  Its caption (`src/ui/DirectorCaption.tsx`, R279 [ADR-1212]) says what it shows: the date, the row's words and, for a war, the two armies' men;
+  under the clock, taking no pointer, hidden behind the centre panels and the alerts, gone with the Director.
+- **The played nation's alerts** (`src/ui/PlayerAlerts.tsx`, `src/shared/playerAlert.ts`, R281 [ADR-1212]): a war declared by or on it, one it joined (and
+  why: ally or guarantor), its peace, its war's end, a capital taken from or by it, an army massing on its border, a puppet's revolt
+  (`ALERT_KINDS`, `alertRows`: the worker's `nationStats.alerts`, rows since its last message, none after a load). Each once, with Show (a war: the player's part
+  of it, as its banner's name), Pause and ×; at most PLAYER_ALERTS_MAX (3); one goes when PLAYER_ALERT_HOURS (240) old and shown PLAYER_ALERT_MIN_MS (10 s).
 - **Keys:** arrows or WASD pan; E, =, numpad + zoom in, Q, −, numpad − out; space pauses, `.` and `,`
   change speed (kept, `warsim.speedLevel`, `warsim.paused`); 1–9 and 0 pick map modes; Escape closes the
   menu, the diplomacy toggle, placing, the selection, then the nearest panel; Ctrl+A selects the played
@@ -2331,7 +2348,8 @@ builds).
 - **Ticker** (`src/ui/Ticker.tsx`, bottom left, newest last, `role="log"`): the `TICKER_ROWS` (5) latest of
   `TICKER_KINDS` within `TICKER_HOURS` (720; a puppet freed among them, `PuppetReleased`, the cause of its "left its
   war" rows, R42d), deaths deduplicated, a peace with its annexation one row
-  (`tickerRows`); the player's order news (refusals, repulsed or distant landings, `ORDER_NEWS_KEPT` 4; beside a
+  (`tickerRows`); the tallies (`REPORT_KINDS`: the month's air war, air raids, convoys sunk) only while there is no headline, and folded, or on a phone,
+  a carrier's strikes and fleets closing too (R280 [ADR-1212]); the player's order news (refusals, repulsed or distant landings, `ORDER_NEWS_KEPT` 4; beside a
   panel the last two, the sea row then given way, R42b, ADR-754's room; on a phone the last, or the last two in place
   of the newest event, ADR-837; a row whose words hold a figure from its hour, "in about N days", dated as an
   event's row, R59c;
@@ -2346,7 +2364,9 @@ builds).
   by the first press; `__warsim.sound` records them.
 
 ### 9.3 Player control
-`src/app/player.ts`; `setPlayer` (saved). Taking a nation keeps its AI layers on but nukes (§7.1); the
+`src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,
+`nationStats.fronts`: both armies' men about it), its name the camera's way there, and its order (`setFrontOrder`: AI decides, Attack,
+Hold, Pull back; §7.3), given while the army's AI is on. Taking a nation keeps its AI layers on but nukes (§7.1); the
 Actions tab's assist boxes set the mask (`setPlayerAi`).
 - **Selection:** a click on a formation of the played nation, Shift to add, the box, Ctrl+A; land
   formations first, never wings; drawn in gold, the camera following it until a pan of more than
@@ -2445,7 +2465,8 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   as events are emitted, names resolved by `HISTORY_ROLES` (`src/worker/historyRows.ts`), God's acts and
   towns too. The panel (`src/ui/HistoryPanel.tsx`): the newest hour first, each hour cause first (ADR-865), a row that
   follows one of its hour naming a nation of it marked under it (`followsAbove`, R60e [ADR-922]); the last `SHOWN` (400)
-  by kind, nation (living or dead) and years; exported as CSV and JSON. A row with a place (`historyPlace`: a kind of
+  by kind, nation (living or dead) and years, the tallies (`REPORT_KINDS`) listed with "Reports" ticked or their kind picked (R280); exported as CSV and JSON,
+  the tallies always in them. A row with a place (`historyPlace`: a kind of
   `HISTORY_PLACED` with its x and y; an annexation at its target's capital, as the ticker's) is a link to it: the camera
   flies there, PLACE_VIEW_KM across, to the point of the view nearest its middle where the map is clear of the page's
   panels and bars by PLACE_CLEAR_PX (`MapView.showPlaceClear`); with no such point (a phone's view) the panel closes and
@@ -2504,7 +2525,7 @@ for Playwright and the critic, present only in a game: `sim` (the `SimClient`: i
 hash, save, load, speed, pause, subscribe), `view` (the `MapView`: its `controller`, the
 `CameraController`, with `set` and `zoomTo`; null with `?view=0`), `hud`, `autosave`, `player`, `settings` and `sound`.
 
-URL options: `?scenario=1938|random|toy` (none: the title screen), `?seed=`, `?paused=1`, `?view=0`,
+URL options: `?scenario=1938|random|toy` (none: the title screen), `?seed=`, `?paused=1` (`0`: running, whatever the last game was left as), `?watch=1`, `?play=TAG` (§9.1), `?view=0`,
 `?continue=1`, `?load=scenario`, `?size=`, and the new-game options of §9: `?looping=`, `?aggr=`,
 `?traits=`, `?gold=`, `?ce=`, `?diplo=`, `?heroes=`, `?nations=` (the random world).
 

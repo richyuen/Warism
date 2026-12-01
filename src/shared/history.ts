@@ -308,10 +308,20 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
 ]);
 /** Kinds of which the ticker takes one row an hour, the last logged: a month's air rows, logged the largest last. */
 export const TICKER_ONE_AN_HOUR: ReadonlySet<number> = new Set<number>([EventKind.AirWar, EventKind.AirRaids]);
+/**
+ * The tallies (ROADMAP R280): a month's or a quarter's figures, not an event. The ticker has them only while it has no
+ * headline; History lists them with its "Reports" alone.
+ */
+export const REPORT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.AirWar, EventKind.AirRaids, EventKind.ConvoyRaided]);
 /** The ticker holds this many rows at most, */
 export const TICKER_ROWS = 5;
 /** and none older than this many hours of the game (30 days). */
 export const TICKER_HOURS = 24 * 30;
+
+/**
+ * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b.
+ */
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {
