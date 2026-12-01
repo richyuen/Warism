@@ -1440,7 +1440,7 @@ holds, and it is a blocking regression.
     tick, pairs at once, cores swapped: +0.4 and +0.6 %. Five specs by hand, 15 of 15, on starts built anew.
   - R263 against HEAD 10 red, 8 within the spread; two beyond: the Soviet share of the line of 15 April 1943 (within 100 km 72 ->
     61 %). Italy's men of 1942 are 156k more on the four seeds: HEAD's seeds 1938 and 3 disband 27 formations on 1 January 1942
-    (of eight seeds those two; none of the eight now), a threshold of money met by luck. `docs/evidence/R256/red-lines.txt`; put to the user.
+    (of eight seeds those two; none of the eight now): R270's cause (the stage's pool), not a threshold of money as first written here. `docs/evidence/R256/red-lines.txt`; put to the user.
 
 - [x] R268 **R94-B1 (blocking): `diploInvariants` reports `mass` on a world where nothing is wrong** (new seed 94003, random
   diplomacy, day 50; the same on 17b43be8). The strategic AI begins Lithuania's massing on Poland with its men at the border; the
@@ -1515,9 +1515,13 @@ check and the three below are done, with what it finds that does not block, and 
   no cell of its nation is beside (`waitsForFront`), and `repatriationSystem` leaves a march alone: 20 German divisions (219k men) at
   Matadi, up to 354 days (94031), 17 on 94033. AT: `critic/scripts/c94_wait.ts` no wait of over 60 days and no more than
   30k men at once on 94031, 94033, 94041, 94043 and 99, ten years; a test red before. Moves the pin.
-- [ ] R270 **R94-N3: on some seeds a stage takes a whole allied army off the map in an hour** (2 to 3 January 1942: 39 Italian divisions,
+- [x] R270 **R94-N3: on some seeds a stage takes a whole allied army off the map in an hour** (2 to 3 January 1942: 39 Italian divisions,
   378k men, on 94713; 19 on 93711, to the pool; before R256 27 divisions on the own seed and 3; `c94_gone.ts none 1941-12-30 10
   ITA`). AT: under 50k men of it on 94713, or a news row that says so; the cause traced first.
+  - Done (2026-11-30, ADR-1206). The cause: the stage of 2 January 1942 set them down on an ally's fed land within 40 steps alone, and
+    theirs was 41 and more off. Now as far as their own (80). 94713 and 93711, Italy, Romania and Hungary: no formation gone (39 and 19
+    of Italy's before); seeds 1938, 3, 93711 and 94713 have 75, 70, 66 and 71 Italian formations in the East on 15 January 1942. Eight
+    cases of `trackFedGround1938h`, red before. Proved with R262 and R269.
 - [x] R275 **The checker's `strangers` reports a division an hour from home** (found by the proof of R262, R270 and R269; seed 5, 9 May 1945: an Italian
   formation in Carinthia, bound over Italy for France, its next step Italy's own land, which the game leaves to it, R257d). AT: the line gone, nothing of
   the rule else.

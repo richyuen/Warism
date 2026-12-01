@@ -5,6 +5,14 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1206 · 2026-11-30 · accepted · A formation a stage leaves behind is set down on an ally's fed land as far off as on its own side's (R270)
+
+- **The case.** ADR-1190 looked for fed land of the formation's own bloc within 80 steps and of an ally's within 40. An army that fights
+  beside an ally's has its own land nowhere: Italy's in Russia stood 41 steps and more from the Germans' line on some seeds, and
+  39 divisions (378k men) went to the pool in an hour.
+- **Decision.** Both within 80; its own bloc's still first, an unfed one's within 40 as before.
+- **Stands on** (ADR-803): ADR-968, ADR-973, ADR-1190 (`trackFedGround1938h`, whole).
+
 ## ADR-1205 · 2026-11-30 · accepted · The Soviet Karelian Front is eight divisions of the timeline's, kept (R274)
 
 - **The case.** The planner mans a held front by its threat (ADR-1189), and Finland's there is small: the Finnish half of the line, a hold from 1941, kept

@@ -1444,7 +1444,8 @@ function stillFed(world: World, lost: ReadonlySet<number>): Uint8Array {
  * index of equals) that `n` or an ally of its in a war holds (ADR-973: the Italians in Russia have none of their own
  * within reach), that is not in the ring and has fewer than SET_DOWN_PER_CELL of this event's set down on it (`placed`),
  * within FALL_BACK_CELLS; -1 for none. One a stage leaves behind (`still`, R260, ADR-1190), on land that feeds it: its own
- * side's (its bloc's), within twice FALL_BACK_CELLS; else an ally's; else, fed by none, as any. Fed: on a network of its
+ * side's (its bloc's), within twice FALL_BACK_CELLS; else an ally's, as far (R270: 39 Italian divisions of January 1942, 41
+ * steps and more from the German line, went to the pool); else, fed by none, as any. Fed: on a network of its
  * side's that the cell stays on, or the beach's. The nearest of all was the pocket the stage cut off.
  */
 function fallBackCell(world: World, start: number, n: number, inRing: ReadonlySet<number>, placed: ReadonlyMap<number, number>, still: Uint8Array | null): number {
@@ -1472,10 +1473,8 @@ function fallBackCell(world: World, start: number, n: number, inRing: ReadonlySe
       } else if (best < 0 || c < best) best = c;
     }
     if (best >= 0) return best;
-    if (step <= far) {
-      if (ally < 0) ally = allys;
-      if (unfed < 0) unfed = bare;
-    }
+    if (ally < 0) ally = allys;
+    if (step <= far && unfed < 0) unfed = bare;
     const next: number[] = [];
     for (const c of ring) {
       const x = c % w;

@@ -1940,7 +1940,8 @@ to 27 July 1953, then sets the world free.
   an ally's in the war, two to a cell at most, the pool only for one with none within reach over land (R66c, ADR-968);
   on land that feeds them where there is some (R260a, ADR-1190, `fallBackCell`): the nearest of their own side's bloc's
   on a network of theirs that the cell stays on with the stage's land taken out (`stillFed`), or on a beach's, within
-  twice FALL_BACK_CELLS (40); else the nearest fed of an ally's within FALL_BACK_CELLS; else the nearest of either's.
+  twice FALL_BACK_CELLS (40); else the nearest fed of an ally's, as far (R270, ADR-1206); else the nearest of either's within
+  FALL_BACK_CELLS.
   The Soviet stages' rings end at Finland's line of 1941 in the north and take in the Caucasus, the Kuban and the Crimea
   on their dates and Estonia on 31 January 1945, so that no German land is left off every network behind them; from
   September 1944 85 % of the Red Army of the Finnish front marches to Poland and the Baltic (`redeploy`) (R260b, ADR-1190).

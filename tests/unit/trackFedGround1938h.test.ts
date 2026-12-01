@@ -4,7 +4,7 @@ import type { TimelineFile } from '../../src/sim/data/schemas';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
-import { SET_DOWN_PER_CELL } from '../../src/sim/track';
+import { FALL_BACK_CELLS, SET_DOWN_PER_CELL } from '../../src/sim/track';
 import { applyCommand } from '../../src/sim/tick';
 import { Domain, type World } from '../../src/sim/world';
 import { isLand } from '../../src/shared/terrain';
@@ -15,7 +15,7 @@ import { assets1938 } from '../helpers/earth';
 // formations down in the pocket it cut off, where they starved. Now on land that feeds them, where there is some.
 
 const id = (t: string): number => TAGS_1938H.indexOf(t) + 1;
-const [GER, POL, LIT] = [id('GER'), id('POL'), id('LIT')];
+const [GER, POL, LIT, EST] = [id('GER'), id('POL'), id('LIT'), id('EST')];
 const quiet = (w: World): void => {
   w.out.events.length = 0;
   w.out.fires.length = 0;
@@ -34,10 +34,10 @@ const DAY = 9;
  * reaches once the stage has cut it off; Poland's formations stand in two rows of the stage's land beside it. Returns the world in the hour before the
  * stage.
  */
-function set(kind: 'occupy' | 'withdraw', ring: Ring, hour: number, seed: number, ally: boolean): { sim: Sim; pocket: Set<number>; inRing: (cell: number) => boolean; left: number[] } {
+function set(kind: 'occupy' | 'withdraw', ring: Ring, hour: number, seed: number, ally: '' | 'LIT' | 'EST'): { sim: Sim; pocket: Set<number>; inRing: (cell: number) => boolean; left: number[] } {
   const events: Event[] = [
-    { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ally ? ['POL', 'LIT'] : ['POL'] },
-    { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['GER'], ally ? ['POL', 'LIT'] : ['POL']], until: '1939-01-01' },
+    { date: '1938-01-01', kind: 'war', attackers: ['GER'], defenders: ally ? ['POL', ally] : ['POL'] },
+    { date: '1938-01-01', hour: 1, kind: 'hold', sides: [['GER'], ally ? ['POL', ally] : ['POL']], until: '1939-01-01' },
     kind === 'occupy' ? { date: '1938-01-10', hour, kind, by: 'GER', of: ['POL'], ring, fightDays: 0 } : { date: '1938-01-10', hour, kind, nation: 'POL', ring },
   ];
   const sim = new Sim({ scenario: '1938h', seed, assets: assets1938(SIZE_1938.w) }, { events });
@@ -123,7 +123,7 @@ describe("a stage sets the formations it leaves behind down on land that feeds t
       for (const seed of [SEED_1938H, 5]) {
         const name = `${kind}, hour ${hour}, seed ${seed}`;
         it(`${name}: on its own side's, past a nearer pocket no network reaches`, () => {
-          const { sim, pocket, inRing, left } = set(kind, PART, hour, seed, false);
+          const { sim, pocket, inRing, left } = set(kind, PART, hour, seed, '');
           const w = sim.world;
           for (const c of setDown(sim, left)) {
             expect([w.cells.controller[c], pocket.has(c), inRing(c)]).toEqual([POL, false, false]);
@@ -135,13 +135,24 @@ describe("a stage sets the formations it leaves behind down on land that feeds t
         }, 300_000);
 
         it(`${name}: on an ally's where its own side's is none fed in reach`, () => {
-          const { sim, pocket, left } = set(kind, WHOLE, hour, seed, true);
+          const { sim, pocket, left } = set(kind, WHOLE, hour, seed, 'LIT');
           const w = sim.world;
           for (const c of setDown(sim, left)) expect([w.cells.controller[c], pocket.has(c), w.cells.supply[c] !== 0]).toEqual([LIT, false, true]);
         }, 300_000);
 
+        // R270: the 39 Italian divisions of January 1942 stood 41 steps and more from the Germans' land.
+        it(`${name}: on an ally's past ${FALL_BACK_CELLS} steps too`, () => {
+          const { sim, pocket, left } = set(kind, WHOLE, hour, seed, 'EST');
+          const w = sim.world;
+          const from = left.map((i) => Math.floor(w.formations.cols.y[i]!));
+          setDown(sim, left).forEach((c, k) => {
+            expect([w.cells.controller[c], pocket.has(c), w.cells.supply[c] !== 0]).toEqual([EST, false, true]);
+            expect(from[k]! - Math.floor(c / w.cells.w), 'rows off').toBeGreaterThan(FALL_BACK_CELLS);
+          });
+        }, 300_000);
+
         it(`${name}: on the nearest as before where none is fed`, () => {
-          const { sim, pocket, left } = set(kind, WHOLE, hour, seed, false);
+          const { sim, pocket, left } = set(kind, WHOLE, hour, seed, '');
           for (const c of setDown(sim, left)) expect(pocket.has(c)).toBe(true);
         }, 300_000);
       }
