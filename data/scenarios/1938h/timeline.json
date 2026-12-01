@@ -9138,11 +9138,60 @@
    "kind": "forces",
    "nation": "SOV",
    "template": "rifle_div_soviet",
-   "count": 20,
+   "count": 12,
    "at": [
     37.62,
     55.75
    ]
+  },
+  {
+   "date": "1943-01-15",
+   "kind": "forces",
+   "nation": "SOV",
+   "template": "rifle_div_soviet",
+   "count": 2,
+   "at": [
+    32.6,
+    69.1
+   ],
+   "kept": "1944-09-04",
+   "note": "The Soviet Karelian Front, from Murmansk to Onega"
+  },
+  {
+   "date": "1943-01-15",
+   "kind": "forces",
+   "nation": "SOV",
+   "template": "rifle_div_soviet",
+   "count": 2,
+   "at": [
+    31.6,
+    66.9
+   ],
+   "kept": "1944-09-04"
+  },
+  {
+   "date": "1943-01-15",
+   "kind": "forces",
+   "nation": "SOV",
+   "template": "rifle_div_soviet",
+   "count": 2,
+   "at": [
+    32.2,
+    65.2
+   ],
+   "kept": "1944-09-04"
+  },
+  {
+   "date": "1943-01-15",
+   "kind": "forces",
+   "nation": "SOV",
+   "template": "rifle_div_soviet",
+   "count": 2,
+   "at": [
+    34.8,
+    64.5
+   ],
+   "kept": "1944-09-04"
   },
   {
    "date": "1943-01-22",

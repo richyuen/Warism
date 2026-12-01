@@ -1686,3 +1686,7 @@
 ## 2026-11-30 — R262 (R93-N2, R94-N2): no slivers of the wrong flag after 1945 (ADR-1204)
 
 - Proved with R270 and R269. **Next: R270.**
+
+## 2026-11-30 — R274: the Soviet Karelian Front (ADR-1205)
+
+- Found by the group's proof of R262, R270 and R269 and proved with them. **Next: R262.**

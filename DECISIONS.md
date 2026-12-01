@@ -5,6 +5,15 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1205 · 2026-11-30 · accepted · The Soviet Karelian Front is eight divisions of the timeline's, kept (R274)
+
+- **The case.** The planner mans a held front by its threat (ADR-1189), and Finland's there is small: the Finnish half of the line, a hold from 1941, kept
+  no Soviet division by rule. R270's course met that by one cell under the bar; the bar stands.
+- **Decision.** Of the twenty divisions the timeline gives on 15 January 1943 at Moscow eight stand at the four places of the Karelian Front's armies, `kept`
+  (ADR-976) to Finland's armistice. The count of the army is unchanged. Not taken: a rule of the planner's for a held front (every course of the
+  replay and no bar that asks it).
+- **Stands on** (ADR-803): ADR-1189 (its bars, raised by none), ADR-976, ADR-1190 (`redeploy` of 85 % of that front in September 1944 follows).
+
 ## ADR-1204 · 2026-11-30 · accepted · What the rings of the Reich's end leave over goes to the nation about it (R262)
 
 - **The case.** The rings of 1944 and 1945 do not tile: cells that no one of them took stayed Germany's, and `annex` gave them to the Soviet

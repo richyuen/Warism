@@ -1523,6 +1523,13 @@ check and the three below are done, with what it finds that does not block, and 
   the rule else.
   - Done (2026-11-30): such a step is on its way, as a march home is. Seed 5 0 lines (1 before), the other five as they were; a wait at that step cannot last, nothing bars
     a step onto its own side's land.
+- [x] R274 **The replay's Soviet Union has nobody on the Finnish half of its line** (found by the proof of R262, R270 and R269). On 15
+  January 1944 none of its divisions stood along the 150 cells north of 60 N but a few stragglers, so the ten-year test's bar (50 % of the
+  line's cells with a Soviet formation within 100 km) was met by where those were: 65 % on HEAD's own seed, 49.7 with R270,
+  50.0 to 71 over twelve seeds of HEAD. AT: at least six Soviet divisions north of 63 N, fed, on 1 July 1943, 15 January and 1 July 1944 (the ten-year
+  test, red before); the group's proof.
+  - Done (2026-11-30, ADR-1205): eight of the twenty divisions of 15 January 1943 are the Karelian Front (Murmansk, Kandalaksha, Ukhta, Belomorsk, two each),
+    kept to 4 September 1944. Ten seeds on 15 January 1944: 62 to 79 %, mean 69; the own seed 71 (49 to 77, mean 60, without). Proved with R262.
 - [ ] R271 **R94-N4: at 734 × 343 the chart opened from the ranking lies under it** (15 % of it and its close button; the same on run 93's
   build). AT: `critic/scripts/c94_chartOver.mjs` `covered` 0 and `closeUnder` false there.
 - [ ] R272 **R95-N1: at 734 × 343 the replay with God Mode on leaves a nation's panel with none of its content** (the bottom bar takes 160

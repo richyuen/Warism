@@ -146,6 +146,8 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   // the seven days before its two stages (25 August and 31 October 1942), those with a German and a Soviet land formation in a fight
   // between 40° and 45.5° E, 43° and 50° N.
   const manned: [string, EastFront][] = [];
+  // The Soviet Karelian Front (R274): Soviet land formations north of 63 N and west of 45 E, on the same dates to its march off.
+  const karelia: [string, number, number][] = [];
   const fought = new Map<string, number>([['1942-08', 0], ['1942-10', 0]]);
   const stalingrad = [project(40, 50), project(45.5, 43)] as const;
   const europe = [project(-11, 60), project(45, 35)] as const;
@@ -230,6 +232,19 @@ it('1938-39: the land owned as history had it, and the events fire on their date
         }
       }
       if (['1944-01-15', '1944-06-15', '1944-07-01', '1944-10-01'].includes(date)) manned.push([date, eastFront(w)]);
+      if (['1943-07-01', '1944-01-15', '1944-07-01'].includes(date)) {
+        const c = w.formations.cols;
+        let n = 0;
+        let unfed = 0;
+        w.formations.forEach((f) => {
+          if (c.nation[f] !== id('SOV') || w.rules?.templates[c.template[f]!]?.domain !== 0 || w.offLand(f)) return;
+          const [lon, lat] = unproject(c.x[f]! / SIZE_1938.w, c.y[f]! / SIZE_1938.h);
+          if (lat <= 63 || lon >= 45) return;
+          n++;
+          if (c.supply[f]! <= 0) unfed++;
+        });
+        karelia.push([date, n, unfed]);
+      }
       if ((date >= '1942-08-18' && date < '1942-08-25') || (date >= '1942-10-24' && date < '1942-10-31')) {
         const c = w.formations.cols;
         const there = new Set<number>();
@@ -536,6 +551,13 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   for (const [d, m] of manned) {
     expect(m.axis, `${d}, the Axis along the line`).toBeGreaterThanOrEqual(d === '1944-10-01' ? 0.4 : 0.5);
     expect(m.soviet, `${d}, the Soviets along the line`).toBeGreaterThanOrEqual(d === '1944-10-01' ? 0.6 : 0.5);
+  }
+  process.stderr.write(`Soviet land formations north of 63 N (unfed): ${karelia.map(([d, n, u]) => `${d} ${n} (${u})`).join('; ')}
+`);
+  expect(karelia.length).toBe(3);
+  for (const [d, n, u] of karelia) {
+    expect(n, `${d}, the Karelian Front`).toBeGreaterThanOrEqual(6);
+    expect(u, `${d}, unfed there`).toBe(0);
   }
   expect(manned.find(([d]) => d === '1944-07-01')![1].axisMen).toBeGreaterThanOrEqual(350_000);
   for (const [m, n] of fought) expect(n, `Stalingrad, ${m}`).toBeGreaterThanOrEqual(2);
