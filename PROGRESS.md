@@ -1694,3 +1694,7 @@
 ## 2026-11-30 — R270 (R94-N3): an allied army is not taken off the map by a stage (ADR-1206)
 
 - Proved with R262 and R269. **Next: R269.**
+
+## 2026-11-30 — R269 (R94-N1): no army waits for a year on a neutral's ground (ADR-1207); the pin moved
+
+- `movement.ts`, `amphibious.ts`. The whole unit suite, `sweep:quick`. **Next: R271.**

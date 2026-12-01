@@ -43,7 +43,7 @@ import { AT_PORT_CELLS, sailHome } from './navalCombat';
 import { foreignTo, orderMove } from './movement';
 import { portShut } from './bombing';
 import { orderSail, sailHours } from './sail';
-import { escortSystem, heldByLanding, inLanding, landingRepulsed, landingSystem, leaveLanding } from './landings';
+import { escortSystem, heldByLanding, inLanding, landingOfDivision, landingRepulsed, landingSystem, leaveLanding } from './landings';
 import { seaHolder } from './seaControl';
 import { blocOf } from './supply';
 
@@ -214,7 +214,7 @@ export function tryLanding(world: World, id: number, x: number, y: number, via =
     if (fleet !== 0) break;
   }
   if (fleet === 0) return RejectReason.NoTransports;
-  const landing = landingOf(world, target);
+  const landing = landingOf(world, target, hold || foreignTo(world, nation, world.cells.controller[target]!) ? 0 : nation);
   if (!landing) return RejectReason.NoLanding;
   const { water: sea, land } = landing;
   // `hold` (a player's convoy, ROADMAP R17b): aboard, the group sails when its convoy is in (`convoySystem`).
@@ -329,9 +329,10 @@ export function callTransports(world: World, id: number, port: number, busy = fa
  * The landing for a target at cell `target` (`tryLanding`'s, PLAN 4.5a): the zoned open water
  * nearest it within LANDING_REACH, and the land of the target's nearest to that water, a nation's
  * where the target is a nation's (PLAN 4.6b: a speck of no one's by the water took no beachhead),
- * else any; null for none (not land, or no such water).
+ * else any; null for none (not land, or no such water). `nation`: a landing of its AI's or its ferry's for land that is not
+ * foreign to it, on no ground that is (R269: 20 German divisions for the Congo, set down on Portugal's bank of the river, stood there a year).
  */
-export function landingOf(world: World, target: number): { water: number; land: number } | null {
+export function landingOf(world: World, target: number, nation = 0): { water: number; land: number } | null {
   const { w, h, terrain } = world.cells;
   if (target < 0 || target >= w * h) return null;
   const comp = navOf(world).grid.component;
@@ -342,10 +343,11 @@ export function landingOf(world: World, target: number): { water: number; land: 
   const loop = world.settings.loopingMap;
   const water = nearestCellWhere((k) => z.zoneOf[k] !== 0 && z.closed[z.zoneOf[k]!] !== 1, (target % w) + 0.5, Math.floor(target / w) + 0.5, w, h, reach, loop);
   if (water < 0) return null;
-  const owner = world.cells.owner;
+  const { owner, controller } = world.cells;
+  const open = (k: number): boolean => comp[k] === targetComp && (nation === 0 || !foreignTo(world, nation, controller[k]!));
   const [sx, sy] = [(water % w) + 0.5, Math.floor(water / w) + 0.5];
-  let land = owner[target] !== 0 ? nearestCellWhere((k) => comp[k] === targetComp && owner[k] !== 0, sx, sy, w, h, reach, loop) : -1;
-  if (land < 0) land = nearestCellWhere((k) => comp[k] === targetComp, sx, sy, w, h, reach, loop);
+  let land = owner[target] !== 0 ? nearestCellWhere((k) => owner[k] !== 0 && open(k), sx, sy, w, h, reach, loop) : -1;
+  if (land < 0) land = nearestCellWhere(open, sx, sy, w, h, reach, loop);
   return land < 0 ? null : { water, land };
 }
 
@@ -498,6 +500,18 @@ export function amphibiousSystem(world: World): void {
         world.out.emit(world.tick, EventKind.LandingRepulsed, id, holder, c.x[id]!, c.y[id]!);
         sailHome(world, e.fleet);
         continue;
+      }
+      // The beach a neutral's since it sailed, its target none: the next beach that is not; none, home with the transports (R269).
+      const { controller } = world.cells;
+      if (foreignTo(world, c.nation[id]!, controller[e.land]!) && !foreignTo(world, c.nation[id]!, controller[e.target]!) && landingOfDivision(world, id) === undefined) {
+        const other = landingOf(world, e.target, c.nation[id]!);
+        if (!other || other.water !== e.water) {
+          e.water = -1;
+          e.land = -1;
+          sailHome(world, e.fleet);
+          continue;
+        }
+        e.land = other.land;
       }
       land(world, id, e.land, e.target);
       leaveLanding(world, id);

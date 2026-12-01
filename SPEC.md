@@ -785,7 +785,8 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   land of a nation not of their realm, not at war with them and not beside them in a war, or shut
   in on a crossing, march to their nation's nearest cell within `REPATRIATE_CELLS` (80, scaled), else
   to their spawn point. That march alone crosses a neutral's ground (`formations.home`) [ADR-169],
-  fed there as on the ground it leaves (§4.1, R256, ADR-1202), the operational AI leaving it be; it keeps off enemies' ground and is ordered round it
+  fed there as on the ground it leaves (§4.1, R256, ADR-1202), the operational AI leaving it be; a march of the AI's there whose next step
+  is a foe's cell beside no cell of its own side's ends and goes home so (`noFrontBeside`, R269, ADR-1207); it keeps off enemies' ground and is ordered round it
   [ADR-222]; a formation is set on its spawn point only where no land leads there
   (`FormationSentHome`: the player is told of one of theirs below the ticker, ROADMAP R20). The
   player's sent home in one day start are also one `FormationsSentHome` (the nation, how many), kept
@@ -1311,7 +1312,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   then marches on. Repulsed, its transports sail home and it lands where they next stand, or stays
   aboard; so too, while the historical track steers, bound for a foe's cell it holds their nation off from (§7.7, R252b).
   Sunk transports take it with them. A beachhead on a cell of a living nation not at war with it
-  goes back to its owner. With no port or room, an order is a march (`seaBound`, an order given
+  goes back to its owner; the AI's landing is for no beach foreign to it, and where its beach has become one on the way it takes the next of that water or
+  sails home (R269, ADR-1207). With no port or room, an order is a march (`seaBound`, an order given
   through `moveFormation`: to the nearest port of its land with transports that have room).
 - **The player's landings** (ROADMAP R17, R33; ADR-829, ADR-830; `src/sim/systems/landings.ts`): a
   landing is one object (`world.landings`): its target (the cell ordered, and the water and land

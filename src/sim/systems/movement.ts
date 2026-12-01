@@ -742,6 +742,22 @@ function shutIn(world: World, nation: number, cell: number): boolean {
   return true;
 }
 
+/**
+ * Whether the cell of the next step of land formation `id`'s march, a foe's (`waitsForFront`), is beside no cell (of four) held by
+ * its nation, its realm's or a nation beside it in a war: no front is there to take it (ROADMAP R269).
+ */
+function noFrontBeside(world: World, id: number): boolean {
+  const { w, h, controller } = world.cells;
+  const n = world.formations.cols.nation[id]!;
+  const next = world.paths.get(id)![world.formations.cols.pathStep[id]! + 1]!;
+  const x = next % w;
+  for (const k of [next >= w ? next - w : -1, next + w < w * h ? next + w : -1, x > 0 ? next - 1 : next + w - 1, x < w - 1 ? next + 1 : next - w + 1]) {
+    const held = k < 0 ? 0 : controller[k]!;
+    if (held !== 0 && !world.wars.atWar(n, held) && !foreignTo(world, n, held)) return false;
+  }
+  return true;
+}
+
 export function repatriationSystem(world: World): void {
   if (!isDayStart(world.tick)) return;
   const f = world.formations;
@@ -757,8 +773,11 @@ export function repatriationSystem(world: World): void {
     if (c.engaged[id] === 1 || !world.rules?.templates[c.template[id]!] || world.offLand(id)) return;
     // On a march: left to it. While the historical track steers, one the AI ordered before the timeline made its formation a
     // stranger ends (R251): to a front of the war that is over. Not a march home, nor one of the timeline's own orders.
+    // In every world one that can go no further ends so (R269): its next step a foe's cell that no cell of its side is beside,
+    // which the front there will never take.
     const moving = c.moving[id] === 1;
-    if (moving && (!steered || c.home[id] !== 0 || c.retreat[id]! > 0 || world.playerOrders.has(id))) return;
+    const stuck = moving && !steered && waitsForFront(world, id) && noFrontBeside(world, id);
+    if (moving && (c.home[id] !== 0 || c.retreat[id]! > 0 || world.playerOrders.has(id) || (!steered && !stuck))) return;
     const nation = c.nation[id]!;
     const bloc = blocOf(world, nation);
     // A march by its path: its place may be over a cell beside the path's (a step's way over land).
@@ -768,7 +787,7 @@ export function repatriationSystem(world: World): void {
     const shut = holder === 0 && shutIn(world, nation, cell);
     if (!shut && !foreignTo(world, nation, holder)) return;
     // Nor one that leads off that ground to where a network feeds it (come ashore on a neutral's beach beside an ally's land).
-    if (moving && netFeeds(world, nation, bloc, supply[c.targetCell[id]!]!)) return;
+    if (moving && !stuck && netFeeds(world, nation, bloc, supply[c.targetCell[id]!]!)) return;
     // Nor one whose step leads off it, to its nation's land or that of one beside it (ROADMAP R257d): the Indians on their
     // last step from Syria into Palestine were set down in India in the first hour of the armistice of Acre.
     const onto = controller[path?.[c.pathStep[id]! + 1] ?? cell]!;
@@ -783,6 +802,11 @@ export function repatriationSystem(world: World): void {
     if (home >= 0 && order(world, id, (home % w) + 0.5, Math.floor(home / w) + 0.5, way, HOME_MARCH)) return;
     const at = spawnPoint(world, nation);
     if (!at) return;
+    // (One that can go no further stands from here on, where the ways below fail it: asked again tomorrow.)
+    if (stuck) {
+      c.moving[id] = 0;
+      world.paths.delete(id);
+    }
     // Further from home than that: to the spawn point on foot, if land leads there. Not while the historical track steers
     // (ROADMAP R251, ADR-1188): there it is set there at once, nor does a war that bars its way keep it where it is.
     if (!steered && comp[Math.floor(at[1]) * w + Math.floor(at[0])] === comp[cell]) {

@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1207 · 2026-11-30 · accepted · No AI's landing is for a neutral's beach, and a march that no front will open ends (R269)
+
+- **The case.** `landingOf` took the land nearest the water whoever held it, and `repatriationSystem` left every march alone outside
+  the replay. Twenty German divisions on Portugal's bank of the Congo waited 354 days for a cell that no front of theirs touched.
+- **Decision.** As in R269's "Done". A player's landing is as before (it is refused at the order, `Neutral`, and its division's orders are
+  the player's). A march beside a cell of its side's is left: the front there may take the cell.
+- **Not taken:** ending every wait at a foe's cell after some days: at a living front that is the front's own pace.
+- **The pin of seed 99**: ea629de9 -> 8d1bdbdc.
+- **Stands on** (ADR-803): ADR-169, ADR-222, ADR-1188 and ADR-1202 (`movement`, `supply`, `straitShutIn1938`,
+  `trackStranger1938h` green).
+
 ## ADR-1206 · 2026-11-30 · accepted · A formation a stage leaves behind is set down on an ally's fed land as far off as on its own side's (R270)
 
 - **The case.** ADR-1190 looked for fed land of the formation's own bloc within 80 steps and of an ally's within 40. An army that fights

@@ -1510,11 +1510,22 @@ check and the three below are done, with what it finds that does not block, and 
     1944, two about the Beskids and Lake Ohrid on 8 May 1945. Seeds 1938, 1, 3 and 94711 on 1 February 1948: 0 such patches; 0 Soviet
     divisions in R94-N2's two boxes. `trackPatches1938h` and the ten-year match's bar (1947, 1961, 1985), both red before. Proved with R270
     and R269 (R269's "Done").
-- [ ] R269 **R94-N1: armies set down on a neutral's ground wait there for a year, with an order across an enemy's line they never take** (R256
+- [x] R269 **R94-N1: armies set down on a neutral's ground wait there for a year, with an order across an enemy's line they never take** (R256
   feeds what starved there). The AI's landing for the Congo comes ashore on Portugal's bank; its next step is a foe's cell that
   no cell of its nation is beside (`waitsForFront`), and `repatriationSystem` leaves a march alone: 20 German divisions (219k men) at
   Matadi, up to 354 days (94031), 17 on 94033. AT: `critic/scripts/c94_wait.ts` no wait of over 60 days and no more than
   30k men at once on 94031, 94033, 94041, 94043 and 99, ten years; a test red before. Moves the pin.
+  - Done (2026-11-30, ADR-1207): an AI's landing is for no beach foreign to it (`landingOf`'s `nation`), one whose beach became a
+    neutral's on the way takes the next or sails home, and a march on foreign ground whose next step is a foe's cell beside no cell of its
+    side ends: home, or it stands where no way leads there (ADR-222) and is asked again each day. `c94_wait`, ten years: no wait of 30 days or more on 94031, 94033, 94041, 94043 and 99 (354 days and 219k men before), nor
+    on 94001 and 94011. `neutralBeach1938` (10, eight red before). `sweep:quick` green (10 of 10 on the limits); the unit suite, whole, green but
+    for `snapshot-perf` (red under load, green alone).
+  - The proof of R262, R270 and R269 together, against 9e7319f7: with R274 (ADR-1205): the checker's six seeds to 1991 0 lines (one before R275's); the ten-year
+    tests green, no WARNING (Axis hunger of 1942 0k, German 1943 4k, 1944 14k; Paris 18 June 1940, 779 French cells; coverage of 1944 92 (70), 85 (82), 91 (94),
+    94 (92) %); the census on sixteen seeds near 23.7 of 24.0, engaged 17.1, samples 459 (23.8, 16.8, 461), least near share 0.957, D-Day 165 on the own
+    seed, least 142 (158, 150); R263 3 red, all within the spread (`docs/evidence/R262/red-lines.txt`). Italian formations of 94713 and 93711 0 gone.
+    The tick, own seed, pairs at once, cores swapped: +0.8 and +1.5 %. Five specs by hand, 15 of 15, on starts built anew.
+    A course on the way (R270 with R269, without R274) had a quiet Normandy on seed 3 (97 of 200 samples): both armies stood by, no cause of these rules; gone with R274's.
 - [x] R270 **R94-N3: on some seeds a stage takes a whole allied army off the map in an hour** (2 to 3 January 1942: 39 Italian divisions,
   378k men, on 94713; 19 on 93711, to the pool; before R256 27 divisions on the own seed and 3; `c94_gone.ts none 1941-12-30 10
   ITA`). AT: under 50k men of it on 94713, or a news row that says so; the cause traced first.
