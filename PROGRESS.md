@@ -1682,3 +1682,7 @@
 ## 2026-11-30 — R275: `strangers` leaves a march whose next step is home
 
 - `tests/helpers/historyTrack.ts`. Nothing under `src/`.
+
+## 2026-11-30 — R262 (R93-N2, R94-N2): no slivers of the wrong flag after 1945 (ADR-1204)
+
+- Proved with R270 and R269. **Next: R270.**

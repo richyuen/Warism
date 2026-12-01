@@ -1,0 +1,28 @@
+against before: 9e7319f7 (9e7319f7): 3 red of 364, 3 of them within the seeds' spread
+  RED (within the spread) Eastern Front, 1944-10-01: Soviet men within 200 km: 1 2035k -> 1746k, 3 1767k -> 1477k
+  RED (within the spread) Western Front, 1945-03-20: Axis share of the line within 100 km, %: 1 61 -> 22, 3 96 -> 35
+  RED (within the spread) Western Front, 1945-03-20: Axis share of the line within 200 km, %: 1 100 -> 83, 3 100 -> 83
+done: 25 red, 149 s
+against release-2026-11-20: 22 red of 364, 2 of them within the seeds' spread
+  RED Army, 1939-01-01: CHI men: 1 683k -> 613k, 5 690k -> 615k
+  RED China Front, 1940-07-01: Chinese men within 200 km: 1 367k -> 291k, 3 356k -> 281k, 5 344k -> 281k, 1938 353k -> 272k
+  RED Army, 1941-01-01: ENG men: 1 124k -> 52k, 3 164k -> 121k, 5 127k -> 93k, 1938 137k -> 77k
+  RED Army, 1941-07-01: ENG men: 1 217k -> 152k, 3 258k -> 167k, 5 220k -> 195k, 1938 230k -> 92k
+  RED Army, 1942-01-01: ENG men: 1 335k -> 241k, 3 351k -> 246k, 1938 335k -> 207k
+  RED Army, 1942-07-01: ENG men: 1 416k -> 245k, 3 444k -> 253k, 5 419k -> 353k, 1938 416k -> 273k
+  RED China Front, 1942-07-01: Chinese men within 200 km: 3 319k -> 272k, 5 331k -> 298k, 1938 344k -> 273k
+  RED Eastern Front, 1942-11-01: Soviet men within 200 km: 1 3384k -> 2678k, 3 3185k -> 2613k, 5 3130k -> 2718k, 1938 3069k -> 2658k
+  RED Army, 1943-01-01: SOV men: 1 2938k -> 2378k, 3 2810k -> 2424k
+  RED Army, 1943-01-01: ENG men: 1 521k -> 349k, 3 549k -> 353k, 5 524k -> 445k, 1938 521k -> 352k
+  RED Army, 1943-07-01: ENG men: 1 608k -> 465k, 3 636k -> 471k, 1938 608k -> 483k
+  RED Army, 1944-01-01: ENG men: 1 713k -> 572k, 3 710k -> 572k, 1938 715k -> 572k
+  RED Army, 1944-07-01: ENG men: 1 823k -> 715k, 3 795k -> 712k, 1938 811k -> 724k
+  RED Western Front, 1944-07-01: Allied men within 200 km: 1 212k -> 160k, 3 218k -> 185k, 5 211k -> 159k
+  RED China Front, 1944-07-01: Chinese men within 200 km: 3 295k -> 258k, 5 295k -> 246k, 1938 309k -> 253k
+  RED Eastern Front, 1944-10-01: Soviet men within 200 km: 1 2740k -> 1746k, 3 2780k -> 1477k, 5 2855k -> 1828k, 1938 3086k -> 1714k
+  RED Army, 1945-01-01: CHI men: 3 340k -> 274k, 5 338k -> 278k, 1938 346k -> 282k
+  RED China Front, 1945-03-20: Chinese men within 200 km: 1 261k -> 212k, 3 290k -> 178k, 5 284k -> 189k, 1938 293k -> 203k
+  RED Army, 1945-07-01: CHI men: 1 278k -> 243k, 3 326k -> 246k, 5 297k -> 226k, 1938 313k -> 236k
+  RED Army, 1946-01-01: CHI men: 3 326k -> 289k, 5 309k -> 264k, 1938 314k -> 275k
+  RED (within the spread) Army, 1940-07-01: SOV men: 5 1160k -> 954k, 1938 1081k -> 954k
+  RED (within the spread) Eastern Front, 1942-07-01: Soviet share of the line within 100 km, %: 1 64 -> 57, 5 83 -> 70

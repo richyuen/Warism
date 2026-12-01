@@ -13540,6 +13540,64 @@
    "note": "Bessarabia Soviet again"
   },
   {
+   "date": "1944-08-31",
+   "hour": 4,
+   "kind": "transfer",
+   "to": "SOV",
+   "from": [
+    "ROM"
+   ],
+   "ring": [
+    [
+     25.0,
+     48.3
+    ],
+    [
+     25.0,
+     48.95
+    ],
+    [
+     28.2,
+     48.95
+    ],
+    [
+     28.2,
+     48.35
+    ]
+   ]
+  },
+  {
+   "date": "1944-08-31",
+   "hour": 4,
+   "kind": "transfer",
+   "to": "SOV",
+   "from": [
+    "ROM"
+   ],
+   "ring": [
+    [
+     29.4,
+     46.1
+    ],
+    [
+     29.4,
+     47.0
+    ],
+    [
+     31.0,
+     47.0
+    ],
+    [
+     31.0,
+     45.8
+    ],
+    [
+     29.95,
+     45.8
+    ]
+   ]
+  },
+  {
    "date": "1944-09-04",
    "kind": "born",
    "nation": "BEL",
@@ -15848,6 +15906,67 @@
   },
   {
    "date": "1945-05-08",
+   "hour": 1,
+   "kind": "transfer",
+   "to": "POL",
+   "from": [
+    "GER",
+    "SOV",
+    "SLO",
+    "HUN"
+   ],
+   "ring": [
+    [
+     21.1,
+     49.15
+    ],
+    [
+     21.1,
+     49.5
+    ],
+    [
+     22.1,
+     49.5
+    ],
+    [
+     22.1,
+     49.2
+    ],
+    [
+     21.8,
+     49.15
+    ]
+   ]
+  },
+  {
+   "date": "1945-05-08",
+   "hour": 1,
+   "kind": "transfer",
+   "to": "YUG",
+   "from": [
+    "BUL"
+   ],
+   "ring": [
+    [
+     20.3,
+     40.7
+    ],
+    [
+     20.3,
+     41.5
+    ],
+    [
+     22.7,
+     41.5
+    ],
+    [
+     22.7,
+     40.7
+    ]
+   ]
+  },
+  {
+   "date": "1945-05-08",
    "hour": 2,
    "kind": "transfer",
    "to": "SOV",
@@ -16153,6 +16272,7 @@
    "kind": "annex",
    "annexer": "SOV",
    "target": "GER",
+   "patches": 40,
    "tell": "note",
    "note": "The Reich ends: the four zones, and the rest under Soviet rule to the Oder"
   },

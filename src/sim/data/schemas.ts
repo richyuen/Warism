@@ -531,7 +531,7 @@ export const TimelineEvent = z.discriminatedUnion('kind', [
    * `target` annexed by `annexer`. `tell: 'note'` (R64d): its row is told by the note alone, where "{a} was annexed by
    * {b}" would mislead (the Reich's remnant after the zones: not the Soviet Union taking Germany).
    */
-  z.strictObject({ ...when, kind: z.literal('annex'), annexer: tag, target: tag, tell: z.literal('note').optional() }),
+  z.strictObject({ ...when, kind: z.literal('annex'), annexer: tag, target: tag, patches: z.number().int().positive().optional(), tell: z.literal('note').optional() }),
   z.strictObject({ ...when, kind: z.literal('puppet'), overlord: tag, subject: tag, autonomy: z.number().int().min(0).max(100) }),
   z.strictObject({ ...when, kind: z.literal('release'), subject: tag }),
   /** `nation` joins `leader`'s alliance; one is made, named `nameKey`, when the leader has none. */

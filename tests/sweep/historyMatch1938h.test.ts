@@ -8,6 +8,7 @@ import { EventKind } from '../../src/shared/events';
 import type { World } from '../../src/sim/world';
 import { historyRows } from '../../src/worker/historyRows';
 import { runMatch } from '../../tools/diag/historyMatch';
+import { strayPatches } from '../helpers/strayPatches';
 import { eastFront, type EastFront } from '../helpers/eastFront';
 import { STRAY_BAR } from '../helpers/historyTrack';
 
@@ -160,6 +161,9 @@ it('1938-39: the land owned as history had it, and the events fire on their date
   const axis = new Set(['GER', 'FIN', 'ROM', 'HUN', 'ITA'].map(id));
   const [ru, rv] = project(24.1, 56.95);
   const riga = Math.floor(rv * SIZE_1938.h) * SIZE_1938.w + Math.floor(ru * SIZE_1938.w);
+  // The slivers of the war's end (R262; critic run 93, R93-N2): the Soviet Union's and Romania's patches of at most 40 cells among
+  // others' land, on three dates from 1947.
+  const slivers: [string, number, number][] = [];
   const { maps, skipped, nukes, sim } = runMatch(
     TIMELINE_1938H,
     (s) => log.push(s),
@@ -374,6 +378,7 @@ it('1938-39: the land owned as history had it, and the events fire on their date
           w.wars.between(id('USA'), id('VCG')) !== undefined,
         ].join(' ');
       }
+      if (['1947-11-01', '1961-01-01', '1985-01-01'].includes(date)) slivers.push([date, strayPatches(w, id('SOV')).length, strayPatches(w, id('ROM')).length]);
       if (date === '1953-07-28') end53 = `${w.wars.list.length} ${w.track?.ended} ${w.nations.cols.living[id('KOR')]} ${w.nations.cols.living[id('PRK')]}`;
       if (date === '1950-06-01') {
         const nc = w.nations.cols;
@@ -542,6 +547,7 @@ it('1938-39: the land owned as history had it, and the events fire on their date
     expect(c, `${d}, at Chittagong`).toBeLessThanOrEqual(n / 10);
     expect(g, `${d}, at Gibraltar`).toBeLessThanOrEqual(n / 10);
   }
+  expect(slivers).toEqual([['1947-11-01', 0, 0], ['1961-01-01', 0, 0], ['1985-01-01', 0, 0]]);
   for (const { date, control } of maps) {
     if (!control) continue;
     expect(control.movedRight, date).toBeGreaterThanOrEqual(0.9);

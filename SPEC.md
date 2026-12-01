@@ -1830,7 +1830,9 @@ to 27 July 1953, then sets the world free.
   seat (its city nearest its table's capital) and a `NationBorn` row. With `forces` (a great power's breakup, R80c,
   ADR-1046; `handForces`) the givers' forces there are its: a land formation on its land, a fleet whose nearest port is
   on it (with the formations aboard), a wing at an airbase on it or on such a fleet; heroes and warheads stay the
-  givers' (ADR-1031's answer 2: the Soviet arsenal Russia's). A union is an `annex` (land, cores, forces). The timeline's `end` (1991-12-31; 1975-12-31 before R80d, 1962-12-31 before R71b, 1953-07-27 before R69a) ends the track
+  givers' (ADR-1031's answer 2: the Soviet arsenal Russia's). A union is an `annex` (land, cores, forces); with
+  `patches` (R262) the target's patches of at most that many cells beside none of the annexer's land go to the nation with the
+  most of the sides about them. The timeline's `end` (1991-12-31; 1975-12-31 before R80d, 1962-12-31 before R71b, 1953-07-27 before R69a) ends the track
   after that day's first hour (`TrackEnded`); then the world's seed becomes the second seed (`GameOptions.after`,
   `?after=`, rolled by the form) and its streams are made anew from it.
 - **Steering while the track runs:** the strategic AI's own declarations, stalemate peace, threat pacts,

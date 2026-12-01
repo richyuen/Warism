@@ -751,6 +751,58 @@ function loneCells(world: World, taken: ReadonlySet<number>, from: readonly numb
   return out;
 }
 
+/**
+ * The stray patches of `target` before `annexer` takes the rest of it (an `annex` with `patches`, ROADMAP R262): its land
+ * joined by sides and corners, at most `most` cells, beside none of `annexer`'s, goes to the nation that owns the most of the sides
+ * about it (the lower id of equals), held as that nation's land about it is; one beside nobody's is annexed with the
+ * rest. Before, what the rings of the Reich's end did not tile was the Soviet Union's for good: 8 cells of Italy's coast, 11 of
+ * Dalmatia's, two on Belgium's border.
+ */
+function strayPatches(world: World, target: number, annexer: number, most: number): void {
+  const { w, h, owner, controller } = world.cells;
+  const wrap = world.settings.loopingMap;
+  const seen = new Uint8Array(w * h);
+  for (let first = 0; first < w * h; first++) {
+    if (owner[first] !== target || seen[first] === 1) continue;
+    const patch = [first];
+    seen[first] = 1;
+    let joined = false;
+    const sides = new Map<number, number>();
+    const held = new Map<number, Map<number, number>>();
+    for (let i = 0; i < patch.length; i++) {
+      const c = patch[i]!;
+      const x = c % w;
+      const y = Math.floor(c / w);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if ((dx === 0 && dy === 0) || y + dy < 0 || y + dy >= h || (!wrap && (x + dx < 0 || x + dx >= w))) continue;
+          const k = (y + dy) * w + ((x + dx + w) % w);
+          const o = owner[k]!;
+          if (o === target) {
+            if (seen[k] === 1) continue;
+            seen[k] = 1;
+            patch.push(k);
+          } else if (o === annexer) joined = true;
+          else if (o !== 0 && (dx === 0 || dy === 0)) {
+            sides.set(o, (sides.get(o) ?? 0) + 1);
+            const by = held.get(o) ?? new Map<number, number>();
+            held.set(o, by);
+            by.set(controller[k]!, (by.get(controller[k]!) ?? 0) + 1);
+          }
+        }
+      }
+    }
+    if (joined || patch.length > most || sides.size === 0) continue;
+    const top = (m: ReadonlyMap<number, number>): number => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
+    const to = top(sides);
+    const by = top(held.get(to)!);
+    for (const c of patch) {
+      world.setOwner(c, to);
+      world.setController(c, by, false, FlipCause.peace);
+    }
+  }
+}
+
 function landCells(world: World, t: Track, land: Land, from: readonly number[]): number[] {
   const cells = new Set(land.ring ? ringCells(world, land.ring) : []);
   if (land.countries || land.provinces) {
@@ -1136,6 +1188,7 @@ function apply(world: World, t: Track, e: TimelineEvent): Refusal {
     case 'peace':
       return peace(world, id(e.a), id(e.b), e.terms);
     case 'annex':
+      if (e.patches !== undefined && whyNot(world, id(e.annexer)) === Refusal.None && whyNot(world, id(e.target)) === Refusal.None) strayPatches(world, id(e.target), id(e.annexer), e.patches);
       return applyCommand(world, { kind: 'annexNation', annexer: id(e.annexer), target: id(e.target) });
     case 'puppet':
       return applyCommand(world, { kind: 'createPuppet', overlord: id(e.overlord), subject: id(e.subject), autonomy: e.autonomy });

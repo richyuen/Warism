@@ -1497,7 +1497,7 @@ check and the three below are done, with what it finds that does not block, and 
   treaty; a test red before.
   - Done by R256 (2026-11-30): on 1 November 1947 and 1 March 1948 0 of the 11 Soviet divisions there unfed, nor on 1 November
     1950; they stay (the zone is theirs until 1955). Red before: the checker's `strangers`, day 3545.
-- [ ] R262 **R93-N2: the replay leaves slivers of the wrong flag for decades** (both codes). From 8 May 1945 to 1991
+- [x] R262 **R93-N2: the replay leaves slivers of the wrong flag for decades** (both codes). From 8 May 1945 to 1991
   the Soviet Union holds and owns 8 cells of Italy's Adriatic coast near Pescara, 11 of Dalmatia's coast (a Soviet
   division on them), 4 by Trieste and single cells at Antwerp and Eupen; Romania 11 cells in Podolia and 6 by Odessa
   (`critic/scripts/c93_holders.ts`). AT: 0 such cells from 1947, measured at the same dates; a bar in the ten-year
@@ -1505,6 +1505,11 @@ check and the three below are done, with what it finds that does not block, and 
   - Run 94's R94-N2: the slivers draw home the divisions of Hungary and Romania from 15 September 1947: 16 (173k men), later 27 (300k) in
     Dalmatia and 13 at the Iron Gates on the own seed. AT besides: 0 Soviet divisions in the two boxes on 1 February 1948 on
     the own seed and 1, 3, 94711 (`critic/scripts/c94_sliverTrace.ts`).
+  - Done (2026-11-30, ADR-1204): the annexation of Germany on 8 May 1945 takes no patch of at most 40 cells beside none of the
+    Soviet Union's land (`patches`, `strayPatches`): each goes to the nation about it; two handovers of Romania's Podolia and Odessa on 31 August
+    1944, two about the Beskids and Lake Ohrid on 8 May 1945. Seeds 1938, 1, 3 and 94711 on 1 February 1948: 0 such patches; 0 Soviet
+    divisions in R94-N2's two boxes. `trackPatches1938h` and the ten-year match's bar (1947, 1961, 1985), both red before. Proved with R270
+    and R269 (R269's "Done").
 - [ ] R269 **R94-N1: armies set down on a neutral's ground wait there for a year, with an order across an enemy's line they never take** (R256
   feeds what starved there). The AI's landing for the Congo comes ashore on Portugal's bank; its next step is a foe's cell that
   no cell of its nation is beside (`waitsForFront`), and `repatriationSystem` leaves a march alone: 20 German divisions (219k men) at

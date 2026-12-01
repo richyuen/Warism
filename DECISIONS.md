@@ -5,6 +5,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1204 · 2026-11-30 · accepted · What the rings of the Reich's end leave over goes to the nation about it (R262)
+
+- **The case.** The rings of 1944 and 1945 do not tile: cells that no one of them took stayed Germany's, and `annex` gave them to the Soviet
+  Union for good (Pescara, Dalmatia, Trieste, Antwerp, Eupen). From September 1947 they drew whole armies (R94-N2).
+- **Decision.** An `annex` with `patches: n` first gives each patch of the target's land of at most n cells beside none of the annexer's
+  land (by sides and corners) to the owner of the most sides about it, held as that owner's land there is. Germany's has 40: the least round
+  number well over the patches found (11) and far under a true exclave (East Prussia's parts are beside Soviet land). What Romania
+  held past the Dniester is a handover of its date. Not taken: every ring drawn anew (some forty, each a course of its own).
+- **Stands on** (ADR-803): ADR-985, ADR-1197. No other `annex` has it.
+
 ## ADR-1203 · 2026-11-30 · accepted · A gathering landing takes no group freed far away; `slowClick` judges a click by its own (R258, R92-N1)
 
 - **The game** (92121). A group a click frees joined the gathering landing of its division wherever on the map it was; four divisions stood ten
