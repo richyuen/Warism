@@ -37,3 +37,7 @@
 - A peace is logged under its two leaders; the one called in had no alert. `calledInto` in `alertRows`; the unit test has a capital taken and a peace.
 - Hold for a defender, not in the test (its AI alone orders no such march, so there is nothing to compare): China against Japan, seed 99, a month: 0.
 - Not a paired timing: Japan played, the tick 2.0 to 3.2 ms over five runs of ten days, the order's part lost in the war's growth; `playerFronts` 0.13 ms a second.
+
+## 2026-12-01 — R283: "Playing …" and a nation panel's name go to its capital
+
+- The user's request. Both are `Hud.onGoToNation`, as a chip's "Go to" is: the panel open and the capital clear of it. The Director hands the camera back.

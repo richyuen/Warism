@@ -43,6 +43,9 @@ Rules:
 - [x] R282 **Simple command: a front held, attacked with or pulled back from** (idea 12). AT: in a held world the player's army on a front told Hold
   orders no march onto enemy land, told Attack it does at a ratio the AI would hold at, told Pull back it stands 4 cells or more behind the line in 10 days; saved, loaded and replayed alike; no other nation's plan changes (the pin).
   - Done: `frontOrders.test.ts` (8: the held border, Japan in China for a month with every AI on, saves), `frontOrders1938.spec.ts` at three sizes; the pin of seed 99 unmoved.
+- [x] R283 **"Playing …" and a nation panel's name go to its capital** (the user's request, 1 December 2026). AT: a click on either, from a
+  view elsewhere, ends with the capital on the clear map, at a desk and on a phone; the panel open.
+  - Done: `capitalLinks1938.spec.ts`, red on HEAD.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -414,6 +414,19 @@ textarea,
   font-size: 1rem;
   color: #e9c46a;
 }
+.panel-goto {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.panel-goto:hover {
+  text-decoration: underline;
+}
 .panel-close {
   background: none;
   border: none;

@@ -2271,7 +2271,8 @@ builds).
   and when the page is hidden.
 
 ### 9.2 Screen and controls
-- **Top bar** (`src/ui/TopBar.tsx`): the title, or "Playing X · n selected" opening its panel.
+- **Top bar** (`src/ui/TopBar.tsx`): the title, or "Playing X · n selected", opening its panel with the camera on its
+  capital; so does the name in a nation's panel (`Hud.onGoToNation`, R283).
 - **Bottom bar** (`src/ui/BottomBar.tsx`): Cancel (when something can be), Diplomacy (on a phone while
   playing), pause, slower, speed, faster, God Mode (and its tool row, §9.4), Map (the map mode menu),
   Director, Statistics, History, Relations, Editor, the date, Settings. The centre panels (History, Relations,

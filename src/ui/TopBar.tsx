@@ -3,7 +3,8 @@ import { t } from './i18n';
 export interface TopBarProps {
   /**
    * The played nation (PLAN 7.176a, the user's request): "Playing {name} · {n} selected" in the
-   * tagline's place, and a click on it opens its panel. None played: the tagline.
+   * tagline's place, and a click on it opens its panel and takes the camera to its
+   * capital (ROADMAP R283). None played: the tagline.
    */
   playing?: { name: string; selected: number; onOpen: () => void } | null;
   /** The date in words and whether the game is paused (ROADMAP R119): shown in the bar at a phone's width, where the bar was empty and the date in the bottom bar's third row. */

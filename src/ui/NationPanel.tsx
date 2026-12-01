@@ -43,7 +43,7 @@ export function NationPanel({
   flagUrl,
   economy,
   onEconomy,
-  onHero,
+  onGoTo, onHero,
 }: {
   /** "Go to country" brought it: on a short phone it leaves a strip of map for the capital (R186, R190). */
   strip?: boolean;
@@ -63,6 +63,8 @@ export function NationPanel({
   /** Its month in parts (PLAN 7.4f34), asked for by `onEconomy(nation)` while the economy tab is open (0: closed). */
   economy?: EconomyBreakdown | null;
   onEconomy?: (nation: number) => void;
+  /** A click on its name (ROADMAP R283): the camera to its capital. */
+  onGoTo?: (() => void) | null;
   /** A click on a living hero's row (PLAN 7.184c): its formation opened on the map and followed. */
   onHero?: ((formation: number) => void) | null;
 }) {
@@ -107,9 +109,15 @@ export function NationPanel({
     <aside class={strip ? 'nation-panel go-strip' : 'nation-panel'} data-testid="nation-panel" data-nation={nation.id}>
       <header class="panel-head">
         {flagUrl ? <img class="panel-flag" data-testid="nation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation.color) }} />}
-        <span class="panel-name" data-testid="nation-name">
-          {displayName(nation.name)}
-        </span>
+        {onGoTo ? (
+          <button type="button" class="panel-name panel-goto" data-testid="nation-name" title={t('panel.goToCapital')} onClick={onGoTo}>
+            {displayName(nation.name)}
+          </button>
+        ) : (
+          <span class="panel-name" data-testid="nation-name">
+            {displayName(nation.name)}
+          </span>
+        )}
         <button class="panel-close" data-testid="nation-close" aria-label={t('panel.close')} onClick={() => onSelect(0)}>
           ×
         </button>

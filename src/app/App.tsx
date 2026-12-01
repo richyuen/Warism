@@ -162,7 +162,7 @@ export function App({
         paused={hud.paused.value}
         playing={
           player && player.nation.value !== 0
-            ? { name: nameOf(player.nation.value) ?? `#${player.nation.value}`, selected: player.selectedCount.value, onOpen: () => hud.onSelectNation(player.nation.value) }
+            ? { name: nameOf(player.nation.value) ?? `#${player.nation.value}`, selected: player.selectedCount.value, onOpen: () => hud.onGoToNation(player.nation.value) }
             : null
         }
       />
@@ -446,6 +446,7 @@ export function App({
       ) : nation && !toolOnMap && !(phone && hud.showRelations.value && hud.relationsOver.value === nation.id) ? (
         <NationPanel
           strip={hud.wentTo.value === nation.id}
+          onGoTo={() => hud.onGoToNation(nation.id)}
           nation={nation}
           byId={byId}
           economy={hud.economy.value?.nation === nation.id ? hud.economy.value.parts : null}
