@@ -646,7 +646,9 @@ function strangers(w: World, seen: Map<number, Stranger>): string[] {
     s.days = rest && !march ? 0 : s.days + 1;
     s.dry = c.supply[f] === 0 ? s.dry + 1 : 0;
     // A march that leads off that ground, to its own or its side's, is its way home.
-    const off = c.moving[f] === 1 && (c.home[f] !== 0 || !foreign(n, w.cells.controller[c.targetCell[f]!]!));
+    // So is one whose next step is (R257d, R275): an Italian division of seed 5 an hour from Italy's ground, bound over it for France.
+    const onto = c.moving[f] === 1 ? (w.cells.controller[w.paths.get(f)?.[c.pathStep[f]! + 1] ?? -1] ?? 0) : 0;
+    const off = c.moving[f] === 1 && (c.home[f] !== 0 || !foreign(n, w.cells.controller[c.targetCell[f]!]!) || (onto !== 0 && !foreign(n, onto) && !w.wars.atWar(n, onto)));
     s.idle = on && !off && c.retreat[f] === 0 && !w.playerOrders.has(f) && homeOf(n) ? s.idle + 1 : 0;
     now.set(f, s);
     if (s.dry === 2 && rest) out.push(`strangers: a formation of ${tag(n)}, in no war, is unfed on ${tag(holder)}'s ground`);

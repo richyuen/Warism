@@ -1513,6 +1513,11 @@ check and the three below are done, with what it finds that does not block, and 
 - [ ] R270 **R94-N3: on some seeds a stage takes a whole allied army off the map in an hour** (2 to 3 January 1942: 39 Italian divisions,
   378k men, on 94713; 19 on 93711, to the pool; before R256 27 divisions on the own seed and 3; `c94_gone.ts none 1941-12-30 10
   ITA`). AT: under 50k men of it on 94713, or a news row that says so; the cause traced first.
+- [x] R275 **The checker's `strangers` reports a division an hour from home** (found by the proof of R262, R270 and R269; seed 5, 9 May 1945: an Italian
+  formation in Carinthia, bound over Italy for France, its next step Italy's own land, which the game leaves to it, R257d). AT: the line gone, nothing of
+  the rule else.
+  - Done (2026-11-30): such a step is on its way, as a march home is. Seed 5 0 lines (1 before), the other five as they were; a wait at that step cannot last, nothing bars
+    a step onto its own side's land.
 - [ ] R271 **R94-N4: at 734 × 343 the chart opened from the ranking lies under it** (15 % of it and its close button; the same on run 93's
   build). AT: `critic/scripts/c94_chartOver.mjs` `covered` 0 and `closeUnder` false there.
 - [ ] R272 **R95-N1: at 734 × 343 the replay with God Mode on leaves a nation's panel with none of its content** (the bottom bar takes 160

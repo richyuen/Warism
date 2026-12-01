@@ -1678,3 +1678,7 @@
 ## 2026-11-30 — R259 (R92-N2): a running game goes on after a lost WebGL context (ADR-1151, ADR-1153)
 
 - `viewAfterLoss.ts`, `game.tsx`. By hand: `contextLost1938` (8). **Next: R262, R269, R270 (the replay's course: one proof).**
+
+## 2026-11-30 — R275: `strangers` leaves a march whose next step is home
+
+- `tests/helpers/historyTrack.ts`. Nothing under `src/`.
