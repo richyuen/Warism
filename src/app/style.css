@@ -770,6 +770,10 @@ textarea,
   border: 1px solid rgba(231, 111, 81, 0.7);
   border-radius: 0.3rem;
   color: #f1e6d2;
+  /* The type it had as a button (R277): the row's widths are measured for it. */
+  font-family: Arial, sans-serif;
+  line-height: normal;
+  text-align: center;
   font-size: 0.75rem;
   cursor: pointer;
 }
@@ -784,6 +788,20 @@ textarea,
   gap: 0.2rem;
   min-width: 0;
   white-space: nowrap;
+}
+/* Buttons in the banner's own look (R277): each side its nation's, the swords the war's. */
+.war-side,
+.war-swords {
+  padding: 0.2rem 0;
+  margin: -0.2rem 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.war-side:hover .war-name {
+  text-decoration: underline;
 }
 /* A side's name on one line, cut short past 11 rem; its allies' count whole beside it (R168, critic run 79: the random
    world's names wrapped mid-phrase, "Orientale & / 1 ⚔ Diffa & / 2"). */

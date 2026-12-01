@@ -11,17 +11,21 @@
  * and nothing of the hour's deployments changes (`deployOf` fills its cache, as the snapshot
  * does).
  */
-import type { WarBattle } from '../../shared/protocol';
+import type { WarBattle, WarPlace } from '../../shared/protocol';
 import type { World } from '../world';
 import { cellDist, CONTACT_CELLS, contactsOf, deployOf, elementIndex, slotCount, wrapDx } from './elements';
+import { frontierOf, frontNeighbours } from './territory';
 
 export type WarBattleSite = Omit<WarBattle, 'tick'>;
 
-/** The largest battle of war `warId` (the leaders' before their allies'; then by the men of its smaller side, then of both; of equals, the one with the lowest formation id), or null when none of its formations are in contact across its sides. */
-export function largestBattle(world: World, warId: number): WarBattleSite | null {
+/** The largest battle of war `warId` (the leaders' before their allies'; then by the men of its smaller side, then of both; of equals, the one with the lowest formation id), or null when none of its formations are in contact across its sides. Of `nation`'s battles alone, when one is given (R277): the pair looked at has a formation of it. */
+export function largestBattle(world: World, warId: number, nation = 0): WarBattleSite | null {
   const all = battlesOf(world, warId);
   if (all === null) return null;
-  const { battles, members, pairs, find, sideOf, leads, facing } = all;
+  const of = (f: number): boolean => nation === 0 || world.formations.cols.nation[f] === nation;
+  const { battles, members, find, sideOf, leads, facing } = all;
+  const pairs = all.pairs.filter(([a, b]) => of(a) || of(b));
+  const its = new Set(pairs.map(([a]) => find(a)));
   const c = world.formations.cols;
   const w = world.cells.w;
   const larger = (x: WarBattleGroup, than: WarBattleGroup): boolean => {
@@ -32,8 +36,9 @@ export function largestBattle(world: World, warId: number): WarBattleSite | null
     return d > 0 || (d === 0 && x.root < than.root);
   };
   let top: WarBattleGroup | null = null;
-  for (const g of battles) if (top === null || larger(g, top)) top = g;
-  const root = top!.root;
+  for (const g of battles) if (its.has(g.root) && (top === null || larger(g, top))) top = g;
+  if (top === null) return null;
+  const { root } = top as WarBattleGroup;
   const count: [number, number] = [0, 0];
   const strength: [number, number] = [0, 0];
   for (const f of members) {
@@ -68,6 +73,77 @@ export function largestBattle(world: World, warId: number): WarBattleSite | null
   // unfolded (`slotPlace`). On a map with edges both blocks are on it and the fold does nothing.
   const dx = wrapDx(world, pa[0], pb[0]);
   return { war: warId, x: (((pa[0] + dx / 2) % w) + w) % w, y: (pa[1] + pb[1]) / 2, span: [Math.abs(dx), Math.abs(pb[1] - pa[1])], formations: [a, b], count, men: strength };
+}
+
+/** A front's thick is looked for in squares of this many cells a side (R277). */
+const FRONT_SQUARE = 8;
+
+/**
+ * Where the camera goes for `nation`'s part of war `warId`, or for the war (nation 0; ROADMAP R277, the user's report: a
+ * click on a banner with no battle of the hour went nowhere, and always for the first nation). In this order: the
+ * nation's largest battle (the war's, for none); its front line; a nation with neither, its capital. A front line is the
+ * cells of the nation (of either side, for none) that touch the other side's over land or a crossing; it is shown where
+ * the most men of the two sides stand about it. Reads only.
+ */
+export function warPlace(world: World, warId: number, nation: number): WarPlace | null {
+  const war = world.wars.list.find((x) => x.id === warId);
+  if (!war) return null;
+  const sideOf = new Map<number, number>();
+  war.sides.forEach((s, i) => s.forEach((n) => sideOf.set(n, i)));
+  if (nation !== 0 && !sideOf.has(nation)) return null;
+  const b = largestBattle(world, warId, nation);
+  if (b) return { kind: 'battle', x: b.x, y: b.y, span: b.span };
+  const { w, controller } = world.cells;
+  const loop = world.settings.loopingMap;
+  const bw = Math.ceil(w / FRONT_SQUARE);
+  const squareAt = (x: number, y: number): number => Math.floor(y / FRONT_SQUARE) * bw + Math.floor(x / FRONT_SQUARE);
+  const squares = new Map<number, number[]>();
+  const nb: number[] = [];
+  for (const c of frontierOf(world)) {
+    const n = controller[c]!;
+    const s = sideOf.get(n);
+    if (s === undefined || (nation !== 0 && n !== nation)) continue;
+    if (!frontNeighbours(world, c, nb).some((k) => sideOf.get(controller[k]!) === 1 - s)) continue;
+    const k = squareAt(c % w, Math.floor(c / w));
+    const list = squares.get(k);
+    if (list) list.push(c);
+    else squares.set(k, [c]);
+  }
+  if (squares.size > 0) {
+    const f = world.formations.cols;
+    const men = new Map<number, number>();
+    world.formations.forEach((id) => {
+      if (!sideOf.has(f.nation[id]!) || world.offLand(id)) return;
+      const k = squareAt(f.x[id]!, f.y[id]!);
+      men.set(k, (men.get(k) ?? 0) + f.strength[id]!);
+    });
+    // The square with the most men in it and the eight about it; of equals the longest front, then the first.
+    let best = -1;
+    let bestMen = -1;
+    for (const [k, cells] of squares) {
+      const sx = k % bw;
+      const sy = Math.floor(k / bw);
+      let m = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = loop ? (sx + dx + bw) % bw : sx + dx;
+          if (x >= 0 && x < bw) m += men.get((sy + dy) * bw + x) ?? 0;
+        }
+      }
+      if (m > bestMen || (m === bestMen && cells.length > squares.get(best)!.length)) [best, bestMen] = [k, m];
+    }
+    // Its cell nearest the middle of the square's front: on the line, not beside a bend of it.
+    const cells = squares.get(best)!;
+    const mx = cells.reduce((t, c) => t + (c % w), 0) / cells.length;
+    const my = cells.reduce((t, c) => t + Math.floor(c / w), 0) / cells.length;
+    const d = (c: number): number => Math.abs((c % w) - mx) + Math.abs(Math.floor(c / w) - my);
+    const at = cells.reduce((p, c) => (d(c) < d(p) ? c : p));
+    return { kind: 'front', x: (at % w) + 0.5, y: Math.floor(at / w) + 0.5, span: [FRONT_SQUARE, FRONT_SQUARE] };
+  }
+  if (nation === 0) return null;
+  const [x, y] = [world.nations.cols.capitalX[nation]!, world.nations.cols.capitalY[nation]!];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { kind: 'capital', x, y, span: [FRONT_SQUARE, FRONT_SQUARE] };
 }
 
 /**

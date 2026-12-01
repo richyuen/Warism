@@ -2305,8 +2305,10 @@ builds).
   by the cells' controller (`heldAreas`, R78e); shares and the sweep count land owned (ADR-52). A nuclear
   strike's row names the nearest city of the struck land's holder within 12 cells, else the nearest of any.
 - **War banners** (`src/ui/WarBanners.tsx`): at most `MAX_BANNERS` (6, `PHONE_BANNERS` 2 on a phone) and
-  "+N": the sides' leaders and allies ("& 2", R162), the score, swords lit while it has a battle; a click flies to the
-  war's battle (up to `BATTLE_VIEW_MAX_M` 250 m/px). The row (`heldRow`): the played nation's wars, then those fought
+  "+N": the sides' leaders and allies ("& 2", R162), the score, swords lit while it has a battle; a click on a side's name
+  selects its leader and flies to its part of the war (`warPlace`, R277 [ADR-1210]: its largest battle, else its front line where the
+  most men stand, else its capital); one elsewhere selects the attackers' leader and flies to the war's battle, else its
+  front (up to `BATTLE_VIEW_MAX_M` 250 m/px). The row (`heldRow`): the played nation's wars, then those fought
   in ten days, by size; a place taken is held `HOLD_TICKS` (20 days, R132), but a war gone quiet yields to a fought
   one (R148), and one with no battle for `STILL_TICKS` (3 days) to one in battle now behind "+N" (R161). A desk's
   closed row stands on the bar's centre when its banners fit there, else in the middle of the band free beside it

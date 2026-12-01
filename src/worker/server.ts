@@ -27,7 +27,7 @@ import { Lives } from './lives';
 import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
-import { largestBattle, warsWithBattle } from '../sim/systems/warBattle';
+import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
 import { heroHealth, heroWaits } from '../sim/systems/heroes';
@@ -521,6 +521,12 @@ export class SimServer {
         const site = Number.isInteger(msg.war) ? largestBattle(world, msg.war) : null;
         const battle: WarBattle | null = site ? { ...site, tick: world.tick } : null;
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
+        break;
+      }
+      case 'warPlace': {
+        const { world } = this.requireSim();
+        const place = Number.isInteger(msg.war) && Number.isInteger(msg.nation) ? warPlace(world, msg.war, msg.nation) : null;
+        this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(place)), false);
         break;
       }
       case 'stats': {

@@ -22,6 +22,22 @@ Rules:
   of `src/`, so `vitest related` leaves them out, and `loopBounds` was red on `main` from 111a69dc (29 November 2026) until the next full
   run. AT: a change in `src/` that breaks one of the three is red in `npm run check` (a test of the gate, red before); their cost in the gate's time.
 
+## Batch 65 — fun and accessible: the user's pick of 1 December 2026 (ADR-1210), taken before Batch 64's item
+
+- [x] R277 **The war indicator: each nation answers a click, and the camera goes to a front** (the user's report). AT: the second name of a
+  banner selects that nation and flies to its part of the war; a war with no battle of the hour flies to its front line.
+  - Done: `warPlace`; `warBattle.test.ts` (14), `toBattle1938` (both names, both wars), `warBannerRows1938` 18 of 18.
+- [ ] R278 **The title's three starts, and nations to play** (ideas 9 and 10). AT: a first visit starts each of Watch history, Play a
+  nation and Random chaos in one click with no option shown; Watch and Random run with the director on; Play opens with the
+  chosen nation taken and in view, paused; every option of today's form is behind "Advanced"; the cards' buttons on the first screen of a desk, each 28 px or more on a phone.
+- [ ] R279 **The director says what it shows** (idea 1). AT: over 90 s of seeds 7 and 1938 every cut has its caption, shown while the
+  camera is there, gone with the director; under no panel at 1280 × 720 and 390 × 844.
+- [ ] R280 **Headlines before tallies** (idea 2). AT: the ticker's rows hold no month's air tally and no carrier strike while a headline of the last 30 days is there;
+  History opens without the tallies ("Reports" shows them), its exports whole.
+- [ ] R281 **Your nation's alerts** (idea 3). AT: with a nation played, a war declared on it or by it, a war it joined (and why), its capital taken, a peace of its own: each an alert with Show and Pause, once, within a second of the stats; none with no nation played, none told again on a load.
+- [ ] R282 **Simple command: a front held, attacked with or pulled back from** (idea 12). AT: in a held world the player's army on a front told Hold
+  orders no march onto enemy land, told Attack it does at a ratio the AI would hold at, told Pull back it stands 4 cells or more behind the line in 10 days; saved, loaded and replayed alike; no other nation's plan changes (the pin).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

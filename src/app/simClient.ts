@@ -13,7 +13,7 @@ import type { EconomyBreakdown, RefusedBase, SeaHint } from '../shared/protocol'
 import type {
   FromWorker,
   FormationDetail,
-  WarBattle,
+  WarBattle, WarPlace,
   Inspection,
   PoliticalBuildResult,
   ProvinceBuildResult,
@@ -499,6 +499,13 @@ export class SimClient {
     const r = await this.status({ type: 'warBattle', war });
     if (!r.bytes) throw new Error('warBattle reply without bytes');
     return JSON.parse(new TextDecoder().decode(r.bytes)) as WarBattle | null;
+  }
+
+  /** Where the camera goes for `nation`'s part of war `war`, or for the war (nation 0; ROADMAP R277); null for nowhere. */
+  async warPlace(war: number, nation: number): Promise<WarPlace | null> {
+    const r = await this.status({ type: 'warPlace', war, nation });
+    if (!r.bytes) throw new Error('warPlace reply without bytes');
+    return JSON.parse(new TextDecoder().decode(r.bytes)) as WarPlace | null;
   }
 
   /** JSON summary of the world (PLAN 1.32; tests and the critic). */

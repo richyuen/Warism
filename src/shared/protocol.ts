@@ -99,6 +99,7 @@ export type ToWorker =
   | { type: 'economy'; reqId: number; nation: number }
   /** PLAN 2.14e: the largest battle of war `war` as JSON `WarBattle` in the reply bytes (`null` when it has none). */
   | { type: 'warBattle'; reqId: number; war: number }
+  | { type: 'warPlace'; reqId: number; war: number; nation: number }
   /** PLAN 1.34b: the statistics series as raw f32 bytes (SERIES_STRIDE records: `chartRows`, PLAN 5.11c). */
   | { type: 'stats'; reqId: number }
   | { type: 'save'; reqId: number }
@@ -862,6 +863,18 @@ export interface WarBattle {
   /** Formations and men of the battle: [attackers, defenders]. */
   count: [number, number];
   men: [number, number];
+}
+
+/**
+ * Reply to `warPlace` (ROADMAP R277): where the camera goes for a nation's part of a war, or for the war (nation 0): its
+ * largest battle, the thick of its front line, or (a nation with neither) its capital.
+ */
+export interface WarPlace {
+  kind: 'battle' | 'front' | 'capital';
+  x: number;
+  y: number;
+  /** How far across the view shows, in cells (as `WarBattle.span`). */
+  span: [number, number];
 }
 
 /** Reply to `inspect` (PLAN 1.32): enough sim state to assert God Mode effects. */

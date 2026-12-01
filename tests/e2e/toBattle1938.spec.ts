@@ -112,12 +112,12 @@ test('a click on a war\'s banner brings its largest battle into view', async ({ 
   expect(r! - g!, "a battle's banner is red").toBeGreaterThan(25);
   expect(Math.max(qr!, qg!, qb!) - Math.min(qr!, qg!, qb!), "a quiet war's is grey").toBeLessThan(10);
   await page.getByTestId('war-banners').screenshot({ path: path.join(out, 'to-battle-banners.png') });
-  await quiet.click();
+  await quiet.getByTestId('war-swords').click();
   await expect(page.getByTestId('nation-panel')).toHaveAttribute('data-nation', String(BRA));
   await settle(page);
   expect(await page.evaluate(() => ({ ...window.__warsim!.view!.controller.cam }))).toEqual(start.cam);
 
-  await banner.click();
+  await banner.getByTestId('war-swords').click();
 
   // PLAN 2.14f5b4 (ADR-97): the camera flies there. Every frame of the view's own loop from the
   // flight's first to its last: the zoom only grows, and there are frames on the way.
@@ -210,9 +210,30 @@ test('a click on a war\'s banner brings its largest battle into view', async ({ 
   console.log(`banner of war ${war}: to (${seen.battle.x.toFixed(2)}, ${seen.battle.y.toFixed(2)}) at ${seen.m.toFixed(1)} m/px; the battle has ${seen.battle.count[0]} + ${seen.battle.count[1]} formations, ${seen.battle.men[0]} + ${seen.battle.men[1]} men; ${seen.a.on} and ${seen.b.on} elements of the two in the middle on the screen`);
   await page.screenshot({ path: path.join(out, 'to-battle.png') });
 
+  // R277: the second nation of the banner is a button of its own: its panel, and its part of the war.
+  const go = async (b: typeof banner, side: 0 | 1): Promise<{ selected: number; cx: number; cy: number; m: number }> => {
+    await page.evaluate((cam) => window.__warsim!.view!.controller.set(cam), start.cam);
+    await b.getByTestId('war-side').nth(side).click();
+    await page.waitForFunction((m0) => !window.__warsim!.view!.controller.animating && window.__warsim!.view!.metresPerPx < m0 / 2, start.m, { timeout: 20_000 });
+    return page.evaluate(() => ({ selected: window.__warsim!.hud.selected.value, cx: window.__warsim!.view!.controller.cam.cx, cy: window.__warsim!.view!.controller.cam.cy, m: window.__warsim!.view!.metresPerPx }));
+  };
+  for (const [side, nation] of [[1, POL], [0, GER]] as const) {
+    const at = await go(banner, side);
+    expect(at.selected).toBe(nation);
+    expect(Math.hypot(at.cx - seen.battle.x, at.cy - seen.battle.y), 'each side to the battle of the two').toBeLessThan(2);
+    expect(at.m).toBeLessThan(250);
+  }
+  // A war with no front: a side's name goes to its capital.
+  for (const [side, nation] of [[1, MEX], [0, BRA]] as const) {
+    const at = await go(quiet, side);
+    expect(at.selected).toBe(nation);
+    const cap = await page.evaluate((id) => window.__warsim!.view!.capitalOf(id), nation);
+    expect(Math.hypot(at.cx - cap![0], at.cy - cap![1])).toBeLessThan(1);
+  }
+
   // A key of the camera's ends the flight where it is: the user has the camera, and it does not go on to the battle.
   await page.evaluate((cam) => window.__warsim!.view!.controller.set(cam), start.cam);
-  await banner.click();
+  await banner.getByTestId('war-swords').click();
   await page.waitForFunction((m0) => window.__warsim!.view!.controller.animating && window.__warsim!.view!.metresPerPx < m0 / 2, start.m, { timeout: 20_000 });
   await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(150);
@@ -268,7 +289,7 @@ test('weeks into Germany against Poland the banner leads to two formations front
   expect(start.elements).toBe(0);
   const banner = page.locator(`[data-testid="war-banner"][data-war="${war}"]`);
   await expect(banner).toHaveCount(1, { timeout: 20_000 });
-  await banner.click();
+  await banner.getByTestId('war-swords').click();
   await page.waitForFunction((m0) => window.__warsim!.view!.metresPerPx < m0 / 10, start.m, { timeout: 20_000 });
   // A flight (PLAN 2.14f5b4): what follows is asked of where it ends.
   await page.waitForFunction(() => !window.__warsim!.view!.controller.animating, null, { timeout: 20_000 });

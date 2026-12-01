@@ -153,14 +153,18 @@ export class Hud {
   readonly airHolders = signal<{ id: number; zones: number }[]>([]);
   readonly airHover = signal<{ holder: number } | null>(null);
 
-  /** To the largest battle of war `war` (a click on its banner, PLAN 2.14e). A war with no formations in contact leaves the camera where it is. */
-  toBattle(war: number): void {
+  /**
+   * To war `war` (a click on its banner, PLAN 2.14e), or to `nation`'s part of it (a click on that side's name, ROADMAP
+   * R277): its largest battle, else its front line; a nation with neither, its capital. Nowhere to go: the camera stays.
+   */
+  toWar(war: number, nation = 0): void {
     // The player's act, a battle found or none: the director's camera handed back at the click (R146).
     this.director.stop();
     void this.sim
-      .warBattle(war)
-      .then((b) => {
-        if (b) this.onShowBattle(b.x, b.y, b.span);
+      .warPlace(war, nation)
+      .then((p) => {
+        if (p?.kind === 'capital') this.onShowPlace(p.x, p.y);
+        else if (p) this.onShowBattle(p.x, p.y, p.span);
       })
       .catch(() => {
         /* the worker is gone or busy with a load: the camera stays */

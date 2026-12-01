@@ -6,7 +6,7 @@ import type { FromWorker, Inspection, WarBattle } from '../../src/shared/protoco
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { cellDist, contactsOf, deployOf, destroyFormation, elementIndex, elementPlace, slotCount } from '../../src/sim/systems/elements';
-import { battlesOf, largestBattle, warsWithBattle, type WarBattleSite } from '../../src/sim/systems/warBattle';
+import { battlesOf, largestBattle, warPlace, warsWithBattle, type WarBattleSite } from '../../src/sim/systems/warBattle';
 import type { World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 import { assets1938 } from '../helpers/earth';
@@ -425,6 +425,58 @@ describe('the largest battle of a war on a front of 60 days (PLAN 2.14f5a)', () 
     expect(lastDay).toBeGreaterThan(0);
     // The banner's sign of a battle (ADR-96) and the click agree, every time.
     expect(n.known).toBe(n.asked);
+  });
+});
+
+describe('where the camera goes for a nation of a war (ROADMAP R277)', () => {
+  it('each side to its own battle, and an ally to its own, not the leaders', () => {
+    const { s, w, north } = game();
+    addDivision(w, GER, north[0], north[1]);
+    addDivision(w, POL, north[0] + 1, north[1]);
+    const czech = borders(w, CZS)[0]!;
+    addDivision(w, CZS, czech[0], czech[1]);
+    addDivision(w, POL, czech[0] + 1, czech[1]);
+    s.command({ kind: 'declareWar', attacker: GER, defender: POL });
+    s.step(1);
+    const war = w.wars.list.find((x) => x.sides[0].includes(GER) && x.sides[1].includes(POL))!;
+    if (!war.sides[0].includes(CZS)) war.sides[0].push(CZS);
+    w.wars.changed();
+    s.step(2);
+    const at = (n: number) => warPlace(w, war.id, n)!;
+    expect(at(GER).kind).toBe('battle');
+    expect(Math.hypot(at(GER).x - north[0] - 0.5, at(GER).y - north[1])).toBeLessThan(2);
+    expect(at(CZS).kind).toBe('battle');
+    expect(Math.hypot(at(CZS).x - czech[0] - 0.5, at(CZS).y - czech[1])).toBeLessThan(2);
+    expect(at(POL).kind).toBe('battle');
+    // The war's is the banner's largest battle; a nation outside the war has nowhere.
+    expect(at(0)).toMatchObject({ x: largestBattle(w, war.id)!.x, y: largestBattle(w, war.id)!.y });
+    expect(warPlace(w, war.id, nationId('BRA'))).toBeNull();
+    expect(warPlace(w, -1, GER)).toBeNull();
+  });
+
+  it('with no battle, to the front where the men stand; with no front, to the capital; and changes nothing', () => {
+    const { s, w, north } = game();
+    addDivision(w, POL, north[0] + 4, north[1]);
+    s.command({ kind: 'declareWar', attacker: GER, defender: POL });
+    s.command({ kind: 'declareWar', attacker: nationId('BRA'), defender: nationId('MEX') });
+    s.step(1);
+    const war = warOf(w, GER, POL);
+    expect(largestBattle(w, war)).toBeNull();
+    const hash = s.hash();
+    for (const n of [0, GER, POL]) {
+      const p = warPlace(w, war, n)!;
+      expect(p.kind, String(n)).toBe('front');
+      // On the line itself, the asked nation's own cell of it, and by the one division there is.
+      const c = Math.floor(p.y) * w.cells.w + Math.floor(p.x);
+      expect(n === 0 ? [GER, POL] : [n]).toContain(w.cells.controller[c]);
+      const other = w.cells.controller[c] === GER ? POL : GER;
+      expect([c - 1, c + 1, c - w.cells.w, c + w.cells.w].some((k) => w.cells.controller[k] === other)).toBe(true);
+      expect(Math.hypot(p.x - north[0], p.y - north[1])).toBeLessThan(24);
+    }
+    const overseas = warOf(w, nationId('BRA'), nationId('MEX'));
+    expect(warPlace(w, overseas, 0)).toBeNull();
+    for (const tag of ['BRA', 'MEX']) expect(warPlace(w, overseas, nationId(tag))).toMatchObject({ kind: 'capital', x: w.nations.cols.capitalX[nationId(tag)] });
+    expect(s.hash()).toBe(hash);
   });
 });
 

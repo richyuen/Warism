@@ -137,8 +137,9 @@ const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
 /**
  * War banners (PLAN 1.31b): one per active war above the bottom bar, side leaders with their
- * colours, ally counts and a score bar (attackers' share). Clicking selects the attacker leader
- * and brings the war's largest battle into view (`onBattle`, PLAN 2.14e). The swords are lit
+ * colours, ally counts and a score bar (attackers' share). A click on a side's name selects its leader and goes to its
+ * part of the war; one elsewhere on the banner selects the attacker leader and goes to the war's largest battle, else
+ * its front (`onWar`, PLAN 2.14e, ROADMAP R277). The swords are lit
  * while the war has a battle to go to and dim while it has none (PLAN 2.14f5b3, ADR-96).
  */
 /**
@@ -192,7 +193,7 @@ function PeaceLine({ peace, byId }: { peace: PeaceWhy; byId: Map<number, NationS
   );
 }
 
-export function WarBanners({ wars, byId, onSelect, onBattle, phone = false, player = 0, tick = 0, world = 0, peace }: { wars: WarStat[]; byId: Map<number, NationStat>; onSelect: (id: number) => void; onBattle: (war: number) => void; phone?: boolean; /** The nation played, 0 for none: its wars are the first banners (ROADMAP R121). */ player?: number; /** The stats' tick: how long a banner has held its place (ROADMAP R132). */ tick?: number; /** The stats' world number (a new game, a load). */ world?: number; /** A world of few nations at peace and why (R216): said in the row's place while there is no war. */ peace?: PeaceWhy | undefined }) {
+export function WarBanners({ wars, byId, onSelect, onWar, phone = false, player = 0, tick = 0, world = 0, peace }: { wars: WarStat[]; byId: Map<number, NationStat>; onSelect: (id: number) => void; /** To a war, or to one nation's part of it (R277). */ onWar: (war: number, nation?: number) => void; phone?: boolean; /** The nation played, 0 for none: its wars are the first banners (ROADMAP R121). */ player?: number; /** The stats' tick: how long a banner has held its place (ROADMAP R132). */ tick?: number; /** The stats' world number (a new game, a load). */ world?: number; /** A world of few nations at peace and why (R216): said in the row's place while there is no war. */ peace?: PeaceWhy | undefined }) {
   const [opened, setOpened] = useState(false);
   // Their height, for the ticker to stand above them while they are opened on a phone (R156; R126 had it give way).
   const root = useRef<HTMLDivElement>(null);
@@ -343,12 +344,23 @@ export function WarBanners({ wars, byId, onSelect, onBattle, phone = false, play
     else steady();
   });
   if (wars.length === 0) return peace ? <PeaceLine peace={peace} byId={byId} /> : null;
-  const side = (ids: number[]) => {
+  const side = (war: number, ids: number[]) => {
     const lead = byId.get(ids[0] ?? 0);
     const name = lead ? displayName(lead.name) : '?';
     const short = [...name].length <= SHORT_NAME;
     return (
-      <span class="war-side">
+      <button
+        type="button"
+        class="war-side"
+        data-testid="war-side"
+        data-nation={ids[0] ?? 0}
+        title={t('wars.toSide', { name })}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(ids[0] ?? 0);
+          onWar(war, ids[0] ?? 0);
+        }}
+      >
         <span class="chip-swatch" style={{ background: hex(lead?.color ?? 0x777777) }} />
         {/* On one line, a long name cut short and its count whole (R168, critic run 79: "Chukotka Autonomous / Okrug & / 3").
             A short name is never cut, a long one keeps its first letters (R174, critic run 80: on a phone "J… & 2 ⚔ C… & 1"). */}
@@ -361,7 +373,7 @@ export function WarBanners({ wars, byId, onSelect, onBattle, phone = false, play
             {t('wars.alliesShort', { n: ids.length - 1 })}
           </span>
         ) : null}
-      </span>
+      </button>
     );
   };
   // Which wars the one row is for (ROADMAP R121; critic run 73, R73-N1): the played nation's own first; then a war
@@ -411,18 +423,21 @@ export function WarBanners({ wars, byId, onSelect, onBattle, phone = false, play
   return (
     <div ref={root} class={opened ? 'war-banners opened' : 'war-banners'} data-testid="war-banners">
       {newest.map((w) => (
-        <button key={w.id} class={w.battle ? 'war-banner' : 'war-banner war-quiet'} data-testid="war-banner" data-war={w.id} data-battle={w.battle ? '1' : '0'} data-death={w.toDeath[0] || w.toDeath[1] ? '1' : '0'} title={`${t('wars.who', { a: sideName(w.attackers), d: sideName(w.defenders) })}
+        <div key={w.id} role="group" class={w.battle ? 'war-banner' : 'war-banner war-quiet'} data-testid="war-banner" data-war={w.id} data-battle={w.battle ? '1' : '0'} data-death={w.toDeath[0] || w.toDeath[1] ? '1' : '0'} title={`${t('wars.who', { a: sideName(w.attackers), d: sideName(w.defenders) })}
 ${t(w.score > 0 ? 'wars.scoreAttackers' : w.score < 0 ? 'wars.scoreDefenders' : 'wars.scoreEven', { n: Math.abs(Math.round(w.score)) })}
 ${t(w.battle ? 'wars.toBattle' : 'wars.noBattle')}${deathLine(w)}`}
           onClick={() => {
             onSelect(w.attackers[0] ?? 0);
-            onBattle(w.id);
+            onWar(w.id);
           }}
         >
           <span class="war-title">
-            {side(w.attackers)}
-            <span class="war-swords">{'⚔'}</span>
-            {side(w.defenders)}
+            {side(w.id, w.attackers)}
+            {/* The banner's own click, for the keyboard: the event goes on to it. */}
+            <button type="button" class="war-swords" data-testid="war-swords" aria-label={t(w.battle ? 'wars.toBattle' : 'wars.noBattle')}>
+              {'⚔'}
+            </button>
+            {side(w.id, w.defenders)}
             <span class="war-score-n" data-testid="war-score-n">{Math.round(w.score) > 0 ? `+${Math.round(w.score)}` : String(Math.round(w.score))}</span>
             {/* A war to the death marked where a phone sees it, not in the title alone (R156, critic run 76). */}
             {w.toDeath[0] || w.toDeath[1] ? (
@@ -440,7 +455,7 @@ ${t(w.battle ? 'wars.toBattle' : 'wars.noBattle')}${deathLine(w)}`}
             <span class="war-score-fill" style={{ width: `${Math.max(0, Math.min(100, 50 + w.score / 2))}%` }} />
             <span class="war-score-mid" />
           </span>
-        </button>
+        </div>
       ))}
       {opened || wars.length > shown ? (
         <button type="button" class="war-more war-more-btn" data-testid="war-more" aria-expanded={opened} title={t(opened ? 'wars.fewer' : 'wars.more')} onClick={() => setOpened(!opened)}>
