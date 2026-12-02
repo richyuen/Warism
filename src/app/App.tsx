@@ -5,6 +5,7 @@ import { MapTooltip } from '../ui/MapTooltip';
 import { NationMenu, NationMenuNotice } from '../ui/NationMenu';
 import { allyWhy, standingOf } from '../ui/standing';
 import { peaceVerdict } from '../shared/peace';
+import type { FrontStance } from '../shared/commands';
 import { FormationPanel } from '../ui/FormationPanel';
 import { HistoryPanel } from '../ui/HistoryPanel';
 import { TimeLapseBar } from '../ui/TimeLapseBar';
@@ -564,6 +565,16 @@ export function App({
                     ? { release: true, onClick: () => (player.closeMenu(), player.release()) }
                     : { release: false, onClick: () => (player.closeMenu(), player.take(m.nation)) }
                 }
+                front={(() => {
+                  // The played nation's land front with this enemy (R285), as the Actions tab has it.
+                  const fr = me !== 0 && me === played && war ? stats.fronts?.find((f) => f.enemy === m.nation) : undefined;
+                  if (!fr) return null;
+                  return {
+                    stance: fr.stance,
+                    why: (stats.playerAi & 1) === 0 ? t('act.frontsArmy') : '',
+                    onOrder: (stance: FrontStance) => player.menuCommand({ kind: 'setFrontOrder', nation: me, target: m.nation, stance }),
+                  };
+                })()}
                 onGoTo={
                   m.chip
                     ? () => {

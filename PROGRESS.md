@@ -46,3 +46,8 @@
 
 - The user's report: a played nation's panel in God Mode has five tabs, and the row of equal shares ran out of the panel. The tabs share by their
   words and wrap where five do not fit.
+
+## 2026-12-01 — R285: the front orders in the enemy's menu
+
+- The user's request. The menu of an enemy with a land front of the played nation's has R282's four orders under "Your front with it",
+  read from the same `fronts` the Actions tab has; an order closes the menu, as its other commands do. On a phone the buttons were 19 px: 28 px.

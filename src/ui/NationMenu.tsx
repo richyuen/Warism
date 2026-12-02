@@ -1,4 +1,4 @@
-import type { Refusal } from '../shared/commands';
+import { FrontStance, type Refusal } from '../shared/commands';
 import type { PeaceVerdict } from '../shared/peace';
 import { REFUSAL_KEY } from './GodTab';
 import { t } from './i18n';
@@ -50,9 +50,20 @@ export interface NationMenuProps {
   god: GodItems | null;
   /** "Go to country", first (PLAN 7.175f: the menu of an Overview chip): selects it and goes there. */
   onGoTo?: (() => void) | null;
+  /** The played nation's order to its land front with this enemy (ROADMAP R285; the Actions tab's Fronts, R282): the order now,
+   *  why the buttons are greyed ('' when they are not), and the giving of one. */
+  front?: { stance: FrontStance; why: string; onOrder: (stance: FrontStance) => void } | null;
   /** Last (PLAN 7.177b): "Take control" of another nation, or "Release control" of the one played. */
   control?: { release: boolean; onClick: () => void } | null;
 }
+
+/** The orders to a front, in the order shown (`FrontStance`; as the Actions tab's). */
+const STANCES = [
+  ['auto', FrontStance.auto],
+  ['attack', FrontStance.attack],
+  ['hold', FrontStance.hold],
+  ['back', FrontStance.back],
+] as const;
 
 /** The menu's width, CSS px, and its height for `items` buttons: it is kept inside the window. */
 const MENU_W = 200;
@@ -71,7 +82,7 @@ function placed(x: number, y: number, w: number, h: number): { left: string; top
  * war with it) and propose an alliance, the Actions tab's commands for that nation; with God Mode
  * on, God's diplomacy too (PLAN 7.175e).
  */
-export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, god, onGoTo, control }: NationMenuProps) {
+export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, god, onGoTo, control, front }: NationMenuProps) {
   const btn = (id: string, label: string, onClick: () => void, opts: { disabled?: boolean; title?: string | undefined; active?: boolean; force?: boolean } = {}) => (
     <button type="button" class={opts.active ? 'god-btn active' : 'god-btn'} role="menuitem" data-testid={id} data-force={opts.force === undefined ? undefined : opts.force ? 1 : 0} disabled={opts.disabled} title={opts.title} onClick={onClick}>
       {label}
@@ -96,7 +107,7 @@ export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, 
       ].filter((b) => b !== null)
     : [];
   return (
-    <div class="nation-menu" data-testid="nation-menu" role="menu" style={placed(x, y, MENU_W, menuHeight(items.length + godItems.length + (control ? 1 : 0)))} onContextMenu={(e) => e.preventDefault()}>
+    <div class="nation-menu" data-testid="nation-menu" role="menu" style={placed(x, y, MENU_W, menuHeight(items.length + godItems.length + (control ? 1 : 0) + (front ? 3 : 0)))} onContextMenu={(e) => e.preventDefault()}>
       <div class="nation-menu-title">
         {flagUrl ? <img class="nation-menu-flag" src={flagUrl} alt="" /> : null}
         <span data-testid="nation-menu-name">{displayName(name)}</span>
@@ -107,6 +118,18 @@ export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, 
         </div>
       ) : null}
       {items}
+      {front ? (
+        <div class="nation-menu-god nation-menu-front" data-testid="nation-menu-front" data-stance={front.stance}>
+          <div class="nation-menu-sub" title={front.why || t('act.frontsHint')}>
+            {t('menu.front')}
+          </div>
+          <div class="nation-menu-front-orders" role="group" aria-label={t('menu.front')}>
+            {STANCES.map(([key, stance]) =>
+              btn(`nation-menu-front-${key}`, t(`act.front.${key}`), () => front.onOrder(stance), { active: front.stance === stance, disabled: front.why !== '', title: front.why || t(`act.frontHint.${key}`) }),
+            )}
+          </div>
+        </div>
+      ) : null}
       {godItems.length > 0 ? (
         <div class="nation-menu-god" data-testid="nation-menu-god">
           <div class="nation-menu-sub">{t('bar.god')}</div>

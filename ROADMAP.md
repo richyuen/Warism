@@ -49,6 +49,10 @@ Rules:
 - [x] R284 **A nation panel's tabs all whole** (the user's report, 1 December 2026: playing a nation with God Mode on, "God" ran out of the
   panel). AT: the five tabs inside the panel, none cut, at a desk, a narrow desk and a phone.
   - Done: `panelTabs1938.spec.ts`, red on HEAD.
+- [x] R285 **The front orders in the enemy's menu** (the user's request, 1 December 2026). AT: a right-click on the ground of an enemy the
+  played nation has a land front with gives R282's four orders, the one given lit; none in a menu of a nation at peace; greyed, with why,
+  while the army's AI is off; the menu inside the screen on a phone, its buttons 24 px or more.
+  - Done: `frontMenu1938.spec.ts`, red on HEAD.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

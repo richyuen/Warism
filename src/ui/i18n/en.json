@@ -927,6 +927,7 @@
   "act.production": "Production",
   "act.build": "Build",
   "act.fronts": "Fronts",
+  "menu.front": "Your front with it",
   "act.frontsHint": "What your army does against each enemy it faces. Its AI gives the marches.",
   "act.frontsArmy": "Tick Army below: its AI carries these orders out.",
   "act.frontShow": "Show this front",

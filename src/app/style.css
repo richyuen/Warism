@@ -3132,6 +3132,17 @@ button.unit-icon.on {
 .nation-menu .god-btn {
   text-align: left;
 }
+/* The played nation's order to its front with this enemy (ROADMAP R285): two by two, the order given lit. */
+.nation-menu-front-orders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.nation-menu-front-orders .god-btn {
+  text-align: center;
+  white-space: nowrap;
+  min-height: 28px;
+}
 .nation-menu-notice {
   pointer-events: none;
 }

@@ -2367,7 +2367,7 @@ builds).
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,
 `nationStats.fronts`: both armies' men about it), its name the camera's way there, and its order (`setFrontOrder`: AI decides, Attack,
-Hold, Pull back; §7.3), given while the army's AI is on. Taking a nation keeps its AI layers on but nukes (§7.1); the
+Hold, Pull back; §7.3), given while the army's AI is on; the same four in the menu of that enemy (`NationMenu`'s `front`, R285). Taking a nation keeps its AI layers on but nukes (§7.1); the
 Actions tab's assist boxes set the mask (`setPlayerAi`).
 - **Selection:** a click on a formation of the played nation, Shift to add, the box, Ctrl+A; land
   formations first, never wings; drawn in gold, the camera following it until a pan of more than
