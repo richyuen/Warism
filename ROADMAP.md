@@ -46,6 +46,9 @@ Rules:
 - [x] R283 **"Playing …" and a nation panel's name go to its capital** (the user's request, 1 December 2026). AT: a click on either, from a
   view elsewhere, ends with the capital on the clear map, at a desk and on a phone; the panel open.
   - Done: `capitalLinks1938.spec.ts`, red on HEAD.
+- [x] R284 **A nation panel's tabs all whole** (the user's report, 1 December 2026: playing a nation with God Mode on, "God" ran out of the
+  panel). AT: the five tabs inside the panel, none cut, at a desk, a narrow desk and a phone.
+  - Done: `panelTabs1938.spec.ts`, red on HEAD.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

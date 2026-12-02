@@ -41,3 +41,8 @@
 ## 2026-12-01 — R283: "Playing …" and a nation panel's name go to its capital
 
 - The user's request. Both are `Hud.onGoToNation`, as a chip's "Go to" is: the panel open and the capital clear of it. The Director hands the camera back.
+
+## 2026-12-01 — R284: the nation panel's five tabs
+
+- The user's report: a played nation's panel in God Mode has five tabs, and the row of equal shares ran out of the panel. The tabs share by their
+  words and wrap where five do not fit.

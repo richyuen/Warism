@@ -436,12 +436,18 @@ textarea,
 }
 .panel-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin-bottom: 0.4rem;
 }
+/* Each tab whole (R284, the user's report: with God Mode on, a played nation's fifth tab ran out of the panel as "Go"): they share
+   the row by their words and wrap onto a second where five do not fit. */
 .panel-tabs .tab {
-  flex: 1;
-  padding: 0.2rem;
+  flex: 1 1 auto;
+  padding: 0.2rem 0.15rem;
+  font-size: 0.95em;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(214, 178, 94, 0.35);
   border-radius: 0.25rem;
