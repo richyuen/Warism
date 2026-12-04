@@ -65,3 +65,5 @@
   are two to a row on a desk (35 px more of the card at 1280 × 720).
 - Specs by hand: `titleBalls.spec.ts` (9: seven sizes, no image fetched, Advanced), red on HEAD (9 of 9); `starts`, `title`, `i18n`,
   `randomWorld`, `phoneTaps1938` green (44; one page load refused once, green alone). No sim input and no map drawing changed.
+- After the first commit: a desk of 1280 × 720 with a saved game's card (the taller Play card under it) keeps the three buttons on the first
+  screen, a case of the spec; `editorForces1938`, `replayYear1938h`, `scenario1938h`, `scenarioUpgrade1938`, `trackView1938h` run by hand.

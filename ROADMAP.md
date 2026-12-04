@@ -61,7 +61,7 @@ Rules:
   none of the game's own faces). AT: the title's head has a group of countryballs beside the name, and each of Play a nation's six nations
   its ball, all drawn by the game's own ball art from its flags (no image from elsewhere); the three cards' buttons still on the first
   screen of a desk and 28 px or more on a phone (R278's bars, `starts.spec.ts`); nothing over the name or "Advanced" at 1280 × 720 and 390 × 844.
-  - Done: `titleBalls.spec.ts` (9, at seven sizes; red on HEAD), `starts.spec.ts` and `title.spec.ts` green; `docs/evidence/R287/`. A phone's head has two (ADR-1214).
+  - Done: `titleBalls.spec.ts` (10: seven sizes, and a desk with a saved game; red on HEAD), `starts.spec.ts` and `title.spec.ts` green; `docs/evidence/R287/`. A phone's head has two (ADR-1214).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

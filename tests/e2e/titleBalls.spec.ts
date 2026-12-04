@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { packSave } from '../../src/shared/saveCodec';
+import { STATE_FORMAT } from '../../src/shared/saveFormat';
 import { SUGGESTED } from '../../src/shared/suggested';
+import { Sim } from '../../src/sim/sim';
 
 // ROADMAP R287: the title shows the game's own countryballs, beside its name and on each nation to play, and takes
 // nothing from the starts (R278's bars).
@@ -112,6 +115,36 @@ test('the images are the game\'s own drawing: none is fetched', async ({ page })
   for (const src of await page.locator('.title-ball, .start-nation-ball').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src))) expect(src.startsWith('data:image/png')).toBe(true);
   // What the page fetched as pictures: the cards' maps, from this site.
   for (const url of fetched.filter((u) => !u.startsWith('data:'))) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
+});
+
+test('1280 × 720 with a saved game: its card above the starts, the three buttons still on the first screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const node = new Sim({ scenario: 'toy', seed: 7 });
+  node.step(24);
+  const b64 = Buffer.from(await packSave(node.save())).toString('base64');
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.evaluate(
+    ([b, format]) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+        const open = indexedDB.open('warsim', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('saves', { keyPath: 'slot' });
+        open.onerror = () => reject(open.error ?? new Error('indexedDB open failed'));
+        open.onsuccess = () => {
+          const put = open.result.transaction('saves', 'readwrite').objectStore('saves').put({ slot: 'autosave', scenario: 'toy', tick: 24, format, savedAt: Date.now(), bytes, seed: 7, options: {} });
+          put.onerror = () => reject(put.error ?? new Error('indexedDB put failed'));
+          put.onsuccess = () => resolve();
+        };
+      }),
+    [b64, STATE_FORMAT] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('title-continue')).toBeVisible();
+  await expect(page.getByTestId('title-ball-GER')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('title-balls-saved.png') });
+  for (const go of ['start-watch-go', 'start-play-go', 'start-random-go', 'title-continue']) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
+  if (process.env['EVIDENCE']) await page.screenshot({ path: 'docs/evidence/R287/title-1280x720-saved.png' });
 });
 
 test('Advanced keeps the balls of the head; a nation chosen keeps its ball', async ({ page }) => {
