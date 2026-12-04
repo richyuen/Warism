@@ -90,3 +90,23 @@
   `spriteColours1938`, `tankSides1938`, `turrets1938`, `vehicleFit1938`, `countryballs1938`. No sim input changed.
 - Found in passing: a hero tank's shot starts short of its drawn muzzle (ROADMAP "Found").
 - `npm run bench -- G`: T0 404.0 fps (budget 60), T2 155.1 fps with 10,752 sprites (budget 30), draw cpu p50 5.40 ms (bar 6), both PASS.
+
+## 2026-12-04 — R288c: a hero's vehicle on its counter and its marker (ADR-1215)
+
+- `heroArt.ts`: `heroSideBounds`, `paintHeroIcon`. `counters.ts`: the picture between the flag and the name (`heroIconSpan` in the
+  three places a hero counter's width is taken). `markers.ts`: the picture in the box (Classic) or about it with its crew (balls);
+  the morph's box picture keyed by the hero's kind.
+- `heroLooks1938.spec.ts` "R288c" on a desk and a phone (red on HEAD: no picture, the counter no wider); figures in
+  `docs/evidence/R288/c-desk-sizes.txt`, `c-phone-sizes.txt`.
+- After the advisor's review: the counter's picture fits the room R42c leaves (on a phone it had made Maus's counter 25 % and would
+  have made "P.100 Ercole" a third of the screen); the balls marker clears the others by its vehicle's width, and `heroClear` steps
+  on while it covers one (Yamato lay on a battle squadron at Tokyo); the test reads the picture's own place in the counter.
+  `heroLifts.test.ts` caught a first draft that chose the side anew: the side is chosen as before.
+- By hand: every spec with heroes on (`heroes1938`, `heroStack1938`, `heroesClear1938`, `heroesRead1938`, `countryballs1938`,
+  `heroLooks1938`, `gameOptions1938`, `title`: 59 green); the units' tests of counters and markers (112). `heroes1938`'s R14 (desk) was red once in three runs of that batch ("heroes reached of 10 on
+  counters") and green 12 of 12 run alone eight at a time: not reproduced.
+- `npm run bench -- G`: T0 172.2 fps, T2 85.3 fps (budgets 60 and 30), both PASS; with `--heroes` 167.6 and 81.2. The T2 line's draw cpu
+  p50 read 9.3 ms (9.7 with heroes) against SPEC's 6 in these runs, and 5.40 in R288b's run an hour before at 155 fps: it goes with
+  the machine's slower mode (R288a's run was 81.1 fps too), the same with and without heroes, and the bench has no hero unless
+  asked. Not measured on the commit before R288. The bench does not draw T1: the marker's picture there is painted each frame.
+- R288 is done: the three parts.

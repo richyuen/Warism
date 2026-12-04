@@ -62,7 +62,7 @@ Rules:
   its ball, all drawn by the game's own ball art from its flags (no image from elsewhere); the three cards' buttons still on the first
   screen of a desk and 28 px or more on a phone (R278's bars, `starts.spec.ts`); nothing over the name or "Advanced" at 1280 × 720 and 390 × 844.
   - Done: `titleBalls.spec.ts` (10: seven sizes, and a desk with a saved game; red on HEAD), `starts.spec.ts` and `title.spec.ts` green; `docs/evidence/R287/`. A phone's head has two (ADR-1214).
-- [ ] R288 **A hero looks like its vehicle** (the user's request, 4 December 2026: "make the hero units look like the actual vehicles
+- [x] R288 **A hero looks like its vehicle** (the user's request, 4 December 2026: "make the hero units look like the actual vehicles
   that they are supposed to represent (even in countryball mode)", still larger than a division's; the user's two answers: in the balls
   look the nation's ball crews the vehicle, and at every zoom). Until now the seven land heroes are one heavy tank and the seven sea
   heroes one battleship, twice the size. Our own drawings, nothing traced. In parts:
@@ -76,8 +76,12 @@ Rules:
     - Done: `heroLooks1938.spec.ts` "R288b" (14 pictures apart; each hero at T2 and T3 inside its picture's box, its kind's sprite left
       out, a point of its hull its nation's tint; turned south; the Maus's turret to its shot, the T28 and Yamato nothing turning);
       `heroes1938.spec.ts`'s size test 2.20 to 2.26 × (bar 1.9 to 2.5, ADR-1215); `docs/evidence/R288/b-classic-*`.
-  - [ ] R288c **Markers and counters.** AT: at T1 a hero's marker and at T0 its counter carry its vehicle's picture, in both looks, on
+  - [x] R288c **Markers and counters.** AT: at T1 a hero's marker and at T0 its counter carry its vehicle's picture, in both looks, on
     a desk and a phone; the marker still HERO_SCALE × the others' and clear of them (R34g, R131), the counter within R42c's bounds.
+    - Done: `heroLooks1938.spec.ts` "R288c" (desk and phone, both looks: the counter wider by its picture and as high, 38 to 87 % of the
+      picture's place drawn, within a quarter of the screen or its name's own width; the marker's box as large, the picture in the box
+      in Classic and about it with its crew in the balls look, no other marker under the vehicle); `heroes1938` (b3, R40d, R42c, R152,
+      R8, R14), `heroStack1938`, `heroesClear1938` green; `docs/evidence/R288/c-*`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -1,0 +1,16 @@
+desk classic T0 Maus: counter 198 × 35 px (115 without), picture 33.0 wide at size 1, 67 % of its place drawn
+desk classic T1 Maus: marker 52 × 68 px, 661 px apart in 46 × 23
+desk classic T0 Yamato: counter 205 × 35 px (140 without), picture 26.0 wide at size 1, 51 % of its place drawn
+desk classic T1 Yamato: marker 52 × 68 px, 531 px apart in 44 × 25
+desk classic T0 Char 2C: counter 225 × 35 px (145 without), picture 32.0 wide at size 1, 56 % of its place drawn
+desk classic T1 Char 2C: marker 52 × 68 px, 684 px apart in 45 × 22
+desk classic T0 Richelieu: counter 225 × 35 px (158 without), picture 27.0 wide at size 1, 40 % of its place drawn
+desk classic T1 Richelieu: marker 52 × 68 px, 606 px apart in 46 × 26
+desk balls T0 Maus: counter 198 × 35 px (115 without), picture 33.0 wide at size 1, 69 % of its place drawn
+desk balls T1 Maus: marker 52 × 68 px, 5529 px apart in 104 × 89
+desk balls T0 Yamato: counter 205 × 35 px (140 without), picture 26.0 wide at size 1, 74 % of its place drawn
+desk balls T1 Yamato: marker 52 × 68 px, 2728 px apart in 104 × 72
+desk balls T0 Char 2C: counter 225 × 35 px (145 without), picture 32.0 wide at size 1, 55 % of its place drawn
+desk balls T1 Char 2C: marker 52 × 68 px, 3582 px apart in 104 × 61
+desk balls T0 Richelieu: counter 225 × 35 px (158 without), picture 27.0 wide at size 1, 41 % of its place drawn
+desk balls T1 Richelieu: marker 52 × 68 px, 1999 px apart in 104 × 41

@@ -2436,7 +2436,7 @@ export class MapView {
     // A fleet is a counter of its own, drawn as a navy's (PLAN 4.10a).
     for (let i = 0; i < this.formIds.length; i++) {
       const naval = this.templates[this.formTemplate[i]!]?.domain === 1;
-      if (this.heroAt(i)) heroes.push({ id: this.formIds[i]!, nation: this.formNation[i]!, naval, x: this.formX[i]!, y: this.formY[i]!, name: this.formationName(this.formIds[i]!, this.formTemplate[i]!) });
+      if (this.heroAt(i)) heroes.push({ id: this.formIds[i]!, nation: this.formNation[i]!, naval, x: this.formX[i]!, y: this.formY[i]!, name: this.formationName(this.formIds[i]!, this.formTemplate[i]!), ...(this.heroPictures && this.heroKinds.has(this.formIds[i]!) ? { kind: this.heroKinds.get(this.formIds[i]!)! } : {}) });
       else (quietAlpha < 1 && this.quietNation(this.formNation[i]!) ? quiet : src).push({ x: this.formX[i]!, y: this.formY[i]!, nation: counterNation(this.formNation[i]!, naval), strength: this.formStrength[i]! });
     }
     const vw = this.canvas.clientWidth;
@@ -2514,6 +2514,7 @@ export class MapView {
         target: moving ? [(target % w) + 0.5, Math.floor(target / w) + 0.5] : null,
         way: moving && this.formWayStart[i + 1]! - this.formWayStart[i]! >= 4 ? this.formWay.subarray(this.formWayStart[i]!, this.formWayStart[i + 1]!) : null,
         hero,
+        ...(hero && this.heroPictures && this.heroKinds.has(this.formIds[i]!) ? { heroKind: this.heroKinds.get(this.formIds[i]!)! } : {}),
         ...(hero && this.formHealth[i] !== undefined && this.formHealth[i] !== NO_HEALTH ? { health: this.formHealth[i]! / 100 } : {}),
       });
     }

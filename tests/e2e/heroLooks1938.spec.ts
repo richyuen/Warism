@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { COUNTER_STRIPE } from '../../src/render/units/counters';
 
 // ROADMAP R288 (the user's request, 4 December 2026): a hero looks like the vehicle it is named for, in the
 // countryball look too, where its nation's ball is the vehicle's crew; still larger than a division's units.
@@ -506,3 +508,178 @@ test('R288b: in the classic look each hero is its own vehicle from above, in its
     }
   }
 });
+
+// ROADMAP R288c: farther out the hero's counter (T0) and its marker (T1) carry the vehicle's picture.
+
+/** How many pixels of `clip` differ (by over 40 summed over the channels) between two shots, and the box of those that do. */
+async function shotDiff(page: Page, a: Buffer, b: Buffer): Promise<{ n: number; box: [number, number, number, number] | null }> {
+  return page.evaluate(async ([a, b]) => {
+    const read = async (s: string): Promise<ImageData> => {
+      const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob());
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const g = c.getContext('2d')!;
+      g.drawImage(bmp, 0, 0);
+      return g.getImageData(0, 0, bmp.width, bmp.height);
+    };
+    const [p, q] = [await read(a!), await read(b!)];
+    let n = 0;
+    let box: [number, number, number, number] | null = null;
+    for (let y = 0; y < p.height; y++)
+      for (let x = 0; x < p.width; x++) {
+        const o = (y * p.width + x) * 4;
+        if (Math.abs(p.data[o]! - q.data[o]!) + Math.abs(p.data[o + 1]! - q.data[o + 1]!) + Math.abs(p.data[o + 2]! - q.data[o + 2]!) <= 40) continue;
+        n++;
+        box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + 1), Math.max(box[3], y + 1)] : [x, y, x + 1, y + 1];
+      }
+    return { n, box };
+  }, [a.toString('base64'), b.toString('base64')]);
+}
+
+/** Of `rect` of a shot, the share of its pixels that are over 40 (summed over the channels) from the colour at `at`. */
+async function shotShare(page: Page, shot: Buffer, rect: [number, number, number, number], at: [number, number]): Promise<number> {
+  return page.evaluate(async ({ s, rect, at }) => {
+    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob());
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    const g = c.getContext('2d')!;
+    g.drawImage(bmp, 0, 0);
+    const d = g.getImageData(0, 0, bmp.width, bmp.height).data;
+    const o = (Math.round(at[1]) * bmp.width + Math.round(at[0])) * 4;
+    let [n, all] = [0, 0];
+    for (let y = Math.ceil(rect[1]); y < Math.floor(rect[1] + rect[3]); y++)
+      for (let x = Math.ceil(rect[0]); x < Math.floor(rect[0] + rect[2]); x++) {
+        const q = (y * bmp.width + x) * 4;
+        all++;
+        if (Math.abs(d[q]! - d[o]!) + Math.abs(d[q + 1]! - d[o + 1]!) + Math.abs(d[q + 2]! - d[o + 2]!) > 40) n++;
+      }
+    return all > 0 ? n / all : 0;
+  }, { s: shot.toString('base64'), rect, at });
+}
+
+/** The view drawn with the heroes' pictures or without them (the game before R288), and a frame since. */
+async function pictures(page: Page, on: boolean): Promise<void> {
+  await page.evaluate(async (on) => {
+    const v = window.__warsim!.view!;
+    v.heroPictures = on;
+    const from = v.frames;
+    v.requestDraw();
+    await new Promise<void>((done) => {
+      const wait = (): void => (v.frames > from + 1 ? done() : (v.requestDraw(), void setTimeout(wait, 20)));
+      wait();
+    });
+  }, on);
+}
+
+for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] as const) {
+  test(`R288c: a hero's counter and its marker carry its vehicle's picture, both looks (${label})`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await openWithHeroes(page, 'classic');
+    await page.setViewportSize({ width, height });
+    const lines: string[] = [];
+    for (const look of ['classic', 'balls'] as const) {
+      await page.evaluate((look) => window.__warsim!.settings.setUnitLook(look), look);
+      for (const name of label === 'desk' ? ['Maus', 'Yamato', 'Char 2C', 'Richelieu'] : ['Maus', 'Yamato', 'P.100 Ercole', 'Sovetsky Soyuz']) {
+        const id = await page.evaluate((name) => {
+          const v = window.__warsim!.view!;
+          return v.heroFormations().find((f) => v.formationTitle(f)?.name === name) ?? 0;
+        }, name);
+        const lookAt = async (m: number): Promise<void> => {
+          await page.evaluate(({ id, m }) => {
+            const v = window.__warsim!.view!;
+            const [x, y] = v.formationPos(id)!;
+            v.controller.set({ cx: x, cy: y, scale: (v.metresPerPx * v.controller.cam.scale) / m });
+          }, { id, m });
+        };
+
+        // T0: its counter, with its picture and without. The picture is between its flag and its name: the counter is
+        // wider by it and as high, and what the two draw apart is the picture (some of its box, not a dot).
+        await lookAt(5000);
+        const counter = async (): Promise<{ x: number; y: number; w: number; h: number; text: string; naval: boolean }> => {
+          await page.waitForFunction((id) => {
+            const v = window.__warsim!.view!;
+            return v.subscription?.tier === 0 && v.markerOpacity < 0.01 && v.counters.drawn.some((d) => d.hero === id && d.alpha > 0.99) && !v.counters.animating(performance.now());
+          }, id, { timeout: 30_000 });
+          await page.waitForTimeout(500);
+          return page.evaluate((id) => {
+            const d = window.__warsim!.view!.counters.drawn.find((d) => d.hero === id)!;
+            return { x: d.x, y: d.y, w: d.w, h: d.h, text: d.text, naval: d.naval };
+          }, id);
+        };
+        await pictures(page, true);
+        const withIt = await counter();
+        const clip0 = { x: Math.max(0, Math.floor(withIt.x) - 6), y: Math.max(0, Math.floor(withIt.y) - 6), width: Math.ceil(withIt.w) + 12, height: Math.ceil(withIt.h) + 12 };
+        const on0 = await page.screenshot({ clip: clip0 });
+        await page.screenshot({ path: path.join(EVIDENCE, `c-${label}-${look}-t0-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`), clip: { x: Math.max(0, clip0.x - 60), y: Math.max(0, clip0.y - 50), width: Math.min(width, clip0.width + 120), height: clip0.height + 100 } });
+        await pictures(page, false);
+        const without = await counter();
+        await pictures(page, true);
+        expect(withIt.text, `${look} ${name}: its counter reads its name`).toBe(without.text);
+        expect(withIt.h, `${look} ${name}: its counter as high as without its picture`).toBeCloseTo(without.h, 3);
+        const scale = withIt.h / 14;
+        const span = (withIt.w - without.w) / scale;
+        // Within R42c's quarter of the screen, or as wide as its name alone makes it ("Sovetsky Soyuz" on a phone, at the
+        // others' size): a long name on a phone leaves its picture less room, or none.
+        expect(withIt.w, `${look} ${name}: its counter within a quarter of the screen, or no wider than without its picture`).toBeLessThanOrEqual(Math.max(0.25 * width, without.w) + 1);
+        if (span < 1) expect(without.w + 15 * scale, `${look} ${name}: no picture only where the name leaves no room for one`).toBeGreaterThan(0.25 * width);
+        else {
+          expect(span, `${look} ${name}: its counter wider by its picture, px at the counter's own size`).toBeGreaterThanOrEqual(15);
+          expect(span, `${look} ${name}: its picture no wider than 33`).toBeLessThanOrEqual(33);
+          // The picture's own place in the box, after the flag (and Classic's stripe): not the plate alone.
+          const naval = withIt.naval;
+          const left = withIt.x - clip0.x + (15 + (look === 'classic' ? COUNTER_STRIPE : 0)) * scale;
+          const top = withIt.y - clip0.y + (naval ? 1.5 : 2) * scale;
+          const share = await shotShare(page, on0, [left, top, (span - 3) * scale, (naval ? 8 : 10) * scale], [left + (span - 1.5) * scale, top + 1.5 * scale]);
+          lines.push(`${label} ${look} T0 ${name}: counter ${withIt.w.toFixed(0)} × ${withIt.h.toFixed(0)} px (${without.w.toFixed(0)} without), picture ${span.toFixed(1)} wide at size 1, ${(100 * share).toFixed(0)} % of its place drawn`);
+          expect(share, `${look} ${name}: the share of its picture's place that is drawn`).toBeGreaterThan(0.2);
+        }
+        if (span < 1) lines.push(`${label} ${look} T0 ${name}: counter ${withIt.w.toFixed(0)} × ${withIt.h.toFixed(0)} px, no room for its picture`);
+
+        // T1: its marker. Its box where it was and as large (HERO_SCALE × the others': PLAN 7.184b3's test); the picture
+        // in the box in Classic, about it with its crew in the ball look: wider than the box.
+        await lookAt(1000);
+        const marker = async (): Promise<{ x: number; y: number; w: number; h: number }> => {
+          await page.waitForFunction((id) => {
+            const v = window.__warsim!.view!;
+            return v.markerOpacity > 0.99 && v.markerRects.some((r) => r.id === id) && !v.heroLifts.animating();
+          }, id, { timeout: 30_000 });
+          await page.waitForTimeout(500);
+          return page.evaluate((id) => {
+            const r = window.__warsim!.view!.markerRects.find((r) => r.id === id)!;
+            return { x: r.x, y: r.y, w: r.w, h: r.h };
+          }, id);
+        };
+        await pictures(page, true);
+        const m1 = await marker();
+        const pad = 40;
+        const clip1 = { x: Math.max(0, Math.floor(m1.x) - pad), y: Math.max(0, Math.floor(m1.y) - pad), width: Math.ceil(m1.w) + 2 * pad, height: Math.ceil(m1.h) + 2 * pad };
+        const on1 = await page.screenshot({ clip: clip1 });
+        await page.screenshot({ path: path.join(EVIDENCE, `c-${label}-${look}-t1-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`), clip: clip1 });
+        await pictures(page, false);
+        const m0 = await marker();
+        const off1 = await page.screenshot({ clip: clip1 });
+        await pictures(page, true);
+        // Its box as large and where it was across; in the ball look it may stand further off, clear of the others by its
+        // vehicle's length (below).
+        expect([m1.x, m1.w, m1.h].map((v) => Math.round(v)), `${look} ${name}: its marker's box with its picture as without`).toEqual([m0.x, m0.w, m0.h].map((v) => Math.round(v)));
+        if (look === 'classic') expect(Math.round(m1.y), `${name}: its marker where it was`).toBe(Math.round(m0.y));
+        const d1 = await shotDiff(page, on1, off1);
+        expect(d1.box, `${look} ${name}: its marker with its picture and without, apart`).not.toBeNull();
+        const [dw, dh] = [d1.box![2] - d1.box![0], d1.box![3] - d1.box![1]];
+        lines.push(`${label} ${look} T1 ${name}: marker ${m1.w.toFixed(0)} × ${m1.h.toFixed(0)} px, ${d1.n} px apart in ${dw} × ${dh}`);
+        expect(d1.n, `${look} ${name}: px of its marker its picture changes`).toBeGreaterThan(150);
+        if (look === 'classic') {
+          // In the box: nothing outside it changes (2 px for the picture's pale edge).
+          expect(d1.box![0] - (m1.x - clip1.x), `${name}: the picture's left end in its box`).toBeGreaterThanOrEqual(-2);
+          expect(d1.box![2] - (m1.x - clip1.x + m1.w), `${name}: the picture's right end in its box`).toBeLessThanOrEqual(2);
+        } else {
+          expect(dw, `${name}: its vehicle longer than a hero's ball was wide`).toBeGreaterThan(55);
+          // Clear of the others (R34g) by the vehicle's length, not only by its box: no other marker under the columns
+          // that changed, from its box's top to the marker's foot (a marker over it is 2 px from its crew's head).
+          const [bx0, by0, bx1, by1] = [d1.box![0] + clip1.x + 2, m1.y + 2, d1.box![2] + clip1.x - 2, m1.y + m1.h - 2];
+          const under = await page.evaluate(({ id, b }) => window.__warsim!.view!.markerRects.filter((r) => r.id !== id && r.alpha > 0.5 && r.x < b[2]! && b[0]! < r.x + r.w && r.y < b[3]! && b[1]! < r.y + r.h).map((r) => r.id), { id, b: [bx0, by0, bx1, by1] });
+          expect(under, `${name}: markers under its vehicle`).toEqual([]);
+        }
+      }
+    }
+    writeFileSync(path.join(EVIDENCE, `c-${label}-sizes.txt`), `${lines.join('\n')}\n`);
+  });
+}

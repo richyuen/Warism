@@ -567,6 +567,56 @@ export function paintHeroSide(g: G, kind: number, x: number, y: number, px: numb
   g.restore();
 }
 
+const sideBounds = new Map<number, readonly [number, number, number, number]>();
+
+/**
+ * What picture `kind` from the side covers of its box, in units: left, top, right, bottom (read once from its drawing;
+ * the whole box where there is no document to draw on).
+ */
+export function heroSideBounds(kind: number): readonly [number, number, number, number] {
+  let b = sideBounds.get(kind);
+  if (b) return b;
+  if (typeof document === 'undefined') return [0, 0, SIDE_W, SIDE_H];
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [SIDE_W, SIDE_H];
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  paintHeroSide(g, kind, 0, 0, 1);
+  const d = g.getImageData(0, 0, SIDE_W, SIDE_H).data;
+  let [x0, y0, x1, y1] = [SIDE_W, SIDE_H, 0, 0];
+  for (let y = 0; y < SIDE_H; y++)
+    for (let x = 0; x < SIDE_W; x++)
+      if (d[(y * SIDE_W + x) * 4 + 3]! > 40) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x + 1);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y + 1);
+      }
+  b = x1 > x0 ? [x0, y0, x1, y1] : [0, 0, SIDE_W, SIDE_H];
+  sideBounds.set(kind, b);
+  return b;
+}
+
+/** How wide picture `kind` is at a height of `h`, at most `most` (the small picture of a counter, ROADMAP R288c). */
+export function heroIconWidth(kind: number, h: number, most: number): number {
+  const [x0, y0, x1, y1] = heroSideBounds(kind);
+  return Math.min(most, ((x1 - x0) * h) / (y1 - y0));
+}
+
+/**
+ * Picture `kind` from the side, what it covers alone, as large as fits a box of `w` × `h` at (x, y): in its middle
+ * across, standing on its floor; looking left with `right` false. Returns the px a unit it was drawn at.
+ */
+export function paintHeroIcon(g: G, kind: number, x: number, y: number, w: number, h: number, right = true): number {
+  const [x0, y0, x1, y1] = heroSideBounds(kind);
+  const px = Math.min(w / (x1 - x0), h / (y1 - y0));
+  g.save();
+  g.translate(x + w / 2, y + h);
+  if (!right) g.scale(-1, 1);
+  paintHeroSide(g, kind, (-(x0 + x1) / 2) * px, -y1 * px, px);
+  g.restore();
+  return px;
+}
+
 const sideCanvases = new Map<number, HTMLCanvasElement>();
 
 /** Picture `kind` from the side on a canvas of its own (SIDE_W × SIDE_H units at SIDE_PX), drawn once. */

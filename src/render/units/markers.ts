@@ -18,6 +18,7 @@ import type { StackedMarker } from './markerStacks';
 import { drawBall2d, type Prop2d } from './ball2d';
 import { UNIT_FONT } from '../labels/fonts';
 import { HERO_SCALE } from './ballShader';
+import { heroSideBounds, paintHeroIcon, SIDE_BALL_R, SIDE_CUT, sideAnchor } from './heroArt';
 
 /** The ink of a retreat's badge on a T1 marker (PLAN 7.4g2). */
 export const RETREAT_INK = '#f4a261';
@@ -49,6 +50,8 @@ export interface MarkerInput {
   naval?: boolean;
   /** A hero's (PLAN 7.184b3): its marker HERO_SCALE × the others' about its place, never in a stack. */
   hero?: boolean;
+  /** A hero's vehicle (`HERO_KINDS`, ROADMAP R288c): its picture in the box, for its arm's symbol or its ball's prop. */
+  heroKind?: number;
   /** A hero's health 0..1 (ROADMAP R11): its number and bar read it, not its men, which stay whole. */
   health?: number;
 }
@@ -125,8 +128,8 @@ export function markerMorph(p: number): { elements: number; morph: MarkerMorph }
 
 /**
  * Where a hero's marker of size `ms` about (px, py) stands so that it covers none of the markers `placed` this frame
- * (ROADMAP R34g): where it is if it covers none; else just above those it covers, or just below them, whichever
- * covers less of the others (above when even).
+ * (ROADMAP R34g): where it is if it covers none; else just above those it covers, or just below them (and on from
+ * there while it covers one, HERO_CLEAR_STEPS times at most), whichever covers less of the others (above when even).
  */
 export function heroClear(
   placed: readonly { x: number; y: number; w: number; h: number; alpha: number }[],
@@ -135,8 +138,12 @@ export function heroClear(
   ms: number,
   /** The side it stood on in the last frame (ROADMAP R131): -1 above, 1 below, 0 on its place. It keeps it while it must stand off. */
   side = 0,
+  /** How wide it is drawn, before `ms`: its box, or its vehicle's picture where that is wider (ROADMAP R288c, the ball look). */
+  wide = BOX_W,
+  /** And how far over its box's top the picture's crew stands, before `ms`. */
+  above = 0,
 ): number {
-  const rectAt = (cy: number): [number, number, number, number] => [px - (BOX_W / 2) * ms, cy - (BOX_H / 2) * ms, BOX_W * ms, MARKER_H * ms];
+  const rectAt = (cy: number): [number, number, number, number] => [px - (wide / 2) * ms, cy - (BOX_H / 2 + above) * ms, wide * ms, (MARKER_H + above) * ms];
   const cover = (cy: number): number => {
     const [x, y, w, h] = rectAt(cy);
     let sum = 0;
@@ -144,16 +151,25 @@ export function heroClear(
     return sum;
   };
   if (cover(py) <= 0) return py;
-  const [x, y, w, h] = rectAt(py);
-  const under = placed.filter((o) => o.alpha > 0.01 && o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h);
-  const top = Math.min(...under.map((o) => o.y));
-  const bottom = Math.max(...under.map((o) => o.y + o.h));
-  // Above them clear of a stack's tag too, which stands 6 px over its box.
-  const up = top - 8 - (MARKER_H - BOX_H / 2) * ms;
-  const down = bottom + 2 + (BOX_H / 2) * ms;
-  if (side !== 0) return side > 0 ? down : up;
-  return cover(down) < cover(up) ? down : up;
+  // Just over those it covers, or just under them; and from there over or under those it covers there, a few times
+  // (ROADMAP R288c: a vehicle twice its box's width among a port's fleets was clear of the first and on the next).
+  const off = (dir: number, steps: number): number => {
+    let cy = py;
+    for (let n = 0; n < steps && cover(cy) > 0; n++) {
+      const [x, y, w, h] = rectAt(cy);
+      const under = placed.filter((o) => o.alpha > 0.01 && o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h);
+      // Above them clear of a stack's tag too, which stands 6 px over its box.
+      cy = dir < 0 ? Math.min(...under.map((o) => o.y)) - 8 - (MARKER_H - BOX_H / 2) * ms : Math.max(...under.map((o) => o.y + o.h)) + 2 + (BOX_H / 2 + above) * ms;
+    }
+    return cy;
+  };
+  // Its side as ever: the one it had, or the one whose first step covers less; on from there on that side alone.
+  const dir = side !== 0 ? side : cover(off(1, 1)) < cover(off(-1, 1)) ? 1 : -1;
+  return off(dir, HERO_CLEAR_STEPS);
 }
+
+/** How many times `heroClear` steps on from a place that still covers a marker. */
+const HERO_CLEAR_STEPS = 4;
 
 /** A hero's marker moves to where it stands clear at this speed at most, px a ms (ROADMAP R131): 6 px a frame. */
 export const HERO_LIFT_PX_MS = 0.3;
@@ -329,6 +345,26 @@ export function markerProp(symbol: UnitSymbol): Prop2d {
   return symbol === 'armour' ? 'treads' : symbol === 'motorised' ? 'wheels' : symbol === 'fleet' ? 'hull' : 'helmet';
 }
 
+/** A hero's marker in the ball look (ROADMAP R288c): px a unit of its picture (its ball some 0.8 of a marker's, HERO_SCALE × that on the screen), and the most the picture is wide (a ship's). */
+const HERO_MARKER_PX = 0.38;
+const HERO_MARKER_W = 52;
+/** Px a unit of hero `kind`'s picture on its marker in the ball look, and how wide the picture is with it. */
+function heroMarkerPx(kind: number): number {
+  const [x0, , x1] = heroSideBounds(kind);
+  return Math.min(HERO_MARKER_PX, HERO_MARKER_W / (x1 - x0));
+}
+function heroMarkerWidth(kind: number): number {
+  const [x0, , x1] = heroSideBounds(kind);
+  return (x1 - x0) * heroMarkerPx(kind);
+}
+/** How far over the box's top the picture and its crew's ball reach. */
+function heroMarkerAbove(kind: number): number {
+  const [, y0, , y1] = heroSideBounds(kind);
+  const px = heroMarkerPx(kind);
+  const half = ((y1 - y0) * px) / 2;
+  return Math.max(0, half - BOX_H / 2, half - (sideAnchor(kind)[1] - y0) * px + SIDE_BALL_R * px - BOX_H / 2);
+}
+
 /** The radius of a marker's ball, CSS px (before the unit size): the box's height and a little. */
 export const MARKER_BALL_R = BOX_H / 2 + 1;
 
@@ -336,6 +372,28 @@ function boxArt(ctx: CanvasRenderingContext2D, m: MarkerInput, x: number, y: num
   if (balls) {
     // A countryball in the box's place (PLAN 7.174f), looking the way of its order.
     const look = m.target && m.target[0] < m.x ? -1 : 1;
+    if (m.heroKind !== undefined && m.heroKind >= 0 && typeof document !== 'undefined') {
+      // A hero (ROADMAP R288c): its vehicle from the side about the box's middle, the nation's ball its crew as at T2
+      // (R288a): the ball at the picture's anchor, what is under its eyes drawn over it.
+      const kind = m.heroKind;
+      const [x0, y0, x1, y1] = heroSideBounds(kind);
+      const px = heroMarkerPx(kind);
+      const [w, h] = [(x1 - x0) * px, (y1 - y0) * px];
+      const [left, top] = [x + BOX_W / 2 - w / 2, y + BOX_H / 2 - h / 2];
+      const [ax, ay] = sideAnchor(kind);
+      const bx = look > 0 ? left + (ax - x0) * px : left + (x1 - ax) * px;
+      const by = top + (ay - y0) * px;
+      const r = SIDE_BALL_R * px;
+      paintHeroIcon(ctx, kind, left, top, w, h, look > 0);
+      drawBall2d(ctx, bx, by, r, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: 'none', engaged: m.engaged });
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left - 1, by + SIDE_CUT * r, w + 2, top + h + 1 - (by + SIDE_CUT * r));
+      ctx.clip();
+      paintHeroIcon(ctx, kind, left, top, w, h, look > 0);
+      ctx.restore();
+      return;
+    }
     drawBall2d(ctx, x + BOX_W / 2, y + BOX_H / 2, MARKER_BALL_R, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: markerProp(m.symbol), engaged: m.engaged });
     return;
   }
@@ -348,7 +406,14 @@ function boxArt(ctx: CanvasRenderingContext2D, m: MarkerInput, x: number, y: num
   ctx.strokeRect(x + 0.5, y + 0.5, BOX_W - 1, BOX_H - 1);
   ctx.strokeStyle = 'rgba(10, 10, 14, 0.9)';
   ctx.lineWidth = 1.3;
-  symbolPath(ctx, m.symbol, x + 4, y + 3, BOX_W - 8, BOX_H - 6);
+  if (m.heroKind !== undefined && m.heroKind >= 0 && typeof document !== 'undefined') {
+    // A hero (ROADMAP R288c): its vehicle from the side for its arm's symbol, a pale edge about it on a dark nation's colour.
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+    ctx.shadowBlur = 2;
+    paintHeroIcon(ctx, m.heroKind, x + 2, y + 2, BOX_W - 4, BOX_H - 4);
+    ctx.restore();
+  } else symbolPath(ctx, m.symbol, x + 4, y + 3, BOX_W - 8, BOX_H - 6);
   const flag = flagOf(m.nation);
   if (flag) {
     // The chip in device px, drawn one to one on a whole device pixel: the same pixels on every
@@ -610,7 +675,10 @@ export function drawMarkers(
       // "×3" at Kiel, and every click opened Bismarck): stepped clear of them, a line to its place.
       if (m.hero) {
         const key = m.id * 4 + copy;
-        const clear = heroClear(placed, px, py, ms, lifts?.side(key) ?? 0);
+        // In the ball look its vehicle is wider than its box (ROADMAP R288c): clear of the others by the picture's width.
+        const pictured = balls && m.heroKind !== undefined && m.heroKind >= 0 && typeof document !== 'undefined';
+        const wide = pictured ? Math.max(BOX_W, heroMarkerWidth(m.heroKind!)) : BOX_W;
+        const clear = heroClear(placed, px, py, ms, lifts?.side(key) ?? 0, wide, pictured ? heroMarkerAbove(m.heroKind!) : 0);
         py = lifts ? py + lifts.lift(key, clear - py, now) : clear;
         if (py !== fy) {
           ctx.save();
@@ -685,7 +753,7 @@ export function drawMarkers(
           const fx = Math.round((dx - Math.floor(dx)) * PHASE_STEPS) / PHASE_STEPS;
           const fy = Math.round((dy - Math.floor(dy)) * PHASE_STEPS) / PHASE_STEPS;
           const look = balls && m.target && m.target[0] < m.x ? -1 : 1;
-          const key = `${m.nation}|${m.symbol}|${m.engaged ? 1 : 0}|${k}|${fx}|${fy}|${balls ? look : 0}`;
+          const key = `${m.nation}|${m.symbol}|${m.heroKind ?? -1}|${m.engaged ? 1 : 0}|${k}|${fx}|${fy}|${balls ? look : 0}`;
           let sprite = sprites.get(key);
           if (!sprite) sprites.set(key, (sprite = boxSprite(m, colorOf, flagOf, k, fx, fy, balls)));
           ctx.imageSmoothingEnabled = true;

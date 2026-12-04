@@ -1,0 +1,16 @@
+phone classic T0 Maus: counter 98 × 18 px (58 without), picture 32.0 wide at size 1, 87 % of its place drawn
+phone classic T1 Maus: marker 52 × 68 px, 661 px apart in 46 × 23
+phone classic T0 Yamato: counter 98 × 18 px (70 without), picture 22.0 wide at size 1, 42 % of its place drawn
+phone classic T1 Yamato: marker 52 × 68 px, 531 px apart in 44 × 25
+phone classic T0 P.100 Ercole: counter 95 × 18 px, no room for its picture
+phone classic T1 P.100 Ercole: marker 52 × 68 px, 730 px apart in 46 × 23
+phone classic T0 Sovetsky Soyuz: counter 114 × 18 px, no room for its picture
+phone classic T1 Sovetsky Soyuz: marker 52 × 68 px, 600 px apart in 46 × 26
+phone balls T0 Maus: counter 98 × 18 px (58 without), picture 32.0 wide at size 1, 83 % of its place drawn
+phone balls T1 Maus: marker 52 × 68 px, 5529 px apart in 104 × 89
+phone balls T0 Yamato: counter 98 × 18 px (70 without), picture 22.0 wide at size 1, 38 % of its place drawn
+phone balls T1 Yamato: marker 52 × 68 px, 2727 px apart in 104 × 72
+phone balls T0 P.100 Ercole: counter 95 × 18 px, no room for its picture
+phone balls T1 P.100 Ercole: marker 52 × 68 px, 5145 px apart in 100 × 94
+phone balls T0 Sovetsky Soyuz: counter 114 × 18 px, no room for its picture
+phone balls T1 Sovetsky Soyuz: marker 52 × 68 px, 6401 px apart in 104 × 109

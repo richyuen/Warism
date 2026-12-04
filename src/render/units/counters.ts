@@ -15,6 +15,7 @@ import { UNIT_FONT } from '../labels/fonts';
 import { progress, running } from '../timing';
 import { Ball2dCache, drawBall2dCached } from './ball2d';
 import { HERO_SCALE } from './ballShader';
+import { heroIconWidth, paintHeroIcon } from './heroArt';
 import { HeroLifts, strengthText } from './markers';
 import { worldToScreen, itemOffsets, type Camera, type MapGeometry } from '../camera';
 import { clearOf, type ScreenRect } from './clearOf';
@@ -120,6 +121,27 @@ export interface HeroCounter {
   x: number;
   y: number;
   name: string;
+  /** Its vehicle's picture (`HERO_KINDS`, ROADMAP R288c): drawn before its name. None: its name alone. */
+  kind?: number;
+}
+
+/** A hero counter's picture of its vehicle: its height (a navy's stands over the box's hull), the most it is wide, and its gap to the name. */
+const HERO_ICON_H = 10;
+const HERO_ICON_NAVAL_H = 8;
+const HERO_ICON_MOST = 30;
+const HERO_ICON_GAP = 3;
+/** The least a picture is wide: narrower, a counter has none. */
+const HERO_ICON_LEAST = 12;
+/**
+ * The width a hero's picture takes of its counter, its gap with it (0 with no picture), where the counter has `room`
+ * for it: as large as its height allows, or as wide as the room, or none where that is under HERO_ICON_LEAST (a long
+ * name on a phone, ROADMAP R42c: the counter stays within HERO_SCREEN_SHARE of the screen).
+ */
+export function heroIconSpan(hero: { kind?: number | undefined; naval: boolean }, room = Infinity): number {
+  if (hero.kind === undefined || hero.kind < 0) return 0;
+  const full = Math.ceil(heroIconWidth(hero.kind, hero.naval ? HERO_ICON_NAVAL_H : HERO_ICON_H, HERO_ICON_MOST)) + HERO_ICON_GAP;
+  if (full <= room) return full;
+  return room >= HERO_ICON_LEAST + HERO_ICON_GAP ? Math.floor(room) : 0;
 }
 
 /** 128 since ROADMAP R109 (ADR-1100, the user's choice; 64 before): a level coarser at every zoom, so that the nations' names are read between the counters. */
@@ -560,7 +582,12 @@ export class CounterLayer {
     // counter whose place is in the view kept whole in it ("+1" was cut by the screen's edge).
     // No larger than the others where its box would be over HERO_SCREEN_SHARE of the screen's width (ROADMAP R42c;
     // critic run 49, R49-N1: "P.100 Ercole" 148 px, 38 % of a phone's): the widest name's.
-    const widest = heroes.reduce((m, hero) => Math.max(m, widthOf(hero.name) + 18 + COUNTER_STRIPE), 0);
+    // Its vehicle's picture (ROADMAP R288c) in what room the name leaves of that share at the others' size.
+    const heroWidth = (hero: HeroCounter, name: string): number => {
+      const bare = widthOf(name) + 18 + COUNTER_STRIPE;
+      return bare + heroIconSpan(hero, (HERO_SCREEN_SHARE * vw) / size - bare);
+    };
+    const widest = heroes.reduce((m, hero) => Math.max(m, heroWidth(hero, hero.name)), 0);
     const room = widest > 0 ? (HERO_SCREEN_SHARE * vw) / (widest * size) : heroScale;
     const hs = size * Math.max(1, Math.min(heroScale, room));
     if (alpha > 0.01) {
@@ -568,7 +595,7 @@ export class CounterLayer {
       const groups: { lead: HeroCounter; members: number[]; dy: number; box: [number, number, number, number] }[] = [];
       const over = (a: [number, number, number, number], x: number, y: number, w: number, hh: number): boolean => !(x >= a[0] + a[2] || x + w <= a[0] || y >= a[1] + a[3] || y + hh <= a[1]);
       for (const hero of heroes) {
-        const w = widthOf(hero.name) + 18 + COUNTER_STRIPE;
+        const w = heroWidth(hero, hero.name);
         const [sx, sy0] = worldToScreen(cam, hero.x, hero.y, vw, vh);
         const boxAt = (dy: number): [number, number, number, number] => [sx - (w / 2) * hs, sy0 + dy - (h / 2) * hs, w * hs, h * hs];
         const dy = [0, step, -step].find((d) => groups.every((g) => !over(g.box, ...boxAt(d))));
@@ -603,7 +630,7 @@ export class CounterLayer {
         // The offset drawn, eased, from the first copy's place; the other copies the same.
         let eased: [number, number] | null = null;
         const name = g.members.length > 1 ? `${g.lead.name} +${g.members.length - 1}` : g.lead.name;
-        const w = widthOf(name) + 18 + COUNTER_STRIPE;
+        const w = heroWidth(g.lead, name);
         let box: [number, number] | null = null;
         for (const off of offs) {
           const [sx, sy0] = worldToScreen(cam, g.lead.x + off, g.lead.y, vw, vh);
@@ -664,11 +691,11 @@ export class CounterLayer {
     const flag = flagOf(hero.nation);
     const tint = colorOf(hero.nation);
     if (typeof document === 'undefined' || m.b !== 0 || m.c !== 0 || m.a <= 0 || m.a !== m.d) {
-      this.paint(ctx, bx, by, bx, by, w, h, size, alpha, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls);
+      this.paint(ctx, bx, by, bx, by, w, h, size, alpha, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind);
       return;
     }
     const k = m.a * size;
-    const key = `${hero.id}|${hero.name}|${hero.naval ? 1 : 0}|${tint}|${balls ? 1 : 0}|${k}`;
+    const key = `${hero.id}|${hero.kind ?? -1}|${hero.name}|${hero.naval ? 1 : 0}|${tint}|${balls ? 1 : 0}|${k}`;
     let pic = this.heroPictures.get(key);
     if (!pic || pic.flag !== flag) {
       // The ball overhangs the box's left end by a px or two (COUNTER_BALL_R about its chip).
@@ -682,7 +709,7 @@ export class CounterLayer {
       g.font = ctx.font;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      this.paint(g, 0, 0, 0, 0, w, h, 1, 1, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls);
+      this.paint(g, 0, 0, 0, 0, w, h, 1, 1, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind);
       if (this.heroPictures.size > 256) this.heroPictures.clear();
       this.heroPictures.set(key, (pic = { flag, canvas, pad }));
     }
@@ -712,6 +739,8 @@ export class CounterLayer {
     colorOf: (nation: number) => string,
     flagOf: (nation: number) => CanvasImageSource | null,
     balls: boolean,
+    /** A hero's vehicle (ROADMAP R288c): its picture before the text. */
+    kind?: number,
   ): void {
     // The band of the nation's colour (ROADMAP R112): not in the ball look, whose ball is over the box's end.
     const stripe = balls ? 0 : COUNTER_STRIPE;
@@ -760,11 +789,15 @@ export class CounterLayer {
       ctx.closePath();
       ctx.fill();
     }
+    // A hero's vehicle from the side (ROADMAP R288c), between its flag and its name.
+    // What the box is wider by than its text needs is the picture's (`heroIconSpan`).
+    const span = kind !== undefined && kind >= 0 ? Math.max(0, w - (widthOf(text) + 18 + COUNTER_STRIPE)) : 0;
+    if (span > HERO_ICON_GAP && typeof document !== 'undefined') paintHeroIcon(ctx, kind!, x + 15 + stripe, y + (naval ? 1.5 : 2), span - HERO_ICON_GAP, naval ? HERO_ICON_NAVAL_H : HERO_ICON_H);
     ctx.fillStyle = naval ? '#d6ecff' : '#ffe28a';
-    ctx.fillText(text, x + 15 + stripe, y + h / 2 + (naval ? -0.5 : 0.5));
+    ctx.fillText(text, x + 15 + stripe + span, y + h / 2 + (naval ? -0.5 : 0.5));
     if (others > 0) {
       ctx.fillStyle = '#b4bdcb';
-      ctx.fillText(`+${others}`, x + 15 + stripe + widthOf(text) + BADGE_GAP, y + h / 2 + 0.5);
+      ctx.fillText(`+${others}`, x + 15 + stripe + span + widthOf(text) + BADGE_GAP, y + h / 2 + 0.5);
     }
     ctx.restore();
   }

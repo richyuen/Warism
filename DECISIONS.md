@@ -27,6 +27,18 @@ from AoC are tagged **[AoC-DEVIATION]**.
   The sprite program draws no sprite and no turret for a hero (`HeroPass.others`); its wake stays. A turreted tank's main turret (O-I,
   T-42, Maus, TOG II, Char 2C, P.100) is a quad of its own about its ring, on the same aim a division's tank turret takes; the T28 has
   none, and a ship's turrets do not turn, as no ship's do. A shot still leaves from where the class frame's muzzle is (filed under Found).
+- **On the counter and the marker (R288c):** the same side drawing, painted small as vectors (no scaled bitmap), cut to what it covers
+  (`heroSideBounds`). The counter: inside the box, between the flag and the name, so the box is wider by it (Maus 115 to 198 px on a
+  desk at 5,000 m/px). R42c's quarter of the screen holds: the picture takes what room the name leaves of it at the others' size, less
+  wide where that is less, and none under 12 px (on a phone Maus 98 px with it, Yamato's 22 wide for 26, "P.100 Ercole" and
+  "Sovetsky Soyuz" their names alone, as before).
+  Not over the box: a picture standing on it would be under panels and over other counters, which the box's rules (R34e, R87d) do
+  not see. The marker: its box and its clicks are unchanged; in Classic the picture is in the
+  box, a pale edge about it against a dark nation's colour; in the balls look the vehicle is up to twice the box's width with the
+  ball its crew, smaller than a division's marker ball (the vehicle is the larger thing, as the user asked). There `heroClear`
+  (R34g) clears the others by the picture's width and its crew's height, not the box's; and, in both looks, steps on from a place
+  that still covers a marker (four times at most, on the side R131 chose): one step was clear of the first fleet and on the next
+  with a vehicle twice the box's width at Tokyo.
 - **PLAN 7.184b2's classic bar** was 1.9 to 2.1 × its kind's sprite by the square root of the cover: the same sprite twice the size.
   The picture is the vehicle's own shape, longer than the generic hull, and reads 2.20 to 2.26; the bar is 1.9 to 2.5 for the classic
   look (still twice its kind's and more, and not three times), 1.9 to 2.1 for the ball as before.
