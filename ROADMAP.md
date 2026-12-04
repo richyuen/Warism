@@ -62,6 +62,17 @@ Rules:
   its ball, all drawn by the game's own ball art from its flags (no image from elsewhere); the three cards' buttons still on the first
   screen of a desk and 28 px or more on a phone (R278's bars, `starts.spec.ts`); nothing over the name or "Advanced" at 1280 × 720 and 390 × 844.
   - Done: `titleBalls.spec.ts` (10: seven sizes, and a desk with a saved game; red on HEAD), `starts.spec.ts` and `title.spec.ts` green; `docs/evidence/R287/`. A phone's head has two (ADR-1214).
+- [ ] R288 **A hero looks like its vehicle** (the user's request, 4 December 2026: "make the hero units look like the actual vehicles
+  that they are supposed to represent (even in countryball mode)", still larger than a division's; the user's two answers: in the balls
+  look the nation's ball crews the vehicle, and at every zoom). Until now the seven land heroes are one heavy tank and the seven sea
+  heroes one battleship, twice the size. Our own drawings, nothing traced. In parts:
+  - [ ] R288a **Balls, close in.** AT: with heroes on and the balls look, at T2 and T3 each of the 14 heroes is its own picture from the
+    side (14 different, each wider than twice a division's ball), its nation's ball in it with its eyes clear of the picture, facing as
+    the hero faces; no generic prop or barrel on a hero's ball; the pin of seed 99 unmoved.
+  - [ ] R288b **Classic, close in.** AT: in the classic look at T2 and T3 each hero is its own picture from above, in its nation's tint,
+    turned to its facing, a turreted tank's main turret turning to its shot; no generic hull, turret or battleship under it.
+  - [ ] R288c **Markers and counters.** AT: at T1 a hero's marker and at T0 its counter carry its vehicle's picture, in both looks, on
+    a desk and a phone; the marker still HERO_SCALE × the others' and clear of them (R34g, R131), the counter within R42c's bounds.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
