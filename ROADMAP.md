@@ -66,9 +66,11 @@ Rules:
   that they are supposed to represent (even in countryball mode)", still larger than a division's; the user's two answers: in the balls
   look the nation's ball crews the vehicle, and at every zoom). Until now the seven land heroes are one heavy tank and the seven sea
   heroes one battleship, twice the size. Our own drawings, nothing traced. In parts:
-  - [ ] R288a **Balls, close in.** AT: with heroes on and the balls look, at T2 and T3 each of the 14 heroes is its own picture from the
+  - [x] R288a **Balls, close in.** AT: with heroes on and the balls look, at T2 and T3 each of the 14 heroes is its own picture from the
     side (14 different, each wider than twice a division's ball), its nation's ball in it with its eyes clear of the picture, facing as
     the hero faces; no generic prop or barrel on a hero's ball; the pin of seed 99 unmoved.
+    - Done: `heroLooks1938.spec.ts` (14 heroes × T2 and T3: drawn where its picture is due, wider than two of a division's balls, eyes
+      white; turned west; the ball alone a disc), `heroArt.test.ts`; `heroes1938.spec.ts`'s size test on the ball alone (ADR-1215); `docs/evidence/R288/`.
   - [ ] R288b **Classic, close in.** AT: in the classic look at T2 and T3 each hero is its own picture from above, in its nation's tint,
     turned to its facing, a turreted tank's main turret turning to its shot; no generic hull, turret or battleship under it.
   - [ ] R288c **Markers and counters.** AT: at T1 a hero's marker and at T0 its counter carry its vehicle's picture, in both looks, on

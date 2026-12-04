@@ -67,29 +67,38 @@ interface Drawn {
   /** Its box: of its pixels at least 3/8 opaque. */
   w: number;
   h: number;
+  /**
+   * Its cover along the row of pixels through its place, or the row above if that is more: a ball's diameter to a
+   * part of a px, whatever it wears below it (treads, a hull whose deck's soft edge is a px or two under its middle).
+   */
+  across: number;
 }
 
 /**
  * Sprite `index` of the element layer (or with `figures` of the figure layer) drawn alone: the layer
  * drawn by itself (`MapView.drawUnitLayers(now, true)`) with every other instance but the sprite's
  * turret moved far off the map for that draw, its pixels flood-filled from the opaque pixel nearest
- * its place, the instances then put back.
+ * its place, the instances then put back. With `turret` false its turret is moved off too (a ball's barrel may
+ * lie across its middle). A hero's ball is drawn without its vehicle's picture (ROADMAP R288, whose own spec
+ * is `heroLooks1938`).
  */
-async function drawnAlone(page: Page, index: number, figures: boolean): Promise<Drawn> {
-  return page.evaluate(({ index, figures }) => {
+async function drawnAlone(page: Page, index: number, figures: boolean, turret = true): Promise<Drawn> {
+  return page.evaluate(({ index, figures, turret }) => {
     const v = window.__warsim!.view!;
     // The instance buffers are the view's own (private in TypeScript, there at run time).
     const p = (v as unknown as Record<string, { data: Float32Array; count: number; upload(n: number): void }>)[figures ? 'individualProxies' : 'elementProxies']!;
     const first = figures ? v.individualCount : v.elementCount;
     const owner = figures ? v.individualTurretOwner : v.elementTurretOwner;
     const keep = new Set([index]);
-    for (let k = 0; k < owner.length; k++) if (owner[k] === index) keep.add(first + k);
+    for (let k = 0; k < owner.length; k++) if (turret && owner[k] === index) keep.add(first + k);
     const saved = p.data.slice(0, p.count * 8);
     for (let q = 0; q < p.count; q++) if (!keep.has(q)) for (let c = 0; c < 4; c++) p.data[q * 8 + c] = 1e6;
     p.upload(p.count);
     const canvas = document.querySelector('canvas')!;
     const gl = canvas.getContext('webgl2')!;
+    v.heroPictures = false;
     v.drawUnitLayers(performance.now(), true);
+    v.heroPictures = true;
     const [W, H] = [canvas.width, canvas.height];
     const dpr = W / canvas.clientWidth;
     const px = new Uint8Array(W * H * 4);
@@ -105,14 +114,17 @@ async function drawnAlone(page: Page, index: number, figures: boolean): Promise<
     const cy = H - 1 - Math.round(((wy - cam.cy) * cam.scale + canvas.clientHeight / 2) * dpr);
     let seed: [number, number] | null = null;
     for (let r = 0; r <= 8 && !seed; r++) for (let dy = -r; dy <= r && !seed; dy++) for (let dx = -r; dx <= r && !seed; dx++) if (opaque(cx + dx, cy + dy)) seed = [cx + dx, cy + dy];
-    if (!seed) return { cover: 0, w: 0, h: 0 };
+    if (!seed) return { cover: 0, w: 0, h: 0, across: 0 };
     const seen = new Uint8Array(W * H);
     const stack: [number, number][] = [seed];
     seen[seed[1] * W + seed[0]] = 1;
     let [cover, x0, x1, y0, y1] = [0, seed[0], seed[0], seed[1], seed[1]];
+    const rows = [0, 0];
     while (stack.length > 0) {
       const [x, y] = stack.pop()!;
       cover += alpha(x, y) / 255;
+      // readPixels' rows run up from the bottom: the row through its place and the one above it.
+      if (y === cy || y === cy + 1) rows[y - cy]! += alpha(x, y) / 255;
       if (alpha(x, y) >= 96) [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
       for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
         if (!opaque(nx, ny) || seen[ny * W + nx]) continue;
@@ -120,8 +132,8 @@ async function drawnAlone(page: Page, index: number, figures: boolean): Promise<
         stack.push([nx, ny]);
       }
     }
-    return { cover: cover / (dpr * dpr), w: (x1 - x0 + 1) / dpr, h: (y1 - y0 + 1) / dpr };
-  }, { index, figures });
+    return { cover: cover / (dpr * dpr), w: (x1 - x0 + 1) / dpr, h: (y1 - y0 + 1) / dpr, across: Math.max(...rows) / dpr };
+  }, { index, figures, turret });
 }
 
 /**
@@ -226,14 +238,16 @@ test('PLAN 7.184b2: a hero is drawn twice its kind at T2 and T3, Classic and Cou
           await lookAtPoint(page, got.at, m, tier);
           // Its index again: a snapshot may have come since the pick.
           const again = await pick(page, of, figures, frame);
-          drawn.push(await drawnAlone(page, again.index, figures));
+          drawn.push(await drawnAlone(page, again.index, figures, look === 'classic'));
           await page.screenshot({ path: path.join(EVIDENCE, `b2-${look}-t${tier}-${c.name.toLowerCase()}${who}.png`), clip: { x: 550, y: 275, width: 300, height: 250 } });
         }
         const [hd, nd] = drawn as [Drawn, Drawn];
         // A sprite's side: Classic's the square root of its cover (a silhouette turns with its
-        // facing, its cover does not); a countryball's its diameter, the lesser side of its box (it
-        // stands upright, and a prop, which a ball shows from a size on, sticks out on one side).
-        const side = (d: Drawn): number => (look === 'classic' ? Math.sqrt(d.cover) : Math.min(d.w, d.h));
+        // facing, its cover does not); a countryball's its ball's diameter, its cover across its middle
+        // (it stands upright; its kind wears a prop below it, a tank's treads and a ship's hull, and
+        // since ROADMAP R288 a hero's ball wears none: it is its vehicle's crew, a disc).
+        const side = (d: Drawn): number => (look === 'classic' ? Math.sqrt(d.cover) : d.across);
+        if (look === 'balls' && !(Math.abs(hd.w - hd.h) <= Math.max(2, 0.05 * hd.w))) fails.push(`${c.name} T${tier}: its ball alone ${hd.w.toFixed(1)} × ${hd.h.toFixed(1)}, no disc`);
         const ratio = side(hd) / side(nd);
         const line = `${look} T${tier} ${m} m/px ${c.name} (frame ${frame}): ${hd.cover.toFixed(0)} px² (${hd.w.toFixed(1)} × ${hd.h.toFixed(1)}) against ${nd.cover.toFixed(0)} px² (${nd.w.toFixed(1)} × ${nd.h.toFixed(1)}): side ${ratio.toFixed(3)} ×`;
         lines.push(line);

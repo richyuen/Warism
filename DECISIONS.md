@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1215 · 2026-12-04 · accepted · R288: a hero looks like its vehicle (the user's request)
+
+- **Decision:** each of the 14 heroes is drawn as the vehicle it is named for, in both looks and at every zoom, still larger than a
+  division's units. The user's request and two answers of 4 December 2026: in the countryball look the nation's ball crews the
+  vehicle (not the vehicle alone, not a ball wearing it), and the picture shows at every zoom, not only close in. This replaces
+  ADR-789's "a hero is its kind's sprite, twice the size": seven heavy tanks and seven battleships that only a name told apart.
+- **Our own drawings, in code** (`heroArt.ts`), from what is publicly known of each vehicle's outline: the Maus's turret set back, the
+  T28 with none, the Char 2C's and TOG II's all-round tracks, Richelieu's two quadruple turrets forward, Hood's stepped quarterdeck. No
+  image is traced or loaded. The P.100 "Ercole" is a hypothetical design (DATA_SOURCES): drawn in the manner of Italy's riveted tanks.
+- **From the side in the balls look (R288a):** the balls are upright and look left or right, so the vehicle is its profile, mirrored with
+  the facing. The ball keeps HERO_SCALE and every face it has (blink, anger, flinch, cracks); it loses its class's prop and barrel,
+  which the picture is. The picture is some 2.9 balls long for a tank and 4.7 for a ship: a hero covers about a division's ground.
+- **A layer of its own** (`heroLayer.ts`): at most 14 quads a frame, built on the CPU, drawn in two passes about the balls (what is
+  under the ball's eyes over it). The atlas, its 19 frames and every table indexed by them are untouched; the snapshot still carries a
+  hero's class frame, so shots, wrecks, wakes and clicks are as they were. No sim input changed: the pin of seed 99 stands.
+- **Parts:** R288b draws the classic look's hero from above in its nation's tint; R288c puts the picture on the T1 marker and the T0 counter.
+- **Over the others:** a hero's ball is drawn after every other ball, between its picture's two parts (`HeroPass`), as its marker
+  stands over the others at T1. The seven sea heroes start inside their own squadrons: drawn in one pass, the squadron's balls sat in the hull.
+- **PLAN 7.184b2's test** measured a hero's ball against its kind's by the lesser side of each one's box, the same prop on both. The
+  hero's has none now, so both are measured by their ball's diameter, the cover across its middle (1.9 to 2.1, as before; the measure
+  reads 2 on the code before as well), the hero's drawn without its picture and found a disc; the picture is `heroLooks1938.spec.ts`'s.
+
 ## ADR-1214 · 2026-12-04 · accepted · R287: countryballs on the title (the user's pick)
 
 - **Decision:** the title shows the game's own faces: six powers of 1938 beside its name, three facing three, each with what the map's

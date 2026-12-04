@@ -19,7 +19,9 @@ import { MarkerStacks, STACK_RULE_TIGHT, type StackItem } from '../render/units/
 import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSource, type HeroCounter, quietAlphaAt } from '../render/units/counters';
 import { drawSeaBattles } from '../render/units/seaBattles';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
-import { BallState, HERO_BIT, HERO_SCALE, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
+import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
+import { heroKindOf, heroSideCanvas } from '../render/units/heroArt';
+import { HeroLayer, heroSideBox, type HeroSprite } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
 import { AirFx } from '../render/fx/air';
@@ -353,6 +355,7 @@ export class MapView {
     this.groundThings = new GroundInstances(gl);
     this.elementProxies = new ProxyRenderer(gl, atlas);
     this.individualProxies = new ProxyRenderer(gl, atlas);
+    this.heroLayer = new HeroLayer(gl);
     this.controller = new CameraController(canvas, geo, { cx: geo.w / 2, cy: geo.h / 2, scale: 0 });
     sim.onSnapshotReceived((s) => this.apply(s));
     sim.onLoad(() => this.worldLoaded());
@@ -848,8 +851,15 @@ export class MapView {
     p.reserve(f.count);
     p.originX = Math.floor(this.geo.w / 2);
     p.originY = Math.floor(this.geo.h / 2);
+    this.heroKinds.clear();
+    this.heroStandIns.length = 0;
     for (let i = 0; i < f.count; i++) {
       const o = i * PROXY_STRIDE;
+      // A hero's picture (ROADMAP R288): by its template's name.
+      if (this.heroAt(i)) {
+        this.heroKinds.set(this.formIds[i]!, heroKindOf(this.templates[this.formTemplate[i]!]!.nameKey));
+        this.heroStandIns.push(i);
+      }
       // The stand-in sprites of T2 and T3 (`drawSprites`): where the block stands.
       const b = i * BLOCK_STRIDE;
       p.data[o] = f.block[b + 2]! - p.originX;
@@ -1551,10 +1561,12 @@ export class MapView {
     for (let i = 0; i < e.count; i++) if (isShipFrame(e.frame[i]!) && marching(e.flags[i]!)) ships++;
     p.reserve(e.count + hulls + ships);
     const heroes = this.heroIdSet();
+    this.heroElements.length = 0;
     p.originX = Math.floor(this.geo.w / 2);
     p.originY = Math.floor(this.geo.h / 2);
     for (let i = 0; i < e.count; i++) {
       const o = i * PROXY_STRIDE;
+      if (heroes.has(e.formation[i]!)) this.heroElements.push(i);
       p.data[o] = e.prevX[i]! - p.originX;
       p.data[o + 1] = e.prevY[i]! - p.originY;
       p.data[o + 2] = this.unwrapped(e.x[i]!, e.prevX[i]!) - p.originX;
@@ -1989,6 +2001,54 @@ export class MapView {
     return this.shipMin;
   }
 
+  /** The heroes' pictures (ROADMAP R288): drawn by their own layer over the sprites'. */
+  private readonly heroLayer: HeroLayer;
+  /** Each hero formation's picture (`heroKindOf`), and the heroes' places among the stand-in sprites and the element sprites of the last snapshot. */
+  private readonly heroKinds = new Map<number, number>();
+  private readonly heroStandIns: number[] = [];
+  private readonly heroElements: number[] = [];
+  /** Whether the heroes' pictures are drawn (tests: a hero's ball measured alone). */
+  heroPictures = true;
+  /** The picture of hero formation `id` (`heroKindOf`), -1 for any other, and picture `kind` from the side as it is uploaded (tests). */
+  heroKind(id: number): number {
+    return this.heroKinds.get(id) ?? -1;
+  }
+  heroSidePicture(kind: number): HTMLCanvasElement {
+    return heroSideCanvas(kind);
+  }
+  /** The box of a hero's side picture on the screen (`heroSideBox`; tests). */
+  heroSideBox(s: HeroSprite): ReturnType<typeof heroSideBox> {
+    return heroSideBox(s);
+  }
+
+  /**
+   * The heroes in the view at tick progress `t` (ROADMAP R288): each where the sprite layer draws its instance (the
+   * elements', or the stand-ins' while none arrived), with its ball's size by that layer's rule.
+   */
+  heroSprites(cam: Camera, dpr: number, t: number, offs: readonly number[]): HeroSprite[] {
+    const elements = this.elementCount > 0;
+    const p = elements ? this.elementProxies : this.proxies;
+    const out: HeroSprite[] = [];
+    const u = Math.min(1, Math.max(0, t));
+    const [vw, vh] = [this.gl.drawingBufferWidth / 2, this.gl.drawingBufferHeight / 2];
+    for (const i of elements ? this.heroElements : this.heroStandIns) {
+      const kind = this.heroKinds.get(elements ? this.elementFormation[i]! : this.formIds[i]!) ?? -1;
+      if (kind < 0) continue;
+      const o = i * PROXY_STRIDE;
+      const wx = p.data[o]! + (p.data[o + 2]! - p.data[o]!) * u + p.originX;
+      const wy = p.data[o + 1]! + (p.data[o + 3]! - p.data[o + 1]!) * u + p.originY;
+      const ballPx = (elements ? this.elementBallPx(i) : Math.min(Math.max(MARKER_CELLS * sizeScale * cam.scale, 8), STAND_IN_MAX_PX) * this.unitScale * HERO_SCALE) * dpr;
+      for (const off of offs) {
+        const x = (wx + off - cam.cx) * cam.scale * dpr;
+        const y = (wy - cam.cy) * cam.scale * dpr;
+        // Out of the view by more than the picture's reach: not drawn.
+        if (Math.abs(x) > vw + 6 * ballPx || Math.abs(y) > vh + 3 * ballPx) continue;
+        out.push({ kind, x, y, ballPx, right: Math.cos(p.data[o + 4]!) >= 0, formation: elements ? this.elementFormation[i]! : this.formIds[i]!, copy: offs.indexOf(off) });
+      }
+    }
+    return out;
+  }
+
   private drawSprites(cam: Camera, now: number): void {
     const unitsIn = this.shares.elements;
     if (unitsIn <= 0.01 || !this.sprites) return;
@@ -2002,8 +2062,21 @@ export class MapView {
       // Countryballs (PLAN 7.174c): one ball an element at T2 and at T3 (the user's choice: not its
       // figures), so the close handover does not fade the balls; a tank's turret is its barrel
       // (PLAN 7.174d), the wakes after the turrets are not drawn.
-      if (this.elementCount === 0) this.proxies.drawBalls(cam, dpr, t, this.proxies.count, flags, this.flagAtlas.height, 8, offs, this.unitScale, unitsIn, STAND_IN_MAX_PX, undefined, now / 1000);
-      else this.elementProxies.drawBalls(cam, dpr, t, this.elementCount + this.elementTurrets, flags, this.flagAtlas.height, ELEMENT_MIN_PX, offs, this.unitScale, unitsIn, undefined, BALL_FRAME_MIN_PX, now / 1000);
+      // A hero's ball is the crew of its vehicle (ROADMAP R288a): after every other ball, the picture's upper part, the
+      // heroes' balls, then the rest of the picture over them. A hero stands over the others, as its marker does at T1:
+      // no other ball is in its hull.
+      const heroes = this.heroPictures ? this.heroSprites(cam, dpr, t, offs) : [];
+      const balls = (pass: HeroPass): void => {
+        if (this.elementCount === 0) this.proxies.drawBalls(cam, dpr, t, this.proxies.count, flags, this.flagAtlas.height, 8, offs, this.unitScale, unitsIn, STAND_IN_MAX_PX, undefined, now / 1000, pass);
+        else this.elementProxies.drawBalls(cam, dpr, t, this.elementCount + this.elementTurrets, flags, this.flagAtlas.height, ELEMENT_MIN_PX, offs, this.unitScale, unitsIn, undefined, BALL_FRAME_MIN_PX, now / 1000, pass);
+      };
+      if (heroes.length === 0) balls(HeroPass.all);
+      else {
+        balls(HeroPass.others);
+        this.heroLayer.drawSide(heroes, false, unitsIn);
+        balls(HeroPass.heroes);
+        this.heroLayer.drawSide(heroes, true, unitsIn);
+      }
     } else if (this.elementCount === 0) this.proxies.draw(cam, dpr, t, 8, offs, this.unitScale, now / 1000, unitsIn, STAND_IN_MAX_PX);
     else {
       // Where a sprite is too small for a hull, a tank is its small mark (PLAN 3.6e3b).
@@ -2613,6 +2686,15 @@ export class MapView {
           const [px, py] = worldToScreen(cam, this.elementX[i]! + offs[k]!, this.elementY[i]!, vw, vh);
           if (px < -vw || px > 2 * vw || py < -vh || py > 2 * vh) continue;
           grow(this.elementFormation[i]! * copies + k, px, py, r * this.elementHeroScale(i));
+        }
+      }
+      // A hero's box is its picture's (ROADMAP R288): its tag stands clear of the vehicle, and a click on the vehicle is on it.
+      if (this.flagTexture && this.heroPictures) {
+        for (const h of this.heroSprites(cam, 1, 1, offs)) {
+          const b = heroSideBox(h);
+          const key = h.formation * copies + h.copy;
+          grow(key, vw / 2 + b.x0, vh / 2 + b.y0, 0);
+          grow(key, vw / 2 + b.x1, vh / 2 + b.y1, 0);
         }
       }
     } else {

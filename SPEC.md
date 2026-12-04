@@ -2167,6 +2167,12 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   eyes from `EYES_NONE_PX` (6) to `EYES_FULL_PX` (11), props, bob and blink, angry eyes in battle, a
   flinch when hit, cracks and plaster at `HURT_AT` 0.75, 0.5, 0.25 strength, a hero at `HERO_SCALE`
   (2); a dead ball shows ✕ eyes (`src/render/units/deadBalls.ts`). No figures and no wakes.
+- **A hero's vehicle** (ROADMAP R288, ADR-1215; `src/render/units/heroArt.ts`, `heroLayer.ts`): each of the 14 heroes has a
+  picture of the vehicle it is named for, our own drawing. Balls at T2 and T3: the picture from the side, upright, turned to
+  the side the hero faces, a ball's radius `SIDE_BALL_R` (20) of its `SIDE_W` × `SIDE_H` (240 × 84) units; the hero's ball,
+  still `HERO_SCALE` a division's and with no prop or barrel of its own (`BallClass.crew`), is its crew: its middle at the
+  picture's anchor (a turret's roof, a casemate, a ship's deck abaft the funnels), what of the picture lies `SIDE_CUT` (0.32)
+  of a radius under it drawn over the ball, the rest behind it. A hero's tag stands clear of the picture's box.
 - **Sorties** at every tier (`src/render/units/sorties.ts`): one to three planes, a symbol far out and
   the true wingspan close in, a small ball on each in the balls look (`PLANE_BALL` 0.17 of the span).
 

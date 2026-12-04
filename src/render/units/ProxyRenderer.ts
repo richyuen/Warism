@@ -11,7 +11,7 @@ import type { Camera } from '../camera';
 import { isShipFrame, smallFrameOf } from '../../shared/unitLooks';
 import { hash2 } from '../hash';
 import { ATLAS_FRAMES } from './atlas';
-import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE } from './ballShader';
+import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE, HeroPass } from './ballShader';
 
 /** The share of a frame's fraction above a half that carries a marching sprite's phase. */
 const MARCH_SPAN = 0.49;
@@ -291,8 +291,9 @@ export class ProxyRenderer {
    * sizes them, upright, each with its nation's flag from `flags` (the flag atlas's texture,
    * `flagH` texels high) by its slot in `flagSlots`, their faces by `states` at `timeS` of the render
    * clock (PLAN 7.174e). The wakes, written after the elements and their turrets, are left out by `count`.
+   * `heroes`: which of them this draw takes (`HeroPass`, ROADMAP R288).
    */
-  drawBalls(cam: Camera, dpr: number, t: number, count: number, flags: WebGLTexture, flagH: number, minPx = 3, wrapOffsets: readonly number[] = [0], sizeMul = 1, alpha = 1, maxPx = NO_MAX_PX, frameMinPx: readonly number[] = NO_FRAME_MIN, timeS = 0): void {
+  drawBalls(cam: Camera, dpr: number, t: number, count: number, flags: WebGLTexture, flagH: number, minPx = 3, wrapOffsets: readonly number[] = [0], sizeMul = 1, alpha = 1, maxPx = NO_MAX_PX, frameMinPx: readonly number[] = NO_FRAME_MIN, timeS = 0, heroes: HeroPass = HeroPass.all): void {
     const n = Math.min(count, this.count);
     if (n <= 0) return;
     const gl = this.gl;
@@ -315,6 +316,7 @@ export class ProxyRenderer {
       uSizeMul: sizeMul,
       uAlpha: alpha,
       uFrameMinPx: frameMinPx.map((v) => v * dpr),
+      uHeroPass: heroes,
     });
     gl.bindVertexArray(this.vao);
     for (const off of wrapOffsets) {

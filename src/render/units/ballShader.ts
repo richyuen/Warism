@@ -90,7 +90,11 @@ export function eyeCentres(facing: number): [[number, number], [number, number]]
 export const BALL_QUAD_MAX = 1.9;
 
 /** What a frame's ball wears (PLAN 7.174d). */
-export const BallClass = { infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7 } as const;
+/**
+ * `crew` is no frame's (ROADMAP R288): a hero's ball, which sits in its vehicle's picture (`heroLayer.ts`) and wears
+ * no prop; its flag is drawn whole above the picture's cut, as a ship's above its deck.
+ */
+export const BallClass = { infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8 } as const;
 export type BallClass = (typeof BallClass)[keyof typeof BallClass];
 
 export function ballClassOf(frame: number): BallClass {
@@ -105,7 +109,7 @@ export function ballClassOf(frame: number): BallClass {
 }
 
 /** The quad of each class (`BallClass` order), in the ball's squares. */
-export const BALL_QUAD: readonly number[] = [1.12, 1.3, 1.3, 1.82, 1.9, 1.72, 1.82, 1.0];
+export const BALL_QUAD: readonly number[] = [1.12, 1.3, 1.3, 1.82, 1.9, 1.72, 1.82, 1.0, 1.0];
 
 /** The props' colours, 0–1: drawn flat, with the outline at their edge. */
 export const HELMET_RGB = [0.36, 0.4, 0.27] as const;
@@ -187,8 +191,8 @@ export function propPoint(cls: BallClass, facing: number): { p: [number, number]
 }
 
 /** The bob on the march, ball units up at its height, and bobs a second, by class (`BallClass` order). */
-export const BOB_H: readonly number[] = [0.2, 0.07, 0.07, 0.16, 0.06, 0.05, 0.07, 0];
-export const BOB_HZ: readonly number[] = [2.2, 5, 5, 2.2, 0.8, 1, 5, 0];
+export const BOB_H: readonly number[] = [0.2, 0.07, 0.07, 0.16, 0.06, 0.05, 0.07, 0, 0];
+export const BOB_HZ: readonly number[] = [2.2, 5, 5, 2.2, 0.8, 1, 5, 0, 0];
 
 /** How far up a ball of class `cls` is at `timeS`, ball units: |sin| of its walk, by `phase` (0–1). */
 export function ballBob(cls: number, timeS: number, phase: number, moving: boolean): number {
@@ -220,10 +224,18 @@ export const BallState = { engaged: 1, hit: 2 } as const;
 export const HURT_SHIFT = 2;
 /**
  * A hero's sprite (PLAN 7.184b2), in either look: a bit of `aState` above the hurt level's two, read
- * by both shaders, which draw it HERO_SCALE × its kind's size after the size's clamp (ADR-789).
+ * by both shaders, which draw it HERO_SCALE × its kind's size after the size's clamp (ADR-789). Since ROADMAP R288
+ * a hero's ball is its vehicle's crew (`BallClass.crew`), the vehicle `heroLayer.ts`'s picture.
  */
 export const HERO_BIT = 16;
 export const HERO_SCALE = 2;
+/**
+ * Which balls a draw of the ball program takes (ROADMAP R288): all of them, all but the heroes', or the heroes' alone.
+ * A hero's ball sits in its vehicle's picture, over every other ball: the others are drawn first, then the picture's
+ * back, the heroes' balls, and the picture's front.
+ */
+export const HeroPass = { all: 0, others: 1, heroes: 2 } as const;
+export type HeroPass = (typeof HeroPass)[keyof typeof HeroPass];
 
 /** The share of its men left at or under which a ball shows hurt level 1, 2 and 3 (PLAN 7.178). */
 export const HURT_AT = [0.75, 0.5, 0.25] as const;
@@ -280,10 +292,11 @@ uniform float uSizeMul;
 uniform float uAlpha;
 uniform float uDpr;
 uniform float uFrameMinPx[${ATLAS_FRAMES}];
+uniform float uHeroPass;   // HeroPass: all, all but the heroes, the heroes alone (ROADMAP R288)
 const float CLASS_OF[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${CLASS_OF});
 const float QUAD_OF[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${QUAD_OF});
-const float BOB_H[8] = float[8](${BOBS_H});
-const float BOB_HZ[8] = float[8](${BOBS_HZ});
+const float BOB_H[${BOB_H.length}] = float[${BOB_H.length}](${BOBS_H});
+const float BOB_HZ[${BOB_HZ.length}] = float[${BOB_HZ.length}](${BOBS_HZ});
 const int HURT_SHIFT_I = ${HURT_SHIFT};
 flat out float vHurt;  // 0 whole – 3 (PLAN 7.178)
 out float vOpen;     // the eyes' height, a share of theirs
@@ -303,9 +316,11 @@ void main() {
   int st = int(aState + 0.5);
   float sizePx = min(max(aMisc.y * uScale, max(uMinPx, uFrameMinPx[frame])), uMaxPx) * uSizeMul * ((st & ${HERO_BIT}) != 0 ? ${f(HERO_SCALE)} : 1.0);
   vEyes = smoothstep(${f(EYES_NONE_PX)}, ${f(EYES_FULL_PX)}, sizePx / uDpr);
+  // A hero's ball is its vehicle's crew (ROADMAP R288): no prop of its frame's class.
+  bool hero = (st & ${HERO_BIT}) != 0;
+  int cls = hero ? ${BallClass.crew} : int(CLASS_OF[frame]);
   // Props out (small): the quad is the ball's.
-  float quad = vEyes > 0.0 ? QUAD_OF[frame] : 1.0;
-  int cls = int(CLASS_OF[frame]);
+  float quad = vEyes > 0.0 && !hero ? QUAD_OF[frame] : 1.0;
   // The march (PLAN 7.174e): the frame's fraction from a half is the walk's phase.
   float part = aMisc.z - float(frame);
   float phase = (part - 0.5) / uMarchSpan;
@@ -327,7 +342,10 @@ void main() {
   vPxP = 2.0 / sizePx;
   vLook = vec2(cos(aMisc.x) >= 0.0 ? 1.0 : -1.0, sin(aMisc.x));
   vAim = vec2(cos(aMisc.x), sin(aMisc.x));
-  vClass = int(CLASS_OF[frame]);
+  vClass = cls;
+  // A hero's turret is in its picture: its barrel's instance is not drawn (R288). And the pass's own: the heroes' balls
+  // are drawn after the others', between the two parts of their pictures.
+  if (hero ? (int(CLASS_OF[frame]) == ${BallClass.turret} || uHeroPass == ${f(HeroPass.others)}) : uHeroPass == ${f(HeroPass.heroes)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   vSlot = aFlag;
   float col = mod(aFlag, ${f(FLAG_ATLAS_COLS)});
   float row = floor(aFlag / ${f(FLAG_ATLAS_COLS)} + 0.0001);
@@ -454,7 +472,7 @@ void main() {
       // Under the helmet, the whole flag below its brim (R22-B1).
       if (vClass == ${BallClass.infantry} && props) uv.y = mix(uv.y, clamp((vP.y - ${f(HELMET_FLAG_TOP)}) / (R - ${f(HELMET_FLAG_TOP)}), 0.0, 1.0), vEyes);
       // In the hull, the whole flag above its deck (R56e).
-      if (vClass == ${BallClass.ship} && props) uv.y = mix(uv.y, clamp((vP.y + R) / (${f(SHIP_FLAG_BOTTOM)} + R), 0.0, 1.0), vEyes);
+      if ((vClass == ${BallClass.ship} || vClass == ${BallClass.crew}) && props) uv.y = mix(uv.y, clamp((vP.y + R) / (${f(SHIP_FLAG_BOTTOM)} + R), 0.0, 1.0), vEyes);
       vec2 texel = vFlagOrigin + uv * vec2(${f(FLAG_W)}, ${f(FLAG_H)});
       b = texture(uFlags, texel / vec2(${f(FLAG_ATLAS_W)}, uFlagH)).rgb;
     }

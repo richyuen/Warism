@@ -67,3 +67,13 @@
   `randomWorld`, `phoneTaps1938` green (44; one page load refused once, green alone). No sim input and no map drawing changed.
 - After the first commit: a desk of 1280 × 720 with a saved game's card (the taller Play card under it) keeps the three buttons on the first
   screen, a case of the spec; `editorForces1938`, `replayYear1938h`, `scenario1938h`, `scenarioUpgrade1938`, `trackView1938h` run by hand.
+
+## 2026-12-04 — R288a: a hero's vehicle in the balls look (ADR-1215)
+
+- The user's request: a hero looks like the vehicle it is named for, "even in countryball mode", still larger than a division's. The two
+  answers: the nation's ball crews the vehicle; at every zoom. Filed as R288 in three parts; this is the balls look at T2 and T3.
+- `heroArt.ts`: 14 pictures from the side, our own drawings in code. `heroLayer.ts`: a quad a hero in two passes about the balls. The
+  ball program gives a hero's ball no prop and draws no barrel for it (`BallClass.crew`); its tag stands clear of the picture.
+- Specs by hand: `heroLooks1938.spec.ts` (new; fails on HEAD, which has no picture), `heroes1938`, `heroesClear1938`, `heroesRead1938`,
+  `heroStack1938` green; unit `heroArt.test.ts`, `ballShader.test.ts`. No sim input changed.
+- `npm run bench -- G`: T0 172.2 fps (budget 60), T2 81.1 fps with 10,752 sprites (budget 30), both PASS; the layer is 14 quads a frame at most.
