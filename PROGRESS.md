@@ -51,3 +51,9 @@
 
 - The user's request. The menu of an enemy with a land front of the played nation's has R282's four orders under "Your front with it",
   read from the same `fronts` the Actions tab has; an order closes the menu, as its other commands do. On a phone the buttons were 19 px: 28 px.
+
+## 2026-12-04 — R286: a breakthrough corridor said on the map
+
+- The user's question about the dashed strips: the map drew them and said nothing of them. The tooltip names a corridor under the cursor
+  and its days left; the legend has a line for them while one is in force. The snapshot's rows are read again a day, so a still mouse
+  sees the count go down.

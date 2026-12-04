@@ -1201,7 +1201,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   (`AtPeace`).
 - The map draws each corridor in force, God's and a battle winner's (`Snapshot.corridors`; R53e, ADR-881): the strip
   the sim reads, a band of the nation's colour edged in amber with amber chevrons along its way, under the counters,
-  fading over its last day; under 10 px long on the screen it is not drawn.
+  fading over its last day; under 10 px long on the screen it is not drawn. Under the cursor the tooltip names it, its nation and its days
+  left (`corridorsAt`, the strip `inCorridor` reads), and the legend has its line on every mode while one is in force (R286).
 
 ---
 

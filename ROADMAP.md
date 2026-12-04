@@ -53,6 +53,10 @@ Rules:
   played nation has a land front with gives R282's four orders, the one given lit; none in a menu of a nation at peace; greyed, with why,
   while the army's AI is off; the menu inside the screen on a phone, its buttons 24 px or more.
   - Done: `frontMenu1938.spec.ts`, red on HEAD.
+- [x] R286 **A breakthrough corridor said on the map** (the user's question, 4 December 2026: "What do these dashed rectangles mean?"; the
+  map named nothing of them). AT: under the cursor in a corridor, its nation and its days left, counted down without a move of the mouse,
+  "its last day" on the last; the legend's line on every mode while one is in force; both gone with it; the tooltip's strip the sim's, cell for cell.
+  - Done: `corridorTooltip1938.spec.ts`, red on HEAD; `corridorsAt.test.ts`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

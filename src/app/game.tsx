@@ -7,6 +7,7 @@ import { App } from './App';
 import { Autosave } from './autosave';
 import { Hud } from './hud';
 import { MapView } from './MapView';
+import { corridorsAt } from '../render/fx/corridors';
 import { PlayerControl } from './player';
 import type { GameOptions } from '../shared/gameOptions';
 import { continueUrl, loadFailedUrl, optionsFromUrl, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
@@ -118,10 +119,22 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         view.landingMarks = by ? hint.marks : [];
       });
     };
+    // The breakthrough corridors under the cursor (ROADMAP R286).
+    const corridorsHere = (h: MapHover | null): void => {
+      const rows = hud.corridors.peek();
+      const here = h && h.cell >= 0 && rows.length > 0 ? corridorsAt(rows, (h.cell % geometry.w) + 0.5, Math.floor(h.cell / geometry.w) + 0.5, geometry.w, view.wrapsX) : [];
+      const was = hud.hoverCorridors.peek();
+      if (here.length !== was.length || here.some((c, k) => c.nation !== was[k]!.nation || Math.ceil(c.days) !== Math.ceil(was[k]!.days))) hud.hoverCorridors.value = here;
+    };
+    view.onCorridors = (rows) => {
+      hud.corridors.value = rows;
+      corridorsHere(last);
+    };
     view.onHover = (h) => {
       // No hover, or a mouse's: no tap waits for its second (R34k3).
       if (h === null) hud.tapAgain.value = false;
       hud.hover.value = h;
+      corridorsHere(h);
       ask(h);
     };
     effect(() => {

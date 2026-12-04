@@ -26,6 +26,7 @@ export function MapLegend({
   airHover = null,
   phone = false,
   fold = false,
+  corridors = false,
 }: {
   mode: MapMode;
   /** The ground of T2 and T3 shown (PLAN 7.4f3): occupied land is a tint in the occupier's colour, not hatched. */
@@ -41,6 +42,8 @@ export function MapLegend({
   phone?: boolean;
   /** A narrow desk (R200): folded to its title until clicked; at the top left as a phone's (R203, ADR-1140 (b)). */
   fold?: boolean;
+  /** A breakthrough corridor in force somewhere (ROADMAP R286): its line, on every mode. */
+  corridors?: boolean;
 }) {
   const folds = phone || fold;
   const [open, setOpen] = useState(false);
@@ -70,6 +73,12 @@ export function MapLegend({
           <span>{t((key === 'legend.occupied' && groundShown ? 'legend.occupiedTint' : key) as MessageKey)}</span>
         </div>
       ))}
+      {corridors ? (
+        <div class="legend-row" data-testid="legend-corridor" title={t('legend.corridorHint')}>
+          <span class="legend-swatch legend-corridor" />
+          <span>{t('legend.corridor')}</span>
+        </div>
+      ) : null}
       {/* What the units' signs say (ROADMAP R111): on every mode, the counters and markers are the same. A phone's opened legend has it. */}
       {signs || folds ? (
         <div class="legend-row legend-units" data-testid="legend-units">

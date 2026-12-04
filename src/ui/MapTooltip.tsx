@@ -1,6 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { SeaHint } from '../shared/protocol';
 import type { MapHover } from './mapHover';
+import type { CorridorHere } from '../render/fx/corridors';
 import { displayName } from './NationPanel';
 import { t } from './i18n';
 import { sameText } from './seaHintText';
@@ -29,7 +30,7 @@ function place(x: number, y: number): Record<string, string> {
 /** The room below the mouse the tooltip needs, else it stands above (R39c): its tallest, a city with notes. */
 const FLIP_PX = 180;
 
-export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, seaNeutral, seaOpen, seaAshore, seaPlain, landing, tapAgain }: { hover: ReadonlySignal<MapHover | null>; nameOf: (id: number) => string | null; goneOf?: (id: number) => boolean; unrestOf: (province: number) => number | null; bySea?: ReadonlySignal<number>; seaNeutral?: ReadonlySignal<boolean>; seaOpen?: ReadonlySignal<boolean>; seaAshore?: ReadonlySignal<boolean>; seaPlain?: ReadonlySignal<boolean>; landing?: ReadonlySignal<SeaHint | null>; tapAgain?: ReadonlySignal<boolean> }) {
+export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, seaNeutral, seaOpen, seaAshore, seaPlain, landing, tapAgain, corridors }: { hover: ReadonlySignal<MapHover | null>; nameOf: (id: number) => string | null; goneOf?: (id: number) => boolean; unrestOf: (province: number) => number | null; bySea?: ReadonlySignal<number>; seaNeutral?: ReadonlySignal<boolean>; seaOpen?: ReadonlySignal<boolean>; seaAshore?: ReadonlySignal<boolean>; seaPlain?: ReadonlySignal<boolean>; landing?: ReadonlySignal<SeaHint | null>; tapAgain?: ReadonlySignal<boolean>; corridors?: ReadonlySignal<CorridorHere[]> }) {
   const hover = signal.value;
   const sea = bySea !== undefined && hover !== null && hover.cell >= 0 && bySea.value === hover.cell;
   if (!hover) return null;
@@ -56,6 +57,12 @@ export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, sea
         </div>
       ) : null}
       {owner && holder && hover.holder !== hover.owner ? <div class="map-tooltip-note">{t('tooltip.occupiedBy', { name: displayName(holder) })}</div> : null}
+      {/* A breakthrough corridor here (ROADMAP R286): whose, and for how long. */}
+      {(corridors?.value ?? []).map((c) => (
+        <div key={c.nation} class="map-tooltip-note map-tooltip-corridor" data-testid="tooltip-corridor" data-nation={c.nation}>
+          {Math.ceil(c.days) <= 1 ? t('tooltip.corridorLast', { name: displayName(nameOf(c.nation) ?? `#${c.nation}`) }) : t('tooltip.corridor', { name: displayName(nameOf(c.nation) ?? `#${c.nation}`), n: Math.ceil(c.days) })}
+        </div>
+      ))}
       {unrest !== null ? <div class="map-tooltip-nation" data-testid="tooltip-unrest">{t('tooltip.unrest', { n: Math.round(unrest) })}</div> : null}
       {open ? (
         <div class="map-tooltip-note" data-testid="tooltip-sea-open">

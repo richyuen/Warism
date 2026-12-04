@@ -16,6 +16,7 @@ import type { NationStats, SimClient } from './simClient';
 import type { FormationDetail, LandingRow, OrderNews, SeaHint, TechInfo, TemplateInfo } from '../shared/protocol';
 import type { CarrierRaidView, SeaBattleView } from './MapView';
 import type { MapHover } from '../ui/mapHover';
+import type { CorridorHere } from '../render/fx/corridors';
 import { t } from '../ui/i18n';
 import type { EditorState } from '../shared/editorState';
 import type { EconomyBreakdown, RefusedBase } from '../shared/protocol';
@@ -103,6 +104,10 @@ export class Hud {
   readonly groundShown = signal(false);
   /** The nation under the mouse (PLAN 7.4f7): owner, holder and the client point, or null. */
   readonly hover = signal<MapHover | null>(null);
+  /** The breakthrough corridors in force (`Snapshot.corridors`, CORRIDOR_STRIDE each; ROADMAP R286): the legend's line. */
+  readonly corridors = signal<Float32Array>(new Float32Array(0));
+  /** Those under the cursor, one a nation (ROADMAP R286): the tooltip's line. */
+  readonly hoverCorridors = signal<CorridorHere[]>([]);
   /** The hovered cell an order of the selected land formations would reach over the sea (ROADMAP R17c), -1 for none. */
   readonly hoverBySea = signal(-1);
   /** The landing under the cursor (`hoverBySea`) is the ground of a nation outside the player's wars: the order would be refused (ROADMAP R21c). */

@@ -590,9 +590,10 @@ export function App({
       {player && player.menuNotice.value ? (
         <NationMenuNotice name={byId.get(player.menuNotice.value.nation)?.name ?? `#${player.menuNotice.value.nation}`} x={player.menuNotice.value.x} y={player.menuNotice.value.y} reason={player.menuNotice.value.reason} />
       ) : null}
-      <MapTooltip hover={hud.hover} nameOf={(id) => byId.get(id)?.name ?? deadName(id)} goneOf={(id) => !byId.has(id) && deadName(id) !== null} unrestOf={(p) => hud.sim.unrest?.[p] ?? null} bySea={hud.hoverBySea} seaNeutral={hud.hoverSeaNeutral} seaOpen={hud.hoverSeaOpen} seaAshore={hud.hoverSeaAshore} seaPlain={hud.hoverSeaPlain} landing={hud.hoverLanding} tapAgain={hud.tapAgain} />
+      <MapTooltip hover={hud.hover} nameOf={(id) => byId.get(id)?.name ?? deadName(id)} goneOf={(id) => !byId.has(id) && deadName(id) !== null} unrestOf={(p) => hud.sim.unrest?.[p] ?? null} bySea={hud.hoverBySea} seaNeutral={hud.hoverSeaNeutral} seaOpen={hud.hoverSeaOpen} seaAshore={hud.hoverSeaAshore} seaPlain={hud.hoverSeaPlain} landing={hud.hoverLanding} tapAgain={hud.tapAgain} corridors={hud.hoverCorridors} />
       <MapLegend
         mode={hud.mapMode.value}
+        corridors={hud.corridors.value.length > 0}
         phone={phone}
         fold={narrowDesk}
         groundShown={hud.groundShown.value}

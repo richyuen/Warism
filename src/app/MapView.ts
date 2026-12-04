@@ -60,7 +60,7 @@ import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, t
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { modeColor, type MapMode, type Relation } from '../shared/mapModes';
-import { NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, VOYAGE_STRIDE, type Snapshot } from '../shared/protocol';
+import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, VOYAGE_STRIDE, type Snapshot } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
@@ -813,6 +813,12 @@ export class MapView {
     this.seas = s.seas.slice();
     this.holds = s.holds.slice();
     this.corridors = s.corridors.slice();
+    // The corridors in force, for the legend and the tooltip (ROADMAP R286): told when one comes, goes or starts a day.
+    const corridorKey = Array.from(this.corridors, (v, k) => (k % CORRIDOR_STRIDE === 7 ? Math.ceil(v) : v)).join(',');
+    if (corridorKey !== this.corridorKey) {
+      this.corridorKey = corridorKey;
+      this.onCorridors(this.corridors);
+    }
     this.sorties = s.sorties.slice();
     // The sea battles going on, for the ticker (PLAN 4.10b): told when the set changes.
     const seaKey = Array.from(this.seas, (v, k) => (k % SEA_STRIDE === 3 || k % SEA_STRIDE === 4 ? v : Math.round(v))).join(',');
@@ -1213,6 +1219,7 @@ export class MapView {
   private corridors = new Float32Array(0);
   private raids = new Float32Array(0);
   private raidKey = '';
+  private corridorKey = '';
   /** Cells with fallout in the last message (PLAN 6.3c; tests). */
   falloutCells = 0;
   /** Who holds each air zone's air, by zone (PLAN 5.7c; 0 none, `AIR_CONTESTED`). */
@@ -1224,6 +1231,8 @@ export class MapView {
   private seaKey = '';
   /** Called when the sea battles going on change (PLAN 4.10b; the ticker's rows). */
   onSeaBattles: (battles: SeaBattleView[]) => void = () => {};
+  /** The breakthrough corridors in force (`Snapshot.corridors`), told when they change (ROADMAP R286). */
+  onCorridors: (rows: Float32Array) => void = () => {};
   /** A carrier's strikes out of a sea battle, when the set changes (PLAN 7.154a). */
   onCarrierRaids: (raids: CarrierRaidView[]) => void = () => {};
   /** Where the sea battles' marks were drawn in the last frame (tests). */

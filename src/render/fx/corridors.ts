@@ -105,3 +105,31 @@ export function drawCorridors(ctx: CanvasRenderingContext2D, rows: Float32Array,
   ctx.restore();
   return out;
 }
+
+/** A corridor under a point (ROADMAP R286): its nation and its days left. */
+export interface CorridorHere {
+  nation: number;
+  days: number;
+}
+
+/**
+ * The corridors in force over the point (px, py) of the map (cells), one a nation, the most days left: the strip the sim
+ * reads (`inCorridor`: −1 to len along its way, ± half + 0.5 across). A pure function of the rows.
+ */
+export function corridorsAt(rows: Float32Array, px: number, py: number, w: number, wrap: boolean): CorridorHere[] {
+  const out: CorridorHere[] = [];
+  for (let i = 0; i + CORRIDOR_STRIDE <= rows.length; i += CORRIDOR_STRIDE) {
+    const [x, y, dx, dy, len, half, nation, days] = [rows[i]!, rows[i + 1]!, rows[i + 2]!, rows[i + 3]!, rows[i + 4]!, rows[i + 5]!, rows[i + 6]!, rows[i + 7]!];
+    if (days <= 0) continue;
+    let rx = px - x;
+    if (wrap && rx > w / 2) rx -= w;
+    if (wrap && rx < -w / 2) rx += w;
+    const ry = py - y;
+    const along = rx * dx + ry * dy;
+    if (along < -1 || along > len || Math.abs(-rx * dy + ry * dx) > half + 0.5) continue;
+    const had = out.find((o) => o.nation === nation);
+    if (had) had.days = Math.max(had.days, days);
+    else out.push({ nation, days });
+  }
+  return out;
+}

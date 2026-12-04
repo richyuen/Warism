@@ -2195,6 +2195,11 @@ input[type='range'] {
 .panel-flag,
 .rank-flag,
 .chip-swatch,
+.legend-swatch.legend-corridor {
+  background: rgba(255, 207, 63, 0.18);
+  border: 1.5px dashed #ffcf3f;
+  box-shadow: none;
+}
 .legend-swatch {
   border-radius: 3px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
