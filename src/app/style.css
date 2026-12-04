@@ -1497,6 +1497,78 @@ textarea,
   margin: 0 0 0.6rem;
   opacity: 0.85;
 }
+/*
+ * The countryballs beside the name (ROADMAP R287): each image is square about its ball, wider by what the ball wears
+ * (`TITLE_BALL_HALF` over the ball's 0.9), so the balls are one size and stand on one line.
+ */
+.title-balls {
+  --ball: 1.7rem;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15rem;
+  align-self: center;
+  height: calc(var(--ball) * 2.6);
+  overflow: hidden;
+  pointer-events: none;
+}
+.title-ball {
+  --half: 1;
+  flex: none;
+  width: calc(var(--ball) * var(--half) / 0.9 * 2);
+  height: auto;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+}
+.title-ball.helmet {
+  --half: 1.15;
+}
+.title-ball.treads,
+.title-ball.wheels {
+  --half: 1.25;
+}
+.title-ball.hull {
+  --half: 1.8;
+}
+/* The third and the fourth face each other: a little room between the sides. */
+.title-ball:nth-child(4) {
+  margin-left: 0.9rem;
+}
+@media (max-width: 1000px) {
+  .title-balls {
+    --ball: 1.1rem;
+  }
+  .title-ball:nth-child(4) {
+    margin-left: 0.3rem;
+  }
+}
+/* A phone: no room between the name and Advanced, so one of each side under Advanced, beside the tagline. */
+@media (max-width: 760px) {
+  .title-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.75rem;
+  }
+  .title-head > div:first-child {
+    grid-row: 1 / span 2;
+  }
+  .title-advanced {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .title-balls {
+    --ball: 0.8rem;
+    grid-area: 2 / 2;
+    justify-content: flex-end;
+    align-self: start;
+    height: auto;
+    overflow: visible;
+  }
+  .title-ball:not(:nth-child(3), :nth-child(4)) {
+    display: none;
+  }
+}
 /* The three starts (ROADMAP R278). */
 .title-advanced {
   align-self: center;
@@ -1552,14 +1624,17 @@ textarea,
 }
 .start-nations {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  /* Wide enough for a ball beside "United States" on one line (R287), and two to a phone's row. */
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.35rem;
   margin-bottom: 0.5rem;
 }
 .start-nation {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 0.45rem;
+  row-gap: 0.1rem;
   min-height: 2.6rem;
   padding: 0.3rem 0.5rem;
   background: rgba(0, 0, 0, 0.22);
@@ -1576,6 +1651,16 @@ textarea,
 .start-nation.active {
   background: linear-gradient(180deg, rgba(242, 193, 78, 0.24), rgba(242, 193, 78, 0.08));
   border-color: rgba(242, 193, 78, 0.7);
+}
+/* Its countryball (R287), beside the two lines. */
+.start-nation-ball {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.start-nation > span {
+  grid-column: 2;
 }
 .start-nation-name {
   font-weight: 700;

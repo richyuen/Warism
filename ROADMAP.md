@@ -57,10 +57,11 @@ Rules:
   map named nothing of them). AT: under the cursor in a corridor, its nation and its days left, counted down without a move of the mouse,
   "its last day" on the last; the legend's line on every mode while one is in force; both gone with it; the tooltip's strip the sim's, cell for cell.
   - Done: `corridorTooltip1938.spec.ts`, red on HEAD; `corridorsAt.test.ts`.
-- [ ] R287 **Countryballs on the title** (the user's pick, 4 December 2026, from a look at a landing page made for the game: the title shows
+- [x] R287 **Countryballs on the title** (the user's pick, 4 December 2026, from a look at a landing page made for the game: the title shows
   none of the game's own faces). AT: the title's head has a group of countryballs beside the name, and each of Play a nation's six nations
   its ball, all drawn by the game's own ball art from its flags (no image from elsewhere); the three cards' buttons still on the first
   screen of a desk and 28 px or more on a phone (R278's bars, `starts.spec.ts`); nothing over the name or "Advanced" at 1280 × 720 and 390 × 844.
+  - Done: `titleBalls.spec.ts` (9, at seven sizes; red on HEAD), `starts.spec.ts` and `title.spec.ts` green; `docs/evidence/R287/`. A phone's head has two (ADR-1214).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

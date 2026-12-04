@@ -57,3 +57,11 @@
 - The user's question about the dashed strips: the map drew them and said nothing of them. The tooltip names a corridor under the cursor
   and its days left; the legend has a line for them while one is in force. The snapshot's rows are read again a day, so a still mouse
   sees the count go down.
+
+## 2026-12-04 — R287: countryballs on the title (ADR-1214)
+
+- The user's pick. Beside the title's name six powers of 1938 as the map draws their balls (`titleBalls.ts`: `drawBall2d`, the flag of the
+  tag from the scenario's table), and a ball on each of the six nations to play; under 760 px two, under "Advanced". The nations' buttons
+  are two to a row on a desk (35 px more of the card at 1280 × 720).
+- Specs by hand: `titleBalls.spec.ts` (9: seven sizes, no image fetched, Advanced), red on HEAD (9 of 9); `starts`, `title`, `i18n`,
+  `randomWorld`, `phoneTaps1938` green (44; one page load refused once, green alone). No sim input and no map drawing changed.

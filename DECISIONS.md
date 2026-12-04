@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1214 · 2026-12-04 · accepted · R287: countryballs on the title (the user's pick)
+
+- **Decision:** the title shows the game's own faces: six powers of 1938 beside its name, three facing three, each with what the map's
+  ball wears for an arm (a hull, a helmet, treads), and a plain ball on each of the six nations to play. The user's pick, from a look at a
+  landing page made for the game; nothing of that page is used, its idea alone.
+- **The map's drawing, not new art:** `drawBall2d` with the flag of the nation's tag from the scenario's table (`tagFlagCanvas`), made
+  into an image once a look. The title has no game and no WebGL view, so the Canvas2D ball, which the counters and markers already draw.
+  A change of the ball's look or of a flag changes the title with it.
+- **Whatever the units' look in Settings:** the title's balls are its picture, not a setting; a player of the classic counters sees them too.
+- **The nations' buttons two to a row:** a ball beside "United States" on one line needs 9.5 rem a column (8.5 before), so a desk has
+  three rows of two where it had two of three: the card is 35 px taller at 1280 × 720, its buttons still on the first screen.
+- **A phone has two,** under "Advanced": there is no room between the name and the button, and a row of its own would push the starts down.
+
 ## ADR-1213 · 2026-12-01 · accepted · R282: a front held, attacked with or pulled back from
 
 - **Decision:** a command to a whole front, by the enemy across it, carried out by the army's AI in its daily plan: the sectors, the

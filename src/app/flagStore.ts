@@ -21,6 +21,22 @@ const SCENARIO = -2;
 /** The colour of a nation the view has no row of yet. */
 const UNKNOWN = 0x888888;
 
+function canvasOfPixels(px: Uint32Array): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = FLAG_W;
+  c.height = FLAG_H;
+  const img = new ImageData(FLAG_W, FLAG_H);
+  for (let i = 0; i < px.length; i++) img.data.set([(px[i]! >> 16) & 255, (px[i]! >> 8) & 255, px[i]! & 255, 255], i * 4);
+  c.getContext('2d')!.putImageData(img, 0, 0);
+  return c;
+}
+
+/** The flag of `tag` in the scenarios' tables, with no game running (the title's countryballs, R287); null for a tag with none. */
+export function tagFlagCanvas(tag: string): HTMLCanvasElement | null {
+  const spec = SPECS[tag];
+  return spec ? canvasOfPixels(specToPixels(spec, PRESETS)) : null;
+}
+
 export class FlagStore {
   private custom = new Map<number, Uint32Array>();
   /** The identities taken on the historical track (R62i4): the tag whose flag a nation flies instead of its table's. */
@@ -81,12 +97,7 @@ export class FlagStore {
     const px = this.pixelsOf(id); // first: it drops the canvas of a flag that has changed
     let c = this.canvases.get(id);
     if (!c) {
-      c = document.createElement('canvas');
-      c.width = FLAG_W;
-      c.height = FLAG_H;
-      const img = new ImageData(FLAG_W, FLAG_H);
-      for (let i = 0; i < px.length; i++) img.data.set([(px[i]! >> 16) & 255, (px[i]! >> 8) & 255, px[i]! & 255, 255], i * 4);
-      c.getContext('2d')!.putImageData(img, 0, 0);
+      c = canvasOfPixels(px);
       this.canvases.set(id, c);
     }
     return c;

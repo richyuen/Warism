@@ -2238,7 +2238,10 @@ builds).
   its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
   any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). The rest is behind "Advanced"
   (kept, `warsim.titleAdvanced`; opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
-  and turns no Director on. Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
+  and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name six powers of 1938, three facing three
+  (`HEAD_BALLS`: a hull, a helmet, treads), and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's
+  flag in the scenario's table, as the map draws it. Under 1000 px the head's are smaller; under 760 px two, under "Advanced".
+  Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
   an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random
   world's from seed `PREVIEW_RANDOM_SEED` 7), description, start date, map and nations; the new-game form;

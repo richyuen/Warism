@@ -2,7 +2,20 @@ import { useState } from 'preact/hooks';
 import { SUGGESTED, ROLL_NATIONS, WATCH_YEAR } from '../shared/suggested';
 import { t, type MessageKey } from './i18n';
 
+/** What a countryball of the title wears and where it looks (R287). */
+export interface BallLook {
+  prop: 'none' | 'helmet' | 'treads' | 'wheels' | 'hull';
+  look: 1 | -1;
+}
+/** The image of a 1938 nation's countryball, drawn as the map draws it; null for a tag with no flag. */
+export type BallUrl = (tag: string, ball: BallLook) => string | null;
+
+/** A nation's ball as it is: no prop, its eyes to the right. */
+const PLAIN: BallLook = { prop: 'none', look: 1 };
+
 export interface StartCardsProps {
+  /** The countryballs of the nations to play (R287); none drawn without it. */
+  ballUrl?: BallUrl | undefined;
   /** The years a replay may start from (1938 always), ascending. */
   years: readonly number[];
   /** The tags of 1938's nations, for "another nation". */
@@ -16,11 +29,15 @@ export interface StartCardsProps {
   onRandom: () => void;
 }
 
+function StartBall({ url, tag }: { url: string | null; tag: string }) {
+  return url ? <img class="start-nation-ball" data-testid={`start-ball-${tag}`} src={url} alt="" /> : null;
+}
+
 /**
  * The title's three starts (ROADMAP R278, ADR-1211): what do you want to do, not how is the world to be configured. Each
  * starts a game in one click; everything else is the advanced form's (`TitleScreen`).
  */
-export function StartCards({ years, tags, watchPreview, playPreview, randomPreview, onWatch, onPlay, onRandom }: StartCardsProps) {
+export function StartCards({ ballUrl, years, tags, watchPreview, playPreview, randomPreview, onWatch, onPlay, onRandom }: StartCardsProps) {
   const [picked, setPicked] = useState<number | null>(null);
   const [tag, setTag] = useState(SUGGESTED[2]!.tag);
   const year = picked ?? (years.includes(WATCH_YEAR) ? WATCH_YEAR : years[0]!);
@@ -62,6 +79,7 @@ export function StartCards({ years, tags, watchPreview, playPreview, randomPrevi
         <div class="start-nations" role="radiogroup" aria-label={t('start.nation')}>
           {SUGGESTED.map((s) => (
             <button key={s.tag} type="button" role="radio" aria-checked={s.tag === tag} class={s.tag === tag ? 'start-nation active' : 'start-nation'} data-testid={`start-nation-${s.tag}`} data-challenge={s.challenge} onClick={() => setTag(s.tag)}>
+              <StartBall url={ballUrl?.(s.tag, PLAIN) ?? null} tag={s.tag} />
               <span class="start-nation-name">{name(s.tag)}</span>
               <span class={`start-challenge ${s.challenge}`}>{t(`start.challenge.${s.challenge}` as MessageKey)}</span>
             </button>

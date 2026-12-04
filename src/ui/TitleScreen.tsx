@@ -5,7 +5,20 @@ import type { ScenarioId } from '../shared/protocol';
 import type { ScenarioInfo } from '../shared/scenarios';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
-import { StartCards, type StartCardsProps } from './StartCards';
+import { StartCards, type BallLook, type BallUrl, type StartCardsProps } from './StartCards';
+
+/**
+ * The countryballs beside the title's name (ROADMAP R287): the powers of 1938, three facing three, each as the map draws
+ * its ball with what it stands for (a hull, a helmet, treads). Those past the third are the first to go on a narrow screen.
+ */
+const HEAD_BALLS: readonly ({ tag: string } & BallLook)[] = [
+  { tag: 'ENG', prop: 'hull', look: 1 },
+  { tag: 'FRA', prop: 'helmet', look: 1 },
+  { tag: 'SOV', prop: 'treads', look: 1 },
+  { tag: 'GER', prop: 'treads', look: -1 },
+  { tag: 'ITA', prop: 'helmet', look: -1 },
+  { tag: 'JAP', prop: 'hull', look: -1 },
+];
 
 /** What the title screen shows of a saved game. */
 export interface SavedGame {
@@ -33,6 +46,8 @@ export interface TitleScreenProps {
   startYears?: () => Promise<{ year: number; nations?: number; powers?: string[]; whitePeace?: string[][] }[]>;
   /** The map of a later year's start (R74b, critic run 65 R65-N6); the scenario's own where it has none. */
   yearPreviewUrl?: (year: number) => string;
+  /** The countryballs of the head and of the nations to play (R287). */
+  ballUrl?: BallUrl;
   /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
   starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
@@ -86,7 +101,7 @@ function advancedLeft(): boolean {
   }
 }
 
-export function TitleScreen({ scenarios, previewUrl, onStart, starts, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -182,6 +197,14 @@ export function TitleScreen({ scenarios, previewUrl, onStart, starts, replays = 
           </h1>
           <p class="title-tagline">{t('app.tagline')}</p>
         </div>
+        {ballUrl ? (
+          <div class="title-balls" data-testid="title-balls" aria-hidden="true">
+            {HEAD_BALLS.map((b) => {
+              const url = ballUrl(b.tag, b);
+              return url ? <img key={b.tag} class={`title-ball ${b.prop}`} data-testid={`title-ball-${b.tag}`} src={url} alt="" /> : null;
+            })}
+          </div>
+        ) : null}
         <button type="button" class="god-btn title-advanced" data-testid="title-advanced" aria-pressed={advanced} title={t('title.advancedHint')} onClick={toggleAdvanced}>
           {t(advanced ? 'title.simple' : 'title.advanced')}
         </button>
@@ -189,7 +212,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, starts, replays = 
       {advanced ? null : (
         <div class="title-starts">
           {saved}
-          <StartCards {...starts} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
+          <StartCards {...starts} ballUrl={ballUrl} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
         </div>
       )}
       {advanced ? (

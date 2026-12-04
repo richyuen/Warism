@@ -13,6 +13,7 @@ import { replayYears, yearPreviewUrl } from './replayStart';
 import { checkScenarioFile, stageScenarioFile } from './scenarioFiles';
 import { missingSections } from '../shared/stateCheck';
 import { applyUiScale } from './settings';
+import { titleBallUrl } from './titleBalls';
 import '@fontsource/lato/400.css';
 import '@fontsource/lato/700.css';
 import '@fontsource/lato/900.css';
@@ -60,6 +61,7 @@ if (scenarioId !== null) {
           askCue();
           location.assign(newGameUrl(id, seed, options, start));
         }}
+        ballUrl={titleBallUrl}
         starts={{
           tags: SCENARIO_INFO['1938'].livingTags,
           onWatch: (year) => {
