@@ -78,12 +78,13 @@ interface Drawn {
  * Sprite `index` of the element layer (or with `figures` of the figure layer) drawn alone: the layer
  * drawn by itself (`MapView.drawUnitLayers(now, true)`) with every other instance but the sprite's
  * turret moved far off the map for that draw, its pixels flood-filled from the opaque pixel nearest
- * its place, the instances then put back. With `turret` false its turret is moved off too (a ball's barrel may
- * lie across its middle). A hero's ball is drawn without its vehicle's picture (ROADMAP R288, whose own spec
- * is `heroLooks1938`).
+ * its place, the instances then put back. With `balls` its turret is moved off too (a ball's barrel may lie across
+ * its middle) and a hero's ball is drawn without its vehicle's picture (ROADMAP R288, whose own spec is
+ * `heroLooks1938`); in the classic look a hero is its picture, drawn as a player sees it.
  */
-async function drawnAlone(page: Page, index: number, figures: boolean, turret = true): Promise<Drawn> {
-  return page.evaluate(({ index, figures, turret }) => {
+async function drawnAlone(page: Page, index: number, figures: boolean, balls = false): Promise<Drawn> {
+  return page.evaluate(({ index, figures, balls }) => {
+    const turret = !balls;
     const v = window.__warsim!.view!;
     // The instance buffers are the view's own (private in TypeScript, there at run time).
     const p = (v as unknown as Record<string, { data: Float32Array; count: number; upload(n: number): void }>)[figures ? 'individualProxies' : 'elementProxies']!;
@@ -96,7 +97,7 @@ async function drawnAlone(page: Page, index: number, figures: boolean, turret = 
     p.upload(p.count);
     const canvas = document.querySelector('canvas')!;
     const gl = canvas.getContext('webgl2')!;
-    v.heroPictures = false;
+    v.heroPictures = !balls;
     v.drawUnitLayers(performance.now(), true);
     v.heroPictures = true;
     const [W, H] = [canvas.width, canvas.height];
@@ -133,7 +134,7 @@ async function drawnAlone(page: Page, index: number, figures: boolean, turret = 
       }
     }
     return { cover: cover / (dpr * dpr), w: (x1 - x0 + 1) / dpr, h: (y1 - y0 + 1) / dpr, across: Math.max(...rows) / dpr };
-  }, { index, figures, turret });
+  }, { index, figures, balls });
 }
 
 /**
@@ -238,12 +239,13 @@ test('PLAN 7.184b2: a hero is drawn twice its kind at T2 and T3, Classic and Cou
           await lookAtPoint(page, got.at, m, tier);
           // Its index again: a snapshot may have come since the pick.
           const again = await pick(page, of, figures, frame);
-          drawn.push(await drawnAlone(page, again.index, figures, look === 'classic'));
+          drawn.push(await drawnAlone(page, again.index, figures, look === 'balls'));
           await page.screenshot({ path: path.join(EVIDENCE, `b2-${look}-t${tier}-${c.name.toLowerCase()}${who}.png`), clip: { x: 550, y: 275, width: 300, height: 250 } });
         }
         const [hd, nd] = drawn as [Drawn, Drawn];
         // A sprite's side: Classic's the square root of its cover (a silhouette turns with its
-        // facing, its cover does not); a countryball's its ball's diameter, its cover across its middle
+        // facing, its cover does not; since ROADMAP R288b a hero's is its own picture, not its kind's
+        // sprite enlarged: 1.9 to 2.5 of its kind's, ADR-1215); a countryball's its ball's diameter, its cover across its middle
         // (it stands upright; its kind wears a prop below it, a tank's treads and a ship's hull, and
         // since ROADMAP R288 a hero's ball wears none: it is its vehicle's crew, a disc).
         const side = (d: Drawn): number => (look === 'classic' ? Math.sqrt(d.cover) : d.across);
@@ -251,12 +253,12 @@ test('PLAN 7.184b2: a hero is drawn twice its kind at T2 and T3, Classic and Cou
         const ratio = side(hd) / side(nd);
         const line = `${look} T${tier} ${m} m/px ${c.name} (frame ${frame}): ${hd.cover.toFixed(0)} px² (${hd.w.toFixed(1)} × ${hd.h.toFixed(1)}) against ${nd.cover.toFixed(0)} px² (${nd.w.toFixed(1)} × ${nd.h.toFixed(1)}): side ${ratio.toFixed(3)} ×`;
         lines.push(line);
-        if (!(side(nd) > 0 && ratio >= 1.9 && ratio <= 2.1)) fails.push(line);
+        if (!(side(nd) > 0 && ratio >= 1.9 && ratio <= (look === 'classic' ? 2.5 : 2.1))) fails.push(line);
       }
     }
   }
   writeFileSync(path.join(EVIDENCE, 'b2-sizes.txt'), `${lines.join('\n')}\n`);
-  expect(fails, 'heroes not 1.9–2.1 × their kind').toEqual([]);
+  expect(fails, 'heroes not 1.9–2.1 × their kind (classic: 1.9–2.5 ×)').toEqual([]);
 });
 
 // ROADMAP R40d (critic run 48, R48-N3): with the whole world in view, heroes' counters at twice the others' covered

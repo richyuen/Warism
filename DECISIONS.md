@@ -21,6 +21,15 @@ from AoC are tagged **[AoC-DEVIATION]**.
   under the ball's eyes over it). The atlas, its 19 frames and every table indexed by them are untouched; the snapshot still carries a
   hero's class frame, so shots, wrecks, wakes and clicks are as they were. No sim input changed: the pin of seed 99 stands.
 - **Parts:** R288b draws the classic look's hero from above in its nation's tint; R288c puts the picture on the T1 marker and the T0 counter.
+- **From above in the classic look (R288b):** a second drawing of each vehicle, its plan, 128 × 48 atlas pixels against a sprite's 64 × 64
+  (a battleship's hull is some eight beams long; the atlas's square frame cannot hold it at a hero's size). Tinted as a sprite is: the
+  picture is drawn twice, lit and with a black fill, and the difference is the share the nation's colour takes, the rest grey marks.
+  The sprite program draws no sprite and no turret for a hero (`HeroPass.others`); its wake stays. A turreted tank's main turret (O-I,
+  T-42, Maus, TOG II, Char 2C, P.100) is a quad of its own about its ring, on the same aim a division's tank turret takes; the T28 has
+  none, and a ship's turrets do not turn, as no ship's do. A shot still leaves from where the class frame's muzzle is (filed under Found).
+- **PLAN 7.184b2's classic bar** was 1.9 to 2.1 × its kind's sprite by the square root of the cover: the same sprite twice the size.
+  The picture is the vehicle's own shape, longer than the generic hull, and reads 2.20 to 2.26; the bar is 1.9 to 2.5 for the classic
+  look (still twice its kind's and more, and not three times), 1.9 to 2.1 for the ball as before.
 - **Over the others:** a hero's ball is drawn after every other ball, between its picture's two parts (`HeroPass`), as its marker
   stands over the others at T1. The seven sea heroes start inside their own squadrons: drawn in one pass, the squadron's balls sat in the hull.
 - **PLAN 7.184b2's test** measured a hero's ball against its kind's by the lesser side of each one's box, the same prop on both. The

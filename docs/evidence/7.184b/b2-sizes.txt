@@ -1,7 +1,7 @@
-classic T2 150 m/px Yamato (frame 13): 288 px² (28.0 × 12.0) against 72 px² (14.0 × 6.0): side 1.994 ×
-classic T2 150 m/px Maus (frame 7): 153 px² (16.0 × 10.0) against 38 px² (8.0 × 6.0): side 2.001 ×
-classic T3 15 m/px Yamato (frame 13): 1869 px² (70.0 × 32.0) against 478 px² (36.0 × 16.0): side 1.977 ×
-classic T3 15 m/px Maus (frame 7): 361 px² (23.0 × 16.0) against 91 px² (12.0 × 8.0): side 1.990 ×
+classic T2 150 m/px Yamato (frame 13): 351 px² (45.0 × 10.0) against 72 px² (14.0 × 6.0): side 2.202 ×
+classic T2 150 m/px Maus (frame 7): 195 px² (24.0 × 10.0) against 38 px² (8.0 × 6.0): side 2.262 ×
+classic T3 15 m/px Yamato (frame 13): 2361 px² (118.0 × 26.0) against 478 px² (36.0 × 16.0): side 2.222 ×
+classic T3 15 m/px Maus (frame 7): 441 px² (35.0 × 16.0) against 91 px² (12.0 × 8.0): side 2.202 ×
 balls T2 150 m/px Yamato (frame 13): 474 px² (24.0 × 24.0) against 164 px² (21.0 × 13.0): side 2.005 ×
 balls T2 150 m/px Maus (frame 7): 164 px² (14.0 × 14.0) against 47 px² (8.0 × 8.0): side 2.030 ×
 balls T3 15 m/px Yamato (frame 13): 2928 px² (62.0 × 62.0) against 1005 px² (53.0 × 31.0): side 1.997 ×

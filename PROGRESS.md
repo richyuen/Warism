@@ -77,3 +77,16 @@
 - Specs by hand: `heroLooks1938.spec.ts` (new; fails on HEAD, which has no picture), `heroes1938`, `heroesClear1938`, `heroesRead1938`,
   `heroStack1938` green; unit `heroArt.test.ts`, `ballShader.test.ts`. No sim input changed.
 - `npm run bench -- G`: T0 172.2 fps (budget 60), T2 81.1 fps with 10,752 sprites (budget 30), both PASS; the layer is 14 quads a frame at most.
+
+## 2026-12-04 — R288b: a hero's vehicle in the classic look (ADR-1215)
+
+- 14 pictures from above in `heroArt.ts` (hull, and a main turret of its own for the six turreted tanks), tinted as the sprites are;
+  `heroLayer.ts` `drawTop`: a hull quad turned to the facing and a turret quad about its ring on `turretAims`. The sprite program leaves
+  a hero's sprite and turret out (`uHeroPass`); the tag stands clear of the turned picture.
+- The first pictures of Yamato and Sovetsky Soyuz were 14.6 % apart by the spec's measure (bar 25 %): Soyuz redrawn (square stern, six
+  secondary turrets, a longer block), the bar kept.
+- Specs by hand, 46 green: `heroLooks1938` (R288b fails on HEAD: no picture), `heroes1938`, `heroStack1938`, `heroesClear1938`,
+  `heroesRead1938`, `burning1938`, `figuresFadeOut1938`, `hullsSea1938`, `muzzles1938`, `shipMarks1938`, `smallMark1938`,
+  `spriteColours1938`, `tankSides1938`, `turrets1938`, `vehicleFit1938`, `countryballs1938`. No sim input changed.
+- Found in passing: a hero tank's shot starts short of its drawn muzzle (ROADMAP "Found").
+- `npm run bench -- G`: T0 404.0 fps (budget 60), T2 155.1 fps with 10,752 sprites (budget 30), draw cpu p50 5.40 ms (bar 6), both PASS.

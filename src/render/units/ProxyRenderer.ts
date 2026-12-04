@@ -8,7 +8,7 @@
  */
 import * as twgl from 'twgl.js';
 import type { Camera } from '../camera';
-import { isShipFrame, smallFrameOf } from '../../shared/unitLooks';
+import { Frame, isShipFrame, smallFrameOf } from '../../shared/unitLooks';
 import { hash2 } from '../hash';
 import { ATLAS_FRAMES } from './atlas';
 import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE, HeroPass } from './ballShader';
@@ -48,6 +48,7 @@ uniform float uAlpha;       // layer opacity (tier fades)
 uniform float uSmall;       // the small frames' share, 0–1 (PLAN 3.6e3b)
 uniform float uSmallOf[${ATLAS_FRAMES}]; // each frame's small one (smallFrameOf)
 uniform float uFrameMinPx[${ATLAS_FRAMES}]; // each frame's least size in device px (a ship's, PLAN 4.12c)
+uniform float uHeroPass;    // HeroPass.others: the heroes' sprites are not drawn (their pictures are, ROADMAP R288b)
 out vec2 vUv;
 out vec2 vUvSmall;
 out float vSmall;
@@ -84,6 +85,8 @@ void main() {
   vUvSmall = vec2((max(small, 0.0) + aCorner.x + 0.5) / ${ATLAS_FRAMES.toFixed(1)}, aCorner.y + 0.5);
   vColor = vec4(aColor.rgb, aColor.a * aMisc.w * uAlpha * (1.0 - gone * uSmall));
   vShip = SHIP[int(frame)];
+  // A hero's own picture stands for its hull and its turret (ROADMAP R288b, the hero layer); its wake stays.
+  if (uHeroPass == ${HeroPass.others.toFixed(1)} && (int(aState + 0.5) & ${HERO_BIT}) != 0 && int(frame) != ${Frame.wake}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
 
@@ -254,8 +257,9 @@ export class ProxyRenderer {
    * px (before `sizeMul`).
    * `small`: the share of its small frame in each sprite that has one (`smallFrameOf`), 0–1.
    * `frameMinPx`: a least size in CSS px by frame, besides `minPx` (a ship's, PLAN 4.12c).
+   * `heroes`: `HeroPass.others` leaves the heroes' sprites out (ROADMAP R288b: their pictures are drawn for them).
    */
-  draw(cam: Camera, dpr: number, t: number, minPx = 3, wrapOffsets: readonly number[] = [0], sizeMul = 1, timeS = 0, alpha = 1, maxPx = NO_MAX_PX, small = 0, frameMinPx: readonly number[] = NO_FRAME_MIN): void {
+  draw(cam: Camera, dpr: number, t: number, minPx = 3, wrapOffsets: readonly number[] = [0], sizeMul = 1, timeS = 0, alpha = 1, maxPx = NO_MAX_PX, small = 0, frameMinPx: readonly number[] = NO_FRAME_MIN, heroes: HeroPass = HeroPass.all): void {
     if (this.count === 0) return;
     const gl = this.gl;
     gl.enable(gl.BLEND);
@@ -275,6 +279,7 @@ export class ProxyRenderer {
       uSmall: small,
       uSmallOf: SMALL_OF,
       uFrameMinPx: frameMinPx.map((v) => v * dpr),
+      uHeroPass: heroes,
     });
     gl.bindVertexArray(this.vao);
     for (const off of wrapOffsets) {

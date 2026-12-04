@@ -71,8 +71,11 @@ Rules:
     the hero faces; no generic prop or barrel on a hero's ball; the pin of seed 99 unmoved.
     - Done: `heroLooks1938.spec.ts` (14 heroes × T2 and T3: drawn where its picture is due, wider than two of a division's balls, eyes
       white; turned west; the ball alone a disc), `heroArt.test.ts`; `heroes1938.spec.ts`'s size test on the ball alone (ADR-1215); `docs/evidence/R288/`.
-  - [ ] R288b **Classic, close in.** AT: in the classic look at T2 and T3 each hero is its own picture from above, in its nation's tint,
+  - [x] R288b **Classic, close in.** AT: in the classic look at T2 and T3 each hero is its own picture from above, in its nation's tint,
     turned to its facing, a turreted tank's main turret turning to its shot; no generic hull, turret or battleship under it.
+    - Done: `heroLooks1938.spec.ts` "R288b" (14 pictures apart; each hero at T2 and T3 inside its picture's box, its kind's sprite left
+      out, a point of its hull its nation's tint; turned south; the Maus's turret to its shot, the T28 and Yamato nothing turning);
+      `heroes1938.spec.ts`'s size test 2.20 to 2.26 × (bar 1.9 to 2.5, ADR-1215); `docs/evidence/R288/b-classic-*`.
   - [ ] R288c **Markers and counters.** AT: at T1 a hero's marker and at T0 its counter carry its vehicle's picture, in both looks, on
     a desk and a phone; the marker still HERO_SCALE × the others' and clear of them (R34g, R131), the counter within R42c's bounds.
 
@@ -84,6 +87,10 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b, 4 December 2026; since heroes were first drawn twice
+  their kind's size, ADR-789): `originOf` (`src/render/fx/fire.ts`) takes the muzzle of the hero's class frame at a division's size, so the
+  flash stands on the hull of the larger picture, a few pixels behind its gun, in both looks. Cost as guessed: small (the hero's own
+  muzzle distance by kind, `heroArt.ts`, and a case in `muzzles1938.spec.ts`).
 - **Five browser tests red, or red at times, on `release-2026-11-30`'s own code** (4487a89f, run 1 December 2026; the release check had them
   green, and `warBannerRows1938` was green earlier that day and 2 of 3 alone: so far the machine's timing or the tests' waits, not shown to be the game):
   `nukeAlertTwo1938` (both: one banner or none where two strikes fell), `enemyClickPanel1938` seed 6827 (one click of 12 opens no panel),

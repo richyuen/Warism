@@ -20,8 +20,8 @@ import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSo
 import { drawSeaBattles } from '../render/units/seaBattles';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
 import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
-import { heroKindOf, heroSideCanvas } from '../render/units/heroArt';
-import { HeroLayer, heroSideBox, type HeroSprite } from '../render/units/heroLayer';
+import { heroKindOf, heroSideCanvas, heroTopCanvas, topRing } from '../render/units/heroArt';
+import { HeroLayer, heroSideBox, heroTopHalf, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
 import { AirFx } from '../render/fx/air';
@@ -128,6 +128,8 @@ const MARKER_CELLS = 0.9;
  * some kilometres from the view covered it in its nation's tint.
  */
 const STAND_IN_MAX_PX = 48;
+/** How much of half a hero's picture from above its hull reaches, bow and stern (ROADMAP R288b: the rest of the box is clear, or a gun's barrel). */
+const TOP_REACH = 0.72;
 /** Element sprite size in cells: a little under the slot spacing (PLAN 2.3). */
 const ELEMENT_CELLS = 0.026;
 /** The selection's colour, and the radius of its ring at the far tiers, CSS px (`drawSelection`). */
@@ -1737,10 +1739,12 @@ export class MapView {
     const xs = new Float64Array(total);
     const ys = new Float64Array(total);
     const heroes = this.heroIdSet();
+    this.heroFigures.clear();
     let j = 0;
     for (let i = 0; i < e.count; i++) {
       const n = figureCount(e.strength[i]!, e.size[i]!);
       if (n === 0) continue;
+      if (heroes.has(e.formation[i]!)) this.heroFigures.set(e.id[i]!, j);
       const frame = e.frame[i]!;
       // The grid of the whole element: what is left of it stands where it stood (PLAN 2.10b).
       // In contact the men of a battalion lie in ranks at the front of its ground (PLAN 7.21a).
@@ -2007,6 +2011,8 @@ export class MapView {
   private readonly heroKinds = new Map<number, number>();
   private readonly heroStandIns: number[] = [];
   private readonly heroElements: number[] = [];
+  /** Each hero element's figure among the figures last built, by the element's id (its size and place at T3). */
+  private readonly heroFigures = new Map<number, number>();
   /** Whether the heroes' pictures are drawn (tests: a hero's ball measured alone). */
   heroPictures = true;
   /** The picture of hero formation `id` (`heroKindOf`), -1 for any other, and picture `kind` from the side as it is uploaded (tests). */
@@ -2015,6 +2021,13 @@ export class MapView {
   }
   heroSidePicture(kind: number): HTMLCanvasElement {
     return heroSideCanvas(kind);
+  }
+  /** Picture `kind` from above as it is uploaded, its hull or its turret (red what the tint colours, green its marks), and its turret's ring (tests). */
+  heroTopPicture(kind: number, turret: boolean): HTMLCanvasElement {
+    return heroTopCanvas(kind, turret);
+  }
+  heroTopRing(kind: number): readonly [number, number] | null {
+    return topRing(kind);
   }
   /** The box of a hero's side picture on the screen (`heroSideBox`; tests). */
   heroSideBox(s: HeroSprite): ReturnType<typeof heroSideBox> {
@@ -2049,6 +2062,54 @@ export class MapView {
     return out;
   }
 
+  /**
+   * The heroes in the view from above (ROADMAP R288b, the classic look): each where its sprite would be drawn, as large
+   * as it (HERO_SCALE in it), in its tint. `figures`: the close tier's share, by which its size and place go from its
+   * element's to its figure's, as the two layers cross-fade.
+   */
+  heroTops(cam: Camera, dpr: number, t: number, offs: readonly number[], now: number, figures: number): HeroTop[] {
+    const elements = this.elementCount > 0;
+    const p = elements ? this.elementProxies : this.proxies;
+    const out: HeroTop[] = [];
+    const u = Math.min(1, Math.max(0, t));
+    const [vw, vh] = [this.gl.drawingBufferWidth / 2, this.gl.drawingBufferHeight / 2];
+    for (const i of elements ? this.heroElements : this.heroStandIns) {
+      const formation = elements ? this.elementFormation[i]! : this.formIds[i]!;
+      const kind = this.heroKinds.get(formation) ?? -1;
+      if (kind < 0) continue;
+      const o = i * PROXY_STRIDE;
+      let wx = p.data[o]! + (p.data[o + 2]! - p.data[o]!) * u + p.originX;
+      let wy = p.data[o + 1]! + (p.data[o + 3]! - p.data[o + 1]!) * u + p.originY;
+      const facing = p.data[o + 4]!;
+      let side: number;
+      let aim = facing;
+      if (!elements) side = Math.min(Math.max(MARKER_CELLS * sizeScale * cam.scale, 8), STAND_IN_MAX_PX);
+      else {
+        const frame = this.elementFrame(i);
+        side = Math.max(ELEMENT_CELLS * sizeScale * cam.scale, ELEMENT_MIN_PX, ELEMENT_FRAME_MIN_PX[frame]!);
+        const j = this.heroFigures.get(this.elementId[i]!);
+        if (figures > 0.01 && j !== undefined && j < this.individualCount) {
+          const q = this.individualProxies;
+          const figure = Math.max(q.data[j * PROXY_STRIDE + 5]! * cam.scale, FIGURE_MIN_PX, this.shipMinPx(SLOT_GAP_CELLS * sizeScale * cam.scale)[frame]!);
+          side += (figure - side) * figures;
+          wx += (this.individualX[j]! - this.elementX[i]!) * figures;
+          wy += (this.individualY[j]! - this.elementY[i]!) * figures;
+        }
+        // Its main turret turns to its shot as any tank's (PLAN 3.6b); a casemate's gun and a ship's turrets do not.
+        if (turretOf(frame) >= 0 && topRing(kind)) aim = this.turretAims.angleAt(this.elementId[i]!, facing, now);
+      }
+      const sidePx = side * this.unitScale * HERO_SCALE * dpr;
+      const tint: [number, number, number] = [p.colors[i * 4]! / 255, p.colors[i * 4 + 1]! / 255, p.colors[i * 4 + 2]! / 255];
+      for (const off of offs) {
+        const x = (wx + off - cam.cx) * cam.scale * dpr;
+        const y = (wy - cam.cy) * cam.scale * dpr;
+        if (Math.abs(x) > vw + 2 * sidePx || Math.abs(y) > vh + 2 * sidePx) continue;
+        out.push({ kind, x, y, sidePx, facing, aim, tint, alpha: (p.colors[i * 4 + 3]! / 255) * p.data[o + 7]!, formation, copy: offs.indexOf(off) });
+      }
+    }
+    return out;
+  }
+
   private drawSprites(cam: Camera, now: number): void {
     const unitsIn = this.shares.elements;
     if (unitsIn <= 0.01 || !this.sprites) return;
@@ -2077,13 +2138,19 @@ export class MapView {
         balls(HeroPass.heroes);
         this.heroLayer.drawSide(heroes, true, unitsIn);
       }
-    } else if (this.elementCount === 0) this.proxies.draw(cam, dpr, t, 8, offs, this.unitScale, now / 1000, unitsIn, STAND_IN_MAX_PX);
-    else {
-      // Where a sprite is too small for a hull, a tank is its small mark (PLAN 3.6e3b).
-      this.elementSmall = smallShare(this.elementPx);
-      if (figures < 0.99) this.elementProxies.draw(cam, dpr, t, ELEMENT_MIN_PX, offs, this.unitScale, now / 1000, unitsIn * (1 - figures), undefined, this.elementSmall, ELEMENT_FRAME_MIN_PX);
-      // A ship's least length by the room between two ships on the screen (PLAN 7.22b).
-      if (figures > 0.01) this.individualProxies.draw(cam, dpr, t, FIGURE_MIN_PX, offs, this.unitScale, now / 1000, unitsIn * figures, undefined, 0, this.shipMinPx(SLOT_GAP_CELLS * sizeScale * cam.scale));
+    } else {
+      // A hero is its own picture from above (ROADMAP R288b), over the others' sprites: its sprite is left out.
+      const heroes = this.heroPictures ? this.heroTops(cam, dpr, t, offs, now, this.individualCount > 0 ? figures : 0) : [];
+      const pass = heroes.length > 0 ? HeroPass.others : HeroPass.all;
+      if (this.elementCount === 0) this.proxies.draw(cam, dpr, t, 8, offs, this.unitScale, now / 1000, unitsIn, STAND_IN_MAX_PX, 0, undefined, pass);
+      else {
+        // Where a sprite is too small for a hull, a tank is its small mark (PLAN 3.6e3b).
+        this.elementSmall = smallShare(this.elementPx);
+        if (figures < 0.99) this.elementProxies.draw(cam, dpr, t, ELEMENT_MIN_PX, offs, this.unitScale, now / 1000, unitsIn * (1 - figures), undefined, this.elementSmall, ELEMENT_FRAME_MIN_PX, pass);
+        // A ship's least length by the room between two ships on the screen (PLAN 7.22b).
+        if (figures > 0.01) this.individualProxies.draw(cam, dpr, t, FIGURE_MIN_PX, offs, this.unitScale, now / 1000, unitsIn * figures, undefined, 0, this.shipMinPx(SLOT_GAP_CELLS * sizeScale * cam.scale), pass);
+      }
+      this.heroLayer.drawTop(heroes, unitsIn);
     }
   }
 
@@ -2695,6 +2762,15 @@ export class MapView {
           const key = h.formation * copies + h.copy;
           grow(key, vw / 2 + b.x0, vh / 2 + b.y0, 0);
           grow(key, vw / 2 + b.x1, vh / 2 + b.y1, 0);
+        }
+      } else if (this.heroPictures) {
+        // From above it turns with its facing: the box of its length and width as it lies.
+        for (const h of this.heroTops(cam, 1, 1, offs, performance.now(), this.individualCount > 0 ? this.shares.individuals : 0)) {
+          const [hx, hy] = heroTopHalf(h);
+          const [c, sn] = [Math.abs(Math.cos(h.facing)), Math.abs(Math.sin(h.facing))];
+          const key = h.formation * copies + h.copy;
+          grow(key, vw / 2 + h.x - (c * hx * TOP_REACH + sn * hy), vh / 2 + h.y - (sn * hx * TOP_REACH + c * hy), 0);
+          grow(key, vw / 2 + h.x + (c * hx * TOP_REACH + sn * hy), vh / 2 + h.y + (sn * hx * TOP_REACH + c * hy), 0);
         }
       }
     } else {

@@ -581,3 +581,542 @@ export function heroSideCanvas(kind: number): HTMLCanvasElement {
   }
   return c;
 }
+
+// ---- from above (R288b): the classic look ----
+
+/**
+ * A picture from above, for the classic look (R288b): the vehicle faces +x about the middle of a box of TOP_W × TOP_H
+ * units, a unit an atlas px of the other sprites (64 a sprite's side), so a hero's picture is drawn TOP_W / 64 of its
+ * sprite's side wide. Drawn twice, as a ship's frame is (`atlas.ts`'s `splitShipTint`): once lit and once with every
+ * tinted fill black; red is what the nation's tint colours (by the fill's `k`, 1 the full tint), green the marks and
+ * the outline, drawn as they are.
+ */
+export const TOP_W = 128;
+export const TOP_H = 48;
+export const TOP_PX = 4;
+
+/** A fill the nation's tint colours at strength `k` (0–1); black in the marks' pass. */
+type Paint = (k: number) => string;
+
+const MARK = '#3a3a3a';
+const TOP_LINE = 3.2;
+const TOP_INK = 'rgba(15,15,20,0.95)';
+
+function topShape(g: G, fill: string, path: () => void, line = TOP_LINE): void {
+  g.beginPath();
+  path();
+  g.lineWidth = line;
+  g.strokeStyle = TOP_INK;
+  g.stroke();
+  g.fillStyle = fill;
+  g.fill();
+}
+
+const topRect = (g: G, fill: string, x: number, y: number, w: number, h: number, r = 0, line = TOP_LINE): void => topShape(g, fill, () => g.roundRect(x, y, w, h, r), line);
+const topDisc = (g: G, fill: string, x: number, y: number, r: number, line = TOP_LINE): void => topShape(g, fill, () => g.arc(x, y, r, 0, Math.PI * 2), line);
+
+/** A tank's hull from above: `length` × `width` about the origin, its tracks `track` wide (with `inner`, a second pair inside them). */
+function topHull(g: G, p: Paint, length: number, width: number, track: number, inner = false): void {
+  const x0 = -length / 2;
+  for (const y of inner ? [-width / 2, -width / 2 + track + 1.5, width / 2 - 2 * track - 1.5, width / 2 - track] : [-width / 2, width / 2 - track]) {
+    topRect(g, p(0.49), x0, y, length, track, 2);
+    g.beginPath();
+    for (let x = x0 + 4; x < x0 + length - 2; x += 5) {
+      g.moveTo(x, y + 1);
+      g.lineTo(x, y + track - 1);
+    }
+    g.lineWidth = 1;
+    g.strokeStyle = TOP_INK;
+    g.stroke();
+  }
+  const side = inner ? 2 * track + 1.5 : track;
+  topRect(g, p(1), x0 + 2, -width / 2 + side - 1, length - 4, width - 2 * side + 2, 3);
+}
+
+/** A gun from (x, y) to `muzzle` along +x, `calibre` thick, with or without a brake. */
+function topGun(g: G, p: Paint, x: number, y: number, muzzle: number, calibre: number, brake = false): void {
+  topShape(g, p(0.95), () => {
+    g.rect(x, y - calibre / 2, muzzle - x, calibre);
+    if (brake) g.rect(muzzle - 5, y - calibre / 2 - 1.5, 4, calibre + 3);
+  }, 2.4);
+}
+
+/** A small turret at (x, y) of radius `r`, its gun `gun` long toward `dir` (radians). */
+function topSmallTurret(g: G, p: Paint, x: number, y: number, r: number, gun: number, dir = 0): void {
+  g.save();
+  g.translate(x, y);
+  g.rotate(dir);
+  topGun(g, p, r - 1.5, 0, r + gun, 2);
+  topDisc(g, p(0.95), 0, 0, r, 2.4);
+  g.restore();
+}
+
+/** A hatch: a small disc of the deck's shade. */
+const hatch = (g: G, p: Paint, x: number, y: number, r = 2.6): void => topDisc(g, p(0.7), x, y, r, 1.3);
+
+/** The engine deck's grille: a panel of the deck's shade with slats. */
+function grille(g: G, p: Paint, x: number, y: number, w: number, h: number): void {
+  g.fillStyle = p(0.7);
+  g.fillRect(x, y, w, h);
+  g.lineWidth = 1;
+  g.strokeStyle = TOP_INK;
+  g.strokeRect(x, y, w, h);
+  g.beginPath();
+  for (let i = x + 3; i < x + w - 1; i += 3) {
+    g.moveTo(i, y + 1);
+    g.lineTo(i, y + h - 1);
+  }
+  g.stroke();
+}
+
+interface TopArt {
+  /** The hull, and whatever does not turn. */
+  hull(g: G, p: Paint): void;
+  /** Its main turret about its ring at the origin, the gun toward +x; none: nothing turns. */
+  turret?(g: G, p: Paint): void;
+  /** The ring's place in the hull's picture, from its middle. */
+  ring?: readonly [number, number];
+}
+
+const TOP_MAUS: TopArt = {
+  ring: [-9, 0],
+  hull(g, p) {
+    topHull(g, p, 72, 38, 9);
+    grille(g, p, -33, -9, 9, 18);
+    g.lineWidth = 1.6;
+    g.strokeStyle = TOP_INK;
+    g.beginPath();
+    g.moveTo(27, -9);
+    g.lineTo(27, 9);
+    g.stroke();
+  },
+  turret(g, p) {
+    topGun(g, p, 16, 5.5, 34, 3);
+    topGun(g, p, 16, -1, 62, 5);
+    topShape(g, p(0.95), () => {
+      g.moveTo(-17, -13);
+      g.lineTo(10, -13);
+      g.quadraticCurveTo(20, 0, 10, 13);
+      g.lineTo(-17, 13);
+      g.closePath();
+    });
+    hatch(g, p, -8, -6);
+    hatch(g, p, -8, 6);
+  },
+};
+
+const TOP_O_I: TopArt = {
+  ring: [0, 0],
+  hull(g, p) {
+    topHull(g, p, 72, 40, 9);
+    grille(g, p, -22, -9, 8, 18);
+    topSmallTurret(g, p, -30, 0, 5, 6, Math.PI);
+    topSmallTurret(g, p, 27, -8, 5, 7);
+    topSmallTurret(g, p, 27, 8, 5, 7);
+  },
+  turret(g, p) {
+    topGun(g, p, 9, 0, 34, 7.5);
+    topShape(g, p(0.95), () => g.roundRect(-13, -11.5, 25, 23, 5));
+    hatch(g, p, -5, -5);
+  },
+};
+
+const TOP_T28: TopArt = {
+  hull(g, p) {
+    topHull(g, p, 70, 44, 6.5, true);
+    topGun(g, p, 30, 0, 63, 4.2, true);
+    topShape(g, p(1), () => {
+      g.moveTo(-31, -8.5);
+      g.lineTo(22, -8.5);
+      g.quadraticCurveTo(37, 0, 22, 8.5);
+      g.lineTo(-31, 8.5);
+      g.closePath();
+    });
+    topDisc(g, p(0.8), 29, 0, 4.5, 2);
+    grille(g, p, -28, -5, 10, 10);
+    hatch(g, p, 4, -4, 3);
+    hatch(g, p, 4, 4.5, 2.2);
+  },
+};
+
+const TOP_T42: TopArt = {
+  ring: [0, 0],
+  hull(g, p) {
+    topHull(g, p, 76, 36, 8);
+    grille(g, p, -35, -8, 7, 16);
+    topSmallTurret(g, p, -24, 4, 5.5, 5, Math.PI);
+    topSmallTurret(g, p, 25, -4, 6, 9);
+    hatch(g, p, 28, 7.5, 2);
+  },
+  turret(g, p) {
+    topGun(g, p, 9, 0, 46, 4.5);
+    topShape(g, p(0.95), () => g.ellipse(-1, 0, 12.5, 10.5, 0, 0, Math.PI * 2));
+    hatch(g, p, -5, -4);
+    // Its star, a mark (no colour of its own from above: the marks are grey).
+    g.fillStyle = MARK;
+    g.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = (i * 4 * Math.PI) / 5;
+      g.lineTo(-3 + 3 * Math.cos(a), 4.5 + 3 * Math.sin(a));
+    }
+    g.fill();
+  },
+};
+
+const TOP_TOG2: TopArt = {
+  ring: [14, 0],
+  hull(g, p) {
+    topHull(g, p, 86, 30, 7.5);
+    grille(g, p, -38, -6, 14, 12);
+    g.lineWidth = 1.4;
+    g.strokeStyle = TOP_INK;
+    g.strokeRect(-12, -6, 10, 12);
+  },
+  turret(g, p) {
+    topGun(g, p, 9, 0, 52, 3.6, true);
+    topShape(g, p(0.95), () => {
+      g.moveTo(-14, -8);
+      g.lineTo(8, -9.5);
+      g.lineTo(12, -4);
+      g.lineTo(12, 4);
+      g.lineTo(8, 9.5);
+      g.lineTo(-14, 8);
+      g.closePath();
+    });
+    hatch(g, p, -5, -3.5);
+  },
+};
+
+const TOP_CHAR2C: TopArt = {
+  ring: [22, 0],
+  hull(g, p) {
+    topHull(g, p, 88, 30, 7.5);
+    topRect(g, p(0.85), -20, -7, 26, 14, 2, 2);
+    grille(g, p, -16, -5, 16, 10);
+    topSmallTurret(g, p, -33, 0, 5.5, 5, Math.PI);
+    // Its colours: patches the tint darkens.
+    g.fillStyle = p(0.72);
+    for (const [x, y, rx, ry] of [[8, 5, 6, 2.5], [-27, -5.5, 4, 1.8], [35, -4.5, 4, 2]] as const) {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  },
+  turret(g, p) {
+    topGun(g, p, 7, 0, 30, 4);
+    topDisc(g, p(0.95), 0, 0, 9.5);
+    topDisc(g, p(0.7), -2, 0, 3.6, 1.4);
+  },
+};
+
+const TOP_P100: TopArt = {
+  ring: [3, 0],
+  hull(g, p) {
+    topHull(g, p, 68, 36, 8.5);
+    grille(g, p, -31, -8, 9, 16);
+    topShape(g, p(0.9), () => {
+      g.moveTo(-18, -12);
+      g.lineTo(16, -12);
+      g.lineTo(22, -7);
+      g.lineTo(22, 7);
+      g.lineTo(16, 12);
+      g.lineTo(-18, 12);
+      g.closePath();
+    }, 2);
+    g.fillStyle = TOP_INK;
+    for (let x = -15; x <= 15; x += 6) {
+      for (const y of [-10, 10]) {
+        g.beginPath();
+        g.arc(x, y, 0.8, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  },
+  turret(g, p) {
+    topGun(g, p, 8, 0, 44, 4.2);
+    topShape(g, p(0.95), () => {
+      g.moveTo(-10, -8);
+      g.lineTo(5, -9);
+      g.lineTo(11, -4);
+      g.lineTo(11, 4);
+      g.lineTo(5, 9);
+      g.lineTo(-10, 8);
+      g.closePath();
+    });
+    hatch(g, p, -4, -3.5);
+  },
+};
+
+/** A ship's hull from above: from `stern` to `bow`, `beam` to either side, widest `mid` of the way forward; `square`: a cut-off stern. */
+function topShipHull(g: G, p: Paint, stern: number, bow: number, beam: number, mid = 0.45, square = false): void {
+  const m = stern + (bow - stern) * mid;
+  topShape(g, p(1), () => {
+    g.moveTo(bow, 0);
+    g.quadraticCurveTo(m + (bow - m) * 0.45, -beam, m, -beam);
+    if (square) {
+      g.lineTo(stern + 3, -beam * 0.8);
+      g.lineTo(stern, -beam * 0.6);
+      g.lineTo(stern, beam * 0.6);
+      g.lineTo(stern + 3, beam * 0.8);
+    } else {
+      g.quadraticCurveTo(stern + 1, -beam * 0.92, stern, -beam * 0.4);
+      g.lineTo(stern, beam * 0.4);
+      g.quadraticCurveTo(stern + 1, beam * 0.92, m, beam);
+    }
+    if (square) g.lineTo(m, beam);
+    g.quadraticCurveTo(m + (bow - m) * 0.45, beam, bow, 0);
+    g.closePath();
+  });
+}
+
+/** A main turret at `x` on the centre line: a gunhouse of radius `r`, `guns` barrels `gun` long toward `dir`. */
+function topShipTurret(g: G, x: number, r: number, guns: number, gun: number, dir: number): void {
+  g.strokeStyle = MARK;
+  g.lineWidth = guns >= 4 ? 1.2 : 1.5;
+  const gap = guns >= 4 ? 2.1 : guns === 3 ? 2.6 : 3.2;
+  g.beginPath();
+  for (let k = 0; k < guns; k++) {
+    const y = (k - (guns - 1) / 2) * gap;
+    g.moveTo(x, y);
+    g.lineTo(x + dir * (r + gun), y);
+  }
+  g.stroke();
+  g.fillStyle = MARK;
+  g.beginPath();
+  g.roundRect(x - r, -r, 2 * r, 2 * r, r * 0.45);
+  g.fill();
+}
+
+/** The superstructure: a dark block; a funnel: a black oval. */
+function topBlock(g: G, x0: number, x1: number, half: number): void {
+  g.fillStyle = MARK;
+  g.beginPath();
+  g.roundRect(x0, -half, x1 - x0, 2 * half, 1.5);
+  g.fill();
+}
+function topFunnel(g: G, x: number, rx: number, ry: number): void {
+  g.fillStyle = '#111111';
+  g.beginPath();
+  g.ellipse(x, 0, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = 0.8;
+  g.strokeStyle = '#6a6a6a';
+  g.stroke();
+}
+/** Secondary guns: small dark discs at `xs`, `y` to either side. */
+function topSecondaries(g: G, xs: readonly number[], y: number): void {
+  g.fillStyle = MARK;
+  for (const x of xs) {
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.arc(x, s * y, 1.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
+const TOP_YAMATO: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -50, 54, 10.5, 0.4);
+    topBlock(g, -14, 12, 4.6);
+    topSecondaries(g, [-10, -3, 4], 6.6);
+    topShipTurret(g, 28, 5, 3, 9, 1);
+    topShipTurret(g, 17, 5, 3, 8, 1);
+    topShipTurret(g, -26, 5, 3, 9, -1);
+    topFunnel(g, -3, 3.6, 2.6);
+    topDisc(g, MARK, 7, 0, 3.4, 0);
+    // The aircraft deck astern.
+    g.strokeStyle = MARK;
+    g.lineWidth = 1.2;
+    g.strokeRect(-46, -3.5, 9, 7);
+  },
+};
+
+const TOP_IOWA: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -50, 58, 8, 0.36);
+    topBlock(g, -16, 12, 4);
+    topSecondaries(g, [-12, -6, 0, 6], 5.8);
+    topShipTurret(g, 27, 4.6, 3, 9, 1);
+    topShipTurret(g, 17, 4.6, 3, 8, 1);
+    topShipTurret(g, -27, 4.6, 3, 9, -1);
+    topFunnel(g, 3, 2.6, 2.3);
+    topFunnel(g, -8, 2.6, 2.3);
+  },
+};
+
+const TOP_SOVETSKY_SOYUZ: TopArt = {
+  hull(g, p) {
+    // A cut-off stern, a long block of superstructure with six twin secondary turrets along its sides.
+    topShipHull(g, p, -54, 50, 8.4, 0.52, true);
+    topBlock(g, -24, 10, 3.6);
+    g.fillStyle = MARK;
+    for (const x of [-18, -7, 4]) {
+      for (const y of [-6.2, 6.2]) {
+        g.beginPath();
+        g.roundRect(x - 2.8, y - 1.9, 5.6, 3.8, 1.2);
+        g.fill();
+      }
+    }
+    topShipTurret(g, 26, 4.8, 3, 8.5, 1);
+    topShipTurret(g, 15.5, 4.8, 3, 8, 1);
+    topShipTurret(g, -36, 4.8, 3, 8.5, -1);
+    topFunnel(g, -4, 2.4, 2.4);
+    topFunnel(g, -13, 2.4, 2.4);
+    topDisc(g, '#111111', 5, 0, 2.4, 0);
+  },
+};
+
+const TOP_BISMARCK: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -50, 52, 9, 0.46);
+    topBlock(g, -12, 12, 4.6);
+    topSecondaries(g, [-8, 0, 8], 6.6);
+    topShipTurret(g, 30, 4.4, 2, 8, 1);
+    topShipTurret(g, 20, 4.4, 2, 7.5, 1);
+    topShipTurret(g, -20, 4.4, 2, 7.5, -1);
+    topShipTurret(g, -30, 4.4, 2, 8, -1);
+    topFunnel(g, -1, 4, 2.9);
+  },
+};
+
+const TOP_HOOD: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -54, 56, 7.6, 0.45);
+    topBlock(g, -12, 14, 3.8);
+    topSecondaries(g, [-8, -2, 4], 5.6);
+    topShipTurret(g, 31, 4.2, 2, 8, 1);
+    topShipTurret(g, 21.5, 4.2, 2, 7.5, 1);
+    topShipTurret(g, -22, 4.2, 2, 7.5, -1);
+    topShipTurret(g, -32, 4.2, 2, 8, -1);
+    topFunnel(g, 4, 2.9, 2.4);
+    topFunnel(g, -5, 2.9, 2.4);
+  },
+};
+
+const TOP_RICHELIEU: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -48, 52, 9.2, 0.44);
+    topBlock(g, -18, 4, 4.6);
+    topShipTurret(g, 27, 5.6, 4, 8.5, 1);
+    topShipTurret(g, 13.5, 5.6, 4, 8, 1);
+    // Three small turrets astern, one on the line and one to either side, in place of an after main turret.
+    g.fillStyle = MARK;
+    for (const [x, y] of [[-30, 0], [-24, -5.6], [-24, 5.6]] as const) {
+      g.beginPath();
+      g.roundRect(x - 2.6, y - 2.2, 5.2, 4.4, 1.2);
+      g.fill();
+    }
+    topFunnel(g, -10, 3.4, 2.6);
+    g.strokeStyle = MARK;
+    g.lineWidth = 1.2;
+    g.strokeRect(-45, -3, 9, 6);
+  },
+};
+
+const TOP_ROMA: TopArt = {
+  hull(g, p) {
+    topShipHull(g, p, -48, 54, 8.6, 0.44);
+    topBlock(g, -13, 12, 4.2);
+    // Its triple secondary turrets at the corners of the superstructure.
+    g.fillStyle = MARK;
+    for (const [x, y] of [[-17, -5.6], [-17, 5.6], [14, -5.6], [14, 5.6]] as const) {
+      g.beginPath();
+      g.roundRect(x - 2.4, y - 2, 4.8, 4, 1.2);
+      g.fill();
+    }
+    topShipTurret(g, 30, 4.6, 3, 8.5, 1);
+    topShipTurret(g, 20, 4.6, 3, 8, 1);
+    topShipTurret(g, -27, 4.6, 3, 8.5, -1);
+    topFunnel(g, 2, 2.6, 2.3);
+    topFunnel(g, -6, 2.6, 2.3);
+    // The bow's stripes (a recognition mark of its navy; red and white, here dark and light: the marks are grey).
+    g.save();
+    g.beginPath();
+    g.moveTo(54, 0);
+    g.quadraticCurveTo(46, -5, 40, -6.4);
+    g.lineTo(40, 6.4);
+    g.quadraticCurveTo(46, 5, 54, 0);
+    g.clip();
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 === 0 ? '#5a5a5a' : '#e6e6e6';
+      g.beginPath();
+      g.moveTo(40 + i * 2.6, -8);
+      g.lineTo(42.6 + i * 2.6, -8);
+      g.lineTo(46.6 + i * 2.6, 8);
+      g.lineTo(44 + i * 2.6, 8);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+  },
+};
+
+const TOPS: Readonly<Record<HeroKind, TopArt>> = {
+  hero_yamato: TOP_YAMATO,
+  hero_o_i: TOP_O_I,
+  hero_iowa: TOP_IOWA,
+  hero_t28: TOP_T28,
+  hero_sovetsky_soyuz: TOP_SOVETSKY_SOYUZ,
+  hero_t42: TOP_T42,
+  hero_bismarck: TOP_BISMARCK,
+  hero_maus: TOP_MAUS,
+  hero_hood: TOP_HOOD,
+  hero_tog2: TOP_TOG2,
+  hero_richelieu: TOP_RICHELIEU,
+  hero_char2c: TOP_CHAR2C,
+  hero_roma: TOP_ROMA,
+  hero_p100: TOP_P100,
+};
+
+/** Where picture `kind`'s main turret has its ring, units from the picture's middle; null for one with no turret that turns. */
+export function topRing(kind: number): readonly [number, number] | null {
+  const a = TOPS[HERO_KINDS[kind]!];
+  return a.turret ? (a.ring ?? [0, 0]) : null;
+}
+
+const topCanvases = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Picture `kind` from above on a canvas of its own (TOP_W × TOP_H units at TOP_PX), drawn once: its hull, or with
+ * `turret` its main turret alone, the ring at the canvas's middle. Red is what the tint colours and green the marks
+ * (see `TOP_W`): not a picture to show as it is.
+ */
+export function heroTopCanvas(kind: number, turret: boolean): HTMLCanvasElement {
+  const key = `${kind}${turret ? 't' : 'h'}`;
+  const had = topCanvases.get(key);
+  if (had) return had;
+  const art = TOPS[HERO_KINDS[kind]!];
+  const [w, h] = [TOP_W * TOP_PX, TOP_H * TOP_PX];
+  const pass = (p: Paint): CanvasRenderingContext2D => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.translate(w / 2, h / 2);
+    g.scale(TOP_PX, TOP_PX);
+    g.lineJoin = 'round';
+    if (turret) art.turret?.(g, p);
+    else art.hull(g, p);
+    return g;
+  };
+  const grey = (k: number): string => {
+    const v = Math.round(255 * k);
+    return `rgb(${v},${v},${v})`;
+  };
+  const lit = pass(grey);
+  const marks = pass(() => '#000000').getImageData(0, 0, w, h).data;
+  const img = lit.getImageData(0, 0, w, h);
+  const px = img.data;
+  for (let k = 0; k < px.length; k += 4) {
+    const all = (px[k]! + px[k + 1]! + px[k + 2]!) / 3;
+    const mark = (marks[k]! + marks[k + 1]! + marks[k + 2]!) / 3;
+    px[k] = Math.max(0, Math.round(all - mark));
+    px[k + 1] = Math.round(mark);
+    px[k + 2] = Math.round(mark);
+  }
+  const out = lit.canvas;
+  lit.putImageData(img, 0, 0);
+  topCanvases.set(key, out);
+  return out;
+}
