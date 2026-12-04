@@ -6,7 +6,7 @@ import { displayName } from './NationPanel';
 import { PlaceSection } from './PlaceSection';
 import { TRAITS, traitsClash } from '../shared/traits';
 
-export type GodToolId = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze';
+export type GodToolId = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move';
 const BUFFS = ['attack', 'defense', 'speed', 'income', 'manpower', 'unrest'] as const;
 /** A granted buff: +25% (unrest: +2.5 a month) for 30 days. */
 const BUFF_MAGNITUDE = 0.25;
@@ -46,6 +46,7 @@ export const REFUSAL_KEY: Record<Exclude<Refusal, 0>, MessageKey> = {
   [Refusal.AtPeace]: 'refusal.atPeace',
   [Refusal.Beside]: 'refusal.beside',
   [Refusal.TraitsClash]: 'refusal.traitsClash',
+  [Refusal.ForeignLand]: 'refusal.foreignLand',
 };
 
 export interface GodTabProps {

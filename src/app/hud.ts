@@ -69,7 +69,7 @@ const KEY_MAP_MODE = 'warsim.mapMode';
 /** God territory brush radius in cells. */
 const BRUSH_RADIUS = 5;
 
-export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze';
+export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move';
 const KEY_SHOW_STATS = 'warsim.showStats';
 const KEY_NEWS_OPEN = 'warsim.newsOpen';
 /** The economy tab's parts are asked for at most this often while the game runs (PLAN 7.4f34). */
@@ -817,19 +817,26 @@ export class Hud {
    * A map click while a God tool is active (cell x, y; its province). Returns true when the
    * tool used the click (the map then does not select).
    */
-  pick(x: number, y: number, province: number, city = 0): boolean {
+  pick(x: number, y: number, province: number, city = 0, troops: readonly number[] = []): boolean {
     this.picking = true;
     try {
-      return this.pickTool(x, y, province, city);
+      return this.pickTool(x, y, province, city, troops);
     } finally {
       this.picking = false;
     }
   }
 
-  private pickTool(x: number, y: number, province: number, city = 0): boolean {
+  private pickTool(x: number, y: number, province: number, city: number, troops: readonly number[]): boolean {
     const tool = this.godTool.value;
     const nation = this.selected.value;
     if (!tool) return false;
+    if (tool === 'move') {
+      // Set down (ROADMAP R289): the selection stands at the cell clicked, one act; with none selected the tool waits.
+      if (troops.length === 0) return true;
+      this.command({ kind: 'godMove', ids: [...troops].sort((a, b) => a - b), x: x + 0.5, y: y + 0.5 }, 'act');
+      this.godTool.value = null;
+      return true;
+    }
     if (tool === 'city') {
       // A city founded in the game (PLAN 7.4f18, AoC's God panel): a town at the cell clicked,
       // on the land of whoever holds it; the tool stays for the next one.

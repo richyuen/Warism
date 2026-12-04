@@ -110,3 +110,13 @@
   the machine's slower mode (R288a's run was 81.1 fps too), the same with and without heroes, and the bench has no hero unless
   asked. Not measured on the commit before R288. The bench does not draw T1: the marker's picture there is painted each frame.
 - R288 is done: the three parts.
+
+## 2026-12-04 — R289: God Mode sets the selected troops down across the sea (ADR-1216)
+
+- The user's request; one question asked before the work (at once, or a sailing with no transports): at once.
+- `src/sim/godMove.ts` (`godMove`), the command `godMove` and the refusal `ForeignLand` (34); the bar's Set down (`GodToolbar.tsx`,
+  `Hud.pick` with the map's selection), its hint with none selected, Escape's order, no sea hover while armed, the phone's panel
+  closed while it is on; the worker forgets the order of a formation set down.
+- `godMove1938.test.ts` (6), `trackIntervention1938h.test.ts` (5), `godMove1938.spec.ts` (3); the God tools' row with eight in
+  `godTools1938.spec.ts` and `phoneLayout1938.spec.ts`. `docs/evidence/R289/`.
+- Found on the way: with the army's assist on, the played nation's AI marches a set-down division on in the same hour (ADR-1216: left so).

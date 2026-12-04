@@ -378,6 +378,8 @@ export class SimServer {
       const l = seaOrderLanding(w, cmd.id, cmd.x, cmd.y);
       this.ordered.set(cmd.id, { target: l ? l.land : Math.floor(cmd.y) * w.cells.w + Math.floor(cmd.x), before: this.ordered.get(cmd.id)?.target });
     }
+    // God's Set down (ROADMAP R289): the order a formation had is over; no news of it judges where God put it.
+    if (cmd.kind === 'godMove') for (const id of cmd.ids) this.ordered.delete(id);
     // A wing's order and a paradrop (PLAN 5.8v3): told if refused, as a march is; given or
     // refused in the hour it is applied (`once`, the tick it is applied at), so forgotten after it.
     if ((cmd.kind === 'wingMission' || cmd.kind === 'wingRebase' || cmd.kind === 'paradrop') && cmd.nation !== undefined) {

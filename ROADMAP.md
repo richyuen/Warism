@@ -82,6 +82,16 @@ Rules:
       picture's place drawn, within a quarter of the screen or its name's own width; the marker's box as large, the picture in the box
       in Classic and about it with its crew in the balls look, no other marker under the vehicle); `heroes1938` (b3, R40d, R42c, R152,
       R8, R14), `heroStack1938`, `heroesClear1938` green; `docs/evidence/R288/c-*`.
+- [x] R289 **God Mode sets the selected troops down across the sea** (the user's request, 4 December 2026: "a way, in God Mode, to force
+  move selected troops across the sea regardless of any requirements"; the user's answer: set down at once, not a sailing with no
+  transports). AT: with a nation played and one, two or three of its divisions selected, the bar's Set down and a click put them on the
+  land clicked that hour with no port, transports or landing's coast (an enemy's ground inland, the nation's own land over the sea, and
+  back), from a march, a retreat, a gathering landing and aboard at sea, on two seeds; the sea, a fleet and a neutral's land refused with
+  why and nothing moved; one act of the bar's Undo; a save loaded bit-identical; the landings' checker green with set-downs among
+  its random orders, 60 days on two seeds; the pin of seed 99 unmoved; the tool inside the view on a desk, a narrow desk and a phone.
+  - Done: `godMove1938.test.ts` (6: the cases on seeds 3517 and 99, the refusals, a save, and `landingBreaks` with 52 and 25 set-downs,
+    5 and 2 of them from aboard: none broken), `trackIntervention1938h.test.ts` (it ends the replay), `godMove1938.spec.ts` at three
+    sizes; `docs/evidence/R289/`. ADR-1216.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

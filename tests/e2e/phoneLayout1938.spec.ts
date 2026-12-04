@@ -311,7 +311,7 @@ test.describe('a phone, by touch', () => {
       await page.goto('/?scenario=1938&paused=1&seed=1938');
       await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
       await page.getByTestId('god-btn').tap();
-      const tools = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze'].map((k) => `god-tool-${k}`);
+      const tools = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move'].map((k) => `god-tool-${k}`);
       const tabs = ['pause-btn', 'speed-down', 'speed-up', 'god-btn', 'mapmode-btn', 'stats-btn', 'history-btn', 'editor-btn', 'settings-btn'];
       const look = () => page.evaluate((ids) => {
         return ids.map((id) => {

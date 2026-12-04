@@ -95,7 +95,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     const ask = (h: MapHover | null): void => {
       last = h;
       const ids = [...view.selectedFormations].sort((a, b) => a - b).filter((f) => !view.formationAfloat(f));
-      const at = h && h.cell >= 0 && ids.length > 0 ? `${h.cell}|${ids.join(',')}|` : '';
+      // Not while God Mode's Set down is armed (ROADMAP R289): its click is no order by sea.
+      const at = h && h.cell >= 0 && ids.length > 0 && hud.godTool.peek() !== 'move' ? `${h.cell}|${ids.join(',')}|` : '';
       const key = at === '' ? '' : `${at}${hud.stats.peek()?.tick ?? 0}`;
       if (key === asked) return;
       // A new cell or selection clears the old answer; a new tick keeps it until the next comes.
@@ -220,6 +221,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     // landing's mark and the tooltip at once (ROADMAP R34k; critic run 39, R39-N3: both stayed until the mouse moved).
     effect(() => {
       void p.selectedCount.value;
+      void hud.godTool.value;
       ask(last);
     });
     player = p;
@@ -244,7 +246,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     view.onPick = (x, y, sx, sy, shift, touch) => {
       // God Mode's placing armed: the click is the place, on a formation too (no panel opens).
       if (p.placing.value !== null) return p.click(x, y, sx, sy, shift);
-      if (hud.editorClick(x, y, view.cityNear(x, y), view.provinceAt(x, y)) || hud.pick(x, y, view.provinceAt(x, y), view.cityNear(x, y))) return true;
+      if (hud.editorClick(x, y, view.cityNear(x, y), view.provinceAt(x, y)) || hud.pick(x, y, view.provinceAt(x, y), view.cityNear(x, y), [...view.selectedFormations])) return true;
       // A formation under the click opens its panel (PLAN 2.14b), the player's own too (which
       // the click also selects for orders); a click anywhere else closes the panel, and goes on
       // to the player's order or to the nation of the ground. One pick for the panel and the
@@ -319,6 +321,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         if (p.menu.value !== null) p.closeMenu();
         else if (p.diplomacy.value) p.diplomacy.value = false;
         else if (p.placing.value !== null) p.stopPlacing();
+        // Set down armed (ROADMAP R289) goes before the selection it is for.
+        else if (hud.godTool.value === 'move') hud.setGodTool(null);
         else if (p.selectedCount.value > 0 || p.wingOrder.value !== null || p.dropArmed.value || p.followedWing.value !== null) p.clearSelection();
         else hud.escape();
       }

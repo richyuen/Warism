@@ -72,6 +72,11 @@ export type Command =
   | { kind: 'godNuke'; x: number; y: number; thermonuclear: boolean }
   /** PLAN 1.23 God Mode: a custom Major Battle won by `nation`: a corridor from (x, y) to (toX, toY). */
   | { kind: 'forceBreakthrough'; nation: number; x: number; y: number; toX: number; toY: number }
+  /**
+   * God Mode's Set down (ROADMAP R289, ADR-1216): the land formations `ids` stand at (x, y) at once, whatever lies
+   * between; a fleet or a wing among them stays, and so does one the place's holder is foreign to.
+   */
+  | { kind: 'godMove'; ids: number[]; x: number; y: number }
   | { kind: 'collapseNation'; nation: number }
   /**
    * God Mode territory brush (PLAN 1.15): `nation` controls land cells within r of (x, y); with
@@ -198,6 +203,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   launchNuke: true,
   godNuke: true,
   forceBreakthrough: true,
+  godMove: true,
   collapseNation: true,
   paintControl: true,
   leaveTrack: true,
@@ -322,6 +328,8 @@ export const Refusal = {
   Beside: 32,
   /** Traits that exclude each other, as militarist and pacifist (ROADMAP R16). */
   TraitsClash: 33,
+  /** God Mode's Set down on the ground of a nation foreign to the formation: not its bloc's, not at war with it, not beside it in a war (ROADMAP R289). */
+  ForeignLand: 34,
 } as const;
 export type Refusal = (typeof Refusal)[keyof typeof Refusal];
 
@@ -341,6 +349,9 @@ export const SPAWN_NATION_MAX = 24;
 
 /** The largest brush radius in cells: the editor's (PLAN 1.35) and the God brush's. */
 export const MAX_PAINT_R = 32;
+
+/** The most formations one Set down of God Mode's names (ROADMAP R289). */
+export const GOD_MOVE_MAX = 4096;
 
 /** The fields that name a nation, formation, province, war, alliance, city, buff or template: whole numbers, 0 or more. */
 const ID_FIELDS = ['nation', 'id', 'template', 'province', 'war', 'alliance', 'city', 'target', 'attacker', 'defender', 'leader', 'overlord', 'subject', 'annexer', 'from', 'to'] as const;
@@ -382,6 +393,8 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
       return Number.isInteger(cmd.layers) && cmd.layers >= 0 && cmd.layers <= 63;
     case 'setFrontOrder':
       return Number.isInteger(cmd.stance) && cmd.stance >= 0 && cmd.stance <= 3;
+    case 'godMove':
+      return Array.isArray(cmd.ids) && cmd.ids.length >= 1 && cmd.ids.length <= GOD_MOVE_MAX && cmd.ids.every((v) => Number.isInteger(v) && v >= 0) && new Set(cmd.ids).size === cmd.ids.length;
     case 'createAlliance':
       return Array.isArray(cmd.members) && cmd.members.every(id) && new Set([cmd.leader, ...cmd.members]).size === cmd.members.length + 1;
     default:

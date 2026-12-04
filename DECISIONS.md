@@ -5,6 +5,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1216 · 2026-12-04 · accepted · R289: God Mode sets the selected troops down across the sea (the user's request)
+
+- **Decision:** a God tool, Set down (`godMove`): the played nation's selected land formations stand on the land clicked at once. The
+  user's request of 4 December 2026 ("force move selected troops across the sea regardless of any requirements") and answer: at once,
+  not a sailing with no transports (troops afloat with no fleet under them would reach the sea battles, the drawing afloat, the saves
+  and the landings: several parts).
+- **What it passes over:** a port, transports and their room, a landing's coast (`NoLanding`), a port bombed shut, an escort, a way by
+  land, and the states that take no order: on the retreat (ADR-173's `OnRetreat`: the retreat ends), aboard at sea (R33c's `AtSea`),
+  in a fight, in a landing (it leaves it as one destroyed does, `leaveLanding`; its landing goes on with the rest or ends).
+- **What stays a rule, and why:** the place is land a march can begin on (ADR-228: `AtSea`; R22g's open sea); a fleet or a wing is not
+  set on land (PLAN 4.2a); and not the ground of a nation foreign to the formation (R20's `Neutral`, here `ForeignLand`, 34):
+  `repatriationSystem` sends one idle there home at the next day's start, so the act would be undone in a day with no word. God's
+  Force war first makes it an enemy's. A neutral's land was the one "requirement" kept; said in the refusal.
+- **As a paradrop's set-down** (`orderParadrop`): the formation's place written, off its march, an enemy's cell under it its nation's
+  (or its owner's) as a beachhead, `FormationLanded` told. Not a landing's or a drop's loss of org: God's act costs nothing. One
+  command for the click, so one act of Undo and one line of the command log; refused only when it moves none.
+- **The AI:** the played nation's assist (ADR-759) has a set-down formation from that hour, as it has any whose order is done; with
+  the army's layer on it may march it on at once. Left so: the assist is the player's own setting.
+- **The selection is the played nation's** (the map selects no other's): with none played the tool says to play one. A set-down for
+  any nation's formation picked is not built.
+- **ADR-803, the decisions it stands on:** R20 and R22g (kept, above), ADR-228 (kept), ADR-173 (passed over, by decision), ADR-759
+  (`playerOrders` cleared), R33b–R33d (the landings' rules: `landingInvariants.ts` green with 52 and 25 set-downs among its random
+  orders on seeds 3517 and 17203, from marches, gathering landings and aboard), R240 (an act ends the replay before its ground is
+  judged: `trackIntervention1938h.test.ts`), R81b (Undo: the spec). No rule of a tick changed: the pin of seed 99 stands, and no
+  tick or frame time moved (the command runs only when given). The tests that read the sources (`loopBounds`, `lint-rules`, `dmath`,
+  R276: the gate does not run them) green by hand.
+- After the advisor's review: a set-down refused for its ground ends no replay (the first draft ended the historical track, then
+  judged; now refused first where the place is foreign to every one, `trackIntervention1938h.test.ts`'s refused case); the fuzz gives
+  its commands through the queue between two hours, as the page does, and reads the navy's, the supply's and the heroes' rules
+  (`hourChecks`) beside the landings': none broken. A land hero is set down as any division (its rules are of whose it is, not where).
+- Seen in the shots (`docs/evidence/R289/d-seoul-close-running.png`): with the game running and the assist on, the two set down at
+  Seoul have a new order of the AI's within the hour, by sea. As above: left so, and told to the user.
+- By hand: `godMove1938.spec.ts` (a desk, a narrow desk, a phone), and with it `godTools1938`, `phoneLayout1938`, `godUi1938`,
+  `godUndo1938`, `phoneTaps1938`, `godBreakthrough1938`, `godRevolt1938`, `landingMarkMore1938`: 48 green.
+
 ## ADR-1215 · 2026-12-04 · accepted · R288: a hero looks like its vehicle (the user's request)
 
 - **Decision:** each of the 14 heroes is drawn as the vehicle it is named for, in both looks and at every zoom, still larger than a

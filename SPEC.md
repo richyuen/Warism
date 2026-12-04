@@ -2428,7 +2428,16 @@ Actions tab's assist boxes set the mask (`setPlayerAi`).
 God's commands apply at once (`applyNow`), refused like any command (`inRange`, §2.3).
 - **Tools** (`src/ui/GodToolbar.tsx`, a row on the bottom bar): revolt (`spawnRevolt`), nation
   (`spawnNation`, size 1–`SPAWN_NATION_MAX` 24), battle (`forceBreakthrough`, two clicks), brush
-  (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`).
+  (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`), set down (`godMove`).
+- **Set down** (ROADMAP R289, ADR-1216; `src/sim/godMove.ts`): the played nation's selected formations (the map's selection, up to
+  `GOD_MOVE_MAX` 4,096) stand on the land clicked at once, whatever lies between: no port, transports, landing's coast or way by
+  land. Each is off its march, its retreat and its fight, out of its landing (`leaveLanding`) and its transports, its player's order
+  over, and has come ashore (`FormationLanded`); org and supply are as they were, and its nation's AI has it from that hour as any
+  whose order is done. An enemy's cell under them is their nation's, or its owner's, as a beachhead's (§6.2). Refused, nothing
+  moved: the sea or off the map (`AtSea`), fleets and wings alone (`NotOfLand`; among divisions they stay), the ground of a nation
+  foreign to them (`ForeignLand`, 34: not their bloc's, not at war with them, not beside them in a war; one idle there is sent home
+  at the next day's start, §4), no such formation (`NoSuch`); one refused ends no replay (§7.7). The tool waits with none selected and says so; armed, the hover shows
+  no order by sea, and Escape disarms it before it clears the selection. One act of the bar's Undo.
 - **God tab** (`src/ui/GodTab.tsx`): rename (`renameNation`), traits (`setTraits`, a clashing one
   greyed), gold, colour, income bonus (±10), efficiency
   and its lock, unity, the nation's and the world's AI (`setAi`, `aiEnabled`), nukes (`setNukes`,

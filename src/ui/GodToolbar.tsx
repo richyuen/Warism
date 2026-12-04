@@ -4,7 +4,7 @@ import { REFUSAL_KEY, type GodToolId as GodTool } from './GodTab';
 import { t, type MessageKey } from './i18n';
 import { dateOfTick } from '../shared/calendar';
 
-const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze'];
+const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move'];
 /** The tools that act for the selected nation. */
 const OF_NATION: ReadonlySet<GodTool> = new Set(['battle', 'brush']);
 
@@ -19,6 +19,8 @@ export interface GodToolbarProps {
   onThermonuclear: (on: boolean) => void;
   /** A nation is selected (Breakthrough and Territory act for it). */
   nationSelected: boolean;
+  /** The played nation's formations selected (ROADMAP R289): Set down acts on them. */
+  troops?: number;
   /** Why the last command of a tool's click was refused (R34d; 0: none). */
   refused?: number;
   /** While the historical track runs (ROADMAP R64a): any act ends it, said on the bar. */
@@ -38,7 +40,7 @@ export interface GodToolbarProps {
  * shown as soon as God Mode is on, a nation selected or not. A nation's own God powers stay in the
  * God tab of its panel.
  */
-export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear, onThermonuclear, nationSelected, refused = 0, endsTrack = false, undoTo, undone = null, startDay = 0, onUndo }: GodToolbarProps) {
+export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear, onThermonuclear, nationSelected, troops = 0, refused = 0, endsTrack = false, undoTo, undone = null, startDay = 0, onUndo }: GodToolbarProps) {
   const dateOf = (tick: number): string => {
     const d = dateOfTick(startDay, tick);
     return t('date.format', { day: d.day, month: t(`month.${d.month}` as MessageKey), year: d.year });
@@ -80,7 +82,7 @@ export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear
       ) : null}
       {tool ? (
         <span class="god-tools-hint" data-testid="god-tool-hint">
-          {t(OF_NATION.has(tool) && !nationSelected ? 'god.hint.pickNation' : (`god.hint.${tool}` as MessageKey))}
+          {tool === 'move' ? (troops === 0 ? t('god.hint.moveNone') : t('god.hint.move', { n: troops })) : t(OF_NATION.has(tool) && !nationSelected ? 'god.hint.pickNation' : (`god.hint.${tool}` as MessageKey))}
         </span>
       ) : null}
       {refused !== 0 ? (

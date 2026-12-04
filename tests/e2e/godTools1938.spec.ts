@@ -11,7 +11,7 @@ import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 
 const { w: W, h: H } = SIZE_1938;
 const id = (tag: string): number => NATIONS_1938.findIndex((n) => n.tag === tag) + 1;
-const TOOLS = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze'];
+const TOOLS = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move'];
 
 async function lookAt(page: Page, lon: number, lat: number, scale = 8): Promise<void> {
   const [x, y] = cellOf(lon, lat, W, H);

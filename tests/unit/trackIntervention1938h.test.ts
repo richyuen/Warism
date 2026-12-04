@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Command } from '../../src/shared/commands';
+import { Refusal, type Command } from '../../src/shared/commands';
 import { EventKind, TrackEnd } from '../../src/shared/events';
 import { project } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
@@ -37,6 +37,8 @@ const LISTED: Command[] = [
   // An order ends it whatever becomes of the order, and before it is judged (ROADMAP R240, `trackOrder1938h.test.ts`).
   { kind: 'moveFormation', id: 7, ...at(13.4, 52.5) },
   { kind: 'wingMission', id: 1252, mission: 'patrol', ...at(13.4, 52.5) },
+  // God's Set down (ROADMAP R289): Germany's first division, to Berlin.
+  { kind: 'godMove', ids: [7], ...at(13.4, 52.5) },
 ];
 const HOURS = [6, 24, 30 * 24, 365 * 24];
 const AFTER = 4242;
@@ -103,5 +105,21 @@ describe("the historical track's end at the first intervention (ROADMAP R62j0)",
     sim.command({ kind: 'setGold', nation: 9999, value: 1 });
     sim.step(1, quiet);
     expect(sim.world.track!.ended).toBe(false);
+    // God's Set down refused (ROADMAP R289): Germany's division onto Sweden's land, the sea, a fleet's id alone.
+    const w = sim.world;
+    expect(w.formations.cols.nation[7], "formation 7 is Germany's").toBe(id('GER'));
+    const was = [w.formations.cols.x[7], w.formations.cols.y[7]];
+    const refused: number[] = [];
+    for (const to of [at(18.07, 59.33), at(-30, 40)]) {
+      sim.command({ kind: 'godMove', ids: [7], ...to });
+      sim.step(1, (x) => {
+        const ev = x.out.events;
+        for (let i = 0; i < ev.length; i += 6) if (ev[i + 1] === EventKind.CommandRefused) refused.push(ev[i + 3]!);
+        quiet(x);
+      });
+    }
+    expect(refused).toEqual([Refusal.ForeignLand, Refusal.AtSea]);
+    expect(w.track!.ended, 'the replay goes on').toBe(false);
+    expect(w.formations.cols.moving[7] === 1 || (w.formations.cols.x[7] === was[0] && w.formations.cols.y[7] === was[1]), 'not set down').toBe(true);
   });
 });

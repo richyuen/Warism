@@ -84,7 +84,7 @@ export function App({
   const statsShown = hud.showStats.value ?? phone;
   // On a phone, a God tool acting for the selected nation (Breakthrough, Territory) takes map clicks that its panel would
   // cover (ROADMAP R55h; critic run 55: Germany's panel lay over Berlin and Warsaw): the panel is closed while it is on.
-  const toolOnMap = phone && (hud.godTool.value === 'battle' || hud.godTool.value === 'brush');
+  const toolOnMap = phone && (hud.godTool.value === 'battle' || hud.godTool.value === 'brush' || hud.godTool.value === 'move');
   // Re-render when custom flags change (the flag store is outside the signals).
   const [flagVersion, setFlagVersion] = useState(0);
   // The state each order notice was first shown with (ROADMAP R22f): kept for the life of the page.
@@ -146,6 +146,8 @@ export function App({
       ? () => (player.diplomacy.value = false)
       : player && player.placing.value !== null
       ? () => player.stopPlacing()
+      : hud.godTool.value === 'move'
+      ? () => hud.setGodTool(null)
       : player && (player.selectedCount.value > 0 || player.wingOrder.value !== null || player.dropArmed.value || player.followedWing.value !== null)
         ? () => player.clearSelection()
         : hud.godTool.value !== null
@@ -200,6 +202,7 @@ export function App({
               thermonuclear={hud.nukeThermonuclear.value}
               onThermonuclear={(on) => (hud.nukeThermonuclear.value = on)}
               nationSelected={hud.selected.value !== 0}
+              troops={player?.selectedCount.value ?? 0}
               refused={hud.toolRefusal.value}
               endsTrack={stats.trackNext !== undefined}
               undoTo={stats.godUndo}
