@@ -136,6 +136,16 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundBattle1938.spec.ts` (seed 1938 day 14 at 120 m/px running at a day a second: 15 to 24 voices a second, the
     rumble 0.60; nothing new at world zoom, paused or turned off), `soundRender` (8: peaks 0.13 to 0.33), `sound.test.ts` (13);
     `npm run bench -- G` T0 168.1 fps, T2 81.7 (budgets 60 and 30).
+- [x] R293 **Flags and swatches drawn as a breakthrough corridor's line** (R286's, 4 December 2026; found at R292d's whole gate,
+  the user's call of 5 December to fix it before R292d): R286 put `.legend-swatch.legend-corridor` at the end of the list of
+  `.panel-swatch`, `.panel-flag`, `.rank-flag` and `.chip-swatch`, so every nation's flag in its panel and the ranking, and
+  every chip's swatch, had a yellow dashed border and square corners, 3 px wider; the war row's names on a phone cut early.
+  `reviewBatch1938` "the played nation's war on the row" and `warBannerRows1938` "the longest names give way first" and "a
+  phone's row" red (the three green at a1cb0617, R285; two red from 0c1760f4, R286, the third red at some commits after it and
+  not others: counts only, the bisect did not say which). AT: a nation's flag in its panel has its solid frame
+  and round corners, the corridor's swatch alone dashed (red before); the three tests green.
+  - Done: `corridorTooltip1938` (the flag's look; red on HEAD: dashed, 0 px), the three green, `reviewBatch1938`'s 8 × and
+    `warBannerRows1938` 4 × at 8 workers; the 72 specs that show a flag, a panel or a swatch by hand, 264 of 264.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -144,10 +154,6 @@ release, and its cost as guessed. Not a batch: "continue" takes none and the cri
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
-
-- **`reviewBatch1938` "the played nation's war is on the row of banners" is red on `main`** (seen at R292b, 5 December 2026; red
-  on HEAD 7c4ff2fd alone and in a run of three): the row shows 2 banners where it expects 3 at 1400 × 800, five wars on. A player
-  may see one war fewer on the row; or the test's bar is stale since the banners changed (R277 to R281). Cost: an hour to read.
 
 - **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290, 4 December 2026; since
   `release-2026-11-19`, R152): a hero's counter still easing to its place when the counters go (the change to T1) leaves

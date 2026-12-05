@@ -36,6 +36,15 @@ test('a corridor: its nation and days left under the cursor, counted down; its l
   await step(page, 1);
   await expect(legend).toBeVisible({ timeout: 10_000 });
   await expect(legend).toContainText('Breakthrough');
+  // ROADMAP R293: the line's swatch is dashed, and only it: its rule stood in the list of the swatches' and flags' own, and
+  // since R286 a nation's flag in its panel was drawn dashed and square, the war row's names cut early on a phone.
+  const look = (sel: string) => page.locator(sel).first().evaluate((e) => ({ border: getComputedStyle(e).borderTopStyle, radius: getComputedStyle(e).borderTopLeftRadius }));
+  expect(await look('[data-testid="legend-corridor"] .legend-swatch')).toMatchObject({ border: 'dashed' });
+  await page.evaluate((g) => window.__warsim!.view!.select(g), GER);
+  await expect(page.getByTestId('nation-flag')).toBeVisible();
+  // The flag's own thin solid frame (PLAN 1.37b) and the swatches' round corners; before R293 dashed and square.
+  expect(await look('[data-testid="nation-flag"]')).toEqual({ border: 'solid', radius: '3px' });
+  await page.evaluate(() => window.__warsim!.view!.select(0));
   // Its middle on the screen, as drawn.
   await page.waitForFunction(() => window.__warsim!.view!.corridorMarks.length > 0, null, { timeout: 10_000 });
   const mid = await page.evaluate(() => {

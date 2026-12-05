@@ -214,3 +214,18 @@
 - `npm run bench -- G`: T0 168.1 fps, T2 81.7 fps, PASS (budgets 60 and 30; R291's run 172.9 and 82.7). The bench presses nothing: the
   view computes `battleHeard` each snapshot, the sound stays locked.
 - By hand: `fire1938`, `settings1938`, `sound1938`, `soundUi1938`, `soundBattle1938`, `soundRender` green (MapView changed).
+
+## 2026-12-05 — R293: flags and swatches drawn as a breakthrough corridor's line (R286's)
+
+- R292d's whole gate was red on three war-row tests, red at 6eed7b42 too. In a worktree: all three green at a1cb0617 (R285)
+  and before; from 0c1760f4 (R286) two red, the third red at some later commits and not others (the script counted, it did not
+  name them). R286 had put its `.legend-swatch.legend-corridor` rule at the end of the list of `.panel-swatch`,
+  `.panel-flag`, `.rank-flag`, `.chip-swatch` (whose rule was `.legend-swatch`'s round corners and shadow): those took a yellow
+  dashed border and square corners, 3 px wider, and the war row's names on a phone were cut before they had to be.
+- `style.css`: the list given back its `.legend-swatch`; the corridor's swatch its own rule after it.
+- `corridorTooltip1938.spec.ts`: the corridor's swatch dashed, a nation's flag in its panel solid and round (red on HEAD:
+  dashed, 0 px). By hand: `reviewBatch1938` "row of banners" 8 × at 8 workers, `warBannerRows1938` 64 of 64 (4 ×),
+  `corridorTooltip1938` green; the 72 specs that name a flag, a panel, a swatch or the ranking, 264 of 264 (4.7 min).
+- Not this item's: `heroes1938` R14 (phone) was red twice in R292d's gate (hero 1473 not reached by taps); 1 of 4 red at
+  6eed7b42, 8 of 8 green here. Filed with R292d.
+- No ADR: it mends R286's look as R286 meant it (ADR-914).
