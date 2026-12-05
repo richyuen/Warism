@@ -2391,6 +2391,9 @@ builds).
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
+  The battles in view (R292c, `BATTLE_NOTES`, "Battle sounds"): the view's new shots and air marks on the screen
+  (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
+  from the fire at T2 and closer, from the formations in contact at T1; nothing above 2,000 m/px, paused or hidden.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

@@ -129,10 +129,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   `asked` or `sounded` (the news's).
   - Done: `soundUi1938.spec.ts` (6 presses 6 clicks, a select, an order, a refused Breakthrough, off in the settings), `soundRender`
     (4: peaks 0.04 to 0.21, RMS 0.009 to 0.035, silent by 0.5 s), `sound.test.ts` (11).
-- [ ] R292c **The battles in view are heard**: the fire on screen (small arms, cannon, artillery, ships' guns, torpedoes) and the air
+- [x] R292c **The battles in view are heard**: the fire on screen (small arms, cannon, artillery, ships' guns, torpedoes) and the air
   war (dogfights, bombs, flak), louder as the camera comes down, panned by where on the screen, a rumble under it as many fire; at T1
   a distant rumble of the formations in contact; silent at world zoom and when paused. AT: voices at once and a second capped,
   a frame's cost measured (`npm run bench -- G` within its budgets), the sounds rendered as R292a's.
+  - Done: `soundBattle1938.spec.ts` (seed 1938 day 14 at 120 m/px running at a day a second: 15 to 24 voices a second, the
+    rumble 0.60; nothing new at world zoom, paused or turned off), `soundRender` (8: peaks 0.13 to 0.33), `sound.test.ts` (13);
+    `npm run bench -- G` T0 168.1 fps, T2 81.7 (budgets 60 and 30).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

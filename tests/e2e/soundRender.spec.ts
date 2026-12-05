@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import type { Rendered } from '../../src/app/sound';
-import { CUES, cueSeconds, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -97,6 +97,25 @@ test('sound: every interface sound is heard, short, under the news and never cli
     // A press is over before the next can come: within 0.3 s, its echo with it, at most 0.6 s.
     expect(notesSeconds(UI_NOTES[s]), s).toBeLessThanOrEqual(0.3);
     expect(m.tail, s).toBeLessThanOrEqual(0.6);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
+test('sound: every battle sound is heard, never clips and is over within its echo (R292c)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) mkdirSync(dir, { recursive: true });
+  const rows: string[] = [];
+  for (const s of BATTLE_SOUNDS) {
+    const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
+    const m = measure(r, notesSeconds(BATTLE_NOTES[s]));
+    rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
+    if (dir) writeFileSync(path.join(dir, `battle-${s}.wav`), wav(r));
+    // At the loudest zoom one voice is under the news's loudest; several at once go through the compressor.
+    expect(m.peak, s).toBeLessThan(0.6);
+    expect(m.rms, s).toBeGreaterThan(0.005);
+    expect(m.tail, s).toBeLessThanOrEqual(notesSeconds(BATTLE_NOTES[s]) + 1.7);
   }
   process.stderr.write(rows.join('\n') + '\n');
 });

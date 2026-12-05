@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { MASTER, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { TICKER_KINDS, type TickerRow } from '../../src/shared/history';
-import { COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf } from '../../src/shared/sound';
+import {
+  BATTLE_CLOSE_M,
+  BATTLE_FAR_M,
+  BATTLE_NOTES,
+  BATTLE_SOUNDS,
+  BATTLE_VOICES_A_SECOND,
+  BATTLE_VOICES_AT_ONCE,
+  battleGain,
+  pickVoices,
+  RUMBLE_FAR_M,
+  rumbleOf,
+  type BattleHeard,
+  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 
 // PLAN 3.12d AT (critic R3-B6): a cue is asked for on a declaration of war. No audio runs in
@@ -90,8 +102,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the master, the cues' channel, the interface's (R292b). */
-const BUS_GAINS = 3;
+/** The graph's own gains before the first note's: the master, the cues' channel, the interface's (R292b), the battles' (R292c). */
+const BUS_GAINS = 4;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -381,5 +393,77 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.muted = true;
     sound.ui('click');
     expect(sound.uiAsked.length).toBe(3);
+  });
+
+  // ROADMAP R292c: the battles in view.
+  it('a battle is louder as the camera comes down, silent at world zoom; the heaviest of more than the cap are heard', () => {
+    expect(battleGain(BATTLE_FAR_M * 1.01)).toBe(0);
+    expect(battleGain(BATTLE_FAR_M)).toBeCloseTo(0.35, 9);
+    expect(battleGain(BATTLE_CLOSE_M)).toBeCloseTo(1, 9);
+    expect(battleGain(1)).toBe(1);
+    expect(battleGain(100)).toBeGreaterThan(battleGain(300));
+    // The rumble: at T2 from the fire, at T1 from the formations in contact (half at most), none at world zoom.
+    expect(rumbleOf(RUMBLE_FAR_M * 1.01, 100, 100)).toBe(0);
+    expect(rumbleOf(1000, 0, 30)).toBeCloseTo(0.5, 9);
+    expect(rumbleOf(1000, 0, 0)).toBe(0);
+    expect(rumbleOf(100, 40, 0)).toBeCloseTo(battleGain(100), 9);
+    expect(rumbleOf(100, 0, 50)).toBe(0);
+    for (const k of BATTLE_SOUNDS) {
+      expect(BATTLE_NOTES[k].length, k).toBeGreaterThanOrEqual(2);
+      for (const n of BATTLE_NOTES[k]) expect(n.at + n.dur, k).toBeLessThanOrEqual(1.2);
+    }
+
+    const v = (kind: number, at: number) => ({ kind, at, pan: 0.5 });
+    // Twelve rifles, a ship's gun, two shells: the gun, the shells, two crackles; never more than the cap or the room.
+    const many = [...Array.from({ length: 12 }, (_, i) => v(0, i)), v(2, 50), v(3, 60), v(2, 40)];
+    expect(pickVoices(many, 99).map((x) => [x.kind, x.at])).toEqual([[3, 60], [2, 40], [2, 50], [0, 0], [0, 1]]);
+    expect(pickVoices(Array.from({ length: 30 }, (_, i) => v(1, i)), 99).length).toBe(BATTLE_VOICES_AT_ONCE);
+    expect(pickVoices(many, 2).length).toBe(2);
+    expect(pickVoices(many, -3)).toEqual([]);
+  });
+
+  it('the battles sound capped a second, panned, off when muted, turned off, paused or before the press', () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN);
+    const heard = (now: number, over: Partial<BattleHeard> = {}): BattleHeard => ({
+      now,
+      metresPerPx: 100,
+      voices: Array.from({ length: 10 }, (_, i) => ({ kind: 1, at: now + i * 30, pan: i / 9 })),
+      engaged: 0,
+      paused: false,
+      ...over,
+    });
+    // Before the press: nothing.
+    sound.battle(heard(0));
+    expect(sound.battleVoices).toBe(0);
+    sound.unlock();
+    // Ten snapshots a second of ten shots each: the cap of the second, whatever comes.
+    for (let i = 0; i < 10; i++) sound.battle(heard(i * 100));
+    expect(sound.battleVoices).toBe(BATTLE_VOICES_A_SECOND);
+    expect(made.panners).toBe(BATTLE_VOICES_A_SECOND);
+    expect(sound.rumbleLevel).toBeGreaterThan(0.3);
+    // A second later the next is heard again.
+    sound.battle(heard(2100));
+    expect(sound.battleVoices).toBe(BATTLE_VOICES_A_SECOND + BATTLE_VOICES_AT_ONCE);
+    const at = sound.battleVoices;
+    // Paused, muted, off, at world zoom: no voice, and the rumble falls.
+    sound.battle(heard(4000, { paused: true }));
+    expect(sound.rumbleLevel).toBe(0);
+    sound.muted = true;
+    sound.battle(heard(6000));
+    sound.muted = false;
+    sound.battleOn = false;
+    sound.battle(heard(8000));
+    sound.battleOn = true;
+    sound.battle(heard(10000, { metresPerPx: 5000 }));
+    expect(sound.battleVoices).toBe(at);
+    expect(sound.rumbleLevel).toBe(0);
+    // At T1 the formations in contact are a rumble, with no voice.
+    sound.battle(heard(12000, { metresPerPx: 1000, voices: [], engaged: 30 }));
+    expect(sound.rumbleLevel).toBeCloseTo(0.5, 9);
+    expect(sound.battleVoices).toBe(at);
+    // None of it the news's.
+    expect(sound.asked).toEqual([]);
+    expect(sound.sounded).toBe(0);
   });
 });

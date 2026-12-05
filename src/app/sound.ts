@@ -9,7 +9,29 @@
  * through a compressor to the speakers, so that cues over one another do not clip.
  */
 import { hash2 } from '../render/hash';
-import { ATTACK, CUE_NOTES, CUE_WET, cueOfTicker, cueSounds, UI_NOTES, uiSounds, variationOf, type Cue, type Heard, type Note, type UiSound } from '../shared/sound';
+import {
+  ATTACK,
+  BATTLE_NOTES,
+  BATTLE_SOUNDS,
+  BATTLE_VOICES_A_SECOND,
+  BATTLE_WET,
+  battleGain,
+  CUE_NOTES,
+  CUE_WET,
+  cueOfTicker,
+  cueSounds,
+  pickVoices,
+  rumbleOf,
+  UI_NOTES,
+  uiSounds,
+  variationOf,
+  type BattleHeard,
+  type BattleSound,
+  type Cue,
+  type Heard,
+  type Note,
+  type UiSound,
+} from '../shared/sound';
 import type { TickerRow } from '../shared/history';
 
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
@@ -23,6 +45,9 @@ const ASKED_KEPT = 32;
 export const MASTER = 0.35;
 /** The room's echo: this long, falling by 60 dB over it. */
 export const ROOM_SECONDS = 1.6;
+/** The rumble at its fullest, and how long it holds without a snapshot before it falls (R292c). */
+const RUMBLE_GAIN = 0.9;
+const RUMBLE_HOLD = 1.5;
 /** The interface's sounds in the room: hardly (R292b). */
 const UI_WET = 0.08;
 /** The noise every noise note plays a stretch of, in seconds. */
@@ -40,6 +65,8 @@ export interface Bus {
   cues: GainNode;
   /** The interface's channel (R292b): 0 when the settings turn its sounds off. */
   ui: GainNode;
+  /** The battles' channel (R292c): 0 when the settings turn them off. */
+  battle: GainNode;
   noise: AudioBuffer;
 }
 
@@ -77,15 +104,24 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   cues.connect(master);
   const ui = ctx.createGain();
   ui.connect(master);
-  return { ctx, master, room, cues, ui, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
+  const battle = ctx.createGain();
+  battle.connect(master);
+  return { ctx, master, room, cues, ui, battle, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
 }
 
 /**
  * Plays `notes` from `t0` into `out` (and `wet` of them into the room), at `pitch` times their pitch and `gain`
  * times their gain. Returns the number of notes played.
  */
-export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1): number {
+export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1, pan?: number): number {
   const { ctx } = bus;
+  // A battle's voice from where it is on the screen (R292c).
+  if (pan !== undefined) {
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(out);
+    out = p;
+  }
   let send: GainNode | null = null;
   if (wet > 0) {
     send = ctx.createGain();
@@ -183,6 +219,14 @@ export class Sound {
   uiSounded = 0;
   /** The interface's sounds are heard (R292b; the settings' "Interface sounds"). */
   uiOn = true;
+  /** How many battle voices were given to the context (R292c). */
+  battleVoices = 0;
+  private battleEnabled = true;
+  private battlePlays = 0;
+  /** When the battle voices of the last second were for, and the voices the view offered in it (ms). */
+  private readonly recent: number[] = [];
+  private offered: number[] = [];
+  private rumble: GainNode | null = null;
   private lastUi: UiSound | null = null;
   private lastUiAt = -Infinity;
 
@@ -218,7 +262,10 @@ export class Sound {
   /** The player pressed something: sound is allowed from now on. */
   unlock(): void {
     try {
-      if (!this.bus) this.bus = makeBus(this.make(), this.mute ? 0 : this.vol);
+      if (!this.bus) {
+        this.bus = makeBus(this.make(), this.mute ? 0 : this.vol);
+        this.bus.battle.gain.value = this.battleEnabled ? 1 : 0;
+      }
       const ctx = this.bus.ctx;
       if (ctx.state === 'suspended') void ctx.resume?.().catch(() => {});
     } catch {
@@ -249,6 +296,85 @@ export class Sound {
   /** An interface sound rendered so (R292b). */
   renderUi(s: UiSound): Promise<Rendered> {
     return renderOffline(UI_NOTES[s], UI_WET);
+  }
+
+  /** A battle's sound rendered so, at the loudest zoom (R292c). */
+  renderBattle(s: BattleSound): Promise<Rendered> {
+    return renderOffline(BATTLE_NOTES[s], BATTLE_WET);
+  }
+
+  /** The battles are heard (R292c; the settings' "Battle sounds"). */
+  get battleOn(): boolean {
+    return this.battleEnabled;
+  }
+  set battleOn(v: boolean) {
+    this.battleEnabled = v;
+    if (this.bus) this.bus.battle.gain.value = v ? 1 : 0;
+  }
+
+  /**
+   * What a snapshot brings of the battles in view (R292c): its voices, capped (`pickVoices`, `BATTLE_VOICES_A_SECOND`),
+   * at its time, panned and at the zoom's gain; and the rumble's level, which falls to silence on its own when no
+   * snapshot keeps it up (a pause, a hidden page, a load). Muted, off, before the first press, or with the page hidden:
+   * nothing, and the rumble falls.
+   */
+  battle(b: BattleHeard): void {
+    const bus = this.bus;
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    if (!bus || bus.ctx.state !== 'running' || this.mute || !this.battleEnabled || hidden || b.paused) {
+      this.rumbleTo(0);
+      return;
+    }
+    // The voices of the last second, what is left of it, and how many a second the view brings.
+    while (this.recent.length > 0 && this.recent[0]! < b.now - 1000) this.recent.shift();
+    this.offered = this.offered.filter((t) => t >= b.now - 1000);
+    for (const v of b.voices) this.offered.push(v.at);
+    const g = battleGain(b.metresPerPx);
+    const ctx = bus.ctx;
+    if (g > 0) {
+      for (const v of pickVoices(b.voices, BATTLE_VOICES_A_SECOND - this.recent.length)) {
+        const k = BATTLE_SOUNDS[v.kind]!;
+        const vary = variationOf(hash2(this.battlePlays++, 0xba7));
+        const t0 = ctx.currentTime + 0.01 + Math.max(0, (v.at - b.now) / 1000);
+        playNotes(bus, BATTLE_NOTES[k], t0, bus.battle, BATTLE_WET, vary.pitch, g * vary.gain, v.pan * 2 - 1);
+        this.recent.push(v.at);
+        this.battleVoices++;
+      }
+    }
+    this.rumbleTo(rumbleOf(b.metresPerPx, this.offered.length, b.engaged));
+  }
+
+  /** The rumble's level now, 0 to 1 (tests). */
+  rumbleLevel = 0;
+
+  /** Sets the rumble's level, gliding there, and its fall to silence after `RUMBLE_HOLD` s if no snapshot comes. */
+  private rumbleTo(level: number): void {
+    this.rumbleLevel = level;
+    const bus = this.bus;
+    if (!bus || bus.ctx.state !== 'running') return;
+    if (!this.rumble) {
+      if (level <= 0) return;
+      const ctx = bus.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = bus.noise;
+      src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 110;
+      f.Q.value = 0.8;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(f);
+      f.connect(gain);
+      gain.connect(bus.battle);
+      src.start();
+      this.rumble = gain;
+    }
+    const t = bus.ctx.currentTime;
+    const p = this.rumble.gain;
+    p.cancelScheduledValues(t);
+    p.setTargetAtTime(level * RUMBLE_GAIN, t, 0.4);
+    p.setTargetAtTime(0, t + RUMBLE_HOLD, 0.6);
   }
 
   /**

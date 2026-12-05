@@ -9,6 +9,7 @@ import { CityLabelLayer, NAME_CLEAR_PX, type LabelMemory, type NameObstacle } fr
 import { LABEL_STRIDE } from '../shared/nationLabels';
 import { FlagStore } from './flagStore';
 import type { LandingMark } from '../shared/protocol';
+import type { BattleHeard, BattleVoice } from '../shared/sound';
 import { drawCorridors, type CorridorMark } from '../render/fx/corridors';
 import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
@@ -24,7 +25,7 @@ import { heroKindOf, heroSideCanvas, heroTopCanvas, topRing } from '../render/un
 import { HeroLayer, heroSideBox, heroTopHalf, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
-import { AirFx } from '../render/fx/air';
+import { AirFx, AirMark } from '../render/fx/air';
 import { NukeFx } from '../render/fx/nuke';
 import { TierHandover } from '../render/units/handover';
 import { smallShare, spriteAlpha } from '../render/units/elementSprite';
@@ -297,6 +298,8 @@ export class MapView {
    * the labels' 2D canvases go on moving. The game saves and boots again from the save (`game.tsx`).
    */
   onContextLost: (() => void) | null = null;
+  /** The battles in view a snapshot brings, for the sound (ROADMAP R292c); null: none listens. */
+  onBattle: ((b: BattleHeard) => void) | null = null;
   /** The WebGL context was lost: the map is not drawn again in this page. */
   contextLost = false;
   /** No mouse to hover with: a phone's or a tablet's screen (ADR-1152). */
@@ -914,6 +917,7 @@ export class MapView {
     });
     this.airFx.add(s.events.count, s.events.data, arrived);
     this.nukeFx.add(s.events.count, s.events.data, arrived);
+    if (this.onBattle) this.onBattle(this.battleHeard(s, arrived, shots));
     // A tank lost under fire burns: the snapshot says which elements were fired at, the fire
     // records only of the shots with an end in the box (PLAN 3.6e5). What a battalion, a battery
     // and a half-track company lose lies there too (PLAN 3.11d).
@@ -947,6 +951,42 @@ export class MapView {
    * between snapshots of new ticks, smoothed, and so for the pause's snapshot of new ticks at Max; else 0 paused.
    * A snapshot of the tick in hand leaves the gap as it was.
    */
+  /**
+   * What snapshot `s` brings of the battles in view (R292c): its `shots` new shots and the air's new marks (born at
+   * `now`), each with where on the screen it is (0 left to 1 right), and the formations in view in contact. Only what
+   * is on the screen: a shot the view would cull is not heard either.
+   */
+  private battleHeard(s: Snapshot, now: number, shots: number): BattleHeard {
+    const cam = this.controller.cam;
+    const vw = this.canvas.clientWidth;
+    const vh = this.canvas.clientHeight;
+    const offs = this.geo.wrapX ? [-this.geo.w, 0, this.geo.w] : [0];
+    const panOf = (x: number, y: number): number | null => {
+      for (const off of offs) {
+        const [sx, sy] = worldToScreen(cam, x + off, y, vw, vh);
+        if (sx >= 0 && sy >= 0 && sx <= vw && sy <= vh) return vw > 0 ? sx / vw : 0.5;
+      }
+      return null;
+    };
+    const voices: BattleVoice[] = [];
+    for (const shot of shots > 0 ? this.fire.shots.slice(-shots) : []) {
+      const pan = panOf(shot.x0, shot.y0);
+      if (pan !== null) voices.push({ kind: shot.weapon, at: shot.start, pan });
+    }
+    // The air's marks of this snapshot: a dogfight, bombs (and their hits at T3), flak; spread over its first 600 ms.
+    for (const m of this.airFx.marks) {
+      if (m.born !== now) continue;
+      const pan = panOf(m.x, m.y);
+      if (pan === null) continue;
+      const kind = m.kind === AirMark.fight ? 5 : m.kind === AirMark.flak ? 7 : 6;
+      voices.push({ kind, at: now + (m.seed % 600), pan });
+    }
+    let engaged = 0;
+    const f = s.formations;
+    for (let i = 0; i < f.count; i++) if ((f.flags[i]! & FormationFlag.engaged) !== 0 && panOf(f.x[i]!, f.y[i]!) !== null) engaged++;
+    return { now, metresPerPx: this.metresPerPx, voices, engaged, paused: s.paused };
+  }
+
   private stepMs(s: Snapshot, arrived: number): number {
     if (s.tickMs > 0) {
       this.maxArrival = -1;

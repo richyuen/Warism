@@ -414,6 +414,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     if (cmds.some((c) => ORDER_KINDS.has(c.kind))) sound.ui('order');
   });
   sim.onRefused(() => sound.ui('refused'));
+  // The battles in view (ROADMAP R292c): each snapshot's shots and air marks on the screen, and its formations in contact.
+  if (view) view.onBattle = (b) => sound.battle(b);
   sim.onOrderNews((n) => {
     if (n.kind === 'refused') sound.ui('refused');
   });

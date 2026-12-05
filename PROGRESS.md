@@ -197,3 +197,20 @@
   click 0.081 / 0.011 (the click's first draft 0.003 RMS, too quiet: raised). Loudness read from the notes' start, 10 ms in.
 - `sound.test.ts` (11). By hand: `settings1938`, `sound1938` green; `reviewBatch1938`'s banner test red on HEAD as well:
   filed in ROADMAP's list.
+
+## 2026-12-05 — R292c: the battles in view are heard (ADR-1219)
+
+- `shared/sound.ts`: `BATTLE_SOUNDS`, `BATTLE_NOTES` (rifles' crackle, a tank gun's crack, artillery's boom, a ship's gun and
+  its roll, a torpedo's thud and spray, a dogfight's engine and guns, three bombs' crumps, flak's two cracks), `battleGain`,
+  `rumbleOf`, `pickVoices`. `app/sound.ts`: the `battle` channel, `Sound.battle` (8 a snapshot, 24 a second, panned, at the
+  zoom's gain), the rumble (looped noise under 110 Hz, set by each snapshot, falling to silence 1.5 s after the last),
+  `battleOn`, `battleVoices`, `rumbleLevel`, `renderBattle`. `MapView.onBattle` / `battleHeard`: the snapshot's new shots and air
+  marks on the screen and its formations in view in contact. Settings: "Battle sounds".
+- `soundBattle1938.spec.ts` (new, 1): seed 1938 at day 14, fire1938's busiest square, 120 m/px, a day a second: 24, 24, 24, 15,
+  15, 20 voices a wall second, the rumble 0.60; at 5,000 m/px nothing new and the rumble 0; paused the same; turned off nothing.
+- `soundRender.spec.ts` (3): the eight battle voices: peaks 0.127 (rifles) to 0.327 (torpedo), RMS 0.009 to 0.060.
+- `sound.test.ts` (13): the gain by zoom, the rumble, the pick of voices, the caps of a snapshot and a second, panners, silence
+  paused, muted, off, far and before the press; none of it the news's.
+- `npm run bench -- G`: T0 168.1 fps, T2 81.7 fps, PASS (budgets 60 and 30; R291's run 172.9 and 82.7). The bench presses nothing: the
+  view computes `battleHeard` each snapshot, the sound stays locked.
+- By hand: `fire1938`, `settings1938`, `sound1938`, `soundUi1938`, `soundBattle1938`, `soundRender` green (MapView changed).

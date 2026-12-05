@@ -260,3 +260,128 @@ export const UI_NOTES: Readonly<Record<UiSound, readonly Note[]>> = {
 export function uiSounds(s: UiSound, now: number, last: UiSound | null, lastAt: number): boolean {
   return last === null || now - lastAt >= UI_GAP || UI_SOUNDS.indexOf(s) < UI_SOUNDS.indexOf(last);
 }
+
+/**
+ * The battles in view (ROADMAP R292c): a shot of each weapon the view draws (`Weapon`, by its index) and the air war's
+ * marks (a dogfight, bombs, flak), as the map shows them, heard as it shows them: panned by where on the screen,
+ * louder as the camera comes down, a capped number at once. Under them a rumble whose loudness follows the fire.
+ */
+export const BATTLE_SOUNDS = ['smallArms', 'cannon', 'shell', 'naval', 'torpedo', 'dogfight', 'bombs', 'flak'] as const;
+export type BattleSound = (typeof BATTLE_SOUNDS)[number];
+
+/** A sound of a battle the view asks for: `kind` (an index of `BATTLE_SOUNDS`), when (ms, `performance.now`), where (0 left to 1 right). */
+export interface BattleVoice {
+  kind: number;
+  at: number;
+  pan: number;
+}
+
+/** What a snapshot brings of the battles in view (R292c). */
+export interface BattleHeard {
+  /** `performance.now()` at its arrival. */
+  now: number;
+  metresPerPx: number;
+  voices: BattleVoice[];
+  /** Formations in view in contact (`FormationFlag.engaged`): at T1, where no shot is sent, a distant rumble. */
+  engaged: number;
+  paused: boolean;
+}
+
+/**
+ * - smallArms: a crackle of rifle and machine-gun fire, four sharp pops of noise;
+ * - cannon: a tank gun's crack and its thump;
+ * - shell: a gun's boom far off, low noise falling, and its crump;
+ * - naval: a heavy gun's deep boom and a long roll after;
+ * - torpedo: a dull underwater thud and a hiss of spray;
+ * - dogfight: an engine's whine passing and a burst of guns;
+ * - bombs: three crumps one after the other;
+ * - flak: two sharp cracks high up.
+ */
+export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
+  smallArms: [
+    { wave: 'noise', hz: 2200, at: 0, dur: 0.05, gain: 0.5, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'noise', hz: 2600, at: 0.07, dur: 0.04, gain: 0.4, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'noise', hz: 2000, at: 0.12, dur: 0.05, gain: 0.45, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'noise', hz: 2400, at: 0.2, dur: 0.04, gain: 0.35, filter: 'bandpass', q: 0.9, attack: 0.001 },
+  ],
+  cannon: [
+    { wave: 'noise', hz: 3000, to: 400, at: 0, dur: 0.12, gain: 0.7, attack: 0.001 },
+    { wave: 'sine', hz: 110, to: 50, at: 0, dur: 0.25, gain: 0.7, attack: 0.002 },
+  ],
+  shell: [
+    { wave: 'noise', hz: 900, to: 120, at: 0, dur: 0.6, gain: 0.8, attack: 0.002 },
+    { wave: 'sine', hz: 70, to: 40, at: 0, dur: 0.5, gain: 0.6, attack: 0.003 },
+  ],
+  naval: [
+    { wave: 'noise', hz: 600, to: 60, at: 0, dur: 1.0, gain: 0.9, attack: 0.002 },
+    { wave: 'sine', hz: 55, to: 40, at: 0, dur: 0.8, gain: 0.8, attack: 0.003 },
+    { wave: 'noise', hz: 200, to: 60, at: 0.15, dur: 0.85, gain: 0.5, attack: 0.15 },
+  ],
+  torpedo: [
+    { wave: 'sine', hz: 80, to: 40, at: 0, dur: 0.6, gain: 0.8, attack: 0.01 },
+    { wave: 'noise', hz: 1500, to: 3500, at: 0.1, dur: 0.6, gain: 0.35, filter: 'highpass', attack: 0.1 },
+  ],
+  dogfight: [
+    { wave: 'sawtooth', hz: 180, to: 140, at: 0, dur: 0.9, gain: 0.3, lp: 900, attack: 0.25 },
+    { wave: 'noise', hz: 1800, at: 0.3, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 1800, at: 0.37, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 1800, at: 0.44, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
+  ],
+  bombs: [
+    { wave: 'noise', hz: 700, to: 90, at: 0, dur: 0.45, gain: 0.8, attack: 0.002 },
+    { wave: 'noise', hz: 650, to: 90, at: 0.22, dur: 0.45, gain: 0.7, attack: 0.002 },
+    { wave: 'noise', hz: 750, to: 90, at: 0.45, dur: 0.5, gain: 0.75, attack: 0.002 },
+    { wave: 'sine', hz: 60, to: 40, at: 0, dur: 0.95, gain: 0.5, attack: 0.003 },
+  ],
+  flak: [
+    { wave: 'noise', hz: 1600, to: 500, at: 0, dur: 0.15, gain: 0.55, attack: 0.001 },
+    { wave: 'noise', hz: 1400, to: 450, at: 0.25, dur: 0.15, gain: 0.5, attack: 0.001 },
+  ],
+};
+
+/** The battles' share of the room: far fire echoes. */
+export const BATTLE_WET = 0.3;
+/** Of a snapshot's voices this many at most; and over any second this many (R292c). */
+export const BATTLE_VOICES_AT_ONCE = 8;
+export const BATTLE_VOICES_A_SECOND = 24;
+/** Fire is heard from this many m/px down; louder down to `BATTLE_CLOSE_M`. Above `RUMBLE_FAR_M` nothing (world zoom). */
+export const BATTLE_FAR_M = 450;
+export const BATTLE_CLOSE_M = 15;
+export const RUMBLE_FAR_M = 2000;
+
+/** How heavy a battle sound is: of more than the cap, the heaviest are heard (ships' guns before rifles). */
+const WEIGHT: Readonly<Record<BattleSound, number>> = { naval: 7, bombs: 6, shell: 5, torpedo: 4, cannon: 3, flak: 2, dogfight: 1, smallArms: 0 };
+
+/** The battle's gain at `m` m/px: 0 above `BATTLE_FAR_M`, 0.35 there, 1 at `BATTLE_CLOSE_M` and closer. */
+export function battleGain(m: number): number {
+  if (!(m <= BATTLE_FAR_M)) return 0;
+  const k = Math.min(1, Math.max(0, Math.log(BATTLE_FAR_M / m) / Math.log(BATTLE_FAR_M / BATTLE_CLOSE_M)));
+  return 0.35 + 0.65 * k;
+}
+
+/**
+ * The rumble under the fire at `m` m/px (0 to 1): at T2 and closer from the voices a second in view (full at 40), at T1
+ * from the formations in view in contact (full at 30, at most 0.5: far off); nothing at world zoom.
+ */
+export function rumbleOf(m: number, voicesPerSecond: number, engaged: number): number {
+  if (!(m <= RUMBLE_FAR_M)) return 0;
+  if (m <= BATTLE_FAR_M) return Math.min(1, Math.sqrt(voicesPerSecond / 40)) * battleGain(m);
+  return 0.5 * Math.min(1, Math.sqrt(engaged / 30));
+}
+
+/**
+ * Which of a snapshot's voices are heard (R292c): at most `room` of them (what is left of the second's), and of those at
+ * most `BATTLE_VOICES_AT_ONCE`; the heaviest first, of one weight the earliest; a crackle of small arms at most two.
+ */
+export function pickVoices(voices: readonly BattleVoice[], room: number): BattleVoice[] {
+  const n = Math.max(0, Math.min(room, BATTLE_VOICES_AT_ONCE));
+  const sorted = [...voices].sort((a, b) => WEIGHT[BATTLE_SOUNDS[b.kind]!] - WEIGHT[BATTLE_SOUNDS[a.kind]!] || a.at - b.at);
+  const out: BattleVoice[] = [];
+  let small = 0;
+  for (const v of sorted) {
+    if (out.length >= n) break;
+    if (v.kind === 0 && ++small > 2) continue;
+    out.push(v);
+  }
+  return out;
+}

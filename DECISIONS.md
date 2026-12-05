@@ -24,6 +24,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
   order of a formation or a wing as it is sent (`SimClient.onCommands`), a refusal as it is told (`onRefused`, an order's news
   `refused`). Of two within 80 ms the second only when louder (`uiSounds`: refused, order, select, click). Neither `asked` nor
   `sounded` counts them (`uiAsked`, `uiSounded`); the settings' "Interface sounds" (on by default) turns them off.
+- **The battles (R292c):** each snapshot's new shots (`FireFx`, by `Weapon`) and air marks (a dogfight, bombs and their hits,
+  flak) that are on the screen are offered (`MapView.onBattle`, `BattleHeard`), at the shot's own time and panned by its place
+  across the screen (a `StereoPannerNode` a voice). Of a snapshot's at most 8, of any second at most 24 (`pickVoices`): the
+  heaviest first (ships' guns, bombs, artillery, torpedoes, tank guns, flak, dogfights, rifles), rifles two at most. Their gain
+  0.35 at 450 m/px (where fire starts to be sent) to 1 at 15 m/px and closer (`battleGain`). Under them a rumble (looped noise
+  under 110 Hz) from the voices offered a second (full at 40) at T2 and closer, and at T1 (450 to 2,000 m/px, where no shot is
+  sent) from the formations in view in contact, at most half (full at 30): a front is heard far off. Nothing above 2,000 m/px.
+  The rumble's level is set by each snapshot and falls to silence 1.5 s after the last on its own (a pause, a hidden page, a
+  load, a cut of the director); paused, muted, turned off ("Battle sounds") or hidden: no voice and the rumble at 0. No sim,
+  worker or protocol change: the view's own fire and air marks.
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 
