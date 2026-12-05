@@ -2184,7 +2184,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   (a navy's 8) and at most 30 wide at the counter's own size, the box wider by it (`heroIconSpan`); at T1 its marker has it
   in the box for its arm's symbol in Classic, and in the balls look about the box's middle with a small ball its crew, as
   at T2, at most `HERO_MARKER_W` (52) wide before the hero's `HERO_SCALE`, and clear of the other markers by that width
-  (`heroClear`). The marker's box and the counter's height are as they were; a counter's picture is as wide as the name
+  (`heroClear`): over or under them, or beside its place where neither is clear (`heroBeside`), never further from its
+  place than `HERO_REACH` (2) of its heights, 136 px (ROADMAP R291, ADR-1218). The marker's box and the counter's height are as they were; a counter's picture is as wide as the name
   leaves room for within `HERO_SCREEN_SHARE` of the screen, and left out under 12 px.
 - **Sorties** at every tier (`src/render/units/sorties.ts`): one to three planes, a symbol far out and
   the true wingspan close in, a small ball on each in the balls look (`PLANE_BALL` 0.17 of the span).

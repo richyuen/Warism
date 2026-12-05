@@ -145,7 +145,7 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
     await page.waitForFunction(() => (window.__warsim!.view?.lastTick ?? 0) >= 2, null, { timeout: 60_000 });
     for (const id of [ids.maus, ids.division, ids.bismarck]) expect(await page.evaluate((id) => window.__warsim!.view!.formationMoving(id), id), `${id} on its way`).toBe(true);
 
-    let [above, below] = [0, 0];
+    let [above, below, beside] = [0, 0, 0];
     const rows: string[] = [];
     for (const [name, id] of [['Maus', ids.maus], ['Bismarck', ids.bismarck]] as const) {
       // Selected, as the user had it (a fleet's line is drawn with nothing selected too).
@@ -168,6 +168,7 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
         if (s.arrow) expect(inside(s, s.arrow), `${name} at ${m} m/px: its arrow starts in its marker's box (${JSON.stringify(s)})`).toBe(true);
         if (off(s) < -1) above++;
         if (off(s) > 1) below++;
+        if (Math.abs(s.x + s.w / 2 - s.fx) > 1) beside++;
         rows.push(`${look} ${name} ${m} m/px: marker ${off(s).toFixed(0)} px from its place, line from ${s.from![0].toFixed(0)},${s.from![1].toFixed(0)}, box ${s.x.toFixed(0)},${s.y.toFixed(0)} ${s.w.toFixed(0)}x${s.h.toFixed(0)}${s.arrow ? `, arrow from ${s.arrow[0].toFixed(0)},${s.arrow[1].toFixed(0)}` : ''}`);
         if (Math.abs(off(s)) > 1 && (m === 700 || m === 1500)) await page.screenshot({ path: path.join(out, `${name.toLowerCase()}-${look}-${m}m.png`), clip: { x: 400, y: 100, width: 600, height: 600 } });
       }
@@ -182,7 +183,8 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
       await lookAt(page, ids.maus, m);
       await rest(page, ids.maus);
       const s = (await seen(page, ids.maus))!;
-      if (Math.abs(off(s)) < 60) continue;
+      // (Under or over its place, or beside it: ROADMAP R291.)
+      if (Math.hypot(s.x + s.w / 2 - s.fx, off(s)) < 60) continue;
       const drawn = await lineAbout(page, s);
       await page.evaluate(() => void (window.__warsim!.view!.pickedFormation = 0));
       const bare = await lineAbout(page, s);
@@ -195,8 +197,10 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
     expect(lines, "views in which the line's pixels were read").toBe(2);
     process.stderr.write(`R290:\n${rows.join('\n')}\n`);
     // The case is there: a hero's marker stood under its place in some of the views, and over it in others.
-    expect(below, 'views in which a hero stood clear of its place, under it').toBeGreaterThan(0);
+    // Under it in Classic; in the ball look the Maus stands over its place or beside it since ROADMAP R291.
     expect(above, 'views in which a hero stood clear of its place, over it').toBeGreaterThan(0);
+    if (look === 'classic') expect(below, 'views in which a hero stood clear of its place, under it').toBeGreaterThan(0);
+    expect(beside, 'views in which a hero stood clear of its place, beside it').toBeGreaterThan(0);
 
     // A division's line starts at its formation, as ever.
     await page.evaluate((id) => void (window.__warsim!.view!.pickedFormation = id), ids.division);

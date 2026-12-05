@@ -5,6 +5,29 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1218 · 2026-12-04 · accepted · R291: a hero's marker within twice its height of its place, beside it where it must
+
+- **Decision:** at T1 a hero's marker stands no further from its formation's place than `HERO_REACH` of its own heights (2: 136 px
+  at the heroes' twice). `heroClear` steps over or under the markers it would cover as before (R34g, R288c), within that; with no
+  clear place that near on the side it had (R131), it takes one on the other side; with none over or under, it stands beside its
+  place, left or right, within the same reach (`heroBeside`: the nearer, or the side it had; 6 px clear of a box, for a stack's tag,
+  and not outside the view while its place is in it); with none anywhere, where it covers the least over or under. Both offsets ease at R131's speed (`HeroLifts`, the one across under `HeroLifts.across`); the thin line runs from its
+  place to the nearest point of its box; its order's line and its march's arrow start at the marker (R290).
+- **Why:** R288c let it step on up to four times, by its vehicle's width in the ball look, with no bound: by Berlin at the start of
+  1938 the Maus's marker stood 106 to 341 px from its place in the ball look (at 1,500 m/px south of Prague, 500 km from the unit)
+  and 70 to 166 in Classic. Found at R290 from the user's screenshot.
+- **The bar:** R131's test keeps its side past two markers one over the other, 103 px under them and 129 over them: 2 heights
+  (136 px) is the round figure above that. Up and down alone, at 1.5 and 1.75 heights, 5 of 36 views (the Maus, Bismarck and
+  Yamato, both looks, 400 to 1,900 m/px) had a marker under the hero's, a division hidden whole at 700 m/px (R34g's flaw again):
+  hence the step beside.
+- **What it costs** (`heroNear1938.spec.ts`: all 14 heroes, both looks; seed 3739 at hour 2 at six zooms, seed 56951 at day 30 at
+  four: 280 views): none further than 135 px; in 5 views (1.8 %) the hero's marker is drawn over another, by its picture's own
+  width (`PlacedMarker.covers`: 241 to 884 px²; T-42 in the ring of divisions about Moscow in three, the Maus at 400 m/px, O-I),
+  where no place in reach is clear. In each the marker under it has a point outside the hero's box and opens with a click there.
+  With R288c's unbounded steps there were none, at up to 341 px.
+- **What changed for R131:** a marker that kept its side at any distance now changes side when its side has no clear place in reach.
+  It eases across at 6 px a frame as before; `heroLifts.test.ts`'s cases of R131 are unchanged and green.
+
 ## ADR-1217 · 2026-12-04 · accepted · R290: a hero's order line and march arrow start at its marker (the user's report)
 
 - **Decision:** at T1 the dashed line of a hero's order, and its march's arrow, start where its marker is drawn, not at its

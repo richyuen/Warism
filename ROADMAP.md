@@ -99,13 +99,17 @@ Rules:
   and over it; a division's line at its formation, to 0.01 px.
   - Done: `heroOrderLine1938.spec.ts` (2; red on HEAD: the arrow 53 px outside the box at 400 m/px), `heroLifts.test.ts` (`of`);
     `docs/evidence/R290/`. ADR-1217.
-- [ ] R291 **A hero's marker stands near its place** (found at R290, 4 December 2026; R288c's: `heroClear` steps on up to
+- [x] R291 **A hero's marker stands near its place** (found at R290, 4 December 2026; R288c's: `heroClear` steps on up to
   `HERO_CLEAR_STEPS` times, by its vehicle's width in the balls look). By Berlin at the start of 1938 the Maus's marker stands 106
   to 341 px under its place in the balls look (at 1,500 m/px south of Prague, 500 km from Berlin; its order's line starts there
   since R290) and 70 to 166 px in Classic; before R288c one step, the height of what it covered. AT: at 400 to 1,900 m/px, both
   looks, the Maus by Berlin and Bismarck at Kiel and Yamato at Tokyo (R288c's case) stand no further from their place than a bar
   set with the fix (one in sight of the place: of the order of 100 px), covering no marker where a place within it is clear and the
   least where none is; `heroStack1938`, `heroesClear1938`, `heroLooks1938` "R288c" and `heroOrderLine1938` green.
+  - Done: the bar `HERO_REACH`, twice the marker's height (136 px); beside its place where no place over or under it is clear
+    (`heroBeside`). `heroNear1938.spec.ts` (4: all 14 heroes, both looks, seed 3739 at hour 2 and 56951 at day 30, 280 views: at
+    most 135 px from its place; 5 with a marker partly under the hero's, each opened by a click; red on HEAD),
+    `heroLifts.test.ts` (9, R131's unchanged); `docs/evidence/R291/`. ADR-1218.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

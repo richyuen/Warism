@@ -148,3 +148,26 @@
   and 4.6 at 1,500 on HEAD, 5.1 to 5.3 and 4.5 to 4.6 with this.
 - R291 filed (this cycle's, R288c): in the balls look the Maus's marker stands up to 341 px from its place (1,500 m/px: south of
   Prague, 500 km from Berlin), since `heroClear` steps on up to four times by its vehicle's width.
+
+## 2026-12-04 — R291: a hero's marker stands near its place (ADR-1218)
+
+- R288c's, found at R290: the Maus's marker up to 341 px from its place in the ball look. `markers.ts`: `HERO_REACH` (2 heights,
+  136 px) bounds `heroClear`'s steps, the other side taken when its own has no clear place in reach; `heroBeside`, `heroCover`; the
+  offset across eased as the one down (`HeroLifts.across`, `besideOf`); the thin line to the box's nearest point. `MapView.ts`: the
+  march arrow's start across too.
+- `heroNear1938.spec.ts` (4, red on HEAD): all 14 heroes, both looks, seed 3739 at hour 2 (400 to 1,900 m/px) and seed 56951 at
+  day 30 (500 to 1,758): 280 views, at most 135 px from the place, 16 beside it; 5 with a marker under the hero's by its picture's
+  width (`PlacedMarker.covers`; T-42 about Moscow in 3, the Maus at 400 m/px, O-I), each with a point outside the hero's box that
+  opens it with a click (6 clicks), none hidden whole. A first draft with 1.5 and 1.75 heights broke two cases of R131's unit
+  test (its side kept past two markers, 103 and 129 px): the bar is 2. Up and down alone, three heroes: 5 of 36 views with a
+  marker under it, one hidden whole.
+- After the advisor's review: every hero and the month-old world (three heroes at hour 2 before); the cover read by the picture's
+  width; `heroBeside` 6 px clear of a box (a stack's tag) and inside the view; R290's case check kept by look.
+- `heroLifts.test.ts`: 9 (the reach, `heroBeside`, 2,000 random sets in two widths, the lifts across; R131's five as they were).
+- `heroOrderLine1938.spec.ts` (R290's): its pixel reading counted the views with the marker 60 px over or under its place, and its
+  case check one view under it in each look; the Maus now stands beside its place at 700 m/px and over it in the ball look. Both
+  read the distance in any direction now; what it asserts of the line and the arrow is as it was. 12 of 12 with `heroNear1938`
+  at eight pages.
+- By hand: `heroStack1938`, `heroesClear1938`, `heroLooks1938`, `heroes1938`, `heroesRead1938`, `markers1938`, `markerStacks1938`,
+  `orderLines1938`, `countryballs1938`, with the two specs above: 46 green on the final code (R14 on a phone green this time).
+- No bench run: the bench draws no T1; the change is two more rectangle sums a hero a frame, a third where it covers one.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HERO_LIFT_PX_MS, heroClear, HeroLifts, MARKER_H } from '../../src/render/units/markers';
+import { HERO_LIFT_PX_MS, HERO_REACH, heroBeside, heroClear, heroCover, HeroLifts, MARKER_H } from '../../src/render/units/markers';
 
 // ROADMAP R131: a hero's marker at T1 chose its place anew in each frame against that frame's markers (R34g's
 // `heroClear`). In R125's wheel run (seed 56951, day 30, 900 to 1,758 m/px and back) it leapt 30 px at a step, and
@@ -126,3 +126,95 @@ describe("a hero's marker keeps its side and moves at a speed (ROADMAP R131)", (
     expect(sides).toEqual([-1, -1, -1]);
   });
 });
+// ROADMAP R291: stepping on with no bound (R288c) the Maus's marker stood 341 px from its place by Berlin. Now within
+// HERO_REACH of its heights, over or under its place or beside it.
+describe("a hero's marker stands within reach of its place (ROADMAP R291)", () => {
+  const reach = HERO_REACH * MARKER_H * 2;
+  // A column of markers through its place, six over it and six under it, 2 px left of it.
+  const column = Array.from({ length: 13 }, (_, k) => box(85, 100 - 8 + (k - 6) * (MARKER_H + 2)));
+
+  it('heroClear: no further than the reach, on either side, where no place that near is clear', () => {
+    for (const side of [0, -1, 1]) {
+      const y = heroClear(column, 100, 100, 2, side);
+      expect(Math.abs(y - 100)).toBeLessThanOrEqual(reach);
+      // None clear: the place that covers the least of those it may take, never more than its own place.
+      expect(heroCover(column, 100, y, 2)).toBeGreaterThan(0);
+      expect(heroCover(column, 100, y, 2)).toBeLessThanOrEqual(heroCover(column, 100, 100, 2));
+    }
+    // Its side has no clear place in reach and the other has: the other (it kept its side at any distance until R291).
+    const wall = [box(87, 110), box(87, 146), box(87, 182), box(87, 218), box(87, 254)];
+    const y = heroClear(wall, 100, 100, 2, 1);
+    expect(y).toBeLessThan(100);
+    expect(heroCover(wall, 100, y, 2)).toBe(0);
+  });
+
+  it('heroBeside: just left or right of what it covers, the nearer, the side it had while that is clear; null with none in reach', () => {
+    const x = heroBeside(column, 100, 100, 2)!;
+    expect(heroCover(column, x, 100, 2)).toBe(0);
+    expect(Math.abs(x - 100)).toBeLessThanOrEqual(reach);
+    // The column is a little left of its place: right is nearer.
+    expect(x).toBeGreaterThan(100);
+    expect(heroBeside(column, 100, 100, 2, -1)!).toBeLessThan(100);
+    expect(heroBeside(column, 100, 100, 2, 1)).toBe(x);
+    // Two more columns where it would stand on the right, the last beyond its reach: left, whatever side it had.
+    const two = [...column, ...column.map((b) => ({ ...b, x: b.x + 60 })), ...column.map((b) => ({ ...b, x: b.x + 120 }))];
+    const left = heroBeside(two, 100, 100, 2, 1)!;
+    expect(left).toBeLessThan(100);
+    expect(heroCover(two, left, 100, 2)).toBe(0);
+    // Rows of markers further than the reach to both sides: none.
+    const rows = Array.from({ length: 13 }, (_, k) => box(100 - 13 + (k - 6) * 28, 95));
+    expect(heroBeside(rows, 100, 100, 2)).toBeNull();
+    // Clear where it is: there.
+    expect(heroBeside([box(300, 300)], 100, 100, 2)).toBe(100);
+    // Clear of a stack's tag and a retreat's badge, 4 px past their box's sides: 6 px from the column.
+    expect(x - 26).toBe(85 + 26 + 6);
+    // Not outside the view while its place is in it: in a view that ends short of the right place, left.
+    expect(heroBeside(column, 100, 100, 2, 1, 26, 0, 150)!).toBeLessThan(100);
+    // With its place outside the view, as ever.
+    expect(heroBeside(column, 100, 100, 2, 1, 26, 0, 90)).toBe(x);
+  });
+
+  it('random markers about it, 2,000 times: within reach, never over more than on its own place, clear where a step clears it', () => {
+    let seed = 12345;
+    const rnd = (): number => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    let [stood, beside] = [0, 0];
+    for (let n = 0; n < 2000; n++) {
+      const placed = Array.from({ length: 1 + Math.floor(rnd() * 10) }, () => box(100 - 13 + (rnd() - 0.5) * 160, 100 - 8 + (rnd() - 0.5) * 300));
+      for (const [wide, above] of [[26, 0], [52, 6]] as const) {
+        const side = Math.floor(rnd() * 3) - 1;
+        const y = heroClear(placed, 100, 100, 2, side, wide, above);
+        expect(Math.abs(y - 100)).toBeLessThanOrEqual(reach);
+        const here = heroCover(placed, 100, 100, 2, wide, above);
+        expect(heroCover(placed, 100, y, 2, wide, above)).toBeLessThanOrEqual(here);
+        if (here === 0) expect(y).toBe(100);
+        else stood++;
+        if (heroCover(placed, 100, y, 2, wide, above) === 0) continue;
+        const x = heroBeside(placed, 100, 100, 2, side, wide, above, 400);
+        if (x === null) continue;
+        beside++;
+        expect(Math.abs(x - 100)).toBeLessThanOrEqual(reach);
+        expect(heroCover(placed, x, 100, 2, wide, above)).toBe(0);
+        expect(x - wide).toBeGreaterThanOrEqual(0);
+      }
+    }
+    // The cases are there.
+    expect(stood).toBeGreaterThan(500);
+    expect(beside).toBeGreaterThan(20);
+  });
+
+  it('HeroLifts: how far beside its formation, kept apart from how far under it', () => {
+    const lifts = new HeroLifts();
+    lifts.begin();
+    lifts.lift(7 * 4, 40, 1000);
+    lifts.lift(HeroLifts.across(7 * 4), -90, 1000);
+    lifts.lift(HeroLifts.across(0), 12, 1000);
+    lifts.end();
+    expect(lifts.of(7)).toBe(40);
+    expect(lifts.besideOf(7)).toBe(-90);
+    expect(lifts.side(HeroLifts.across(7 * 4))).toBe(-1);
+    // Formation 0's first copy has a key of its own (not its lift's negative).
+    expect(lifts.besideOf(0)).toBe(12);
+    expect(lifts.of(0)).toBe(0);
+  });
+});
+

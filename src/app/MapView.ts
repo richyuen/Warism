@@ -2542,7 +2542,7 @@ export class MapView {
    * stretch of its way is a length on the screen, and of a line to the march's target it lay 2 cells past the front at
    * 1,000 m/px where it stayed in its own cell at 60.
    */
-  private marchesShown(viewer: OrderViewer, from?: (i: number) => [number, number], lift?: (id: number) => number): March[] {
+  private marchesShown(viewer: OrderViewer, from?: (i: number) => [number, number], lift?: (id: number) => [number, number]): March[] {
     const w = this.geo.w;
     const marches: March[] = [];
     for (let i = 0; i < this.formIds.length; i++) {
@@ -2551,12 +2551,12 @@ export class MapView {
       const bold = (this.formFlags[i]! & FormationFlag.advancing) !== 0;
       if (!bold && !orderShown(id, this.formNation[i]!, viewer)) continue;
       const [fx, fy] = [this.formFront[2 * i]!, this.formFront[2 * i + 1]!];
-      // How far under its place a hero's marker stands, cells (ROADMAP R290): its arrow starts there.
-      const dy = lift && this.heroAt(i) ? lift(id) : 0;
+      // How far beside and under its place a hero's marker stands, cells (ROADMAP R290, R291): its arrow starts there.
+      const [dx, dy] = lift && this.heroAt(i) ? lift(id) : [0, 0];
       if (bold && !Number.isNaN(fx)) {
         // An advance (ROADMAP R241): from where it is drawn to the cell it presses on, and no further.
         const [sx, sy] = from ? from(i) : [this.formX[i]!, this.formY[i]!];
-        marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line: [sx, sy + dy, fx, fy] });
+        marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line: [sx + dx, sy + dy, fx, fy] });
         continue;
       }
       const target = this.formTarget[i]!;
@@ -2566,6 +2566,7 @@ export class MapView {
       // A march behind the lines is drawn on its own side of a front (R241): its line is straight to its target.
       const own = this.ownSideOf(i, line);
       // (Asked before the line's start goes to a hero's marker: whose land it is on is its formation's matter.)
+      line[0] = line[0]! + dx;
       line[1] = line[1]! + dy;
       if (own < Infinity) line = wayStart(line, own);
       marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line, ...(bold ? {} : { faint: true }) });
@@ -2613,7 +2614,7 @@ export class MapView {
     const own = this.selectionNation || this.selected;
     this.moveArrows = [
       // A hero's from where its marker stands, as its order's line (ROADMAP R290): clear of the markers it would cover.
-      ...(far > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer, undefined, (id) => this.heroLifts.of(id) / cam.scale), cam, far, own) : []),
+      ...(far > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer, undefined, (id) => [this.heroLifts.besideOf(id) / cam.scale, this.heroLifts.of(id) / cam.scale]), cam, far, own) : []),
       ...(close > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer, (i) => this.shownAt(i, t)), cam, close, own) : []),
     ];
   }
