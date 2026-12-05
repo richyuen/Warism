@@ -92,6 +92,20 @@ Rules:
   - Done: `godMove1938.test.ts` (6: the cases on seeds 3517 and 99, the refusals, a save, and `landingBreaks` with 52 and 25 set-downs,
     5 and 2 of them from aboard: none broken), `trackIntervention1938h.test.ts` (it ends the replay), `godMove1938.spec.ts` at three
     sizes; `docs/evidence/R289/`. ADR-1216.
+- [x] R290 **A hero's order line starts at its marker** (the user's report, 4 December 2026: "When I select Maus, and try to move it, the
+  arrow is in the wrong place": the Maus's marker stood clear of three divisions by Berlin, and its line began under them at its
+  formation's place). AT: at T1 the dashed line of a hero on its way, and its march's arrow, start inside its marker's box: the Maus and
+  Bismarck, in both looks, at 400 to 1,900 m/px, in every frame while the marker goes to its place, with the marker under its place
+  and over it; a division's line at its formation, to 0.01 px.
+  - Done: `heroOrderLine1938.spec.ts` (2; red on HEAD: the arrow 53 px outside the box at 400 m/px), `heroLifts.test.ts` (`of`);
+    `docs/evidence/R290/`. ADR-1217.
+- [ ] R291 **A hero's marker stands near its place** (found at R290, 4 December 2026; R288c's: `heroClear` steps on up to
+  `HERO_CLEAR_STEPS` times, by its vehicle's width in the balls look). By Berlin at the start of 1938 the Maus's marker stands 106
+  to 341 px under its place in the balls look (at 1,500 m/px south of Prague, 500 km from Berlin; its order's line starts there
+  since R290) and 70 to 166 px in Classic; before R288c one step, the height of what it covered. AT: at 400 to 1,900 m/px, both
+  looks, the Maus by Berlin and Bismarck at Kiel and Yamato at Tokyo (R288c's case) stand no further from their place than a bar
+  set with the fix (one in sight of the place: of the order of 100 px), covering no marker where a place within it is clear and the
+  least where none is; `heroStack1938`, `heroesClear1938`, `heroLooks1938` "R288c" and `heroOrderLine1938` green.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -101,6 +115,14 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290, 4 December 2026; since
+  `release-2026-11-19`, R152): a hero's counter still easing to its place when the counters go (the change to T1) leaves
+  `Counters.animating` true, as its `heroX` and `heroY` are only asked while the counters are drawn (`counters.ts`, `if (alpha > 0.01)`).
+  A player sees nothing; the page redraws every frame at rest, and a test's `settle` never returns (R290's spec waits on the markers
+  instead; 3 of 6 runs under eight pages). Cost as guessed: small (clear the two when the counters are not drawn, as the markers' lifts are).
+- **`heroes1938`'s R14 on a phone is red about one run in eight under load** (measured at R290, 4 December 2026, on the commit before
+  it: 3 of 24 eight pages at a time, "heroes reached of 10 on counters", hero 1473 never opened; noted at R288c as once in three
+  batches). Not shown to be the game: the test taps 400 ms after it sets the camera. Cost as guessed: small to trace (a trace is kept).
 - **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b, 4 December 2026; since heroes were first drawn twice
   their kind's size, ADR-789): `originOf` (`src/render/fx/fire.ts`) takes the muzzle of the hero's class frame at a division's size, so the
   flash stands on the hull of the larger picture, a few pixels behind its gun, in both looks. Cost as guessed: small (the hero's own

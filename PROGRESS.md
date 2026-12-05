@@ -120,3 +120,31 @@
 - `godMove1938.test.ts` (6), `trackIntervention1938h.test.ts` (5), `godMove1938.spec.ts` (3); the God tools' row with eight in
   `godTools1938.spec.ts` and `phoneLayout1938.spec.ts`. `docs/evidence/R289/`.
 - Found on the way: with the army's assist on, the played nation's AI marches a set-down division on in the same hour (ADR-1216: left so).
+
+## 2026-12-04 — R290: a hero's order line starts at its marker (ADR-1217)
+
+- The user's report ("When I select Maus, and try to move it, the arrow is in the wrong place"), one reading: by Berlin the Maus's
+  marker stands clear of the divisions it would cover (R34g) and its dashed line began at its formation's place under them.
+- `markers.ts`: a hero's order line is drawn at its marker's turn, from where the marker stands (`strokeOrderLine`, the line's stroke
+  out of `drawOrderArrows`); `PlacedMarker.orderFrom`; `HeroLifts.of`. `MapView.ts`: a hero's march arrow at T1 from there too
+  (`marchesShown`'s `lift`); which land a march stays on (R241) is asked before the start is moved, and every other march, and T2
+  and T3, are as they were (after the advisor's review: a first draft asked it from the formation's place for all of them).
+- `heroOrderLine1938.spec.ts` (2: Classic and balls; the Maus 70 to 166 px under its place in Classic and 106 to 341 in the balls
+  look, Bismarck 9 to 31 px over it; where the line starts in each of 12 frames a view and at rest, and 9 to 16 px of the line's
+  own colour within 30 px of the Maus's marker that are not there with it not selected; red on HEAD by where the line and the arrow
+  start, the pixels not run there), 8 of 8 at eight pages (2.3 min each so, 16 s alone); `heroLifts.test.ts` (`of`).
+  `docs/evidence/R290/`.
+- By hand: `heroStack1938`, `heroesClear1938`, `heroLooks1938`, `orderLines1938`, `fleetOrder1938`, `markers1938`, `heroes1938`,
+  `heroesRead1938`, `markerStacks1938`: 34 green, and on the final code `arrowReach1938h`, `arrowsHeld1938h`, `orderLines1938`,
+  `heroStack1938`, `heroesClear1938`, `fleetOrder1938`, `markers1938`: 11 green. `heroes1938`'s R14 (phone) was red once in the
+  first batch ("heroes reached of 10 on counters", hero 1473 not reached; R288c's note). Eight pages at a time, on a phone: 0 of 8
+  and 3 of 24 on HEAD, 1 of 1, 1 of 4, 2 of 8 and 2 of 8 with this: 3 of 32 against 6 of 21, which does not tell the two apart. By
+  the code it is not this: R14 never steps (tick 0, paused: no formation on the march, so no line and no arrow) and stays at the
+  world's zoom (no markers drawn, the lifts cleared). On ROADMAP's list.
+- Found on the way (ROADMAP's list): `Counters.animating` stays true when a hero's counter is on its way as the counters go
+  (the spec's first draft waited on `settle` and timed out 3 of 6 at eight pages; it waits on the markers).
+- `npm run bench -- G`: T0 172.9 fps, T2 82.7 fps (budgets 60 and 30; R288c's run 172.2 and 85.3, R288a's 81.1 at T2). The bench
+  draws no T1: a frame of the Maus's view, selected and on its way (300 draws, a page alone, three runs): p50 5.2 ms at 700 m/px
+  and 4.6 at 1,500 on HEAD, 5.1 to 5.3 and 4.5 to 4.6 with this.
+- R291 filed (this cycle's, R288c): in the balls look the Maus's marker stands up to 341 px from its place (1,500 m/px: south of
+  Prague, 500 km from Berlin), since `heroClear` steps on up to four times by its vehicle's width.

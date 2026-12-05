@@ -81,6 +81,29 @@ describe("a hero's marker keeps its side and moves at a speed (ROADMAP R131)", (
     lifts.end();
   });
 
+  it("of: how far a hero's marker stood from it in the last frame, for its order's line and its arrow (ROADMAP R290)", () => {
+    const lifts = new HeroLifts();
+    expect(lifts.of(7)).toBe(0);
+    lifts.begin();
+    // Formation 7's copies of a looping map (keys id * 4 + copy): the one in the view stands off, the other covers none.
+    lifts.lift(7 * 4, 0, 1000);
+    lifts.lift(7 * 4 + 1, -32, 1000);
+    lifts.lift(8 * 4, 40, 1000);
+    // Not of this frame until it is drawn.
+    expect(lifts.of(7)).toBe(0);
+    lifts.end();
+    expect(lifts.of(7)).toBe(-32);
+    expect(lifts.of(8)).toBe(40);
+    expect(lifts.of(9)).toBe(0);
+    // On its way: where it was drawn, not where it should stand.
+    lifts.begin();
+    lifts.lift(7 * 4 + 1, 0, 1016);
+    lifts.end();
+    expect(lifts.of(7)).toBeCloseTo(-32 + 16 * HERO_LIFT_PX_MS, 9);
+    lifts.clear();
+    expect(lifts.of(7)).toBe(0);
+  });
+
   it('through a change of the markers that would flip it for a frame it stays on its side', () => {
     const lifts = new HeroLifts();
     const frames = [

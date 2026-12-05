@@ -215,6 +215,19 @@ export class HeroLifts {
     this.was = this.now;
   }
 
+  /**
+   * How far formation `id`'s marker stood from it in the last frame, px (ROADMAP R290: its march's arrow starts there):
+   * of the copies of a looping map the one that stood off the most (a copy outside the view covers none).
+   */
+  of(id: number): number {
+    let lift = 0;
+    for (let copy = 0; copy < 4; copy++) {
+      const was = this.was.get(id * 4 + copy);
+      if (was && Math.abs(was.lift) > Math.abs(lift)) lift = was.lift;
+    }
+    return lift;
+  }
+
   /** True while a hero's marker is on its way (the view keeps redrawing). */
   animating(): boolean {
     return this.moving;
@@ -254,6 +267,8 @@ export interface PlacedMarker {
   picked: boolean;
   /** A stack's tag, on the box's corner and reaching out of it (CSS px): what a city name keeps clear of besides the box (PLAN 2.7u). */
   tag?: { x: number; y: number; w: number; h: number };
+  /** Where its order's line starts, CSS px, when one is drawn: its formation's place, or a hero's marker where that stands clear of it (ROADMAP R290). */
+  orderFrom?: [number, number];
 }
 
 /**
@@ -543,59 +558,55 @@ export function drawOrderArrows(
   edge = false,
 ): void {
   const offs = itemOffsets(cam, geo, vw);
-  ctx.save();
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 3]);
   for (const m of orders) {
     const line = orderLine(m, geo);
     if (!line) continue;
     for (const off of offs) {
       const pts: [number, number][] = [];
-      let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (let i = 0; i < line.length; i += 2) {
-        const p = worldToScreen(cam, line[i]! + off, line[i + 1]!, vw, vh);
-        pts.push(p);
-        [x0, x1, y0, y1] = [Math.min(x0, p[0]), Math.max(x1, p[0]), Math.min(y0, p[1]), Math.max(y1, p[1])];
-      }
-      if (x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) continue;
-      if (edge) {
-        const [ax, ay] = pts[pts.length - 2]!;
-        const [bx, by] = pts[pts.length - 1]!;
-        const ang = Math.atan2(by - ay, bx - ax);
-        ctx.save();
-        ctx.setLineDash([]);
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.beginPath();
-        ctx.moveTo(pts[0]![0], pts[0]![1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
-        ctx.moveTo(bx - 9 * Math.cos(ang - 0.45), by - 9 * Math.sin(ang - 0.45));
-        ctx.lineTo(bx, by);
-        ctx.lineTo(bx - 9 * Math.cos(ang + 0.45), by - 9 * Math.sin(ang + 0.45));
-        ctx.stroke();
-        ctx.restore();
-        ctx.lineWidth = 2;
-      }
-      ctx.strokeStyle = 'rgba(255, 232, 150, 0.9)';
-      ctx.beginPath();
-      ctx.moveTo(pts[0]![0], pts[0]![1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
-      ctx.stroke();
-      const [ax, ay] = pts[pts.length - 2]!;
-      const [bx, by] = pts[pts.length - 1]!;
-      const ang = Math.atan2(by - ay, bx - ax);
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      const head = edge ? 9 : 7;
-      ctx.lineTo(bx - head * Math.cos(ang - 0.45), by - head * Math.sin(ang - 0.45));
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx - head * Math.cos(ang + 0.45), by - head * Math.sin(ang + 0.45));
-      ctx.stroke();
-      ctx.setLineDash([4, 3]);
+      for (let i = 0; i < line.length; i += 2) pts.push(worldToScreen(cam, line[i]! + off, line[i + 1]!, vw, vh));
+      strokeOrderLine(ctx, pts, vw, vh, edge);
     }
   }
+}
+
+/** An order's line along `pts` on the screen, dashed, with its head at the last: not drawn when none of it is in the view. */
+function strokeOrderLine(ctx: CanvasRenderingContext2D, pts: readonly (readonly [number, number])[], vw: number, vh: number, edge: boolean): void {
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const p of pts) [x0, x1, y0, y1] = [Math.min(x0, p[0]), Math.max(x1, p[0]), Math.min(y0, p[1]), Math.max(y1, p[1])];
+  if (pts.length < 2 || x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) return;
+  const [ax, ay] = pts[pts.length - 2]!;
+  const [bx, by] = pts[pts.length - 1]!;
+  const ang = Math.atan2(by - ay, bx - ax);
+  ctx.save();
+  ctx.setLineDash([]);
+  if (edge) {
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(pts[0]![0], pts[0]![1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
+    ctx.moveTo(bx - 9 * Math.cos(ang - 0.45), by - 9 * Math.sin(ang - 0.45));
+    ctx.lineTo(bx, by);
+    ctx.lineTo(bx - 9 * Math.cos(ang + 0.45), by - 9 * Math.sin(ang + 0.45));
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  ctx.lineWidth = edge ? 2 : 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(255, 232, 150, 0.9)';
+  ctx.beginPath();
+  ctx.moveTo(pts[0]![0], pts[0]![1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  const head = edge ? 9 : 7;
+  ctx.lineTo(bx - head * Math.cos(ang - 0.45), by - head * Math.sin(ang - 0.45));
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx - head * Math.cos(ang + 0.45), by - head * Math.sin(ang + 0.45));
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -641,7 +652,8 @@ export function drawMarkers(
   const offs = itemOffsets(cam, geo, vw);
   // The order lines of the fleets and of what is picked below the boxes (the marches' arrows are the view's, under these).
   // With the dark edge at T1 too (ROADMAP R89c): the movement arrows' rim.
-  if (boxAlpha > 0.01) drawOrderArrows(ctx, markers.filter((m) => m.wayShown), cam, geo, vw, vh, true);
+  // A hero's is drawn at its turn below, from where its marker stands (ROADMAP R290).
+  if (boxAlpha > 0.01) drawOrderArrows(ctx, markers.filter((m) => m.wayShown && !m.hero), cam, geo, vw, vh, true);
   // Pictures of the boxes, made when a morph needs them (one for each nation, symbol and state).
   const sprites = new Map<string, HTMLCanvasElement>();
   // Boxes, back to front by y; a hero's above the others (PLAN 7.184b3), its pips and number not under theirs.
@@ -667,10 +679,11 @@ export function drawMarkers(
       const off = offs[copy]!;
       const stack = stacks?.get(m.id);
       // The box stands on its formation, or a few px from it to keep clear of a marker of
-      // another nation (PLAN 2.7s2); the order arrow starts at the formation.
+      // another nation (PLAN 2.7s2); the order arrow starts at the formation (a hero's at its marker: below).
       const [fx, fy] = worldToScreen(cam, m.x + off, m.y, vw, vh);
       const px = fx + (stack?.dx ?? 0);
       let py = fy + (stack?.dy ?? 0);
+      let heroLine: [number, number] | null = null;
       // A hero's marker over others (ROADMAP R34g; critic run 30, R30-N4: Bismarck's hid the German fleets'
       // "×3" at Kiel, and every click opened Bismarck): stepped clear of them, a line to its place.
       if (m.hero) {
@@ -690,6 +703,19 @@ export function drawMarkers(
           ctx.lineTo(px, py + (py > fy ? -BOX_H / 2 : MARKER_H - BOX_H / 2) * ms);
           ctx.stroke();
           ctx.restore();
+        }
+        // Its order's line from where its marker stands (ROADMAP R290; the user: "the arrow is in the wrong place"):
+        // from its formation's place, under the markers it stepped clear of, the line began at another division's box.
+        // Over the others' boxes, which were placed before it, and under its own.
+        const line = m.wayShown && boxAlpha > 0.01 ? orderLine(m, geo) : null;
+        if (line) {
+          const pts: [number, number][] = [[px, py]];
+          for (let i = 2; i < line.length; i += 2) pts.push(worldToScreen(cam, line[i]! + off, line[i + 1]!, vw, vh));
+          ctx.save();
+          ctx.globalAlpha = boxAlpha;
+          strokeOrderLine(ctx, pts, vw, vh, true);
+          ctx.restore();
+          heroLine = [px, py];
         }
       }
       const x = Math.round(px - BOX_W / 2);
@@ -771,7 +797,7 @@ export function drawMarkers(
       if (back && boxAlpha * part > 0.01) retreats.push({ px, py, x, y, alpha: boxAlpha * part, s: ms });
       const marked = picked !== 0 && members.includes(picked);
       if (marked && boxAlpha * part > 0.01) frames.push({ px, py, x, y, alpha: boxAlpha * part, s: ms });
-      placed.push({ id: m.id, nation: m.nation, retreating: back && boxAlpha * part > 0.01, wx: m.x, wy: m.y, alpha: boxAlpha * part, bar, own: part, scale: morph.scale, x: px - (BOX_W / 2) * ms, y: py - (BOX_H / 2) * ms, w: BOX_W * ms, h: MARKER_H * ms, text, members, share, picked: marked });
+      placed.push({ id: m.id, nation: m.nation, retreating: back && boxAlpha * part > 0.01, wx: m.x, wy: m.y, alpha: boxAlpha * part, bar, own: part, scale: morph.scale, x: px - (BOX_W / 2) * ms, y: py - (BOX_H / 2) * ms, w: BOX_W * ms, h: MARKER_H * ms, text, members, share, picked: marked, ...(heroLine ? { orderFrom: heroLine } : m.wayShown && m.target ? { orderFrom: [fx, fy] as [number, number] } : {}) });
     }
   }
   // A retreat's badge on the box's top-left corner, above every box (the stack's tag is on the

@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1217 · 2026-12-04 · accepted · R290: a hero's order line and march arrow start at its marker (the user's report)
+
+- **Decision:** at T1 the dashed line of a hero's order, and its march's arrow, start where its marker is drawn, not at its
+  formation's place, whenever the marker stands clear of the markers it would cover (R34g, R131, `heroClear`, `HeroLifts`). The
+  user's report of 4 December 2026 ("When I select Maus, and try to move it, the arrow is in the wrong place"): by Berlin the Maus's
+  marker stood three markers over its place and its line began at another division's box.
+- **Why not the formation's place:** the marker is what the player selected and ordered; the thin line from it to its place still says
+  where the formation is. Measured at the start of 1938 by Berlin: the marker 70 to 166 px from its place at 400 to 1,900 m/px in
+  Classic, 106 to 341 px in the balls look.
+- **What it costs:** a hero's line is drawn at its marker's turn, after the other markers' boxes: over them, where it was under them,
+  and under its own. Every other formation's line is as it was (from its formation, under every box; a stack's box a few px off it,
+  PLAN 2.7s2). The arrow reads the lift of the frame before (`HeroLifts.of`): 6 px behind while the marker is on its way, the same at
+  rest. Which land a march behind the lines stays on (R241) is still asked from where the formation stands.
+- **Not changed:** T0 (a hero's counter beside a panel or a step from its place has no order line; its arrow starts at the formation),
+  T2 and T3 (from where the hero is drawn, as before).
+
 ## ADR-1216 · 2026-12-04 · accepted · R289: God Mode sets the selected troops down across the sea (the user's request)
 
 - **Decision:** a God tool, Set down (`godMove`): the played nation's selected land formations stand on the land clicked at once. The

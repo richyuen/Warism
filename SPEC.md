@@ -2112,7 +2112,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   symbol, under it on a plate of 34 px a strength bar (its men of its full strength; green, yellow under a half,
   red under a quarter) and its men in Lato's Bold of 11 px (ROADMAP R95, ADR-1087, the user's decision: no pips; a
   marker is 34 by 34 px; `UNIT_FONT`, the counters' numbers too),
-  order arrows (a fleet's along its turning points), crossed swords while engaged. A land formation's march is a
+  order arrows (a fleet's along its turning points; from the formation's place, and a hero's, with its march's arrow,
+  from its marker where that stands clear of the markers it would cover: ROADMAP R290, ADR-1217), crossed swords while
+  engaged. A land formation's march is a
   movement arrow (`src/render/units/moveArrows.ts`, ROADMAP R89a, R89b, ADR-1074, ADR-1075; at every tier): an
   advance (`pressesAt`, ROADMAP R96, R241, ADR-1088, ADR-1165: of a nation at war, its route coming, within
   `ADVANCE_REACH_KM`, 100, of where it stands, to a cell an enemy holds that it may take today; not a retreat. The
