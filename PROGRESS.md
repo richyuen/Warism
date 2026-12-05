@@ -171,3 +171,16 @@
 - By hand: `heroStack1938`, `heroesClear1938`, `heroLooks1938`, `heroes1938`, `heroesRead1938`, `markers1938`, `markerStacks1938`,
   `orderLines1938`, `countryballs1938`, with the two specs above: 46 green on the final code (R14 on a phone green this time).
 - No bench run: the bench draws no T1; the change is two more rectangle sums a hero a frame, a third where it covers one.
+
+## 2026-12-05 — R292a: the news cues through one mix, richer, varied, held (ADR-1219, the user's decision)
+
+- The user's request ("Let's improve the sound effects"), all four parts chosen: Batch 66, R292a to R292c.
+- `shared/sound.ts`: `Note` gains noise (`wave: 'noise'`, filtered at `hz`), an oscillator's lowpass and a rise of its own; the
+  eight cues rebuilt (a blast and rumble, a bugle with a snare, a tolled bell, a bass drum and horn, bells of two partials, knocks on
+  wood, an engine's drone); `CUE_WET`, `cueSounds` (the cooldown), `variationOf`. `app/sound.ts`: `makeBus` (master gain, compressor,
+  a convolver of hashed decaying noise), `playNotes`, `renderOffline`; the volume and the mute set the master gain.
+- `soundRender.spec.ts` (new): each cue rendered offline at full volume: peaks 0.20 (air) to 0.62 (death), RMS 0.024 (town) to 0.075
+  (death), silent 0.66 to 1.66 s after its start. `SOUND_WAVS=<dir>` writes the WAVs (sent to the user).
+- `sound.test.ts` (10): the fake context makes the new nodes; the war's notes by source and filter; the volume read at the master
+  (its notes' gains unchanged by it); the cooldown (a run of capitals held, a war at once); the variation.
+- By hand: `sound1938`, `soundRender` green.

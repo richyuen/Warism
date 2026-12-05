@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1219 · 2026-12-05 · accepted (the user's decision) · R292: the sound, richer, mixed, the interface's and the battles'
+
+- **Decision (the user's, 5 December 2026):** "Let's improve the sound effects for the game"; of four parts offered, all four:
+  richer cues, variety and mix, interface and order sounds, and battle ambience by zoom. Batch 66, before Batch 64's R276.
+- **The graph (R292a):** every sound is made in code as before (no file is loaded). A note is an oscillator or a filtered white
+  noise (`Note.wave` `noise`, its filter at `hz`), an oscillator may have a lowpass (`lp`), and each its own rise (`attack`). Every
+  note goes to its channel and by its cue's share (`CUE_WET`) to a room: a convolver whose 1.6 s echo is decaying noise made from
+  a hash. Channels and room go to the master gain, the volume (0 muted: a sound under way is taken down at once, where the volume
+  was read when a note began), and that through a compressor (−14 dB, 6:1) to the speakers.
+- **The cooldown (R292a):** a cue of the news sounds unless one as loud or louder (no later in `CUES`) began less than 80 % of that
+  cue's length before (`cueSounds`); `Sound.held` counts the rest. A louder one never waits. `asked` is what the news asked for and
+  sounded, as before; the settings' volume preview is not held.
+- **The variation (R292a):** each cue played is detuned by up to ±30 cents and its gain lowered by up to 15 %, every note alike,
+  from a hash of the count of cues played (no `Math.random`).
+- **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
+  through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
+
 ## ADR-1218 · 2026-12-04 · accepted · R291: a hero's marker within twice its height of its place, beside it where it must
 
 - **Decision:** at T1 a hero's marker stands no further from its formation's place than `HERO_REACH` of its own heights (2: 136 px

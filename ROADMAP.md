@@ -111,6 +111,27 @@ Rules:
     most 135 px from its place; 5 with a marker partly under the hero's, each opened by a click; red on HEAD),
     `heroLifts.test.ts` (9, R131's unchanged); `docs/evidence/R291/`. ADR-1218.
 
+## Batch 66 — sound: the user's pick of 5 December 2026 (ADR-1219), taken before Batch 64's item
+
+The user's request "Let's improve the sound effects for the game", all four parts chosen: richer cues, a mix that varies and
+holds a run of cues, interface and order sounds, and the sound of the battles in view.
+
+- [x] R292a **The news cues sound like what they are, through one mix** (eight cues of bare oscillators since PLAN 3.12d, one a
+  message, every one alike each time, a run of captured capitals at Max a drum roll). AT: each of the eight rendered through the
+  whole graph at full volume (`OfflineAudioContext`) peaks under 0.99, is louder than 0.01 RMS over its notes and is silent (−60 dB)
+  within 1.7 s after them; a cue as loud or louder sounding holds a cue for 80 % of its length, a louder one never waits; two plays of a
+  cue differ by up to 30 cents and 15 % in gain, its chord kept; the volume and the mute are the master gain's.
+  - Done: `soundRender.spec.ts` (8 cues: peaks 0.20 to 0.62, RMS 0.024 to 0.075, silent 0.66 to 1.66 s after the start),
+    `sound.test.ts` (10), `sound1938` green.
+- [ ] R292b **The interface answers**: a button's press, a formation selected, an order given and an order refused each have a short
+  sound of their own, on a channel the settings can turn off. AT: each rendered as R292a's; a press of every button of the HUD's bar
+  sounds once; an order of a formation sounds the order, a refused one the refusal, within the message that tells it; none reaches
+  `asked` or `sounded` (the news's).
+- [ ] R292c **The battles in view are heard**: the fire on screen (small arms, cannon, artillery, ships' guns, torpedoes) and the air
+  war (dogfights, bombs, flak), louder as the camera comes down, panned by where on the screen, a rumble under it as many fire; at T1
+  a distant rumble of the formations in contact; silent at world zoom and when paused. AT: voices at once and a second capped,
+  a frame's cost measured (`npm run bench -- G` within its budgets), the sounds rendered as R292a's.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

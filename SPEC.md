@@ -2386,7 +2386,9 @@ builds).
   (`PLACE_VIEW_KM` 1500 across). Nuclear strikes are alerts (§6.4).
 - **Sound** (`src/shared/sound.ts`, `src/app/sound.ts`): eight short synthesised cues (nuke, war, death,
   capital, return, peace, town, air), one a message by that priority, from the worker's news; unlocked
-  by the first press; `__warsim.sound` records them.
+  by the first press; `__warsim.sound` records them. Notes are oscillators or filtered noise (R292a, ADR-1219); every one goes
+  through a room's echo (`CUE_WET`), the master gain (the volume; 0 muted) and a compressor. A cue as loud or louder begun less
+  than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,
