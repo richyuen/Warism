@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { measure, wav, type Measure } from './soundMeasure';
+import { CLIP_KNEE } from '../../src/app/sound';
+import type { BattleHeard } from '../../src/shared/sound';
 import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
@@ -71,6 +73,68 @@ test('sound: the nuke is the loudest cue; the room is heard (R292d)', async ({ p
 });
 
 // R292d: the rumble alone, at the half it has at T1 with a front in view, is heard.
+/**
+ * A close tank fight, the same every run (R294): three seconds at 50 m/px, ten snapshots a second, each with three tank guns,
+ * three rifles' crackles and a shell, spread over its 100 ms and across the screen.
+ */
+function tankFight(): BattleHeard[] {
+  const log: BattleHeard[] = [];
+  for (let i = 0; i < 30; i++) {
+    const now = 1000 + i * 100;
+    const kinds = [1, 1, 1, 0, 0, 0, 2];
+    log.push({ now, metresPerPx: 50, engaged: 0, paused: false, voices: kinds.map((kind, j) => ({ kind, at: now + ((i * 37 + j * 13) % 100), pan: ((i * 7 + j * 3) % 11) / 10 })) });
+  }
+  return log;
+}
+
+// R294 (the user's ask of 5 December 2026: "louder, more percussive"): the close fight is loud, and never clips.
+test('sound: a close tank fight is loud and never clips (R294)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  const r = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), tankFight());
+  const m = measure(r, 3);
+  process.stderr.write(`R294 close tank fight at 50 m/px: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}\n`);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) writeFileSync(path.join(dir, 'battle-tank-fight-50m.wav'), wav(r));
+  expect(m.peak).toBeLessThan(0.99);
+  // Before R294 the same fight measured rms 0.116: now a quarter louder or more (0.19 measured).
+  expect(m.rms).toBeGreaterThan(0.15);
+  // The soft clip's peak is under 0.99 by its making: what can fail is how much of the fight it bends (over its knee).
+  const all = [...r.left, ...r.right];
+  const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
+  process.stderr.write(`R294 close tank fight: ${(bent * 100).toFixed(2)} % of samples over the clip's knee\n`);
+  expect(bent).toBeLessThan(0.02);
+});
+
+// R294: a cue of the news is heard over the close fight: it is in the fight's mix at most of its level alone (the
+// compressor, the limiter and the clip are the fight's and the cue's together; the battles are lowered under a cue).
+test('sound: the news is heard over a close tank fight (R294)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const fight = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), tankFight());
+  const rows: string[] = [];
+  const shares: [string, number][] = [];
+  for (const cue of ['war', 'death', 'nuke'] as const) {
+    // The cue alone starts at 0.01 s, over the fight at 1 s: what the fight's mix gained, projected on the cue alone, is the
+    // cue's level in it (the fight's own dip under the cue, `duckBattle`, is not the cue's and falls out of the projection).
+    const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
+    const both = await page.evaluate(([l, c]) => window.__warsim!.sound.renderBattleMix(l, c, 1), [tankFight(), cue] as const);
+    const shift = Math.round(0.99 * both.sampleRate);
+    const n = Math.min(solo.left.length, both.left.length - shift, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+    let dot = 0;
+    let self = 0;
+    for (let i = 0; i < n; i++) {
+      dot += (both.left[i + shift]! - fight.left[i + shift]!) * solo.left[i]!;
+      self += solo.left[i]! * solo.left[i]!;
+    }
+    const share = dot / self;
+    rows.push(`${cue} over the fight: ${(share * 100).toFixed(0)} % of its level alone`);
+    shares.push([cue, share]);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [cue, share] of shares) expect(share, cue).toBeGreaterThan(0.6);
+});
+
 test('sound: the rumble is heard (R292d)', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
@@ -109,13 +173,15 @@ test('sound: every battle sound is heard, never clips and is over within its ech
   const dir = process.env['SOUND_WAVS'];
   if (dir) mkdirSync(dir, { recursive: true });
   const rows: string[] = [];
+  const nuke = measure(await page.evaluate(() => window.__warsim!.sound.renderCue('nuke')), cueSeconds('nuke'));
   for (const s of BATTLE_SOUNDS) {
     const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
     const m = measure(r, notesSeconds(BATTLE_NOTES[s]));
     rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
     if (dir) writeFileSync(path.join(dir, `battle-${s}.wav`), wav(r));
-    // At the loudest zoom one voice is under the news's loudest; several at once go through the compressor.
-    expect(m.peak, s).toBeLessThan(0.6);
+    // One voice is quieter than the nuke (its loudness; R294: a gun's crack peaks high by design, the soft clip under 1).
+    expect(m.peak, s).toBeLessThan(0.99);
+    expect(m.rms, s).toBeLessThan(nuke.rms);
     expect(m.rms, s).toBeGreaterThan(0.005);
     expect(m.tail, s).toBeLessThanOrEqual(notesSeconds(BATTLE_NOTES[s]) + 1.7);
   }

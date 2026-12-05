@@ -252,3 +252,30 @@
   (the user's call). `heroes1938` R14 (phone) red twice in it as well, 1 of 4 red at 6eed7b42: filed in ROADMAP's list.
 - `npm run check` (the whole suite): green; 624 of 626 in the run, `heroes1938` R14 (phone) (filed) and `scenarioEditor1938` red
   there and green alone.
+
+## 2026-12-05 — R294: close battles louder and sharper, a tank gun's shell heard landing (ADR-1219)
+
+- The user's ask: louder close battles, more percussive, a tank shell's sound. Tanks and anti-tank guns fire `Weapon.cannon`
+  (`weaponOf`); its notes were a thump and a tone, no hit.
+- `BATTLE_NOTES`: each gun opens with a crack (noise high-passed, 0.5 ms rise). Tank gun: crack, a blast swept 2,200 to 250 Hz,
+  a sine 120 to 42 Hz; at 0.19 s the hit: a triangle's ring 1,180 to 1,050 Hz, a crack, a crump 1,400 to 160 Hz. Artillery: a far
+  boom, at 0.42 s a crack, a crump and a low sine. Ships' guns: crack, boom, at 0.56 s a burst and a splash. Rifles five cracks;
+  bombs, flak and dogfights a crack each.
+- `battleGain` 0.35 at 450 m/px to `BATTLE_CLOSE_GAIN` 2.4 at 15 (was 1); the rumble at T2 capped at 1 as before.
+- `app/sound.ts`: the compressor's attack 4 to 10 ms (a crack passes before it acts), then a limiter (−2 dB, 20:1, 1 ms) and a
+  `WaveShaper` soft clip (`softClip`: straight under 0.6, a tanh to 0.99 above; its curve spans −1..1, so a gain of 0.5 before it).
+  Without them the fight peaked 1.59 (compressor alone), 1.065 (with the limiter).
+- `soundRender`: a close tank fight of three seconds at 50 m/px: RMS 0.116 on HEAD, 0.192 now (+4.4 dB), peak 0.937; one voice's
+  bar is now under the nuke's RMS and peak under 0.99 (was peak under 0.6: a crack peaks by design): tank gun 0.713 peak, 0.043
+  RMS; artillery 0.889, 0.066. Cues: nuke 0.092 RMS, return 0.069, peace 0.064.
+- The soft clip's peak is under 0.99 by its making, so a peak bar cannot fail: the fight has 0.64 % of its samples over the knee
+  (the bar 2 %).
+- The advisor's review: a cue of the news under a close fight. Projected on the cue alone, the war was 31 % of its level in the
+  fight's mix (death 78 %, nuke 83 %): the compressor took it with the fight. `duckBattle`: the battles' channel (fire and
+  rumble) to `BATTLE_DUCK` 0.25 over a cue's notes, back in 0.25 s after: war 65 %, death 95 %, nuke 100 % (0.4: 53 %).
+- The compressor's slower attack moved the cues and the interface too: nuke RMS 0.072 to 0.092, return 0.060 to 0.069;
+  refused 0.035 to 0.042, order 0.023 to 0.030, select 0.009 to 0.008, click 0.011 to 0.008 (all still over their floors).
+- The hits fall at `LOOKS[...].flight` of `render/fx/fire` (190, 420, 560 ms, fixed by weapon): heard as the tracer lands.
+- `sound.test.ts` (16): the soft clip straight under its knee, rising, under 0.99 at ±2; each hit at its tracer's flight.
+- `soundRender`: a voice's bar was peak under 0.6, now its RMS under the nuke's and peak under 0.99 (a crack peaks by design).
+- By hand: `soundRender`, `soundBattle1938` (the mix with a nuke under 0.99), `soundUi1938`, `sound1938` green, 12 of 12.

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MASTER, Sound, type SoundContext } from '../../src/app/sound';
+import { LOOKS } from '../../src/render/fx/fire';
+import { CLIP_KNEE, MASTER, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import {
+  BATTLE_CLOSE_GAIN,
   BATTLE_CLOSE_M,
   BATTLE_FAR_M,
   BATTLE_NOTES,
@@ -93,6 +95,7 @@ function fakeContext(state: AudioContextState = 'running') {
     },
     createConvolver: () => ({ ...node(), buffer: null }),
     createDynamicsCompressor: () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
+    createWaveShaper: () => ({ ...node(), curve: null, oversample: 'none' }),
     createStereoPanner: () => {
       made.panners++;
       return { ...node(), pan: param() };
@@ -104,8 +107,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the master, the cues' channel, the interface's (R292b), the battles' (R292c). */
-const BUS_GAINS = 4;
+/** The graph's own gains before the first note's: the master, the soft clip's input (R294), the cues' channel, the interface's (R292b), the battles' (R292c). */
+const BUS_GAINS = 6;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -401,14 +404,18 @@ describe('sound cues (PLAN 3.12d)', () => {
   it('a battle is louder as the camera comes down, silent at world zoom; the heaviest of more than the cap are heard', () => {
     expect(battleGain(BATTLE_FAR_M * 1.01)).toBe(0);
     expect(battleGain(BATTLE_FAR_M)).toBeCloseTo(0.35, 9);
-    expect(battleGain(BATTLE_CLOSE_M)).toBeCloseTo(1, 9);
-    expect(battleGain(1)).toBe(1);
+    // R294: louder close (1 before).
+    expect(battleGain(BATTLE_CLOSE_M)).toBeCloseTo(BATTLE_CLOSE_GAIN, 9);
+    expect(battleGain(1)).toBe(BATTLE_CLOSE_GAIN);
+    expect(BATTLE_CLOSE_GAIN).toBeGreaterThanOrEqual(2);
     expect(battleGain(100)).toBeGreaterThan(battleGain(300));
     // The rumble: at T2 from the fire, at T1 from the formations in contact (half at most), none at world zoom.
     expect(rumbleOf(RUMBLE_FAR_M * 1.01, 100, 100)).toBe(0);
     expect(rumbleOf(1000, 0, 30)).toBeCloseTo(0.5, 9);
     expect(rumbleOf(1000, 0, 0)).toBe(0);
-    expect(rumbleOf(100, 40, 0)).toBeCloseTo(battleGain(100), 9);
+    expect(rumbleOf(300, 40, 0)).toBeCloseTo(battleGain(300), 9);
+    // The rumble no louder close than full (R294: the guns louder, not it).
+    expect(rumbleOf(20, 400, 0)).toBe(1);
     expect(rumbleOf(100, 0, 50)).toBe(0);
     for (const k of BATTLE_SOUNDS) {
       expect(BATTLE_NOTES[k].length, k).toBeGreaterThanOrEqual(2);
@@ -480,5 +487,23 @@ describe('sound cues (PLAN 3.12d)', () => {
     expect(BATTLE_SOUNDS[airSoundOf(AirMark.bombs)!]).toBe('bombs');
     expect(BATTLE_SOUNDS[airSoundOf(AirMark.flak)!]).toBe('flak');
     expect(airSoundOf(AirMark.hit)).toBeNull();
+  });
+
+  // R294: the last stage bends what is over the knee toward full scale and never past it; under it, nothing changes.
+  it('the soft clip is straight under its knee, rising, and under 0.99 at twice full scale', () => {
+    const c = softClip();
+    const at = (x: number): number => c[Math.round(((x + 2) / 4) * (c.length - 1))]!;
+    for (const x of [0, 0.1, -0.3, CLIP_KNEE * 0.99]) expect(at(x)).toBeCloseTo(x, 3);
+    for (let i = 1; i < c.length; i++) expect(c[i]!).toBeGreaterThanOrEqual(c[i - 1]!);
+    expect(at(2)).toBeLessThan(0.99);
+    expect(at(-2)).toBeGreaterThan(-0.99);
+    expect(at(1)).toBeGreaterThan(0.8);
+  });
+
+  // R294: a tank gun's, artillery's and a ship's shell is heard landing as its tracer lands on the map (`LOOKS[...].flight`).
+  it('a shell is heard landing when its tracer lands', () => {
+    for (const [s, w] of [['cannon', Weapon.cannon], ['shell', Weapon.shell], ['naval', Weapon.naval]] as const) {
+      expect(BATTLE_NOTES[s].some((n) => n.at > 0 && Math.abs(n.at - LOOKS[w].flight / 1000) < 1e-9), s).toBe(true);
+    }
   });
 });

@@ -38,6 +38,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
   the echo 60 dB down: 0.00015 RMS after a bell); the interface's share of it 0.03. The nuke is the loudest cue (RMS 0.072, the
   next 0.060): a band of noise and a sawtooth under 400 Hz more, the death's bell and the capital's drums lower. A strike's hits
   at T3 are its bombs: silent (`airSoundOf`), its mark heard once.
+- **What R294 changed (the user's ask of 5 December, "louder, more percussive", a tank shell):** every gun opens with a crack;
+  the tank gun's, artillery's and ships' shells are heard landing in the same voice (0.19, 0.42, 0.56 s). The close gain is 2.4
+  at 15 m/px. After the compressor (its attack 10 ms) a limiter and a soft clip: whatever the mix, the speakers get under 0.99,
+  bent above 0.6 rather than cut (0.64 % of a close fight's samples). A battle voice is bounded by the nuke's loudness, not by a
+  peak: a crack peaks high and short. While a cue of the news plays the battles are a quarter as loud (`duckBattle`): with no
+  duck the war was a third of its level under a close fight. A hit is at its weapon's tracer flight (fixed by weapon).
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 

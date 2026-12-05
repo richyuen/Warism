@@ -155,6 +155,20 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   and round corners, the corridor's swatch alone dashed (red before); the three tests green.
   - Done: `corridorTooltip1938` (the flag's look; red on HEAD: dashed, 0 px), the three green, `reviewBatch1938`'s 8 × and
     `warBannerRows1938` 4 × at 8 workers; the 72 specs that show a flag, a panel or a swatch by hand, 264 of 264.
+- [x] R294 **Close battles louder and sharper, a tank gun's shell heard landing** (the user's ask of 5 December 2026: "Can we make
+  the close battle sounds louder? Maybe more percussive? Is there a tank shell sound?"). Tanks and anti-tank guns fire
+  `Weapon.cannon`; its sound was a thump with no hit. Every gun now opens with a crack (high-passed noise, a 0.5 ms rise); the tank
+  gun a crack, a blast and a low thud, then at 0.19 s its shell's hit (a ring of steel, a crack, a crump); artillery's and ships'
+  shells land too (0.42 s, 0.56 s with a splash). The close gain 1 to 2.4 at 15 m/px (0.35 at 450 as before); after the
+  compressor a limiter (−2 dB, 20:1) and a soft clip that bends what is over 0.6 under full scale; the battles lowered to a
+  quarter while a cue of the news plays (`duckBattle`). AT: three seconds of a close tank fight at 50 m/px (three tank guns,
+  three rifles and a shell each tenth of a second) louder by a quarter or more in RMS than on HEAD (0.116), peaking under 0.99
+  and under 2 % of its samples over the clip's knee; the war, the death and the nuke in that fight's mix at 60 % or more of
+  their level alone; one voice under the nuke's loudness; the nuke still the loudest cue; the soft clip straight under 0.6 and
+  under 0.99 at twice full scale; each shell's hit at its tracer's flight time (`LOOKS`).
+  - Done: `soundRender` (7: the fight RMS 0.192, peak 0.937, 0.64 % over the knee; war 65 %, death 95 %, nuke 100 % over it,
+    31 %, 78 %, 83 % with no duck; tank gun peak 0.713, RMS 0.043; the nuke 0.092 RMS, the next 0.069), `sound.test.ts` (16),
+    `soundBattle1938`, `soundUi1938`, `sound1938` green.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

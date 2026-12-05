@@ -290,34 +290,51 @@ export interface BattleHeard {
 }
 
 /**
- * - smallArms: a crackle of rifle and machine-gun fire, four sharp pops of noise;
- * - cannon: a tank gun's crack and its thump;
- * - shell: a gun's boom far off, low noise falling, and its crump;
- * - naval: a heavy gun's deep boom and a long roll after;
+ * Close fire is percussive (R294, the user's ask): every gun begins with a crack, high-passed noise of a few milliseconds that
+ * peaks within 2 ms, and its body is short. A gun whose shell flies is heard twice: its shot, and its hit when its tracer
+ * lands (`LOOKS` in render/fx/fire: a tank gun's flight 190 ms, artillery's 420, a ship's 560).
+ * - smallArms: a burst of rifle and machine-gun fire, five cracks, each a snap and a short pop;
+ * - cannon (a tank's or an anti-tank gun): its crack, a blast and a thump; at 0.19 s the hit: a metal clang and a crump;
+ * - shell (artillery): a far boom; at 0.42 s the burst: a crack, a crump and a ground thump;
+ * - naval: a heavy gun's crack and deep boom; at 0.56 s the shell's burst and its spray;
  * - torpedo: a dull underwater thud and a hiss of spray;
  * - dogfight: an engine's whine passing and a burst of guns;
- * - bombs: three crumps one after the other;
+ * - bombs: three crumps one after the other, each with its crack;
  * - flak: two sharp cracks high up.
  */
 export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
   smallArms: [
-    { wave: 'noise', hz: 2200, at: 0, dur: 0.05, gain: 0.5, filter: 'bandpass', q: 0.9, attack: 0.001 },
-    { wave: 'noise', hz: 2600, at: 0.07, dur: 0.04, gain: 0.4, filter: 'bandpass', q: 0.9, attack: 0.001 },
-    { wave: 'noise', hz: 2000, at: 0.12, dur: 0.05, gain: 0.45, filter: 'bandpass', q: 0.9, attack: 0.001 },
-    { wave: 'noise', hz: 2400, at: 0.2, dur: 0.04, gain: 0.35, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'noise', hz: 3000, at: 0, dur: 0.02, gain: 0.7, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1400, at: 0, dur: 0.05, gain: 0.5, filter: 'bandpass', q: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 3200, at: 0.08, dur: 0.02, gain: 0.6, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1300, at: 0.08, dur: 0.045, gain: 0.45, filter: 'bandpass', q: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 2900, at: 0.15, dur: 0.02, gain: 0.65, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1500, at: 0.15, dur: 0.05, gain: 0.45, filter: 'bandpass', q: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 3100, at: 0.21, dur: 0.02, gain: 0.55, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 3000, at: 0.29, dur: 0.02, gain: 0.6, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1400, at: 0.29, dur: 0.05, gain: 0.4, filter: 'bandpass', q: 0.8, attack: 0.001 },
   ],
   cannon: [
-    { wave: 'noise', hz: 3000, to: 400, at: 0, dur: 0.12, gain: 0.7, attack: 0.001 },
-    { wave: 'sine', hz: 110, to: 50, at: 0, dur: 0.25, gain: 0.7, attack: 0.002 },
+    { wave: 'noise', hz: 2500, at: 0, dur: 0.03, gain: 1, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2200, to: 250, at: 0, dur: 0.16, gain: 1, attack: 0.001 },
+    { wave: 'sine', hz: 120, to: 42, at: 0, dur: 0.2, gain: 1, attack: 0.001 },
+    { wave: 'triangle', hz: 1180, to: 1050, at: 0.19, dur: 0.09, gain: 0.3, attack: 0.0005 },
+    { wave: 'noise', hz: 3500, at: 0.19, dur: 0.025, gain: 0.8, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1400, to: 160, at: 0.19, dur: 0.22, gain: 0.8, attack: 0.001 },
   ],
   shell: [
-    { wave: 'noise', hz: 900, to: 120, at: 0, dur: 0.6, gain: 0.8, attack: 0.002 },
-    { wave: 'sine', hz: 70, to: 40, at: 0, dur: 0.5, gain: 0.6, attack: 0.003 },
+    { wave: 'noise', hz: 900, to: 120, at: 0, dur: 0.3, gain: 0.6, attack: 0.002 },
+    { wave: 'sine', hz: 75, to: 40, at: 0, dur: 0.3, gain: 0.5, attack: 0.002 },
+    { wave: 'noise', hz: 2500, at: 0.42, dur: 0.03, gain: 1, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1800, to: 110, at: 0.42, dur: 0.45, gain: 1, attack: 0.001 },
+    { wave: 'sine', hz: 95, to: 35, at: 0.42, dur: 0.4, gain: 1, attack: 0.001 },
   ],
   naval: [
-    { wave: 'noise', hz: 600, to: 60, at: 0, dur: 1.0, gain: 0.9, attack: 0.002 },
-    { wave: 'sine', hz: 55, to: 40, at: 0, dur: 0.8, gain: 0.8, attack: 0.003 },
-    { wave: 'noise', hz: 200, to: 60, at: 0.15, dur: 0.85, gain: 0.5, attack: 0.15 },
+    { wave: 'noise', hz: 2000, at: 0, dur: 0.035, gain: 1, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 700, to: 60, at: 0, dur: 0.55, gain: 1, attack: 0.001 },
+    { wave: 'sine', hz: 60, to: 35, at: 0, dur: 0.5, gain: 1, attack: 0.002 },
+    { wave: 'noise', hz: 1500, to: 120, at: 0.56, dur: 0.4, gain: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 2500, to: 4000, at: 0.6, dur: 0.5, gain: 0.35, filter: 'highpass', attack: 0.05 },
   ],
   torpedo: [
     { wave: 'sine', hz: 80, to: 40, at: 0, dur: 0.6, gain: 0.8, attack: 0.01 },
@@ -325,19 +342,22 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
   ],
   dogfight: [
     { wave: 'sawtooth', hz: 180, to: 140, at: 0, dur: 0.9, gain: 0.3, lp: 900, attack: 0.25 },
-    { wave: 'noise', hz: 1800, at: 0.3, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
-    { wave: 'noise', hz: 1800, at: 0.37, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
-    { wave: 'noise', hz: 1800, at: 0.44, dur: 0.05, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 2800, at: 0.3, dur: 0.03, gain: 0.6, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2800, at: 0.36, dur: 0.03, gain: 0.6, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2800, at: 0.42, dur: 0.03, gain: 0.6, filter: 'highpass', attack: 0.0005 },
   ],
   bombs: [
-    { wave: 'noise', hz: 700, to: 90, at: 0, dur: 0.45, gain: 0.8, attack: 0.002 },
-    { wave: 'noise', hz: 650, to: 90, at: 0.22, dur: 0.45, gain: 0.7, attack: 0.002 },
-    { wave: 'noise', hz: 750, to: 90, at: 0.45, dur: 0.5, gain: 0.75, attack: 0.002 },
-    { wave: 'sine', hz: 60, to: 40, at: 0, dur: 0.95, gain: 0.5, attack: 0.003 },
+    { wave: 'noise', hz: 2500, at: 0, dur: 0.03, gain: 0.8, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 900, to: 90, at: 0, dur: 0.4, gain: 0.9, attack: 0.001 },
+    { wave: 'noise', hz: 850, to: 90, at: 0.22, dur: 0.4, gain: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 950, to: 90, at: 0.45, dur: 0.45, gain: 0.85, attack: 0.001 },
+    { wave: 'sine', hz: 70, to: 35, at: 0, dur: 0.9, gain: 0.6, attack: 0.002 },
   ],
   flak: [
-    { wave: 'noise', hz: 1600, to: 500, at: 0, dur: 0.15, gain: 0.55, attack: 0.001 },
-    { wave: 'noise', hz: 1400, to: 450, at: 0.25, dur: 0.15, gain: 0.5, attack: 0.001 },
+    { wave: 'noise', hz: 2500, at: 0, dur: 0.025, gain: 0.8, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1600, to: 500, at: 0, dur: 0.12, gain: 0.55, attack: 0.001 },
+    { wave: 'noise', hz: 2500, at: 0.25, dur: 0.025, gain: 0.75, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1400, to: 450, at: 0.25, dur: 0.12, gain: 0.5, attack: 0.001 },
   ],
 };
 
@@ -354,11 +374,14 @@ export const RUMBLE_FAR_M = 2000;
 /** How heavy a battle sound is: of more than the cap, the heaviest are heard (ships' guns before rifles). */
 const WEIGHT: Readonly<Record<BattleSound, number>> = { naval: 7, bombs: 6, shell: 5, torpedo: 4, cannon: 3, flak: 2, dogfight: 1, smallArms: 0 };
 
-/** The battle's gain at `m` m/px: 0 above `BATTLE_FAR_M`, 0.35 there, 1 at `BATTLE_CLOSE_M` and closer. */
+/** The battle's gain at its closest (R294, the user's ask: louder close fire; 1 before). */
+export const BATTLE_CLOSE_GAIN = 2.4;
+
+/** The battle's gain at `m` m/px: 0 above `BATTLE_FAR_M`, 0.35 there, `BATTLE_CLOSE_GAIN` at `BATTLE_CLOSE_M` and closer. */
 export function battleGain(m: number): number {
   if (!(m <= BATTLE_FAR_M)) return 0;
   const k = Math.min(1, Math.max(0, Math.log(BATTLE_FAR_M / m) / Math.log(BATTLE_FAR_M / BATTLE_CLOSE_M)));
-  return 0.35 + 0.65 * k;
+  return 0.35 + (BATTLE_CLOSE_GAIN - 0.35) * k;
 }
 
 /**
@@ -367,7 +390,7 @@ export function battleGain(m: number): number {
  */
 export function rumbleOf(m: number, voicesPerSecond: number, engaged: number): number {
   if (!(m <= RUMBLE_FAR_M)) return 0;
-  if (m <= BATTLE_FAR_M) return Math.min(1, Math.sqrt(voicesPerSecond / 40)) * battleGain(m);
+  if (m <= BATTLE_FAR_M) return Math.min(1, Math.sqrt(voicesPerSecond / 40)) * Math.min(1, battleGain(m));
   return 0.5 * Math.min(1, Math.sqrt(engaged / 30));
 }
 

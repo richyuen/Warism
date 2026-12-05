@@ -2387,7 +2387,7 @@ builds).
 - **Sound** (`src/shared/sound.ts`, `src/app/sound.ts`): eight short synthesised cues (nuke, war, death,
   capital, return, peace, town, air), one a message by that priority, from the worker's news; unlocked
   by the first press; `__warsim.sound` records them. Notes are oscillators or filtered noise (R292a, ADR-1219); every one goes
-  through a room's echo (`CUE_WET`), the master gain (the volume; 0 muted) and a compressor. A cue as loud or louder begun less
+  through a room's echo (`CUE_WET`), the master gain (the volume; 0 muted), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
@@ -2395,6 +2395,8 @@ builds).
   (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
   from the fire at T2 and closer, from the formations in contact at T1; nothing above 2,000 m/px, paused or hidden.
   The room's echo is of unit energy (`normalize` off, R292d); a strike's hits at T3 are silent, its bombs heard once (`airSoundOf`).
+  Each gun opens with a crack; a tank gun's, artillery's and ships' shells are heard landing as their tracers land; close fire up
+  to 2.4 ×; the battles a quarter as loud while a cue plays (`duckBattle`, R294).
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

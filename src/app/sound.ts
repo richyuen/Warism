@@ -19,6 +19,7 @@ import {
   CUE_NOTES,
   CUE_WET,
   cueOfTicker,
+  cueSeconds,
   cueSounds,
   pickVoices,
   rumbleOf,
@@ -37,7 +38,7 @@ import type { TickerRow } from '../shared/history';
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
 export type SoundContext = Pick<
   BaseAudioContext,
-  'currentTime' | 'destination' | 'sampleRate' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createConvolver' | 'createDynamicsCompressor' | 'createStereoPanner'
+  'currentTime' | 'destination' | 'sampleRate' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createConvolver' | 'createDynamicsCompressor' | 'createStereoPanner' | 'createWaveShaper'
 > & { readonly state: AudioContextState; resume?: () => Promise<void> };
 
 const ASKED_KEPT = 32;
@@ -67,6 +68,8 @@ export interface Bus {
   ui: GainNode;
   /** The battles' channel (R292c): 0 when the settings turn them off. */
   battle: GainNode;
+  /** After it, lowered while a cue of the news plays (R294, `duckBattle`). */
+  duck: GainNode;
   noise: AudioBuffer;
 }
 
@@ -89,6 +92,32 @@ function noiseBuffer(ctx: SoundContext, seconds: number, seed: number, fall = 0)
   return buf;
 }
 
+/** Up to this the soft clip passes a sample unchanged; above it bends it toward 0.99 (R294). */
+export const CLIP_KNEE = 0.6;
+const CLIP_ROOM = 0.39;
+
+/** The soft clip's curve: its points over −1 to 1 of the shaper's input, which is the signal at half (−2 to 2 of it). */
+export function softClip(points = 4097): Float32Array<ArrayBuffer> {
+  const c = new Float32Array(points);
+  for (let i = 0; i < points; i++) {
+    const x = (i / (points - 1)) * 4 - 2;
+    const a = Math.abs(x);
+    c[i] = a <= CLIP_KNEE ? x : Math.sign(x) * (CLIP_KNEE + CLIP_ROOM * Math.tanh((a - CLIP_KNEE) / CLIP_ROOM));
+  }
+  return c;
+}
+
+/** The battles' share while a cue of the news plays (R294): the news is heard over a close fight. */
+export const BATTLE_DUCK = 0.25;
+
+/** Lowers the battles (fire and rumble) to `BATTLE_DUCK` from `t0` for `seconds`, then lets them back up (R294). */
+export function duckBattle(bus: Bus, t0: number, seconds: number): void {
+  const p = bus.duck.gain;
+  p.cancelScheduledValues(t0);
+  p.setTargetAtTime(BATTLE_DUCK, t0, 0.015);
+  p.setTargetAtTime(1, t0 + seconds, 0.25);
+}
+
 /** Builds the graph on `ctx` at `volume` (0 when muted). */
 export function makeBus(ctx: SoundContext, volume: number): Bus {
   const master = ctx.createGain();
@@ -97,10 +126,28 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   comp.threshold.value = -14;
   comp.knee.value = 10;
   comp.ratio.value = 6;
-  comp.attack.value = 0.004;
-  comp.release.value = 0.25;
+  // A gun's crack (2 ms) passes before the compressor takes it (R294); it lets go quickly between shots.
+  comp.attack.value = 0.01;
+  comp.release.value = 0.15;
+  // A limiter after it (R294): fast, near full scale, so that a close fight's cracks, let through above, never clip.
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -2;
+  limit.knee.value = 0;
+  limit.ratio.value = 20;
+  limit.attack.value = 0.001;
+  limit.release.value = 0.08;
+  // Last a soft clip (R294): straight to `CLIP_KNEE`, then bent toward full scale and never past it.
+  // A shaper's curve spans −1 to 1 of its input: the signal goes in at half, the curve is of −2 to 2 of it.
+  const half = ctx.createGain();
+  half.gain.value = 0.5;
+  const clip = ctx.createWaveShaper();
+  clip.curve = softClip();
+  clip.oversample = '2x';
   master.connect(comp);
-  comp.connect(ctx.destination);
+  comp.connect(limit);
+  limit.connect(half);
+  half.connect(clip);
+  clip.connect(ctx.destination);
   const room = ctx.createConvolver();
   // The echo is made of unit energy here: the convolver's own scaling left it 60 dB down (R292d).
   room.normalize = false;
@@ -111,8 +158,10 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   const ui = ctx.createGain();
   ui.connect(master);
   const battle = ctx.createGain();
-  battle.connect(master);
-  return { ctx, master, room, cues, ui, battle, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
+  const duck = ctx.createGain();
+  battle.connect(duck);
+  duck.connect(master);
+  return { ctx, master, room, cues, ui, battle, duck, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
 }
 
 /**
@@ -359,7 +408,10 @@ export class Sound {
     twin.bus = bus;
     twin.offline = true;
     for (const b of log) twin.scheduleBattle(bus, b, 0.05 + (b.now - t0) / 1000);
-    if (over) playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
+    if (over) {
+      playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
+      duckBattle(bus, overAt, cueSeconds(over));
+    }
     const buf = await ctx.startRendering();
     return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
   }
@@ -456,6 +508,7 @@ export class Sound {
     if (!bus || bus.ctx.state !== 'running') return;
     const v = this.vary(this.plays++);
     playNotes(bus, CUE_NOTES[cue], bus.ctx.currentTime + 0.02, bus.cues, CUE_WET[cue], v.pitch, v.gain);
+    duckBattle(bus, bus.ctx.currentTime + 0.02, cueSeconds(cue));
     this.sounded++;
   }
 }
