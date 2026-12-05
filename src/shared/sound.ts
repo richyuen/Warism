@@ -294,7 +294,8 @@ export interface BattleHeard {
  * peaks within 2 ms, and its body is short. A gun whose shell flies is heard twice: its shot, and its hit when its tracer
  * lands (`LOOKS` in render/fx/fire: a tank gun's flight 190 ms, artillery's 420, a ship's 560).
  * - smallArms: a burst of rifle and machine-gun fire, five cracks, each a snap and a short pop;
- * - cannon (a tank's or an anti-tank gun): its crack, a blast and a thump; at 0.19 s the hit: a metal clang and a crump;
+ * - cannon (a tank's or an anti-tank gun): a dull crack, a blast, a punch and a long low boom (R295: told from rifles by its
+ *   bass); at 0.19 s the hit: a metal clang, a crack, a crump and its thud;
  * - shell (artillery): a far boom; at 0.42 s the burst: a crack, a crump and a ground thump;
  * - naval: a heavy gun's crack and deep boom; at 0.56 s the shell's burst and its spray;
  * - torpedo: a dull underwater thud and a hiss of spray;
@@ -315,12 +316,18 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
     { wave: 'noise', hz: 1400, at: 0.29, dur: 0.05, gain: 0.4, filter: 'bandpass', q: 0.8, attack: 0.001 },
   ],
   cannon: [
-    { wave: 'noise', hz: 2500, at: 0, dur: 0.03, gain: 1, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 2200, to: 250, at: 0, dur: 0.16, gain: 1, attack: 0.001 },
-    { wave: 'sine', hz: 120, to: 42, at: 0, dur: 0.2, gain: 1, attack: 0.001 },
+    // The shot: a duller crack than a rifle's, a blast falling to the bass, a punch and a long low boom with its harmonics
+    // (a laptop's speaker plays 100 to 250 Hz, not 40), R295.
+    { wave: 'noise', hz: 1500, at: 0, dur: 0.025, gain: 0.55, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1600, to: 110, at: 0, dur: 0.3, gain: 0.459, attack: 0.001 },
+    { wave: 'sine', hz: 190, to: 70, at: 0, dur: 0.09, gain: 0.51, attack: 0.001 },
+    { wave: 'sine', hz: 95, to: 38, at: 0, dur: 0.5, gain: 0.663, attack: 0.002 },
+    { wave: 'sawtooth', hz: 72, to: 40, at: 0, dur: 0.4, gain: 0.306, lp: 260, attack: 0.002 },
+    // The hit: a ring of steel, a crack, a crump and its thud.
     { wave: 'triangle', hz: 1180, to: 1050, at: 0.19, dur: 0.09, gain: 0.3, attack: 0.0005 },
-    { wave: 'noise', hz: 3500, at: 0.19, dur: 0.025, gain: 0.8, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 1400, to: 160, at: 0.19, dur: 0.22, gain: 0.8, attack: 0.001 },
+    { wave: 'noise', hz: 2500, at: 0.19, dur: 0.025, gain: 0.6, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1000, to: 100, at: 0.19, dur: 0.3, gain: 0.408, attack: 0.001 },
+    { wave: 'sine', hz: 85, to: 36, at: 0.19, dur: 0.4, gain: 0.51, attack: 0.002 },
   ],
   shell: [
     { wave: 'noise', hz: 900, to: 120, at: 0, dur: 0.3, gain: 0.6, attack: 0.002 },

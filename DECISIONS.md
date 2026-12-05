@@ -44,6 +44,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   bent above 0.6 rather than cut (0.64 % of a close fight's samples). A battle voice is bounded by the nuke's loudness, not by a
   peak: a crack peaks high and short. While a cue of the news plays the battles are a quarter as loud (`duckBattle`): with no
   duck the war was a third of its level under a close fight. A hit is at its weapon's tracer flight (fixed by weapon).
+- **What R295 changed (the user's, "I can't really distinguish tanks from infantry"):** a tank gun is told by its bass: most
+  of its energy under 250 Hz (74 %), a rifle's none, with harmonics a laptop's speaker plays (a sawtooth under 260 Hz).
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 

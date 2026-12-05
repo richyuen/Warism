@@ -169,6 +169,15 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundRender` (7: the fight RMS 0.192, peak 0.937, 0.64 % over the knee; war 65 %, death 95 %, nuke 100 % over it,
     31 %, 78 %, 83 % with no duck; tank gun peak 0.713, RMS 0.043; the nuke 0.092 RMS, the next 0.069), `sound.test.ts` (16),
     `soundBattle1938`, `soundUi1938`, `sound1938` green.
+- [x] R295 **A tank gun told from rifles by its bass** (the user's of 5 December 2026, after R294: "I can't really distinguish
+  tanks from infantry - can you make these have more bass or something?"). R294's tank gun had 36 % of its energy under 250 Hz
+  (a 0.2 s sine at 120 to 42 Hz, which a laptop's speaker hardly plays) under a crack like a rifle's. Now a duller crack, a
+  blast to 110 Hz, a punch at 190 to 70 Hz, a half-second boom at 95 to 38 Hz with a sawtooth's harmonics under 260 Hz, and a
+  thud under its hit. AT: the tank gun over half its energy under 250 Hz, a rifle's burst under a tenth; R294's bars held (the
+  fight under 2 % over the clip's knee, the news over it at 60 % or more, a voice under the nuke's loudness).
+  - Done: `soundRender` (8: tank gun 74 % under 250 Hz, rifles 0 %, artillery 70 %, ships' guns 69 %; the fight RMS 0.237, 1.47 %
+    over the knee; war 63 %, death 92 %, nuke 98 % over it; tank gun RMS 0.068 against the nuke's 0.092), `soundBattle1938`
+    (the mix with a nuke peak 0.903), `soundUi1938`, `sound1938`, `sound.test.ts` (16) green.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

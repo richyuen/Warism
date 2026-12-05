@@ -279,3 +279,16 @@
 - `sound.test.ts` (16): the soft clip straight under its knee, rising, under 0.99 at ±2; each hit at its tracer's flight.
 - `soundRender`: a voice's bar was peak under 0.6, now its RMS under the nuke's and peak under 0.99 (a crack peaks by design).
 - By hand: `soundRender`, `soundBattle1938` (the mix with a nuke under 0.99), `soundUi1938`, `sound1938` green, 12 of 12.
+
+## 2026-12-05 — R295: a tank gun told from rifles by its bass (ADR-1219)
+
+- The user, on R294's sounds: tanks and infantry sound alike. Measured (`bassShare`, energy under 250 Hz through two one-pole
+  lowpasses): rifles 0 %, tank gun 36 %, artillery 70 %, ships' guns 69 %. The tank's low part was 0.2 s at 120 to 42 Hz, and
+  its crack (2.5 kHz high-passed, full gain) was a rifle's.
+- `BATTLE_NOTES.cannon`: crack at 1.5 kHz and 0.55; blast 1,600 to 110 Hz over 0.3 s; a punch 190 to 70 Hz; a boom 95 to 38 Hz
+  over 0.5 s; a sawtooth 72 to 40 Hz under a 260 Hz lowpass (harmonics a small speaker plays); under the hit a thud 85 to 36 Hz.
+- The first draft (its body at 1.0 to 1.3) made one tank gun louder than the nuke (RMS 0.115), the war 49 % over the fight and
+  2.4 % of the fight over the knee: the body scaled to 0.51 of it. Now tank gun 74 % bass, RMS 0.068; the fight 0.237 RMS, 1.47 %
+  over the knee; war 63 %, death 92 %, nuke 98 % over it.
+- `soundRender` (8): the bass shares, tank over half, rifles under a tenth. By hand: `soundBattle1938` (nuke mix peak 0.903),
+  `soundUi1938`, `sound1938`, `sound.test.ts` green.

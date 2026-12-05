@@ -135,6 +135,37 @@ test('sound: the news is heard over a close tank fight (R294)', async ({ page })
   for (const [cue, share] of shares) expect(share, cue).toBeGreaterThan(0.6);
 });
 
+/** The share of `left`'s energy under `hz` (two one-pole lowpasses, 12 dB an octave): how much of a sound is its bass. */
+function bassShare(left: readonly number[], rate: number, hz: number): number {
+  const a = 1 - Math.exp((-2 * Math.PI * hz) / rate);
+  let y1 = 0;
+  let y2 = 0;
+  let low = 0;
+  let all = 0;
+  for (const x of left) {
+    y1 += a * (x - y1);
+    y2 += a * (y1 - y2);
+    low += y2 * y2;
+    all += x * x;
+  }
+  return all > 0 ? low / all : 0;
+}
+
+// R295 (the user's of 5 December 2026: "I can't really distinguish tanks from infantry"): a tank gun is mostly bass, a rifle's
+// burst hardly any: their shares of energy under 250 Hz far apart.
+test('sound: a tank gun is heard apart from rifles, by its bass (R295)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  const share = new Map<string, number>();
+  for (const s of ['smallArms', 'cannon', 'shell', 'naval'] as const) {
+    const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
+    share.set(s, bassShare(r.left, r.sampleRate, 250));
+  }
+  process.stderr.write([...share].map(([s, v]) => `${s}: ${(v * 100).toFixed(1)} % under 250 Hz`).join('\n') + '\n');
+  expect(share.get('cannon')!).toBeGreaterThan(0.5);
+  expect(share.get('smallArms')!).toBeLessThan(0.1);
+});
+
 test('sound: the rumble is heard (R292d)', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
