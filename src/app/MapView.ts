@@ -25,7 +25,7 @@ import { heroKindOf, heroSideCanvas, heroTopCanvas, topRing } from '../render/un
 import { HeroLayer, heroSideBox, heroTopHalf, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
-import { AirFx, AirMark } from '../render/fx/air';
+import { AirFx, airSoundOf } from '../render/fx/air';
 import { NukeFx } from '../render/fx/nuke';
 import { TierHandover } from '../render/units/handover';
 import { smallShare, spriteAlpha } from '../render/units/elementSprite';
@@ -973,13 +973,12 @@ export class MapView {
       const pan = panOf(shot.x0, shot.y0);
       if (pan !== null) voices.push({ kind: shot.weapon, at: shot.start, pan });
     }
-    // The air's marks of this snapshot: a dogfight, bombs (and their hits at T3), flak; spread over its first 600 ms.
+    // The air's marks of this snapshot: a dogfight, a strike's bombs, flak (`airSoundOf`); spread over its first 600 ms.
     for (const m of this.airFx.marks) {
-      if (m.born !== now) continue;
+      const kind = m.born === now ? airSoundOf(m.kind) : null;
+      if (kind === null) continue;
       const pan = panOf(m.x, m.y);
-      if (pan === null) continue;
-      const kind = m.kind === AirMark.fight ? 5 : m.kind === AirMark.flak ? 7 : 6;
-      voices.push({ kind, at: now + (m.seed % 600), pan });
+      if (pan !== null) voices.push({ kind, at: now + (m.seed % 600), pan });
     }
     let engaged = 0;
     const f = s.formations;

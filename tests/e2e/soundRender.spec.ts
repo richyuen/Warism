@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import type { Rendered } from '../../src/app/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
+import { measure, wav, type Measure } from './soundMeasure';
+import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -15,53 +15,6 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__warsim?.sound !== undefined, null, { timeout: 60_000 });
 }
 
-export interface Measure {
-  peak: number;
-  rms: number;
-  /** Seconds to the last sample above −60 dB of full scale. */
-  tail: number;
-}
-
-export function measure(r: Rendered, over: number): Measure {
-  let peak = 0;
-  let sum = 0;
-  let last = 0;
-  // A render starts its notes 10 ms in (`renderOffline`): the loudness is read over the notes from there.
-  const from = Math.round(0.01 * r.sampleRate);
-  const n = Math.min(r.left.length - from, Math.round(over * r.sampleRate));
-  for (let i = 0; i < r.left.length; i++) {
-    const v = Math.max(Math.abs(r.left[i]!), Math.abs(r.right[i]!));
-    peak = Math.max(peak, v);
-    if (i >= from && i < from + n) sum += r.left[i]! * r.left[i]!;
-    if (v > 0.001) last = i;
-  }
-  return { peak, rms: Math.sqrt(sum / Math.max(1, n)), tail: last / r.sampleRate };
-}
-
-/** A 16-bit stereo WAV of a render. */
-export function wav(r: Rendered): Buffer {
-  const n = r.left.length;
-  const b = Buffer.alloc(44 + n * 4);
-  b.write('RIFF', 0);
-  b.writeUInt32LE(36 + n * 4, 4);
-  b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20);
-  b.writeUInt16LE(2, 22);
-  b.writeUInt32LE(r.sampleRate, 24);
-  b.writeUInt32LE(r.sampleRate * 4, 28);
-  b.writeUInt16LE(4, 32);
-  b.writeUInt16LE(16, 34);
-  b.write('data', 36);
-  b.writeUInt32LE(n * 4, 40);
-  const s = (v: number): number => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
-  for (let i = 0; i < n; i++) {
-    b.writeInt16LE(s(r.left[i]!), 44 + i * 4);
-    b.writeInt16LE(s(r.right[i]!), 46 + i * 4);
-  }
-  return b;
-}
-
 test('sound: every cue through the whole graph is heard, never clips and is over within its echo (R292a)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
@@ -71,6 +24,12 @@ test('sound: every cue through the whole graph is heard, never clips and is over
   for (const cue of CUES) {
     const r = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
     const m = measure(r, cueSeconds(cue));
+    // At both ends of a play's detune (R292d, ±30 cents): the room answers a pitch its own way; under full scale still.
+    for (const cents of [-DETUNE_CENTS, DETUNE_CENTS]) {
+      const d = measure(await page.evaluate(([c, p]) => window.__warsim!.sound.renderCue(c, p), [cue, Math.pow(2, cents / 1200)] as const), cueSeconds(cue));
+      expect(d.peak, `${cue} at ${cents} cents`).toBeLessThan(0.99);
+      expect(d.rms, `${cue} at ${cents} cents`).toBeGreaterThan(0.01);
+    }
     rows.push(`${cue}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
     if (dir) writeFileSync(path.join(dir, `cue-${cue}.wav`), wav(r));
     expect(m.peak, cue).toBeLessThan(0.99);
@@ -79,6 +38,49 @@ test('sound: every cue through the whole graph is heard, never clips and is over
     expect(m.tail, cue).toBeLessThanOrEqual(cueSeconds(cue) + 1.7);
   }
   process.stderr.write(rows.join('\n') + '\n');
+});
+
+// R292d: the nuke is the loudest of the news (its loudness over its notes, and a tenth over the next); the room is
+// heard: the difference of a cue with the room and without it is a fifth of the dry cue's loudness or more, and the
+// cue with the room is over (−60 dB) a quarter of a second later or more.
+test('sound: the nuke is the loudest cue; the room is heard (R292d)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const m = new Map<string, Measure>();
+  for (const cue of CUES) m.set(cue, measure(await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue), cueSeconds(cue)));
+  const nuke = m.get('nuke')!;
+  for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke.rms, cue).toBeGreaterThan(m.get(cue)!.rms * 1.1);
+  const rows: string[] = [];
+  for (const cue of ['peace', 'nuke', 'death'] as const) {
+    const wet = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
+    const dry = await page.evaluate((c) => window.__warsim!.sound.renderCueDry(c), cue);
+    let diff = 0;
+    let base = 0;
+    for (let i = 0; i < wet.left.length; i++) {
+      const d = i < dry.left.length ? dry.left[i]! : 0;
+      diff += (wet.left[i]! - d) ** 2;
+      base += d * d;
+    }
+    const share = Math.sqrt(diff / base);
+    const later = measure(wet, cueSeconds(cue)).tail - measure(dry, cueSeconds(cue)).tail;
+    rows.push(`${cue}: the room ${(share * 100).toFixed(0)} % of the dry cue's loudness, over ${later.toFixed(2)} s later`);
+    expect(share, cue).toBeGreaterThan(0.2);
+    expect(later, cue).toBeGreaterThan(0.25);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
+// R292d: the rumble alone, at the half it has at T1 with a front in view, is heard.
+test('sound: the rumble is heard (R292d)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  const r = await page.evaluate(() => window.__warsim!.sound.renderRumble(0.5, 3));
+  const m = measure(r, 3);
+  process.stderr.write(`rumble at 0.5: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}\n`);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) writeFileSync(path.join(dir, 'battle-rumble-half.wav'), wav(r));
+  expect(m.rms).toBeGreaterThan(0.005);
+  expect(m.peak).toBeLessThan(0.6);
 });
 
 test('sound: every interface sound is heard, short, under the news and never clips (R292b)', async ({ page }) => {

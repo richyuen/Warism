@@ -2394,6 +2394,7 @@ builds).
   The battles in view (R292c, `BATTLE_NOTES`, "Battle sounds"): the view's new shots and air marks on the screen
   (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
   from the fire at T2 and closer, from the formations in contact at T1; nothing above 2,000 m/px, paused or hidden.
+  The room's echo is of unit energy (`normalize` off, R292d); a strike's hits at T3 are silent, its bombs heard once (`airSoundOf`).
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

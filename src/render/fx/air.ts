@@ -48,6 +48,14 @@ const lifeOf = (kind: AirMark): number => (kind === AirMark.fight ? DOGFIGHT_MS 
 /** A number in [0, 1) from a seed and an index. */
 const u = (seed: number, k: number): number => (hash2(seed, k) >>> 8) / 16777216;
 
+/**
+ * The battle sound of an air mark (ROADMAP R292c, R292d): an index of `BATTLE_SOUNDS` (shared/sound), or null. A
+ * strike's bombs are heard once, as its mark; the hits on the men at T3 that come with it are the same bombs, silent.
+ */
+export function airSoundOf(kind: AirMark): number | null {
+  return kind === AirMark.fight ? 5 : kind === AirMark.bombs ? 6 : kind === AirMark.flak ? 7 : null;
+}
+
 export class AirFx {
   marks: AirMarkOf[] = [];
   /** What the last `draw` put on screen (tests): by kind. */

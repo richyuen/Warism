@@ -229,3 +229,26 @@
 - Not this item's: `heroes1938` R14 (phone) was red twice in R292d's gate (hero 1473 not reached by taps); 1 of 4 red at
   6eed7b42, 8 of 8 green here. Filed with R292d.
 - No ADR: it mends R286's look as R286 meant it (ADR-914).
+
+## 2026-12-05 — R292d: what R292a to R292c's checks did not hear (ADR-1219)
+
+- The advisor's review after R292c's push (it should have come before each commit, as PROMPT asks): single voices were rendered,
+  never the mix; the rumble was a variable; the nuke was quieter than the death and the capital; the room was not measured.
+- The room: wet against dry, the echo was 0.00015 RMS after the peace's bells: the convolver's normalising. The impulse is of unit
+  energy now, `normalize` off: the room is 52 % (peace), 64 % (nuke), 43 % (death) of the dry cue's loudness, over 0.55 to 0.68 s
+  later. The interface's share 0.08 to 0.03 (its tail had grown to 0.74 s).
+- The nuke: a band of noise (420 to 120 Hz) and a sawtooth under 400 Hz; the death's bell down by a third, the capital's drums to
+  0.55: RMS nuke 0.072, return 0.060, peace 0.055, death 0.051, capital 0.049.
+- `Sound.battleLog`, `renderBattleMix` (the battles as heard, offline, with a cue on them), `renderRumble`, `renderCueDry`;
+  `scheduleBattle` takes its time; `makeRumble`. `airSoundOf` (render/fx/air): a strike's hits at T3 silent.
+- `soundBattle1938`: 122 snapshots of the fire at 120 m/px rendered with a nuke a second in: peak 0.684, RMS 0.082; at 1,000 m/px
+  running no voice, the rumble 0.34; `battleHeard` and `battle` 0.10 ms a snapshot at p50, 1.7 ms max. `soundMeasure.ts` (new):
+  the render's measure and the WAV, shared by the two specs.
+- `soundUi1938` (3): the settings' sound rows at 1400 × 800 and 390 × 844 (`docs/evidence/R292/`, looked at). `sound.test.ts` (14).
+- By hand: `soundUi1938` and `soundBattle1938` 8 × at 8 workers 32 of 32; `title`, `scenario1938h`, `settings1938`, `sound1938`
+  18 of 18; `soundRender` 6 of 6.
+- The R292b AT said "every button of the HUD's bar": the spec presses three of the eleven twice each; reworded in ROADMAP.
+- The gate (a whole run: `soundMeasure.ts` is new beside the specs) was red on three war-row tests: R286's, mended first as R293
+  (the user's call). `heroes1938` R14 (phone) red twice in it as well, 1 of 4 red at 6eed7b42: filed in ROADMAP's list.
+- `npm run check` (the whole suite): green; 624 of 626 in the run, `heroes1938` R14 (phone) (filed) and `scenarioEditor1938` red
+  there and green alone.

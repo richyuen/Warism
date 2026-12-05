@@ -124,8 +124,8 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundRender.spec.ts` (8 cues: peaks 0.20 to 0.62, RMS 0.024 to 0.075, silent 0.66 to 1.66 s after the start),
     `sound.test.ts` (10), `sound1938` green.
 - [x] R292b **The interface answers**: a button's press, a formation selected, an order given and an order refused each have a short
-  sound of their own, on a channel the settings can turn off. AT: each rendered as R292a's; a press of every button of the HUD's bar
-  sounds once; an order of a formation sounds the order, a refused one the refusal, within the message that tells it; none reaches
+  sound of their own, on a channel the settings can turn off. AT: each rendered as R292a's; a press of a control sounds once (as
+  first written "every button of the HUD's bar"; the spec presses three of the eleven twice each, as R292d's review found); an order of a formation sounds the order, a refused one the refusal, within the message that tells it; none reaches
   `asked` or `sounded` (the news's).
   - Done: `soundUi1938.spec.ts` (6 presses 6 clicks, a select, an order, a refused Breakthrough, off in the settings), `soundRender`
     (4: peaks 0.04 to 0.21, RMS 0.009 to 0.035, silent by 0.5 s), `sound.test.ts` (11).
@@ -136,6 +136,15 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundBattle1938.spec.ts` (seed 1938 day 14 at 120 m/px running at a day a second: 15 to 24 voices a second, the
     rumble 0.60; nothing new at world zoom, paused or turned off), `soundRender` (8: peaks 0.13 to 0.33), `sound.test.ts` (13);
     `npm run bench -- G` T0 168.1 fps, T2 81.7 (budgets 60 and 30).
+- [x] R292d **What R292a to R292c's checks did not hear** (the advisor's review after R292c's push): the whole mix, the rumble, the
+  nuke under the death and the capital, a room 60 dB down, T1 and the air marks never through the view, no cost of the hand-over.
+  AT: the mix of six seconds of seed 1938's fire at 120 m/px with a nuke on it peaks under 0.99; the rumble at half over 0.005 RMS;
+  the nuke's loudness a tenth over every other cue's; the room a fifth of a cue's loudness or more, and its end 0.25 s later or more;
+  at 1,000 m/px running no voice and a rumble over 0.05; `battleHeard` and `battle` under 1 ms a snapshot at p50; a weapon's and an
+  air mark's sound pinned.
+  - Done: `soundBattle1938` (the mix of 122 snapshots with the nuke: peak 0.684; T1 rumble 0.34; 0.10 ms p50, 1.7 ms max),
+    `soundRender` (6: rumble 0.015 RMS; nuke 0.072 RMS against 0.060; the room 43 to 64 %, 0.55 to 0.68 s), `soundUi1938` (3: the
+    settings' rows at 1400 × 800 and 390 × 844, `docs/evidence/R292/`), `sound.test.ts` (14); 8 × at 8 workers green.
 - [x] R293 **Flags and swatches drawn as a breakthrough corridor's line** (R286's, 4 December 2026; found at R292d's whole gate,
   the user's call of 5 December to fix it before R292d): R286 put `.legend-swatch.legend-corridor` at the end of the list of
   `.panel-swatch`, `.panel-flag`, `.rank-flag` and `.chip-swatch`, so every nation's flag in its panel and the ranking, and
@@ -154,6 +163,10 @@ release, and its cost as guessed. Not a batch: "continue" takes none and the cri
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
+
+- **`heroes1938` "R14 (phone)" is flaky** (seen at R292d, 5 December 2026): red twice in that whole gate, one hero of ten (1473)
+  not reached by taps on its counter; 1 of 4 red at 6eed7b42, before Batch 66, and 8 of 8 green at R293. A player sees nothing,
+  or a hero's counter a tap misses at the start view on a phone; the test's taps or a layout race. Cost: an hour to read its trace.
 
 - **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290, 4 December 2026; since
   `release-2026-11-19`, R152): a hero's counter still easing to its place when the counters go (the change to T1) leaves

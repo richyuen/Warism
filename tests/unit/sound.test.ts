@@ -16,6 +16,8 @@ import {
   type BattleHeard,
   COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
+import { AirMark, airSoundOf } from '../../src/render/fx/air';
+import { Weapon } from '../../src/shared/unitLooks';
 
 // PLAN 3.12d AT (critic R3-B6): a cue is asked for on a declaration of war. No audio runs in
 // Node: the cue of an event is a function, and the player is given a context that counts.
@@ -465,5 +467,18 @@ describe('sound cues (PLAN 3.12d)', () => {
     // None of it the news's.
     expect(sound.asked).toEqual([]);
     expect(sound.sounded).toBe(0);
+  });
+
+  // ROADMAP R292d: what the view hands the sound is the sound of that weapon and that air mark.
+  it("a shot's weapon and an air mark are their own battle sound; a strike's hits are not heard twice", () => {
+    expect(BATTLE_SOUNDS[Weapon.smallArms]).toBe('smallArms');
+    expect(BATTLE_SOUNDS[Weapon.cannon]).toBe('cannon');
+    expect(BATTLE_SOUNDS[Weapon.shell]).toBe('shell');
+    expect(BATTLE_SOUNDS[Weapon.naval]).toBe('naval');
+    expect(BATTLE_SOUNDS[Weapon.torpedo]).toBe('torpedo');
+    expect(BATTLE_SOUNDS[airSoundOf(AirMark.fight)!]).toBe('dogfight');
+    expect(BATTLE_SOUNDS[airSoundOf(AirMark.bombs)!]).toBe('bombs');
+    expect(BATTLE_SOUNDS[airSoundOf(AirMark.flak)!]).toBe('flak');
+    expect(airSoundOf(AirMark.hit)).toBeNull();
   });
 });

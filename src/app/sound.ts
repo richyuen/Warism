@@ -49,7 +49,7 @@ export const ROOM_SECONDS = 1.6;
 const RUMBLE_GAIN = 0.9;
 const RUMBLE_HOLD = 1.5;
 /** The interface's sounds in the room: hardly (R292b). */
-const UI_WET = 0.08;
+const UI_WET = 0.03;
 /** The noise every noise note plays a stretch of, in seconds. */
 const NOISE_SECONDS = 2;
 
@@ -76,11 +76,15 @@ function noiseBuffer(ctx: SoundContext, seconds: number, seed: number, fall = 0)
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
+    let energy = 0;
     for (let i = 0; i < len; i++) {
       const v = (hash2(i, seed + c) / 4294967296) * 2 - 1;
       // An echo falls away (60 dB over its length), the plain noise does not.
       d[i] = fall > 0 ? v * Math.pow(10, (-3 * i) / len) : v;
+      energy += d[i]! * d[i]!;
     }
+    // An echo of unit energy (R292d): what goes into the room comes out about as loud, spread over its length.
+    if (fall > 0 && energy > 0) for (let i = 0; i < len; i++) d[i]! /= Math.sqrt(energy);
   }
   return buf;
 }
@@ -98,6 +102,8 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   master.connect(comp);
   comp.connect(ctx.destination);
   const room = ctx.createConvolver();
+  // The echo is made of unit energy here: the convolver's own scaling left it 60 dB down (R292d).
+  room.normalize = false;
   room.buffer = noiseBuffer(ctx, ROOM_SECONDS, 0x2007, 1);
   room.connect(master);
   const cues = ctx.createGain();
@@ -190,13 +196,32 @@ export interface Rendered {
  * Renders `notes` (with `wet` of them in the room) through the whole graph at full volume into an
  * `OfflineAudioContext`: what a player hears at the loudest setting, read as samples.
  */
-export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100): Promise<Rendered> {
+export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1): Promise<Rendered> {
   const end = notes.reduce((m, n) => Math.max(m, n.at + n.dur), 0);
   const ctx = new OfflineAudioContext(2, Math.ceil((end + ROOM_SECONDS + 0.1) * sampleRate), sampleRate);
   const bus = makeBus(ctx, 1);
-  playNotes(bus, notes, 0.01, bus.cues, wet);
+  playNotes(bus, notes, 0.01, bus.cues, wet, pitch);
   const buf = await ctx.startRendering();
   return { sampleRate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
+}
+
+/** The rumble under the battles (R292c): looped noise under 110 Hz into a gain at 0, on the battles' channel. */
+function makeRumble(bus: Bus): GainNode {
+  const ctx = bus.ctx;
+  const src = ctx.createBufferSource();
+  src.buffer = bus.noise;
+  src.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 110;
+  f.Q.value = 0.8;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(f);
+  f.connect(gain);
+  gain.connect(bus.battle);
+  src.start();
+  return gain;
 }
 
 export class Sound {
@@ -227,6 +252,8 @@ export class Sound {
   private readonly recent: number[] = [];
   private offered: number[] = [];
   private rumble: GainNode | null = null;
+  /** A twin rendering offline (R292d): its context is not running until it renders. */
+  private offline = false;
   private lastUi: UiSound | null = null;
   private lastUiAt = -Infinity;
 
@@ -289,8 +316,8 @@ export class Sound {
   }
 
   /** A cue rendered offline at full volume (tests and the evidence's recordings, R292a). */
-  renderCue(cue: Cue): Promise<Rendered> {
-    return renderOffline(CUE_NOTES[cue], CUE_WET[cue]);
+  renderCue(cue: Cue, pitch = 1): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch);
   }
 
   /** An interface sound rendered so (R292b). */
@@ -301,6 +328,40 @@ export class Sound {
   /** A battle's sound rendered so, at the loudest zoom (R292c). */
   renderBattle(s: BattleSound): Promise<Rendered> {
     return renderOffline(BATTLE_NOTES[s], BATTLE_WET);
+  }
+
+  /** A cue with no room: what the echo adds is the difference (R292d). */
+  renderCueDry(cue: Cue): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], 0);
+  }
+
+  /** The rumble alone at `level` for `seconds` (R292d). */
+  async renderRumble(level: number, seconds = 2): Promise<Rendered> {
+    const rate = 44100;
+    const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
+    const bus = makeBus(ctx, 1);
+    makeRumble(bus).gain.value = level * RUMBLE_GAIN;
+    const buf = await ctx.startRendering();
+    return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
+  }
+
+  /**
+   * The battles of `log` (a `battleLog`) as they were heard, each at its arrival, at full volume, with the cue `over`
+   * (a nuke, say) `overAt` seconds in: the whole mix through the compressor (R292d).
+   */
+  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1): Promise<Rendered> {
+    const rate = 44100;
+    const t0 = log[0]?.now ?? 0;
+    const end = (log.length > 0 ? (log[log.length - 1]!.now - t0) / 1000 : 0) + 3;
+    const ctx = new OfflineAudioContext(2, Math.ceil(end * rate), rate);
+    const twin = new Sound(() => ctx);
+    const bus = makeBus(ctx, 1);
+    twin.bus = bus;
+    twin.offline = true;
+    for (const b of log) twin.scheduleBattle(bus, b, 0.05 + (b.now - t0) / 1000);
+    if (over) playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
+    const buf = await ctx.startRendering();
+    return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
   }
 
   /** The battles are heard (R292c; the settings' "Battle sounds"). */
@@ -325,52 +386,44 @@ export class Sound {
       this.rumbleTo(0);
       return;
     }
+    if (this.battleLog) this.battleLog.push({ ...b, voices: b.voices.map((v) => ({ ...v })) });
+    this.scheduleBattle(bus, b, bus.ctx.currentTime);
+  }
+
+  /** The snapshots' battles the sound took, while a test or a recording asks for them (R292d); null: none kept. */
+  battleLog: BattleHeard[] | null = null;
+
+  /** Schedules what `b` brings on `bus`, its arrival at `at` (seconds of the context). */
+  private scheduleBattle(bus: Bus, b: BattleHeard, at: number): void {
     // The voices of the last second, what is left of it, and how many a second the view brings.
     while (this.recent.length > 0 && this.recent[0]! < b.now - 1000) this.recent.shift();
     this.offered = this.offered.filter((t) => t >= b.now - 1000);
     for (const v of b.voices) this.offered.push(v.at);
     const g = battleGain(b.metresPerPx);
-    const ctx = bus.ctx;
     if (g > 0) {
       for (const v of pickVoices(b.voices, BATTLE_VOICES_A_SECOND - this.recent.length)) {
         const k = BATTLE_SOUNDS[v.kind]!;
         const vary = variationOf(hash2(this.battlePlays++, 0xba7));
-        const t0 = ctx.currentTime + 0.01 + Math.max(0, (v.at - b.now) / 1000);
+        const t0 = at + 0.01 + Math.max(0, (v.at - b.now) / 1000);
         playNotes(bus, BATTLE_NOTES[k], t0, bus.battle, BATTLE_WET, vary.pitch, g * vary.gain, v.pan * 2 - 1);
         this.recent.push(v.at);
         this.battleVoices++;
       }
     }
-    this.rumbleTo(rumbleOf(b.metresPerPx, this.offered.length, b.engaged));
+    this.rumbleTo(rumbleOf(b.metresPerPx, this.offered.length, b.engaged), bus, at);
   }
 
   /** The rumble's level now, 0 to 1 (tests). */
   rumbleLevel = 0;
 
   /** Sets the rumble's level, gliding there, and its fall to silence after `RUMBLE_HOLD` s if no snapshot comes. */
-  private rumbleTo(level: number): void {
+  private rumbleTo(level: number, bus = this.bus, t = bus?.ctx.currentTime ?? 0): void {
     this.rumbleLevel = level;
-    const bus = this.bus;
-    if (!bus || bus.ctx.state !== 'running') return;
+    if (!bus || (!this.offline && bus.ctx.state !== 'running')) return;
     if (!this.rumble) {
       if (level <= 0) return;
-      const ctx = bus.ctx;
-      const src = ctx.createBufferSource();
-      src.buffer = bus.noise;
-      src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = 110;
-      f.Q.value = 0.8;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      src.connect(f);
-      f.connect(gain);
-      gain.connect(bus.battle);
-      src.start();
-      this.rumble = gain;
+      this.rumble = makeRumble(bus);
     }
-    const t = bus.ctx.currentTime;
     const p = this.rumble.gain;
     p.cancelScheduledValues(t);
     p.setTargetAtTime(level * RUMBLE_GAIN, t, 0.4);

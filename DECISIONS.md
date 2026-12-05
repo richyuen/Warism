@@ -34,6 +34,10 @@ from AoC are tagged **[AoC-DEVIATION]**.
   The rumble's level is set by each snapshot and falls to silence 1.5 s after the last on its own (a pause, a hidden page, a
   load, a cut of the director); paused, muted, turned off ("Battle sounds") or hidden: no voice and the rumble at 0. No sim,
   worker or protocol change: the view's own fire and air marks.
+- **What R292d changed:** the room's echo is of unit energy and the convolver does not scale it (its own normalising left
+  the echo 60 dB down: 0.00015 RMS after a bell); the interface's share of it 0.03. The nuke is the loudest cue (RMS 0.072, the
+  next 0.060): a band of noise and a sawtooth under 400 Hz more, the death's bell and the capital's drums lower. A strike's hits
+  at T3 are its bombs: silent (`airSoundOf`), its mark heard once.
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 
