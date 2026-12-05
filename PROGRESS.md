@@ -292,3 +292,18 @@
   over the knee; war 63 %, death 92 %, nuke 98 % over it.
 - `soundRender` (8): the bass shares, tank over half, rifles under a tenth. By hand: `soundBattle1938` (nuke mix peak 0.903),
   `soundUi1938`, `sound1938`, `sound.test.ts` green.
+
+## 2026-12-05 — R296: tanks and rifles apart by size and space too (ADR-1219)
+
+- The user, after R295: "Needs more". The bass shares were 74 % and 0 % already; what was alike was size and place: a rifle burst
+  RMS 0.031 (half a tank gun's), both ringing about as long, both 0.3 into the room.
+- Rifles (`smallArms`): six snaps, high-passed at 3.9 to 4.2 kHz, and pops at 2.3 to 2.5 kHz (Q 1.2), all two fifths quieter:
+  RMS 0.018. Tank gun: the boom 0.85 s; a roll of three swells of low noise (320, 260, 220 Hz falling, at 0.06, 0.36, 0.64 s).
+  Lowpassed white noise keeps about 1 % of its energy under 300 Hz: the swells at gains 2, 1.4 and 1 (at 0.45 they were not
+  heard: the ring stayed 0.66 s). `BATTLE_WET` a share a sound: rifles 0.1, tank gun 0.5, artillery and ships 0.45, bombs 0.4.
+- The roll cost the mix: at the close gain 2.4 the war was 58 % over the fight and 2.26 % of it over the knee; 2.0: 62 %, 2.02 %;
+  1.8 with the swells: 2.04 %; 1.6: war 65 %, death 93 %, nuke 99 %, 1.82 %, the fight RMS 0.254 (0.116 before R294).
+- `sound.test.ts`: the close gain's bar was "2 or more" (R294's value); it meant louder than before (1): now "over 1", the
+  fight's loudness bar in `soundRender` the measure. The third swell first ended at 1.3 s, past a voice's 1.2 s bound: moved in.
+- `soundRender`: a tank gun three times a rifle burst's RMS (3.8) and ringing 0.5 s longer (0.92 against 0.36; `ringSeconds`).
+  By hand: `soundBattle1938` (nuke mix peak 0.900), `soundUi1938`, `sound1938` green.

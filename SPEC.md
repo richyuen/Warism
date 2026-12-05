@@ -2395,8 +2395,9 @@ builds).
   (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
   from the fire at T2 and closer, from the formations in contact at T1; nothing above 2,000 m/px, paused or hidden.
   The room's echo is of unit energy (`normalize` off, R292d); a strike's hits at T3 are silent, its bombs heard once (`airSoundOf`).
-  Each gun opens with a crack; a tank gun's, artillery's and ships' shells are heard landing as their tracers land; close fire up
-  to 2.4 ×; the battles a quarter as loud while a cue plays (`duckBattle`, R294). A tank gun is mostly bass, rifles none (R295).
+  Each gun opens with a crack; a tank gun's, artillery's and ships' shells are heard landing as their tracers land; close fire
+  louder; the battles a quarter as loud while a cue plays (`duckBattle`, R294). A tank gun is mostly bass, rifles none (R295);
+  rifles thin, quiet and dry, a tank gun rolling and echoing (`BATTLE_WET` by sound, R296); close fire up to 1.6 × since R296.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

@@ -305,15 +305,17 @@ export interface BattleHeard {
  */
 export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
   smallArms: [
-    { wave: 'noise', hz: 3000, at: 0, dur: 0.02, gain: 0.7, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 1400, at: 0, dur: 0.05, gain: 0.5, filter: 'bandpass', q: 0.8, attack: 0.001 },
-    { wave: 'noise', hz: 3200, at: 0.08, dur: 0.02, gain: 0.6, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 1300, at: 0.08, dur: 0.045, gain: 0.45, filter: 'bandpass', q: 0.8, attack: 0.001 },
-    { wave: 'noise', hz: 2900, at: 0.15, dur: 0.02, gain: 0.65, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 1500, at: 0.15, dur: 0.05, gain: 0.45, filter: 'bandpass', q: 0.8, attack: 0.001 },
-    { wave: 'noise', hz: 3100, at: 0.21, dur: 0.02, gain: 0.55, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 3000, at: 0.29, dur: 0.02, gain: 0.6, filter: 'highpass', attack: 0.0005 },
-    { wave: 'noise', hz: 1400, at: 0.29, dur: 0.05, gain: 0.4, filter: 'bandpass', q: 0.8, attack: 0.001 },
+    // Small and near (R296): thin snaps and pops high up, a rattle of six, dry; nothing under 1 kHz.
+    { wave: 'noise', hz: 4000, at: 0, dur: 0.015, gain: 0.45, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2400, at: 0, dur: 0.035, gain: 0.3, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 4200, at: 0.07, dur: 0.015, gain: 0.4, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2300, at: 0.07, dur: 0.03, gain: 0.28, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 3900, at: 0.13, dur: 0.015, gain: 0.42, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2500, at: 0.13, dur: 0.03, gain: 0.28, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 4100, at: 0.19, dur: 0.015, gain: 0.38, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 4000, at: 0.26, dur: 0.015, gain: 0.4, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 2400, at: 0.26, dur: 0.03, gain: 0.26, filter: 'bandpass', q: 1.2, attack: 0.001 },
+    { wave: 'noise', hz: 4200, at: 0.32, dur: 0.015, gain: 0.36, filter: 'highpass', attack: 0.0005 },
   ],
   cannon: [
     // The shot: a duller crack than a rifle's, a blast falling to the bass, a punch and a long low boom with its harmonics
@@ -321,7 +323,11 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
     { wave: 'noise', hz: 1500, at: 0, dur: 0.025, gain: 0.55, filter: 'highpass', attack: 0.0005 },
     { wave: 'noise', hz: 1600, to: 110, at: 0, dur: 0.3, gain: 0.459, attack: 0.001 },
     { wave: 'sine', hz: 190, to: 70, at: 0, dur: 0.09, gain: 0.51, attack: 0.001 },
-    { wave: 'sine', hz: 95, to: 38, at: 0, dur: 0.5, gain: 0.663, attack: 0.002 },
+    { wave: 'sine', hz: 95, to: 36, at: 0, dur: 0.85, gain: 0.663, attack: 0.002 },
+    // Its roll across the field (R296): three swells of low noise, each later, lower and softer, over a second.
+    { wave: 'noise', hz: 320, to: 90, at: 0.06, dur: 0.5, gain: 2, attack: 0.08 },
+    { wave: 'noise', hz: 260, to: 80, at: 0.36, dur: 0.55, gain: 1.4, attack: 0.12 },
+    { wave: 'noise', hz: 220, to: 70, at: 0.64, dur: 0.55, gain: 1, attack: 0.15 },
     { wave: 'sawtooth', hz: 72, to: 40, at: 0, dur: 0.4, gain: 0.306, lp: 260, attack: 0.002 },
     // The hit: a ring of steel, a crack, a crump and its thud.
     { wave: 'triangle', hz: 1180, to: 1050, at: 0.19, dur: 0.09, gain: 0.3, attack: 0.0005 },
@@ -368,8 +374,17 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
   ],
 };
 
-/** The battles' share of the room: far fire echoes. */
-export const BATTLE_WET = 0.3;
+/** Each battle sound's share of the room (R296: by size; a heavy gun's echo carries, rifles are near and dry). */
+export const BATTLE_WET: Readonly<Record<BattleSound, number>> = {
+  smallArms: 0.1,
+  cannon: 0.5,
+  shell: 0.45,
+  naval: 0.45,
+  torpedo: 0.3,
+  dogfight: 0.3,
+  bombs: 0.4,
+  flak: 0.3,
+};
 /** Of a snapshot's voices this many at most; and over any second this many (R292c). */
 export const BATTLE_VOICES_AT_ONCE = 8;
 export const BATTLE_VOICES_A_SECOND = 24;
@@ -382,7 +397,7 @@ export const RUMBLE_FAR_M = 2000;
 const WEIGHT: Readonly<Record<BattleSound, number>> = { naval: 7, bombs: 6, shell: 5, torpedo: 4, cannon: 3, flak: 2, dogfight: 1, smallArms: 0 };
 
 /** The battle's gain at its closest (R294, the user's ask: louder close fire; 1 before). */
-export const BATTLE_CLOSE_GAIN = 2.4;
+export const BATTLE_CLOSE_GAIN = 1.6;
 
 /** The battle's gain at `m` m/px: 0 above `BATTLE_FAR_M`, 0.35 there, `BATTLE_CLOSE_GAIN` at `BATTLE_CLOSE_M` and closer. */
 export function battleGain(m: number): number {

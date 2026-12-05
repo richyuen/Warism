@@ -376,7 +376,7 @@ export class Sound {
 
   /** A battle's sound rendered so, at the loudest zoom (R292c). */
   renderBattle(s: BattleSound): Promise<Rendered> {
-    return renderOffline(BATTLE_NOTES[s], BATTLE_WET);
+    return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s]);
   }
 
   /** A cue with no room: what the echo adds is the difference (R292d). */
@@ -457,7 +457,7 @@ export class Sound {
         const k = BATTLE_SOUNDS[v.kind]!;
         const vary = variationOf(hash2(this.battlePlays++, 0xba7));
         const t0 = at + 0.01 + Math.max(0, (v.at - b.now) / 1000);
-        playNotes(bus, BATTLE_NOTES[k], t0, bus.battle, BATTLE_WET, vary.pitch, g * vary.gain, v.pan * 2 - 1);
+        playNotes(bus, BATTLE_NOTES[k], t0, bus.battle, BATTLE_WET[k], vary.pitch, g * vary.gain, v.pan * 2 - 1);
         this.recent.push(v.at);
         this.battleVoices++;
       }

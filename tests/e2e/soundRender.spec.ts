@@ -151,20 +151,47 @@ function bassShare(left: readonly number[], rate: number, hz: number): number {
   return all > 0 ? low / all : 0;
 }
 
-// R295 (the user's of 5 December 2026: "I can't really distinguish tanks from infantry"): a tank gun is mostly bass, a rifle's
+// R295, R296 (the user's of 5 December 2026: "I can't really distinguish tanks from infantry"): a tank gun is mostly bass, a rifle's
 // burst hardly any: their shares of energy under 250 Hz far apart.
-test('sound: a tank gun is heard apart from rifles, by its bass (R295)', async ({ page }) => {
+test('sound: a tank gun is heard apart from rifles, by its bass, size and ring (R295, R296)', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
   const share = new Map<string, number>();
+  const loud = new Map<string, number>();
+  const ring = new Map<string, number>();
   for (const s of ['smallArms', 'cannon', 'shell', 'naval'] as const) {
     const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
     share.set(s, bassShare(r.left, r.sampleRate, 250));
+    loud.set(s, measure(r, notesSeconds(BATTLE_NOTES[s])).rms);
+    ring.set(s, ringSeconds(r.left, r.sampleRate));
   }
-  process.stderr.write([...share].map(([s, v]) => `${s}: ${(v * 100).toFixed(1)} % under 250 Hz`).join('\n') + '\n');
+  process.stderr.write(
+    [...share].map(([s, v]) => `${s}: ${(v * 100).toFixed(1)} % under 250 Hz, rms ${loud.get(s)!.toFixed(4)}, rings ${ring.get(s)!.toFixed(2)} s`).join('\n') + '\n',
+  );
   expect(share.get('cannon')!).toBeGreaterThan(0.5);
   expect(share.get('smallArms')!).toBeLessThan(0.1);
+  // R296 (the user's "needs more" after R295): apart by size too: a tank gun three times a rifle burst's loudness or more, and
+  // ringing (over a tenth of its peak, in 20 ms windows) half a second longer or more.
+  expect(loud.get('cannon')!).toBeGreaterThan(3 * loud.get('smallArms')!);
+  expect(ring.get('cannon')!).toBeGreaterThan(ring.get('smallArms')! + 0.5);
 });
+
+/** Until when `left` is over a tenth of its loudest 20 ms (RMS of each 20 ms window): how long a sound rings, its echo with it. */
+function ringSeconds(left: readonly number[], rate: number): number {
+  const w = Math.round(0.02 * rate);
+  const levels: number[] = [];
+  for (let i = 0; i + w <= left.length; i += w) {
+    let e = 0;
+    for (let j = i; j < i + w; j++) e += left[j]! * left[j]!;
+    levels.push(Math.sqrt(e / w));
+  }
+  const top = Math.max(...levels);
+  let last = 0;
+  levels.forEach((l, i) => {
+    if (l > top / 10) last = i;
+  });
+  return ((last + 1) * w) / rate;
+}
 
 test('sound: the rumble is heard (R292d)', async ({ page }) => {
   test.setTimeout(60_000);

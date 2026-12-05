@@ -404,10 +404,11 @@ describe('sound cues (PLAN 3.12d)', () => {
   it('a battle is louder as the camera comes down, silent at world zoom; the heaviest of more than the cap are heard', () => {
     expect(battleGain(BATTLE_FAR_M * 1.01)).toBe(0);
     expect(battleGain(BATTLE_FAR_M)).toBeCloseTo(0.35, 9);
-    // R294: louder close (1 before).
+    // R294: louder close (1 before; 2.4 at R294, 1.6 since R296 paid for a tank gun's longer roll: the fight's loudness is
+    // soundRender's bar).
     expect(battleGain(BATTLE_CLOSE_M)).toBeCloseTo(BATTLE_CLOSE_GAIN, 9);
     expect(battleGain(1)).toBe(BATTLE_CLOSE_GAIN);
-    expect(BATTLE_CLOSE_GAIN).toBeGreaterThanOrEqual(2);
+    expect(BATTLE_CLOSE_GAIN).toBeGreaterThan(1);
     expect(battleGain(100)).toBeGreaterThan(battleGain(300));
     // The rumble: at T2 from the fire, at T1 from the formations in contact (half at most), none at world zoom.
     expect(rumbleOf(RUMBLE_FAR_M * 1.01, 100, 100)).toBe(0);

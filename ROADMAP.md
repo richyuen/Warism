@@ -178,6 +178,16 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundRender` (8: tank gun 74 % under 250 Hz, rifles 0 %, artillery 70 %, ships' guns 69 %; the fight RMS 0.237, 1.47 %
     over the knee; war 63 %, death 92 %, nuke 98 % over it; tank gun RMS 0.068 against the nuke's 0.092), `soundBattle1938`
     (the mix with a nuke peak 0.903), `soundUi1938`, `sound1938`, `sound.test.ts` (16) green.
+- [x] R296 **Tanks and rifles apart by size and space too** (the user's "Needs more" of 5 December 2026, after R295). Bass
+  alone was at its end (74 % against 0 %). Rifles small, near and dry: six thin snaps over 2 kHz, two fifths quieter, a tenth
+  of the room; a tank gun big and far-carrying: a longer boom, a roll of three swells of low noise over a second, half its sound
+  to the room (`BATTLE_WET` by sound). The close gain 2.4 to 1.6 to pay for the roll. AT: a tank gun over half its energy under
+  250 Hz, rifles under a tenth (R295); a tank gun three times a rifle burst's loudness or more, and ringing (over a tenth of its
+  loudest 20 ms) half a second longer or more; R294's bars held (the fight louder than before R294 by a quarter, under 2 % over
+  the knee, the news over it at 60 % or more, a voice under the nuke's loudness, a voice's notes over by 1.2 s).
+  - Done: `soundRender` (8: rifles RMS 0.018, ring 0.36 s; tank gun 0.069, 0.92 s, 69 % bass; the fight RMS 0.254, 1.82 % over
+    the knee; war 65 %, death 93 %, nuke 99 % over it), `soundBattle1938` (the nuke mix peak 0.900), `soundUi1938`, `sound1938`,
+    `sound.test.ts` (16; the close gain's bar "over 1", what R294 meant, was "2 or more") green.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

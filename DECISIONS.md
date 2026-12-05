@@ -46,6 +46,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   duck the war was a third of its level under a close fight. A hit is at its weapon's tracer flight (fixed by weapon).
 - **What R295 changed (the user's, "I can't really distinguish tanks from infantry"):** a tank gun is told by its bass: most
   of its energy under 250 Hz (74 %), a rifle's none, with harmonics a laptop's speaker plays (a sawtooth under 260 Hz).
+- **What R296 changed (the user's "Needs more"):** apart by size and place as well: rifles thin, quiet (a fourth of a tank gun's
+  loudness) and dry (a tenth to the room); a tank gun rolls on for most of a second and half of it goes to the room
+  (`BATTLE_WET` is a share a sound). The close gain went back to 1.6 (R294's 2.4) to leave the news room over the roll.
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 
