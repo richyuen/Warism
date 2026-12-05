@@ -220,3 +220,43 @@ export function variationOf(h: number): { pitch: number; gain: number } {
   const b = (h >>> 16) / 65535;
   return { pitch: Math.pow(2, ((a * 2 - 1) * DETUNE_CENTS) / 1200), gain: 1 - b * GAIN_SPREAD };
 }
+
+/**
+ * The interface's sounds (ROADMAP R292b), on a channel of their own the settings can turn off: a press of a button, a
+ * formation or nation selected, an order given, an order refused. Short and quiet under the news; the louder first:
+ * of two within `UI_GAP` seconds the second is heard only when it is louder (a press that selects is the select).
+ */
+export const UI_SOUNDS = ['refused', 'order', 'select', 'click'] as const;
+export type UiSound = (typeof UI_SOUNDS)[number];
+export const UI_GAP = 0.08;
+
+/**
+ * - refused: two low buzzes falling a semitone, a filtered square;
+ * - order: a radio's acknowledgement, two quick rising blips and a squelch of noise;
+ * - select: a soft rising tick;
+ * - click: a short tick of filtered noise and a high pip.
+ */
+export const UI_NOTES: Readonly<Record<UiSound, readonly Note[]>> = {
+  refused: [
+    { wave: 'square', hz: 196, at: 0, dur: 0.1, gain: 0.35, lp: 900, attack: 0.004 },
+    { wave: 'square', hz: 185, at: 0.12, dur: 0.16, gain: 0.35, lp: 900, attack: 0.004 },
+  ],
+  order: [
+    { wave: 'noise', hz: 2600, at: 0, dur: 0.05, gain: 0.18, filter: 'bandpass', q: 1.5, attack: 0.002 },
+    { wave: 'sine', hz: 880, at: 0.03, dur: 0.06, gain: 0.3, attack: 0.003 },
+    { wave: 'sine', hz: 1318.5, at: 0.1, dur: 0.09, gain: 0.3, attack: 0.003 },
+  ],
+  select: [
+    { wave: 'triangle', hz: 660, to: 880, at: 0, dur: 0.07, gain: 0.25, attack: 0.003 },
+    { wave: 'sine', hz: 1760, at: 0.02, dur: 0.05, gain: 0.08, attack: 0.002 },
+  ],
+  click: [
+    { wave: 'noise', hz: 3200, at: 0, dur: 0.035, gain: 0.7, filter: 'bandpass', q: 1.5, attack: 0.001 },
+    { wave: 'sine', hz: 1800, at: 0, dur: 0.035, gain: 0.2, attack: 0.001 },
+  ],
+};
+
+/** Whether interface sound `s` sounds at `now` (seconds) after `last` at `lastAt`. */
+export function uiSounds(s: UiSound, now: number, last: UiSound | null, lastAt: number): boolean {
+  return last === null || now - lastAt >= UI_GAP || UI_SOUNDS.indexOf(s) < UI_SOUNDS.indexOf(last);
+}

@@ -123,10 +123,12 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   cue differ by up to 30 cents and 15 % in gain, its chord kept; the volume and the mute are the master gain's.
   - Done: `soundRender.spec.ts` (8 cues: peaks 0.20 to 0.62, RMS 0.024 to 0.075, silent 0.66 to 1.66 s after the start),
     `sound.test.ts` (10), `sound1938` green.
-- [ ] R292b **The interface answers**: a button's press, a formation selected, an order given and an order refused each have a short
+- [x] R292b **The interface answers**: a button's press, a formation selected, an order given and an order refused each have a short
   sound of their own, on a channel the settings can turn off. AT: each rendered as R292a's; a press of every button of the HUD's bar
   sounds once; an order of a formation sounds the order, a refused one the refusal, within the message that tells it; none reaches
   `asked` or `sounded` (the news's).
+  - Done: `soundUi1938.spec.ts` (6 presses 6 clicks, a select, an order, a refused Breakthrough, off in the settings), `soundRender`
+    (4: peaks 0.04 to 0.21, RMS 0.009 to 0.035, silent by 0.5 s), `sound.test.ts` (11).
 - [ ] R292c **The battles in view are heard**: the fire on screen (small arms, cannon, artillery, ships' guns, torpedoes) and the air
   war (dogfights, bombs, flak), louder as the camera comes down, panned by where on the screen, a rumble under it as many fire; at T1
   a distant rumble of the formations in contact; silent at world zoom and when paused. AT: voices at once and a second capped,
@@ -139,6 +141,10 @@ release, and its cost as guessed. Not a batch: "continue" takes none and the cri
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
+
+- **`reviewBatch1938` "the played nation's war is on the row of banners" is red on `main`** (seen at R292b, 5 December 2026; red
+  on HEAD 7c4ff2fd alone and in a run of three): the row shows 2 banners where it expects 3 at 1400 × 800, five wars on. A player
+  may see one war fewer on the row; or the test's bar is stale since the banners changed (R277 to R281). Cost: an hour to read.
 
 - **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290, 4 December 2026; since
   `release-2026-11-19`, R152): a hero's counter still easing to its place when the counters go (the change to T1) leaves

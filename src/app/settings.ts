@@ -20,6 +20,7 @@ export const VOLUMES = [0.25, 0.5, 0.75, 1] as const;
 const KEY_UNIT = 'warsim.unitScale';
 const KEY_VOLUME = 'warsim.volume';
 const KEY_MUTED = 'warsim.muted';
+const KEY_UI_SOUNDS = 'warsim.uiSounds';
 /** '0' when a nuclear strike does not pause the game (PLAN 6.6a); it does by default. */
 const KEY_NUKE_PAUSE = 'warsim.nukePause';
 /** '0' when a player's order over the sea goes without an escort (ROADMAP R17d); it has one by default. */
@@ -86,6 +87,8 @@ export class Settings {
   readonly unitScale = signal(load(KEY_UNIT, UNIT_SCALES, 1));
   readonly volume = signal(load(KEY_VOLUME, VOLUMES, 0.5));
   readonly muted = signal(loadFlag(KEY_MUTED));
+  /** The interface's sounds: a press, a selection, an order, a refusal (ROADMAP R292b). */
+  readonly uiSounds = signal(loadText(KEY_UI_SOUNDS) !== '0');
   /** A nuclear strike pauses the game (PLAN 6.6a). */
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
   /** A player's order over the sea takes a warfleet to escort its transports (ROADMAP R17d). */
@@ -127,6 +130,12 @@ export class Settings {
     this.apply();
   }
 
+  setUiSounds(v: boolean): void {
+    this.uiSounds.value = v;
+    store(KEY_UI_SOUNDS, v ? '1' : '0');
+    this.apply();
+  }
+
   setNukePause(v: boolean): void {
     this.nukePause.value = v;
     store(KEY_NUKE_PAUSE, v ? '1' : '0');
@@ -150,6 +159,7 @@ export class Settings {
     if (this.sound) {
       this.sound.volume = this.volume.value;
       this.sound.muted = this.muted.value;
+      this.sound.uiOn = this.uiSounds.value;
     }
     if (this.view) {
       this.view.unitScale = this.unitScale.value;

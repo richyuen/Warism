@@ -184,3 +184,16 @@
 - `sound.test.ts` (10): the fake context makes the new nodes; the war's notes by source and filter; the volume read at the master
   (its notes' gains unchanged by it); the cooldown (a run of capitals held, a war at once); the variation.
 - By hand: `sound1938`, `soundRender` green.
+
+## 2026-12-05 — R292b: the interface answers (ADR-1219)
+
+- `shared/sound.ts`: `UI_SOUNDS`, `UI_NOTES` (a refusal's two low buzzes, an order's radio blips, a select's tick up, a click),
+  `uiSounds` (80 ms, the louder through). `app/sound.ts`: the `ui` channel, `Sound.ui`, `uiOn`, `uiAsked`, `uiSounded`,
+  `renderUi`. `game.tsx`: one capture listener on clicks of controls; `SimClient.onCommands` (new) for an order sent;
+  `onRefused` and an order's news `refused`; the selected formation, nation and played selection. Settings: "Interface sounds".
+- `soundUi1938.spec.ts` (new, 1): six presses of the bar six clicks, all reaching the context; a formation selected; an order
+  sent; Breakthrough for Germany at peace refused; the news's `asked` and `sounded` untouched; off in the settings, on again.
+- `soundRender.spec.ts` (2): the four rendered: refused 0.214 peak / 0.035 RMS, order 0.155 / 0.023, select 0.044 / 0.009,
+  click 0.081 / 0.011 (the click's first draft 0.003 RMS, too quiet: raised). Loudness read from the notes' start, 10 ms in.
+- `sound.test.ts` (11). By hand: `settings1938`, `sound1938` green; `reviewBatch1938`'s banner test red on HEAD as well:
+  filed in ROADMAP's list.

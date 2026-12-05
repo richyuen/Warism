@@ -2389,6 +2389,8 @@ builds).
   by the first press; `__warsim.sound` records them. Notes are oscillators or filtered noise (R292a, ADR-1219); every one goes
   through a room's echo (`CUE_WET`), the master gain (the volume; 0 muted) and a compressor. A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
+  The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
+  an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

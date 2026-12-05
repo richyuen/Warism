@@ -9,7 +9,7 @@
  * through a compressor to the speakers, so that cues over one another do not clip.
  */
 import { hash2 } from '../render/hash';
-import { ATTACK, CUE_NOTES, CUE_WET, cueOfTicker, cueSounds, variationOf, type Cue, type Heard, type Note } from '../shared/sound';
+import { ATTACK, CUE_NOTES, CUE_WET, cueOfTicker, cueSounds, UI_NOTES, uiSounds, variationOf, type Cue, type Heard, type Note, type UiSound } from '../shared/sound';
 import type { TickerRow } from '../shared/history';
 
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
@@ -23,6 +23,8 @@ const ASKED_KEPT = 32;
 export const MASTER = 0.35;
 /** The room's echo: this long, falling by 60 dB over it. */
 export const ROOM_SECONDS = 1.6;
+/** The interface's sounds in the room: hardly (R292b). */
+const UI_WET = 0.08;
 /** The noise every noise note plays a stretch of, in seconds. */
 const NOISE_SECONDS = 2;
 
@@ -36,6 +38,8 @@ export interface Bus {
   master: GainNode;
   room: ConvolverNode;
   cues: GainNode;
+  /** The interface's channel (R292b): 0 when the settings turn its sounds off. */
+  ui: GainNode;
   noise: AudioBuffer;
 }
 
@@ -71,7 +75,9 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   room.connect(master);
   const cues = ctx.createGain();
   cues.connect(master);
-  return { ctx, master, room, cues, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
+  const ui = ctx.createGain();
+  ui.connect(master);
+  return { ctx, master, room, cues, ui, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
 }
 
 /**
@@ -172,6 +178,13 @@ export class Sound {
   /** The last cue of the news let through, and when (seconds of `clock`). */
   private lastCue: Cue | null = null;
   private lastAt = -Infinity;
+  /** The interface's sounds asked for, the newest last, and how many reached the context (R292b). */
+  readonly uiAsked: UiSound[] = [];
+  uiSounded = 0;
+  /** The interface's sounds are heard (R292b; the settings' "Interface sounds"). */
+  uiOn = true;
+  private lastUi: UiSound | null = null;
+  private lastUiAt = -Infinity;
 
   constructor(
     private readonly make: () => SoundContext = () => new AudioContext(),
@@ -231,6 +244,29 @@ export class Sound {
   /** A cue rendered offline at full volume (tests and the evidence's recordings, R292a). */
   renderCue(cue: Cue): Promise<Rendered> {
     return renderOffline(CUE_NOTES[cue], CUE_WET[cue]);
+  }
+
+  /** An interface sound rendered so (R292b). */
+  renderUi(s: UiSound): Promise<Rendered> {
+    return renderOffline(UI_NOTES[s], UI_WET);
+  }
+
+  /**
+   * An interface sound (R292b): a press, a selection, an order, a refusal. Not the news's: neither `asked` nor
+   * `sounded` counts it. Of two within `UI_GAP` the second only when louder.
+   */
+  ui(s: UiSound): void {
+    if (this.mute || !this.uiOn) return;
+    const now = this.clock();
+    if (!uiSounds(s, now, this.lastUi, this.lastUiAt)) return;
+    this.lastUi = s;
+    this.lastUiAt = now;
+    this.uiAsked.push(s);
+    if (this.uiAsked.length > ASKED_KEPT) this.uiAsked.shift();
+    const bus = this.bus;
+    if (!bus || bus.ctx.state !== 'running') return;
+    playNotes(bus, UI_NOTES[s], bus.ctx.currentTime + 0.005, bus.ui, UI_WET);
+    this.uiSounded++;
   }
 
   play(cue: Cue): void {

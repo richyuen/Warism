@@ -378,6 +378,7 @@ export class SimClient {
   /** Queues `cmd`; with `now` it is applied at once (between ticks; God Mode UI). `act`: a God Mode act's, undoable (R81b). */
   command(cmd: Command, now = false, act?: number): void {
     this.actBegun(act);
+    for (const l of this.commandListeners) l([cmd]);
     this.send({ type: 'cmd', cmd, ...(now ? { now } : {}), ...(act !== undefined ? { act } : {}) });
   }
 
@@ -389,6 +390,7 @@ export class SimClient {
 
   commands(cmds: Command[], now = false, act?: number): void {
     this.actBegun(act);
+    for (const l of this.commandListeners) l(cmds);
     this.send({ type: 'cmds', cmds, ...(now ? { now } : {}), ...(act !== undefined ? { act } : {}) });
   }
 
@@ -408,6 +410,13 @@ export class SimClient {
     if (act === undefined || act === this.lastAct) return;
     this.lastAct = act;
     for (const l of this.actListeners) l(act);
+  }
+
+  private readonly commandListeners = new Set<(cmds: readonly Command[]) => void>();
+  /** The commands this page sends, as it sends them (ROADMAP R292b: an order's sound). */
+  onCommands(l: (cmds: readonly Command[]) => void): () => void {
+    this.commandListeners.add(l);
+    return () => this.commandListeners.delete(l);
   }
 
   /** A God Mode act begins, before its first command is sent (R84i: the map's labels as they stand are kept for its Undo). */

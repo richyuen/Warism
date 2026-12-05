@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MASTER, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { TICKER_KINDS, type TickerRow } from '../../src/shared/history';
-import { COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, variationOf } from '../../src/shared/sound';
+import { COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 
 // PLAN 3.12d AT (critic R3-B6): a cue is asked for on a declaration of war. No audio runs in
@@ -90,8 +90,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the master, the cues' channel. */
-const BUS_GAINS = 2;
+/** The graph's own gains before the first note's: the master, the cues' channel, the interface's (R292b). */
+const BUS_GAINS = 3;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -216,7 +216,7 @@ describe('sound cues (PLAN 3.12d)', () => {
       sound.volume = volume;
       sound.unlock();
       sound.play('war');
-      // The master, the cues' channel, the room's send, then a gain a note.
+      // The master, the channels, the room's send, then a gain a note.
       return { master: sound.masterGain!, notes: made.peaks.slice(BUS_GAINS + 1) };
     };
     const full = peaks(1);
@@ -339,5 +339,47 @@ describe('sound cues (PLAN 3.12d)', () => {
       expect(CUE_WET[cue]).toBeLessThanOrEqual(CUE_WET.peace);
       expect(CUE_WET[cue]).toBeGreaterThanOrEqual(CUE_WET.town);
     }
+  });
+
+  // ROADMAP R292b: the interface's sounds.
+  it('an interface sound is short, its own channel, never the news, louder ones first, and can be turned off', () => {
+    for (const u of UI_SOUNDS) {
+      expect(UI_NOTES[u].length, u).toBeGreaterThanOrEqual(2);
+      for (const n of UI_NOTES[u]) {
+        expect(n.at + n.dur, u).toBeLessThanOrEqual(0.3);
+        expect(n.gain, u).toBeGreaterThan(0);
+        expect(n.gain, u).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(new Set(UI_SOUNDS.map((u) => JSON.stringify(UI_NOTES[u]))).size).toBe(UI_SOUNDS.length);
+    // A press that selects: the select after the click, at once; a click after a select within the gap: not.
+    expect(uiSounds('select', 1, 'click', 0.99)).toBe(true);
+    expect(uiSounds('click', 1, 'select', 1 - UI_GAP / 2)).toBe(false);
+    expect(uiSounds('click', 1, 'select', 1 - UI_GAP * 1.01)).toBe(true);
+    expect(uiSounds('refused', 1, 'order', 1)).toBe(true);
+
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.ui('click');
+    t = 0.01;
+    sound.ui('click');
+    sound.ui('order');
+    t = 0.02;
+    sound.ui('refused');
+    expect(sound.uiAsked).toEqual(['click', 'order', 'refused']);
+    expect(sound.uiSounded).toBe(3);
+    expect(made.oscillators.length).toBe(UI_NOTES.click.length + UI_NOTES.order.length + UI_NOTES.refused.length);
+    expect(sound.asked).toEqual([]);
+    expect(sound.sounded).toBe(0);
+    // Off, or muted: nothing.
+    t = 1;
+    sound.uiOn = false;
+    sound.ui('click');
+    sound.uiOn = true;
+    sound.muted = true;
+    sound.ui('click');
+    expect(sound.uiAsked.length).toBe(3);
   });
 });

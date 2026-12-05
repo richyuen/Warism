@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import type { Rendered } from '../../src/app/sound';
-import { CUES, cueSeconds } from '../../src/shared/sound';
+import { CUES, cueSeconds, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -26,11 +26,13 @@ export function measure(r: Rendered, over: number): Measure {
   let peak = 0;
   let sum = 0;
   let last = 0;
-  const n = Math.min(r.left.length, Math.round(over * r.sampleRate));
+  // A render starts its notes 10 ms in (`renderOffline`): the loudness is read over the notes from there.
+  const from = Math.round(0.01 * r.sampleRate);
+  const n = Math.min(r.left.length - from, Math.round(over * r.sampleRate));
   for (let i = 0; i < r.left.length; i++) {
     const v = Math.max(Math.abs(r.left[i]!), Math.abs(r.right[i]!));
     peak = Math.max(peak, v);
-    if (i < n) sum += r.left[i]! * r.left[i]!;
+    if (i >= from && i < from + n) sum += r.left[i]! * r.left[i]!;
     if (v > 0.001) last = i;
   }
   return { peak, rms: Math.sqrt(sum / Math.max(1, n)), tail: last / r.sampleRate };
@@ -75,6 +77,26 @@ test('sound: every cue through the whole graph is heard, never clips and is over
     expect(m.rms, cue).toBeGreaterThan(0.01);
     // Its notes, the echo after them (1.6 s), and no more.
     expect(m.tail, cue).toBeLessThanOrEqual(cueSeconds(cue) + 1.7);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
+test('sound: every interface sound is heard, short, under the news and never clips (R292b)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) mkdirSync(dir, { recursive: true });
+  const rows: string[] = [];
+  for (const s of UI_SOUNDS) {
+    const r = await page.evaluate((u) => window.__warsim!.sound.renderUi(u), s);
+    const m = measure(r, notesSeconds(UI_NOTES[s]));
+    rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
+    if (dir) writeFileSync(path.join(dir, `ui-${s}.wav`), wav(r));
+    expect(m.peak, s).toBeLessThan(0.3);
+    expect(m.rms, s).toBeGreaterThan(0.005);
+    // A press is over before the next can come: within 0.3 s, its echo with it, at most 0.6 s.
+    expect(notesSeconds(UI_NOTES[s]), s).toBeLessThanOrEqual(0.3);
+    expect(m.tail, s).toBeLessThanOrEqual(0.6);
   }
   process.stderr.write(rows.join('\n') + '\n');
 });

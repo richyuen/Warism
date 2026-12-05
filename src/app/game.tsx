@@ -32,6 +32,10 @@ import { CENTRE_PANELS, parseViewAfterLoss, VIEW_AFTER_LOSS, type ViewAfterLoss 
 /** The keys of the map modes, in the order of the button (PLAN 7.4f1). */
 /** Each top-centre panel's flag on the HUD. */
 const CENTRE_SIGNALS = { charts: 'showCharts', history: 'showHistory', relations: 'showRelations', settings: 'showSettings', editor: 'showEditor' } as const;
+/** What a press sounds on (ROADMAP R292b): the controls of the panels and bars, not the map. */
+const PRESSED = 'button, select, summary, [role="tab"], [role="button"], input[type="checkbox"], input[type="radio"]';
+/** A player's order of a formation or a wing (R292b): its sound as it is sent. */
+const ORDER_KINDS: ReadonlySet<string> = new Set(['moveFormation', 'wingMission', 'paradrop', 'wingRebase']);
 const MODE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
 
 export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement | null, params: URLSearchParams, scenarioId: ScenarioId): Promise<void> {
@@ -400,6 +404,37 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   }
   for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.unlock(), { capture: true });
   sim.onStats((m) => sound.onTicker(m.ticker, m.world, m.news));
+  // The interface's sounds (ROADMAP R292b): a press of a control, an order of a formation or a wing sent, a refusal
+  // told, a formation or nation selected, or more of the played nation's formations.
+  window.addEventListener('click', (e) => {
+    const el = e.target instanceof Element ? e.target.closest(PRESSED) : null;
+    if (el && !(el as HTMLButtonElement).disabled) sound.ui('click');
+  }, { capture: true });
+  sim.onCommands((cmds) => {
+    if (cmds.some((c) => ORDER_KINDS.has(c.kind))) sound.ui('order');
+  });
+  sim.onRefused(() => sound.ui('refused'));
+  sim.onOrderNews((n) => {
+    if (n.kind === 'refused') sound.ui('refused');
+  });
+  const selectSound = (s: { value: number }): void => {
+    let before = s.value;
+    effect(() => {
+      const now = s.value;
+      if (now !== before && now !== 0) sound.ui('select');
+      before = now;
+    });
+  };
+  selectSound(hud.formation);
+  selectSound(hud.selected);
+  if (player) {
+    let had = player.selectedCount.peek();
+    effect(() => {
+      const n = player.selectedCount.value;
+      if (n > had) sound.ui('select');
+      had = n;
+    });
+  }
   const settings = new Settings(view, sound);
   if (player) player.escort = () => settings.escort.peek();
   // The nuclear alert (PLAN 6.6a): each new strike's banner (PLAN 7.109a), and a pause when the

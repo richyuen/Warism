@@ -15,6 +15,8 @@ export interface SettingsPanelProps {
   volume: number;
   volumes: readonly number[];
   muted: boolean;
+  /** The interface's sounds (ROADMAP R292b). */
+  uiSounds: boolean;
   nukePause: boolean;
   /** How units are drawn (PLAN 7.174): countryballs or classic. */
   unitLook: UnitLook;
@@ -36,6 +38,7 @@ export interface SettingsPanelProps {
   onUnitScale: (v: number) => void;
   onVolume: (v: number) => void;
   onMuted: (v: boolean) => void;
+  onUiSounds: (v: boolean) => void;
   onNukePause: (v: boolean) => void;
   onUnitLook: (v: UnitLook) => void;
   onScreenshot: () => void;
@@ -52,7 +55,7 @@ export interface SettingsPanelProps {
  * random seed). Speed and pause persist on their own
  * (bottom bar).
  */
-export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, muted, nukePause, unitLook, seed, options, nationsRange, sizes, defaultSize, diplomacy, heroes, fixedSeed, onUiScale, onUnitScale, onVolume, onMuted, onNukePause, onUnitLook, onScreenshot, onNewGame, onMenu, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, muted, uiSounds, nukePause, unitLook, seed, options, nationsRange, sizes, defaultSize, diplomacy, heroes, fixedSeed, onUiScale, onUnitScale, onVolume, onMuted, onUiSounds, onNukePause, onUnitLook, onScreenshot, onNewGame, onMenu, onClose }: SettingsPanelProps) {
   const pct = (v: number): string => `${Math.round(v * 100)}%`;
   // The main menu asks first (R156, critic runs 75-76: one tap on a phone left the game).
   const [leaving, setLeaving] = useState(false);
@@ -109,6 +112,10 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
       <label class="form-row">
         <span class="form-name">{t('settings.mute')}</span>
         <input type="checkbox" data-testid="settings-mute" checked={muted} onChange={(e) => onMuted((e.currentTarget as HTMLInputElement).checked)} />
+      </label>
+      <label class="form-row">
+        <span class="form-name">{t('settings.uiSounds')}</span>
+        <input type="checkbox" data-testid="settings-ui-sounds" checked={uiSounds} disabled={muted} onChange={(e) => onUiSounds((e.currentTarget as HTMLInputElement).checked)} />
       </label>
       <label class="form-row">
         <span class="form-name">{t('settings.nukePause')}</span>

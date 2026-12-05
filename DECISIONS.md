@@ -19,6 +19,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
   sounded, as before; the settings' volume preview is not held.
 - **The variation (R292a):** each cue played is detuned by up to ±30 cents and its gain lowered by up to 15 %, every note alike,
   from a hash of the count of cues played (no `Math.random`).
+- **The interface (R292b):** four sounds on a channel of their own (`UI_NOTES`): a press of a control (a button, a select, a tab,
+  a box: one listener on the page's clicks, not the map's), a formation or nation selected (or more of the played nation's), an
+  order of a formation or a wing as it is sent (`SimClient.onCommands`), a refusal as it is told (`onRefused`, an order's news
+  `refused`). Of two within 80 ms the second only when louder (`uiSounds`: refused, order, select, click). Neither `asked` nor
+  `sounded` counts them (`uiAsked`, `uiSounded`); the settings' "Interface sounds" (on by default) turns them off.
 - **The bound:** a cue's notes are over by 1.5 s as before (`sound.test.ts`); the echo rings up to 1.6 s after them. Measured
   through the whole graph offline (`soundRender.spec.ts`): silent (−60 dB) 0.66 to 1.66 s after a cue's start.
 
