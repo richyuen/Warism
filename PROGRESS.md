@@ -410,3 +410,9 @@
   at 0.5, and the replay's wars seldom meet in battle (Germany, Britain, the Soviet Union 0.5 to 0.67 a year in 1940 to
   1945). Watching, the war led every day of 1942 to 1944 already. At war it is now 0.5 + half the world's: played as Germany
   or Britain the war leads every day of 1940 to 1944. `musicTension.ts` gains the days each year the war leads.
+
+## 2026-12-06 — R305: the music louder
+
+- The user: too quiet, even on a PC. At the first volumes (the sound's 50 %) each layer was 0.015 to 0.017 RMS. Twice the
+  gain: 0.029 to 0.035, peaks at most 0.53 at full, the news over it as before. `soundRender.spec.ts` 11 of 11, its floor
+  at the first volumes raised to 0.025.

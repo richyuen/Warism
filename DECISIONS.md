@@ -108,6 +108,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   echo) so that its echo follows its volume and duck; its duck is to 0.35 under a cue. Its part of the graph is made when it is
   first turned on, not at the press: with the music off the graph is as it was. `Note.release` (held, then a straight fall) and
   `Note.lpTo` (a lowpass opening) are new, for its pads and brass. `npm run bench -- G --music` plays it through the stages.
+- **Addendum (the user's report, 6 December 2026, R305):** "the music is too quiet, even on PC." `MUSIC_GAIN` 1.1, twice:
+  each layer 0.059 to 0.069 RMS at full volume (peaks at most 0.53), 0.029 to 0.035 at the settings' first volumes, about
+  the quieter cues' level; the news still 88 to 97 % of its level over it (its duck to 0.35 unchanged).
 
 ## ADR-1219 · 2026-12-05 · accepted (the user's decision) · R292: the sound, richer, mixed, the interface's and the battles'
 

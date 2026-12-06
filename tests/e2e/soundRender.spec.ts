@@ -271,10 +271,11 @@ test('sound: the music, each layer and its mix by tension, is heard and never cl
     expect(m.peak, name).toBeLessThan(0.99);
     expect(m.rms, name).toBeGreaterThan(0.01);
     writeWav(`music-${name}`, r);
-    // At the settings' first volumes (the sound's 50 %, the music's full): still heard.
+    // At the settings' first volumes (the sound's 50 %, the music's full): still heard; R305 (the user's report: too quiet,
+    // even on a desk): at 0.025 or more, R297's music measured 0.015 to 0.017 there.
     const d = measure(await page.evaluate(([l, s]) => window.__warsim!.sound.renderMusic(l, s, null, 1, true, 0.5), [levels, MUSIC_SECONDS] as const), MUSIC_SECONDS);
     rows.push(`music ${name} alone at the first volumes: rms ${d.rms.toFixed(4)}`);
-    expect(d.rms, name).toBeGreaterThan(0.01);
+    expect(d.rms, name).toBeGreaterThan(0.025);
   }
   for (const t of [0, 0.5, 1]) {
     const r = await page.evaluate(([x, s]) => window.__warsim!.sound.renderMusic(x, s), [t, MUSIC_SECONDS] as const);

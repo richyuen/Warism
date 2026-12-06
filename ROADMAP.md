@@ -277,6 +277,16 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     the rest; random 7's first nation 0.88 to 0.99 in 1939 to 1945. `music.test.ts` 8 of 8, `music1938.spec.ts` 7 of 7
     (Germany at war with Poland at hour 3 0.65: the crisis still leads).
 
+- [x] R305 **The music louder** (the user's report of 6 December 2026: "the music is too quiet, even on PC"; ADR-1220
+  addendum). `MUSIC_GAIN` 0.55 to 1.1: at the settings' first volumes each layer was 0.015 to 0.017 RMS, the quieter
+  cues' level at full. AT: each layer alone at the first volumes 0.025 RMS or more (`soundRender`, was 0.01), peaks under
+  0.99, the mix at *t* 0, ½, 1 within a factor of 2, the news 60 % or more of its level over it, a phone's voicing still
+  twice a desk's above 300 Hz.
+  - Done: `soundRender.spec.ts` 11 of 11: each layer alone at full 0.059 to 0.069 RMS, peaks 0.229 to 0.534; at the first
+    volumes 0.029 to 0.035; the news 88 % (war) and 97 % (peace) of its level over it, as before; above 300 Hz a desk
+    0.009 to 0.018, a phone 0.030 to 0.044 (peak 0.58). The war's part above 300 Hz is the least (0.009): on a laptop's
+    speakers it is the quietest layer.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

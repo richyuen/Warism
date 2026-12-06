@@ -8,8 +8,11 @@ import { layerLevels, MUSIC_LAYERS, MUSIC_WET, musicPhrase, PHRASE_SECONDS, type
 import type { Note } from '../shared/sound';
 import { playNotes, type Bus } from './sound';
 
-/** The music at full volume: under the news (a cue's loudness about twice the music's, R297's render). */
-export const MUSIC_GAIN = 0.55;
+/**
+ * The music at full volume, under the news (its duck). R305 (the user's report: too quiet, even on a desk): twice R297's
+ * 0.55, each layer 0.06 to 0.07 RMS at full volume, as loud as the quieter cues; the news still 88 to 97 % of its level over it.
+ */
+export const MUSIC_GAIN = 1.1;
 /** The music's share while a cue of the news plays. */
 export const MUSIC_DUCK = 0.35;
 /** How far ahead phrases are made, and notes given to the context (seconds). */
