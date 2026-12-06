@@ -24,6 +24,10 @@ from AoC are tagged **[AoC-DEVIATION]**.
   choose it in settings?" The music is on unless turned off (`warsim.music` read as the UI and battle sounds are: on unless
   '0'); a player who turned it off keeps it off. It sounds only after the first press, as every sound. The bench keeps it
   off unless `--music`, so its records stay comparable with R297's (where music cost T0 0.5 % and T2 2 %).
+- **Addendum 2 (the user's, the same day):** "Does it start on click from the main menu?" No: it waited for a press in the
+  game. Now the game tries its audio as it opens (`Sound.tryEarly`): Chromium counts the title screen's press on the same
+  site, so the music and every sound run at once; a browser that holds it (Safari, Firefox may) has the audio let go, and
+  the first press in the game makes it as before (a context held from before would resume only after that press's sound).
 
 ## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
 

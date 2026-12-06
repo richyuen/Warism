@@ -357,3 +357,7 @@
 - By hand also: the 14 specs that open the settings panel (73 of 73, both projects) and the perf spec, with the music on by default.
 - By hand: `music1938` (4), the sound specs and the settings specs, 18 of 18 on both projects; `music.test.ts` (8),
   `sound.test.ts` (16).
+- The user: "Does it start on click from the main menu?" It did not. Now the game tries its audio as it opens
+  (`Sound.tryEarly`): in Chromium the title screen's press lets it sound (86 notes scheduled before any press in the game,
+  seen in the browser pane); held, the audio is dropped so the first press in the game makes it as before (kept with the
+  audio held, `soundUi1938` lost the first press's click: 5 of 6). `music1938` gains the title-screen case (red without it).

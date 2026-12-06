@@ -41,7 +41,7 @@ import { Music } from './music';
 export type SoundContext = Pick<
   BaseAudioContext,
   'currentTime' | 'destination' | 'sampleRate' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createConvolver' | 'createDynamicsCompressor' | 'createStereoPanner' | 'createWaveShaper'
-> & { readonly state: AudioContextState; resume?: () => Promise<void> };
+> & { readonly state: AudioContextState; resume?: () => Promise<void>; close?: () => Promise<void> };
 
 const ASKED_KEPT = 32;
 /** The whole of the sound at full volume: several notes sound at once. */
@@ -380,6 +380,20 @@ export class Sound {
     } catch {
       this.bus = null; // no audio here: the game is silent
     }
+  }
+
+  /**
+   * As the game opens (R298, the user's): sound at once if the browser lets this page sound without a press here (a press on
+   * the title screen of this site counts in Chromium). Held, the audio is let go: a context made in the first press runs at
+   * once, where one held from before resumes a moment after the press, and the press's own sound would be lost.
+   */
+  tryEarly(): void {
+    this.unlock();
+    const bus = this.bus;
+    if (!bus || bus.ctx.state === 'running') return;
+    void bus.ctx.close?.().catch(() => {});
+    this.bus = null;
+    this.music = null;
   }
 
   /** The ticker's rows and the news of a statistics message: the cue of what is new in them. */

@@ -193,3 +193,15 @@ test('music: the nation played is heard, its war the crisis, a neutral the peace
   process.stderr.write(`R298 1938 hour 3: watching ${watching.tension.toFixed(3)}, Germany ${ger.tension.toFixed(3)}, Sweden ${swe.tension.toFixed(3)}
 `);
 });
+
+test('music: from the title screen, the press that started the game lets it sound with no press in the game (R298)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('warsim.muted', '0'));
+  await page.goto('/');
+  await page.getByTestId('start-play-go').click();
+  await page.waitForURL(/scenario=/);
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  // No press since the page opened: Chromium counts the title screen's, so the audio runs and the music is scheduled.
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  expect((await heard(page)).on).toBe(true);
+});

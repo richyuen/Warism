@@ -403,6 +403,9 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     };
   }
   for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.unlock(), { capture: true });
+  // Tried at once too (R298, the user's): a browser that counts the press that opened this page (the title screen's, on this
+  // site) lets it sound now, the music with it; one that does not waits for the first press here, as before.
+  sound.tryEarly();
   sim.onStats((m) => {
     sound.onTicker(m.ticker, m.world, m.news);
     sound.onStats(m);
