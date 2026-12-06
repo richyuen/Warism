@@ -101,7 +101,9 @@ const lines = [`${scenario} seed ${seed}${player ? `, ${who} (${player}) played`
 for (const [y, v] of byYear) {
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   const l = layerLevels(m);
-  lines.push(`${y}: ${m.toFixed(2)} (${Math.min(...v).toFixed(2)} to ${Math.max(...v).toFixed(2)})  peace ${l.peace.toFixed(2)} crisis ${l.crisis.toFixed(2)} war ${l.war.toFixed(2)}; land in a war fought within ten days ${mean(foughtByYear.get(y)!).toFixed(2)}${player ? `; the world's ${mean(worldByYear.get(y)!).toFixed(2)}` : ''}`);
+  // R304: the days the war layer is the loudest (a mean of the tension hides one that flips between the crisis and the war).
+  const warLeads = v.filter((x) => layerLevels(x).war > layerLevels(x).crisis).length / v.length;
+  lines.push(`${y}: ${m.toFixed(2)} (${Math.min(...v).toFixed(2)} to ${Math.max(...v).toFixed(2)})  peace ${l.peace.toFixed(2)} crisis ${l.crisis.toFixed(2)} war ${l.war.toFixed(2)}; war loudest ${(warLeads * 100).toFixed(0)} % of days; land in a war fought within ten days ${mean(foughtByYear.get(y)!).toFixed(2)}${player ? `; the world's ${mean(worldByYear.get(y)!).toFixed(2)}` : ''}`);
 }
 process.stdout.write(lines.join('\n') + '\n');
 

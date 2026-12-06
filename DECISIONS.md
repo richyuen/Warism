@@ -64,6 +64,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
   30) whose harmonics over 300 Hz are added (gain 0.2): the bass heard by its harmonics, as a phone's own enhancer does.
   Above 300 Hz the music is then 0.020 to 0.026, peaks under 0.4, the news still 88 to 97 % of its level over it. The
   notes are the same, and a desk's music is unchanged.
+- **Addendum 4 (the user's report, the same day, R304):** "it sounds mostly like Crisis throughout WW2 on the history
+  replay." Played, rule 2 held a nation at war unfought at 0.5, and the replay's wars move borders by its track and seldom
+  meet in battle: Germany, Britain and the Soviet Union at 0.5 to 0.67 a year in 1940 to 1945, the war the loudest layer on
+  0 to 9 % of the days of 1942 and 1943 (the layers cross near 0.72). Rules 2 and 3 become: at war, 0.5 + half the world's
+  (at most 1); fought, the higher of that and 0.75 + 0.25 × the share on its fronts. A war of its own in a quiet world is
+  still mostly the crisis (the world's 0.3: 0.65); in a world war it is the war (the replay's 1940 to 1944 played as Germany
+  or Britain: the war loudest every day). A nation at peace and watching are unchanged.
 
 ## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
 

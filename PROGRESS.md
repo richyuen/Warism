@@ -403,3 +403,10 @@
 
 - The user, asked: yes. A squinting image (eyes 0.35 high, the brow kept) over each fighter, shown through its hits.
   The slit is mostly outline at 64 px, so the test reads the lowered brow's dark line, not white inside the slit.
+
+## 2026-12-06 — R304: the replay's Second World War heard as the war
+
+- The user: the replay's war sounds mostly like the crisis. Played, it was: a nation at war with no battle in ten days sat
+  at 0.5, and the replay's wars seldom meet in battle (Germany, Britain, the Soviet Union 0.5 to 0.67 a year in 1940 to
+  1945). Watching, the war led every day of 1942 to 1944 already. At war it is now 0.5 + half the world's: played as Germany
+  or Britain the war leads every day of 1940 to 1944. `musicTension.ts` gains the days each year the war leads.

@@ -171,9 +171,14 @@ describe('music (ROADMAP R297)', () => {
     // At peace: half the world's.
     expect(playerTension(3, nations, [war([1], [2])], [], 0.8)).toBeCloseTo(0.4);
     expect(playerTension(3, nations, [], [], 0)).toBe(0);
-    // At war, no battle within ten days: the crisis, or half the world's when higher.
-    expect(playerTension(1, nations, [war([1], [2], false)], [], 0.2)).toBe(0.5);
-    expect(playerTension(1, nations, [war([1], [2], false)], [], 1.4)).toBeCloseTo(0.7);
+    // At war, no battle within ten days: 0.5 and half the world's (R304: the replay's wars seldom meet in battle; in a world
+    // war it is the war, in a war of its own alone the crisis).
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 0)).toBe(0.5);
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 0.2)).toBeCloseTo(0.6);
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 1)).toBe(1);
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 1.4)).toBe(1);
+    // Fought with few men on its fronts in a world war: the world war's (R304).
+    expect(playerTension(1, nations, [war([1], [2])], [{ mine: 10 }], 1)).toBe(1);
     // Fought: 0.75 with nobody on a front, 1 with all its men there; a front's men counted twice are still all of them.
     expect(playerTension(1, nations, [war([1], [2], false), war([3], [1])], [], 0)).toBe(0.75);
     expect(playerTension(1, nations, [war([1], [2])], [{ mine: 500 }], 0)).toBeCloseTo(0.875);

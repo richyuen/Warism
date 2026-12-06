@@ -261,6 +261,22 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   each squint's lowered brow dark where the open eye is white; with reduced motion no squint shows.
   - Done: `titleBalls.spec.ts` 23 of 23 on both projects; seen in the browser pane, France's slits as Germany's shot lands.
 
+- [x] R304 **The replay's Second World War heard as the war** (the user's report of 6 December 2026: "it sounds mostly like
+  Crisis throughout WW2 on the history replay"; ADR-1221 addendum 4). Played, a nation at war with none of its wars fought
+  within ten days was at 0.5, the crisis: the replay's wars move borders by its track and seldom meet in battle, so Germany,
+  Britain and the Soviet Union sat at 0.5 to 0.67 a year in 1940 to 1945 and the war was the loudest layer on 0 to 9 % of
+  the days of 1942 and 1943. At war the tension is now at least 0.5 + half the world's. AT: the replay's first 8 years
+  watched and played as Germany, Britain and the Soviet Union, the days the war layer is the loudest by year
+  (`tools/diag/musicTension.ts`, a new column), the war loudest on every day of 1942 to 1944 played as each; R298's cases
+  again (1938 seed 99 as Germany and Sweden, random 7's first nation) with Sweden mostly the peace and a war of its own
+  alone in a quiet world still mostly the crisis; each case in `music.test.ts`.
+  - Done: played, the war loudest on 100 % of the days of 1940 to 1944 (Germany, Britain) and 1942 to 1944 (the Soviet
+    Union, at peace until 1941), was 0 to 48 %; watching unchanged (100 % in 1942 to 1944, half in 1940 to 1941); drawn
+    before and after in `docs/evidence/R304/`. 1938 seed 99: Germany a year's mean 0.68 in 1939 and 0.66 to 0.44 in 1940 to
+    1942 (R298: 0.66, 0.60 to 0.41); Sweden 0.06 to 0.71, the war only in its own wars (1940, 1948), the peace or the crisis
+    the rest; random 7's first nation 0.88 to 0.99 in 1939 to 1945. `music.test.ts` 8 of 8, `music1938.spec.ts` 7 of 7
+    (Germany at war with Poland at hour 3 0.65: the crisis still leads).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

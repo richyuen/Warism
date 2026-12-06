@@ -41,6 +41,10 @@ export function tensionOf(nations: readonly { id: number; landShare: number }[],
  * The tension of the nation played (R298, ADR-1221): at peace half the world's (`world`); at war with no war of its fought
  * within ten days the crisis (0.5, or half the world's if higher); at war and fought 0.75, up to 1 by the share of its men on
  * its land fronts (`fronts`' `mine` over its `men`). Null when it is not among the living (the world's is heard).
+ *
+ * R304 (the user's report: the replay's Second World War heard as the crisis): at war, never under 0.5 + half the world's.
+ * The replay's wars move borders by its track and seldom meet in battle, so a great power in them sat at the crisis's 0.5;
+ * in a world at war it is the war (the world's 1: 1), in a war of its own alone still mostly the crisis (the world's 0.3: 0.65).
  */
 export function playerTension(
   player: number,
@@ -53,10 +57,11 @@ export function playerTension(
   if (player === 0 || !me) return null;
   const mine = wars.filter((w) => w.attackers.includes(player) || w.defenders.includes(player));
   if (mine.length === 0) return world / 2;
-  if (!mine.some((w) => w.fought)) return Math.max(0.5, world / 2);
+  const atWar = 0.5 + 0.5 * Math.min(1, world);
+  if (!mine.some((w) => w.fought)) return atWar;
   const onFronts = fronts.reduce((s, f) => s + f.mine, 0);
   const share = me.men > 0 ? Math.min(1, onFronts / me.men) : 0;
-  return 0.75 + 0.25 * share;
+  return Math.max(atWar, 0.75 + 0.25 * share);
 }
 
 /** The tension eases toward what the world is now over game time (a month's time constant): a war of a week hardly moves it. */
