@@ -107,8 +107,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the master, the soft clip's input (R294), the cues' channel, the interface's (R292b), the battles' (R292c). */
-const BUS_GAINS = 6;
+/** The graph's own gains before the first note's: the master, the soft clip's input (R294), the sounds' channel (R307), the cues' channel, the interface's (R292b), the battles' (R292c). */
+const BUS_GAINS = 7;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -223,6 +223,28 @@ describe('sound cues (PLAN 3.12d)', () => {
     // The same message again is no news.
     sound.onTicker([row(0, EventKind.WarDeclared)], 1);
     expect(sound.asked).toEqual(['war']);
+  });
+
+  it('the sounds have their own volume under the master, and the event sounds can be turned off (R307)', () => {
+    const { ctx } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN);
+    sound.unlock();
+    sound.soundVolume = 0.25;
+    expect(sound.masterGain).toBeCloseTo(0.5 * MASTER, 9);
+    // The event sounds off: no cue is asked for; on again, it is.
+    sound.cuesOn = false;
+    sound.play('war');
+    expect(sound.asked).toEqual([]);
+    sound.cuesOn = true;
+    sound.play('war');
+    expect(sound.asked).toEqual(['war']);
+    // The sounds at 0: no cue and no interface sound; the master (the music's way out) untouched.
+    sound.soundVolume = 0;
+    sound.play('peace');
+    sound.ui('click');
+    expect(sound.asked).toEqual(['war']);
+    expect(sound.uiAsked).toEqual([]);
+    expect(sound.masterGain).toBeCloseTo(0.5 * MASTER, 9);
   });
 
   it('the volume scales every note, and a muted cue is not asked for', () => {

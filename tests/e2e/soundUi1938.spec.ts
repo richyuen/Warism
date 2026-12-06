@@ -36,7 +36,7 @@ test('sound: a press, a selection, an order and a refusal each sound once, apart
   await page.goto('/?scenario=1938&paused=1&seed=2203');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 60_000 });
   await page.evaluate(() => {
-    window.__warsim!.settings.setMuted(false);
+    window.__warsim!.settings.setVolume(0.5);
     window.__warsim!.settings.setUiSounds(true);
     window.__warsim!.sound.uiAsked.length = 0;
   });
@@ -99,7 +99,7 @@ test('sound: a press, a selection, an order and a refusal each sound once, apart
   await press(page, 'history-btn');
 });
 
-// R292d: the settings' three rows of sound (the mute, the interface's, the battles') on a desk and a phone: each in the
+// R292d: the settings' rows of sound (R307: the event sounds, the interface's, the battles') on a desk and a phone: each in the
 // panel and the view, its box its own height apart from the next.
 for (const [w, h] of [
   [1400, 800],
@@ -113,7 +113,7 @@ for (const [w, h] of [
     await page.getByTestId('settings-btn').click();
     const panel = page.getByTestId('settings-panel');
     const boxes = [];
-    for (const id of ['settings-mute', 'settings-ui-sounds', 'settings-battle-sounds']) {
+    for (const id of ['settings-cues', 'settings-ui-sounds', 'settings-battle-sounds']) {
       const box = page.getByTestId(id);
       await box.scrollIntoViewIfNeeded();
       await expect(box).toBeVisible();

@@ -6,9 +6,9 @@ import { easeTension, playerTension, tensionOf } from '../../src/shared/music';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
 
 // ROADMAP R297 (ADR-1220): the music. On by default (R298, ADR-1221; off at first in R297): once the page may sound its
-// notes reach the audio context and its mix is the world's tension, read from the statistics' wars; turned off, nothing
-// more is scheduled; its volume and its switch are kept over a reload, where it waits for the first press as every sound;
-// muted, no note more. The settings' two rows on a desk and a phone.
+// notes reach the audio context and its mix is the world's tension, read from the statistics' wars; at 0 % (R307: its
+// switch is gone), nothing more is scheduled; its volume is kept over a reload, where it waits for the first press as every
+// sound; at a main volume of 0, no note more. The settings' rows on a desk and a phone.
 
 const URL = '/?scenario=1938&paused=1&seed=2203';
 
@@ -48,22 +48,20 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
 }
 
-test('music: on by default; it plays at the world tension; off, no note more; kept over a reload; silent when muted (R297, R298)', async ({ page }) => {
+test('music: on by default; it plays at the world tension; at 0 %, no note more; kept over a reload; silent at a main volume of 0 (R297, R298, R307)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
-  await page.evaluate(() => window.__warsim!.settings.setMuted(false));
+  await page.evaluate(() => window.__warsim!.settings.setVolume(0.5));
   await page.getByTestId('settings-btn').click();
-  const music = page.getByTestId('settings-music');
   const volume = page.getByTestId('settings-music-volume');
-  // On by default (R298): presses happened (the audio is unlocked), and its notes come.
-  await expect(music).toBeChecked();
+  // On by default (R298): presses happened (the audio is unlocked), and its notes come. No switch (R307).
+  await expect(page.getByTestId('settings-music')).toHaveCount(0);
   await expect(volume).toBeEnabled();
+  await expect(volume).toHaveValue('1');
   await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
-  expect(await page.evaluate(() => localStorage.getItem('warsim.music'))).toBeNull();
 
-  // Turned off: no note more (what was given ahead is at most 0.4 s of it).
-  await music.uncheck();
-  await expect(volume).toBeDisabled();
+  // At 0 %: no note more (what was given ahead is at most 0.4 s of it).
+  await volume.selectOption('0');
   await page.waitForTimeout(600);
   let h = await heard(page);
   expect(h.on).toBe(false);
@@ -71,10 +69,7 @@ test('music: on by default; it plays at the world tension; off, no note more; ke
   await page.waitForTimeout(1500);
   expect((await heard(page)).notes).toBe(off);
 
-  await music.check();
-  await expect(volume).toBeEnabled();
-  // Full at first: the sound's own volume (50 % at first) sets how loud.
-  await expect(volume).toHaveValue('1');
+  // Up again: the main volume (50 % at first) over it sets how loud.
   await volume.selectOption('0.5');
   await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
   h = await heard(page);
@@ -88,15 +83,17 @@ test('music: on by default; it plays at the world tension; off, no note more; ke
   expect(sum).toBeGreaterThan(0);
   process.stderr.write(`R297 1938 start: tension ${h.tension.toFixed(3)}, levels ${JSON.stringify(h.levels)}\n`);
 
-  // Muted: no note more (what was given ahead is at most 0.4 s of it).
-  await page.evaluate(() => window.__warsim!.settings.setMuted(true));
+  // The main volume at 0: no note more, the music's own row waits.
+  await page.getByTestId('settings-volume').selectOption('0');
+  await expect(volume).toBeDisabled();
   await page.waitForTimeout(600);
   const muted = (await heard(page)).notes;
   await page.waitForTimeout(1500);
   expect((await heard(page)).notes).toBe(muted);
-  await page.evaluate(() => window.__warsim!.settings.setMuted(false));
+  await page.getByTestId('settings-volume').selectOption('0.5');
+  await expect(volume).toBeEnabled();
 
-  // A reload: the switch and the volume kept; nothing before the first press, notes after it.
+  // A reload: the volume kept; nothing before the first press, notes after it.
   await page.reload();
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
   h = await heard(page);
@@ -104,12 +101,11 @@ test('music: on by default; it plays at the world tension; off, no note more; ke
   expect(h.volume).toBe(0.5);
   expect(h.notes).toBe(0);
   await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-music')).toBeChecked();
   await expect(page.getByTestId('settings-music-volume')).toHaveValue('0.5');
   await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
 
-  // Turned off and reloaded: kept off, nothing after a press.
-  await page.getByTestId('settings-music').uncheck();
+  // At 0 % and reloaded: kept off, nothing after a press.
+  await page.getByTestId('settings-music-volume').selectOption('0');
   await page.reload();
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
   await page.keyboard.press('Shift');
@@ -118,7 +114,73 @@ test('music: on by default; it plays at the world tension; off, no note more; ke
   expect(h.on).toBe(false);
   expect(h.notes).toBe(0);
   await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-music')).not.toBeChecked();
+  await expect(page.getByTestId('settings-music-volume')).toHaveValue('0');
+});
+
+// R307 (the user's: "I'm trying to listen to just the music", the cues overpowering it even at a sound volume of 25 %): the
+// event sounds off, a war declared asks for no cue while the music plays on; the sounds' volume at 0, no cue and no
+// interface sound, the music on; a game kept before R307, muted or with its music off, opens silent or without music.
+test('sound: the music alone, the event sounds off or the sounds at 0 % (R307)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  await page.evaluate(() => window.__warsim!.settings.setVolume(0.5));
+  await page.getByTestId('settings-btn').click();
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
+  const cues = page.getByTestId('settings-cues');
+  await expect(cues).toBeChecked();
+  await cues.uncheck();
+  await page.evaluate(() => {
+    window.__warsim!.sound.asked.length = 0;
+    window.__warsim!.sound.uiAsked.length = 0;
+  });
+  const [GER, POL, FRA] = [id('GER'), id('POL'), id('FRA')];
+  await step(page, [{ kind: 'declareWar', attacker: GER, defender: POL }], 1);
+  const notes = (await heard(page)).notes;
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__warsim!.sound.asked.length)).toBe(0);
+  expect((await heard(page)).notes).toBeGreaterThan(notes);
+
+  // The event sounds on, the sounds' volume at 0: no cue, no interface sound; the event sounds' row waits; the music on.
+  await cues.check();
+  const sounds = page.getByTestId('settings-sound-volume');
+  await sounds.selectOption('0');
+  await expect(cues).toBeDisabled();
+  await expect(page.getByTestId('settings-ui-sounds')).toBeDisabled();
+  await expect(page.getByTestId('settings-music-volume')).toBeEnabled();
+  await page.evaluate(() => {
+    window.__warsim!.sound.asked.length = 0;
+    window.__warsim!.sound.uiAsked.length = 0;
+  });
+  await step(page, [{ kind: 'declareWar', attacker: GER, defender: FRA }], 1);
+  await page.getByTestId('settings-close').click();
+  const after = (await heard(page)).notes;
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => [window.__warsim!.sound.asked.length, window.__warsim!.sound.uiAsked.length])).toEqual([0, 0]);
+  expect((await heard(page)).notes).toBeGreaterThan(after);
+
+  // Kept over a reload.
+  await page.reload();
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.getByTestId('settings-btn').click();
+  await expect(page.getByTestId('settings-sound-volume')).toHaveValue('0');
+  await page.getByTestId('settings-sound-volume').selectOption('1');
+  await expect(page.getByTestId('settings-cues')).toBeChecked();
+});
+
+test('sound: a game kept before R307, muted and its music off, opens at a main volume and a music volume of 0 (R307)', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('warsim.volume', '0.75');
+    localStorage.setItem('warsim.muted', '1');
+    localStorage.setItem('warsim.music', '0');
+  });
+  await open(page);
+  await page.getByTestId('settings-btn').click();
+  await expect(page.getByTestId('settings-volume')).toHaveValue('0');
+  await expect(page.getByTestId('settings-music-volume')).toHaveValue('0');
+  expect(await page.evaluate(() => [localStorage.getItem('warsim.muted'), localStorage.getItem('warsim.music')])).toEqual([null, null]);
+  expect(await page.evaluate(() => [window.__warsim!.sound.muted, window.__warsim!.sound.musicOn])).toEqual([true, false]);
 });
 
 for (const [w, h] of [
@@ -128,12 +190,11 @@ for (const [w, h] of [
   test(`music: the settings' music rows at ${w} × ${h} (R297)`, async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: w, height: h });
-    await page.addInitScript(() => localStorage.setItem('warsim.music', '1'));
     await open(page);
     await page.getByTestId('settings-btn').click();
     const panel = page.getByTestId('settings-panel');
     const boxes = [];
-    for (const id of ['settings-battle-sounds', 'settings-music', 'settings-music-volume']) {
+    for (const id of ['settings-ui-sounds', 'settings-battle-sounds', 'settings-music-volume']) {
       const box = page.getByTestId(id);
       await box.scrollIntoViewIfNeeded();
       await expect(box).toBeVisible();
@@ -170,8 +231,8 @@ test('music: the nation played is heard, its war the crisis, a neutral the peace
   test.setTimeout(120_000);
   await open(page);
   await page.evaluate(() => {
-    window.__warsim!.settings.setMuted(false);
-    window.__warsim!.settings.setMusic(true);
+    window.__warsim!.settings.setVolume(0.5);
+    window.__warsim!.settings.setMusicVolume(1);
   });
   const [GER, POL, SWE] = [id('GER'), id('POL'), id('SWE')];
   const before = await heard(page);
@@ -196,7 +257,6 @@ test('music: the nation played is heard, its war the crisis, a neutral the peace
 
 test('music: from the title screen, the press that started the game lets it sound with no press in the game (R298)', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => localStorage.setItem('warsim.muted', '0'));
   await page.goto('/');
   await page.getByTestId('start-play-go').click();
   await page.waitForURL(/scenario=/);
@@ -210,8 +270,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('music: a phone is known, its music voiced for its speaker, and a tap lets it play (R298)', async ({ page }) => {
     test.setTimeout(120_000);
-    await page.addInitScript(() => localStorage.setItem('warsim.muted', '0'));
-    await open(page);
+      await open(page);
     expect(await page.evaluate(() => window.__warsim!.sound.phone)).toBe(true);
     await page.touchscreen.tap(195, 420);
     await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });

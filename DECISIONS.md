@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
+
+- **Context.** The user: "can we add an option to also turn off the event cues? I'm trying to listen to just the music…
+  Even at Sound Volume 25% and Music Volume 100%, the event cues are overpowering. Can there be a Main Volume vs. Sound
+  Volume and Music Volume? We don't need mute sound, just have 0% sound as a sound volume option", "Also remove Music
+  checkbox, just have 0% option", and "remove the New Game button in Settings and change it to Main menu (removing the
+  other Main menu button)". The sound's volume was the master's, the music's under it: no way to lower the cues alone.
+- **Decision (R307):** three volumes, each 0, 25, 50, 75 or 100 %: the main (the master, the old key `warsim.volume`, 50 %
+  at first), the sounds' (the news's cues, the interface's and the battles' sounds and their room, a channel of its own,
+  `warsim.soundVolume`, 100 %), the music's (100 %; it goes to the master by its own way). "Event sounds" switches the
+  news's cues (`warsim.cues`, on); the interface's and the battles' switches stay. No mute and no music switch: a main
+  volume of 0 is silence, a music volume of 0 no music. A game kept before: a mute is read once as the main volume at 0, the
+  music turned off as its volume at 0, and the old keys are gone. Choosing the main or the sounds' volume plays the peace
+  cue, as the volume did. A volume not kept is its default (`Number(null)` is 0, now a volume).
+- **Decision (R308):** the Settings panel's new-game part (the seed, the options, "New game") is gone; a new game is made on
+  the title screen. Where its button was, "Main menu", asking as before (Leave or Stay); the Main menu button beside
+  Screenshot is gone. The panel still says the game's seed.
+- **Consequences.** The tests of the in-game new game (the seed, the options, the replay's note in the panel) go with it, or
+  move to the title screen's form where that has them.
+
 ## ADR-1223 · 2026-12-06 · accepted (the user's ask) · R301: a battle beside the title's name
 
 - **Context.** R287 put six powers' balls beside the name (ADR-1214), R300 made each move. The user: "what if we just have

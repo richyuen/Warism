@@ -76,6 +76,9 @@ export interface MusicStats {
 export interface Bus {
   ctx: SoundContext;
   master: GainNode;
+  /** The sounds' channel (R307): the cues, the interface, the battles and their room, at the settings' sound volume; the
+   * music goes to the master by its own. */
+  effects: GainNode;
   room: ConvolverNode;
   cues: GainNode;
   /** The interface's channel (R292b): 0 when the settings turn its sounds off. */
@@ -166,16 +169,18 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   // The echo is made of unit energy here: the convolver's own scaling left it 60 dB down (R292d).
   room.normalize = false;
   room.buffer = noiseBuffer(ctx, ROOM_SECONDS, 0x2007, 1);
-  room.connect(master);
+  const effects = ctx.createGain();
+  effects.connect(master);
+  room.connect(effects);
   const cues = ctx.createGain();
-  cues.connect(master);
+  cues.connect(effects);
   const ui = ctx.createGain();
-  ui.connect(master);
+  ui.connect(effects);
   const battle = ctx.createGain();
   const duck = ctx.createGain();
   battle.connect(duck);
-  duck.connect(master);
-  return { ctx, master, room, cues, ui, battle, duck, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
+  duck.connect(effects);
+  return { ctx, master, effects, room, cues, ui, battle, duck, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
 }
 
 /**
@@ -302,6 +307,10 @@ export class Sound {
   held = 0;
   private vol = 0.5;
   private mute = false;
+  /** The sounds' volume, under the master's (R307): the cues, the interface and the battles; 0, none is played. */
+  private effectsVol = 1;
+  /** The news's cues are heard (R307, the user's: the music alone; the settings' "Event sounds"). */
+  cuesOn = true;
   private bus: Bus | null = null;
   private heard: Heard | null = null;
   private plays = 0;
@@ -365,8 +374,24 @@ export class Sound {
     return this.bus ? this.bus.master.gain.value : null;
   }
 
+  get soundVolume(): number {
+    return this.effectsVol;
+  }
+  set soundVolume(v: number) {
+    this.effectsVol = v;
+    this.applyGain();
+    if (v === 0) this.rumbleTo(0);
+  }
+  /** No sound but the music: muted, or the sounds' volume 0 (R307). */
+  private get effectsOff(): boolean {
+    return this.mute || this.effectsVol === 0;
+  }
+
   private applyGain(): void {
-    if (this.bus) this.bus.master.gain.value = this.mute ? 0 : this.vol * MASTER;
+    if (this.bus) {
+      this.bus.master.gain.value = this.mute ? 0 : this.vol * MASTER;
+      this.bus.effects.gain.value = this.effectsVol;
+    }
   }
 
   /** The player pressed something: sound is allowed from now on. */
@@ -375,6 +400,7 @@ export class Sound {
       if (!this.bus) {
         this.bus = makeBus(this.make(), this.mute ? 0 : this.vol);
         this.bus.battle.gain.value = this.battleEnabled ? 1 : 0;
+        this.bus.effects.gain.value = this.effectsVol;
       }
       const ctx = this.bus.ctx;
       if (ctx.state === 'suspended') void ctx.resume?.().catch(() => {});
@@ -402,7 +428,7 @@ export class Sound {
   onTicker(rows: readonly TickerRow[], world: number, news: readonly number[] = []): void {
     const next = cueOfTicker(rows, world, this.heard, news);
     this.heard = next.heard;
-    if (!next.cue || this.mute) return;
+    if (!next.cue || this.effectsOff || !this.cuesOn) return;
     const now = this.clock();
     if (!cueSounds(next.cue, now, this.lastCue, this.lastAt)) {
       this.held++;
@@ -483,7 +509,7 @@ export class Sound {
   battle(b: BattleHeard): void {
     const bus = this.bus;
     const hidden = typeof document !== 'undefined' && document.hidden;
-    if (!bus || bus.ctx.state !== 'running' || this.mute || !this.battleEnabled || hidden || b.paused) {
+    if (!bus || bus.ctx.state !== 'running' || this.effectsOff || !this.battleEnabled || hidden || b.paused) {
       this.rumbleTo(0);
       return;
     }
@@ -536,7 +562,7 @@ export class Sound {
    * `sounded` counts it. Of two within `UI_GAP` the second only when louder.
    */
   ui(s: UiSound): void {
-    if (this.mute || !this.uiOn) return;
+    if (this.effectsOff || !this.uiOn) return;
     const now = this.clock();
     if (!uiSounds(s, now, this.lastUi, this.lastUiAt)) return;
     this.lastUi = s;
@@ -550,7 +576,7 @@ export class Sound {
   }
 
   play(cue: Cue): void {
-    if (this.mute) return;
+    if (this.effectsOff || !this.cuesOn) return;
     this.asked.push(cue);
     if (this.asked.length > ASKED_KEPT) this.asked.shift();
     const bus = this.bus;

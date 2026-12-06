@@ -2284,8 +2284,9 @@ builds).
   (`paused=1`). A loaded world keeps its own seed and options. Until the world built in the worker sends
   its first stats (about 2 s), "Building the world…" stands over the map (R65c, ADR-962; not the toy world).
 - **Settings** (`src/ui/SettingsPanel.tsx`, `src/app/settings.ts`, kept in `localStorage`): UI size
-  (`UI_SCALES` 85–130 %), unit size (`UNIT_SCALES` 50–200 %), unit look (balls or classic, §8.2), volume
-  (`VOLUMES`, 0.5) and mute, pause on a nuclear burst (on); Screenshot (or F2: the map with its overlays,
+  (`UI_SCALES` 85–130 %), unit size (`UNIT_SCALES` 50–200 %), unit look (balls or classic, §8.2); the main volume (`VOLUMES` 0 to 100 %, 50 % at
+  first), the sounds' volume (100 %), "Event sounds" (the news's cues, on), the interface's and the battles' sounds, the
+  music's volume (100 %), each volume's 0 % its off (R307, ADR-1224: no mute, no music switch); pause on a nuclear burst (on); Screenshot (or F2: the map with its overlays,
   a PNG); Main menu (asks "Save this game and leave for the main menu?", Leave or Stay, R156; then autosaves and goes
   to `/`); the seed and the new-game form.
 - **The least view:** the game is laid out for `LEAST_VIEW_REM` (64 rem); a UI size the view is too narrow
@@ -2392,7 +2393,8 @@ builds).
 - **Sound** (`src/shared/sound.ts`, `src/app/sound.ts`): eight short synthesised cues (nuke, war, death,
   capital, return, peace, town, air), one a message by that priority, from the worker's news; unlocked
   by the first press; `__warsim.sound` records them. Notes are oscillators or filtered noise (R292a, ADR-1219); every one goes
-  through a room's echo (`CUE_WET`), the master gain (the volume; 0 muted), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
+  through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain (the main
+  volume; 0 silent), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
@@ -2414,7 +2416,8 @@ builds).
   wars seldom meet in battle), and with a war of its fought within ten days at least 0.75, up to 1 by the share of its men on
   its land fronts (each front's men summed); a
   change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
-  plays; "Music" in the settings, on by default (R298), and its volume; nothing scheduled off, muted, hidden or before the
+  plays, to the master by its own (not the sounds' volume, R307); its volume in the settings, full by default (R298), 0 %
+  off (R307); nothing scheduled off, at a main volume of 0, hidden or before the
   first press (the title screen's counts where the browser lets it: the game tries its audio as it opens). On a touch
   screen its low part also sounds by its harmonics above 300 Hz, which a phone's speaker gives (R298).
 

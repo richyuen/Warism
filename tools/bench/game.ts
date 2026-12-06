@@ -208,13 +208,13 @@ async function openGame(page: Page): Promise<void> {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
   if (MUSIC) {
     await page.evaluate(() => {
-      window.__warsim!.settings.setMuted(false);
-      window.__warsim!.settings.setMusic(true);
+      if (window.__warsim!.settings.volume.value === 0) window.__warsim!.settings.setVolume(0.5);
+      window.__warsim!.settings.setMusicVolume(1);
     });
     // A key the game does not take: the page may sound from now on.
     await page.keyboard.press('Shift');
     await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
-  } else await page.evaluate(() => window.__warsim!.settings.setMusic(false));
+  } else await page.evaluate(() => window.__warsim!.settings.setMusicVolume(0));
 }
 
 /** The game run or paused by the HUD's own button, so the bottom bar says which. */

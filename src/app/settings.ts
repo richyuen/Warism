@@ -1,7 +1,7 @@
 /**
  * Player settings (PLAN 1.39a), persisted in localStorage: UI size (the root font size; the UI
- * is laid out in rem), unit size (formation markers), and the sound's volume and mute
- * (PLAN 3.12d), and the units' look (countryballs or classic, PLAN 7.174). Speed and pause persist in the HUD (PLAN 1.8). Screenshots: F2 or the settings panel saves the map, with names and flags, as PNG.
+ * is laid out in rem), unit size (formation markers), the main, sounds' and music's volumes
+ * (PLAN 3.12d, R307), and the units' look (countryballs or classic, PLAN 7.174). Speed and pause persist in the HUD (PLAN 1.8). Screenshots: F2 or the settings panel saves the map, with names and flags, as PNG.
  */
 import { signal } from '@preact/signals';
 import { parseUnitLook, type UnitLook } from '../shared/unitLooks';
@@ -16,13 +16,19 @@ export const UI_SCALES = [0.85, 1, 1.15, 1.3] as const;
 export const LEAST_VIEW_REM = 64;
 export const UNIT_SCALES = [0.5, 0.75, 1, 1.5, 2] as const;
 const KEY_UI = 'warsim.uiScale';
-export const VOLUMES = [0.25, 0.5, 0.75, 1] as const;
+/** The volumes offered: 0 is off (R307, the user's: no mute, no "Music" switch, a 0 % instead). */
+export const VOLUMES = [0, 0.25, 0.5, 0.75, 1] as const;
 const KEY_UNIT = 'warsim.unitScale';
+/** The main volume (R307: what was the sound's volume, over everything), and the sounds' own under it. */
 const KEY_VOLUME = 'warsim.volume';
+const KEY_SOUND_VOLUME = 'warsim.soundVolume';
+/** Kept by a game before R307: muted ('1') is read as the main volume at 0, once. */
 const KEY_MUTED = 'warsim.muted';
+/** '0' when the news's cues are not heard (R307). */
+const KEY_CUES = 'warsim.cues';
 const KEY_UI_SOUNDS = 'warsim.uiSounds';
 const KEY_BATTLE_SOUNDS = 'warsim.battleSounds';
-/** '1' when the music plays (ROADMAP R297, ADR-1220: off by default), and its own volume. */
+/** Kept before R307: '0' when the music was turned off, read as its volume at 0, once. And its own volume. */
 const KEY_MUSIC = 'warsim.music';
 const KEY_MUSIC_VOLUME = 'warsim.musicVolume';
 /** '0' when a nuclear strike does not pause the game (PLAN 6.6a); it does by default. */
@@ -34,8 +40,10 @@ export const KEY_UNIT_LOOK = 'warsim.unitLook';
 
 function load(key: string, allowed: readonly number[], fallback: number): number {
   try {
-    const v = Number(localStorage.getItem(key));
-    return allowed.includes(v) ? v : fallback;
+    // Nothing kept is the default: `Number(null)` is 0, a volume offered since R307.
+    const kept = localStorage.getItem(key);
+    const v = Number(kept);
+    return kept !== null && kept !== '' && allowed.includes(v) ? v : fallback;
   } catch {
     return fallback;
   }
@@ -49,11 +57,16 @@ function loadText(key: string): string | null {
   }
 }
 
-function loadFlag(key: string): boolean {
+/**
+ * R307: a setting kept before, read once into what replaced it: a mute ('1') is the main volume at 0, the music turned off
+ * ('0') its volume at 0. The old key is then gone.
+ */
+function migrate(old: string, was: string, key: string): void {
   try {
-    return localStorage.getItem(key) === '1';
+    if (localStorage.getItem(old) === was) localStorage.setItem(key, '0');
+    localStorage.removeItem(old);
   } catch {
-    return false;
+    /* storage unavailable */
   }
 }
 
@@ -89,16 +102,19 @@ export class Settings {
   readonly uiOffered = signal(offeredUiScales(window.innerWidth));
   readonly uiApplied = signal(appliedUiScale(this.uiScale.value, window.innerWidth));
   readonly unitScale = signal(load(KEY_UNIT, UNIT_SCALES, 1));
-  readonly volume = signal(load(KEY_VOLUME, VOLUMES, 0.5));
-  readonly muted = signal(loadFlag(KEY_MUTED));
+  /** The main volume, over the sounds and the music (R307); 0 is silence. */
+  readonly volume = signal((migrate(KEY_MUTED, '1', KEY_VOLUME), load(KEY_VOLUME, VOLUMES, 0.5)));
+  /** The sounds' volume under it (R307): the news's cues, the interface and the battles; 0, none. */
+  readonly soundVolume = signal(load(KEY_SOUND_VOLUME, VOLUMES, 1));
+  /** The news's cues heard (R307, the user's: to hear the music alone). */
+  readonly cues = signal(loadText(KEY_CUES) !== '0');
   /** The interface's sounds: a press, a selection, an order, a refusal (ROADMAP R292b). */
   readonly uiSounds = signal(loadText(KEY_UI_SOUNDS) !== '0');
   /** The battles in view heard (ROADMAP R292c). */
   readonly battleSounds = signal(loadText(KEY_BATTLE_SOUNDS) !== '0');
-  /** The music (ROADMAP R297): on unless turned off (R298, the user's: it was off at first in R297), and its volume, full at
-   * first: under the sound's own (50 % at first). It sounds only after the first press, as every sound. */
-  readonly music = signal(loadText(KEY_MUSIC) !== '0');
-  readonly musicVolume = signal(load(KEY_MUSIC_VOLUME, VOLUMES, 1));
+  /** The music's volume (ROADMAP R297), full at first, under the main volume (50 % at first); 0 is off (R307: the switch of
+   * R297 is gone). It sounds only after the first press, as every sound. */
+  readonly musicVolume = signal((migrate(KEY_MUSIC, '0', KEY_MUSIC_VOLUME), load(KEY_MUSIC_VOLUME, VOLUMES, 1)));
   /** A nuclear strike pauses the game (PLAN 6.6a). */
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
   /** A player's order over the sea takes a warfleet to escort its transports (ROADMAP R17d). */
@@ -126,7 +142,7 @@ export class Settings {
     this.apply();
   }
 
-  /** The volume, and a cue at it: the player hears what was chosen. */
+  /** The main volume, and a cue at it: the player hears what was chosen (the music, if that is all that is heard). */
   setVolume(v: number): void {
     this.volume.value = v;
     store(KEY_VOLUME, v);
@@ -134,9 +150,17 @@ export class Settings {
     this.sound?.play('peace');
   }
 
-  setMuted(v: boolean): void {
-    this.muted.value = v;
-    store(KEY_MUTED, v ? '1' : '0');
+  /** The sounds' volume, and a cue at it (R307). */
+  setSoundVolume(v: number): void {
+    this.soundVolume.value = v;
+    store(KEY_SOUND_VOLUME, v);
+    this.apply();
+    this.sound?.play('peace');
+  }
+
+  setCues(v: boolean): void {
+    this.cues.value = v;
+    store(KEY_CUES, v ? '1' : '0');
     this.apply();
   }
 
@@ -149,12 +173,6 @@ export class Settings {
   setBattleSounds(v: boolean): void {
     this.battleSounds.value = v;
     store(KEY_BATTLE_SOUNDS, v ? '1' : '0');
-    this.apply();
-  }
-
-  setMusic(v: boolean): void {
-    this.music.value = v;
-    store(KEY_MUSIC, v ? '1' : '0');
     this.apply();
   }
 
@@ -187,11 +205,13 @@ export class Settings {
     document.documentElement.style.fontSize = `${16 * this.uiApplied.value}px`;
     if (this.sound) {
       this.sound.volume = this.volume.value;
-      this.sound.muted = this.muted.value;
+      this.sound.muted = this.volume.value === 0;
+      this.sound.soundVolume = this.soundVolume.value;
+      this.sound.cuesOn = this.cues.value;
       this.sound.uiOn = this.uiSounds.value;
       this.sound.battleOn = this.battleSounds.value;
       this.sound.musicVolume = this.musicVolume.value;
-      if (this.sound.musicOn !== this.music.value) this.sound.musicOn = this.music.value;
+      if (this.sound.musicOn !== this.musicVolume.value > 0) this.sound.musicOn = this.musicVolume.value > 0;
     }
     if (this.view) {
       this.view.unitScale = this.unitScale.value;

@@ -56,7 +56,7 @@ test('sound: the fire in view is heard, capped, louder close, silent at world zo
   await page.goto('/?scenario=1938&paused=1&seed=1938');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.sim.mapLayers !== null, null, { timeout: 60_000 });
   await page.evaluate(() => {
-    window.__warsim!.settings.setMuted(false);
+    window.__warsim!.settings.setVolume(0.5);
     window.__warsim!.settings.setBattleSounds(true);
   });
   // A press: the page may sound.

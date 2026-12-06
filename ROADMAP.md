@@ -295,6 +295,18 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: above 300 Hz at *t* 1 0.0158 (was 0.0089); *t* 0 and ½ unchanged (0.0183, 0.0133); the war alone peak 0.580,
     RMS 0.072; the mix's spread 1.22; the news over it as before. `soundRender.spec.ts` 11 of 11. Not heard on real speakers.
 
+- [x] R307 **Main, sound and music volumes; the event sounds a switch** (the user's ask of 6 December 2026, ADR-1224): the
+  cues drowned the music even at a sound volume of 25 %, and there was no way to hear the music alone. Main volume (the
+  master), sound volume (the cues, the interface and the battles, a channel of its own), music volume, each with 0 %;
+  "Event sounds" switches the news's cues; no mute and no music switch (a kept mute or music off read once as 0). AT: the
+  event sounds off, a war declared asks for no cue while the music's notes go on; the sounds at 0, no cue and no interface
+  sound, the music on, the switches under it disabled, kept over a reload; the main volume at 0, no music note more and
+  the music's row disabled; a game kept muted with its music off opens at 0 and 0, the old keys gone; the sounds' volume
+  in a unit test (the master untouched, nothing asked for at 0).
+  - Done: `music1938.spec.ts` 10 of 10 (two new), `sound1938`, `soundUi1938`, `soundBattle1938` on both projects (14 of
+    14), `sound.test.ts` 17 of 17 (one new; the graph has one gain more); the settings' specs 69 of 69. First run: every
+    music test red, a volume never kept read as 0 (`Number(null)`), now the default.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

@@ -12,15 +12,18 @@ export interface SettingsPanelProps {
   /** The sizes the view is wide enough for (PLAN 3.12Rh4); `uiScale` is the one in use. */
   uiOffered: readonly number[];
   unitScales: readonly number[];
+  /** The main volume (R307: over the sounds and the music; 0 is silence). */
   volume: number;
   volumes: readonly number[];
-  muted: boolean;
+  /** The sounds' volume under it (R307): the news's cues, the interface, the battles. */
+  soundVolume: number;
+  /** The news's cues heard (R307). */
+  cues: boolean;
   /** The interface's sounds (ROADMAP R292b). */
   uiSounds: boolean;
   /** The battles in view heard (ROADMAP R292c). */
   battleSounds: boolean;
-  /** The music (ROADMAP R297), off by default, and its volume. */
-  music: boolean;
+  /** The music's volume (ROADMAP R297); 0 is off (R307). */
   musicVolume: number;
   nukePause: boolean;
   /** How units are drawn (PLAN 7.174): countryballs or classic. */
@@ -42,10 +45,10 @@ export interface SettingsPanelProps {
   onUiScale: (v: number) => void;
   onUnitScale: (v: number) => void;
   onVolume: (v: number) => void;
-  onMuted: (v: boolean) => void;
+  onSoundVolume: (v: number) => void;
+  onCues: (v: boolean) => void;
   onUiSounds: (v: boolean) => void;
   onBattleSounds: (v: boolean) => void;
-  onMusic: (v: boolean) => void;
   onMusicVolume: (v: number) => void;
   onNukePause: (v: boolean) => void;
   onUnitLook: (v: UnitLook) => void;
@@ -58,15 +61,30 @@ export interface SettingsPanelProps {
 }
 
 /**
- * Settings (PLAN 1.39a): UI size, unit size, the units' look (PLAN 7.174), the sound's volume and mute (PLAN 3.12d),
+ * Settings (PLAN 1.39a): UI size, unit size, the units' look (PLAN 7.174), the main, sounds' and music's volumes (PLAN 3.12d, R307),
  * screenshot (also F2), the way back to the title screen, and the seed with a new game (or a
  * random seed). Speed and pause persist on their own
  * (bottom bar).
  */
-export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, muted, uiSounds, battleSounds, music, musicVolume, nukePause, unitLook, seed, options, nationsRange, sizes, defaultSize, diplomacy, heroes, fixedSeed, onUiScale, onUnitScale, onVolume, onMuted, onUiSounds, onBattleSounds, onMusic, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onNewGame, onMenu, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, soundVolume, cues, uiSounds, battleSounds, musicVolume, nukePause, unitLook, seed, options, nationsRange, sizes, defaultSize, diplomacy, heroes, fixedSeed, onUiScale, onUnitScale, onVolume, onSoundVolume, onCues, onUiSounds, onBattleSounds, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onNewGame, onMenu, onClose }: SettingsPanelProps) {
   const pct = (v: number): string => `${Math.round(v * 100)}%`;
   // The main menu asks first (R156, critic runs 75-76: one tap on a phone left the game).
   const [leaving, setLeaving] = useState(false);
+  // Nothing is heard at a main volume of 0, and no sound at a sounds' volume of 0 (R307): their rows wait.
+  const silent = volume === 0;
+  const noSounds = silent || soundVolume === 0;
+  const volumeRow = (testid: string, name: string, value: number, disabled: boolean, on: (v: number) => void) => (
+    <label class="form-row">
+      <span class="form-name">{name}</span>
+      <select data-testid={testid} value={value} disabled={disabled} onChange={(e) => on(Number((e.currentTarget as HTMLSelectElement).value))}>
+        {volumes.map((v) => (
+          <option key={v} value={v}>
+            {pct(v)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <aside class="history-panel settings-panel" data-testid="settings-panel">
       <header class="ranking-head">
@@ -107,42 +125,21 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
           ))}
         </select>
       </label>
+      {volumeRow('settings-volume', t('settings.volume'), volume, false, onVolume)}
+      {volumeRow('settings-sound-volume', t('settings.soundVolume'), soundVolume, silent, onSoundVolume)}
       <label class="form-row">
-        <span class="form-name">{t('settings.volume')}</span>
-        <select data-testid="settings-volume" value={volume} disabled={muted} onChange={(e) => onVolume(Number((e.currentTarget as HTMLSelectElement).value))}>
-          {volumes.map((v) => (
-            <option key={v} value={v}>
-              {pct(v)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label class="form-row">
-        <span class="form-name">{t('settings.mute')}</span>
-        <input type="checkbox" data-testid="settings-mute" checked={muted} onChange={(e) => onMuted((e.currentTarget as HTMLInputElement).checked)} />
+        <span class="form-name">{t('settings.cues')}</span>
+        <input type="checkbox" data-testid="settings-cues" checked={cues} disabled={noSounds} onChange={(e) => onCues((e.currentTarget as HTMLInputElement).checked)} />
       </label>
       <label class="form-row">
         <span class="form-name">{t('settings.uiSounds')}</span>
-        <input type="checkbox" data-testid="settings-ui-sounds" checked={uiSounds} disabled={muted} onChange={(e) => onUiSounds((e.currentTarget as HTMLInputElement).checked)} />
+        <input type="checkbox" data-testid="settings-ui-sounds" checked={uiSounds} disabled={noSounds} onChange={(e) => onUiSounds((e.currentTarget as HTMLInputElement).checked)} />
       </label>
       <label class="form-row">
         <span class="form-name">{t('settings.battleSounds')}</span>
-        <input type="checkbox" data-testid="settings-battle-sounds" checked={battleSounds} disabled={muted} onChange={(e) => onBattleSounds((e.currentTarget as HTMLInputElement).checked)} />
+        <input type="checkbox" data-testid="settings-battle-sounds" checked={battleSounds} disabled={noSounds} onChange={(e) => onBattleSounds((e.currentTarget as HTMLInputElement).checked)} />
       </label>
-      <label class="form-row">
-        <span class="form-name">{t('settings.music')}</span>
-        <input type="checkbox" data-testid="settings-music" checked={music} disabled={muted} onChange={(e) => onMusic((e.currentTarget as HTMLInputElement).checked)} />
-      </label>
-      <label class="form-row">
-        <span class="form-name">{t('settings.musicVolume')}</span>
-        <select data-testid="settings-music-volume" value={musicVolume} disabled={muted || !music} onChange={(e) => onMusicVolume(Number((e.currentTarget as HTMLSelectElement).value))}>
-          {volumes.map((v) => (
-            <option key={v} value={v}>
-              {pct(v)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {volumeRow('settings-music-volume', t('settings.musicVolume'), musicVolume, silent, onMusicVolume)}
       <label class="form-row">
         <span class="form-name">{t('settings.nukePause')}</span>
         <input type="checkbox" data-testid="settings-nuke-pause" checked={nukePause} onChange={(e) => onNukePause((e.currentTarget as HTMLInputElement).checked)} />

@@ -421,3 +421,9 @@
 
 - The user: yes, brighten it. Louder octave strings alone moved the war above 300 Hz from 0.0089 to 0.0125 (short notes);
   held high strings on each bar's chord brought it to 0.0158, near the peace's 0.0183. `soundRender.spec.ts` 11 of 11.
+
+## 2026-12-06 — R307: main, sound and music volumes (ADR-1224)
+
+- The user: the cues drown the music, and there is no way to hear it alone. Three volumes with 0 %, "Event sounds" a
+  switch, no mute or music switch. The sounds go through a channel of their own, the music to the master by its own. A
+  volume never kept first read as 0 (0 is a volume now): every music test red until the loader took the default.

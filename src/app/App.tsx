@@ -309,15 +309,15 @@ export function App({
           onUnitScale={(v) => settings.setUnitScale(v)}
           volume={settings.volume.value}
           volumes={VOLUMES}
-          muted={settings.muted.value}
           onVolume={(v) => settings.setVolume(v)}
-          onMuted={(v) => settings.setMuted(v)}
+          soundVolume={settings.soundVolume.value}
+          onSoundVolume={(v) => settings.setSoundVolume(v)}
+          cues={settings.cues.value}
+          onCues={(v) => settings.setCues(v)}
           uiSounds={settings.uiSounds.value}
           onUiSounds={(v) => settings.setUiSounds(v)}
           battleSounds={settings.battleSounds.value}
           onBattleSounds={(v) => settings.setBattleSounds(v)}
-          music={settings.music.value}
-          onMusic={(v) => settings.setMusic(v)}
           musicVolume={settings.musicVolume.value}
           onMusicVolume={(v) => settings.setMusicVolume(v)}
           nukePause={settings.nukePause.value}
