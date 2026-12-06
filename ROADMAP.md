@@ -203,6 +203,19 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     (`tools/diag/musicTension.ts`, drawn in `docs/evidence/R297/`): the replay 0.10 in 1938, 0.27 in 1939, 1.00 in 1942 to 1944,
     0.04 in 1946; random seeds 7 and 11 a year's mean 0.11 to 1.00 and 0.14 to 0.97 over 20 years; `npm run bench -- G --music` T0 391.1 fps, T2 152.2 (without, the same code: 393.2, 155.4). The tension counts every
     war (ADR-1220): the first measure, wars fought, gave the replay's 1942 0.27.
+- [x] R298 **The music follows the nation played** (the user's ask of 6 December 2026, ADR-1221). With a nation played the tension
+  is its own: at peace half the world's, at war unfought 0.5, at war and fought 0.75 to 1 by the share of its men on its fronts;
+  watching, the world's. AT: each case of ADR-1221 in a unit test, and a change of the nation played taking the new one's at once;
+  over 20 years of the 1938 world (seed 99) played as Germany and as Sweden, and of random seed 7 played as its first nation,
+  the tension by day drawn and looked at (Sweden mostly the peace while the world is at war; Germany the war in its wars); in
+  the browser a nation chosen to play moves the sound's tension to its own. With it (ADR-1221's addendum): the music on by
+  default, turned off kept off over a reload; the bench's music off unless `--music`.
+  - Done: `music.test.ts` (8: each case of ADR-1221, a change of the nation played at once), `music1938.spec.ts` (4: on by
+    default with notes after a press, off with none more and kept off over a reload; watching the world's eased, Germany at war
+    0.50, Sweden 0.15 under it); the tension played (`tools/diag/musicTension.ts … <tag|first>`, drawn in
+    `docs/evidence/R298/`): 1938 seed 99, Germany a year's mean 0.66 in 1939 and 0.62 in 1952 (its wars), 0.06 to 0.33
+    at peace; Sweden 0.14 to 0.43 but for its own war of 1940 (0.63) while the world's is 0.27 to 0.81; random 7's first
+    nation 0.75 to 0.93 in its wars of 1939 to 1945, 0.09 in 1955.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

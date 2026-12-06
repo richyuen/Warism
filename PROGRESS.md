@@ -340,3 +340,16 @@
 - `npm run bench -- G --music` (334 notes over the stages): T0 391.1 fps, T2 152.2; the same code without: 393.2, 155.4.
 - By hand: `music1938` (3), `soundRender` (the two of R297 and the eight before), and the 16 specs that open the settings
   panel, 86 of 86, both projects; `music.test.ts` (6), `sound.test.ts` (16).
+
+## 2026-12-06 — R298: the music follows the nation played; on by default (ADR-1221)
+
+- With a nation played, the tension is its own (`playerTension`): at peace half the world's, at war unfought 0.5 (or half
+  the world's), at war and fought 0.75 to 1 by its men on its fronts; watching, the world's. `Sound.onStats` takes the
+  statistics' player and fronts; a change of the nation played takes the new one's at once. No sim, worker or protocol change.
+- The user, while it was built: the music on by default (`warsim.music` on unless '0'); the bench keeps it off unless `--music`.
+- The tension played over 20 years (`tools/diag/musicTension.ts`, a sixth argument the nation): 1938 seed 99 as Germany a
+  year's mean 0.06 to 0.66 (crisis and war in its wars of 1938 to 1942 and 1952), as Sweden 0.06 to 0.43 but for its war of
+  1940 (0.63), the world's 0.13 to 0.81 beside both; random seed 7's first nation 0.75 to 0.93 in 1939 to 1945, 0.09 to 0.64
+  after. Drawn in `docs/evidence/R298/`.
+- By hand: `music1938` (4), the sound specs and the settings specs, 18 of 18 on both projects; `music.test.ts` (8),
+  `sound.test.ts` (16).

@@ -198,7 +198,8 @@ function judge(m: Measured, budgetFps: number, judged: boolean, ok = true): bool
 
 /** `--heroes` (PLAN 7.184b3): the world with its 14 heroes (`?heroes=on`). */
 export const HEROES = process.argv.includes('--heroes');
-/** `--music` (ROADMAP R297): the music on and playing (a key pressed to let the page sound) through every stage. */
+/** `--music` (ROADMAP R297): the music on and playing (a key pressed to let the page sound) through every stage; without it,
+ * off (R298: on by default in the game), so the records stay those of R297's. */
 export const MUSIC = process.argv.includes('--music');
 
 async function openGame(page: Page): Promise<void> {
@@ -213,7 +214,7 @@ async function openGame(page: Page): Promise<void> {
     // A key the game does not take: the page may sound from now on.
     await page.keyboard.press('Shift');
     await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
-  }
+  } else await page.evaluate(() => window.__warsim!.settings.setMusic(false));
 }
 
 /** The game run or paused by the HUD's own button, so the bottom bar says which. */

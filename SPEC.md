@@ -2403,9 +2403,12 @@ builds).
   at 96 bpm, timpani, a snare's roll, brass swells), each phrase's notes from a hash of its number. They play together, each at
   its level of the world's tension *t* (`layerLevels`: peace 1 − 1.6 t, crisis 1 − 2.2 |t − ½|, war (t − 0.4) / 0.6, gliding):
   the share of the living nations' land held by nations at war (fought or not), over `TENSION_FULL` (0.6), eased over
-  a month of game time (`easeTension`); a new world or a load starts from its own. Its own channel, volume and room, a third as
-  loud while a cue plays; "Music" in the settings, off by default, and its volume; nothing scheduled off, muted, hidden or
-  before the first press.
+  a month of game time (`easeTension`); a new world or a load starts from its own. With a nation played (R298, ADR-1221;
+  `playerTension`) the tension is that nation's: at peace half the world's; at war with none of its wars fought within ten
+  days 0.5, or half the world's if higher; at war and fought 0.75, up to 1 by the share of its men on its land fronts; a
+  change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
+  plays; "Music" in the settings, on by default (R298), and its volume; nothing scheduled off, muted, hidden or before the
+  first press.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

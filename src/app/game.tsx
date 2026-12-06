@@ -405,7 +405,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.unlock(), { capture: true });
   sim.onStats((m) => {
     sound.onTicker(m.ticker, m.world, m.news);
-    sound.onStats(m.nations, m.wars, m.tick, m.world);
+    sound.onStats(m);
   });
   // The interface's sounds (ROADMAP R292b): a press of a control, an order of a formation or a wing sent, a refusal
   // told, a formation or nation selected, or more of the played nation's formations.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_DUCK } from '../../src/app/music';
 import { Sound, type SoundContext } from '../../src/app/sound';
-import { easeTension, layerLevels, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, TENSION_FULL, TENSION_HOURS, tensionOf } from '../../src/shared/music';
+import { easeTension, layerLevels, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, playerTension, TENSION_FULL, TENSION_HOURS, tensionOf } from '../../src/shared/music';
 
 // ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
 // context below counts the sources started on it and keeps each gain's last value.
@@ -53,8 +53,11 @@ function fakeContext() {
   return { ctx: ctx as unknown as SoundContext & { currentTime: number }, made };
 }
 
-const nation = (id: number, landShare: number) => ({ id, landShare });
-const war = (attackers: number[], defenders: number[]) => ({ attackers, defenders });
+const nation = (id: number, landShare: number, men = 1000) => ({ id, landShare, men });
+const war = (attackers: number[], defenders: number[], fought = true) => ({ attackers, defenders, fought });
+type N = ReturnType<typeof nation>;
+type Wr = ReturnType<typeof war>;
+const stats = (nations: N[], wars: Wr[], tick: number, world: number, player = 0, fronts: { mine: number }[] = []) => ({ nations, wars, tick, world, player, fronts });
 
 describe('music (ROADMAP R297)', () => {
   it('peace alone at 0, crisis at its fullest at a half, war alone at 1', () => {
@@ -142,21 +145,64 @@ describe('music (ROADMAP R297)', () => {
     sound.unlock();
     sound.musicOn = true;
     const nations = [nation(1, 0.4), nation(2, 0.4), nation(3, 0.2)];
-    sound.onStats(nations, [], 100, 1);
+    sound.onStats(stats(nations, [], 100, 1));
     expect(sound.tension).toBe(0);
     // A world war breaks out: a day later the tension has hardly moved, a year later it is full.
-    sound.onStats(nations, [war([1], [2])], 124, 1);
+    sound.onStats(stats(nations, [war([1], [2])], 124, 1));
     expect(sound.tension).toBeLessThan(0.05);
-    sound.onStats(nations, [war([1], [2])], 124 + 365 * 24, 1);
+    sound.onStats(stats(nations, [war([1], [2])], 124 + 365 * 24, 1));
     expect(sound.tension).toBeCloseTo(1);
     expect(sound.musicLevels!.war).toBeCloseTo(1);
     // A load of a world at peace: at peace at once.
-    sound.onStats(nations, [], 50, 2);
+    sound.onStats(stats(nations, [], 50, 2));
     expect(sound.tension).toBe(0);
 
     const ducked = (): boolean => made.gains.some((g) => g.set.includes(MUSIC_DUCK));
     expect(ducked()).toBe(false);
     sound.play('war');
     expect(ducked()).toBe(true);
+  });
+
+  it("with a nation played, its own: at peace half the world's, at war unfought the crisis, fought 0.75 to 1 by its men on the fronts (R298)", () => {
+    const nations = [nation(1, 0.3, 1000), nation(2, 0.2), nation(3, 0.5)];
+    // Watching, or the nation played not among the living: none of its own.
+    expect(playerTension(0, nations, [], [], 0.8)).toBeNull();
+    expect(playerTension(9, nations, [], [], 0.8)).toBeNull();
+    // At peace: half the world's.
+    expect(playerTension(3, nations, [war([1], [2])], [], 0.8)).toBeCloseTo(0.4);
+    expect(playerTension(3, nations, [], [], 0)).toBe(0);
+    // At war, no battle within ten days: the crisis, or half the world's when higher.
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 0.2)).toBe(0.5);
+    expect(playerTension(1, nations, [war([1], [2], false)], [], 1.4)).toBeCloseTo(0.7);
+    // Fought: 0.75 with nobody on a front, 1 with all its men there; a front's men counted twice are still all of them.
+    expect(playerTension(1, nations, [war([1], [2], false), war([3], [1])], [], 0)).toBe(0.75);
+    expect(playerTension(1, nations, [war([1], [2])], [{ mine: 500 }], 0)).toBeCloseTo(0.875);
+    expect(playerTension(1, nations, [war([1], [2])], [{ mine: 800 }, { mine: 900 }], 0)).toBe(1);
+    // A nation with no men at war and fought: 0.75.
+    expect(playerTension(1, [nation(1, 0.3, 0), nation(2, 0.2)], [war([1], [2])], [{ mine: 10 }], 0)).toBe(0.75);
+  });
+
+  it('the sound hears the nation played; another nation played takes its tension at once, watching again the world (R298)', () => {
+    const { ctx } = fakeContext();
+    const sound = new Sound(() => ctx);
+    sound.unlock();
+    sound.musicOn = true;
+    const nations = [nation(1, 0.4), nation(2, 0.4), nation(3, 0.2)];
+    const wars = [war([1], [2])];
+    // Watching: the world at war, 0.8 of the land over 0.6, full.
+    sound.onStats(stats(nations, wars, 100, 1));
+    expect(sound.tension).toBe(1);
+    // Playing the neutral 3: at once its own, half the world's.
+    sound.onStats(stats(nations, wars, 101, 1, 3));
+    expect(sound.tension).toBeCloseTo(0.5);
+    expect(sound.musicLevels!.crisis).toBe(1);
+    // Playing 1, fought, all its men on its front: the war at once.
+    sound.onStats(stats(nations, wars, 102, 1, 1, [{ mine: 1000 }]));
+    expect(sound.tension).toBe(1);
+    // Its war over: eased down, a day hardly, a year all the way to half the world's (now at peace: 0).
+    sound.onStats(stats(nations, [], 126, 1, 1));
+    expect(sound.tension).toBeGreaterThan(0.95);
+    sound.onStats(stats(nations, [], 126 + 365 * 24, 1, 1));
+    expect(sound.tension).toBeLessThan(0.01);
   });
 });

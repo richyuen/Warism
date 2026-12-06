@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1221 · 2026-12-06 · accepted (the user's decision) · R298: the music follows the nation played
+
+- **Context.** R297's tension is the whole world's: the land at war. Counting every war leans a random world toward war (seed 7's
+  peace silent from 1938 to 1947), whatever the nation a player plays is doing.
+- **Decision (the user's, 6 December 2026):** "If an active country is controlled, can we tune music around that?", and "Yes" to
+  the proposal below. With a nation played (`nationStats.player` not 0, living), the tension is its own:
+  1. at peace: half the world's tension (a world war next door is heard as unease, not as war);
+  2. at war, none of its wars fought within ten days (`WarStat.fought`): 0.5 (the crisis), or half the world's if higher;
+  3. at war and fought: 0.75, up to 1 by the share of its men on its land fronts (`PlayerFront.mine` over its `men`, at most 1).
+  Watching (no nation played, or the one played dead): the world's, as R297. A change of the nation played starts the tension
+  from the new one's at once, as a new world does; otherwise it eases over a month as before. No sim, worker or protocol change.
+- **Consequences.** In a random world a player out of the fighting hears the peace however much of the world is at war; the
+  world's own measure is unchanged for watching and for the replay.
+- **Addendum (the user's, 6 December 2026, while R298 was built):** "Can we also make music on the default without having to
+  choose it in settings?" The music is on unless turned off (`warsim.music` read as the UI and battle sounds are: on unless
+  '0'); a player who turned it off keeps it off. It sounds only after the first press, as every sound. The bench keeps it
+  off unless `--music`, so its records stay comparable with R297's (where music cost T0 0.5 % and T2 2 %).
+
 ## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
 
 - **Context.** ADR-212 left music out ("no sound file: nothing to license, nothing to load"; PARITY row 79 partial). The user

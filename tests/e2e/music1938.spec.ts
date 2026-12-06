@@ -2,12 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import { tensionOf } from '../../src/shared/music';
+import { easeTension, playerTension, tensionOf } from '../../src/shared/music';
+import { NATIONS_1938 } from '../../src/sim/scenario1938';
 
-// ROADMAP R297 (ADR-1220): the music. Off by default: nothing scheduled. Turned on in the settings, its notes reach the
-// audio context and its mix is the world's tension, read from the statistics' wars; its volume and its switch are kept over
-// a reload, where it waits for the first press as every sound; muted, no note more. The settings' two rows on a desk and a
-// phone.
+// ROADMAP R297 (ADR-1220): the music. On by default (R298, ADR-1221; off at first in R297): once the page may sound its
+// notes reach the audio context and its mix is the world's tension, read from the statistics' wars; turned off, nothing
+// more is scheduled; its volume and its switch are kept over a reload, where it waits for the first press as every sound;
+// muted, no note more. The settings' two rows on a desk and a phone.
 
 const URL = '/?scenario=1938&paused=1&seed=2203';
 
@@ -31,11 +32,15 @@ async function heard(page: Page): Promise<Heard> {
       volume: w.sound.musicVolume,
       tension: w.sound.tension,
       levels: w.sound.musicLevels,
-      nations: s.nations.map((n) => ({ id: n.id, landShare: n.landShare })),
-      wars: s.wars.map((x) => ({ attackers: x.attackers, defenders: x.defenders })),
+      nations: s.nations.map((n) => ({ id: n.id, landShare: n.landShare, men: n.men })),
+      wars: s.wars.map((x) => ({ attackers: x.attackers, defenders: x.defenders, fought: x.fought })),
+      player: s.player,
+      fronts: (s.fronts ?? []).map((f) => ({ mine: f.mine })),
     };
   });
-  return { on: r.on, notes: r.notes, volume: r.volume, tension: r.tension, levels: r.levels, stats: tensionOf(r.nations, r.wars) };
+  const world = tensionOf(r.nations, r.wars);
+  const stats = playerTension(r.player, r.nations, r.wars, r.fronts, world) ?? world;
+  return { on: r.on, notes: r.notes, volume: r.volume, tension: r.tension, levels: r.levels, stats };
 }
 
 async function open(page: Page): Promise<void> {
@@ -43,21 +48,28 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
 }
 
-test('music: off by default; on, it plays at the world tension; kept over a reload; silent when muted (R297)', async ({ page }) => {
+test('music: on by default; it plays at the world tension; off, no note more; kept over a reload; silent when muted (R297, R298)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
   await page.evaluate(() => window.__warsim!.settings.setMuted(false));
   await page.getByTestId('settings-btn').click();
   const music = page.getByTestId('settings-music');
   const volume = page.getByTestId('settings-music-volume');
-  await expect(music).not.toBeChecked();
+  // On by default (R298): presses happened (the audio is unlocked), and its notes come.
+  await expect(music).toBeChecked();
+  await expect(volume).toBeEnabled();
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
+  expect(await page.evaluate(() => localStorage.getItem('warsim.music'))).toBeNull();
+
+  // Turned off: no note more (what was given ahead is at most 0.4 s of it).
+  await music.uncheck();
   await expect(volume).toBeDisabled();
-  // Presses happened (the audio is unlocked), and the music is off: none of it.
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(600);
   let h = await heard(page);
   expect(h.on).toBe(false);
-  expect(h.notes).toBe(0);
-  expect(h.levels).toBeNull();
+  const off = h.notes;
+  await page.waitForTimeout(1500);
+  expect((await heard(page)).notes).toBe(off);
 
   await music.check();
   await expect(volume).toBeEnabled();
@@ -95,6 +107,18 @@ test('music: off by default; on, it plays at the world tension; kept over a relo
   await expect(page.getByTestId('settings-music')).toBeChecked();
   await expect(page.getByTestId('settings-music-volume')).toHaveValue('0.5');
   await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 5000 });
+
+  // Turned off and reloaded: kept off, nothing after a press.
+  await page.getByTestId('settings-music').uncheck();
+  await page.reload();
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(1000);
+  h = await heard(page);
+  expect(h.on).toBe(false);
+  expect(h.notes).toBe(0);
+  await page.getByTestId('settings-btn').click();
+  await expect(page.getByTestId('settings-music')).not.toBeChecked();
 });
 
 for (const [w, h] of [
@@ -128,3 +152,44 @@ for (const [w, h] of [
     await panel.screenshot({ path: path.join(ev, `settings-music-${w}.png`) });
   });
 }
+
+const id = (tag: string): number => NATIONS_1938.findIndex((n) => n.tag === tag) + 1;
+
+/** Sends `cmds`, steps `hours` and waits for the statistics of the tick reached. */
+async function step(page: Page, cmds: unknown[], hours: number): Promise<void> {
+  const tick = await page.evaluate(async ({ cmds, hours }) => {
+    for (const c of cmds) window.__warsim!.sim.command(c as never);
+    return (await window.__warsim!.sim.step(hours)).tick;
+  }, { cmds, hours });
+  await page.waitForFunction((t) => (window.__warsim!.hud.stats.value?.tick ?? 0) >= t, tick, { timeout: 60_000 });
+}
+
+// R298 (ADR-1221): a nation chosen to play moves the tension to its own at once: Germany at war with Poland (declared, by God
+// Mode, and not yet fought) the crisis; Sweden, out of it, half the world's; watching again, the world's.
+test('music: the nation played is heard, its war the crisis, a neutral the peace (R298)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  await page.evaluate(() => {
+    window.__warsim!.settings.setMuted(false);
+    window.__warsim!.settings.setMusic(true);
+  });
+  const [GER, POL, SWE] = [id('GER'), id('POL'), id('SWE')];
+  const before = await heard(page);
+  await step(page, [{ kind: 'declareWar', attacker: GER, defender: POL }], 1);
+  // Watching: the world's, eased over the hour toward the statistics' own.
+  const watching = await heard(page);
+  expect(watching.tension).toBeCloseTo(easeTension(before.tension, watching.stats, 1), 4);
+
+  await step(page, [{ kind: 'setPlayer', nation: GER }], 1);
+  const ger = await heard(page);
+  expect(ger.tension).toBeCloseTo(ger.stats, 6);
+  expect(ger.tension).toBeGreaterThanOrEqual(0.5);
+
+  await step(page, [{ kind: 'setPlayer', nation: SWE }], 1);
+  const swe = await heard(page);
+  expect(swe.tension).toBeCloseTo(swe.stats, 6);
+  expect(swe.tension).toBeLessThanOrEqual(0.5);
+  expect(swe.tension).toBeLessThan(ger.tension);
+  process.stderr.write(`R298 1938 hour 3: watching ${watching.tension.toFixed(3)}, Germany ${ger.tension.toFixed(3)}, Sweden ${swe.tension.toFixed(3)}
+`);
+});

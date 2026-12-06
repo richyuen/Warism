@@ -34,7 +34,7 @@ import {
   type UiSound,
 } from '../shared/sound';
 import type { TickerRow } from '../shared/history';
-import { easeTension, tensionOf, type MusicLayer } from '../shared/music';
+import { easeTension, playerTension, tensionOf, type MusicLayer } from '../shared/music';
 import { Music } from './music';
 
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
@@ -59,6 +59,18 @@ const NOISE_SECONDS = 2;
 /** What variation the `n`th cue played has (R292a). Tests give a fixed one. */
 export type Variation = (n: number) => { pitch: number; gain: number };
 const VARY: Variation = (n) => variationOf(hash2(n, 0x50d));
+
+/** What of a statistics message the music reads (R297, R298): `nationStats` is one. */
+export interface MusicStats {
+  nations: readonly { id: number; landShare: number; men: number }[];
+  wars: readonly { attackers: readonly number[]; defenders: readonly number[]; fought: boolean }[];
+  tick: number;
+  world: number;
+  /** The nation played, 0 watching. */
+  player: number;
+  /** The land fronts of the nation played. */
+  fronts?: readonly { mine: number }[];
+}
 
 /** The graph that the notes play into: built once a context is had. */
 export interface Bus {
@@ -322,6 +334,8 @@ export class Sound {
   private tensionNow = 0;
   private tensionTick = 0;
   private tensionWorld = -1;
+  /** The nation played the tension was last read for (0: watching; R298). */
+  private tensionPlayer = 0;
 
   constructor(
     private readonly make: () => SoundContext = () => new AudioContext(),
@@ -576,15 +590,18 @@ export class Sound {
   }
 
   /**
-   * A statistics message's nations and wars (R297): the world's tension, eased over the game's hours since the last; a new
-   * world (a new game, a load) or a tick gone back starts from what it is now.
+   * A statistics message (R297): the world's tension, or with a nation played its own (R298, `playerTension`), eased over the
+   * game's hours since the last; a new world (a new game, a load), a tick gone back or another nation played starts from what
+   * it is now.
    */
-  onStats(nations: readonly { id: number; landShare: number }[], wars: readonly { attackers: readonly number[]; defenders: readonly number[] }[], tick: number, world: number): void {
-    const now = tensionOf(nations, wars);
-    if (world !== this.tensionWorld || tick < this.tensionTick) this.tensionNow = now;
-    else this.tensionNow = easeTension(this.tensionNow, now, tick - this.tensionTick);
-    this.tensionWorld = world;
-    this.tensionTick = tick;
+  onStats(m: MusicStats): void {
+    const world = tensionOf(m.nations, m.wars);
+    const now = playerTension(m.player, m.nations, m.wars, m.fronts ?? [], world) ?? world;
+    if (m.world !== this.tensionWorld || m.tick < this.tensionTick || m.player !== this.tensionPlayer) this.tensionNow = now;
+    else this.tensionNow = easeTension(this.tensionNow, now, m.tick - this.tensionTick);
+    this.tensionWorld = m.world;
+    this.tensionTick = m.tick;
+    this.tensionPlayer = m.player;
     this.music?.setTension(this.tensionNow);
   }
 

@@ -95,8 +95,9 @@ export class Settings {
   readonly uiSounds = signal(loadText(KEY_UI_SOUNDS) !== '0');
   /** The battles in view heard (ROADMAP R292c). */
   readonly battleSounds = signal(loadText(KEY_BATTLE_SOUNDS) !== '0');
-  /** The music (ROADMAP R297): off unless turned on, and its volume, full at first: under the sound's own (50 % at first). */
-  readonly music = signal(loadFlag(KEY_MUSIC));
+  /** The music (ROADMAP R297): on unless turned off (R298, the user's: it was off at first in R297), and its volume, full at
+   * first: under the sound's own (50 % at first). It sounds only after the first press, as every sound. */
+  readonly music = signal(loadText(KEY_MUSIC) !== '0');
   readonly musicVolume = signal(load(KEY_MUSIC_VOLUME, VOLUMES, 1));
   /** A nuclear strike pauses the game (PLAN 6.6a). */
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
