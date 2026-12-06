@@ -156,7 +156,7 @@ export function musicPhrase(layer: MusicLayer, k: number): Note[] {
       const m = root + WAR_PATTERN[s]!;
       const at = i * e;
       out.push({ wave: 'sawtooth', hz: mtof(m), at, dur: 0.28, gain: 0.1, lp: 900, lpTo: 250, attack: 0.005 });
-      out.push({ wave: 'sawtooth', hz: mtof(m + 12), at, dur: 0.22, gain: 0.04, lp: 1200, lpTo: 300, attack: 0.005 });
+      out.push({ wave: 'sawtooth', hz: mtof(m + 12), at, dur: 0.22, gain: 0.07, lp: 2000, lpTo: 600, attack: 0.005 });
       if (s % 4 === 0) {
         const f = mtof(root + 12);
         out.push({ wave: 'sine', hz: f * 1.06, to: f, at, dur: 1.2, gain: s === 0 ? 0.55 : 0.35, attack: 0.002 });
@@ -165,7 +165,9 @@ export function musicPhrase(layer: MusicLayer, k: number): Note[] {
         for (const half of [0, 1]) out.push({ wave: 'noise', hz: 2600, at: at + (half * e) / 2, dur: 0.12, gain: 0.06 + 0.04 * ((i % 16) - 14) * 2 + 0.04 * half, filter: 'bandpass', q: 0.8, attack: 0.002 });
       }
     }
-    for (const m of WAR_TRIADS[(2 * k) % 4]!) for (const c of [-6, 6]) out.push({ wave: 'sawtooth', hz: cents(mtof(m), c), at: 0, dur: 3.2, gain: 0.035, lp: 400, lpTo: 2400, attack: 0.8, release: 1 });
+    for (const m of WAR_TRIADS[(2 * k) % 4]!) for (const c of [-6, 6]) out.push({ wave: 'sawtooth', hz: cents(mtof(m), c), at: 0, dur: 3.2, gain: 0.05, lp: 500, lpTo: 3000, attack: 0.8, release: 1 });
+    // R306 (the user's: the war carries little on a laptop's speakers): high strings hold each bar's chord an octave up.
+    for (const half of [0, 1]) for (const m of WAR_TRIADS[(2 * k + half) % 4]!) pad(out, m + 12, half * 16 * e, 16 * e + 0.4, 0.014, 2600);
   }
   return out;
 }

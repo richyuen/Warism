@@ -111,6 +111,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Addendum (the user's report, 6 December 2026, R305):** "the music is too quiet, even on PC." `MUSIC_GAIN` 1.1, twice:
   each layer 0.059 to 0.069 RMS at full volume (peaks at most 0.53), 0.029 to 0.035 at the settings' first volumes, about
   the quieter cues' level; the news still 88 to 97 % of its level over it (its duck to 0.35 unchanged).
+- **Addendum 2 (the user's yes, the same day, R306):** the war brightened for small speakers: high strings holding each
+  bar's chord an octave up, the octave strings and the brass louder and more open. Above 300 Hz the war 0.0158 RMS (was
+  0.0089), the peace 0.0183; its notes otherwise the same.
 
 ## ADR-1219 · 2026-12-05 · accepted (the user's decision) · R292: the sound, richer, mixed, the interface's and the battles'
 

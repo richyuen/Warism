@@ -361,6 +361,8 @@ test('sound: on a phone the music is heard above a phone speaker floor (R298)', 
     const peak = phone!.left.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     rows.push(`tension ${t}: above 300 Hz on a desk ${d!.toFixed(4)}, on a phone ${f!.toFixed(4)}; the phone's peak ${peak.toFixed(3)}`);
     expect(f, `tension ${t}`).toBeGreaterThan(0.015);
+    // R306 (the user's: the war carried little on a desk's small speakers, 0.009 above 300 Hz): a desk's too, 0.012 or more.
+    expect(d, `tension ${t} on a desk`).toBeGreaterThan(0.012);
     expect(f! / d!, `tension ${t}`).toBeGreaterThan(2);
     expect(peak, `tension ${t}`).toBeLessThan(0.99);
   }

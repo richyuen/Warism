@@ -416,3 +416,8 @@
 - The user: too quiet, even on a PC. At the first volumes (the sound's 50 %) each layer was 0.015 to 0.017 RMS. Twice the
   gain: 0.029 to 0.035, peaks at most 0.53 at full, the news over it as before. `soundRender.spec.ts` 11 of 11, its floor
   at the first volumes raised to 0.025.
+
+## 2026-12-06 — R306: the war heard on small speakers
+
+- The user: yes, brighten it. Louder octave strings alone moved the war above 300 Hz from 0.0089 to 0.0125 (short notes);
+  held high strings on each bar's chord brought it to 0.0158, near the peace's 0.0183. `soundRender.spec.ts` 11 of 11.

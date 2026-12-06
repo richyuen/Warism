@@ -287,6 +287,14 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     0.009 to 0.018, a phone 0.030 to 0.044 (peak 0.58). The war's part above 300 Hz is the least (0.009): on a laptop's
     speakers it is the quietest layer.
 
+- [x] R306 **The war heard on small speakers** (the user's yes of 6 December 2026, after R305; ADR-1220 addendum 2). Above
+  300 Hz, about all a laptop's or a small desk speaker's gives, the war was 0.009 RMS, the peace 0.018. High strings hold
+  each bar's chord an octave up (a pad, lowpass 2600 Hz); the octave strings louder and opened (0.07, 2000 to 600 Hz), the
+  brass swells louder and brighter (0.05, 500 to 3000 Hz). AT: the music above 300 Hz on a desk 0.012 RMS or more at *t* 0,
+  ½ and 1 (`soundRender`); R297's and R305's bars kept.
+  - Done: above 300 Hz at *t* 1 0.0158 (was 0.0089); *t* 0 and ½ unchanged (0.0183, 0.0133); the war alone peak 0.580,
+    RMS 0.072; the mix's spread 1.22; the news over it as before. `soundRender.spec.ts` 11 of 11. Not heard on real speakers.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
