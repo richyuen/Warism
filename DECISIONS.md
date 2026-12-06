@@ -5,6 +5,18 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1222 · 2026-12-06 · accepted (the user's report) · R299: the Diplomacy toggle on every touch screen
+
+- **Context.** PLAN 7.175d gave a phone a Diplomacy toggle in the bar: a long press does not reach the page on an iPhone,
+  and on a touch screen it is the selection box; a nation's menu is opened by the toggle and a tap. It was shown at a phone's
+  size alone (`usePhone`), so an iPad, wider, had no way to a nation's menu.
+- **Decision (the user's report, 6 December 2026):** "I think we need diplomacy button on iPad too because there's no right
+  click or long press just like in iPhone Safari." The toggle is shown at a phone's size or on a touch screen with no
+  mouse (`TOUCH_QUERY`, `(hover: none) and (pointer: coarse)`, the map's own `touchScreen`), while the player's controls are
+  there, as on a phone. A desk with a mouse has none (its right click opens the menu).
+- **Consequences.** An iPad with a trackpad or a mouse attached reads as one with a pointer and has none; its right click
+  opens the menu.
+
 ## ADR-1221 · 2026-12-06 · accepted (the user's decision) · R298: the music follows the nation played
 
 - **Context.** R297's tension is the whole world's: the land at war. Counting every war leans a random world toward war (seed 7's

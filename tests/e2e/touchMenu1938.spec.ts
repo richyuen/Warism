@@ -125,3 +125,56 @@ test("a nation's menu closes on a press anywhere outside it, not inside", async 
   await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x!, clientY: y! })), [bar.x + bar.width / 2, bar.y + bar.height / 2]);
   await expect(menu).toHaveCount(0);
 });
+
+// The user's report (6 December 2026): an iPad has no right click and its long press is the box, as an iPhone's, and the
+// Diplomacy toggle was a phone's size alone. On a touch screen of an iPad's size, upright and on its side, it is in the bar
+// and a tap after it opens the nation's menu; a desk's mouse (no touch) has none.
+for (const [w, h] of [
+  [1024, 1366],
+  [1366, 1024],
+] as const) {
+  test(`an iPad at ${w} × ${h}: Diplomacy in the bar, then a tap on Poland opens its menu`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto('/?scenario=1938&paused=1&seed=1938');
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+    const toggle = page.getByTestId('diplomacy-btn');
+    await page.evaluate((n) => window.__warsim!.view!.select(n), GER);
+    await page.getByTestId('take-control').tap();
+    await page.getByTestId('nation-close').tap();
+    await expect(toggle).toBeVisible();
+    const [x, y] = cellOf(17, 52.3, SIZE_1938.w, SIZE_1938.h);
+    await page.evaluate(([cx, cy]) => window.__warsim!.view!.controller.set({ cx, cy, scale: 10 }), [x, y] as [number, number]);
+    await page.waitForTimeout(300);
+    const pol = await page.evaluate(
+      ([n, w, h]) => {
+        const v = window.__warsim!.view!;
+        for (let y = h * 0.3; y <= h * 0.7; y += 12) for (let x = w * 0.2; x <= w * 0.8; x += 12) if (v.nationAt(x, y) === n && v.nationAt(x + 12, y) === n && v.nationAt(x, y + 12) === n && v.nationAt(x - 12, y) === n) return [x, y] as const;
+        return null;
+      },
+      [POL, w, h] as const,
+    );
+    expect(pol, "Poland's land on the screen").not.toBeNull();
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await press(page, 21, pol![0], pol![1], 50);
+    await expect(page.getByTestId('nation-menu')).toBeVisible();
+    await expect(page.getByTestId('nation-menu-name')).toHaveText('Poland');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await context.close();
+  });
+}
+
+test('a desk with a mouse: no Diplomacy toggle (its right click opens the menu)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, hasTouch: false, isMobile: false });
+  const page = await context.newPage();
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.evaluate((n) => window.__warsim!.view!.select(n), GER);
+  await page.getByTestId('take-control').click();
+  await expect(page.getByTestId('nation-panel')).toBeVisible();
+  await expect(page.getByTestId('diplomacy-btn')).toHaveCount(0);
+  await context.close();
+});

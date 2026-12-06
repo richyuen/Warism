@@ -366,3 +366,10 @@
   high-passed at 300 Hz): 0.020 to 0.026 there, the news over it unchanged (88 to 97 %); a desk's music is the same.
   `soundRender` gains the phone's measure and the news over a phone's music; `music1938` a phone known and played after a
   tap, a desk not a phone. Not tried on a real phone here.
+
+## 2026-12-06 — R299: the Diplomacy toggle on an iPad too (ADR-1222)
+
+- The user: an iPad has no right click and no long press to a nation's menu, as an iPhone. The toggle was shown at a phone's
+  size alone; now on any touch screen with no mouse too (`TOUCH_QUERY`). `touchMenu1938` gains an iPad upright and on its
+  side (the toggle, then Poland's menu by a tap) and a desk with a mouse (none); 5 of 5 on both projects, and the specs
+  that emulate touch, 62 of 62.

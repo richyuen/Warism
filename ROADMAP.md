@@ -220,6 +220,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     men are summed (a formation near two fronts counted at each): on Germany's fought days of 1938 to 1941 the share is
     0.05 to 1.42 (tenth to ninetieth centile, median 0.59), at 1 or more on 23 %, so the war is full sooner than by its men.
 
+- [x] R299 **Diplomacy on an iPad too** (the user's report of 6 December 2026, ADR-1222): an iPad has no right click and its
+  long press is the selection box, as an iPhone's, and the Diplomacy toggle was shown at a phone's size alone. Shown on any
+  touch screen (`(hover: none) and (pointer: coarse)`) as well. AT: at 1024 × 1366 and 1366 × 1024 with touch, playing
+  Germany, the toggle in the bar and a tap on Poland after it opens Poland's menu; a desk with a mouse has none.
+  - Done: `touchMenu1938.spec.ts` (5, both projects: the two iPad sizes, the desk, and the phone's two as before); the
+    other specs that emulate touch, 62 of 62.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

@@ -14,6 +14,12 @@ export const PHONE_QUERY = '(max-width: 600px), (max-height: 500px)';
  */
 export const NARROW_DESK_QUERY = '(max-width: 800px)';
 
+/**
+ * A touch screen with no mouse (a phone, an iPad: the user's report): no right click, and a long press is the selection box,
+ * so a nation's menu is reached by the Diplomacy toggle (PLAN 7.175d) whatever the screen's size. `MapView.touchScreen`'s.
+ */
+export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
+
 /** Whether the view is a phone's, kept as it changes (a rotation, a resize). */
 export function usePhone(): boolean {
   return useMedia(PHONE_QUERY);
