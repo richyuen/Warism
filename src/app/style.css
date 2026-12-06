@@ -1535,6 +1535,128 @@ textarea,
 .title-ball:nth-child(4) {
   margin-left: 0.9rem;
 }
+/*
+ * The balls alive (ROADMAP R300): a helmet hops, squashed on landing about the ball's foot (the ball is BALL_R of the
+ * image's --half, so its bottom is 45 % / --half below the middle); a hull rocks on the sea; treads rumble a little toward
+ * the other side and back.
+ * Each its own time, so they never move as one. None with reduced motion asked for.
+ */
+.title-ball {
+  --look: 1;
+  --dur: 3.2s;
+  --delay: 0s;
+  transform-origin: 50% calc(50% + 45% / var(--half));
+  animation: title-ball-hop var(--dur) ease-in-out var(--delay) infinite;
+}
+.title-ball.looks-left {
+  --look: -1;
+}
+.title-ball.hull {
+  transform-origin: 50% 50%;
+  animation-name: title-ball-sail;
+}
+.title-ball.treads,
+.title-ball.wheels {
+  animation-name: title-ball-drive;
+}
+.title-ball:nth-child(1) {
+  --dur: 3.6s;
+}
+.title-ball:nth-child(2) {
+  --dur: 3.1s;
+  --delay: -0.4s;
+}
+.title-ball:nth-child(3) {
+  --dur: 4.2s;
+  --delay: -1.9s;
+}
+.title-ball:nth-child(4) {
+  --dur: 3.9s;
+  --delay: -0.2s;
+}
+.title-ball:nth-child(5) {
+  --dur: 2.8s;
+  --delay: -1.5s;
+}
+.title-ball:nth-child(6) {
+  --dur: 4.4s;
+  --delay: -2.6s;
+}
+@keyframes title-ball-hop {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  62% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  72% {
+    transform: translateY(calc(var(--ball) * -0.22)) scale(0.95, 1.05);
+  }
+  82% {
+    transform: translateY(0) scale(1.07, 0.92);
+  }
+  89% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+}
+@keyframes title-ball-sail {
+  0%,
+  100% {
+    transform: translateY(0) rotate(calc(var(--look) * -3deg));
+  }
+  50% {
+    transform: translateY(calc(var(--ball) * -0.1)) rotate(calc(var(--look) * 3deg));
+  }
+}
+@keyframes title-ball-drive {
+  0%,
+  45%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  50%,
+  60% {
+    transform: translateX(calc(var(--look) * var(--ball) * 0.06)) rotate(calc(var(--look) * 1.5deg));
+  }
+  72% {
+    transform: translateX(calc(var(--look) * var(--ball) * 0.22)) rotate(calc(var(--look) * -1deg));
+  }
+  86% {
+    transform: translateX(calc(var(--look) * var(--ball) * 0.04)) rotate(0deg);
+  }
+}
+/* The nation chosen to play hops on its button too. */
+.start-nation.active .start-nation-ball {
+  transform-origin: 50% 95%;
+  animation: title-ball-hop-small 2.4s ease-in-out infinite;
+}
+@keyframes title-ball-hop-small {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  62% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  72% {
+    transform: translateY(-0.18rem) scale(0.95, 1.05);
+  }
+  82% {
+    transform: translateY(0) scale(1.07, 0.92);
+  }
+  89% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-ball,
+  .start-nation.active .start-nation-ball {
+    animation: none;
+  }
+}
 @media (max-width: 1000px) {
   .title-balls {
     --ball: 1.1rem;

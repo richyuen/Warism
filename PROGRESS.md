@@ -376,3 +376,10 @@
 - The user: an iPad with a trackpad has no right click either. Its primary pointer is then fine, so the toggle went. Now
   `(any-pointer: coarse)` or `isIPad` (iPadOS Safari names itself a Mac; its touch points tell it). `isIPad.test.ts` (4),
   `touchMenu1938` 7 of 7 on both projects, the touch specs 62 of 62. Not tried on a real iPad.
+
+## 2026-12-06 — R300: the menu's countryballs move
+
+- The user: "Can we make the Countryballs animated on the menu screen?" Each head ball moves by what it wears (a helmet hops
+  with a squash, a hull rocks, treads rumble), in CSS with its own time; the chosen nation's ball hops on its button;
+  none with reduced motion. `titleBalls.spec.ts` 15 of 15 (five new). Seen in the browser pane, a helmet's crown inside the
+  row at the top of its hop.

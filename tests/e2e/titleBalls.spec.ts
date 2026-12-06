@@ -158,3 +158,57 @@ test('Advanced keeps the balls of the head; a nation chosen keeps its ball', asy
   await expect(page.getByTestId('title-ball-ENG')).toBeVisible();
   await page.getByTestId('title-advanced').click();
 });
+
+// ROADMAP R300 (the user's ask of 6 December 2026): the balls move, each in its own time, and never over the name,
+// Advanced or the starts; none moves when the device asks for reduced motion.
+for (const [w, h] of [
+  [1280, 720],
+  [1001, 700],
+  [390, 844],
+] as const) {
+  test(`${w} × ${h}: the balls of the head move, and stay off the name, Advanced and the starts as they do`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await expect(page.getByTestId('title-ball-GER')).toBeVisible();
+    const name = (await page.getByTestId('app-title').boundingBox())!;
+    const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
+    const cards = (await page.getByTestId('start-cards').boundingBox())!;
+    const shown = w < 761 ? ['SOV', 'GER'] : HEAD;
+    const seen = new Map<string, Set<string>>(shown.map((t) => [t, new Set()]));
+    // Thirty looks over about four and a half seconds: longer than the slowest ball's round.
+    for (let i = 0; i < 30; i++) {
+      for (const tag of shown) {
+        const ball = page.getByTestId(`title-ball-${tag}`);
+        seen.get(tag)!.add(await ball.evaluate((e) => getComputedStyle(e).transform));
+        const b = (await ball.boundingBox())!;
+        expect(apart(b, name), `${tag} off the name`).toBe(true);
+        expect(apart(b, advanced), `${tag} off Advanced`).toBe(true);
+        expect(b.y + b.height, `${tag} above the cards`).toBeLessThanOrEqual(cards.y);
+      }
+      await page.waitForTimeout(150);
+    }
+    for (const tag of shown) expect(seen.get(tag)!.size, `${tag} moved`).toBeGreaterThan(3);
+    // Not as one: at a moment, the balls stand in different poses.
+    const poses = await page.locator('.title-ball').evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => getComputedStyle(e).transform));
+    expect(new Set(poses).size, 'not all alike').toBeGreaterThan(1);
+  });
+}
+
+test('the nation chosen to play hops on its button; the others stand', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  await page.getByTestId('start-nation-POL').click();
+  await expect(page.getByTestId('start-nation-POL')).toHaveAttribute('aria-checked', 'true');
+  const running = (tag: string) => page.getByTestId(`start-ball-${tag}`).evaluate((e) => e.getAnimations().length);
+  expect(await running('POL')).toBe(1);
+  for (const s of SUGGESTED.filter((s) => s.tag !== 'POL')) expect(await running(s.tag), s.tag).toBe(0);
+});
+
+test('with reduced motion asked for, nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  await expect(page.getByTestId('title-ball-GER')).toBeVisible();
+  await page.getByTestId('start-nation-POL').click();
+  expect(await page.locator('.title-ball, .start-nation-ball').evaluateAll((els) => els.reduce((n, e) => n + e.getAnimations().length, 0))).toBe(0);
+});

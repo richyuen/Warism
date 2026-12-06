@@ -2261,6 +2261,8 @@ builds).
   and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name six powers of 1938, three facing three
   (`HEAD_BALLS`: a hull, a helmet, treads), and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's
   flag in the scenario's table, as the map draws it. Under 1000 px the head's are smaller; under 760 px two, under "Advanced".
+  They move (R300, CSS alone): a helmet hops, squashed on landing; a hull rocks; treads rumble toward the other side and back;
+  each in its own time, and the nation chosen to play hops on its button. None moves with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
   an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random

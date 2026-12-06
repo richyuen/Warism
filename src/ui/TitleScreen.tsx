@@ -201,7 +201,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
           <div class="title-balls" data-testid="title-balls" aria-hidden="true">
             {HEAD_BALLS.map((b) => {
               const url = ballUrl(b.tag, b);
-              return url ? <img key={b.tag} class={`title-ball ${b.prop}`} data-testid={`title-ball-${b.tag}`} src={url} alt="" /> : null;
+              return url ? <img key={b.tag} class={`title-ball ${b.prop} ${b.look > 0 ? 'looks-right' : 'looks-left'}`} data-testid={`title-ball-${b.tag}`} src={url} alt="" /> : null;
             })}
           </div>
         ) : null}

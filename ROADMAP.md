@@ -229,6 +229,15 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - With a trackpad too (ADR-1222's addendum): `(any-pointer: coarse)` or `isIPad` (iPadOS Safari's Mac name with touch
     points). `isIPad.test.ts` (4); `touchMenu1938` 7 (an iPad's Safari with no coarse pointer shows the toggle, a Mac's not).
 
+- [x] R300 **The menu's countryballs move** (the user's ask of 6 December 2026): the title's balls were still pictures. Each
+  moves by what it wears, in CSS (no picture redrawn): a helmet hops, squashed on landing about its foot; a hull rocks on
+  the sea; treads rumble toward the other side and back; each its own time (2.8 to 4.4 s). The nation chosen to play hops
+  on its button. Nothing moves with reduced motion asked for. AT: at 1280 × 720, 1001 × 700 and 390 × 844 every shown head
+  ball takes more than three poses in 4.5 s, never over the name, Advanced or the starts, not all in one pose; the chosen
+  nation's ball alone moves among the buttons; with reduced motion none does.
+  - Done: `titleBalls.spec.ts` gains the five (15 of 15); a helmet at the top of its hop stays inside the row (30.2 px
+    against its 29.7, at 1183 px wide in the browser pane).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
