@@ -315,3 +315,28 @@
   browser pane with no error (peaks 0.09 to 0.38 through a compressor); the user listened.
 - The user's verdict: the peace, crisis and war pieces kept, the march not. ADR-1220 records it and how the music is to play;
   R297 added to Batch 66 (sound), its AT measured offline as R292a's. No code changed.
+
+## 2026-12-06 — R297: music made in code, following the world's tension (ADR-1220)
+
+- `src/shared/music.ts`: the three layers' phrases as notes (peace 8 s, crisis 12 s, war 10 s; bells and clusters from a hash of
+  the phrase's number), `layerLevels`, `tensionOf`, `easeTension`. `src/app/music.ts`: each layer through a fader into the
+  music's channel, own room and duck; notes given to the context 0.4 s ahead from phrases made 0.8 s ahead, on a 200 ms timer
+  that runs only while the music is on. `Sound.onStats` eases the tension by the ticks since the last statistics.
+- Settings: "Music" (off by default, `warsim.music`) and "Music volume" (`warsim.musicVolume`, 25 to 100 %).
+- Measured through the whole graph offline (`soundRender`): each layer alone 30 s, peak 0.115 to 0.273, RMS 0.029 to 0.035
+  (at the settings' first volumes, the sound's 50 % and the music's full, 0.015 to 0.017: the music's volume full at first, as
+  at 50 % of both it fell to about 0.008, under the AT's floor);
+  the mix at tension 0, ½ and 1 RMS 0.029, 0.031, 0.035. A cue over the music: war 88 %, peace 97 % of its level alone. The
+  two renders put the cue a few samples apart (4 for the war's) and the peace's pure tones turn over at half a period, so the
+  projection is read at the best lag within 5 ms (at no lag the peace read −10 %; the music's own dip under the duck, taken
+  out of the baseline first, was not the cause).
+- The tension over runs (`tools/diag/musicTension.ts`): by wars fought within ten days the replay was 0.01 in 1938, 0.27 in
+  1942 and 0.08 in 1943 (its wars seldom meet in battle); by every war, 0.10, 0.27 in 1939, 1.00 in 1942 to 1944, 0.66 in
+  1945, 0.04 in 1946, 0.6 in Korea's years, 0.48 in the 1980s. Random seeds 7 and 11 (60 nations, 20 years): a year's mean
+  0.11 to 1.00 and 0.14 to 0.97, most years crisis or war (by wars fought they were 0.05 to 0.90: the count of every war leans
+  them toward war, seed 7's peace silent until 1947).
+  The 1938 world free (the default game), seeds 99 and 7, 20 years: a year's mean 0.13 to 0.83 and 0.34 to 0.99, mostly the
+  crisis with spells of war (1952, 1951) and of peace (1955); the land in a war fought within ten days 0.01 to 0.47. Drawn in `docs/evidence/R297/`.
+- `npm run bench -- G --music` (334 notes over the stages): T0 391.1 fps, T2 152.2; the same code without: 393.2, 155.4.
+- By hand: `music1938` (3), `soundRender` (the two of R297 and the eight before), and the 16 specs that open the settings
+  panel, 86 of 86, both projects; `music.test.ts` (6), `sound.test.ts` (16).

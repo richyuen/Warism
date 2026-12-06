@@ -34,6 +34,8 @@ import {
   type UiSound,
 } from '../shared/sound';
 import type { TickerRow } from '../shared/history';
+import { easeTension, tensionOf, type MusicLayer } from '../shared/music';
+import { Music } from './music';
 
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
 export type SoundContext = Pick<
@@ -168,7 +170,7 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
  * Plays `notes` from `t0` into `out` (and `wet` of them into the room), at `pitch` times their pitch and `gain`
  * times their gain. Returns the number of notes played.
  */
-export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1, pan?: number): number {
+export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1, pan?: number, room: AudioNode = bus.room): number {
   const { ctx } = bus;
   // A battle's voice from where it is on the screen (R292c).
   if (pan !== undefined) {
@@ -181,7 +183,7 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
   if (wet > 0) {
     send = ctx.createGain();
     send.gain.value = wet;
-    send.connect(bus.room);
+    send.connect(room);
   }
   for (const n of notes) {
     const start = t0 + n.at;
@@ -189,8 +191,13 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
     const env = ctx.createGain();
     // A short rise and a decay to silence: no click at either end.
     env.gain.setValueAtTime(0, start);
-    env.gain.linearRampToValueAtTime(n.gain * gain, start + Math.min(n.attack ?? ATTACK, n.dur / 2));
-    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const peakAt = start + Math.min(n.attack ?? ATTACK, n.dur / 2);
+    env.gain.linearRampToValueAtTime(n.gain * gain, peakAt);
+    if (n.release !== undefined) {
+      // Held, then a straight fall to silence (R297's pads and drones).
+      env.gain.setValueAtTime(n.gain * gain, Math.max(peakAt, end - n.release));
+      env.gain.linearRampToValueAtTime(0, end);
+    } else env.gain.exponentialRampToValueAtTime(0.0001, end);
     let src: AudioScheduledSourceNode;
     let head: AudioNode;
     if (n.wave === 'noise') {
@@ -218,7 +225,8 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
         const f = ctx.createBiquadFilter();
         f.type = 'lowpass';
         f.Q.value = 0.7;
-        f.frequency.value = n.lp;
+        f.frequency.setValueAtTime(n.lp, start);
+        if (n.lpTo !== undefined) f.frequency.exponentialRampToValueAtTime(n.lpTo, end);
         o.connect(f);
         head = f;
       }
@@ -305,6 +313,15 @@ export class Sound {
   private offline = false;
   private lastUi: UiSound | null = null;
   private lastUiAt = -Infinity;
+  /** The music (R297, ADR-1220): made when first turned on after the first press; off by default (the settings' "Music"). */
+  private music: Music | null = null;
+  private musicEnabled = false;
+  private musicVol = 1;
+  private musicTimer: ReturnType<typeof setInterval> | null = null;
+  /** The world's tension (0 to 1, eased over game time), the tick and the world it was read at. */
+  private tensionNow = 0;
+  private tensionTick = 0;
+  private tensionWorld = -1;
 
   constructor(
     private readonly make: () => SoundContext = () => new AudioContext(),
@@ -325,6 +342,7 @@ export class Sound {
   set muted(v: boolean) {
     this.mute = v;
     this.applyGain();
+    this.musicStep();
   }
   /** The master gain's value: the volume, 0 when muted (null before the first press). */
   get masterGain(): number | null {
@@ -344,6 +362,7 @@ export class Sound {
       }
       const ctx = this.bus.ctx;
       if (ctx.state === 'suspended') void ctx.resume?.().catch(() => {});
+      this.musicStep();
     } catch {
       this.bus = null; // no audio here: the game is silent
     }
@@ -509,6 +528,84 @@ export class Sound {
     const v = this.vary(this.plays++);
     playNotes(bus, CUE_NOTES[cue], bus.ctx.currentTime + 0.02, bus.cues, CUE_WET[cue], v.pitch, v.gain);
     duckBattle(bus, bus.ctx.currentTime + 0.02, cueSeconds(cue));
+    this.music?.duckFor(bus.ctx.currentTime + 0.02, cueSeconds(cue));
     this.sounded++;
+  }
+
+  /** The music is heard (R297; the settings' "Music", off by default). */
+  get musicOn(): boolean {
+    return this.musicEnabled;
+  }
+  set musicOn(v: boolean) {
+    this.musicEnabled = v;
+    if (v && !this.musicTimer && typeof setInterval !== 'undefined') this.musicTimer = setInterval(() => this.musicStep(), 200);
+    if (!v && this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    this.musicStep();
+  }
+  /** The music's own volume (0 to 1), under the master's. */
+  get musicVolume(): number {
+    return this.musicVol;
+  }
+  set musicVolume(v: number) {
+    this.musicVol = v;
+    if (this.music) this.music.volume = v;
+  }
+  /** How many of the music's notes reached the context (tests). */
+  get musicNotes(): number {
+    return this.music?.notes ?? 0;
+  }
+  /** The world's tension now (0 to 1), and the layers' levels at it. */
+  get tension(): number {
+    return this.tensionNow;
+  }
+  get musicLevels(): Record<MusicLayer, number> | null {
+    return this.music?.levels ?? null;
+  }
+
+  /** Schedules the music that is due, or lets it fall silent: off, muted, hidden or no context running. */
+  private musicStep(): void {
+    // Its part of the graph is made when it is first wanted after the first press: the game with the music off has none.
+    if (!this.music && this.musicEnabled && this.bus) this.music = new Music(this.bus, this.musicVol, this.tensionNow);
+    const music = this.music;
+    if (!music) return;
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    music.step(this.musicEnabled && !this.mute && !hidden && this.bus?.ctx.state === 'running');
+  }
+
+  /**
+   * A statistics message's nations and wars (R297): the world's tension, eased over the game's hours since the last; a new
+   * world (a new game, a load) or a tick gone back starts from what it is now.
+   */
+  onStats(nations: readonly { id: number; landShare: number }[], wars: readonly { attackers: readonly number[]; defenders: readonly number[] }[], tick: number, world: number): void {
+    const now = tensionOf(nations, wars);
+    if (world !== this.tensionWorld || tick < this.tensionTick) this.tensionNow = now;
+    else this.tensionNow = easeTension(this.tensionNow, now, tick - this.tensionTick);
+    this.tensionWorld = world;
+    this.tensionTick = tick;
+    this.music?.setTension(this.tensionNow);
+  }
+
+  /**
+   * The music at tension `t` (or at the layers' levels given) for `seconds` at full volume, through the whole graph, the cue
+   * `over` (with its duck) `overAt` seconds in when given (R297); with `cueHeard` false its duck alone; at the sound's `volume`.
+   */
+  async renderMusic(t: number | Record<MusicLayer, number>, seconds: number, over: Cue | null = null, overAt = 1, cueHeard = true, volume = 1): Promise<Rendered> {
+    const rate = 44100;
+    const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
+    const bus = makeBus(ctx, volume);
+    const music = new Music(bus, 1, typeof t === 'number' ? t : 0);
+    if (typeof t !== 'number') music.setLevels(t);
+    music.step(true, true);
+    music.schedule(seconds, seconds);
+    if (over) {
+      if (cueHeard) playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
+      duckBattle(bus, overAt, cueSeconds(over));
+      music.duckFor(overAt, cueSeconds(over));
+    }
+    const buf = await ctx.startRendering();
+    return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
   }
 }

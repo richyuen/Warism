@@ -1,0 +1,158 @@
+/**
+ * The music (ROADMAP R297, ADR-1220): the three layers of `src/shared/music.ts` played on a channel of the sound's graph,
+ * each through a fader set by the world's tension, the whole under a duck that a cue of the news lowers. The notes are
+ * scheduled a little ahead, a few at a time (no frame pays for a whole phrase); off, muted, before the first press or
+ * with the page hidden, nothing is scheduled and the faders fall to silence.
+ */
+import { layerLevels, MUSIC_LAYERS, MUSIC_WET, musicPhrase, PHRASE_SECONDS, type MusicLayer } from '../shared/music';
+import type { Note } from '../shared/sound';
+import { playNotes, type Bus } from './sound';
+
+/** The music at full volume: under the news (a cue's loudness about twice the music's, R297's render). */
+export const MUSIC_GAIN = 0.55;
+/** The music's share while a cue of the news plays. */
+export const MUSIC_DUCK = 0.35;
+/** How far ahead phrases are made, and notes given to the context (seconds). */
+const PHRASE_AHEAD = 0.8;
+const NOTE_AHEAD = 0.4;
+/** The faders' glide to a new level (a time constant, seconds), and to silence when the music stops. */
+const GLIDE = 1.2;
+const FALL = 0.5;
+
+interface Layer {
+  name: MusicLayer;
+  dry: GainNode;
+  wet: GainNode;
+  fader: GainNode;
+  wetFader: GainNode;
+  /** The context's time of its next phrase, and that phrase's number. */
+  next: number;
+  k: number;
+  /** Notes made and not yet given to the context, `at` in the context's time, earliest first. */
+  pending: Note[];
+}
+
+export class Music {
+  /** The music's channel: its volume (`MUSIC_GAIN` × the music's own), then the duck, into the master. */
+  readonly channel: GainNode;
+  readonly duck: GainNode;
+  private readonly layers: Layer[];
+  private running = false;
+  private level: Record<MusicLayer, number>;
+  /** How many notes were given to the context (tests). */
+  notes = 0;
+
+  constructor(
+    private readonly bus: Bus,
+    volume: number,
+    tension: number,
+  ) {
+    const ctx = bus.ctx;
+    this.channel = ctx.createGain();
+    this.channel.gain.value = volume * MUSIC_GAIN;
+    this.duck = ctx.createGain();
+    this.channel.connect(this.duck);
+    this.duck.connect(bus.master);
+    // The music's own room, of the same echo, into its channel: the echo follows the music's volume and its duck.
+    const room = ctx.createConvolver();
+    room.normalize = false;
+    room.buffer = bus.room.buffer;
+    room.connect(this.channel);
+    this.level = layerLevels(tension);
+    this.layers = MUSIC_LAYERS.map((name) => {
+      const dry = ctx.createGain();
+      const wet = ctx.createGain();
+      const fader = ctx.createGain();
+      const wetFader = ctx.createGain();
+      fader.gain.value = 0;
+      wetFader.gain.value = 0;
+      dry.connect(fader);
+      fader.connect(this.channel);
+      // The echo of a layer is faded with it.
+      wet.connect(wetFader);
+      wetFader.connect(room);
+      return { name, dry, wet, fader, wetFader, next: 0, k: 0, pending: [] };
+    });
+  }
+
+  set volume(v: number) {
+    this.channel.gain.value = v * MUSIC_GAIN;
+  }
+
+  /** Sets the layers' levels for tension `t`, gliding there (`now`: at once, for a render). */
+  setTension(t: number, now = false): void {
+    this.level = layerLevels(t);
+    if (this.running) this.fade(now ? 0 : GLIDE);
+  }
+
+  /** Sets the layers' levels as given (a render of one layer alone, R297's measure). */
+  setLevels(levels: Record<MusicLayer, number>): void {
+    this.level = { ...levels };
+    if (this.running) this.fade(0);
+  }
+
+  get levels(): Record<MusicLayer, number> {
+    return { ...this.level };
+  }
+
+  /** The layers glide to their levels (`tc` 0: set at once). */
+  private fade(tc: number, to?: number): void {
+    const t = this.bus.ctx.currentTime;
+    for (const l of this.layers) {
+      const v = to ?? this.level[l.name];
+      for (const p of [l.fader.gain, l.wetFader.gain]) {
+        p.cancelScheduledValues(t);
+        if (tc === 0) p.setValueAtTime(v, t);
+        else p.setTargetAtTime(v, t, tc);
+      }
+    }
+  }
+
+  /**
+   * Schedules what is due: called often (a timer, a render). `on` false (off, muted, hidden, no context running): the
+   * music falls silent and what was made and not given is dropped; on again, each layer goes on from its next phrase.
+   */
+  step(on: boolean, instant = false): void {
+    const now = this.bus.ctx.currentTime;
+    if (!on) {
+      if (this.running) {
+        this.running = false;
+        this.fade(FALL, 0);
+        for (const l of this.layers) l.pending.length = 0;
+      }
+      return;
+    }
+    if (!this.running) {
+      this.running = true;
+      for (const l of this.layers) l.next = now + 0.05;
+      this.fade(instant ? 0 : GLIDE);
+    }
+    this.schedule(now + PHRASE_AHEAD, now + NOTE_AHEAD);
+  }
+
+  /** Makes the phrases that begin before `phrasesTo` and gives the context the notes that begin before `notesTo`. */
+  schedule(phrasesTo: number, notesTo: number): void {
+    for (const l of this.layers) {
+      while (l.next < phrasesTo) {
+        for (const n of musicPhrase(l.name, l.k)) l.pending.push({ ...n, at: n.at + l.next });
+        l.pending.sort((a, b) => a.at - b.at);
+        l.next += PHRASE_SECONDS[l.name];
+        l.k++;
+      }
+      let due = 0;
+      while (due < l.pending.length && l.pending[due]!.at < notesTo) due++;
+      if (due === 0) continue;
+      const notes = l.pending.splice(0, due);
+      playNotes(this.bus, notes, 0, l.dry, MUSIC_WET[l.name], 1, 1, undefined, l.wet);
+      this.notes += notes.length;
+    }
+  }
+
+  /** Lowers the music to `MUSIC_DUCK` from `t0` for `seconds`, then lets it back up (a cue of the news). */
+  duckFor(t0: number, seconds: number): void {
+    const p = this.duck.gain;
+    p.cancelScheduledValues(t0);
+    p.setTargetAtTime(MUSIC_DUCK, t0, 0.05);
+    p.setTargetAtTime(1, t0 + seconds, 0.4);
+  }
+}

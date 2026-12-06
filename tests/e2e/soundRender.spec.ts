@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { measure, wav, type Measure } from './soundMeasure';
-import { CLIP_KNEE } from '../../src/app/sound';
+import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import type { BattleHeard } from '../../src/shared/sound';
 import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
@@ -244,4 +244,81 @@ test('sound: every battle sound is heard, never clips and is over within its ech
     expect(m.tail, s).toBeLessThanOrEqual(notesSeconds(BATTLE_NOTES[s]) + 1.7);
   }
   process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R297 (ADR-1220): the music. Each layer alone for 30 s through the whole graph at full volume: under full scale and
+// heard; the mix at tension 0, a half and 1 within a factor of 2 of one another in loudness (no jump as the world changes);
+// a cue of the news heard over it at 60 % or more of its level alone (the projection of R294's test).
+const MUSIC_SECONDS = 30;
+/** A render as a WAV in `SOUND_WAVS`, when given. */
+function writeWav(name: string, r: Rendered): void {
+  const dir = process.env['SOUND_WAVS'];
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, `${name}.wav`), wav(r));
+}
+const ALONE = { peace: { peace: 1, crisis: 0, war: 0 }, crisis: { peace: 0, crisis: 1, war: 0 }, war: { peace: 0, crisis: 0, war: 1 } } as const;
+
+test('sound: the music, each layer and its mix by tension, is heard and never clips (R297)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page);
+  const rows: string[] = [];
+  const mixRms: number[] = [];
+  for (const [name, levels] of Object.entries(ALONE)) {
+    const r = await page.evaluate(([l, s]) => window.__warsim!.sound.renderMusic(l, s), [levels, MUSIC_SECONDS] as const);
+    const m = measure(r, MUSIC_SECONDS);
+    rows.push(`music ${name} alone: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}`);
+    expect(m.peak, name).toBeLessThan(0.99);
+    expect(m.rms, name).toBeGreaterThan(0.01);
+    writeWav(`music-${name}`, r);
+    // At the settings' first volumes (the sound's 50 %, the music's full): still heard.
+    const d = measure(await page.evaluate(([l, s]) => window.__warsim!.sound.renderMusic(l, s, null, 1, true, 0.5), [levels, MUSIC_SECONDS] as const), MUSIC_SECONDS);
+    rows.push(`music ${name} alone at the first volumes: rms ${d.rms.toFixed(4)}`);
+    expect(d.rms, name).toBeGreaterThan(0.01);
+  }
+  for (const t of [0, 0.5, 1]) {
+    const r = await page.evaluate(([x, s]) => window.__warsim!.sound.renderMusic(x, s), [t, MUSIC_SECONDS] as const);
+    const m = measure(r, MUSIC_SECONDS);
+    rows.push(`music at tension ${t}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}`);
+    expect(m.peak).toBeLessThan(0.99);
+    mixRms.push(m.rms);
+    writeWav(`music-t${t}`, r);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  expect(Math.max(...mixRms) / Math.min(...mixRms)).toBeLessThan(2);
+});
+
+test('sound: the news is heard over the music (R297)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const rows: string[] = [];
+  const shares: [string, number][] = [];
+  const at = 6;
+  const seconds = 10;
+  for (const t of [0.5, 1]) {
+    for (const cue of ['war', 'peace'] as const) {
+      // The music with the cue's duck and not the cue: the music's dip is not the cue's (its bells share the peace's notes).
+      const music = await page.evaluate(([x, s, c, a]) => window.__warsim!.sound.renderMusic(x, s, c, a, false), [t, seconds, cue, at] as const);
+      const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
+      const both = await page.evaluate(([x, s, c, a]) => window.__warsim!.sound.renderMusic(x, s, c, a), [t, seconds, cue, at] as const);
+      // The cue alone starts at 0.01 s, over the music at `at`: what the music's mix gained, projected on the cue alone. The two
+      // renders place the cue a few samples apart (4 for the war's); the peace's pure tones turn over at half a period
+      // (0.76 ms), so the projection is read at the best of the lags within 5 ms.
+      const shift = Math.round((at - 0.01) * both.sampleRate);
+      const lags = Math.round(0.005 * both.sampleRate);
+      const n = Math.min(solo.left.length - lags, both.left.length - shift - lags, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+      let self = 0;
+      for (let i = lags; i < n; i++) self += solo.left[i]! * solo.left[i]!;
+      let best = -Infinity;
+      for (let lag = -lags; lag <= lags; lag++) {
+        let dot = 0;
+        for (let i = lags; i < n; i++) dot += (both.left[i + shift + lag]! - music.left[i + shift + lag]!) * solo.left[i]!;
+        best = Math.max(best, dot / self);
+      }
+      rows.push(`${cue} over the music at tension ${t}: ${(best * 100).toFixed(0)} % of its level alone`);
+      shares.push([`${cue} at ${t}`, best]);
+    }
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [k, share] of shares) expect(share, k).toBeGreaterThan(0.6);
 });

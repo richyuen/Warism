@@ -1576,6 +1576,8 @@
   "settings.mute": "Mute sound",
   "settings.uiSounds": "Interface sounds",
   "settings.battleSounds": "Battle sounds",
+  "settings.music": "Music",
+  "settings.musicVolume": "Music volume",
   "settings.screenshot": "Save screenshot (F2)",
   "settings.menu": "Main menu",
   "settings.menuAsk": "Save this game and leave for the main menu?",

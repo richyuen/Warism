@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { MUSIC_DUCK } from '../../src/app/music';
+import { Sound, type SoundContext } from '../../src/app/sound';
+import { easeTension, layerLevels, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, TENSION_FULL, TENSION_HOURS, tensionOf } from '../../src/shared/music';
+
+// ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
+// context below counts the sources started on it and keeps each gain's last value.
+
+function fakeContext() {
+  const made = { sources: 0, gains: [] as { value: number; set: number[] }[] };
+  const param = () => {
+    const set: number[] = [];
+    const to = (v: number): void => {
+      p.value = v;
+      set.push(v);
+    };
+    const p = {
+      value: 0,
+      set,
+      setValueAtTime: to,
+      linearRampToValueAtTime: to,
+      exponentialRampToValueAtTime: to,
+      setTargetAtTime: to,
+      cancelScheduledValues: () => {},
+    };
+    return p;
+  };
+  const node = () => ({ connect: () => {}, disconnect: () => {} });
+  const source = () => ({ ...node(), start: () => void made.sources++, stop: () => {} });
+  const ctx = {
+    currentTime: 10,
+    sampleRate: 8000,
+    destination: {},
+    state: 'running' as AudioContextState,
+    resume: () => Promise.resolve(),
+    createGain: () => {
+      const gain = param();
+      made.gains.push(gain);
+      return { ...node(), gain };
+    },
+    createOscillator: () => ({ ...source(), type: 'sine', frequency: param() }),
+    createBufferSource: () => ({ ...source(), buffer: null, loop: false, loopStart: 0, loopEnd: 0 }),
+    createBiquadFilter: () => ({ ...node(), type: 'lowpass', Q: param(), frequency: param() }),
+    createBuffer: (channels: number, length: number) => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { getChannelData: (c: number) => data[c]! };
+    },
+    createConvolver: () => ({ ...node(), buffer: null, normalize: true }),
+    createDynamicsCompressor: () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
+    createWaveShaper: () => ({ ...node(), curve: null, oversample: 'none' }),
+    createStereoPanner: () => ({ ...node(), pan: param() }),
+  };
+  return { ctx: ctx as unknown as SoundContext & { currentTime: number }, made };
+}
+
+const nation = (id: number, landShare: number) => ({ id, landShare });
+const war = (attackers: number[], defenders: number[]) => ({ attackers, defenders });
+
+describe('music (ROADMAP R297)', () => {
+  it('peace alone at 0, crisis at its fullest at a half, war alone at 1', () => {
+    expect(layerLevels(0)).toEqual({ peace: 1, crisis: 0, war: 0 });
+    const half = layerLevels(0.5);
+    expect(half.crisis).toBe(1);
+    expect(half.peace).toBeCloseTo(0.2);
+    expect(half.war).toBeCloseTo(1 / 6);
+    expect(layerLevels(1)).toEqual({ peace: 0, crisis: 0, war: 1 });
+    // Out of range is held to it.
+    expect(layerLevels(-1)).toEqual(layerLevels(0));
+    expect(layerLevels(2)).toEqual(layerLevels(1));
+  });
+
+  it("the tension is the land of nations at war, full at TENSION_FULL of the world's", () => {
+    const nations = [nation(1, 0.3), nation(2, 0.2), nation(3, 0.5)];
+    expect(tensionOf(nations, [])).toBe(0);
+    expect(tensionOf(nations, [war([1], [2])])).toBeCloseTo(0.5 / TENSION_FULL);
+    // A nation in two wars counts once; everyone at war is full.
+    expect(tensionOf(nations, [war([1], [2]), war([1, 3], [2])])).toBe(1);
+    // A nation not in the list (dead) counts for nothing.
+    expect(tensionOf(nations, [war([9], [2])])).toBeCloseTo(0.2 / TENSION_FULL);
+    expect(tensionOf([], [])).toBe(0);
+  });
+
+  it('the tension eases over game time: a month two thirds of the way, a day hardly', () => {
+    expect(easeTension(0, 1, TENSION_HOURS)).toBeCloseTo(1 - Math.exp(-1));
+    expect(easeTension(0, 1, 24)).toBeLessThan(0.05);
+    expect(easeTension(0.4, 1, 0)).toBe(0.4);
+    expect(easeTension(0.4, 0, 1e9)).toBeCloseTo(0);
+  });
+
+  it('a phrase is the same notes for the same number, the bells and clusters vary from one to the next', () => {
+    for (const layer of MUSIC_LAYERS) {
+      expect(musicPhrase(layer, 7)).toEqual(musicPhrase(layer, 7));
+      for (const n of musicPhrase(layer, 3)) {
+        expect(n.at).toBeGreaterThanOrEqual(0);
+        expect(n.at).toBeLessThan(PHRASE_SECONDS[layer]);
+        expect(n.dur).toBeGreaterThan(0);
+        expect(n.gain).toBeGreaterThan(0);
+        if (n.release !== undefined) expect(n.release + (n.attack ?? 0)).toBeLessThanOrEqual(n.dur);
+      }
+    }
+    const bells = (k: number) => JSON.stringify(musicPhrase('peace', k).filter((n) => n.dur === 2.6));
+    expect(new Set([0, 4, 8, 12].map(bells)).size).toBeGreaterThan(1);
+    const clusters = (k: number) => JSON.stringify(musicPhrase('crisis', k).filter((n) => n.hz > 1000));
+    expect(new Set([0, 1, 2, 3].map(clusters)).size).toBeGreaterThan(1);
+    // No written melody: the war's strings are its chord's root, octave and fifth only.
+    const strings = musicPhrase('war', 0).filter((n) => n.wave === 'sawtooth' && n.dur < 0.3);
+    expect(strings.length).toBe(64);
+  });
+
+  it('off by default: no note and no music graph; on, notes are scheduled; muted or off again, none more', () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx);
+    sound.unlock();
+    const gains = made.gains.length;
+    expect(sound.musicOn).toBe(false);
+    expect(sound.musicNotes).toBe(0);
+    expect(made.gains.length).toBe(gains);
+
+    sound.musicOn = true;
+    const first = sound.musicNotes;
+    expect(first).toBeGreaterThan(0);
+    expect(made.sources).toBeGreaterThan(0);
+    // A quiet world: the peace alone.
+    expect(sound.musicLevels).toEqual({ peace: 1, crisis: 0, war: 0 });
+
+    sound.muted = true;
+    ctx.currentTime += 30;
+    sound.musicOn = true;
+    expect(sound.musicNotes).toBe(first);
+    sound.muted = false;
+    expect(sound.musicNotes).toBeGreaterThan(first);
+    const second = sound.musicNotes;
+    sound.musicOn = false;
+    ctx.currentTime += 30;
+    sound.musicOn = false;
+    expect(sound.musicNotes).toBe(second);
+  });
+
+  it("the stats' wars set the mix; a new world starts from its own; a cue of the news lowers the music", () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx);
+    sound.unlock();
+    sound.musicOn = true;
+    const nations = [nation(1, 0.4), nation(2, 0.4), nation(3, 0.2)];
+    sound.onStats(nations, [], 100, 1);
+    expect(sound.tension).toBe(0);
+    // A world war breaks out: a day later the tension has hardly moved, a year later it is full.
+    sound.onStats(nations, [war([1], [2])], 124, 1);
+    expect(sound.tension).toBeLessThan(0.05);
+    sound.onStats(nations, [war([1], [2])], 124 + 365 * 24, 1);
+    expect(sound.tension).toBeCloseTo(1);
+    expect(sound.musicLevels!.war).toBeCloseTo(1);
+    // A load of a world at peace: at peace at once.
+    sound.onStats(nations, [], 50, 2);
+    expect(sound.tension).toBe(0);
+
+    const ducked = (): boolean => made.gains.some((g) => g.set.includes(MUSIC_DUCK));
+    expect(ducked()).toBe(false);
+    sound.play('war');
+    expect(ducked()).toBe(true);
+  });
+});

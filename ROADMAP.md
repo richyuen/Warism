@@ -188,7 +188,7 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundRender` (8: rifles RMS 0.018, ring 0.36 s; tank gun 0.069, 0.92 s, 69 % bass; the fight RMS 0.254, 1.82 % over
     the knee; war 65 %, death 93 %, nuke 99 % over it), `soundBattle1938` (the nuke mix peak 0.900), `soundUi1938`, `sound1938`,
     `sound.test.ts` (16; the close gain's bar "over 1", what R294 meant, was "2 or more") green.
-- [ ] R297 **Music made in code, following the world's tension** (the user's decision of 6 December 2026, ADR-1220, after hearing
+- [x] R297 **Music made in code, following the world's tension** (the user's decision of 6 December 2026, ADR-1220, after hearing
   five sketches: the peace, crisis and war pieces kept, the march not). Three ambient layers on a music channel, mixed by the
   world's tension from `nationStats`, ducked under the news, a "Music" setting with its own volume, off by default. AT: each layer
   rendered 30 s through the whole graph at full volume (`OfflineAudioContext`) peaks under 0.99 and is louder than 0.01 RMS;
@@ -196,6 +196,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   alone; off, no note is scheduled; the setting and volume kept over a reload; *t* over the replay 1938 to 1991 and two random
   seeds' first 20 years drawn and looked at (low before 1939, high in 1942, falling after 1945 in the replay); a note's choice
   the same for the same count; `npm run bench -- G` within its budgets with the music on.
+  - Done: `music1938.spec.ts` (3: off by default with no note and no graph, on at the stats' tension, kept over a reload and
+    waiting for the first press, none more muted; the rows at 1400 × 800 and 390 × 844, `docs/evidence/R297/`), `soundRender`
+    (2: each layer alone 30 s peak 0.115 to 0.273, RMS 0.029 to 0.035, at the first volumes 0.015 to 0.017; at *t* 0, ½, 1 RMS
+    0.029, 0.031, 0.035; war 88 %, peace 97 % of their level over it), `music.test.ts` (6); the tension
+    (`tools/diag/musicTension.ts`, drawn in `docs/evidence/R297/`): the replay 0.10 in 1938, 0.27 in 1939, 1.00 in 1942 to 1944,
+    0.04 in 1946; random seeds 7 and 11 a year's mean 0.11 to 1.00 and 0.14 to 0.97 over 20 years; `npm run bench -- G --music` T0 391.1 fps, T2 152.2 (without, the same code: 393.2, 155.4). The tension counts every
+    war (ADR-1220): the first measure, wars fought, gave the replay's 1942 0.27.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

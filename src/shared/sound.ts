@@ -108,6 +108,13 @@ export interface Note {
   q?: number;
   /** Seconds to the peak; `ATTACK` when not given. */
   attack?: number;
+  /**
+   * Held at its peak after the rise, then down to silence in a straight line over its last `release` seconds (the music's
+   * pads and drones, R297); without it the note decays from its peak to its end.
+   */
+  release?: number;
+  /** The oscillator's lowpass gliding from `lp` to this by the note's end (the music's brass opening, R297). */
+  lpTo?: number;
 }
 
 /** The rise of a note that gives none: short, so that no note starts with a click. */

@@ -198,11 +198,22 @@ function judge(m: Measured, budgetFps: number, judged: boolean, ok = true): bool
 
 /** `--heroes` (PLAN 7.184b3): the world with its 14 heroes (`?heroes=on`). */
 export const HEROES = process.argv.includes('--heroes');
+/** `--music` (ROADMAP R297): the music on and playing (a key pressed to let the page sound) through every stage. */
+export const MUSIC = process.argv.includes('--music');
 
 async function openGame(page: Page): Promise<void> {
   // Paused at first: the T2 stage is laid out before a tick runs.
   await page.goto(`/?scenario=1938&seed=1938&paused=1${HEROES ? '&heroes=on' : ''}`);
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
+  if (MUSIC) {
+    await page.evaluate(() => {
+      window.__warsim!.settings.setMuted(false);
+      window.__warsim!.settings.setMusic(true);
+    });
+    // A key the game does not take: the page may sound from now on.
+    await page.keyboard.press('Shift');
+    await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  }
 }
 
 /** The game run or paused by the HUD's own button, so the bottom bar says which. */
@@ -280,6 +291,7 @@ export async function gameBench(browser: Browser, baseURL: string, setting: Sett
     console.log(`${setting.name} T2: ${t2.fps.toFixed(1)} fps, ${s2.proxiesOnScreen} of ${s2.elements} sprites on screen`);
     await shot(page, 't2-proxies');
     cases.push({ tier: 'T2', ...s2, ...t2, budgetFps: T2_FPS, specGpuMs: spec(T2_GPU_MS, t2.gpuFrameMs), specCpuMs: spec(FRAME_CPU_MS, t2.cpuMsP50), stage: { nation: 'JAP', template: 'infantry_div', divisions: GRID[0] * GRID[1], grid: GRID, site: SITE }, pass: judge(t2, T2_FPS, setting.judged, s2.proxiesOnScreen >= T2_PROXIES) });
+    if (MUSIC) console.log(`${setting.name}: the music gave ${await page.evaluate(() => window.__warsim!.sound.musicNotes)} notes over the stages`);
     return { setting: setting.name, renderer, cases };
   } finally {
     await context.close();

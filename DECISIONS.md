@@ -31,6 +31,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
      It starts at the first press like every sound (ADR-212 (5)); it fades out when the page is hidden and back in when shown.
 - **Consequences.** PARITY row 79's "no music" no longer holds (the record is frozen; CHANGELOG says it). A frame pays for the
   music's scheduler: measured in the item against `npm run bench -- G`.
+- **What R297 measured and changed:** the first measure (land in a war fought within ten days, `WarStat.fought`) gave the
+  replay's 1942 a tension of 0.27 with 60 % of the land at war: its wars move borders by the track and seldom meet in battle, and
+  the war layer never played in the Second World War. Every war waged counts now, fought or not: the replay 1.00 from 1942 to
+  1944, 0.04 in 1946; in a random world the fought share is half to nine tenths of it and moves with it. `MUSIC_GAIN` 0.55:
+  each layer 0.029 to 0.035 RMS at full volume, the cues 0.03 (town) to 0.09 (nuke), the war's 0.052. The music's own volume is
+  full at first (ADR-1220 (5) named none): at the sound's first 50 % each layer is 0.015 to 0.017 RMS, the war cue about 0.026;
+  at a half of both the music fell to 0.008, under the AT's floor. The music has its own room (a second convolver of the same
+  echo) so that its echo follows its volume and duck; its duck is to 0.35 under a cue. Its part of the graph is made when it is
+  first turned on, not at the press: with the music off the graph is as it was. `Note.release` (held, then a straight fall) and
+  `Note.lpTo` (a lowpass opening) are new, for its pads and brass. `npm run bench -- G --music` plays it through the stages.
 
 ## ADR-1219 · 2026-12-05 · accepted (the user's decision) · R292: the sound, richer, mixed, the interface's and the battles'
 

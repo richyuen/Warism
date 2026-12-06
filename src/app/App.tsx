@@ -314,6 +314,10 @@ export function App({
           onUiSounds={(v) => settings.setUiSounds(v)}
           battleSounds={settings.battleSounds.value}
           onBattleSounds={(v) => settings.setBattleSounds(v)}
+          music={settings.music.value}
+          onMusic={(v) => settings.setMusic(v)}
+          musicVolume={settings.musicVolume.value}
+          onMusicVolume={(v) => settings.setMusicVolume(v)}
           nukePause={settings.nukePause.value}
           onNukePause={(v) => settings.setNukePause(v)}
           unitLook={settings.unitLook.value}

@@ -22,6 +22,9 @@ const KEY_VOLUME = 'warsim.volume';
 const KEY_MUTED = 'warsim.muted';
 const KEY_UI_SOUNDS = 'warsim.uiSounds';
 const KEY_BATTLE_SOUNDS = 'warsim.battleSounds';
+/** '1' when the music plays (ROADMAP R297, ADR-1220: off by default), and its own volume. */
+const KEY_MUSIC = 'warsim.music';
+const KEY_MUSIC_VOLUME = 'warsim.musicVolume';
 /** '0' when a nuclear strike does not pause the game (PLAN 6.6a); it does by default. */
 const KEY_NUKE_PAUSE = 'warsim.nukePause';
 /** '0' when a player's order over the sea goes without an escort (ROADMAP R17d); it has one by default. */
@@ -92,6 +95,9 @@ export class Settings {
   readonly uiSounds = signal(loadText(KEY_UI_SOUNDS) !== '0');
   /** The battles in view heard (ROADMAP R292c). */
   readonly battleSounds = signal(loadText(KEY_BATTLE_SOUNDS) !== '0');
+  /** The music (ROADMAP R297): off unless turned on, and its volume, full at first: under the sound's own (50 % at first). */
+  readonly music = signal(loadFlag(KEY_MUSIC));
+  readonly musicVolume = signal(load(KEY_MUSIC_VOLUME, VOLUMES, 1));
   /** A nuclear strike pauses the game (PLAN 6.6a). */
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
   /** A player's order over the sea takes a warfleet to escort its transports (ROADMAP R17d). */
@@ -145,6 +151,19 @@ export class Settings {
     this.apply();
   }
 
+  setMusic(v: boolean): void {
+    this.music.value = v;
+    store(KEY_MUSIC, v ? '1' : '0');
+    this.apply();
+  }
+
+  /** The music's volume: the music itself is what the player hears of it. */
+  setMusicVolume(v: number): void {
+    this.musicVolume.value = v;
+    store(KEY_MUSIC_VOLUME, v);
+    this.apply();
+  }
+
   setNukePause(v: boolean): void {
     this.nukePause.value = v;
     store(KEY_NUKE_PAUSE, v ? '1' : '0');
@@ -170,6 +189,8 @@ export class Settings {
       this.sound.muted = this.muted.value;
       this.sound.uiOn = this.uiSounds.value;
       this.sound.battleOn = this.battleSounds.value;
+      this.sound.musicVolume = this.musicVolume.value;
+      if (this.sound.musicOn !== this.music.value) this.sound.musicOn = this.music.value;
     }
     if (this.view) {
       this.view.unitScale = this.unitScale.value;
