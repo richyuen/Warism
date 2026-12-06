@@ -391,3 +391,10 @@
   Seen in the browser pane frozen mid-shot and at the bursts; the bursts first landed at the field's edge, short of the
   ball, so a shot now reaches on to the ball (`--reach`) and the field is drawn above the fighters. The reduced-motion rule
   first lost to the arms' own rules (the tanks crept on): made as specific. `titleBalls.spec.ts` 22 of 22.
+
+## 2026-12-06 — R302: the fighters' eyes angry
+
+- The user: "Shouldn't they have angry eyes when fighting?" Always angry in the battle (they are always fighting), drawn as
+  the map's shader draws an engaged ball's. Seen in the browser pane at 240 px: the brows fall toward each other; the
+  buttons' balls calm. A first test (white above the brow is gone) failed on France, whose white stripe is behind the
+  eyes: the test reads the brow's dark line instead.

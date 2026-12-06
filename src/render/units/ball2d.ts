@@ -5,7 +5,7 @@
  * to the rim, a dark outline, two white eyes on the side it faces, and a prop for what it stands for
  * (a helmet, treads, wheels, a hull).
  */
-import { BALL_R, EYE_GAP, EYE_RX, EYE_RY, EYES_ACROSS, EYES_UP, HELMET_FLAG_TOP, HELMET_RGB, HULL_RGB, OUTLINE_RGB, SHIP_FLAG_BOTTOM, STEEL_RGB, TREAD_RGB } from './ballShader';
+import { ANGRY_CUT, ANGRY_SLOPE, BALL_R, EYE_GAP, EYE_RX, EYE_RY, EYES_ACROSS, EYES_UP, HELMET_FLAG_TOP, HELMET_RGB, HULL_RGB, OUTLINE_RGB, SHIP_FLAG_BOTTOM, STEEL_RGB, TREAD_RGB } from './ballShader';
 
 /** What a 2D ball wears. */
 export type Prop2d = 'none' | 'helmet' | 'treads' | 'wheels' | 'hull';
@@ -28,6 +28,8 @@ export interface Ball2d {
   prop: Prop2d;
   /** A red ring about it: its formation in contact. */
   engaged?: boolean;
+  /** Angry eyes, as the shader's when engaged: a brow cuts each eye's top, falling toward the other eye (R302). */
+  angry?: boolean;
 }
 
 /**
@@ -102,10 +104,38 @@ export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, 
     ctx.fillStyle = '#ffffff';
     ctx.lineWidth = Math.max(0.75, 0.07 * r);
     for (const s of [-1, 1]) {
+      const ex = cx + s * EYE_GAP * u;
+      if (!b.angry) {
+        ctx.beginPath();
+        ctx.ellipse(ex, cy, EYE_RX * u, EYE_RY * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        continue;
+      }
+      // The shader's brow: kept below the line from ANGRY_CUT of the eye's height down at its middle, falling by
+      // ANGRY_SLOPE toward the other eye (inward, -s); the cut outlined as the rest.
+      const browY = (px: number): number => cy - EYE_RY * u * (1 - 2 * ANGRY_CUT) + ANGRY_SLOPE * (px - ex) * -s;
+      const x0 = ex - 2 * EYE_RX * u;
+      const x1 = ex + 2 * EYE_RX * u;
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(cx + s * EYE_GAP * u, cy, EYE_RX * u, EYE_RY * u, 0, 0, Math.PI * 2);
+      ctx.moveTo(x0, browY(x0));
+      ctx.lineTo(x1, browY(x1));
+      ctx.lineTo(x1, cy + 2 * EYE_RY * u);
+      ctx.lineTo(x0, cy + 2 * EYE_RY * u);
+      ctx.closePath();
+      ctx.clip();
+      ctx.beginPath();
+      ctx.ellipse(ex, cy, EYE_RX * u, EYE_RY * u, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.clip();
+      ctx.lineWidth *= 2; // half of it falls outside the clip
+      ctx.beginPath();
+      ctx.moveTo(x0, browY(x0));
+      ctx.lineTo(x1, browY(x1));
+      ctx.stroke();
+      ctx.restore();
     }
   }
   // In front of the ball.
@@ -172,7 +202,7 @@ export class Ball2dCache {
 
   /** The ball of radius `r` CSS px at `scale` device px a CSS px, its centre (px, py) device px off its pixel's corner. */
   get(r: number, b: Ball2d, scale: number, px = 0, py = 0): CachedBall | null {
-    const key = `${r}|${scale}|${px}|${py}|${b.tint}|${b.look}|${b.prop}|${b.engaged ? 1 : 0}`;
+    const key = `${r}|${scale}|${px}|${py}|${b.tint}|${b.look}|${b.prop}|${b.engaged ? 1 : 0}|${b.angry ? 1 : 0}`;
     let map = this.noFlag;
     if (b.flag) {
       let m = this.byFlag.get(b.flag);

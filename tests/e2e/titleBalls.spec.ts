@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ANGRY_CUT, BALL_R, EYE_GAP, EYE_RY, EYES_ACROSS, EYES_UP } from '../../src/render/units/ballShader';
 import { packSave } from '../../src/shared/saveCodec';
 import { STATE_FORMAT } from '../../src/shared/saveFormat';
 import { SUGGESTED } from '../../src/shared/suggested';
@@ -308,6 +309,52 @@ for (const [i, flight, hit] of [
     });
   }
 }
+
+/**
+ * Each eye's pixels: at its middle, whether white; and just under where an angry brow crosses its middle (ANGRY_CUT of its
+ * height down from its top), whether the eye's white or the brow's dark outline (what is above the brow is the flag, white
+ * on France's). The image is square about the ball, drawn at 64 px.
+ */
+async function eyes(page: Page, testid: string, look: 1 | -1): Promise<{ middle: 'white' | 'dark' | 'other'; brow: 'white' | 'dark' | 'other' }[]> {
+  return page.getByTestId(testid).evaluate(
+    async (el, [look, k]) => {
+      const img = el as HTMLImageElement;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const at = (x: number, y: number): 'white' | 'dark' | 'other' => {
+        const d = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+        return d[0]! > 235 && d[1]! > 235 && d[2]! > 235 ? 'white' : d[0]! < 80 && d[1]! < 80 && d[2]! < 80 ? 'dark' : 'other';
+      };
+      const u = 64 / k.ballR;
+      const cx = c.width / 2 + k.across * look * u;
+      const cy = c.height / 2 + k.up * u;
+      return [-1, 1].map((s) => {
+        const ex = cx + s * k.gap * u;
+        return { middle: at(ex, cy + 0.2 * k.ry * u), brow: at(ex, cy - k.ry * (1 - 2 * k.cut) * u + 1.5) };
+      });
+    },
+    [look, { ballR: BALL_R, across: EYES_ACROSS, up: EYES_UP, gap: EYE_GAP, ry: EYE_RY, cut: ANGRY_CUT }] as const,
+  );
+}
+
+// R302 (the user's "Shouldn't they have angry eyes when fighting?"): the fighters' eyes are cut by the shader's brow, falling
+// toward each other; a nation's ball on its button is calm.
+test('the fighters have angry eyes; the balls on the nation buttons are calm', async ({ page }) => {
+  for (const [i, { a, b }] of BATTLES.entries()) {
+    await openBattle(page, i);
+    for (const [tag, look] of [
+      [a, 1],
+      [b, -1],
+    ] as const) {
+      for (const eye of await eyes(page, `title-ball-${tag}`, look)) expect(eye, `${tag}: its brow across the eye`).toEqual({ middle: 'white', brow: 'dark' });
+    }
+  }
+  for (const s of SUGGESTED) for (const eye of await eyes(page, `start-ball-${s.tag}`, 1)) expect(eye, `${s.tag} calm`).toEqual({ middle: 'white', brow: 'white' });
+});
 
 test('one battle a page load, each in turn; a first visit picks one and keeps it', async ({ page }) => {
   await page.goto('/');

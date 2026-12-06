@@ -57,7 +57,7 @@ function target(scale: number, e = 0, f = 0): { ctx: CanvasRenderingContext2D; d
 }
 
 describe('Ball2dCache (PLAN 7.181)', () => {
-  it('draws a look once, and anew for a new flag image, tint, look, size, scale or place off the pixel', () => {
+  it('draws a look once, and anew for a new flag image, tint, look, anger, size, scale or place off the pixel', () => {
     const c = new Ball2dCache();
     const a = c.get(8, ball(flagA), 1);
     expect(a).not.toBeNull();
@@ -68,7 +68,9 @@ describe('Ball2dCache (PLAN 7.181)', () => {
     expect(c.get(7, ball(flagA), 1)).not.toBe(a);
     expect(c.get(8, ball(flagA), 2)).not.toBe(a);
     expect(c.get(8, ball(flagA), 1, 0.25, 0)).not.toBe(a);
-    expect(made.length).toBe(7);
+    // R302: angry eyes are a look of their own.
+    expect(c.get(8, { ...ball(flagA), angry: true }, 1)).not.toBe(a);
+    expect(made.length).toBe(8);
   });
 
   it('holds a hull and the engaged ring, the ball at its middle and its place off the pixel', () => {

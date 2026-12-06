@@ -199,8 +199,8 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
               )}
             </section>
           ) : null;
-  const urlA = ballUrl?.(battle.a, { prop: battle.kind, look: 1 }) ?? null;
-  const urlB = ballUrl?.(battle.b, { prop: battle.kind, look: -1 }) ?? null;
+  const urlA = ballUrl?.(battle.a, { prop: battle.kind, look: 1, angry: true }) ?? null;
+  const urlB = ballUrl?.(battle.b, { prop: battle.kind, look: -1, angry: true }) ?? null;
   const battleUrls = urlA && urlB ? ([urlA, urlB] as const) : null;
   return (
     <main class="title-screen" data-testid="title-screen" data-save={save === undefined ? 'reading' : save ? 'found' : 'none'}>

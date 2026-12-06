@@ -6,6 +6,8 @@ import { t, type MessageKey } from './i18n';
 export interface BallLook {
   prop: 'none' | 'helmet' | 'treads' | 'wheels' | 'hull';
   look: 1 | -1;
+  /** Angry eyes (R302: the title's battle). */
+  angry?: boolean;
 }
 /** The image of a 1938 nation's countryball, drawn as the map draws it; null for a tag with no flag. */
 export type BallUrl = (tag: string, ball: BallLook) => string | null;

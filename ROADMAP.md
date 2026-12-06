@@ -247,6 +247,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `titleBalls.spec.ts` 22 of 22 on both projects (R287's layout cases now on a battle each, measured by the
     drawn pixels: a hull's image is a tall clear square); pictures mid-shot in `docs/evidence/R301/`.
 
+- [x] R302 **The fighters' eyes angry** (the user's ask of 6 December 2026, after R301): the title's battle drew calm eyes.
+  `drawBall2d` gains `angry`, the shader's engaged brow (ANGRY_CUT from the eye's top, falling by ANGRY_SLOPE toward the
+  other eye, the cut outlined); the fighters are drawn with it, a nation's button's ball not. AT: each fighter's eyes white
+  at their middle and dark just under the brow's line at their middle; each suggested nation's ball white at both.
+  - Done: `titleBalls.spec.ts` 23 of 23 on both projects; `ball2dCache.test.ts` (anger a look of its own); pictures in
+    `docs/evidence/R301/` redrawn.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
