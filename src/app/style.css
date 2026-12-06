@@ -1533,6 +1533,7 @@ textarea,
 .title-fighter {
   --look: 1;
   --side-delay: 0s;
+  position: relative;
   flex: none;
   display: flex;
 }
@@ -1563,6 +1564,70 @@ textarea,
   --half: 1.8;
   transform-origin: 50% 50%;
   animation-name: title-ship-fighter;
+}
+/*
+ * Hit, it squints (R303): its squinting image lies over it, moved with it by the same keyframes, and shows from the hit
+ * until it has shaken it off.
+ */
+.title-squint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.title-squint.helmet {
+  animation-name: title-rifle-fighter, title-rifle-squint;
+}
+.title-squint.treads,
+.title-squint.wheels {
+  animation-name: title-tank-fighter, title-tank-squint;
+}
+.title-squint.hull {
+  animation-name: title-ship-fighter, title-ship-squint;
+}
+@keyframes title-rifle-squint {
+  0%,
+  64.8%,
+  68.1%,
+  70.8%,
+  74.1%,
+  76.8%,
+  81%,
+  100% {
+    opacity: 0;
+  }
+  64.9%,
+  68%,
+  70.9%,
+  74%,
+  76.9%,
+  80.9% {
+    opacity: 1;
+  }
+}
+@keyframes title-tank-squint {
+  0%,
+  71.8%,
+  82.1%,
+  100% {
+    opacity: 0;
+  }
+  71.9%,
+  82% {
+    opacity: 1;
+  }
+}
+@keyframes title-ship-squint {
+  0%,
+  79.8%,
+  92.1%,
+  100% {
+    opacity: 0;
+  }
+  79.9%,
+  92% {
+    opacity: 1;
+  }
 }
 /* Between fights: a rifleman hops, a tank creeps forward and back, a ship rocks. */
 .title-fighter.helmet {

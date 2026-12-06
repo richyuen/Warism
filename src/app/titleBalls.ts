@@ -12,6 +12,8 @@ export interface TitleBall {
   look: 1 | -1;
   /** Angry eyes (R302: the title's battle). */
   angry?: boolean;
+  /** The eyes' height, a share of theirs (R303: squinting when hit). */
+  open?: number;
 }
 
 /** The radius the balls are drawn at, px: the page shows them smaller. */
@@ -25,8 +27,8 @@ export const TITLE_BALL_HALF: Readonly<Record<Prop2d, number>> = { none: 1, helm
 const urls = new Map<string, string | null>();
 
 /** The image of `tag`'s ball (a data URL, square, the ball's centre in the middle), or null for a tag with no flag. */
-export function titleBallUrl(tag: string, { prop, look, angry = false }: TitleBall): string | null {
-  const key = `${tag}|${prop}|${look}|${angry}`;
+export function titleBallUrl(tag: string, { prop, look, angry = false, open = 1 }: TitleBall): string | null {
+  const key = `${tag}|${prop}|${look}|${angry}|${open}`;
   const had = urls.get(key);
   if (had !== undefined) return had;
   const flag = tagFlagCanvas(tag);
@@ -39,7 +41,7 @@ export function titleBallUrl(tag: string, { prop, look, angry = false }: TitleBa
     if (ctx) {
       // Its tint, seen beside a helmet: the colour of the flag's first pixel.
       const [r, g, b] = flag.getContext('2d')!.getImageData(0, 0, 1, 1).data;
-      drawBall2d(ctx, half, half, R, { flag, tint: `rgb(${r}, ${g}, ${b})`, look, prop, angry });
+      drawBall2d(ctx, half, half, R, { flag, tint: `rgb(${r}, ${g}, ${b})`, look, prop, angry, open });
       url = canvas.toDataURL();
     }
   }

@@ -30,6 +30,8 @@ export interface Ball2d {
   engaged?: boolean;
   /** Angry eyes, as the shader's when engaged: a brow cuts each eye's top, falling toward the other eye (R302). */
   angry?: boolean;
+  /** The eyes' height, a share of theirs: under 1 a squint, as the shader's under fire (FLINCH_OPEN; R303). */
+  open?: number;
 }
 
 /**
@@ -103,30 +105,31 @@ export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, 
     const cy = y + EYES_UP * u;
     ctx.fillStyle = '#ffffff';
     ctx.lineWidth = Math.max(0.75, 0.07 * r);
+    const ry = EYE_RY * (b.open ?? 1);
     for (const s of [-1, 1]) {
       const ex = cx + s * EYE_GAP * u;
       if (!b.angry) {
         ctx.beginPath();
-        ctx.ellipse(ex, cy, EYE_RX * u, EYE_RY * u, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, cy, EYE_RX * u, ry * u, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         continue;
       }
       // The shader's brow: kept below the line from ANGRY_CUT of the eye's height down at its middle, falling by
       // ANGRY_SLOPE toward the other eye (inward, -s); the cut outlined as the rest.
-      const browY = (px: number): number => cy - EYE_RY * u * (1 - 2 * ANGRY_CUT) + ANGRY_SLOPE * (px - ex) * -s;
+      const browY = (px: number): number => cy - ry * u * (1 - 2 * ANGRY_CUT) + ANGRY_SLOPE * (px - ex) * -s;
       const x0 = ex - 2 * EYE_RX * u;
       const x1 = ex + 2 * EYE_RX * u;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(x0, browY(x0));
       ctx.lineTo(x1, browY(x1));
-      ctx.lineTo(x1, cy + 2 * EYE_RY * u);
-      ctx.lineTo(x0, cy + 2 * EYE_RY * u);
+      ctx.lineTo(x1, cy + 2 * ry * u);
+      ctx.lineTo(x0, cy + 2 * ry * u);
       ctx.closePath();
       ctx.clip();
       ctx.beginPath();
-      ctx.ellipse(ex, cy, EYE_RX * u, EYE_RY * u, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, cy, EYE_RX * u, ry * u, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.clip();
@@ -202,7 +205,7 @@ export class Ball2dCache {
 
   /** The ball of radius `r` CSS px at `scale` device px a CSS px, its centre (px, py) device px off its pixel's corner. */
   get(r: number, b: Ball2d, scale: number, px = 0, py = 0): CachedBall | null {
-    const key = `${r}|${scale}|${px}|${py}|${b.tint}|${b.look}|${b.prop}|${b.engaged ? 1 : 0}|${b.angry ? 1 : 0}`;
+    const key = `${r}|${scale}|${px}|${py}|${b.tint}|${b.look}|${b.prop}|${b.engaged ? 1 : 0}|${b.angry ? 1 : 0}|${b.open ?? 1}`;
     let map = this.noFlag;
     if (b.flag) {
       let m = this.byFlag.get(b.flag);

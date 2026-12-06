@@ -398,3 +398,8 @@
   the map's shader draws an engaged ball's. Seen in the browser pane at 240 px: the brows fall toward each other; the
   buttons' balls calm. A first test (white above the brow is gone) failed on France, whose white stripe is behind the
   eyes: the test reads the brow's dark line instead.
+
+## 2026-12-06 — R303: the fighters squint when hit
+
+- The user, asked: yes. A squinting image (eyes 0.35 high, the brow kept) over each fighter, shown through its hits.
+  The slit is mostly outline at 64 px, so the test reads the lowered brow's dark line, not white inside the slit.

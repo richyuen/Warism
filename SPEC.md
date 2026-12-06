@@ -2263,7 +2263,7 @@ builds).
   draws it. The battle (`HEAD_BATTLES`): two powers of 1938 of one arm facing across a field, one battle a page load in turn
   (`warsim.titleBattle`, the last shown; a first visit picks one at random): riflemen France and Germany (three tracers a turn), tanks
   Germany and the Soviet Union (a shell, a burst), ships Japan and the United States (a shell's arc, a burst). They fire in turn,
-  half a round apart, with angry eyes (R302: `Ball2d.angry`, the shader's engaged brow); the one hit flinches back and flashes; between, a rifleman hops, a tank creeps, a ship rocks. CSS alone
+  half a round apart, with angry eyes (R302: `Ball2d.angry`, the shader's engaged brow); the one hit flinches back, flashes and squints (R303: `Ball2d.open` at FLINCH_OPEN, its image over the ball); between, a rifleman hops, a tank creeps, a ship rocks. CSS alone
   (`.title-battle`). Under 1000 px smaller; under 760 px under "Advanced", the field 3.5 rem. The nation chosen to play hops on its
   button (R300). None moves and no shot shows with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for

@@ -254,6 +254,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `titleBalls.spec.ts` 23 of 23 on both projects; `ball2dCache.test.ts` (anger a look of its own); pictures in
     `docs/evidence/R301/` redrawn.
 
+- [x] R303 **The fighters squint when hit** (the user's yes of 6 December 2026, after R302): `drawBall2d` gains `open`, the
+  eyes' height (the shader's FLINCH_OPEN under fire); each fighter's squinting image lies over it, moved by the same
+  keyframes, shown from its hit until it has shaken it off. AT: for each battle at 1280 × 720 and 390 × 844, neither
+  squints before a shot lands; the one hit squints, the other not; then the other; the squint on its ball (under 1 px);
+  each squint's lowered brow dark where the open eye is white; with reduced motion no squint shows.
+  - Done: `titleBalls.spec.ts` 23 of 23 on both projects; seen in the browser pane, France's slits as Germany's shot lands.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

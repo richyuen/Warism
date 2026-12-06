@@ -3,6 +3,7 @@ import { dateOfTick } from '../shared/calendar';
 import type { GameOptions } from '../shared/gameOptions';
 import type { ScenarioId } from '../shared/protocol';
 import type { ScenarioInfo } from '../shared/scenarios';
+import { FLINCH_OPEN } from '../render/units/ballShader';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
 import { StartCards, type BallUrl, type StartCardsProps } from './StartCards';
@@ -199,9 +200,15 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
               )}
             </section>
           ) : null;
-  const urlA = ballUrl?.(battle.a, { prop: battle.kind, look: 1, angry: true }) ?? null;
-  const urlB = ballUrl?.(battle.b, { prop: battle.kind, look: -1, angry: true }) ?? null;
-  const battleUrls = urlA && urlB ? ([urlA, urlB] as const) : null;
+  // Each fighter angry, and its squint (R303: the shader's FLINCH_OPEN) shown over it as it is hit.
+  const fighter = (tag: string, look: 1 | -1) => {
+    const angry = ballUrl?.(tag, { prop: battle.kind, look, angry: true }) ?? null;
+    const squint = ballUrl?.(tag, { prop: battle.kind, look, angry: true, open: FLINCH_OPEN }) ?? null;
+    return angry && squint ? { tag, angry, squint } : null;
+  };
+  const fa = fighter(battle.a, 1);
+  const fb = fighter(battle.b, -1);
+  const battleUrls = fa && fb ? ([fa, fb] as const) : null;
   return (
     <main class="title-screen" data-testid="title-screen" data-save={save === undefined ? 'reading' : save ? 'found' : 'none'}>
       <header class="title-head">
@@ -214,7 +221,8 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
         {battleUrls ? (
           <div class={`title-battle ${battle.kind}`} data-testid="title-battle" data-battle={battle.kind} aria-hidden="true">
             <span class={`title-fighter a ${battle.kind}`}>
-              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.a}`} src={battleUrls[0]} alt="" />
+              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.a}`} src={battleUrls[0].angry} alt="" />
+              <img class={`title-ball title-squint ${battle.kind}`} data-testid={`title-squint-${battle.a}`} src={battleUrls[0].squint} alt="" />
             </span>
             <span class="title-field">
               <span class="title-shot a" data-testid="title-shot-a">
@@ -225,7 +233,8 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
               </span>
             </span>
             <span class={`title-fighter b ${battle.kind}`}>
-              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.b}`} src={battleUrls[1]} alt="" />
+              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.b}`} src={battleUrls[1].angry} alt="" />
+              <img class={`title-ball title-squint ${battle.kind}`} data-testid={`title-squint-${battle.b}`} src={battleUrls[1].squint} alt="" />
             </span>
           </div>
         ) : null}

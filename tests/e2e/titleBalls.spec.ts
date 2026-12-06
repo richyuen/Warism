@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ANGRY_CUT, BALL_R, EYE_GAP, EYE_RY, EYES_ACROSS, EYES_UP } from '../../src/render/units/ballShader';
+import { ANGRY_CUT, BALL_R, EYE_GAP, EYE_RY, FLINCH_OPEN, EYES_ACROSS, EYES_UP } from '../../src/render/units/ballShader';
 import { packSave } from '../../src/shared/saveCodec';
 import { STATE_FORMAT } from '../../src/shared/saveFormat';
 import { SUGGESTED } from '../../src/shared/suggested';
@@ -131,7 +131,7 @@ for (const [w, h, battle] of [
     const name = (await page.getByTestId('app-title').boundingBox())!;
     const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
     const cards = (await page.getByTestId('start-cards').boundingBox())!;
-    expect(await page.locator('.title-ball').count(), 'one a side').toBe(2);
+    expect(await page.locator('.title-ball:not(.title-squint)').count(), 'one a side').toBe(2);
     // Side a on the left, facing b across the field.
     expect((await page.getByTestId(`title-ball-${a}`).boundingBox())!.x).toBeLessThan((await page.getByTestId(`title-ball-${b}`).boundingBox())!.x);
     for (const tag of [a, b]) {
@@ -228,8 +228,8 @@ test('Advanced keeps the balls of the head; a nation chosen keeps its ball', asy
   await expect(page.getByTestId('start-ball-POL')).toBeVisible();
   await page.getByTestId('title-advanced').click();
   await expect(page.getByTestId('settings-seed')).toBeVisible();
-  await expect(page.locator('.title-ball')).toHaveCount(2);
-  for (const el of await page.locator('.title-ball').all()) await expect(el).toBeVisible();
+  await expect(page.locator('.title-ball:not(.title-squint)')).toHaveCount(2);
+  for (const el of await page.locator('.title-ball:not(.title-squint)').all()) await expect(el).toBeVisible();
   await page.getByTestId('title-advanced').click();
 });
 
@@ -245,6 +245,8 @@ async function at(page: Page, f: number): Promise<void> {
 }
 const brightness = (page: Page, tag: string): Promise<number> =>
   page.getByTestId(`title-ball-${tag}`).evaluate((e) => Number(/brightness\(([\d.]+)\)/.exec(getComputedStyle(e).filter)?.[1] ?? 1));
+/** Whether `tag`'s squint shows over it (R303). */
+const squinting = (page: Page, tag: string): Promise<boolean> => page.getByTestId(`title-squint-${tag}`).evaluate((e) => Number(getComputedStyle(e).opacity) > 0.5);
 /** Where side `side`'s shot is: its path's offset across the field, px, and whether its dot shows. */
 const shot = (page: Page, side: 'a' | 'b'): Promise<{ x: number; shown: boolean }> =>
   page.getByTestId(`title-shot-${side}`).evaluate((e) => {
@@ -281,17 +283,25 @@ for (const [i, flight, hit] of [
       expect(mid.shown, 'a fires').toBe(true);
       expect(mid.x).toBeGreaterThan(field.width * 0.15);
       expect(mid.x).toBeLessThan(field.width * 0.95);
-      // b hit (at a's landing, b's own hit time): flashed.
+      expect(await squinting(page, a), `${a} not squinting`).toBe(false);
+      // b hit (at a's landing, b's own hit time): flashed, squinting (R303).
       await at(page, hit - 0.5 + 0.004);
       expect(await brightness(page, b), `${b} hit`).toBeGreaterThan(1.5);
       expect(await brightness(page, a), `${a} not hit`).toBe(1);
+      expect(await squinting(page, b), `${b} squints`).toBe(true);
+      expect(await squinting(page, a), `${a} not`).toBe(false);
       // b's shot back, partway across from the right (its path mirrored).
       await at(page, flight + 0.5);
       const back = await shot(page, 'b');
       expect(back.shown, 'b fires back').toBe(true);
       expect(back.x).toBeGreaterThan(field.width * 0.15);
+      expect(await squinting(page, b), `${b} over it`).toBe(false);
       await at(page, hit + 0.004);
       expect(await brightness(page, a), `${a} hit`).toBeGreaterThan(1.5);
+      expect(await squinting(page, a), `${a} squints`).toBe(true);
+      // The squint lies on its ball, moved with it.
+      const [ball, squint] = await Promise.all([page.getByTestId(`title-ball-${a}`).boundingBox(), page.getByTestId(`title-squint-${a}`).boundingBox()]);
+      expect(Math.abs(ball!.x - squint!.x) + Math.abs(ball!.y - squint!.y), 'the squint on its ball').toBeLessThan(1);
       // Still off the name, Advanced and the starts, flinching.
       const name = (await page.getByTestId('app-title').boundingBox())!;
       const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
@@ -315,7 +325,7 @@ for (const [i, flight, hit] of [
  * height down from its top), whether the eye's white or the brow's dark outline (what is above the brow is the flag, white
  * on France's). The image is square about the ball, drawn at 64 px.
  */
-async function eyes(page: Page, testid: string, look: 1 | -1): Promise<{ middle: 'white' | 'dark' | 'other'; brow: 'white' | 'dark' | 'other' }[]> {
+async function eyes(page: Page, testid: string, look: 1 | -1, open = 1): Promise<{ middle: 'white' | 'dark' | 'other'; brow: 'white' | 'dark' | 'other' }[]> {
   return page.getByTestId(testid).evaluate(
     async (el, [look, k]) => {
       const img = el as HTMLImageElement;
@@ -334,10 +344,10 @@ async function eyes(page: Page, testid: string, look: 1 | -1): Promise<{ middle:
       const cy = c.height / 2 + k.up * u;
       return [-1, 1].map((s) => {
         const ex = cx + s * k.gap * u;
-        return { middle: at(ex, cy + 0.2 * k.ry * u), brow: at(ex, cy - k.ry * (1 - 2 * k.cut) * u + 1.5) };
+        return { middle: at(ex, cy + 0.2 * k.ry * u * k.open), brow: at(ex, cy - k.ry * k.open * (1 - 2 * k.cut) * u + 1.5) };
       });
     },
-    [look, { ballR: BALL_R, across: EYES_ACROSS, up: EYES_UP, gap: EYE_GAP, ry: EYE_RY, cut: ANGRY_CUT }] as const,
+    [look, { ballR: BALL_R, across: EYES_ACROSS, up: EYES_UP, gap: EYE_GAP, ry: EYE_RY, cut: ANGRY_CUT, open }] as const,
   );
 }
 
@@ -351,6 +361,9 @@ test('the fighters have angry eyes; the balls on the nation buttons are calm', a
       [b, -1],
     ] as const) {
       for (const eye of await eyes(page, `title-ball-${tag}`, look)) expect(eye, `${tag}: its brow across the eye`).toEqual({ middle: 'white', brow: 'dark' });
+      // R303: its squint, the brow lower on an eye FLINCH_OPEN high (a slit, mostly its outline), where the open eye is white.
+      for (const eye of await eyes(page, `title-squint-${tag}`, look, FLINCH_OPEN)) expect(eye.brow, `${tag} squints`).toBe('dark');
+      for (const eye of await eyes(page, `title-ball-${tag}`, look, FLINCH_OPEN)) expect(eye.brow, `${tag} open: white there`).toBe('white');
     }
   }
   for (const s of SUGGESTED) for (const eye of await eyes(page, `start-ball-${s.tag}`, 1)) expect(eye, `${s.tag} calm`).toEqual({ middle: 'white', brow: 'white' });
@@ -387,5 +400,6 @@ for (const [i, { kind }] of BATTLES.entries()) {
     await page.getByTestId('start-nation-POL').click();
     expect(await page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter((n) => /^title-/.test(n)))).toEqual([]);
     for (const side of ['a', 'b']) await expect(page.getByTestId(`title-shot-${side}`)).toBeHidden();
+    for (const el of await page.locator('.title-squint').all()) expect(await el.evaluate((e) => getComputedStyle(e).opacity), 'no squint').toBe('0');
   });
 }
