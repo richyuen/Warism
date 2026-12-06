@@ -18,7 +18,7 @@ import { displayName, t, type MessageKey } from '../ui/i18n';
 import { NationPanel } from '../ui/NationPanel';
 import { StatsRanking } from '../ui/StatsRanking';
 import { WarBanners } from '../ui/WarBanners';
-import { NARROW_DESK_QUERY, TOUCH_QUERY, useMedia, usePhone } from '../ui/usePhone';
+import { NARROW_DESK_QUERY, useMedia, usePhone, useTouch } from '../ui/usePhone';
 import { Ticker } from '../ui/Ticker';
 import { LandingsBar } from '../ui/LandingsBar';
 import { NukeAlerts } from '../ui/NukeAlert';
@@ -80,8 +80,8 @@ export function App({
   // A phone's width (ADR-760): the ticker, the war banners and the legend take less of the map.
   const phone = usePhone();
   const narrowDesk = useMedia(NARROW_DESK_QUERY);
-  // A touch screen of any size (an iPad too, the user's report of 6 December 2026): the Diplomacy toggle.
-  const touch = useMedia(TOUCH_QUERY);
+  // A touch screen of any size, or an iPad with its trackpad (the user's reports of 6 December 2026): the Diplomacy toggle.
+  const touch = useTouch();
   // The ranking (ROADMAP R94a): as the player left it; not chosen yet, closed on a desk and folded to its title on a phone.
   const statsShown = hud.showStats.value ?? phone;
   // On a phone, a God tool acting for the selected nation (Breakthrough, Territory) takes map clicks that its panel would

@@ -226,6 +226,8 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   Germany, the toggle in the bar and a tap on Poland after it opens Poland's menu; a desk with a mouse has none.
   - Done: `touchMenu1938.spec.ts` (5, both projects: the two iPad sizes, the desk, and the phone's two as before); the
     other specs that emulate touch, 62 of 62.
+  - With a trackpad too (ADR-1222's addendum): `(any-pointer: coarse)` or `isIPad` (iPadOS Safari's Mac name with touch
+    points). `isIPad.test.ts` (4); `touchMenu1938` 7 (an iPad's Safari with no coarse pointer shows the toggle, a Mac's not).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -166,6 +166,29 @@ for (const [w, h] of [
   });
 }
 
+// R299b (the user's: an iPad with a trackpad has no right click either): iPadOS Safari names itself a Mac, its pointer
+// fine and its hover there; its touch points tell it. With them, the toggle; a Mac's Safari (none) has none.
+const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+for (const [name, points, shown] of [
+  ['an iPad with a trackpad', 5, true],
+  ["a Mac's Safari", 0, false],
+] as const) {
+  test(`${name}: the Diplomacy toggle ${shown ? 'shown' : 'not shown'} (R299b)`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: false, isMobile: false, userAgent: MAC_SAFARI });
+    await context.addInitScript((n) => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => n }), points);
+    const page = await context.newPage();
+    await page.goto('/?scenario=1938&paused=1&seed=1938');
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+    expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(false);
+    await page.evaluate((n) => window.__warsim!.view!.select(n), GER);
+    await page.getByTestId('take-control').click();
+    await expect(page.getByTestId('nation-panel')).toBeVisible();
+    await expect(page.getByTestId('diplomacy-btn')).toHaveCount(shown ? 1 : 0);
+    await context.close();
+  });
+}
+
 test('a desk with a mouse: no Diplomacy toggle (its right click opens the menu)', async ({ browser }) => {
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, hasTouch: false, isMobile: false });

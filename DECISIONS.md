@@ -14,8 +14,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
   click or long press just like in iPhone Safari." The toggle is shown at a phone's size or on a touch screen with no
   mouse (`TOUCH_QUERY`, `(hover: none) and (pointer: coarse)`, the map's own `touchScreen`), while the player's controls are
   there, as on a phone. A desk with a mouse has none (its right click opens the menu).
-- **Consequences.** An iPad with a trackpad or a mouse attached reads as one with a pointer and has none; its right click
-  opens the menu.
+- **Consequences.** A touch laptop shows the toggle too (its touch has no menu either; its mouse's right click still opens it).
+- **Addendum (the user's, the same day):** "Can we detect iPad with trackpad? That also doesn't have right click." Its
+  primary pointer is then fine and hovers, so the first query missed it. Now any coarse pointer (`(any-pointer: coarse)`:
+  the screen is there with a trackpad attached), or an iPad by its user agent (`isIPad`: "iPad", or iPadOS Safari's
+  "Macintosh" with touch points; a Mac has none).
 
 ## ADR-1221 · 2026-12-06 · accepted (the user's decision) · R298: the music follows the nation played
 

@@ -373,3 +373,6 @@
   size alone; now on any touch screen with no mouse too (`TOUCH_QUERY`). `touchMenu1938` gains an iPad upright and on its
   side (the toggle, then Poland's menu by a tap) and a desk with a mouse (none); 5 of 5 on both projects, and the specs
   that emulate touch, 62 of 62.
+- The user: an iPad with a trackpad has no right click either. Its primary pointer is then fine, so the toggle went. Now
+  `(any-pointer: coarse)` or `isIPad` (iPadOS Safari names itself a Mac; its touch points tell it). `isIPad.test.ts` (4),
+  `touchMenu1938` 7 of 7 on both projects, the touch specs 62 of 62. Not tried on a real iPad.

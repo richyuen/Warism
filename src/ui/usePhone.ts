@@ -15,10 +15,26 @@ export const PHONE_QUERY = '(max-width: 600px), (max-height: 500px)';
 export const NARROW_DESK_QUERY = '(max-width: 800px)';
 
 /**
- * A touch screen with no mouse (a phone, an iPad: the user's report): no right click, and a long press is the selection box,
- * so a nation's menu is reached by the Diplomacy toggle (PLAN 7.175d) whatever the screen's size. `MapView.touchScreen`'s.
+ * A touch screen (a phone, an iPad: the user's reports, R299): no right click, and a long press is the selection box, so a
+ * nation's menu is reached by the Diplomacy toggle (PLAN 7.175d) whatever the screen's size. Any of its pointers coarse:
+ * with a mouse or a trackpad attached the screen is still there (R299b).
  */
-export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
+export const TOUCH_QUERY = '(any-pointer: coarse)';
+
+/**
+ * An iPad, a trackpad or a mouse attached or not (R299b, the user's: its trackpad gives no right click the map reads).
+ * iPadOS Safari names itself a Mac ("Macintosh") since iPadOS 13; a Mac has no touch points, an iPad has five.
+ */
+export function isIPad(nav: { userAgent: string; maxTouchPoints?: number } | undefined = typeof navigator === 'undefined' ? undefined : navigator): boolean {
+  if (!nav) return false;
+  return /iPad/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1);
+}
+
+/** Whether the Diplomacy toggle is wanted beside a phone's size: a touch screen or an iPad, kept as it changes. */
+export function useTouch(): boolean {
+  const coarse = useMedia(TOUCH_QUERY);
+  return coarse || isIPad();
+}
 
 /** Whether the view is a phone's, kept as it changes (a rotation, a resize). */
 export function usePhone(): boolean {
