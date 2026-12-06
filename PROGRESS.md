@@ -307,3 +307,11 @@
   fight's loudness bar in `soundRender` the measure. The third swell first ended at 1.3 s, past a voice's 1.2 s bound: moved in.
 - `soundRender`: a tank gun three times a rifle burst's RMS (3.8) and ringing 0.5 s longer (0.92 against 0.36; `ringSeconds`).
   By hand: `soundBattle1938` (nuke mix peak 0.900), `soundUi1938`, `sound1938` green.
+
+## 2026-12-06 — Music: the user's choice, R297 filed (ADR-1220)
+
+- The user asked what the options for music were. Five sketches made in Web Audio on a page outside the repo (no file): a
+  peacetime pad, a crisis drone, a war ostinato, a march tune, and the first three mixed by a tension lever. Each played in the
+  browser pane with no error (peaks 0.09 to 0.38 through a compressor); the user listened.
+- The user's verdict: the peace, crisis and war pieces kept, the march not. ADR-1220 records it and how the music is to play;
+  R297 added to Batch 66 (sound), its AT measured offline as R292a's. No code changed.

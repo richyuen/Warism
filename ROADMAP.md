@@ -188,6 +188,14 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `soundRender` (8: rifles RMS 0.018, ring 0.36 s; tank gun 0.069, 0.92 s, 69 % bass; the fight RMS 0.254, 1.82 % over
     the knee; war 65 %, death 93 %, nuke 99 % over it), `soundBattle1938` (the nuke mix peak 0.900), `soundUi1938`, `sound1938`,
     `sound.test.ts` (16; the close gain's bar "over 1", what R294 meant, was "2 or more") green.
+- [ ] R297 **Music made in code, following the world's tension** (the user's decision of 6 December 2026, ADR-1220, after hearing
+  five sketches: the peace, crisis and war pieces kept, the march not). Three ambient layers on a music channel, mixed by the
+  world's tension from `nationStats`, ducked under the news, a "Music" setting with its own volume, off by default. AT: each layer
+  rendered 30 s through the whole graph at full volume (`OfflineAudioContext`) peaks under 0.99 and is louder than 0.01 RMS;
+  the three at *t* 0, 0.5 and 1 within a factor of 2 of one another in RMS; a war cue over the music at 60 % or more of its level
+  alone; off, no note is scheduled; the setting and volume kept over a reload; *t* over the replay 1938 to 1991 and two random
+  seeds' first 20 years drawn and looked at (low before 1939, high in 1942, falling after 1945 in the replay); a note's choice
+  the same for the same count; `npm run bench -- G` within its budgets with the music on.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -5,6 +5,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
+
+- **Context.** ADR-212 left music out ("no sound file: nothing to license, nothing to load"; PARITY row 79 partial). The user
+  asked what the options were (6 December 2026): music made in code, licensed CC0 or CC-BY tracks, public-domain recordings of
+  the period, tracks of their own or from a generator, or the player's own files. To hear the first before choosing, five
+  sketches were made in Web Audio on a page outside the repo (no file, no library): a peacetime pad in D major with stray bells
+  ("Quiet years"), a drone, a heartbeat and high clashing tones ("Crisis"), low strings, timpani and brass swells in D minor at
+  96 bpm ("Mobilisation"), a written march tune with snare and tuba ("Parade"), and the first three at once mixed by a tension
+  lever ("Following the world").
+- **Decision (the user's, 6 December 2026):** "The first three sound good... Yes, I don't like Parade". Music is made in code like
+  the cues, ambient: chords, drones and pulses, no written melody (the march is not taken). No sound file, so ADR-212's reason
+  holds and nothing goes to DATA_SOURCES.md.
+- **How it plays (taken here, the user may change any):**
+  1. Three layers, peace, crisis and war, play together on a music channel of the existing graph (`src/app/sound.ts`), each at a
+     level set by the world's tension *t* in 0..1: peace max(0, 1 − 1.6 t), crisis max(0, 1 − 2.2 |t − 0.5|), war
+     max(0, (t − 0.4) / 0.6), each gliding to its level (a time constant of about 1.2 s), as in the sketch.
+  2. *t* is read from what the view already has (`nationStats`, no sim, worker or protocol change): at first the share of the
+     living nations' land held by nations in a war with fighting, eased over game months so a short war does not swing it. The
+     item measures it over the replay and two random seeds and may change the measure, recorded here.
+  3. The notes' choices (which bell, when) come from a hash of a count, not `Math.random`, as the cues' variation (R292a), so a
+     test can read them.
+  4. Ducked under a news cue as the battles are (`duckBattle`); the battles and the interface are not ducked by it.
+  5. A setting "Music" with its own volume, **off by default** (the user was not sure they would like music; on is one change).
+     It starts at the first press like every sound (ADR-212 (5)); it fades out when the page is hidden and back in when shown.
+- **Consequences.** PARITY row 79's "no music" no longer holds (the record is frozen; CHANGELOG says it). A frame pays for the
+  music's scheduler: measured in the item against `npm run bench -- G`.
+
 ## ADR-1219 · 2026-12-05 · accepted (the user's decision) · R292: the sound, richer, mixed, the interface's and the battles'
 
 - **Decision (the user's, 5 December 2026):** "Let's improve the sound effects for the game"; of four parts offered, all four:
