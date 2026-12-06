@@ -295,12 +295,13 @@ test('sound: the news is heard over the music (R297)', async ({ page }) => {
   const shares: [string, number][] = [];
   const at = 6;
   const seconds = 10;
-  for (const t of [0.5, 1]) {
+  // R298: and on a phone, with its voicing (`Music`'s `phone`).
+  for (const phone of [false, true]) for (const t of [0.5, 1]) {
     for (const cue of ['war', 'peace'] as const) {
       // The music with the cue's duck and not the cue: the music's dip is not the cue's (its bells share the peace's notes).
-      const music = await page.evaluate(([x, s, c, a]) => window.__warsim!.sound.renderMusic(x, s, c, a, false), [t, seconds, cue, at] as const);
+      const music = await page.evaluate(([x, s, c, a, p]) => window.__warsim!.sound.renderMusic(x, s, c, a, false, 1, p), [t, seconds, cue, at, phone] as const);
       const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
-      const both = await page.evaluate(([x, s, c, a]) => window.__warsim!.sound.renderMusic(x, s, c, a), [t, seconds, cue, at] as const);
+      const both = await page.evaluate(([x, s, c, a, p]) => window.__warsim!.sound.renderMusic(x, s, c, a, true, 1, p), [t, seconds, cue, at, phone] as const);
       // The cue alone starts at 0.01 s, over the music at `at`: what the music's mix gained, projected on the cue alone. The two
       // renders place the cue a few samples apart (4 for the war's); the peace's pure tones turn over at half a period
       // (0.76 ms), so the projection is read at the best of the lags within 5 ms.
@@ -315,10 +316,52 @@ test('sound: the news is heard over the music (R297)', async ({ page }) => {
         for (let i = lags; i < n; i++) dot += (both.left[i + shift + lag]! - music.left[i + shift + lag]!) * solo.left[i]!;
         best = Math.max(best, dot / self);
       }
-      rows.push(`${cue} over the music at tension ${t}: ${(best * 100).toFixed(0)} % of its level alone`);
-      shares.push([`${cue} at ${t}`, best]);
+      rows.push(`${cue} over the music${phone ? ' on a phone' : ''} at tension ${t}: ${(best * 100).toFixed(0)} % of its level alone`);
+      shares.push([`${cue} at ${t}${phone ? ' on a phone' : ''}`, best]);
     }
   }
   process.stderr.write(rows.join('\n') + '\n');
   for (const [k, share] of shares) expect(share, k).toBeGreaterThan(0.6);
+});
+
+// ROADMAP R298 (the user's report: on a phone the cues heard, the music not): a phone's speaker gives little under about
+// 300 Hz, where most of the music is. Measured above 300 Hz (a high-pass of 24 dB an octave), the music voiced for a phone
+// is heard as the quieter cues are (0.015 RMS or more at the first volumes' music, full) and at least twice the music
+// voiced for a desk, never clipping; on a desk the voicing is not there (R297's measures stand).
+/** RBJ high-pass at `fc`, two passes (24 dB an octave). */
+function highpass(x: number[], rate: number, fc: number): number[] {
+  const w = (2 * Math.PI * fc) / rate;
+  const a = Math.sin(w) / (2 * Math.SQRT1_2);
+  const c = Math.cos(w);
+  const [b0, b1, b2, a0, a1, a2] = [(1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + a, -2 * c, 1 - a];
+  let y = x;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Array<number>(y.length);
+    let [x1, x2, y1, y2] = [0, 0, 0, 0];
+    for (let i = 0; i < y.length; i++) {
+      const v = (b0 * y[i]! + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+      [x2, x1, y2, y1] = [x1, y[i]!, y1, v];
+      out[i] = v;
+    }
+    y = out;
+  }
+  return y;
+}
+
+test('sound: on a phone the music is heard above a phone speaker floor (R298)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page);
+  const rows: string[] = [];
+  const rms = (x: number[]): number => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+  for (const t of [0, 0.5, 1]) {
+    const [desk, phone] = await Promise.all([false, true].map((p) => page.evaluate(([x, s, q]) => window.__warsim!.sound.renderMusic(x, s, null, 1, true, 1, q), [t, 20, p] as const)));
+    // From 4 s: the layers faded in.
+    const [d, f] = [desk!, phone!].map((r) => rms(highpass(r.left, r.sampleRate, 300).slice(r.sampleRate * 4)));
+    const peak = phone!.left.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    rows.push(`tension ${t}: above 300 Hz on a desk ${d!.toFixed(4)}, on a phone ${f!.toFixed(4)}; the phone's peak ${peak.toFixed(3)}`);
+    expect(f, `tension ${t}`).toBeGreaterThan(0.015);
+    expect(f! / d!, `tension ${t}`).toBeGreaterThan(2);
+    expect(peak, `tension ${t}`).toBeLessThan(0.99);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
 });

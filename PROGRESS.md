@@ -361,3 +361,8 @@
   (`Sound.tryEarly`): in Chromium the title screen's press lets it sound (86 notes scheduled before any press in the game,
   seen in the browser pane); held, the audio is dropped so the first press in the game makes it as before (kept with the
   audio held, `soundUi1938` lost the first press's click: 5 of 6). `music1938` gains the title-screen case (red without it).
+- The user: on a phone the cues heard and no music. Measured above 300 Hz (a phone speaker's floor), the music was 0.0045
+  to 0.009 RMS, the quietest cue 0.022. On a touch screen the music's low part now also sounds by its harmonics (a shaper,
+  high-passed at 300 Hz): 0.020 to 0.026 there, the news over it unchanged (88 to 97 %); a desk's music is the same.
+  `soundRender` gains the phone's measure and the news over a phone's music; `music1938` a phone known and played after a
+  tap, a desk not a phone. Not tried on a real phone here.

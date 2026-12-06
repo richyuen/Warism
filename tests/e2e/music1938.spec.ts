@@ -205,3 +205,20 @@ test('music: from the title screen, the press that started the game lets it soun
   await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
   expect((await heard(page)).on).toBe(true);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('music: a phone is known, its music voiced for its speaker, and a tap lets it play (R298)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => localStorage.setItem('warsim.muted', '0'));
+    await open(page);
+    expect(await page.evaluate(() => window.__warsim!.sound.phone)).toBe(true);
+    await page.touchscreen.tap(195, 420);
+    await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  });
+});
+
+test('music: a desk is not a phone (R298)', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => window.__warsim!.sound.phone)).toBe(false);
+});

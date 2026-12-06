@@ -2408,7 +2408,8 @@ builds).
   days 0.5, or half the world's if higher; at war and fought 0.75, up to 1 by the share of its men on its land fronts (each front's men summed); a
   change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
   plays; "Music" in the settings, on by default (R298), and its volume; nothing scheduled off, muted, hidden or before the
-  first press (the title screen's counts where the browser lets it: the game tries its audio as it opens).
+  first press (the title screen's counts where the browser lets it: the game tries its audio as it opens). On a touch
+  screen its low part also sounds by its harmonics above 300 Hz, which a phone's speaker gives (R298).
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

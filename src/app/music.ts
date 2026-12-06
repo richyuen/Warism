@@ -19,6 +19,25 @@ const NOTE_AHEAD = 0.4;
 const GLIDE = 1.2;
 const FALL = 0.5;
 
+/**
+ * A phone's speaker (R298, the user's report: the cues heard and no music): it gives little under about 300 Hz, where the
+ * music's basses, drones, heartbeat and strings are (above 300 Hz the music measured 0.0045 to 0.009 RMS, the quietest cue
+ * 0.022). On a touch screen the music's low part also goes through a shaper that makes its harmonics, which the ear hears as
+ * the bass (as a phone's own enhancer does), high-passed above what the speaker cannot give. The notes are the same.
+ */
+const PHONE_LOW = 280;
+const PHONE_HIGH = 300;
+const PHONE_DRIVE = 30;
+export const PHONE_GAIN = 0.2;
+
+/** `tanh` of a drive, its full scale 1: near silence it is straight (no harmonic), louder it bends. */
+function shaperCurve(drive: number): Float32Array<ArrayBuffer> {
+  const n = 2048;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) c[i] = Math.tanh(drive * ((2 * i) / (n - 1) - 1)) / Math.tanh(drive);
+  return c;
+}
+
 interface Layer {
   name: MusicLayer;
   dry: GainNode;
@@ -46,6 +65,7 @@ export class Music {
     private readonly bus: Bus,
     volume: number,
     tension: number,
+    phone = false,
   ) {
     const ctx = bus.ctx;
     this.channel = ctx.createGain();
@@ -53,6 +73,28 @@ export class Music {
     this.duck = ctx.createGain();
     this.channel.connect(this.duck);
     this.duck.connect(bus.master);
+    if (phone) {
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = PHONE_LOW;
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = shaperCurve(PHONE_DRIVE);
+      shaper.oversample = '2x';
+      let at: AudioNode = shaper;
+      this.channel.connect(low);
+      low.connect(shaper);
+      for (let i = 0; i < 2; i++) {
+        const high = ctx.createBiquadFilter();
+        high.type = 'highpass';
+        high.frequency.value = PHONE_HIGH;
+        at.connect(high);
+        at = high;
+      }
+      const g = ctx.createGain();
+      g.gain.value = PHONE_GAIN;
+      at.connect(g);
+      g.connect(this.duck);
+    }
     // The music's own room, of the same echo, into its channel: the echo follows the music's volume and its duck.
     const room = ctx.createConvolver();
     room.normalize = false;

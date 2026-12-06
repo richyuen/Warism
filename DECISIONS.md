@@ -28,6 +28,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
   game. Now the game tries its audio as it opens (`Sound.tryEarly`): Chromium counts the title screen's press on the same
   site, so the music and every sound run at once; a browser that holds it (Safari, Firefox may) has the audio let go, and
   the first press in the game makes it as before (a context held from before would resume only after that press's sound).
+- **Addendum 3 (the user's report, the same day):** "On mobile I hear the sound effects but not the music at all." A
+  phone's speaker gives little under about 300 Hz, where the music's basses, drones, heartbeat and strings are: above 300 Hz
+  the music measured 0.0045 to 0.009 RMS against 0.022 for the quietest cue and 0.065 to 0.088 for the news. On a touch
+  screen (`(hover: none) and (pointer: coarse)`) the music's part under 280 Hz also goes through a shaper (`tanh`, drive
+  30) whose harmonics over 300 Hz are added (gain 0.2): the bass heard by its harmonics, as a phone's own enhancer does.
+  Above 300 Hz the music is then 0.020 to 0.026, peaks under 0.4, the news still 88 to 97 % of its level over it. The
+  notes are the same, and a desk's music is unchanged.
 
 ## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
 

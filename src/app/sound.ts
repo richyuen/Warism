@@ -327,6 +327,8 @@ export class Sound {
   private lastUiAt = -Infinity;
   /** The music (R297, ADR-1220): made when first turned on after the first press; off by default (the settings' "Music"). */
   private music: Music | null = null;
+  /** A touch screen (R298): a phone's speaker, the music voiced for it (`Music`'s `phone`). */
+  readonly phone = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
   private musicEnabled = false;
   private musicVol = 1;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
@@ -596,7 +598,7 @@ export class Sound {
   /** Schedules the music that is due, or lets it fall silent: off, muted, hidden or no context running. */
   private musicStep(): void {
     // Its part of the graph is made when it is first wanted after the first press: the game with the music off has none.
-    if (!this.music && this.musicEnabled && this.bus) this.music = new Music(this.bus, this.musicVol, this.tensionNow);
+    if (!this.music && this.musicEnabled && this.bus) this.music = new Music(this.bus, this.musicVol, this.tensionNow, this.phone);
     const music = this.music;
     if (!music) return;
     const hidden = typeof document !== 'undefined' && document.hidden;
@@ -623,11 +625,11 @@ export class Sound {
    * The music at tension `t` (or at the layers' levels given) for `seconds` at full volume, through the whole graph, the cue
    * `over` (with its duck) `overAt` seconds in when given (R297); with `cueHeard` false its duck alone; at the sound's `volume`.
    */
-  async renderMusic(t: number | Record<MusicLayer, number>, seconds: number, over: Cue | null = null, overAt = 1, cueHeard = true, volume = 1): Promise<Rendered> {
+  async renderMusic(t: number | Record<MusicLayer, number>, seconds: number, over: Cue | null = null, overAt = 1, cueHeard = true, volume = 1, phone = false): Promise<Rendered> {
     const rate = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
     const bus = makeBus(ctx, volume);
-    const music = new Music(bus, 1, typeof t === 'number' ? t : 0);
+    const music = new Music(bus, 1, typeof t === 'number' ? t : 0, phone);
     if (typeof t !== 'number') music.setLevels(t);
     music.step(true, true);
     music.schedule(seconds, seconds);
