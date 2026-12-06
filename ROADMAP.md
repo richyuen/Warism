@@ -307,6 +307,17 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     14), `sound.test.ts` 17 of 17 (one new; the graph has one gain more); the settings' specs 69 of 69. First run: every
     music test red, a volume never kept read as 0 (`Number(null)`), now the default.
 
+- [x] R308 **Settings: Main menu in place of New game** (the user's ask of 6 December 2026, ADR-1224): the panel's new-game
+  part (the seed, the options, "New game") is gone, a new game made on the title screen; "Main menu" at the panel's foot
+  where "New game" was, asking as before; the Main menu beside Screenshot gone; the game's seed still said. AT: no new-game
+  control in the panel, one Main menu, the panel's last control; in a low view (1100 × 600, 1400 × 640, each UI size) it
+  and its Leave in the panel's box and pressed, to the title screen; the new-game options, the map's size and the heroes'
+  hint, tested in the panel before, tested on the title screen's form.
+  - Done: `settings1938`, `gameOptions1938` (the options and the size from the title's form), `heroesRead1938` (the hint
+    on a phone's title screen), `title`, `randomWorld`, `scenario1938h`, `reviewBatch1938` (one head): the 17 specs that
+    open the panel or the form, 94 tests on both projects. Seen in the browser pane: the panel's foot, Main menu, its ask.
+    The tests of the panel's form alone (the nations it showed for a game continued, the heroes it kept) went with it.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

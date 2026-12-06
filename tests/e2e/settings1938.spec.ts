@@ -40,12 +40,18 @@ const diff = (a: number[], b: number[]): number => {
   return n;
 };
 
-test('settings: UI size, unit size, screenshot, seed and speed persistence', async ({ page }, info) => {
+test('settings: UI size, unit size, screenshot, the seed said, and speed persistence', async ({ page }, info) => {
   test.setTimeout(180_000);
   await open(page);
   await page.getByTestId('settings-btn').click();
   await expect(page.getByTestId('settings-panel')).toBeVisible();
   await expect(page.getByTestId('settings-current-seed')).toContainText('1938');
+  // R308: no new game here (the title screen makes one); one Main menu, at the panel's foot.
+  await expect(page.getByTestId('settings-new-game')).toHaveCount(0);
+  await expect(page.getByTestId('settings-seed')).toHaveCount(0);
+  await expect(page.getByTestId('settings-menu')).toHaveCount(1);
+  const last = await page.getByTestId('settings-panel').evaluate((p) => [...p.querySelectorAll('button, select, input')].at(-1)?.getAttribute('data-testid'));
+  expect(last).toBe('settings-menu');
 
   // UI size: the root font and the bar grow; the choice persists.
   const barBefore = (await page.getByTestId('bottombar').boundingBox())!.height;
@@ -87,15 +93,6 @@ test('settings: UI size, unit size, screenshot, seed and speed persistence', asy
   await expect(page.getByTestId('speed-label')).toHaveAttribute('data-level', level!);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('20.8px');
   expect(await page.evaluate(() => window.__warsim!.view!.unitScale)).toBe(2);
-
-  // Seed: a new game with a chosen seed, and a random one is a number.
-  await page.getByTestId('settings-btn').click();
-  await page.getByTestId('settings-random-seed').click();
-  expect(await page.getByTestId('settings-seed').inputValue()).toMatch(/^\d+$/);
-  await page.getByTestId('settings-seed').fill('4242');
-  await Promise.all([page.waitForURL(/seed=4242/), page.getByTestId('settings-new-game').click()]);
-  await page.waitForFunction(() => window.__warsim?.hud.stats.value !== null && window.__warsim?.hud.stats.value !== undefined, null, { timeout: 60_000 });
-  expect((await page.evaluate(() => window.__warsim!.sim.inspect())).seed).toBe(4242);
 
   // Back to defaults for the other tests (settings persist per origin).
   await page.evaluate(() => {
@@ -140,8 +137,8 @@ test('settings: the unit look switches at once, persists, and falls back to the 
 });
 
 // PLAN 3.12Rh5: in a view 600 px high the panel is taller than its `max-height`: its last rows
-// were drawn below its box and "New game" under the war banners.
-test('a low view: the settings panel keeps its rows in its box, and "New game" can be reached and pressed', async ({ page }, info) => {
+// were drawn below its box and "New game" under the war banners. R308: "Main menu" is its foot now.
+test('a low view: the settings panel keeps its rows in its box, and "Main menu" can be reached and pressed', async ({ page }, info) => {
   test.setTimeout(180_000);
   const rect = (testid: string): Promise<{ left: number; right: number; top: number; bottom: number }> =>
     page.evaluate((testid) => {
@@ -162,7 +159,7 @@ test('a low view: the settings panel keeps its rows in its box, and "New game" c
   await page.goto('/?scenario=1938&paused=1&seed=1938');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
   await page.getByTestId('settings-btn').click();
-  const start = page.getByTestId('settings-new-game');
+  const start = page.getByTestId('settings-menu');
   for (const { w, h, scales } of VIEWS) {
     await page.setViewportSize({ width: w, height: h });
     for (const scale of scales) {
@@ -178,14 +175,14 @@ test('a low view: the settings panel keeps its rows in its box, and "New game" c
       const banners = await page.getByTestId('war-banner').count();
       if (banners > 0) expect(panel.bottom, `panel above the banners, ${what}`).toBeLessThanOrEqual((await rect('war-banners')).top);
       await page.screenshot({ path: path.join(info.outputPath(), `h5-settings-${w}-${scale}.png`) });
-      // "New game" comes into the panel's box and takes the pointer there.
+      // "Main menu" comes into the panel's box and takes the pointer there.
       await start.scrollIntoViewIfNeeded();
-      const btn = await rect('settings-new-game');
-      expect(btn.top, `"New game" below the panel's top, ${what}`).toBeGreaterThanOrEqual(panel.top);
-      expect(btn.bottom, `"New game" in the panel's box, ${what}`).toBeLessThanOrEqual(panel.bottom);
+      const btn = await rect('settings-menu');
+      expect(btn.top, `"Main menu" below the panel's top, ${what}`).toBeGreaterThanOrEqual(panel.top);
+      expect(btn.bottom, `"Main menu" in the panel's box, ${what}`).toBeLessThanOrEqual(panel.bottom);
       await start.hover({ timeout: 5_000 });
       await page.screenshot({ path: path.join(info.outputPath(), `h5-settings-${w}-${scale}-foot.png`) });
-      console.log(`settings panel, ${what}: ${(panel.bottom - panel.top).toFixed(1)} px high to ${panel.bottom.toFixed(1)}, ${banners} banners, "New game" to ${btn.bottom.toFixed(1)}`);
+      console.log(`settings panel, ${what}: ${(panel.bottom - panel.top).toFixed(1)} px high to ${panel.bottom.toFixed(1)}, ${banners} banners, "Main menu" to ${btn.bottom.toFixed(1)}`);
     }
   }
 
@@ -241,7 +238,6 @@ test('a low view: the settings panel keeps its rows in its box, and "New game" c
   // And pressed, with every banner there is room for: the rows of banners reach above the panel's
   // foot, and the panel is drawn over them.
   await page.getByTestId('settings-btn').click();
-  await page.getByTestId('settings-seed').fill('4243');
   await start.scrollIntoViewIfNeeded();
   const foot = await rect('settings-panel');
   const rows = await rect('war-banners');
@@ -249,5 +245,10 @@ test('a low view: the settings panel keeps its rows in its box, and "New game" c
   expect(rows.top, 'the banners reach above the foot of the panel').toBeLessThan(foot.bottom);
   await start.hover({ timeout: 5_000 });
   await page.screenshot({ path: path.join(info.outputPath(), 'h5-settings-1100-banners.png') });
-  await Promise.all([page.waitForURL(/seed=4243/), start.click()]);
+  await start.click();
+  const leave = page.getByTestId('settings-menu-yes');
+  await leave.scrollIntoViewIfNeeded();
+  const yes = await rect('settings-menu-yes');
+  expect(yes.bottom, '"Leave" in the panel\'s box').toBeLessThanOrEqual((await rect('settings-panel')).bottom);
+  await Promise.all([page.waitForURL((u) => u.search === ''), leave.click()]);
 });

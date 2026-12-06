@@ -488,7 +488,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   };
   if (uiRoot) {
     render(
-      <App hud={hud} player={player} view={view} base={scenarioId} settings={settings} seed={seed} options={setup} nameOf={(id) => view?.nationName(id) ?? null} onMenu={toMenu} onLoaded={() => void showWorld(false)} />,
+      <App hud={hud} player={player} view={view} base={scenarioId} settings={settings} seed={seed} nameOf={(id) => view?.nationName(id) ?? null} onMenu={toMenu} onLoaded={() => void showWorld(false)} />,
       uiRoot,
     );
   }

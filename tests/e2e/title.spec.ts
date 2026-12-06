@@ -237,7 +237,7 @@ test('Continue resumes the autosave with the seed and options of its game', asyn
   await ready(page);
   await page.waitForFunction(() => window.__warsim!.hud.tick.value === 72, null, { timeout: 30_000 });
 
-  // The same world, three days in, still without a looping map; the panel knows its seed and options.
+  // The same world, three days in, still without a looping map; the panel knows its seed.
   expect(await page.evaluate(() => window.__warsim!.sim.hash())).toEqual(left);
   const node = new Sim({ scenario: '1938', seed: 77, options: { loopingMap: false, heroes: 'on' }, assets: assets1938(SIZE_1938.w) });
   node.step(72);
@@ -246,7 +246,6 @@ test('Continue resumes the autosave with the seed and options of its game', asyn
   await expect(page.getByTestId('date-label')).toContainText('4 January 1938');
   await page.getByTestId('settings-btn').click();
   await expect(page.getByTestId('settings-current-seed')).toContainText('77');
-  await expect(page.getByTestId('opt-looping')).toHaveValue('off');
 
   // A continue URL that says nothing of the game (as before 1.43b, or typed by hand): the game
   // takes the looping setting and the seed from the loaded world. Before, this drew wrap copies
@@ -462,10 +461,9 @@ test('the title screen starts a random world with the chosen number of nations, 
   await page.waitForTimeout(500); // let the first frames draw
   await page.screenshot({ path: path.join(shots, 'started-random-24.png') });
 
-  // The game's own new-game form has the number, and Main menu → Continue brings it back.
+  // Main menu → Continue brings the number back (R308: the game's own new-game form, which showed it, is gone).
   const left = await page.evaluate(() => window.__warsim!.sim.step(48));
   await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-nations')).toHaveValue('24');
   // The main menu asks first (R156).
   await page.getByTestId('settings-menu').click();
   await Promise.all([page.waitForURL((u) => u.search === ''), page.getByTestId('settings-menu-yes').click()]);
@@ -475,15 +473,6 @@ test('the title screen starts a random world with the chosen number of nations, 
   await ready(page);
   await page.waitForFunction(() => window.__warsim!.hud.tick.value === 48, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__warsim!.sim.hash())).toEqual(left);
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-nations')).toHaveValue('24');
-
-  // A game of the 1938 world has no such field.
-  await page.goto('/?scenario=1938&paused=1&seed=1938');
-  await ready(page);
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-new-game')).toBeVisible();
-  await expect(page.getByTestId('settings-nations')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -699,8 +688,8 @@ test("a save and a scenario file lacking parts this version reads: refused on th
 });
 
 // ROADMAP R86f (the user's word, 2026-11-15: so the critic judges them): a new game from the title has the heroes on
-// where the scenario offers them; the settings panel's form keeps the game's own.
-test('a game from the title has the heroes on; the settings panel keeps the game\'s own choice', async ({ page }) => {
+// where the scenario offers them (R308: the settings panel's form, which kept the game's own, is gone).
+test('a game from the title has the heroes on', async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
@@ -712,9 +701,4 @@ test('a game from the title has the heroes on; the settings panel keeps the game
   expect(page.url()).toContain('heroes=on');
   await ready(page);
   expect(await page.evaluate(() => window.__warsim!.view!.heroFormations().length)).toBe(14);
-  // A game started without them shows them off in its panel.
-  await page.goto('/?scenario=1938&paused=1&seed=77');
-  await ready(page);
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('opt-heroes')).toHaveValue('off');
 });

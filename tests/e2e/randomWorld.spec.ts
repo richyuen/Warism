@@ -158,7 +158,7 @@ test('a scenario file exported from a random world loads again from the title sc
   expect(header).toMatchObject({ name: 'Random 24', base: 'random', w: 2048, h: 1024 });
 
   // From the title screen: the game of the random world starts with the file's state, its
-  // names and its made flags, and its new-game form has the number of nations the world has.
+  // names and its made flags.
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-scenario-file').setInputFiles(file);
@@ -177,16 +177,13 @@ test('a scenario file exported from a random world loads again from the title sc
   expect(loaded.find((p) => p.id === 1)!.flag).toEqual(flag1);
   expect(flag1).toEqual([...specToPixels(foundedFlag(1, after.nations[0]!.color), PRESETS)]);
   await expect.poll(() => page.evaluate(() => window.__warsim!.view!.nationName(1))).toBe('Lyonesse');
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-nations')).toHaveValue(String(after.nations.filter((n) => n.living).length));
-  await expect(page.getByTestId('settings-nations-range')).toHaveText('2 to 200');
-  await page.getByTestId('settings-close').click();
   await page.waitForTimeout(500); // let the first frames draw
   await page.screenshot({ path: path.join(evidence(info), 'random-24-from-file.png') });
   expect(errors).toEqual([]);
 });
 
-test('a continue URL without the number of nations: the new-game form has the number the saved world has', async ({ page }) => {
+// R308: the in-game new-game form, which showed the number, is gone; the save keeps it.
+test('a continue URL without the number of nations: the save made from it keeps the number the world has', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/?scenario=random&paused=1&seed=7&nations=24');
@@ -200,8 +197,6 @@ test('a continue URL without the number of nations: the new-game form has the nu
   await ready(page);
   await page.waitForFunction(() => window.__warsim!.hud.tick.value === 48, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__warsim!.sim.hash())).toEqual(left);
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('settings-nations')).toHaveValue('24');
 
   // The save made from here keeps the number, as the title screen's Continue needs it.
   await page.evaluate(() => window.__warsim!.autosave.saveNow());

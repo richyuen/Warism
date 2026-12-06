@@ -90,11 +90,12 @@ for (const [label, width, height] of [['desk', 1600, 900], ['phone', 390, 844]] 
   });
 }
 
+// R308: on the title screen's form (the settings panel's new game is gone).
 test('ROADMAP R11: the heroes option says what it is as text, on a phone', async ({ page }, info) => {
   const out = outDir(info);
   await page.setViewportSize({ width: 390, height: 844 });
-  await ready(page, '/?scenario=1938&paused=1&seed=77');
-  await page.getByTestId('settings-btn').click();
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
+  await page.goto('/');
   const hint = page.getByTestId('opt-heroes-hint');
   await expect(hint).toBeVisible();
   await expect(hint).toContainText('60 days');

@@ -1663,7 +1663,6 @@
   "settings.nationsRange": "{min} to {max}",
   "settings.currentSeed": "This game: seed {seed}",
   "settings.randomSeed": "Random",
-  "settings.newGame": "New game",
   "settings.display": "Display and sound",
   "settings.options": "New game options",
   "settings.size": "Map size",

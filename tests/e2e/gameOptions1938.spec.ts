@@ -6,15 +6,23 @@ import { SIZE_1938 } from '../../src/sim/scenario1938';
 // PLAN 1.39b1 AT: e2e starts games with each new-game option and verifies the effect in the sim
 // (looping map, random aggression, random traits, starting gold, combat-efficiency mode, and the
 // start's alliances and wars drawn by the seed: PLAN 7.182; the heroes: PLAN 7.184d). The
-// options are chosen in the settings panel; New game reloads with them in the URL.
+// options are chosen on the title screen's form (R308: the settings panel's new game is gone); its Start opens the game
+// with them in the URL.
 
 const inspect = (page: Page): Promise<Inspection> => page.evaluate(() => window.__warsim!.sim.inspect());
 async function ready(page: Page): Promise<void> {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
 }
 const living = (s: Inspection) => s.nations.filter((n) => n.living);
+/** The title screen with its form open (Advanced), the 1938 world's card chosen, the seed typed. */
+async function titleForm(page: Page, seed: number): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
+  await page.goto('/');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
+  await page.getByTestId('settings-seed').fill(String(seed));
+}
 
-test('new-game options from the settings panel take effect in the sim', async ({ page }) => {
+test('new-game options from the title screen take effect in the sim', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/?scenario=1938&paused=1&seed=77');
@@ -22,14 +30,13 @@ test('new-game options from the settings panel take effect in the sim', async ({
   const plain = await inspect(page);
   expect(plain.settings.loopingMap).toBe(true);
 
-  // Every option off its default, then New game.
-  await page.getByTestId('settings-btn').click();
+  // Every option off its default, then Start.
+  await titleForm(page, 77);
   await page.getByTestId('opt-looping').selectOption('off');
   await page.getByTestId('opt-aggression').selectOption('random');
   await page.getByTestId('opt-traits').selectOption('random');
   await page.getByTestId('opt-gold').selectOption('equal');
   await page.getByTestId('opt-diplomacy').selectOption('random');
-  await expect(page.getByTestId('opt-heroes')).toHaveValue('off');
   await page.getByTestId('opt-heroes').selectOption('on');
   await page.getByTestId('opt-ce').selectOption('static');
   await Promise.all([page.waitForURL(/looping=0/), page.getByTestId('settings-new-game').click()]);
@@ -77,16 +84,13 @@ test('new-game options from the settings panel take effect in the sim', async ({
   expect(on[on.length - 1]).toBeGreaterThan(SIZE_1938.w - 9);
   for (let i = 1; i < on.length; i++) expect(on[i]!).toBeGreaterThanOrEqual(on[i - 1]!);
 
-  // The panel starts from this game's options; a new game with the scenario's options again.
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('opt-looping')).toHaveValue('off');
+  // A new game with the scenario's options again.
+  await titleForm(page, 77);
   await page.getByTestId('opt-looping').selectOption('on');
   await page.getByTestId('opt-aggression').selectOption('scenario');
   await page.getByTestId('opt-traits').selectOption('scenario');
   await page.getByTestId('opt-gold').selectOption('scenario');
-  await expect(page.getByTestId('opt-diplomacy')).toHaveValue('random');
   await page.getByTestId('opt-diplomacy').selectOption('scenario');
-  await expect(page.getByTestId('opt-heroes')).toHaveValue('on');
   await page.getByTestId('opt-heroes').selectOption('off');
   await page.getByTestId('opt-ce').selectOption('scenario');
   await Promise.all([page.waitForURL((u) => !u.search.includes('looping')), page.getByTestId('settings-new-game').click()]);
@@ -105,9 +109,7 @@ test('new-game options from the settings panel take effect in the sim', async ({
 test('a new game at another map size: the picker, the URL, the sim and the view at that size', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1400, height: 800 });
-  await page.goto('/?scenario=1938&paused=1&seed=77');
-  await ready(page);
-  await page.getByTestId('settings-btn').click();
+  await titleForm(page, 77);
   const size = page.getByTestId('opt-size');
   await expect(size).toHaveValue('M');
   await expect(size.locator('option')).toHaveText(['Small, 1024 × 512', 'Medium, 2048 × 1024', 'Large, 4096 × 2048']);
@@ -121,9 +123,6 @@ test('a new game at another map size: the picker, the URL, the sim and the view 
   expect(s.nations.filter((n) => n.living).length).toBeGreaterThan(90);
   const cells = await page.evaluate(async () => (await window.__warsim!.sim.inspect(true)).formations.length);
   expect(cells).toBeGreaterThan(1000);
-  // In a game at S the picker says S.
-  await page.getByTestId('settings-btn').click();
-  await expect(page.getByTestId('opt-size')).toHaveValue('S');
 });
 
 test('a new game at the largest map size from the title screen: the sim and the view at L', async ({ page }) => {

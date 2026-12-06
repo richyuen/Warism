@@ -1191,7 +1191,7 @@ textarea,
   scrollbar-color: rgba(214, 178, 94, 0.7) transparent;
   scrollbar-gutter: stable;
 }
-/* The panel's two parts, each under its head; the second set off by a rule. */
+/* The panel's head; this game's seed and the way out set off by a rule (R308). */
 .settings-panel .settings-part {
   color: #e9c46a;
   font-weight: 700;

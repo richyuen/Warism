@@ -1,8 +1,5 @@
 import { useState } from 'preact/hooks';
 import { t } from './i18n';
-import { NewGameForm } from './NewGameForm';
-import type { GameOptions } from '../shared/gameOptions';
-import type { MapSize } from '../shared/scenarios';
 import { UNIT_LOOKS, type UnitLook } from '../shared/unitLooks';
 
 export interface SettingsPanelProps {
@@ -28,20 +25,8 @@ export interface SettingsPanelProps {
   nukePause: boolean;
   /** How units are drawn (PLAN 7.174): countryballs or classic. */
   unitLook: UnitLook;
+  /** This game's seed, said (R308: a new game is made on the title screen). */
   seed: number;
-  /** This game's options (the new-game form starts from them). */
-  options: GameOptions;
-  /** This scenario lets the player say how many nations a new game has (the random world). */
-  nationsRange?: { min: number; max: number; default: number } | undefined;
-  /** The sizes of the game's map and its scenario's own (PLAN 7.1b8). */
-  sizes?: readonly MapSize[];
-  defaultSize?: string;
-  /** The scenario starts with alliances or wars (PLAN 7.182). */
-  diplomacy?: boolean;
-  /** The scenario has heroes (PLAN 7.184d). */
-  heroes?: boolean;
-  /** The scenario's own seed (the historical track, ROADMAP R62a): its new game offers no seed or option. */
-  fixedSeed?: number | undefined;
   onUiScale: (v: number) => void;
   onUnitScale: (v: number) => void;
   onVolume: (v: number) => void;
@@ -53,8 +38,6 @@ export interface SettingsPanelProps {
   onNukePause: (v: boolean) => void;
   onUnitLook: (v: UnitLook) => void;
   onScreenshot: () => void;
-  /** Starts a new game of this scenario with `seed` and new-game options (PLAN 1.39b1). */
-  onNewGame: (seed: number, options: GameOptions) => void;
   /** Saves the game and leaves for the title screen (PLAN 1.43). */
   onMenu: () => void;
   onClose: () => void;
@@ -62,11 +45,10 @@ export interface SettingsPanelProps {
 
 /**
  * Settings (PLAN 1.39a): UI size, unit size, the units' look (PLAN 7.174), the main, sounds' and music's volumes (PLAN 3.12d, R307),
- * screenshot (also F2), the way back to the title screen, and the seed with a new game (or a
- * random seed). Speed and pause persist on their own
- * (bottom bar).
+ * screenshot (also F2), this game's seed, and the way back to the title screen at its foot (R308, the user's: in place of
+ * the new game, which the title screen makes). Speed and pause persist on their own (bottom bar).
  */
-export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, soundVolume, cues, uiSounds, battleSounds, musicVolume, nukePause, unitLook, seed, options, nationsRange, sizes, defaultSize, diplomacy, heroes, fixedSeed, onUiScale, onUnitScale, onVolume, onSoundVolume, onCues, onUiSounds, onBattleSounds, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onNewGame, onMenu, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, soundVolume, cues, uiSounds, battleSounds, musicVolume, nukePause, unitLook, seed, onUiScale, onUnitScale, onVolume, onSoundVolume, onCues, onUiSounds, onBattleSounds, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onMenu, onClose }: SettingsPanelProps) {
   const pct = (v: number): string => `${Math.round(v * 100)}%`;
   // The main menu asks first (R156, critic runs 75-76: one tap on a phone left the game).
   const [leaving, setLeaving] = useState(false);
@@ -93,7 +75,7 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
           ×
         </button>
       </header>
-      {/* Two headed parts (ROADMAP R116): what changes this game's look and sound at once, and what a new game is made with. */}
+      {/* What changes this game's look and sound at once (ROADMAP R116), then this game's seed and the way out (R308). */}
       <div class="panel-sub settings-part">{t('settings.display')}</div>
       <label class="form-row">
         <span class="form-name">{t('settings.uiSize')}</span>
@@ -148,10 +130,15 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
         <button type="button" class="god-btn" data-testid="settings-screenshot" onClick={onScreenshot}>
           {t('settings.screenshot')}
         </button>
-        <button type="button" class="god-btn" data-testid="settings-menu" aria-expanded={leaving} onClick={() => setLeaving(!leaving)}>
-          {t('settings.menu')}
-        </button>
       </div>
+      <div class="form-row settings-part-new">
+        <span class="form-name" data-testid="settings-current-seed">
+          {t('settings.currentSeed', { seed })}
+        </span>
+      </div>
+      <button type="button" class="start-btn" data-testid="settings-menu" aria-expanded={leaving} onClick={() => setLeaving(!leaving)}>
+        {t('settings.menu')}
+      </button>
       {leaving ? (
         <div class="form-row settings-leave" data-testid="settings-leave">
           <span class="form-name">{t('settings.menuAsk')}</span>
@@ -163,13 +150,6 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
           </button>
         </div>
       ) : null}
-      <div class="panel-sub settings-part settings-part-new">{t('settings.newGame')}</div>
-      <div class="form-row">
-        <span class="form-name" data-testid="settings-current-seed">
-          {t('settings.currentSeed', { seed })}
-        </span>
-      </div>
-      <NewGameForm seed={seed} options={options} nationsRange={nationsRange} sizes={sizes} defaultSize={defaultSize} diplomacy={diplomacy} heroes={heroes} fixedSeed={fixedSeed} startLabel={t('settings.newGame')} onStart={onNewGame} />
     </aside>
   );
 }

@@ -2287,8 +2287,8 @@ builds).
   (`UI_SCALES` 85–130 %), unit size (`UNIT_SCALES` 50–200 %), unit look (balls or classic, §8.2); the main volume (`VOLUMES` 0 to 100 %, 50 % at
   first), the sounds' volume (100 %), "Event sounds" (the news's cues, on), the interface's and the battles' sounds, the
   music's volume (100 %), each volume's 0 % its off (R307, ADR-1224: no mute, no music switch); pause on a nuclear burst (on); Screenshot (or F2: the map with its overlays,
-  a PNG); Main menu (asks "Save this game and leave for the main menu?", Leave or Stay, R156; then autosaves and goes
-  to `/`); the seed and the new-game form.
+  a PNG); this game's seed; at the foot Main menu (asks "Save this game and leave for the main menu?", Leave or Stay,
+  R156; then autosaves and goes to `/`). No new game here: the title screen makes one (R308, ADR-1224).
 - **The least view:** the game is laid out for `LEAST_VIEW_REM` (64 rem); a UI size the view is too narrow
   for is disabled and the largest that fits is used (`appliedUiScale`, again on resize), the choice kept;
   85 % below that. The bottom bar wraps what does not fit; the History and Relations panels take

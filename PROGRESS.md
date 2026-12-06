@@ -427,3 +427,9 @@
 - The user: the cues drown the music, and there is no way to hear it alone. Three volumes with 0 %, "Event sounds" a
   switch, no mute or music switch. The sounds go through a channel of their own, the music to the master by its own. A
   volume never kept first read as 0 (0 is a volume now): every music test red until the loader took the default.
+
+## 2026-12-06 — R308: Settings' Main menu in place of New game (ADR-1224)
+
+- The user: remove New game in the settings, Main menu in its place, the other Main menu gone. The panel's new-game part
+  went whole (its seed and options made nothing else); the tests of the options moved to the title screen's form, which
+  is the same component. App no longer takes the game's options.

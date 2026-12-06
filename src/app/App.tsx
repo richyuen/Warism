@@ -34,9 +34,7 @@ import type { MapView } from './MapView';
 import { saveScreenshot, UI_SCALES, UNIT_SCALES, VOLUMES, type Settings } from './settings';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { screenshotLabel } from './screenshotLabel';
-import { newGameUrl } from './gameUrl';
-import type { GameOptions } from '../shared/gameOptions';
-import { SCENARIO_INFO, scenarioIdOf } from '../shared/scenarios';
+import { scenarioIdOf } from '../shared/scenarios';
 import { downloadBytes, exportScenarioFile, importScenarioFile, scenarioFileName } from './scenarioFiles';
 import { useEffect, useState } from 'preact/hooks';
 import type { ReadonlySignal } from '@preact/signals';
@@ -56,7 +54,6 @@ export function App({
   base,
   settings,
   seed,
-  options,
   nameOf,
   onMenu,
   onLoaded,
@@ -68,8 +65,6 @@ export function App({
   settings: Settings;
   /** The world's seed: the URL's, or a loaded world's own. */
   seed: ReadonlySignal<number>;
-  /** The game's new-game options: the URL's, with the number of nations a loaded world has. */
-  options: ReadonlySignal<GameOptions>;
   nameOf: (id: number) => string | null;
   /** Leaves the game for the title screen (PLAN 1.43). */
   onMenu: () => void;
@@ -298,13 +293,6 @@ export function App({
           uiOffered={settings.uiOffered.value}
           unitScales={UNIT_SCALES}
           seed={seed.value}
-          options={options.value}
-          nationsRange={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].nationsRange}
-          sizes={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].sizes}
-          defaultSize={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].defaultSize}
-          diplomacy={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].diplomacy}
-          heroes={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].heroes}
-          fixedSeed={SCENARIO_INFO[scenarioIdOf(base) ?? '1938'].fixedSeed}
           onUiScale={(v) => settings.setUiScale(v)}
           onUnitScale={(v) => settings.setUnitScale(v)}
           volume={settings.volume.value}
@@ -327,7 +315,6 @@ export function App({
           onScreenshot={() => {
             if (view) void saveScreenshot(view, screenshotLabel(hud));
           }}
-          onNewGame={(s, o) => location.assign(newGameUrl(base, s, o))}
           onMenu={onMenu}
           onClose={() => hud.toggleSettings()}
         />

@@ -95,7 +95,7 @@ test('the first cue: once, for a game started from the title screen; closed by R
   await expect(page.getByTestId('first-cue')).toHaveCount(0);
 });
 
-test('the settings in two headed parts; a file\'s input in the game\'s look; the date in a phone\'s top bar', async ({ page }) => {
+test('the settings under their head; a file\'s input in the game\'s look; the date in a phone\'s top bar', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/?scenario=1938&paused=1&seed=1938');
@@ -103,7 +103,8 @@ test('the settings in two headed parts; a file\'s input in the game\'s look; the
   await expect(page.getByTestId('topbar-date')).toBeHidden();
   await page.getByTestId('settings-btn').click();
   const heads = await page.locator('[data-testid="settings-panel"] .settings-part').allTextContents();
-  expect(heads).toEqual([en['settings.display'], en['settings.newGame']]);
+  // R308: one head (the new game's part is gone: a new game is made on the title screen).
+  expect(heads).toEqual([en['settings.display']]);
   // The panel's foot clear of its last row.
   const pad = await page.getByTestId('settings-panel').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
   expect(pad).toBeGreaterThan(8);
