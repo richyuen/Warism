@@ -2405,7 +2405,7 @@ builds).
   the share of the living nations' land held by nations at war (fought or not), over `TENSION_FULL` (0.6), eased over
   a month of game time (`easeTension`); a new world or a load starts from its own. With a nation played (R298, ADR-1221;
   `playerTension`) the tension is that nation's: at peace half the world's; at war with none of its wars fought within ten
-  days 0.5, or half the world's if higher; at war and fought 0.75, up to 1 by the share of its men on its land fronts; a
+  days 0.5, or half the world's if higher; at war and fought 0.75, up to 1 by the share of its men on its land fronts (each front's men summed); a
   change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
   plays; "Music" in the settings, on by default (R298), and its volume; nothing scheduled off, muted, hidden or before the
   first press.

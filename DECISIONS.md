@@ -14,6 +14,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   1. at peace: half the world's tension (a world war next door is heard as unease, not as war);
   2. at war, none of its wars fought within ten days (`WarStat.fought`): 0.5 (the crisis), or half the world's if higher;
   3. at war and fought: 0.75, up to 1 by the share of its men on its land fronts (`PlayerFront.mine` over its `men`, at most 1).
+     The fronts' `mine` are summed as the fronts list gives them: a formation near two fronts counts at each (measured on
+     Germany's fought days of 1938 to 1941, seed 99: the share's median 0.59, at 1 or more on 23 %); kept, no protocol change.
   Watching (no nation played, or the one played dead): the world's, as R297. A change of the nation played starts the tension
   from the new one's at once, as a new world does; otherwise it eases over a month as before. No sim, worker or protocol change.
 - **Consequences.** In a random world a player out of the fighting hears the peace however much of the world is at war; the

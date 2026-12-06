@@ -213,9 +213,12 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `music.test.ts` (8: each case of ADR-1221, a change of the nation played at once), `music1938.spec.ts` (4: on by
     default with notes after a press, off with none more and kept off over a reload; watching the world's eased, Germany at war
     0.50, Sweden 0.15 under it); the tension played (`tools/diag/musicTension.ts … <tag|first>`, drawn in
-    `docs/evidence/R298/`): 1938 seed 99, Germany a year's mean 0.66 in 1939 and 0.62 in 1952 (its wars), 0.06 to 0.33
-    at peace; Sweden 0.14 to 0.43 but for its own war of 1940 (0.63) while the world's is 0.27 to 0.81; random 7's first
-    nation 0.75 to 0.93 in its wars of 1939 to 1945, 0.09 in 1955.
+    `docs/evidence/R298/`): 1938 seed 99, Germany's yearly mean 0.66 in 1939 and 0.62 in 1952, 0.60 to 0.41 in 1940 to 1942
+    (its wars come and go: the peaks reach 0.9 and more, between them peace), 0.06 to 0.33 after; Sweden 0.06 to 0.43 a
+    year, the crisis or war only in its own wars (1940 a mean of 0.63, 1947 to 1948 up to 0.78, 1952 at 0.5) while the
+    world's is 0.13 to 0.81; random 7's first nation 0.75 to 0.93 in its wars of 1939 to 1945, 0.09 in 1955. The fronts'
+    men are summed (a formation near two fronts counted at each): on Germany's fought days of 1938 to 1941 the share is
+    0.05 to 1.42 (tenth to ninetieth centile, median 0.59), at 1 or more on 23 %, so the war is full sooner than by its men.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

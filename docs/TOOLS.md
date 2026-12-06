@@ -99,7 +99,9 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   with `(within the spread)` where the seeds' own spread can make it; exit 1 with any. A code's runs are kept in
   `.cache/replayProof/` by the hash of its bundle. `--release <tag> [rev]` makes the release's file again. 2.2 min a
   code (R263, ADR-1193).
-- `npx tsx tools/diag/musicTension.ts [1938h|random] [seed] [years] [out.svg]`: the music's tension (R297, ADR-1220) by day
+- `npx tsx tools/diag/musicTension.ts [1938h|1938|random] [seed] [years] [out.svg] [player]`: the music's tension (R297, ADR-1220) by day
   as the game hears it (the land of nations at war, eased over a month): each year's mean, least and most, the land in a
   war fought within ten days beside it, and an SVG of it and each layer's level. The replay by default (54 years, ~20 min); random: 60 nations.
-- `npm run bench -- G --music`: the game's frame budgets with the music on and playing through every stage (R297).
+  `player` (R298, ADR-1221): a 1938 tag, an id or `first`; the tension heard playing it, the world's beside it (dashed).
+- `npm run bench -- G --music`: the game's frame budgets with the music on and playing through every stage (R297); without
+  `--music` the bench turns it off (on by default in the game since R298).

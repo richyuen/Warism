@@ -350,6 +350,10 @@
 - The tension played over 20 years (`tools/diag/musicTension.ts`, a sixth argument the nation): 1938 seed 99 as Germany a
   year's mean 0.06 to 0.66 (crisis and war in its wars of 1938 to 1942 and 1952), as Sweden 0.06 to 0.43 but for its war of
   1940 (0.63), the world's 0.13 to 0.81 beside both; random seed 7's first nation 0.75 to 0.93 in 1939 to 1945, 0.09 to 0.64
-  after. Drawn in `docs/evidence/R298/`.
+  after. Drawn in `docs/evidence/R298/`. Sweden's crisis and war come only in its own wars (1940, 1947 to 1948, 1952).
+- The fronts' men are summed, a formation near two fronts counted at each: Germany's fought days of 1938 to 1941 have a
+  share of 0.05 to 1.42 (tenth to ninetieth centile, median 0.59), at 1 or more on 23 % (most 2.87). Kept (capped at 1; no
+  protocol change), written in ADR-1221 and SPEC.
+- By hand also: the 14 specs that open the settings panel (73 of 73, both projects) and the perf spec, with the music on by default.
 - By hand: `music1938` (4), the sound specs and the settings specs, 18 of 18 on both projects; `music.test.ts` (8),
   `sound.test.ts` (16).
