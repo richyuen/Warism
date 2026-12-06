@@ -238,6 +238,15 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: `titleBalls.spec.ts` gains the five (15 of 15); a helmet at the top of its hop stays inside the row (30.2 px
     against its 29.7, at 1183 px wide in the browser pane).
 
+- [x] R301 **A battle beside the title's name** (the user's ask of 6 December 2026, ADR-1223, after R300): one ball of one
+  arm on each side, fighting, one battle a page load in turn: riflemen (France, Germany), tanks (Germany, Soviet Union),
+  ships (Japan, United States). Replaces R287's six and R300's moves of them. AT: for each battle at 1280 × 720 and
+  390 × 844, at fixed moments of its round: nothing before the first shot; side a's shot partway across the field; b hit
+  (flashed) as it lands, a not; b's shot back; a hit; the balls' drawn pixels off the name, Advanced and the starts. Three
+  reloads show the next three in turn; a first visit stores its pick. With reduced motion, no animation and no shot.
+  - Done: `titleBalls.spec.ts` 22 of 22 on both projects (R287's layout cases now on a battle each, measured by the
+    drawn pixels: a hull's image is a tall clear square); pictures mid-shot in `docs/evidence/R301/`.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

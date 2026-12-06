@@ -383,3 +383,11 @@
   with a squash, a hull rocks, treads rumble), in CSS with its own time; the chosen nation's ball hops on its button;
   none with reduced motion. `titleBalls.spec.ts` 15 of 15 (five new). Seen in the browser pane, a helmet's crown inside the
   row at the top of its hop.
+
+## 2026-12-06 — R301: a battle beside the title's name (ADR-1223)
+
+- The user: one ball of a kind on each side, fighting, random or cycled per load. Cycled: riflemen France and Germany,
+  tanks Germany and the Soviet Union, ships Japan and the United States; they fire in turn, the one hit flinches and flashes.
+  Seen in the browser pane frozen mid-shot and at the bursts; the bursts first landed at the field's edge, short of the
+  ball, so a shot now reaches on to the ball (`--reach`) and the field is drawn above the fighters. The reduced-motion rule
+  first lost to the arms' own rules (the tanks crept on): made as specific. `titleBalls.spec.ts` 22 of 22.

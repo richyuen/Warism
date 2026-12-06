@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1223 · 2026-12-06 · accepted (the user's ask) · R301: a battle beside the title's name
+
+- **Context.** R287 put six powers' balls beside the name (ADR-1214), R300 made each move. The user: "what if we just have
+  one countryball of the same type on each side and they can fight each other like in a battle, it can be random (or
+  cycled) per page load".
+- **Decision.** Two balls of one arm face each other across a field and fire in turn: riflemen France and Germany, tanks
+  Germany and the Soviet Union, ships Japan and the United States. Cycled, not random, so each load shows the next
+  (`warsim.titleBattle`); a first visit picks at random. CSS alone on R287's images: one round of keyframes a side, side b
+  half a round later and mirrored by `--look`, so each is hit as the other's shot lands; a shot is a path as wide as the
+  field carrying its dot. No sound: the title's audio is not started by the page.
+- **Consequences.** The head shows two balls, not six; on a phone the same two, smaller. Reduced motion stops it all.
+
+---
+
 ## ADR-1222 · 2026-12-06 · accepted (the user's report) · R299: the Diplomacy toggle on every touch screen
 
 - **Context.** PLAN 7.175d gave a phone a Diplomacy toggle in the bar: a long press does not reach the page on an iPhone,

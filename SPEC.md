@@ -2258,11 +2258,14 @@ builds).
   its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
   any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). The rest is behind "Advanced"
   (kept, `warsim.titleAdvanced`; opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
-  and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name six powers of 1938, three facing three
-  (`HEAD_BALLS`: a hull, a helmet, treads), and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's
-  flag in the scenario's table, as the map draws it. Under 1000 px the head's are smaller; under 760 px two, under "Advanced".
-  They move (R300, CSS alone): a helmet hops, squashed on landing; a hull rocks; treads rumble toward the other side and back;
-  each in its own time, and the nation chosen to play hops on its button. None moves with `prefers-reduced-motion: reduce`.
+  and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name a battle (R301 [ADR-1223]),
+  and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's flag in the scenario's table, as the map
+  draws it. The battle (`HEAD_BATTLES`): two powers of 1938 of one arm facing across a field, one battle a page load in turn
+  (`warsim.titleBattle`, the last shown; a first visit picks one at random): riflemen France and Germany (three tracers a turn), tanks
+  Germany and the Soviet Union (a shell, a burst), ships Japan and the United States (a shell's arc, a burst). They fire in turn,
+  half a round apart; the one hit flinches back and flashes; between, a rifleman hops, a tank creeps, a ship rocks. CSS alone
+  (`.title-battle`). Under 1000 px smaller; under 760 px under "Advanced", the field 3.5 rem. The nation chosen to play hops on its
+  button (R300). None moves and no shot shows with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
   an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random

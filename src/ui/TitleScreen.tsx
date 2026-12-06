@@ -5,20 +5,30 @@ import type { ScenarioId } from '../shared/protocol';
 import type { ScenarioInfo } from '../shared/scenarios';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
-import { StartCards, type BallLook, type BallUrl, type StartCardsProps } from './StartCards';
+import { StartCards, type BallUrl, type StartCardsProps } from './StartCards';
 
 /**
- * The countryballs beside the title's name (ROADMAP R287): the powers of 1938, three facing three, each as the map draws
- * its ball with what it stands for (a hull, a helmet, treads). Those past the third are the first to go on a narrow screen.
+ * The battle beside the title's name (ROADMAP R301, after R287's six balls): two powers of 1938 of one arm, side a on the
+ * left facing side b, firing in turn (the style sheet's `.title-battle`). One a page load, each in turn.
  */
-const HEAD_BALLS: readonly ({ tag: string } & BallLook)[] = [
-  { tag: 'ENG', prop: 'hull', look: 1 },
-  { tag: 'FRA', prop: 'helmet', look: 1 },
-  { tag: 'SOV', prop: 'treads', look: 1 },
-  { tag: 'GER', prop: 'treads', look: -1 },
-  { tag: 'ITA', prop: 'helmet', look: -1 },
-  { tag: 'JAP', prop: 'hull', look: -1 },
+export const HEAD_BATTLES: readonly { kind: 'helmet' | 'treads' | 'hull'; a: string; b: string }[] = [
+  { kind: 'helmet', a: 'FRA', b: 'GER' },
+  { kind: 'treads', a: 'GER', b: 'SOV' },
+  { kind: 'hull', a: 'JAP', b: 'USA' },
 ];
+/** The last battle shown (its index in `HEAD_BATTLES`), so the next page load shows the next. */
+export const KEY_BATTLE = 'warsim.titleBattle';
+function nextBattle(): number {
+  const n = HEAD_BATTLES.length;
+  try {
+    const last = localStorage.getItem(KEY_BATTLE);
+    const i = last !== null && /^\d+$/.test(last) ? (Number(last) + 1) % n : Math.floor(Math.random() * n);
+    localStorage.setItem(KEY_BATTLE, String(i));
+    return i;
+  } catch {
+    return Math.floor(Math.random() * n);
+  }
+}
 
 /** What the title screen shows of a saved game. */
 export interface SavedGame {
@@ -107,6 +117,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
   const [startError, setStartError] = useState(startFailed);
   // A new seed per visit, so two games started without touching the field differ.
   const [seed] = useState(randomSeed);
+  const [battle] = useState(() => HEAD_BATTLES[nextBattle()]!);
   // undefined while the store is being read.
   const [save, setSave] = useState<SavedGame | null | undefined>(undefined);
   // The error of the last file chosen here, or of the one a game could not load (`loadFailed`).
@@ -188,6 +199,9 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
               )}
             </section>
           ) : null;
+  const urlA = ballUrl?.(battle.a, { prop: battle.kind, look: 1 }) ?? null;
+  const urlB = ballUrl?.(battle.b, { prop: battle.kind, look: -1 }) ?? null;
+  const battleUrls = urlA && urlB ? ([urlA, urlB] as const) : null;
   return (
     <main class="title-screen" data-testid="title-screen" data-save={save === undefined ? 'reading' : save ? 'found' : 'none'}>
       <header class="title-head">
@@ -197,12 +211,22 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
           </h1>
           <p class="title-tagline">{t('app.tagline')}</p>
         </div>
-        {ballUrl ? (
-          <div class="title-balls" data-testid="title-balls" aria-hidden="true">
-            {HEAD_BALLS.map((b) => {
-              const url = ballUrl(b.tag, b);
-              return url ? <img key={b.tag} class={`title-ball ${b.prop} ${b.look > 0 ? 'looks-right' : 'looks-left'}`} data-testid={`title-ball-${b.tag}`} src={url} alt="" /> : null;
-            })}
+        {battleUrls ? (
+          <div class={`title-battle ${battle.kind}`} data-testid="title-battle" data-battle={battle.kind} aria-hidden="true">
+            <span class={`title-fighter a ${battle.kind}`}>
+              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.a}`} src={battleUrls[0]} alt="" />
+            </span>
+            <span class="title-field">
+              <span class="title-shot a" data-testid="title-shot-a">
+                <i />
+              </span>
+              <span class="title-shot b" data-testid="title-shot-b">
+                <i />
+              </span>
+            </span>
+            <span class={`title-fighter b ${battle.kind}`}>
+              <img class={`title-ball ${battle.kind}`} data-testid={`title-ball-${battle.b}`} src={battleUrls[1]} alt="" />
+            </span>
           </div>
         ) : null}
         <button type="button" class="god-btn title-advanced" data-testid="title-advanced" aria-pressed={advanced} title={t('title.advancedHint')} onClick={toggleAdvanced}>

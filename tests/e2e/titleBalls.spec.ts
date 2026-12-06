@@ -5,9 +5,21 @@ import { SUGGESTED } from '../../src/shared/suggested';
 import { Sim } from '../../src/sim/sim';
 
 // ROADMAP R287: the title shows the game's own countryballs, beside its name and on each nation to play, and takes
-// nothing from the starts (R278's bars).
+// nothing from the starts (R278's bars). R301: beside the name, two of one arm in battle, one battle a page load in turn.
 
-const HEAD: readonly string[] = ['ENG', 'FRA', 'SOV', 'GER', 'ITA', 'JAP'];
+const BATTLES = [
+  { kind: 'helmet', a: 'FRA', b: 'GER' },
+  { kind: 'treads', a: 'GER', b: 'SOV' },
+  { kind: 'hull', a: 'JAP', b: 'USA' },
+] as const;
+const KEY_BATTLE = 'warsim.titleBattle';
+
+/** Opens the title on battle `i`: the last shown stored as the one before it. */
+async function openBattle(page: Page, i: number): Promise<void> {
+  await page.addInitScript(([key, last]) => localStorage.setItem(key, last), [KEY_BATTLE, String((i + BATTLES.length - 1) % BATTLES.length)] as const);
+  await page.goto('/');
+  await expect(page.getByTestId('title-battle')).toHaveAttribute('data-battle', BATTLES[i]!.kind);
+}
 
 interface Box {
   x: number;
@@ -40,31 +52,91 @@ async function drawn(page: Page, testid: string): Promise<{ colours: number; whi
   });
 }
 
-for (const [w, h, shown] of [
-  [1280, 720, HEAD],
-  [1400, 800, HEAD],
-  [1001, 700, HEAD],
-  [852, 393, HEAD],
-  [761, 800, HEAD],
-  [600, 800, ['SOV', 'GER'] as readonly string[]],
-  [390, 844, ['SOV', 'GER'] as readonly string[]],
+/**
+ * What of a ball's image is drawn, on the page: its opaque pixels' bounds, turned as the ball and its fighter are, and cut
+ * to the battle's row where the row hides its overflow. A hull's image is a tall square, most of it clear.
+ */
+async function drawnBox(page: Page, testid: string): Promise<Box> {
+  return page.getByTestId(testid).evaluate(async (el) => {
+    const img = el as HTMLImageElement;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width;
+    let y0 = c.height;
+    let x1 = 0;
+    let y1 = 0;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++)
+        if (d[(y * c.width + x) * 4 + 3]! > 32) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x + 1);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y + 1);
+        }
+    const angle = (e: Element): number => {
+      const m = new DOMMatrix(getComputedStyle(e).transform);
+      return Math.atan2(m.b, m.a);
+    };
+    const turn = angle(img) + angle(img.parentElement!);
+    const r = img.getBoundingClientRect();
+    const sx = img.offsetWidth / c.width;
+    const sy = img.offsetHeight / c.height;
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const [px, py] of [
+      [x0, y0],
+      [x1, y0],
+      [x0, y1],
+      [x1, y1],
+    ] as const) {
+      const lx = (px - c.width / 2) * sx;
+      const ly = (py - c.height / 2) * sy;
+      xs.push(cx + lx * Math.cos(turn) - ly * Math.sin(turn));
+      ys.push(cy + lx * Math.sin(turn) + ly * Math.cos(turn));
+    }
+    let box = { x: Math.min(...xs), y: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+    const row = img.closest('.title-battle')!;
+    if (getComputedStyle(row).overflow === 'hidden') {
+      const k = row.getBoundingClientRect();
+      box = { x: Math.max(box.x, k.x), y: Math.max(box.y, k.y), right: Math.min(box.right, k.right), bottom: Math.min(box.bottom, k.bottom) };
+    }
+    return { x: box.x, y: box.y, width: box.right - box.x, height: box.bottom - box.y };
+  });
+}
+
+for (const [w, h, battle] of [
+  [1280, 720, 0],
+  [1400, 800, 1],
+  [1001, 700, 2],
+  [852, 393, 0],
+  [761, 800, 1],
+  [600, 800, 2],
+  [390, 844, 0],
+  [390, 844, 2],
 ] as const) {
-  test(`${w} × ${h}: countryballs beside the name, over neither it nor Advanced, and the starts where they were`, async ({ page }) => {
+  test(`${w} × ${h}, the ${BATTLES[battle].kind} battle: its countryballs beside the name, over neither it nor Advanced, and the starts where they were`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
-    await expect(page.getByTestId('title-ball-GER')).toBeVisible();
+    await openBattle(page, battle);
+    const { a, b } = BATTLES[battle];
+    await expect(page.getByTestId(`title-ball-${a}`)).toBeVisible();
     await page.screenshot({ path: test.info().outputPath(`title-balls-${w}.png`), fullPage: w < 861 });
     const name = (await page.getByTestId('app-title').boundingBox())!;
     const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
     const cards = (await page.getByTestId('start-cards').boundingBox())!;
-    for (const tag of HEAD) {
+    expect(await page.locator('.title-ball').count(), 'one a side').toBe(2);
+    // Side a on the left, facing b across the field.
+    expect((await page.getByTestId(`title-ball-${a}`).boundingBox())!.x).toBeLessThan((await page.getByTestId(`title-ball-${b}`).boundingBox())!.x);
+    for (const tag of [a, b]) {
       const ball = page.getByTestId(`title-ball-${tag}`);
-      if (!shown.includes(tag)) {
-        await expect(ball).toBeHidden();
-        continue;
-      }
       await expect(ball).toBeVisible();
-      const b = (await ball.boundingBox())!;
+      const b = await drawnBox(page, `title-ball-${tag}`);
       expect(b.width, tag).toBeGreaterThanOrEqual(24);
       expect(apart(b, name), `${tag} off the name`).toBe(true);
       expect(apart(b, advanced), `${tag} off Advanced`).toBe(true);
@@ -101,7 +173,7 @@ for (const [w, h, shown] of [
       if (w >= 861) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
       expect((await page.getByTestId(go).boundingBox())!.height, go).toBeGreaterThanOrEqual(28);
     }
-    if (process.env['EVIDENCE']) await page.screenshot({ path: `docs/evidence/R287/title-${w}x${h}.png`, fullPage: w < 861 });
+    if (process.env['EVIDENCE']) await page.screenshot({ path: `docs/evidence/R301/title-${w}x${h}-${BATTLES[battle].kind}.png`, fullPage: w < 861 });
   });
 }
 
@@ -110,7 +182,7 @@ test('the images are the game\'s own drawing: none is fetched', async ({ page })
   page.on('request', (r) => {
     if (r.resourceType() === 'image') fetched.push(r.url());
   });
-  await page.goto('/');
+  await openBattle(page, 0);
   await expect(page.getByTestId('title-ball-GER')).toBeVisible();
   for (const src of await page.locator('.title-ball, .start-nation-ball').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src))) expect(src.startsWith('data:image/png')).toBe(true);
   // What the page fetched as pictures: the cards' maps, from this site.
@@ -141,7 +213,7 @@ test('1280 × 720 with a saved game: its card above the starts, the three button
   );
   await page.reload();
   await expect(page.getByTestId('title-continue')).toBeVisible();
-  await expect(page.getByTestId('title-ball-GER')).toBeVisible();
+  await expect(page.locator('.title-ball').first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('title-balls-saved.png') });
   for (const go of ['start-watch-go', 'start-play-go', 'start-random-go', 'title-continue']) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
   if (process.env['EVIDENCE']) await page.screenshot({ path: 'docs/evidence/R287/title-1280x720-saved.png' });
@@ -155,44 +227,99 @@ test('Advanced keeps the balls of the head; a nation chosen keeps its ball', asy
   await expect(page.getByTestId('start-ball-POL')).toBeVisible();
   await page.getByTestId('title-advanced').click();
   await expect(page.getByTestId('settings-seed')).toBeVisible();
-  await expect(page.getByTestId('title-ball-ENG')).toBeVisible();
+  await expect(page.locator('.title-ball')).toHaveCount(2);
+  for (const el of await page.locator('.title-ball').all()) await expect(el).toBeVisible();
   await page.getByTestId('title-advanced').click();
 });
 
-// ROADMAP R300 (the user's ask of 6 December 2026): the balls move, each in its own time, and never over the name,
-// Advanced or the starts; none moves when the device asks for reduced motion.
-for (const [w, h] of [
-  [1280, 720],
-  [1001, 700],
-  [390, 844],
-] as const) {
-  test(`${w} × ${h}: the balls of the head move, and stay off the name, Advanced and the starts as they do`, async ({ page }) => {
-    await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
-    await expect(page.getByTestId('title-ball-GER')).toBeVisible();
-    const name = (await page.getByTestId('app-title').boundingBox())!;
-    const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
-    const cards = (await page.getByTestId('start-cards').boundingBox())!;
-    const shown = w < 761 ? ['SOV', 'GER'] : HEAD;
-    const seen = new Map<string, Set<string>>(shown.map((t) => [t, new Set()]));
-    // Thirty looks over about four and a half seconds: longer than the slowest ball's round.
-    for (let i = 0; i < 30; i++) {
-      for (const tag of shown) {
-        const ball = page.getByTestId(`title-ball-${tag}`);
-        seen.get(tag)!.add(await ball.evaluate((e) => getComputedStyle(e).transform));
-        const b = (await ball.boundingBox())!;
-        expect(apart(b, name), `${tag} off the name`).toBe(true);
-        expect(apart(b, advanced), `${tag} off Advanced`).toBe(true);
-        expect(b.y + b.height, `${tag} above the cards`).toBeLessThanOrEqual(cards.y);
-      }
-      await page.waitForTimeout(150);
+/** At the moment `f` of the battle's round (0 to 1, side a's time), every fight animation stopped there. */
+async function at(page: Page, f: number): Promise<void> {
+  await page.evaluate((f) => {
+    for (const a of document.getAnimations()) {
+      if (!/^title-(rifle|tank|ship)-/.test((a as CSSAnimation).animationName)) continue;
+      a.pause();
+      a.currentTime = f * Number(a.effect!.getTiming().duration);
     }
-    for (const tag of shown) expect(seen.get(tag)!.size, `${tag} moved`).toBeGreaterThan(3);
-    // Not as one: at a moment, the balls stand in different poses.
-    const poses = await page.locator('.title-ball').evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => getComputedStyle(e).transform));
-    expect(new Set(poses).size, 'not all alike').toBeGreaterThan(1);
-  });
+  }, f);
 }
+const brightness = (page: Page, tag: string): Promise<number> =>
+  page.getByTestId(`title-ball-${tag}`).evaluate((e) => Number(/brightness\(([\d.]+)\)/.exec(getComputedStyle(e).filter)?.[1] ?? 1));
+/** Where side `side`'s shot is: its path's offset across the field, px, and whether its dot shows. */
+const shot = (page: Page, side: 'a' | 'b'): Promise<{ x: number; shown: boolean }> =>
+  page.getByTestId(`title-shot-${side}`).evaluate((e) => {
+    const path = e.firstElementChild!;
+    return { x: new DOMMatrix(getComputedStyle(path).transform).m41, shown: Number(getComputedStyle(path, '::before').opacity) > 0.5 };
+  });
+
+// ROADMAP R301 (the user's ask of 6 December 2026): the two fire in turn; a shot crosses the field and lands as the other
+// flinches and flashes; then the other fires back. Seen at fixed moments of the round.
+for (const [i, flight, hit] of [
+  [0, 0.12, 0.65],
+  [1, 0.16, 0.725],
+  [2, 0.2, 0.805],
+] as const) {
+  const { kind, a, b } = BATTLES[i];
+  for (const [w, h] of [
+    [1280, 720],
+    [390, 844],
+  ] as const) {
+    test(`${w} × ${h}, the ${kind} battle: a fires, its shot crosses to b, b is hit; then b fires back and a is hit`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await openBattle(page, i);
+      await expect(page.getByTestId(`title-ball-${b}`)).toBeVisible();
+      const running = await page.evaluate(() => document.getAnimations().filter((a) => /^title-/.test((a as CSSAnimation).animationName) && a.playState === 'running').length);
+      expect(running, 'the battle runs').toBeGreaterThanOrEqual(8);
+      const field = (await page.locator('.title-field').boundingBox())!;
+      // Nothing flies before the first shot.
+      await at(page, 0.05);
+      expect((await shot(page, 'a')).shown, 'no shot yet').toBe(false);
+      expect(await brightness(page, a)).toBe(1);
+      // a's shot in flight, partway across.
+      await at(page, flight);
+      const mid = await shot(page, 'a');
+      expect(mid.shown, 'a fires').toBe(true);
+      expect(mid.x).toBeGreaterThan(field.width * 0.15);
+      expect(mid.x).toBeLessThan(field.width * 0.95);
+      // b hit (at a's landing, b's own hit time): flashed.
+      await at(page, hit - 0.5 + 0.004);
+      expect(await brightness(page, b), `${b} hit`).toBeGreaterThan(1.5);
+      expect(await brightness(page, a), `${a} not hit`).toBe(1);
+      // b's shot back, partway across from the right (its path mirrored).
+      await at(page, flight + 0.5);
+      const back = await shot(page, 'b');
+      expect(back.shown, 'b fires back').toBe(true);
+      expect(back.x).toBeGreaterThan(field.width * 0.15);
+      await at(page, hit + 0.004);
+      expect(await brightness(page, a), `${a} hit`).toBeGreaterThan(1.5);
+      // Still off the name, Advanced and the starts, flinching.
+      const name = (await page.getByTestId('app-title').boundingBox())!;
+      const advanced = (await page.getByTestId('title-advanced').boundingBox())!;
+      const cards = (await page.getByTestId('start-cards').boundingBox())!;
+      for (const tag of [a, b]) {
+        const box = await drawnBox(page, `title-ball-${tag}`);
+        expect(apart(box, name), `${tag} off the name`).toBe(true);
+        expect(apart(box, advanced), `${tag} off Advanced`).toBe(true);
+        expect(box.y + box.height, `${tag} above the cards`).toBeLessThanOrEqual(cards.y);
+      }
+      if (process.env['EVIDENCE']) {
+        await at(page, flight);
+        await page.screenshot({ path: `docs/evidence/R301/${kind}-${w}-flight.png`, clip: { x: 0, y: 0, width: w, height: Math.min(h, 160) } });
+      }
+    });
+  }
+}
+
+test('one battle a page load, each in turn; a first visit picks one and keeps it', async ({ page }) => {
+  await page.goto('/');
+  const first = await page.getByTestId('title-battle').getAttribute('data-battle');
+  const i = BATTLES.findIndex((x) => x.kind === first);
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY_BATTLE)).toBe(String(i));
+  for (let k = 1; k <= BATTLES.length; k++) {
+    await page.reload();
+    await expect(page.getByTestId('title-battle')).toHaveAttribute('data-battle', BATTLES[(i + k) % BATTLES.length]!.kind);
+  }
+});
 
 test('the nation chosen to play hops on its button; the others stand', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -204,11 +331,14 @@ test('the nation chosen to play hops on its button; the others stand', async ({ 
   for (const s of SUGGESTED.filter((s) => s.tag !== 'POL')) expect(await running(s.tag), s.tag).toBe(0);
 });
 
-test('with reduced motion asked for, nothing moves', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
-  await expect(page.getByTestId('title-ball-GER')).toBeVisible();
-  await page.getByTestId('start-nation-POL').click();
-  expect(await page.locator('.title-ball, .start-nation-ball').evaluateAll((els) => els.reduce((n, e) => n + e.getAnimations().length, 0))).toBe(0);
-});
+for (const [i, { kind }] of BATTLES.entries()) {
+  test(`with reduced motion asked for, nothing moves and no shot shows (the ${kind} battle)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openBattle(page, i);
+    await expect(page.locator('.title-ball').first()).toBeVisible();
+    await page.getByTestId('start-nation-POL').click();
+    expect(await page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter((n) => /^title-/.test(n)))).toEqual([]);
+    for (const side of ['a', 'b']) await expect(page.getByTestId(`title-shot-${side}`)).toBeHidden();
+  });
+}

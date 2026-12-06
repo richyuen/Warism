@@ -1498,136 +1498,419 @@ textarea,
   opacity: 0.85;
 }
 /*
- * The countryballs beside the name (ROADMAP R287): each image is square about its ball, wider by what the ball wears
- * (`TITLE_BALL_HALF` over the ball's 0.9), so the balls are one size and stand on one line.
+ * The battle beside the name (ROADMAP R301, after R287's six balls): two balls of one arm face each other across a field
+ * and fire in turn. Each image is square about its ball, wider by what the ball wears (`TITLE_BALL_HALF` over the ball's
+ * 0.9), so the balls are one size. Side a fires at 10 % of the round; side b runs the same keyframes half a round later
+ * (`--look` mirrors them), so each is hit as the other's shot lands. A shot is a path as wide as the field (`translateX`
+ * 0 to 100 % crosses it), mirrored for side b, carrying its dot: a muzzle's flash, the shell, the burst.
  */
-.title-balls {
+.title-battle {
   --ball: 1.7rem;
+  --cycle: 4s;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.15rem;
   align-self: center;
   height: calc(var(--ball) * 2.6);
   overflow: hidden;
   pointer-events: none;
+}
+/* --reach: from the field's edge on to the ball, past what it wears (a hull's bow, the treads' end). */
+.title-battle.helmet {
+  --cycle: 3.2s;
+  --reach: calc(var(--ball) * 0.3);
+}
+.title-battle.treads {
+  --cycle: 4.4s;
+  --reach: calc(var(--ball) * 0.45);
+}
+.title-battle.hull {
+  --cycle: 5.6s;
+  --reach: calc(var(--ball) * 0.95);
+}
+.title-fighter {
+  --look: 1;
+  --side-delay: 0s;
+  flex: none;
+  display: flex;
+}
+.title-fighter.b {
+  --look: -1;
+  --side-delay: calc(var(--cycle) / -2);
 }
 .title-ball {
   --half: 1;
   flex: none;
   width: calc(var(--ball) * var(--half) / 0.9 * 2);
   height: auto;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
+  /* The ball's foot: the ball is BALL_R of the image's --half, so its bottom is 45 % / --half below the middle. */
+  transform-origin: 50% calc(50% + 45% / var(--half));
+  animation: var(--cycle) linear var(--side-delay) infinite;
 }
 .title-ball.helmet {
   --half: 1.15;
+  animation-name: title-rifle-fighter;
 }
 .title-ball.treads,
 .title-ball.wheels {
   --half: 1.25;
+  animation-name: title-tank-fighter;
 }
 .title-ball.hull {
   --half: 1.8;
-}
-/* The third and the fourth face each other: a little room between the sides. */
-.title-ball:nth-child(4) {
-  margin-left: 0.9rem;
-}
-/*
- * The balls alive (ROADMAP R300): a helmet hops, squashed on landing about the ball's foot (the ball is BALL_R of the
- * image's --half, so its bottom is 45 % / --half below the middle); a hull rocks on the sea; treads rumble a little toward
- * the other side and back.
- * Each its own time, so they never move as one. None with reduced motion asked for.
- */
-.title-ball {
-  --look: 1;
-  --dur: 3.2s;
-  --delay: 0s;
-  transform-origin: 50% calc(50% + 45% / var(--half));
-  animation: title-ball-hop var(--dur) ease-in-out var(--delay) infinite;
-}
-.title-ball.looks-left {
-  --look: -1;
-}
-.title-ball.hull {
   transform-origin: 50% 50%;
-  animation-name: title-ball-sail;
+  animation-name: title-ship-fighter;
 }
-.title-ball.treads,
-.title-ball.wheels {
-  animation-name: title-ball-drive;
+/* Between fights: a rifleman hops, a tank creeps forward and back, a ship rocks. */
+.title-fighter.helmet {
+  transform-origin: 50% 90%;
+  animation: title-idle-hop 2.6s ease-in-out infinite;
 }
-.title-ball:nth-child(1) {
-  --dur: 3.6s;
+.title-fighter.b.helmet {
+  animation-delay: -1.1s;
 }
-.title-ball:nth-child(2) {
-  --dur: 3.1s;
-  --delay: -0.4s;
+.title-fighter.treads {
+  animation: title-idle-creep 2.2s ease-in-out infinite alternate;
 }
-.title-ball:nth-child(3) {
-  --dur: 4.2s;
-  --delay: -1.9s;
+.title-fighter.b.treads {
+  animation-delay: -1.3s;
 }
-.title-ball:nth-child(4) {
-  --dur: 3.9s;
-  --delay: -0.2s;
+.title-fighter.hull {
+  animation: title-idle-rock 3.4s ease-in-out infinite;
 }
-.title-ball:nth-child(5) {
-  --dur: 2.8s;
-  --delay: -1.5s;
+.title-fighter.b.hull {
+  animation-delay: -1.7s;
 }
-.title-ball:nth-child(6) {
-  --dur: 4.4s;
-  --delay: -2.6s;
+.title-field {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 12rem;
+  min-width: 2.5rem;
+  align-self: stretch;
 }
-@keyframes title-ball-hop {
+.title-shot {
+  position: absolute;
+  inset: 0;
+}
+.title-shot.b {
+  transform: scaleX(-1);
+}
+.title-shot > i {
+  position: absolute;
+  inset: 0;
+  animation: var(--cycle) linear infinite;
+}
+.title-shot.b > i,
+.title-shot.b > i::before {
+  animation-delay: calc(var(--cycle) / -2);
+}
+.title-shot > i::before {
+  content: '';
+  position: absolute;
+  left: -0.15rem;
+  top: calc(50% - 0.15rem);
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 0.3rem #ffcf6a;
+  opacity: 0;
+  animation: var(--cycle) linear infinite;
+}
+.helmet .title-shot > i {
+  animation-name: title-rifle-path;
+}
+.helmet .title-shot > i::before {
+  left: -1rem;
+  top: calc(50% - 0.08rem);
+  width: 1rem;
+  height: 0.16rem;
+  border-radius: 0.08rem;
+  background: linear-gradient(to right, transparent, #fff3b0);
+  box-shadow: 0 0 0.2rem rgba(255, 220, 120, 0.8);
+  animation-name: title-rifle-dot;
+}
+.treads .title-shot > i {
+  animation-name: title-tank-path;
+}
+.treads .title-shot > i::before {
+  animation-name: title-tank-dot;
+}
+.hull .title-shot > i {
+  animation-name: title-ship-path;
+}
+.hull .title-shot > i::before {
+  top: calc(50% - 0.35rem);
+  animation-name: title-ship-dot;
+}
+@keyframes title-idle-hop {
   0%,
-  55%,
+  60%,
   100% {
     transform: translateY(0) scale(1, 1);
   }
-  62% {
-    transform: translateY(0) scale(1.08, 0.9);
+  66% {
+    transform: translateY(0) scale(1.06, 0.92);
   }
-  72% {
-    transform: translateY(calc(var(--ball) * -0.22)) scale(0.95, 1.05);
+  76% {
+    transform: translateY(calc(var(--ball) * -0.18)) scale(0.96, 1.04);
   }
-  82% {
-    transform: translateY(0) scale(1.07, 0.92);
-  }
-  89% {
-    transform: translateY(0) scale(0.98, 1.02);
+  86% {
+    transform: translateY(0) scale(1.05, 0.94);
   }
 }
-@keyframes title-ball-sail {
+@keyframes title-idle-creep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--look) * var(--ball) * 0.2));
+  }
+}
+@keyframes title-idle-rock {
   0%,
   100% {
     transform: translateY(0) rotate(calc(var(--look) * -3deg));
   }
   50% {
-    transform: translateY(calc(var(--ball) * -0.1)) rotate(calc(var(--look) * 3deg));
+    transform: translateY(calc(var(--ball) * -0.08)) rotate(calc(var(--look) * 3deg));
   }
 }
-@keyframes title-ball-drive {
+/* Riflemen: three shots at 10, 16 and 22 %, each across in 5 %; hit at 65, 71 and 77 %. */
+@keyframes title-rifle-path {
   0%,
-  45%,
+  10% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(calc(100% + var(--reach)));
+  }
+  15.1%,
+  16% {
+    transform: translateX(0);
+  }
+  21% {
+    transform: translateX(calc(100% + var(--reach)));
+  }
+  21.1%,
+  22% {
+    transform: translateX(0);
+  }
+  27% {
+    transform: translateX(calc(100% + var(--reach)));
+  }
+  27.1%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes title-rifle-dot {
+  0%,
+  9.9%,
+  15.1%,
+  15.9%,
+  21.1%,
+  21.9%,
+  27.1%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  15%,
+  16%,
+  21%,
+  22%,
+  27% {
+    opacity: 1;
+  }
+}
+@keyframes title-rifle-fighter {
+  0%,
+  9.9%,
+  12%,
+  15.9%,
+  18%,
+  21.9%,
+  24%,
+  64.9%,
+  67%,
+  70.9%,
+  73%,
+  76.9%,
+  80%,
   100% {
     transform: translateX(0) rotate(0deg);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
   }
-  50%,
-  60% {
-    transform: translateX(calc(var(--look) * var(--ball) * 0.06)) rotate(calc(var(--look) * 1.5deg));
+  10%,
+  16%,
+  22% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.07)) rotate(0deg);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
   }
-  72% {
-    transform: translateX(calc(var(--look) * var(--ball) * 0.22)) rotate(calc(var(--look) * -1deg));
-  }
-  86% {
-    transform: translateX(calc(var(--look) * var(--ball) * 0.04)) rotate(0deg);
+  65%,
+  71%,
+  77% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.1)) rotate(calc(var(--look) * -6deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1.8);
   }
 }
-/* The nation chosen to play hops on its button too. */
+/* Tanks: one shell at 10 %, across by 22 %, its burst to 30 %; hit at 72 %. */
+@keyframes title-tank-path {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  22%,
+  30% {
+    transform: translateX(calc(100% + var(--reach)));
+  }
+  30.1%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes title-tank-dot {
+  0%,
+  9.9% {
+    opacity: 0;
+    transform: scale(0);
+    background: #fff6c0;
+  }
+  10% {
+    opacity: 1;
+    transform: scale(3);
+    background: #fff6c0;
+  }
+  12%,
+  21.9% {
+    opacity: 1;
+    transform: scale(1);
+    background: #ffb347;
+  }
+  22% {
+    opacity: 1;
+    transform: scale(3);
+    background: #ff8a2a;
+  }
+  29% {
+    opacity: 0;
+    transform: scale(7);
+    background: #ff5a1a;
+  }
+  29.1%,
+  100% {
+    opacity: 0;
+    transform: scale(0);
+    background: #ff5a1a;
+  }
+}
+@keyframes title-tank-fighter {
+  0%,
+  9.9%,
+  18%,
+  71.9%,
+  82%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
+  }
+  10.5% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.18)) rotate(calc(var(--look) * -2deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
+  }
+  72.5% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.14)) rotate(calc(var(--look) * -7deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(2);
+  }
+  76% {
+    transform: translateX(calc(var(--look) * var(--ball) * 0.04)) rotate(calc(var(--look) * 3deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1.3);
+  }
+}
+/* Ships: a shell at 10 %, arcing across by 30 %, its splash of fire to 36 %; hit at 80 %. */
+@keyframes title-ship-path {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  30%,
+  36% {
+    transform: translateX(calc(100% + var(--reach)));
+  }
+  36.1%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes title-ship-dot {
+  0%,
+  9.9% {
+    opacity: 0;
+    transform: translateY(0) scale(0);
+    background: #fff6c0;
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(2.5);
+    background: #fff6c0;
+    animation-timing-function: ease-out;
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(calc(var(--ball) * -0.9)) scale(1);
+    background: #ffb347;
+    animation-timing-function: ease-in;
+  }
+  29.9% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background: #ffb347;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(3);
+    background: #ff8a2a;
+  }
+  35% {
+    opacity: 0;
+    transform: translateY(0) scale(8);
+    background: #ff5a1a;
+  }
+  35.1%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0);
+    background: #ff5a1a;
+  }
+}
+@keyframes title-ship-fighter {
+  0%,
+  9.9%,
+  16%,
+  79.9%,
+  94%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
+  }
+  10.5% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.08)) rotate(calc(var(--look) * -2deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1);
+  }
+  80.5% {
+    transform: translateX(calc(var(--look) * var(--ball) * -0.06)) rotate(calc(var(--look) * -9deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(2);
+  }
+  86% {
+    transform: translateX(0) rotate(calc(var(--look) * 4deg));
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) brightness(1.2);
+  }
+}
+/* The nation chosen to play hops on its button too (R300). */
 .start-nation.active .start-nation-ball {
   transform-origin: 50% 95%;
   animation: title-ball-hop-small 2.4s ease-in-out infinite;
@@ -1651,21 +1934,24 @@ textarea,
     transform: translateY(0) scale(0.98, 1.02);
   }
 }
+/* Nothing moves, and no shot is shown, with reduced motion asked for. */
 @media (prefers-reduced-motion: reduce) {
-  .title-ball,
+  /* As specific as the rules of each arm (`.title-ball.hull`, `.title-fighter.treads`), and after them. */
+  .title-battle .title-ball,
+  .title-battle .title-fighter,
   .start-nation.active .start-nation-ball {
     animation: none;
   }
+  .title-shot {
+    display: none;
+  }
 }
 @media (max-width: 1000px) {
-  .title-balls {
+  .title-battle {
     --ball: 1.1rem;
   }
-  .title-ball:nth-child(4) {
-    margin-left: 0.3rem;
-  }
 }
-/* A phone: no room between the name and Advanced, so one of each side under Advanced, beside the tagline. */
+/* A phone: no room between the name and Advanced, so the battle under Advanced, beside the tagline. */
 @media (max-width: 760px) {
   .title-head {
     display: grid;
@@ -1679,16 +1965,16 @@ textarea,
     grid-area: 1 / 2;
     justify-self: end;
   }
-  .title-balls {
+  .title-battle {
     --ball: 0.8rem;
     grid-area: 2 / 2;
     justify-content: flex-end;
     align-self: start;
-    height: auto;
+    height: calc(var(--ball) * 2.6);
     overflow: visible;
   }
-  .title-ball:not(:nth-child(3), :nth-child(4)) {
-    display: none;
+  .title-field {
+    flex-basis: 3.5rem;
   }
 }
 /* The three starts (ROADMAP R278). */
