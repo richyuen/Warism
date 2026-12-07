@@ -433,3 +433,9 @@
 - The user: remove New game in the settings, Main menu in its place, the other Main menu gone. The panel's new-game part
   went whole (its seed and options made nothing else); the tests of the options moved to the title screen's form, which
   is the same component. App no longer takes the game's options.
+
+## 2026-12-06 — R309: the music page in the repo
+
+- The user: update the music sketch page, and keep it in the repo. It was R297's sketches, copied notes and a march
+  since dropped; now `tools/musicPage/` bundles the game's own music code into one page, so a change of the music is
+  heard there by rebuilding it. Docs: `docs/TOOLS.md`.

@@ -318,6 +318,13 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
     open the panel or the form, 94 tests on both projects. Seen in the browser pane: the panel's foot, Main menu, its ask.
     The tests of the panel's form alone (the nations it showed for a game continued, the heroes it kept) went with it.
 
+- [x] R309 **The music page in the repo** (the user's ask of 6 December 2026): the page of R297's sketches, a private
+  artifact made from a scratch file, kept in `tools/musicPage/` and built from the game's own music code, so it cannot
+  drift from the game. AT: `npx tsx tools/musicPage/build.ts` writes one HTML file stamped with its commit; it plays each
+  layer, the tension's mix and the cues with no error; typecheck and lint pass.
+  - Done: built and played in the browser pane (the mix at 50 % reads peace 20, crisis 100, war 17, as `layerLevels`); the
+    artifact republished from it.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

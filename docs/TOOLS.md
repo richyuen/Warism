@@ -105,3 +105,8 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   `player` (R298, ADR-1221): a 1938 tag, an id or `first`; the tension heard playing it, the world's beside it (dashed).
 - `npm run bench -- G --music`: the game's frame budgets with the music on and playing through every stage (R297); without
   `--music` the bench turns it off (on by default in the game since R298).
+- `npx tsx tools/musicPage/build.ts [out.html]`: the music page (R309), one HTML file to listen to the music away from the
+  game: each layer alone, the three mixed by a tension lever, the news's cues with the music ducked under them, the main
+  and music volumes at the game's defaults. The game's own code bundled (`page.ts`), stamped with its commit; written to
+  `.cache/musicPage/index.html`. The user's copy is a private artifact ("Warism music"): rebuild and republish it when the
+  music changes.
