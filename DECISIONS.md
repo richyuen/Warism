@@ -75,6 +75,14 @@ from AoC are tagged **[AoC-DEVIATION]**.
     user's to move on the sample.
   - What it cannot do: it sounds where formations in view are in contact, and at a cut of the director that is seldom
     (ROADMAP's "Found" list has the figures). No rule of the director or of the replay is changed here.
+- **Addendum (R313, the same day): (8) as built.** One beat for both (`MUSIC_BEAT`, four of the war's eighths, 1.25 s):
+  a phrase of the crisis is ten of them, of the war eight, and the layers begin together whenever the music starts
+  (`Music.step`), so no rule of the scheduler changed. In the crisis's phrase the drones, the high tones and the swell
+  are where they were and as long, by 12.5 over 12, so that one drone takes over from the other as before; a
+  heartbeat's two thumps stay 0.28 s apart (a heart's own interval, not the beat's). What it changes beside the drift:
+  every beat now carries both strokes, so between tension 0.55 and 0.84 the mix's peak is the same on every beat (0.45
+  to 0.49 at full volume at 0.6 and 0.7) where it came and went with the drift (0.27 to 0.44); its loudness is the same
+  (0.0495 RMS at 0.7 before and after), and the crisis alone 3 % quieter (0.0573 for 0.0591: 4 % fewer heartbeats).
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

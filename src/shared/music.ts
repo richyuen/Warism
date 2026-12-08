@@ -2,7 +2,8 @@
  * The music (ROADMAP R297, ADR-1220): three ambient layers made in code, as the cues are (no sound file), mixed by the
  * world's tension. No audio here: `src/app/music.ts` plays the notes, and a unit test can read them.
  * - peace: slow chords in D major (a sine bass, pairs of detuned sawtooths under a lowpass) and stray bells over them;
- * - crisis: a low drone a fifth wide, a heartbeat, high tones a semitone apart that beat, a swell a tritone wide;
+ * - crisis: a low drone a fifth wide, a heartbeat on the war's beat (R313), high tones a semitone apart that beat, a
+ *   swell a tritone wide;
  * - war: low strings in eighths in D minor at 96 bpm, timpani on the strong beats, a snare's roll into each second bar,
  *   brass swelling open at each phrase.
  * No written melody (the user's decision: the march of the sketches was not taken).
@@ -74,9 +75,16 @@ export function easeTension(prev: number, now: number, hours: number): number {
 /** Each layer's share of the room's echo. */
 export const MUSIC_WET: Readonly<Record<MusicLayer, number>> = { peace: 0.55, crisis: 0.5, war: 0.3 };
 
-/** A phrase's length in seconds: the layer's next phrase begins this long after the one before. */
 const WAR_EIGHTH = 60 / 96 / 2;
-export const PHRASE_SECONDS: Readonly<Record<MusicLayer, number>> = { peace: 8, crisis: 12, war: 32 * WAR_EIGHTH };
+/**
+ * The beat the crisis's heartbeat and the war's timpani share (R313, ADR-1225 (8)): a half note of the war's 96 bpm,
+ * 1.25 s. A phrase of either is a whole number of beats and the layers begin together (`Music.step`), so between tension
+ * 0.55 and 0.84, where both sound, they fall together. They were 1.2 and 1.25 s apart and drifted through each other
+ * every 30 s.
+ */
+export const MUSIC_BEAT = 4 * WAR_EIGHTH;
+/** A phrase's length in seconds: the layer's next phrase begins this long after the one before. */
+export const PHRASE_SECONDS: Readonly<Record<MusicLayer, number>> = { peace: 8, crisis: 10 * MUSIC_BEAT, war: 32 * WAR_EIGHTH };
 
 const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 const cents = (hz: number, c: number): number => hz * Math.pow(2, c / 1200);
@@ -131,22 +139,25 @@ export function musicPhrase(layer: MusicLayer, k: number): Note[] {
       u += BELL_GAPS[(h >>> 16) % BELL_GAPS.length]!;
     }
   } else if (layer === 'crisis') {
-    for (const at of [0, 6]) {
-      out.push({ wave: 'sawtooth', hz: mtof(38), at, dur: 9, gain: 0.07, lp: 320, attack: 3, release: 3 });
-      out.push({ wave: 'sawtooth', hz: mtof(45), at, dur: 9, gain: 0.05, lp: 320, attack: 3, release: 3 });
+    // R313: ten heartbeats a phrase, on the beat. The drones, the tones and the swell were written for a phrase of 12 s:
+    // they are where they were in it and as long, in proportion (`u`). A heartbeat's two thumps are as far apart as before.
+    const u = PHRASE_SECONDS.crisis / 12;
+    for (const at of [0, 6 * u]) {
+      out.push({ wave: 'sawtooth', hz: mtof(38), at, dur: 9 * u, gain: 0.07, lp: 320, attack: 3 * u, release: 3 * u });
+      out.push({ wave: 'sawtooth', hz: mtof(45), at, dur: 9 * u, gain: 0.05, lp: 320, attack: 3 * u, release: 3 * u });
     }
     for (let b = 0; b < 10; b++) {
-      out.push({ wave: 'sine', hz: 90, to: 45, at: b * 1.2, dur: 0.35, gain: 0.5, attack: 0.002 });
-      out.push({ wave: 'sine', hz: 80, to: 42, at: b * 1.2 + 0.28, dur: 0.3, gain: 0.3, attack: 0.002 });
+      out.push({ wave: 'sine', hz: 90, to: 45, at: b * MUSIC_BEAT, dur: 0.35, gain: 0.5, attack: 0.002 });
+      out.push({ wave: 'sine', hz: 80, to: 42, at: b * MUSIC_BEAT + 0.28, dur: 0.3, gain: 0.3, attack: 0.002 });
     }
     for (const [j, from] of [[0, 1], [1, 6.5]] as const) {
       const h = musicHash(k, j);
       const m = CLUSTER[h % CLUSTER.length]!;
-      const at = from + ((h >>> 8) % 300) / 100;
-      for (const x of [m, m + 1]) out.push({ wave: 'sine', hz: mtof(x), at, dur: 5, gain: 0.012, attack: 2, release: 2.5 });
+      const at = (from + ((h >>> 8) % 300) / 100) * u;
+      for (const x of [m, m + 1]) out.push({ wave: 'sine', hz: mtof(x), at, dur: 5 * u, gain: 0.012, attack: 2 * u, release: 2.5 * u });
     }
-    pad(out, 50, 4, 7, 0.03, 700);
-    pad(out, 56, 4, 7, 0.03, 700);
+    pad(out, 50, 4 * u, 7 * u, 0.03, 700);
+    pad(out, 56, 4 * u, 7 * u, 0.03, 700);
   } else {
     const e = WAR_EIGHTH;
     for (let i = 0; i < 32; i++) {

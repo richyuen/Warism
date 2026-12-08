@@ -423,11 +423,22 @@ a sound's notes at full volume, as `soundRender` reads it.
     replay from 1941 (none before June, then 13 to 40 guns a minute to December), 5 and 6 % in the replay from 1938: on
     the "Found" list. The cost, scheduled as the game schedules it: 4.9 % of a core's time at full, 2 of it the room's
     echo kept fed (the rumble alone 1.1 %, the music 8 %).
-- [ ] R313 **The heartbeat and the timpani in step** (the review's 8; the user's pick). The crisis's heartbeat comes every
+- [x] R313 **The heartbeat and the timpani in step** (the review's 8; the user's pick). The crisis's heartbeat comes every
   1.20 s, the war's timpani every 1.25 s: between tension 0.55 and 0.84 both sound and drift through each other every
   30 s. The heartbeat every 1.25 s in a phrase of 12.5 s, its drones, tones and swell placed in proportion. AT
   (`music.test.ts`): every heartbeat of 20 crisis phrases is on a multiple of 1.25 s from the music's start, as every
   timpani stroke of 25 war phrases; `soundRender`'s bars for the crisis alone and the mix at *t* ½ kept (R297, R305).
+  - Done: `MUSIC_BEAT` (1.25 s, four of the war's eighths), the crisis's phrase ten of them; its drones, tones and swell
+    by 12.5 over 12 in place and length, a heartbeat's two thumps 0.28 s apart as before. `music.test.ts` (10; 2 new):
+    the 200 heartbeats of 20 crisis phrases and the 200 timpani strokes of 25 war phrases are the beats 0 to 199,
+    exactly; through the game's scheduler on a counted context, a step every 200 ms for 70 s, both begin at one moment
+    and keep to one beat, and again after the music was off 3.37 s and after a mute (both red with the heartbeat at
+    1.2 s). `soundRender`, `music1938` and `soundNews1938` by hand (25 of 25): the crisis alone 0.0573 RMS at full volume (0.0591
+    before; bar over 0.01), 0.0286 at the first volumes (0.0295; bar over 0.025), peak 0.474 (0.439); the mix at *t* ½
+    0.0595 (0.0614), peak 0.524 (0.451), the three mixes within a factor of 1.22 (bar 2); the news over the music 88
+    and 97 % as before; above 300 Hz at *t* ½ 0.0134 on a desk and 0.0381 on a phone. Where both sound (64 s at *t* 0.6
+    and 0.7): the same loudness (0.0495 RMS at 0.7 before and after), the peak 0.45 to 0.49 in every 10 s where it was
+    0.27 to 0.44 with the drift.
 - [ ] R314 **The war's music varies** (the review's 4). The war layer's phrase *k* + 2 is phrase *k* note for note (98
   notes: `musicPhrase`'s war branch never asks `musicHash`): one loop of 20 s, heard 55 times over the replay's 1942 to
   1944 at the default speed. Inside ADR-1220 (no tune, no file, every choice from the hash): the progression of each two

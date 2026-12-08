@@ -2424,7 +2424,9 @@ builds).
   The music (R297, ADR-1220; `src/shared/music.ts`, `src/app/music.ts`): three ambient layers made in code, no melody (peace:
   slow chords in D major and stray bells; crisis: a drone, a heartbeat, beating high tones; war: low strings in eighths in D minor
   at 96 bpm, timpani, a snare's roll, brass swells, high strings holding the chords (R306)), each phrase's notes from a hash
-  of its number. They play together, each at
+  of its number. The crisis's heartbeat and the war's timpani are on one beat (R313, ADR-1225 (8); `MUSIC_BEAT`, 1.25 s, a
+  half note of the war's): a phrase of the crisis is ten beats (12.5 s), of the war eight, and the layers begin together.
+  They play together, each at
   its level of the world's tension *t* (`layerLevels`: peace 1 − 1.6 t, crisis 1 − 2.2 |t − ½|, war (t − 0.4) / 0.6, gliding):
   the share of the living nations' land held by nations at war (fought or not), over `TENSION_FULL` (0.6), eased over
   a month of game time (`easeTension`); a new world or a load starts from its own. With a nation played (R298, ADR-1221;

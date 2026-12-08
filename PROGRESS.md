@@ -535,3 +535,20 @@
 - `npm run bench -- G`: T0 169.5 fps, T2 81.7 (budgets 60 and 30), PASS; a tree equal to HEAD in the same hour 167.1 and
   82.0 (the machine's slower mode, as at R288c and R292: the record of 1 December has 404 and 158). The bench presses
   nothing, so no sound runs in it.
+
+## 2026-12-07 — R313: the heartbeat and the timpani in step (ADR-1225 (8) and its addendum)
+
+- The crisis's heartbeat came every 1.2 s in a phrase of 12 s, the war's timpani every 1.25 s in one of 10 s: where both
+  sound (tension 0.55 to 0.84) they drifted through each other every 30 s. One beat now (`MUSIC_BEAT`, 1.25 s, four of
+  the war's eighths): the crisis's phrase is ten of them, its drones, tones and swell by 12.5 over 12 in place and
+  length, a heartbeat's two thumps as far apart as before. The scheduler is untouched: the layers begin together
+  whenever the music starts, and each phrase is whole beats.
+- `tests/unit/music.test.ts` (10; 2 new): the notes (200 heartbeats and 200 timpani strokes of 250 s are the beats 0 to
+  199, exactly) and the game's scheduler on a counted context (a step every 200 ms: both from one moment and on one
+  beat, again after the music was off and after a mute). Both red with the heartbeat back at 1.2 s.
+- By hand: `soundRender.spec.ts`, `music1938.spec.ts` and `soundNews1938.spec.ts` (every spec that turns the music on),
+  25 of 25. The crisis alone 0.0573 RMS for 0.0591 (4 % fewer
+  heartbeats), the mix at tension ½ 0.0595 for 0.0614; every bar holds.
+- What the ear gets beside the end of the drift: every beat carries both strokes. Rendered 64 s at tension 0.6 and 0.7,
+  the loudness is the same (0.0495 RMS at 0.7), the peak 0.45 to 0.49 in every 10 s where it was 0.27 to 0.44 as the
+  two met and parted. The user's sample: 32 s before and 32 s after at tension 0.7.

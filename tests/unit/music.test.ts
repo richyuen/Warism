@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_DUCK } from '../../src/app/music';
 import { Sound, type SoundContext } from '../../src/app/sound';
-import { easeTension, layerLevels, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, playerTension, TENSION_FULL, TENSION_HOURS, tensionOf } from '../../src/shared/music';
+import { easeTension, layerLevels, MUSIC_BEAT, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, playerTension, TENSION_FULL, TENSION_HOURS, tensionOf, type MusicLayer } from '../../src/shared/music';
+import type { Note } from '../../src/shared/sound';
 
 // ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
-// context below counts the sources started on it and keeps each gain's last value.
+// context below counts the sources started on it, keeps each gain's last value, and each oscillator's pitch (and what it
+// glides to) with when it starts.
 
 function fakeContext() {
-  const made = { sources: 0, gains: [] as { value: number; set: number[] }[] };
+  const made = { sources: 0, gains: [] as { value: number; set: number[] }[], starts: [] as { hz: number; to: number | null; at: number }[] };
   const param = () => {
     const set: number[] = [];
     const to = (v: number): void => {
@@ -38,7 +40,14 @@ function fakeContext() {
       made.gains.push(gain);
       return { ...node(), gain };
     },
-    createOscillator: () => ({ ...source(), type: 'sine', frequency: param() }),
+    createOscillator: () => {
+      const frequency = param();
+      const start = (at: number): void => {
+        made.sources++;
+        made.starts.push({ hz: frequency.set[0] ?? 0, to: frequency.set[1] ?? null, at });
+      };
+      return { ...node(), start, stop: () => {}, type: 'sine', frequency };
+    },
     createBufferSource: () => ({ ...source(), buffer: null, loop: false, loopStart: 0, loopEnd: 0 }),
     createBiquadFilter: () => ({ ...node(), type: 'lowpass', Q: param(), frequency: param() }),
     createBuffer: (channels: number, length: number) => {
@@ -108,6 +117,90 @@ describe('music (ROADMAP R297)', () => {
     // No written melody: the war's strings are its chord's root, octave and fifth only.
     const strings = musicPhrase('war', 0).filter((n) => n.wave === 'sawtooth' && n.dur < 0.3);
     expect(strings.length).toBe(64);
+  });
+
+  // ROADMAP R313 (ADR-1225 (8)): the crisis's heartbeat and the war's timpani on one beat. They were 1.2 and 1.25 s apart,
+  // and between tension 0.55 and 0.84, where both sound, they drifted through each other every 30 s.
+  const heart = (n: { hz: number; to?: number | null }): boolean => n.hz === 90 && n.to === 45;
+  const timpani = (n: { hz: number; to?: number | null }): boolean => n.to !== undefined && n.to !== null && Math.abs(n.hz / n.to - 1.06) < 1e-9;
+
+  it("every heartbeat of the crisis and every timpani stroke of the war is on a beat of 1.25 s from the music's start (R313)", () => {
+    expect(MUSIC_BEAT).toBe(1.25);
+    // Twenty phrases of the crisis last as long as twenty-five of the war: 250 s, 200 beats.
+    expect(PHRASE_SECONDS.crisis).toBe(12.5);
+    expect(20 * PHRASE_SECONDS.crisis).toBe(25 * PHRASE_SECONDS.war);
+    const beats = (layer: MusicLayer, phrases: number, is: (n: Note) => boolean): number[] => {
+      const at: number[] = [];
+      for (let k = 0; k < phrases; k++) for (const n of musicPhrase(layer, k)) if (is(n)) at.push((k * PHRASE_SECONDS[layer] + n.at) / MUSIC_BEAT);
+      return at.sort((a, b) => a - b);
+    };
+    const every = Array.from({ length: 200 }, (_, i) => i);
+    // Exactly: a beat, a phrase and an eighth are whole in binary.
+    expect(beats('crisis', 20, heart)).toEqual(every);
+    expect(beats('war', 25, timpani)).toEqual(every);
+    // A heartbeat's second thump follows its first as it did: a heart's own interval, not the beat's.
+    const crisis = musicPhrase('crisis', 3);
+    const second = crisis.filter((n) => n.hz === 80 && n.to === 42).map((n) => n.at);
+    expect(second).toEqual(crisis.filter(heart).map((n) => n.at + 0.28));
+    // The drones, the tones and the swell in proportion to the phrase: the second drone begins half way, each rings 3/4 of
+    // a phrase and fades in and out over a quarter, so that one takes over from the other as before.
+    const drones = crisis.filter((n) => n.wave === 'sawtooth' && n.lp === 320);
+    expect(drones.map((n) => n.at)).toEqual([0, 0, PHRASE_SECONDS.crisis / 2, PHRASE_SECONDS.crisis / 2]);
+    for (const n of drones) {
+      expect(n.dur / PHRASE_SECONDS.crisis).toBeCloseTo(0.75, 9);
+      expect(n.attack! / PHRASE_SECONDS.crisis).toBeCloseTo(0.25, 9);
+      expect(n.release! / PHRASE_SECONDS.crisis).toBeCloseTo(0.25, 9);
+    }
+  });
+
+  it('as the game plays them the heartbeat and the timpani fall together, and again after the music was off (R313)', () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx);
+    sound.unlock();
+    // The game's timer: a step every 200 ms of the context's clock.
+    const run = (seconds: number): void => {
+      for (let t = 0; t < seconds; t += 0.2) {
+        ctx.currentTime += 0.2;
+        sound.musicOn = true;
+      }
+    };
+    const strokes = (from: number): { hearts: number[]; timpani: number[] } => {
+      const given = made.starts.slice(from);
+      return { hearts: given.filter(heart).map((s) => s.at), timpani: given.filter(timpani).map((s) => s.at) };
+    };
+    const together = (from: number, seconds: number): number => {
+      const { hearts, timpani: strokesOf } = strokes(from);
+      const first = hearts[0]!;
+      // Both from the same moment, a beat apart from then on, one of each on every beat.
+      expect(strokesOf[0]).toBe(first);
+      const whole = Math.floor((seconds - 1) / MUSIC_BEAT);
+      expect(hearts.length).toBeGreaterThanOrEqual(whole);
+      for (const [name, at] of [['heartbeat', hearts], ['timpani', strokesOf]] as const) {
+        at.forEach((t, i) => expect((t - first) / MUSIC_BEAT, `${name} ${i}`).toBeCloseTo(i, 6));
+      }
+      expect(Math.abs(hearts.length - strokesOf.length)).toBeLessThanOrEqual(1);
+      return first;
+    };
+    sound.musicOn = true;
+    run(70);
+    const first = together(0, 70);
+    expect(first).toBeCloseTo(10.05, 9);
+    // Off for an odd while and on again: each layer goes on from its next phrase, all from one moment.
+    sound.musicOn = false;
+    ctx.currentTime += 3.37;
+    const from = made.starts.length;
+    sound.musicOn = true;
+    run(40);
+    const again = together(from, 40);
+    expect(again).toBeGreaterThan(first + 70);
+    // Muted and back: the same.
+    sound.muted = true;
+    ctx.currentTime += 1.11;
+    const then = made.starts.length;
+    sound.muted = false;
+    run(30);
+    together(then, 30);
+    sound.musicOn = false;
   });
 
   it('off by default: no note and no music graph; on, notes are scheduled; muted or off again, none more', () => {
