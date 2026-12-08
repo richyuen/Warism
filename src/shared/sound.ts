@@ -4,7 +4,7 @@
  * test can ask this file what an event sounds like.
  */
 import { EventKind } from './events';
-import type { TickerRow } from './history';
+import { REPORT_KINDS, type TickerRow } from './history';
 
 /** The cues, the loudest news first: of several events in one message the first of these is heard. */
 export const CUES = ['nuke', 'war', 'death', 'capital', 'return', 'peace', 'town', 'air'] as const;
@@ -74,7 +74,9 @@ export interface Heard {
  * event since the message before (PLAN 3.12Rh2). At Max speed a message brings up to fourteen
  * major events and the ticker's rows are the last five: a war declared before five captured
  * capitals is in the news alone. The first message of a world is its past and asks for nothing:
- * a loaded game does not sound its last month again.
+ * a loaded game does not sound its last month again. A tally's kind in the news asks for nothing
+ * (R311): a month's air figures sound when their row comes onto the ticker, which has it only with
+ * no headline (R280), not every month of a war.
  */
 export function cueOfTicker(rows: readonly TickerRow[], world: number, heard: Heard | null, news: readonly number[] = []): { cue: Cue | null; heard: Heard } {
   const last = rows.reduce((m, r) => Math.max(m, r.i), -1);
@@ -85,7 +87,7 @@ export function cueOfTicker(rows: readonly TickerRow[], world: number, heard: He
     if (c && (cue === null || CUES.indexOf(c) < CUES.indexOf(cue))) cue = c;
   };
   for (const r of rows) if (r.i > heard.i) louder(r.kind);
-  for (const kind of news) louder(kind);
+  for (const kind of news) if (!REPORT_KINDS.has(kind)) louder(kind);
   return { cue, heard: { world, i: Math.max(heard.i, last) } };
 }
 
@@ -245,6 +247,48 @@ export function cueSounds(cue: Cue, now: number, last: Cue | null, lastAt: numbe
   if (last === null) return true;
   if (CUES.indexOf(cue) < CUES.indexOf(last)) return true;
   return now - lastAt >= cueSeconds(last) * COOLDOWN_SHARE;
+}
+
+/**
+ * The news at speed (R311, ADR-1225 (2) and (3)): at four days a second the replay sounded a cue every 2.4 s and a free
+ * game at war one every 1.8 s, and the music was down under them half to three quarters of the time. The soft cues, a
+ * town's knock and the air's drone, leave the music as it is (the battles dip under them as under every cue, R294), and
+ * of the two at most one sounds in `SOFT_GAP` seconds. Of the others `LOUD_BURST` may come with no wait, then one in
+ * `LOUD_EVERY` seconds: a bucket of that many, one back every `LOUD_EVERY`. The nuke always sounds and takes none.
+ * Seconds of the clock, not of the game: at Max a month of news is a second.
+ */
+export const SOFT_CUES: ReadonlySet<Cue> = new Set<Cue>(['town', 'air']);
+export const SOFT_GAP = 6;
+export const LOUD_BURST = 3;
+export const LOUD_EVERY = 5;
+
+/** What the news has sounded: the last cue let through and when (the cooldown's), the last soft one, and what was left of the loud ones' bucket at `loudAt`. */
+export interface NewsPace {
+  last: Cue | null;
+  lastAt: number;
+  softAt: number;
+  loud: number;
+  loudAt: number;
+}
+
+/** Nothing sounded yet. */
+export function newsPace(): NewsPace {
+  return { last: null, lastAt: -Infinity, softAt: -Infinity, loud: LOUD_BURST, loudAt: -Infinity };
+}
+
+/** Whether `cue` sounds at `now` (seconds) after `pace`: the cooldown, then the soft cues' gap or the loud ones' bucket; and the pace after it. */
+export function paceCue(cue: Cue, now: number, pace: NewsPace): { sounds: boolean; pace: NewsPace } {
+  const loud = Math.min(LOUD_BURST, pace.loud + Math.max(0, now - pace.loudAt) / LOUD_EVERY);
+  const held = { ...pace, loud, loudAt: now };
+  if (!cueSounds(cue, now, pace.last, pace.lastAt)) return { sounds: false, pace: held };
+  if (SOFT_CUES.has(cue)) {
+    if (now - pace.softAt < SOFT_GAP) return { sounds: false, pace: held };
+    return { sounds: true, pace: { ...held, last: cue, lastAt: now, softAt: now } };
+  }
+  if (cue === 'nuke') return { sounds: true, pace: { ...held, last: cue, lastAt: now } };
+  // A whole one, but for the sum's rounding (five waits of a second are one).
+  if (loud < 1 - 1e-9) return { sounds: false, pace: held };
+  return { sounds: true, pace: { ...held, last: cue, lastAt: now, loud: loud - 1 } };
 }
 
 /**

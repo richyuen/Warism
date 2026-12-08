@@ -363,7 +363,7 @@ a sound's notes at full volume, as `soundRender` reads it.
   above 300 Hz 0.020 RMS or more at *t* 0, ½ and 1; each layer alone within 1 dB of its full-range RMS before; peaks under
   0.99; a phone's 0.035 or more as before, and 1.4 times a desk's or more (R298's bar was twice: changed with the user's
   yes). The sample is made after R310a; the change stays out of the tree until the yes.
-- [ ] R311 **The news at speed** (the review's 3). In the running game (the replay from 1941 and 1938 seed 99, 90 s a
+- [x] R311 **The news at speed** (the review's 3). In the running game (the replay from 1941 and 1938 seed 99, 90 s a
   speed, the cues logged with their times): at the default speed 4 and 17 cues, the music ducked 5 and 24 % of the time (a
   cue's length and 0.4 s); at ×7 37 and 50 cues, 50 and 75 %; at Max 57 and 76, 67 and 96 %. In the replay most are the
   town's knock and the air's drone (51 of 57 at Max); in seed 99 most are the loud ones (34 wars and 18 capitals in 90 s
@@ -375,6 +375,21 @@ a sound's notes at full volume, as `soundRender` reads it.
   (28, 11, 33 and 31 %), the soft cues 10 a minute or fewer; R292a's cooldown kept (a louder one never waits). In the
   browser (`soundNews1938.spec.ts`), both worlds at ×1, ×5, ×7, Max and paused, 20 s each: soft cues 4 or fewer, loud
   ones 7 or fewer and the nukes, none new paused; a soft cue leaves the music's duck at 1, a war lowers it.
+  - Done: `sound.test.ts` 21 of 21 (four new), `music.test.ts` 8 of 8, `soundNews1938` 2 of 2 (new), the five other sound
+    and music specs green by hand. The six logged windows through `paceCue` (`tests/fixtures/newsCadence.json`): at the
+    default speed every loud cue sounds (0 of 0, 13 of 13); the music down 28 and 33 % of the time at ×7 (50 and 74
+    before) and 11 and 31 % at Max (67 and 95); soft cues 10 and 14 in the replay's 90 s (21 and 51), 8 and 4 in seed
+    99's. Three things are not as the lines above say. (1) A soft cue leaves the music up, and the battles still dip
+    under it: the question said the music, and without the dip the air's drone is 48 % of its level over a close tank
+    fight, under R310a's 60 % (ADR-1225's addendum; R294's test stands as it was). (2) "A louder one never waits" is the
+    cooldown's, as before; the bucket holds a war as any loud cue, and which cues take its places is by when they come:
+    in seed 99 20 of 40 loud cues sound at ×7 and 20 of 66 at Max, there 8 of 34 wars, 8 of 18 capitals, 4 of 8
+    peaces and none of 6 deaths (a kind not heard for 15 s let through first would give 3 of the 6, the music down
+    34 %: not built, the user's to ask for). (3) The windows are the cues the game sounded before R311, so the figures
+    leave out what the tally's change takes away (a month's air figures in the news alone ask for nothing now), and the
+    browser's replay is from its start in 1938, not from 1941 (no year's start is built where the specs run): in its
+    20 s at ×7 and at Max 2 and 0 loud cues and 2 and 3 soft ones (10 held at Max), in seed 99's 6 and 4 loud (5 and 9
+    held).
 - [ ] R312 **A front heard from afar** (the review's 1; the user's "Yes, phones too"). Watched, the war makes no sound:
   the guns sound under 450 m/px, a cut of the director is 1,500 km across the view (780 m/px on a 1920 px screen, 3,850
   on a phone held upright), and in nine minutes of Watch mode not one battle voice played. The rumble left there is under

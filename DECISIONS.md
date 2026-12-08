@@ -48,6 +48,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences.** Each sound an item changes is sent to the user as a before-and-after sample, since no test hears;
   the "before" set is HEAD's 69387714 through `soundRender`'s `SOUND_WAVS`. The batch ends when its items are ticked;
   R276 and a critic run were not asked for with it.
+- **Addendum (R311, the same day): (2) as built.** The question's words were "Soft cues stop ducking it and are spaced
+  out": it, the music. "Nor the battles" was this record's own, and it is not built: a soft cue leaves the music up, and the
+  battles dip under it as under every cue (R294). Without that dip the air's drone is 48 % of its level over a close tank
+  fight, under the 60 % R310a's test asks of every cue (64 % with it); the town's knock 66 % (111 % with it). (3) is built
+  as recorded: the bucket of the loud cues was not in the question, and the user may change it.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

@@ -476,3 +476,25 @@
   under the same tone at 1 s or later, and every solo figure of `soundRender` is read 10 ms in: figures compare with one
   another, not with a sound in a running game.
 - Specs by hand: `soundRender.spec.ts` (13 of 13), `sound1938.spec.ts`; `tests/unit/sound.test.ts` (17 of 17).
+
+## 2026-12-07 — R311: the news at speed (ADR-1225 (2), (3) and its addendum)
+
+- At four days a second the replay sounded a cue every 2.4 s and a free game at war one every 1.8 s, and the music was
+  down under them 50 to 74 % of the time; at Max 67 to 95 %. Now (`paceCue`, on the clock's seconds): of the soft cues,
+  a town's knock and the air's drone, at most one sounds in 6 s, and the music stays up under them; of the loud ones
+  three with no wait, then one in 5 s (a bucket), the nuke outside it. A tally's kind in a message's news asks for no
+  cue (the month's air figures sounded every month of a war though R280 keeps their row off a ticker with headlines);
+  its row new on the ticker still does. The review's six logged windows through the rule: the music down 28 and 33 % of
+  the time at ×7, 11 and 31 % at Max; at the default speed every loud cue as before.
+- Built narrower than ADR-1225 (2) recorded: the battles still dip under a soft cue. The question the user answered
+  said "Soft cues stop ducking it", the music; with no dip the air's drone read 48 % of its level over a close tank
+  fight, under the 60 % R310a's test asks of every cue. The addendum says so.
+- The bucket is by arrival: in seed 99 at Max 20 of 66 loud cues sound, 8 of 34 wars, 8 of 18 capitals, 4 of 8 peaces,
+  none of 6 deaths. Tried on the logs and not built: a kind not heard for 15 s goes first (3 of the 6 deaths, the music
+  down 34 %). The bucket was not in the user's question; it is theirs to change, and this figure goes to them.
+- The browser spec waits, after each window's pause, until neither the tick nor the statistics have moved for 1.2 s: the
+  step under way when the pause comes arrives after it, and its news with the statistics up to a second later (the
+  first draft counted a war of the Max window in the paused one).
+- Specs by hand: `soundNews1938.spec.ts` (2 of 2), `soundRender.spec.ts` (13 of 13), `sound1938`, `soundBattle1938`,
+  `soundUi1938`, `music1938` (29 in all); `tests/unit/sound.test.ts` (21), `music.test.ts` (8), and the four other unit
+  files that ask a kind's cue. Samples to the user: 45 s of each world's news at ×7 over the music, before and after.

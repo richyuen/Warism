@@ -2396,6 +2396,10 @@ builds).
   through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain (the main
   volume; 0 silent), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
+  At speed (R311, ADR-1225; `paceCue`, seconds of the clock, not the game's): of the soft cues, a town's and the air's, at
+  most one sounds in 6 s (`SOFT_GAP`), and the music stays up under them; of the others three with no wait, then one in
+  5 s (a bucket: `LOUD_BURST`, `LOUD_EVERY`), the nuke outside it; held ones are counted with the cooldown's (`held`). A
+  tally's kind (`REPORT_KINDS`) in a message's news asks for no cue; its row new on the ticker does.
   Every cue has half its loudness or more above 300 Hz, where a phone's or a laptop's speaker plays (R310a, ADR-1225): the
   death's bell by its strike note's partials, the capital's drum by its slap, its skin and a held horn, the blast by its crack
   and a roar, the air's engine by its harmonics; at the written pitch the nuke is the loudest there too, as it is over the
@@ -2420,7 +2424,7 @@ builds).
   wars seldom meet in battle), and with a war of its fought within ten days at least 0.75, up to 1 by the share of its men on
   its land fronts (each front's men summed); a
   change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
-  plays, to the master by its own (not the sounds' volume, R307); its volume in the settings, full by default (R298), 0 %
+  plays (not a soft one, R311), to the master by its own (not the sounds' volume, R307); its volume in the settings, full by default (R298), 0 %
   off (R307); nothing scheduled off, at a main volume of 0, hidden or before the
   first press (the title screen's counts where the browser lets it: the game tries its audio as it opens). On a touch
   screen its low part also sounds by its harmonics above 300 Hz, which a phone's speaker gives (R298).

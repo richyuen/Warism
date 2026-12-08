@@ -20,9 +20,11 @@ import {
   CUE_WET,
   cueOfTicker,
   cueSeconds,
-  cueSounds,
+  newsPace,
+  paceCue,
   pickVoices,
   rumbleOf,
+  SOFT_CUES,
   UI_NOTES,
   uiSounds,
   variationOf,
@@ -30,6 +32,7 @@ import {
   type BattleSound,
   type Cue,
   type Heard,
+  type NewsPace,
   type Note,
   type UiSound,
 } from '../shared/sound';
@@ -133,6 +136,12 @@ export function duckBattle(bus: Bus, t0: number, seconds: number): void {
   p.cancelScheduledValues(t0);
   p.setTargetAtTime(BATTLE_DUCK, t0, 0.015);
   p.setTargetAtTime(1, t0 + seconds, 0.25);
+}
+
+/** What `cue` lowers from `t0` for its length: the battles (R294) and the music (R297); a soft cue the battles alone (R311). */
+function duckUnder(cue: Cue, bus: Bus, music: Music | null, t0: number): void {
+  duckBattle(bus, t0, cueSeconds(cue));
+  if (!SOFT_CUES.has(cue)) music?.duckFor(t0, cueSeconds(cue));
 }
 
 /** Builds the graph on `ctx` at `volume` (0 when muted). */
@@ -303,7 +312,7 @@ export class Sound {
   readonly asked: Cue[] = [];
   /** How many cues were given to the audio context. */
   sounded = 0;
-  /** How many cues of the news the cooldown held (R292a): a cue as loud or louder was still sounding. */
+  /** How many cues of the news were held: by the cooldown (R292a: one as loud or louder still sounding) or by the pace (R311). */
   held = 0;
   private vol = 0.5;
   private mute = false;
@@ -314,9 +323,8 @@ export class Sound {
   private bus: Bus | null = null;
   private heard: Heard | null = null;
   private plays = 0;
-  /** The last cue of the news let through, and when (seconds of `clock`). */
-  private lastCue: Cue | null = null;
-  private lastAt = -Infinity;
+  /** What the news has sounded (R311: the cooldown's last cue, the soft cues' gap, the loud ones' bucket; seconds of `clock`). */
+  private pace: NewsPace = newsPace();
   /** The interface's sounds asked for, the newest last, and how many reached the context (R292b). */
   readonly uiAsked: UiSound[] = [];
   uiSounded = 0;
@@ -429,13 +437,12 @@ export class Sound {
     const next = cueOfTicker(rows, world, this.heard, news);
     this.heard = next.heard;
     if (!next.cue || this.effectsOff || !this.cuesOn) return;
-    const now = this.clock();
-    if (!cueSounds(next.cue, now, this.lastCue, this.lastAt)) {
+    const paced = paceCue(next.cue, this.clock(), this.pace);
+    this.pace = paced.pace;
+    if (!paced.sounds) {
       this.held++;
       return;
     }
-    this.lastCue = next.cue;
-    this.lastAt = now;
     this.play(next.cue);
   }
 
@@ -485,7 +492,7 @@ export class Sound {
     for (const b of log) twin.scheduleBattle(bus, b, 0.05 + (b.now - t0) / 1000);
     if (over) {
       playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
-      duckBattle(bus, overAt, cueSeconds(over));
+      duckUnder(over, bus, null, overAt);
     }
     const buf = await ctx.startRendering();
     return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
@@ -583,8 +590,7 @@ export class Sound {
     if (!bus || bus.ctx.state !== 'running') return;
     const v = this.vary(this.plays++);
     playNotes(bus, CUE_NOTES[cue], bus.ctx.currentTime + 0.02, bus.cues, CUE_WET[cue], v.pitch, v.gain);
-    duckBattle(bus, bus.ctx.currentTime + 0.02, cueSeconds(cue));
-    this.music?.duckFor(bus.ctx.currentTime + 0.02, cueSeconds(cue));
+    duckUnder(cue, bus, this.music, bus.ctx.currentTime + 0.02);
     this.sounded++;
   }
 
@@ -619,6 +625,10 @@ export class Sound {
   }
   get musicLevels(): Record<MusicLayer, number> | null {
     return this.music?.levels ?? null;
+  }
+  /** The music's share under the news now: 1, down to `MUSIC_DUCK` while a loud cue plays (null: no music made; tests). */
+  get musicDuck(): number | null {
+    return this.music?.duck.gain.value ?? null;
   }
 
   /** Schedules the music that is due, or lets it fall silent: off, muted, hidden or no context running. */
@@ -661,8 +671,7 @@ export class Sound {
     music.schedule(seconds, seconds);
     if (over) {
       if (cueHeard) playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
-      duckBattle(bus, overAt, cueSeconds(over));
-      music.duckFor(overAt, cueSeconds(over));
+      duckUnder(over, bus, music, overAt);
     }
     const buf = await ctx.startRendering();
     return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };

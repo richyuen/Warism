@@ -159,6 +159,11 @@ describe('music (ROADMAP R297)', () => {
 
     const ducked = (): boolean => made.gains.some((g) => g.set.includes(MUSIC_DUCK));
     expect(ducked()).toBe(false);
+    // A soft cue, a town's or the air's, leaves the music as it is (R311).
+    sound.play('town');
+    sound.play('air');
+    expect(sound.asked).toEqual(['town', 'air']);
+    expect(ducked()).toBe(false);
     sound.play('war');
     expect(ducked()).toBe(true);
   });

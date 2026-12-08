@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LOOKS } from '../../src/render/fx/fire';
-import { CLIP_KNEE, MASTER, softClip, Sound, type SoundContext } from '../../src/app/sound';
+import { BATTLE_DUCK, CLIP_KNEE, MASTER, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
-import { TICKER_KINDS, type TickerRow } from '../../src/shared/history';
+import { REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import {
   BATTLE_CLOSE_GAIN,
   BATTLE_CLOSE_M,
@@ -16,19 +16,20 @@ import {
   RUMBLE_FAR_M,
   rumbleOf,
   type BattleHeard,
-  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf } from '../../src/shared/sound';
+  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, type Cue } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
 import { Weapon } from '../../src/shared/unitLooks';
+import cadence from '../fixtures/newsCadence.json';
 
 // PLAN 3.12d AT (critic R3-B6): a cue is asked for on a declaration of war. No audio runs in
 // Node: the cue of an event is a function, and the player is given a context that counts.
 
 const row = (i: number, kind: number): TickerRow => ({ i, kind, tick: i, a: 1, b: 2, x: 0, y: 0, an: '=A', bn: '=B', of: '' });
 
-/** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop, and each gain's peak. */
+/** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop, each gain's peak, and the levels its parameters were sent gliding to. */
 function fakeContext(state: AudioContextState = 'running') {
-  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number }[], peaks: [] as number[], resumed: 0, filters: 0, panners: 0 };
+  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number }[], peaks: [] as number[], targets: [] as number[], resumed: 0, filters: 0, panners: 0 };
   const param = (onSet: (v: number) => void = () => {}) => {
     let value = 0;
     return {
@@ -42,7 +43,10 @@ function fakeContext(state: AudioContextState = 'running') {
       setValueAtTime: (v: number) => onSet(v),
       linearRampToValueAtTime: (v: number) => onSet(v),
       exponentialRampToValueAtTime: (v: number) => onSet(v),
-      setTargetAtTime: (v: number) => onSet(v),
+      setTargetAtTime: (v: number) => {
+        made.targets.push(v);
+        onSet(v);
+      },
       cancelScheduledValues: () => {},
     };
   };
@@ -347,6 +351,121 @@ describe('sound cues (PLAN 3.12d)', () => {
     expect(sound.asked).toEqual(['capital', 'war', 'town']);
     expect(sound.held).toBe(2);
     expect(sound.sounded).toBe(3);
+  });
+
+  // ROADMAP R311 (ADR-1225 (2) and (3)): the news at speed.
+  /** The cues of `cues` (seconds, cue) that sound, through the pace from nothing sounded. */
+  const paced = (cues: readonly (readonly [number, Cue])[]): [number, Cue][] => {
+    let pace = newsPace();
+    const out: [number, Cue][] = [];
+    for (const [t, cue] of cues) {
+      const p = paceCue(cue, t, pace);
+      pace = p.pace;
+      if (p.sounds) out.push([t, cue]);
+    }
+    return out;
+  };
+
+  it('at speed: of the soft cues one in six seconds; of the loud three with no wait, then one in five; the nuke always (R311)', () => {
+    expect([...SOFT_CUES]).toEqual(['town', 'air']);
+    // A soft cue, then none for `SOFT_GAP` seconds, the town's or the air's; then one again.
+    expect(paced([[0, 'town'], [2, 'air'], [4, 'town'], [SOFT_GAP - 0.01, 'air'], [SOFT_GAP, 'air'], [SOFT_GAP + 3, 'town'], [2 * SOFT_GAP, 'town']])).toEqual([[0, 'town'], [SOFT_GAP, 'air'], [2 * SOFT_GAP, 'town']]);
+    // A loud cue between them is not one of theirs, and waits for none of them.
+    expect(paced([[0, 'town'], [1, 'war'], [3, 'town'], [SOFT_GAP, 'air']])).toEqual([[0, 'town'], [1, 'war'], [SOFT_GAP, 'air']]);
+    // The loud ones, a war a second (each clear of the cooldown): `LOUD_BURST` as they come, then one each `LOUD_EVERY` seconds.
+    expect(LOUD_BURST).toBe(3);
+    expect(LOUD_EVERY).toBe(5);
+    const wars = Array.from({ length: 12 }, (_, i): [number, Cue] => [i, 'war']);
+    expect(paced(wars).map(([t]) => t)).toEqual([0, 1, 2, 5, 10]);
+    // Three at once, each louder than the last (the cooldown holds none of them); the bucket is empty for the next.
+    const burst: [number, Cue][] = [[0, 'capital'], [0.1, 'death'], [0.2, 'war']];
+    expect(paced(burst)).toEqual(burst);
+    expect(paced([...burst, [2, 'peace'], [3, 'capital'], [4, 'war'], [5.2, 'return']])).toEqual([...burst, [5.2, 'return']]);
+    // The nuke always sounds and takes none of the bucket: after three, after itself a cooldown later, and a war still has its place.
+    expect(paced([...burst, [0.3, 'nuke'], [2, 'nuke'], [3.5, 'nuke']]).length).toBe(6);
+    expect(paced([[0, 'nuke'], [2, 'war'], [3, 'war'], [4, 'war'], [5, 'war']]).map(([t]) => t)).toEqual([0, 2, 3, 4]);
+    // The cooldown is kept: within it a louder one is not held by it, a quieter or an equal one is.
+    expect(paced([[0, 'capital'], [0.1, 'capital'], [0.2, 'peace'], [0.3, 'war'], [0.4, 'town']])).toEqual([[0, 'capital'], [0.3, 'war']]);
+    // A soft cue takes nothing of the loud ones' bucket.
+    let pace = newsPace();
+    for (const [t, cue] of [[0, 'town'], [7, 'air'], [14, 'town']] as const) pace = paceCue(cue, t, pace).pace;
+    expect(pace.loud).toBe(LOUD_BURST);
+
+    // Through the sound, on its clock: a town a second for 13 s is three knocks, the rest held; a war is heard among them.
+    let t = 0;
+    const { ctx } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.onTicker([], 1);
+    let rows = 0;
+    for (let i = 0; i < 13; i++) {
+      t = i;
+      sound.onTicker([row(rows++, EventKind.CityRazed)], 1);
+      if (i === 8) {
+        t = 8.5;
+        sound.onTicker([row(rows++, EventKind.WarDeclared)], 1);
+      }
+    }
+    // The knocks at 0, 6 and 12 s; held: five and two for the gap, one under the war (the cooldown), two more for the gap.
+    expect(sound.asked).toEqual(['town', 'town', 'war', 'town']);
+    expect(sound.held).toBe(10);
+  });
+
+  it('a tally in the news asks for nothing; its row on the ticker does (R311)', () => {
+    const heard = { world: 1, i: 0 };
+    for (const kind of REPORT_KINDS) expect(cueOfTicker([], 1, heard, [kind]).cue, `kind ${kind}`).toBeNull();
+    expect(cueOfTicker([], 1, heard, [EventKind.AirRaids, EventKind.AirWar]).cue).toBeNull();
+    // Other news with it is heard as it was.
+    expect(cueOfTicker([], 1, heard, [EventKind.AirWar, EventKind.CitySpawned]).cue).toBe('town');
+    expect(cueOfTicker([], 1, heard, [EventKind.AirWar, EventKind.PeaceSigned]).cue).toBe('peace');
+    // The tally's row new on the ticker (R280: it is there only with no headline): the air's cue.
+    expect(cueOfTicker([row(1, EventKind.AirWar)], 1, heard, [EventKind.AirWar])).toEqual({ cue: 'air', heard: { world: 1, i: 1 } });
+    expect(cueOfTicker([row(1, EventKind.AirWar)], 1, { world: 1, i: 1 }, [EventKind.AirWar]).cue).toBeNull();
+  });
+
+  // The running game before R311, watched for 90 s at each of three speeds in two worlds: at four days a second 37 and 50
+  // cues, the music down under them 50 and 75 % of the time (a cue's length and 0.4 s); at Max 57 and 76, 67 and 96 %.
+  it('the running game through the pace: at the default speed as it was, at speed the music down a third of the time or less (R311)', () => {
+    const windows = cadence.windows as unknown as { world: string; speed: 'x5' | 'x7' | 'max'; seconds: number; cues: [number, Cue][] }[];
+    expect(windows.map((w) => `${w.world} ${w.speed}: ${w.cues.length}`)).toEqual(['the replay from 1941 x5: 4', 'the replay from 1941 x7: 37', 'the replay from 1941 max: 57', '1938, seed 99 x5: 17', '1938, seed 99 x7: 50', '1938, seed 99 max: 76']);
+    /** The share of `seconds` the music is down under `cues`: each from its start for its length and 0.4 s; `soft`: under the soft ones too, as before R311. */
+    const down = (cues: readonly [number, Cue][], seconds: number, soft = false): number => {
+      let total = 0;
+      let end = -Infinity;
+      for (const [t, cue] of cues) {
+        if (!soft && SOFT_CUES.has(cue)) continue;
+        const to = t + cueSeconds(cue) + 0.4;
+        total += Math.max(0, to - Math.max(t, end));
+        end = Math.max(end, to);
+      }
+      return total / seconds;
+    };
+    const rows: string[] = [];
+    for (const w of windows) {
+      const out = paced(w.cues);
+      const loud = (cues: readonly [number, Cue][]): number => cues.filter(([, c]) => !SOFT_CUES.has(c)).length;
+      const soft = out.length - loud(out);
+      rows.push(`${w.world} ${w.speed}: loud ${loud(out)} of ${loud(w.cues)}, soft ${soft} of ${w.cues.length - loud(w.cues)}, the music down ${(down(out, w.seconds) * 100).toFixed(0)} % of the time (${(down(w.cues, w.seconds, true) * 100).toFixed(0)} % before)`);
+      // At a day a second the bucket holds no loud cue: every one sounds as before.
+      if (w.speed === 'x5') expect(loud(out), `${w.world} ${w.speed}`).toBe(loud(w.cues));
+      else expect(down(out, w.seconds), `${w.world} ${w.speed}`).toBeLessThanOrEqual(0.35);
+      expect((soft * 60) / w.seconds, `${w.world} ${w.speed}`).toBeLessThanOrEqual(10);
+      // The nuke is never held (none in these windows: the rule's own test has it).
+      expect(out.filter(([, c]) => c === 'nuke').length).toBe(w.cues.filter(([, c]) => c === 'nuke').length);
+    }
+    process.stderr.write(rows.join('\n') + '\n');
+  });
+
+  it('the battles dip under every cue, a soft one too (R294; R311 takes the music out from under a soft cue, `music.test.ts`)', () => {
+    for (const cue of CUES) {
+      const { ctx, made } = fakeContext();
+      const sound = new Sound(() => ctx, PLAIN);
+      sound.unlock();
+      expect(made.targets, cue).not.toContain(BATTLE_DUCK);
+      sound.play(cue);
+      expect(sound.sounded, cue).toBe(1);
+      expect(made.targets, cue).toContain(BATTLE_DUCK);
+    }
   });
 
   it('a cue played again is a little detuned and quieter, its chord kept, its notes over by 1.5 s; the bells ring in the room', () => {
