@@ -5,8 +5,9 @@
  * kept for later.
  *
  * The graph (R292a): every note goes to its channel and, by its cue's share, to a room (a convolver whose echo is
- * made here of decaying noise); the channels and the room go to the master gain (the volume, 0 when muted), and it
- * through a compressor to the speakers, so that cues over one another do not clip.
+ * made here of decaying noise); the channels and the room go to the master gain and through a compressor, a limiter
+ * and a soft clip (R294) to the speakers, so that cues over one another do not clip. The main volume (0 when muted)
+ * is a gain between the compressor and the limiter (R316): the compressor is driven alike at every volume.
  */
 import { hash2 } from '../render/hash';
 import {
@@ -34,6 +35,8 @@ import {
   UI_NOTES,
   uiSounds,
   variationOf,
+  VOLUME_DEFAULT,
+  volumeGain,
   type BattleHeard,
   type BattleSound,
   type Cue,
@@ -53,7 +56,10 @@ export type SoundContext = Pick<
 > & { readonly state: AudioContextState; resume?: () => Promise<void>; close?: () => Promise<void> };
 
 const ASKED_KEPT = 32;
-/** The whole of the sound at full volume: several notes sound at once. */
+/**
+ * The whole of the sound into the compressor, were the main volume 100 % before it, as it was until R316: several notes
+ * sound at once. The drive is `VOLUME_DEFAULT` of it at every volume, as it was at the default.
+ */
 export const MASTER = 0.35;
 /** The room's echo: this long, falling by 60 dB over it. */
 export const ROOM_SECONDS = 1.6;
@@ -95,7 +101,10 @@ export interface MusicStats {
 /** The graph that the notes play into: built once a context is had. */
 export interface Bus {
   ctx: SoundContext;
+  /** The drive into the compressor: the default volume's at every volume (R316). */
   master: GainNode;
+  /** The main volume (R316), between the compressor and the limiter: `volumeGain` of it, 0 when muted. */
+  out: GainNode;
   /** The sounds' channel (R307): the cues, the interface, the battles and their room, at the settings' sound volume; the
    * music goes to the master by its own. */
   effects: GainNode;
@@ -161,10 +170,12 @@ function duckUnder(cue: Cue, bus: Bus, music: Music | null, t0: number): void {
   if (!SOFT_CUES.has(cue)) music?.duckFor(t0, cueSeconds(cue));
 }
 
-/** Builds the graph on `ctx` at `volume` (0 when muted). */
+/** Builds the graph on `ctx` at the main volume `volume` (0 when muted). */
 export function makeBus(ctx: SoundContext, volume: number): Bus {
+  // The drive into the compressor is the default volume's whatever the volume (R316): what the compressor holds back, a
+  // close fight against the music and the news, does not change with the volume.
   const master = ctx.createGain();
-  master.gain.value = volume * MASTER;
+  master.gain.value = VOLUME_DEFAULT * MASTER;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -14;
   comp.knee.value = 10;
@@ -172,6 +183,10 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   // A gun's crack (2 ms) passes before the compressor takes it (R294); it lets go quickly between shots.
   comp.attack.value = 0.01;
   comp.release.value = 0.15;
+  // The main volume (R316), after the compressor and before what guards full scale: above the default the limiter and the
+  // clip hold a close fight's peaks as they did (0.89 to 0.91 at 100 %; after the limiter they reached 0.98).
+  const out = ctx.createGain();
+  out.gain.value = volumeGain(volume);
   // A limiter after it (R294): fast, near full scale, so that a close fight's cracks, let through above, never clip.
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -2;
@@ -187,7 +202,8 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   clip.curve = softClip();
   clip.oversample = '2x';
   master.connect(comp);
-  comp.connect(limit);
+  comp.connect(out);
+  out.connect(limit);
   limit.connect(half);
   half.connect(clip);
   clip.connect(ctx.destination);
@@ -206,7 +222,7 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   const duck = ctx.createGain();
   battle.connect(duck);
   duck.connect(effects);
-  return { ctx, master, effects, room, cues, ui, battle, duck, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
+  return { ctx, master, out, effects, room, cues, ui, battle, duck, noise: noiseBuffer(ctx, NOISE_SECONDS, 0x401) };
 }
 
 /**
@@ -305,13 +321,13 @@ export const WARM_SECONDS = 0.3;
 /**
  * Renders `notes` (with `wet` of them in the room) through the whole graph at full volume into an
  * `OfflineAudioContext`: what a player hears at the loudest setting, read as samples. The notes begin 10 ms into what
- * is returned; `warm`: after `WARM_SECONDS` of the context running, as in the game.
+ * is returned; `warm`: after `WARM_SECONDS` of the context running, as in the game; `volume`: at that main volume.
  */
-export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1, cut = 0, warm = false): Promise<Rendered> {
+export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1, cut = 0, warm = false, volume = 1): Promise<Rendered> {
   const end = notes.reduce((m, n) => Math.max(m, n.at + n.dur), 0);
   const lead = warm ? WARM_SECONDS : 0;
   const ctx = new OfflineAudioContext(2, Math.ceil((lead + end + ROOM_SECONDS + 0.1) * sampleRate), sampleRate);
-  const bus = makeBus(ctx, 1);
+  const bus = makeBus(ctx, volume);
   playNotes(bus, notes, lead + 0.01, bus.cues, wet, pitch, 1, undefined, undefined, cut);
   const buf = await ctx.startRendering();
   const from = Math.round(lead * sampleRate);
@@ -365,7 +381,7 @@ export class Sound {
   sounded = 0;
   /** How many cues of the news were held: by the cooldown (R292a: one as loud or louder still sounding) or by the pace (R311). */
   held = 0;
-  private vol = 0.5;
+  private vol: number = VOLUME_DEFAULT;
   private mute = false;
   /** The sounds' volume, under the master's (R307): the cues, the interface and the battles; 0, none is played. */
   private effectsVol = 1;
@@ -438,8 +454,12 @@ export class Sound {
     this.applyGain();
     this.musicStep();
   }
-  /** The master gain's value: the volume, 0 when muted (null before the first press). */
-  get masterGain(): number | null {
+  /** The main volume's gain, after the compressor (R316): `volumeGain` of the volume, 0 when muted (null before the first press). */
+  get outGain(): number | null {
+    return this.bus ? this.bus.out.gain.value : null;
+  }
+  /** The drive into the compressor: the default volume's whatever the volume (R316; null before the first press). */
+  get driveGain(): number | null {
     return this.bus ? this.bus.master.gain.value : null;
   }
 
@@ -461,7 +481,7 @@ export class Sound {
 
   private applyGain(): void {
     if (this.bus) {
-      this.bus.master.gain.value = this.mute ? 0 : this.vol * MASTER;
+      this.bus.out.gain.value = this.mute ? 0 : volumeGain(this.vol);
       this.bus.effects.gain.value = this.effectsVol;
     }
   }
@@ -510,14 +530,17 @@ export class Sound {
     this.play(next.cue);
   }
 
-  /** A cue rendered offline at full volume (tests and the evidence's recordings, R292a); `warm`: as the game plays it (`WARM_SECONDS`). */
-  renderCue(cue: Cue, pitch = 1, warm = false): Promise<Rendered> {
-    return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch, 0, warm);
+  /**
+   * A cue rendered offline at full volume (tests and the evidence's recordings, R292a); `warm`: as the game plays it
+   * (`WARM_SECONDS`); `volume`: at that main volume (R316), as every render here takes it.
+   */
+  renderCue(cue: Cue, pitch = 1, warm = false, volume = 1): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch, 0, warm, volume);
   }
 
   /** An interface sound rendered so (R292b). */
-  renderUi(s: UiSound): Promise<Rendered> {
-    return renderOffline(UI_NOTES[s], UI_WET);
+  renderUi(s: UiSound, volume = 1): Promise<Rendered> {
+    return renderOffline(UI_NOTES[s], UI_WET, 44100, 1, 0, false, volume);
   }
 
   /**
@@ -525,22 +548,22 @@ export class Sound {
    * `battlePlay`) as the game plays it, its notes at its pitch from its place in the noise, the context warm
    * (`WARM_SECONDS`), its level left out.
    */
-  renderBattle(s: BattleSound, play: number | null = null, pitch = 1, warm = false): Promise<Rendered> {
-    if (play === null) return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s], 44100, pitch, 0, warm);
+  renderBattle(s: BattleSound, play: number | null = null, pitch = 1, warm = false, volume = 1): Promise<Rendered> {
+    if (play === null) return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s], 44100, pitch, 0, warm, volume);
     const p = battlePlay(s, play);
-    return renderOffline(p.notes, BATTLE_WET[s], 44100, p.pitch, p.cut * NOISE_SECONDS, true);
+    return renderOffline(p.notes, BATTLE_WET[s], 44100, p.pitch, p.cut * NOISE_SECONDS, true, volume);
   }
 
   /** A cue with no room: what the echo adds is the difference (R292d). */
-  renderCueDry(cue: Cue): Promise<Rendered> {
-    return renderOffline(CUE_NOTES[cue], 0);
+  renderCueDry(cue: Cue, volume = 1): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], 0, 44100, 1, 0, false, volume);
   }
 
   /** The rumble alone at `level` for `seconds` (R292d). */
-  async renderRumble(level: number, seconds = 2): Promise<Rendered> {
+  async renderRumble(level: number, seconds = 2, volume = 1): Promise<Rendered> {
     const rate = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
-    const bus = makeBus(ctx, 1);
+    const bus = makeBus(ctx, volume);
     makeRumble(bus).gain.value = level * RUMBLE_GAIN;
     const buf = await ctx.startRendering();
     return { sampleRate: rate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
@@ -551,14 +574,15 @@ export class Sound {
    * (a nuke, say) `overAt` seconds in: the whole mix through the compressor (R292d). `from`: every battle sound's plays
    * numbered from there (R315: the same fight at another moment of a game, other plays of each gun). `silent`: the
    * battles lowered as under the cue and the cue not played: what the mix with the cue has over this one is the cue.
+   * `volume`: at that main volume (R316).
    */
-  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1, from = 0, silent = false): Promise<Rendered> {
+  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1, from = 0, silent = false, volume = 1): Promise<Rendered> {
     const rate = 44100;
     const t0 = log[0]?.now ?? 0;
     const end = (log.length > 0 ? (log[log.length - 1]!.now - t0) / 1000 : 0) + 3;
     const ctx = new OfflineAudioContext(2, Math.ceil(end * rate), rate);
     const twin = new Sound(() => ctx);
-    const bus = makeBus(ctx, 1);
+    const bus = makeBus(ctx, volume);
     twin.bus = bus;
     twin.offline = true;
     twin.battlePlays.fill(from);

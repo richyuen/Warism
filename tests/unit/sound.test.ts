@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LOOKS } from '../../src/render/fx/fire';
+import { VOLUMES } from '../../src/app/settings';
 import { BATTLE_DUCK, CLIP_KNEE, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
@@ -32,7 +33,7 @@ import {
   rumbleOf,
   type BattleHeard,
   type Note,
-  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, type Cue } from '../../src/shared/sound';
+  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
 import { Weapon } from '../../src/shared/unitLooks';
@@ -138,8 +139,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the master, the soft clip's input (R294), the sounds' channel (R307), the cues' channel, the interface's (R292b), the battles' (R292c). */
-const BUS_GAINS = 7;
+/** The graph's own gains before the first note's: the drive, the main volume (R316), the soft clip's input (R294), the sounds' channel (R307), the cues' channel, the interface's (R292b), the battles' (R292c) and their duck (R294). */
+const BUS_GAINS = 8;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -261,7 +262,8 @@ describe('sound cues (PLAN 3.12d)', () => {
     const sound = new Sound(() => ctx, PLAIN);
     sound.unlock();
     sound.soundVolume = 0.25;
-    expect(sound.masterGain).toBeCloseTo(0.5 * MASTER, 9);
+    expect(sound.outGain).toBe(1);
+    expect(sound.driveGain).toBeCloseTo(VOLUME_DEFAULT * MASTER, 9);
     // The event sounds off: no cue is asked for; on again, it is.
     sound.cuesOn = false;
     sound.play('war');
@@ -275,25 +277,50 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.ui('click');
     expect(sound.asked).toEqual(['war']);
     expect(sound.uiAsked).toEqual([]);
-    expect(sound.masterGain).toBeCloseTo(0.5 * MASTER, 9);
+    expect(sound.outGain).toBe(1);
+    expect(sound.driveGain).toBeCloseTo(VOLUME_DEFAULT * MASTER, 9);
+  });
+
+  it("the main volume's law: silence at 0, the default's gain 1, a step of its own for every volume offered, louder at every hundredth with no jump (R316)", () => {
+    expect(volumeGain(0)).toBe(0);
+    expect(volumeGain(-0.5)).toBe(0);
+    expect(volumeGain(Number.NaN)).toBe(0);
+    expect(volumeGain(VOLUME_DEFAULT)).toBe(1);
+    // Each volume the settings offer above silence is a step of the law, at its dB against the default's.
+    expect(VOLUME_DB.map(([v]) => v)).toEqual(VOLUMES.filter((v) => v > 0));
+    for (const [v, d] of VOLUME_DB) expect(20 * Math.log10(volumeGain(v)), `${v}`).toBeCloseTo(d, 9);
+    // Louder at every hundredth, and no jump between two.
+    let last = 0;
+    for (let i = 1; i <= 100; i++) {
+      const g = volumeGain(i / 100);
+      expect(g, `${i} %`).toBeGreaterThan(last);
+      expect(g - last, `${i} %`).toBeLessThan(0.03);
+      last = g;
+    }
+    // Past the last step is the last step.
+    expect(volumeGain(2)).toBe(volumeGain(1));
   });
 
   it('the volume scales every note, and a muted cue is not asked for', () => {
-    // The volume is the master gain's (R292a): every note goes through it, the room's echo too.
-    const peaks = (volume: number): { master: number; notes: number[] } => {
+    // The volume is one gain's (R292a): every note goes through it, the room's echo too. Since R316 it stands after the
+    // compressor, by the volume's law, and the drive into the compressor is the default volume's whatever the volume.
+    const peaks = (volume: number): { out: number; drive: number; notes: number[] } => {
       const { ctx, made } = fakeContext();
       const sound = new Sound(() => ctx, PLAIN);
       sound.volume = volume;
       sound.unlock();
       sound.play('war');
-      // The master, the channels, the room's send, then a gain a note.
-      return { master: sound.masterGain!, notes: made.peaks.slice(BUS_GAINS + 1) };
+      // The drive, the volume, the channels, the room's send, then a gain a note.
+      return { out: sound.outGain!, drive: sound.driveGain!, notes: made.peaks.slice(BUS_GAINS + 1) };
     };
     const full = peaks(1);
     const quarter = peaks(0.25);
     expect(full.notes.length).toBe(CUE_NOTES.war.length);
-    expect(full.master).toBeCloseTo(MASTER, 9);
-    expect(quarter.master / full.master).toBeCloseTo(0.25, 6);
+    expect(full.out).toBeCloseTo(volumeGain(1), 9);
+    expect(quarter.out).toBeCloseTo(volumeGain(0.25), 9);
+    expect(quarter.out).toBeLessThan(full.out);
+    expect(peaks(VOLUME_DEFAULT).out).toBe(1);
+    for (const v of [0.25, 0.5, 0.75, 1]) expect(peaks(v).drive, `the drive at ${v}`).toBeCloseTo(VOLUME_DEFAULT * MASTER, 9);
     full.notes.forEach((p, i) => {
       expect(p).toBeGreaterThan(0);
       expect(p).toBeLessThanOrEqual(1);
@@ -305,11 +332,12 @@ describe('sound cues (PLAN 3.12d)', () => {
     const later = new Sound(() => c2, PLAIN);
     later.unlock();
     later.volume = 0.25;
-    expect(later.masterGain).toBeCloseTo(0.25 * MASTER, 9);
+    expect(later.outGain).toBeCloseTo(volumeGain(0.25), 9);
     later.muted = true;
-    expect(later.masterGain).toBe(0);
+    expect(later.outGain).toBe(0);
+    expect(later.driveGain).toBeCloseTo(VOLUME_DEFAULT * MASTER, 9);
     later.muted = false;
-    expect(later.masterGain).toBeCloseTo(0.25 * MASTER, 9);
+    expect(later.outGain).toBeCloseTo(volumeGain(0.25), 9);
 
     const { ctx, made } = fakeContext();
     const sound = new Sound(() => ctx);

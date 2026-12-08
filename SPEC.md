@@ -2393,8 +2393,13 @@ builds).
 - **Sound** (`src/shared/sound.ts`, `src/app/sound.ts`): eight short synthesised cues (nuke, war, death,
   capital, return, peace, town, air), one a message by that priority, from the worker's news; unlocked
   by the first press; `__warsim.sound` records them. Notes are oscillators or filtered noise (R292a, ADR-1219); every one goes
-  through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain (the main
-  volume; 0 silent), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
+  through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain, a compressor,
+  the main volume, a limiter and a soft clip (R294). The main volume (R316, ADR-1225 (6); `volumeGain`, `VOLUME_DB`) is a
+  gain after the compressor, which is driven as at the default (50 %) at every volume: −6 dB at 25 %, 0 at 50 %, +1 at
+  75 %, +2 at 100 % (the steps: ADR-1226), silent at 0; so the music, the news and a close fight keep the
+  default's balance at every volume (a close fight 14 dB over the war's music, within 0.15 dB), where the volume before the
+  compressor had the fight 15 dB over it at 25 % and under 11 at 100 %. At 100 % a close fight is bent by the clip as
+  little as it was (under 2 % of its samples over the knee). A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
   At speed (R311, ADR-1225; `paceCue`, seconds of the clock, not the game's): of the soft cues, a town's and the air's, at
   most one sounds in 6 s (`SOFT_GAP`), and the music stays up under them; of the others three with no wait, then one in

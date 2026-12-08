@@ -304,6 +304,37 @@ export function variationOf(h: number): { pitch: number; gain: number } {
 }
 
 /**
+ * The main volume's law (R316, ADR-1225 (6) and ADR-1226): what a main volume is as a gain, against the default's. The
+ * volume stands after the compressor, which is driven as at the default at every volume, so the balance of the music, the
+ * news and a close fight is the default's at every volume (before R316 the volume stood before the compressor: a close
+ * fight was 14 dB over the war's music at the default and under 11 dB at 100 %).
+ * `VOLUME_DB`: each volume the settings offer, in dB against the default. Above the default there are 2 dB of room: at more
+ * a close fight is bent by the soft clip past R294's bar (2 % of its samples over the knee). Under the default the gain
+ * is the volume's share of it (25 % is half, −6 dB), as it was for all the compressor did not hold.
+ * `volumeGain`: straight in dB between two steps, and under the lowest straight to silence at 0.
+ */
+export const VOLUME_DEFAULT = 0.5;
+export const VOLUME_DB: readonly (readonly [volume: number, dB: number])[] = [
+  [0.25, -6.02],
+  [0.5, 0],
+  [0.75, 1],
+  [1, 2],
+];
+export function volumeGain(volume: number): number {
+  if (!(volume > 0)) return 0;
+  const [low, lowDb] = VOLUME_DB[0]!;
+  if (volume <= low) return (volume / low) * Math.pow(10, lowDb / 20);
+  for (let i = 1; i < VOLUME_DB.length; i++) {
+    const [v1, d1] = VOLUME_DB[i]!;
+    if (volume <= v1) {
+      const [v0, d0] = VOLUME_DB[i - 1]!;
+      return Math.pow(10, (d0 + ((d1 - d0) * (volume - v0)) / (v1 - v0)) / 20);
+    }
+  }
+  return Math.pow(10, VOLUME_DB[VOLUME_DB.length - 1]![1] / 20);
+}
+
+/**
  * The interface's sounds (ROADMAP R292b), on a channel of their own the settings can turn off: a press of a button, a
  * formation or nation selected, an order given, an order refused. Short and quiet under the news; the louder first:
  * of two within `UI_GAP` seconds the second is heard only when it is louder (a press that selects is the select).

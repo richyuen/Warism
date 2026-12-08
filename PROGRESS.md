@@ -636,3 +636,55 @@
   day, and the browser suite with them (27.6 min for 9, seven red in the run, six green alone); pinned to the
   performance cores eight pages at once are as fast as they were. The gates from here are started pinned (`start
   /affinity FFFF`).
+
+## 2026-12-08 — R316: one balance at every main volume (ADR-1225's addendum, ADR-1226)
+
+- The main volume stood before the compressor, which holds a close fight and lets the music and the news through, so
+  the volume changed the mix: read on main through the game's own renders, each given a main volume, a close tank
+  fight was 15.2 dB over the war's music at 25 %, 14.0 at the default, 12.3 at 75 % and 10.7 at 100 %. Now the
+  compressor is driven as at the default at every volume and the volume is a gain after it (`volumeGain`): the fight
+  is 14.04, 14.04, 14.03 and 13.91 dB over the music at the four steps, and the default renders as main's to the fifth
+  figure.
+- In the advisor's order: the renders given a volume first, main read at the four steps, then the graph. The first
+  build had the volume after the limiter too (the advisor's first word: the clip then bounds every step). Measured, it
+  did not: at the default's drive a gain after the limiter leaves a close fight's cracks to the clip alone, and "the
+  fight as loud as the old 100 %" (+2.69 dB) read 1.91 to 2.47 % over the clip's knee at the eight places R315's
+  tests read (bar 2) and a peak of 1.002. Both places were then read at nine gains from −6 to +3.5 dB and at
+  twenty-four places in the plays at +2 and +2.5: between the compressor and the limiter the peaks stay 0.89 to 0.91
+  and the balance moves 0.13 dB at +2 dB; after both, 0.94 to 0.98 and 1.01 at +2.5. The advisor, shown the tables:
+  take the place between the two, read the low side before settling it (14.04 dB at −6 dB in both places), and take
+  +2 dB as the top, the question's own figure, with margin (1.62 % at the worst of twenty-four).
+- The steps are −6, 0, +1 and +2 dB. The question said "steps even in dB"; with the default kept the room above it is
+  2 dB, so even steps are 1 dB and 25 % would be nearly the default. Put to the user as ADR-1226, proposed, with a
+  table and two samples (the four steps under the old volume, the built one and the even one; twelve seconds at 100 %
+  before and after). The user: "Keep as built".
+- `tests/unit/sound.test.ts` (29; 1 new, the law's; R292a's and R307's tests restated on the volume's gain, with the
+  drive unmoved at every volume and when muted). Six mutations, each red: the volume not by the law, a mute not
+  silent, the drive by the volume, the default's gain not 1, a step lower than the one before, no way down to silence.
+- `tests/e2e/soundRender.spec.ts` (21; 2 new): the music and the close fight at the four steps, the fight at three
+  places in the plays at each; at the default the music, the fight and every cue alone and over the fight against
+  main's figures; the loudest cue and the one that keeps the least over the fight at the other steps. Red on the
+  volume after the limiter (the fight's peak 0.95 at 100 %, bar 0.92) and on main's graph. By hand with `music1938`,
+  `soundNews1938`, `soundBattle1938`, `sound1938` and `soundUi1938`: 38 of 38.
+- Four older tests of a sound's own level failed at the new 100 %, which is 4 dB quieter for all the compressor does
+  not hold: R312's far front, R292b's interface sounds, R298's and R306's music above 300 Hz, R314's sections. No bar
+  was lowered where it stood: each is read at the default, where the game is what it was, with the bar at half, and
+  the readings there are half the old 100 %'s to the figures read (the ADR's addendum lists each). The tests left as
+  they are read the new 100 %: their floors are 4 dB nearer and hold, and two kinds of bar are easier by as much (the
+  rumble's peak, a sound's end against −60 dB of full scale), listed there too.
+- The advisor before the commit: nothing in the code. `soundBattle1938` reads the far front of a running game at 100 %
+  under the ceiling `soundRender`'s sibling had (a peak of 0.3): it passed, 4 dB easier; read at the default with its
+  bars at half as well, and its battle with a nuke listed among the floors. The roadmap's line said every restated
+  test was red under a mutation: the unit tests and the two new render tests were; the five moved to the default were
+  not run so, and the line says it. And the bar that pins the volume's place (the fight's peak under 0.92) was added
+  after the addendum: named there now.
+- The music page (`tools/musicPage`): its main volume lever is the same gain.
+- Found, for the user (ROADMAP's list): the soft clip does not hold a peak under 0.99 when more is put into it (1.012
+  read at +2.5 dB after the limiter); nothing the game plays reaches it.
+- The user's samples (sent before the commit): `R316-main-volume-steps-today-as-built-even.mp3` and
+  `R316-main-volume-100-today-then-as-built.mp3`.
+- The gate, twice. The first was red on `cityNames1938`'s T0 case: that test's own flake, on a machine that kept
+  the suite on its efficiency cores that day (the entry before this one, ADR-1227; 665 of 672 in 27.6 min). The
+  second, started pinned to the performance cores, is green: the browser suite 671 of 672 in 17.2 min.
+  `maxGlide1938` (R53p) was red in the run (a sprite's start 0.031 cells from where it was drawn, bar 0.02) and
+  green alone (0.013); R316's rows in its log are the figures above.

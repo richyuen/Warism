@@ -37,6 +37,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (`start /affinity FFFF`, as the timing tools pin a sim) eight pages at once run as fast as they did (sixteen runs of
   the case in 37 s). On ROADMAP's list.
 
+## ADR-1226 · 2026-12-08 · accepted (the user's decision) · R316: the main volume's steps are not even in dB
+
+- **Context.** ADR-1225 (6): the user chose "One balance at any volume" ("Moves the volume after the compressor, steps
+  even in dB") and, of the volume played at, "50 % (the default)": "The default's balance is kept: nothing changes at
+  50 %, and at 100 % the music and the cues come out about 4 dB quieter than today's 100 %." ADR-1225 recorded that the
+  two do not both fit a useful range, and left the law to R316's measurements, anything differing from the question's
+  words to be put to the user and not taken.
+- **What the measurements leave room for** (ADR-1225's addendum for R316): with the default kept, 100 % is 2 dB over it.
+  That is the question's own figure (the music 4.00 dB quieter than the old 100 %), and R294's bar on a close fight
+  (under 2 % of its samples over the clip's knee) allows 2.5 dB at most. Even steps are then 1 dB each.
+- **Built, and put to the user as proposed:** −6 dB at 25 %, 0 at 50 %, +1 at 75 %, +2 at 100 % (`VOLUME_DB`). Above
+  the default the steps are even and the top is the question's. Below it 25 % is half the default, as it was for all
+  that the compressor did not hold: the music, the news and the interface are what they were at 25 %, a close fight
+  1.2 dB quieter. Not even in dB: 6, 1 and 1.
+- **The question's words to the letter:** −1, 0, +1, +2. Then 25 % is 1 dB under the default: the music and the news
+  5.0 dB louder than the old 25 % and a close fight 3.8 dB louder, and the whole control from 25 % to 100 % spans 3 dB
+  (it spanned 12 dB of music and 7.5 dB of a close fight).
+
+  | | the war's music, dB | a close tank fight, dB | against the old step: music, fight |
+  |---|---|---|---|
+  | the old 25, 50, 75, 100 % | −34.83, −28.81, −25.29, −22.81 | −19.61, −14.77, −12.97, −12.08 | |
+  | built: −6, 0, +1, +2 | −34.83, −28.81, −27.81, −26.81 | −20.79, −14.77, −13.78, −12.90 | 25 %: 0.0, −1.2; 75 %: −2.5, −0.8; 100 %: −4.0, −0.8 |
+  | to the letter: −1, 0, +1, +2 | −29.81, −28.81, −27.81, −26.81 | −15.77, −14.77, −13.78, −12.90 | 25 %: +5.0, +3.8; 75 % and 100 % as built |
+
+  (RMS through `soundRender`'s renders: the music at tension 1 over 20 s, the fight over its 3 s. Under either law the
+  fight is 14.04 dB over the music at 25 % and 50 %, 14.03 at 75 %, 13.91 at 100 %.)
+- **A wider control is not to be had with the default kept**: the room over it is the clip's, 2 dB. It would take the
+  default itself turned down (steps of 3 dB under the same top put 50 % 4 dB under what it is), which the user's answer
+  rules out.
+- **Put to the user** with the table and two samples (`R316-main-volume-steps-today-as-built-even.mp3`: the same six
+  seconds, the war's music and a close fight over it, at the four steps: the old, the built, to the letter; and
+  `R316-main-volume-100-today-then-as-built.mp3`): keep the built steps, or take the question's to the letter?
+- **Decision (the user, 8 December 2026): "Keep as built".** −6, 0, +1 and +2 dB stand; "steps even in dB" is not
+  built. `VOLUME_DB` is one table, and the tests read the law from it.
+
 ## ADR-1225 · 2026-12-07 · accepted (the user's decision) · Batch 67: the sound's second pass, twelve picks from a review
 
 - **Context.** The user: "Please review the music and sound effects. Please recommend any improvements that would be helpful."
@@ -239,6 +274,92 @@ from AoC are tagged **[AoC-DEVIATION]**.
   - Not touched: the far front's guns (R312, their own draw) and the rumble. What a play costs is what it cost: 2 to
     12 notes (bar 16), on average 7.3 of rifles where the written burst has 10, 6.0 of bombs for 5, 5.0 of a dogfight
     for 4, the others within a note of written.
+
+- **Addendum (R316, 8 December 2026): (6) as built.**
+  - The item's figures, read again on main (185f282f, R313 to R315 behind it) through `soundRender`'s renders, each given
+    a main volume: from 100 % down to 25 % the war's music fell 12.0 dB and the close tank fight 7.5 dB (the item: 6.7),
+    so the fight was 14.0 dB over that music at the default, 15.2 at 25 %, 12.3 at 75 % and 10.7 at 100 % (the item: 13
+    and 9). Every cue of the news was 98 to 100 % of its level alone over the fight at the default, 85 to 99 % at 100 %.
+  - Built: the drive into the compressor is the default volume's at every volume (`VOLUME_DEFAULT` of `MASTER`), and the
+    main volume is a gain after the compressor (`Bus.out`, `volumeGain`): −6.02 dB at 25 %, 0 at 50 %, +1 at 75 %, +2 at
+    100 %; straight in dB between two steps and under the lowest straight to silence (the music page's lever). At the
+    default the graph is what it was but for a gain of 1, and the renders are the same to the fifth figure: the music
+    0.02976 and 0.03627 RMS at tension a half and 1, the fight 0.18259, each cue alone and over the fight.
+
+    | | 25 % | 50 % | 75 % | 100 % |
+    |---|---|---|---|---|
+    | the war's music, dB: before, now | −34.83, −34.83 | −28.81, −28.81 | −25.29, −27.81 | −22.81, −26.81 |
+    | the close tank fight, dB: before, now | −19.61, −20.79 | −14.77, −14.77 | −12.97, −13.78 | −12.08, −12.90 |
+    | the fight over the music, dB: before, now | 15.21, 14.04 | 14.04, 14.04 | 12.32, 14.03 | 10.73, 13.91 |
+    | the fight's peak; over the clip's knee: before | 0.625; 0.00 % | 0.861; 0.31 % | 0.880; 0.99 % | 0.889; 1.54 % |
+    | the same now, at three places in the plays | 0.44 to 0.47; 0.00 % | 0.84 to 0.87; 0.31 to 0.46 % | 0.877 to 0.880; 0.69 to 1.00 % | 0.889 to 0.900; 1.23 to 1.62 % |
+
+    The news over the fight is 98 to 100 % of its level alone at every volume.
+  - **The top is the question's figure.** At +2 dB the music is 4.00 dB quieter than the old 100 %, the cues alone 2.7
+    (the nuke, which the compressor held at the old 100 %) to 4.0 dB quieter, 2.0 to 4.0 over a close fight, and the
+    close fight 0.8 dB quieter (0.2264 for 0.2488 RMS). The fight as loud as the old 100 % would take +3.2 dB, past
+    R294's bar. The law's top, measured (the volume where it is built; the close tank fight at eight places in the
+    plays, twenty-four at +2 and +2.5; R294's bars: over 0.15 RMS, peaks under 0.99, under 2 % of its samples over the
+    clip's knee; the news over it 98 to 100 % at +2 and at +2.69):
+
+    | 75 % and 100 % | the fight at 100 %, RMS | its peaks | over the knee | the music against the old 100 % |
+    |---|---|---|---|---|
+    | +1 and +2 dB (built) | 0.2264 | 0.887 to 0.904 | 1.04 to 1.62 % | −4.0 dB |
+    | +1.25 and +2.5 | 0.2362 | 0.893 to 0.909 | 1.28 to 1.90 % | −3.5 dB |
+    | +1.35 and +2.69 (the fight's old rise) | 0.2397 | 0.896 to 0.910 | 1.43 to 2.00 % | −3.3 dB |
+    | +1.5 and +3 | 0.2453 | 0.899 to 0.914 | 1.58 to 2.15 % | −3.0 dB |
+
+    +2.5 dB holds the bar by a tenth of a point, on a reading that moves by where a sound starts (R315's addendum, 3):
+    not taken for half a dB. The old 100 % read 1.42 to 1.85 % and 0.889 to 0.908 at those eight places. At 75 % the
+    fight is bent 0.69 to 1.00 % at +1 dB and 0.82 to 1.21 % at +1.35 dB (the old 75 %: 0.99 % at the one place read).
+  - **Mine, not in the item's words:**
+    1. *The volume is between the compressor and the limiter, not after both.* The item: "The volume after the
+       compressor." After the limiter too, the first build, a close fight's cracks above the default were left to the
+       soft clip alone: at +2 dB its peaks read 0.937 to 0.982 over twenty-four places and 1.21 to 1.84 % over the knee,
+       at +2.5 dB a peak of 1.012, at +2.69 dB 1.002 and 1.91 to 2.47 %. Before the limiter, it holds them as it did
+       (the table). The cost is at the top of the balance: the limiter takes 0.13 dB of the fight at 100 % (13.91 dB
+       over the war's music for the default's 14.04; after the limiter 14.02), nothing below. The item's bar is 1 dB
+       from step to step; the test's is 0.25 dB of the default's balance at every step. What pins the place in the
+       test is the fight's peak: under 0.92 at every step (0.900 at the most; 0.951 with the volume after the limiter).
+    2. *25 % is half the default*, as it was for all that the compressor did not hold: the music, the news and the
+       interface are what they were at 25 % (the nuke 0.1 dB quieter), a close fight 1.2 dB quieter (0.0913 for 0.1045
+       RMS). "Steps even in dB" is not built: ADR-1226, the user's "Keep as built".
+    3. *What "full volume" reads in the tests that were.* Their renders are at 100 %: before, the drive doubled; now
+       the default's mix 2 dB up. Peaks against full scale and the clip's knee stay read there, the loudest step. Four
+       tests whose bars are a sound's own level failed at the new 100 % (4 dB quieter for all the compressor does not
+       hold) and are read at the default instead, where the game is what it was, each bar at half: for each the
+       default's reading is half the old 100 %'s to the figures read, so no bar is nearer or further than it was. A
+       fifth, which did not fail, is read so too, for its ceiling's sake.
+       - R312's far front: above 300 Hz 0.006 to 0.003 (it read 0.0074 and 0.0073, now 0.0037 and 0.0036); under the
+         music 0.02 to 0.01 (0.0190 and 0.0096, now 0.0095 and 0.0048); its peak 0.3 to 0.15 (0.205, now 0.103); three
+         in contact 0.002 to 0.001 (0.0050, now 0.0025); none in contact, silence, 0.0001 to 0.00005 (0 read).
+       - R292b's interface sounds: a peak of 0.3 to 0.15 (the refusal 0.270, now 0.135), 0.005 to 0.0025 (a click 0.0076,
+         now 0.0038); a sound's end read against half as well (−66 dB of full scale), its bar 0.6 s as it was (the
+         refusal 0.58 s before and now).
+       - R298's and R306's music above 300 Hz: on a phone 0.015 to 0.0075 (0.0383 at the least, now 0.0191), on a desk
+         0.012 to 0.006 (0.0134, now 0.0067); the phone's peak still read at 100 %.
+       - R314's sections: the same two bars, at the first volumes (the timpani's phrase 0.0162 and 0.0403, now 0.0081 and
+         0.0201); the quietest phrase 0.05 at 100 % to 0.025 at the default, a window's level at 100 % less the volume's
+         gain there (0.0602, now 0.0302).
+       - `soundBattle1938`'s far front as the running game heard it (R312): its peak 0.3 to 0.15 and its level 0.001
+         to 0.0005 (0.117 and 0.0164 at the old 100 %; a game's log, a few snapshots apart from run to run).
+
+       The tests left as they are read the new 100 %. All that the compressor did not hold is 4.0 dB quieter there, so
+       its floors are that much nearer and hold: the cues 0.0170 (a town's) to 0.0841 RMS for 0.0270 to 0.1209 (bar
+       0.01), a written battle sound 0.0116 at the least for 0.0182 (0.005), the rumble 0.0106 for 0.0169 (0.005), a
+       music layer 0.0360 at the least for 0.0573 (0.01), the room's end after the dry cue's 0.46 s at the least for
+       0.59 (0.25), `soundBattle1938`'s battle with a nuke over it 0.1047 for 0.1389 (0.02; its peak 0.882 for 0.884,
+       the limiter's; a game's log, so a run's readings: 0.0950 and 0.897 in the next). Two kinds of bar are easier
+       there by as much and were not
+       changed: the rumble's peak (0.046 for 0.074, bar 0.6), and a sound's end, read against −60 dB of full scale, 0.04
+       to 0.20 s earlier (the nuke 2.11 s for 2.28, the peace 1.44 for 1.64; the bar a cue's notes and 1.7 s). What
+       the compressor held at the old 100 % is less changed (a shell 0.0550 for 0.0702, the fight above), so a ratio
+       between the two moved: the quietest tank gun is 3.91 times the loudest rifles over sixteen plays of each (3.64;
+       bar 3), and the loudest play of a battle sound is 0.0820 under the nuke's 0.0979 read alike (0.1136 under
+       0.1323). The news over the fight at 100 %: 98 to 100 % at three places (83 to 99 %), by R294's own projection 75
+       to 137 % (65 to 116 %; bar 60).
+  - Also: the settings' first volume and the sound's own are `VOLUME_DEFAULT`, one constant with the drive; the music
+    page's lever is the same gain (`tools/musicPage`). `Sound.masterGain` is `outGain` (the volume's) and `driveGain`.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

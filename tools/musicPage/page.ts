@@ -1,8 +1,8 @@
 // The music page (tools/musicPage, R309): the game's own music code played in a page of its own; `build.ts` bundles this.
-import { makeBus, MASTER, playNotes, type Bus } from '../../src/app/sound';
+import { makeBus, playNotes, type Bus } from '../../src/app/sound';
 import { Music } from '../../src/app/music';
 import { layerLevels, warWeight, type MusicLayer } from '../../src/shared/music';
-import { CUE_NOTES, CUE_WET, notesSeconds, type Cue } from '../../src/shared/sound';
+import { CUE_NOTES, CUE_WET, notesSeconds, volumeGain, type Cue } from '../../src/shared/sound';
 
 type Rec = 'peace' | 'crisis' | 'war' | 'adaptive';
 const RECS: { id: Rec; name: string; text: string }[] = [
@@ -31,7 +31,7 @@ async function boot(): Promise<void> {
     bus = makeBus(ctx, range('vol'));
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
-    bus.master.connect(analyser);
+    bus.out.connect(analyser);
     music = new Music(bus, range('mvol'), range('tension'));
     setInterval(() => music.step(playing !== null && !document.hidden), 100);
   }
@@ -138,7 +138,7 @@ $('stop').addEventListener('click', () => { if (ctx) stop(); });
 for (const c of ['war', 'peace', 'death'] as const) $(`cue-${c}`).addEventListener('click', () => { boot().then(() => cue(c)).catch(() => {}); });
 $('vol').addEventListener('input', () => {
   $('volVal').textContent = `${Math.round(range('vol') * 100)}%`;
-  if (ctx) bus.master.gain.value = range('vol') * MASTER;
+  if (ctx) bus.out.gain.value = volumeGain(range('vol'));
 });
 $('mvol').addEventListener('input', () => {
   $('mvolVal').textContent = `${Math.round(range('mvol') * 100)}%`;

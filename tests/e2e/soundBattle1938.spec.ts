@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type {} from '../../src/app/testApi';
 import { FIRE_STRIDE, FireField } from '../../src/shared/events';
-import { BATTLE_VOICES_A_SECOND } from '../../src/shared/sound';
+import { BATTLE_VOICES_A_SECOND, VOLUME_DEFAULT } from '../../src/shared/sound';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { assets1938 } from '../helpers/earth';
@@ -304,13 +304,14 @@ test("sound: a front far off is heard at the director's cut, in a window and on 
   expect(log.every((b) => b.kmAcross !== undefined && Math.abs(b.kmAcross - 1500) < 1 && b.contacts?.length === b.engaged)).toBe(true);
   expect(ms.n).toBeGreaterThan(10);
   expect(ms.p50).toBeLessThan(1);
-  // Those seconds as they were heard, at full volume: far guns, nowhere near a clip.
-  const mix = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), log);
+  // Those seconds as they were heard: far guns, nowhere near a clip. At the default volume since R316 (ADR-1225's
+  // addendum), where the game is what it was: each bar half of what it was at 100 % (a peak of 0.3, 0.001).
+  const mix = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [log, VOLUME_DEFAULT] as const);
   const m = measure(mix, mix.left.length / mix.sampleRate);
   process.stderr.write(`R312 mix of those ${log.length} snapshots: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}\n`);
   if (process.env['SOUND_WAVS']) writeFileSync(path.join(process.env['SOUND_WAVS'], 'far-front-cut-1280.wav'), wav(mix));
-  expect(m.peak).toBeLessThan(0.3);
-  expect(m.rms).toBeGreaterThan(0.001);
+  expect(m.peak).toBeLessThan(0.15);
+  expect(m.rms).toBeGreaterThan(0.0005);
 
   // A phone held upright, the same cut: 3,846 m/px, where nothing sounded before; the guns all the same.
   await page.setViewportSize({ width: 390, height: 844 });

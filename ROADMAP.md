@@ -515,7 +515,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     4.4 times for main's 4.0. By the loudness over time the large sounds stay alike (bombs 0.93, a dogfight 0.87):
     the bar was set for rifles and flak. The written sounds are no longer what is played; their tests stay as the
     design's record.
-- [ ] R316 **One balance at every main volume** (the review's 6; the user plays at the default 50 %: that balance is
+- [x] R316 **One balance at every main volume** (the review's 6; the user plays at the default 50 %: that balance is
   kept). The main volume stands before the compressor: from 100 % down to 25 % the music and the cues fall 12 dB and a
   close fight 6.7 dB, so a fight is 13 dB over the music at the default and 9 at 100 %, and `renderBattleMix` pins the
   fight's balance at full volume only. The volume after the compressor, the drive into it the default's. AT
@@ -524,6 +524,34 @@ a sound's notes at full volume, as `soundRender` reads it.
   render at 50 %; peaks under 0.99 and the fight under 2 % over the clip's knee at every step; the volume's law at 75
   and 100 % measured for two or three candidates with R294's tests on each, and what differs from the question's "music
   and cues about 4 dB quieter at 100 %" or "steps even in dB" put to the user as proposed (ADR-1225 (6)).
+  - Done: the drive into the compressor is the default volume's at every volume, and the main volume is a gain after
+    it (`volumeGain`, `VOLUME_DB`): −6, 0, +1 and +2 dB at 25, 50, 75 and 100 %. Not even in dB: put to the user with
+    a table and two samples, and the user's "Keep as built" (ADR-1226). The item's figures read again on main: from
+    100 % to 25 % the music fell 12.0 dB and the fight 7.5 (not 6.7), and the fight was 14.0 dB over the war's music
+    at the default and 10.7 at 100 % (not 13 and 9). `soundRender` (21; 2 new; with `music1938`, `soundNews1938`,
+    `soundBattle1938`, `sound1938` and `soundUi1938` by hand, 38 of 38): at 25, 50, 75 and 100 % the war's music
+    −34.83, −28.81, −27.81 and −26.81 dB, the close tank fight −20.79, −14.77, −13.78 and −12.90, the fight 14.04,
+    14.04, 14.03 and 13.91 dB over the music (bar: within 0.25 dB of the default's at every step; the item's, 1 dB from
+    step to step); at 50 % the music, the fight and each of the eight cues alone and over the fight are main's to the
+    fifth figure (bar 0.2 dB); the fight's peaks 0.900 at the most (bar 0.92: as at the old 100 %; the music's and the
+    news's under 0.99) and the fight 1.23 to 1.62 % over the clip's knee at 100 % at the three places read at every
+    step, 1.11 to 1.62 % at the eight of R294's and R315's tests (bar 2; the old 100 %: 1.42 to 1.85); the nuke's and
+    the war's cue 98.9 and 98.1 % of their level alone over the fight at every step (bar 60). The top measured for
+    four laws with R294's bars on each (+2, +2.5, +2.69 and +3 dB: 1.62, 1.90, 2.00 and 2.15 % over the knee at the
+    worst): +2 is the question's own figure, the music 4.00 dB quieter than the old 100 %, a close fight 0.8 dB
+    quieter. `sound.test.ts` (29; 1 new, the law; R292a's test of the volume restated on the new gain, with the drive
+    unmoved at every volume and when muted). The unit tests of the volume and the two new render tests each red under
+    a mutation of what it asks (the volume not by the law, a mute not silent, the drive by the volume, the default's
+    gain not 1, a step down, no way to silence; the volume after the limiter; the volume before the compressor). Mine,
+    not in the item's words
+    (ADR-1225's addendum): the volume is between the compressor and the limiter, not after both (after both a close
+    fight's peaks read 0.94 to 0.98 at +2 dB and 1.01 at +2.5; before the limiter 0.89 to 0.90, the balance 0.13 dB
+    off at 100 %); 25 % is half the default (the music and the news as they were at 25 %, a close fight 1.2 dB
+    quieter); five tests of a sound's own level (R312's far front in `soundRender` and in `soundBattle1938`, R292b's
+    interface sounds, R298's and R306's music above 300 Hz, R314's sections) are read at the default with each bar at
+    half, the readings half the old 100 %'s to the figures read (four had failed at the new 100 %; no mutation was
+    run on them); the tests left as they are read the new 100 %, 4 dB quieter for all the compressor does not hold.
+    At 75 and 100 % the control now adds 1 dB a step: a louder game is the device's volume.
 - [ ] R317 **A cue of their own for nuclear news with no blast** (the review's 7). A new nuclear power and a bomber
   stopped (`NuclearPower`, `NukeIntercepted`) play the nuke's cue, the loudest. A ninth cue, an alarm, for the two;
   the blast for a strike alone. AT: `sound.test.ts`: the two kinds ask for the alarm, a strike for the nuke; its place
@@ -567,6 +595,12 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5 December, in no
+  release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve does end there, yet
+  with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's first build, the volume
+  after the limiter). Nothing the game plays reaches it: the limiter stands before the clip and a close fight peaks
+  0.89 to 0.90 at 100 %. The cause was not looked for (the shaper is oversampled twice; untested). A fix would be the
+  comment's words, or a bound after the shaper; it matters to whoever next puts more level into the clip.
 - **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's gate, 8
   December 2026; the machine, not the game: a player sees nothing): every process started from the session's shell ran
   on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep their 59

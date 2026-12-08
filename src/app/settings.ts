@@ -4,6 +4,7 @@
  * (PLAN 3.12d, R307), and the units' look (countryballs or classic, PLAN 7.174). Speed and pause persist in the HUD (PLAN 1.8). Screenshots: F2 or the settings panel saves the map, with names and flags, as PNG.
  */
 import { signal } from '@preact/signals';
+import { VOLUME_DEFAULT } from '../shared/sound';
 import { parseUnitLook, type UnitLook } from '../shared/unitLooks';
 import type { MapView } from './MapView';
 import type { Sound } from './sound';
@@ -103,7 +104,7 @@ export class Settings {
   readonly uiApplied = signal(appliedUiScale(this.uiScale.value, window.innerWidth));
   readonly unitScale = signal(load(KEY_UNIT, UNIT_SCALES, 1));
   /** The main volume, over the sounds and the music (R307); 0 is silence. */
-  readonly volume = signal((migrate(KEY_MUTED, '1', KEY_VOLUME), load(KEY_VOLUME, VOLUMES, 0.5)));
+  readonly volume = signal((migrate(KEY_MUTED, '1', KEY_VOLUME), load(KEY_VOLUME, VOLUMES, VOLUME_DEFAULT)));
   /** The sounds' volume under it (R307): the news's cues, the interface and the battles; 0, none. */
   readonly soundVolume = signal(load(KEY_SOUND_VOLUME, VOLUMES, 1));
   /** The news's cues heard (R307, the user's: to hear the music alone). */

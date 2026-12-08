@@ -4,11 +4,12 @@ import type { Rendered } from '../../src/app/sound';
 export interface Measure {
   peak: number;
   rms: number;
-  /** Seconds to the last sample above −60 dB of full scale. */
+  /** Seconds to the last sample above −60 dB of full scale (`quiet`). */
   tail: number;
 }
 
-export function measure(r: Rendered, over: number): Measure {
+/** `quiet`: what the tail is read against (R316: a render at the default volume against half, as the same sound at twice the level). */
+export function measure(r: Rendered, over: number, quiet = 0.001): Measure {
   let peak = 0;
   let sum = 0;
   let last = 0;
@@ -19,7 +20,7 @@ export function measure(r: Rendered, over: number): Measure {
     const v = Math.max(Math.abs(r.left[i]!), Math.abs(r.right[i]!));
     peak = Math.max(peak, v);
     if (i >= from && i < from + n) sum += r.left[i]! * r.left[i]!;
-    if (v > 0.001) last = i;
+    if (v > quiet) last = i;
   }
   return { peak, rms: Math.sqrt(sum / Math.max(1, n)), tail: last / r.sampleRate };
 }

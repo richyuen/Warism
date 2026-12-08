@@ -6,7 +6,7 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -241,8 +241,10 @@ test('sound: the rumble is heard (R292d)', async ({ page }) => {
 // ROADMAP R312 (ADR-1225 (1)): the front far off, through the whole graph as the game schedules it. Ten seconds at full
 // (30 formations in contact across the screen, a snapshot a second) at a cut of the director, 1,500 km across the view: in a
 // window 1400 px wide (1,071 m/px, the rumble of T1 under it) and on a phone 390 px wide (3,846 m/px, the layer alone). Heard
-// on a small speaker (above 300 Hz 0.006 RMS or more), under the music (0.02 or less over the whole range, a third of the
+// on a small speaker (above 300 Hz 0.003 RMS or more), under the music (0.01 or less over the whole range, a third of the
 // quietest music layer), nowhere near a clip, and dull: next to nothing above 3 kHz.
+// Read at the default volume since R316 (ADR-1225's addendum), where the game is what it was: each level half of the bar
+// it had at 100 % before, when the volume doubled the drive (0.006, 0.02, a peak of 0.3, 0.002 for three in contact).
 function farFront(m: number, engaged = 30): BattleHeard[] {
   const contacts = Array.from({ length: engaged }, (_, i) => ((i * 7) % 30) / 29);
   return Array.from({ length: 11 }, (_, i) => ({ now: 1000 + i * 1000, metresPerPx: m, kmAcross: 1500, engaged, paused: false, voices: [], contacts }));
@@ -253,27 +255,27 @@ test("sound: a front far off is heard on a small speaker and stays under the mus
   await open(page);
   const rows: string[] = [];
   for (const [name, m] of [['desk', 1071], ['phone', 3846]] as const) {
-    const r = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(m));
+    const r = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(m), VOLUME_DEFAULT] as const);
     const all = measure(r, 10);
     const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, 10).rms;
     const top = measure({ ...r, left: highpass(r.left, r.sampleRate, 3000) }, 10).rms;
     rows.push(`R312 far front at full, a ${name}'s cut (${m} m/px): peak ${all.peak.toFixed(3)}, rms ${all.rms.toFixed(4)}, above 300 Hz ${hi.toFixed(4)}, above 3 kHz ${top.toFixed(4)}`);
     writeWav(`far-front-${name}`, r);
-    expect(hi, name).toBeGreaterThanOrEqual(0.006);
-    expect(all.rms, name).toBeLessThanOrEqual(0.02);
-    expect(all.peak, name).toBeLessThan(0.3);
+    expect(hi, name).toBeGreaterThanOrEqual(0.003);
+    expect(all.rms, name).toBeLessThanOrEqual(0.01);
+    expect(all.peak, name).toBeLessThan(0.15);
     expect(top / hi, name).toBeLessThan(0.15);
   }
   // A small fight (three in contact) is fewer guns as loud each, and none in contact is silence.
-  const few = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(3846, 3));
-  const none = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(3846, 0));
+  const few = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(3846, 3), VOLUME_DEFAULT] as const);
+  const none = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(3846, 0), VOLUME_DEFAULT] as const);
   const fewHi = measure({ ...few, left: highpass(few.left, few.sampleRate, 300) }, 10).rms;
   rows.push(`R312 far front, three in contact on a phone: peak ${measure(few, 10).peak.toFixed(3)}, above 300 Hz ${fewHi.toFixed(4)}; none in contact: peak ${measure(none, 10).peak.toFixed(4)}`);
   process.stderr.write(rows.join('\n') + '\n');
   writeWav('far-front-phone-three', few);
-  expect(fewHi).toBeGreaterThan(0.002);
-  expect(measure(few, 10).peak).toBeLessThan(0.3);
-  expect(measure(none, 10).peak).toBeLessThan(0.0001);
+  expect(fewHi).toBeGreaterThan(0.001);
+  expect(measure(few, 10).peak).toBeLessThan(0.15);
+  expect(measure(none, 10).peak).toBeLessThan(0.00005);
 });
 
 test('sound: every interface sound is heard, short, under the news and never clips (R292b)', async ({ page }) => {
@@ -282,13 +284,15 @@ test('sound: every interface sound is heard, short, under the news and never cli
   const dir = process.env['SOUND_WAVS'];
   if (dir) mkdirSync(dir, { recursive: true });
   const rows: string[] = [];
+  // Read at the default volume since R316 (ADR-1225's addendum), where the game is what it was: each level half of the bar it
+  // had at 100 % before, when the volume doubled the drive (a peak of 0.3, 0.005), and its end read against half as well.
   for (const s of UI_SOUNDS) {
-    const r = await page.evaluate((u) => window.__warsim!.sound.renderUi(u), s);
-    const m = measure(r, notesSeconds(UI_NOTES[s]));
+    const r = await page.evaluate(([u, v]) => window.__warsim!.sound.renderUi(u, v), [s, VOLUME_DEFAULT] as const);
+    const m = measure(r, notesSeconds(UI_NOTES[s]), 0.0005);
     rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
     if (dir) writeFileSync(path.join(dir, `ui-${s}.wav`), wav(r));
-    expect(m.peak, s).toBeLessThan(0.3);
-    expect(m.rms, s).toBeGreaterThan(0.005);
+    expect(m.peak, s).toBeLessThan(0.15);
+    expect(m.rms, s).toBeGreaterThan(0.0025);
     // A press is over before the next can come: within 0.3 s, its echo with it, at most 0.6 s.
     expect(notesSeconds(UI_NOTES[s]), s).toBeLessThanOrEqual(0.3);
     expect(m.tail, s).toBeLessThanOrEqual(0.6);
@@ -506,6 +510,131 @@ test("sound: the news is heard over the close tank fight at three places in a ga
   for (const [what, share] of shares) expect(share, what).toBeGreaterThan(0.6);
 });
 
+// ROADMAP R316 (ADR-1225 (6), ADR-1226): one balance at every main volume. Until R316 the main volume stood before the
+// compressor, which holds a close fight and lets the music and the news through: from 100 % down to 25 % the music fell
+// 12.0 dB and the close tank fight 7.5 dB, so the fight was 14.0 dB over the war's music at the default (50 %), 15.2 dB at
+// 25 % and 10.7 dB at 100 %. The volume is now a gain after the compressor (`volumeGain`: −6, 0, +1, +2 dB at 25, 50, 75
+// and 100 %), the drive into it the default's: every step moves the music by the law and the fight with it (within
+// 0.25 dB: the limiter, after the volume, takes 0.13 dB of the fight at 100 %; the item's bar is 1 dB from step to step);
+// nothing clips at any step, and the fight is bent as little as R294 allows (under 2 % of its samples over the clip's knee,
+// at the play counts where it is bent the most of twenty-four); at the default everything is what it was. The limiter
+// stands after the volume and holds the fight's cracks above the default as it did at the old 100 % (peaks 0.889 to 0.899
+// there, 0.889 to 0.900 now; bar 0.92): with the volume after the limiter they were left to the clip, 0.95 to 0.96.
+const dB = (x: number): number => 20 * Math.log10(x);
+/** The RMS of a render's left from `from` s for `seconds`. */
+function rmsOver(r: Rendered, from: number, seconds: number): number {
+  const a = Math.round(from * r.sampleRate);
+  const b = Math.min(r.left.length, a + Math.round(seconds * r.sampleRate));
+  let e = 0;
+  for (let i = a; i < b; i++) e += r.left[i]! * r.left[i]!;
+  return Math.sqrt(e / Math.max(1, b - a));
+}
+const STEPS = VOLUME_DB.map(([v]) => v);
+/**
+ * The game before R316 at the default volume (185f282f, through these renders): the RMS of the music over 20 s at tension
+ * a half and 1, of the close tank fight over its 3 s, and of each cue alone and over the fight (its level alone times its
+ * share there), over its notes and half a second of its echo.
+ */
+const BEFORE_AT_DEFAULT = {
+  music: { half: 0.02976, full: 0.03627 },
+  fight: 0.18259,
+  alone: { nuke: 0.06569, war: 0.02218, death: 0.04385, capital: 0.03495, return: 0.02978, peace: 0.03017, town: 0.01117, air: 0.01896 },
+  over: { nuke: 0.06498, war: 0.02176, death: 0.04371, capital: 0.03492, return: 0.0295, peace: 0.03016, town: 0.01117, air: 0.01895 },
+} as const;
+
+test('sound: the main volume moves the music and a close tank fight alike, and nothing clips at any step (R316)', async ({ page }) => {
+  test.setTimeout(300_000);
+  await open(page);
+  const rows: string[] = [];
+  const music: number[] = [];
+  const fight: number[] = [];
+  for (const v of STEPS) {
+    const m = measure(await page.evaluate((vol) => window.__warsim!.sound.renderMusic(1, 20, null, 1, true, vol), v), 20);
+    expect(m.peak, `the music at ${v}`).toBeLessThan(0.99);
+    music.push(m.rms);
+    const peaks: number[] = [];
+    const bents: number[] = [];
+    // From play 0, and from the two of twenty-four places in a game's plays where the fight is bent the most.
+    for (const from of [0, 400, 1300]) {
+      const r = await page.evaluate(([l, f, vol]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f, false, vol), [tankFight(), from, v] as const);
+      const fm = measure(r, 3);
+      const all = [...r.left, ...r.right];
+      const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
+      expect(fm.peak, `the fight at ${v} from play ${from}`).toBeLessThan(0.92);
+      expect(bent, `the fight at ${v} from play ${from}`).toBeLessThan(0.02);
+      if (from === 0) fight.push(fm.rms);
+      peaks.push(fm.peak);
+      bents.push(bent);
+    }
+    const i = fight.length - 1;
+    rows.push(`R316 at ${v * 100} %: the war's music ${music[i]!.toFixed(5)} (${dB(music[i]!).toFixed(2)} dB), the close tank fight ${fight[i]!.toFixed(5)} (${dB(fight[i]!).toFixed(2)} dB), ${(dB(fight[i]!) - dB(music[i]!)).toFixed(2)} dB over it; the fight's peaks ${span(peaks, 3)}, ${span(bents, 2, 100)} % over the clip's knee`);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  const at = STEPS.indexOf(VOLUME_DEFAULT);
+  // The default is what it was.
+  expect(Math.abs(dB(music[at]!) - dB(BEFORE_AT_DEFAULT.music.full))).toBeLessThan(0.2);
+  expect(Math.abs(dB(fight[at]!) - dB(BEFORE_AT_DEFAULT.fight))).toBeLessThan(0.2);
+  const balance = dB(fight[at]!) - dB(music[at]!);
+  VOLUME_DB.forEach(([v, law], i) => {
+    // The music moves by the law, and the fight with it.
+    expect(Math.abs(dB(music[i]!) - dB(music[at]!) - law), `the music at ${v}`).toBeLessThan(0.05);
+    expect(Math.abs(dB(fight[i]!) - dB(music[i]!) - balance), `the balance at ${v}`).toBeLessThan(0.25);
+    if (i === 0) return;
+    // Louder at every step, the two within 1 dB of each other from one to the next (the item's bar).
+    expect(music[i]!, `the music at ${v}`).toBeGreaterThan(music[i - 1]!);
+    expect(fight[i]!, `the fight at ${v}`).toBeGreaterThan(fight[i - 1]!);
+    expect(Math.abs(dB(fight[i]! / fight[i - 1]!) - dB(music[i]! / music[i - 1]!)), `from ${STEPS[i - 1]} to ${v}`).toBeLessThan(1);
+  });
+});
+
+/** A cue alone and over the close tank fight at the main volume `v`: its level alone, and its share of it over the fight (R294's projection, against the cue alone placed where it is in the mix, as R315's). */
+async function newsOverFight(page: Page, cue: (typeof CUES)[number], v: number): Promise<{ alone: number; share: number; peak: number }> {
+  const alone = await page.evaluate(([c, vol]) => window.__warsim!.sound.renderBattleMix([], c, 1, 0, false, vol), [cue, v] as const);
+  const both = await page.evaluate(([l, c, vol]) => window.__warsim!.sound.renderBattleMix(l, c, 1, 0, false, vol), [tankFight(), cue, v] as const);
+  const under = await page.evaluate(([l, c, vol]) => window.__warsim!.sound.renderBattleMix(l, c, 1, 0, true, vol), [tankFight(), cue, v] as const);
+  // From 10 ms before the cue, over its notes and half a second of its echo.
+  const at = Math.round(0.99 * both.sampleRate);
+  const n = Math.min(alone.left.length, both.left.length, under.left.length, at + Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+  let dot = 0;
+  let self = 0;
+  for (let i = at; i < n; i++) {
+    dot += (both.left[i]! - under.left[i]!) * alone.left[i]!;
+    self += alone.left[i]! * alone.left[i]!;
+  }
+  return { alone: rmsOver(alone, 0.99, cueSeconds(cue) + 0.5), share: dot / self, peak: measure(both, 3).peak };
+}
+
+test('sound: at the default volume the music and the news are what they were, and the news is heard over the fight alike at every volume (R316)', async ({ page }) => {
+  test.setTimeout(300_000);
+  await open(page);
+  const rows: string[] = [];
+  const half = measure(await page.evaluate((vol) => window.__warsim!.sound.renderMusic(0.5, 20, null, 1, true, vol), VOLUME_DEFAULT), 20);
+  rows.push(`R316 at the default: the music at tension a half ${half.rms.toFixed(5)} (before ${BEFORE_AT_DEFAULT.music.half})`);
+  expect(Math.abs(dB(half.rms) - dB(BEFORE_AT_DEFAULT.music.half))).toBeLessThan(0.2);
+  const shares = new Map<string, number>();
+  for (const cue of CUES) {
+    const got = await newsOverFight(page, cue, VOLUME_DEFAULT);
+    shares.set(cue, got.share);
+    rows.push(`R316 at the default, ${cue}: alone ${got.alone.toFixed(5)} (before ${BEFORE_AT_DEFAULT.alone[cue]}), over the fight ${(got.alone * got.share).toFixed(5)} (before ${BEFORE_AT_DEFAULT.over[cue]}), ${(got.share * 100).toFixed(1)} % of its level alone`);
+    expect(Math.abs(dB(got.alone) - dB(BEFORE_AT_DEFAULT.alone[cue])), `${cue} alone`).toBeLessThan(0.2);
+    expect(Math.abs(dB(got.alone * got.share) - dB(BEFORE_AT_DEFAULT.over[cue])), `${cue} over the fight`).toBeLessThan(0.2);
+  }
+  // At the other volumes: the loudest of the news and the one that keeps the least of its level over the fight. Each moves by
+  // the law, keeps its share over the fight (R294's bar is 60 %) and stays under full scale.
+  for (const [v, law] of VOLUME_DB) {
+    if (v === VOLUME_DEFAULT) continue;
+    for (const cue of ['nuke', 'war'] as const) {
+      const got = await newsOverFight(page, cue, v);
+      rows.push(`R316 at ${v * 100} %, ${cue}: alone ${got.alone.toFixed(5)} (${(dB(got.alone) - dB(BEFORE_AT_DEFAULT.alone[cue])).toFixed(2)} dB against the default's), ${(got.share * 100).toFixed(1)} % of its level over the fight, the two peak ${got.peak.toFixed(3)}`);
+      expect(got.share, `${cue} at ${v}`).toBeGreaterThan(0.6);
+      expect(Math.abs(got.share - shares.get(cue)!), `${cue} at ${v}`).toBeLessThan(0.02);
+      expect(Math.abs(dB(got.alone) - dB(BEFORE_AT_DEFAULT.alone[cue]) - law), `${cue} at ${v}`).toBeLessThan(0.2);
+      expect(got.peak, `${cue} at ${v}`).toBeLessThan(0.99);
+    }
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
 // ROADMAP R297 (ADR-1220): the music. Each layer alone for 30 s through the whole graph at full volume: under full scale and
 // heard; the mix at tension 0, a half and 1 within a factor of 2 of one another in loudness (no jump as the world changes);
 // a cue of the news heard over it at 60 % or more of its level alone (the projection of R294's test).
@@ -657,15 +786,17 @@ test('sound: on a phone the music is heard above a phone speaker floor (R298)', 
   await open(page);
   const rows: string[] = [];
   const rms = (x: number[]): number => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+  // The levels at the default volume since R316 (ADR-1225's addendum), where the game is what it was: each half of the bar it
+  // had at 100 % before, when the volume doubled the drive (0.015 on a phone, 0.012 on a desk). The peak at 100 %.
   for (const t of [0, 0.5, 1]) {
-    const [desk, phone] = await Promise.all([false, true].map((p) => page.evaluate(([x, s, q]) => window.__warsim!.sound.renderMusic(x, s, null, 1, true, 1, q), [t, 20, p] as const)));
+    const [desk, phone, loud] = await Promise.all(([[false, VOLUME_DEFAULT], [true, VOLUME_DEFAULT], [true, 1]] as const).map(([p, v]) => page.evaluate(([x, s, vol, q]) => window.__warsim!.sound.renderMusic(x, s, null, 1, true, vol, q), [t, 20, v, p] as const)));
     // From 4 s: the layers faded in.
     const [d, f] = [desk!, phone!].map((r) => rms(highpass(r.left, r.sampleRate, 300).slice(r.sampleRate * 4)));
-    const peak = phone!.left.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    rows.push(`tension ${t}: above 300 Hz on a desk ${d!.toFixed(4)}, on a phone ${f!.toFixed(4)}; the phone's peak ${peak.toFixed(3)}`);
-    expect(f, `tension ${t}`).toBeGreaterThan(0.015);
-    // R306 (the user's: the war carried little on a desk's small speakers, 0.009 above 300 Hz): a desk's too, 0.012 or more.
-    expect(d, `tension ${t} on a desk`).toBeGreaterThan(0.012);
+    const peak = loud!.left.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    rows.push(`tension ${t}: above 300 Hz on a desk ${d!.toFixed(4)}, on a phone ${f!.toFixed(4)}; the phone's peak at 100 % ${peak.toFixed(3)}`);
+    expect(f, `tension ${t}`).toBeGreaterThan(0.0075);
+    // R306 (the user's: the war carried little on a desk's small speakers, 0.009 above 300 Hz at 100 %): a desk's too, 0.006 or more.
+    expect(d, `tension ${t} on a desk`).toBeGreaterThan(0.006);
     expect(f! / d!, `tension ${t}`).toBeGreaterThan(2);
     expect(peak, `tension ${t}`).toBeLessThan(0.99);
   }
@@ -677,6 +808,8 @@ test('sound: on a phone the music is heard above a phone speaker floor (R298)', 
 // and every phrase had them. Each section alone keeps the music's bars at every weight: R297's peak, R305's level at the
 // first volumes, R306's part above 300 Hz on a desk, R298's on a phone and its share of a desk's (twice: what the weight
 // may add above 300 Hz is bounded by it, ADR-1225's addendum); and no half minute is far from another in loudness.
+// The levels are read at the first volumes since R316 (ADR-1225's addendum), where the game is what it was: R306's and
+// R298's each half of the bar it had at 100 % before, when the volume doubled the drive (0.012, 0.015); the peaks at 100 %.
 test("sound: the war's music, each section at every weight, is heard and never clips; no half minute far from another (R314)", async ({ page }) => {
   test.setTimeout(600_000);
   await open(page);
@@ -696,17 +829,18 @@ test("sound: the war's music, each section at every weight, is heard and never c
       const what = `${section} (phrase ${k}) at weight ${weight}`;
       const desk = await render(10, 1, false, weight, k);
       const m = measure(desk, 10);
-      const above = rms(highpass(desk.left, desk.sampleRate, 300));
-      const quiet = measure(await render(10, 0.5, false, weight, k), 10);
-      const phone = await render(10, 1, true, weight, k);
+      const first = await render(10, VOLUME_DEFAULT, false, weight, k);
+      const quiet = measure(first, 10);
+      const above = rms(highpass(first.left, first.sampleRate, 300));
+      const phone = await render(10, VOLUME_DEFAULT, true, weight, k);
       const onPhone = rms(highpass(phone.left, phone.sampleRate, 300));
-      const phonePeak = measure(phone, 10).peak;
-      rows.push(`${what}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, at the first volumes ${quiet.rms.toFixed(4)}; above 300 Hz on a desk ${above.toFixed(4)}, on a phone ${onPhone.toFixed(4)} (${(onPhone / above).toFixed(2)} of the desk's; peak ${phonePeak.toFixed(3)})`);
+      const phonePeak = measure(await render(10, 1, true, weight, k), 10).peak;
+      rows.push(`${what}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, at the first volumes ${quiet.rms.toFixed(4)}; there above 300 Hz on a desk ${above.toFixed(4)}, on a phone ${onPhone.toFixed(4)} (${(onPhone / above).toFixed(2)} of the desk's; its peak at 100 % ${phonePeak.toFixed(3)})`);
       checks.push(() => {
         expect(m.peak, what).toBeLessThan(0.99);
         expect(quiet.rms, what).toBeGreaterThan(0.025);
-        expect(above, what).toBeGreaterThan(0.012);
-        expect(onPhone, what).toBeGreaterThan(0.015);
+        expect(above, what).toBeGreaterThan(0.006);
+        expect(onPhone, what).toBeGreaterThan(0.0075);
         expect(onPhone / above, what).toBeGreaterThan(2);
         expect(phonePeak, what).toBeLessThan(0.99);
       });
@@ -733,8 +867,9 @@ test("sound: the war's music, each section at every weight, is heard and never c
     }
     rows.push(`the war alone at weight ${weight}, phrases ${FROM} to ${FROM + 11} (${sections.map((x) => x[0]).join('')}): windows of 30 s ${windows.map((x) => x.toFixed(4)).join(' ')}; a phrase ${Math.min(...phrases).toFixed(4)} to ${Math.max(...phrases).toFixed(4)}`);
     checks.push(() => expect(Math.max(...windows) / Math.min(...windows), `the windows at weight ${weight}`).toBeLessThan(1.5));
-    // R305's level, phrase by phrase: twice the first volumes' 0.025 at the full volume.
-    checks.push(() => expect(Math.min(...phrases), `the quietest phrase at weight ${weight}`).toBeGreaterThan(0.05));
+    // R305's level, phrase by phrase: the first volumes' 0.025. A window is rendered at 100 % (its peak); the music is under
+    // what the limiter holds, so its level at the default is that less the volume's gain at 100 % (R316; before it, half).
+    checks.push(() => expect(Math.min(...phrases) / volumeGain(1), `the quietest phrase at weight ${weight}, at the first volumes`).toBeGreaterThan(0.025));
   }
   process.stderr.write(rows.join('\n') + '\n');
   for (const check of checks) check();
