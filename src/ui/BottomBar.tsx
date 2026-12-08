@@ -95,10 +95,10 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
   // middle; on a phone in the bar, in the user's order (ADR-763), where every button is in reach (PLAN 7.169).
   const speed = (
     <>
-    <button type="button" class="bar-btn bar-reserve" data-testid="pause-btn" data-reserve={paused ? t('bar.pause') : t('bar.resume')} aria-pressed={paused} onClick={onTogglePause}>
+    <button type="button" class="bar-btn bar-reserve" data-testid="pause-btn" data-own-sound data-reserve={paused ? t('bar.pause') : t('bar.resume')} aria-pressed={paused} onClick={onTogglePause}>
       {paused ? t('bar.resume') : t('bar.pause')}
     </button>
-    <button type="button" class="bar-btn" data-testid="speed-down" aria-label={t('bar.speedDown')} disabled={speedLevel === 0} onClick={() => onSpeed(speedLevel - 1)}>
+    <button type="button" class="bar-btn" data-testid="speed-down" data-own-sound aria-label={t('bar.speedDown')} disabled={speedLevel === 0} onClick={() => onSpeed(speedLevel - 1)}>
       −
     </button>
     <span class="bar-speed bar-reserve" data-testid="speed-label" data-level={speedLevel} data-reserve={speedLabels()}>
@@ -108,6 +108,7 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
       type="button"
       class="bar-btn"
       data-testid="speed-up"
+      data-own-sound
       aria-label={t('bar.speedUp')}
       disabled={speedLevel === SPEED_LEVELS.length - 1}
       onClick={() => onSpeed(speedLevel + 1)}

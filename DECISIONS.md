@@ -569,6 +569,68 @@ from AoC are tagged **[AoC-DEVIATION]**.
        the line was never met there. Not tried in a browser's own window.
     9. *No sample:* no sound is changed.
 
+- **Addendum (R321a, 8 December 2026): (10) as built, the clock's sounds.** The question's words: "Pause and the
+  speed keys make no sound and the title screen is silent. Adds small sounds for the keys, and the peace music on
+  the title after the first press." The item's: "a pause (a falling pair, a rising one to go on) and the speed's
+  tick, higher the faster." The title's music is R321b.
+  - Three interface sounds more (`UI_NOTES`). The pause: two soft notes falling a fourth, D5 to A4, 0.29 s. The
+    go: the same two rising. The speed's tick: one note of 0.09 s with its octave, at the pitch of the level the
+    speed is set to (`speedPitch`). They are asked for where the clock is changed (`Hud.togglePause`, and
+    `Hud.setSpeedLevel` when the level is another), so by key as by button, and are interface sounds in all else:
+    "Interface sounds" turns them off, a hidden page asks for none (R320), `uiAsked` records them.
+  - Measured through the game's graph at the default volume, the context warm (A-weighted, the loudest 0.37 s):
+    the pause −38.5 dB and the go −37.7 dB, between the select (−41.0) and the order (−34.3), by the click (−39.2)
+    and the refusal (−38.3); the tick −41.5 dB at the slowest, −38.1 dB at the default speed, −36.7 dB at Max.
+    Through a phone's speaker (a high-pass at 300 Hz) each is within 0.7 dB of that: none has a note under 440 Hz.
+    Against the war's music at full tension (the sound alone against the music alone around its notes, the median
+    of eight places in the music): the pause −2.2 dB, the go −1.2 dB, the tick −5.2 dB at the slowest, −1.9 dB at
+    the default speed and −0.5 dB at Max, where the older four stand from −4.9 dB (the select) to +2.1 dB (the
+    order).
+  - **Mine, not in the question's or the item's words:**
+    1. *Whoever pauses, the pause sounds.* Once the game has opened every pause and resume goes by `togglePause`
+       and every change of the speed by `setSpeedLevel` (read over `src`): Space, the bar's button, an alert's, the
+       time-lapse opening on a running game, a nuclear strike where the settings say so. So each sounds (the
+       time-lapse's in `soundUi1938`; the strike's by the same call, not run: there the pause comes with the
+       blast's cue). As the game opens its state is set, not changed (`?paused`, the stored pause and speed, a game
+       booted again after a lost WebGL context going on as it ran): no sound, read of the page as opened. With the
+       time-lapse open Space plays it and not the game: no sound of the clock's.
+    2. *One sound a press.* Every control clicks (R292b), by a listener that comes before the control's own. The
+       bar's pause, its two speed buttons and an alert's pause are marked to have their own sound alone
+       (`data-own-sound`), so a key and its button sound alike. The time-lapse's button is a control like any: its
+       click, with the pause under way, as a press that selects is a click and the select.
+    3. *Where they stand among the seven* (`UI_SOUNDS`; of two within 80 ms the second is heard only when it
+       stands before the first): refused, order, pause, go, select, speed, click. The four older ones as they
+       stood. So within 80 ms a pause after a go is heard and a go after a pause is not, and of two ticks the
+       first alone. No hand presses twice in 80 ms; a key held does (4).
+    4. *A key held repeats faster than the gap.* Run once by a probe (Chromium, the key's repeats sent 33 ms
+       apart and come 37 to 51 ms apart; a keyboard's own repeat not tried). Of the eight ticks of `.` held from
+       the slowest to Max four were asked for, the last of them the level's before Max; with the repeats about
+       32 ms apart four again, the last Max's. The bar shows the level. Space held paused and went on 31 times in
+       1.8 s, as it did in silence before, and asked for 17 sounds, 16 of them the pause: each pause is heard
+       and each go but the first held back (3). Neither is built for; the held Space is on the Found list.
+    5. *The notes.* The pause and the go are D and A, the home and the fifth of the music's two keys (D major at
+       peace, D minor at war). The tick climbs the four notes both keys share (A, D, E, G) from A4: a whole tone to
+       a fourth a level, the default speed an octave up, Max two (1,760 Hz). First written otherwise: the pair on
+       a fifth (E5 and A4, 0.1 s apart) and the tick up a major scale from C5, a ninth in all. That go was the
+       order's own figure an octave down (A to E, rising, nearly as fast); two of that scale's steps were a semitone and
+       three of its notes are in one of the music's keys only. Rewritten before the sample: a fourth, 0.13 s
+       apart, with no squelch, an octave under the order.
+    6. *The tick carries its pitch.* Its note falls to silence in 0.09 s, where a pitch could be lost: in a render
+       each level's tick is loudest at its own pitch by 16.5 dB at least over any other level's (`soundRender`'s
+       bar: 6 dB). At 0.06 s on the first scale the least was 6.1 dB.
+    7. *The tick and the select are of a kind*: a soft triangle with a high sine, the tick a steady note, the
+       select a glide up a fourth, and at the middle speeds in the same octave. Not told apart by a measure: put
+       side by side in the sample for the user's ear.
+    8. *A little louder the faster*: 4.8 dB from the slowest to Max, A-weighted. The notes are the same at every
+       level; the ear hears the higher ones better. Left so.
+    9. *Space with a control in focus* (after a press of the bar): in Chromium it pauses once and presses nothing,
+       one sound. Read once by a probe; the browser case presses its keys so, after a button. *The first key on a
+       page opened by its address* sounds as well: by a probe, Space alone there made the audio in that press and
+       its go was played (`uiSounded` 1), and the `.` after it.
+    10. *The samples* (`.cache/soundReview/`, five): the pause and the go; the nine levels up and down; each beside
+        what it could be taken for (the go by an order and a selection, the pause by a refusal, the tick by a click
+        and a selection); over the war's music; and as a phone plays them.
+
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 
 - **Context.** The user: "can we add an option to also turn off the event cues? I'm trying to listen to just the music…

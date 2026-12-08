@@ -397,11 +397,17 @@ export class Hud {
     this.sim.setPaused(this.paused.value);
   }
 
+  /** The speed was set to another level, the game was paused or went on (R321a: main wires them to the interface's sounds). */
+  onSpeedLevel: (level: number) => void = () => {};
+  onPaused: (paused: boolean) => void = () => {};
+
   setSpeedLevel(level: number): void {
     const l = clampSpeedLevel(level);
+    const was = this.speedLevel.value;
     this.speedLevel.value = l;
     store(KEY_LEVEL, String(l));
     this.sim.setSpeed(speedOfLevel(l));
+    if (l !== was) this.onSpeedLevel(l);
   }
 
   /** Map editor (PLAN 1.35): open, its settings and a started line's first point. */
@@ -882,6 +888,7 @@ export class Hud {
     this.paused.value = !this.paused.value;
     store(KEY_PAUSED, this.paused.value ? '1' : '0');
     this.sim.setPaused(this.paused.value);
+    this.onPaused(this.paused.value);
   }
 
   /** Space = pause, `,` = slower, `.` = faster. Ignored while typing in a form field. */

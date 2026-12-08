@@ -2426,6 +2426,12 @@ builds).
   whole range at every play (a play's detune moves a bell against the room's echo, the peace's up to the blast's level there).
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
+  The clock's own (R321a, ADR-1225 (10)): the game paused is two soft notes falling a fourth and the game going on the
+  same two rising, whoever paused it (Space, the bar's button, an alert's, a strike's pause, the time-lapse opening); a
+  change of the speed is one tick at its level's pitch (`speedPitch`: A4 at the slowest, a level a step up A, D, E and
+  G, two octaves up at Max; `uiPitch` records it), none where the level does not change and none as the game opens
+  (its state is set, not changed). By key as by button; the pause's and the speed's buttons have that sound alone,
+  with no click beside it (`data-own-sound`).
   From a hidden page (a tab behind another; R320, ADR-1225 (9)) no cue, no call and no interface sound is asked for and
   no pace drawn on, as with the sounds off; what came then counts as heard and as told, so the page shown again is
   silent about what it missed and sounds the next new row. A cue begun before the page was hidden rings out.

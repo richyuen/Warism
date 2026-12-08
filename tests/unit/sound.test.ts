@@ -33,7 +33,8 @@ import {
   rumbleOf,
   type BattleHeard,
   type Note,
-  CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
+  CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, SPEED_STEPS, speedPitch, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue, type UiSound } from '../../src/shared/sound';
+import { SPEED_LEVELS } from '../../src/shared/speed';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
 import { Weapon } from '../../src/shared/unitLooks';
@@ -932,6 +933,102 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.muted = true;
     sound.ui('click');
     expect(sound.uiAsked.length).toBe(3);
+  });
+
+  // ROADMAP R321a (ADR-1225 (10)): the clock's own sounds. Pause and the speed changed, by key as by button, with no
+  // sound of their own. Now the pause (a falling pair), the go (the same pair rising) and the speed's tick, higher the
+  // faster.
+  it("the pause falls and the go rises on the same two notes; the speed's tick is higher at each of the nine levels, at its pitch on the context (R321a)", () => {
+    // Louder ones first, the four older sounds in their order; the pause and the go before the select and the click (a
+    // press that pauses, the time-lapse's button, is the pause), the tick before the click.
+    expect(UI_SOUNDS.filter((u) => u !== 'pause' && u !== 'go' && u !== 'speed')).toEqual(['refused', 'order', 'select', 'click']);
+    const rank = (u: UiSound): number => UI_SOUNDS.indexOf(u);
+    for (const u of ['pause', 'go'] as const) {
+      expect(rank(u), u).toBeGreaterThan(rank('order'));
+      expect(rank(u), u).toBeLessThan(rank('select'));
+    }
+    expect(rank('speed')).toBeLessThan(rank('click'));
+
+    // The pause falls a fourth, the go rises one: the same two notes, one the other backwards, the second after the first.
+    const [p1, p2] = UI_NOTES.pause as [Note, Note];
+    const [g1, g2] = UI_NOTES.go as [Note, Note];
+    expect([UI_NOTES.pause.length, UI_NOTES.go.length]).toEqual([2, 2]);
+    expect(p2.hz).toBeLessThan(p1.hz);
+    expect(g2.hz).toBeGreaterThan(g1.hz);
+    expect(p1.hz / p2.hz).toBeCloseTo(4 / 3, 2);
+    expect([g1.hz, g2.hz]).toEqual([p2.hz, p1.hz]);
+    for (const [a, b] of [[p1, p2], [g1, g2]] as const) {
+      expect(b.at).toBeGreaterThanOrEqual(a.at + a.dur);
+      expect([b.wave, b.dur, b.gain, b.at]).toEqual([UI_NOTES.pause[1]!.wave, UI_NOTES.pause[1]!.dur, UI_NOTES.pause[1]!.gain, UI_NOTES.pause[1]!.at]);
+    }
+
+    // The tick: a pitch a level, each a whole tone at least over the one before (the ear tells them) and a fourth at
+    // most, from the notes as written at the slowest to two octaves up at Max. A level out of range: the nearest's.
+    expect(SPEED_STEPS.length).toBe(SPEED_LEVELS.length);
+    const pitches = SPEED_LEVELS.map((_, l) => speedPitch(l));
+    expect(pitches[0]).toBe(1);
+    for (let l = 1; l < pitches.length; l++) {
+      const semitones = 12 * Math.log2(pitches[l]! / pitches[l - 1]!);
+      expect(semitones, `level ${l}`).toBeGreaterThanOrEqual(2 - 1e-9);
+      expect(semitones, `level ${l}`).toBeLessThanOrEqual(5 + 1e-9);
+    }
+    const top = pitches.at(-1)!;
+    expect(top).toBeCloseTo(4, 9);
+    expect([speedPitch(-3), speedPitch(99), speedPitch(3.4)]).toEqual([1, top, pitches[3]]);
+
+    // Asked at a level's pitch, every note of the tick is that much higher on the context, and the pitch is on record;
+    // a sound asked plainly is as written again.
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    for (const l of [0, 4, SPEED_LEVELS.length - 1]) {
+      const from = made.oscillators.length;
+      t += 1;
+      sound.ui('speed', pitches[l]!);
+      expect(sound.uiPitch).toBe(pitches[l]);
+      const hz = made.oscillators.slice(from).map((o) => o.hz);
+      expect(hz.length).toBe(UI_NOTES.speed.length);
+      hz.forEach((v, i) => expect(v, `level ${l}`).toBeCloseTo(UI_NOTES.speed[i]!.hz * pitches[l]!, 6));
+    }
+    t += 1;
+    const plain = made.oscillators.length;
+    sound.ui('pause');
+    expect(sound.uiPitch).toBe(1);
+    expect(made.oscillators.slice(plain).map((o) => o.hz)).toEqual(UI_NOTES.pause.map((n) => n.hz));
+
+    // The gap is every interface sound's: of two ticks within it one (a key held repeats faster), the next after it; a
+    // pause within it of a press's click is heard, a click within it of a pause or of a tick is not.
+    t += 1;
+    const n0 = sound.uiAsked.length;
+    sound.ui('speed', pitches[1]!);
+    t += UI_GAP / 2;
+    sound.ui('speed', pitches[2]!);
+    expect(sound.uiAsked.slice(n0)).toEqual(['speed']);
+    expect(sound.uiPitch).toBe(pitches[1]);
+    t += UI_GAP;
+    sound.ui('speed', pitches[3]!);
+    expect(sound.uiAsked.slice(n0)).toEqual(['speed', 'speed']);
+    expect(sound.uiPitch).toBe(pitches[3]);
+    sound.ui('click');
+    t += 1;
+    sound.ui('click');
+    sound.ui('pause');
+    sound.ui('click');
+    expect(sound.uiAsked.slice(n0)).toEqual(['speed', 'speed', 'click', 'pause']);
+    // The news's record is not theirs; turned off, none of the three.
+    expect(sound.asked).toEqual([]);
+    expect(sound.sounded).toBe(0);
+    t += 1;
+    const asked = sound.uiAsked.length;
+    const sources = made.oscillators.length;
+    sound.uiOn = false;
+    sound.ui('pause');
+    t += 1;
+    sound.ui('go');
+    t += 1;
+    sound.ui('speed', top);
+    expect([sound.uiAsked.length, made.oscillators.length]).toEqual([asked, sources]);
   });
 
   // ROADMAP R292c: the battles in view.

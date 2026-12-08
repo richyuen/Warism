@@ -440,8 +440,10 @@ export function volumeGain(volume: number): number {
  * The interface's sounds (ROADMAP R292b), on a channel of their own the settings can turn off: a press of a button, a
  * formation or nation selected, an order given, an order refused. Short and quiet under the news; the louder first:
  * of two within `UI_GAP` seconds the second is heard only when it is louder (a press that selects is the select).
+ * The clock's own (R321a, ADR-1225 (10), the user's "Pause, speed, title sounds"): the game paused, the game going on,
+ * and the speed changed, by key as by button.
  */
-export const UI_SOUNDS = ['refused', 'order', 'select', 'click'] as const;
+export const UI_SOUNDS = ['refused', 'order', 'pause', 'go', 'select', 'speed', 'click'] as const;
 export type UiSound = (typeof UI_SOUNDS)[number];
 export const UI_GAP = 0.08;
 
@@ -449,7 +451,12 @@ export const UI_GAP = 0.08;
  * - refused: two low buzzes falling a semitone, a filtered square;
  * - order: a radio's acknowledgement, two quick rising blips and a squelch of noise;
  * - select: a soft rising tick;
- * - click: a short tick of filtered noise and a high pip.
+ * - click: a short tick of filtered noise and a high pip;
+ * - pause: two soft notes falling a fourth (D5 to A4, the home and the fifth of the music's key), a clock set down; go:
+ *   the same two rising. An octave under the order's blips and half as fast, with no squelch; an octave and a half
+ *   over the refusal's buzzes and soft where they rasp;
+ * - speed: one tick, at the pitch of the speed it is set to (`speedPitch`; A4 at the slowest): a steady note where the
+ *   select glides up.
  */
 export const UI_NOTES: Readonly<Record<UiSound, readonly Note[]>> = {
   refused: [
@@ -469,7 +476,30 @@ export const UI_NOTES: Readonly<Record<UiSound, readonly Note[]>> = {
     { wave: 'noise', hz: 3200, at: 0, dur: 0.035, gain: 0.7, filter: 'bandpass', q: 1.5, attack: 0.001 },
     { wave: 'sine', hz: 1800, at: 0, dur: 0.035, gain: 0.2, attack: 0.001 },
   ],
+  pause: [
+    { wave: 'triangle', hz: 587.33, at: 0, dur: 0.12, gain: 0.3, attack: 0.004 },
+    { wave: 'triangle', hz: 440, at: 0.13, dur: 0.16, gain: 0.3, attack: 0.004 },
+  ],
+  go: [
+    { wave: 'triangle', hz: 440, at: 0, dur: 0.12, gain: 0.3, attack: 0.004 },
+    { wave: 'triangle', hz: 587.33, at: 0.13, dur: 0.16, gain: 0.3, attack: 0.004 },
+  ],
+  speed: [
+    { wave: 'triangle', hz: 440, at: 0, dur: 0.09, gain: 0.3, attack: 0.002 },
+    { wave: 'sine', hz: 880, at: 0, dur: 0.035, gain: 0.1, attack: 0.001 },
+  ],
 };
+
+/**
+ * The speed's tick is higher the faster (R321a): a level a step up the four notes the music's two keys share (D major
+ * at peace, D minor at war: A, D, E and G), a whole tone at least and a fourth at most between two levels, so the nine
+ * end two octaves up (semitones over the slowest; as many as `SPEED_LEVELS`).
+ */
+export const SPEED_STEPS: readonly number[] = [0, 5, 7, 10, 12, 17, 19, 22, 24];
+export function speedPitch(level: number): number {
+  const l = Math.min(SPEED_STEPS.length - 1, Math.max(0, Math.round(level)));
+  return Math.pow(2, SPEED_STEPS[l]! / 12);
+}
 
 /** Whether interface sound `s` sounds at `now` (seconds) after `last` at `lastAt`. */
 export function uiSounds(s: UiSound, now: number, last: UiSound | null, lastAt: number): boolean {

@@ -16,7 +16,7 @@ export function PlayerAlerts({ alerts, paused, onShow, onPause, onClose }: { ale
           <button type="button" class="god-btn" data-testid="player-alert-show" onClick={() => onShow(a.row)}>
             {t('alert.show')}
           </button>
-          <button type="button" class="god-btn" data-testid="player-alert-pause" onClick={onPause}>
+          <button type="button" class="god-btn" data-testid="player-alert-pause" data-own-sound onClick={onPause}>
             {t(paused ? 'bar.resume' : 'bar.pause')}
           </button>
           <button type="button" class="nuke-close" data-testid="player-alert-close" aria-label={t('nuke.close')} onClick={() => onClose(a.row)}>

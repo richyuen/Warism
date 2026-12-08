@@ -412,6 +412,8 @@ export class Sound {
   /** The interface's sounds asked for, the newest last, and how many reached the context (R292b). */
   readonly uiAsked: UiSound[] = [];
   uiSounded = 0;
+  /** The pitch the last of them was asked at (R321a: the speed's tick at its level's; the others as written, 1). */
+  uiPitch = 1;
   /** The interface's sounds are heard (R292b; the settings' "Interface sounds"). */
   uiOn = true;
   /** How many battle voices were given to the context (R292c). */
@@ -587,9 +589,9 @@ export class Sound {
     return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch, 0, warm, volume);
   }
 
-  /** An interface sound rendered so (R292b). */
-  renderUi(s: UiSound, volume = 1): Promise<Rendered> {
-    return renderOffline(UI_NOTES[s], UI_WET, 44100, 1, 0, false, volume);
+  /** An interface sound rendered so (R292b), at `pitch` (R321a: the speed's tick at a level's). */
+  renderUi(s: UiSound, volume = 1, pitch = 1): Promise<Rendered> {
+    return renderOffline(UI_NOTES[s], UI_WET, 44100, pitch, 0, false, volume);
   }
 
   /** The call rendered so (R318); `warm`: as the game plays it. */
@@ -767,9 +769,10 @@ export class Sound {
 
   /**
    * An interface sound (R292b): a press, a selection, an order, a refusal. Not the news's: neither `asked` nor
-   * `sounded` counts it. Of two within `UI_GAP` the second only when louder. None from a hidden page (R320).
+   * `sounded` counts it. Of two within `UI_GAP` the second only when louder. None from a hidden page (R320). `pitch`:
+   * its notes that much higher (R321a: the speed's tick).
    */
-  ui(s: UiSound): void {
+  ui(s: UiSound, pitch = 1): void {
     if (this.effectsOff || !this.uiOn || this.hidden) return;
     const now = this.clock();
     if (!uiSounds(s, now, this.lastUi, this.lastUiAt)) return;
@@ -777,9 +780,10 @@ export class Sound {
     this.lastUiAt = now;
     this.uiAsked.push(s);
     if (this.uiAsked.length > ASKED_KEPT) this.uiAsked.shift();
+    this.uiPitch = pitch;
     const bus = this.bus;
     if (!bus || bus.ctx.state !== 'running') return;
-    playNotes(bus, UI_NOTES[s], bus.ctx.currentTime + 0.005, bus.ui, UI_WET);
+    playNotes(bus, UI_NOTES[s], bus.ctx.currentTime + 0.005, bus.ui, UI_WET, pitch);
     this.uiSounded++;
   }
 

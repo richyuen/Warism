@@ -671,11 +671,37 @@ a sound's notes at full volume, as `soundRender` reads it.
     drawn on; a cue already begun rings out; nothing done at the page shown; the interface's own line; the forced
     flag and its control; a real background tab still untried (the app's browser pane does not hide one); no
     sample.
-- [ ] R321a **Pause and the speed heard** (the review's 12). Pause and the speed change by key or button with no sound
+- [x] R321a **Pause and the speed heard** (the review's 12). Pause and the speed change by key or button with no sound
   of their own. Two interface sounds: a pause (a falling pair, a rising one to go on) and the speed's tick, higher the
   faster. AT: `soundUi1938`: Space twice asks for the pause and the go; each speed key and button for the tick, its
   pitch rising over the nine levels; none with "Interface sounds" off; `soundRender`: their bars as every interface
   sound's.
+  - Done: three interface sounds more (`UI_NOTES`): the pause (two soft notes falling a fourth, D5 to A4), the go
+    (the same two rising) and the speed's tick (one note at its level's pitch, `speedPitch`: A4 at the slowest, a
+    level a step up A, D, E and G, two octaves up at Max). Asked for where the clock is changed (`Hud.togglePause`;
+    `Hud.setSpeedLevel` when the level is another), so by key as by button; the bar's pause and speed buttons and
+    an alert's pause have that sound alone (`data-own-sound`). `sound.test.ts` (34; 1 new): the pause falls and the
+    go rises on the same two notes, the second after the first; nine pitches, each a whole tone to a fourth over
+    the one before, a level out of range the nearest's; the tick's notes at its pitch on the context and the pitch
+    on record; the gap's rule for them; none turned off. Red under each of fourteen mutations. `soundUi1938` (4; 1
+    new): the game as it opens asks for none; Space is the go and then the pause (it opens paused) and the bar's
+    button the same with no click beside it; `,`, `.` and the two buttons a tick a level at the level's pitch,
+    each higher than the one below, none at either end of the range; an alert's pause the same sound alone; the
+    time-lapse opening the pause with its button's click, and Space there no sound of the clock's; with
+    "Interface sounds" off none, on again the tick. Red under each of fourteen mutations. `soundRender` (24; 1
+    new): the three within every interface sound's bars, and the tick at each of the nine levels within them and
+    loudest at its own pitch by 16.5 dB at least over any other level's (bar 6 dB); red with the render at one
+    pitch. By hand with them: `sound1938`, `newsForPlayer1938`, `soundNews1938`, `soundBattle1938`, `music1938`,
+    `contextLost1938`, `nukeInterceptTold1938`, `maxLoop1938`, the three `nukeAlert` specs and the eight that
+    press the pause or the speed's controls (`speed.spec`, `timeLapse1938`, `settings1938`, `ticker1938`,
+    `chromeCover1938`, `godMove1938`, `phoneLayout1938`, `worldBuilding1938`), 107 of 107. Mine, not in the
+    item's words (ADR-1225's addendum, ten points): whoever pauses, the pause sounds (the time-lapse, a strike's
+    pause), and the game as it opens makes none; one sound a press; where the three stand among the seven and
+    what the gap of 80 ms does to them; a key held repeats faster than the gap (by a probe: four of eight ticks
+    asked for, and a held Space a rattle of pauses); the notes, in the music's keys, written twice (the first go
+    was the order's figure an octave down); the tick's length and its pitch's bar; the tick and the select of a
+    kind; a little louder the faster; Space with a control in focus, and the first key on a fresh page, sound;
+    the samples.
 - [ ] R321b **Music on the title screen** (the review's 12; the user's pick). The title is silent. The peace layer
   there once the browser lets the page sound (a press on the title that starts no game, or at once where it lets it),
   at the settings' main and music volumes, let go as a game opens. AT (`music1938` or `title.spec.ts`): after a press
@@ -690,6 +716,13 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **A held Space pauses and resumes at the key's repeat rate** (run at R321a by a probe, 8 December 2026; since
+  PLAN 1.8 of 2 October, in every release): `Hud.installKeys` takes each repeat of a held key as a press, so Space
+  held toggles the pause at the key's rate (31 times in 1.8 s with the repeats sent 33 ms apart in Chromium; a
+  keyboard's own repeat not tried) and leaves the game in either state. Since R321a it is heard: 16 pauses in that
+  time, each go but the first held back by the gap of two interface sounds. A held `.` or `,` runs to the end of the
+  range, which may be wanted. Cost as guessed: small (Space passes over `KeyboardEvent.repeat`; a case in
+  `speed.spec.ts`).
 - **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1 December,
   in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing on its
   border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose nation

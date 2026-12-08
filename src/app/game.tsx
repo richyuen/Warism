@@ -18,7 +18,7 @@ import { screenshotLabel } from './screenshotLabel';
 import { SimClient } from './simClient';
 import { Sound } from './sound';
 import { newStrikes, nextAlerts } from '../shared/nukeAlert';
-import type { Heard } from '../shared/sound';
+import { speedPitch, type Heard } from '../shared/sound';
 import { installTestApi } from './testApi';
 import { MAP_MODES } from '../shared/mapModes';
 import { CENTRE_PANELS, parseViewAfterLoss, VIEW_AFTER_LOSS, type ViewAfterLoss } from './viewAfterLoss';
@@ -411,11 +411,17 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     sound.onStats(m);
   });
   // The interface's sounds (ROADMAP R292b): a press of a control, an order of a formation or a wing sent, a refusal
-  // told, a formation or nation selected, or more of the played nation's formations.
+  // told, a formation or nation selected, or more of the played nation's formations. A control with a sound of its own
+  // (`data-own-sound`: pause and the speed, R321a) has that alone: this listener is before the control's own, so a
+  // click here would be heard before it.
   window.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target.closest(PRESSED) : null;
-    if (el && !(el as HTMLButtonElement).disabled) sound.ui('click');
+    if (el && !(el as HTMLButtonElement).disabled && !el.hasAttribute('data-own-sound')) sound.ui('click');
   }, { capture: true });
+  // Pause and the speed heard (R321a), by key as by button: the game paused or going on, whoever paused it (a strike's
+  // pause, the time-lapse opening), and the speed's tick at the pitch of the level it was set to.
+  hud.onPaused = (paused) => sound.ui(paused ? 'pause' : 'go');
+  hud.onSpeedLevel = (level) => sound.ui('speed', speedPitch(level));
   sim.onCommands((cmds) => {
     if (cmds.some((c) => ORDER_KINDS.has(c.kind))) sound.ui('order');
   });

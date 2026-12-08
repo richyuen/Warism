@@ -826,3 +826,65 @@
 - No sample for the user: no sound is changed.
 - The gate, started pinned: green. Unit 64 of 64 in 3 files, no sim input changed (the pin not run), the changed
   spec (`sound1938`) 3 of 3 in 56 s.
+
+## 2026-12-08 — R321a: pause and the speed heard (ADR-1225's addendum)
+
+- Pause and the speed changed with no sound of their own: the bar's buttons clicked as any control, the keys were
+  silent. Now the game paused is two soft notes falling a fourth, the game going on the same two rising, and a
+  change of the speed one tick at its level's pitch, two octaves from the slowest to Max. By key as by button.
+- Settled before the code (the advisor): hooked where the clock is changed (`Hud.togglePause`, and
+  `Hud.setSpeedLevel` when the level is another), not on the signals, which the game sets as it opens; one sound a
+  press (the four buttons marked `data-own-sound`, the click's listener passes them by); the pitch a parameter of
+  `Sound.ui` and `renderUi`, on record as `uiPitch`.
+- The sounds were written twice. First the pair on a fifth (E5 and A4, 0.1 s apart) and the tick up a major scale
+  from C5 (0.06 s a tick). Read beside the older four, that go was the order's own figure an octave down (A to E,
+  rising, nearly as fast), and the scale had two steps of a semitone and three notes in one of the music's keys
+  only. Now the pair is D5 and A4 (the home and the fifth of D major and D minor), 0.13 s apart, and the tick climbs
+  A, D, E and G from A4, 0.09 s a tick.
+- Measures (scratch; the game's graph at the default volume, warm; A-weighted over the loudest 0.37 s): the pause
+  −38.5 dB, the go −37.7 dB; the tick −41.5 dB at the slowest, −38.1 dB at the default speed, −36.7 dB at Max; beside
+  the click −39.2, the select −41.0, the refusal −38.3 and the order −34.3 dB. Through a phone's speaker each within
+  0.7 dB. Against the war's music at full tension (the sound alone against the music alone, the median of eight
+  places): the pause −2.2 dB, the go −1.2 dB, the tick −5.2, −1.9 and −0.5 dB at the slowest, the default and Max;
+  the older four −4.9 dB (the select) to +2.1 dB (the order).
+- `tests/unit/sound.test.ts` (34; 1 new). Fourteen mutations, each red in the new case alone (the pause rising and
+  the go falling; the pitch not played; every level one pitch; the pitch not recorded; a plain sound keeping the
+  last pitch; the tick after the click, the pause after the select and before the refusal among the seven; eight
+  steps for nine levels; a step of a semitone; Max lower than the level before; a level out of range; the go a
+  chord; the pause falling a semitone).
+- `tests/e2e/soundUi1938.spec.ts` (4; 1 new). Fourteen mutations, each red (the pause and the go swapped; a click
+  beside each; the pause not wired, in the game and in the hud; the tick at one pitch; the tick not wired; a tick
+  at the end of the range; the level before told; each of the four buttons clicking too; the opening telling the
+  clock; the time-lapse pausing by the signal).
+- `tests/e2e/soundRender.spec.ts` (24; 1 new): the tick at each of the nine levels within every interface
+  sound's bars (cold, as the spec reads them: peaks 0.019 to 0.020, 0.0039 to 0.0040 RMS, ends 0.21 to 0.29 s) and
+  loudest at its own pitch by 16.5 to 27.8 dB over any other level's; red with the render at one pitch (−27.3 dB).
+  The pause and the go in the loop over `UI_SOUNDS`: peaks 0.102, 0.0122 and 0.0123 RMS, ends 0.45 and 0.36 s.
+- Probes, not kept (Chromium). Space with a bar's button in focus pauses once and presses nothing, one sound; the
+  browser case presses its keys after a button. The first key on a page opened by its address: Space alone made
+  the audio in that press and its go was played (`uiSounded` 1), and the `.` after it. A key held (the repeats sent
+  33 ms apart, come 37 to 51 ms apart; a keyboard's own repeat not tried): of the eight ticks of `.` from the
+  slowest to Max four were asked for, the last the level's before Max (with the repeats about 32 ms apart four, the
+  last Max's); Space held toggled the pause 31 times in 1.8 s and asked for 17 sounds, 16 of them the pause.
+- Who pauses, read over `src` (the advisor): once the game has opened every pause and resume goes by
+  `togglePause` and every change of the speed by `setSpeedLevel`; the opening sets the state (`?paused`, the stored
+  pause and speed, a game booted again after a lost WebGL context).
+- The loudness figures above are of the source's own notes (the harness built again on the last code, 3 % in the
+  room as `UI_WET`); the candidates' read the same.
+- By hand, started pinned, on the last code: `soundUi1938` and `soundRender` with `sound1938`, `newsForPlayer1938`,
+  `soundNews1938`, `soundBattle1938`, `music1938`, `contextLost1938`, `nukeInterceptTold1938`, `maxLoop1938`,
+  `nukeAlert1938`, `nukeAlertPhone1938`, `nukeAlertTwo1938`, and the specs that press the pause or the speed's
+  controls (`speed.spec`, `timeLapse1938`, `settings1938`, `ticker1938`, `chromeCover1938`, `godMove1938`,
+  `phoneLayout1938`, `worldBuilding1938`): 107 of 107 in 6.0 min. The opening's assertion went in after that run:
+  `soundUi1938` again alone, 4 of 4, with typecheck, ESLint and the unit tests related to the six sources and
+  `specRefs.test.ts`, 126 of 126 in 12 files.
+- Samples for the user, sent before the commit (`.cache/soundReview/`): `R321a-1-the-pause-then-the-go-twice`,
+  `R321a-2-the-speed-up-the-nine-levels-and-down-again`, `R321a-3-beside-their-neighbours-…`,
+  `R321a-4-in-the-game-over-the-wars-music-…`, `R321a-5-the-pause-the-go-and-the-speed-as-a-phone-plays-them`.
+- Found in passing, on ROADMAP's list: a held Space pauses and resumes at the key's repeat rate (since PLAN 1.8),
+  and is now heard doing it.
+- The gate, started pinned: green. Unit 126 of 126 in 12 files, the pin of seed 99 as it was, the two changed specs
+  (`soundRender`, `soundUi1938`) 27 of 28 in 4.3 min and the 28th green with its file alone (24 of 24 in 13.7 min):
+  the new render case was red in the run before any of its assertions, its page's game not up within the 60 s of
+  the spec's `open`. Run again as the gate ran them: 28 of 28 in 4.2 min, that case in 5 s. Not repeated; the cause
+  was not found.

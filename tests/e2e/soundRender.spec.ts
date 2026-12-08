@@ -6,7 +6,8 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
+import { SPEED_LEVELS } from '../../src/shared/speed';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -364,6 +365,45 @@ test('sound: every interface sound is heard, short, under the news and never cli
     // A press is over before the next can come: within 0.3 s, its echo with it, at most 0.6 s.
     expect(notesSeconds(UI_NOTES[s]), s).toBeLessThanOrEqual(0.3);
     expect(m.tail, s).toBeLessThanOrEqual(0.6);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R321a (ADR-1225 (10)): the speed's tick is played at its level's pitch, up to two octaves over its notes as
+// written, and the loop above reads it as written alone. Every level's tick within every interface sound's bars, and
+// the pitch in what is rendered, not in a record of it: of the nine levels' pitches a tick is loudest at its own, by 6 dB
+// over any other's.
+test("sound: the speed's tick at each of the nine levels is within the interface sounds' bars and carries its level's pitch (R321a)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) mkdirSync(dir, { recursive: true });
+  const pitches = SPEED_LEVELS.map((_, l) => speedPitch(l));
+  const body = UI_NOTES.speed[0]!;
+  /** The power of a render's left at `hz` over its first 0.15 s (Goertzel). */
+  const powerAt = (r: Rendered, hz: number): number => {
+    const n = Math.min(r.left.length, Math.round(0.15 * r.sampleRate));
+    const w = (2 * Math.PI * hz) / r.sampleRate;
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < n; i++) {
+      re += r.left[i]! * Math.cos(w * i);
+      im -= r.left[i]! * Math.sin(w * i);
+    }
+    return (re * re + im * im) / (n * n);
+  };
+  const rows: string[] = [];
+  for (let l = 0; l < pitches.length; l++) {
+    const r = await page.evaluate(([v, p]) => window.__warsim!.sound.renderUi('speed', v, p), [VOLUME_DEFAULT, pitches[l]!] as const);
+    const m = measure(r, notesSeconds(UI_NOTES.speed), 0.0005);
+    const powers = pitches.map((p) => powerAt(r, body.hz * p));
+    const over = 10 * Math.log10(powers[l]! / Math.max(...powers.filter((_, k) => k !== l)));
+    rows.push(`speed at level ${l} (${(body.hz * pitches[l]!).toFixed(0)} Hz): peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s, its pitch ${over.toFixed(1)} dB over any other level's`);
+    if (dir) writeFileSync(path.join(dir, `ui-speed-${l}.wav`), wav(r));
+    expect(m.peak, `level ${l}`).toBeLessThan(0.15);
+    expect(m.rms, `level ${l}`).toBeGreaterThan(0.0025);
+    expect(m.tail, `level ${l}`).toBeLessThanOrEqual(0.6);
+    expect(over, `level ${l}`).toBeGreaterThanOrEqual(6);
   }
   process.stderr.write(rows.join('\n') + '\n');
 });
