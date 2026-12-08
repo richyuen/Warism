@@ -33,6 +33,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Bars.** A bar that a corrected figure misses (R324 and R325 move every figure of `soundRender` a little; R296's ring
   reads exactly its half second warm) is met by the sound or put to the user as proposed: none moves in passing.
 
+- **Addendum (R322, 8 December 2026): the speed's keys still repeat. Mine.** The entry said of a held `.` or `,`,
+  which runs to the end of the range, "which may be wanted". Left as it is: a held key is how a player runs from
+  the slowest to Max, and it ends in one known state, where Space held ended in either. Half its ticks are heard
+  (R321a's gap). The user may change it.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

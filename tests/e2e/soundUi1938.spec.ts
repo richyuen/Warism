@@ -165,6 +165,18 @@ test('sound: Space is the go and the pause, a speed key or button the tick, high
   c = await clock(page);
   expect([c.paused, c.ui]).toEqual([true, ['go', 'pause', 'go', 'pause']]);
   expect(c.pitch).toBe(1);
+  // Space held is one press and one sound (R322): before, a pause at every other repeat, 16 in 1.8 s.
+  await emptied(page);
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(33);
+  }
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(120);
+  c = await clock(page);
+  expect([c.paused, c.ui]).toEqual([false, ['go']]);
+  c = await key(page, 'Space');
+  expect([c.paused, c.ui]).toEqual([true, ['go', 'pause']]);
 
   // The speed by key. `,` down to the slowest: a tick each, at the pitch of the level reached; at the slowest another
   // `,` changes nothing and makes no sound.
@@ -218,7 +230,7 @@ test('sound: Space is the go and the pause, a speed key or button the tick, high
   }
   expect(c.ui).toEqual(Array(top).fill('speed'));
   // Each of them reached the audio context.
-  expect(c.uiSounded - sounded0).toBe(4 + DEFAULT_SPEED_LEVEL + 3 * top);
+  expect(c.uiSounded - sounded0).toBe(6 + DEFAULT_SPEED_LEVEL + 3 * top);
 
   // The pause of the played nation's alert: the same sounds, and no click beside them.
   await page.evaluate(async (cmds) => {

@@ -720,7 +720,7 @@ added. The list's other six (the director's cuts, the heroes' four, the five bro
 walk, the user's to say. The order is the builder's: the small ones first, R324 and R325 back to back with one reading
 of `soundRender`'s figures, R326 measured after them.
 
-- [ ] R322 **A held Space pauses and resumes at the key's repeat rate** (run at R321a by a probe, 8 December 2026;
+- [x] R322 **A held Space pauses and resumes at the key's repeat rate** (run at R321a by a probe, 8 December 2026;
   since PLAN 1.8 of 2 October, in every release): `Hud.installKeys` takes each repeat of a held key as a press, so
   Space held toggles the pause at the key's rate (31 times in 1.8 s with the repeats sent 33 ms apart in Chromium; a
   keyboard's own repeat not tried) and leaves the game in either state. Since R321a it is heard: 16 pauses in that
@@ -728,6 +728,12 @@ of `soundRender`'s figures, R326 measured after them.
   range, which may be wanted. Cost as guessed: small (Space passes over `KeyboardEvent.repeat`; a case in
   `speed.spec.ts`). AT: `speed.spec.ts`: Space held (the repeats of a held key sent) changes the pause once, in the
   game and in the time-lapse; `soundUi1938`: one sound for it; a held `.` runs up the range as before.
+  - Done: `Hud.installKeys` passes over a repeat of Space (`KeyboardEvent.repeat`), in the game and with the
+    time-lapse open; `,` and `.` repeat as before. `speed.spec.ts` (new case): Space held through eight and through
+    seven repeats changes the pause once each time (the worker's read after the first), pressed again it is a press, `,`
+    and `.` held through two repeats go three levels; `timeLapse1938`: held through seven repeats the time-lapse
+    plays, the game still paused; `soundUi1938`: held, one go. The three specs 10 of 10; each case red with the
+    line out (`timeLapse1938` at its held-Space line in both worlds). A press that is no repeat is as it was.
 - [ ] R323 **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1
   December, in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing
   on its border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose

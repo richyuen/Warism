@@ -47,3 +47,37 @@ test('speed and pause persist across reload; the date advances from 1 January 19
   await expect.poll(async () => page.getByTestId('date-label').textContent(), { timeout: 10_000 }).not.toBe(dateAtPause);
   expect(errors).toEqual([]);
 });
+
+// ROADMAP R322: a key held is one press of Space. Before, each repeat of the held key was taken as a press: the pause
+// went on and off at the keyboard's rate (31 times in 1.8 s) and the game was left in either state. The speed's keys
+// repeat as they did, to run along the range.
+test('a held Space changes the pause once; a held speed key runs along the range (R322)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?scenario=toy');
+  await page.waitForFunction(() => (window.__warsim?.hud.worker.value ?? null) !== null);
+  const state = () => page.evaluate(() => [window.__warsim!.hud.paused.value, window.__warsim!.hud.speedLevel.value]);
+  const [paused0, level0] = (await state()) as [boolean, number];
+  /** A key held: the press, then `repeats` repeats of it as a keyboard sends them, then let go. */
+  const held = async (code: string, repeats: number): Promise<void> => {
+    for (let i = 0; i <= repeats; i++) {
+      await page.keyboard.down(code);
+      await page.waitForTimeout(33);
+    }
+    await page.keyboard.up(code);
+  };
+  // An even and an odd number of repeats: either way one change.
+  await held('Space', 8);
+  expect(await state()).toEqual([!paused0, level0]);
+  await expect.poll(async () => (await workerState(page))?.paused).toBe(!paused0);
+  await held('Space', 7);
+  expect(await state()).toEqual([paused0, level0]);
+  // Pressed again after it was let go, it is a press again.
+  await page.keyboard.press('Space');
+  expect(await state()).toEqual([!paused0, level0]);
+  await page.keyboard.press('Space');
+  // The speed's keys repeat: a press and two repeats are three levels.
+  await held('Comma', 2);
+  expect(await state()).toEqual([paused0, level0 - 3]);
+  await held('Period', 2);
+  expect(await state()).toEqual([paused0, level0]);
+});

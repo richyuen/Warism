@@ -899,3 +899,21 @@
 - Batch 68, R322 to R328: the seven entries of the Found list that were put to the user, moved from the list into the
   batch as they stood with an AT each. The list keeps six (the reading taken is in the ADR; asked with the report).
 - Documents only: no gate stage to run but `specRefs.test.ts`.
+
+## 2026-12-08 · R322: a held Space is one press
+
+- `src/app/hud.ts`, `installKeys`: a repeat of Space returns after `preventDefault` (the page still does not scroll);
+  both branches, the game's pause and the time-lapse's play. `,` and `.` held repeat as they did (R321a's probe: a
+  held `.` runs to Max, half its ticks heard).
+- Tests: `speed.spec.ts` a new case (held through 8 and 7 repeats sent 33 ms apart, one change each; a press after
+  letting go is a press; `,` and `.` through two repeats, three levels); `timeLapse1938` and `soundUi1938` a held
+  Space each (the latter's count of sounds 6 where it was 4: the two the new lines make).
+- With the line out: `speed.spec.ts`'s case and `soundUi1938`'s red, and `timeLapse1938`'s once its repeats were
+  seven (written first with eight, an odd number of presses, which read the same with and without the fix).
+- By hand, started pinned: the three specs (the ones found pressing `Space`, `Period` or `Comma` by
+  `keyboard.press` or `keyboard.down`): 10 of 10 in 50 s. The fix changes a repeat alone, so a spec that presses
+  a key once cannot move by it.
+- The speed's keys left repeating is the builder's choice (ADR-1228's addendum); the list had left it open.
+- A keyboard's own repeat was not tried: the repeats are Playwright's (`keyboard.down` again with the key down).
+- The gate, started pinned: green. The related unit tests and `specRefs.test.ts`, the build, the three changed specs
+  10 of 10 in 52 s. (Its first run stopped at lint: a value assigned and not read in `soundUi1938`'s new lines.)

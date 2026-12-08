@@ -898,6 +898,9 @@ export class Hud {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
       if (e.code === 'Space') {
         e.preventDefault();
+        // A key held is one press (R322): its repeats would pause and resume at the keyboard's rate. The speed's
+        // keys do repeat, to run along the range.
+        if (e.repeat) return;
         // While the time-lapse is open, Space plays and pauses it, not the game under it (R149, R76-N2).
         if (this.timeLapse.value) this.lapsePlaying.value = !this.lapsePlaying.value;
         else this.togglePause();

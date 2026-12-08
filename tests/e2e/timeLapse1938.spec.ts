@@ -88,6 +88,12 @@ for (const seed of [1938, 7]) {
     expect(await page.evaluate(() => [window.__warsim!.hud.lapsePlaying.value, window.__warsim!.hud.paused.value])).toEqual([true, true]);
     await page.keyboard.press('Space');
     expect(await page.evaluate(() => [window.__warsim!.hud.lapsePlaying.value, window.__warsim!.hud.paused.value])).toEqual([false, true]);
+    // Held, it is one press (R322): the press and its seven repeats start the play once (eight presses would leave it stopped).
+    for (let i = 0; i < 8; i++) await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    expect(await page.evaluate(() => [window.__warsim!.hud.lapsePlaying.value, window.__warsim!.hud.paused.value])).toEqual([true, true]);
+    await page.keyboard.press('Space');
+    expect(await page.evaluate(() => [window.__warsim!.hud.lapsePlaying.value, window.__warsim!.hud.paused.value])).toEqual([false, true]);
 
     // Played from the start: the frames timed as the months go by.
     await page.evaluate(() => window.__warsim!.hud.seekTimeLapse(0));

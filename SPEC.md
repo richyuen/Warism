@@ -238,7 +238,8 @@ proleptic Gregorian, so 1938 = 8760 ticks and 1940 = 8784 (`src/shared/calendar.
 (`src/ui/BottomBar.tsx`, app `hud.ts`) shows the date and has Pause, −/+ and Speed ×N. It is one line, as
 wide as its widest labels: the pause button and the date keep the room of their widest text, so no button
 moves at a pause or with the month (PLAN 3.12Rh1, ADR-217). Space pauses,
-`,`/`.` change speed. Speed level and pause persist in localStorage.
+`,`/`.` change speed; Space held is one press, the speed's keys held repeat (R322). Speed level and
+pause persist in localStorage.
 ```
  1. apply queued commands (sorted by arrival seq)
  2. AI: operational (every 6h, staggered by nation id), strategic & nuclear (daily, staggered)
