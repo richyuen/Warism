@@ -302,6 +302,98 @@ export function paceCue(cue: Cue, now: number, pace: NewsPace): { sounds: boolea
 }
 
 /**
+ * The call (R318, ADR-1225: the user's "A sound for your nation"): what is heard before the cue of news that is the played
+ * nation's own, an alert of R281. A field telephone's ring, cut short: two small gongs a minor third apart struck in turn
+ * by one clapper, a stroke every 28 ms as a ringer's armature gives, each ringing on a tenth of a second with its own
+ * high partial. As short and as quiet as an interface sound (R292b's bars) and under the war's cue, on the news's channel,
+ * with the interface's share of the room. Played as written, and no two of its notes of one pitch sound together but in
+ * a stroke's last hundredths: an oscillator's phase at its start is not its own (ROADMAP's Found list, the 440 Hz tick),
+ * so a held tone under the strokes would cancel some of them, by where each began in the context's blocks.
+ */
+export const CALL_GONGS: readonly number[] = [1250, 1500];
+export const CALL_NOTES: readonly Note[] = Array.from({ length: 9 }, (_, i): Note[] => {
+  const at = (i * 28) / 1000;
+  const hz = CALL_GONGS[i % 2]!;
+  return [
+    { wave: 'sine', hz, at, dur: Math.min(0.1, Math.round((0.29 - at) * 1000) / 1000), gain: 0.14, attack: 0.0015 },
+    { wave: 'sine', hz: hz * 2.76, at, dur: 0.04, gain: 0.042, attack: 0.001 },
+  ];
+}).flat();
+export const CALL_WET = 0.03;
+/** How long the call is: the cue it calls for begins when its notes are over. */
+export const CALL_SECONDS = notesSeconds(CALL_NOTES);
+
+/**
+ * The cue of an alert's kind (R318): its event's own, and a war joined the war's (a joining's row has no cue: every
+ * nation's would sound).
+ */
+export function cueOfAlert(kind: number): Cue | null {
+  return kind === EventKind.WarJoined ? 'war' : cueOfKind(kind);
+}
+
+/**
+ * What the alerts of a statistics message ask for (R318): the call when a row of them was not told before, and the cue
+ * after it, the first of `CUES` among those rows' own. `told`: the world and the last alert row told of, apart from the
+ * ticker's `Heard` (an alert's row need not be the ticker's, and a tally comes onto the ticker with an older number).
+ * A world's first message is its past and asks for nothing: a load tells nothing again.
+ */
+export function callOfAlerts(alerts: readonly TickerRow[], world: number, told: Heard | null): { call: boolean; cue: Cue | null; told: Heard } {
+  const last = alerts.reduce((m, r) => Math.max(m, r.i), -1);
+  if (!told || told.world !== world) return { call: false, cue: null, told: { world, i: last } };
+  let call = false;
+  let cue: Cue | null = null;
+  for (const r of alerts) {
+    if (r.i <= told.i) continue;
+    call = true;
+    const c = cueOfAlert(r.kind);
+    if (c && (cue === null || CUES.indexOf(c) < CUES.indexOf(cue))) cue = c;
+  }
+  return { call, cue, told: { world, i: Math.max(told.i, last) } };
+}
+
+/**
+ * What an alert's own cue is not put before (R318): a strike's blast and the alarm, as they always sound, and the bell of
+ * a nation's end. Beside an alert the bell is nearly always the end of the nation the alert is about, or of the played
+ * nation itself (its own end is no alert, R281): of 25 such messages at a day a second in two 1938 worlds, 23.
+ */
+export const OVER_ALERT: ReadonlySet<Cue> = new Set<Cue>([...NUCLEAR_CUES, 'death']);
+
+/**
+ * The cue of a message with an alert of the nation played (R318): the alert's own before another nation's news, so that
+ * what follows the call is what the call is for; but of the alert's own and one of `OVER_ALERT` that is the message's,
+ * the first of the cues: the bell after a peace or a capital of its own, its own war before the bell.
+ */
+export function cueOfNews(news: Cue | null, alert: Cue | null): Cue | null {
+  if (alert === null || news === null) return alert ?? news;
+  return OVER_ALERT.has(news) && CUES.indexOf(news) < CUES.indexOf(alert) ? news : alert;
+}
+
+/**
+ * The call's pace (R318): the loud cues' own (`LOUD_BURST` with no wait, then one every `LOUD_EVERY` seconds) from a
+ * bucket of its own, whatever the news's is at, and none while a call still rings. Read over eight years of two 1938
+ * worlds, each of the twelve nations told the most as if played, a message a second: at a day a second every alert keeps
+ * its call (one call in 5 s: 86 to 91 % of them), at four days a second 95 to 98 %, at Max 69 to 70 %, 14 a minute at
+ * the most where a call for every message with an alert would be 24 to 28.
+ */
+export interface CallPace {
+  left: number;
+  at: number;
+  lastAt: number;
+}
+
+/** No call yet. */
+export function callPace(): CallPace {
+  return { left: LOUD_BURST, at: -Infinity, lastAt: -Infinity };
+}
+
+/** Whether a call sounds at `now` (seconds) after `pace`, and the pace after it. */
+export function paceCall(now: number, pace: CallPace): { sounds: boolean; pace: CallPace } {
+  const left = Math.min(LOUD_BURST, pace.left + Math.max(0, now - pace.at) / LOUD_EVERY);
+  if (now - pace.lastAt < CALL_SECONDS || left < 1 - 1e-9) return { sounds: false, pace: { ...pace, left, at: now } };
+  return { sounds: true, pace: { left: left - 1, at: now, lastAt: now } };
+}
+
+/**
  * A cue's variation (R292a): the `n`th cue played is detuned by up to `DETUNE_CENTS` and its gain taken down by up to
  * `GAIN_SPREAD`, from a hash of `n`, so a cue heard twice is not the same twice. All its notes alike: its chord holds.
  */

@@ -407,7 +407,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   // site) lets it sound now, the music with it; one that does not waits for the first press here, as before.
   sound.tryEarly();
   sim.onStats((m) => {
-    sound.onTicker(m.ticker, m.world, m.news);
+    sound.onTicker(m.ticker, m.world, m.news, m.alerts ?? []);
     sound.onStats(m);
   });
   // The interface's sounds (ROADMAP R292b): a press of a control, an order of a formation or a wing sent, a refusal

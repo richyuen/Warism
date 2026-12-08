@@ -6,7 +6,7 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -366,6 +366,60 @@ test('sound: every interface sound is heard, short, under the news and never cli
     expect(m.tail, s).toBeLessThanOrEqual(0.6);
   }
   process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R318 (ADR-1225, the user's "A sound for your nation"): the call, heard before the cue of news that is the played
+// nation's own. Its bars are an interface sound's, read as the test above reads them (at the default volume, the context
+// cold), and its loudness is under the war cue's, read both ways: cold, as every cue's loudness is read, and warm, as the
+// game plays the two (a context's first tenth of a second is quiet and the call is nearly all in it: `WARM_SECONDS`).
+// Beside the item's bars: half its loudness or more above 300 Hz, as R310a asks of every cue; and what makes it a ring:
+// nine strokes 28 ms apart, read warm as the loudness of each 4 ms rising to a peak over half the loudest nine times.
+test('sound: the call is as short and as quiet as an interface sound, under the war cue, and rings (R318)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const dir = process.env['SOUND_WAVS'];
+  if (dir) mkdirSync(dir, { recursive: true });
+  const call = (warm: boolean): Promise<Rendered> => page.evaluate(([w, v]) => window.__warsim!.sound.renderCall(w, v), [warm, VOLUME_DEFAULT] as const);
+  const war = (warm: boolean): Promise<Rendered> => page.evaluate(([w, v]) => window.__warsim!.sound.renderCue('war', 1, w, v), [warm, VOLUME_DEFAULT] as const);
+  const cold = await call(false);
+  const m = measure(cold, CALL_SECONDS, 0.0005);
+  if (dir) writeFileSync(path.join(dir, 'call.wav'), wav(cold));
+  expect(m.peak).toBeLessThan(0.15);
+  expect(m.rms).toBeGreaterThan(0.0025);
+  expect(CALL_SECONDS).toBeLessThanOrEqual(0.3);
+  expect(m.tail).toBeLessThanOrEqual(0.6);
+  const high = measure({ ...cold, left: highpass(cold.left, cold.sampleRate, 300) }, CALL_SECONDS).rms;
+  expect(high / m.rms).toBeGreaterThanOrEqual(0.5);
+  const bugle = measure(await war(false), cueSeconds('war'));
+  expect(m.rms).toBeLessThan(bugle.rms);
+  const warm = await call(true);
+  const w = measure(warm, CALL_SECONDS, 0.0005);
+  const bugleWarm = measure(await war(true), cueSeconds('war'));
+  expect(w.peak).toBeLessThan(0.15);
+  expect(w.tail).toBeLessThanOrEqual(0.6);
+  expect(w.rms).toBeLessThan(bugleWarm.rms);
+  // The strokes: the loudness of each 4 ms from the notes' start.
+  const step = 0.004;
+  const levels: number[] = [];
+  for (let k = 0; k < 90; k++) {
+    const [a, b] = [Math.round((0.01 + k * step) * warm.sampleRate), Math.round((0.01 + (k + 1) * step) * warm.sampleRate)];
+    let e = 0;
+    for (let i = a; i < b; i++) e += (warm.left[i] ?? 0) ** 2;
+    levels.push(Math.sqrt(e / (b - a)));
+  }
+  const top = Math.max(...levels);
+  const peaks = levels.flatMap((v, k) => (k > 0 && v > top / 2 && v > levels[k - 1]! && v >= (levels[k + 1] ?? 0) ? [k] : []));
+  const gaps = peaks.slice(1).map((k, i) => (k - peaks[i]!) * step);
+  process.stderr.write(
+    `call: at the default, cold: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)} (the war ${bugle.rms.toFixed(4)}), tail ${m.tail.toFixed(2)} s, ${((high / m.rms) * 100).toFixed(0)} % above 300 Hz; ` +
+      `warm: peak ${w.peak.toFixed(3)}, rms ${w.rms.toFixed(4)} (the war ${bugleWarm.rms.toFixed(4)}), tail ${w.tail.toFixed(2)} s; ` +
+      `${peaks.length} strokes, ${Math.min(...gaps).toFixed(3)} to ${Math.max(...gaps).toFixed(3)} s apart, the quietest ${((Math.min(...peaks.map((k) => levels[k]!)) / top) * 100).toFixed(0)} % of the loudest\n`,
+  );
+  expect(peaks.length).toBe(9);
+  for (const g of gaps) {
+    expect(g).toBeGreaterThanOrEqual(0.024 - 1e-9);
+    expect(g).toBeLessThanOrEqual(0.032 + 1e-9);
+  }
 });
 
 test('sound: every battle sound is heard, never clips and is over within its echo (R292c)', async ({ page }) => {

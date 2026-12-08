@@ -18,8 +18,14 @@ import {
   BATTLE_WET,
   battleGain,
   battlePlay,
+  CALL_NOTES,
+  CALL_SECONDS,
+  CALL_WET,
+  callOfAlerts,
+  callPace,
   CUE_NOTES,
   CUE_WET,
+  cueOfNews,
   cueOfTicker,
   cueSeconds,
   FAR_NOTES,
@@ -28,6 +34,7 @@ import {
   farShare,
   farVoiceOf,
   newsPace,
+  paceCall,
   paceCue,
   pickVoices,
   rumbleOf,
@@ -39,6 +46,7 @@ import {
   volumeGain,
   type BattleHeard,
   type BattleSound,
+  type CallPace,
   type Cue,
   type Heard,
   type NewsPace,
@@ -164,10 +172,14 @@ export function duckBattle(bus: Bus, t0: number, seconds: number): void {
   p.setTargetAtTime(1, t0 + seconds, 0.25);
 }
 
-/** What `cue` lowers from `t0` for its length: the battles (R294) and the music (R297); a soft cue the battles alone (R311). */
-function duckUnder(cue: Cue, bus: Bus, music: Music | null, t0: number): void {
-  duckBattle(bus, t0, cueSeconds(cue));
-  if (!SOFT_CUES.has(cue)) music?.duckFor(t0, cueSeconds(cue));
+/**
+ * What the news lowers from `t0`: the battles (R294) for `lead` seconds of the call before the cue (R318) and the cue's
+ * length, in one dip; the music (R297) under the cue from its own start, and not under a soft one (R311) nor under the
+ * call, which is heard over it as it is.
+ */
+function duckUnder(cue: Cue | null, bus: Bus, music: Music | null, t0: number, lead = 0): void {
+  duckBattle(bus, t0, lead + (cue ? cueSeconds(cue) : 0));
+  if (cue && !SOFT_CUES.has(cue)) music?.duckFor(t0 + lead, cueSeconds(cue));
 }
 
 /** Builds the graph on `ctx` at the main volume `volume` (0 when muted). */
@@ -381,6 +393,8 @@ export class Sound {
   sounded = 0;
   /** How many cues of the news were held: by the cooldown (R292a: one as loud or louder still sounding) or by the pace (R311). */
   held = 0;
+  /** How many calls were asked for (R318: an alert of the nation played), apart from the cues: `asked` and `sounded` count none. */
+  called = 0;
   private vol: number = VOLUME_DEFAULT;
   private mute = false;
   /** The sounds' volume, under the master's (R307): the cues, the interface and the battles; 0, none is played. */
@@ -392,6 +406,9 @@ export class Sound {
   private plays = 0;
   /** What the news has sounded (R311: the cooldown's last cue, the soft cues' gap, the loud ones' bucket; seconds of `clock`). */
   private pace: NewsPace = newsPace();
+  /** The alerts told of (R318: the world and the last alert row), and the calls' own pace. */
+  private told: Heard | null = null;
+  private callPaced: CallPace = callPace();
   /** The interface's sounds asked for, the newest last, and how many reached the context (R292b). */
   readonly uiAsked: UiSound[] = [];
   uiSounded = 0;
@@ -516,18 +533,33 @@ export class Sound {
     this.music = null;
   }
 
-  /** The ticker's rows and the news of a statistics message: the cue of what is new in them. */
-  onTicker(rows: readonly TickerRow[], world: number, news: readonly number[] = []): void {
+  /**
+   * The ticker's rows, the news and the played nation's alerts of a statistics message: the cue of what is new in them, and
+   * before it the call when an alert is new (R318). The call has a pace of its own and the cue the news's, so either can
+   * sound alone: a call whose cue the pace holds, a cue whose call it holds.
+   */
+  onTicker(rows: readonly TickerRow[], world: number, news: readonly number[] = [], alerts: readonly TickerRow[] = []): void {
     const next = cueOfTicker(rows, world, this.heard, news);
     this.heard = next.heard;
-    if (!next.cue || this.effectsOff || !this.cuesOn) return;
-    const paced = paceCue(next.cue, this.clock(), this.pace);
-    this.pace = paced.pace;
-    if (!paced.sounds) {
-      this.held++;
-      return;
+    const mine = callOfAlerts(alerts, world, this.told);
+    this.told = mine.told;
+    const cue = cueOfNews(next.cue, mine.cue);
+    if ((!cue && !mine.call) || this.effectsOff || !this.cuesOn) return;
+    const now = this.clock();
+    let call = false;
+    if (mine.call) {
+      const paced = paceCall(now, this.callPaced);
+      this.callPaced = paced.pace;
+      call = paced.sounds;
     }
-    this.play(next.cue);
+    let sounds = false;
+    if (cue) {
+      const paced = paceCue(cue, now, this.pace);
+      this.pace = paced.pace;
+      sounds = paced.sounds;
+      if (!sounds) this.held++;
+    }
+    this.tell(call, sounds ? cue : null);
   }
 
   /**
@@ -541,6 +573,11 @@ export class Sound {
   /** An interface sound rendered so (R292b). */
   renderUi(s: UiSound, volume = 1): Promise<Rendered> {
     return renderOffline(UI_NOTES[s], UI_WET, 44100, 1, 0, false, volume);
+  }
+
+  /** The call rendered so (R318); `warm`: as the game plays it. */
+  renderCall(warm = false, volume = 1): Promise<Rendered> {
+    return renderOffline(CALL_NOTES, CALL_WET, 44100, 1, 0, warm, volume);
   }
 
   /**
@@ -731,15 +768,31 @@ export class Sound {
   }
 
   play(cue: Cue): void {
-    if (this.effectsOff || !this.cuesOn) return;
-    this.asked.push(cue);
-    if (this.asked.length > ASKED_KEPT) this.asked.shift();
+    this.tell(false, cue);
+  }
+
+  /**
+   * The news given to the context: the call (R318) when `call`, and `cue` when the call's notes are over; either alone
+   * too. The call is as written: the variation is the cues' (`plays` counts none of it).
+   */
+  private tell(call: boolean, cue: Cue | null): void {
+    if ((!call && !cue) || this.effectsOff || !this.cuesOn) return;
+    if (call) this.called++;
+    if (cue) {
+      this.asked.push(cue);
+      if (this.asked.length > ASKED_KEPT) this.asked.shift();
+    }
     const bus = this.bus;
     if (!bus || bus.ctx.state !== 'running') return;
-    const v = this.vary(this.plays++);
-    playNotes(bus, CUE_NOTES[cue], bus.ctx.currentTime + 0.02, bus.cues, CUE_WET[cue], v.pitch, v.gain);
-    duckUnder(cue, bus, this.music, bus.ctx.currentTime + 0.02);
-    this.sounded++;
+    const t0 = bus.ctx.currentTime + 0.02;
+    const lead = call ? CALL_SECONDS : 0;
+    if (call) playNotes(bus, CALL_NOTES, t0, bus.cues, CALL_WET);
+    if (cue) {
+      const v = this.vary(this.plays++);
+      playNotes(bus, CUE_NOTES[cue], t0 + lead, bus.cues, CUE_WET[cue], v.pitch, v.gain);
+      this.sounded++;
+    }
+    duckUnder(cue, bus, this.music, t0, lead);
   }
 
   /** The music is heard (R297; the settings' "Music", off by default). */

@@ -2323,6 +2323,7 @@ builds).
   why: ally or guarantor), its peace, its war's end, a capital taken from or by it, an army massing on its border, a puppet's revolt
   (`ALERT_KINDS`, `alertRows`: the worker's `nationStats.alerts`, rows since its last message, none after a load). Each once, with Show (a war: the player's part
   of it, as its banner's name), Pause and ×; at most PLAYER_ALERTS_MAX (3); one goes when PLAYER_ALERT_HOURS (240) old and shown PLAYER_ALERT_MIN_MS (10 s).
+  Each is heard too: a call before its cue (Sound, below; R318).
 - **Keys:** arrows or WASD pan; E, =, numpad + zoom in, Q, −, numpad − out; space pauses, `.` and `,`
   change speed (kept, `warsim.speedLevel`, `warsim.paused`); 1–9 and 0 pick map modes; Escape closes the
   menu, the diplomacy toggle, placing, the selection, then the nearest panel; Ctrl+A selects the played
@@ -2409,6 +2410,16 @@ builds).
   5 s (a bucket: `LOUD_BURST`, `LOUD_EVERY`), the nuclear news (`NUCLEAR_CUES`: the nuke and the alarm) outside it; held
   ones are counted with the cooldown's (`held`). A
   tally's kind (`REPORT_KINDS`) in a message's news asks for no cue; its row new on the ticker does.
+  An alert of the nation played is called before it is told (R318, ADR-1225's addendum; `callOfAlerts`, `cueOfNews`,
+  `paceCall`): a message with an alert's row not told before (a mark of the alerts' own; a world's first message is its
+  past, so a load calls for nothing) sounds the call (`CALL_NOTES`), a field telephone's ring cut short: nine strokes
+  28 ms apart on two gongs a minor third apart, 0.29 s, as short and as quiet as an interface sound and under the war's
+  cue, played as written, on the news's channel. The message's cue is then the alert's own (a war joined: the war's; of
+  several alerts' the first of the cues) before another nation's louder news; a strike's blast, the alarm and the bell
+  of a nation's end are not put aside for it (`OVER_ALERT`; its own war is before the bell, by the cues' order). The
+  cue begins when the call's notes are over; the battles are down once under both, the music from the cue's start. One
+  call a message, by a pace of its own (three with no wait, then one in 5 s; none while one rings): a call can sound
+  with its cue held and a cue with its call held. None watching, none with the event sounds off; `called` counts them.
   Every cue has half its loudness or more above 300 Hz, where a phone's or a laptop's speaker plays (R310a, ADR-1225): the
   death's bell by its strike note's partials, the capital's drum by its slap, its skin and a held horn, the blast by its crack
   and a roar, the air's engine by its harmonics; at the written pitch the nuke is the loudest there too, as it is over the

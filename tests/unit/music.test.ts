@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_DUCK } from '../../src/app/music';
 import { Sound, type SoundContext } from '../../src/app/sound';
+import { EventKind } from '../../src/shared/events';
+import type { TickerRow } from '../../src/shared/history';
 import {
   easeTension,
   layerLevels,
@@ -19,16 +21,17 @@ import {
   warWeight,
   type MusicLayer,
 } from '../../src/shared/music';
-import type { Note } from '../../src/shared/sound';
+import { CALL_SECONDS, type Note } from '../../src/shared/sound';
 
 // ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
-// context below counts the sources started on it, keeps each gain's last value, and each oscillator's pitch (and what it
-// glides to) with when it starts.
+// context below counts the sources started on it, keeps each gain's last value (and what it was sent towards, with when:
+// R318), and each oscillator's pitch (and what it glides to) with when it starts.
 
 function fakeContext() {
-  const made = { sources: 0, gains: [] as { value: number; set: number[] }[], starts: [] as { hz: number; to: number | null; at: number }[] };
+  const made = { sources: 0, gains: [] as { value: number; set: number[]; targets: [number, number][] }[], starts: [] as { hz: number; to: number | null; at: number }[] };
   const param = () => {
     const set: number[] = [];
+    const targets: [number, number][] = [];
     const to = (v: number): void => {
       p.value = v;
       set.push(v);
@@ -36,10 +39,14 @@ function fakeContext() {
     const p = {
       value: 0,
       set,
+      targets,
       setValueAtTime: to,
       linearRampToValueAtTime: to,
       exponentialRampToValueAtTime: to,
-      setTargetAtTime: to,
+      setTargetAtTime: (v: number, at: number): void => {
+        to(v);
+        targets.push([v, at]);
+      },
       cancelScheduledValues: () => {},
     };
     return p;
@@ -305,6 +312,48 @@ describe('music (ROADMAP R297)', () => {
     expect(ducked()).toBe(false);
     sound.play('war');
     expect(ducked()).toBe(true);
+  });
+
+  // ROADMAP R318 (ADR-1225, the user's "A sound for your nation"): the call before the news of the nation played is as
+  // quiet as an interface sound and is heard over the music as it is (in its gongs' band 9 to 12 dB over the war's music
+  // at its fullest), so the music goes down when the cue begins, the call's notes over, and under a call alone not at all.
+  it('the call of the nation played leaves the music as it is: the music goes down when its cue begins (R318)', () => {
+    const { ctx, made } = fakeContext();
+    let now = 0;
+    const sound = new Sound(() => ctx, undefined, () => now);
+    sound.unlock();
+    sound.musicOn = true;
+    const row = (i: number, kind: number): TickerRow => ({ i, kind, tick: i, a: 1, b: 2, x: 0, y: 0, an: '=A', bn: '=B', of: '' });
+    /** When the music was sent down, in the context's seconds. */
+    const downs = (): number[] => made.gains.flatMap((g) => g.targets.filter(([v]) => v === MUSIC_DUCK).map(([, at]) => at));
+    sound.onTicker([], 1);
+    // Another nation's war, watching: down from the cue's start, as ever.
+    sound.onTicker([row(0, EventKind.WarDeclared)], 1, [EventKind.WarDeclared]);
+    expect(sound.called).toBe(0);
+    expect(downs().length).toBe(1);
+    expect(downs()[0]).toBeCloseTo(10.02, 9);
+    // An army massing on the played nation's border: the call and a soft cue, and the music as it is.
+    now = 20;
+    ctx.currentTime = 30;
+    const massing = row(1, EventKind.MassingSeen);
+    sound.onTicker([massing], 1, [EventKind.MassingSeen], [massing]);
+    expect([sound.called, sound.asked.at(-1)]).toEqual([1, 'town']);
+    expect(downs().length).toBe(1);
+    // A war on it: down when the war's cue begins, the call's notes over.
+    now = 40;
+    ctx.currentTime = 50;
+    const mine = row(2, EventKind.WarDeclared);
+    sound.onTicker([mine], 1, [EventKind.WarDeclared], [massing, mine]);
+    expect([sound.called, sound.asked.at(-1)]).toEqual([2, 'war']);
+    expect(downs().length).toBe(2);
+    expect(downs()[1]).toBeCloseTo(50.02 + CALL_SECONDS, 9);
+    // The call alone, its cue held (a second war within the first's length): the music as it is.
+    now = 40.5;
+    ctx.currentTime = 50.5;
+    const second = row(3, EventKind.WarDeclared);
+    sound.onTicker([second], 1, [EventKind.WarDeclared], [massing, mine, second]);
+    expect([sound.called, sound.held]).toEqual([3, 1]);
+    expect(downs().length).toBe(2);
   });
 
   it("with a nation played, its own: at peace half the world's, at war unfought the crisis, fought 0.75 to 1 by its men on the fronts (R298)", () => {

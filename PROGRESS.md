@@ -724,3 +724,41 @@
   `R317-in-the-game-the-alarm-then-a-strike-over-the-wars-music.mp3`.
 - The gate, started pinned: green. Unit 105 of 105 in 9 files, the pin of seed 99 as it was, the two changed specs
   (`soundRender`, `soundNews1938`) 24 of 24 in 4.7 min.
+
+## 2026-12-08 — R318: a call for the played nation's news (ADR-1225's addendum)
+
+- An alert of the nation played (R281) sounded as any nation's news. Now a call before its cue: a field telephone's
+  ring cut short (`CALL_NOTES`: nine strokes 28 ms apart on two gongs a minor third apart, 0.29 s), as short and as
+  quiet as an interface sound and under the war's cue; then the alert's own cue when the call's notes are over.
+- Settled before the notes (the advisor): which cue follows and how often the call may come, both read over eight
+  years of two 1938 worlds (seeds 99 and 7; `alertCadence` and `alertRules`, scratch), each of the twelve nations
+  told the most taken as the one played. The cue is the alert's own before another nation's louder news; the call
+  has a pace of its own, three with no wait and then one in 5 s (every alert keeps its call at a day a second, 69
+  to 70 % at Max). The mark of what was told is the alerts' own, and `cueOfTicker` is as it was.
+- Found by a third probe before the commit (`alertDeath`, scratch): the first build put the bell of a nation's end
+  aside for the alert's cue with the rest. Of the 25 messages at a day a second where the bell is the message's cue
+  beside an alert, 21 are the end of the other nation of the alert and 2 the played nation's own, which is no alert:
+  its end would have been the call and the peace's bells. `OVER_ALERT` (the blast, the alarm, the bell) is what the
+  alert's cue is not put before; its unit cases and seven mutations are of that rule. What stays open (the bell
+  behind another nation's war in one message) and the end as an alert of its own are on ROADMAP's Found list.
+- The sound was shaped in the scratch harness (R317's, with the interface sounds' bars and an ear's weighting).
+  First drafts were over 0.60 to 0.76 s in (the bar 0.6). A draft with the gongs held under the strokes read uneven
+  strokes, which led to the measured cause of the Found list's 440 Hz entry: an oscillator's phase is by where its
+  start falls in a render block, and two notes of one pitch a whole number of cycles apart add to 0.37 to 1.96 of
+  one. The call's strokes each ring alone.
+- `tests/unit/sound.test.ts` (32; 2 new) and `tests/unit/music.test.ts` (18; 1 new; its context now keeps when a
+  gain was sent where). 34 mutations, each red, run again on the last code; one more is no mutation (the pace's
+  first `left`, which the first call's refill covers).
+- `tests/e2e/soundRender.spec.ts` (23; 1 new) and `tests/e2e/newsForPlayer1938.spec.ts` (4; the third extended).
+  Nine mutations, each red: eight of the call's notes, one of `game.tsx` (the alerts not given to the sound).
+- By hand, started pinned to the performance cores, on the last code: the two with `sound1938`, `soundNews1938`,
+  `soundBattle1938`, `soundUi1938`, `music1938`, `nukeInterceptTold1938`, `maxLoop1938`, `nukeAlert1938`,
+  `nukeAlertPhone1938` and `nukeAlertTwo1938`, 51 of 51 in 5.3 min.
+- The user's samples (sent before the commit), at the default volume: `R318-a-war-declared-on-you-today-then-as-built`,
+  `R318-beside-its-neighbours-an-order-a-selection-the-peace-bells-then-the-call-twice`,
+  `R318-the-call-before-a-war-a-capital-a-peace-an-army-massing-and-alone` and the same as a phone plays it,
+  `R318-in-the-game-over-the-wars-music-anothers-war-then-a-war-on-you-then-your-peace`,
+  `R318-over-a-close-tank-fight-a-war-on-you` and, after the bell's rule,
+  `R318-a-nation-ends-at-your-peace-the-bell-today-then-the-call-and-the-bell` (`.mp3` each).
+- The gate, started pinned: green. Unit 108 of 108 in 9 files, the pin of seed 99 as it was, the two changed specs
+  (`soundRender`, `newsForPlayer1938`) 27 of 27 in 4.3 min.

@@ -402,6 +402,79 @@ from AoC are tagged **[AoC-DEVIATION]**.
     ROADMAP's list has a struck tone at 51 to 97 % by the tick at 440 Hz. Why a gliding note is spared was not looked
     for.
 
+- **Addendum (R318, 8 December 2026): "A sound for your nation" as built.** The question's words: "Alerts of the nation
+  you play (a war declared on you, your capital taken) get a sound of their own; today they sound as any nation's
+  news. Small." The item's: "A short call before the news's own cue, on the cues' channel, once an alert."
+  - The call (`CALL_NOTES`): a field telephone's ring cut short. Two small gongs a minor third apart (1,250 and
+    1,500 Hz) struck in turn, nine strokes 28 ms apart as a ringer's armature gives, each a sine ringing up to a tenth
+    of a second with a partial of its own at 2.76 times its pitch; 0.29 s of notes, 3 % of it in the room (the
+    interface sounds' share). By the interface sounds' bars at the default volume (R292b as R316 left it): peak 0.069
+    (bar 0.15), 0.0145 RMS over its notes (floor 0.0025), over 0.47 s in (bar 0.6). Under the war's cue: 0.0145 for
+    its 0.0261, and with the context warm, as the game's is, 0.0165 for 0.0276; by an ear's weighting (A, in a
+    scratch harness, warm) −35.0 dB for the war's −32.0, beside a press's −33.0, an order's −34.7 and a selection's
+    −37.9. 99 % of its loudness is above 300 Hz: a phone plays all of it.
+  - When (`callOfAlerts`): a statistics message with an alert's row not told before, by a mark of the alerts' own
+    beside the ticker's (an alert's row need not be on the ticker: a war joined is not). A world's first message is
+    its past, so a load calls for nothing. None watching: the worker sends alerts of a nation played alone. None with
+    the event sounds off, muted or the sounds at 0, and what came then counts as told.
+  - Then the cue, when the call's notes are over (0.29 s after the call began); the battles are down once under both
+    (R294's dip, from the call's start).
+  - **Mine, not in the item's words:**
+    1. *The sound.* Nothing else in the game rings: the cues are a bugle, bells, drums, a knock, an engine, a siren
+       and a blast, the interface's sounds blips and ticks. First drafts with 5 % of it in the room and 0.3 s of
+       notes were over 0.60 to 0.76 s in, past the bar (0.6): settled at the interface's 3 % and 0.29 s. A draft with
+       the two gongs held under the strokes read strokes of 24 to 41 thousandths where 38 each was written: see 9.
+    2. *The cue after the call is the alert's own, before another nation's louder news* (`cueOfNews`). One cue a
+       message is the rule (ADR-1219), the first of the cues among its news: a peace of the played nation's in a
+       message with another nation's war would be the call and then the bugle. Three are not put aside for the
+       alert's own (`OVER_ALERT`): a strike's blast and the alarm, as they always sound, and the bell of a nation's
+       end; of the alert's own and such a one the first of the cues, so its own war is before the bell. Read over
+       eight years of two 1938 worlds (seeds 99 and 7), each of the twelve nations told the most taken as the one
+       played, a message a second. At a day a second 288 and 339 messages have an alert. In 7 and 18 of them the
+       message's cue is the bell over the alert's peace or capital, and in 7 and 16 of those the end is of the other
+       nation of the alert (a capital it took, a nation it annexed at the peace) or, twice in seed 7, the played
+       nation's own, which is no alert (R281). A first build put the bell aside too, and the played nation's end
+       would have been the call and the peace's bells: found by reading whose end each bell was, before the commit.
+       As built the cue differs from the one the cues' order gives in 4 and 8 messages at a day a second (another
+       nation's war or capital put aside), in 15 and 37 of 276 and 318 at four days a second, in 59 and 70 of 221
+       and 242 at Max; those louder cues are not heard, their rows on the ticker as they were. Not closed: with
+       another nation's war in the message the bell is not its cue, and the played nation's own end is then the call
+       and its peace's or its capital's cue (neither of the 2 at a day a second, 1 at 256 h a second, both at Max;
+       before R318 the bugle of that war). The end as an alert of its own is on ROADMAP's Found list.
+    3. *A war joined has the war's cue after the call* (`cueOfAlert`). Its row has no cue (every nation's joining
+       would sound). In the worlds read every joining came in a message whose cue was the war's (57 and 31 at a
+       day a second); alone it would have been a call and nothing after.
+    4. *The call's pace is its own* (`paceCall`): three with no wait, then one in 5 s (the loud cues' figures, a
+       bucket apart from theirs), and none while one rings. "Once an alert" holds at a day a second: every message
+       with an alert keeps its call in both worlds. At four days a second 98 and 95 % keep it, at 256 h a second 87
+       and 84 %, at Max 70 and 69 %, 14 calls in a minute at the most. A call for every one: 24 and 28 in a minute
+       at Max. One in 5 s: 91 and 86 % at a day a second. Two, then one in 5 s: 100 and 99 %, 93 and 90 %, 81 and
+       76 %, 62 and 61 %.
+    5. *Call and cue each by its own pace.* The cue goes by the news's pace and cooldown as every cue does. So a
+       call can sound with its cue held (a second war on the played nation within the first's bugle) and a cue with
+       its call held, as any nation's news.
+    6. *One call a message*, whatever the number of its alerts, with the first of the cues among theirs after it.
+    7. *The music stays up under the call* and goes down when the cue begins, under a cue that takes it down
+       (R311). Over the war's music at its fullest the call is 9.3 to 11.9 dB over the music in its gongs' band
+       (1.0 to 1.9 kHz) at eight places, and reads 0.0165 RMS over it as alone. The battles do dip under it: over
+       a close tank fight the call is 0.1 to 4.0 dB over the fight in that band with the dip, and from level with
+       it to 6.9 dB under with none.
+    8. *Played as written.* A cue's variation (R292a) keeps a sound heard twice from being the same twice; the call
+       is a signal, the same each time, as the interface's sounds are. `plays` counts none of it: the cues vary as
+       they did.
+    9. *No held tone under the strokes.* An oscillator given its pitch by `setValueAtTime` at its start plays to its
+       render block's end at the default 440 Hz (ROADMAP's Found list), so its phase after is by where it began: two
+       notes of one pitch written a whole number of cycles apart read 0.37 to 1.96 of one's peak together, where
+       2.00 is written (with the pitch set outright, 2.00). So each stroke rings alone: when a gong is struck again
+       its last stroke is under a thirtieth of its peak (`sound.test.ts`).
+    10. *Counted apart* (`called`): `asked`, `sounded` and `held` are the cues' as before, and the tests that count
+        cues read what they read.
+    11. *Bars beside the item's* (`soundRender`): half its loudness or more above 300 Hz, as R310a asks of a cue;
+        under the war's cue warm as well as cold (a new context's first tenth of a second is quiet and the call is
+        nearly all in it); nine strokes 24 to 32 ms apart, read warm. `music.test.ts`: when the music goes down.
+    12. *By the "Event sounds" switch*, with the cue it calls for, not "Interface sounds": it is news. R320's
+        hidden page will hold both at the one place.
+
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 
 - **Context.** The user: "can we add an option to also turn off the event cues? I'm trying to listen to just the music…

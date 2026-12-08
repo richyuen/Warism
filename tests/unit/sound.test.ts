@@ -3,7 +3,7 @@ import { LOOKS } from '../../src/render/fx/fire';
 import { VOLUMES } from '../../src/app/settings';
 import { BATTLE_DUCK, CLIP_KNEE, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
-import { REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
+import { ALERT_KINDS, REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import {
   BATTLE_CLOSE_GAIN,
   BATTLE_CLOSE_M,
@@ -33,7 +33,7 @@ import {
   rumbleOf,
   type BattleHeard,
   type Note,
-  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
+  CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
 import { Weapon } from '../../src/shared/unitLooks';
@@ -207,6 +207,229 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.onTicker([row(3, EventKind.NukeIntercepted)], 1, [EventKind.NukeIntercepted]);
     expect(sound.asked).toEqual(['nuke', 'alarm', 'alarm']);
     expect(sound.held).toBe(0);
+  });
+
+  // ROADMAP R318 (ADR-1225, the user's "A sound for your nation"): an alert of the nation played (R281) sounded as any
+  // nation's news. A call before its cue, a field telephone's ring: once for a message with an alert not told before.
+  it("the played nation's alert: the call, then its event's cue, once; none watching, none for the past, none with the event sounds off (R318)", () => {
+    // The call's notes: nine strokes 28 ms apart on two gongs in turn, each with a high partial; short as an interface sound.
+    expect(CALL_NOTES.length).toBe(18);
+    expect(CALL_SECONDS).toBeCloseTo(0.29, 9);
+    for (const n of CALL_NOTES) {
+      expect(n.wave).toBe('sine');
+      expect(n.gain).toBeGreaterThan(0);
+      expect(n.gain).toBeLessThanOrEqual(1);
+      expect(n.at + n.dur).toBeLessThanOrEqual(0.3);
+    }
+    const strokes = CALL_NOTES.filter((n) => CALL_GONGS.includes(n.hz));
+    expect(strokes.map((n) => n.at)).toEqual([0, 0.028, 0.056, 0.084, 0.112, 0.14, 0.168, 0.196, 0.224]);
+    expect(strokes.map((n) => n.hz)).toEqual([1250, 1500, 1250, 1500, 1250, 1500, 1250, 1500, 1250]);
+    // No held tone under the strokes: when a gong is struck again its last stroke has rung down to under a thirtieth of
+    // its peak (a note decays to 0.0001 by its end), and no partial sounds over another of its pitch at all.
+    for (const [k, a] of CALL_NOTES.entries()) {
+      for (const b of CALL_NOTES.slice(k + 1)) {
+        if (a.hz !== b.hz || b.at >= a.at + a.dur) continue;
+        const peakAt = a.at + (a.attack ?? 0);
+        const left = Math.pow(0.0001 / a.gain, (b.at - peakAt) / (a.at + a.dur - peakAt));
+        expect(left, `${a.hz} Hz at ${a.at} s under the stroke at ${b.at} s`).toBeLessThan(1 / 30);
+        expect(CALL_GONGS, `${a.hz} Hz`).toContain(a.hz);
+      }
+    }
+
+    // The alerts' rule. A world's first message is its past, alerts and all.
+    const first = callOfAlerts([row(4, EventKind.WarDeclared)], 1, null);
+    expect(first).toEqual({ call: false, cue: null, told: { world: 1, i: 4 } });
+    // A row told before asks for nothing; a new one for the call and its event's cue; none, nothing, and what was told is kept.
+    expect(callOfAlerts([row(4, EventKind.WarDeclared)], 1, first.told)).toEqual({ call: false, cue: null, told: { world: 1, i: 4 } });
+    expect(callOfAlerts([row(4, EventKind.WarDeclared), row(9, EventKind.WarDeclared)], 1, first.told)).toEqual({ call: true, cue: 'war', told: { world: 1, i: 9 } });
+    expect(callOfAlerts([], 1, { world: 1, i: 9 })).toEqual({ call: false, cue: null, told: { world: 1, i: 9 } });
+    // A world with no alert yet, and then its first.
+    expect(callOfAlerts([row(0, EventKind.PeaceSigned)], 3, callOfAlerts([], 3, null).told)).toEqual({ call: true, cue: 'peace', told: { world: 3, i: 0 } });
+    // A loaded game is another world: its rows are its past, whatever their numbers.
+    expect(callOfAlerts([row(40, EventKind.CapitalCaptured)], 2, { world: 1, i: 9 })).toEqual({ call: false, cue: null, told: { world: 2, i: 40 } });
+    // Each kind of alert has a cue after the call: its event's own; a war joined the war's (its row has none: every nation's would sound).
+    expect(cueOfKind(EventKind.WarJoined)).toBeNull();
+    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town']];
+    expect(new Set(cues.map(([k]) => k))).toEqual(new Set(ALERT_KINDS));
+    for (const [kind, cue] of cues) {
+      expect(cueOfAlert(kind), `kind ${kind}`).toBe(cue);
+      expect(callOfAlerts([row(1, kind)], 1, { world: 1, i: 0 }), `kind ${kind}`).toEqual({ call: true, cue, told: { world: 1, i: 1 } });
+    }
+    // Several alerts in one message: one call, and the first of the cues among theirs.
+    expect(callOfAlerts([row(1, EventKind.PeaceSigned), row(2, EventKind.CapitalCaptured), row(3, EventKind.MassingSeen)], 1, { world: 1, i: 0 })).toEqual({ call: true, cue: 'capital', told: { world: 1, i: 3 } });
+    // The message's one cue: the alert's own before another nation's louder news. Three it is not put before: a strike's
+    // blast and the alarm, as they always sound, and the bell of a nation's end (beside an alert nearly always the end of
+    // the nation the alert is about, or the played nation's own, which is no alert); of the alert's own and such a one
+    // the first of the cues, so its own war is before the bell. With no alert the news's, as ever.
+    expect([...OVER_ALERT].sort()).toEqual(['alarm', 'death', 'nuke']);
+    expect(cueOfNews('war', 'peace')).toBe('peace');
+    expect(cueOfNews('war', 'capital')).toBe('capital');
+    expect(cueOfNews('capital', 'town')).toBe('town');
+    expect(cueOfNews('return', 'peace')).toBe('peace');
+    expect(cueOfNews('death', 'capital')).toBe('death');
+    expect(cueOfNews('death', 'peace')).toBe('death');
+    expect(cueOfNews('death', 'town')).toBe('death');
+    expect(cueOfNews('death', 'war')).toBe('war');
+    expect(cueOfNews('peace', 'war')).toBe('war');
+    expect(cueOfNews('nuke', 'war')).toBe('nuke');
+    expect(cueOfNews('alarm', 'war')).toBe('alarm');
+    expect(cueOfNews('alarm', 'peace')).toBe('alarm');
+    expect(cueOfNews('town', null)).toBe('town');
+    expect(cueOfNews(null, 'war')).toBe('war');
+    expect(cueOfNews(null, null)).toBeNull();
+
+    // Through the sound (the context's clock stands at 10 s; a note is given 0.02 s ahead).
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    const dips = (): number => made.targets.filter((v) => v === BATTLE_DUCK).length;
+    const kinds = (notes: readonly Note[]): (string | number)[][] => notes.map((n) => [n.wave, n.hz]);
+    // The world's first message is its past: an alert in it is told and not sounded.
+    sound.onTicker([row(0, EventKind.WarDeclared)], 1, [], [row(0, EventKind.WarDeclared)]);
+    expect([sound.called, sound.asked.length, made.oscillators.length]).toEqual([0, 0, 0]);
+    // None watching: another nation's war is the war's cue alone, begun as ever.
+    t = 10;
+    sound.onTicker([row(1, EventKind.WarDeclared)], 1, [EventKind.WarDeclared]);
+    expect(sound.called).toBe(0);
+    expect(sound.asked).toEqual(['war']);
+    expect(made.oscillators.map((o) => [o.type, o.hz])).toEqual(kinds(CUE_NOTES.war));
+    expect(made.oscillators[0]!.start).toBeCloseTo(10.02, 9);
+    expect(dips()).toBe(1);
+    // A war declared on the nation played: the call, and the war's cue when the call's notes are over; the battles dip
+    // once under both.
+    t = 20;
+    let before = made.oscillators.length;
+    const mine = [[row(2, EventKind.WarDeclared)], 1, [EventKind.WarDeclared], [row(2, EventKind.WarDeclared)]] as const;
+    sound.onTicker(...mine);
+    expect(sound.called).toBe(1);
+    expect(sound.asked).toEqual(['war', 'war']);
+    expect(sound.sounded).toBe(2);
+    let got = made.oscillators.slice(before);
+    expect(got.map((o) => [o.type, o.hz])).toEqual(kinds([...CALL_NOTES, ...CUE_NOTES.war]));
+    got.slice(0, CALL_NOTES.length).forEach((o, k) => expect(o.start, `the call's note ${k}`).toBeCloseTo(10.02 + CALL_NOTES[k]!.at, 9));
+    got.slice(CALL_NOTES.length).forEach((o, k) => expect(o.start, `the cue's note ${k}`).toBeCloseTo(10.02 + CALL_SECONDS + CUE_NOTES.war[k]!.at, 9));
+    expect(dips()).toBe(2);
+    // Once: its rows and its alert again (a message's news is of what came since the last) ask for nothing.
+    sound.onTicker(mine[0], 1, [], mine[3]);
+    expect([sound.called, sound.asked.length, made.oscillators.length]).toEqual([1, 2, before + got.length]);
+
+    // The event sounds off, muted, or the sounds at 0: no call and no cue; and the alerts that came then are told, not
+    // sounded when the sound is back.
+    t = 40;
+    sound.cuesOn = false;
+    sound.onTicker([row(3, EventKind.CapitalCaptured)], 1, [EventKind.CapitalCaptured], [row(3, EventKind.CapitalCaptured)]);
+    sound.cuesOn = true;
+    sound.muted = true;
+    sound.onTicker([row(4, EventKind.CapitalCaptured)], 1, [EventKind.CapitalCaptured], [row(4, EventKind.CapitalCaptured)]);
+    sound.muted = false;
+    sound.soundVolume = 0;
+    sound.onTicker([row(5, EventKind.CapitalCaptured)], 1, [EventKind.CapitalCaptured], [row(5, EventKind.CapitalCaptured)]);
+    sound.soundVolume = 1;
+    sound.onTicker([row(3, EventKind.CapitalCaptured), row(4, EventKind.CapitalCaptured), row(5, EventKind.CapitalCaptured)], 1, [], [row(3, EventKind.CapitalCaptured), row(4, EventKind.CapitalCaptured), row(5, EventKind.CapitalCaptured)]);
+    expect([sound.called, sound.asked.length, made.oscillators.length]).toEqual([1, 2, before + got.length]);
+
+    // Its peace in a message with another nation's war: the call and the bells, not the bugle.
+    t = 60;
+    sound.onTicker([row(6, EventKind.WarDeclared), row(7, EventKind.PeaceSigned)], 1, [EventKind.WarDeclared, EventKind.PeaceSigned], [row(7, EventKind.PeaceSigned)]);
+    expect(sound.called).toBe(2);
+    expect(sound.asked.at(-1)).toBe('peace');
+    // With a strike in the message the blast, after the call.
+    t = 80;
+    before = made.oscillators.length;
+    sound.onTicker([row(8, EventKind.NukeCasualties), row(9, EventKind.CapitalCaptured)], 1, [EventKind.NukeCasualties, EventKind.CapitalCaptured], [row(9, EventKind.CapitalCaptured)]);
+    expect(sound.called).toBe(3);
+    expect(sound.asked.at(-1)).toBe('nuke');
+    expect(made.oscillators.slice(before).map((o) => [o.type, o.hz])).toEqual(kinds([...CALL_NOTES, ...CUE_NOTES.nuke]));
+    // A war joined, its declaration told in a message before: the call and the war's cue.
+    t = 100;
+    sound.onTicker([], 1, [], [row(10, EventKind.WarJoined)]);
+    expect(sound.called).toBe(4);
+    expect(sound.asked.at(-1)).toBe('war');
+    expect(sound.held).toBe(0);
+    // The call alone: half a second on that cue still sounds and holds the peace's (the cooldown); the call is not the
+    // news's to hold. Its notes alone, and the battles' dip for its length.
+    t = 100.5;
+    before = made.oscillators.length;
+    const dipped = dips();
+    sound.onTicker([row(11, EventKind.PeaceSigned)], 1, [EventKind.PeaceSigned], [row(11, EventKind.PeaceSigned)]);
+    expect(sound.called).toBe(5);
+    expect(sound.held).toBe(1);
+    expect(sound.asked.at(-1)).toBe('war');
+    got = made.oscillators.slice(before);
+    expect(got.map((o) => [o.type, o.hz])).toEqual(kinds(CALL_NOTES));
+    expect(dips()).toBe(dipped + 1);
+    // Its peace in a message with a nation's end (the nation it annexed, or its own end): the call and the bell.
+    t = 120;
+    before = made.oscillators.length;
+    sound.onTicker([row(12, EventKind.PeaceSigned), row(13, EventKind.NationAnnexed)], 1, [EventKind.PeaceSigned, EventKind.NationAnnexed], [row(12, EventKind.PeaceSigned)]);
+    expect(sound.called).toBe(6);
+    expect(sound.asked.at(-1)).toBe('death');
+    expect(made.oscillators.slice(before).map((o) => [o.type, o.hz])).toEqual(kinds([...CALL_NOTES, ...CUE_NOTES.death]));
+    // A war it joined in a message with a nation's end: its war's cue, before the bell by the cues' order.
+    t = 140;
+    sound.onTicker([row(14, EventKind.NationEliminated)], 1, [EventKind.NationEliminated], [row(15, EventKind.WarJoined)]);
+    expect(sound.called).toBe(7);
+    expect(sound.asked.at(-1)).toBe('war');
+    // The call is as written at every play: the cues' variation is not its own (a cue's second play is detuned).
+    const twice = fakeContext();
+    const other = new Sound(() => twice.ctx, undefined, () => t);
+    other.unlock();
+    other.onTicker([], 1);
+    for (const [k, at] of [200, 300].entries()) {
+      t = at;
+      other.onTicker([], 1, [], [row(k, EventKind.WarDeclared)]);
+    }
+    const n = CALL_NOTES.length + CUE_NOTES.war.length;
+    expect(twice.made.oscillators.slice(n, n + CALL_NOTES.length).map((o) => o.hz)).toEqual(CALL_NOTES.map((x) => x.hz));
+    expect(twice.made.oscillators[n + CALL_NOTES.length]!.hz).not.toBe(twice.made.oscillators[CALL_NOTES.length]!.hz);
+  });
+
+  it("the call's pace is its own: three with no wait, then one in five seconds; none while one rings; the news's pace holds none of it (R318)", () => {
+    const calls = (times: readonly number[]): number[] => {
+      let pace = callPace();
+      const out: number[] = [];
+      for (const x of times) {
+        const p = paceCall(x, pace);
+        pace = p.pace;
+        if (p.sounds) out.push(x);
+      }
+      return out;
+    };
+    // An alert a second, as the messages come at Max: the loud cues' own shape.
+    expect(calls(Array.from({ length: 12 }, (_, i) => i))).toEqual([0, 1, 2, 5, 10]);
+    // After a quiet minute three again.
+    expect(calls([0, 1, 2, 3, 63, 64, 65, 66])).toEqual([0, 1, 2, 63, 64, 65]);
+    // None while one still rings, and a call held so takes nothing from the bucket.
+    expect(calls([0, CALL_SECONDS / 2, CALL_SECONDS])).toEqual([0, CALL_SECONDS]);
+    expect(calls([0, 0.1, 0.2, 1, 2, 3])).toEqual([0, 1, 2]);
+
+    // Through the sound. Three wars of other nations in three seconds empty the loud cues' bucket; a war on the nation
+    // played a second later: its cue is held, its call sounds.
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.onTicker([], 1);
+    let i = 0;
+    for (t = 0; t < 3; t++) sound.onTicker([row(i++, EventKind.WarDeclared)], 1, [EventKind.WarDeclared]);
+    expect([sound.asked.length, sound.called, sound.held]).toEqual([3, 0, 0]);
+    let before = made.oscillators.length;
+    sound.onTicker([row(i, EventKind.WarDeclared)], 1, [EventKind.WarDeclared], [row(i++, EventKind.WarDeclared)]);
+    expect([sound.asked.length, sound.called, sound.held]).toEqual([3, 1, 1]);
+    expect(made.oscillators.length - before).toBe(CALL_NOTES.length);
+    // An army massing on its border each second (a soft cue, one in six seconds): calls at 10, 11 and 12 s, none at
+    // 13 s; the knock at 10 s alone.
+    for (t = 10; t < 14; t++) sound.onTicker([row(i, EventKind.MassingSeen)], 1, [EventKind.MassingSeen], [row(i++, EventKind.MassingSeen)]);
+    expect([sound.asked.length, sound.called, sound.held]).toEqual([4, 4, 4]);
+    expect(sound.asked.at(-1)).toBe('town');
+    // The calls' bucket empty, a war on it is the war's cue with no call before it: begun as ever.
+    t = 14;
+    before = made.oscillators.length;
+    sound.onTicker([row(i, EventKind.WarDeclared)], 1, [EventKind.WarDeclared], [row(i, EventKind.WarDeclared)]);
+    expect([sound.asked.length, sound.called, sound.held]).toEqual([5, 4, 4]);
+    expect(made.oscillators.slice(before).map((o) => [o.type, o.hz])).toEqual(CUE_NOTES.war.map((n) => [n.wave, n.hz]));
+    expect(made.oscillators[before]!.start).toBeCloseTo(10.02, 9);
   });
 
   it('each cue is a few notes that can be heard, over in a second and a half', () => {

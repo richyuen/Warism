@@ -11,6 +11,8 @@ const GER = id('GER');
 const POL = id('POL');
 const BRA = id('BRA');
 const MEX = id('MEX');
+const ARG = id('ARG');
+const CHL = id('CHL');
 
 async function open(page: Page): Promise<void> {
   await page.goto('/?scenario=1938&paused=1&seed=1938');
@@ -59,20 +61,51 @@ for (const [w, h] of [[1280, 720], [390, 844]] as const) {
   });
 }
 
-test('the played nation is told of its war, once; Show goes to its front, Pause pauses; a load tells nothing again', async ({ page }) => {
+test('the played nation is told of its war, once, and called to it (R318); Show goes to its front, Pause pauses; a load tells nothing again', async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await open(page);
+  // R318: what the sound was asked for, message by message: a statistics message's alerts, and the calls asked for by
+  // its end (the game's own listener, which gives the sound the message, was there first).
+  await page.evaluate(() => {
+    const w = window as unknown as { __told: { alerts: number; called: number }[] };
+    w.__told = [];
+    window.__warsim!.sim.onStats((m) => w.__told.push({ alerts: m.alerts?.length ?? 0, called: window.__warsim!.sound.called }));
+  });
+  /** The calls asked for, the cues the news asked of its pace (sounded or held), and the messages so far. */
+  const heard = (): Promise<{ called: number; news: number; told: { alerts: number; called: number }[] }> =>
+    page.evaluate(() => {
+      const s = window.__warsim!.sound;
+      return { called: s.called, news: s.asked.length + s.held, told: [...(window as unknown as { __told: { alerts: number; called: number }[] }).__told] };
+    });
   const alerts = page.getByTestId('player-alert');
-  // No nation played: none.
+  // No nation played: none, and the war is its cue with no call.
   await step(page, [{ kind: 'setSetting', key: 'aiEnabled', value: false }, { kind: 'declareWar', attacker: BRA, defender: MEX }], 2);
   await page.waitForTimeout(1500);
   await expect(alerts).toHaveCount(0);
+  const watching = await heard();
+  expect(watching.called).toBe(0);
+  expect(watching.news).toBeGreaterThanOrEqual(1);
+  expect(watching.told.every((m) => m.alerts === 0)).toBe(true);
   await step(page, [{ kind: 'setPlayer', nation: POL }, { kind: 'declareWar', attacker: GER, defender: POL }], 2);
   const told = alerts.filter({ hasText: 'Germany declared war on Poland' });
   await expect(told).toHaveCount(1, { timeout: 10_000 });
+  // The call is asked for within the message that brought the alert: not before it, and once.
+  const called = await heard();
+  const mine = called.told.findIndex((m) => m.alerts > 0);
+  expect(mine).toBeGreaterThan(0);
+  expect(called.told[mine - 1]!.called).toBe(0);
+  expect(called.told[mine]!.called).toBe(1);
+  expect(called.called).toBe(1);
   // Another's war is not the player's news.
   await expect(alerts.filter({ hasText: 'Mexico' })).toHaveCount(0);
+  // Nor one declared while it plays: the news's pace is asked for its cue, and there is no call.
+  await step(page, [{ kind: 'declareWar', attacker: ARG, defender: CHL }], 2);
+  await page.waitForFunction((n) => window.__warsim!.sound.asked.length + window.__warsim!.sound.held > n, called.news, { timeout: 10_000 });
+  const others = await heard();
+  expect(others.called).toBe(1);
+  expect(others.told.slice(called.told.length).every((m) => m.alerts === 0)).toBe(true);
+  await expect(alerts.filter({ hasText: 'Chile' })).toHaveCount(0);
   await step(page, [], 24);
   await expect(told).toHaveCount(1);
   await told.getByTestId('player-alert-show').click();
@@ -87,13 +120,17 @@ test('the played nation is told of its war, once; Show goes to its front, Pause 
   await told.getByTestId('player-alert-pause').click();
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(!paused);
   if (paused) await page.evaluate(() => window.__warsim!.hud.togglePause());
-  // A load: the past is not told again.
+  // A load: the past is not told again, and not called for again.
+  const before = await heard();
   await page.evaluate(async () => {
     await window.__warsim!.sim.load(await window.__warsim!.sim.save());
   });
   await expect(alerts).toHaveCount(0, { timeout: 10_000 });
   await page.waitForTimeout(1500);
   await expect(alerts).toHaveCount(0);
+  const after = await heard();
+  expect(after.told.length).toBeGreaterThan(before.told.length);
+  expect(after.called).toBe(before.called);
 });
 
 test('History opens without the tallies, "Reports" lists them, and their kind does; the export has them', async ({ page }) => {

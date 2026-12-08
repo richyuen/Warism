@@ -579,13 +579,41 @@ a sound's notes at full volume, as `soundRender` reads it.
     test of the default reads the eight cues that were against main, the alarm by R294's bar alone. One case of when
     a cue sounds changes, by the cooldown: a strike within 1.2 s of a bomber stopped was held behind that event's
     blast and now sounds at once over the alarm.
-- [ ] R318 **A sound for the played nation's alerts** (the review's 11). An alert of the nation played (R281: a war on
+- [x] R318 **A sound for the played nation's alerts** (the review's 11). An alert of the nation played (R281: a war on
   it or by it, a war joined, its capital taken, a peace of its own, an army massing on its border) sounds as any
   nation's news. A short call before the news's own cue, on the cues' channel, once an alert. AT: `sound.test.ts`:
   a new alert row sounds the call and its event's cue after it, once; none watching, none for a row told before
   (a load), none with the event sounds off; `newsForPlayer1938`: a war declared on the nation played asks for the call
   within the message of its alert, another nation's war for none; `soundRender`: the call's bars as an interface
   sound's, under the war cue's loudness.
+  - Done: the call (`CALL_NOTES`), a field telephone's ring cut short: nine strokes 28 ms apart on two gongs a minor
+    third apart (1,250 and 1,500 Hz), 0.29 s, 3 % of it in the room. A statistics message with an alert's row not
+    told before sounds it, and the alert's own cue when its notes are over (`callOfAlerts`, `cueOfNews`, `paceCall`;
+    `Sound.onTicker` has the message's alerts from `game.tsx`). `sound.test.ts` (32; 2 new): a new alert row sounds
+    the call's notes and then its event's cue 0.29 s on (each of `ALERT_KINDS` has one, a war joined the war's),
+    once; none watching; none for a world's first message, a row told before or a load; none with the event sounds
+    off, muted or at 0, and what came then is told; the battles dip once under both; the cue after the call (the
+    alert's own before another nation's war; the blast, the alarm and a nation's bell not put aside for it); the
+    pace (three with no wait, then one in 5 s, none while one rings, the news's bucket apart). `music.test.ts` (18;
+    1 new): the music as it is under the call, down when the cue begins. Red under each of 34 mutations of the
+    rules, the pace and the notes. `newsForPlayer1938` (4; the third extended): with no nation played Brazil's war
+    on Mexico asks for a cue and no call; Poland played and Germany declaring on it, the call is asked for in the
+    message of its alert and not before; Argentina's war on Chile then asks for a cue and no call; a load for none.
+    Red with the alerts not given to the sound. `soundRender` (23; 1 new): by the interface sounds' bars at the
+    default the call peaks 0.069 (bar 0.15), has 0.0145 RMS (floor 0.0025), is 0.29 s of notes (0.3) and over
+    0.47 s in (0.6); it is under the war's cue (0.0261; with the context warm 0.0165 for 0.0276), has 99 % of its
+    loudness above 300 Hz (bar half) and nine strokes 28 ms apart (bar 24 to 32). Red under each of eight mutations
+    of its notes (twice as loud with the room and without; an eighth as loud; five times the room; low gongs; five
+    strokes 56 ms apart; ringing to 0.45 s; a held pair under the strokes). By hand with the two: `sound1938`,
+    `soundNews1938`, `soundBattle1938`, `soundUi1938`, `music1938`, `nukeInterceptTold1938`, `maxLoop1938` and the
+    three `nukeAlert` specs, 51 of 51. Mine, not in the item's words (ADR-1225's addendum, twelve points): the
+    sound; the cue after the call is the alert's own before another nation's louder news, with the blast, the alarm
+    and a nation's bell not put aside for it; a war joined has the war's cue; the call's own pace ("once an alert"
+    holds at a day a second; 95 to 98 % of the alerts' messages keep their call at four days a second, 69 to 70 % at
+    Max); call and cue each by its own pace; one call a message; the music up under the call; played as written; no
+    held tone under the strokes; counted apart (`called`); the bars beside the item's; by the "Event sounds"
+    switch. Found in passing (the list below): the played nation's own end is no alert; the 440 Hz entry's cause
+    measured.
 - [ ] R319 **The music answers the nation played in seconds** (the review's 9; ADR-1225 (4)). With a nation played the
   tension eases over a month of the game: war coming to it in a quiet world leads the music after 36 to 90 days, 36 to
   90 s at the default speed and 14 to 36 min at ×1. Played, it eases in real seconds (a constant of 6 s); watching as
@@ -617,6 +645,16 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1 December,
+  in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing on its
+  border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose nation
+  is annexed at a peace has the peace's alert, and of the end itself the ticker's row as any nation's: no alert of its
+  own (`alertRows`; what else the interface says of a played nation that has ended was not read). The call (R318) is
+  followed by the bell when no other nation's war is in the same message and by the peace's bells or the capital's
+  drum when one is (neither of seed 7's two such ends in eight years at a day a second, one at 256 h a second, both
+  at Max; before R318 the bugle of that war). Cost as guessed: small (the three kinds in `ALERT_KINDS` for the nation
+  itself, the alert's words and its Show, a case each in `playerAlert.test.ts` and `newsForPlayer1938`; the bell then
+  follows the call by `cueOfAlert`).
 - **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5 December, in no
   release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve does end there, yet
   with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's first build, the volume
@@ -660,7 +698,11 @@ Batch 63 (ADR-1192).
   faint tick on the bells, the drum, the interface's blips and each note of the music, loudest where a note rises fast. It
   also turns a note's phase by where it starts, so one sound placed twice is not the same samples: `soundRender`'s "heard
   over" tests read a cue against itself at 51 to 97 % with nothing else in the render. Cost: a line and a pass over
-  `soundRender`'s figures, which all move a little; an hour or two.
+  `soundRender`'s figures, which all move a little; an hour or two. Measured at R318 (8 December 2026): the phase at a
+  note's start is anywhere in a cycle by where the start falls in its block of 128 frames (none with the pitch set
+  outright), and two notes of one pitch written a whole number of cycles apart read 0.37 to 1.96 of one's peak
+  together where 2.00 is written. No sound can be written as one tone struck over itself held: R318's call has each
+  stroke ring alone for that.
 - **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026; since R292d of
   5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the room's echo of it.
   The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room), and above 300 Hz it is
