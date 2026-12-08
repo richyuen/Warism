@@ -7,7 +7,7 @@ import { EventKind } from './events';
 import { REPORT_KINDS, type TickerRow } from './history';
 
 /** The cues, the loudest news first: of several events in one message the first of these is heard. */
-export const CUES = ['nuke', 'war', 'death', 'capital', 'return', 'peace', 'town', 'air'] as const;
+export const CUES = ['nuke', 'alarm', 'war', 'death', 'capital', 'return', 'peace', 'town', 'air'] as const;
 export type Cue = (typeof CUES)[number];
 
 const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
@@ -33,10 +33,10 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   [EventKind.GodBreakthrough]: 'capital',
   // A holder's last means of delivery lost (PLAN 7.37b3): a fall, as a capital's.
   [EventKind.NukeMeansLost]: 'capital',
-  // A warhead's bomber stopped short (ROADMAP R133): the nuclear cue, as the strike it was.
-  [EventKind.NukeIntercepted]: 'nuke',
-  // A new nuclear power (PLAN 7.37i): the nuclear cue.
-  [EventKind.NuclearPower]: 'nuke',
+  // A warhead's bomber stopped short (ROADMAP R133) and a new nuclear power (PLAN 7.37i): nuclear news with no blast, the
+  // alarm (R317, ADR-1225 (5); the strike's own cue until then). The blast is a strike's alone.
+  [EventKind.NukeIntercepted]: 'alarm',
+  [EventKind.NuclearPower]: 'alarm',
   // An army massing on a border (ROADMAP R122): soft, a town's: a warning, not yet the war.
   [EventKind.MassingSeen]: 'town',
   [EventKind.MassingCalledOff]: 'town',
@@ -126,6 +126,8 @@ export const ATTACK = 0.012;
  * The cues' notes, made in code (no sound file is loaded; ROADMAP R292a). Each is built of what a listener knows:
  * - nuke: a blast of noise falling from a roar to a rumble, a sub-bass drop under it, and the long rumble after; over
  *   them its crack and a roar held in the middle of the spectrum, falling away over the cue;
+ * - alarm: an air-raid siren winding up (R317): two voices a minor third apart (6 to 5, as two rows of ports on one rotor
+ *   give), each one glide up an octave, swelling and brightening as it rises and cut near the top; the room rings on;
  * - war: a bugle's call rising a fourth and a fifth (filtered sawtooths, a soft octave under), a snare's stroke under each;
  * - death: a low bell tolled twice, its partials out of tune as a bell's are: the hum, the prime and the tierce, and
  *   over them the strike note's own (the nominal, the superquint and the octave nominal, a little sharp) and the clapper's tick;
@@ -152,6 +154,12 @@ export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
     // R310a: the crack, and the roar a small speaker plays: held a third of a second, then falling away to the cue's end.
     { wave: 'noise', hz: 2000, at: 0, dur: 0.06, gain: 0.8, filter: 'highpass', attack: 0.001 },
     { wave: 'noise', hz: 1400, to: 550, at: 0, dur: 1.5, gain: 1, attack: 0.02, release: 1.15 },
+  ],
+  alarm: [
+    // B flat to B flat and, 6 to 5 over it, D flat to D flat. The filter three to four times the pitch as it rises: a
+    // siren hoots where the war's bugle is brassy (its filter six times its first note's pitch).
+    { wave: 'sawtooth', hz: 233.08, to: 466.16, at: 0, dur: 1.45, gain: 0.205, lp: 800, lpTo: 1700, attack: 0.6, release: 0.25 },
+    { wave: 'sawtooth', hz: 279.7, to: 559.39, at: 0, dur: 1.45, gain: 0.175, lp: 800, lpTo: 1700, attack: 0.6, release: 0.25 },
   ],
   war: [
     { wave: 'sawtooth', hz: 392, at: 0, dur: 0.15, gain: 0.45, lp: 2400, attack: 0.02 },
@@ -224,7 +232,7 @@ export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
 };
 
 /** The share of each cue sent to the room's echo (R292a): the bells and the blast ring long, the knocks hardly. */
-export const CUE_WET: Readonly<Record<Cue, number>> = { nuke: 0.5, war: 0.3, death: 0.45, capital: 0.3, return: 0.3, peace: 0.5, town: 0.12, air: 0.2 };
+export const CUE_WET: Readonly<Record<Cue, number>> = { nuke: 0.5, alarm: 0.4, war: 0.3, death: 0.45, capital: 0.3, return: 0.3, peace: 0.5, town: 0.12, air: 0.2 };
 
 /** How long a cue's notes last, in seconds (the echo after them not counted). */
 export function cueSeconds(cue: Cue): number {
@@ -254,10 +262,12 @@ export function cueSounds(cue: Cue, now: number, last: Cue | null, lastAt: numbe
  * game at war one every 1.8 s, and the music was down under them half to three quarters of the time. The soft cues, a
  * town's knock and the air's drone, leave the music as it is (the battles dip under them as under every cue, R294), and
  * of the two at most one sounds in `SOFT_GAP` seconds. Of the others `LOUD_BURST` may come with no wait, then one in
- * `LOUD_EVERY` seconds: a bucket of that many, one back every `LOUD_EVERY`. The nuke always sounds and takes none.
+ * `LOUD_EVERY` seconds: a bucket of that many, one back every `LOUD_EVERY`. The nuclear news (`NUCLEAR_CUES`: the nuke,
+ * and the alarm, whose events were the nuke's until R317) always sounds and takes none.
  * Seconds of the clock, not of the game: at Max a month of news is a second.
  */
 export const SOFT_CUES: ReadonlySet<Cue> = new Set<Cue>(['town', 'air']);
+export const NUCLEAR_CUES: ReadonlySet<Cue> = new Set<Cue>(['nuke', 'alarm']);
 export const SOFT_GAP = 6;
 export const LOUD_BURST = 3;
 export const LOUD_EVERY = 5;
@@ -285,7 +295,7 @@ export function paceCue(cue: Cue, now: number, pace: NewsPace): { sounds: boolea
     if (now - pace.softAt < SOFT_GAP) return { sounds: false, pace: held };
     return { sounds: true, pace: { ...held, last: cue, lastAt: now, softAt: now } };
   }
-  if (cue === 'nuke') return { sounds: true, pace: { ...held, last: cue, lastAt: now } };
+  if (NUCLEAR_CUES.has(cue)) return { sounds: true, pace: { ...held, last: cue, lastAt: now } };
   // A whole one, but for the sum's rounding (five waits of a second are one).
   if (loud < 1 - 1e-9) return { sounds: false, pace: held };
   return { sounds: true, pace: { ...held, last: cue, lastAt: now, loud: loud - 1 } };

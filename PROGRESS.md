@@ -688,3 +688,39 @@
   second, started pinned to the performance cores, is green: the browser suite 671 of 672 in 17.2 min.
   `maxGlide1938` (R53p) was red in the run (a sprite's start 0.031 cells from where it was drawn, bar 0.02) and
   green alone (0.013); R316's rows in its log are the figures above.
+
+## 2026-12-08 — R317: an alarm for nuclear news with no blast (ADR-1225's addendum)
+
+- A bomber stopped short and a new nuclear power played the nuke's blast, the loudest cue there is (R133, PLAN 7.37i).
+  Now a ninth cue, the alarm, second of `CUES`: an air-raid siren winding up. The blast is a strike's alone, and of a
+  strike and a new power in one message the blast is heard.
+- Settled before the notes (the advisor): when it sounds. The two events were outside the loud cues' bucket with the
+  nuke and always sounded; the alarm stays outside it (`NUCLEAR_CUES`), so the bucket is as it was for the two. The
+  tests that told the nuke from the loud cues (`sound.test.ts`, `soundNews1938`) count by that set. One case of when
+  a cue sounds does change, by the cooldown: a strike within 1.2 s of a bomber stopped was held behind that event's
+  blast and now sounds at once over the alarm (the advisor before the commit; the ADR's addendum says so).
+- The notes were shaped in a scratch harness that renders candidate notes as `renderCue` and `renderBattleMix` do, read
+  by every cue's bars before the source was touched (it gives the nuke's, the war's and the air's rows of the gate's
+  log to the last figure). First drafts at a level held from the start: 0.076 RMS and 0.068 above 300 Hz, over the
+  nuke's 0.0516 there. Taken: two voices 6 to 5 apart, an octave's glide each, swelling for 0.6 s, the filter three
+  to four times the pitch; the level set from the nuke's bar above 300 Hz (1.32) and, with an ear's weighting, to the
+  war's call over its notes.
+- `tests/unit/sound.test.ts` (30; 1 new): the kinds, the order, one cue a message, the pace. Seven mutations, each red.
+  `tests/unit/nuclearPower1938.test.ts`: the alarm (PLAN 7.37i's test of the cue; the rule is the user's pick).
+- `tests/e2e/soundRender.spec.ts` (22; 1 new): the loops over `CUES` have the alarm by its place in the list; its own
+  test reads the rise, the swell, its loudest moment against the blast's and the nuke over it above 300 Hz at every
+  pair of the detune's ends. Four mutations of its notes, each red. The first measure of the rise (where the loudness
+  lies between 150 and 1,200 Hz) passed a siren with no rise at all but by a hair, the filter's opening moving it 2.9
+  semitones: replaced by the period of the two voices together (0.0 semitones with no rise, 5.7 with it).
+- R316's test of the default goes over `CUES` against main's figures: the alarm has none and is read there by R294's
+  bar; a guard holds the count of those that were at eight.
+- By hand, started pinned to the performance cores: `soundRender` 22 of 22, `sound1938`, `soundNews1938`,
+  `soundBattle1938`, `nukeInterceptTold1938`, `music1938`, `soundUi1938` and `maxLoop1938` 19 of 19. In one run of
+  `soundRender` a test timed out opening its page: the page's `atlas` script failed to load, `net::ERR_NO_BUFFER_SPACE`
+  in the trace's network log, eight pages at work at once; green alone and in the whole file's run after. The
+  machine's, seen once: noted here only.
+- The user's samples (sent before the commit): `R317-a-new-nuclear-power-today-then-the-alarm-twice.mp3`,
+  `R317-air-war-alarm-then-the-blast.mp3` and the same as a phone plays it, and
+  `R317-in-the-game-the-alarm-then-a-strike-over-the-wars-music.mp3`.
+- The gate, started pinned: green. Unit 105 of 105 in 9 files, the pin of seed 99 as it was, the two changed specs
+  (`soundRender`, `soundNews1938`) 24 of 24 in 4.7 min.

@@ -361,6 +361,47 @@ from AoC are tagged **[AoC-DEVIATION]**.
   - Also: the settings' first volume and the sound's own are `VOLUME_DEFAULT`, one constant with the drive; the music
     page's lever is the same gain (`tools/musicPage`). `Sound.masterGain` is `outGain` (the volume's) and `driveGain`.
 
+- **Addendum (R317, 8 December 2026): (5) as built.**
+  - A ninth cue, the alarm, second of `CUES`. A bomber stopped short (`NukeIntercepted`, R133: "the nuclear cue, as the
+    strike it was") and a new nuclear power (`NuclearPower`, PLAN 7.37i: "the nuclear cue") ask for it; the nuke's blast
+    is a strike's alone (`NukeCasualties`), and of a strike and either of the two in one message the blast is heard,
+    by the cues' order. `nuclearPower1938.test.ts`, 7.37i's own test, reads the alarm.
+  - The sound: an air-raid siren winding up. Two sawtooth voices 6 to 5 apart (a minor third, as two rows of ports on
+    one rotor give), each one glide up an octave in 1.45 s (B flat to B flat, D flat to D flat), swelling for 0.6 s,
+    held, and let go over the last quarter second; the filter opens with the pitch, three to four times it (a hoot,
+    where the war's bugle is brassy at six times its first note's); 40 % of it in the room. One glide a voice: a
+    wail's fall would be a second note joined to the first, and that was not tried.
+  - Its level (`soundRender`, at 100 %): 0.0485 RMS over its notes, 0.0391 of it above 300 Hz (81 %; 80 and 82 % at
+    the ends of a play's detune). The nuke has 0.0516 of its 0.0841 there, so of "the nuke a tenth over it" the bar
+    above 300 Hz is the one that binds: 1.32 as written, 1.29 at the nearest pair of the two plays' pitches (over the
+    whole range 1.73). Drafts at a level held from the start read 0.076 RMS and 0.068 above 300 Hz, over that bar.
+    By an ear's weighting (A, read in a scratch harness with the context warm) it is as loud as the war's call over
+    its notes (−28.5 dB for −28.6) and at its loudest 0.37 s is 3 dB under the war's and 6.5 dB under the blast's
+    (−26.7, −23.5 and −20.2 dB). Over a close tank fight it keeps 99 % of its level alone (R294's projection) and
+    100 % at three places in the plays (R315's).
+  - **Mine, not in the item's words:**
+    1. *The alarm is outside the loud cues' bucket, as the nuke is* (`NUCLEAR_CUES`). Its two events were the nuke's
+       and always sounded. In the bucket ((3): three with no wait, then one in 5 s) a new nuclear power can be
+       dropped: with the bucket empty an alarm is held, none of three sounding after a burst of three in the pace's
+       test under that mutation. So the bucket is as it was for the two. One thing does change in when a cue
+       sounds, by the cooldown, which holds a cue behind one as loud or louder: a strike within 1.2 s of a bomber
+       stopped was held behind that event's blast, the same cue, and now sounds at once over the alarm, a louder
+       cue never waiting (the pace's test: an alarm, a nuke 0.1 s later, both sound). An alarm within 1.2 s after
+       a blast is held as it was. The user may change either.
+    2. *A test of what the alarm is* (`soundRender`). The item asked for "its bars as every cue's": those are the loops
+       over `CUES` (R292a, R292d, R310a, R294, R315), which have it by its place in the list. Its own test reads that
+       its pitch rises (the period after which its two voices come round together is 17.4 ms at 0.4 s and 12.5 ms at
+       1.1 s, 5.7 semitones; the bar a third of an octave), that it swells (its first 0.3 s 29 % of its 0.3 s from
+       0.7 s; bar 40 %), that its loudest tenth of a second is 34 % of the blast's (bar half), and that the nuke is a
+       tenth over it above 300 Hz at every pair of the detune's ends, where R310a's test reads the written pitch. A
+       first measure of the rise, where the loudness lies between 150 and 1,200 Hz, read 2.9 semitones with no rise at
+       all (the filter's opening moves it) for 4.2 with it: dropped for the period, which reads 0.0 and 5.7.
+    3. *R316's test of the default* holds each cue to main's figure from before R316. The alarm has none: it is read
+       there by R294's bar alone (100.0 % of its level over the fight), the eight that were as they were.
+  - The alarm reads 99 % against itself placed elsewhere in a render (R294's projection with no fight in it), where
+    ROADMAP's list has a struck tone at 51 to 97 % by the tick at 440 Hz. Why a gliding note is spared was not looked
+    for.
+
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 
 - **Context.** The user: "can we add an option to also turn off the event cues? I'm trying to listen to just the music…

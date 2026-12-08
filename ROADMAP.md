@@ -552,11 +552,33 @@ a sound's notes at full volume, as `soundRender` reads it.
     half, the readings half the old 100 %'s to the figures read (four had failed at the new 100 %; no mutation was
     run on them); the tests left as they are read the new 100 %, 4 dB quieter for all the compressor does not hold.
     At 75 and 100 % the control now adds 1 dB a step: a louder game is the device's volume.
-- [ ] R317 **A cue of their own for nuclear news with no blast** (the review's 7). A new nuclear power and a bomber
+- [x] R317 **A cue of their own for nuclear news with no blast** (the review's 7). A new nuclear power and a bomber
   stopped (`NuclearPower`, `NukeIntercepted`) play the nuke's cue, the loudest. A ninth cue, an alarm, for the two;
   the blast for a strike alone. AT: `sound.test.ts`: the two kinds ask for the alarm, a strike for the nuke; its place
   in `CUES` after the nuke; `soundRender`: its bars as every cue's (R292a, R310a's above 300 Hz), the nuke a tenth over
   it; `sound1938` or a unit case: a strike and a new power in one message sound the nuke.
+  - Done: the alarm, a ninth cue and second of `CUES`: an air-raid siren winding up, two voices a minor third apart
+    rising an octave in 1.45 s and swelling (`CUE_NOTES.alarm`). A bomber stopped and a new nuclear power ask for it, a
+    strike alone for the nuke. `sound.test.ts` (30; 1 new, and the kinds' and the pace's tests with the alarm in): the
+    two kinds ask for the alarm and no other does, `NukeCasualties` alone for the nuke; `CUES` begins nuke, alarm,
+    war; a strike and a new power in one message sound the nuke, by the ticker's new rows in either order, by the
+    message's news and through `Sound.onTicker`; a new power alone gives the alarm's notes to the context. Red under
+    each of seven mutations (a new power the blast, a bomber stopped the blast, a strike the alarm, the alarm after
+    the war, the alarm before the nuke, the alarm out of `NUCLEAR_CUES`, the pace by the nuke alone).
+    `nuclearPower1938.test.ts` reads the alarm. `soundRender` (22; 1 new; with `sound1938`, `soundNews1938`,
+    `soundBattle1938`, `nukeInterceptTold1938`, `music1938`, `soundUi1938` and `maxLoop1938` by hand, 41 of 41): by
+    every cue's bars the alarm peaks 0.198 (0.204 at the most over a play's detune; bar 0.99), has 0.0485 RMS (0.01),
+    is over 2.31 s in (3.15), has 81 % of its loudness above 300 Hz (80 and 82 % at the detune's ends; bar 50); the
+    nuke is 1.73 over it and 1.32 above 300 Hz (bar 1.1); over a close tank fight it keeps 99 % of its level alone
+    (bar 60) and 100 % at three places in the plays. Its own test: the pitch rises 5.7 semitones from 0.4 s to 1.1 s
+    (bar a third of an octave), its first 0.3 s is 29 % of its 0.3 s from 0.7 s (bar 40), its loudest tenth of a second
+    34 % of the blast's (bar half), and the nuke is 1.29 over it above 300 Hz at the nearest pair of the two plays'
+    pitches (bar 1.1 at every pair); red under each of four mutations (no rise, no swell, twice as loud, a quarter
+    louder). Mine, not in the item's words (ADR-1225's addendum): the alarm is outside the loud cues' bucket as the
+    nuke is (`NUCLEAR_CUES`), since its two events were the nuke's and always sounded; the test of what it is; R316's
+    test of the default reads the eight cues that were against main, the alarm by R294's bar alone. One case of when
+    a cue sounds changes, by the cooldown: a strike within 1.2 s of a bomber stopped was held behind that event's
+    blast and now sounds at once over the alarm.
 - [ ] R318 **A sound for the played nation's alerts** (the review's 11). An alert of the nation played (R281: a war on
   it or by it, a war joined, its capital taken, a peace of its own, an army massing on its border) sounds as any
   nation's news. A short call before the news's own cue, on the cues' channel, once an alert. AT: `sound.test.ts`:

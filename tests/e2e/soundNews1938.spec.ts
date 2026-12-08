@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
 import { MUSIC_DUCK } from '../../src/app/music';
-import { LOUD_BURST, LOUD_EVERY, SOFT_CUES, SOFT_GAP, type Cue } from '../../src/shared/sound';
+import { LOUD_BURST, LOUD_EVERY, NUCLEAR_CUES, SOFT_CUES, SOFT_GAP, type Cue } from '../../src/shared/sound';
 
 // ROADMAP R311 (ADR-1225 (2) and (3)): the news at speed, in the running game. Before it, watched for 90 s a speed, the
 // replay sounded 37 cues at four days a second and 57 at Max, a free game at war 50 and 76, and the music was down under
 // them half the time to all of it. Now of the soft cues (a town's knock, the air's drone) at most one sounds in 6 s and
-// the music stays up under them; of the loud ones three with no wait, then one in 5 s; the nuke always. A test cannot
-// hear: it reads the cues the game asked for over 20 s at each speed (`__warsim.sound.asked`: those let through) and the
-// music's duck.
+// the music stays up under them; of the loud ones three with no wait, then one in 5 s; the nuclear news always (the nuke,
+// and the alarm of R317, whose events were the nuke's). A test cannot hear: it reads the cues the game asked for over 20 s
+// at each speed (`__warsim.sound.asked`: those let through) and the music's duck.
 
 const SECONDS = 20;
 /** The speed's levels of ×1, the default (a day a second), four days a second and Max. */
@@ -79,9 +79,9 @@ for (const [world, url] of WORLDS) {
     for (const [name, level] of LEVELS) {
       const w = await run(page, level);
       const soft = w.asked.filter((c) => SOFT_CUES.has(c)).length;
-      const nukes = w.asked.filter((c) => c === 'nuke').length;
+      const nukes = w.asked.filter((c) => NUCLEAR_CUES.has(c)).length;
       const loud = w.asked.length - soft - nukes;
-      rows.push(`${world} at ${name}: ${(w.hours / 24).toFixed(1)} days in ${w.seconds.toFixed(1)} s; soft ${soft}, loud ${loud}, nukes ${nukes}, held ${w.held}: ${w.asked.join(' ')}`);
+      rows.push(`${world} at ${name}: ${(w.hours / 24).toFixed(1)} days in ${w.seconds.toFixed(1)} s; soft ${soft}, loud ${loud}, nuclear ${nukes}, held ${w.held}: ${w.asked.join(' ')}`);
       expect(w.hours, `${name}: the game ran`).toBeGreaterThan(0);
       // One soft cue at the window's start and one each `SOFT_GAP` after it (4 in 20 s); the loud ones the bucket's and what
       // came back in the window (7 in 20 s).

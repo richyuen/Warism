@@ -33,7 +33,7 @@ import {
   rumbleOf,
   type BattleHeard,
   type Note,
-  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
+  COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
 import { Weapon } from '../../src/shared/unitLooks';
@@ -159,7 +159,54 @@ describe('sound cues (PLAN 3.12d)', () => {
     // A war left, a revolt (PLAN 7.192).
     expect(cueOfKind(EventKind.WarLeft)).toBe('peace');
     expect(cueOfKind(EventKind.PuppetRevolt)).toBe('war');
+    // Nuclear news (R317): a strike the blast; a bomber stopped and a new nuclear power the alarm.
+    expect(cueOfKind(EventKind.NukeCasualties)).toBe('nuke');
+    for (const k of [EventKind.NukeIntercepted, EventKind.NuclearPower]) expect(cueOfKind(k)).toBe('alarm');
     for (const k of Object.values(EventKind)) expect(cueOfKind(k) !== null, `kind ${k}`).toBe(TICKER_KINDS.has(k));
+  });
+
+  // ROADMAP R317 (ADR-1225 (5)): until it a bomber stopped short and a new nuclear power played the strike's blast, the
+  // loudest cue there is. The two have the alarm, second of the cues; the blast is a strike's alone, and of the two in
+  // one message it is the one heard.
+  it('nuclear news with no blast is the alarm; a strike and a new power in one message sound the nuke (R317)', () => {
+    expect(CUES.slice(0, 3)).toEqual(['nuke', 'alarm', 'war']);
+    expect(CUES.length).toBe(9);
+    // No other kind asks for the blast, none but the two for the alarm.
+    const asks = (cue: Cue): number[] => Object.values(EventKind).filter((k) => cueOfKind(k) === cue);
+    expect(asks('nuke')).toEqual([EventKind.NukeCasualties]);
+    expect(asks('alarm').sort((a, b) => a - b)).toEqual([EventKind.NukeIntercepted, EventKind.NuclearPower].sort((a, b) => a - b));
+
+    const heard = { world: 1, i: 0 };
+    // By the ticker's new rows: each of the two alone, and over a war of the same message; a strike over them, whichever came first.
+    expect(cueOfTicker([row(1, EventKind.NuclearPower)], 1, heard).cue).toBe('alarm');
+    expect(cueOfTicker([row(1, EventKind.NukeIntercepted)], 1, heard).cue).toBe('alarm');
+    expect(cueOfTicker([row(1, EventKind.WarDeclared), row(2, EventKind.NuclearPower), row(3, EventKind.CapitalCaptured)], 1, heard).cue).toBe('alarm');
+    expect(cueOfTicker([row(1, EventKind.NuclearPower), row(2, EventKind.NukeCasualties)], 1, heard).cue).toBe('nuke');
+    expect(cueOfTicker([row(1, EventKind.NukeCasualties), row(2, EventKind.NuclearPower), row(3, EventKind.NukeIntercepted)], 1, heard).cue).toBe('nuke');
+    // By the message's news, whose rows the ticker need not have (Max speed).
+    expect(cueOfTicker([], 1, heard, [EventKind.NuclearPower, EventKind.NukeCasualties]).cue).toBe('nuke');
+    expect(cueOfTicker([], 1, heard, [EventKind.NukeCasualties, EventKind.NukeIntercepted]).cue).toBe('nuke');
+    expect(cueOfTicker([], 1, heard, [EventKind.WarDeclared, EventKind.NukeIntercepted]).cue).toBe('alarm');
+    expect(cueOfTicker([row(1, EventKind.NuclearPower)], 1, heard, [EventKind.NukeCasualties]).cue).toBe('nuke');
+
+    // Through the sound: one cue for the message of the two, the nuke; a new power alone, the alarm, its notes given to the context.
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.onTicker([], 1);
+    sound.onTicker([row(0, EventKind.NuclearPower), row(1, EventKind.NukeCasualties)], 1, [EventKind.NuclearPower, EventKind.NukeCasualties]);
+    expect(sound.asked).toEqual(['nuke']);
+    expect(sound.sounded).toBe(1);
+    const before = made.oscillators.length;
+    t = 10;
+    sound.onTicker([row(2, EventKind.NuclearPower)], 1, [EventKind.NuclearPower]);
+    expect(sound.asked).toEqual(['nuke', 'alarm']);
+    expect(made.oscillators.slice(before).map((o) => [o.type, o.hz])).toEqual(CUE_NOTES.alarm.map((n) => [n.wave, n.hz]));
+    t = 20;
+    sound.onTicker([row(3, EventKind.NukeIntercepted)], 1, [EventKind.NukeIntercepted]);
+    expect(sound.asked).toEqual(['nuke', 'alarm', 'alarm']);
+    expect(sound.held).toBe(0);
   });
 
   it('each cue is a few notes that can be heard, over in a second and a half', () => {
@@ -439,6 +486,12 @@ describe('sound cues (PLAN 3.12d)', () => {
     // The nuke always sounds and takes none of the bucket: after three, after itself a cooldown later, and a war still has its place.
     expect(paced([...burst, [0.3, 'nuke'], [2, 'nuke'], [3.5, 'nuke']]).length).toBe(6);
     expect(paced([[0, 'nuke'], [2, 'war'], [3, 'war'], [4, 'war'], [5, 'war']]).map(([t]) => t)).toEqual([0, 2, 3, 4]);
+    // The alarm as the nuke, whose cue its events had until R317: it always sounds and takes none. Within the nuke's
+    // cooldown it is held, as any cue no louder; the nuke is not held within the alarm's.
+    expect([...NUCLEAR_CUES]).toEqual(['nuke', 'alarm']);
+    expect(paced([...burst, [0.3, 'alarm'], [2, 'alarm'], [3.5, 'alarm']]).length).toBe(6);
+    expect(paced([[0, 'alarm'], [2, 'war'], [3, 'war'], [4, 'war'], [5, 'war']]).map(([t]) => t)).toEqual([0, 2, 3, 4]);
+    expect(paced([[0, 'alarm'], [0.1, 'nuke'], [0.2, 'alarm'], [2, 'alarm']])).toEqual([[0, 'alarm'], [0.1, 'nuke'], [2, 'alarm']]);
     // The cooldown is kept: within it a louder one is not held by it, a quieter or an equal one is.
     expect(paced([[0, 'capital'], [0.1, 'capital'], [0.2, 'peace'], [0.3, 'war'], [0.4, 'town']])).toEqual([[0, 'capital'], [0.3, 'war']]);
     // A soft cue takes nothing of the loud ones' bucket.
@@ -505,8 +558,8 @@ describe('sound cues (PLAN 3.12d)', () => {
       if (w.speed === 'x5') expect(loud(out), `${w.world} ${w.speed}`).toBe(loud(w.cues));
       else expect(down(out, w.seconds), `${w.world} ${w.speed}`).toBeLessThanOrEqual(0.35);
       expect((soft * 60) / w.seconds, `${w.world} ${w.speed}`).toBeLessThanOrEqual(10);
-      // The nuke is never held (none in these windows: the rule's own test has it).
-      expect(out.filter(([, c]) => c === 'nuke').length).toBe(w.cues.filter(([, c]) => c === 'nuke').length);
+      // The nuclear news is never held (none in these windows: the rule's own test has it).
+      expect(out.filter(([, c]) => NUCLEAR_CUES.has(c)).length).toBe(w.cues.filter(([, c]) => NUCLEAR_CUES.has(c)).length);
     }
     process.stderr.write(rows.join('\n') + '\n');
   });

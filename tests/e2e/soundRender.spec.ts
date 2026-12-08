@@ -104,6 +104,74 @@ test('sound: every cue is heard on a small speaker, the nuke the loudest there t
   for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke, cue).toBeGreaterThan(high.get(cue)! * 1.1);
 });
 
+// ROADMAP R317 (ADR-1225 (5), the user's pick of 7 December 2026): the alarm, the cue of nuclear news with no blast (a
+// bomber stopped short, a new nuclear power: the nuke's cue until then). Its bars are every cue's, in the tests that go
+// over `CUES` (R292a, R292d, R310a above and R294, R315 below). Here what makes it an alarm and not the blast: a siren
+// winding up, so its pitch rises (a third of an octave or more from 0.4 s to 1.1 s, read as the period after which its
+// two voices come round together: five of the lower one's, six of the upper's; its filter opening moves no period) and
+// it swells (its first 0.3 s under 40 % of its 0.3 s from 0.7 s); at no moment near the blast (its loudest tenth of a
+// second under half the nuke's); and under the nuke on a small speaker whatever the two plays' pitches: the alarm is
+// nearly all above 300 Hz, where the nuke has three fifths of itself, so of the nuke's bars this is the nearest
+// (R310a's test reads it as written; here at every pair of the detune's ends).
+test('sound: the alarm is a siren winding up, never near the blast (R317)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const pitches = [0, -DETUNE_CENTS, DETUNE_CENTS].map((cents) => Math.pow(2, cents / 1200));
+  const renders = new Map<string, Rendered[]>();
+  for (const cue of ['alarm', 'nuke'] as const) {
+    const of: Rendered[] = [];
+    for (const p of pitches) of.push(await page.evaluate(([c, pitch]) => window.__warsim!.sound.renderCue(c, pitch), [cue, p] as const));
+    renders.set(cue, of);
+  }
+  const alarm = renders.get('alarm')![0]!;
+  const seconds = cueSeconds('alarm');
+  /**
+   * The period of `r` at `at` s, in ms: the lag, of 8 to 22 ms, at which 80 ms of it are most like themselves. The two
+   * voices are 6 to 5 apart: they come round together after five periods of the lower (21.5 ms at its first pitch, 10.7
+   * at its last). Read at 0.4 s and 1.1 s, where that is 17.4 and 12.5 ms and twice it, 35 and 25 ms, is out of the range.
+   */
+  const period = (r: Rendered, at: number): number => {
+    const a = Math.round(at * r.sampleRate);
+    const n = Math.round(0.08 * r.sampleRate);
+    let best = 0;
+    let alike = -Infinity;
+    for (let lag = Math.round(0.008 * r.sampleRate); lag <= Math.round(0.022 * r.sampleRate); lag++) {
+      let ab = 0;
+      let aa = 0;
+      let bb = 0;
+      for (let i = a; i < a + n; i++) {
+        ab += r.left[i]! * r.left[i + lag]!;
+        aa += r.left[i]! * r.left[i]!;
+        bb += r.left[i + lag]! * r.left[i + lag]!;
+      }
+      const c = ab / Math.sqrt(aa * bb);
+      if (c > alike) [alike, best] = [c, lag];
+    }
+    return (best / r.sampleRate) * 1000;
+  };
+  /** The loudest tenth of a second of `r` (steps of 10 ms). */
+  const loudest = (r: Rendered): number => {
+    let top = 0;
+    for (let t = 0; t + 0.1 <= r.left.length / r.sampleRate; t += 0.01) top = Math.max(top, rmsOver(r, t, 0.1));
+    return top;
+  };
+  const [early, late] = [period(alarm, 0.41), period(alarm, 1.11)];
+  const [first, swelled] = [rmsOver(alarm, 0.01, 0.3), rmsOver(alarm, 0.71, 0.3)];
+  const [top, blast] = [loudest(alarm), loudest(renders.get('nuke')![0]!)];
+  const above = (r: Rendered, over: number): number => measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, over).rms;
+  const alarms = renders.get('alarm')!.map((r) => above(r, seconds));
+  const nukes = renders.get('nuke')!.map((r) => above(r, cueSeconds('nuke')));
+  process.stderr.write(
+    `R317 the alarm: its two voices come round together every ${early.toFixed(2)} ms at 0.4 s and every ${late.toFixed(2)} ms at 1.1 s (${(12 * Math.log2(early / late)).toFixed(1)} semitones up); ` +
+      `its first 0.3 s ${first.toFixed(4)} RMS, 0.3 s from 0.7 s ${swelled.toFixed(4)} (${((first / swelled) * 100).toFixed(0)} %); its loudest 0.1 s ${top.toFixed(4)}, the nuke's ${blast.toFixed(4)} (${((top / blast) * 100).toFixed(0)} %); ` +
+      `above 300 Hz at 0, -${DETUNE_CENTS} and +${DETUNE_CENTS} cents ${alarms.map((x) => x.toFixed(4)).join(', ')}, the nuke ${nukes.map((x) => x.toFixed(4)).join(', ')} (${(Math.min(...nukes) / Math.max(...alarms)).toFixed(2)} at the nearest pair)\n`,
+  );
+  expect(early / late).toBeGreaterThan(Math.pow(2, 1 / 3));
+  expect(first).toBeLessThan(swelled * 0.4);
+  expect(top).toBeLessThan(blast * 0.5);
+  for (const n of nukes) for (const a of alarms) expect(n).toBeGreaterThan(a * 1.1);
+});
+
 // R292d: the rumble alone, at the half it has at T1 with a front in view, is heard.
 /**
  * A close tank fight, the same every run (R294): three seconds at 50 m/px, ten snapshots a second, each with three tank guns,
@@ -541,6 +609,8 @@ const BEFORE_AT_DEFAULT = {
   alone: { nuke: 0.06569, war: 0.02218, death: 0.04385, capital: 0.03495, return: 0.02978, peace: 0.03017, town: 0.01117, air: 0.01896 },
   over: { nuke: 0.06498, war: 0.02176, death: 0.04371, capital: 0.03492, return: 0.0295, peace: 0.03016, town: 0.01117, air: 0.01895 },
 } as const;
+/** Whether `cue` was a cue then: one made since (R317's alarm) has no figure from before. */
+const wasThen = (cue: string): cue is keyof typeof BEFORE_AT_DEFAULT.alone => cue in BEFORE_AT_DEFAULT.alone;
 
 test('sound: the main volume moves the music and a close tank fight alike, and nothing clips at any step (R316)', async ({ page }) => {
   test.setTimeout(300_000);
@@ -612,9 +682,16 @@ test('sound: at the default volume the music and the news are what they were, an
   rows.push(`R316 at the default: the music at tension a half ${half.rms.toFixed(5)} (before ${BEFORE_AT_DEFAULT.music.half})`);
   expect(Math.abs(dB(half.rms) - dB(BEFORE_AT_DEFAULT.music.half))).toBeLessThan(0.2);
   const shares = new Map<string, number>();
+  expect(CUES.filter(wasThen).length).toBe(8);
   for (const cue of CUES) {
     const got = await newsOverFight(page, cue, VOLUME_DEFAULT);
     shares.set(cue, got.share);
+    if (!wasThen(cue)) {
+      // A cue made since: nothing for it to be as it was; over the fight it is held to what every cue is (R294's bar).
+      rows.push(`R316 at the default, ${cue} (made since): alone ${got.alone.toFixed(5)}, ${(got.share * 100).toFixed(1)} % of its level alone over the fight`);
+      expect(got.share, `${cue} over the fight`).toBeGreaterThan(0.6);
+      continue;
+    }
     rows.push(`R316 at the default, ${cue}: alone ${got.alone.toFixed(5)} (before ${BEFORE_AT_DEFAULT.alone[cue]}), over the fight ${(got.alone * got.share).toFixed(5)} (before ${BEFORE_AT_DEFAULT.over[cue]}), ${(got.share * 100).toFixed(1)} % of its level alone`);
     expect(Math.abs(dB(got.alone) - dB(BEFORE_AT_DEFAULT.alone[cue])), `${cue} alone`).toBeLessThan(0.2);
     expect(Math.abs(dB(got.alone * got.share) - dB(BEFORE_AT_DEFAULT.over[cue])), `${cue} over the fight`).toBeLessThan(0.2);

@@ -57,7 +57,7 @@ describe('the game tells a new nuclear power (PLAN 7.37i)', () => {
     expect(rank, 'NUKE_PROGRAMME_INCOME among the 1938 incomes').toBeGreaterThan(1);
     expect(historyText(r)).toBe(`Latvia has learned to build the atomic bomb, with the world's ${incomeRank(rank)}`);
     expect(TICKER_KINDS.has(EventKind.NuclearPower)).toBe(true);
-    expect(cueOfKind(EventKind.NuclearPower)).toBe('nuke');
+    expect(cueOfKind(EventKind.NuclearPower)).toBe('alarm');
     // Paid in full: no second row on the next day.
     researchSystem(w);
     expect(historyRows(w, nationName, cityName(w), defName).filter((r) => r.kind === EventKind.NuclearPower)).toHaveLength(1);
