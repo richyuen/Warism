@@ -2421,6 +2421,20 @@ builds).
   Each gun opens with a crack; a tank gun's, artillery's and ships' shells are heard landing as their tracers land; close fire
   louder; the battles a quarter as loud while a cue plays (`duckBattle`, R294). A tank gun is mostly bass, rifles none (R295);
   rifles thin, quiet and dry, a tank gun rolling and echoing (`BATTLE_WET` by sound, R296); close fire up to 1.6 × since R296.
+  No two plays of a battle sound are alike (R315, ADR-1225's addendum; `battlePlay`): a play is by its sound and its number
+  among that sound's plays (a count a sound), the same notes for the same two. It has one of the sound's shapes (six of
+  rifles: a rattle of five, a machine gun's five, a ragged four, three single shots, two pairs, three and two; four of each
+  other: a stick of two to four bombs, one to three bursts of flak, a dogfight's three to five rounds, a gun's roll back
+  early or late, a shell's burst sharp, dull or with the earth falling after it, a turret's two guns, a torpedo's column of
+  water), dealt as from a bag, each once and never the one before (`battleShape`); within the shape its own gaps, pitches
+  and levels; and over all a detune (±200 cents of rifles and flak, 150 of a dogfight, 60 of bombs, 30 of the guns;
+  `BATTLE_DETUNE`), up to 15 % of level and its own place in the noise. A shell lands with its tracer in every play; a burst
+  of rifles is 0.24 s to its last crack at most (`RIFLES_SECONDS`; the written one 0.32) and a tank gun's notes at most as
+  loud as written, so that R295's and R296's bars hold on the plays as on the written sounds (read on sixteen of each, a
+  play's level aside) and the close fight stays under the clip's knee at each of the eight places in the plays its tests
+  read. `BATTLE_NOTES`, the written sounds, are no longer what is played: a tank gun's, a shell's, a ship's gun's and a
+  torpedo's plays are made from them, the others anew to their pattern. The tests of the written sounds (R292c, R295, R296)
+  stand as the design's record; R315's read what the game plays.
   The music (R297, ADR-1220; `src/shared/music.ts`, `src/app/music.ts`): three ambient layers made in code, no melody (peace:
   slow chords in D major and stray bells; crisis: a drone, a heartbeat, beating high tones; war: low strings in eighths in D minor
   at 96 bpm, timpani, a snare's roll, brass swells, high strings holding the chords (R306)), each phrase's notes from a hash

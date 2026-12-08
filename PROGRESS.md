@@ -583,3 +583,42 @@
   1), the strings-alone sample cut to its own phrase, the played nation's weight stated with R304's floor.
 - The user's samples (sent): the loop and then 90 s of the new phrases at tension 1; three phrases at tension 0.75
   and the same at 1; a phrase of the strings alone on a desk and as a phone gives it; tension 0.7 before and after.
+
+## 2026-12-08 — R315: no two shots alike (ADR-1225's addendum)
+
+- A play of a battle sound was its written notes, a little detuned and quieter, its noise cut from one place: one
+  sound, play after play (two bursts of rifles 1.00 alike sample for sample). Now a play is the *n*th of its sound
+  (`battlePlay`; a count a sound, where one count served all eight): one of the sound's shapes (six of rifles, four
+  of each other), dealt as from a bag so that no two running are one shape (`battleShape`); its own gaps, pitches and
+  levels; a detune by the sound (±200 cents of rifles and flak, 30 of the guns); its own place in the noise.
+- Built by measure, in a scratch harness of the game's own graph, before any test was written: each sound's plays
+  against its bars, then the close tank fight. Three things the item's words did not say came out of that, all in the
+  ADR's addendum. Rifles' bursts are 0.24 s at most to the last crack (written 0.32): R296's half second of ring
+  between any two plays read 0.46 to 0.48 with bursts as long as written. A tank gun's and a shell's low thumps are
+  drawn a little under written: the fight's share over the clip's knee was 2.14 % at one place in the plays, and tried
+  note by note it was the low sines that took it there, not the roll's swells (the advisor's guess, tried first) nor
+  the cracks. And a play is read with the compressor open: a flak burst read a fifth of the next one, and the cause
+  was the measure (a new context's compressor), not the play.
+- The fight's figure over the knee is not one number: 1.75 to 1.95 % on main by where its count of plays stood, 1.82
+  where the test reads. So the new tests read the fight at eight places (1.42 to 1.85 %; 1.54 at the test's).
+- A reading that looked like a fault and was not: against a cue rendered alone after 0.3 s the news over the fight
+  read 30 to 45 % of its level (the air's, the war's), where R294's test reads 65 % and up. Cold against warm the cue
+  alone is not the same samples (the war's 0.81 alike, the air's 0.44, best 43 samples apart): the 440 Hz entry of
+  ROADMAP's list, met again. Against the cue alone placed where it is in the mix, R310a's way, every cue is 83 to
+  99 %, and was 84 to 99 % on main. The new test of the news over the fight reads so; R294's own is as it was.
+- `tests/unit/sound.test.ts` (28; 3 new). Each new one was run against a mutation of what it asks and went red: one
+  count for every sound, the play's place in the noise not given, its pitch not given, the rule between bags off, a
+  shell's hit 20 ms before its tracer in one shape, a burst of rifles over `RIFLES_SECONDS` in one.
+- `tests/e2e/soundRender.spec.ts` (19; 4 new): 16 plays of every sound against R292c's, R295's and R296's bars; two
+  plays running of rifles and of flak (0.45 and 0.52 in the median, 1.00 for main's play by the same measure); the
+  fight at seven other places in the plays; the news over it at three. By hand with `soundBattle1938` and
+  `sound1938`: 22 of 22.
+- Found, for the user (ROADMAP's list): the render tests read a sound alone through a compressor not yet open, so the
+  written sounds' figures are up to 44 % low and R296's ring reads 0.56 where it is exactly 0.50.
+- The advisor before the commit: nothing blocking; three claims said more than the tests show. "Between any two
+  plays": read then with each play's own level in, and thinner than main's at the worst pair (2.99 times at the worst
+  of 96 plays of each for main's 3.25, the mean 4.4 for 4.0): recorded as it is, in the ADR and the item's line, and
+  not tuned. "Wherever a game's plays stand": eight places are tested, twenty were measured; the tests' titles say
+  so now. And the written sounds are no longer what is played: SPEC and the ADR say which tests read them.
+- The user's samples (sent before the commit): eight bursts of rifles and eight of flak, six sticks of bombs and six
+  dogfights, six tank guns and six shells, and the close tank fight, each before and after.

@@ -1,17 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LOOKS } from '../../src/render/fx/fire';
-import { BATTLE_DUCK, CLIP_KNEE, MASTER, softClip, Sound, type SoundContext } from '../../src/app/sound';
+import { BATTLE_DUCK, CLIP_KNEE, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import {
   BATTLE_CLOSE_GAIN,
   BATTLE_CLOSE_M,
+  BATTLE_DETUNE,
   BATTLE_FAR_M,
   BATTLE_NOTES,
+  BATTLE_SHAPES,
   BATTLE_SOUNDS,
   BATTLE_VOICES_A_SECOND,
   BATTLE_VOICES_AT_ONCE,
+  BATTLE_WET,
   battleGain,
+  battlePlay,
+  battleShape,
   FAR_FULL_ENGAGED,
   FAR_FULL_KM,
   FAR_NONE_KM,
@@ -22,9 +27,11 @@ import {
   farShare,
   farVoiceOf,
   pickVoices,
+  RIFLES_SECONDS,
   RUMBLE_FAR_M,
   rumbleOf,
   type BattleHeard,
+  type Note,
   COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfKind, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, paceCue, SOFT_CUES, SOFT_GAP, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, type Cue } from '../../src/shared/sound';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
@@ -36,9 +43,9 @@ import cadence from '../fixtures/newsCadence.json';
 
 const row = (i: number, kind: number): TickerRow => ({ i, kind, tick: i, a: 1, b: 2, x: 0, y: 0, an: '=A', bn: '=B', of: '' });
 
-/** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop, each gain's peak, and the levels its parameters were sent gliding to. */
+/** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop (and where in its buffer a noise began), each gain's peak, and the levels its parameters were sent gliding to. */
 function fakeContext(state: AudioContextState = 'running') {
-  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number }[], peaks: [] as number[], targets: [] as number[], pans: [] as number[], resumed: 0, filters: 0, panners: 0 };
+  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number; offset: number }[], peaks: [] as number[], targets: [] as number[], pans: [] as number[], resumed: 0, filters: 0, panners: 0 };
   const param = (onSet: (v: number) => void = () => {}) => {
     let value = 0;
     return {
@@ -61,9 +68,20 @@ function fakeContext(state: AudioContextState = 'running') {
   };
   const node = () => ({ connect: () => {}, disconnect: () => {} });
   const source = (type: string, hzOf?: () => number) => {
-    const o = { type, hz: 0, start: 0, stop: 0 };
+    const o = { type, hz: 0, start: 0, stop: 0, offset: 0 };
     made.oscillators.push(o);
-    return { o, node: { ...node(), start: (t: number) => (o.start = t), stop: (t: number) => (o.stop = t), hz: hzOf } };
+    return {
+      o,
+      node: {
+        ...node(),
+        start: (t: number, offset = 0) => {
+          o.start = t;
+          o.offset = offset;
+        },
+        stop: (t: number) => (o.stop = t),
+        hz: hzOf,
+      },
+    };
   };
   const ctx = {
     currentTime: 10,
@@ -848,5 +866,149 @@ describe('sound cues (PLAN 3.12d)', () => {
     for (const [s, w] of [['cannon', Weapon.cannon], ['shell', Weapon.shell], ['naval', Weapon.naval]] as const) {
       expect(BATTLE_NOTES[s].some((n) => n.at > 0 && Math.abs(n.at - LOOKS[w].flight / 1000) < 1e-9), s).toBe(true);
     }
+  });
+
+  // ROADMAP R315 (ADR-1225's addendum): no two shots alike. A play of a battle sound is by the sound and the play's number
+  // among that sound's plays: one of the sound's shapes, and within it its own gaps, pitches and levels.
+  it("a battle sound's shapes are dealt as from a bag: each once a bag, never the one before, in more orders than a few (R315)", () => {
+    for (const s of BATTLE_SOUNDS) {
+      const k = BATTLE_SHAPES[s];
+      expect(k, s).toBeGreaterThanOrEqual(3);
+      const orders = new Set<string>();
+      let last = -1;
+      for (let b = 0; b < 600; b++) {
+        const bag = Array.from({ length: k }, (_, i) => battleShape(s, b * k + i));
+        expect([...bag].sort((x, y) => x - y), `${s}, bag ${b}`).toEqual(Array.from({ length: k }, (_, i) => i));
+        // The first of a bag is not the last of the bag before: no shape twice running, none waited for past two bags.
+        expect(bag[0], `${s}, bag ${b}`).not.toBe(last);
+        last = bag[k - 1]!;
+        orders.add(bag.join(''));
+      }
+      // Not one order round and round (four shapes have 24 orders).
+      expect(orders.size, s).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('a play of a battle sound: the same for the same sound and number, no two running alike, a shell landing with its tracer in every one (R315)', () => {
+    // When each note comes and how long it is, to the millisecond; and when each comes, to 10 ms (what an ear tells apart).
+    const when = (notes: readonly Note[]): string => notes.map((n) => `${Math.round(n.at * 1000)}+${Math.round(n.dur * 1000)}`).join(' ');
+    const times = (notes: readonly Note[]): string => notes.map((n) => Math.round(n.at * 100)).join(' ');
+    const flights: Partial<Record<(typeof BATTLE_SOUNDS)[number], number>> = { cannon: LOOKS[Weapon.cannon].flight / 1000, shell: LOOKS[Weapon.shell].flight / 1000, naval: LOOKS[Weapon.naval].flight / 1000 };
+    const landing = (notes: readonly Note[], flight: number): number => notes.filter((n) => Math.abs(n.at - flight) < 1e-9).length;
+    for (const s of BATTLE_SOUNDS) {
+      expect(battlePlay(s, 7), s).toEqual(battlePlay(s, 7));
+      const plays = Array.from({ length: 2000 }, (_, n) => battlePlay(s, n));
+      const bad: string[] = [];
+      const say = (n: number, what: string): void => {
+        if (bad.length < 5) bad.push(`${s} ${n}: ${what}`);
+      };
+      plays.forEach((p, n) => {
+        if (p.shape !== battleShape(s, n)) say(n, 'its shape');
+        // What a play costs the context: 16 notes at most (a written tank gun is twelve), each over by 1.2 s as written.
+        if (p.notes.length < 2 || p.notes.length > 16) say(n, `${p.notes.length} notes`);
+        for (const x of p.notes) {
+          if (!(x.at >= 0 && x.dur > 0 && x.at + x.dur <= 1.2)) say(n, `a note from ${x.at} for ${x.dur}`);
+          if (!(x.gain > 0 && x.hz > 20 && (x.to === undefined || x.to > 20))) say(n, `a note of ${x.hz} Hz at ${x.gain}`);
+          if ((x.attack ?? 0) > x.dur) say(n, 'an attack longer than its note');
+        }
+        // Its pitch (wider for the small ones), its level, and its place in the noise as a share of the noise.
+        if (Math.abs(1200 * Math.log2(p.pitch)) > BATTLE_DETUNE[s] + 1e-9) say(n, `pitch ${p.pitch}`);
+        if (!(p.gain <= 1 && p.gain >= 1 - GAIN_SPREAD - 1e-12)) say(n, `gain ${p.gain}`);
+        if (!(p.cut >= 0 && p.cut < 1)) say(n, `cut ${p.cut}`);
+        // No two running alike: another shape, and so other times.
+        if (n > 0 && (p.shape === plays[n - 1]!.shape || when(p.notes) === when(plays[n - 1]!.notes))) say(n, 'as the play before');
+        // The hit is heard when the tracer lands (R294), all of it, whatever the play.
+        const flight = flights[s];
+        if (flight !== undefined && landing(p.notes, flight) !== landing(BATTLE_NOTES[s], flight)) say(n, 'its hit off its tracer');
+      });
+      expect(bad, s).toEqual([]);
+      // A shape is its own count of notes or its own times: no play of one shape has the times of a play of another.
+      const shapeOf = new Map<string, number>();
+      let shared = 0;
+      for (const p of plays) {
+        const w = when(p.notes);
+        if ((shapeOf.get(w) ?? p.shape) !== p.shape) shared++;
+        shapeOf.set(w, p.shape);
+      }
+      expect(shared, s).toBe(0);
+    }
+    expect(Object.values(flights).every((f) => f !== undefined && f > 0.1)).toBe(true);
+    // The pitch moves most where the sound is small and heard most often; a gun's moves as a cue's does.
+    for (const s of ['smallArms', 'flak', 'dogfight'] as const) expect(BATTLE_DETUNE[s], s).toBeGreaterThanOrEqual(DETUNE_CENTS * 4);
+    for (const s of ['cannon', 'shell', 'naval', 'torpedo'] as const) expect(BATTLE_DETUNE[s], s).toBe(DETUNE_CENTS);
+    // Of 16 plays of the sounds heard most, 8 or more are told apart by when their notes come.
+    for (const s of ['smallArms', 'bombs', 'flak', 'dogfight'] as const) {
+      expect(new Set(Array.from({ length: 16 }, (_, n) => times(battlePlay(s, n).notes))).size, s).toBeGreaterThanOrEqual(8);
+    }
+
+    // What each sound's plays are.
+    const each = <T>(s: (typeof BATTLE_SOUNDS)[number], of: (notes: readonly Note[]) => T): T[] => Array.from({ length: 600 }, (_, n) => of(battlePlay(s, n).notes));
+    const span = (xs: readonly number[]): [number, number] => [Math.min(...xs), Math.max(...xs)];
+    // Rifles: three to five cracks, the last `RIFLES_SECONDS` after the first at most (the written burst's is 0.32 s: R296's
+    // bar is a tank gun's ring against a burst's, between any two plays, `soundRender`).
+    const cracks = (notes: readonly Note[]): Note[] => notes.filter((n) => n.filter === 'highpass');
+    expect(span(each('smallArms', (n) => cracks(n).length))).toEqual([3, 5]);
+    expect(Math.max(...each('smallArms', (n) => Math.max(...cracks(n).map((c) => c.at))))).toBeLessThanOrEqual(RIFLES_SECONDS + 1e-9);
+    expect(RIFLES_SECONDS).toBeLessThan(Math.max(...BATTLE_NOTES.smallArms.map((n) => n.at)));
+    // Flak: one to three bursts. Bombs: a stick of two to four over one ground. A dogfight: one engine, three to five rounds.
+    expect(span(each('flak', (n) => cracks(n).length))).toEqual([1, 3]);
+    expect(span(each('bombs', (n) => n.filter((x) => x.wave === 'noise' && x.to !== undefined).length))).toEqual([2, 4]);
+    expect(span(each('bombs', (n) => n.filter((x) => x.wave === 'sine').length))).toEqual([1, 1]);
+    expect(span(each('dogfight', (n) => n.filter((x) => x.wave === 'sawtooth').length))).toEqual([1, 1]);
+    expect(span(each('dogfight', (n) => cracks(n).length))).toEqual([3, 5]);
+    // A tank gun's and a shell's notes are the written ones moved, none louder than written: the close fight's room under
+    // the clip (R294) is theirs.
+    for (const s of ['cannon', 'shell'] as const) {
+      const written = BATTLE_NOTES[s];
+      const louder: string[] = [];
+      for (let n = 0; n < 600; n++) {
+        const notes = battlePlay(s, n).notes;
+        written.forEach((w, i) => {
+          const x = notes[i];
+          if (louder.length < 5 && (!x || x.wave !== w.wave || x.gain > w.gain + 1e-12)) louder.push(`${s} ${n}: note ${i} is ${x?.wave} at ${x?.gain}, written ${w.wave} at ${w.gain}`);
+        });
+      }
+      expect(louder, s).toEqual([]);
+    }
+  });
+
+  it("the game plays each battle sound's plays in their order, a count a sound: a play's notes, pitch, level and place in the noise (R315)", () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN);
+    sound.unlock();
+    const g = battleGain(100);
+    // Rifles, flak, a tank gun, a dogfight and bombs by turns, two seconds apart: one count for them all would give the
+    // second burst of rifles the third play.
+    const kinds = [0, 7, 0, 1, 0, 7, 5, 0, 1, 6, 7, 0, 5, 6, 1];
+    const count = BATTLE_SOUNDS.map(() => 0);
+    const seen: string[] = [];
+    kinds.forEach((kind, i) => {
+      const sources = made.oscillators.length;
+      const gains = made.peaks.length;
+      sound.battle({ now: i * 2000, metresPerPx: 100, voices: [{ kind, at: i * 2000, pan: 0.5 }], engaged: 0, paused: false });
+      const s = BATTLE_SOUNDS[kind]!;
+      const play = battlePlay(s, count[kind]!++);
+      // The voice's sources (the rumble's own, made at the first of them, never stops).
+      const got = made.oscillators.slice(sources).filter((o) => o.stop > 0);
+      expect(got.length, `${s}, voice ${i}`).toBe(play.notes.length);
+      got.forEach((o, j) => {
+        const n = play.notes[j]!;
+        expect(o.type, `${s}, voice ${i}, note ${j}`).toBe(n.wave);
+        expect(o.hz, `${s}, voice ${i}, note ${j}`).toBeCloseTo(n.hz * play.pitch, 6);
+        expect(o.start, `${s}, voice ${i}, note ${j}`).toBeCloseTo(10.01 + n.at, 9);
+        // A noise note from the play's own place in the noise.
+        expect(o.offset, `${s}, voice ${i}, note ${j}`).toBeCloseTo(n.wave === 'noise' ? (n.at * 7.919 + n.hz * 0.0013 + play.cut * NOISE_SECONDS) % NOISE_SECONDS : 0, 9);
+      });
+      // Its room's share, then each note at the zoom's level and the play's.
+      const levels = made.peaks.slice(gains, gains + 1 + play.notes.length);
+      expect(levels[0], `${s}, voice ${i}`).toBeCloseTo(BATTLE_WET[s], 9);
+      play.notes.forEach((n, j) => expect(levels[1 + j], `${s}, voice ${i}, note ${j}`).toBeCloseTo(n.gain * g * play.gain, 9));
+      seen.push(`${s} ${play.shape}`);
+    });
+    expect(sound.battleVoices).toBe(kinds.length);
+    expect(count).toEqual([5, 3, 0, 0, 0, 2, 2, 3]);
+    // The five bursts of rifles: no two running of one shape.
+    const rifles = seen.filter((x) => x.startsWith('smallArms'));
+    rifles.forEach((x, i) => i > 0 && expect(x).not.toBe(rifles[i - 1]));
   });
 });

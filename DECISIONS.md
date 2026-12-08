@@ -132,6 +132,81 @@ from AoC are tagged **[AoC-DEVIATION]**.
     bar's change is part of the user's yes to R310b ((7) above): the weight's top could be raised then.
   - The bench's `--music` plays the fullest phrases whatever the world's tension (`Sound.musicFullness`): 132 notes a
     phrase at most and 115 on average (88 unweighted), where the loop had 98.
+- **Addendum (R315, 8 December 2026): no two shots alike, as built.** Inside ADR-1219: every sound made in code, no
+  file, and no chance: a play is by its sound and its number, so a test, a render and the game play the same notes.
+  - A play is the *n*th of its sound (`battlePlay`): a count a sound, where main had one count for all eight, so that
+    what a burst of rifles was went by how many tank guns had fired. It has one of the sound's shapes. Six of rifles: a
+    rattle of five, a machine gun's five evenly, a ragged four, three single shots, two pairs, three and two. Four of
+    each other: bombs in sticks of two, of three evenly or not, and of four; flak in one burst, two, two close together,
+    three; a dogfight's engine falling or coming on, with three, four or five rounds, early or late; a tank gun's roll
+    coming back early, late, or its two swells close; a shell's burst sharp with the earth falling after it, dull and
+    long, or soft after a nearer report; a ship's turret firing two guns, a longer roll, a tall column of water; a
+    torpedo deeper and longer, the hull after the hit, a column of water.
+  - The shapes are dealt as from a bag (`battleShape`): each once a bag, in an order from the hash, and a bag whose
+    first would be the last of the bag before has its first two the other way round. That no two plays running are one
+    shape is so by the rule, not by the hash's luck (a plain draw of four repeats one time in four), and no shape is
+    waited for longer than two bags.
+  - Within its shape a play draws its gaps, pitches and levels from ranges; over the whole a detune, up to 15 % of
+    level (R292a's) and a place of its own in the 2 s of noise. The detune is by the sound (`BATTLE_DETUNE`): ±200
+    cents of rifles and flak, 150 of a dogfight, 60 of bombs, and R292a's 30 of the guns, whose pitch is their size
+    (R295's share of bass). A shell's hit keeps its time, its tracer's flight, in every play.
+  - The measure of "one sound again", and what it read. Each play alone through the whole graph; of two plays running
+    the loudness over time in 10 ms steps, over the longer of the two; their correlation; the median of the 15 pairs
+    of 16 plays. Rifles 1.00 on main and 0.45 now (0.12 to 0.83), flak 1.00 and 0.52 (0.35 to 0.74); the bar 0.8. A
+    place of its own in the noise, alone, reads 1.00 by it: it does not hear which noise. Sample for sample, the
+    review's measure, rifles and flak were 1.00 and are 0.00, by the noise's place alone; a tank gun 0.94 and 0.40, a
+    shell 0.98 and 0.39, bombs 0.95 and 0.40, a torpedo 0.98 and 0.19, a ship's gun 0.99 and 0.70. By the loudness
+    over time the large sounds stay alike (a ship's gun 0.99, a shell 0.95, bombs and a torpedo 0.93, a tank gun 0.92,
+    a dogfight 0.87): it follows a sound's largest part, the boom, the ground under a stick, the engine, and that part
+    is the sound's size. The item set the bar for rifles and flak, the two heard most; the others differ in their
+    counts and times (of 16 plays, 16 of bombs and of dogfights are told apart by when their notes come, 13 of a tank
+    gun, 9 of flak).
+  - **Mine, not in the item's words:**
+    1. *A burst of rifles is shorter than written*: 0.24 s to its last crack at most (`RIFLES_SECONDS`); the written
+       burst's sixth crack is at 0.32 s. R296's bar, a tank gun ringing half a second longer than rifles, is read
+       between any two of the plays and not of the written two alone; with bursts as long as written the tank gun whose
+       ring was shortest had 0.46 to 0.48 s over the burst whose ring was longest. As built 0.54 s, over 16 plays of
+       each and over 96 (main's plays, read the same way, exactly 0.50).
+    2. *A tank gun's boom and its hit's thud are drawn at 0.84 to 1 of written, a shell's thump at 0.75 to 1, and no
+       note of either is louder than written.* The close fight's share of samples over the clip's knee (R294: under
+       2 %) is not one figure: on main it was 1.82 % where its test reads it and 1.75 to 1.95 % by where the count of
+       plays stood. The first build of the plays read 2.14 % at one place. Tried note by note there: the roll's swells
+       at 0.7 of their level moved it to 2.11 %, the cracks at 0.85 to 2.23 %, the low sines at 0.85 to 1.35 to
+       1.69 %. So the low sines give the room. As built: 1.54 % from the first play and 1.42 to 1.85 % at seven other
+       places, the fight 0.2415 to 0.2562 RMS (0.2537 on main; the bar 0.15), its peak 0.889 to 0.908.
+    3. *A play is read with the compressor open* (`WARM_SECONDS`: 0.3 s of the context running first). A sound 10 ms
+       into a new context goes through a compressor not yet open: up to four times too quiet over its first 60 ms
+       (the written flak's first burst a fifth of its second). The game's context has run since the first press. Read
+       so, the written sounds are up to 44 % louder than `soundRender`'s figures (flak 0.0218 and 0.0315 RMS, bombs
+       0.0586 and 0.0810, a ship's gun 0.0771 and 0.1037, a tank gun 0.0686 and 0.0874, rifles 0.0182 and 0.0211, a
+       dogfight as it was), and the written tank gun rings exactly 0.50 s longer than the written rifles where R296's
+       test reads 0.56. R315's tests of the plays read warm, the nuke they are held under too (0.1323 for 0.1209); the
+       tests that were are as they were, and the flaw is on ROADMAP's list for the user. A reading also moves by where
+       a sound's start falls among the context's blocks (the written tank gun 0.080 to 0.088 RMS over leads of 0.1 to
+       2 s, a rifle's crack 0.39 or 0.57 at its peak): the tests read at one place, and R296's margins between plays
+       (3.64 times, bar 3; 0.54 s, bar 0.5) were 3.17 and 0.54 s over 96 plays at another.
+    4. *R296's loudness is read with a play's level aside, as it is of the written sounds, and with the level it is
+       thinner at the worst pair than main's.* A play's level is R292a's, up to 15 % under. With it the quietest tank
+       gun is 3.34 times the loudest rifles over the test's 16 plays of each, and 2.99 times at the worst pair of 96
+       of each (9,216 pairs), where main's plays read 3.25 so; on average a tank gun is 4.4 times a burst of rifles
+       where main's was 4.0. The gap between 2.99 and 3 is within what a reading moves by where a sound starts (3).
+       Not tuned further: the user may have the gun's floor raised (its roll's swells are drawn 0.86 to 1 of written)
+       or the rifles' top lowered.
+    5. *A second test of the news over the fight, by R310a's measure.* R294's test projects what the fight's mix
+       gained on the cue rendered alone; it is kept as it is and reads the war's cue 65 % as before, the air's 116 %
+       where main read 64 %: by where the plays stood main read that cue 42 to 71 %, the fight's own dip under the cue
+       being part of what is projected. The new test reads as R310a's does: against the cue alone placed where it is
+       in the mix, the fight lowered as under the cue in both renders (`renderBattleMix`'s `silent`). Every cue is
+       83 to 99 % of its level alone at three places in the plays (the war's 83 to 87 %); main read 84 to 99 % (85 to
+       87 %) so. The bar is R294's 60 %.
+  - The written sounds (`BATTLE_NOTES`) are no longer what is played. A tank gun's, a shell's, a ship's gun's and a
+    torpedo's plays are made from them note by note; rifles', flak's, bombs' and a dogfight's are made anew to their
+    pattern. The tests of the written sounds (R292c, R295, R296) are kept as the design's record, and the test of
+    sixteen plays of each is the guard of what the game plays. The fight is read at eight places in the plays by its
+    tests; twenty were measured (1.42 to 1.85 %).
+  - Not touched: the far front's guns (R312, their own draw) and the rumble. What a play costs is what it cost: 2 to
+    12 notes (bar 16), on average 7.3 of rifles where the written burst has 10, 6.0 of bombs for 5, 5.0 of a dogfight
+    for 4, the others within a note of written.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

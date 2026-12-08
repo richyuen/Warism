@@ -469,6 +469,254 @@ export const BATTLE_WET: Readonly<Record<BattleSound, number>> = {
   bombs: 0.4,
   flak: 0.3,
 };
+
+/**
+ * No two shots alike (ROADMAP R315, ADR-1225's addendum). A play of a battle sound was its written notes a little
+ * detuned and quieter, its noise cut from one place: one sound, play after play. A play now has notes of its own, by
+ * the sound and the play's number among that sound's plays (`battlePlay`): one of the sound's few shapes (a rattle of
+ * five or a machine gun's five, a stick of two bombs or of four), dealt as from a bag so that no two plays running have
+ * one shape (`battleShape`); within the shape its own gaps, pitches and levels; and over the whole a pitch (wider for
+ * the small ones, `BATTLE_DETUNE`), a level and a place in the noise. What stays: a shell lands when its tracer does.
+ * What gives way to R296's bars, which are on a tank gun against rifles and are read on the plays as on the written
+ * sounds (`soundRender`: sixteen of each, a play's level aside): a burst of rifles is shorter than the written one
+ * (`RIFLES_SECONDS`). And to the close fight's room under the clip (R294): a tank gun's and a shell's notes are drawn
+ * at most as loud as written, their low thumps a little under. The written sounds (`BATTLE_NOTES`) are no longer what
+ * is played: the four guns' plays are made from them, the others anew to their pattern.
+ */
+export const BATTLE_DETUNE: Readonly<Record<BattleSound, number>> = { smallArms: 200, cannon: 30, shell: 30, naval: 30, torpedo: 30, dogfight: 150, bombs: 60, flak: 200 };
+/** How many shapes each battle sound has (three or more: `battleShape`). */
+export const BATTLE_SHAPES: Readonly<Record<BattleSound, number>> = { smallArms: 6, cannon: 4, shell: 4, naval: 4, torpedo: 4, dogfight: 4, bombs: 4, flak: 4 };
+
+/** A play of a battle sound. */
+export interface BattlePlay {
+  notes: Note[];
+  /** Which of the sound's shapes. */
+  shape: number;
+  pitch: number;
+  gain: number;
+  /** Where its noise notes are cut from the noise, as a share of the noise's length (0 to 1). */
+  cut: number;
+}
+
+/** A 32-bit mix of two integers (no `Math.random`: the same play is the same sound). */
+function mix(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * Which of its shapes the `n`th play of `s` has: every `BATTLE_SHAPES[s]` plays are a bag, each shape once in an order
+ * from the hash, and a bag whose first would be the last of the bag before has its first two the other way round. So
+ * no two plays running have one shape, and none is waited for longer than two bags.
+ */
+export function battleShape(s: BattleSound, n: number): number {
+  const k = BATTLE_SHAPES[s];
+  const voice = BATTLE_SOUNDS.indexOf(s);
+  const bag = (b: number): number[] => {
+    const order = Array.from({ length: k }, (_, i) => i);
+    for (let i = k - 1; i > 0; i--) {
+      const j = mix(b, 0x5a9 + voice * 16 + i) % (i + 1);
+      const t = order[i]!;
+      order[i] = order[j]!;
+      order[j] = t;
+    }
+    return order;
+  };
+  const b = Math.floor(n / k);
+  const order = bag(b);
+  // The bag before's last is where its own shuffle left it: its first two are all that may have changed places.
+  if (b > 0 && order[0] === bag(b - 1)[k - 1]) {
+    order[0] = order[1]!;
+    order[1] = bag(b - 1)[k - 1]!;
+  }
+  return order[n % k]!;
+}
+
+/** To the last crack of a burst of rifles at most this long: its ring half a second under a tank gun's on every pair of plays read (R296: 16 of each in `soundRender`, 96 measured). */
+export const RIFLES_SECONDS = 0.24;
+
+/** A play's draw: slot `j`'s value, from `lo` to `hi`. */
+type Draw = (j: number, lo: number, hi: number) => number;
+
+/** A play's notes by its shape (0 is the nearest to the written sound: its notes moved a little; of rifles, its rattle one crack shorter). */
+const BATTLE_MAKERS: Readonly<Record<BattleSound, (shape: number, r: Draw) => Note[]>> = {
+  smallArms: (shape, r) => {
+    // When each crack comes: to the last one `RIFLES_SECONDS` at most (the written burst's is 0.32 s).
+    let at: number[];
+    if (shape === 0) at = [0, 0.07, 0.13, 0.19, RIFLES_SECONDS].map((t, i) => (i === 0 || i === 4 ? t : t + r(10 + i, -0.006, 0.006)));
+    else if (shape === 1) {
+      // A machine gun's five, evenly.
+      const g = r(10, 0.048, 0.06);
+      at = [0, g, 2 * g, 3 * g, 4 * g];
+    } else if (shape === 2) {
+      // A ragged four.
+      const a = r(10, 0.06, 0.08);
+      const b = a + r(11, 0.06, 0.08);
+      at = [0, a, b, b + r(12, 0.06, 0.08)];
+    } else if (shape === 3) {
+      // Three single shots.
+      const a = r(10, 0.085, 0.12);
+      at = [0, a, a + r(11, 0.085, 0.12)];
+    } else if (shape === 4) {
+      // Two pairs.
+      const p = r(10, 0.045, 0.055);
+      const w = r(11, 0.1, 0.13);
+      at = [0, p, p + w, 2 * p + w];
+    } else {
+      // Three, a breath, and two.
+      const g = r(10, 0.045, 0.05);
+      const w = r(11, 0.08, 0.09);
+      at = [0, g, 2 * g, 2 * g + w, 3 * g + w];
+    }
+    const notes: Note[] = [];
+    at.forEach((t, i) => {
+      // Each a snap, and most its pop (the first always: the burst's start).
+      notes.push({ wave: 'noise', hz: r(20 + i, 3800, 4300), at: t, dur: 0.015, gain: i === 0 ? r(30, 0.38, 0.45) : r(30 + i, 0.32, 0.4), filter: 'highpass', attack: 0.0005 });
+      if (i === 0 || r(40 + i, 0, 1) < 0.6) notes.push({ wave: 'noise', hz: r(50 + i, 2250, 2550), at: t, dur: i === 0 ? 0.035 : 0.03, gain: r(60 + i, 0.24, 0.3), filter: 'bandpass', q: 1.2, attack: 0.001 });
+    });
+    return notes;
+  },
+  cannon: (shape, r) => {
+    const b = BATTLE_NOTES.cannon;
+    // The roll across the field: its first two swells moved by the shape (the echo back early, late, or the two close
+    // together); the last is held where it is, the end of the gun's ring (R296).
+    const first = shape === 1 ? r(10, 0.04, 0.06) : shape === 2 ? r(10, 0.07, 0.1) : shape === 3 ? r(10, 0.09, 0.12) : r(10, 0.05, 0.07);
+    const second = shape === 1 ? r(11, 0.26, 0.31) : shape === 2 ? r(11, 0.42, 0.46) : shape === 3 ? r(11, 0.29, 0.33) : r(11, 0.34, 0.38);
+    // The plate it rings on, and the gun's size: its punch, its boom and the hit's thud a semitone either way.
+    const ring = r(19, 1050, 1320);
+    const size = r(26, 0.94, 1.06);
+    const thud = r(27, 0.94, 1.06);
+    return [
+      b[0]!,
+      { ...b[1]!, hz: r(12, 1450, 1750) },
+      { ...b[2]!, hz: b[2]!.hz * size, to: b[2]!.to! * size },
+      // Its boom, and the hit's thud below: the close fight's share over the clip's knee is theirs (R294), so drawn down.
+      { ...b[3]!, hz: b[3]!.hz * size, to: b[3]!.to! * size, gain: b[3]!.gain * r(24, 0.84, 1) },
+      { ...b[4]!, hz: r(13, 290, 350), at: first, gain: r(14, 1.75, 2) },
+      { ...b[5]!, hz: r(15, 235, 285), at: second, gain: r(16, 1.2, 1.4) },
+      { ...b[6]!, hz: r(17, 200, 240), gain: r(18, 0.9, 1) },
+      b[7]!,
+      { ...b[8]!, hz: ring, to: ring * 0.89, dur: r(20, 0.07, 0.12), gain: r(21, 0.22, 0.3) },
+      { ...b[9]!, gain: r(22, 0.5, 0.6) },
+      { ...b[10]!, hz: r(23, 850, 1150) },
+      { ...b[11]!, hz: b[11]!.hz * thud, to: b[11]!.to! * thud, gain: b[11]!.gain * r(25, 0.84, 1) },
+    ];
+  },
+  shell: (shape, r) => {
+    const b = BATTLE_NOTES.shell;
+    // The gun's report from far off; nearer (shape 3) a fuller one and a softer burst.
+    const boom: Note[] =
+      shape === 3 ? [{ ...b[0]!, hz: r(10, 1000, 1100), dur: 0.34 }, { ...b[1]!, hz: r(11, 80, 86), to: 42, dur: 0.36 }] : [{ ...b[0]!, hz: r(10, 820, 980) }, { ...b[1]!, hz: r(11, 70, 80) }];
+    // A duller, longer burst.
+    if (shape === 1) return [...boom, { ...b[2]!, gain: r(12, 0.7, 0.85) }, { ...b[3]!, hz: r(13, 1300, 1500), dur: r(14, 0.5, 0.55), gain: r(15, 0.8, 0.9) }, { ...b[4]!, hz: 85, to: 32, dur: 0.45, gain: r(20, 0.78, 0.92) }];
+    // A sharp one, and the earth falling after it.
+    if (shape === 2) {
+      const earth: Note = { wave: 'noise', hz: r(16, 1000, 1200), to: 500, at: b[2]!.at + r(17, 0.1, 0.14), dur: 0.28, gain: r(18, 0.16, 0.2), filter: 'bandpass', q: 0.8, attack: 0.07 };
+      return [...boom, b[2]!, { ...b[3]!, hz: r(13, 2000, 2300), dur: r(14, 0.36, 0.4), gain: r(15, 0.8, 0.9) }, { ...b[4]!, hz: r(19, 95, 105), gain: r(20, 0.85, 1) }, earth];
+    }
+    const soft = shape === 3;
+    return [...boom, { ...b[2]!, gain: soft ? r(12, 0.8, 0.9) : r(12, 0.9, 1) }, { ...b[3]!, hz: r(13, 1650, 1950), gain: soft ? r(14, 0.8, 0.9) : 1 }, { ...b[4]!, gain: soft ? r(20, 0.75, 0.88) : r(20, 0.85, 1) }];
+  },
+  naval: (shape, r) => {
+    const b = BATTLE_NOTES.naval;
+    if (shape === 1) {
+      // A turret's two guns, the second a moment after the first; together as loud as the one.
+      const d = r(10, 0.06, 0.1);
+      return [b[0]!, { ...b[1]!, gain: 0.75 }, b[2]!, { ...b[0]!, at: d, gain: 0.5 }, { ...b[1]!, hz: r(11, 620, 680), at: d, dur: 0.5, gain: 0.55 }, { ...b[3]!, hz: r(12, 1350, 1650) }, { ...b[4]!, gain: r(13, 0.28, 0.35) }];
+    }
+    // A longer roll and little spray.
+    if (shape === 2) return [b[0]!, { ...b[1]!, hz: r(10, 620, 700), dur: 0.6 }, { ...b[2]!, hz: 56, to: 32, dur: 0.55 }, { ...b[3]!, hz: r(12, 1350, 1650) }, { ...b[4]!, dur: 0.36, gain: r(13, 0.24, 0.3) }];
+    // Short of the ship: a softer burst and a tall column.
+    if (shape === 3) return [b[0]!, { ...b[1]!, hz: r(10, 680, 760) }, b[2]!, { ...b[3]!, gain: r(11, 0.55, 0.65) }, { ...b[4]!, to: r(12, 4200, 4600), dur: 0.58 }];
+    return [b[0]!, { ...b[1]!, hz: r(10, 650, 750) }, { ...b[2]!, hz: r(11, 57, 63) }, { ...b[3]!, hz: r(12, 1350, 1650) }, { ...b[4]!, gain: r(13, 0.3, 0.35) }];
+  },
+  torpedo: (shape, r) => {
+    const b = BATTLE_NOTES.torpedo;
+    // Deeper and longer.
+    if (shape === 1) return [{ ...b[0]!, hz: r(10, 68, 74), to: 36, dur: r(11, 0.65, 0.7) }, { ...b[1]!, at: r(12, 0.14, 0.18), dur: 0.55 }];
+    // The hull after the hit.
+    if (shape === 2) return [{ ...b[0]!, hz: r(10, 76, 84), gain: 0.7 }, { wave: 'sine', hz: r(11, 58, 66), to: 34, at: r(12, 0.2, 0.26), dur: 0.4, gain: 0.4, attack: 0.01 }, { ...b[1]!, gain: r(13, 0.28, 0.35) }];
+    // A column of water.
+    if (shape === 3) return [{ ...b[0]!, hz: r(10, 78, 88), dur: 0.5 }, { ...b[1]!, at: 0.08, to: r(11, 3900, 4300), dur: r(12, 0.7, 0.75) }];
+    return [{ ...b[0]!, hz: r(10, 76, 84) }, { ...b[1]!, at: r(11, 0.09, 0.12), to: r(12, 3200, 3800) }];
+  },
+  dogfight: (shape, r) => {
+    // The engine going by, its whine falling, or (shape 2) coming on; and its guns: three as written, a long burst
+    // early, two short ones, or four late. More rounds are lighter ones: a burst is as loud as the written three.
+    const hz = r(10, 160, 200);
+    const engine: Note = { wave: 'sawtooth', hz, to: hz * (shape === 2 ? r(11, 1.15, 1.25) : r(11, 0.74, 0.82)), at: 0, dur: r(12, 0.8, 0.95), gain: r(13, 0.27, 0.33), lp: 900, attack: r(14, 0.22, 0.3) };
+    const gap = r(15, 0.052, 0.068);
+    const rounds = shape === 0 ? 3 : shape === 1 ? 5 : 4;
+    const level = 0.6 * Math.sqrt(3 / rounds);
+    const burst = (from: number, count: number, j: number): Note[] =>
+      Array.from({ length: count }, (_, i) => ({ wave: 'noise', hz: r(20 + j + i, 2500, 3100), at: from + i * gap, dur: 0.03, gain: level * r(30 + j + i, 0.9, 1), filter: 'highpass', attack: 0.0005 }) satisfies Note);
+    if (shape === 0) return [engine, ...burst(r(16, 0.26, 0.34), 3, 0)];
+    if (shape === 1) return [engine, ...burst(r(16, 0.12, 0.2), 5, 0)];
+    if (shape === 2) {
+      const a = r(16, 0.15, 0.25);
+      return [engine, ...burst(a, 2, 0), ...burst(a + r(17, 0.26, 0.36), 2, 2)];
+    }
+    return [engine, ...burst(r(16, 0.45, 0.55), 4, 0)];
+  },
+  bombs: (shape, r) => {
+    // A stick of bombs: three as written, two, four close together, or three unevenly. Each a crump, the first with its
+    // crack and some of the others with a softer one, the ground under them all; four are lighter ones.
+    let at: number[];
+    if (shape === 0) {
+      const g = r(10, 0.19, 0.25);
+      at = [0, g, g + r(11, 0.19, 0.25)];
+    } else if (shape === 1) at = [0, r(10, 0.24, 0.34)];
+    else if (shape === 2) {
+      const g = r(10, 0.15, 0.2);
+      at = [0, g, 2 * g + r(11, -0.02, 0.02), 3 * g + r(12, -0.02, 0.02)];
+    } else {
+      const a = r(10, 0.11, 0.15);
+      at = [0, a, a + r(11, 0.28, 0.36)];
+    }
+    const level = Math.min(1, Math.sqrt(3 / at.length));
+    const notes: Note[] = [{ wave: 'noise', hz: 2500, at: 0, dur: 0.03, gain: r(13, 0.65, 0.8), filter: 'highpass', attack: 0.0005 }];
+    at.forEach((t, i) => {
+      notes.push({ wave: 'noise', hz: r(20 + i, 820, 980), to: 90, at: t, dur: r(30 + i, 0.38, 0.45), gain: level * r(40 + i, 0.7, 0.88), attack: 0.001 });
+      if (i > 0 && r(50 + i, 0, 1) < 0.5) notes.push({ wave: 'noise', hz: 2500, at: t, dur: 0.03, gain: r(60 + i, 0.3, 0.5), filter: 'highpass', attack: 0.0005 });
+    });
+    notes.push({ wave: 'sine', hz: r(14, 64, 76), to: 35, at: 0, dur: at[at.length - 1]! + 0.45, gain: 0.6, attack: 0.002 });
+    return notes;
+  },
+  flak: (shape, r) => {
+    // Bursts high up: two as written, one alone, three, or two close together.
+    let at: number[];
+    if (shape === 0) at = [0, r(10, 0.21, 0.3)];
+    else if (shape === 1) at = [0];
+    else if (shape === 2) {
+      const g = r(10, 0.14, 0.2);
+      at = [0, g, g + r(11, 0.16, 0.24)];
+    } else at = [0, r(10, 0.09, 0.14)];
+    const notes: Note[] = [];
+    at.forEach((t, i) => {
+      const body = r(20 + i, 1300, 1700);
+      notes.push({ wave: 'noise', hz: r(30 + i, 2300, 2800), at: t, dur: 0.025, gain: r(40 + i, 0.65, 0.8), filter: 'highpass', attack: 0.0005 });
+      notes.push({ wave: 'noise', hz: body, to: body * 0.32, at: t, dur: r(50 + i, 0.1, 0.13), gain: r(60 + i, 0.44, 0.55), attack: 0.001 });
+    });
+    return notes;
+  },
+};
+
+/** The `n`th play of battle sound `s` (of that sound's plays, from 0): the same sound for the same two, whoever asks. */
+export function battlePlay(s: BattleSound, n: number): BattlePlay {
+  const h = mix(n, 0xba7 + BATTLE_SOUNDS.indexOf(s));
+  const u = (j: number): number => mix(h, j) / 4294967296;
+  const shape = battleShape(s, n);
+  return {
+    notes: BATTLE_MAKERS[s](shape, (j, lo, hi) => lo + (hi - lo) * u(j)),
+    shape,
+    pitch: Math.pow(2, ((u(0) * 2 - 1) * BATTLE_DETUNE[s]) / 1200),
+    gain: 1 - u(1) * GAIN_SPREAD,
+    cut: u(2),
+  };
+}
+
 /** Of a snapshot's voices this many at most; and over any second this many (R292c). */
 export const BATTLE_VOICES_AT_ONCE = 8;
 export const BATTLE_VOICES_A_SECOND = 24;

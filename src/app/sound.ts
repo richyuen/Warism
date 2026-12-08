@@ -16,6 +16,7 @@ import {
   BATTLE_VOICES_A_SECOND,
   BATTLE_WET,
   battleGain,
+  battlePlay,
   CUE_NOTES,
   CUE_WET,
   cueOfTicker,
@@ -73,7 +74,7 @@ const FAR_GATE = 0.03;
 /** The interface's sounds in the room: hardly (R292b). */
 const UI_WET = 0.03;
 /** The noise every noise note plays a stretch of, in seconds. */
-const NOISE_SECONDS = 2;
+export const NOISE_SECONDS = 2;
 
 /** What variation the `n`th cue played has (R292a). Tests give a fixed one. */
 export type Variation = (n: number) => { pitch: number; gain: number };
@@ -210,9 +211,10 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
 
 /**
  * Plays `notes` from `t0` into `out` (and `wet` of them into the room), at `pitch` times their pitch and `gain`
- * times their gain. Returns the number of notes played.
+ * times their gain; its noise notes from `cut` seconds further into the noise (R315: a play's own). Returns the number
+ * of notes played.
  */
-export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1, pan?: number, room: AudioNode = bus.room): number {
+export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: AudioNode, wet: number, pitch = 1, gain = 1, pan?: number, room: AudioNode = bus.room, cut = 0): number {
   const { ctx } = bus;
   // A battle's voice from where it is on the screen (R292c).
   if (pan !== undefined) {
@@ -246,7 +248,7 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
       const s = ctx.createBufferSource();
       s.buffer = bus.noise;
       s.loop = true;
-      // Each noise note from its own place in the buffer: two alike in one cue are not one sound.
+      // Each noise note from its own place in the buffer: two alike in one cue are not one sound (and by `cut`, two plays).
       s.loopStart = 0;
       s.loopEnd = NOISE_SECONDS;
       const f = ctx.createBiquadFilter();
@@ -277,7 +279,7 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
     head.connect(env);
     env.connect(out);
     if (send) env.connect(send);
-    if (n.wave === 'noise') (src as AudioBufferSourceNode).start(start, (n.at * 7.919 + n.hz * 0.0013) % NOISE_SECONDS);
+    if (n.wave === 'noise') (src as AudioBufferSourceNode).start(start, (n.at * 7.919 + n.hz * 0.0013 + cut) % NOISE_SECONDS);
     else src.start(start);
     src.stop(end + 0.02);
   }
@@ -292,16 +294,28 @@ export interface Rendered {
 }
 
 /**
- * Renders `notes` (with `wet` of them in the room) through the whole graph at full volume into an
- * `OfflineAudioContext`: what a player hears at the loudest setting, read as samples.
+ * A context's compressor opens over its first tens of milliseconds: a sound 10 ms into a new context is read up to
+ * four times too quiet over its first 60 ms (R315's finding, as R310a's of the music: a written tank gun 0.0686 RMS
+ * there, 0.080 to 0.088 after 0.1 s to 2 s of the context running, by where its start falls in the render's blocks;
+ * flak 0.0218 and 0.0313). The game's context has run since the first press. A render that is to read as the game
+ * plays gives the context this long first, and leaves it out of what it returns.
  */
-export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1): Promise<Rendered> {
+export const WARM_SECONDS = 0.3;
+
+/**
+ * Renders `notes` (with `wet` of them in the room) through the whole graph at full volume into an
+ * `OfflineAudioContext`: what a player hears at the loudest setting, read as samples. The notes begin 10 ms into what
+ * is returned; `warm`: after `WARM_SECONDS` of the context running, as in the game.
+ */
+export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1, cut = 0, warm = false): Promise<Rendered> {
   const end = notes.reduce((m, n) => Math.max(m, n.at + n.dur), 0);
-  const ctx = new OfflineAudioContext(2, Math.ceil((end + ROOM_SECONDS + 0.1) * sampleRate), sampleRate);
+  const lead = warm ? WARM_SECONDS : 0;
+  const ctx = new OfflineAudioContext(2, Math.ceil((lead + end + ROOM_SECONDS + 0.1) * sampleRate), sampleRate);
   const bus = makeBus(ctx, 1);
-  playNotes(bus, notes, 0.01, bus.cues, wet, pitch);
+  playNotes(bus, notes, lead + 0.01, bus.cues, wet, pitch, 1, undefined, undefined, cut);
   const buf = await ctx.startRendering();
-  return { sampleRate, left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
+  const from = Math.round(lead * sampleRate);
+  return { sampleRate, left: Array.from(buf.getChannelData(0).subarray(from)), right: Array.from(buf.getChannelData(1).subarray(from)) };
 }
 
 /** The rumble under the battles (R292c): looped noise under 110 Hz into a gain at 0, on the battles' channel. */
@@ -370,7 +384,8 @@ export class Sound {
   /** How many battle voices were given to the context (R292c). */
   battleVoices = 0;
   private battleEnabled = true;
-  private battlePlays = 0;
+  /** How many plays each battle sound has had: a play is by its sound and its number among that sound's (R315, `battlePlay`). */
+  private readonly battlePlays: number[] = BATTLE_SOUNDS.map(() => 0);
   /** When the battle voices of the last second were for, and the voices the view offered in it (ms). */
   private readonly recent: number[] = [];
   private offered: number[] = [];
@@ -495,9 +510,9 @@ export class Sound {
     this.play(next.cue);
   }
 
-  /** A cue rendered offline at full volume (tests and the evidence's recordings, R292a). */
-  renderCue(cue: Cue, pitch = 1): Promise<Rendered> {
-    return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch);
+  /** A cue rendered offline at full volume (tests and the evidence's recordings, R292a); `warm`: as the game plays it (`WARM_SECONDS`). */
+  renderCue(cue: Cue, pitch = 1, warm = false): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch, 0, warm);
   }
 
   /** An interface sound rendered so (R292b). */
@@ -505,9 +520,15 @@ export class Sound {
     return renderOffline(UI_NOTES[s], UI_WET);
   }
 
-  /** A battle's sound rendered so, at the loudest zoom (R292c). */
-  renderBattle(s: BattleSound): Promise<Rendered> {
-    return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s]);
+  /**
+   * A battle's sound rendered so (R292c): as written, at `pitch` (and `warm`, as a cue's); or its `play`th play (R315,
+   * `battlePlay`) as the game plays it, its notes at its pitch from its place in the noise, the context warm
+   * (`WARM_SECONDS`), its level left out.
+   */
+  renderBattle(s: BattleSound, play: number | null = null, pitch = 1, warm = false): Promise<Rendered> {
+    if (play === null) return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s], 44100, pitch, 0, warm);
+    const p = battlePlay(s, play);
+    return renderOffline(p.notes, BATTLE_WET[s], 44100, p.pitch, p.cut * NOISE_SECONDS, true);
   }
 
   /** A cue with no room: what the echo adds is the difference (R292d). */
@@ -527,9 +548,11 @@ export class Sound {
 
   /**
    * The battles of `log` (a `battleLog`) as they were heard, each at its arrival, at full volume, with the cue `over`
-   * (a nuke, say) `overAt` seconds in: the whole mix through the compressor (R292d).
+   * (a nuke, say) `overAt` seconds in: the whole mix through the compressor (R292d). `from`: every battle sound's plays
+   * numbered from there (R315: the same fight at another moment of a game, other plays of each gun). `silent`: the
+   * battles lowered as under the cue and the cue not played: what the mix with the cue has over this one is the cue.
    */
-  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1): Promise<Rendered> {
+  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1, from = 0, silent = false): Promise<Rendered> {
     const rate = 44100;
     const t0 = log[0]?.now ?? 0;
     const end = (log.length > 0 ? (log[log.length - 1]!.now - t0) / 1000 : 0) + 3;
@@ -538,9 +561,10 @@ export class Sound {
     const bus = makeBus(ctx, 1);
     twin.bus = bus;
     twin.offline = true;
+    twin.battlePlays.fill(from);
     for (const b of log) twin.scheduleBattle(bus, b, 0.05 + (b.now - t0) / 1000);
     if (over) {
-      playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
+      if (!silent) playNotes(bus, CUE_NOTES[over], overAt, bus.cues, CUE_WET[over]);
       duckUnder(over, bus, null, overAt);
     }
     const buf = await ctx.startRendering();
@@ -590,9 +614,10 @@ export class Sound {
     if (g > 0) {
       for (const v of pickVoices(b.voices, BATTLE_VOICES_A_SECOND - this.recent.length)) {
         const k = BATTLE_SOUNDS[v.kind]!;
-        const vary = variationOf(hash2(this.battlePlays++, 0xba7));
+        // No two shots alike (R315): this sound's next play, its own notes, pitch, level and place in the noise.
+        const play = battlePlay(k, this.battlePlays[v.kind]!++);
         const t0 = at + 0.01 + Math.max(0, (v.at - b.now) / 1000);
-        playNotes(bus, BATTLE_NOTES[k], t0, bus.battle, BATTLE_WET[k], vary.pitch, g * vary.gain, v.pan * 2 - 1);
+        playNotes(bus, play.notes, t0, bus.battle, BATTLE_WET[k], play.pitch, g * play.gain, v.pan * 2 - 1, undefined, play.cut * NOISE_SECONDS);
         this.recent.push(v.at);
         this.battleVoices++;
       }

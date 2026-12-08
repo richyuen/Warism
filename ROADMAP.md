@@ -478,7 +478,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     loudness; what the weight adds above 300 Hz is bounded by R298's bar, kept on every phrase of 96 and not only
     where its test reads; and at the full weight two fifths of the phrases with the timpani stay as they are, so
     that the war at its height keeps three sections.
-- [ ] R315 **No two shots alike** (the review's 5). Two plays of a battle voice are one sound: ±30 cents and 15 % of
+- [x] R315 **No two shots alike** (the review's 5). Two plays of a battle voice are one sound: ±30 cents and 15 % of
   level apart, the noise cut from the same place (`playNotes`: by the note alone); rendered, rifle bursts 0.95 to 1.00
   alike sample for sample. Each play's notes from its hash: bursts of other lengths and gaps, crumps of other counts,
   the roll's swells moved, a wider pitch for the small ones, the noise cut by the play; a shell's landing stays at its
@@ -487,6 +487,34 @@ a sound's notes at full volume, as `soundRender` reads it.
   notes 16 at most. `soundRender`: two plays' loudness over time (10 ms steps) alike 0.8 or less in the median for
   rifles and flak (HEAD's read first with the same measure); R295's and R296's bars and the nuke's bound hold for
   16 variants of each voice, not the base alone; the close tank fight under 2 % over the clip's knee (1.82 % now).
+  - Done: `battlePlay` (the *n*th play of a sound, a count a sound; one of six shapes of rifles and four of each
+    other, dealt as from a bag, `battleShape`; its own gaps, pitches and levels; a detune of ±200 cents of rifles and
+    flak, 150 of a dogfight, 60 of bombs, 30 of the guns; its own place in the noise). `sound.test.ts` (28; 3 new,
+    each red under a mutation of what it asks: one count for all sounds, the noise's place or the pitch not given to
+    the context, the bags' rule off, a shell's hit 20 ms early, a burst over 0.24 s): of 2,000 plays of each sound no
+    two running of one shape or with the same times; 600 bags each every shape once; of the first 16 plays 16 told
+    apart by when their notes come of rifles, bombs and dogfights, 9 of flak (bar 8); the hit at the tracer's flight
+    in every play of a tank gun, a shell and a ship's gun; 2 to 12 notes a play (bar 16); through `Sound.battle` on a
+    counted context fifteen voices of five sounds by turns are each its sound's next play, note by note. `soundRender`
+    (4 new; with `soundBattle1938` and `sound1938` by hand, 22 of 22): two plays running alike 0.45 in the median of rifles (0.12 to
+    0.83) and 0.52 of flak (0.35 to 0.74), where the written sound at ±30 cents, main's play, reads 1.00; sample for
+    sample rifles and flak 1.00 before and 0.00 now. Of 16 plays of each sound: every peak 0.31 to 0.90 (bar under
+    0.99), every one quieter than the nuke read alike (0.1136 at most for 0.1323) and over 0.005 (0.0145 at least),
+    over 0.38 to 0.94 s after its notes (bar 1.7); a tank gun 68.7 to 73.8 % under 250 Hz (bar over 50) and rifles
+    0.0 % (under 10); the quietest tank gun 3.64 times the loudest rifles (bar 3) and the shortest ring of a tank gun
+    0.54 s over the longest of rifles (bar 0.5). The close tank fight 1.54 % over the clip's knee where its test reads
+    it (1.82 % before) and 1.42 to 1.85 % at seven other places in the plays (1.75 to 1.95 % on main by where its
+    count stood), 0.2415 to 0.2562 RMS (0.2537; bar 0.15); every cue of the news 83 to 99 % of its level alone over
+    it at three places (84 to 99 % on main by the same measure; bar 60). Mine, not in the item's words (ADR-1225's
+    addendum): a burst of rifles is 0.24 s to its last crack at most where the written one is 0.32, and a tank gun's
+    and a shell's low thumps are drawn a little under written, both so that R296's and R294's bars hold on the plays
+    as on the written sounds; the plays are read with the compressor open, as the game plays them (the tests that
+    were read a sound 10 ms into a new context: the list below); the news over the fight has a second test, by
+    R310a's measure. Thinner than main's in one place: with a play's own level in (15 %, as on main) the quietest tank
+    gun is 3.34 times the loudest rifles over the 16 and 2.99 at the worst pair of 96 of each, main's 3.25; on average
+    4.4 times for main's 4.0. By the loudness over time the large sounds stay alike (bombs 0.93, a dogfight 0.87):
+    the bar was set for rifles and flak. The written sounds are no longer what is played; their tests stay as the
+    design's record.
 - [ ] R316 **One balance at every main volume** (the review's 6; the user plays at the default 50 %: that balance is
   kept). The main volume stands before the compressor: from 100 % down to 25 % the music and the cues fall 12 dB and a
   close fight 6.7 dB, so a fight is 13 dB over the music at the default and 9 at 100 %, and `renderBattleMix` pins the
@@ -539,6 +567,18 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December 2026; since
+  R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a sound 10 ms into a
+  new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's context has run
+  since the first press, so a player hears nothing of it: what it bends is the record. Read after 0.3 s of the context
+  running, the written battle sounds are up to 44 % louder than `soundRender`'s figures (flak 0.0218 and 0.0315 RMS, its
+  first burst a fifth of its second cold; bombs 0.0586 and 0.0810, a ship's gun 0.0771 and 0.1037, a tank gun 0.0686
+  and 0.0874, rifles 0.0182 and 0.0211) and the cues up to 20 % (the town's; the nuke 0.1209 and 0.1323). The written
+  tank gun's ring is then exactly 0.50 s over the written rifles', where R296's bar (half a second) reads 0.56. R315's
+  plays are read warm and hold the bar between any two (0.54 s); the tests of the written sounds and cues are as they
+  were, and so are the levels R292 to R296 set by their figures. Cost: `renderOffline`'s `warm` on every caller and a
+  pass over `soundRender`'s figures and bars (R292a's floors, the nuke a tenth over every cue, R296's ring), half a day;
+  one pass with the 440 Hz entry below, which moves the same figures.
 - **Watched, a cut of the director seldom has a fight in view** (measured at R312, 7 December 2026; since
   `release-2026-11-19`, R142's director): in Watch mode at four days a second, two minutes each in a window 1400 px wide
   and on a phone, the view was a cut (up to 3,000 km across) 73 to 95 % of the time, and of that time no formation in

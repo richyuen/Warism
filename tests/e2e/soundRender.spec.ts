@@ -6,7 +6,7 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
 // (the room, the master, the compressor) at full volume in an OfflineAudioContext: its peak under full scale (no
@@ -315,6 +315,195 @@ test('sound: every battle sound is heard, never clips and is over within its ech
     expect(m.tail, s).toBeLessThanOrEqual(notesSeconds(BATTLE_NOTES[s]) + 1.7);
   }
   process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R315 (ADR-1225's addendum): no two shots alike. The bars of a battle sound (R292c) and of a tank gun against
+// rifles (R295, R296) on sixteen plays of each sound as the game plays them (`renderBattle(s, n)`: the play's notes at its
+// pitch from its place in the noise, its level left out), not on the written sound alone. A play is read as the game
+// plays it, the compressor open (`WARM_SECONDS`): a sound 10 ms into a new context is read up to four times too quiet
+// over its first 60 ms (so the written sounds above: a written tank gun 0.0686 there, 0.0874 read as the plays are).
+const PLAYS = 16;
+const span = (xs: readonly number[], digits: number, by = 1): string => `${(Math.min(...xs) * by).toFixed(digits)} to ${(Math.max(...xs) * by).toFixed(digits)}`;
+
+test('sound: sixteen plays of every battle sound hold its bars, and a tank gun is apart from rifles between any two of them (R315)', async ({ page }) => {
+  test.setTimeout(300_000);
+  await open(page);
+  const nuke = measure(await page.evaluate(() => window.__warsim!.sound.renderCue('nuke', 1, true)), cueSeconds('nuke'));
+  const rows: string[] = [`the nuke, warm: rms ${nuke.rms.toFixed(4)}`];
+  const of = new Map<string, { rms: number[]; peak: number[]; bass: number[]; ring: number[]; after: number[] }>();
+  for (const s of BATTLE_SOUNDS) {
+    const got = { rms: [] as number[], peak: [] as number[], bass: [] as number[], ring: [] as number[], after: [] as number[] };
+    for (let n = 0; n < PLAYS; n++) {
+      const r = await page.evaluate(([b, i]) => window.__warsim!.sound.renderBattle(b, i), [s, n] as const);
+      const seconds = notesSeconds(battlePlay(s, n).notes);
+      const m = measure(r, seconds);
+      // R292c's on every play: under full scale, quieter than the nuke, heard, and over within the echo after its notes.
+      expect(m.peak, `${s}, play ${n}`).toBeLessThan(0.99);
+      expect(m.rms, `${s}, play ${n}`).toBeLessThan(nuke.rms);
+      expect(m.rms, `${s}, play ${n}`).toBeGreaterThan(0.005);
+      expect(m.tail, `${s}, play ${n}`).toBeLessThanOrEqual(seconds + 1.7);
+      got.rms.push(m.rms);
+      got.peak.push(m.peak);
+      got.after.push(m.tail - seconds);
+      got.bass.push(bassShare(r.left, r.sampleRate, 250));
+      got.ring.push(ringSeconds(r.left, r.sampleRate));
+    }
+    of.set(s, got);
+    const written = measure(await page.evaluate((b) => window.__warsim!.sound.renderBattle(b, null, 1, true), s), notesSeconds(BATTLE_NOTES[s]));
+    rows.push(
+      `${s}, ${PLAYS} plays: rms ${span(got.rms, 4)} (written, warm, ${written.rms.toFixed(4)}), peak ${span(got.peak, 3)}, ${span(got.bass, 1, 100)} % under 250 Hz, rings ${span(got.ring, 2)} s, over ${span(got.after, 2)} s after its notes`,
+    );
+  }
+  const cannon = of.get('cannon')!;
+  const rifles = of.get('smallArms')!;
+  rows.push(
+    `R296 between any two of them: the quietest tank gun ${(Math.min(...cannon.rms) / Math.max(...rifles.rms)).toFixed(2)} times the loudest rifles; the shortest ring of a tank gun ${(Math.min(...cannon.ring) - Math.max(...rifles.ring)).toFixed(2)} s over the longest of rifles`,
+  );
+  process.stderr.write(rows.join('\n') + '\n');
+  // R295 on every play: a tank gun is mostly bass, a burst of rifles hardly any.
+  expect(Math.min(...cannon.bass)).toBeGreaterThan(0.5);
+  expect(Math.max(...rifles.bass)).toBeLessThan(0.1);
+  // R296 between any two of these plays, not the written two alone (a play's level aside, as the written sounds are read:
+  // with it the worst pair of 96 plays of each is 2.99, main's 3.25, ADR-1225's addendum): the quietest tank gun three times
+  // the loudest burst of rifles or more, and the tank gun whose ring is shortest rings half a second longer than the burst
+  // whose ring is longest.
+  expect(Math.min(...cannon.rms)).toBeGreaterThan(3 * Math.max(...rifles.rms));
+  expect(Math.min(...cannon.ring)).toBeGreaterThan(Math.max(...rifles.ring) + 0.5);
+});
+
+/** A render's loudness over time: the RMS of each 10 ms of its left over `seconds` from where its notes begin (10 ms in). */
+function loudnessOverTime(r: Rendered, seconds: number): number[] {
+  const from = Math.round(0.01 * r.sampleRate);
+  const w = Math.round(0.01 * r.sampleRate);
+  const out: number[] = [];
+  for (let k = 0; k < Math.ceil((seconds * r.sampleRate) / w); k++) {
+    let e = 0;
+    let c = 0;
+    for (let i = from + k * w; i < from + (k + 1) * w && i < r.left.length; i++) {
+      e += r.left[i]! * r.left[i]!;
+      c++;
+    }
+    out.push(c > 0 ? Math.sqrt(e / c) : 0);
+  }
+  return out;
+}
+
+/** How alike two series are (Pearson's correlation: 1 is one shape, at any two levels). */
+function alike(a: readonly number[], b: readonly number[]): number {
+  const n = Math.max(a.length, b.length);
+  const mean = (x: readonly number[]): number => x.reduce((s, v) => s + v, 0) / n;
+  const ma = mean(a);
+  const mb = mean(b);
+  let ab = 0;
+  let aa = 0;
+  let bb = 0;
+  for (let i = 0; i < n; i++) {
+    const x = (a[i] ?? 0) - ma;
+    const y = (b[i] ?? 0) - mb;
+    ab += x * y;
+    aa += x * x;
+    bb += y * y;
+  }
+  return aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : 0;
+}
+
+// R315's measure of "one sound again": two plays' loudness over time, in 10 ms steps over the longer of the two, and how
+// alike the two are. What main played before (the written notes at two pitches 60 cents apart, as far as two of its plays
+// could be, from one place in the noise) reads 1.00 by it; a place in the noise of its own alone reads 1.00 too (the measure
+// does not hear which noise). Of sixteen plays, each against the next: 0.8 or less in the median for the two sounds heard
+// most often, rifles and flak.
+test("sound: two plays running of rifles, and of flak, are not one sound again: their loudness over time alike 0.8 or less in the median (R315)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const rows: string[] = [];
+  const medians: [string, number, number][] = [];
+  for (const s of ['smallArms', 'flak'] as const) {
+    const written = notesSeconds(BATTLE_NOTES[s]);
+    const low = await page.evaluate(([b, p]) => window.__warsim!.sound.renderBattle(b, null, p, true), [s, Math.pow(2, -DETUNE_CENTS / 1200)] as const);
+    const high = await page.evaluate(([b, p]) => window.__warsim!.sound.renderBattle(b, null, p, true), [s, Math.pow(2, DETUNE_CENTS / 1200)] as const);
+    const before = alike(loudnessOverTime(low, written), loudnessOverTime(high, written));
+    const plays: { seconds: number; r: Rendered }[] = [];
+    for (let n = 0; n < PLAYS; n++) {
+      plays.push({ seconds: notesSeconds(battlePlay(s, n).notes), r: await page.evaluate(([b, i]) => window.__warsim!.sound.renderBattle(b, i), [s, n] as const) });
+    }
+    const pairs = plays.slice(1).map((p, i) => {
+      const over = Math.max(p.seconds, plays[i]!.seconds);
+      return alike(loudnessOverTime(plays[i]!.r, over), loudnessOverTime(p.r, over));
+    });
+    const sorted = [...pairs].sort((x, y) => x - y);
+    const median = sorted[(sorted.length - 1) / 2]!;
+    rows.push(`${s}: the written sound at -${DETUNE_CENTS} and +${DETUNE_CENTS} cents alike ${before.toFixed(2)}; ${PLAYS} plays, each against the next: median ${median.toFixed(2)} (${span(pairs, 2)})`);
+    medians.push([s, before, median]);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [s, before, median] of medians) {
+    expect(before, s).toBeGreaterThan(0.95);
+    expect(median, s).toBeLessThanOrEqual(0.8);
+  }
+});
+
+// R294's fight on R315's plays: the fight above starts every sound's plays from the first; a game is somewhere else in each
+// sound's plays, and each place is another fight (other shapes of each gun, other draws). Its bars at seven other places
+// (twenty were measured: 1.42 to 1.85 % over the knee).
+test("sound: the close tank fight is loud, never clips and is bent as little at seven other places in a game's plays (R294, R315)", async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const rows: string[] = [];
+  const got: [number, Measure, number][] = [];
+  for (const from of [100, 400, 700, 1000, 1300, 1600, 1900]) {
+    const r = await page.evaluate(([l, f]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f), [tankFight(), from] as const);
+    const m = measure(r, 3);
+    const all = [...r.left, ...r.right];
+    const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
+    rows.push(`the close tank fight from play ${from}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, ${(bent * 100).toFixed(2)} % of samples over the clip's knee`);
+    got.push([from, m, bent]);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [from, m, bent] of got) {
+    expect(m.peak, `from play ${from}`).toBeLessThan(0.99);
+    expect(m.rms, `from play ${from}`).toBeGreaterThan(0.15);
+    expect(bent, `from play ${from}`).toBeLessThan(0.02);
+  }
+});
+
+// The news over that fight at other places in the plays, read as R310a reads a cue over the music: against the cue alone
+// placed where it is in the mix. R294's test above projects what the fight's mix gained on the cue 10 ms into a render of
+// its own, and two things bend that reading. What the mix gained is the cue and also the fight's own dip under it, which
+// falls out of the projection only as far as the fight is unlike the cue (by where the plays stood it read the air raid's
+// cue 42 to 71 % on main before R315; 64 % from the first play, where that test reads it). And a projection is sample for
+// sample, while a note's samples are by where in a render block it starts (ROADMAP's list, the tick at 440 Hz): the cue at
+// 10 ms is not the cue at 1 s. Here the fight is lowered as under the cue in both renders (`silent`), so that what the one
+// with the cue has over the other is the cue; and the cue alone is the same render with no fight in it. So read, main had
+// every cue at 84 to 99 % of its level alone whatever the plays (the war's 85 to 87 %, where R294's reading gave 65 %).
+test("sound: the news is heard over the close tank fight at three places in a game's plays (R294, R315)", async ({ page }) => {
+  test.setTimeout(300_000);
+  await open(page);
+  const rows: string[] = [];
+  const shares: [string, number][] = [];
+  const alone = new Map<string, Rendered>();
+  for (const cue of CUES) alone.set(cue, await page.evaluate((c) => window.__warsim!.sound.renderBattleMix([], c, 1), cue));
+  for (const from of [0, 400, 1300]) {
+    const row: string[] = [];
+    for (const cue of CUES) {
+      const solo = alone.get(cue)!;
+      const both = await page.evaluate(([l, c, f]) => window.__warsim!.sound.renderBattleMix(l, c, 1, f), [tankFight(), cue, from] as const);
+      const under = await page.evaluate(([l, c, f]) => window.__warsim!.sound.renderBattleMix(l, c, 1, f, true), [tankFight(), cue, from] as const);
+      // From 10 ms before the cue, over its notes and half a second of its echo.
+      const at = Math.round(0.99 * both.sampleRate);
+      const n = Math.min(solo.left.length, both.left.length, under.left.length, at + Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+      let dot = 0;
+      let self = 0;
+      for (let i = at; i < n; i++) {
+        dot += (both.left[i]! - under.left[i]!) * solo.left[i]!;
+        self += solo.left[i]! * solo.left[i]!;
+      }
+      row.push(`${cue} ${((dot / self) * 100).toFixed(0)}`);
+      shares.push([`${cue} from play ${from}`, dot / self]);
+    }
+    rows.push(`the news over the fight from play ${from}, % of its level alone: ${row.join(', ')}`);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [what, share] of shares) expect(share, what).toBeGreaterThan(0.6);
 });
 
 // ROADMAP R297 (ADR-1220): the music. Each layer alone for 30 s through the whole graph at full volume: under full scale and
