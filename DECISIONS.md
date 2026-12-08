@@ -5,6 +5,38 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
+
+- **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):
+  `cityNames1938`'s two watches, 120 frames and 100 ticks at the least. Its T0 case also asks that a name began to go or
+  to come while it watched. R316's gate, the first of the cycle to run the whole browser suite (a helper of the specs
+  changed), had that case red in the run and again alone: "0 fades begun". Not by R316: with R316 out of the tree the
+  same. Read frame by frame (a script of the case's own steps on HEAD's build): over Europe at 4000 m/px, seed 1938 from
+  its start, one name makes way in the first 450 ticks, Barcelona's, for a counter that passes it from about tick 152 to
+  165, and a drawn frame catches that or not. From tick 450 names go and come every few days: Barcelona, Lisbon, Kiev,
+  Copenhagen and Kaunas by tick 570; 104 and 110 fades begun in 1,800 ticks. On the performance cores 120 frames (2 s)
+  are about 650 ticks, past tick 450, so the watch as it was saw names go and come (the file's three cases at once
+  there: 120 frames, 646 ticks, 18 fades begun). On the efficiency cores, where Windows ran the session's processes that
+  day (below), they are about 330 ticks, and the watch held that one passing: red in 1 run of 4 at 0cbedbb0 and at
+  a411ef01 (6 December) and in 1 of 8 at HEAD. In a loaded suite the ticks are the bound, and the watch ended at tick
+  100, before it (R316's gate: 294 frames, 100 ticks).
+- **Decision.** The T0 case watches 120 frames and 600 ticks at the least (`WATCH_T0`). What it asks is as it was: a
+  fade begun, no jump, the frames and ticks counted. The T1 case keeps 120 and 100: it asks for no fade and was not red.
+  The longer watch is the stricter one for what the case is for: "no name jumps" is read over some 230 frames in which
+  five names go and come, where it was 120 frames and one.
+- **Measured.** Alone, 16 of 16: 220 to 238 frames, 12 to 20 fades begun, no jump (about 2 s more of the game than
+  before). Eight at once on the performance cores, 16 of 16: 290 to 620 frames, 12 to 22 fades, no jump.
+- **Not taken.** A watch that runs until a fade is seen: the assertion would hold by its making. `knownRed.json`: the
+  case would no longer be read for jumps either.
+- **The machine that day.** Windows ran every process started from the session's shell on the eight efficiency cores
+  alone, the sixteen performance threads idle (read by core while sixteen busy processes ran; no affinity, CPU set or
+  power throttle on the shell or its parents). The test pages draw at 59 frames a second there and the sims' workers get
+  what is left: two pages at once ran the game nearly at full speed, four at a twentieth, eight at under a tick a
+  second, and the suite took 27.6 min for its usual 9, seven tests red in it and six of them green alone. The watch's
+  own limit (90 s) is red then, as a test timed out is, and green alone. Started pinned to the performance cores
+  (`start /affinity FFFF`, as the timing tools pin a sim) eight pages at once run as fast as they did (sixteen runs of
+  the case in 37 s). On ROADMAP's list.
+
 ## ADR-1225 · 2026-12-07 · accepted (the user's decision) · Batch 67: the sound's second pass, twelve picks from a review
 
 - **Context.** The user: "Please review the music and sound effects. Please recommend any improvements that would be helpful."

@@ -622,3 +622,17 @@
   so now. And the written sounds are no longer what is played: SPEC and the ADR say which tests read them.
 - The user's samples (sent before the commit): eight bursts of rifles and eight of flak, six sticks of bombs and six
   dogfights, six tank guns and six shells, and the close tank fight, each before and after.
+
+## 2026-12-08 — `cityNames1938`: the T0 watch covers names that go and come (ADR-1227)
+
+- R316's gate ran the whole browser suite (a helper changed) and was red on `cityNames1938`'s T0 case, "0 fades begun",
+  in the run and again alone; HEAD without R316 the same. The case's own flake: its watch (120 frames, 100 ticks at the
+  least) held one brief passing of a counter by Barcelona's name, seen or not by the frames drawn (red 1 run in 4 at two
+  commits of 6 December, 1 in 8 at HEAD), and in a loaded suite it ended before it.
+- The T0 case watches 600 ticks at the least (`WATCH_T0`): five names go and come by then. Its assertions are unchanged.
+  By hand, `tests/e2e/cityNames1938.spec.ts`: the case alone 16 of 16 (12 to 20 fades begun, no jump), eight at once on
+  the performance cores 16 of 16 (12 to 22); the file 3 of 3.
+- Found, for the user (ROADMAP's list): Windows ran this session's processes on the eight efficiency cores alone that
+  day, and the browser suite with them (27.6 min for 9, seven red in the run, six green alone); pinned to the
+  performance cores eight pages at once are as fast as they were. The gates from here are started pinned (`start
+  /affinity FFFF`).

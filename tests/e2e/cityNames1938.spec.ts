@@ -100,6 +100,15 @@ function watchNames(page: Page, want: { frames: number; ticks: number }, limitMs
 
 /** What `watchNames` reads: 120 of the view's frames and 100 ticks at the least. */
 const WATCH = { frames: 120, ticks: 100 };
+/**
+ * The T0 case's watch (ADR-1227): the same frames, and 600 ticks at the least. Over Europe at 4000 m/px the counters of
+ * this start hardly move for 450 ticks: one name makes way in them (Barcelona's, for a counter that passes it from about
+ * tick 152 to 165), and a frame draws that or not. From tick 450 names go and come every few days (Barcelona, Lisbon, Kiev,
+ * Copenhagen and Kaunas by tick 570). 120 frames are about 650 ticks on the performance cores of the machine the suite
+ * runs on and about 330 on its efficiency cores, and in a loaded suite 100 ticks came first: with 100 ticks at the least the
+ * watch saw no fade in one run in four on the efficiency cores, and in none of a loaded suite's.
+ */
+const WATCH_T0 = { frames: 120, ticks: 600 };
 
 test('city names are not under the T0 counters or the capital flags, and are not simply left out', async ({ page }, info) => {
   test.setTimeout(240_000);
@@ -141,17 +150,17 @@ test('city names are not under the T0 counters or the capital flags, and are not
   // While the game runs the counters move, fold and come out, at top speed in every frame. A name
   // they come to stand on goes out by its fade and comes in at another place by its fade: it
   // never jumps, and it does not follow a counter. The view's own frames, read as they are
-  // drawn, for 120 frames and 100 ticks at the least: the camera rests, so a name's box may not move at all.
+  // drawn, for 120 frames and 600 ticks at the least (`WATCH_T0`): the camera rests, so a name's box may not move at all.
   await page.evaluate(({ cx, cy }) => {
     const v = window.__warsim!.view!;
     v.controller.set({ cx, cy, scale: (v.metresPerPx * v.controller.cam.scale) / 4000 });
   }, { cx: EX, cy: EY });
   await settle(page);
-  const running = await watchNames(page, WATCH);
+  const running = await watchNames(page, WATCH_T0);
   console.log(`running at top speed, 4000 m/px: ${running.frames} frames, ${running.ticks} ticks; ${running.names} names, ${running.fades} fades begun, ${running.jumps.length} jumps`);
   // (The watch runs until both are counted, on any machine: enough of both to have seen names go and come.)
-  expect(running.ticks).toBeGreaterThanOrEqual(WATCH.ticks);
-  expect(running.frames).toBeGreaterThanOrEqual(WATCH.frames);
+  expect(running.ticks).toBeGreaterThanOrEqual(WATCH_T0.ticks);
+  expect(running.frames).toBeGreaterThanOrEqual(WATCH_T0.frames);
   expect(running.fades).toBeGreaterThan(0);
   expect(running.jumps).toEqual([]);
 });

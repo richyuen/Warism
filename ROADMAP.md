@@ -567,6 +567,15 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's gate, 8
+  December 2026; the machine, not the game: a player sees nothing): every process started from the session's shell ran
+  on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep their 59
+  frames a second there and the sims' workers get what is left: four pages at once run the game at a twentieth of its
+  speed, eight at under a tick a second. The suite took 27.6 min for its usual 9, with seven tests red in the run and
+  six of them green alone (the seventh was `cityNames1938`'s own flake, ADR-1227). Started pinned to the performance
+  cores (`start /affinity FFFF`, as `--affinity` pins a sim) eight pages at once run as fast as they did. Cost as
+  guessed: an hour for the gate to pin its own browser stage where the machine has both kinds of core
+  (`tools/gate/review.ts`; a change of process, so an ADR).
 - **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December 2026; since
   R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a sound 10 ms into a
   new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's context has run
