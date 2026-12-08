@@ -54,7 +54,7 @@ import {
   type UiSound,
 } from '../shared/sound';
 import type { TickerRow } from '../shared/history';
-import { easeTension, playerTension, tensionOf, type MusicLayer } from '../shared/music';
+import { easePlayed, easeTension, playerTension, tensionOf, type MusicLayer } from '../shared/music';
 import { Music } from './music';
 
 /** What of an audio context the sound needs: a page's `AudioContext`, an `OfflineAudioContext` (tests), or a test's own. */
@@ -443,12 +443,20 @@ export class Sound {
   private musicVol = 1;
   private musicFull: number | null = null;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
-  /** The world's tension (0 to 1, eased over game time), the tick and the world it was read at. */
+  /** The tension (0 to 1: the world's, eased over game time; with a nation played its own, eased over the clock's seconds, R319), the tick and the world it was read at. */
   private tensionNow = 0;
   private tensionTick = 0;
   private tensionWorld = -1;
   /** The nation played the tension was last read for (0: watching; R298). */
   private tensionPlayer = 0;
+  /**
+   * With a nation played and living (R319): what the last statistics said its tension is, which `tensionNow` is eased
+   * toward over the clock's seconds; null watching. `tensionAt`: the clock's second `tensionNow` is of; `tensionTold`:
+   * what the music was last told.
+   */
+  private tensionTo: number | null = null;
+  private tensionAt = 0;
+  private tensionTold = NaN;
 
   constructor(
     private readonly make: () => SoundContext = () => new AudioContext(),
@@ -820,9 +828,9 @@ export class Sound {
   get musicNotes(): number {
     return this.music?.notes ?? 0;
   }
-  /** The world's tension now (0 to 1), and the layers' levels at it. */
+  /** The tension now (0 to 1): the world's, or with a nation played its own as eased to this second (R319); and the layers' levels at it. */
   get tension(): number {
-    return this.tensionNow;
+    return this.tensionMoved();
   }
   get musicLevels(): Record<MusicLayer, number> | null {
     return this.music?.levels ?? null;
@@ -842,29 +850,57 @@ export class Sound {
   private musicStep(): void {
     // Its part of the graph is made when it is first wanted after the first press: the game with the music off has none.
     if (!this.music && this.musicEnabled && this.bus) {
-      this.music = new Music(this.bus, this.musicVol, this.tensionNow, this.phone);
+      this.tensionTold = this.tensionMoved();
+      this.music = new Music(this.bus, this.musicVol, this.tensionTold, this.phone);
       this.music.fullness = this.musicFull;
     }
     const music = this.music;
     if (!music) return;
+    // With a nation played the tension moves between the statistics, and paused none come (R319): the music is told here.
+    if (this.tensionTo !== null) this.tellMusic(this.tensionMoved(), false);
     const hidden = typeof document !== 'undefined' && document.hidden;
     music.step(this.musicEnabled && !this.mute && !hidden && this.bus?.ctx.state === 'running');
   }
 
   /**
-   * A statistics message (R297): the world's tension, or with a nation played its own (R298, `playerTension`), eased over the
-   * game's hours since the last; a new world (a new game, a load), a tick gone back or another nation played starts from what
-   * it is now.
+   * The tension at this second of the clock: with a nation played, eased toward its own over the seconds since it was
+   * last moved (R319); watching, as the last statistics left it.
+   */
+  private tensionMoved(): number {
+    const t = this.clock();
+    if (this.tensionTo !== null) this.tensionNow = easePlayed(this.tensionNow, this.tensionTo, t - this.tensionAt);
+    this.tensionAt = t;
+    return this.tensionNow;
+  }
+
+  /** The music told the tension: at every statistics message, and between them when it has moved (`always` false). */
+  private tellMusic(t: number, always: boolean): void {
+    if (!this.music || (!always && Math.abs(t - this.tensionTold) < 1e-4)) return;
+    this.tensionTold = t;
+    this.music.setTension(t);
+  }
+
+  /**
+   * A statistics message (R297): the world's tension, or with a nation played its own (R298, `playerTension`). Watching (no
+   * nation played, or the one played not among the living) it is eased over the game's hours since the last message. With
+   * a nation played the message says what its tension is eased toward, and the clock's seconds move it (R319,
+   * `tensionMoved`): first up to now toward what the message before said, so no message moves it by itself. A new world
+   * (a new game, a load), a tick gone back or another nation played starts from what it is now.
    */
   onStats(m: MusicStats): void {
     const world = tensionOf(m.nations, m.wars);
-    const now = playerTension(m.player, m.nations, m.wars, m.fronts ?? [], world) ?? world;
+    const own = playerTension(m.player, m.nations, m.wars, m.fronts ?? [], world);
+    const now = own ?? world;
+    const played = this.tensionTo !== null;
+    this.tensionMoved();
     if (m.world !== this.tensionWorld || m.tick < this.tensionTick || m.player !== this.tensionPlayer) this.tensionNow = now;
-    else this.tensionNow = easeTension(this.tensionNow, now, m.tick - this.tensionTick);
+    // The hours since a message that had the nation played were the clock's: its death moves nothing at its message.
+    else if (own === null && !played) this.tensionNow = easeTension(this.tensionNow, now, m.tick - this.tensionTick);
+    this.tensionTo = own;
     this.tensionWorld = m.world;
     this.tensionTick = m.tick;
     this.tensionPlayer = m.player;
-    this.music?.setTension(this.tensionNow);
+    this.tellMusic(this.tensionNow, true);
   }
 
   /**

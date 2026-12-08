@@ -474,6 +474,66 @@ from AoC are tagged **[AoC-DEVIATION]**.
         nearly all in it); nine strokes 24 to 32 ms apart, read warm. `music.test.ts`: when the music goes down.
     12. *By the "Event sounds" switch*, with the cue it calls for, not "Interface sounds": it is news. R320's
         hidden page will hold both at the one place.
+- **Addendum (R319, 8 December 2026): (4) as built.** The question's words: "War on the nation you play takes 36 to
+  90 game days to lead the music: 14 to 36 minutes at x1. Eases your own nation's change in real seconds; changes
+  ADR-1220 (2)." The item's: "Played, it eases in real seconds (a constant of 6 s); watching as before."
+  - With a nation played and living (`playerTension` gives it a tension of its own) the tension eases toward that
+    over seconds of the clock (`easePlayed`, `TENSION_SECONDS` 6): the same at each of the nine speeds and with the
+    game paused. Watching, and from a played nation's end on, the world's eases over the game's month as it did
+    (`easeTension`). A new world, a load and a change of the nation played start from their own at once, as before.
+  - ADR-1221's "otherwise it eases over a month as before" no longer holds for a nation played; ADR-1220 (2)'s month
+    holds watching.
+  - The figures (`layerLevels`: the crisis leads above a tension of 0.29, the war above 0.72). War coming to the
+    nation played in a quiet world, from 0.05 to 0.875 (half its men on its fronts): the crisis leads after 2.1 s
+    and the war after 9.9 s, at every speed and paused; by its men there (to 0.75, to 1) the crisis after 2.5 to
+    1.7 s and the war after 18.1 to 7.2 s. By the game's month, as it was: the crisis after 9 to 13 days and the
+    war after 36 to 90 (49 to 0.875): as many seconds at a day a second, and the war after 14 to 36 minutes at an
+    hour a second. These are the tension's, as the item's bars and the review's figures are. The layers' faders
+    glide to it (1.2 s, before as now): read in a render of the game's graph with the tension told as the game
+    tells it, they have the crisis lead 3.4 s after the war came and the war 11.4 s (to 0.75 and to 1: 4.0 and
+    3.2 s, 19.6 and 8.8 s), where the month at a day a second gave 11.2 and 50.2 s.
+  - **Mine, not in the item's words:**
+    1. *The clock moves it between the statistics.* A statistics message comes once a second at the most, and
+       none with the game paused. The sound keeps what the tension eases toward and the second it was last moved
+       (`tensionTo`, `tensionAt`) and moves it when it is read (`tensionMoved`; two eases in a row are one over
+       their sum); the music's own timer (every 0.2 s, `musicStep`) tells the music when it has moved. So a war
+       declared on the nation played is heard with the game paused after it, where no message more comes.
+    2. *A message moves nothing by itself.* It says what the tension eases toward; the tension at it is what the
+       clock made of the old one. By the month, the message that brought a war moved the tension by the hours
+       since the last message toward the new figure: up to 57 % of the way at once at 600 h a message.
+    3. *The world's part with it.* A played nation's tension has the world's in it (at peace half the world's, at
+       war 0.5 and half the world's): one figure, eased by the clock. The review's words, "the nation's own change
+       could ease in real seconds and the world's stay as it is", read either way; here the world's stays as it
+       is watching.
+    4. *The played nation's end.* The message at which it is no longer living moves nothing, as the seconds
+       before it were the clock's; from there the world's by the game's month (ADR-1221's watching).
+    5. *`music1938`.* The item's AT named R298's and R304's cases "at their new values, read after the ease".
+       R298's browser case stands as it was, green: its figures are read at the message after `setPlayer`, which
+       starts from the new nation's at once, so no ease is in them. `music1938` has no case of R304: its cases are
+       `playerTension`'s in `music.test.ts`, with no ease in them either. What the rule did change is R298's unit
+       case ("its war over, a year of the game all the way"): now a minute of the clock all the way, and a year of
+       the game in no time moving nothing.
+    6. *The browser case has no bar in seconds.* Sweden played, Germany's war on it, the game paused: it waits
+       until the layers are within 0.05 of the levels of the statistics' tension, with no statistics message
+       more. A loaded machine's clock is not a test's to judge; the seconds are `music.test.ts`'s, a clock given.
+    7. *Later at the two fastest speeds.* A month of the game is 7.5 s of the clock at 96 h a second, 2.8 s at
+       256 h a second and less at Max (1.2 s at 600 h a second). So at 256 h a second and at Max the played
+       nation's music now answers later than it did, and later than it does watching: to 0.875 the layers had the
+       war lead 5.4 s after it came at 256 h a second and 2.6 s at 600 (the same render, a message a second),
+       and have it lead 11.4 s after now. The item's bars ask it ("at every speed from ×1 to Max"; "a war of two
+       seconds of real time (Max) moves the tension by a third of the way or less": by the month it moved 81 % of
+       the way there, and back as fast; now 28 %). The question's words said "sooner" and showed the slow speeds
+       alone: the user may change it (the quicker of the two eases at each speed is the other rule).
+    8. *What holds the constant.* The item's two bars hold it between 4.9 and 7.3 s (a third of the way in two
+       seconds; the war within 12 s to 0.875): with the constant's own assertion out, 3, 4, 9 and 12 s are each
+       red.
+    9. *The fall is as quick, and what it eases toward is no single step.* Every bar, sample and figure above is
+       of the tension going up. Down it is the same ease. A war of the played nation's counts as fought for ten
+       days after a battle (ADR-1221), 10 s of the clock at a day a second: when that ends, from 0.875 to 0.55,
+       the crisis leads again after 4.0 s (by the month 20 days), and a battle after it has the war lead again
+       after 4.3 s; its peace from there, to 0.05, has the peace lead after 4.4 s (22 days). So where the fighting
+       comes and goes by more than ten days the music now goes with it, which the month smoothed. Computed from
+       the rules; how often it does so was not read in a running game.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

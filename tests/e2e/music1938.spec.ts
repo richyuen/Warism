@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import { easeTension, playerTension, tensionOf } from '../../src/shared/music';
+import { easeTension, layerLevels, MUSIC_LAYERS, playerTension, tensionOf } from '../../src/shared/music';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
 
 // ROADMAP R297 (ADR-1220): the music. On by default (R298, ADR-1221; off at first in R297): once the page may sound its
@@ -253,6 +253,58 @@ test('music: the nation played is heard, its war the crisis, a neutral the peace
   expect(swe.tension).toBeLessThan(ger.tension);
   process.stderr.write(`R298 1938 hour 3: watching ${watching.tension.toFixed(3)}, Germany ${ger.tension.toFixed(3)}, Sweden ${swe.tension.toFixed(3)}
 `);
+});
+
+// R319 (ADR-1225 (4), the user's "Music answers sooner"): with a nation played the tension eases over seconds of the clock,
+// paused too, when no statistics come. Sweden played and at peace is half the world's; Germany's war on it (declared by God
+// Mode, not fought) is 0.5 and half the world's for it. The game stands paused after the hour that brought the war: no
+// statistics more, and the tension goes on to what they said, the music's layers with it (its timer tells it). No bar of
+// seconds here (a machine's): `music.test.ts` has those by a clock given.
+test('music: played, its war is heard with the game paused and no statistics more (R319)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await open(page);
+  await page.evaluate(() => {
+    window.__warsim!.settings.setVolume(0.5);
+    window.__warsim!.settings.setMusicVolume(1);
+  });
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  const [GER, SWE] = [id('GER'), id('SWE')];
+  await step(page, [{ kind: 'setPlayer', nation: SWE }], 1);
+  const peace = await heard(page);
+  expect(peace.tension).toBeCloseTo(peace.stats, 6);
+  expect(peace.tension).toBeLessThan(0.29);
+  // The statistics from here on, counted (a listener is given the last at once: 1).
+  await page.evaluate(() => {
+    const w = window as unknown as { __stats: number };
+    w.__stats = 0;
+    window.__warsim!.sim.onStats(() => w.__stats++);
+  });
+  const messages = (): Promise<number> => page.evaluate(() => (window as unknown as { __stats: number }).__stats);
+  await step(page, [{ kind: 'declareWar', attacker: GER, defender: SWE }], 1);
+  const war = await heard(page);
+  const said = await messages();
+  expect(said).toBeGreaterThanOrEqual(2);
+  expect(war.stats).toBeGreaterThanOrEqual(0.5);
+  // On its way: over where it was, and not yet what the statistics say.
+  expect(war.tension).toBeGreaterThanOrEqual(peace.tension - 1e-9);
+  expect(war.tension).toBeLessThan(war.stats);
+  // Paused, no hour more: the tension comes to the statistics' own, and the music's levels are the tension's.
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  const want = layerLevels(war.stats);
+  await page.waitForFunction(
+    ({ want, layers }) => {
+      const l = window.__warsim!.sound.musicLevels;
+      return l !== null && layers.every((k) => Math.abs(l[k] - want[k]) < 0.05);
+    },
+    { want, layers: [...MUSIC_LAYERS] },
+    { timeout: 90_000 },
+  );
+  const after = await heard(page);
+  expect(Math.abs(after.tension - war.stats)).toBeLessThan(0.05);
+  expect(after.stats).toBeCloseTo(war.stats, 9);
+  expect(await messages()).toBe(said);
+  process.stderr.write(`R319 1938, Sweden played: at peace ${peace.tension.toFixed(3)}, at the war's message ${war.tension.toFixed(3)} of ${war.stats.toFixed(3)}, paused after it ${after.tension.toFixed(3)}, levels ${JSON.stringify(after.levels)}\n`);
 });
 
 test('music: from the title screen, the press that started the game lets it sound with no press in the game (R298)', async ({ page }) => {

@@ -2475,7 +2475,12 @@ builds).
   `playerTension`) the tension is that nation's: at peace half the world's; at war 0.5 + half the world's (R304: the replay's
   wars seldom meet in battle), and with a war of its fought within ten days at least 0.75, up to 1 by the share of its men on
   its land fronts (each front's men summed); a
-  change of the nation played starts from the new one's. Its own channel, volume and room, a third as loud while a cue
+  change of the nation played starts from the new one's. Played, it eases over seconds of the clock and not over the
+  game's month (R319, ADR-1225's addendum; `easePlayed`, `TENSION_SECONDS` 6): the same at every speed and with the game
+  paused, when no statistics come, the music told it from its own timer. A statistics message sets what it eases toward
+  and moves nothing by itself, nor does the one at which the played nation ends (from there the world's, by the game's
+  month). War coming to it in a quiet world has the crisis lead after about 2 s and the war after 7 to 18, by its men on
+  its fronts. Its own channel, volume and room, a third as loud while a cue
   plays (not a soft one, R311), to the master by its own (not the sounds' volume, R307); its volume in the settings, full by default (R298), 0 %
   off (R307); nothing scheduled off, at a main volume of 0, hidden or before the
   first press (the title screen's counts where the browser lets it: the game tries its audio as it opens). On a touch

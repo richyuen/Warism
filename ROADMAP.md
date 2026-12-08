@@ -614,13 +614,37 @@ a sound's notes at full volume, as `soundRender` reads it.
     held tone under the strokes; counted apart (`called`); the bars beside the item's; by the "Event sounds"
     switch. Found in passing (the list below): the played nation's own end is no alert; the 440 Hz entry's cause
     measured.
-- [ ] R319 **The music answers the nation played in seconds** (the review's 9; ADR-1225 (4)). With a nation played the
+- [x] R319 **The music answers the nation played in seconds** (the review's 9; ADR-1225 (4)). With a nation played the
   tension eases over a month of the game: war coming to it in a quiet world leads the music after 36 to 90 days, 36 to
   90 s at the default speed and 14 to 36 min at ×1. Played, it eases in real seconds (a constant of 6 s); watching as
   before. AT (`music.test.ts`, a clock given): played, from 0.05 to a war fought with half its men on the fronts, the
   crisis leads within 4 s and the war within 12 s at every speed from ×1 to Max and paused; a war of two seconds of
   real time (Max) moves the tension by a third of the way or less; watching, a month two thirds of the way as before.
   `music1938`: R298's and R304's cases at their new values, read after the ease.
+  - Done: with a nation played and living the tension eases toward its own over seconds of the clock (`easePlayed`,
+    `TENSION_SECONDS` 6), the same at every speed and paused: a statistics message says what it eases toward, the
+    clock moves it (`Sound.tensionMoved`) and the music's timer tells the music (`musicStep`). Watching, and from
+    a played nation's end, the world's over the game's month as it was. `music.test.ts` (19; 1 new, and R298's
+    ease in seconds): played, from 0.05 to 0.875 the crisis leads after 2.1 s and the war after 9.9 s at each of
+    the nine speeds and paused (bars 4 and 12 s), the music's levels those of the tension; no message moves it by
+    itself; a war of two seconds at Max moves it 28 % of the way (bar a third) and it falls back; watching, a
+    minute of the clock moves nothing and a month of the game 63 %; the played nation's end moves nothing at its
+    message nor in the minute after, then the world's month. Red under each of nine mutations (played by the
+    game's hours; by both; watching by the clock; the new figure over the seconds past; a jump at its end; the
+    timer telling nothing; 12 s; 3 s; another nation eased to), and under 3, 4, 9 and 12 s with the constant's
+    own assertion out. `music1938` (10; 1 new): Sweden played, at peace 0.051; Germany's war on it, 0.052 of
+    0.556 at its message; the game paused and no statistics more, the layers come within 0.05 of the levels of
+    0.556 (the tension then 0.534). Red with the timer telling nothing and with the old rule. R298's browser case
+    as it was, green. By hand with it: `contextLost1938`, `soundRender`, `newsForPlayer1938`, `sound1938`,
+    `soundNews1938`, `soundBattle1938`, `soundUi1938`, `nukeInterceptTold1938`, `maxLoop1938` and the three
+    `nukeAlert` specs, 60 of 60. By the layers' faders, in a render of the game's graph: the crisis leads 3.4 s
+    after the war came and the war 11.4 s, where the month at a day a second gave 11.2 and 50.2 s. Mine, not in
+    the item's words (ADR-1225's addendum, nine points): the clock moves it between the statistics; a message
+    moves nothing by itself; the world's part of it with it; the played nation's end; `music1938` has no case of
+    R304 and R298's has no ease in it (R298's unit case is the one rewritten); no bar in seconds in the browser;
+    later than it was at 256 h a second and at Max, as the item's bars ask (the user may change it); what holds
+    the constant; the fall as quick as the rise (the crisis back 4.0 s after a war's fighting ends, by the rules:
+    not read in a running game).
 - [ ] R320 **No news from a hidden tab** (the review's 10). The music and the battles stop on a hidden page; the
   cues go on (`Sound.play` asks nothing of it). Hidden, no cue and no interface sound; the news it missed is not
   sounded when the page is shown again. AT: `sound.test.ts`: hidden, a war declared asks for nothing and counts as

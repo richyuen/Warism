@@ -65,11 +65,25 @@ export function playerTension(
   return Math.max(atWar, 0.75 + 0.25 * share);
 }
 
-/** The tension eases toward what the world is now over game time (a month's time constant): a war of a week hardly moves it. */
+/** Watching, the tension eases toward what the world is now over game time (a month's time constant): a war of a week hardly moves it. With a nation played: `easePlayed`. */
 export const TENSION_HOURS = 30 * 24;
 export function easeTension(prev: number, now: number, hours: number): number {
   if (!(hours > 0)) return prev;
   return prev + (now - prev) * (1 - Math.exp(-hours / TENSION_HOURS));
+}
+
+/**
+ * With a nation played the tension eases over seconds of the clock, whatever the game's speed and paused too (R319,
+ * ADR-1225 (4), the user's "Music answers sooner"): a time constant of six seconds. War coming to it in a quiet world (from
+ * 0.05 to 0.75 and up to 1 by its men on its fronts) has the crisis lead after about two seconds and the war after 7 to
+ * 18 (ten with half its men there), where the game's month gave 9 to 13 days and 36 to 90: as many seconds at a day a
+ * second, and the war after 14 to 36 minutes at an hour a second. A war of two seconds at Max moves it under a third of
+ * the way.
+ */
+export const TENSION_SECONDS = 6;
+export function easePlayed(prev: number, now: number, seconds: number): number {
+  if (!(seconds > 0)) return prev;
+  return prev + (now - prev) * (1 - Math.exp(-seconds / TENSION_SECONDS));
 }
 
 /** Each layer's share of the room's echo. */

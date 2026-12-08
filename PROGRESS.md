@@ -762,3 +762,40 @@
   `R318-a-nation-ends-at-your-peace-the-bell-today-then-the-call-and-the-bell` (`.mp3` each).
 - The gate, started pinned: green. Unit 108 of 108 in 9 files, the pin of seed 99 as it was, the two changed specs
   (`soundRender`, `newsForPlayer1938`) 27 of 27 in 4.3 min.
+
+## 2026-12-08 — R319: the music answers the nation played in seconds (ADR-1225's addendum)
+
+- With a nation played the tension eased over a month of the game: war coming to it led the music after 36 to 90
+  days, 14 to 36 minutes at an hour a second. Now it eases over seconds of the clock (`easePlayed`,
+  `TENSION_SECONDS` 6), the same at every speed and paused: to 0.875 the crisis leads after 2.1 s and the war after
+  9.9 s. Watching is as it was.
+- Settled before the code (the advisor's seven points): a message says what the tension eases toward and the clock
+  moves it, so no message makes a jump, the one at which the played nation ends neither; the music's 0.2 s timer
+  tells the music, since paused no message comes; R298's unit case in seconds; `music1938` run as it was first
+  (green: R298's browser case has no ease in it, and there is no case of R304 there).
+- Said in the addendum as the user's to change: at 256 h a second and at Max a month of the game is under 3 s of
+  the clock, so there the played nation's music now answers later than it did. The item's bars ask it.
+- Said there too (the advisor, before the commit): the fall is as quick as the rise, and a war's fighting that
+  comes and goes by more than ten days now takes the music with it (the crisis back after 4.0 s, by the rules).
+  Not read in a running game.
+- `tests/unit/music.test.ts` (19; 1 new, R298's ease rewritten). Nine mutations, each red; with the constant's own
+  assertion out, 3, 4, 9 and 12 s are each red by the item's bars, which hold it between 4.9 and 7.3 s.
+- `tests/e2e/music1938.spec.ts` (10; 1 new: the war heard with the game paused). Two mutations, each red (the timer
+  telling nothing; the old rule). Their first run was void and they were run again: the copy and the write of
+  one mutant to `sound.ts` were refused (permission denied; the cause not found), and the other mutant did not
+  pass `tsc`, so the suite's server did not start.
+- By hand, started pinned to the performance cores, on the last code: `music1938` with `contextLost1938`,
+  `soundRender`, `newsForPlayer1938`, `sound1938`, `soundNews1938`, `soundBattle1938`, `soundUi1938`,
+  `nukeInterceptTold1938`, `maxLoop1938`, `nukeAlert1938`, `nukeAlertPhone1938` and `nukeAlertTwo1938`, 60 of 60
+  in 5.3 min.
+- Read in a render of the game's graph (scratch: the music with its tension told over time as the game tells it,
+  the faders' gains read every 0.2 s): the crisis leads 3.4 s after the war came and the war 11.4 s. By the month:
+  11.2 and 50.2 s at a day a second, 1.6 and 5.4 s at 256 h a second, 1.0 and 2.6 s at 600 h a second.
+- The user's samples (sent before the commit), at the default volume:
+  `R319-1-war-comes-to-your-nation-before-at-a-day-a-second`,
+  `R319-2-war-comes-to-your-nation-now-at-every-speed-and-paused`,
+  `R319-3-war-comes-to-your-nation-before-at-256-hours-a-second`, `R319-4-a-war-of-two-seconds-at-max-before` and
+  `R319-5-a-war-of-two-seconds-at-max-now` (`.mp3` each). Their caption's seconds were the tension's; the layers
+  lead about a second later, before as now.
+- The gate, started pinned: green. Unit 63 of 63 in 3 files, the pin of seed 99 as it was, the changed spec
+  (`music1938`) 10 of 10 in 30 s.

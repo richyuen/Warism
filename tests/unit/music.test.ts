@@ -4,6 +4,7 @@ import { Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import type { TickerRow } from '../../src/shared/history';
 import {
+  easePlayed,
   easeTension,
   layerLevels,
   MUSIC_BEAT,
@@ -13,6 +14,7 @@ import {
   playerTension,
   TENSION_FULL,
   TENSION_HOURS,
+  TENSION_SECONDS,
   tensionOf,
   WAR_FILLED,
   WAR_FULL_FROM,
@@ -22,6 +24,7 @@ import {
   type MusicLayer,
 } from '../../src/shared/music';
 import { CALL_SECONDS, type Note } from '../../src/shared/sound';
+import { SPEED_LEVELS } from '../../src/shared/speed';
 
 // ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
 // context below counts the sources started on it, keeps each gain's last value (and what it was sent towards, with when:
@@ -382,7 +385,8 @@ describe('music (ROADMAP R297)', () => {
 
   it('the sound hears the nation played; another nation played takes its tension at once, watching again the world (R298)', () => {
     const { ctx } = fakeContext();
-    const sound = new Sound(() => ctx);
+    let clock = 0;
+    const sound = new Sound(() => ctx, undefined, () => clock);
     sound.unlock();
     sound.musicOn = true;
     const nations = [nation(1, 0.4), nation(2, 0.4), nation(3, 0.2)];
@@ -397,11 +401,157 @@ describe('music (ROADMAP R297)', () => {
     // Playing 1, fought, all its men on its front: the war at once.
     sound.onStats(stats(nations, wars, 102, 1, 1, [{ mine: 1000 }]));
     expect(sound.tension).toBe(1);
-    // Its war over: eased down, a day hardly, a year all the way to half the world's (now at peace: 0).
+    // Its war over: eased down to half the world's (now at peace: 0) over seconds of the clock (R319, ADR-1225 (4); a
+    // month of the game before): a quarter of a second hardly, a minute all the way. The game's hours move nothing: a
+    // year of them in no time leaves it where it was.
     sound.onStats(stats(nations, [], 126, 1, 1));
+    clock = 0.25;
     expect(sound.tension).toBeGreaterThan(0.95);
     sound.onStats(stats(nations, [], 126 + 365 * 24, 1, 1));
+    expect(sound.tension).toBeGreaterThan(0.95);
+    clock = 60;
     expect(sound.tension).toBeLessThan(0.01);
+  });
+
+  // ROADMAP R319 (ADR-1225 (4), the user's "Music answers sooner"): with a nation played the tension eased over a month
+  // of the game, so war coming to it led the music after 36 to 90 days: as many seconds at a day a second, 14 to 36
+  // minutes at an hour a second. Played, it eases over seconds of the clock (`TENSION_SECONDS`), the same at every speed
+  // and paused, when no statistics come; watching, over the game's month as before.
+  it('played, the tension follows in seconds of the clock at every speed and paused; a message moves nothing by itself; watching as before (R319)', () => {
+    expect(TENSION_SECONDS).toBe(6);
+    expect(easePlayed(0.2, 0.8, 0)).toBe(0.2);
+    expect(easePlayed(0.2, 0.8, -1)).toBe(0.2);
+    expect(easePlayed(0.2, 0.8, TENSION_SECONDS)).toBeCloseTo(0.2 + 0.6 * (1 - Math.exp(-1)), 12);
+    expect(easePlayed(0.2, 0.8, 600)).toBeCloseTo(0.8, 9);
+
+    // A quiet world: a tenth of the tension (6 % of the land at war), the nation played out of it at 0.05.
+    const nations = [nation(1, 0.15, 1000), nation(2, 0.15), nation(3, 0.03), nation(4, 0.03), nation(5, 0.64)];
+    const far = war([3], [4]);
+    expect(playerTension(1, nations, [far], [], tensionOf(nations, [far]))).toBeCloseTo(0.05, 12);
+    // War comes to it, fought, with half its men on its fronts: 0.875 (the world's 0.6 gives 0.8, under it).
+    const mine = war([2], [1]);
+    const fronts = [{ mine: 500 }];
+    expect(playerTension(1, nations, [far, mine], fronts, tensionOf(nations, [far, mine]))).toBeCloseTo(0.875, 12);
+    const leads = (t: number): string => {
+      const l = layerLevels(t);
+      return l.war > l.crisis && l.war > l.peace ? 'war' : l.crisis > l.peace ? 'crisis' : 'peace';
+    };
+    // Max: about 600 hours of the game a second (a message a second at the most).
+    const speeds: [string, number][] = [...SPEED_LEVELS.map((v): [string, number] => [String(v), v === 'max' ? 600 : v]), ['paused', 0]];
+    expect(speeds.length).toBe(10);
+    const rows: string[] = [];
+    for (const [name, hours] of speeds) {
+      const { ctx } = fakeContext();
+      let clock = 100;
+      const sound = new Sound(() => ctx, undefined, () => clock);
+      sound.unlock();
+      sound.musicOn = true;
+      let tick = 1000;
+      sound.onStats(stats(nations, [far], tick, 1, 1));
+      expect(sound.tension, name).toBeCloseTo(0.05, 9);
+      expect(leads(sound.tension), name).toBe('peace');
+      // The message of the war: it moves nothing by itself.
+      clock = 130;
+      tick += hours * 30;
+      sound.onStats(stats(nations, [far], tick, 1, 1));
+      sound.onStats(stats(nations, [far, mine], tick + 1, 1, 1, fronts));
+      expect(sound.tension, name).toBeCloseTo(0.05, 9);
+      // A message a second while the game runs (none paused), the music stepped as its timer steps it.
+      let crisisAt = NaN;
+      let warAt = NaN;
+      for (let k = 1; k <= 120; k++) {
+        clock = 130 + k * 0.1;
+        if (hours > 0 && k % 10 === 0) {
+          tick += hours;
+          const before = sound.tension;
+          sound.onStats(stats(nations, [far, mine], tick, 1, 1, fronts));
+          expect(sound.tension, `${name}, the message at ${k / 10} s`).toBe(before);
+        }
+        const lead = leads(sound.tension);
+        if (Number.isNaN(crisisAt) && lead === 'crisis') crisisAt = k / 10;
+        if (Number.isNaN(warAt) && lead === 'war') warAt = k / 10;
+        if (k === 40 || k === 120) {
+          // The music itself has it, paused too: its levels are the tension's after a step of its timer.
+          sound.musicOn = true;
+          const [got, want] = [sound.musicLevels!, layerLevels(sound.tension)];
+          for (const l of MUSIC_LAYERS) expect(got[l], `${name}, ${l} at ${k / 10} s`).toBeCloseTo(want[l], 9);
+          expect(lead, `${name} at ${k / 10} s`).toBe(k === 40 ? 'crisis' : 'war');
+        }
+      }
+      rows.push(`${name}: the crisis leads after ${crisisAt.toFixed(1)} s, the war after ${warAt.toFixed(1)} s`);
+      expect(crisisAt, name).toBeLessThanOrEqual(4);
+      expect(warAt, name).toBeLessThanOrEqual(12);
+      expect(sound.tension, name).toBeCloseTo(easePlayed(0.05, 0.875, 12), 9);
+    }
+    process.stderr.write(`R319 played, from 0.05 to 0.875: ${rows.join('; ')}\n`);
+
+    // A war of two seconds of the clock at Max (fifty days of the game): a third of the way or less, and back.
+    {
+      const { ctx } = fakeContext();
+      let clock = 0;
+      const sound = new Sound(() => ctx, undefined, () => clock);
+      sound.unlock();
+      sound.musicOn = true;
+      sound.onStats(stats(nations, [far], 0, 1, 1));
+      sound.onStats(stats(nations, [far, mine], 1, 1, 1, fronts));
+      clock = 1;
+      sound.onStats(stats(nations, [far, mine], 600, 1, 1, fronts));
+      clock = 2;
+      sound.onStats(stats(nations, [far], 1200, 1, 1));
+      const moved = (sound.tension - 0.05) / (0.875 - 0.05);
+      expect(moved).toBeGreaterThan(0.2);
+      expect(moved).toBeLessThanOrEqual(1 / 3);
+      clock = 62;
+      expect(sound.tension).toBeCloseTo(0.05, 4);
+    }
+
+    // Watching, the clock moves nothing: the world's tension is eased at a message over the game's hours, a month two
+    // thirds of the way (63 %), whatever the seconds; and the music is told at the message alone.
+    {
+      const { ctx } = fakeContext();
+      let clock = 0;
+      const sound = new Sound(() => ctx, undefined, () => clock);
+      sound.unlock();
+      sound.musicOn = true;
+      const world = [nation(1, 0.4), nation(2, 0.4), nation(3, 0.2)];
+      sound.onStats(stats(world, [], 100, 1));
+      expect(sound.tension).toBe(0);
+      sound.onStats(stats(world, [war([1], [2])], 101, 1));
+      const start = sound.tension;
+      expect(start).toBeLessThan(0.01);
+      clock = 60;
+      sound.musicOn = true;
+      expect(sound.tension).toBe(start);
+      expect(sound.musicLevels).toEqual(layerLevels(start));
+      sound.onStats(stats(world, [war([1], [2])], 101 + TENSION_HOURS, 1));
+      expect(sound.tension).toBeCloseTo(start + (1 - start) * (1 - Math.exp(-1)), 9);
+      expect((sound.tension - start) / (1 - start)).toBeGreaterThan(0.6);
+      expect((sound.tension - start) / (1 - start)).toBeLessThan(0.7);
+    }
+
+    // The nation played dies (not among the living: the world's is heard, ADR-1221): its message moves nothing by
+    // itself, whatever the hours since the last, and from there the world's rule holds: the game's hours, not the clock.
+    {
+      const { ctx } = fakeContext();
+      let clock = 0;
+      const sound = new Sound(() => ctx, undefined, () => clock);
+      sound.unlock();
+      sound.musicOn = true;
+      const world = [nation(1, 0.4, 1000), nation(2, 0.4), nation(3, 0.2)];
+      sound.onStats(stats(world, [], 0, 1, 1));
+      sound.onStats(stats(world, [war([2], [1])], 1, 1, 1, [{ mine: 1000 }]));
+      clock = 3;
+      const before = sound.tension;
+      expect(before).toBeCloseTo(easePlayed(0, 1, 3), 9);
+      // Gone a month of the game later, the world at peace: where it was.
+      const left = [nation(2, 0.8), nation(3, 0.2)];
+      sound.onStats(stats(left, [], 1 + TENSION_HOURS, 1, 1));
+      expect(sound.tension).toBe(before);
+      clock = 63;
+      expect(sound.tension).toBe(before);
+      sound.onStats(stats(left, [], 1 + 2 * TENSION_HOURS, 1, 1));
+      expect(sound.tension).toBeCloseTo(before * Math.exp(-1), 9);
+    }
   });
 });
 
