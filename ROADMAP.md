@@ -363,6 +363,13 @@ a sound's notes at full volume, as `soundRender` reads it.
   above 300 Hz 0.020 RMS or more at *t* 0, ½ and 1; each layer alone within 1 dB of its full-range RMS before; peaks under
   0.99; a phone's 0.035 or more as before, and 1.4 times a desk's or more (R298's bar was twice: changed with the user's
   yes). The sample is made after R310a; the change stays out of the tree until the yes.
+  - Read again on the tree after R313 and R314 (8 December 2026; the scratch patch, 20 s from 4 s as R298's test reads):
+    at half the gain (0.1) a desk's music above 300 Hz 0.0271, 0.0225 and 0.0349 RMS at *t* 0, ½ and 1 (0.0183, 0.0134
+    and 0.0254 with no voicing), a phone's 1.63, 1.70 and 1.57 of it; each layer alone 0.5, 1.02 and 0.6 dB over its
+    full-range RMS: the crisis a hair over the bar of 1 dB (0.99 before R313). At 0.09 of gain: 0.0256, 0.0211 and
+    0.0333; 0.4, 0.86 and 0.5 dB; a phone's 1.73, 1.82 and 1.64 of it. At 0.08 the desk's 0.0197 at *t* ½, under its
+    bar. So 0.09 when built (0.9 dB less of the harmonics than the sample sent), and R314's bar of twice on each of the
+    war's sections goes to 1.4 with R298's.
 - [x] R311 **The news at speed** (the review's 3). In the running game (the replay from 1941 and 1938 seed 99, 90 s a
   speed, the cues logged with their times): at the default speed 4 and 17 cues, the music ducked 5 and 24 % of the time (a
   cue's length and 0.4 s); at ×7 37 and 50 cues, 50 and 75 %; at Max 57 and 76, 67 and 96 %. In the replay most are the
