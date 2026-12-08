@@ -645,11 +645,32 @@ a sound's notes at full volume, as `soundRender` reads it.
     later than it was at 256 h a second and at Max, as the item's bars ask (the user may change it); what holds
     the constant; the fall as quick as the rise (the crisis back 4.0 s after a war's fighting ends, by the rules:
     not read in a running game).
-- [ ] R320 **No news from a hidden tab** (the review's 10). The music and the battles stop on a hidden page; the
+- [x] R320 **No news from a hidden tab** (the review's 10). The music and the battles stop on a hidden page; the
   cues go on (`Sound.play` asks nothing of it). Hidden, no cue and no interface sound; the news it missed is not
   sounded when the page is shown again. AT: `sound.test.ts`: hidden, a war declared asks for nothing and counts as
   heard; shown again, the next new row sounds, the missed one not. `sound1938`: the page hidden (its `visibilitychange`),
   at ×5 and Max 20 s each in both worlds: `sounded` unchanged; shown, a cue again.
+  - Done: a hidden page is as one with its sounds off (`Sound.hidden`, read by `onTicker`, `tell` and `ui`; the
+    battles and the music read it as they did): no cue, no call and no interface sound is asked for, no pace drawn
+    on, and what came counts as heard and as told. `sound.test.ts` (33; 1 new): hidden, a war declared and ten more
+    on the nation played ask for nothing, hold nothing and call for nothing, a cue asked for outright and the four
+    interface sounds neither; shown, the eleven rows still on the ticker and among the alerts ask for nothing, and
+    the capital taken next is the cue (not the war's) after its call; no pace was drawn on, so of three wars with
+    no wait after it two sound and one is held, as buckets of three give, and after ten more hidden seconds of
+    wars three sound with no wait. Red under each of eight
+    mutations (the news paced while hidden; a cue asked for outright; the news as before; the interface; the
+    hidden news not heard; its rows not heard; its alerts not told; never hidden). `sound1938` (3; 2 new, the
+    replay and 1938 seed 99): the flag forced, the music's notes stop; 20 s at a day a second and 20 s at Max (run
+    alone 614 and 301 days, 145 and 291 rows of news): nothing asked for, sounded, held or called, no interface
+    sound, no note of the music; shown and paused, nothing; an interface sound again, and at Max a cue after 1 s.
+    Red under each of five mutations in both worlds (the news as before: 10 and 6 cues in those seconds; paced
+    while hidden; a cue asked for outright; the interface; the music left playing). By hand with it:
+    `soundRender`, `newsForPlayer1938`, `soundNews1938`, `soundBattle1938`, `soundUi1938`, `music1938`,
+    `contextLost1938`, `nukeInterceptTold1938`, `maxLoop1938` and the three `nukeAlert` specs, 62 of 62. Mine, not
+    in the item's words (ADR-1225's addendum, nine points): the call and a cue asked for outright too; no pace
+    drawn on; a cue already begun rings out; nothing done at the page shown; the interface's own line; the forced
+    flag and its control; a real background tab still untried (the app's browser pane does not hide one); no
+    sample.
 - [ ] R321a **Pause and the speed heard** (the review's 12). Pause and the speed change by key or button with no sound
   of their own. Two interface sounds: a pause (a falling pair, a rising one to go on) and the speed's tick, higher the
   faster. AT: `soundUi1938`: Space twice asks for the pause and the go; each speed key and button for the tick, its

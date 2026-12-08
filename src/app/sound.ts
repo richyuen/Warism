@@ -503,6 +503,13 @@ export class Sound {
   private get effectsOff(): boolean {
     return this.mute || this.effectsVol === 0;
   }
+  /**
+   * The page is hidden (a tab behind another, a window put away): nothing is given to sound from it. The battles and the
+   * music by their own rules (ADR-1219, ADR-1220 (5)); the news's cues, the call and the interface's sounds too (R320).
+   */
+  private get hidden(): boolean {
+    return typeof document !== 'undefined' && document.hidden;
+  }
 
   private applyGain(): void {
     if (this.bus) {
@@ -544,7 +551,9 @@ export class Sound {
   /**
    * The ticker's rows, the news and the played nation's alerts of a statistics message: the cue of what is new in them, and
    * before it the call when an alert is new (R318). The call has a pace of its own and the cue the news's, so either can
-   * sound alone: a call whose cue the pace holds, a cue whose call it holds.
+   * sound alone: a call whose cue the pace holds, a cue whose call it holds. With the page hidden as with the sounds off
+   * (R320): nothing is asked for and no pace drawn on, and what came counts as heard and as told, so the page shown again
+   * is silent about what it missed and sounds the next new row.
    */
   onTicker(rows: readonly TickerRow[], world: number, news: readonly number[] = [], alerts: readonly TickerRow[] = []): void {
     const next = cueOfTicker(rows, world, this.heard, news);
@@ -552,7 +561,7 @@ export class Sound {
     const mine = callOfAlerts(alerts, world, this.told);
     this.told = mine.told;
     const cue = cueOfNews(next.cue, mine.cue);
-    if ((!cue && !mine.call) || this.effectsOff || !this.cuesOn) return;
+    if ((!cue && !mine.call) || this.effectsOff || !this.cuesOn || this.hidden) return;
     const now = this.clock();
     let call = false;
     if (mine.call) {
@@ -660,8 +669,7 @@ export class Sound {
    */
   battle(b: BattleHeard): void {
     const bus = this.bus;
-    const hidden = typeof document !== 'undefined' && document.hidden;
-    if (!bus || bus.ctx.state !== 'running' || this.effectsOff || !this.battleEnabled || hidden || b.paused) {
+    if (!bus || bus.ctx.state !== 'running' || this.effectsOff || !this.battleEnabled || this.hidden || b.paused) {
       this.rumbleTo(0);
       this.farTo(0);
       return;
@@ -759,10 +767,10 @@ export class Sound {
 
   /**
    * An interface sound (R292b): a press, a selection, an order, a refusal. Not the news's: neither `asked` nor
-   * `sounded` counts it. Of two within `UI_GAP` the second only when louder.
+   * `sounded` counts it. Of two within `UI_GAP` the second only when louder. None from a hidden page (R320).
    */
   ui(s: UiSound): void {
-    if (this.effectsOff || !this.uiOn) return;
+    if (this.effectsOff || !this.uiOn || this.hidden) return;
     const now = this.clock();
     if (!uiSounds(s, now, this.lastUi, this.lastUiAt)) return;
     this.lastUi = s;
@@ -781,10 +789,11 @@ export class Sound {
 
   /**
    * The news given to the context: the call (R318) when `call`, and `cue` when the call's notes are over; either alone
-   * too. The call is as written: the variation is the cues' (`plays` counts none of it).
+   * too. The call is as written: the variation is the cues' (`plays` counts none of it). Nothing from a hidden page
+   * (R320), a cue asked for outright (`play`) neither.
    */
   private tell(call: boolean, cue: Cue | null): void {
-    if ((!call && !cue) || this.effectsOff || !this.cuesOn) return;
+    if ((!call && !cue) || this.effectsOff || !this.cuesOn || this.hidden) return;
     if (call) this.called++;
     if (cue) {
       this.asked.push(cue);
@@ -858,8 +867,7 @@ export class Sound {
     if (!music) return;
     // With a nation played the tension moves between the statistics, and paused none come (R319): the music is told here.
     if (this.tensionTo !== null) this.tellMusic(this.tensionMoved(), false);
-    const hidden = typeof document !== 'undefined' && document.hidden;
-    music.step(this.musicEnabled && !this.mute && !hidden && this.bus?.ctx.state === 'running');
+    music.step(this.musicEnabled && !this.mute && !this.hidden && this.bus?.ctx.state === 'running');
   }
 
   /**

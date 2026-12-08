@@ -534,6 +534,40 @@ from AoC are tagged **[AoC-DEVIATION]**.
        after 4.3 s; its peace from there, to 0.05, has the peace lead after 4.4 s (22 days). So where the fighting
        comes and goes by more than ten days the music now goes with it, which the month smoothed. Computed from
        the rules; how often it does so was not read in a running game.
+- **Addendum (R320, 8 December 2026): (9) as built.** The question's words: "In a hidden tab the music and the
+  battles stop but the news cues go on. Silences them too." The item's: "Hidden, no cue and no interface sound; the
+  news it missed is not sounded when the page is shown again."
+  - A hidden page (`document.hidden`: a tab behind another, a window put away) is as one with its sounds off: no cue
+    is asked for, and what came then counts as heard, so the page shown again is silent about what it missed and
+    sounds the next new row. One reading of the flag for all of the sound (`Sound.hidden`): the battles and the
+    music read it as they did.
+  - In the running game, the flag forced (`sound1938`, 20 s at a day a second and 20 s at Max; run alone): the
+    replay ran 614 days and brought 145 rows of news, 1938 seed 99 ran 301 days and brought 291; no cue asked for
+    in either. The rule before asked for 10 and 6 cues of the news in those seconds.
+  - **Mine, not in the item's words:**
+    1. *The call too* (R318's addendum, 12): no call from a hidden page, and an alert that came then counts as
+       told, by the same line as the cue.
+    2. *A cue asked for outright too* (`Sound.play`, the settings' volume chosen): nothing from a hidden page. No
+       one chooses a volume there; the line is for whatever asks.
+    3. *No pace is drawn on.* News that came hidden takes nothing of the loud cues' three, the soft cues' gap, the
+       cooldown or the calls' three, and is not counted as held: the page shown again has them as the clock left
+       them.
+    4. *A cue begun before the page was hidden rings out* (the longest a few seconds). The music falls in half a
+       second and the rumble by its hold, as they did.
+    5. *Nothing is done at the page shown.* The flag is read when a sound is asked for; no listener waits for the
+       page. The first message after it sounds its own news, a second's at the most. Messages held up while hidden
+       and handed over after the page is shown would sound as new, paced as any; not seen, and not looked for
+       beyond the forced flag (8).
+    6. *The interface's sounds by a line of their own* (`Sound.ui`): a press cannot reach a hidden page, a refusal
+       told by the worker can.
+    7. *The test's control.* A test's page is never hidden: the spec sets `document.hidden` and `visibilityState`
+       and sends `visibilitychange`, as the review did. That the game reads it so is seen by its music, whose notes
+       stop: the first reading of ADR-1220 (5)'s hidden rule in a browser, red with the music left playing.
+    8. *A real background tab is still untried.* The review said so of its own figures. Tried here once, in the
+       app's browser pane on the dev build: with another tab in front, and with the pane itself reported hidden,
+       the game's `document.hidden` stayed false and its `visibilityState` visible. The pane hides no page, so
+       the line was never met there. Not tried in a browser's own window.
+    9. *No sample:* no sound is changed.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

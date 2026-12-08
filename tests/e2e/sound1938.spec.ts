@@ -105,3 +105,154 @@ test('sound: a war declared is a cue, the main volume kept, at 0 silent, a loade
     window.__warsim!.settings.setVolume(0.5);
   });
 });
+
+// ROADMAP R320 (ADR-1225 (9), the user's "No news in a hidden tab"): the music and the battles stopped on a hidden page
+// and the news's cues went on (the review: 8 and 17 cues in 20 s at Max with the page's hidden flag forced). Hidden, no cue
+// and no interface sound; shown again, the news sounds from the next new row. A test's page is never hidden by itself: the
+// flag is forced as the browser gives it (`document.hidden`, `visibilityState`, the `visibilitychange` event), and that the
+// game reads it so is seen by its music, whose notes stop (ADR-1220 (5)).
+const HIDDEN_SECONDS = 20;
+const HIDDEN_WORLDS: readonly (readonly [string, string])[] = [
+  ['the replay', '/?scenario=1938h&paused=1'],
+  ['1938, seed 99', '/?scenario=1938&seed=99&paused=1'],
+];
+
+const setHidden = (page: Page, hidden: boolean): Promise<void> =>
+  page.evaluate((h) => {
+    const d = document as unknown as Record<string, unknown>;
+    if (h) {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    } else {
+      delete d['hidden'];
+      delete d['visibilityState'];
+    }
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+interface Counts {
+  asked: string[];
+  sounded: number;
+  held: number;
+  called: number;
+  uiAsked: number;
+  uiSounded: number;
+  musicNotes: number;
+  /** The game's hour, and the number of the last row of its news (rows are numbered as they come). */
+  tick: number;
+  row: number;
+  hidden: boolean;
+}
+const counts = (page: Page): Promise<Counts> =>
+  page.evaluate(() => {
+    const w = window.__warsim!;
+    const s = w.sound;
+    const rows = w.hud.stats.value?.ticker ?? [];
+    return {
+      asked: [...s.asked],
+      sounded: s.sounded,
+      held: s.held,
+      called: s.called,
+      uiAsked: s.uiAsked.length,
+      uiSounded: s.uiSounded,
+      musicNotes: s.musicNotes,
+      tick: w.hud.tick.value,
+      row: rows.reduce((m, r) => Math.max(m, r.i), -1),
+      hidden: document.hidden,
+    };
+  });
+
+/** The game run at the speed's `level` for `seconds` (left running). */
+async function runAt(page: Page, level: number, seconds: number): Promise<void> {
+  await page.evaluate((l) => {
+    const w = window.__warsim!;
+    w.hud.setSpeedLevel(l);
+    if (w.hud.paused.value) w.hud.togglePause();
+  }, level);
+  await page.waitForTimeout(seconds * 1000);
+}
+
+/** Paused, and what was under way has arrived: neither the hour nor the statistics has moved for over a second (they come once a second at most). */
+async function pauseAndSettle(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window.__warsim!;
+    if (!w.hud.paused.value) w.hud.togglePause();
+  });
+  await page.waitForFunction(
+    () => {
+      const w = window.__warsim!;
+      const g = window as unknown as { settled?: { tick: number; stats: number; at: number } };
+      const [tick, stats] = [w.hud.tick.value, w.hud.stats.value?.tick ?? -1];
+      if (g.settled?.tick !== tick || g.settled.stats !== stats) g.settled = { tick, stats, at: performance.now() };
+      return performance.now() - g.settled.at > 1200;
+    },
+    null,
+    { timeout: 30_000, polling: 100 },
+  );
+}
+
+for (const [world, url] of HIDDEN_WORLDS) {
+  test(`sound: from a hidden page no cue and no interface sound in ${world}; shown again, a cue (R320)`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await page.goto(url);
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 120_000 });
+    // A press: the page may sound, and the music's notes come.
+    await page.getByTestId('settings-btn').click();
+    await page.getByTestId('settings-close').click();
+    await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+    await page.evaluate(() => {
+      window.__warsim!.settings.setVolume(0.5);
+      window.__warsim!.sound.asked.length = 0;
+    });
+
+    // Hidden. The music's notes are given 0.4 s ahead: a second on none more comes, which is the game reading the flag.
+    await setHidden(page, true);
+    await page.waitForTimeout(1000);
+    const before = await counts(page);
+    expect(before.hidden).toBe(true);
+    // The default speed (a day a second), then Max.
+    await runAt(page, 4, HIDDEN_SECONDS);
+    const mid = await counts(page);
+    await runAt(page, 8, HIDDEN_SECONDS);
+    // An interface sound and a cue asked for outright (the settings' volume chosen), hidden: nothing.
+    await page.evaluate(() => {
+      const s = window.__warsim!.sound;
+      s.ui('click');
+      s.ui('order');
+      s.play('war');
+    });
+    await pauseAndSettle(page);
+    const after = await counts(page);
+    // The game ran and its news came: there was something to be silent about.
+    expect(mid.tick - before.tick, 'hours at the default speed').toBeGreaterThan(0);
+    expect(after.tick - mid.tick, 'hours at Max').toBeGreaterThan(0);
+    expect(after.row - before.row, 'rows of news while hidden').toBeGreaterThan(0);
+    // And nothing was asked for, sounded, held by the pace or called; no interface sound; no note of the music.
+    expect(after.asked).toEqual([]);
+    expect({ ...after, asked: 0, tick: 0, row: 0 }).toEqual({ ...before, asked: 0, tick: 0, row: 0 });
+
+    // Shown again, the game paused: the page is silent about what it missed.
+    await setHidden(page, false);
+    await page.waitForTimeout(1500);
+    const shown = await counts(page);
+    expect(shown.hidden).toBe(false);
+    expect(shown.asked).toEqual([]);
+    expect(shown.sounded).toBe(after.sounded);
+    expect(shown.musicNotes, "the music's notes come again").toBeGreaterThan(after.musicNotes);
+    // An interface sound again; and the game run on, a cue of its news again.
+    await page.evaluate(() => window.__warsim!.sound.ui('click'));
+    expect((await counts(page)).uiSounded).toBe(after.uiSounded + 1);
+    const t0 = Date.now();
+    await runAt(page, 8, 0);
+    await page.waitForFunction((n) => window.__warsim!.sound.sounded > n, after.sounded, { timeout: 120_000, polling: 100 });
+    const waited = (Date.now() - t0) / 1000;
+    await pauseAndSettle(page);
+    const end = await counts(page);
+    expect(end.asked.length).toBeGreaterThan(0);
+    process.stderr.write(
+      `R320 ${world}: hidden ${((mid.tick - before.tick) / 24).toFixed(1)} days at the default speed and ${((after.tick - mid.tick) / 24).toFixed(1)} at Max, ` +
+        `${after.row - before.row} rows of news, ${after.asked.length} cues asked for, ${after.sounded - before.sounded} sounded; shown, a cue (${end.asked[0]}) after ${waited.toFixed(1)} s at Max\n`,
+    );
+  });
+}

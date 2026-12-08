@@ -799,3 +799,30 @@
   lead about a second later, before as now.
 - The gate, started pinned: green. Unit 63 of 63 in 3 files, the pin of seed 99 as it was, the changed spec
   (`music1938`) 10 of 10 in 30 s.
+
+## 2026-12-08 — R320: no news from a hidden tab (ADR-1225's addendum)
+
+- The music and the battles stopped on a hidden page and the news's cues went on. Now a hidden page is as one
+  with its sounds off (`Sound.hidden`): no cue, no call and no interface sound is asked for, no pace drawn on, and
+  what came counts as heard and as told, so the page shown again sounds the next new row and not what it missed.
+- Settled before the code (the advisor): the line is where the sounds-off line is, in `onTicker` after the marks
+  and before either pace, in `tell` (a cue asked for outright too) and in `ui`; nothing is done when the page is
+  shown; each of the three lines red on its own in the unit case (the pace not drawn on is what tells `onTicker`'s
+  from `tell`'s).
+- `tests/unit/sound.test.ts` (33; 1 new). Eight mutations, each red.
+- `tests/e2e/sound1938.spec.ts` (3; 2 new, the replay and 1938 seed 99). A test's page is never hidden: the flag
+  is forced as the browser gives it, and the game reading it is seen by its music, whose notes stop. Run alone:
+  the replay hidden 614 days (20 s at a day a second, 20 s at Max) with 145 rows of news, seed 99 301 days with
+  291; nothing asked for; shown, a cue after 1 s at Max. Five mutations, each red in both worlds; with the news
+  as before, 10 and 6 cues of the news in those seconds.
+- A real background tab, which the review left untried: tried once in the app's browser pane on the dev build.
+  With another tab in front, and with the pane itself reported hidden, the game's `document.hidden` stayed false
+  and its `visibilityState` visible: the pane hides no page, so the line was never met there. Still untried in a
+  browser's own window.
+- By hand, started pinned, on the last code: `sound1938` with `soundRender`, `newsForPlayer1938`, `soundNews1938`,
+  `soundBattle1938`, `soundUi1938`, `music1938`, `contextLost1938`, `nukeInterceptTold1938`, `maxLoop1938`,
+  `nukeAlert1938`, `nukeAlertPhone1938` and `nukeAlertTwo1938`, 62 of 62 in 5.8 min (with the others at once the
+  hidden stretch was 361 and 147 days, 61 and 202 rows).
+- No sample for the user: no sound is changed.
+- The gate, started pinned: green. Unit 64 of 64 in 3 files, no sim input changed (the pin not run), the changed
+  spec (`sound1938`) 3 of 3 in 56 s.

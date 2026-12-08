@@ -432,6 +432,68 @@ describe('sound cues (PLAN 3.12d)', () => {
     expect(made.oscillators[before]!.start).toBeCloseTo(10.02, 9);
   });
 
+  // ROADMAP R320 (ADR-1225 (9), the user's "No news in a hidden tab"): the music and the battles stopped on a hidden page
+  // and the news went on sounding. Hidden, the page is as one with its sounds off: no cue, no call and no interface sound
+  // is asked for and no pace drawn on, and what came counts as heard and as told. Shown again it is silent about what it
+  // missed and sounds the next new row.
+  it('a hidden page asks for no cue, no call and no interface sound; what came then is heard and told; shown, the next new row sounds (R320)', () => {
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.onTicker([], 1, [], []);
+    const counts = (): number[] => [sound.asked.length, sound.sounded, sound.held, sound.called, sound.uiAsked.length, sound.uiSounded, made.oscillators.length];
+    const WAR = EventKind.WarDeclared;
+    const CAPITAL = EventKind.CapitalCaptured;
+    try {
+      vi.stubGlobal('document', { hidden: true });
+      // A war declared: nothing is asked for.
+      sound.onTicker([row(0, WAR)], 1, [WAR]);
+      expect(counts()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      // A war a second for ten more, each on the nation played: no cue, none held by the pace, no call.
+      for (t = 1; t <= 10; t++) sound.onTicker([row(t, WAR)], 1, [WAR], [row(t, WAR)]);
+      // A cue asked for outright (the settings' volume chosen) and each of the interface's sounds: nothing.
+      sound.play('peace');
+      for (const u of UI_SOUNDS) sound.ui(u);
+      expect(counts()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      vi.unstubAllGlobals();
+
+      // Shown: the rows that came hidden are on the ticker still, and among the alerts, and ask for nothing.
+      t = 11;
+      const missed = Array.from({ length: 11 }, (_, i) => row(i, WAR));
+      sound.onTicker(missed, 1, [], missed.slice(1));
+      expect(counts()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      // The next new row sounds, a capital of the played nation's taken: its cue and not the war's (were a missed war
+      // not heard, the war's is before it among the cues), after its call.
+      sound.onTicker([...missed, row(11, CAPITAL)], 1, [CAPITAL], [...missed.slice(1), row(11, CAPITAL)]);
+      expect([sound.asked, sound.sounded, sound.held, sound.called]).toEqual([['capital'], 1, 0, 1]);
+      expect(made.oscillators.map((o) => [o.type, o.hz])).toEqual([...CALL_NOTES, ...CUE_NOTES.capital].map((n) => [n.wave, n.hz]));
+      // No pace was drawn on while hidden: after eleven wars in ten seconds there the loud cues' bucket and the calls'
+      // were full for the capital (each of three, one back in five seconds). So of three wars on the nation played
+      // with no wait after it two sound, each with its call, and the third is held and has no call.
+      let i = 12;
+      for (t = 12; t < 15; t++) sound.onTicker([row(i, WAR)], 1, [WAR], [row(i++, WAR)]);
+      expect(sound.asked).toEqual(['capital', 'war', 'war']);
+      expect([sound.sounded, sound.held, sound.called]).toEqual([3, 1, 3]);
+      // The interface's sounds again.
+      sound.ui('click');
+      expect([sound.uiAsked, sound.uiSounded]).toEqual([['click'], 1]);
+
+      // Hidden again with the buckets all but empty, and shown ten seconds on: the news of those seconds asked for
+      // nothing, held nothing and drew on no bucket, and both filled as the clock went: three wars with no wait sound
+      // again, each with its call (had the hidden wars drawn on the buckets, one of the three).
+      vi.stubGlobal('document', { hidden: true });
+      const [asked, held, called] = [sound.asked.length, sound.held, sound.called];
+      for (t = 15; t < 25; t++) sound.onTicker([row(i, WAR)], 1, [WAR], [row(i++, WAR)]);
+      expect([sound.asked.length, sound.held, sound.called]).toEqual([asked, held, called]);
+      vi.unstubAllGlobals();
+      for (t = 25; t < 28; t++) sound.onTicker([row(i, WAR)], 1, [WAR], [row(i++, WAR)]);
+      expect([sound.asked.length - asked, sound.held - held, sound.called - called]).toEqual([3, 0, 3]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('each cue is a few notes that can be heard, over in a second and a half', () => {
     for (const cue of CUES) {
       const notes = CUE_NOTES[cue];

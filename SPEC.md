@@ -2426,6 +2426,9 @@ builds).
   whole range at every play (a play's detune moves a bell against the room's echo, the peace's up to the blast's level there).
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
+  From a hidden page (a tab behind another; R320, ADR-1225 (9)) no cue, no call and no interface sound is asked for and
+  no pace drawn on, as with the sounds off; what came then counts as heard and as told, so the page shown again is
+  silent about what it missed and sounds the next new row. A cue begun before the page was hidden rings out.
   The battles in view (R292c, `BATTLE_NOTES`, "Battle sounds"): the view's new shots and air marks on the screen
   (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
   from the fire at T2 and closer, from the formations in contact at T1, none above 2,000 m/px; nothing paused or hidden.
