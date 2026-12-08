@@ -20,6 +20,11 @@ import {
   CUE_WET,
   cueOfTicker,
   cueSeconds,
+  FAR_NOTES,
+  FAR_VOICES_A_SECOND,
+  farGain,
+  farShare,
+  farVoiceOf,
   newsPace,
   paceCue,
   pickVoices,
@@ -54,6 +59,17 @@ export const ROOM_SECONDS = 1.6;
 /** The rumble at its fullest, and how long it holds without a snapshot before it falls (R292c). */
 const RUMBLE_GAIN = 0.9;
 const RUMBLE_HOLD = 1.5;
+/**
+ * The far front (R312): its guns' gain, their share into the room (far off the echo carries as much as the gun), the
+ * low-pass of the air between (the highs do not carry), how many seconds ahead of a snapshot they are given to the context
+ * (a snapshot comes once a second at the slowest speed; less than `RUMBLE_HOLD`, which its gate holds too), and how fast
+ * the gate opens and shuts.
+ */
+const FAR_GAIN = 0.6;
+const FAR_WET = 0.9;
+const FAR_AIR_HZ = 1500;
+const FAR_AHEAD = 1.25;
+const FAR_GATE = 0.03;
 /** The interface's sounds in the room: hardly (R292b). */
 const UI_WET = 0.03;
 /** The noise every noise note plays a stretch of, in seconds. */
@@ -307,6 +323,27 @@ function makeRumble(bus: Bus): GainNode {
   return gain;
 }
 
+/**
+ * The far front's gate (R312), shut: its voices go through it and the air's low-pass to the battles' channel and, by
+ * `FAR_WET`, to the room, so that the echo is shut with them (a note's own send would leave before the gate).
+ */
+function makeFar(bus: Bus): GainNode {
+  const ctx = bus.ctx;
+  const gate = ctx.createGain();
+  gate.gain.value = 0;
+  const air = ctx.createBiquadFilter();
+  air.type = 'lowpass';
+  air.frequency.value = FAR_AIR_HZ;
+  air.Q.value = 0.7;
+  gate.connect(air);
+  air.connect(bus.battle);
+  const send = ctx.createGain();
+  send.gain.value = FAR_WET;
+  air.connect(send);
+  send.connect(bus.room);
+  return gate;
+}
+
 export class Sound {
   /** The cues the news asked for, the newest last (the last `ASKED_KEPT`): a muted cue is not asked for. */
   readonly asked: Cue[] = [];
@@ -338,6 +375,14 @@ export class Sound {
   private readonly recent: number[] = [];
   private offered: number[] = [];
   private rumble: GainNode | null = null;
+  /** How many voices of the far front were given to the context (R312), apart from `battleVoices`; its level now, 0 to 1. */
+  farVoices = 0;
+  farLevel = 0;
+  private far: GainNode | null = null;
+  /** The bus that gate is on: a gate is of its context, and a context that failed is let go (`unlock`). */
+  private farBus: Bus | null = null;
+  /** When the last far voice was for (ms, the snapshots' clock). */
+  private farLast = -Infinity;
   /** A twin rendering offline (R292d): its context is not running until it renders. */
   private offline = false;
   private lastUi: UiSound | null = null;
@@ -388,7 +433,10 @@ export class Sound {
   set soundVolume(v: number) {
     this.effectsVol = v;
     this.applyGain();
-    if (v === 0) this.rumbleTo(0);
+    if (v === 0) {
+      this.rumbleTo(0);
+      this.farTo(0);
+    }
   }
   /** No sound but the music: muted, or the sounds' volume 0 (R307). */
   private get effectsOff(): boolean {
@@ -505,19 +553,23 @@ export class Sound {
   set battleOn(v: boolean) {
     this.battleEnabled = v;
     if (this.bus) this.bus.battle.gain.value = v ? 1 : 0;
+    // The far front's echo does not pass the battles' gain.
+    if (!v) this.farTo(0);
   }
 
   /**
    * What a snapshot brings of the battles in view (R292c): its voices, capped (`pickVoices`, `BATTLE_VOICES_A_SECOND`),
    * at its time, panned and at the zoom's gain; and the rumble's level, which falls to silence on its own when no
-   * snapshot keeps it up (a pause, a hidden page, a load). Muted, off, before the first press, or with the page hidden:
-   * nothing, and the rumble falls.
+   * snapshot keeps it up (a pause, a hidden page, a load); and where no shot is heard the far front (R312, `farFront`).
+   * Muted, off, before the first press, paused, or with the page hidden: nothing, the rumble falls and the far front is
+   * shut, by the snapshot that finds it so (a pause sends one at once; the game runs on in a hidden page).
    */
   battle(b: BattleHeard): void {
     const bus = this.bus;
     const hidden = typeof document !== 'undefined' && document.hidden;
     if (!bus || bus.ctx.state !== 'running' || this.effectsOff || !this.battleEnabled || hidden || b.paused) {
       this.rumbleTo(0);
+      this.farTo(0);
       return;
     }
     if (this.battleLog) this.battleLog.push({ ...b, voices: b.voices.map((v) => ({ ...v })) });
@@ -545,6 +597,52 @@ export class Sound {
       }
     }
     this.rumbleTo(rumbleOf(b.metresPerPx, this.offered.length, b.engaged), bus, at);
+    this.farFront(bus, b, at);
+  }
+
+  /**
+   * The far front of `b` (R312): where no shot is heard, the formations in view in contact as distant guns, each panned to
+   * one of them. So many a second of the clock, whatever the game's speed (`farShare`), each due a wait after the last
+   * (`farVoiceOf`), so that a silence is ended at once and a view that comes and goes brings no gun each time; given to
+   * the context up to `FAR_AHEAD` s ahead of the snapshot, behind the gate (`farTo`).
+   */
+  private farFront(bus: Bus, b: BattleHeard, at: number): void {
+    const gain = farGain(b.metresPerPx, b.kmAcross ?? Infinity);
+    const share = gain > 0 ? farShare(b.engaged) : 0;
+    this.farTo(gain, bus, at);
+    this.farLevel = gain * share;
+    if (!this.far || share <= 0) return;
+    const wait = 1000 / (FAR_VOICES_A_SECOND * share);
+    const contacts = b.contacts ?? [];
+    for (;;) {
+      const v = farVoiceOf(hash2(this.farVoices, 0xfa7), contacts.length);
+      const due = Math.max(this.farLast + wait * v.wait, b.now);
+      if (due >= b.now + FAR_AHEAD * 1000) break;
+      const pan = contacts.length > 0 ? contacts[v.contact]! * 2 - 1 : 0;
+      playNotes(bus, FAR_NOTES[v.sound], at + 0.01 + (due - b.now) / 1000, this.far, 0, v.pitch, v.gain * FAR_GAIN, pan);
+      this.farLast = due;
+      this.farVoices++;
+    }
+  }
+
+  /**
+   * Opens the far front's gate to `gain` and lets it fall shut `RUMBLE_HOLD` s on if no snapshot comes; 0 shuts it now:
+   * what was given to the context ahead is not heard. The gate is made on `bus` when the first gun is due there: a gun
+   * of one context cannot be joined to a gate of another.
+   */
+  private farTo(gain: number, bus = this.bus, t = bus?.ctx.currentTime ?? 0): void {
+    if (gain <= 0) this.farLevel = 0;
+    if (!bus || (!this.offline && bus.ctx.state !== 'running')) return;
+    if (this.farBus !== bus) this.far = null;
+    if (!this.far) {
+      if (gain <= 0) return;
+      this.far = makeFar(bus);
+      this.farBus = bus;
+    }
+    const p = this.far.gain;
+    p.cancelScheduledValues(t);
+    p.setTargetAtTime(gain, t, FAR_GATE);
+    if (gain > 0) p.setTargetAtTime(0, t + RUMBLE_HOLD, 0.3);
   }
 
   /** The rumble's level now, 0 to 1 (tests). */

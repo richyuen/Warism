@@ -390,7 +390,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     browser's replay is from its start in 1938, not from 1941 (no year's start is built where the specs run): in its
     20 s at ×7 and at Max 2 and 0 loud cues and 2 and 3 soft ones (10 held at Max), in seed 99's 6 and 4 loud (5 and 9
     held).
-- [ ] R312 **A front heard from afar** (the review's 1; the user's "Yes, phones too"). Watched, the war makes no sound:
+- [x] R312 **A front heard from afar** (the review's 1; the user's "Yes, phones too"). Watched, the war makes no sound:
   the guns sound under 450 m/px, a cut of the director is 1,500 km across the view (780 m/px on a 1920 px screen, 3,850
   on a phone held upright), and in nine minutes of Watch mode not one battle voice played. The rumble left there is under
   110 Hz (0.0169 RMS at its half, 0.0016 above 300 Hz) and stops at 2,000 m/px. A far layer on the battles' channel:
@@ -402,6 +402,27 @@ a sound's notes at full volume, as `soundRender` reads it.
   10 s at full, above 300 Hz 0.006 RMS or more, full range 0.02 or less (a third of the quietest music layer), peak under
   0.3. `soundBattle1938`: seed 1938 day 14 running at the director's cut, 1280 and 390 px wide: far voices in 5 s, none
   at world zoom or paused; `battleHeard` and `battle` under 1 ms a snapshot at p50 still; `npm run bench -- G` in budget.
+  - Done: `farGain`, `farShare`, `farVoiceOf`, `FAR_NOTES` (a gun, a battery's two, a crackle; low-passed at 1.5 kHz, most
+    of their power between 300 and 1,500 Hz), `Sound.farFront` behind a gate; `MapView.battleHeard` gives the km across
+    and where each formation in contact is. `sound.test.ts` (25; 4 new): the level 0 at 450 m/px and closer, with none
+    in contact and from 6,000 km, 1 at a cut with 30 in contact at 1,071 and at 3,846 m/px; 14 guns in 10 s at full with
+    a snapshot a second and 16 with ten a second; with one in contact 6 in 20 s; none paused, hidden, muted, with the
+    sounds at 0 or the battles off; the camera dragged across 450 m/px for 3 s, 2 guns; after the audio failed and a
+    press made it anew, the guns behind a gate of the new context. `soundRender` (14; 1 new), 10 s at full: at a desk's
+    cut, with its rumble, 0.0190 RMS, 0.0074 above 300 Hz, peak 0.205 (eight renders alike); at a phone's 0.0096,
+    0.0073, 0.173; above 3 kHz 0.0004. `soundBattle1938` (2; 1 new), seed 1938 day 14 at the cut: 1280 px wide (1,172 m/px) 9
+    far guns in 5 s with 18 to 40 formations in contact in view, no shot's voice; 390 px (3,846 m/px) 4 in 5 s; none
+    with 6,500 km across or paused; the hand-over 0.100 ms a snapshot at p50 (62 snapshots). `npm run bench -- G`: T0
+    169.5 fps (budget 60), T2 81.7 (30); HEAD in the same hour 167.1 and 82.0. The other sound and music specs by hand,
+    31 in all. Mine and not the item's (ADR-1225's addendum): their number goes by the square root of those in
+    contact, not in proportion; the bar of 0.02 is read with the rumble in it at a desk's cut, which leaves the guns
+    half of it; the 1.4 a second at full, the 1.25 s ahead and the gate. What it does for a game watched, 45 s at four
+    days a second: seed 99 from 1938, 38 far guns in a window and 42 on a phone, where there was a rumble or nothing;
+    the replay from January 1941, 3 (to mid-July, never more than 3 formations in contact in view). By two minutes of
+    each on HEAD, at a far view with a formation in contact 32 and 52 % of the time in seed 99, 13 and 16 % in the
+    replay from 1941 (none before June, then 13 to 40 guns a minute to December), 5 and 6 % in the replay from 1938: on
+    the "Found" list. The cost, scheduled as the game schedules it: 4.9 % of a core's time at full, 2 of it the room's
+    echo kept fed (the rumble alone 1.1 %, the music 8 %).
 - [ ] R313 **The heartbeat and the timpani in step** (the review's 8; the user's pick). The crisis's heartbeat comes every
   1.20 s, the war's timpani every 1.25 s: between tension 0.55 and 0.84 both sound and drift through each other every
   30 s. The heartbeat every 1.25 s in a phrase of 12.5 s, its drones, tones and swell placed in proportion. AT
@@ -478,6 +499,15 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **Watched, a cut of the director seldom has a fight in view** (measured at R312, 7 December 2026; since
+  `release-2026-11-19`, R142's director): in Watch mode at four days a second, two minutes each in a window 1400 px wide
+  and on a phone, the view was a cut (up to 3,000 km across) 73 to 95 % of the time, and of that time no formation in
+  view was in contact for 78 and 82 % in the replay from 1941, 94 and 95 % in the replay from 1938, 43 and 67 % in seed
+  99. A cut goes to the news (a war declared, a capital, a town), which is often not where armies meet, and the replay's
+  armies seldom meet at all (R304). A player watching sees and hears the fighting a small part of the time: R312's far
+  front sounds 3 guns in 45 s of the replay's first half of 1941 against 38 in seed 99. Cost as guessed: a director that
+  leans to a place with formations in contact, or holds a cut on one, a day or two with its tests (R142, R279); the
+  replay's armies meeting in battle is far larger.
 - **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first release, PLAN 3.12d,
   and on every note of the music since R297): `playNotes` gives an oscillator its pitch by `setValueAtTime` at its start, and
   Chromium plays it at an oscillator's default 440 Hz until the next render block, up to 2.9 ms (read in a bare

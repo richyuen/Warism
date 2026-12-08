@@ -2408,7 +2408,15 @@ builds).
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
   The battles in view (R292c, `BATTLE_NOTES`, "Battle sounds"): the view's new shots and air marks on the screen
   (`MapView.onBattle`), panned, 8 a snapshot and 24 a second at most, the heaviest first, louder from 450 to 15 m/px; a rumble
-  from the fire at T2 and closer, from the formations in contact at T1; nothing above 2,000 m/px, paused or hidden.
+  from the fire at T2 and closer, from the formations in contact at T1, none above 2,000 m/px; nothing paused or hidden.
+  Where no shot is heard (over 450 m/px) the formations in view in contact are a far front (R312, ADR-1225 (1); `FAR_NOTES`,
+  `farGain`, `farShare`, `farVoiceOf`): distant guns with no crack, a dull thump with a soft start and its roll, a battery's
+  two, or a crackle of rifles, low-passed at 1.5 kHz and nine tenths as much again in the room, each panned to one of those
+  formations. Up to 1.4 a second of the clock whatever the game's speed, by the square root of those in contact over 30
+  (the rumble's law). By how many km the view is across, not by m/px: full up to 3,000 km (a cut of the director is 1,500, on a
+  phone as on a desk), straight down to none at 6,000. Given to the context up to 1.25 s ahead of a snapshot, behind a gate:
+  shut by the snapshot that finds the game paused (a pause sends one at once), the page hidden or the view at the guns, at
+  once when the sounds or the battles' are turned off, and by itself 1.5 s after the last snapshot (`farVoices`, `farLevel`).
   The room's echo is of unit energy (`normalize` off, R292d); a strike's hits at T3 are silent, its bombs heard once (`airSoundOf`).
   Each gun opens with a crack; a tank gun's, artillery's and ships' shells are heard landing as their tracers land; close fire
   louder; the battles a quarter as loud while a cue plays (`duckBattle`, R294). A tank gun is mostly bass, rifles none (R295);

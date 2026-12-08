@@ -53,6 +53,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
   battles dip under it as under every cue (R294). Without that dip the air's drone is 48 % of its level over a close tank
   fight, under the 60 % R310a's test asks of every cue (64 % with it); the town's knock 66 % (111 % with it). (3) is built
   as recorded: the bucket of the loud cues was not in the question, and the user may change it.
+- **Addendum (R312, the same day): (1) as built.**
+  - The far front goes by the km across the view (m/px by the map's width on the screen): none at 450 m/px or closer,
+    where the shots are heard; full up to 3,000 km (what the director's camera calls seen, `DIRECTOR_SEEN_KM`); straight
+    down to none at 6,000 km. The rumble keeps ADR-1219's rule, none above 2,000 m/px, as (1) recorded.
+  - "As many as the formations in view in contact (full at 30)" is built by the square root, the rumble's law: up to 1.4
+    guns a second, by the root of those in contact over 30. Why: read on HEAD in Watch mode at four days a second (two
+    minutes each of the replay from 1938 and from 1941 and of seed 99, in a window 1400 px wide and on a phone), a cut
+    with a fight in view lasts 1.5 to 7 s and has mostly 3 to 29 formations in contact, the count jumping from one
+    snapshot to the next. In proportion a fight of four would be a gun in five seconds, one or none in a cut; by the
+    root one in two seconds. The item's words read the other way: the user may change it (`farShare`).
+  - Seconds of the clock, not the game's hours: the far front is no denser at speed, as the news is paced (R311).
+  - The echo is the shared room's, fed from after the layer's gate, so that a gun given to the context ahead (1.25 s:
+    a snapshot comes once a second at the slowest speed) is not heard, nor its echo, once the game is paused, the page
+    hidden, the battles turned off or the camera down at the guns. The gate is shut by the snapshot that finds it so (a
+    pause sends one at once; at the slowest speed the next is up to a second away), at once when the sounds are turned
+    off, and falls by itself 1.5 s after the last snapshot, as the rumble does. Like a close gun's echo it does not pass
+    the battles' gain or the dip under the news.
+  - The level is what R312's bars leave: at a desk's cut the rumble of T1 has 0.0165 of the 0.02 RMS allowed over the
+    whole range, so the guns have 0.0096 (0.0073 above 300 Hz, where the bar asks 0.006). `FAR_GAIN` and the bar are the
+    user's to move on the sample.
+  - What it cannot do: it sounds where formations in view are in contact, and at a cut of the director that is seldom
+    (ROADMAP's "Found" list has the figures). No rule of the director or of the replay is changed here.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LOOKS } from '../../src/render/fx/fire';
 import { BATTLE_DUCK, CLIP_KNEE, MASTER, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
@@ -12,6 +12,15 @@ import {
   BATTLE_VOICES_A_SECOND,
   BATTLE_VOICES_AT_ONCE,
   battleGain,
+  FAR_FULL_ENGAGED,
+  FAR_FULL_KM,
+  FAR_NONE_KM,
+  FAR_NOTES,
+  FAR_SOUNDS,
+  farGain,
+  farLevel,
+  farShare,
+  farVoiceOf,
   pickVoices,
   RUMBLE_FAR_M,
   rumbleOf,
@@ -29,7 +38,7 @@ const row = (i: number, kind: number): TickerRow => ({ i, kind, tick: i, a: 1, b
 
 /** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop, each gain's peak, and the levels its parameters were sent gliding to. */
 function fakeContext(state: AudioContextState = 'running') {
-  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number }[], peaks: [] as number[], targets: [] as number[], resumed: 0, filters: 0, panners: 0 };
+  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number }[], peaks: [] as number[], targets: [] as number[], pans: [] as number[], resumed: 0, filters: 0, panners: 0 };
   const param = (onSet: (v: number) => void = () => {}) => {
     let value = 0;
     return {
@@ -102,7 +111,7 @@ function fakeContext(state: AudioContextState = 'running') {
     createWaveShaper: () => ({ ...node(), curve: null, oversample: 'none' }),
     createStereoPanner: () => {
       made.panners++;
-      return { ...node(), pan: param() };
+      return { ...node(), pan: param((v) => made.pans.push(v)) };
     },
   };
   let last: { hz: number } | null = null;
@@ -616,6 +625,198 @@ describe('sound cues (PLAN 3.12d)', () => {
     // None of it the news's.
     expect(sound.asked).toEqual([]);
     expect(sound.sounded).toBe(0);
+  });
+
+  // ROADMAP R312 (ADR-1225 (1)): the far front. Where no shot is heard the formations in view in contact are distant guns,
+  // by how many km the view is across: a cut of the director (1,500 km, `PLACE_VIEW_KM`) is 1,071 m/px in a window 1400 px
+  // wide and 3,846 m/px on a phone 390 px wide, and sounds the same on both.
+  it('the far front: none where the shots are heard, with none in contact or from 6,000 km across; full at a cut with 30 in contact, on a desk and on a phone', () => {
+    expect(farLevel(1071, 1500, 30)).toBe(1);
+    expect(farLevel(3846, 1500, 30)).toBe(1);
+    expect(farLevel(3846, 1500, 300)).toBe(1);
+    // At 450 m/px and closer the guns themselves are heard.
+    expect(farLevel(BATTLE_FAR_M, 630, 30)).toBe(0);
+    expect(farLevel(100, 140, 30)).toBe(0);
+    expect(farLevel(BATTLE_FAR_M * 1.01, 636, 30)).toBe(1);
+    expect(farLevel(1071, 1500, 0)).toBe(0);
+    expect(farLevel(15385, FAR_NONE_KM, 30)).toBe(0);
+    expect(farLevel(30000, 11700, 300)).toBe(0);
+    // Between: the guns' gain straight down from 3,000 to 6,000 km, their number by the square root of those in contact.
+    expect(farGain(7692, FAR_FULL_KM)).toBe(1);
+    expect(farGain(11538, 4500)).toBeCloseTo(0.5, 9);
+    expect(farShare(FAR_FULL_ENGAGED / 4)).toBeCloseTo(0.5, 9);
+    expect(farShare(1)).toBeCloseTo(Math.sqrt(1 / FAR_FULL_ENGAGED), 9);
+    expect(farLevel(11538, 4500, FAR_FULL_ENGAGED / 4)).toBeCloseTo(0.25, 9);
+    // The guns are dull: no crack (a close gun's is high-passed noise that peaks in 2 ms), a start of 5 ms or more, nothing
+    // written over 1.2 kHz; each over within 2 s.
+    for (const k of FAR_SOUNDS) {
+      expect(FAR_NOTES[k].length, k).toBeGreaterThanOrEqual(3);
+      for (const n of FAR_NOTES[k]) {
+        expect(n.filter, k).not.toBe('highpass');
+        expect(n.hz, k).toBeLessThanOrEqual(1200);
+        expect(n.attack ?? 0, k).toBeGreaterThanOrEqual(0.005);
+        expect(n.at + n.dur, k).toBeLessThanOrEqual(2);
+      }
+    }
+    // A far voice of any hash: one of the three sounds, panned to one of those in contact, its wait the mean on average.
+    const seen = new Set<string>();
+    let wait = 0;
+    for (let i = 0; i < 2000; i++) {
+      const v = farVoiceOf(hash2(i, 0xfa7), 7);
+      seen.add(v.sound);
+      wait += v.wait;
+      expect(v.contact).toBeGreaterThanOrEqual(0);
+      expect(v.contact).toBeLessThan(7);
+      expect(v.pitch).toBeGreaterThanOrEqual(0.8);
+      expect(v.pitch).toBeLessThan(1.2 + 1e-9);
+      expect(v.gain).toBeGreaterThan(0.5);
+      expect(v.gain).toBeLessThanOrEqual(1);
+      expect(v.wait).toBeGreaterThanOrEqual(0.4);
+      expect(v.wait).toBeLessThan(1.6 + 1e-9);
+    }
+    expect([...seen].sort()).toEqual([...FAR_SOUNDS].sort());
+    expect(wait / 2000).toBeCloseTo(1, 1);
+    expect(farVoiceOf(0xffffffff, 7).contact).toBe(6);
+    expect(farVoiceOf(0xffffffff, 0).contact).toBe(0);
+  });
+
+  it('the far front sounds by the clock: 4 to 25 guns in 10 s at full, each panned to a formation in contact; none paused, hidden, muted, off, or where the shots are heard', () => {
+    const contacts = Array.from({ length: 30 }, (_, i) => i / 29);
+    const far = (now: number, over: Partial<BattleHeard> = {}): BattleHeard => ({ now, metresPerPx: 3846, kmAcross: 1500, voices: [], engaged: 30, contacts, paused: false, ...over });
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN);
+    // Before the press: nothing.
+    sound.battle(far(0));
+    expect(sound.farVoices).toBe(0);
+    sound.unlock();
+    // A phone's cut at the slowest speed: a snapshot a second for ten seconds.
+    for (let i = 0; i < 10; i++) sound.battle(far(i * 1000));
+    const slow = sound.farVoices;
+    expect(slow).toBeGreaterThanOrEqual(4);
+    expect(slow).toBeLessThanOrEqual(25);
+    expect(sound.farLevel).toBe(1);
+    // Each through a panner of its own, at one of the formations in contact; no shot among them, and none of it the news's.
+    expect(made.panners).toBe(slow);
+    for (const pan of made.pans) expect(contacts.some((c) => Math.abs(c * 2 - 1 - pan) < 1e-9), `pan ${pan}`).toBe(true);
+    expect(new Set(made.pans).size).toBeGreaterThan(3);
+    expect(sound.battleVoices).toBe(0);
+    expect(sound.rumbleLevel).toBe(0);
+    expect(sound.asked).toEqual([]);
+    expect(sound.sounded).toBe(0);
+    // Given to the context from the snapshot on, up to 1.25 s ahead (the next comes a second later): the fake's clock stands at 10.
+    const starts = made.oscillators.map((o) => o.start);
+    expect(Math.min(...starts)).toBeGreaterThanOrEqual(10.01 - 1e-9);
+    expect(Math.max(...starts)).toBeLessThan(10.01 + 1.25 + 0.6);
+    // The gate: opened by each snapshot, with its fall after the hold (the last two levels it was sent to).
+    expect(made.targets.slice(-2)).toEqual([1, 0]);
+
+    // A desk's cut of the same km has the same guns (and the rumble of T1 under them).
+    const desk = new Sound(() => fakeContext().ctx, PLAIN);
+    desk.unlock();
+    for (let i = 0; i < 10; i++) desk.battle(far(i * 1000, { metresPerPx: 1071 }));
+    expect(desk.farVoices).toBe(slow);
+    expect(desk.rumbleLevel).toBeCloseTo(0.5, 9);
+    // By the clock, not the game's speed: ten snapshots a second bring the guns of the same seconds (and of the 0.9 s more
+    // their last looks ahead).
+    const quick = new Sound(() => fakeContext().ctx, PLAIN);
+    quick.unlock();
+    for (let i = 0; i < 100; i++) quick.battle(far(i * 100));
+    expect(quick.farVoices).toBeGreaterThanOrEqual(slow);
+    expect(quick.farVoices).toBeLessThanOrEqual(slow + 2);
+    process.stderr.write(`R312 far front at full: ${slow} guns in 10 s of a snapshot a second, ${quick.farVoices} of ten a second\n`);
+
+    // Paused: no gun, and the gate shut at once, with no hold: what was given ahead is not heard.
+    const n = sound.farVoices;
+    sound.battle(far(20_000, { paused: true }));
+    expect(sound.farVoices).toBe(n);
+    expect(sound.farLevel).toBe(0);
+    expect(made.targets.slice(-3)).toEqual([1, 0, 0]);
+    // Hidden, muted, the sounds at 0, the battles off: no gun.
+    vi.stubGlobal('document', { hidden: true });
+    sound.battle(far(30_000));
+    vi.unstubAllGlobals();
+    sound.muted = true;
+    sound.battle(far(40_000));
+    sound.muted = false;
+    sound.soundVolume = 0;
+    sound.battle(far(50_000));
+    sound.soundVolume = 1;
+    sound.battleOn = false;
+    sound.battle(far(60_000));
+    sound.battleOn = true;
+    expect(sound.farVoices).toBe(n);
+    // Where the shots are heard, with none in contact, with the whole theatre in view, from a view that tells no width: no gun.
+    sound.battle(far(70_000, { metresPerPx: 100, kmAcross: 39 }));
+    sound.battle(far(80_000, { engaged: 0, contacts: [] }));
+    sound.battle(far(90_000, { metresPerPx: 15385, kmAcross: 6000 }));
+    sound.battle({ now: 100_000, metresPerPx: 3846, voices: [], engaged: 30, paused: false });
+    expect(sound.farVoices).toBe(n);
+    expect(sound.farLevel).toBe(0);
+    // Half way out (4,500 km across): the gate at half, the guns as many.
+    sound.battle(far(110_000, { metresPerPx: 11538, kmAcross: 4500 }));
+    expect(sound.farLevel).toBeCloseTo(0.5, 9);
+    expect(made.targets.slice(-2)).toEqual([0.5, 0]);
+    // After the silence a gun at once.
+    expect(sound.farVoices).toBeGreaterThan(n);
+    expect(sound.asked).toEqual([]);
+  });
+
+  it('the far front of a small fight: fewer guns, still heard; a view that comes and goes brings no gun each time', () => {
+    const far = (now: number, over: Partial<BattleHeard> = {}): BattleHeard => ({ now, metresPerPx: 3846, kmAcross: 1500, voices: [], engaged: 1, contacts: [0.25], paused: false, ...over });
+    const full = new Sound(() => fakeContext().ctx, PLAIN);
+    full.unlock();
+    for (let i = 0; i < 20; i++) full.battle(far(i * 1000, { engaged: 30 }));
+    const { ctx, made } = fakeContext();
+    const lone = new Sound(() => ctx, PLAIN);
+    lone.unlock();
+    // One formation in contact, twenty seconds: a gun every four seconds or so (0.4 to 1.6 of the mean wait), the first at once.
+    lone.battle(far(0));
+    expect(lone.farVoices).toBe(1);
+    for (let i = 1; i < 20; i++) lone.battle(far(i * 1000));
+    expect(lone.farVoices).toBeGreaterThanOrEqual(3);
+    expect(lone.farVoices).toBeLessThanOrEqual(14);
+    expect(lone.farVoices).toBeLessThan(full.farVoices / 2);
+    // All where that one formation is.
+    expect(made.pans.every((p) => p === -0.5)).toBe(true);
+    // The camera dragged across 450 m/px ten times in three seconds: the guns of those seconds (two or three, by the wait),
+    // not one for each time the far view came back.
+    const drag = new Sound(() => fakeContext().ctx, PLAIN);
+    drag.unlock();
+    for (let i = 0; i < 30; i++) drag.battle(far(i * 100, i % 3 === 0 ? { metresPerPx: 100, kmAcross: 39 } : {}));
+    expect(drag.farVoices).toBeGreaterThanOrEqual(1);
+    expect(drag.farVoices).toBeLessThanOrEqual(3);
+    process.stderr.write(`R312 far front, one in contact: ${lone.farVoices} guns in 20 s (${full.farVoices} at full); the camera dragged across 450 m/px for 3 s: ${drag.farVoices}\n`);
+  });
+
+  it('the far front after the audio failed and a press made it anew: its guns behind a gate of the new context', () => {
+    const far = (now: number): BattleHeard => ({ now, metresPerPx: 3846, kmAcross: 1500, voices: [], engaged: 30, contacts: [0.5], paused: false });
+    const first = fakeContext();
+    const second = fakeContext();
+    let asked = 0;
+    const sound = new Sound(() => (asked++ === 0 ? first.ctx : second.ctx), PLAIN);
+    sound.unlock();
+    sound.battle(far(0));
+    expect(sound.farVoices).toBeGreaterThan(0);
+    expect(first.made.targets.slice(-2)).toEqual([1, 0]);
+    // The context fails at a press: the game is silent (`unlock`), and the far front with it.
+    const lost = first.ctx as unknown as { state: AudioContextState; resume: () => Promise<void> };
+    lost.state = 'suspended';
+    lost.resume = () => {
+      throw new Error('the audio is gone');
+    };
+    sound.unlock();
+    const silent = sound.farVoices;
+    sound.battle(far(5000));
+    expect(sound.farVoices).toBe(silent);
+    // The next press makes another: the guns are that context's, behind a gate made on it. Nothing more is asked of the first.
+    sound.unlock();
+    expect(asked).toBe(2);
+    const before = { targets: first.made.targets.length, panners: second.made.panners };
+    sound.battle(far(10_000));
+    expect(sound.farVoices).toBeGreaterThan(silent);
+    expect(second.made.panners - before.panners).toBe(sound.farVoices - silent);
+    expect(second.made.targets.slice(-2)).toEqual([1, 0]);
+    expect(first.made.targets.length).toBe(before.targets);
   });
 
   // ROADMAP R292d: what the view hands the sound is the sound of that weapon and that air mark.

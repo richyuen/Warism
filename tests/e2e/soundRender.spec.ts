@@ -237,6 +237,44 @@ test('sound: the rumble is heard (R292d)', async ({ page }) => {
   expect(m.peak).toBeLessThan(0.6);
 });
 
+// ROADMAP R312 (ADR-1225 (1)): the front far off, through the whole graph as the game schedules it. Ten seconds at full
+// (30 formations in contact across the screen, a snapshot a second) at a cut of the director, 1,500 km across the view: in a
+// window 1400 px wide (1,071 m/px, the rumble of T1 under it) and on a phone 390 px wide (3,846 m/px, the layer alone). Heard
+// on a small speaker (above 300 Hz 0.006 RMS or more), under the music (0.02 or less over the whole range, a third of the
+// quietest music layer), nowhere near a clip, and dull: next to nothing above 3 kHz.
+function farFront(m: number, engaged = 30): BattleHeard[] {
+  const contacts = Array.from({ length: engaged }, (_, i) => ((i * 7) % 30) / 29);
+  return Array.from({ length: 11 }, (_, i) => ({ now: 1000 + i * 1000, metresPerPx: m, kmAcross: 1500, engaged, paused: false, voices: [], contacts }));
+}
+
+test("sound: a front far off is heard on a small speaker and stays under the music, at a desk's cut and at a phone's (R312)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  const rows: string[] = [];
+  for (const [name, m] of [['desk', 1071], ['phone', 3846]] as const) {
+    const r = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(m));
+    const all = measure(r, 10);
+    const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, 10).rms;
+    const top = measure({ ...r, left: highpass(r.left, r.sampleRate, 3000) }, 10).rms;
+    rows.push(`R312 far front at full, a ${name}'s cut (${m} m/px): peak ${all.peak.toFixed(3)}, rms ${all.rms.toFixed(4)}, above 300 Hz ${hi.toFixed(4)}, above 3 kHz ${top.toFixed(4)}`);
+    writeWav(`far-front-${name}`, r);
+    expect(hi, name).toBeGreaterThanOrEqual(0.006);
+    expect(all.rms, name).toBeLessThanOrEqual(0.02);
+    expect(all.peak, name).toBeLessThan(0.3);
+    expect(top / hi, name).toBeLessThan(0.15);
+  }
+  // A small fight (three in contact) is fewer guns as loud each, and none in contact is silence.
+  const few = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(3846, 3));
+  const none = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), farFront(3846, 0));
+  const fewHi = measure({ ...few, left: highpass(few.left, few.sampleRate, 300) }, 10).rms;
+  rows.push(`R312 far front, three in contact on a phone: peak ${measure(few, 10).peak.toFixed(3)}, above 300 Hz ${fewHi.toFixed(4)}; none in contact: peak ${measure(none, 10).peak.toFixed(4)}`);
+  process.stderr.write(rows.join('\n') + '\n');
+  writeWav('far-front-phone-three', few);
+  expect(fewHi).toBeGreaterThan(0.002);
+  expect(measure(few, 10).peak).toBeLessThan(0.3);
+  expect(measure(none, 10).peak).toBeLessThan(0.0001);
+});
+
 test('sound: every interface sound is heard, short, under the news and never clips (R292b)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);

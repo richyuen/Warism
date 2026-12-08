@@ -953,8 +953,8 @@ export class MapView {
    */
   /**
    * What snapshot `s` brings of the battles in view (R292c): its `shots` new shots and the air's new marks (born at
-   * `now`), each with where on the screen it is (0 left to 1 right), and the formations in view in contact. Only what
-   * is on the screen: a shot the view would cull is not heard either.
+   * `now`), each with where on the screen it is (0 left to 1 right), the formations in view in contact, and how many km
+   * the view is across. Only what is on the screen: a shot the view would cull is not heard either.
    */
   private battleHeard(s: Snapshot, now: number, shots: number): BattleHeard {
     const cam = this.controller.cam;
@@ -980,10 +980,15 @@ export class MapView {
       const pan = panOf(m.x, m.y);
       if (pan !== null) voices.push({ kind, at: now + (m.seed % 600), pan });
     }
-    let engaged = 0;
+    // The formations in view in contact, each where it is on the screen: the rumble's and the far front's (R312).
+    const contacts: number[] = [];
     const f = s.formations;
-    for (let i = 0; i < f.count; i++) if ((f.flags[i]! & FormationFlag.engaged) !== 0 && panOf(f.x[i]!, f.y[i]!) !== null) engaged++;
-    return { now, metresPerPx: this.metresPerPx, voices, engaged, paused: s.paused };
+    for (let i = 0; i < f.count; i++) {
+      if ((f.flags[i]! & FormationFlag.engaged) === 0) continue;
+      const pan = panOf(f.x[i]!, f.y[i]!);
+      if (pan !== null) contacts.push(pan);
+    }
+    return { now, metresPerPx: this.metresPerPx, voices, engaged: contacts.length, paused: s.paused, kmAcross: (this.metresPerPx * vw) / 1000, contacts };
   }
 
   private stepMs(s: Snapshot, arrived: number): number {

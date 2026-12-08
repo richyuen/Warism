@@ -367,6 +367,10 @@ export interface BattleHeard {
   /** Formations in view in contact (`FormationFlag.engaged`): at T1, where no shot is sent, a distant rumble. */
   engaged: number;
   paused: boolean;
+  /** How many km the view is across (R312: the far front goes by it, not by m/px). Absent: no far front. */
+  kmAcross?: number;
+  /** Where on the screen each of those formations in contact is (0 left to 1 right): a far gun is panned to one of them. */
+  contacts?: readonly number[];
 }
 
 /**
@@ -511,4 +515,87 @@ export function pickVoices(voices: readonly BattleVoice[], room: number): Battle
     out.push(v);
   }
   return out;
+}
+
+/**
+ * The far front (ROADMAP R312, ADR-1225 (1)): where the view is too far for a shot to be heard (over `BATTLE_FAR_M`),
+ * the formations in view in contact are heard as distant guns. No crack (the highs are lost on the way: the app's sound
+ * low-passes the layer, and sends nearly as much again to the room): a dull thump with a soft start and its roll, a
+ * battery's two, a crackle of rifles; in the band a phone's or a laptop's speaker plays (300 Hz up). By how many km the
+ * view is across, not by m/px: a cut of the director is as far on a phone as on a desk.
+ */
+export const FAR_SOUNDS = ['gun', 'battery', 'crackle'] as const;
+export type FarSound = (typeof FAR_SOUNDS)[number];
+
+export const FAR_NOTES: Readonly<Record<FarSound, readonly Note[]>> = {
+  gun: [
+    // The thump a small speaker plays, its knock, its low body for the speakers that have one, and its roll.
+    { wave: 'noise', hz: 420, to: 300, at: 0, dur: 0.3, gain: 1, filter: 'bandpass', q: 1.1, attack: 0.025 },
+    { wave: 'noise', hz: 700, to: 450, at: 0, dur: 0.14, gain: 0.5, filter: 'bandpass', q: 1, attack: 0.015 },
+    { wave: 'sine', hz: 150, to: 80, at: 0, dur: 0.32, gain: 0.04, attack: 0.03 },
+    { wave: 'noise', hz: 480, to: 320, at: 0.12, dur: 1.3, gain: 0.1, filter: 'bandpass', q: 0.7, attack: 0.35 },
+  ],
+  battery: [
+    { wave: 'noise', hz: 400, to: 290, at: 0, dur: 0.28, gain: 0.9, filter: 'bandpass', q: 1.1, attack: 0.025 },
+    { wave: 'noise', hz: 680, to: 440, at: 0, dur: 0.13, gain: 0.4, filter: 'bandpass', q: 1, attack: 0.015 },
+    { wave: 'sine', hz: 140, to: 78, at: 0, dur: 0.3, gain: 0.036, attack: 0.03 },
+    { wave: 'noise', hz: 450, to: 310, at: 0.23, dur: 0.3, gain: 0.8, filter: 'bandpass', q: 1.1, attack: 0.025 },
+    { wave: 'noise', hz: 740, to: 460, at: 0.23, dur: 0.13, gain: 0.35, filter: 'bandpass', q: 1, attack: 0.015 },
+    { wave: 'sine', hz: 160, to: 84, at: 0.23, dur: 0.32, gain: 0.032, attack: 0.03 },
+    { wave: 'noise', hz: 470, to: 320, at: 0.35, dur: 1.3, gain: 0.1, filter: 'bandpass', q: 0.7, attack: 0.35 },
+  ],
+  crackle: [
+    // Rifles far off: soft pops, not cracks, and the murmur of the rest.
+    { wave: 'noise', hz: 1000, at: 0, dur: 0.045, gain: 0.5, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 850, at: 0.09, dur: 0.045, gain: 0.42, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 1100, at: 0.15, dur: 0.04, gain: 0.46, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 900, at: 0.27, dur: 0.045, gain: 0.38, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 1050, at: 0.33, dur: 0.04, gain: 0.44, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 800, at: 0.46, dur: 0.045, gain: 0.36, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 950, at: 0.58, dur: 0.045, gain: 0.4, filter: 'bandpass', q: 1, attack: 0.005 },
+    { wave: 'noise', hz: 900, to: 650, at: 0, dur: 0.9, gain: 0.06, filter: 'bandpass', q: 0.7, attack: 0.25 },
+  ],
+};
+
+/** The far front is full up to this many km across the view (what the director's camera calls seen), and gone at `FAR_NONE_KM`. */
+export const FAR_FULL_KM = 3000;
+export const FAR_NONE_KM = 6000;
+/** This many formations in contact in view are the whole of it: `FAR_VOICES_A_SECOND` of its guns a second of the clock. */
+export const FAR_FULL_ENGAGED = 30;
+export const FAR_VOICES_A_SECOND = 1.4;
+
+/** How loud the far front's guns are at `m` m/px in a view `km` across (0 to 1): none where the shots are heard. */
+export function farGain(m: number, km: number): number {
+  if (!(m > BATTLE_FAR_M) || !(km < FAR_NONE_KM)) return 0;
+  return Math.min(1, (FAR_NONE_KM - km) / (FAR_NONE_KM - FAR_FULL_KM));
+}
+
+/**
+ * How many of them sound, as a share of `FAR_VOICES_A_SECOND`, with `engaged` formations in contact in view: by the square
+ * root, as the rumble (one in contact is a gun every four seconds, thirty the whole).
+ */
+export function farShare(engaged: number): number {
+  return engaged > 0 ? Math.min(1, Math.sqrt(engaged / FAR_FULL_ENGAGED)) : 0;
+}
+
+/** The far front's level, 0 to 1: its guns' gain by the share of them that sound. */
+export function farLevel(m: number, km: number, engaged: number): number {
+  return farGain(m, km) * farShare(engaged);
+}
+
+/**
+ * The far voice of hash `h`, with `contacts` formations in contact to choose from: which sound (half single guns, a
+ * quarter a battery's two, a quarter a crackle), its pitch and gain (a gun's size and how far it is: wider than a cue's
+ * `variationOf`), which formation it is panned to, and its wait after the one before as a share of the mean wait (0.4 to 1.6).
+ */
+export function farVoiceOf(h: number, contacts: number): { sound: FarSound; pitch: number; gain: number; contact: number; wait: number } {
+  const byte = (k: number): number => ((h >>> (8 * k)) & 255) / 255;
+  const pick = h >>> 30;
+  return {
+    sound: pick < 2 ? 'gun' : pick === 2 ? 'battery' : 'crackle',
+    pitch: 0.8 + 0.4 * byte(0),
+    gain: 0.55 + 0.45 * byte(1),
+    contact: Math.min(Math.max(0, contacts - 1), Math.floor(byte(2) * contacts)),
+    wait: 0.4 + 1.2 * (((h >>> 24) & 63) / 63),
+  };
 }

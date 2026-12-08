@@ -498,3 +498,40 @@
 - Specs by hand: `soundNews1938.spec.ts` (2 of 2), `soundRender.spec.ts` (13 of 13), `sound1938`, `soundBattle1938`,
   `soundUi1938`, `music1938` (29 in all); `tests/unit/sound.test.ts` (21), `music.test.ts` (8), and the four other unit
   files that ask a kind's cue. Samples to the user: 45 s of each world's news at ×7 over the music, before and after.
+
+## 2026-12-07 — R312: a front heard from afar (ADR-1225 (1) and its addendum)
+
+- Watched, the war made no sound: the guns are heard under 450 m/px and a cut of the director is 780 to 3,850 m/px. Now,
+  where no shot is heard, the formations in view in contact are distant guns (`FAR_NOTES`: a dull thump with a soft start
+  and its roll, a battery's two, a crackle of rifles; no crack, low-passed at 1.5 kHz, in the band a small speaker
+  plays), each panned to one of those formations, up to 1.4 a second of the clock by the square root of those in contact
+  over 30. By how many km the view is across (`BattleHeard.kmAcross`), not by m/px: full up to 3,000 km, none at 6,000, so
+  a phone's cut sounds as a desk's. The rumble's rule is as it was.
+- How it is scheduled: each due a wait after the last gun (0.4 to 1.6 of the mean), on the snapshots' own clock, given to
+  the context up to 1.25 s ahead (a snapshot comes once a second at the slowest speed). So a silence ends with a gun at
+  once, more formations in contact are answered at once, and a view dragged in and out brings no gun each time. All of
+  it behind one gate, with the echo's send after it: the snapshot that finds the game paused, the page hidden or the
+  view down at the guns shuts it in 30 ms (a pause sends one at once; at the slowest speed the next is up to a second
+  away), turning the sounds off shuts it at once, and what was given ahead is not heard. With no snapshot it falls by
+  itself after 1.5 s, as the rumble does.
+- Read before the rate was fixed (the advisor's point): Watch mode on HEAD at four days a second. A cut with a fight in
+  view has mostly 3 to 29 formations in contact, for 1.5 to 7 s, the count jumping between snapshots; in proportion that
+  is one gun or none a cut, by the root a few. Recorded as mine in ADR-1225's addendum.
+- The same reading found the limit: most of a watched game's time no formation in view is in contact (the replay 78 to
+  95 % of the time at a cut, seed 99 43 to 67 %). The far front is silent then, as it should be; how much of a watched
+  game shows a fight is the director's and the replay's matter, on the "Found" list.
+- The level sits where the item's bars put it: with the rumble counted at a desk's cut the guns have half of the 0.02.
+  The user's samples carry it alone and under the crisis's and the war's music; `FAR_GAIN` is one number.
+- An offline render of everything at once made the layer look dear (15 % of real time): every node of the minute exists
+  from the start there. Scheduled as the game schedules it, 4.9 % at full, of which 2 is the room's echo kept fed (the
+  rumble alone 1.1 %, the music 7.7 %, a close tank fight 35 %).
+- Specs by hand: `soundRender.spec.ts` (14 of 14), `soundBattle1938.spec.ts` (2 of 2), `music1938`, `sound1938`,
+  `soundNews1938`, `soundUi1938` (31 in all); `tests/unit/sound.test.ts` (25). The far-front render eight times at
+  once (`--repeat-each=8`): the same figures each time, the desk's 0.0190 against the bar's 0.02.
+- The advisor's review before the commit: the gate is of its audio context, and `unlock` lets a failed context go, so
+  the gate is made anew on the next (a gun of one context joined to a gate of another would throw in the view's
+  snapshot handler); "hidden" is shut by the next snapshot, not by the page's own event (R320 is the hidden page's
+  item); the samples rendered again from the final tree, alike to the last digit.
+- `npm run bench -- G`: T0 169.5 fps, T2 81.7 (budgets 60 and 30), PASS; a tree equal to HEAD in the same hour 167.1 and
+  82.0 (the machine's slower mode, as at R288c and R292: the record of 1 December has 404 and 158). The bench presses
+  nothing, so no sound runs in it.
