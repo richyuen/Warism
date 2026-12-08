@@ -2396,6 +2396,10 @@ builds).
   through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain (the main
   volume; 0 silent), a compressor, a limiter and a soft clip (R294). A cue as loud or louder begun less
   than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
+  Every cue has half its loudness or more above 300 Hz, where a phone's or a laptop's speaker plays (R310a, ADR-1225): the
+  death's bell by its strike note's partials, the capital's drum by its slap, its skin and a held horn, the blast by its crack
+  and a roar, the air's engine by its harmonics; at the written pitch the nuke is the loudest there too, as it is over the
+  whole range at every play (a play's detune moves a bell against the room's echo, the peace's up to the blast's level there).
   The interface's sounds (R292b, `UI_NOTES`, own channel, "Interface sounds" in the settings): a press of a control, a selection,
   an order sent, a refusal told; of two within 80 ms the louder (`uiSounds`); `uiAsked` and `uiSounded` record them.
   The battles in view (R292c, `BATTLE_NOTES`, "Battle sounds"): the view's new shots and air marks on the screen

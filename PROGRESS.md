@@ -452,3 +452,27 @@
   0.0601, the nuke 0.0269 of 0.0924 (the fourth there). The news's rule was tried on the review's logs before it was
   filed: the soft cues' part alone left seed 99's war ducked 62 to 85 % of the time (its cues are wars and capitals),
   so the loud ones are thinned too, three at once and one in 5 s.
+
+## 2026-12-07 — R310a: the low cues heard on small speakers (ADR-1225)
+
+- Four cues were nearly all under 300 Hz, where a phone's or a laptop's speaker plays little: the death's bell kept 11 %
+  of its loudness there, the capital's drum 24 %, the nuke 29 %, the air's drone 41 %. Each has a middle layer now: the
+  bell its strike note's partials (4, 6 and 8 times the hum, a little sharp, so the note is heard where the hum is not
+  played) and a clapper's tick; the drum a slap and two of a skin's modes, its horn held with an octave over it; the
+  blast a crack and a roar held a third of a second and falling to the cue's end; the engine its harmonics to 1.6 kHz and
+  more wind. All four at 56 % or more above 300 Hz, the nuke the loudest there too (1.24 times the peace's bell).
+- Tuned in a scratch page that plays candidate notes through the game's own graph and reads them with the spec's measure.
+  Found there: noise through a wide band-pass is hiss (as much over 3 kHz as under 1 kHz), so the roar is low-passed
+  noise; a struck horn left the capital at 43 %, a held one carries it; the room answers each pitch its own way, so a
+  cue's share moves with a play's detune (the death 53 to 60 %): the test reads both ends.
+- The "heard over" tests on the changed cues (the advisor's ask; R297's read the war's and the peace's only). Over the
+  close fight all eight pass, 64 % the least. Over the music, read R297's way, the death gave 52 % and the nuke 59 % (33
+  and 86 at HEAD), and the same figures with no music in the render at all. The cause is not the cues: Chromium plays an
+  oscillator at 440 Hz until the render block after the `setValueAtTime` that gives it its pitch (a bare context shows
+  it), so a note's phase turns with where it starts, and a cue 10 ms into a render is not the samples of the cue at 6 s.
+  The item's own test places its reference where the cue stands in the mix: 100 %, all four, and all eight at HEAD.
+  The tick and the bells' swing with a play's detune are on ROADMAP's list, not mended here (ADR-1191).
+- For later ATs: a new context's compressors take half a second to settle. A quiet tone 10 ms into a render reads 3.3 dB
+  under the same tone at 1 s or later, and every solo figure of `soundRender` is read 10 ms in: figures compare with one
+  another, not with a sound in a running game.
+- Specs by hand: `soundRender.spec.ts` (13 of 13), `sound1938.spec.ts`; `tests/unit/sound.test.ts` (17 of 17).

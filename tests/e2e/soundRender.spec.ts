@@ -72,6 +72,37 @@ test('sound: the nuke is the loudest cue; the room is heard (R292d)', async ({ p
   process.stderr.write(rows.join('\n') + '\n');
 });
 
+// ROADMAP R310a (ADR-1225, the user's pick of 7 December 2026): a phone's or a laptop's speaker plays little under about
+// 300 Hz, and four cues were nearly all below it: above 300 Hz the death's bell had 11 % of its own loudness, the capital's
+// drum 24 %, the nuke 29 %, the air's drone 41 %. Measured as R298 measures the music (`highpass`, 24 dB an octave), over
+// the cue's notes: every cue has half its own loudness or more there, at both ends of a play's detune too (the room
+// answers a pitch its own way); and the nuke is the loudest there as it is over the whole range (R292d), a tenth over
+// every other.
+test('sound: every cue is heard on a small speaker, the nuke the loudest there too (R310a)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const rows: string[] = [];
+  const high = new Map<string, number>();
+  for (const cue of CUES) {
+    const shares: string[] = [];
+    for (const cents of [0, -DETUNE_CENTS, DETUNE_CENTS]) {
+      const r = await page.evaluate(([c, p]) => window.__warsim!.sound.renderCue(c, p), [cue, Math.pow(2, cents / 1200)] as const);
+      const full = measure(r, cueSeconds(cue)).rms;
+      const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, cueSeconds(cue)).rms;
+      if (cents === 0) {
+        high.set(cue, hi);
+        rows.push(`${cue}: above 300 Hz rms ${hi.toFixed(4)} of ${full.toFixed(4)}`);
+      }
+      shares.push(`${((hi / full) * 100).toFixed(0)} %`);
+      expect(hi / full, `${cue} at ${cents} cents`).toBeGreaterThanOrEqual(0.5);
+    }
+    rows[rows.length - 1] += ` (${shares[0]}; ${shares[1]} and ${shares[2]} at -${DETUNE_CENTS} and +${DETUNE_CENTS} cents)`;
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  const nuke = high.get('nuke')!;
+  for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke, cue).toBeGreaterThan(high.get(cue)! * 1.1);
+});
+
 // R292d: the rumble alone, at the half it has at T1 with a front in view, is heard.
 /**
  * A close tank fight, the same every run (R294): three seconds at 50 m/px, ten snapshots a second, each with three tank guns,
@@ -108,13 +139,14 @@ test('sound: a close tank fight is loud and never clips (R294)', async ({ page }
 
 // R294: a cue of the news is heard over the close fight: it is in the fight's mix at most of its level alone (the
 // compressor, the limiter and the clip are the fight's and the cue's together; the battles are lowered under a cue).
+// Every cue (R310a: three before, the death's and the nuke's among them; the low cues' new layers go through the same compressor).
 test('sound: the news is heard over a close tank fight (R294)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
   const fight = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), tankFight());
   const rows: string[] = [];
   const shares: [string, number][] = [];
-  for (const cue of ['war', 'death', 'nuke'] as const) {
+  for (const cue of CUES) {
     // The cue alone starts at 0.01 s, over the fight at 1 s: what the fight's mix gained, projected on the cue alone, is the
     // cue's level in it (the fight's own dip under the cue, `duckBattle`, is not the cue's and falls out of the projection).
     const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
@@ -323,6 +355,39 @@ test('sound: the news is heard over the music (R297)', async ({ page }) => {
   }
   process.stderr.write(rows.join('\n') + '\n');
   for (const [k, share] of shares) expect(share, k).toBeGreaterThan(0.6);
+});
+
+// R310a: the cues the item changed, over the war's music. Read against the cue alone placed where it is in the mix (the
+// music's layers at 0, the render the same otherwise), not against `renderCue`'s cue 10 ms into a render of its own: a
+// note's first samples depend on where in a render block of 128 it starts (Chromium plays an oscillator at its default
+// 440 Hz until the block after the `setValueAtTime` that `playNotes` gives its pitch by: ROADMAP's list, found here), and
+// a new context's compressors take half a second to settle. Read the old way with no music in the render at all, the
+// death is 51 % of itself and the nuke 59 %. Placed alike, what the mix gained is the cue, and the bar is the music's.
+test('sound: the low cues are heard over the war music as they are alone (R310a)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const rows: string[] = [];
+  const shares: [string, number][] = [];
+  const at = 6;
+  const seconds = 10;
+  const none = { peace: 0, crisis: 0, war: 0 };
+  for (const cue of ['nuke', 'death', 'capital', 'air'] as const) {
+    const music = await page.evaluate(([s, c, a]) => window.__warsim!.sound.renderMusic(1, s, c, a, false), [seconds, cue, at] as const);
+    const both = await page.evaluate(([s, c, a]) => window.__warsim!.sound.renderMusic(1, s, c, a, true), [seconds, cue, at] as const);
+    const alone = await page.evaluate(([l, s, c, a]) => window.__warsim!.sound.renderMusic(l, s, c, a, true), [none, seconds, cue, at] as const);
+    const from = Math.round(at * both.sampleRate);
+    const n = Math.min(both.left.length - from, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+    let dot = 0;
+    let self = 0;
+    for (let i = from; i < from + n; i++) {
+      dot += (both.left[i]! - music.left[i]!) * alone.left[i]!;
+      self += alone.left[i]! * alone.left[i]!;
+    }
+    rows.push(`${cue} over the war music: ${((dot / self) * 100).toFixed(0)} % of its level alone at the same place`);
+    shares.push([cue, dot / self]);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [cue, share] of shares) expect(share, cue).toBeGreaterThan(0.6);
 });
 
 // ROADMAP R298 (the user's report: on a phone the cues heard, the music not): a phone's speaker gives little under about

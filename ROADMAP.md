@@ -333,7 +333,7 @@ hears: each sound an item changes goes to the user as a before-and-after sample 
 "Above 300 Hz" is `soundRender`'s high-pass (24 dB an octave), about all a phone's or a laptop's speaker gives; RMS is over
 a sound's notes at full volume, as `soundRender` reads it.
 
-- [ ] R310a **The low cues heard on small speakers** (the review's 2). Above 300 Hz the death is 0.0067 RMS of its 0.0601
+- [x] R310a **The low cues heard on small speakers** (the review's 2). Above 300 Hz the death is 0.0067 RMS of its 0.0601
   (19 dB lost: under an order's blip), the capital 0.0135 of 0.0563 (12 dB), the air 0.0169 of 0.0415 (8 dB), and the nuke
   0.0269 of 0.0924 (11 dB): the loudest cue is the fourth there, under the peace's 0.0624, the return's and the war's. Each
   gets a middle layer: a bell's upper partials and its stroke, the drum's stick and a brighter horn, a crack and a band of
@@ -341,6 +341,21 @@ a sound's notes at full volume, as `soundRender` reads it.
   its own full-range RMS or more; the nuke's there a tenth over every other cue's there; R292a's and R292d's bars kept
   (peaks under 0.99, over within the echo, the nuke a tenth over every other cue full range, the room heard); the news
   over a close fight and over the music 60 % of its level or more as before (R294, R297).
+  - Done: `soundRender` 13 of 13 (two new; each cue at 0 and ±30 cents of a play's detune). Above 300 Hz of the full range
+    now: the death 0.0503 of 0.0842 (60 %; 53 % at −30 cents, the least), the capital 0.0436 of 0.0734 (59 %; 53 %), the
+    nuke 0.0771 of 0.1209 (64 %), the air 0.0255 of 0.0457 (56 %). The nuke there 1.24 times the peace's 0.0624, the next,
+    **at the written pitch**, as R292d reads it: a play's detune moves the peace's bell against the room (0.046 to 0.082
+    there over ±30 cents, the nuke 0.077 throughout), so at +30 cents the bell is as loud there as the blast (on the
+    list below; over the whole range the nuke leads every play, 0.12 to 0.084). Nothing taken from a low part: over the
+    whole range the four are 2.9, 2.3, 2.3 and 0.8 dB louder, and the nuke rings 0.65 s longer (its tail 2.28 s, 1.63
+    before). The room 57 % of the dry nuke and 42 % of the death (63 and 43). Over the close fight, every cue now (three
+    before): 64 % (the air; 68 at HEAD) to 111 %, the death 91 and the nuke 92 (93 and 99). Over the music R297's test as
+    it was (88 and 97 %); the four changed cues read its way gave the death 52 % and the nuke 59 % (33 and 86 at HEAD),
+    and the same with no music in the render at all: the measure reads where a cue stands in a render (the list below),
+    not the music. Against the cue alone placed at the same time all four are at 100 % over the war's music (and all
+    eight at HEAD and now, 99 to 101 %): the new test. The horn under the capital's second stroke is held now, not struck:
+    a struck one left the cue at 43 %. `sound.test.ts` 17 of 17, `sound1938` green. Samples to the user (before and
+    after, and the same as a phone plays them).
 - [ ] R310b **The music's bass heard by its harmonics on every screen** (the review's 2; the user's "Mild harmonics,
   always", to land on their yes after a before-and-after sample: ADR-1225 (7)). A laptop's speakers get the music with no
   voicing: above 300 Hz 0.0183, 0.0133 and 0.0158 RMS at *t* 0, ½ and 1, a phone's 0.0442, 0.0390 and 0.0373. Every
@@ -448,6 +463,19 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192).
 
+- **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first release, PLAN 3.12d,
+  and on every note of the music since R297): `playNotes` gives an oscillator its pitch by `setValueAtTime` at its start, and
+  Chromium plays it at an oscillator's default 440 Hz until the next render block, up to 2.9 ms (read in a bare
+  `OfflineAudioContext`: the first samples are 440 Hz's; with `frequency.value` set they are the note's). A player hears a
+  faint tick on the bells, the drum, the interface's blips and each note of the music, loudest where a note rises fast. It
+  also turns a note's phase by where it starts, so one sound placed twice is not the same samples: `soundRender`'s "heard
+  over" tests read a cue against itself at 51 to 97 % with nothing else in the render. Cost: a line and a pass over
+  `soundRender`'s figures, which all move a little; an hour or two.
+- **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026; since R292d of
+  5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the room's echo of it.
+  The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room), and above 300 Hz it is
+  as loud as the nuke at +30 cents. A player hears the same news now soft, now loud. Cost: an hour or two (the echo's
+  share turned against the detune, or the detune narrowed for pure tones).
 - **`heroes1938` "R14 (phone)" is flaky** (seen at R292d, 5 December 2026): red twice in that whole gate, one hero of ten (1473)
   not reached by taps on its counter; 1 of 4 red at 6eed7b42, before Batch 66, and 8 of 8 green at R293. A player sees nothing,
   or a hero's counter a tap misses at the start view on a phone; the test's taps or a layout race. Cost: an hour to read its trace.

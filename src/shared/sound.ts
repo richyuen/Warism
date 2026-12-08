@@ -122,15 +122,22 @@ export const ATTACK = 0.012;
 
 /**
  * The cues' notes, made in code (no sound file is loaded; ROADMAP R292a). Each is built of what a listener knows:
- * - nuke: a blast of noise falling from a roar to a rumble, a sub-bass drop under it, and the long rumble after;
+ * - nuke: a blast of noise falling from a roar to a rumble, a sub-bass drop under it, and the long rumble after; over
+ *   them its crack and a roar held in the middle of the spectrum, falling away over the cue;
  * - war: a bugle's call rising a fourth and a fifth (filtered sawtooths, a soft octave under), a snare's stroke under each;
- * - death: a low bell tolled twice, its partials out of tune as a bell's are;
- * - capital: two strokes of a bass drum (a falling sine and a thud of noise), a low horn under the second;
+ * - death: a low bell tolled twice, its partials out of tune as a bell's are: the hum, the prime and the tierce, and
+ *   over them the strike note's own (the nominal, the superquint and the octave nominal, a little sharp) and the clapper's tick;
+ * - capital: two strokes of a bass drum (a falling sine, a thud of noise, the stick's slap and the skin's ring), a horn
+ *   held under the second, an octave over it;
  * - return: a rising arpeggio, a bright octave over its last note;
  * - peace: two bells, a fundamental and its 2.76 partial, with a long ring;
  * - town: a mallet's two knocks on wood (a short tone and a click of noise);
- * - air: an engine's drone passing over: a filtered sawtooth rising and a swell of wind.
+ * - air: an engine's drone passing over: a buzzing sawtooth rising and a swell of wind.
  * Every cue's notes are over by 1.5 s; the room's echo (`CUE_WET`) rings on after them.
+ *
+ * Every cue is heard on a small speaker (R310a, ADR-1225): half its loudness or more is above 300 Hz, where a phone's
+ * or a laptop's speaker plays. The bell's upper partials make its strike note where its hum is not played; the drum is
+ * heard by its slap and skin, the blast by its crack and roar, the engine by its harmonics up to 1.6 kHz.
  */
 export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
   nuke: [
@@ -140,6 +147,9 @@ export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
     { wave: 'sawtooth', hz: 55, to: 41.2, at: 0.05, dur: 1.4, gain: 0.25, lp: 180 },
     { wave: 'noise', hz: 420, to: 120, at: 0, dur: 0.9, gain: 1, filter: 'bandpass', q: 0.7, attack: 0.004 },
     { wave: 'sawtooth', hz: 110, to: 45, at: 0, dur: 1.2, gain: 0.6, lp: 400, attack: 0.004 },
+    // R310a: the crack, and the roar a small speaker plays: held a third of a second, then falling away to the cue's end.
+    { wave: 'noise', hz: 2000, at: 0, dur: 0.06, gain: 0.8, filter: 'highpass', attack: 0.001 },
+    { wave: 'noise', hz: 1400, to: 550, at: 0, dur: 1.5, gain: 1, attack: 0.02, release: 1.15 },
   ],
   war: [
     { wave: 'sawtooth', hz: 392, at: 0, dur: 0.15, gain: 0.45, lp: 2400, attack: 0.02 },
@@ -155,16 +165,34 @@ export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
     { wave: 'sine', hz: 110, at: 0, dur: 1.0, gain: 0.5, attack: 0.005 },
     { wave: 'sine', hz: 220.8, at: 0, dur: 0.7, gain: 0.22, attack: 0.005 },
     { wave: 'sine', hz: 303.6, at: 0, dur: 0.45, gain: 0.14, attack: 0.005 },
+    // R310a: the partials of the strike note (4.017, 6.032 and 8.09 times the hum) and the clapper's tick.
+    { wave: 'sine', hz: 441.9, at: 0, dur: 0.9, gain: 0.42, attack: 0.005 },
+    { wave: 'sine', hz: 663.5, at: 0, dur: 0.55, gain: 0.25, attack: 0.005 },
+    { wave: 'sine', hz: 889.9, at: 0, dur: 0.3, gain: 0.12, attack: 0.005 },
+    { wave: 'noise', hz: 1500, at: 0, dur: 0.06, gain: 0.15, filter: 'bandpass', q: 1.5, attack: 0.001 },
     { wave: 'sine', hz: 98, at: 0.55, dur: 0.95, gain: 0.55, attack: 0.005 },
     { wave: 'sine', hz: 196.7, at: 0.55, dur: 0.7, gain: 0.22, attack: 0.005 },
     { wave: 'sine', hz: 270.5, at: 0.55, dur: 0.45, gain: 0.14, attack: 0.005 },
+    { wave: 'sine', hz: 393.7, at: 0.55, dur: 0.9, gain: 0.44, attack: 0.005 },
+    { wave: 'sine', hz: 591.1, at: 0.55, dur: 0.55, gain: 0.25, attack: 0.005 },
+    { wave: 'sine', hz: 792.8, at: 0.55, dur: 0.3, gain: 0.12, attack: 0.005 },
+    { wave: 'noise', hz: 1400, at: 0.55, dur: 0.06, gain: 0.15, filter: 'bandpass', q: 1.5, attack: 0.001 },
   ],
   capital: [
     { wave: 'sine', hz: 140, to: 45, at: 0, dur: 0.35, gain: 0.55, attack: 0.003 },
     { wave: 'noise', hz: 700, to: 150, at: 0, dur: 0.12, gain: 0.45, attack: 0.002 },
+    // R310a: the stick's slap and the skin's ring (two of a drumhead's modes, falling as the body does).
+    { wave: 'noise', hz: 1500, at: 0, dur: 0.09, gain: 0.75, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'triangle', hz: 440, to: 290, at: 0, dur: 0.22, gain: 0.5, attack: 0.002 },
+    { wave: 'sine', hz: 620, to: 410, at: 0, dur: 0.15, gain: 0.25, attack: 0.002 },
     { wave: 'sine', hz: 140, to: 45, at: 0.28, dur: 0.45, gain: 0.55, attack: 0.003 },
     { wave: 'noise', hz: 700, to: 150, at: 0.28, dur: 0.14, gain: 0.5, attack: 0.002 },
-    { wave: 'sawtooth', hz: 146.83, at: 0.28, dur: 0.6, gain: 0.3, lp: 700, attack: 0.04 },
+    { wave: 'noise', hz: 1500, at: 0.28, dur: 0.09, gain: 0.81, filter: 'bandpass', q: 0.9, attack: 0.001 },
+    { wave: 'triangle', hz: 440, to: 290, at: 0.28, dur: 0.22, gain: 0.54, attack: 0.002 },
+    { wave: 'sine', hz: 620, to: 410, at: 0.28, dur: 0.15, gain: 0.27, attack: 0.002 },
+    // The horn (R310a: held, not struck, and its octave over it: a small speaker plays that one).
+    { wave: 'sawtooth', hz: 146.83, at: 0.28, dur: 0.6, gain: 0.12, lp: 1400, attack: 0.04, release: 0.4 },
+    { wave: 'sawtooth', hz: 293.66, at: 0.28, dur: 0.6, gain: 0.2, lp: 1600, attack: 0.05, release: 0.4 },
   ],
   return: [
     { wave: 'triangle', hz: 261.63, at: 0, dur: 0.2, gain: 0.5 },
@@ -186,9 +214,10 @@ export const CUE_NOTES: Readonly<Record<Cue, readonly Note[]>> = {
     { wave: 'noise', hz: 2000, at: 0.2, dur: 0.06, gain: 0.25, filter: 'bandpass', q: 2, attack: 0.001 },
   ],
   air: [
-    { wave: 'sawtooth', hz: 82, to: 110, at: 0, dur: 1.1, gain: 0.3, lp: 520, attack: 0.4 },
-    { wave: 'sawtooth', hz: 83.2, to: 111.5, at: 0, dur: 1.1, gain: 0.2, lp: 520, attack: 0.4 },
-    { wave: 'noise', hz: 500, to: 900, at: 0.1, dur: 1.0, gain: 0.25, attack: 0.45 },
+    // R310a: the engine's harmonics up to 1.6 kHz (520 Hz before) and more of the wind, higher.
+    { wave: 'sawtooth', hz: 82, to: 110, at: 0, dur: 1.1, gain: 0.3, lp: 1600, attack: 0.4 },
+    { wave: 'sawtooth', hz: 83.2, to: 111.5, at: 0, dur: 1.1, gain: 0.2, lp: 1600, attack: 0.4 },
+    { wave: 'noise', hz: 800, to: 1500, at: 0.1, dur: 1.0, gain: 0.4, attack: 0.45 },
   ],
 };
 
