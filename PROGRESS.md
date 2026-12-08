@@ -439,3 +439,16 @@
 - The user: update the music sketch page, and keep it in the repo. It was R297's sketches, copied notes and a march
   since dropped; now `tools/musicPage/` bundles the game's own music code into one page, so a change of the music is
   heard there by rebuilding it. Docs: `docs/TOOLS.md`.
+
+## 2026-12-07 — Batch 67 filed: the sound's second pass (ADR-1225)
+
+- The user asked for a review of the music and the sound effects. It was measured, not heard: every sound through the
+  game's own graph, nine minutes of the running game at three speeds, the code. Thirteen points
+  (`docs/evidence/R310/review.md`), four samples. Asked which to take, the user took all twelve that are work: the
+  war silent at the watched zoom, the low cues and the music lost on small speakers, the news at speed, the war's
+  20 s loop, shots all alike, the main volume changing the mix, the blast for news with no blast, a sound for the
+  played nation, the heartbeat against the timpani, the music slow to answer, cues from a hidden tab, pause, speed and
+  the title silent. The bars are read again at HEAD in `soundRender`'s measure: above 300 Hz the death 0.0067 RMS of
+  0.0601, the nuke 0.0269 of 0.0924 (the fourth there). The news's rule was tried on the review's logs before it was
+  filed: the soft cues' part alone left seed 99's war ducked 62 to 85 % of the time (its cues are wars and capitals),
+  so the loud ones are thinned too, three at once and one in 5 s.

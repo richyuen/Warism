@@ -325,6 +325,121 @@ holds a run of cues, interface and order sounds, and the sound of the battles in
   - Done: built and played in the browser pane (the mix at 50 % reads peace 20, crisis 100, war 17, as `layerLevels`); the
     artifact republished from it.
 
+## Batch 67 — sound, a second pass: the user's pick of 7 December 2026 (ADR-1225), taken before Batch 64's item
+
+The user's request "Please review the music and sound effects. Please recommend any improvements that would be helpful",
+the review (`docs/evidence/R310/review.md`) and the user's answers to its questions: all twelve points taken. No test
+hears: each sound an item changes goes to the user as a before-and-after sample (`.cache/soundReview/`, not in git).
+"Above 300 Hz" is `soundRender`'s high-pass (24 dB an octave), about all a phone's or a laptop's speaker gives; RMS is over
+a sound's notes at full volume, as `soundRender` reads it.
+
+- [ ] R310a **The low cues heard on small speakers** (the review's 2). Above 300 Hz the death is 0.0067 RMS of its 0.0601
+  (19 dB lost: under an order's blip), the capital 0.0135 of 0.0563 (12 dB), the air 0.0169 of 0.0415 (8 dB), and the nuke
+  0.0269 of 0.0924 (11 dB): the loudest cue is the fourth there, under the peace's 0.0624, the return's and the war's. Each
+  gets a middle layer: a bell's upper partials and its stroke, the drum's stick and a brighter horn, a crack and a band of
+  roar in the blast, the engines' harmonics. AT (`soundRender`, a test over every cue): above 300 Hz each cue's RMS half
+  its own full-range RMS or more; the nuke's there a tenth over every other cue's there; R292a's and R292d's bars kept
+  (peaks under 0.99, over within the echo, the nuke a tenth over every other cue full range, the room heard); the news
+  over a close fight and over the music 60 % of its level or more as before (R294, R297).
+- [ ] R310b **The music's bass heard by its harmonics on every screen** (the review's 2; the user's "Mild harmonics,
+  always", to land on their yes after a before-and-after sample: ADR-1225 (7)). A laptop's speakers get the music with no
+  voicing: above 300 Hz 0.0183, 0.0133 and 0.0158 RMS at *t* 0, ½ and 1, a phone's 0.0442, 0.0390 and 0.0373. Every
+  screen gets the phone's voicing at half its gain; a touch screen its own as before. AT (`soundRender`): a desk's music
+  above 300 Hz 0.020 RMS or more at *t* 0, ½ and 1; each layer alone within 1 dB of its full-range RMS before; peaks under
+  0.99; a phone's 0.035 or more as before, and 1.4 times a desk's or more (R298's bar was twice: changed with the user's
+  yes). The sample is made after R310a; the change stays out of the tree until the yes.
+- [ ] R311 **The news at speed** (the review's 3). In the running game (the replay from 1941 and 1938 seed 99, 90 s a
+  speed, the cues logged with their times): at the default speed 4 and 17 cues, the music ducked 5 and 24 % of the time (a
+  cue's length and 0.4 s); at ×7 37 and 50 cues, 50 and 75 %; at Max 57 and 76, 67 and 96 %. In the replay most are the
+  town's knock and the air's drone (51 of 57 at Max); in seed 99 most are the loud ones (34 wars and 18 capitals in 90 s
+  at Max). The month's air tally sounds though R280 keeps its row off the ticker (`tickerNews` sends the kind). So: the
+  town's and the air's cue duck nothing, and of the two at most one sounds in 6 s; of the loud cues three may come at
+  once, then one in 5 s (the nuke always sounds); a report's kind in the news asks for no cue, its row on the ticker does
+  (the client's `cueOfTicker`: no worker change). AT: the six logged windows through the rule (`sound.test.ts`): at the
+  default speed every loud cue sounds as before (0 and 13); at ×7 and Max the music ducked 35 % of the time or less
+  (28, 11, 33 and 31 %), the soft cues 10 a minute or fewer; R292a's cooldown kept (a louder one never waits). In the
+  browser (`soundNews1938.spec.ts`), both worlds at ×1, ×5, ×7, Max and paused, 20 s each: soft cues 4 or fewer, loud
+  ones 7 or fewer and the nukes, none new paused; a soft cue leaves the music's duck at 1, a war lowers it.
+- [ ] R312 **A front heard from afar** (the review's 1; the user's "Yes, phones too"). Watched, the war makes no sound:
+  the guns sound under 450 m/px, a cut of the director is 1,500 km across the view (780 m/px on a 1920 px screen, 3,850
+  on a phone held upright), and in nine minutes of Watch mode not one battle voice played. The rumble left there is under
+  110 Hz (0.0169 RMS at its half, 0.0016 above 300 Hz) and stops at 2,000 m/px. A far layer on the battles' channel:
+  distant guns as dull thumps and a crackle with a long echo, in the band a small speaker gives, as many as the
+  formations in view in contact (full at 30), each panned to one of them, where no shot is heard (over 450 m/px) and the
+  view is up to 3,000 km across, fading to none at 6,000 km. AT: `sound.test.ts`: the layer's level 0 under 450 m/px,
+  with none in contact and at 6,000 km across; full at 1,500 km across with 30 in contact at 1,071 and at 3,846 m/px (a
+  phone's cut); 4 to 25 voices in 10 s at full, none paused, hidden, muted or with "Battle sounds" off. `soundRender`:
+  10 s at full, above 300 Hz 0.006 RMS or more, full range 0.02 or less (a third of the quietest music layer), peak under
+  0.3. `soundBattle1938`: seed 1938 day 14 running at the director's cut, 1280 and 390 px wide: far voices in 5 s, none
+  at world zoom or paused; `battleHeard` and `battle` under 1 ms a snapshot at p50 still; `npm run bench -- G` in budget.
+- [ ] R313 **The heartbeat and the timpani in step** (the review's 8; the user's pick). The crisis's heartbeat comes every
+  1.20 s, the war's timpani every 1.25 s: between tension 0.55 and 0.84 both sound and drift through each other every
+  30 s. The heartbeat every 1.25 s in a phrase of 12.5 s, its drones, tones and swell placed in proportion. AT
+  (`music.test.ts`): every heartbeat of 20 crisis phrases is on a multiple of 1.25 s from the music's start, as every
+  timpani stroke of 25 war phrases; `soundRender`'s bars for the crisis alone and the mix at *t* ½ kept (R297, R305).
+- [ ] R314 **The war's music varies** (the review's 4). The war layer's phrase *k* + 2 is phrase *k* note for note (98
+  notes: `musicPhrase`'s war branch never asks `musicHash`): one loop of 20 s, heard 55 times over the replay's 1942 to
+  1944 at the default speed. Inside ADR-1220 (no tune, no file, every choice from the hash): the progression of each two
+  phrases one of several in D minor, the strings' figure one of several, the phrase a section (strings alone, with
+  timpani, with brass and the snare), the timpani's figure varied, and from tension 0.75 to 1 the sections fuller. AT
+  (`music.test.ts`): of the first 64 phrases no two consecutive pairs alike and 24 or more distinct; a phrase the same
+  notes for the same number and weight; at weight 1 more notes on average than at 0, the timpani's strong beats on the
+  1.25 s grid at every weight (R313); a phrase 140 notes at most. `soundRender`: the war alone over each of four windows
+  of 30 s within a factor of 1.5 in RMS, R297's, R305's and R306's bars kept at every weight (peaks, 0.025 at the first
+  volumes, above 300 Hz 0.012 on a desk); `npm run bench -- G --music` in budget.
+- [ ] R315 **No two shots alike** (the review's 5). Two plays of a battle voice are one sound: ±30 cents and 15 % of
+  level apart, the noise cut from the same place (`playNotes`: by the note alone); rendered, rifle bursts 0.95 to 1.00
+  alike sample for sample. Each play's notes from its hash: bursts of other lengths and gaps, crumps of other counts,
+  the roll's swells moved, a wider pitch for the small ones, the noise cut by the play; a shell's landing stays at its
+  tracer's flight. AT: `sound.test.ts`: of 16 plays of each of the eight voices no two consecutive the same notes, 8 or
+  more distinct for rifles, bombs, flak and dogfights; every hit at its weapon's flight in every variant; a variant's
+  notes 16 at most. `soundRender`: two plays' loudness over time (10 ms steps) alike 0.8 or less in the median for
+  rifles and flak (HEAD's read first with the same measure); R295's and R296's bars and the nuke's bound hold for
+  16 variants of each voice, not the base alone; the close tank fight under 2 % over the clip's knee (1.82 % now).
+- [ ] R316 **One balance at every main volume** (the review's 6; the user plays at the default 50 %: that balance is
+  kept). The main volume stands before the compressor: from 100 % down to 25 % the music and the cues fall 12 dB and a
+  close fight 6.7 dB, so a fight is 13 dB over the music at the default and 9 at 100 %, and `renderBattleMix` pins the
+  fight's balance at full volume only. The volume after the compressor, the drive into it the default's. AT
+  (`soundRender`): at 25, 50, 75 and 100 % the music's and the close tank fight's RMS move within 1 dB of each other
+  from step to step; at 50 % each of the music, the fight, a cue alone and a cue over the fight within 0.2 dB of HEAD's
+  render at 50 %; peaks under 0.99 and the fight under 2 % over the clip's knee at every step; the volume's law at 75
+  and 100 % measured for two or three candidates with R294's tests on each, and what differs from the question's "music
+  and cues about 4 dB quieter at 100 %" or "steps even in dB" put to the user as proposed (ADR-1225 (6)).
+- [ ] R317 **A cue of their own for nuclear news with no blast** (the review's 7). A new nuclear power and a bomber
+  stopped (`NuclearPower`, `NukeIntercepted`) play the nuke's cue, the loudest. A ninth cue, an alarm, for the two;
+  the blast for a strike alone. AT: `sound.test.ts`: the two kinds ask for the alarm, a strike for the nuke; its place
+  in `CUES` after the nuke; `soundRender`: its bars as every cue's (R292a, R310a's above 300 Hz), the nuke a tenth over
+  it; `sound1938` or a unit case: a strike and a new power in one message sound the nuke.
+- [ ] R318 **A sound for the played nation's alerts** (the review's 11). An alert of the nation played (R281: a war on
+  it or by it, a war joined, its capital taken, a peace of its own, an army massing on its border) sounds as any
+  nation's news. A short call before the news's own cue, on the cues' channel, once an alert. AT: `sound.test.ts`:
+  a new alert row sounds the call and its event's cue after it, once; none watching, none for a row told before
+  (a load), none with the event sounds off; `newsForPlayer1938`: a war declared on the nation played asks for the call
+  within the message of its alert, another nation's war for none; `soundRender`: the call's bars as an interface
+  sound's, under the war cue's loudness.
+- [ ] R319 **The music answers the nation played in seconds** (the review's 9; ADR-1225 (4)). With a nation played the
+  tension eases over a month of the game: war coming to it in a quiet world leads the music after 36 to 90 days, 36 to
+  90 s at the default speed and 14 to 36 min at ×1. Played, it eases in real seconds (a constant of 6 s); watching as
+  before. AT (`music.test.ts`, a clock given): played, from 0.05 to a war fought with half its men on the fronts, the
+  crisis leads within 4 s and the war within 12 s at every speed from ×1 to Max and paused; a war of two seconds of
+  real time (Max) moves the tension by a third of the way or less; watching, a month two thirds of the way as before.
+  `music1938`: R298's and R304's cases at their new values, read after the ease.
+- [ ] R320 **No news from a hidden tab** (the review's 10). The music and the battles stop on a hidden page; the
+  cues go on (`Sound.play` asks nothing of it). Hidden, no cue and no interface sound; the news it missed is not
+  sounded when the page is shown again. AT: `sound.test.ts`: hidden, a war declared asks for nothing and counts as
+  heard; shown again, the next new row sounds, the missed one not. `sound1938`: the page hidden (its `visibilitychange`),
+  at ×5 and Max 20 s each in both worlds: `sounded` unchanged; shown, a cue again.
+- [ ] R321a **Pause and the speed heard** (the review's 12). Pause and the speed change by key or button with no sound
+  of their own. Two interface sounds: a pause (a falling pair, a rising one to go on) and the speed's tick, higher the
+  faster. AT: `soundUi1938`: Space twice asks for the pause and the go; each speed key and button for the tick, its
+  pitch rising over the nine levels; none with "Interface sounds" off; `soundRender`: their bars as every interface
+  sound's.
+- [ ] R321b **Music on the title screen** (the review's 12; the user's pick). The title is silent. The peace layer
+  there once the browser lets the page sound (a press on the title that starts no game, or at once where it lets it),
+  at the settings' main and music volumes, let go as a game opens. AT (`music1938` or `title.spec.ts`): after a press
+  on the title's Advanced the music's notes go and the layers read the peace alone; with the music's volume 0 none;
+  a start pressed, the game sounds with no press in it as before (R298's case green).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

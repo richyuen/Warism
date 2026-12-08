@@ -5,6 +5,50 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1225 · 2026-12-07 · accepted (the user's decision) · Batch 67: the sound's second pass, twelve picks from a review
+
+- **Context.** The user: "Please review the music and sound effects. Please recommend any improvements that would be helpful."
+  The review (`docs/evidence/R310/review.md`: every sound rendered through the game's own graph and measured, nine minutes of
+  the running game at three speeds, the code read; nothing heard) gave thirteen points and four samples. The user: "Can you
+  ask any necessary questions?" The points were put as questions (7 December 2026).
+- **Decision (the user's answers, as ticked):**
+  - The main fixes: "A front heard from afar, Low cues on small speakers, News at speed, War music that varies" (all four).
+  - Smaller ones: "Shot variants, One balance at any volume, A cue for nuclear news, A sound for your nation" (all four).
+  - Behaviours: "Heartbeat and timpani in step, Music answers sooner, No news in a hidden tab, Pause, speed, title sounds"
+    (all four).
+  - A crackle or stutter in a big fight on a phone: "No, it is clean". The cost of a close fight's sound (21 % of a desktop
+    core at the cap of 24 voices a second) stays a note in the review: no item.
+  - The far front on a phone held upright: "Yes, phones too".
+  - The music on a laptop's speakers: "Mild harmonics, always": a weaker form of the phone's voicing on every screen, to
+    land only on the user's yes after a before-and-after sample (R310b).
+  - The main volume the user plays at: "50 % (the default)": that setting's balance is the one kept at every volume (R316).
+  - "Start now": Batch 67 is taken before Batch 64's R276, as Batches 65 and 66 were.
+- **The recorded rules it changes** (each in its item, with its tests):
+  1. ADR-1219 (R292c), "Nothing above 2,000 m/px": the far front's sound goes by how many km the view is across, so a
+     phone's cut of the director has it (R312). The shots (under 450 m/px) and the rumble keep their rules.
+  2. ADR-1220 (4), every cue ducks the music: the town's and the air's cue duck neither the music nor the battles (R311).
+  3. ADR-1219's cooldown (R292a), by the cue's length: also, of the soft cues at most one in 6 s of real time, and of the
+     loud ones three at once and then one in 5 s, the nuke outside it (R311). The second was not in the question: taken
+     here because the first alone left a random world's war as it was (see R311); the user may change it.
+  4. ADR-1220 (2) and ADR-1221, "eases over a month": with a nation played the tension eases in real seconds (R319).
+     Watching is unchanged.
+  5. R133 and PLAN 7.37i, the nuclear cue for a bomber stopped and for a new nuclear power: a cue of their own (R317).
+  6. ADR-1224's main volume, before the compressor: after it, the default's balance at every volume (R316). The question
+     said "at 100 % the music and the cues come out about 4 dB quieter than today's 100 %" and "steps even in dB"; with
+     50 % kept as it is the two do not both fit a useful range. The law is settled in R316 on measurements, and whatever
+     differs from the question's words is put to the user as proposed, not taken.
+  7. R298's bar, a phone's music twice a desk's above 300 Hz (ADR-1221 addendum 3): with harmonics on every screen a
+     desk's part rises; the bar's change is part of the user's yes to R310b.
+  8. ADR-1220's crisis: its heartbeat every 1.25 s, the war's timpani's beat, in a phrase of 12.5 s (R313).
+  9. ADR-1220 (5) and ADR-1219, the music and the battles silent on a hidden page: the news's cues too (R320).
+  10. R292b's interface sounds: pause and the speed heard, by key as by button (R321a). The title screen: the music after
+      a press there (R321b); ADR-1221 addendum 2 stands (the game tries its audio as it opens).
+- **Not taken:** the review's small points (the music nearly one channel, the straight cross-fades, all three layers made
+  always, the 0.4 s look-ahead, the silent volume preview with the event sounds off, iOS's `interrupted` context): no item.
+- **Consequences.** Each sound an item changes is sent to the user as a before-and-after sample, since no test hears;
+  the "before" set is HEAD's 69387714 through `soundRender`'s `SOUND_WAVS`. The batch ends when its items are ticked;
+  R276 and a critic run were not asked for with it.
+
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 
 - **Context.** The user: "can we add an option to also turn off the event cues? I'm trying to listen to just the music…
