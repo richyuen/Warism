@@ -356,7 +356,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     eight at HEAD and now, 99 to 101 %): the new test. The horn under the capital's second stroke is held now, not struck:
     a struck one left the cue at 43 %. `sound.test.ts` 17 of 17, `sound1938` green. Samples to the user (before and
     after, and the same as a phone plays them).
-- [ ] R310b **The music's bass heard by its harmonics on every screen** (the review's 2; the user's "Mild harmonics,
+- [x] R310b **The music's bass heard by its harmonics on every screen** (the review's 2; the user's "Mild harmonics,
   always", to land on their yes after a before-and-after sample: ADR-1225 (7)). A laptop's speakers get the music with no
   voicing: above 300 Hz 0.0183, 0.0133 and 0.0158 RMS at *t* 0, ½ and 1, a phone's 0.0442, 0.0390 and 0.0373. Every
   screen gets the phone's voicing at half its gain; a touch screen its own as before. AT (`soundRender`): a desk's music
@@ -370,6 +370,9 @@ a sound's notes at full volume, as `soundRender` reads it.
     0.0333; 0.4, 0.86 and 0.5 dB; a phone's 1.73, 1.82 and 1.64 of it. At 0.08 the desk's 0.0197 at *t* ½, under its
     bar. So 0.09 when built (0.9 dB less of the harmonics than the sample sent), and R314's bar of twice on each of the
     war's sections goes to 1.4 with R298's.
+  - Closed, not built (the user, 8 December 2026, of the before-and-after sample: "R310b is too buzzy after";
+    ADR-1228). A desk's music has no voicing, as before; R298's bar (a phone's music twice a desk's above 300 Hz) and
+    R314's on each of the war's sections stand at twice. Nothing of it was in the tree.
 - [x] R311 **The news at speed** (the review's 3). In the running game (the replay from 1941 and 1938 seed 99, 90 s a
   speed, the cues logged with their times): at the default speed 4 and 17 cues, the music ducked 5 and 24 % of the time (a
   cue's length and 0.4 s); at ×7 37 and 50 cues, 50 and 75 %; at Max 57 and 76, 67 and 96 %. In the replay most are the
@@ -671,6 +674,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     drawn on; a cue already begun rings out; nothing done at the page shown; the interface's own line; the forced
     flag and its control; a real background tab still untried (the app's browser pane does not hide one); no
     sample.
+  - The user, 8 December 2026: "R320 works" (their own check, a real tab in the background; ADR-1228).
 - [x] R321a **Pause and the speed heard** (the review's 12). Pause and the speed change by key or button with no sound
   of their own. Two interface sounds: a pause (a falling pair, a rising one to go on) and the speed's tick, higher the
   faster. AT: `soundUi1938`: Space twice asks for the pause and the go; each speed key and button for the tick, its
@@ -708,58 +712,102 @@ a sound's notes at full volume, as `soundRender` reads it.
   on the title's Advanced the music's notes go and the layers read the peace alone; with the music's volume 0 none;
   a start pressed, the game sounds with no press in it as before (R298's case green).
 
+## Batch 68 — the flaws found: the user's pick of 8 December 2026 (ADR-1228), taken before R321b
+
+The user, with their answers on Batch 67's samples: "Fix the flaws found." The seven entries of the list below that
+were put to the user in that walk through the open questions, each as it stood on the list with its acceptance test
+added. The list's other six (the director's cuts, the heroes' four, the five browser tests) stay on it: not in that
+walk, the user's to say. The order is the builder's: the small ones first, R324 and R325 back to back with one reading
+of `soundRender`'s figures, R326 measured after them.
+
+- [ ] R322 **A held Space pauses and resumes at the key's repeat rate** (run at R321a by a probe, 8 December 2026;
+  since PLAN 1.8 of 2 October, in every release): `Hud.installKeys` takes each repeat of a held key as a press, so
+  Space held toggles the pause at the key's rate (31 times in 1.8 s with the repeats sent 33 ms apart in Chromium; a
+  keyboard's own repeat not tried) and leaves the game in either state. Since R321a it is heard: 16 pauses in that
+  time, each go but the first held back by the gap of two interface sounds. A held `.` or `,` runs to the end of the
+  range, which may be wanted. Cost as guessed: small (Space passes over `KeyboardEvent.repeat`; a case in
+  `speed.spec.ts`). AT: `speed.spec.ts`: Space held (the repeats of a held key sent) changes the pause once, in the
+  game and in the time-lapse; `soundUi1938`: one sound for it; a held `.` runs up the range as before.
+- [ ] R323 **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1
+  December, in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing
+  on its border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose
+  nation is annexed at a peace has the peace's alert, and of the end itself the ticker's row as any nation's: no alert
+  of its own (`alertRows`; what else the interface says of a played nation that has ended was not read). The call
+  (R318) is followed by the bell when no other nation's war is in the same message and by the peace's bells or the
+  capital's drum when one is (neither of seed 7's two such ends in eight years at a day a second, one at 256 h a
+  second, both at Max; before R318 the bugle of that war). Cost as guessed: small (the three kinds in `ALERT_KINDS`
+  for the nation itself, the alert's words and its Show, a case each in `playerAlert.test.ts` and `newsForPlayer1938`;
+  the bell then follows the call by `cueOfAlert`). AT: `playerAlert.test.ts`: the played nation annexed, eliminated or
+  collapsed is an alert of its own, another nation's is none; `newsForPlayer1938`: the alert in the running game with
+  its words and its Show; the pin of seed 99 as it was.
+- [ ] R324 **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first
+  release, PLAN 3.12d, and on every note of the music since R297): `playNotes` gives an oscillator its pitch by
+  `setValueAtTime` at its start, and Chromium plays it at an oscillator's default 440 Hz until the next render block,
+  up to 2.9 ms (read in a bare `OfflineAudioContext`: the first samples are 440 Hz's; with `frequency.value` set they
+  are the note's). A player hears a faint tick on the bells, the drum, the interface's blips and each note of the
+  music, loudest where a note rises fast. It also turns a note's phase by where it starts, so one sound placed twice
+  is not the same samples: `soundRender`'s "heard over" tests read a cue against itself at 51 to 97 % with nothing
+  else in the render. Cost: a line and a pass over `soundRender`'s figures, which all move a little; an hour or two.
+  Measured at R318 (8 December 2026): the phase at a note's start is anywhere in a cycle by where the start falls in
+  its block of 128 frames (none with the pitch set outright), and two notes of one pitch written a whole number of
+  cycles apart read 0.37 to 1.96 of one's peak together where 2.00 is written. No sound can be written as one tone
+  struck over itself held: R318's call has each stroke ring alone for that. AT (`soundRender`): a tone struck anywhere
+  in a render block begins at its own pitch (its first samples the note's, the same wherever the start falls in the
+  block); a cue read against itself placed at another time 99 % or more; every bar of the suite kept, a bar a figure
+  now misses put to the user and not moved.
+- [ ] R325 **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December
+  2026; since R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a
+  sound 10 ms into a new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's
+  context has run since the first press, so a player hears nothing of it: what it bends is the record. Read after 0.3
+  s of the context running, the written battle sounds are up to 44 % louder than `soundRender`'s figures (flak 0.0218
+  and 0.0315 RMS, its first burst a fifth of its second cold; bombs 0.0586 and 0.0810, a ship's gun 0.0771 and 0.1037,
+  a tank gun 0.0686 and 0.0874, rifles 0.0182 and 0.0211) and the cues up to 20 % (the town's; the nuke 0.1209 and
+  0.1323). The written tank gun's ring is then exactly 0.50 s over the written rifles', where R296's bar (half a
+  second) reads 0.56. R315's plays are read warm and hold the bar between any two (0.54 s); the tests of the written
+  sounds and cues are as they were, and so are the levels R292 to R296 set by their figures. Cost: `renderOffline`'s
+  `warm` on every caller and a pass over `soundRender`'s figures and bars (R292a's floors, the nuke a tenth over every
+  cue, R296's ring), half a day; one pass with the 440 Hz entry below, which moves the same figures. AT
+  (`soundRender`): every figure of a written sound or cue read with the context 0.3 s old, as a player hears it; every
+  bar kept on the warm figures; one a warm figure misses (R296's ring at exactly its half second) met by the sound,
+  with a sample, or put to the user as the bar's change.
+- [ ] R326 **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026;
+  since R292d of 5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the
+  room's echo of it. The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room),
+  and above 300 Hz it is as loud as the nuke at +30 cents. A player hears the same news now soft, now loud. Cost: an
+  hour or two (the echo's share turned against the detune, or the detune narrowed for pure tones). AT (`soundRender`):
+  each bell cue's RMS over a play's detune (−30, 0 and +30 cents and between) within 1.5 dB of its written pitch's,
+  over the whole range and above 300 Hz; the nuke a tenth over every other cue above 300 Hz at each of those; the room
+  still heard (R292d's bar). A sample before the commit.
+- [ ] R327 **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5
+  December, in no release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve
+  does end there, yet with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's
+  first build, the volume after the limiter). Nothing the game plays reaches it: the limiter stands before the clip
+  and a close fight peaks 0.89 to 0.90 at 100 %. The cause was not looked for (the shaper is oversampled twice;
+  untested). A fix would be the comment's words, or a bound after the shaper; it matters to whoever next puts more
+  level into the clip. AT (`soundRender`): a close tank fight with 6 dB more into the clip than the game plays peaks
+  under 0.99, or, if the clip is left, the test's and the comment's words say what it holds and from what level; what
+  the game plays (a close fight at 100 %) sample for sample as before within the test's tolerance.
+- [ ] R328 **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's
+  gate, 8 December 2026; the machine, not the game: a player sees nothing): every process started from the session's
+  shell ran on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep
+  their 59 frames a second there and the sims' workers get what is left: four pages at once run the game at a
+  twentieth of its speed, eight at under a tick a second. The suite took 27.6 min for its usual 9, with seven tests
+  red in the run and six of them green alone (the seventh was `cityNames1938`'s own flake, ADR-1227). Started pinned
+  to the performance cores (`start /affinity FFFF`, as `--affinity` pins a sim) eight pages at once run as fast as
+  they did. Cost as guessed: an hour for the gate to pin its own browser stage where the machine has both kinds of
+  core (`tools/gate/review.ts`; a change of process, so an ADR). AT (`gate.test.ts` or the unit test of the new part):
+  on a machine with both kinds of core the browser stage is started on the performance cores, and anywhere else as
+  before (no pinning, the command unchanged); the gate run unpinned from the session's shell takes its usual time. An
+  ADR: how the machine is told.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
 release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
-Batch 63 (ADR-1192).
+Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
 
-- **A held Space pauses and resumes at the key's repeat rate** (run at R321a by a probe, 8 December 2026; since
-  PLAN 1.8 of 2 October, in every release): `Hud.installKeys` takes each repeat of a held key as a press, so Space
-  held toggles the pause at the key's rate (31 times in 1.8 s with the repeats sent 33 ms apart in Chromium; a
-  keyboard's own repeat not tried) and leaves the game in either state. Since R321a it is heard: 16 pauses in that
-  time, each go but the first held back by the gap of two interface sounds. A held `.` or `,` runs to the end of the
-  range, which may be wanted. Cost as guessed: small (Space passes over `KeyboardEvent.repeat`; a case in
-  `speed.spec.ts`).
-- **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1 December,
-  in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing on its
-  border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose nation
-  is annexed at a peace has the peace's alert, and of the end itself the ticker's row as any nation's: no alert of its
-  own (`alertRows`; what else the interface says of a played nation that has ended was not read). The call (R318) is
-  followed by the bell when no other nation's war is in the same message and by the peace's bells or the capital's
-  drum when one is (neither of seed 7's two such ends in eight years at a day a second, one at 256 h a second, both
-  at Max; before R318 the bugle of that war). Cost as guessed: small (the three kinds in `ALERT_KINDS` for the nation
-  itself, the alert's words and its Show, a case each in `playerAlert.test.ts` and `newsForPlayer1938`; the bell then
-  follows the call by `cueOfAlert`).
-- **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5 December, in no
-  release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve does end there, yet
-  with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's first build, the volume
-  after the limiter). Nothing the game plays reaches it: the limiter stands before the clip and a close fight peaks
-  0.89 to 0.90 at 100 %. The cause was not looked for (the shaper is oversampled twice; untested). A fix would be the
-  comment's words, or a bound after the shaper; it matters to whoever next puts more level into the clip.
-- **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's gate, 8
-  December 2026; the machine, not the game: a player sees nothing): every process started from the session's shell ran
-  on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep their 59
-  frames a second there and the sims' workers get what is left: four pages at once run the game at a twentieth of its
-  speed, eight at under a tick a second. The suite took 27.6 min for its usual 9, with seven tests red in the run and
-  six of them green alone (the seventh was `cityNames1938`'s own flake, ADR-1227). Started pinned to the performance
-  cores (`start /affinity FFFF`, as `--affinity` pins a sim) eight pages at once run as fast as they did. Cost as
-  guessed: an hour for the gate to pin its own browser stage where the machine has both kinds of core
-  (`tools/gate/review.ts`; a change of process, so an ADR).
-- **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December 2026; since
-  R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a sound 10 ms into a
-  new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's context has run
-  since the first press, so a player hears nothing of it: what it bends is the record. Read after 0.3 s of the context
-  running, the written battle sounds are up to 44 % louder than `soundRender`'s figures (flak 0.0218 and 0.0315 RMS, its
-  first burst a fifth of its second cold; bombs 0.0586 and 0.0810, a ship's gun 0.0771 and 0.1037, a tank gun 0.0686
-  and 0.0874, rifles 0.0182 and 0.0211) and the cues up to 20 % (the town's; the nuke 0.1209 and 0.1323). The written
-  tank gun's ring is then exactly 0.50 s over the written rifles', where R296's bar (half a second) reads 0.56. R315's
-  plays are read warm and hold the bar between any two (0.54 s); the tests of the written sounds and cues are as they
-  were, and so are the levels R292 to R296 set by their figures. Cost: `renderOffline`'s `warm` on every caller and a
-  pass over `soundRender`'s figures and bars (R292a's floors, the nuke a tenth over every cue, R296's ring), half a day;
-  one pass with the 440 Hz entry below, which moves the same figures.
 - **Watched, a cut of the director seldom has a fight in view** (measured at R312, 7 December 2026; since
   `release-2026-11-19`, R142's director): in Watch mode at four days a second, two minutes each in a window 1400 px wide
   and on a phone, the view was a cut (up to 3,000 km across) 73 to 95 % of the time, and of that time no formation in
@@ -769,23 +817,6 @@ Batch 63 (ADR-1192).
   front sounds 3 guns in 45 s of the replay's first half of 1941 against 38 in seed 99. Cost as guessed: a director that
   leans to a place with formations in contact, or holds a cut on one, a day or two with its tests (R142, R279); the
   replay's armies meeting in battle is far larger.
-- **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first release, PLAN 3.12d,
-  and on every note of the music since R297): `playNotes` gives an oscillator its pitch by `setValueAtTime` at its start, and
-  Chromium plays it at an oscillator's default 440 Hz until the next render block, up to 2.9 ms (read in a bare
-  `OfflineAudioContext`: the first samples are 440 Hz's; with `frequency.value` set they are the note's). A player hears a
-  faint tick on the bells, the drum, the interface's blips and each note of the music, loudest where a note rises fast. It
-  also turns a note's phase by where it starts, so one sound placed twice is not the same samples: `soundRender`'s "heard
-  over" tests read a cue against itself at 51 to 97 % with nothing else in the render. Cost: a line and a pass over
-  `soundRender`'s figures, which all move a little; an hour or two. Measured at R318 (8 December 2026): the phase at a
-  note's start is anywhere in a cycle by where the start falls in its block of 128 frames (none with the pitch set
-  outright), and two notes of one pitch written a whole number of cycles apart read 0.37 to 1.96 of one's peak
-  together where 2.00 is written. No sound can be written as one tone struck over itself held: R318's call has each
-  stroke ring alone for that.
-- **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026; since R292d of
-  5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the room's echo of it.
-  The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room), and above 300 Hz it is
-  as loud as the nuke at +30 cents. A player hears the same news now soft, now loud. Cost: an hour or two (the echo's
-  share turned against the detune, or the detune narrowed for pure tones).
 - **`heroes1938` "R14 (phone)" is flaky** (seen at R292d, 5 December 2026): red twice in that whole gate, one hero of ten (1473)
   not reached by taps on its counter; 1 of 4 red at 6eed7b42, before Batch 66, and 8 of 8 green at R293. A player sees nothing,
   or a hero's counter a tap misses at the start view on a phone; the test's taps or a layout race. Cost: an hour to read its trace.

@@ -888,3 +888,14 @@
   the new render case was red in the run before any of its assertions, its page's game not up within the 60 s of
   the spec's `open`. Run again as the gate ran them: 28 of 28 in 4.2 min, that case in 5 s. Not repeated; the cause
   was not found.
+
+## 2026-12-08 · the user's answers on Batch 67's samples; Batch 68 filed (ADR-1228)
+
+- The user: "OK, R310b is too buzzy after. R321a speed tick is fine. R321a pause on strike sound is fine. R319 is fine.
+  R311 is fine. R320 works. Fix the flaws found."
+- R310b closed, not built (ticked with that line; R298's and R314's bars stay at twice). R321a's tick and its pause
+  over a strike, R319's seconds and R311's cap on the loud cues stand as built. R320: the user's own check in a real
+  background tab.
+- Batch 68, R322 to R328: the seven entries of the Found list that were put to the user, moved from the list into the
+  batch as they stood with an AT each. The list keeps six (the reading taken is in the ADR; asked with the report).
+- Documents only: no gate stage to run but `specRefs.test.ts`.

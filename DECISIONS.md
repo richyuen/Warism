@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1228 · 2026-12-08 · accepted (the user's decision) · Batch 67's samples answered: R310b refused; Batch 68, seven flaws found
+
+- **Context.** After R321a the open questions of Batch 67 were walked through for the user: R310b's sample (the music's
+  harmonics on every screen, ADR-1225 (7)), what of R321a, R319, R311 and R320 was the builder's and not in the items'
+  words, and seven entries of ROADMAP's "Found, for the user to pick". The user (8 December 2026): "OK, R310b is too buzzy
+  after. R321a speed tick is fine. R321a pause on strike sound is fine. R319 is fine. R311 is fine. R320 works. Fix the
+  flaws found."
+- **Decision (the user's):**
+  1. *R310b is not built.* A desk's music keeps no voicing. ADR-1225 (7) tied the change of R298's bar to the yes: the bar
+     (a phone's music twice a desk's above 300 Hz) and R314's on each of the war's sections stand at twice. The item is
+     closed on the roadmap, ticked with "Closed, not built"; nothing of it was in the tree.
+  2. *R321a as built:* the speed's tick, and the pause heard when a strike's alert pauses the game.
+  3. *R319 as built:* the seconds in which the music answers the nation played.
+  4. *R311 as built:* the cap on the loud cues, which was not in the question (ADR-1225 (3): "the user may change it").
+  5. *R320 holds in a real tab in the background:* the user's own check; ADR-1225's addendum for R320 had it untried.
+  6. *The flaws found are fixed:* Batch 68.
+- **The reading taken of (6), the builder's (PROMPT, "a report that can be read two ways").** "The flaws found" is the
+  seven put to the user in that walk: a held Space (R322), the played nation's own end (R323), the tick at 440 Hz (R324),
+  the render tests' cold compressor (R325), the bells' swing (R326), the soft clip's bound (R327) and the gate's browser
+  stage on the efficiency cores (R328). The list has six more that were not in the walk (a director's cut seldom on a
+  fight, a day or two of a behaviour's change; the heroes' four; five browser tests red at times): they stay on the list,
+  and the message that reports Batch 68 asks of them. Not asked before the first fix: the seven are in the request under
+  either reading, so no fix waits on the answer.
+- **Batch 68's place.** Before R321b, the one open item of Batch 67, and before Batch 64's R276: the user asked for it
+  now. R321b was not asked for in this message and stays open.
+- **Bars.** A bar that a corrected figure misses (R324 and R325 move every figure of `soundRender` a little; R296's ring
+  reads exactly its half second warm) is met by the sound or put to the user as proposed: none moves in passing.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):
