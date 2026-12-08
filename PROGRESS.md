@@ -917,3 +917,28 @@
 - A keyboard's own repeat was not tried: the repeats are Playwright's (`keyboard.down` again with the key down).
 - The gate, started pinned: green. The related unit tests and `specRefs.test.ts`, the build, the three changed specs
   10 of 10 in 52 s. (Its first run stopped at lint: a value assigned and not read in `soundUi1938`'s new lines.)
+
+## 2026-12-08 · R323: the played nation's own end is an alert
+
+- `src/shared/history.ts`: `END_KINDS` (NationEliminated, NationCollapsed, NationAnnexed), in `ALERT_KINDS`.
+  `src/worker/historyRows.ts`, `alertRows`: of those kinds the row whose `a` is the played nation; a NationEliminated
+  that follows the same nation's annexation or collapse in the same hour is passed over (`endedHow`).
+  `src/shared/sound.ts`: a comment (the bell was already the cue of these kinds, and over an alert's own).
+- Probed first (a scratch unit test, not kept): an annexation and a collapse each log two rows of the end, an
+  elimination one; the row's place is the capital the nation had; the played nation stays the setting's after its end.
+- Tests: `playerAlert.test.ts` 4 of 4 (1 new), red under four mutations (the kinds out of `ALERT_KINDS`; the annexer
+  told; "destroyed" told too; the look back matching another nation). `newsForPlayer1938` 5 of 5 (1 new), red with
+  the look back matching another nation (two alerts). A mutation that left `endedHow` unused did not build: no run.
+- By hand, started pinned: the specs that read the alerts or the news's sound (`newsForPlayer1938`,
+  `frontOrders1938`, `music1938`, `sound1938`, `soundNews1938`, `soundUi1938`): 27 of 27 in 2.5 min.
+- Looked at (`own-end.png` of the new case): the alert at the top with Show, Resume and ×, the ticker's one row,
+  and the bar's label "Playing #13" where the case reads "Playing Hungary" before the end: on ROADMAP's list.
+- The advisor's points, done: each end's place compared with the capital before it (equal for an annexation and
+  a destruction, 37 cells off for a collapse, always the columns' own after the end); Brazil's end asserted before
+  "no alert" is read; a peace's alert and the end's in one message ask for the bell (`callOfAlerts`, `cueOfNews`);
+  the browser mutant's red read (two alerts where one is asked, the case's line 151).
+- No sim rule changed: the alerts are read from the log by the worker.
+- The gate's first run was red at the unit tests: `sound.test.ts`'s R318 case lists every kind of `ALERT_KINDS`
+  with its cue, and the three new kinds were not on it. Added there with the bell (the case's own rule, extended).
+- The gate, started pinned: green. Unit 2416 of 2416 in 478 files (the history module's importers), the pin of
+  seed 99 as it was, the build, `newsForPlayer1938` 5 of 5.

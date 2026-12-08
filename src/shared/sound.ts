@@ -354,7 +354,8 @@ export function callOfAlerts(alerts: readonly TickerRow[], world: number, told: 
 /**
  * What an alert's own cue is not put before (R318): a strike's blast and the alarm, as they always sound, and the bell of
  * a nation's end. Beside an alert the bell is nearly always the end of the nation the alert is about, or of the played
- * nation itself (its own end is no alert, R281): of 25 such messages at a day a second in two 1938 worlds, 23.
+ * nation itself (its own end was no alert before R323, and is one now with the bell its cue): of 25 such messages at a
+ * day a second in two 1938 worlds, 23.
  */
 export const OVER_ALERT: ReadonlySet<Cue> = new Set<Cue>([...NUCLEAR_CUES, 'death']);
 

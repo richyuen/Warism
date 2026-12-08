@@ -133,6 +133,52 @@ test('the played nation is told of its war, once, and called to it (R318); Show 
   expect(after.called).toBe(before.called);
 });
 
+// ROADMAP R323: the played nation's own end. Before, a player whose nation was annexed, collapsed or destroyed had no
+// alert of it: the ticker's row as any nation's, and the bell with no call.
+test("the played nation's own end is an alert, once, with the call and the bell; Show goes to where its capital was; another's end is none (R323)", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await open(page);
+  const HUN = id('HUN');
+  const alerts = page.getByTestId('player-alert');
+  const heard = (): Promise<{ called: number; asked: string[] }> => page.evaluate(() => ({ called: window.__warsim!.sound.called, asked: [...window.__warsim!.sound.asked] }));
+  await step(page, [{ kind: 'setSetting', key: 'aiEnabled', value: false }, { kind: 'setPlayer', nation: HUN }], 2);
+  await page.waitForTimeout(1000);
+  await expect(alerts).toHaveCount(0);
+  await expect(page.getByTestId('player-label')).toContainText('Playing Hungary');
+  const before = await heard();
+  await step(page, [{ kind: 'annexNation', annexer: GER, target: HUN }], 2);
+  // One alert of the end: the log has "annexed" and then "destroyed" of the same hour.
+  await expect(alerts).toHaveCount(1, { timeout: 10_000 });
+  await expect(alerts.first()).toHaveAttribute('data-kind-name', 'NationAnnexed');
+  await expect(alerts.getByTestId('player-alert-text')).toHaveText('Hungary was annexed by Germany');
+  await page.screenshot({ path: test.info().outputPath('own-end.png') });
+  // The call, and after it the bell of a nation's end.
+  await expect.poll(async () => (await heard()).called).toBe(before.called + 1);
+  const told = await heard();
+  expect(told.asked.slice(before.asked.length)).toEqual(['death']);
+  // Show: to where its capital stood.
+  const row = await page.evaluate(() => {
+    const r = window.__warsim!.hud.playerAlerts.value[0]!.row;
+    return [r.x, r.y];
+  });
+  expect(row.every((v) => Number.isFinite(v) && v > 0), String(row)).toBe(true);
+  await page.evaluate(() => window.__warsim!.view!.showPlace(200, 600));
+  await page.waitForFunction(() => !window.__warsim!.view!.controller.animating, null, { timeout: 20_000 });
+  await alerts.getByTestId('player-alert-show').click();
+  await page.waitForFunction(([x, y]) => {
+    const c = window.__warsim!.view!.controller;
+    return !c.animating && Math.hypot(c.cam.cx - x!, c.cam.cy - y!) < 12;
+  }, row, { timeout: 20_000 });
+  // Another nation's end, with its bell: no alert of the played nation's, and no call.
+  await step(page, [{ kind: 'collapseNation', nation: BRA }], 2);
+  expect(await page.evaluate((n) => window.__warsim!.hud.stats.value!.dead.some((d) => d.id === n), BRA), 'Brazil has ended').toBe(true);
+  await page.waitForFunction((n) => window.__warsim!.sound.asked.length + window.__warsim!.sound.held > n, told.asked.length + (await page.evaluate(() => window.__warsim!.sound.held)), { timeout: 10_000 });
+  await page.waitForTimeout(1000);
+  await expect(alerts).toHaveCount(1);
+  expect((await heard()).called).toBe(before.called + 1);
+});
+
 test('History opens without the tallies, "Reports" lists them, and their kind does; the export has them', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1400, height: 800 });

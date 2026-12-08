@@ -249,8 +249,9 @@ describe('sound cues (PLAN 3.12d)', () => {
     // A loaded game is another world: its rows are its past, whatever their numbers.
     expect(callOfAlerts([row(40, EventKind.CapitalCaptured)], 2, { world: 1, i: 9 })).toEqual({ call: false, cue: null, told: { world: 2, i: 40 } });
     // Each kind of alert has a cue after the call: its event's own; a war joined the war's (its row has none: every nation's would sound).
+    // Its own end (R323) the bell.
     expect(cueOfKind(EventKind.WarJoined)).toBeNull();
-    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town']];
+    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town'], [EventKind.NationAnnexed, 'death'], [EventKind.NationCollapsed, 'death'], [EventKind.NationEliminated, 'death']];
     expect(new Set(cues.map(([k]) => k))).toEqual(new Set(ALERT_KINDS));
     for (const [kind, cue] of cues) {
       expect(cueOfAlert(kind), `kind ${kind}`).toBe(cue);
@@ -260,7 +261,7 @@ describe('sound cues (PLAN 3.12d)', () => {
     expect(callOfAlerts([row(1, EventKind.PeaceSigned), row(2, EventKind.CapitalCaptured), row(3, EventKind.MassingSeen)], 1, { world: 1, i: 0 })).toEqual({ call: true, cue: 'capital', told: { world: 1, i: 3 } });
     // The message's one cue: the alert's own before another nation's louder news. Three it is not put before: a strike's
     // blast and the alarm, as they always sound, and the bell of a nation's end (beside an alert nearly always the end of
-    // the nation the alert is about, or the played nation's own, which is no alert); of the alert's own and such a one
+    // the nation the alert is about, or the played nation's own, an alert itself since R323); of the alert's own and such a one
     // the first of the cues, so its own war is before the bell. With no alert the news's, as ever.
     expect([...OVER_ALERT].sort()).toEqual(['alarm', 'death', 'nuke']);
     expect(cueOfNews('war', 'peace')).toBe('peace');

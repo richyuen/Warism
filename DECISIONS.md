@@ -38,6 +38,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
   the slowest to Max, and it ends in one known state, where Space held ended in either. Half its ticks are heard
   (R321a's gap). The user may change it.
 
+- **Addendum (R323, 8 December 2026): the played nation's own end as an alert. Mine, not in the entry's words:**
+  1. *One alert of an end.* The sim logs an annexation or a collapse and then, in the same hour, the nation
+     "destroyed" (`eliminateNation` ends both). The alert is the first, which says how; the ticker and History keep
+     both rows as they did.
+  2. *No alert to the annexer.* The entry asked for "the nation itself". A nation that annexes another by a peace
+     has the peace's alert; by God's hand it is the player's own act.
+  3. *The words are History's*, as every alert's, and Show goes to the row's place: for these three kinds, which
+     have none of their own, the nation's capital as the columns hold it after its end. Annexed or destroyed that
+     is where it stood; collapsed, the columns have moved it (Poland's on seed 99 some 37 cells from Warsaw, in
+     the land it had). Why a collapse moves it was not traced; the place is in the nation's old land either way.
+  4. *Nothing else on the screen is changed.* Read on the running game (Hungary played, annexed): the alert, the
+     ticker's row, and the bar's label, which turns from "Playing Hungary" to "Playing #13" (a flaw of the label's,
+     older than this item: on ROADMAP's list). No screen of defeat. Whether a played nation's end should end the
+     play, or say more, is the user's to ask for: not in the entry.
+  5. *A nation revived and ended again is told again*: each end is its own row.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

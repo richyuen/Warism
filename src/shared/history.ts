@@ -319,9 +319,11 @@ export const TICKER_ROWS = 5;
 export const TICKER_HOURS = 24 * 30;
 
 /**
- * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b.
+ * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b; of a
+ * nation's end (`END_KINDS`) its own alone (R323).
  */
-export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt]);
+export const END_KINDS: ReadonlySet<number> = new Set<number>([EventKind.NationEliminated, EventKind.NationCollapsed, EventKind.NationAnnexed]);
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, ...END_KINDS]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {

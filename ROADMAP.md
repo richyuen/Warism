@@ -734,7 +734,7 @@ of `soundRender`'s figures, R326 measured after them.
     and `.` held through two repeats go three levels; `timeLapse1938`: held through seven repeats the time-lapse
     plays, the game still paused; `soundUi1938`: held, one go. The three specs 10 of 10; each case red with the
     line out (`timeLapse1938` at its held-Space line in both worlds). A press that is no repeat is as it was.
-- [ ] R323 **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1
+- [x] R323 **The played nation's own end is not one of its alerts** (seen at R318, 8 December 2026; since R281 of 1
   December, in no release yet): `ALERT_KINDS` has its wars, its peace, a capital taken from or by it, an army massing
   on its border and a puppet's revolt, and no annexation, elimination or collapse of the nation itself. A player whose
   nation is annexed at a peace has the peace's alert, and of the end itself the ticker's row as any nation's: no alert
@@ -746,6 +746,20 @@ of `soundRender`'s figures, R326 measured after them.
   the bell then follows the call by `cueOfAlert`). AT: `playerAlert.test.ts`: the played nation annexed, eliminated or
   collapsed is an alert of its own, another nation's is none; `newsForPlayer1938`: the alert in the running game with
   its words and its Show; the pin of seed 99 as it was.
+  - Done: `END_KINDS` (annexed, collapsed, destroyed) in `ALERT_KINDS`, taken by `alertRows` for the nation itself
+    (`a`) alone, and "destroyed" passed over when it follows that nation's annexation or collapse of the same hour
+    (the log has both rows; the alert is one). The words are History's ("Hungary was annexed by Germany"), Show goes
+    to the capital its columns hold after the end (annexed or destroyed where it stood; collapsed, Poland's 37 cells
+    from Warsaw on seed 99, not traced), and the call is followed by the bell (`cueOfAlert`, as it was), with a
+    peace's alert in the same message too. `playerAlert.test.ts`
+    (4; 1 new): each of the three ends one alert of its kind with its words and a place, the log's two rows, none
+    for the annexer, a neighbour or a far nation, none again; red under each of four mutations. `newsForPlayer1938`
+    (5; 1 new): Hungary played and annexed: one alert, its words, one call and the bell after it, Show to its place,
+    and Brazil's collapse after it no alert and no call; red with the second row told. By hand with it:
+    `frontOrders1938`, `music1938`, `sound1938`, `soundNews1938`, `soundUi1938`, 27 of 27. Mine (ADR-1228's
+    addendum): told once of two rows; no alert to an annexer; nothing new on the screen of a nation that has ended
+    (the bar's label turns to "Playing #13": on the list below). The pin of seed 99 as it was (the gate's run);
+    `sound.test.ts`'s table of every alert's cue has the three, the bell.
 - [ ] R324 **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first
   release, PLAN 3.12d, and on every note of the music since R297): `playNotes` gives an oscillator its pitch by
   `setValueAtTime` at its start, and Chromium plays it at an oscillator's default 440 Hz until the next render block,
@@ -814,6 +828,11 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
 
+- **A played nation that has ended is "Playing #13" in the top bar** (seen at R323, 8 December 2026; since the label,
+  PLAN 7.176a, in every release since): Hungary played and annexed, the bar's "Playing Hungary · 0 selected" turns to
+  "Playing #13 · 0 selected", the nation's number for its name, and the game plays on with nothing said but the
+  alert (R323) and the ticker's row. Cost as guessed: small for the name (the dead nations' names are in the
+  statistics message); what a played nation's end should do to the play (a screen, the watching view) is the user's.
 - **Watched, a cut of the director seldom has a fight in view** (measured at R312, 7 December 2026; since
   `release-2026-11-19`, R142's director): in Watch mode at four days a second, two minutes each in a window 1400 px wide
   and on a phone, the view was a cut (up to 3,000 km across) 73 to 95 % of the time, and of that time no formation in

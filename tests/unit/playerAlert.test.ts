@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EventKind } from '../../src/shared/events';
-import { REPORT_KINDS, type TickerRow } from '../../src/shared/history';
+import { END_KINDS, REPORT_KINDS, type TickerRow } from '../../src/shared/history';
+import { callOfAlerts, cueOfAlert, cueOfNews } from '../../src/shared/sound';
 import { nextPlayerAlerts, PLAYER_ALERT_HOURS, PLAYER_ALERT_MIN_MS, PLAYER_ALERTS_MAX } from '../../src/shared/playerAlert';
 import { HISTORY_STRIDE } from '../../src/sim/history';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
+import { eliminateNation } from '../../src/sim/systems/capitals';
 import { historyText } from '../../src/ui/historyText';
 import { alertRows, tickerRows } from '../../src/worker/historyRows';
 import { assets1938 } from '../helpers/earth';
@@ -80,6 +82,60 @@ describe('what the worker tells (R280, R281)', () => {
     const peace = (n: number): number => alertRows(s.world, end, n, name).filter((r) => r.kind === EventKind.PeaceSigned).length;
     expect([peace(GER), peace(POL), peace(BRA)]).toEqual([1, 1, 0]);
     for (const n of called) expect(peace(n), String(n)).toBe(1);
+  });
+
+  // ROADMAP R323: the played nation's own end. Before, it had the peace's or the capital's alert and of the end itself the
+  // ticker's row as any nation's.
+  it('the played nation annexed, collapsed or destroyed: one alert of its own, with its words and a place; none of the end of another', () => {
+    const HUN = nationId('HUN');
+    const ended = (how: 'annexed' | 'collapsed' | 'destroyed', victim: number): { s: Sim; from: number; capital: number[] } => {
+      const s = new Sim({ scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) });
+      s.world.settings.aiEnabled = false;
+      s.step(1);
+      const from = s.world.history.length;
+      const capital = [s.world.nations.cols.capitalX[victim]!, s.world.nations.cols.capitalY[victim]!];
+      if (how === 'annexed') s.command({ kind: 'annexNation', annexer: GER, target: victim });
+      else if (how === 'collapsed') s.command({ kind: 'collapseNation', nation: victim });
+      else eliminateNation(s.world, victim);
+      s.step(2);
+      expect(s.world.nations.cols.living[victim], how).toBe(0);
+      return { s, from, capital };
+    };
+    const cases = [
+      ['annexed', HUN, EventKind.NationAnnexed, /^N\d+ was annexed by n\d+$/],
+      ['collapsed', POL, EventKind.NationCollapsed, /^N\d+ collapsed$/],
+      ['destroyed', POL, EventKind.NationEliminated, /^N\d+ was destroyed$/],
+    ] as const;
+    for (const [how, victim, kind, words] of cases) {
+      const { s, from, capital } = ended(how, victim);
+      const mine = alertRows(s.world, from, victim, name);
+      // One alert of the end: an annexation and a collapse are followed by "destroyed" in the log, told once.
+      expect(mine.map((r) => r.kind), how).toEqual([kind]);
+      const r = mine[0]!;
+      expect(r.a, how).toBe(victim);
+      expect(historyText(r), how).toMatch(words);
+      // Its Show has a place: the capital the nation's columns hold after its end. Annexed or destroyed, where it stood;
+      // collapsed, the columns have moved it (37 cells on this seed), still in the land it had.
+      if (how === 'collapsed') expect(Math.hypot(r.x - capital[0]!, r.y - capital[1]!), how).toBeLessThan(60);
+      else expect([r.x, r.y], how).toEqual(capital);
+      expect([r.x, r.y], how).toEqual([s.world.nations.cols.capitalX[victim], s.world.nations.cols.capitalY[victim]]);
+      // The log has the second row all the same, and the ticker both.
+      const logged: number[] = [];
+      for (let i = from * HISTORY_STRIDE; i < s.world.history.rows.length; i += HISTORY_STRIDE) if (END_KINDS.has(s.world.history.rows[i + 1]!)) logged.push(s.world.history.rows[i + 1]!);
+      expect(logged, how).toEqual(kind === EventKind.NationEliminated ? [kind] : [kind, EventKind.NationEliminated]);
+      // Another nation's end is no alert: not the annexer's, not a neighbour's, not a nation's far away.
+      for (const n of [GER, FRA, BRA].filter((x) => x !== victim)) expect(alertRows(s.world, from, n, name), `${how}, ${n}`).toEqual([]);
+      // Told once: from the next row on nothing.
+      expect(alertRows(s.world, s.world.history.length, victim, name)).toEqual([]);
+    }
+    // The bell is the alert's cue, after the call (R318): alone, and with the peace that ended it in the same message
+    // (the entry's case: annexed at a peace, the peace's bells were what followed the call).
+    for (const [, , kind] of cases) {
+      expect(cueOfAlert(kind)).toBe('death');
+      const told = callOfAlerts([{ ...row(7, 5), kind: EventKind.PeaceSigned }, { ...row(8, 5), kind }], 1, { world: 1, i: 6 });
+      expect([told.call, told.cue]).toEqual([true, 'death']);
+      expect(cueOfNews('peace', told.cue)).toBe('death');
+    }
   });
 
   it('a month of war: no tally in the ticker while it has a headline; with none, the tallies', () => {

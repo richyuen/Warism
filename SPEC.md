@@ -2324,7 +2324,10 @@ builds).
   why: ally or guarantor), its peace, its war's end, a capital taken from or by it, an army massing on its border, a puppet's revolt
   (`ALERT_KINDS`, `alertRows`: the worker's `nationStats.alerts`, rows since its last message, none after a load). Each once, with Show (a war: the player's part
   of it, as its banner's name), Pause and ×; at most PLAYER_ALERTS_MAX (3); one goes when PLAYER_ALERT_HOURS (240) old and shown PLAYER_ALERT_MIN_MS (10 s).
-  Each is heard too: a call before its cue (Sound, below; R318).
+  Each is heard too: a call before its cue (Sound, below; R318). Its own end too (R323, `END_KINDS`): annexed,
+  collapsed or destroyed, of the nation itself alone and told once (an annexation and a collapse are followed in the
+  log by "destroyed" in the same hour); Show goes to the capital its columns hold after the end (where it stood;
+  after a collapse the columns have moved it within its land), and the cue is the bell.
 - **Keys:** arrows or WASD pan; E, =, numpad + zoom in, Q, −, numpad − out; space pauses, `.` and `,`
   change speed (kept, `warsim.speedLevel`, `warsim.paused`); 1–9 and 0 pick map modes; Escape closes the
   menu, the diplomacy toggle, placing, the selection, then the nearest panel; Ctrl+A selects the played

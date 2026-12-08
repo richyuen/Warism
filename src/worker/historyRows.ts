@@ -35,7 +35,7 @@
  * Albania ended: Albania is now a puppet of Italy").
  */
 import { EventKind, JoinedBy, PEACE_BY_TRACK_END, TrackEnd } from '../shared/events';
-import { DIRECTOR_KINDS, ALERT_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
+import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
@@ -460,6 +460,14 @@ function calledInto(rows: readonly number[], i: number, n: number): boolean {
   return false;
 }
 
+/** Whether the row at `i`, a nation destroyed, follows that nation's annexation or collapse of the same hour. */
+function endedHow(rows: ArrayLike<number>, i: number): boolean {
+  for (let k = i - HISTORY_STRIDE; k >= 0 && rows[k] === rows[i]; k -= HISTORY_STRIDE) {
+    if ((rows[k + 1] === EventKind.NationAnnexed || rows[k + 1] === EventKind.NationCollapsed) && rows[k + 2] === rows[i + 2]) return true;
+  }
+  return false;
+}
+
 /** The alerts of nation `player` (ROADMAP R281): the rows of ALERT_KINDS that name it, from row `from` of the log, the last DIRECTOR_ROWS. */
 export function alertRows(world: World, from: number, player: number, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
   if (player === 0) return [];
@@ -469,8 +477,11 @@ export function alertRows(world: World, from: number, player: number, nationName
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
     if (!ALERT_KINDS.has(rows[i + 1]!)) continue;
     const [a, b] = [rows[i + 2]!, rows[i + 3]!];
-    // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's.
-    if (rows[i + 1] === EventKind.WarJoined ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
+    // An end is told once (R323): an annexation and a collapse are each followed in their hour by the nation "destroyed".
+    if (rows[i + 1] === EventKind.NationEliminated && endedHow(rows, i)) continue;
+    // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's;
+    // of a nation's end its own, not that of one it annexed (R323).
+    if (rows[i + 1] === EventKind.WarJoined || END_KINDS.has(rows[i + 1]!) ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
   }
   return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
 }
