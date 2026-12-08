@@ -2426,6 +2426,14 @@ builds).
   at 96 bpm, timpani, a snare's roll, brass swells, high strings holding the chords (R306)), each phrase's notes from a hash
   of its number. The crisis's heartbeat and the war's timpani are on one beat (R313, ADR-1225 (8); `MUSIC_BEAT`, 1.25 s, a
   half note of the war's): a phrase of the crisis is ten beats (12.5 s), of the war eight, and the layers begin together.
+  The war's phrases vary (R314, ADR-1225's addendum; `warPlan`): each two are four chords of D minor ending on its dominant,
+  one of four progressions that begin at home and one of four that begin away by turns, so no pair is the pair before; the
+  strings' bar is one of four figures; a phrase is a section (`warSection`: the strings alone over the basses' held D, with
+  the timpani, or in full with the brass and the snare; never the strings alone twice running); the timpani strike one of
+  four figures of the beats, each stroke on the beat. From tension 0.75 to 1 (`warWeight`) the phrases are fuller, a
+  heavier one the lighter one and more: up to three fifths of the phrases with the timpani are played in full (`WAR_FILLED`),
+  in full the brass swells on both chords and the snare rolls into every bar, the violas accent the bars, the chords are
+  held an octave higher.
   They play together, each at
   its level of the world's tension *t* (`layerLevels`: peace 1 − 1.6 t, crisis 1 − 2.2 |t − ½|, war (t − 0.4) / 0.6, gliding):
   the share of the living nations' land held by nations at war (fought or not), over `TENSION_FULL` (0.6), eased over

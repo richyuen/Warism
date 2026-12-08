@@ -83,6 +83,55 @@ from AoC are tagged **[AoC-DEVIATION]**.
   every beat now carries both strokes, so between tension 0.55 and 0.84 the mix's peak is the same on every beat (0.45
   to 0.49 at full volume at 0.6 and 0.7) where it came and went with the drift (0.27 to 0.44); its loudness is the same
   (0.0495 RMS at 0.7 before and after), and the crisis alone 3 % quieter (0.0573 for 0.0591: 4 % fewer heartbeats).
+- **Addendum (R314, 8 December 2026): the war's music as built.** Inside ADR-1220: no tune, no file, every choice from
+  the hash of the phrase's number, so the same phrase is the same notes.
+  - Each two phrases are four chords of D minor's (D minor, B flat, G minor, A, C, F), two bars each, ending on the
+    dominant: eight progressions, four that begin at home and four that begin away. A pair of an even number takes one
+    of the first four, the next one of the others: that no pair is the pair before is by the rule, not by the hash's
+    luck (tested over 600 pairs at three weights). A second phrase of a pair can still be the phrase two before it: 7
+    to 9 times in 2,000, where every phrase was.
+  - The strings' bar is one of four figures of the chord's root, fifth and octave, a pair long. The timpani strike one
+    of four figures of the phrase's eight beats, every bar's first beat in each: with the bars' first beats alone a
+    phrase was a fifth quieter than the rest.
+  - A phrase is a section by its own hash: the strings alone (19 % of the phrases), with the timpani (41 %), in full
+    with the brass and the snare (40 %); never the strings alone twice running. That is the war up to tension 0.75. At
+    its height (tension 1, as the replay's world war is watched: where the loop was heard) the weight plays three
+    fifths of the phrases with the timpani in full: 19.0, 16.6 and 64.4 %.
+  - **Not in the item's words: a held bass under the strings alone.** The timpani are six sevenths of the war's
+    loudness (the whole 0.0716 RMS, the strings and the high strings without them 0.0168): a phrase without them would
+    be a quarter as loud as its neighbours, under R305's bar and outside the item's own factor of 1.5. Under the
+    strings alone the basses hold the tonic (D3 whatever the chord, as the crisis's drone holds D: two sawtooths under
+    a lowpass of 380 Hz and a sine, bowed anew at the second chord), and the high strings hold at 0.022 where the full
+    section has R306's 0.014. The sine is at D3 and not an octave under: at 73 Hz it took a phone's shaper from the
+    strings. The user has it in a sample by itself, on a desk and as a phone gives it, and may have it quieter, on the
+    chord's root, or have no such section.
+  - R313's rule restated, and its test's war half with it (a test goes with the feature it tests). The heartbeat is on
+    every beat as it was; every stroke of the timpani that sounds is on a beat, and a phrase of the strings alone has
+    none. R313's AT said "every timpani stroke … on a multiple of 1.25 s"; its test asked a stroke on every beat,
+    which this item's "the timpani's figure varied" ends.
+  - The weight (`warWeight`: 0 up to tension 0.75, 1 at 1; a phrase has the weight of the moment it is made, 0.8 s
+    before it sounds) only adds notes, so a heavier phrase is the lighter one and more (tested note by note): the
+    phrases with the timpani are played in full, three fifths of the weight of them (`WAR_FILLED`: with all of them in
+    full the war at its height had two sections, the strings alone and in full; the user may move it); in full the
+    brass swells on the second chord too (from a weight of 0.6) and the snare rolls into every bar (0.8); the violas
+    accent each bar's first two eighths (0.45); the chords are held an octave higher (0.3); each a tenth earlier or
+    later from phrase to phrase. With a nation played and its war fought the weight is the share of its men on its
+    land fronts, or twice the world's tension less one where that is more (R298's 0.75 + 0.25 × the share over R304's
+    floor: in a world war it is 1 whatever the share).
+  - **What bounds the weight: R298's bar,** above 300 Hz a phone's music twice a desk's. A phone gets the low part by
+    its harmonics, and what is added above 300 Hz is the same on both, so the share falls. First built with the chords
+    an octave higher in every section: at a gain of 0.022 the bar read 1.99 at tension 1 (R298's test red); at 0.016
+    it passed where that test reads (2.19, phrases 0 and 1) and failed elsewhere, under 2 on 16 of 95 stretches of two
+    phrases and 1.75 on a phrase with the timpani. A bar kept by where its test happens to read is not kept. As built,
+    a phrase with the timpani takes no octave above, and the violas only when it is in full (the brass brings a phone
+    as much as a desk); the octave above is at 0.009. Over 96 phrases at weights 0 and 1 the share is 2.09 or more on
+    every phrase and 2.13 or more on every two running, and the new render test holds the first phrase of each section
+    to it at three weights (2.15 to 2.50 there). So the weight is heard where the timpani are (above 300 Hz on a desk
+    0.0162 to 0.0250 on phrase 1, in full 0.0222 to 0.0278 on phrase 0) and hardly in the strings alone (0.0200 to
+    0.0204). At tension 1 R298's own test reads 2.15 where the loop read 2.36: the war has more top on a desk. The
+    bar's change is part of the user's yes to R310b ((7) above): the weight's top could be raised then.
+  - The bench's `--music` plays the fullest phrases whatever the world's tension (`Sound.musicFullness`): 132 notes a
+    phrase at most and 115 on average (88 unweighted), where the loop had 98.
 
 ## ADR-1224 · 2026-12-06 · accepted (the user's decision) · R307, R308: three volumes, the event sounds a switch, one way to the main menu
 

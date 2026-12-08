@@ -552,3 +552,34 @@
 - What the ear gets beside the end of the drift: every beat carries both strokes. Rendered 64 s at tension 0.6 and 0.7,
   the loudness is the same (0.0495 RMS at 0.7), the peak 0.45 to 0.49 in every 10 s where it was 0.27 to 0.44 as the
   two met and parted. The user's sample: 32 s before and 32 s after at tension 0.7.
+
+## 2026-12-08 — R314: the war's music varies (ADR-1225's addendum)
+
+- The war's phrase *k* + 2 was phrase *k* note for note: one loop of 20 s. Now every phrase is made from the hash of
+  its number (`warPlan`): each two phrases four chords of D minor ending on the dominant, one of four progressions
+  begun at home and one of four begun away by turns, so no pair is the pair before by the rule; one of four figures
+  for the strings' bar; a section a phrase (the strings alone, with the timpani, in full with the brass and the snare;
+  never the strings alone twice); one of four figures for the timpani's beats. From tension 0.75 to 1 (`warWeight`) a
+  phrase is fuller, the lighter one and more notes.
+- Two things the item's words did not say, both in the ADR's addendum. A held D under the strings alone: the timpani
+  were six sevenths of the war's loudness, and a phrase without them was a quarter as loud as its neighbours. And the
+  weight's top is bounded by R298's bar (a phone's music twice a desk's above 300 Hz): the first build, an octave above
+  in every section, passed that test at 0.016 only where it reads and failed on 16 of 95 stretches of two phrases
+  elsewhere. Rebuilt so that the weight brings the brass and the snare to the phrases with the timpani and no octave
+  above there: 2.09 or more on every phrase of 96 at weights 0 and 1, and the new render test holds each section's
+  first phrase to it. Three fifths of them at the full weight, not all: the advisor's note that at tension 1, where
+  the loop was heard, every phrase with the timpani in full left two sections; now 19.0, 16.6 and 64.4 %.
+- `tests/unit/music.test.ts` (17; 7 new, R313's two restated to "every stroke that sounds is on a beat", the
+  heartbeat's half as it was). On HEAD's notes phrase 2 is phrase 0: the new first test is red there by what it asks.
+- `tests/e2e/soundRender.spec.ts`: a new test (each section alone at weights 0, ½ and 1 on a desk, at the first
+  volumes and on a phone; four windows of 30 s at weights 0 and 1), and R310a's low cues also over the strings alone
+  (99 to 101 %). By hand with `music1938` and `soundNews1938`: 26 of 26. The war alone is 0.0657 RMS for the loop's
+  0.0717 (fewer timpani strokes), the mix at tension 1 0.0707, the three mixes within 1.20 (bar 2).
+- `npm run bench -- G --music`, the fullest phrases pinned (`Sound.musicFullness`, 132 notes a phrase at most): T0
+  404.0 fps, T2 155.3 (budgets 60 and 30), PASS. Its record files were put back: the kept record is the release's.
+- The music page (`tools/musicPage`): the War record's fullness follows the tension lever (pressed and moved by hand:
+  60 % at a tension of 90 %, no error).
+- The advisor before the commit: nothing in the notes; the main sample at the weight the loop was heard at (tension
+  1), the strings-alone sample cut to its own phrase, the played nation's weight stated with R304's floor.
+- The user's samples (sent): the loop and then 90 s of the new phrases at tension 1; three phrases at tension 0.75
+  and the same at 1; a phrase of the strings alone on a desk and as a phone gives it; tension 0.7 before and after.

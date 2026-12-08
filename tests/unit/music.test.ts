@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_DUCK } from '../../src/app/music';
 import { Sound, type SoundContext } from '../../src/app/sound';
-import { easeTension, layerLevels, MUSIC_BEAT, MUSIC_LAYERS, musicPhrase, PHRASE_SECONDS, playerTension, TENSION_FULL, TENSION_HOURS, tensionOf, type MusicLayer } from '../../src/shared/music';
+import {
+  easeTension,
+  layerLevels,
+  MUSIC_BEAT,
+  MUSIC_LAYERS,
+  musicPhrase,
+  PHRASE_SECONDS,
+  playerTension,
+  TENSION_FULL,
+  TENSION_HOURS,
+  tensionOf,
+  WAR_FILLED,
+  WAR_FULL_FROM,
+  warPlan,
+  warSection,
+  warWeight,
+  type MusicLayer,
+} from '../../src/shared/music';
 import type { Note } from '../../src/shared/sound';
 
 // ROADMAP R297 (ADR-1220): the music's notes, its mix by the world's tension, and its switch. No audio runs in Node: the
@@ -68,6 +85,9 @@ type N = ReturnType<typeof nation>;
 type Wr = ReturnType<typeof war>;
 const stats = (nations: N[], wars: Wr[], tick: number, world: number, player = 0, fronts: { mine: number }[] = []) => ({ nations, wars, tick, world, player, fronts });
 
+const heart = (n: { hz: number; to?: number | null }): boolean => n.hz === 90 && n.to === 45;
+const timpani = (n: { hz: number; to?: number | null }): boolean => n.to !== undefined && n.to !== null && Math.abs(n.hz / n.to - 1.06) < 1e-9;
+
 describe('music (ROADMAP R297)', () => {
   it('peace alone at 0, crisis at its fullest at a half, war alone at 1', () => {
     expect(layerLevels(0)).toEqual({ peace: 1, crisis: 0, war: 0 });
@@ -121,23 +141,35 @@ describe('music (ROADMAP R297)', () => {
 
   // ROADMAP R313 (ADR-1225 (8)): the crisis's heartbeat and the war's timpani on one beat. They were 1.2 and 1.25 s apart,
   // and between tension 0.55 and 0.84, where both sound, they drifted through each other every 30 s.
-  const heart = (n: { hz: number; to?: number | null }): boolean => n.hz === 90 && n.to === 45;
-  const timpani = (n: { hz: number; to?: number | null }): boolean => n.to !== undefined && n.to !== null && Math.abs(n.hz / n.to - 1.06) < 1e-9;
-
-  it("every heartbeat of the crisis and every timpani stroke of the war is on a beat of 1.25 s from the music's start (R313)", () => {
+  // R314: the timpani strike a figure of the beats and in a phrase of the strings alone none (they struck every beat): the
+  // heartbeat is on every beat as it was, and every stroke of the timpani that sounds is on one.
+  it("every heartbeat of the crisis is on a beat of 1.25 s from the music's start, and every timpani stroke of the war (R313)", () => {
     expect(MUSIC_BEAT).toBe(1.25);
     // Twenty phrases of the crisis last as long as twenty-five of the war: 250 s, 200 beats.
     expect(PHRASE_SECONDS.crisis).toBe(12.5);
     expect(20 * PHRASE_SECONDS.crisis).toBe(25 * PHRASE_SECONDS.war);
-    const beats = (layer: MusicLayer, phrases: number, is: (n: Note) => boolean): number[] => {
+    const beats = (layer: MusicLayer, phrases: number, is: (n: Note) => boolean, weight = 0): number[] => {
       const at: number[] = [];
-      for (let k = 0; k < phrases; k++) for (const n of musicPhrase(layer, k)) if (is(n)) at.push((k * PHRASE_SECONDS[layer] + n.at) / MUSIC_BEAT);
+      for (let k = 0; k < phrases; k++) for (const n of musicPhrase(layer, k, weight)) if (is(n)) at.push((k * PHRASE_SECONDS[layer] + n.at) / MUSIC_BEAT);
       return at.sort((a, b) => a - b);
     };
     const every = Array.from({ length: 200 }, (_, i) => i);
     // Exactly: a beat, a phrase and an eighth are whole in binary.
     expect(beats('crisis', 20, heart)).toEqual(every);
-    expect(beats('war', 25, timpani)).toEqual(every);
+    // The timpani over 400 phrases (3,200 beats): each stroke on a beat and no beat struck twice, more than half the beats
+    // struck, and the same strokes at every weight.
+    const strokes = beats('war', 400, timpani);
+    expect(strokes.every((b) => Number.isInteger(b))).toBe(true);
+    expect(new Set(strokes).size).toBe(strokes.length);
+    expect(strokes.length).toBeGreaterThan(1600);
+    expect(strokes.length).toBeLessThan(3200);
+    for (const weight of [0.5, 1]) expect(beats('war', 400, timpani, weight)).toEqual(strokes);
+    // A phrase with the timpani has every bar's first beat (a phrase is four bars of two beats), struck the harder.
+    for (let k = 0; k < 400; k++) {
+      const struck = musicPhrase('war', k).filter(timpani);
+      if (warSection(k) === 'strings') expect(struck).toEqual([]);
+      else expect(struck.filter((n) => n.gain === 0.55).map((n) => n.at / MUSIC_BEAT)).toEqual([0, 2, 4, 6]);
+    }
     // A heartbeat's second thump follows its first as it did: a heart's own interval, not the beat's.
     const crisis = musicPhrase('crisis', 3);
     const second = crisis.filter((n) => n.hz === 80 && n.to === 42).map((n) => n.at);
@@ -168,23 +200,37 @@ describe('music (ROADMAP R297)', () => {
       const given = made.starts.slice(from);
       return { hearts: given.filter(heart).map((s) => s.at), timpani: given.filter(timpani).map((s) => s.at) };
     };
-    const together = (from: number, seconds: number): number => {
+    // The beats the timpani strike in the war's first `phrases` phrases, counted from the first's start (R314: `warPlan`).
+    const planned = (phrases: number): number[] => {
+      const at: number[] = [];
+      for (let k = 0; k < phrases; k++) warPlan(k).timpani.forEach((on, b) => on === 1 && at.push(k * 8 + b));
+      return at;
+    };
+    const together = (from: number, seconds: number): { first: number; struck: number[] } => {
       const { hearts, timpani: strokesOf } = strokes(from);
       const first = hearts[0]!;
-      // Both from the same moment, a beat apart from then on, one of each on every beat.
-      expect(strokesOf[0]).toBe(first);
+      // The heartbeat from the first moment, one on every beat.
       const whole = Math.floor((seconds - 1) / MUSIC_BEAT);
       expect(hearts.length).toBeGreaterThanOrEqual(whole);
-      for (const [name, at] of [['heartbeat', hearts], ['timpani', strokesOf]] as const) {
-        at.forEach((t, i) => expect((t - first) / MUSIC_BEAT, `${name} ${i}`).toBeCloseTo(i, 6));
-      }
-      expect(Math.abs(hearts.length - strokesOf.length)).toBeLessThanOrEqual(1);
-      return first;
+      hearts.forEach((t, i) => expect((t - first) / MUSIC_BEAT, `heartbeat ${i}`).toBeCloseTo(i, 6));
+      // Each stroke of the timpani with a heartbeat: a whole number of beats from the first, none before it.
+      expect(strokesOf.length).toBeGreaterThan(0);
+      const struck = strokesOf.map((t) => (t - first) / MUSIC_BEAT);
+      struck.forEach((b, i) => expect(Math.abs(b - Math.round(b)), `timpani ${i}`).toBeLessThan(1e-6));
+      const on = struck.map((b) => Math.round(b));
+      expect(Math.min(...on)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...on)).toBeLessThanOrEqual(hearts.length);
+      return { first, struck: on };
     };
     sound.musicOn = true;
     run(70);
-    const first = together(0, 70);
+    const { first, struck } = together(0, 70);
     expect(first).toBeCloseTo(10.05, 9);
+    // From the war's first phrase: the strokes its phrases plan, the first with the first heartbeat (six whole phrases and
+    // what was given of the next).
+    expect(struck.length).toBeGreaterThanOrEqual(planned(6).length);
+    expect(struck).toEqual(planned(9).slice(0, struck.length));
+    expect(struck[0]).toBe(0);
     // Off for an odd while and on again: each layer goes on from its next phrase, all from one moment.
     sound.musicOn = false;
     ctx.currentTime += 3.37;
@@ -192,7 +238,7 @@ describe('music (ROADMAP R297)', () => {
     sound.musicOn = true;
     run(40);
     const again = together(from, 40);
-    expect(again).toBeGreaterThan(first + 70);
+    expect(again.first).toBeGreaterThan(first + 70);
     // Muted and back: the same.
     sound.muted = true;
     ctx.currentTime += 1.11;
@@ -307,5 +353,232 @@ describe('music (ROADMAP R297)', () => {
     expect(sound.tension).toBeGreaterThan(0.95);
     sound.onStats(stats(nations, [], 126 + 365 * 24, 1, 1));
     expect(sound.tension).toBeLessThan(0.01);
+  });
+});
+
+// ROADMAP R314 (ADR-1225 and its addendum): the war's phrases vary. Phrase k + 2 was phrase k note for note, 98 notes: one
+// loop of 20 s. Every choice is from the hash of the phrase's number (ADR-1220 (3)), and the tension's weight only adds.
+describe("the war's phrases (ROADMAP R314)", () => {
+  const WEIGHTS = [0, 0.5, 1] as const;
+  const midi = (hz: number): number => 69 + 12 * Math.log2(hz / 440);
+  const strings = (n: Note): boolean => n.wave === 'sawtooth' && n.dur < 0.3;
+  const brass = (n: Note): boolean => n.wave === 'sawtooth' && n.lpTo === 3000;
+  const snare = (n: Note): boolean => n.wave === 'noise';
+  /** The basses' held D3 under the strings alone: nothing else of the war is that low and that long. */
+  const pedal = (n: Note): boolean => n.dur > 5 && Math.abs(midi(n.hz) - 50) < 0.06;
+  const held = (n: Note): boolean => n.wave === 'sawtooth' && n.dur > 5 && !pedal(n);
+
+  it('no phrase is the phrase before and no pair of phrases the pair before, at any weight; of the first 64 phrases 24 or more are distinct', () => {
+    for (const weight of WEIGHTS) {
+      const phrases = Array.from({ length: 1200 }, (_, k) => JSON.stringify(musicPhrase('war', k, weight)));
+      const pairs = Array.from({ length: 600 }, (_, p) => phrases[2 * p]! + phrases[2 * p + 1]!);
+      for (let k = 1; k < phrases.length; k++) expect(phrases[k] === phrases[k - 1], `phrases ${k - 1} and ${k} at weight ${weight}`).toBe(false);
+      for (let p = 1; p < pairs.length; p++) expect(pairs[p] === pairs[p - 1], `pairs ${p - 1} and ${p} at weight ${weight}`).toBe(false);
+      expect(new Set(phrases.slice(0, 64)).size).toBeGreaterThanOrEqual(24);
+      expect(new Set(pairs.slice(0, 32)).size).toBeGreaterThanOrEqual(24);
+      // The loop that was: every phrase the one two before it. Now few are (a second phrase of a pair can be).
+      let looped = 0;
+      for (let k = 2; k < phrases.length; k++) if (phrases[k] === phrases[k - 2]) looped++;
+      expect(looped).toBeLessThan(phrases.length / 50);
+    }
+  });
+
+  it('a phrase is the same notes for the same number and weight; a heavier one is the lighter one and more notes; 140 notes at most', () => {
+    const count = { light: 0, heavy: 0 };
+    for (let k = 0; k < 300; k++) {
+      let lighter: string[] | null = null;
+      for (const weight of [0, 0.25, 0.5, 0.75, 1]) {
+        const notes = musicPhrase('war', k, weight);
+        expect(notes).toEqual(musicPhrase('war', k, weight));
+        expect(notes.length).toBeLessThanOrEqual(140);
+        for (const n of notes) {
+          expect(n.at).toBeGreaterThanOrEqual(0);
+          expect(n.at).toBeLessThan(PHRASE_SECONDS.war);
+          expect(n.dur).toBeGreaterThan(0);
+          expect(n.gain).toBeGreaterThan(0);
+          if (n.release !== undefined) expect(n.release + (n.attack ?? 0)).toBeLessThanOrEqual(n.dur);
+        }
+        // Every note of the lighter phrase is in this one, as often.
+        const now = notes.map((n) => JSON.stringify(n));
+        if (lighter) {
+          const left = new Map<string, number>();
+          for (const n of now) left.set(n, (left.get(n) ?? 0) + 1);
+          for (const n of lighter) {
+            const has = left.get(n) ?? 0;
+            expect(has, `phrase ${k} at weight ${weight}: ${n}`).toBeGreaterThan(0);
+            left.set(n, has - 1);
+          }
+        }
+        lighter = now;
+      }
+      const light = musicPhrase('war', k, 0).length;
+      const heavy = musicPhrase('war', k, 1).length;
+      // At the full weight a phrase has all the weight gives its section, 20 notes or more: the strings alone the
+      // violas' accents (8) and the chords held an octave higher (12), a phrase in full those and more. A phrase with the
+      // timpani has the brass and the snare, or it is as it was (two fifths of them: the test of the sections).
+      if (warSection(k) === 'timpani') expect(heavy === light || heavy >= light + 20, `phrase ${k}: ${light} and ${heavy} notes`).toBe(true);
+      else expect(heavy).toBeGreaterThanOrEqual(light + 20);
+      count.light += light;
+      count.heavy += heavy;
+    }
+    expect(count.heavy / 300).toBeGreaterThan(count.light / 300 + 20);
+    // Unweighted a phrase is as it was at most (R297's 98 notes), and a call with no weight is the unweighted phrase.
+    expect(musicPhrase('war', 5)).toEqual(musicPhrase('war', 5, 0));
+    expect(musicPhrase('war', 5, 0.19)).toEqual(musicPhrase('war', 5, 0));
+  });
+
+  it('a phrase is a section: the strings alone over the held D, with the timpani, or in full with the brass and the snare; never the strings alone twice', () => {
+    const count = { strings: 0, timpani: 0, full: 0 };
+    // Of the phrases with the timpani, how many the weight plays in full.
+    const filled = new Map<number, number>(WEIGHTS.map((w) => [w, 0]));
+    let withTimpani = 0;
+    for (let k = 0; k < 3000; k++) {
+      const section = warSection(k);
+      count[section]++;
+      expect(warPlan(k).section).toBe(section);
+      if (k > 0 && section === 'strings') expect(warSection(k - 1), `phrases ${k - 1} and ${k}`).not.toBe('strings');
+      if (k >= 300) continue;
+      for (const weight of WEIGHTS) {
+        const notes = musicPhrase('war', k, weight);
+        const what = `phrase ${k} (${section}) at weight ${weight}`;
+        // The strings play every eighth in every section, the high strings hold every chord.
+        expect(notes.filter(strings).length, what).toBeGreaterThanOrEqual(64);
+        expect(notes.filter(held).length, what).toBeGreaterThanOrEqual(12);
+        expect(notes.some(timpani), what).toBe(section !== 'strings');
+        // The brass and the snare go together: the full section's, and with the weight a phrase with the timpani takes
+        // them (below); the strings alone never.
+        expect(notes.some(snare), what).toBe(notes.some(brass));
+        if (section !== 'timpani') expect(notes.some(brass), what).toBe(section === 'full');
+        else if (notes.some(brass)) filled.set(weight, filled.get(weight)! + 1);
+        // The held D: two sawtooths and a sine at each of the phrase's two chords, begun with the chord.
+        const low = notes.filter(pedal);
+        expect(low.length, what).toBe(section === 'strings' ? 6 : 0);
+        expect(new Set(low.map((n) => n.at)), what).toEqual(new Set(section === 'strings' ? [0, PHRASE_SECONDS.war / 2] : []));
+      }
+      if (section === 'timpani') withTimpani++;
+    }
+    // Unweighted no phrase with the timpani is in full; at the full weight three fifths of them, the rest as they were
+    // (the war at its height keeps its three sections); at half the weight half as many.
+    expect(withTimpani).toBeGreaterThan(100);
+    expect(WAR_FILLED).toBe(0.6);
+    expect(filled.get(0)).toBe(0);
+    expect(filled.get(1)! / withTimpani).toBeGreaterThan(0.45);
+    expect(filled.get(1)! / withTimpani).toBeLessThan(0.75);
+    expect(filled.get(0.5)! / withTimpani).toBeGreaterThan(0.17);
+    expect(filled.get(0.5)! / withTimpani).toBeLessThan(0.43);
+    expect(filled.get(0.5)!).toBeLessThan(filled.get(1)!);
+    // Each a real share of the phrases: the strings alone a sixth to a quarter, the other two a third or more each.
+    expect(count.strings / 3000).toBeGreaterThan(1 / 6);
+    expect(count.strings / 3000).toBeLessThan(1 / 4);
+    expect(count.timpani / 3000).toBeGreaterThan(1 / 3);
+    expect(count.full / 3000).toBeGreaterThan(1 / 3);
+  });
+
+  it('each two phrases are four chords that end on the dominant, begun at home and away by turns; every progression, figure and stroke pattern is heard', () => {
+    const progressions = new Set<string>();
+    const figures = new Set<string>();
+    const strokes = new Set<string>();
+    for (let p = 0; p < 300; p++) {
+      const a = warPlan(2 * p);
+      const b = warPlan(2 * p + 1);
+      const roots = [...a.chords, ...b.chords].map((c) => c.root);
+      // D minor's dominant (A) last; a pair of an even number begins on D, the next does not: no pair is the pair before.
+      expect(roots[3]).toBe(33);
+      expect(roots[0] === 38, `pair ${p}: ${roots.join(' ')}`).toBe(p % 2 === 0);
+      expect(roots.slice(0, 3)).not.toContain(33);
+      // The strings' figure is the pair's.
+      expect(a.figure).toEqual(b.figure);
+      expect(a.figure.every((x) => x === 0 || x === 7 || x === 12)).toBe(true);
+      progressions.add(roots.join(' '));
+      figures.add(a.figure.join(' '));
+      strokes.add(a.timpani.join(''));
+      strokes.add(b.timpani.join(''));
+    }
+    expect(progressions.size).toBe(8);
+    expect(figures.size).toBe(4);
+    // Four figures of the beats, and none (the strings alone).
+    expect(strokes.size).toBe(5);
+    expect(strokes).toContain('00000000');
+    expect(strokes).toContain('11111111');
+  });
+
+  it("no written melody: every string plays its chord's root, fifth or octave, and what is held is of the chord or the tonic, at every weight", () => {
+    for (let k = 0; k < 300; k++) {
+      const plan = warPlan(k);
+      for (const weight of WEIGHTS) {
+        for (const n of musicPhrase('war', k, weight)) {
+          if (n.wave === 'noise' || timpani(n)) continue;
+          const chord = plan.chords[n.at < PHRASE_SECONDS.war / 2 ? 0 : 1];
+          const what = `phrase ${k} at weight ${weight}: ${n.hz.toFixed(2)} Hz at ${n.at}`;
+          if (strings(n)) {
+            const over = midi(n.hz) - chord.root;
+            expect(Math.abs(over - Math.round(over)), what).toBeLessThan(1e-6);
+            expect([0, 7], what).toContain(Math.round(over) % 12);
+            expect(Math.round(over), what).toBeGreaterThanOrEqual(0);
+            expect(Math.round(over), what).toBeLessThanOrEqual(36);
+          } else if (pedal(n)) {
+            expect(n.hz, what).toBeLessThan(150);
+          } else {
+            // The brass and the high strings: a note of the chord's triad in some octave, a few cents off it (a pair detuned).
+            const near = chord.triad.map((m) => {
+              const d = (((midi(n.hz) - m) % 12) + 12) % 12;
+              return Math.min(d, 12 - d);
+            });
+            expect(Math.min(...near), what).toBeLessThan(0.09);
+          }
+        }
+      }
+    }
+    // The first phrase unweighted: 64 strings (the basses and their octave on every eighth), begun at home on D minor.
+    const first = musicPhrase('war', 0).filter(strings);
+    expect(first.length).toBe(64);
+    expect(warPlan(0).chords.map((c) => c.root)[0]).toBe(38);
+  });
+
+  it('the sections fill from tension 0.75 to 1', () => {
+    expect(WAR_FULL_FROM).toBe(0.75);
+    expect(warWeight(0)).toBe(0);
+    expect(warWeight(0.75)).toBe(0);
+    expect(warWeight(0.875)).toBe(0.5);
+    expect(warWeight(1)).toBe(1);
+    expect(warWeight(1.5)).toBe(1);
+    // The weight brings each thing in once: more notes at each step from 0 to 1, over many phrases.
+    const notes = (weight: number): number => {
+      let n = 0;
+      for (let k = 0; k < 200; k++) n += musicPhrase('war', k, weight).length;
+      return n;
+    };
+    const steps = [0, 0.2, 0.4, 0.6, 0.8, 1].map(notes);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!, `weight ${i / 5}`).toBeGreaterThan(steps[i - 1]!);
+  });
+
+  it("as the game plays it a phrase has the weight of the tension it is made at; a fullness set is taken whatever the tension", () => {
+    // 40 s of the music at one tension (a world's first statistics set it at once): how many notes reached the context.
+    const played = (atWar: number, fullness: number | null = null): number => {
+      const { ctx } = fakeContext();
+      const sound = new Sound(() => ctx);
+      sound.unlock();
+      if (fullness !== null) sound.musicFullness = fullness;
+      // Nations 1 and 2 at war hold `atWar` of the land: a tension of that over TENSION_FULL.
+      sound.onStats(stats([nation(1, atWar / 2), nation(2, atWar / 2), nation(3, 1 - atWar)], [war([1], [2])], 100, 1));
+      sound.musicOn = true;
+      for (let t = 0; t < 40; t += 0.2) {
+        ctx.currentTime += 0.2;
+        sound.musicOn = true;
+      }
+      expect(sound.tension).toBeCloseTo(Math.min(1, atWar / TENSION_FULL), 9);
+      sound.musicOn = false;
+      return sound.musicNotes;
+    };
+    // All three layers are scheduled at every tension (their faders mix them): the notes differ by the war's weight alone.
+    const light = played(0);
+    expect(played(0.75 * TENSION_FULL)).toBe(light);
+    const half = played(0.875 * TENSION_FULL);
+    const full = played(TENSION_FULL);
+    expect(half).toBeGreaterThan(light);
+    expect(full).toBeGreaterThan(half);
+    // The bench's: the fullest phrases in a world at peace; and none of the weight in a world at war.
+    expect(played(0, 1)).toBe(full);
+    expect(played(TENSION_FULL, 0)).toBe(light);
   });
 });

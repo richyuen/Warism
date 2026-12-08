@@ -1,14 +1,14 @@
 // The music page (tools/musicPage, R309): the game's own music code played in a page of its own; `build.ts` bundles this.
 import { makeBus, MASTER, playNotes, type Bus } from '../../src/app/sound';
 import { Music } from '../../src/app/music';
-import { layerLevels, type MusicLayer } from '../../src/shared/music';
+import { layerLevels, warWeight, type MusicLayer } from '../../src/shared/music';
 import { CUE_NOTES, CUE_WET, notesSeconds, type Cue } from '../../src/shared/sound';
 
 type Rec = 'peace' | 'crisis' | 'war' | 'adaptive';
 const RECS: { id: Rec; name: string; text: string }[] = [
   { id: 'peace', name: 'Peace', text: 'Slow chords in D major with stray bells. What a world at peace hears.' },
   { id: 'crisis', name: 'Crisis', text: 'A low drone, a heartbeat, high tones that beat. A world close to war, or a war not yet fought.' },
-  { id: 'war', name: 'War', text: 'Low strings in eighths at 96 bpm, timpani, a snare roll, brass, and high strings holding the chords (R306).' },
+  { id: 'war', name: 'War', text: 'Low strings in eighths at 96 bpm, phrase by phrase alone over a held bass, with timpani, or in full with a snare roll and brass; no two phrases running alike (R314). Fuller with the tension lever above 75 %.' },
   { id: 'adaptive', name: 'Following the world', text: 'All three mixed by the tension lever, as the game mixes them.' },
 ];
 
@@ -41,7 +41,7 @@ async function boot(): Promise<void> {
 function start(r: Rec): void {
   playing = r;
   if (r === 'adaptive') music.setTension(range('tension'), true);
-  else music.setLevels(solo(r));
+  else music.setLevels(solo(r), warWeight(range('tension')));
   music.step(true, true);
   render();
 }
@@ -64,13 +64,19 @@ function render(): void {
   ).join('');
   const r = RECS.find((x) => x.id === playing);
   $('nowName').textContent = r ? r.name : 'nothing';
-  $('nowNote').textContent = playing === 'adaptive' ? mixText() : r ? 'Plays until stopped' : 'Press a record to start';
+  $('nowNote').textContent = playing === 'adaptive' ? mixText() : playing === 'war' ? fullText() : r ? 'Plays until stopped' : 'Press a record to start';
   ($('stop') as HTMLButtonElement).disabled = !playing;
 }
 
 function mixText(): string {
   const l = layerLevels(range('tension'));
   return `peace ${Math.round(l.peace * 100)} %, crisis ${Math.round(l.crisis * 100)} %, war ${Math.round(l.war * 100)} %`;
+}
+
+/** The war alone: how full its phrases are made at the tension lever (R314). */
+function fullText(): string {
+  const w = warWeight(range('tension'));
+  return w > 0 ? `Plays until stopped; fullness ${Math.round(w * 100)} %, by the tension lever` : 'Plays until stopped; fuller with the tension lever above 75 %';
 }
 
 const cv = $('scope') as HTMLCanvasElement;
@@ -141,6 +147,7 @@ $('mvol').addEventListener('input', () => {
 $('tension').addEventListener('input', () => {
   $('tensionVal').textContent = `${Math.round(range('tension') * 100)}%`;
   if (playing === 'adaptive') { music.setTension(range('tension')); $('nowNote').textContent = mixText(); }
+  if (playing === 'war') { music.setLevels(solo('war'), warWeight(range('tension'))); $('nowNote').textContent = fullText(); }
 });
 render();
 draw();

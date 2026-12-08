@@ -4,7 +4,7 @@
  * scheduled a little ahead, a few at a time (no frame pays for a whole phrase); off, muted, before the first press or
  * with the page hidden, nothing is scheduled and the faders fall to silence.
  */
-import { layerLevels, MUSIC_LAYERS, MUSIC_WET, musicPhrase, PHRASE_SECONDS, type MusicLayer } from '../shared/music';
+import { layerLevels, MUSIC_LAYERS, MUSIC_WET, musicPhrase, PHRASE_SECONDS, warWeight, type MusicLayer } from '../shared/music';
 import type { Note } from '../shared/sound';
 import { playNotes, type Bus } from './sound';
 
@@ -61,6 +61,10 @@ export class Music {
   private readonly layers: Layer[];
   private running = false;
   private level: Record<MusicLayer, number>;
+  /** How full the war's phrases are made (R314): `warWeight` of the tension, or what `setLevels` is given. A phrase has the weight of the moment it is made. */
+  private weight: number;
+  /** The war's fullness whatever the tension, or null for the tension's (the bench: the cost of the fullest phrases; a render at one weight). */
+  fullness: number | null = null;
   /** How many notes were given to the context (tests). */
   notes = 0;
 
@@ -104,6 +108,7 @@ export class Music {
     room.buffer = bus.room.buffer;
     room.connect(this.channel);
     this.level = layerLevels(tension);
+    this.weight = warWeight(tension);
     this.layers = MUSIC_LAYERS.map((name) => {
       const dry = ctx.createGain();
       const wet = ctx.createGain();
@@ -127,17 +132,24 @@ export class Music {
   /** Sets the layers' levels for tension `t`, gliding there (`now`: at once, for a render). */
   setTension(t: number, now = false): void {
     this.level = layerLevels(t);
+    this.weight = warWeight(t);
     if (this.running) this.fade(now ? 0 : GLIDE);
   }
 
-  /** Sets the layers' levels as given (a render of one layer alone, R297's measure). */
-  setLevels(levels: Record<MusicLayer, number>): void {
+  /** Sets the layers' levels as given (a render of one layer alone, R297's measure), the war's phrases of `weight`. */
+  setLevels(levels: Record<MusicLayer, number>, weight = 0): void {
     this.level = { ...levels };
+    this.weight = weight;
     if (this.running) this.fade(0);
   }
 
   get levels(): Record<MusicLayer, number> {
     return { ...this.level };
+  }
+
+  /** Every layer's next phrase is number `k` (a render from another phrase than the first). */
+  from(k: number): void {
+    for (const l of this.layers) l.k = k;
   }
 
   /** The layers glide to their levels (`tc` 0: set at once). */
@@ -179,7 +191,7 @@ export class Music {
   schedule(phrasesTo: number, notesTo: number): void {
     for (const l of this.layers) {
       while (l.next < phrasesTo) {
-        for (const n of musicPhrase(l.name, l.k)) l.pending.push({ ...n, at: n.at + l.next });
+        for (const n of musicPhrase(l.name, l.k, this.fullness ?? this.weight)) l.pending.push({ ...n, at: n.at + l.next });
         l.pending.sort((a, b) => a.at - b.at);
         l.next += PHRASE_SECONDS[l.name];
         l.k++;

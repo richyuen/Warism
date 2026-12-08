@@ -199,7 +199,9 @@ function judge(m: Measured, budgetFps: number, judged: boolean, ok = true): bool
 /** `--heroes` (PLAN 7.184b3): the world with its 14 heroes (`?heroes=on`). */
 export const HEROES = process.argv.includes('--heroes');
 /** `--music` (ROADMAP R297): the music on and playing (a key pressed to let the page sound) through every stage; without it,
- * off (R298: on by default in the game), so the records stay those of R297's. */
+ * off (R298: on by default in the game), so the records stay those of R297's. R314: the war's phrases at their fullest
+ * whatever the world's tension (132 notes a phrase where 1938's own weight gives 98 at most): the budget is the most the
+ * music asks. */
 export const MUSIC = process.argv.includes('--music');
 
 async function openGame(page: Page): Promise<void> {
@@ -210,6 +212,7 @@ async function openGame(page: Page): Promise<void> {
     await page.evaluate(() => {
       if (window.__warsim!.settings.volume.value === 0) window.__warsim!.settings.setVolume(0.5);
       window.__warsim!.settings.setMusicVolume(1);
+      window.__warsim!.sound.musicFullness = 1;
     });
     // A key the game does not take: the page may sound from now on.
     await page.keyboard.press('Shift');

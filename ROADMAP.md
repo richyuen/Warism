@@ -439,7 +439,7 @@ a sound's notes at full volume, as `soundRender` reads it.
     and 97 % as before; above 300 Hz at *t* ½ 0.0134 on a desk and 0.0381 on a phone. Where both sound (64 s at *t* 0.6
     and 0.7): the same loudness (0.0495 RMS at 0.7 before and after), the peak 0.45 to 0.49 in every 10 s where it was
     0.27 to 0.44 with the drift.
-- [ ] R314 **The war's music varies** (the review's 4). The war layer's phrase *k* + 2 is phrase *k* note for note (98
+- [x] R314 **The war's music varies** (the review's 4). The war layer's phrase *k* + 2 is phrase *k* note for note (98
   notes: `musicPhrase`'s war branch never asks `musicHash`): one loop of 20 s, heard 55 times over the replay's 1942 to
   1944 at the default speed. Inside ADR-1220 (no tune, no file, every choice from the hash): the progression of each two
   phrases one of several in D minor, the strings' figure one of several, the phrase a section (strings alone, with
@@ -449,6 +449,28 @@ a sound's notes at full volume, as `soundRender` reads it.
   1.25 s grid at every weight (R313); a phrase 140 notes at most. `soundRender`: the war alone over each of four windows
   of 30 s within a factor of 1.5 in RMS, R297's, R305's and R306's bars kept at every weight (peaks, 0.025 at the first
   volumes, above 300 Hz 0.012 on a desk); `npm run bench -- G --music` in budget.
+  - Done: `warPlan` (eight progressions of D minor, four begun at home and four away by turns; four figures of the
+    strings' bar; a section a phrase, `warSection`: the strings alone 19 %, with the timpani 41 %, in full 40 %, never
+    the strings alone twice; four figures of the timpani's beats) and `warWeight` (tension 0.75 to 1: up to three
+    fifths of the phrases with the timpani in full, the brass on both chords, the snare into every bar, the violas, an
+    octave above). `music.test.ts` (17; 7 new, R313's two restated: the heartbeat on every beat, every timpani stroke
+    that sounds on one, the strokes the game's scheduler gives those the phrases plan): over 1,200 phrases at weights
+    0, ½ and 1 no phrase is the one before and no pair the pair before; of the first 64 phrases 63 distinct, of their
+    32 pairs 32 (a phrase is the one two before it 7 to 9 times in 2,000, where every one was); the same notes for the
+    same number and weight; a heavier phrase holds every note of the lighter; 88 notes a phrase on average at weight 0
+    and 115 at 1, 132 at most (bar 140); no string off its chord's root, fifth and octave; as the game plays it a
+    phrase has the weight of its tension. `soundRender`'s new test: each section alone at weights 0, ½ and 1 peaks
+    0.26 to 0.58, has 0.0319 to 0.0365 RMS at the first volumes (bar 0.025), above 300 Hz 0.0162 to 0.0278 on a desk (0.012)
+    and 0.0403 to 0.0645 on a phone (0.015; 2.15 to 2.50 of the desk's, R298's 2), the three sections within 1.07 to
+    1.14 of each other (1.5); four windows of 30 s from phrase 12 on within 1.09 at weight 0 and 1.11 at 1 (1.5), the
+    quietest phrase 0.0602 (0.05). R310a's low cues over the strings alone 99 to 101 %. The tests that were: the war
+    alone 0.0657 RMS (the loop 0.0717), 0.0330 at the first volumes; at tension 1 above 300 Hz 0.0254 on a desk and
+    0.0547 on a phone (2.15). `soundRender`, `music1938` and `soundNews1938` by hand, 26 of 26. `npm run bench -- G
+    --music` with the fullest phrases: T0 404.0 fps and T2 155.3 (budgets 60 and 30), PASS. Mine, not in the item's
+    words (ADR-1225's addendum): a held D under the strings alone, since the timpani were six sevenths of the
+    loudness; what the weight adds above 300 Hz is bounded by R298's bar, kept on every phrase of 96 and not only
+    where its test reads; and at the full weight two fifths of the phrases with the timpani stay as they are, so
+    that the war at its height keeps three sections.
 - [ ] R315 **No two shots alike** (the review's 5). Two plays of a battle voice are one sound: ±30 cents and 15 % of
   level apart, the noise cut from the same place (`playNotes`: by the note alone); rendered, rifle bursts 0.95 to 1.00
   alike sample for sample. Each play's notes from its hash: bursts of other lengths and gaps, crumps of other counts,

@@ -393,6 +393,7 @@ export class Sound {
   readonly phone = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
   private musicEnabled = false;
   private musicVol = 1;
+  private musicFull: number | null = null;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   /** The world's tension (0 to 1, eased over game time), the tick and the world it was read at. */
   private tensionNow = 0;
@@ -729,10 +730,19 @@ export class Sound {
     return this.music?.duck.gain.value ?? null;
   }
 
+  /** The war's phrases at this fullness whatever the tension (R314; the bench: the cost of the fullest), or null for the tension's. */
+  set musicFullness(v: number | null) {
+    this.musicFull = v;
+    if (this.music) this.music.fullness = v;
+  }
+
   /** Schedules the music that is due, or lets it fall silent: off, muted, hidden or no context running. */
   private musicStep(): void {
     // Its part of the graph is made when it is first wanted after the first press: the game with the music off has none.
-    if (!this.music && this.musicEnabled && this.bus) this.music = new Music(this.bus, this.musicVol, this.tensionNow, this.phone);
+    if (!this.music && this.musicEnabled && this.bus) {
+      this.music = new Music(this.bus, this.musicVol, this.tensionNow, this.phone);
+      this.music.fullness = this.musicFull;
+    }
     const music = this.music;
     if (!music) return;
     const hidden = typeof document !== 'undefined' && document.hidden;
@@ -758,13 +768,25 @@ export class Sound {
   /**
    * The music at tension `t` (or at the layers' levels given) for `seconds` at full volume, through the whole graph, the cue
    * `over` (with its duck) `overAt` seconds in when given (R297); with `cueHeard` false its duck alone; at the sound's `volume`.
+   * `war` (R314): the war's phrases of `weight` (the tension's when a tension is given, 0 with levels) from phrase `from` on.
    */
-  async renderMusic(t: number | Record<MusicLayer, number>, seconds: number, over: Cue | null = null, overAt = 1, cueHeard = true, volume = 1, phone = false): Promise<Rendered> {
+  async renderMusic(
+    t: number | Record<MusicLayer, number>,
+    seconds: number,
+    over: Cue | null = null,
+    overAt = 1,
+    cueHeard = true,
+    volume = 1,
+    phone = false,
+    war: { weight?: number; from?: number } = {},
+  ): Promise<Rendered> {
     const rate = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
     const bus = makeBus(ctx, volume);
     const music = new Music(bus, 1, typeof t === 'number' ? t : 0, phone);
     if (typeof t !== 'number') music.setLevels(t);
+    if (war.weight !== undefined) music.fullness = war.weight;
+    if (war.from !== undefined) music.from(war.from);
     music.step(true, true);
     music.schedule(seconds, seconds);
     if (over) {

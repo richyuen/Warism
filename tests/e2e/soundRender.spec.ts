@@ -4,6 +4,7 @@ import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
+import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
 import { BATTLE_NOTES, BATTLE_SOUNDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, UI_NOTES, UI_SOUNDS } from '../../src/shared/sound';
 
@@ -328,6 +329,10 @@ function writeWav(name: string, r: Rendered): void {
   writeFileSync(path.join(dir, `${name}.wav`), wav(r));
 }
 const ALONE = { peace: { peace: 1, crisis: 0, war: 0 }, crisis: { peace: 0, crisis: 1, war: 0 }, war: { peace: 0, crisis: 0, war: 1 } } as const;
+/** The war's first phrase of a section (R314). */
+function firstPhrase(section: WarSection): number {
+  for (let k = 0; ; k++) if (warSection(k) === section) return k;
+}
 
 test('sound: the music, each layer and its mix by tension, is heard and never clips (R297)', async ({ page }) => {
   test.setTimeout(240_000);
@@ -409,20 +414,26 @@ test('sound: the low cues are heard over the war music as they are alone (R310a)
   const at = 6;
   const seconds = 10;
   const none = { peace: 0, crisis: 0, war: 0 };
+  // R314: over the war's first phrase (in full: timpani, brass and snare), and over its first phrase of the strings alone,
+  // where the basses hold a D under them, in the low cues' own range.
+  const held = firstPhrase('strings');
   for (const cue of ['nuke', 'death', 'capital', 'air'] as const) {
-    const music = await page.evaluate(([s, c, a]) => window.__warsim!.sound.renderMusic(1, s, c, a, false), [seconds, cue, at] as const);
-    const both = await page.evaluate(([s, c, a]) => window.__warsim!.sound.renderMusic(1, s, c, a, true), [seconds, cue, at] as const);
     const alone = await page.evaluate(([l, s, c, a]) => window.__warsim!.sound.renderMusic(l, s, c, a, true), [none, seconds, cue, at] as const);
-    const from = Math.round(at * both.sampleRate);
-    const n = Math.min(both.left.length - from, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
-    let dot = 0;
-    let self = 0;
-    for (let i = from; i < from + n; i++) {
-      dot += (both.left[i]! - music.left[i]!) * alone.left[i]!;
-      self += alone.left[i]! * alone.left[i]!;
+    for (const phrase of [0, held]) {
+      const music = await page.evaluate(([s, c, a, k]) => window.__warsim!.sound.renderMusic(1, s, c, a, false, 1, false, { from: k }), [seconds, cue, at, phrase] as const);
+      const both = await page.evaluate(([s, c, a, k]) => window.__warsim!.sound.renderMusic(1, s, c, a, true, 1, false, { from: k }), [seconds, cue, at, phrase] as const);
+      const from = Math.round(at * both.sampleRate);
+      const n = Math.min(both.left.length - from, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+      let dot = 0;
+      let self = 0;
+      for (let i = from; i < from + n; i++) {
+        dot += (both.left[i]! - music.left[i]!) * alone.left[i]!;
+        self += alone.left[i]! * alone.left[i]!;
+      }
+      const over = phrase === 0 ? 'the war music' : 'the strings alone';
+      rows.push(`${cue} over ${over}: ${((dot / self) * 100).toFixed(0)} % of its level alone at the same place`);
+      shares.push([`${cue} over ${over}`, dot / self]);
     }
-    rows.push(`${cue} over the war music: ${((dot / self) * 100).toFixed(0)} % of its level alone at the same place`);
-    shares.push([cue, dot / self]);
   }
   process.stderr.write(rows.join('\n') + '\n');
   for (const [cue, share] of shares) expect(share, cue).toBeGreaterThan(0.6);
@@ -470,4 +481,72 @@ test('sound: on a phone the music is heard above a phone speaker floor (R298)', 
     expect(peak, `tension ${t}`).toBeLessThan(0.99);
   }
   process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R314 (ADR-1225 and its addendum): the war's phrases vary, a section each (the strings alone over a held bass, with
+// the timpani, in full), and from tension 0.75 the weight fills them. The timpani were six sevenths of the war's loudness
+// and every phrase had them. Each section alone keeps the music's bars at every weight: R297's peak, R305's level at the
+// first volumes, R306's part above 300 Hz on a desk, R298's on a phone and its share of a desk's (twice: what the weight
+// may add above 300 Hz is bounded by it, ADR-1225's addendum); and no half minute is far from another in loudness.
+test("sound: the war's music, each section at every weight, is heard and never clips; no half minute far from another (R314)", async ({ page }) => {
+  test.setTimeout(600_000);
+  await open(page);
+  const rows: string[] = [];
+  const rms = (x: number[], from = 0, to = x.length): number => {
+    let sum = 0;
+    for (let i = from; i < to; i++) sum += x[i]! * x[i]!;
+    return Math.sqrt(sum / Math.max(1, to - from));
+  };
+  const render = (seconds: number, volume: number, phone: boolean, weight: number, from: number): Promise<Rendered> =>
+    page.evaluate(([l, s, v, p, w]) => window.__warsim!.sound.renderMusic(l, s, null, 1, true, v, p, w), [ALONE.war, seconds, volume, phone, { weight, from }] as const);
+  const checks: (() => void)[] = [];
+  for (const weight of [0, 0.5, 1]) {
+    const levels: number[] = [];
+    for (const section of WAR_SECTIONS) {
+      const k = firstPhrase(section);
+      const what = `${section} (phrase ${k}) at weight ${weight}`;
+      const desk = await render(10, 1, false, weight, k);
+      const m = measure(desk, 10);
+      const above = rms(highpass(desk.left, desk.sampleRate, 300));
+      const quiet = measure(await render(10, 0.5, false, weight, k), 10);
+      const phone = await render(10, 1, true, weight, k);
+      const onPhone = rms(highpass(phone.left, phone.sampleRate, 300));
+      const phonePeak = measure(phone, 10).peak;
+      rows.push(`${what}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, at the first volumes ${quiet.rms.toFixed(4)}; above 300 Hz on a desk ${above.toFixed(4)}, on a phone ${onPhone.toFixed(4)} (${(onPhone / above).toFixed(2)} of the desk's; peak ${phonePeak.toFixed(3)})`);
+      checks.push(() => {
+        expect(m.peak, what).toBeLessThan(0.99);
+        expect(quiet.rms, what).toBeGreaterThan(0.025);
+        expect(above, what).toBeGreaterThan(0.012);
+        expect(onPhone, what).toBeGreaterThan(0.015);
+        expect(onPhone / above, what).toBeGreaterThan(2);
+        expect(phonePeak, what).toBeLessThan(0.99);
+      });
+      levels.push(m.rms);
+    }
+    checks.push(() => expect(Math.max(...levels) / Math.min(...levels), `the sections at weight ${weight}`).toBeLessThan(1.5));
+  }
+  // Four windows of 30 s from phrase 12 on: twelve phrases with every section among them, the strings alone three times.
+  const FROM = 12;
+  const sections = Array.from({ length: 12 }, (_, i) => warSection(FROM + i));
+  for (const section of WAR_SECTIONS) expect(sections.filter((x) => x === section).length, section).toBeGreaterThanOrEqual(2);
+  for (const weight of [0, 1]) {
+    const windows: number[] = [];
+    const phrases: number[] = [];
+    for (let w = 0; w < 4; w++) {
+      const r = await render(30, 1, false, weight, FROM + 3 * w);
+      const m = measure(r, 30);
+      checks.push(() => expect(m.peak, `window ${w} at weight ${weight}`).toBeLessThan(0.99));
+      windows.push(m.rms);
+      // The music begins 50 ms into a render (`Music.step`): each phrase's own 10 s.
+      const start = Math.round(0.05 * r.sampleRate);
+      for (let j = 0; j < 3; j++) phrases.push(rms(r.left, start + j * 10 * r.sampleRate, Math.min(r.left.length, start + (j + 1) * 10 * r.sampleRate)));
+      writeWav(`music-war-w${weight}-${w}`, r);
+    }
+    rows.push(`the war alone at weight ${weight}, phrases ${FROM} to ${FROM + 11} (${sections.map((x) => x[0]).join('')}): windows of 30 s ${windows.map((x) => x.toFixed(4)).join(' ')}; a phrase ${Math.min(...phrases).toFixed(4)} to ${Math.max(...phrases).toFixed(4)}`);
+    checks.push(() => expect(Math.max(...windows) / Math.min(...windows), `the windows at weight ${weight}`).toBeLessThan(1.5));
+    // R305's level, phrase by phrase: twice the first volumes' 0.025 at the full volume.
+    checks.push(() => expect(Math.min(...phrases), `the quietest phrase at weight ${weight}`).toBeGreaterThan(0.05));
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const check of checks) check();
 });
