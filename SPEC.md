@@ -2410,7 +2410,9 @@ builds).
   default's balance at every volume (a close fight 14 dB over the war's music, within 0.15 dB), where the volume before the
   compressor had the fight 15 dB over it at 25 % and under 11 at 100 %. At 100 % a close fight is bent by the clip as
   little as it was (under 2 % of its samples over the knee). A cue as loud or louder begun less
-  than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter.
+  than 80 % of its length before holds a cue (`cueSounds`, `held`); each play is detuned up to ±30 cents and up to 15 % quieter;
+  the death's and the peace's bells are never detuned (`CUE_DETUNE`, R326: the room answers a pure tone by its pitch,
+  and the peace's was 3.6 dB under to 2.4 over itself from play to play).
   At speed (R311, ADR-1225; `paceCue`, seconds of the clock, not the game's): of the soft cues, a town's and the air's, at
   most one sounds in 6 s (`SOFT_GAP`), and the music stays up under them; of the others three with no wait, then one in
   5 s (a bucket: `LOUD_BURST`, `LOUD_EVERY`), the nuclear news (`NUCLEAR_CUES`: the nuke and the alarm) outside it; held

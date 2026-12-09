@@ -33,7 +33,7 @@ import {
   rumbleOf,
   type BattleHeard,
   type Note,
-  CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_NOTES, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, SPEED_STEPS, speedPitch, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue, type UiSound } from '../../src/shared/sound';
+  CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_DETUNE, CUE_NOTES, cuePitch, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, SPEED_STEPS, speedPitch, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue, type UiSound } from '../../src/shared/sound';
 import { SPEED_LEVELS } from '../../src/shared/speed';
 import { hash2 } from '../../src/render/hash';
 import { AirMark, airSoundOf } from '../../src/render/fx/air';
@@ -878,14 +878,36 @@ describe('sound cues (PLAN 3.12d)', () => {
     const { ctx, made } = fakeContext();
     const sound = new Sound(() => ctx);
     sound.unlock();
-    sound.play('peace');
-    sound.play('peace');
-    const n = CUE_NOTES.peace.length;
+    sound.play('return');
+    sound.play('return');
+    const n = CUE_NOTES.return.length;
     const first = made.oscillators.slice(0, n).map((o) => o.hz);
     const second = made.oscillators.slice(n).map((o) => o.hz);
     const k = second[0]! / first[0]!;
     expect(k).not.toBe(1);
     second.forEach((hz, i) => expect(hz / first[i]!).toBeCloseTo(k, 9));
+    // R326: a bell has one pitch. The death's and the peace's are played as written whatever the play's variation, their
+    // level still varied; every other cue over the whole range.
+    for (const cue of CUES) {
+      expect(CUE_DETUNE[cue], cue).toBe(cue === 'death' || cue === 'peace' ? 0 : DETUNE_CENTS);
+      for (const v of vs) expect(cuePitch(cue, v.pitch), cue).toBeCloseTo(CUE_DETUNE[cue] === 0 ? 1 : v.pitch, 12);
+    }
+    for (const bell of ['death', 'peace'] as const) {
+      const f = fakeContext();
+      const s = new Sound(() => f.ctx);
+      s.unlock();
+      const levels = new Set<number>();
+      for (let play = 0; play < 6; play++) {
+        const [o0, p0] = [f.made.oscillators.length, f.made.peaks.length];
+        s.play(bell);
+        const hz = f.made.oscillators.slice(o0).map((o) => o.hz);
+        expect(hz.length, `${bell}, play ${play}`).toBe(CUE_NOTES[bell].length);
+        expect(hz, `${bell}, play ${play}`).toEqual(CUE_NOTES[bell].map((x) => x.hz));
+        // The play's gains (its notes', and what else it makes), summed: the level's mark.
+        levels.add(f.made.peaks.slice(p0).reduce((a, b) => a + b, 0));
+      }
+      expect(levels.size, bell).toBeGreaterThan(1);
+    }
     // The echo: every cue sends some, the bells and the blast the most, the knocks the least.
     for (const cue of CUES) {
       expect(CUE_WET[cue]).toBeGreaterThan(0);

@@ -992,3 +992,21 @@
 - The advisor's points before the commit, done: the range over the fight quoted true (95 %, not 97), the town's and
   the war's warm rows read, callers in `tools/` searched, stale figures searched.
 - The gate, started pinned: green (the related unit tests 65 of 65, the build, `soundRender` 26 of 26 in 4.4 min).
+
+## 2026-12-08 · R326: a bell has one pitch
+
+- Measured first (a scratch spec, not kept): every cue at 13 pitches over the 30 cents, whole and above 300 Hz, on
+  the tree after R325; then the death, the peace and the capital with no room (`renderBare`): level within 0.3 dB.
+- `src/shared/sound.ts`: `CUE_DETUNE`, `cuePitch`. `src/app/sound.ts`: a played cue's pitch through `cuePitch`.
+- `sound.test.ts`: the table of ranges; `cuePitch` on 400 variations; six plays of each bell through the sound: the
+  written pitches each time, the plays' gains not all alike. The chord's case moved from the peace to the return.
+- `soundRender`'s new case, figures: the nuke -0.2 to 0.1 dB (above 300 Hz 0.0550 to 0.0560), the alarm 0.0384 to
+  0.0394, the war -0.1 to 0.7 dB, the capital -1.2 to 0.0 dB above 300 Hz, the return -0.6 to 0.2, the town and the
+  air within 0.3; the death and the peace one pitch each (0.0382, 0.0432 above 300 Hz).
+- Mutations: the peace's range back to 30 (render case red at the first reading past 1.5 dB, 1.64; the nuke's clause
+  red with that line soft; unit red), the death's (1.67 dB; unit red), the
+  play taking the bare variation (unit red at the death's first play).
+- By hand, started pinned: the eight sound specs, 61 of 61 in 6.1 min. Sample sent before the commit
+  (`.cache/soundReview/R326-…-before` and `-after`: six plays at the default, the same levels both times).
+- The gate, started pinned: green (the related unit tests 115 of 115, the pin of seed 99 as it was, the build,
+  `soundRender` 27 of 27 in 4.4 min).

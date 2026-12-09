@@ -98,6 +98,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
   searched): its own default is there for the next caller. No bar moved. One figure for the user's ear and not a bar's: the click is the
   loudest interface sound by its peak (0.142 at the default; an order 0.103), which the cold record hid (0.025).
 
+- **Addendum (R326, 8 December 2026): a bell has one pitch.**
+  1. *The rule.* `CUE_DETUNE`, a range per cue as a battle sound has (`BATTLE_DETUNE`): 0 for the death and the
+     peace, 30 cents for the rest; `cuePitch` takes a play's variation over it. The level's spread stays, so two
+     plays still differ.
+  2. *Why none and not less.* The room is a second and a half of noise: it answers a pure tone by its pitch to the
+     hertz. The peace's bell was 1.5 dB under itself 5 cents down and 1.2 dB under 5 cents up; the bar is 1.5 dB
+     over the whole range.
+  3. *Why the death's too.* Its swing was smaller and one-sided (1.7 dB under above 300 Hz at the range's foot;
+     0.7 dB over the whole range), read with no room and nothing after its notes it is level within 0.1 dB (which
+     of the room and the compressor bends it was not told apart), and it is a bell: one rule for
+     the two cues of pure tones, not a range of its own found by trial.
+  4. *The other way, not taken.* Keeping the detune and shaping the bells so the room answers them evenly (a
+     partial split in two a few hertz apart, as a real bell's is, or a slight fall of pitch): it would change both
+     bells' sound, every written figure of the two cues and R316's record, and want the user's ear. The user's to
+     ask for; the sample of what was done is with them.
+  5. *A test changed with the feature.* `sound.test.ts` showed two plays of a cue detuned alike on the peace's
+     bell; it shows it on the return's now, and of the bells that they are not detuned.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

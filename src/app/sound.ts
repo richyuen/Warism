@@ -27,6 +27,7 @@ import {
   CUE_WET,
   cueOfNews,
   cueOfTicker,
+  cuePitch,
   cueSeconds,
   FAR_NOTES,
   FAR_VOICES_A_SECOND,
@@ -831,7 +832,7 @@ export class Sound {
     if (call) playNotes(bus, CALL_NOTES, t0, bus.cues, CALL_WET);
     if (cue) {
       const v = this.vary(this.plays++);
-      playNotes(bus, CUE_NOTES[cue], t0 + lead, bus.cues, CUE_WET[cue], v.pitch, v.gain);
+      playNotes(bus, CUE_NOTES[cue], t0 + lead, bus.cues, CUE_WET[cue], cuePitch(cue, v.pitch), v.gain);
       this.sounded++;
     }
     duckUnder(cue, bus, this.music, t0, lead);

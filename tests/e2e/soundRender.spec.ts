@@ -6,7 +6,7 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUE_NOTES, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, SOFT_CUES, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUE_DETUNE, CUE_NOTES, cuePitch, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, SOFT_CUES, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
 import { SPEED_LEVELS } from '../../src/shared/speed';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
@@ -29,6 +29,7 @@ test('sound: every cue through the whole graph is heard, never clips and is over
     const r = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
     const m = measure(r, cueSeconds(cue));
     // At both ends of a play's detune (R292d, ±30 cents): the room answers a pitch its own way; under full scale still.
+    // The bells are read there too, though never played there (R326).
     for (const cents of [-DETUNE_CENTS, DETUNE_CENTS]) {
       const d = measure(await page.evaluate(([c, p]) => window.__warsim!.sound.renderCue(c, p), [cue, Math.pow(2, cents / 1200)] as const), cueSeconds(cue));
       expect(d.peak, `${cue} at ${cents} cents`).toBeLessThan(0.99);
@@ -103,6 +104,36 @@ test('sound: every cue is heard on a small speaker, the nuke the loudest there t
   process.stderr.write(rows.join('\n') + '\n');
   const nuke = high.get('nuke')!;
   for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke, cue).toBeGreaterThan(high.get(cue)! * 1.1);
+});
+
+// ROADMAP R326: the same news is as loud from one play to the next. A play's detune moved a bell's pure tones against the
+// room's echo of them: the peace's bell 3.6 dB under to 2.4 over its written loudness within the 30 cents, at its top as
+// loud above 300 Hz as the nuke. Each cue is read at every 5 cents of its own range (`CUE_DETUNE`, through `cuePitch`
+// as a play takes it: the bells have none): within 1.5 dB of itself as written, over the whole range and above 300 Hz;
+// and the nuke at its quietest play there a tenth over every other cue at its loudest.
+test('sound: a cue is as loud at every pitch a play gives it, the nuke over every other there (R326)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page);
+  const db = (a: number, b: number): number => 20 * Math.log10(a / b);
+  const rows: string[] = [];
+  const high = new Map<string, number[]>();
+  for (const cue of CUES) {
+    const pitches = [...new Set([0, -30, -25, -20, -15, -10, -5, 5, 10, 15, 20, 25, 30].map((cents) => cuePitch(cue, Math.pow(2, ((cents / 30) * DETUNE_CENTS) / 1200))))];
+    const [full, hi]: [number[], number[]] = [[], []];
+    for (const p of pitches) {
+      const r = await page.evaluate(([c, pitch]) => window.__warsim!.sound.renderCue(c, pitch), [cue, p] as const);
+      full.push(measure(r, cueSeconds(cue)).rms);
+      hi.push(measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, cueSeconds(cue)).rms);
+    }
+    high.set(cue, hi);
+    const span = (xs: number[]): string => `${db(Math.min(...xs), xs[0]!).toFixed(1)} to ${db(Math.max(...xs), xs[0]!).toFixed(1)} dB`;
+    rows.push(`R326 ${cue}: ${pitches.length} pitch${pitches.length > 1 ? 'es' : ''} of a play, ${span(full)} of its written loudness, ${span(hi)} above 300 Hz (${Math.min(...hi).toFixed(4)} to ${Math.max(...hi).toFixed(4)})`);
+    expect(pitches.length, cue).toBe(CUE_DETUNE[cue] === 0 ? 1 : 13);
+    for (const xs of [full, hi]) for (const v of xs) expect(Math.abs(db(v, xs[0]!)), cue).toBeLessThan(1.5);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  const nuke = Math.min(...high.get('nuke')!);
+  for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke, cue).toBeGreaterThan(Math.max(...high.get(cue)!) * 1.1);
 });
 
 // ROADMAP R317 (ADR-1225 (5), the user's pick of 7 December 2026): the alarm, the cue of nuclear news with no blast (a

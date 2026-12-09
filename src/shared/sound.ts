@@ -398,6 +398,7 @@ export function paceCall(now: number, pace: CallPace): { sounds: boolean; pace: 
 /**
  * A cue's variation (R292a): the `n`th cue played is detuned by up to `DETUNE_CENTS` and its gain taken down by up to
  * `GAIN_SPREAD`, from a hash of `n`, so a cue heard twice is not the same twice. All its notes alike: its chord holds.
+ * A cue's own range is `CUE_DETUNE` (the bells have none).
  */
 export const DETUNE_CENTS = 30;
 export const GAIN_SPREAD = 0.15;
@@ -405,6 +406,22 @@ export function variationOf(h: number): { pitch: number; gain: number } {
   const a = (h & 0xffff) / 65535;
   const b = (h >>> 16) / 65535;
   return { pitch: Math.pow(2, ((a * 2 - 1) * DETUNE_CENTS) / 1200), gain: 1 - b * GAIN_SPREAD };
+}
+
+/**
+ * How far a play of each cue is detuned, in cents (R326). A bell has one pitch: the death's and the peace's are played
+ * as written, their level alone varied. Their notes are pure tones, and the room's echo, a second and a half of noise,
+ * answers a pure tone by its pitch to the hertz: over the 30 cents the peace's bell was 3.6 dB quieter to 2.4 louder
+ * than written (1.5 dB by 5 cents), as loud above 300 Hz as the nuke at its top, and the death's 1.7 dB quieter there
+ * at its foot; with no room and nothing after the notes both are level within 0.1 dB. The other cues, of noise, glides and rich waves, move 1.2 dB
+ * or less.
+ */
+export const CUE_DETUNE: Readonly<Record<Cue, number>> = {
+  nuke: DETUNE_CENTS, alarm: DETUNE_CENTS, war: DETUNE_CENTS, death: 0, capital: DETUNE_CENTS, return: DETUNE_CENTS, peace: 0, town: DETUNE_CENTS, air: DETUNE_CENTS,
+};
+/** The pitch of a play of `cue` whose variation's is `pitch`: that share of its own range. */
+export function cuePitch(cue: Cue, pitch: number): number {
+  return Math.pow(pitch, CUE_DETUNE[cue] / DETUNE_CENTS);
 }
 
 /**

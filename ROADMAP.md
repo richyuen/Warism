@@ -826,7 +826,7 @@ of `soundRender`'s figures, R326 measured after them.
     and the selection's 0.081 where the cold record said 0.025 and 0.016 (bar 0.15: held, by 0.008 for the
     click); the speed's tick 0.096 (0.018), its pitch 14.0 dB or more over any other level's (17.2). The call's
     bars are on its warm figures too (the cold ones kept, asked for). By hand: `soundRender`, both projects.
-- [ ] R326 **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026;
+- [x] R326 **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026;
   since R292d of 5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the
   room's echo of it. The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room),
   and above 300 Hz it is as loud as the nuke at +30 cents. A player hears the same news now soft, now loud. Cost: an
@@ -834,6 +834,19 @@ of `soundRender`'s figures, R326 measured after them.
   each bell cue's RMS over a play's detune (−30, 0 and +30 cents and between) within 1.5 dB of its written pitch's,
   over the whole range and above 300 Hz; the nuke a tenth over every other cue above 300 Hz at each of those; the room
   still heard (R292d's bar). A sample before the commit.
+  - Done: a bell has one pitch. The death's and the peace's cues are played as written (`CUE_DETUNE`, `cuePitch`),
+    their level still varied by a play's 15 %; every other cue keeps its 30 cents. Measured first on the tree after
+    R324 and R325 (warm, every 5 cents): the peace's bell 3.6 dB under to 2.4 over its written loudness (1.5 dB
+    off within 5 cents, so no narrower range would do), at +25 cents 0.0573 RMS above 300 Hz for the nuke's
+    0.0550; the death's 1.7 dB under above 300 Hz at -30 cents; the capital's drum 1.2 dB, every other 0.7 dB or
+    less. With no room and nothing after the notes all three are level within 0.3 dB: the room's doing.
+    `soundRender` 27 of 27 (1 new: each cue at 13 pitches of its own range, or its one, within 1.5 dB of itself
+    as written over the whole range and above 300 Hz, the nuke's quietest a tenth over every other's loudest
+    there. With the peace's range put back: red at its first reading past the bar, 1.64 dB, and with that line
+    made soft red at the nuke's too, 0.0550 for the peace's 0.0573; with the death's: 1.67 dB); `sound.test.ts` (the
+    bells' every play at the written pitches with its level varied; red with the game's play taking the bare
+    variation). R292d's room is as it was (the peace's 46 %, the death's 37 % of the dry cue). By hand: the eight
+    sound specs, 61 of 61. Sample to the user: the peace's bell four times and the death's twice, before and after.
 - [ ] R327 **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5
   December, in no release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve
   does end there, yet with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's
