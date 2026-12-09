@@ -417,6 +417,35 @@ test("sound: the speed's tick at each of the nine levels is within the interface
   process.stderr.write(rows.join('\n') + '\n');
 });
 
+// ROADMAP R325: a written sound is read as the game plays it. Before, a render played its sound 10 ms into a new
+// context, whose compressor lets the first 60 ms through too quiet: the record was up to 44 % under what a player hears.
+// Every render of a written sound (a cue, a cue with no room, an interface sound, the call, a battle sound) is warm
+// unless asked cold: as one asked warm within a hundredth, and its first 60 ms louder than the cold render's.
+test('sound: a written sound is rendered with the context warm, as the game plays it (R325)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const first = (r: Rendered): number => rmsOver(r, 0.01, 0.06);
+  // Alike, not the same samples: two renders of one sound differ in their last digits.
+  const alike = (a: Rendered, b: Rendered): boolean => a.left.length === b.left.length && Math.abs(first(a) / first(b) - 1) < 0.01 && Math.abs(measure(a, 1).rms / measure(b, 1).rms - 1) < 0.01;
+  const rows: string[] = [];
+  // `w`: no word of it (the rule), warm asked for, cold asked for.
+  const read = async (name: string, by: (w: boolean[]) => Promise<Rendered>, least: number): Promise<void> => {
+    const [plain, warm, cold] = [await by([]), await by([true]), await by([false])];
+    rows.push(`${name}: its first 60 ms ${first(plain).toFixed(4)} RMS warm, ${first(cold).toFixed(4)} cold (${(first(plain) / first(cold)).toFixed(2)} times)`);
+    expect(alike(plain, warm), name).toBe(true);
+    expect(alike(plain, cold), name).toBe(false);
+    expect(first(plain) / first(cold), name).toBeGreaterThan(least);
+  };
+  for (const cue of ['nuke', 'town'] as const) {
+    await read(`the ${cue} cue`, (w) => page.evaluate(([c, warm]) => window.__warsim!.sound.renderCue(c, 1, ...warm), [cue, w] as const), 1.5);
+    await read(`the ${cue} cue with no room`, (w) => page.evaluate(([c, warm]) => window.__warsim!.sound.renderCueDry(c, 1, ...warm), [cue, w] as const), 1.5);
+  }
+  for (const s of ['flak', 'cannon'] as const) await read(`${s} as written`, (w) => page.evaluate(([b, warm]) => window.__warsim!.sound.renderBattle(b, null, 1, ...warm), [s, w] as const), 1.5);
+  await read('an order', (w) => page.evaluate((warm) => window.__warsim!.sound.renderUi('order', 1, 1, ...warm), w), 1.5);
+  await read('the call', (w) => page.evaluate((warm) => window.__warsim!.sound.renderCall(...warm), w), 1.5);
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
 // ROADMAP R324: every struck tone began with a tick at 440 Hz. `playNotes` gave an oscillator its pitch by
 // `setValueAtTime` at its start, and Chromium played it at an oscillator's default 440 Hz until the next render block of
 // 128 frames, up to 2.9 ms, and from a phase that went by where in the block the note began. Read with nothing after the
@@ -503,9 +532,10 @@ test('sound: a struck tone begins at its own pitch wherever in a render block it
 });
 
 // ROADMAP R318 (ADR-1225, the user's "A sound for your nation"): the call, heard before the cue of news that is the played
-// nation's own. Its bars are an interface sound's, read as the test above reads them (at the default volume, the context
-// cold), and its loudness is under the war cue's, read both ways: cold, as every cue's loudness is read, and warm, as the
-// game plays the two (a context's first tenth of a second is quiet and the call is nearly all in it: `WARM_SECONDS`).
+// nation's own. Its bars are an interface sound's, read as the test above read them when this was written (at the default
+// volume, the context cold: asked for here, since R325 made warm the rule), and its loudness is under the war cue's,
+// read both ways: cold, as every cue's loudness was read then, and warm, as the game plays the two (a context's first
+// tenth of a second is quiet and the call is nearly all in it: `WARM_SECONDS`).
 // Beside the item's bars: half its loudness or more above 300 Hz, as R310a asks of every cue; and what makes it a ring:
 // nine strokes 28 ms apart, read warm as the loudness of each 4 ms rising to a peak over half the loudest nine times.
 test('sound: the call is as short and as quiet as an interface sound, under the war cue, and rings (R318)', async ({ page }) => {
@@ -517,7 +547,6 @@ test('sound: the call is as short and as quiet as an interface sound, under the 
   const war = (warm: boolean): Promise<Rendered> => page.evaluate(([w, v]) => window.__warsim!.sound.renderCue('war', 1, w, v), [warm, VOLUME_DEFAULT] as const);
   const cold = await call(false);
   const m = measure(cold, CALL_SECONDS, 0.0005);
-  if (dir) writeFileSync(path.join(dir, 'call.wav'), wav(cold));
   expect(m.peak).toBeLessThan(0.15);
   expect(m.rms).toBeGreaterThan(0.0025);
   expect(CALL_SECONDS).toBeLessThanOrEqual(0.3);
@@ -528,6 +557,11 @@ test('sound: the call is as short and as quiet as an interface sound, under the 
   expect(m.rms).toBeLessThan(bugle.rms);
   const warm = await call(true);
   const w = measure(warm, CALL_SECONDS, 0.0005);
+  if (dir) writeFileSync(path.join(dir, 'call.wav'), wav(warm));
+  // Every bar on the warm figures too (R325): as a player hears it.
+  expect(w.rms).toBeGreaterThan(0.0025);
+  const highWarm = measure({ ...warm, left: highpass(warm.left, warm.sampleRate, 300) }, CALL_SECONDS).rms;
+  expect(highWarm / w.rms).toBeGreaterThanOrEqual(0.5);
   const bugleWarm = measure(await war(true), cueSeconds('war'));
   expect(w.peak).toBeLessThan(0.15);
   expect(w.tail).toBeLessThanOrEqual(0.6);
@@ -546,7 +580,7 @@ test('sound: the call is as short and as quiet as an interface sound, under the 
   const gaps = peaks.slice(1).map((k, i) => (k - peaks[i]!) * step);
   process.stderr.write(
     `call: at the default, cold: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)} (the war ${bugle.rms.toFixed(4)}), tail ${m.tail.toFixed(2)} s, ${((high / m.rms) * 100).toFixed(0)} % above 300 Hz; ` +
-      `warm: peak ${w.peak.toFixed(3)}, rms ${w.rms.toFixed(4)} (the war ${bugleWarm.rms.toFixed(4)}), tail ${w.tail.toFixed(2)} s; ` +
+      `warm: peak ${w.peak.toFixed(3)}, rms ${w.rms.toFixed(4)} (the war ${bugleWarm.rms.toFixed(4)}), tail ${w.tail.toFixed(2)} s, ${((highWarm / w.rms) * 100).toFixed(0)} % above 300 Hz; ` +
       `${peaks.length} strokes, ${Math.min(...gaps).toFixed(3)} to ${Math.max(...gaps).toFixed(3)} s apart, the quietest ${((Math.min(...peaks.map((k) => levels[k]!)) / top) * 100).toFixed(0)} % of the loudest\n`,
   );
   expect(peaks.length).toBe(9);
@@ -581,7 +615,8 @@ test('sound: every battle sound is heard, never clips and is over within its ech
 // rifles (R295, R296) on sixteen plays of each sound as the game plays them (`renderBattle(s, n)`: the play's notes at its
 // pitch from its place in the noise, its level left out), not on the written sound alone. A play is read as the game
 // plays it, the compressor open (`WARM_SECONDS`): a sound 10 ms into a new context is read up to four times too quiet
-// over its first 60 ms (so the written sounds above: a written tank gun 0.0686 there, 0.0874 read as the plays are).
+// over its first 60 ms (so the written sounds above were until R325: a written tank gun 0.0686 there, 0.0874 read as the
+// plays are).
 const PLAYS = 16;
 const span = (xs: readonly number[], digits: number, by = 1): string => `${(Math.min(...xs) * by).toFixed(digits)} to ${(Math.max(...xs) * by).toFixed(digits)}`;
 

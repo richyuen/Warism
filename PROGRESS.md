@@ -976,3 +976,19 @@
   script. A changed file is restored from its copy, not from git.
 - The gate, started pinned: green. The unit tests related to the two sources and `specRefs.test.ts`, the pin of
   seed 99 as it was, the build, `soundRender` 25 of 25 in 4.3 min.
+
+## 2026-12-08 · R325: the render tests read a written sound warm
+
+- `src/app/sound.ts`: `warm = true` the default of `renderOffline`, `renderCue`, `renderCall`, `renderBattle`;
+  `renderUi` and `renderCueDry` take `warm` (default true) where they passed `false`.
+- `soundRender`: the new case (the nuke's and the town's cue, each with no room too, flak and a tank gun as written,
+  an order, the call: the plain render as the warm one within a hundredth, not as the cold one, its first 60 ms over
+  1.5 times the cold one's: 2.20, 2.32, 3.78, 3.73, 4.90, 2.82, 1.71, 2.28). Two renders of one sound are not the
+  same samples, so loudness is compared. Mutations: each of the five methods' rule back to cold, red at its own row.
+- R318's call: its bars on the warm figures as well (rms 0.0166, all of it above 300 Hz, peak 0.060, tail 0.43 s).
+- The whole spec, 26 of 26 on both projects, every printed figure compared with R324's gate run: no bar missed.
+- Comments that spoke of cold readings as the rule, corrected (R318's, R315's). SPEC, both `sound.ts` and the spec
+  searched for the cold figures that moved: none stated as a present level.
+- The advisor's points before the commit, done: the range over the fight quoted true (95 %, not 97), the town's and
+  the war's warm rows read, callers in `tools/` searched, stale figures searched.
+- The gate, started pinned: green (the related unit tests 65 of 65, the build, `soundRender` 26 of 26 in 4.4 min).

@@ -797,7 +797,7 @@ of `soundRender`'s figures, R326 measured after them.
     `sound.test.ts` 53 of 53 with `music.test.ts`. By hand: `soundRender`, `sound1938`, `soundNews1938`,
     `soundBattle1938`, `soundUi1938`, `music1938`, `contextLost1938`, `newsForPlayer1938`, 59 of 59. Samples to the
     user, before and after: the bells, the interface, a tank gun, a close fight, the war's music.
-- [ ] R325 **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December
+- [x] R325 **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December
   2026; since R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a
   sound 10 ms into a new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's
   context has run since the first press, so a player hears nothing of it: what it bends is the record. Read after 0.3
@@ -812,6 +812,20 @@ of `soundRender`'s figures, R326 measured after them.
   (`soundRender`): every figure of a written sound or cue read with the context 0.3 s old, as a player hears it; every
   bar kept on the warm figures; one a warm figure misses (R296's ring at exactly its half second) met by the sound,
   with a sample, or put to the user as the bar's change.
+  - Done: `renderOffline` and every render of a written sound over it (a cue, a cue with no room, an interface
+    sound, the call, a battle sound) are warm unless asked cold. `soundRender` 26 of 26 (1 new: each of the five
+    renders is as one asked warm and its first 60 ms 1.7 to 4.9 times a cold one's; red with any one's rule put
+    back to cold). No bar missed and none moved; no sound changed, so no sample. The record, cold to warm (RMS at
+    full volume): the nuke 0.0845 to 0.0975 (peak 0.579 to 0.838), death 0.0549 to 0.0636, capital 0.0475 to
+    0.0546, peace 0.0402 to 0.0443, return 0.0437 to 0.0462; flak 0.0141 to 0.0207, bombs 0.0372 to 0.0554, a
+    ship's gun 0.0500 to 0.0757 (peak 0.260 to 0.678), a tank gun 0.0513 to 0.0616, rifles 0.0116 to 0.0134. R296's
+    ring: the written tank gun 0.88 s for rifles' 0.36 (0.52 over; R324's swell is what holds it), 0.58 s between
+    plays as before. The nuke above 300 Hz 57 % of itself (61; bar a half). A cue over the fight or the music is
+    95 (the death over the fight) to 100 % of itself alone where it read 100 to 107; of the two read at six places
+    the town's mean 101 % (112) and the air's 85 % (88). The interface at the default: the click's peak 0.142
+    and the selection's 0.081 where the cold record said 0.025 and 0.016 (bar 0.15: held, by 0.008 for the
+    click); the speed's tick 0.096 (0.018), its pitch 14.0 dB or more over any other level's (17.2). The call's
+    bars are on its warm figures too (the cold ones kept, asked for). By hand: `soundRender`, both projects.
 - [ ] R326 **The bells are up to 5 dB louder or softer from one play to the next** (seen at R310a, 7 December 2026;
   since R292d of 5 December, in no release yet): a play's detune (±30 cents, R292a) moves a pure tone against the
   room's echo of it. The peace's bell reads 0.047 to 0.084 RMS over the range (0.0566 at every pitch with no room),

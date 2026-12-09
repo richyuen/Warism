@@ -89,6 +89,15 @@ from AoC are tagged **[AoC-DEVIATION]**.
   5. *`renderBare`*, a render with nothing after the notes, for the test of (1): the whole graph's compressor makes
      two placements of one sound differ by more than the fault did.
 
+- **Addendum (R325, 8 December 2026): a written sound is rendered warm; the rule is the default.** `warm` is the
+  default of `renderOffline` and of each `Sound.render…` over it, and cold is what a test asks for (R318's call
+  still does, beside its warm bars; R325's own case, to show the difference). A default, and not the word at
+  thirty call sites, so that a new test reads as the game plays without knowing to ask. `renderBattleMix`,
+  `renderMusic` and `renderRumble` are not touched: they read seconds of sound, and R316 and R310a already place
+  what they compare alike. Nothing outside `sound.ts` calls `renderOffline` itself (`src`, `tests`, `tools`
+  searched): its own default is there for the next caller. No bar moved. One figure for the user's ear and not a bar's: the click is the
+  loudest interface sound by its peak (0.142 at the default; an order 0.103), which the cold record hid (0.025).
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

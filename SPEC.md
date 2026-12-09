@@ -2401,7 +2401,8 @@ builds).
   bomber stopped short and a new nuclear power, has the alarm (R317, ADR-1225 (5)): an air-raid siren winding up, two
   voices a minor third apart rising an octave and swelling, its loudest tenth of a second a third of the blast's (the
   bar: under half). Notes are oscillators or filtered noise (R292a, ADR-1219); an oscillator's pitch is set outright
-  before the anchor of its glide (R324: by `setValueAtTime` alone it sounded at 440 Hz up to 2.9 ms); every one goes
+  before the anchor of its glide (R324: by `setValueAtTime` alone it sounded at 440 Hz up to 2.9 ms); the tests'
+  renders of a written sound play it into a context 0.3 s old, as the game's is (`WARM_SECONDS`, R325); every one goes
   through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain, a compressor,
   the main volume, a limiter and a soft clip (R294). The main volume (R316, ADR-1225 (6); `volumeGain`, `VOLUME_DB`) is a
   gain after the compressor, which is driven as at the default (50 %) at every volume: −6 dB at 25 %, 0 at 50 %, +1 at

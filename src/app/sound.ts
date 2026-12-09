@@ -338,9 +338,10 @@ export const WARM_SECONDS = 0.3;
 /**
  * Renders `notes` (with `wet` of them in the room) through the whole graph at full volume into an
  * `OfflineAudioContext`: what a player hears at the loudest setting, read as samples. The notes begin 10 ms into what
- * is returned; `warm`: after `WARM_SECONDS` of the context running, as in the game; `volume`: at that main volume.
+ * is returned; `warm` (the rule since R325; cold only to show the difference): after `WARM_SECONDS` of the context
+ * running, as in the game; `volume`: at that main volume.
  */
-export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1, cut = 0, warm = false, volume = 1): Promise<Rendered> {
+export async function renderOffline(notes: readonly Note[], wet: number, sampleRate = 44100, pitch = 1, cut = 0, warm = true, volume = 1): Promise<Rendered> {
   const end = notes.reduce((m, n) => Math.max(m, n.at + n.dur), 0);
   const lead = warm ? WARM_SECONDS : 0;
   const ctx = new OfflineAudioContext(2, Math.ceil((lead + end + ROOM_SECONDS + 0.1) * sampleRate), sampleRate);
@@ -600,17 +601,17 @@ export class Sound {
    * A cue rendered offline at full volume (tests and the evidence's recordings, R292a); `warm`: as the game plays it
    * (`WARM_SECONDS`); `volume`: at that main volume (R316), as every render here takes it.
    */
-  renderCue(cue: Cue, pitch = 1, warm = false, volume = 1): Promise<Rendered> {
+  renderCue(cue: Cue, pitch = 1, warm = true, volume = 1): Promise<Rendered> {
     return renderOffline(CUE_NOTES[cue], CUE_WET[cue], 44100, pitch, 0, warm, volume);
   }
 
   /** An interface sound rendered so (R292b), at `pitch` (R321a: the speed's tick at a level's). */
-  renderUi(s: UiSound, volume = 1, pitch = 1): Promise<Rendered> {
-    return renderOffline(UI_NOTES[s], UI_WET, 44100, pitch, 0, false, volume);
+  renderUi(s: UiSound, volume = 1, pitch = 1, warm = true): Promise<Rendered> {
+    return renderOffline(UI_NOTES[s], UI_WET, 44100, pitch, 0, warm, volume);
   }
 
   /** The call rendered so (R318); `warm`: as the game plays it. */
-  renderCall(warm = false, volume = 1): Promise<Rendered> {
+  renderCall(warm = true, volume = 1): Promise<Rendered> {
     return renderOffline(CALL_NOTES, CALL_WET, 44100, 1, 0, warm, volume);
   }
 
@@ -619,7 +620,7 @@ export class Sound {
    * `battlePlay`) as the game plays it, its notes at its pitch from its place in the noise, the context warm
    * (`WARM_SECONDS`), its level left out.
    */
-  renderBattle(s: BattleSound, play: number | null = null, pitch = 1, warm = false, volume = 1): Promise<Rendered> {
+  renderBattle(s: BattleSound, play: number | null = null, pitch = 1, warm = true, volume = 1): Promise<Rendered> {
     if (play === null) return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s], 44100, pitch, 0, warm, volume);
     const p = battlePlay(s, play);
     return renderOffline(p.notes, BATTLE_WET[s], 44100, p.pitch, p.cut * NOISE_SECONDS, true, volume);
@@ -631,8 +632,8 @@ export class Sound {
   }
 
   /** A cue with no room: what the echo adds is the difference (R292d). */
-  renderCueDry(cue: Cue, volume = 1): Promise<Rendered> {
-    return renderOffline(CUE_NOTES[cue], 0, 44100, 1, 0, false, volume);
+  renderCueDry(cue: Cue, volume = 1, warm = true): Promise<Rendered> {
+    return renderOffline(CUE_NOTES[cue], 0, 44100, 1, 0, warm, volume);
   }
 
   /** The rumble alone at `level` for `seconds` (R292d). */
