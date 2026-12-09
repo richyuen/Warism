@@ -86,10 +86,12 @@ sees first, then the director, then the tests and the gate.
   run 8 at once (`--repeat-each=8 --workers=8`) on HEAD; one red has its cause found and fixed, then 16 of 16 green.
   Done 2026-12-09: none red on HEAD (4fe10d60), so no cause to find: 8 at once, then 16 at once, on chromium and
   swiftshader, 552 of 552 green. The part of the AT that fixes a red had nothing to act on.
-- [ ] R343 **Two more files a test reads that no gate runs it for** (seen at R276): `replayProof.test.ts` reads
+- [x] R343 **Two more files a test reads that no gate runs it for** (seen at R276): `replayProof.test.ts` reads
   `docs/replayProof.json`, a document; `gate.test.ts` reads `tests/sweep/baselineHash.test.ts`, which `vitest
   related` does not follow. AT: a change of either file alone plans its test in `npm run check` (cases in
   `gate.test.ts`, red before).
+  Done 2026-12-09 (ADR-1239): `READ_BY` in `tools/gate/check.ts`; each file alone plans its reader. The case in
+  `gate.test.ts` is red with the planning taken out.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

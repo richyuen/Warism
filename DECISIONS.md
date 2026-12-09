@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1239 · 2026-12-09 · accepted · R343: a file a test reads plans its reader (`READ_BY`)
+
+- **Context.** Two unit tests read a file that no import of theirs reaches and that is none of the shared inputs:
+  `replayProof.test.ts` reads `docs/replayProof.json` (a document, so a change of it alone ran no stage), and
+  `gate.test.ts` reads the pin test's text (`tests/sweep/baselineHash.test.ts`), which `vitest related` does not
+  follow. R276 named both in `gate.test.ts` as run by no gate for those files.
+- **Decision.** `tools/gate/check.ts` keeps `READ_BY`, each such file with the test that reads it. A change of one
+  plans the unit stage (`planGate`, a document too) and its reader (`planUnit`), with the rest of the plan as it was.
+  A short list by name, as `DISK_TESTS` and the timeline's readers are kept, rather than a search of each test's
+  reads.
+- **Consequences.** `gate.test.ts` "a change of a file a test reads plans that test": each file alone, and among a
+  document and a source file, plans its reader; the proof's file with a document plans its reader alone; each reader
+  still reads its file. Red with the planning taken out (`READ_BY` kept). R276's two "found" notes now name
+  `READ_BY`.
+
 ## ADR-1238 · 2026-12-09 · accepted · R341: `heroes1938` R14 taps the hero counters at rest
 
 - **Context.** "R14 (phone)" was red about one run in eight under load: hero 1473 (the T-42) not reached. A probe at

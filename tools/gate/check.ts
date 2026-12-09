@@ -115,14 +115,28 @@ export function planGate(files: readonly string[] | null, gated = false, exists:
   if (files === null) return [...ALL_STAGES];
   const changed = files.filter((f) => !ignored(f));
   if (changed.length === 0 && gated) return [];
-  // Documents alone: nothing, but the unit stage for SPEC.md's references when one of them can break a line (`planUnit`).
-  if (changed.length > 0 && changed.every(isDocument)) return changed.some((f) => touchesSpec(f, exists)) ? ['test'] : [];
+  // Documents alone: nothing, but the unit stage for SPEC.md's references when one of them can break a line, or for the
+  // reader of one a test reads (`READ_BY`, R343; `planUnit`).
+  if (changed.length > 0 && changed.every(isDocument)) return changed.some((f) => touchesSpec(f, exists) || f in READ_BY) ? ['test'] : [];
   const sim = changed.some((f) => SWEEP_INPUTS.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p)));
   return ALL_STAGES.filter((s) => s !== 'test:sweep' || sim);
 }
 
 /** The pinned state hash: the one sweep test of a commit (ADR-278). */
 export const PIN_TEST = 'tests/sweep/baselineHash.test.ts';
+
+/**
+ * Files a unit test reads that no import of it reaches, none of the shared inputs, and the test that reads each
+ * (ROADMAP R343): a change of one, a document too, plans its reader. `docs/replayProof.json` is written at a release;
+ * `gate.test.ts` reads the pin test's text for the pin's hash.
+ */
+export const READ_BY: Readonly<Record<string, string>> = {
+  'docs/replayProof.json': 'tests/unit/replayProof.test.ts',
+  [PIN_TEST]: 'tests/unit/gate.test.ts',
+};
+
+/** The readers (`READ_BY`) of the files of `files`. */
+const readersOf = (files: readonly string[]): string[] => files.filter((f) => f in READ_BY).map((f) => READ_BY[f]!);
 
 /**
  * How much of the sweep stage a gate with a sim input in it runs (ADR-278, the user's decision):
@@ -181,12 +195,15 @@ export function planUnit(files: readonly string[] | null, exists: (f: string) =>
   if (removed !== undefined) return { mode: 'full', files: [], why: `${removed} removed` };
   const spec = live.some((f) => touchesSpec(f, exists));
   const disk = changed.length > 0 ? DISK_TESTS : [];
-  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), SPEC_TEST, ...disk])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, SPEC.md's references and the tests that read the disk` };
+  // The readers of the files changed that a test reads (R343).
+  const read = readersOf(live);
+  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), ...read, SPEC_TEST, ...disk])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, SPEC.md's references and the tests that read the disk` };
   if (code.length === 0) {
-    if (!spec) return { mode: 'none', files: [], why: 'no source or unit test changed' };
-    return { mode: 'related', files: [SPEC_TEST, ...disk], why: disk.length > 0 ? "no source or unit test changed: SPEC.md's references and the tests that read the disk" : "no source or unit test changed: SPEC.md's references alone" };
+    if (!spec && read.length === 0) return { mode: 'none', files: [], why: 'no source or unit test changed' };
+    if (!spec) return { mode: 'related', files: [...new Set([...read, ...disk])], why: 'no source or unit test changed: the tests that read the files changed' };
+    return { mode: 'related', files: [...new Set([SPEC_TEST, ...read, ...disk])], why: disk.length > 0 ? "no source or unit test changed: SPEC.md's references and the tests that read the disk" : "no source or unit test changed: SPEC.md's references alone" };
   }
-  return { mode: 'related', files: [...new Set([...code, SPEC_TEST, ...disk])], why: "the tests that import what changed, SPEC.md's references and the tests that read the disk" };
+  return { mode: 'related', files: [...new Set([...code, ...read, SPEC_TEST, ...disk])], why: "the tests that import what changed, SPEC.md's references and the tests that read the disk" };
 }
 
 export interface E2ePlan {

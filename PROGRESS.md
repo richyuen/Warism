@@ -110,3 +110,10 @@
 - `nukeAlertTwo1938`, `enemyClickPanel1938`, `cityNames1938` and `warBannerRows1938` on HEAD (4fe10d60), chromium
   and swiftshader, eight pages at once: 8 runs each (184 of 184 green), then 16 each (368 of 368). No red to trace or
   fix; the gate's pinning to the performance cores (R328) and the fixes since 1 December came between.
+
+## 2026-12-09 · R343: a file a test reads plans its reader (ADR-1239)
+
+- `tools/gate/check.ts` `READ_BY`: `docs/replayProof.json` plans `replayProof.test.ts` (a document alone now runs the
+  unit stage for it) and the pin test's text plans `gate.test.ts`.
+- `gate.test.ts`: a new case (red with the planning taken out, `READ_BY` kept), and R276's two notes brought up to
+  date; 20 green.

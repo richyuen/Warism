@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
-import { ALL_STAGES, changedFiles, DISK_TESTS, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
+import { ALL_STAGES, changedFiles, DISK_TESTS, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
 // gate has already passed runs nothing. ADR-805: the plan's phase reviews no longer widen it; the
@@ -44,6 +44,21 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     for (const t of DISK_TESTS) expect(existsSync(path.resolve(import.meta.dirname, '../..', t)), t).toBe(true);
   });
 
+  // ROADMAP R343: a file a test reads that no import reaches plans its reader, alone, and a document among the rest.
+  it('a change of a file a test reads plans that test (R343)', () => {
+    const on = (): boolean => true;
+    expect(READ_BY).toEqual({ 'docs/replayProof.json': 'tests/unit/replayProof.test.ts', [PIN_TEST]: 'tests/unit/gate.test.ts' });
+    for (const [file, reader] of Object.entries(READ_BY)) {
+      expect(planGate([file], true, on), file).toContain('test');
+      expect(planUnit([file], on), file).toEqual({ mode: 'related', files: expect.arrayContaining([reader]), why: expect.any(String) });
+      expect(planUnit([file, 'PROGRESS.md', 'src/render/fx/wrecks.ts'], on).files, file).toContain(reader);
+    }
+    // The proof's file alone is a document: the stage is its reader's, nothing more.
+    expect(planUnit(['docs/replayProof.json', 'PROGRESS.md'], on).files).toEqual(['tests/unit/replayProof.test.ts']);
+    // Each reader reads its file: the list does not go stale.
+    for (const [file, reader] of Object.entries(READ_BY)) expect(readFileSync(path.resolve(import.meta.dirname, '../..', reader), 'utf8'), reader).toContain(file === PIN_TEST ? "readFileSync(path.resolve(import.meta.dirname, '../..', PIN_TEST)" : file);
+  });
+
   // The list kept whole: every unit test that reads the disk is on it, or is named here with what runs it when the
   // file it reads changes. A new test that reads the disk is red here until it is one or the other.
   it('every unit test that reads the disk is on the list, or named with what runs it (R276)', () => {
@@ -59,8 +74,8 @@ describe('gate plan (ADR-48, ADR-49)', () => {
       'tests/unit/data-manifest.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/scenarioPreview.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/trackText.test.ts': "the replay's timeline: `tools/gate/timelineTests.json`",
-      'tests/unit/replayProof.test.ts': '`docs/replayProof.json`, written at a release: no gate runs it for that file (found, for the user)',
-      'tests/unit/gate.test.ts': "the gate's own files and two tests' text: by its imports of `tools/gate/`; a test's text changed does not run it (found, for the user)",
+      'tests/unit/replayProof.test.ts': '`docs/replayProof.json`, written at a release: `READ_BY` (R343)',
+      'tests/unit/gate.test.ts': "the gate's own files and the pin test's text: by its imports of `tools/gate/`, and `READ_BY` (R343)",
       'tests/unit/gateReview.test.ts': "`tools/gate/`'s lists and what its own cases write: by its imports",
     };
     const unnamed = reads.filter((f) => !DISK_TESTS.includes(f) && !(f in elsewhere));
