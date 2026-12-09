@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
-import { ALL_STAGES, changedFiles, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
+import { ALL_STAGES, changedFiles, DISK_TESTS, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
 // gate has already passed runs nothing. ADR-805: the plan's phase reviews no longer widen it; the
@@ -21,6 +21,55 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     expect(planGate(['docs/PARITY.md', 'PROGRESS.md'], false, () => true)).toEqual([]);
   });
 
+  // ROADMAP R276 (ADR-1229): a test that reads from the disk what none of its imports reaches is not found by
+  // `vitest related`. `loopBounds` reads the sim's, the worker's and the shared sources, and was red on `main` from
+  // 111a69dc (29 November 2026) until the next full run. Such tests join whenever anything but a document changed.
+  it('the tests that read the disk run when anything but a document changed (R276)', () => {
+    const on = (): boolean => true;
+    const loop = 'tests/unit/loopBounds.test.ts';
+    expect(DISK_TESTS).toContain(loop);
+    // A source of the worker, which few tests import; one of the sim; the lint's rules and a fixture of theirs, a
+    // fixture of a test, a file of a test's figures: none is found by an import.
+    for (const f of ['src/worker/worker.ts', 'src/sim/systems/supply.ts', 'src/shared/sound.ts', 'eslint.config.js', 'tools/eslint/warism-plugin.js', 'tests/lint-fixtures/sim-date.ts', 'tests/fixtures/landingPreR33b-3517.bin.gz', 'tests/fixtures/data-invalid/x.json', 'tests/unit/dmath-golden.json', 'tests/unit/saveFormat.json']) {
+      const plan = planUnit([f, 'PROGRESS.md'], on);
+      expect(plan.mode, f).toBe('related');
+      for (const t of DISK_TESTS) expect(plan.files, `${f}: ${t}`).toContain(t);
+      expect(planGate([f, 'PROGRESS.md'], false, on), f).toContain('test');
+    }
+    // Documents alone, SPEC.md among them or not: none of them (no test of the list reads a document).
+    expect(planUnit(['SPEC.md', 'PROGRESS.md'], on).files).toEqual([SPEC_TEST]);
+    expect(planUnit(['PROGRESS.md', 'docs/TOOLS.md'], on).mode).toBe('none');
+    // Each is there once, and is a file.
+    expect(new Set(DISK_TESTS).size).toBe(DISK_TESTS.length);
+    for (const t of DISK_TESTS) expect(existsSync(path.resolve(import.meta.dirname, '../..', t)), t).toBe(true);
+  });
+
+  // The list kept whole: every unit test that reads the disk is on it, or is named here with what runs it when the
+  // file it reads changes. A new test that reads the disk is red here until it is one or the other.
+  it('every unit test that reads the disk is on the list, or named with what runs it (R276)', () => {
+    const dir = path.resolve(import.meta.dirname);
+    const reads = readdirSync(dir)
+      .filter((f) => f.endsWith('.test.ts') && /\b(readFileSync|readdirSync|readFile|createReadStream|openSync)\(/.test(readFileSync(path.join(dir, f), 'utf8')))
+      .map((f) => `tests/unit/${f}`);
+    const elsewhere: Record<string, string> = {
+      'tests/unit/airbases1938.test.ts': '`data/`: every unit test runs (UNIT_SHARED)',
+      'tests/unit/fleets1938.test.ts': '`data/`: every unit test runs',
+      'tests/unit/seaTemplates.test.ts': '`data/`: every unit test runs',
+      'tests/unit/noSlbm1938.test.ts': '`data/`: every unit test runs',
+      'tests/unit/data-manifest.test.ts': '`public/data/`: every unit test runs',
+      'tests/unit/scenarioPreview.test.ts': '`public/data/`: every unit test runs',
+      'tests/unit/trackText.test.ts': "the replay's timeline: `tools/gate/timelineTests.json`",
+      'tests/unit/replayProof.test.ts': '`docs/replayProof.json`, written at a release: no gate runs it for that file (found, for the user)',
+      'tests/unit/gate.test.ts': "the gate's own files and two tests' text: by its imports of `tools/gate/`; a test's text changed does not run it (found, for the user)",
+      'tests/unit/gateReview.test.ts': "`tools/gate/`'s lists and what its own cases write: by its imports",
+    };
+    const unnamed = reads.filter((f) => !DISK_TESTS.includes(f) && !(f in elsewhere));
+    expect(unnamed, 'unit tests that read the disk, on no list').toEqual([]);
+    // Neither list names a test that reads nothing, or one that is gone.
+    expect([...DISK_TESTS, ...Object.keys(elsewhere)].filter((f) => !reads.includes(f))).toEqual([]);
+    expect(Object.keys(elsewhere).filter((f) => DISK_TESTS.includes(f))).toEqual([]);
+  });
+
   // ROADMAP R233 (ADR-1161): `specRefs.test.ts` reads SPEC.md and the tree's names from the disk, and no import
   // reaches either: a SPEC line that cites what is not there, or a change that takes away what a line cites, ran no
   // test of the gate and went to `main` (R94a's `chromeCover1938`, red in the nightly run of 2026-11-16).
@@ -29,11 +78,11 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     // SPEC.md alone, or with other documents: that test alone.
     expect(planUnit(['SPEC.md', 'PROGRESS.md'], on)).toEqual({ mode: 'related', files: [SPEC_TEST], why: expect.any(String) });
     // Code: the tests that import it, and that test (a name gone from the code is a SPEC line's miss).
-    expect(planUnit(['src/render/fx/wrecks.ts'], on).files).toEqual(['src/render/fx/wrecks.ts', SPEC_TEST]);
+    expect(planUnit(['src/render/fx/wrecks.ts'], on).files).toEqual(['src/render/fx/wrecks.ts', SPEC_TEST, ...DISK_TESTS]);
     // What no unit test imports is a file SPEC.md may cite too: a spec, a workflow, a page.
-    for (const f of ['tests/e2e/fire1938.spec.ts', '.github/workflows/nightly.yml', 'index.html']) expect(planUnit([f], on), f).toEqual({ mode: 'related', files: [SPEC_TEST], why: expect.any(String) });
+    for (const f of ['tests/e2e/fire1938.spec.ts', '.github/workflows/nightly.yml', 'index.html']) expect(planUnit([f], on), f).toEqual({ mode: 'related', files: [SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     // The test itself changed: once.
-    expect(planUnit([SPEC_TEST, 'SPEC.md'], on).files).toEqual([SPEC_TEST]);
+    expect(planUnit([SPEC_TEST, 'SPEC.md'], on).files).toEqual([SPEC_TEST, ...DISK_TESTS]);
     // A document removed: its path may be cited. Documents edited or added, pictures and the critic's output: none.
     expect(planUnit(['docs/PARITY.md', 'PROGRESS.md'], (f) => f !== 'docs/PARITY.md').files).toEqual([SPEC_TEST]);
     expect(planUnit(['PROGRESS.md', 'docs/PARITY.md', 'docs/evidence/4.7/a.png', 'critic/x.json'], on).mode).toBe('none');
@@ -83,8 +132,8 @@ describe('gate plan (ADR-48, ADR-49)', () => {
   it('the unit stage: in full when a shared file changed or what changed is not known; otherwise the related tests', () => {
     const on = (): boolean => true;
     // With the test of SPEC.md's references beside them (R233).
-    expect(planUnit(['src/render/fx/wrecks.ts', 'PROGRESS.md'], on)).toEqual({ mode: 'related', files: ['src/render/fx/wrecks.ts', SPEC_TEST], why: expect.any(String) });
-    expect(planUnit(['src/sim/world.ts', 'tests/unit/war.test.ts'], on).files).toEqual(['src/sim/world.ts', 'tests/unit/war.test.ts', SPEC_TEST]);
+    expect(planUnit(['src/render/fx/wrecks.ts', 'PROGRESS.md'], on)).toEqual({ mode: 'related', files: ['src/render/fx/wrecks.ts', SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
+    expect(planUnit(['src/sim/world.ts', 'tests/unit/war.test.ts'], on).files).toEqual(['src/sim/world.ts', 'tests/unit/war.test.ts', SPEC_TEST, ...DISK_TESTS]);
     expect(planUnit(null, on).mode).toBe('full');
     for (const f of ['vitest.config.ts', 'tests/helpers/earth.ts', 'package-lock.json', 'data/scenarios/1938/oob.json', 'public/data/earth/manifest.json', 'tools/headless/assets.ts']) expect(planUnit([f], on).mode, f).toBe('full');
     // A file removed: what imported it is not known any more.
@@ -93,7 +142,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     expect(planGate(['PLAN.md', 'PROGRESS.md'])).toEqual([]);
     expect(planUnit(['PLAN.md', 'PROGRESS.md'], on).mode).toBe('none');
     // No source and no unit test (a spec, a picture, the critic's output): no test by its imports.
-    expect(planUnit(['tests/e2e/fire1938.spec.ts', 'docs/evidence/4.7/a.png', 'critic/x.json'], on).files).toEqual([SPEC_TEST]);
+    expect(planUnit(['tests/e2e/fire1938.spec.ts', 'docs/evidence/4.7/a.png', 'critic/x.json'], on).files).toEqual([SPEC_TEST, ...DISK_TESTS]);
     expect(planUnit(['docs/evidence/4.7/a.png', 'critic/x.json'], on).mode).toBe('none');
   });
 
@@ -129,10 +178,10 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     const on = (): boolean => true;
     const TL = 'data/scenarios/1938h/timeline.json';
     const readers = (): string[] => ['tests/unit/a.test.ts', 'tests/unit/b.test.ts'];
-    expect(planUnit([TL, 'SPEC.md', 'PROGRESS.md'], on, readers)).toEqual({ mode: 'related', files: [...readers(), SPEC_TEST], why: expect.any(String) });
-    expect(planUnit(['tests/helpers/historyTrack.ts'], on, readers)).toEqual({ mode: 'related', files: ['tests/helpers/historyTrack.ts', SPEC_TEST], why: expect.any(String) });
+    expect(planUnit([TL, 'SPEC.md', 'PROGRESS.md'], on, readers)).toEqual({ mode: 'related', files: [...readers(), SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
+    expect(planUnit(['tests/helpers/historyTrack.ts'], on, readers)).toEqual({ mode: 'related', files: ['tests/helpers/historyTrack.ts', SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     // With other code: that code's importers beside them.
-    expect(planUnit([TL, 'src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts'], on, readers).files).toEqual(['src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts', SPEC_TEST]);
+    expect(planUnit([TL, 'src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts'], on, readers).files).toEqual(['src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts', SPEC_TEST, ...DISK_TESTS]);
     // With anything else of data/ or tests/helpers/, or gone: all of them, as before.
     for (const f of ['data/scenarios/1938h/flags.json', 'data/scenarios/1938/timeline.json', 'tests/helpers/historyTrackWarn.ts', 'tests/helpers/setup.ts', 'vitest.config.ts']) expect(planUnit([TL, f], on, readers).mode, f).toBe('full');
     for (const f of [TL, 'tests/helpers/historyTrack.ts']) expect(planUnit([f], (g) => g !== f, readers).mode, f).toBe('full');

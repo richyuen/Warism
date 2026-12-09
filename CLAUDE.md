@@ -27,7 +27,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run check`: the gate, sized to what changed since HEAD. It must pass before every commit.
   - Documents only (Markdown, `docs/`), or a tree it has passed but for its documents: nothing to run; with SPEC.md among
     them, or a document removed, the test of what SPEC.md cites (`tests/unit/specRefs.test.ts`, ADR-1161).
-  - Code: typecheck, lint, the unit tests whose imports reach a changed file (`vitest related`; all of
+  - Code: typecheck, lint, the unit tests whose imports reach a changed file (`vitest related`, and those that
+    read the disk where no import reaches, `DISK_TESTS`, R276; all of
     them when something they stand on changed: `vitest.config.ts`, `tests/helpers/`, `data/`,
     `public/data/`, `tools/headless/`, `package.json`, the lock file; the replay's timeline runs the files of
     `tools/gate/timelineTests.json`, `historyTrack.ts` its importers) and `specRefs.test.ts`, build, the e2e specs that

@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1229 · 2026-12-08 · accepted · R276: the unit tests that read the disk join every gate of code
+
+- **Context.** `vitest related` runs the unit tests whose imports reach a changed file. A test that reads a file
+  from the disk is not found by that file. `loopBounds.test.ts` reads the sources of the sim, the worker and the
+  shared code, and was red on `main` from 111a69dc until a full run (R260a). R276 named three such tests.
+- **What was found.** The three were not one case, and there were more:
+  - `loopBounds` and `capitalLand` walk `src/sim`, `src/worker` and `src/shared`;
+  - `lint-rules` reads `eslint.config.js`, the plugin and `tests/lint-fixtures/`, none of which the unit plan took
+    for code: such a change ran SPEC.md's test alone;
+  - `dmath` imports `dmath.ts` and was run for it; what it missed is `dmath-golden.json`, as `saveFormat` its
+    `saveFormat.json` (`vitest related` on either: no test);
+  - `landingLegacySave1938` and `data-schemas` read `tests/fixtures/`.
+- **Decision.** One list, `DISK_TESTS` (seven), joined to the related tests whenever anything but a document
+  changed, where SPEC.md's test already joins. No list of paths by test: the seven cost 2 to 4 s each alone and 2.3 s
+  together beside SPEC.md's test (4.6 s for 2.3, twice each), and a path list is one more thing to go
+  stale. `gate.test.ts` keeps the list whole: every unit test whose text reads the disk is on it
+  or named there with what runs it (`data/` and `public/data/` run every test; the timeline has its list).
+- **Not done.** `replayProof.test.ts` reads a file under `docs/`, and `gate.test.ts` the text of the pin's test:
+  no gate runs them for those. On the Found list. The browser specs were not read for the same gap. The guard
+  reads a test's own text: a test that reads the disk through a module it imports is not seen (`specRefs` is so,
+  and has its own rule; no other module of `tools/` or `tests/` that a unit test imports walks the sources today).
+- **Consequences.** A gate of any code runs seven tests more, 2.3 s; where it ran SPEC.md's test alone (a browser
+  spec changed, the lint's config), eight for one. A document-only gate is as it was.
+
 ## ADR-1228 · 2026-12-08 · accepted (the user's decision) · Batch 67's samples answered: R310b refused; Batch 68, seven flaws found
 
 - **Context.** After R321a the open questions of Batch 67 were walked through for the user: R310b's sample (the music's

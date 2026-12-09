@@ -27,7 +27,9 @@
  * A timing test that the crowd of the parallel run slows past its bar is left out of it and run
  * alone after it, once (`ALONE`); `check:full` and `check:review` run it as any other. A change of
  * the replay's timeline runs the unit files that read it, by their list (`TIMELINE_TESTS`, which
- * `tests/helpers/timelineGuard.ts` keeps whole) (ROADMAP R264, ADR-1191).
+ * `tests/helpers/timelineGuard.ts` keeps whole) (ROADMAP R264, ADR-1191). The tests that read from
+ * the disk what no import of theirs reaches (`DISK_TESTS`) join the related tests whenever anything
+ * but a document changed (ROADMAP R276, ADR-1229).
  *
  * Of the sweep stage (ADR-278, the user's decision): every 10-year test only when git cannot tell
  * what changed, or FULL is set; otherwise only the pinned state
@@ -88,6 +90,24 @@ export const SPEC_TEST = 'tests/unit/specRefs.test.ts';
 const touchesSpec = (file: string, exists: (f: string) => boolean): boolean => file === SPEC || !isDocument(file) || !exists(file);
 
 /**
+ * The unit tests that read from the disk what no import of theirs reaches (ROADMAP R276, ADR-1229): the sources of
+ * the sim, the worker and the shared code (`loopBounds`, `capitalLand`), the lint's rules and their fixtures
+ * (`lint-rules`), a file of figures or a fixture of their own (`dmath`, `saveFormat`, `landingLegacySave1938`, `data-schemas`).
+ * `vitest related` finds none of them by such a file, so each joins the related tests whenever anything but a
+ * document changed: some seconds, and no list of paths to go stale. `gate.test.ts` reads every unit test for a read
+ * of the disk and has each on this list or named with what runs it.
+ */
+export const DISK_TESTS = [
+  'tests/unit/loopBounds.test.ts',
+  'tests/unit/capitalLand.test.ts',
+  'tests/unit/lint-rules.test.ts',
+  'tests/unit/dmath.test.ts',
+  'tests/unit/saveFormat.test.ts',
+  'tests/unit/landingLegacySave1938.test.ts',
+  'tests/unit/data-schemas.test.ts',
+];
+
+/**
  * The stages to run for `files` changed since HEAD (repo-relative, `/`-separated); null = unknown.
  * `gated`: the gate has already passed the tree of HEAD. `exists`: whether a path is on disk.
  */
@@ -142,6 +162,7 @@ export interface UnitPlan {
  *
  * The test of SPEC.md's references (`SPEC_TEST`) is no file's by its imports: it joins the related tests whenever a
  * change can break a line of SPEC.md (`touchesSpec`; ROADMAP R233, ADR-1161), and is the stage alone when nothing else is.
+ * The tests that read the disk (`DISK_TESTS`, ROADMAP R276) join with it whenever anything but a document changed.
  *
  * Two files under the shared ones run less than all (ROADMAP R264): the replay's timeline, the files that read it
  * (`readers`, the list); `historyTrack.ts`, those that import it.
@@ -159,9 +180,13 @@ export function planUnit(files: readonly string[] | null, exists: (f: string) =>
   const removed = code.find((f) => !exists(f));
   if (removed !== undefined) return { mode: 'full', files: [], why: `${removed} removed` };
   const spec = live.some((f) => touchesSpec(f, exists));
-  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), SPEC_TEST])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, and SPEC.md's references` };
-  if (code.length === 0) return spec ? { mode: 'related', files: [SPEC_TEST], why: "no source or unit test changed: SPEC.md's references alone" } : { mode: 'none', files: [], why: 'no source or unit test changed' };
-  return { mode: 'related', files: [...new Set([...code, SPEC_TEST])], why: "the tests that import what changed, and SPEC.md's references" };
+  const disk = changed.length > 0 ? DISK_TESTS : [];
+  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), SPEC_TEST, ...disk])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, SPEC.md's references and the tests that read the disk` };
+  if (code.length === 0) {
+    if (!spec) return { mode: 'none', files: [], why: 'no source or unit test changed' };
+    return { mode: 'related', files: [SPEC_TEST, ...disk], why: disk.length > 0 ? "no source or unit test changed: SPEC.md's references and the tests that read the disk" : "no source or unit test changed: SPEC.md's references alone" };
+  }
+  return { mode: 'related', files: [...new Set([...code, SPEC_TEST, ...disk])], why: "the tests that import what changed, SPEC.md's references and the tests that read the disk" };
 }
 
 export interface E2ePlan {

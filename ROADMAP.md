@@ -18,9 +18,18 @@ Rules:
 
 ## Batch 64 — the user's pick after `release-2026-11-30` (ADR-1209)
 
-- [ ] R276 **The gate does not run the tests that read the sources from the disk** (`loopBounds`, `lint-rules`, `dmath`): they import nothing
+- [x] R276 **The gate does not run the tests that read the sources from the disk** (`loopBounds`, `lint-rules`, `dmath`): they import nothing
   of `src/`, so `vitest related` leaves them out, and `loopBounds` was red on `main` from 111a69dc (29 November 2026) until the next full
   run. AT: a change in `src/` that breaks one of the three is red in `npm run check` (a test of the gate, red before); their cost in the gate's time.
+  - Done (ADR-1229): `DISK_TESTS`, seven unit tests that join the unit stage whenever anything but a document
+    changed. The item's three were not one case: `loopBounds` and `capitalLand` (a fourth, not named) walk the
+    sources; `lint-rules` reads the lint's config and fixtures; `dmath` is found by its import of `dmath.ts` and
+    misses only its file of figures, as `saveFormat` its pins; `landingLegacySave1938` and `data-schemas` read
+    fixtures. `gate.test.ts` (2 new cases, red on HEAD's plan; 19): each of ten such files plans all seven, documents
+    alone none; every unit test that reads the disk is on the list or named with what runs it. The gate itself: a
+    loop whose bound a closure writes, put in `src/worker/advancing.ts`: HEAD's gate green (exit 0, 66 files), the
+    new one red at `test`, `loopBounds` red in the related run and again alone (exit 1). Cost: SPEC.md's test
+    alone 2.3 s, with the seven 4.6 s (twice each): 2.3 s a gate of code, all of it where no other test relates.
 
 ## Batch 65 — fun and accessible: the user's pick of 1 December 2026 (ADR-1210), taken before Batch 64's item
 
@@ -918,6 +927,10 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
 
+- **Two more files a test reads that no gate runs it for** (seen at R276, 8 December 2026; the gate's, a player
+  sees nothing): `docs/replayProof.json` is a document, so a change of it runs no test, and `replayProof.test.ts`
+  reads it; `gate.test.ts` reads the text of `tests/sweep/baselineHash.test.ts`, which `vitest related` does not
+  follow: a change of the pin alone does not run `gate.test.ts`. A full run has both.
 - **`maxGlide1938` is red one run in three or more on the performance cores** (seen at R328, 8 December 2026; a
   test's flake, a player sees nothing): "a sprite starts where it was drawn" reads 0.034 for a bar of 0.02, alone
   at one worker, pinned by the gate or by hand (first runs red 7 of 10 and 3 of 9; six each in turn, 3 and 2);

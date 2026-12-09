@@ -2700,6 +2700,10 @@ changed since HEAD [ADR-48, ADR-55]:
   read it, by their list (`tools/gate/timelineTests.json`; one that reads it and is not listed fails in
   any run of it, `tests/helpers/timelineGuard.ts`), and `tests/helpers/historyTrack.ts` those that
   import it. `tests/unit/snapshot-perf.test.ts` is run after the others, alone and once.
+- The unit tests that read from the disk what no import of theirs reaches (`DISK_TESTS` in `tools/gate/check.ts`:
+  the sources of the sim, the worker and the shared code, the lint's rules and fixtures, a test's own figures or
+  fixture) join the unit stage whenever anything but a document changed [ADR-1229]; `tests/unit/gate.test.ts` reads
+  every unit test for a read of the disk and has each on that list or named with what runs it.
 - The test of what SPEC.md cites (`tests/unit/specRefs.test.ts`: every path, name and script exists)
   reads SPEC.md and the working tree from the disk, where no import reaches: it joins the unit stage
   whenever a change can break a line [ADR-1161]: SPEC.md itself, anything that is not a document, a

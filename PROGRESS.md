@@ -1089,3 +1089,21 @@
   sounding as it opened, peace 1.
 - The gate, started pinned: green (the related unit tests 53 of 53 in 4 files, the build, `music1938` 15 of 15).
 - Batch 67 has no open item left; Batch 64's R276 is open, so no critic run yet (PROMPT.md "Releases").
+
+## 2026-12-08 · R276: the gate runs the tests that read the disk
+
+- `tools/gate/check.ts`: `DISK_TESTS` (seven), joined in `planUnit` wherever anything but a document changed.
+  `tests/unit/gate.test.ts`: two new cases, and the plans' expectations with the seven in them (19 of 19;
+  `gateReview.test.ts` 20 of 20).
+- Red before: with HEAD's `planUnit` and the list only declared, both new cases red (and three old ones, whose
+  expectations now hold the seven).
+- The gate itself, started pinned, on a loop whose bound a closure writes appended to `src/worker/advancing.ts`
+  (typecheck and lint pass it): HEAD's gate `gate: green`, exit 0, the related run 66 files; the new gate
+  `gate: FAILED at test`, exit 1, `loopBounds` red in the related run and again alone (74 files: the gate's own
+  changed files relate more, so the two runs' times do not give the cost). The source restored from its copy.
+- Cost, one `vitest run` each, twice: `specRefs` alone 2.27 and 2.26 s; with the seven 4.56 and 4.63 s.
+- Measured first: `vitest related` on `dmath-golden.json` and on `saveFormat.json` finds no test; on
+  `stateRequired.json` 67 files (it is imported). Alone: `loopBounds` 2.1 s, `lint-rules` 2.2, `dmath` 1.3,
+  `capitalLand` 3.8, `saveFormat` 3.3, `landingLegacySave1938` 4.0, `data-schemas` 1.6.
+- A probe of mine ran `vitest related` on `dmath.ts` for real (most of the suite) and was stopped; nothing kept.
+- No batch has an open item now: the critic run is next (PROMPT.md "Releases").
