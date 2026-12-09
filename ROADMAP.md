@@ -919,6 +919,34 @@ of `soundRender`'s figures, R326 measured after them.
     higher priority with no pinning did not move the work off the efficiency cores. `gateReview.test.ts`'s browser
     fixture (red tests through the pinned stage) and `gate.test.ts` green.
 
+## Batch 69 — critic run 96's non-blocking issues: the release check (ADR-1139, ADR-1230)
+
+Run 96 (focused, on `b433ef42`) had no blocking issue and every score at its bar: it is the release check. Its
+non-blocking issues are fixed before the release, with no critic run after them (PROMPT.md "Releases" 3).
+
+- [ ] R329 **R96-N1: on a phone held sideways the first cue of "Play a nation" is drawn under the nation panel**
+  (852 × 393 and 734 × 343: its three lines hidden, "Got it" in part; `critic/shots/c96cue_852x393_BRA.png`). AT:
+  `critic/scripts/c96_cueUnder.mjs 852 393 touch BRA` and `734 343 touch BRA` show the three lines and the button
+  whole; a spec red before.
+- [ ] R330 **R96-N2: Attack does not out-gain Hold** (15 days from one start, whole-nation land: Japan on China
+  96353 Attack -7.0k km², Hold +7.3k; the Soviet Union on Poland 96355 +19.2k and +22.1k; Germany on Poland 96351
+  +23.3k and +11.7k; one run a stance, `critic/c96_front_*.log`). AT: over three seeds of each of the three pairs,
+  Attack gains more land at that front than Hold; or, measured so and not, the reason recorded.
+- [ ] R331 **R96-N3: a breakthrough corridor on a phone has no word** (a tap opens the nation; the legend's line is
+  under the folded legend; `critic/shots/c96sheet_cor.png`). AT: a tap on a corridor at 393 × 852 says whose
+  breakthrough and how long; a spec red before.
+- [ ] R332 **R96-N4: the classic look's hero tank at 60 m/px is a dark blob** (`critic/shots/c96sheet_hero.png`).
+  AT: the Maus at 60 m/px in the classic look reads as a tank (its outline, turret and gun drawn), before and after
+  shots.
+- [ ] R333 **R96-N5: on a direct link the music's audio context is made before any press, and the console warns**
+  ("The AudioContext was not allowed to start", 101 page logs; no sound lost: it runs after the first click). AT: a
+  direct link opened with no press logs no such warning; a press starts the music; R298's case (from the title, no
+  press in the game) and R321b's green.
+- [ ] R334 **R96-N6: `slowClick` broken in one named setup, as on runs 93 and 94** (`landingInvariants 30041 3517
+  120 30041 30,90 1`: t729's click of formation 366 ashore after 15.4 days, its best way 5.9; 1 of 396 named, 0 of
+  90 on new seeds; under ADR-914's 5 %). AT: that run reports 0 broken, or the cause recorded and the setup on the
+  watch list with why.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

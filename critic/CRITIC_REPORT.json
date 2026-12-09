@@ -1,14 +1,14 @@
 {
- "commit": "330f914909c0b5a56773c6557ab34256d6ad0aa5",
+ "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8",
  "mode": "focused",
  "scores": {
   "mapVisuals": 8,
   "diplomacyWarDepth": 8,
-  "emergentDynamics": 7,
+  "emergentDynamics": 8,
   "godMode": 8,
   "editorScenarios": 8,
   "statsHistory": 8,
-  "uiUxPolish": 8,
+  "uiUxPolish": 7,
   "performance": 8,
   "stability": 8,
   "semanticZoom": 8,
@@ -19,62 +19,62 @@
  },
  "fresh": {
   "mapVisuals": {
-   "run": 93,
-   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "diplomacyWarDepth": {
-   "run": 95,
-   "commit": "330f914909c0b5a56773c6557ab34256d6ad0aa5"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "emergentDynamics": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "godMode": {
-   "run": 93,
-   "commit": "17b43be81960cd10b47efdf040554b2ed02df7fe"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "editorScenarios": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "statsHistory": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "uiUxPolish": {
-   "run": 95,
-   "commit": "330f914909c0b5a56773c6557ab34256d6ad0aa5"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "performance": {
-   "run": 95,
-   "commit": "330f914909c0b5a56773c6557ab34256d6ad0aa5"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "stability": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "semanticZoom": {
-   "run": 92,
-   "commit": "f2bd4862c99728c477bcf5a9b651d3f9554756c4"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "naval": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "tanks": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "aircraft": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "aiNukes": {
-   "run": 94,
-   "commit": "49b8eb0d496c4ea539cd9221e6b31781194c43b6"
+   "run": 96,
+   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   }
  },
  "blocking": [],
- "timestamp": "2026-11-30T16:01:29-05:00"
+ "timestamp": "2026-12-09T01:17:41-05:00"
 }

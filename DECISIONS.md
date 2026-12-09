@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1230 · 2026-12-09 · accepted · Critic run 96: the release check; its issues are Batch 69
+
+- **Context.** With R276 done no batch had an open item, and the critic ran (PROMPT.md "Releases" 1). Its first
+  attempt stopped on the Fable model's weekly limit; the user (8 December 2026): "Switch to opus if we run out of
+  Fable tokens". The run was made again on Opus, on the same commit, and adopted the first attempt's background jobs
+  (its report says so).
+- **The run.** Focused, on `b433ef42`, every dimension afresh: each 8 but `uiUxPolish` 7 (at its bar);
+  `emergentDynamics` up from 7. No blocking issue. Six new non-blocking issues, R96-N1 to R96-N6.
+- **Decision.** Run 96 is the release check (ADR-1138, ADR-1139). Its six issues are Batch 69 (R329 to R334), fixed
+  before the release with no critic run after them; then `check:review` and the bench, the changelog and the tag.
+- **Not filed.** No dimension is under its bar, so no design objection or idea is an entry (ADR-843). The report's
+  design objection (the music on by default, R298) is the user's decision of ADR-1220, kept; its idea (a first hint
+  anchored to what it names, as Polytopia does) is R329's to weigh.
+
 ## ADR-1229 · 2026-12-08 · accepted · R276: the unit tests that read the disk join every gate of code
 
 - **Context.** `vitest related` runs the unit tests whose imports reach a changed file. A test that reads a file

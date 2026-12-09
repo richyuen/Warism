@@ -1107,3 +1107,10 @@
   `capitalLand` 3.8, `saveFormat` 3.3, `landingLegacySave1938` 4.0, `data-schemas` 1.6.
 - A probe of mine ran `vitest related` on `dmath.ts` for real (most of the suite) and was stopped; nothing kept.
 - No batch has an open item now: the critic run is next (PROMPT.md "Releases").
+
+## 2026-12-09 · critic run 96 (focused, on b433ef42): the release check (ADR-1230)
+
+- Every dimension afresh: 8 each but `uiUxPolish` 7 (at its bar); `emergentDynamics` 8 (7 in run 95). No blocking issue.
+  Run 95's cases met on their seeds; checkers 0 broken of 19, `landingFuzz` 0 of 90, eight monkeys 0 page errors.
+- New, not blocking: R96-N1 to R96-N6, Batch 69 (R329 to R334). Run on Opus after the first attempt hit the Fable limit.
+  **Next: R329.**
