@@ -64,11 +64,13 @@ sees first, then the director, then the tests and the gate.
   runs of 8.
   Done (ADR-1235): a frame that draws no counters lets their heroes' lifts go, as the markers'. In
   `heroCountersRest1938.spec.ts` (new) frames at rest 0 in both looks, 16 of 16; 120 a 2 s on HEAD, 16 of 16.
-- [ ] R339 **Watched, a cut of the director seldom has a fight in view** (measured at R312; since R142): in Watch mode
+- [x] R339 **Watched, a cut of the director seldom has a fight in view** (measured at R312; since R142): in Watch mode
   at four days a second, no formation in view was in contact for 78 to 95 % of a cut's time in the replay, 43 to 67 %
   on seed 99. AT: on R312's measure (two minutes, 1400 px wide and a phone; the replay from 1938 and from 1941, and
   seed 99), a cut has a formation in contact in view for 50 % of its time or more where the world has contact anywhere
   at that hour, and the news cuts keep their captions (R279); the bar and the measure in an ADR before the code.
+  Done 2026-12-09 (ADR-1236): the cuts aim toward the fights, a row near one first, a fight with no caption when
+  nothing waits, a taller cut on a desk; worst of three 60 to 95 % (HEAD 36 to 78 %).
 - [ ] R340 **`maxGlide1938` red one run in three or more on the performance cores** (seen at R328): "a sprite starts
   where it was drawn" reads 0.034 for a bar of 0.02. AT: its cause found; 20 runs of 20 green pinned to the
   performance cores, the bar unchanged.

@@ -69,3 +69,19 @@
   heroOrderLine1938 (its `rest` note brought up to date), lateFrame1938, navalCounter1938, quietCounters1938,
   seamItems1938, tiers1938, zoomDemo1938.
 - Found: a time-lapse skips the counters' draw too (filed).
+
+## 2026-12-09 · R339: the director's cuts go toward the fights (ADR-1236)
+
+- The measure first (`directorFights1938.spec.ts`, new, 6): the share of the time with contact anywhere that a
+  formation in contact is in the view under no panel. HEAD: 36 to 78 %. After, worst of three runs: 60 to 95 %.
+- The levers, each measured: the view's fights per snapshot, a cut aimed toward the nearest, a row near a fight first,
+  a cut to the largest fight with no caption when nothing waits, and on a desk a cut as tall as a place's view is wide.
+  An aimed cut lands its row's place clear of the panels (else nearer it). The row flown to no longer goes stale on
+  the way (it was passed over unseen); one not seen at the stand is dropped, not cut to again.
+- Shots in `docs/evidence/R339/`: a cut on the desk (2,625 km across) and on the phone, seed 99.
+- `director.test.ts`: five tests (aim, the fight to show, the order, the cuts and captions, a row stale on the way;
+  the last two red with their mends taken out). `director1938.spec.ts`: each cut to a row has its caption (a cut
+  to a fight has none).
+- Run by hand on the final code (chromium, swiftshader; directorFights1938 three times), 90 green: director1938,
+  directorFights1938, landingClickWait1938, landingMark1938, landingMarkMore1938, landingNeutral1938,
+  landingVoyage1938, nationEnded1938, newsForPlayer1938, soundBattle1938, soundRender, starts, timeLapse1938.

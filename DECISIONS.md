@@ -5,6 +5,49 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1236 · 2026-12-09 · accepted · R339: the director's cuts go toward the fights
+
+- **Context.** The director (R142) cut to the ticker's rows only, each to its place at 1,500 km across. Watched at
+  four days a second, a formation in contact was in its view for 36 to 78 % of the time one was in contact anywhere.
+- **The measure** (`directorFights1938.spec.ts`). Watch mode at speed level 6 for two minutes of the page's clock, at
+  1400 × 800 and on a phone (393 × 852), on the replay from 1938 and from 1941 and on seed 99. Every 250 ms: whether
+  any formation is in contact anywhere (`FormationFlag.engaged`), and whether one is in the view under no panel. The
+  share is aggregate and conditional: samples with one in view over samples with one anywhere, over the whole run, not
+  per cut (R312's figures were per cut). A run counts only with at least 11,000 hours stepped. The replay from 1938
+  has contact for only some 16 s of the two minutes, and needs 8 s at least. "Waiting" in its split of the missed
+  time counts a flown row not yet seen as well. The replay's cases need its yearly starts (`npm run saves`, not in
+  git): without them they are skipped, by name.
+- **The bar.** 50 % or more in each of the six, judged on the worst of three runs. The news cuts keep their captions
+  (R279): a cut to a row says that row a sample after it; a cut to a fight says nothing (or a row seen in the view
+  since). No row is cut to twice, and each row cut to (but the last) is seen.
+- **HEAD** (the same measure): replay 1938 78 % at the desk and 78 % on the phone; replay 1941 39 % and 54 %; seed 99
+  36 % and 55 %. Of the missed time, most was standing with rows waiting, then idle with none.
+- **Decision.** Five levers, each measured, and two mends.
+  - **Fights** (`MapView.fights`): the snapshot's formations in contact, counted on a grid a quarter of a cut's view
+    a square, each square at the one in contact nearest its middle, the largest first.
+  - **Aim** (`aimAt`): a cut to a row aims at the fight nearest its place within twice the reach, by at most the
+    reach (`DIRECTOR_AIM_SHARE`, 0.3 of the cut's view each way). The page lands the place in the view under no
+    panel (`showPlaceClear`'s `keep`: where the place lands with the aim at each clear point, the panels standing
+    over the map); else the aim goes halfway back, else to the place.
+  - **Order** (`nextShot`): a strike first; else the first row with a fight near its place; else the first.
+  - **Fill** (`fightToShow`): with no row waiting, or (once between two rows) none waiting with a fight near and no
+    strike, and no fight in the view after the hold and the gap, a cut to the largest fight, with no caption.
+  - **A cut's view** (`directorViewKm`): on a window wider than tall, as tall as a place's view is wide (1,500 km),
+    up to DIRECTOR_VIEW_MAX_KM (2,800, inside DIRECTOR_SEEN_KM) and DIRECTOR_VIEW_MAX_M_PX (1,900, under the
+    markers' 2,000 m/px); a phone keeps 1,500 km across. A per-sample probe sorted the replay from 1941's missed time
+    at the desk: 71 of 106 samples had the nearest fight more than twice the view away and 33 within twice it; with the
+    first three levers alone it stayed at 46 to 49 % in four runs. The other flights to a place (the ticker, History,
+    alerts) keep 1,500 km.
+  - **Mends.** The row flown to goes stale on the way no more: one 44 s old at its cut was passed over mid-flight,
+    never seen (one run in nine on the phone; so on HEAD too). And a row flown to and not in the view under no panel
+    when the camera stands is dropped unseen, not cut to again (three were, on the phone, before the landing check):
+    the fallback for a place no flight can show.
+- **Consequences.** After, worst of three at 8 workers: replay 1938 95 % and 93 %; replay 1941 60 % and 69 %; seed 99
+  70 % and 69 %. The probe of the phone's unseen rows ran 16 of 16 clean after the mends. A desk's cut at 2,625 km
+  (1400 × 800) draws its markers and fronts (`docs/evidence/R339/`). R142's `director1938` keeps 97 to 100 %
+  of the rows seen (bar 80 %) and its 4.5 s gap; its caption check now asks a caption of each cut to a row
+  (`Director.cutKeys`, null for a cut to a fight). The sound's far voices stay full to 3,000 km, past the widest cut.
+
 ## ADR-1235 · 2026-12-09 · accepted · R338: counters drawn by none let their heroes' lifts go
 
 - **Context.** A hero's counter eases to where it stands (`HeroLifts`, R152), at most 6 px a frame; the flag that one

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, DIRECTOR_GAP_MS, DIRECTOR_HOLD_MS, DIRECTOR_STALE_MS, shotKey } from '../../src/app/director';
+import { aimAt, Director, DIRECTOR_GAP_MS, DIRECTOR_HOLD_MS, DIRECTOR_STALE_MS, fightToShow, nextShot, shotKey, type Fight } from '../../src/app/director';
 import { EventKind } from '../../src/shared/events';
 import type { TickerRow } from '../../src/shared/history';
 
@@ -95,5 +95,85 @@ describe('the director (ROADMAP R142)', () => {
     d.toggle([row(1, EventKind.WarDeclared, 100), row(2, EventKind.CapitalCaptured, 200), row(3, EventKind.PeaceSigned, 300)], 0);
     run(100);
     expect(flown).toEqual([200]);
+  });
+});
+
+// ROADMAP R339 (ADR-1236): toward the fights. A cut to a row aims at the fight nearest its place, the place kept in the
+// view; a row with a fight near goes first; with nothing waiting and no fight in the view, a cut to the largest fight
+// with no caption; a row flown to and not seen when the camera stands is not cut to again.
+describe('the director toward the fights (ROADMAP R339)', () => {
+  const reach = [30, 20] as const;
+
+  it('aims at the nearest fight within twice the reach, by at most the reach each way', () => {
+    expect(aimAt({ x: 100, y: 100 }, [], reach)).toEqual({ x: 100, y: 100 });
+    // Too far: the place itself.
+    expect(aimAt({ x: 100, y: 100 }, [{ x: 161, y: 100, n: 9 }], reach)).toEqual({ x: 100, y: 100 });
+    // Near: all the way.
+    expect(aimAt({ x: 100, y: 100 }, [{ x: 110, y: 95, n: 1 }], reach)).toEqual({ x: 110, y: 95 });
+    // Beyond the reach: the place at the reach's edge, so it stays in the view.
+    expect(aimAt({ x: 100, y: 100 }, [{ x: 150, y: 135, n: 1 }], reach)).toEqual({ x: 130, y: 120 });
+    // The nearest of two, by the reach's measure.
+    expect(aimAt({ x: 100, y: 100 }, [{ x: 100, y: 130, n: 9 }, { x: 125, y: 100, n: 1 }], reach)).toEqual({ x: 125, y: 100 });
+    // Across a looping map's seam.
+    expect(aimAt({ x: 2, y: 50 }, [{ x: 995, y: 50, n: 1 }], reach, 1000)).toEqual({ x: -5, y: 50 });
+  });
+
+  it('a cut with no row goes to the largest fight, none when one is in the view', () => {
+    const fights: Fight[] = [{ x: 0, y: 0, n: 2 }, { x: 500, y: 0, n: 7 }, { x: 900, y: 0, n: 3 }];
+    expect(fightToShow(fights, () => false)).toEqual({ x: 500, y: 0, n: 7 });
+    expect(fightToShow(fights, (x) => x === 900)).toBeNull();
+    expect(fightToShow([], () => false)).toBeNull();
+  });
+
+  it('a row with a fight near goes first, a strike before it', () => {
+    const fights: Fight[] = [{ x: 300, y: 10, n: 4 }];
+    const q = [
+      { kind: EventKind.WarDeclared, x: 100, y: 10 },
+      { kind: EventKind.CapitalCaptured, x: 290, y: 10 },
+    ];
+    expect(nextShot(q, fights, reach)).toBe(1);
+    expect(nextShot(q, [], reach)).toBe(0);
+    // A fight at the row's very place is near it too.
+    expect(nextShot(q, [{ x: 290, y: 10, n: 4 }], reach)).toBe(1);
+    expect(nextShot([{ kind: EventKind.NukeCasualties, x: 100, y: 10 }, ...q], fights, reach)).toBe(0);
+  });
+
+  it('cuts to a fight with no caption when nothing waits, aims a row at the fight, and does not cut a row twice', () => {
+    const { d, at, flown, run } = rig();
+    let fights: Fight[] = [{ x: 400, y: 10, n: 5 }];
+    d.fights = () => fights;
+    d.aimReach = () => reach;
+    d.toggle([], 0);
+    run(10_000);
+    // Nothing waits: to the fight, nothing said, the cut's key null.
+    expect(flown).toEqual([400]);
+    expect(d.caption.value).toBeNull();
+    expect(d.cutKeys).toEqual([null]);
+    // A row near a fight: the cut aims at the fight, and says the row.
+    fights = [{ x: 215, y: 10, n: 5 }];
+    d.add([row(5, EventKind.CapitalCaptured, 200)], at.now);
+    run(10_000);
+    expect(flown).toEqual([400, 215]);
+    expect(d.caption.value?.tick).toBe(5);
+    expect(d.cutKeys.at(-1)).toBe(shotKey(row(5, EventKind.CapitalCaptured, 200)));
+    // The fallback, for a place no flight showed (the page puts it in the view, `game.tsx`'s `go`): a row whose place
+    // the view at the camera's stand does not hold is not seen, and not cut to again.
+    fights = [];
+    d.inView = () => false;
+    d.add([row(6, EventKind.WarDeclared, 600)], at.now);
+    run(30_000);
+    expect(flown.filter((x) => x === 600)).toHaveLength(1);
+    expect(d.seen.map((s) => s.key)).not.toContain(shotKey(row(6, EventKind.WarDeclared, 600)));
+  });
+
+  it('a row flown to goes stale on the way no more: it is seen when the camera stands', () => {
+    const { d, at, flown, run } = rig(3000);
+    d.toggle([], 0);
+    run(5000);
+    // 44 s old at the cut, 47 s when the camera stands.
+    d.add([row(7, EventKind.CapitalCaptured, 300)], at.now - (DIRECTOR_STALE_MS - 1000));
+    run(4000);
+    expect(flown).toEqual([300]);
+    expect(d.seen.map((s) => s.key)).toContain(shotKey(row(7, EventKind.CapitalCaptured, 300)));
   });
 });

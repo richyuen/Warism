@@ -2320,6 +2320,12 @@ builds).
   a strike before what waits, the rest in order, one older than DIRECTOR_STALE_MS (45 s) passed over; a shot that
   waits is seen, not flown to, when it stands DIRECTOR_INSET_PX inside a view at most DIRECTOR_SEEN_KM (3000) across,
   no panel over it (`inView`'s `uncovered`, R150).
+  Toward the fights (R339 [ADR-1236]): the view's `fights` (formations in contact by squares of a quarter of a cut's
+  view); a row with a fight near its place goes first, and its cut aims at that fight by up to 0.3 of the view each way,
+  the place kept in it; with none waiting (or, once between rows, none near a fight) and no fight in the view, a cut to
+  the largest fight, no caption. A cut is as tall as a place's view is wide (up to 2,800 km across, 1,900 m/px); a phone
+  keeps 1,500 km. An aimed place lands clear of the panels, or the aim goes nearer it. The row flown to goes stale on
+  the way no more; one not seen when the camera stands is dropped.
   The player's wheel, press on the map, double click or camera key (`CameraController.onTaken`) turns it off; so does
   each of the page's links to a place or a fight (a ticker row, a war banner, History's rows, an alert, a formation's
   fight: the hud's `onShowPlace`, `onShowPlaceClear`, `onShowBattle`, `onShowSeaBattle`; R146).
@@ -2468,8 +2474,8 @@ builds).
   `farGain`, `farShare`, `farVoiceOf`): distant guns with no crack, a dull thump with a soft start and its roll, a battery's
   two, or a crackle of rifles, low-passed at 1.5 kHz and nine tenths as much again in the room, each panned to one of those
   formations. Up to 1.4 a second of the clock whatever the game's speed, by the square root of those in contact over 30
-  (the rumble's law). By how many km the view is across, not by m/px: full up to 3,000 km (a cut of the director is 1,500, on a
-  phone as on a desk), straight down to none at 6,000. Given to the context up to 1.25 s ahead of a snapshot, behind a gate:
+  (the rumble's law). By how many km the view is across, not by m/px: full up to 3,000 km (a cut of the director is 1,500 to
+  2,800), straight down to none at 6,000. Given to the context up to 1.25 s ahead of a snapshot, behind a gate:
   shut by the snapshot that finds the game paused (a pause sends one at once), the page hidden or the view at the guns, at
   once when the sounds or the battles' are turned off, and by itself 1.5 s after the last snapshot (`farVoices`, `farLevel`).
   The room's echo is of unit energy (`normalize` off, R292d); a strike's hits at T3 are silent, its bombs heard once (`airSoundOf`).

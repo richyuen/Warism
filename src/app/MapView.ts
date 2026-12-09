@@ -35,6 +35,7 @@ import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
+import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
 import { BLOCK_STRIDE, NO_HEALTH, FormationFlag, marching, type SnapshotElements, type Subscription, type TemplateInfo } from '../shared/protocol';
 import { viewSubscription } from './subscription';
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
@@ -1963,9 +1964,57 @@ export class MapView {
     return this.capitals.get(id) ?? null;
   }
 
+  /**
+   * The km across a cut of the director's (ROADMAP R339): as tall as a place's view is wide, `DIRECTOR_VIEW_MAX_KM` and
+   * `DIRECTOR_VIEW_MAX_M_PX` at most (a place's view where that is less).
+   */
+  directorViewKm(): number {
+    const [vw, vh] = [Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight)];
+    return Math.max(PLACE_VIEW_KM, Math.min(DIRECTOR_VIEW_MAX_KM, (vw * DIRECTOR_VIEW_MAX_M_PX) / 1000, (PLACE_VIEW_KM * vw) / vh));
+  }
+
+  /** The cells across a view `showPlace` makes `km` across, and down (ROADMAP R339: how far a director's cut may aim off a place). */
+  placeViewCells(km = PLACE_VIEW_KM): [number, number] {
+    const across = km / this.geo.kmPerCell;
+    return [across, (across * this.canvas.clientHeight) / Math.max(1, this.canvas.clientWidth)];
+  }
+
+  private fightsTick = -1;
+  private fightsNow: Fight[] = [];
+
+  /**
+   * The fights of the last snapshot (ROADMAP R339, the director's): its formations in contact counted on a grid a
+   * quarter of a cut's view (`placeViewCells`) a square, each square's at the one in contact nearest the middle of
+   * those in it (a place where one is, not between them), the largest first.
+   */
+  fights(): readonly Fight[] {
+    if (this.fightsTick === this.lastTick) return this.fightsNow;
+    this.fightsTick = this.lastTick;
+    const square = Math.max(1, this.placeViewCells()[0] / 4);
+    const keyOf = (x: number, y: number): number => Math.floor(x / square) * 100_000 + Math.floor(y / square);
+    const engaged: number[] = [];
+    const bins = new Map<number, { sx: number; sy: number; n: number; at: [number, number]; d: number }>();
+    for (let i = 0; i < this.formFlags.length; i++) {
+      if ((this.formFlags[i]! & FormationFlag.engaged) === 0) continue;
+      engaged.push(i);
+      const [x, y] = [this.formX[i]!, this.formY[i]!];
+      const b = bins.get(keyOf(x, y));
+      if (b) [b.sx, b.sy, b.n] = [b.sx + x, b.sy + y, b.n + 1];
+      else bins.set(keyOf(x, y), { sx: x, sy: y, n: 1, at: [x, y], d: Infinity });
+    }
+    for (const i of engaged) {
+      const [x, y] = [this.formX[i]!, this.formY[i]!];
+      const b = bins.get(keyOf(x, y))!;
+      const d = Math.hypot(x - b.sx / b.n, y - b.sy / b.n);
+      if (d < b.d) [b.d, b.at] = [d, [x, y]];
+    }
+    this.fightsNow = [...bins.values()].map((b) => ({ x: b.at[0], y: b.at[1], n: b.n })).sort((a, b) => b.n - a.n);
+    return this.fightsNow;
+  }
+
   /** Brings the place of an event into view (PLAN 3.12c): the camera flies to (x, y), PLACE_VIEW_KM across the view. */
-  showPlace(x: number, y: number): void {
-    this.controller.flyTo({ cx: x, cy: y, scale: (Math.max(1, this.canvas.clientWidth) * this.geo.kmPerCell) / PLACE_VIEW_KM });
+  showPlace(x: number, y: number, km = PLACE_VIEW_KM): void {
+    this.controller.flyTo({ cx: x, cy: y, scale: (Math.max(1, this.canvas.clientWidth) * this.geo.kmPerCell) / km });
     this.dirty = true;
   }
 
@@ -1974,9 +2023,11 @@ export class MapView {
    * map is what the page shows, PLACE_CLEAR_PX about it too (`elementFromPoint`: the History panel, the bars, the ticker
    * and the side panels stand over the map, and do not move with the camera). False, the camera left as it is, when the
    * page leaves no such point (a phone's view under the panel): the caller closes the panel and calls `showPlace`.
-   * `margin`: the clear room asked about the point, PLACE_CLEAR_PX unless a caller asks less (R179).
+   * `margin`: the clear room asked about the point, PLACE_CLEAR_PX unless a caller asks less (R179). `km`: the view's
+   * width (a director's cut, R339). `keep`: another place that must land `inset` px inside the view under no panel too
+   * (a row's, when the director aims off it toward a fight).
    */
-  showPlaceClear(x: number, y: number, margin = PLACE_CLEAR_PX): boolean {
+  showPlaceClear(x: number, y: number, margin = PLACE_CLEAR_PX, km = PLACE_VIEW_KM, keep?: { x: number; y: number; inset: number }): boolean {
     const el = this.canvas;
     const at = el.getBoundingClientRect();
     const [vw, vh] = [el.clientWidth, el.clientHeight];
@@ -1988,9 +2039,17 @@ export class MapView {
     const points: [number, number][] = [];
     for (let py = m; py < vh - m; py += step) for (let px = m; px < vw - m; px += step) points.push([px, py]);
     points.sort((p, q) => Math.hypot(p[0] - vw / 2, p[1] - vh / 2) - Math.hypot(q[0] - vw / 2, q[1] - vh / 2));
-    const p = points.find(([px, py]) => clear(px, py));
+    const scale = (Math.max(1, vw) * this.geo.kmPerCell) / km;
+    // Where `keep` lands with (x, y) at a point (the panels stand over the map: they do not move with the camera).
+    const kept = (px: number, py: number): boolean => {
+      if (!keep) return true;
+      let dx = keep.x - x;
+      if (this.geo.wrapX) dx -= this.geo.w * Math.round(dx / this.geo.w);
+      const [qx, qy] = [px + dx * scale, py + (keep.y - y) * scale];
+      return qx >= keep.inset && qy >= keep.inset && qx <= vw - keep.inset && qy <= vh - keep.inset && open(qx, qy);
+    };
+    const p = points.find(([px, py]) => clear(px, py) && kept(px, py));
     if (!p) return false;
-    const scale = (Math.max(1, vw) * this.geo.kmPerCell) / PLACE_VIEW_KM;
     this.controller.flyTo({ cx: x - (p[0] - vw / 2) / scale, cy: y - (p[1] - vh / 2) / scale, scale });
     this.dirty = true;
     return true;

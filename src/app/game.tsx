@@ -7,6 +7,7 @@ import { App } from './App';
 import { Autosave } from './autosave';
 import { Hud } from './hud';
 import { MapView } from './MapView';
+import { DIRECTOR_AIM_SHARE, DIRECTOR_INSET_PX } from './director';
 import { corridorsAt } from '../render/fx/corridors';
 import { PlayerControl } from './player';
 import type { GameOptions } from '../shared/gameOptions';
@@ -190,12 +191,25 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     hud.onTimeLapseMap = (map, colors) => view.showTimeLapse(map, colors);
     // The director's camera (ROADMAP R142): it flies as the ticker's row does, each frame; the player's hand turns it off.
     // Clear of the panels open, as History's rows fly (R141); seen only where no panel covers it (R150, R76-N3).
-    hud.director.go = (x, y) => {
-      if (!view.showPlaceClear(x, y)) view.showPlace(x, y);
+    hud.director.go = (x, y, place) => {
+      // As tall as a place's view is wide on a wide window (R339).
+      const km = view.directorViewKm();
+      // Aimed off a row's place toward a fight: the place lands in the view under no panel, or the aim goes halfway
+      // back, or to the place itself (R339).
+      if (place && (place.x !== x || place.y !== y)) {
+        const keep = { ...place, inset: DIRECTOR_INSET_PX + 4 };
+        for (const t of [1, 0.5]) if (view.showPlaceClear(place.x + t * (x - place.x), place.y + t * (y - place.y), undefined, km, keep)) return;
+        [x, y] = [place.x, place.y];
+      }
+      if (!view.showPlaceClear(x, y, undefined, km)) view.showPlace(x, y, km);
     };
     hud.director.inView = (x, y, inset) => view.inView(x, y, inset, true);
     hud.director.moving = () => view.controller.animating;
     hud.director.kmAcross = () => (view.metresPerPx * window.innerWidth) / 1000;
+    // Toward the fights (ROADMAP R339).
+    hud.director.fights = () => view.fights();
+    hud.director.aimReach = () => view.placeViewCells(view.directorViewKm()).map((c) => c * DIRECTOR_AIM_SHARE) as [number, number];
+    hud.director.wrapWidth = view.geo.wrapX ? view.geo.w : 0;
     view.onFrame = (now) => hud.director.update(now);
     view.controller.onTaken = () => hud.director.stop();
     // The sea battles going on, for the ticker (PLAN 4.10b).

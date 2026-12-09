@@ -51,7 +51,7 @@ for (const seed of [1938, 7]) {
     const seconds = (Date.now() - t0) / 1000;
 
     // What it saw, against the History of the run.
-    const { seen, cuts } = await page.evaluate(() => ({ seen: window.__warsim!.hud.director.seen.map((s) => s.key), cuts: [...window.__warsim!.hud.director.cuts] }));
+    const { seen, cuts, cutKeys } = await page.evaluate(() => ({ seen: window.__warsim!.hud.director.seen.map((s) => s.key), cuts: [...window.__warsim!.hud.director.cuts], cutKeys: [...window.__warsim!.hud.director.cutKeys] }));
     const rows = (await page.evaluate(() => window.__warsim!.hud.sim.history())).filter((r) => DIRECTOR_KINDS.has(r.kind) && r.tick > from && r.tick <= to - TAIL_S * 24 * (days / seconds));
     const keys = new Set(seen);
     const missed = rows.filter((r) => !keys.has(`${r.tick}:${r.kind}:${r.a}:${r.b}`));
@@ -69,7 +69,9 @@ for (const seed of [1938, 7]) {
     await page.screenshot({ path: path.join(out, 'director.png') });
     const captions = await page.evaluate(() => (window as unknown as { captions: { cuts: number; shown: string }[] }).captions);
     const captioned = new Set(captions.map((c) => c.cuts));
-    for (let k = 1; k <= cuts.length; k++) expect(captioned.has(k), `cut ${k} of ${cuts.length} has its caption`).toBe(true);
+    // Each cut to a row (R339, ADR-1236: a cut to a fight with no row, `cutKeys` null, has none).
+    for (let k = 1; k <= cuts.length; k++) if (cutKeys[k - 1] !== null) expect(captioned.has(k), `cut ${k} of ${cuts.length} has its caption`).toBe(true);
+    expect(cutKeys.filter((c) => c !== null).length, 'cuts to a row').toBeGreaterThan(0);
     // Read on the page 100 ms on.
     expect(captions.slice(0, -1).filter((c) => c.shown.length > 8).length).toBeGreaterThanOrEqual(captions.length - 2);
 
