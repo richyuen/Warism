@@ -54,6 +54,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
      play, or say more, is the user's to ask for: not in the entry.
   5. *A nation revived and ended again is told again*: each end is its own row.
 
+- **Addendum (the user's answer, 8 December 2026): the fight's level stays as R324 left it.** Asked whether to keep
+  the close fight half a decibel louder or trim the guns' low tones, the user answered "Keep it". R324's point (4)
+  is accepted: R316's record of the default's levels is the reading in the test, and no gun is changed. The other
+  points put to the user in the same report (the tank gun's swell, the six-place reading, the bells' one pitch,
+  the suite's 18 minutes, the probe) were not answered: they stand as built, the user's to reverse.
 - **Addendum (R324, 8 December 2026): the tick at 440 Hz off every tone; what moved with it.**
   1. *The fix is the oscillator's alone.* `frequency.value` set outright, the `setValueAtTime` kept as the anchor of
      a glide. A filter's pitch given the same way shows no such fault: noise through each kind of filter and a

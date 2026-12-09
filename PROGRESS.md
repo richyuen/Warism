@@ -1063,3 +1063,9 @@
   the files read back.
 - The gate, from the session's shell and not pinned by hand: green (the related unit tests 55 of 55 in 4 files, no
   spec changed); `gateReview.test.ts`'s browser fixture ran its four runs on the pinned path (the gate's line each).
+
+## 2026-12-08 · Batch 68 reported; the fight's level kept (the user's answer)
+
+- R322 to R328 done and pushed. The report's question, R324's re-read of R316's levels: "Keep it". Recorded as an
+  addendum of ADR-1228; nothing in the code changes.
+- Open after the batch: R321b (not asked for), the Found list's entries, the other points of the report.
