@@ -48,3 +48,13 @@
   trackView1938h, settings1938. Shots in `docs/evidence/R336b/` (three alerts over it at the phone's two sizes too).
 - Left as it is: at 852 × 393 three alerts cover the screen's title and line (its choices stay on top); an alert's ×
   uncovers it. One alert, the end's own, covers only its top edge.
+
+## 2026-12-09 · R337: a hero tank's shot leaves its picture's gun (ADR-1234)
+
+- The cause: the flash left the class figure's muzzle, short of the larger picture's gun (19 px for the Maus, 23 for
+  the T28 at 15 m/px, classic) or at the ball (balls look). Each hero tank's main gun is now one record per look that
+  its picture is drawn from; `originOf` asks the view where it ends as drawn.
+- `heroLooks1938.spec.ts` R337 (classic, balls): seven tanks, zooms, facings, turret angles, the gun's end read from
+  the pixels: at most 0.9 px at 15 m/px, 1.3 at 2.5 (bar 2); red on HEAD in all 106 cases. `heroArt.test.ts`: the placement functions.
+- Run by hand (chromium, swiftshader), 21 green: flash1938, heroLooks1938, heroes1938, muzzles1938, tankBattle1938.
+  Shots in `docs/evidence/R337/` (before and after, Maus and T28, both looks, 15 m/px).

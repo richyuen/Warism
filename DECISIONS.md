@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1234 · 2026-12-09 · accepted · R337: a hero tank's shot leaves its picture's gun
+
+- **Context.** A shot at T3 leaves its figure's muzzle (`originOf`, PLAN 3.6c): the class frame's (`muzzleOf`) at the
+  side of the class figure. A hero is drawn as its own picture, `HERO_SCALE` its kind's sprite and of its own shape,
+  so the flash stood on its hull: 19 px short of the Maus's gun and 23 of the T28's at 15 m/px in the classic look;
+  in the balls look at the ball, which hid it (the picture's gun some 110 px ahead).
+- **Decision.** Each of the seven hero tanks' main gun is one record in `heroArt.ts` per look (`TopArt.gun` from
+  above, in its turret's picture or the hull's; `SideArt.gun` from the side), which the painter draws from and
+  `topMuzzle` / `sideMuzzle` give. `heroTopMuzzle` and `heroSideMuzzle` (`heroLayer.ts`) place its end by the
+  pictures' own rules (the quads of `drawTop`, the box of `heroSideBox`); `MapView.heroMuzzle` finds the hero as the
+  frame draws it, and `originOf` asks it first (`CloseTier.hero`). The shot leaves there by the close tier's share
+  (the figures' in the classic look, the zoom's in the balls look), so at T2 still from its slot as any element's;
+  the flash keeps its figure's size. Its direction: the turret's aim, the T28's hull (a casemate). The Maus's 75 mm
+  beside its 128 mm fires no shot of its own: the 128 mm is the main gun. A hero ship keeps its kind's rule: no ship
+  has a muzzle (`MUZZLE`), its shots leave its middle.
+- **Consequences.** `heroLooks1938.spec.ts` R337 (two tests): the gun's end read from the drawn pixels (as far along
+  it as drawn, less half the outline; aside, the middle of its end) against `fire.flashAt`, within 2 px: at most
+  0.9 px at 15 m/px, 1.3 at 2.5. Red on HEAD in every case (106). `heroArt.test.ts`: the records and the placement,
+  turned, scaled and mirrored. At 2.5 m/px in the balls look the picture reaches off the screen: not swept. The
+  hero is found on the copy of a looping map the frame shows it through. The AT named `muzzles1938.spec.ts`; the
+  case went with the hero helpers.
+
 ## ADR-1233 · 2026-12-09 · accepted · R335: a touch tap the map acted on presses nothing else
 
 - **Context.** The map acts on a touch tap at the finger's lift (`pointerup`); the browser's click comes after it and

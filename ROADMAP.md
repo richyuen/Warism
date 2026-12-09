@@ -52,9 +52,12 @@ sees first, then the director, then the tests and the gate.
     played, its panel, the camera on Warsaw, paused, the bar never Hungary again; a save of the end loaded at Max:
     the screen, paused within an hour of the save. Shots `docs/evidence/R336b/`. At 852 × 393 three alerts cover
     its title and line (its choices on top; an alert's × uncovers them).
-- [ ] R337 **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b; since ADR-789): `originOf`
+- [x] R337 **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b; since ADR-789): `originOf`
   (`src/render/fx/fire.ts`) takes a division's muzzle, so the flash stands on the hero's larger hull. AT: in both looks
   a hero tank's flash within 2 px of its drawn muzzle at T3 (a case in `muzzles1938.spec.ts`, red before).
+  Done (ADR-1234): each hero tank's main gun is one record its picture is drawn from, in each look, and the flash
+  leaves its end. The case is in `heroLooks1938.spec.ts` (its helpers): the seven tanks at 15 and 6 m/px in both
+  looks and at 2.5 in the classic one, two facings, two turret angles: at most 0.9 px at 15 m/px; red on HEAD.
 - [ ] R338 **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290;
   since R152): a hero's counter easing when the counters go leaves `Counters.animating` true. AT: after a zoom from T0
   to T1 with a hero's counter easing, the page stops drawing within 2 s at rest (a frame count, red before), on 8

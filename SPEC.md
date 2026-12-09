@@ -2181,7 +2181,10 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   and its marks grey as a sprite's, turned to the hero's facing; a turreted tank's main turret is its own picture,
   turned about its ring (`topRing`) to the hero's shot as any tank's
   (`turretAims`); a ship's turrets and a casemate's gun lie along the hull. The sprite program leaves the hero's own
-  sprite and turret out (`HeroPass.others`); its wake, shots and wreck are its kind's.
+  sprite and turret out (`HeroPass.others`); its wake and wreck are its kind's, and a hero ship's shots. A hero
+  tank's shot leaves the end of its picture's main gun (R337, ADR-1234; `TopArt.gun`, `SideArt.gun`): from above
+  turned with the hull and its turret, from the side level ahead of the ball; by the close tier's share, from its slot
+  at T2 as any element's.
   Farther out (R288c): at T0 the hero's counter has the picture from the side between its flag and its name, 10 px high
   (a navy's 8) and at most 30 wide at the counter's own size, the box wider by it (`heroIconSpan`); at T1 its marker has it
   in the box for its arm's symbol in Classic, and in the balls look about the box's middle with a small ball its crew, as

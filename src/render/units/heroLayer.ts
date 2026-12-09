@@ -12,7 +12,7 @@
  * hero's sprite (which the sprite program leaves out, `HeroPass.others`), its main turret a second quad about its ring.
  */
 import * as twgl from 'twgl.js';
-import { HERO_KINDS, heroSideCanvas, heroTopCanvas, SIDE_BALL_R, SIDE_CUT, SIDE_H, SIDE_PX, SIDE_W, sideAnchor, TOP_H, TOP_PX, TOP_W, topRing } from './heroArt';
+import { HERO_KINDS, heroSideCanvas, heroTopCanvas, SIDE_BALL_R, SIDE_CUT, SIDE_H, SIDE_PX, SIDE_W, sideAnchor, sideMuzzle, TOP_H, TOP_PX, TOP_W, topMuzzle, topRing } from './heroArt';
 import { ATLAS_FRAME } from './atlas';
 import { BALL_R } from './ballShader';
 export { HERO_TOP_BRIGHT, heroTopTint } from './heroTint';
@@ -60,6 +60,18 @@ export function heroSideBox(s: HeroSprite): { x0: number; y0: number; x1: number
   };
 }
 
+/**
+ * Where hero `s`'s main gun ends in its side view (ROADMAP R337, the balls look), device px from the view's middle as
+ * `s` is, by `heroSideBox`'s rule; null for a hero with no main gun (a ship).
+ */
+export function heroSideMuzzle(s: HeroSprite): readonly [number, number] | null {
+  const m = sideMuzzle(s.kind);
+  if (!m) return null;
+  const [ax, ay] = sideAnchor(s.kind);
+  const px = (BALL_R * 0.5 * s.ballPx) / SIDE_BALL_R;
+  return [s.x + (s.right ? 1 : -1) * (m[0] - ax) * px, s.y + (m[1] - ay) * px];
+}
+
 /** A hero's picture from above in a frame (the classic look). */
 export interface HeroTop {
   kind: number;
@@ -88,6 +100,21 @@ const TOP_CELL_H = TOP_PICTURE_H + 2 * GUTTER;
 export function heroTopHalf(s: { sidePx: number }): readonly [number, number] {
   const px = s.sidePx / ATLAS_FRAME;
   return [(TOP_W / 2) * px, (TOP_H / 2) * px];
+}
+
+/**
+ * Where hero `s`'s main gun ends on the screen (ROADMAP R337), device px from the view's middle as `s` is, by the
+ * quads' own rule (`drawTop`): the hull turned to its facing, the turret about its ring to its aim. Null for a hero
+ * with no main gun (a ship).
+ */
+export function heroTopMuzzle(s: Pick<HeroTop, 'kind' | 'x' | 'y' | 'sidePx' | 'facing' | 'aim'>): readonly [number, number] | null {
+  const m = topMuzzle(s.kind);
+  if (!m) return null;
+  const px = s.sidePx / ATLAS_FRAME;
+  const turn = (x: number, y: number, a: number, [dx, dy]: readonly [number, number]): [number, number] => [x + (Math.cos(a) * dx - Math.sin(a) * dy) * px, y + (Math.sin(a) * dx + Math.cos(a) * dy) * px];
+  if (!m.turret) return turn(s.x, s.y, s.facing, m.at);
+  const [rx, ry] = turn(s.x, s.y, s.facing, topRing(s.kind)!);
+  return turn(rx, ry, s.aim, m.at);
 }
 
 const VS = `#version 300 es

@@ -21,8 +21,8 @@ import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSo
 import { drawSeaBattles } from '../render/units/seaBattles';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
 import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
-import { heroKindOf, heroSideCanvas, heroTopCanvas, topRing } from '../render/units/heroArt';
-import { HeroLayer, heroSideBox, heroTopHalf, heroTopTint, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
+import { heroKindOf, heroSideCanvas, heroTopCanvas, topMuzzle, topRing } from '../render/units/heroArt';
+import { HeroLayer, heroSideBox, heroSideMuzzle, heroTopHalf, heroTopMuzzle, heroTopTint, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
 import { AirFx, airSoundOf } from '../render/fx/air';
@@ -2134,6 +2134,39 @@ export class MapView {
   }
 
   /**
+   * Where the main gun of hero element `shooter` ends as its picture is drawn at `now` (ROADMAP R337), cells, where it
+   * points, and how far a shot of it leaves there rather than its element's slot (the close tier's share: at T2 a shot
+   * leaves the slot, as any element's). With the heroes' pictures, for a hero with a main gun in the view: from above
+   * in the classic look, from the side in the balls look; null otherwise.
+   */
+  heroMuzzle(shooter: number, now: number): { x: number; y: number; angle: number; share: number } | null {
+    if (!this.heroPictures || this.elementCount === 0) return null;
+    let formation = 0;
+    for (const i of this.heroElements) if (this.elementId[i] === shooter) formation = this.elementFormation[i]!;
+    if (formation === 0) return null;
+    const cam = this.controller.cam;
+    const dpr = this.glDpr;
+    // As the frame draws it: on the copy of a looping map it shows through, back to its own copy's cells (the shot's).
+    const offs = wrapOffsets(cam, this.geo, this.canvas.clientWidth, SEAM_MARGIN);
+    const at = (m: readonly [number, number], copy: number): [number, number] => [cam.cx + m[0] / (cam.scale * dpr) - offs[copy]!, cam.cy + m[1] / (cam.scale * dpr)];
+    const u = this.tickProgress(now);
+    if (this.flagTexture) {
+      // A ball's shot leaves its slot (no figures in this look): the share is the zoom's.
+      const h = this.heroSprites(cam, dpr, u, offs).find((s) => s.formation === formation);
+      const m = h ? heroSideMuzzle(h) : null;
+      if (!h || !m) return null;
+      const [x, y] = at(m, h.copy);
+      return { x, y, angle: h.right ? 0 : Math.PI, share: this.shares.individuals };
+    }
+    const figures = this.individualCount > 0 ? this.shares.individuals : 0;
+    const h = this.heroTops(cam, dpr, u, offs, now, figures).find((s) => s.formation === formation);
+    const m = h ? heroTopMuzzle(h) : null;
+    if (!h || !m) return null;
+    const [x, y] = at(m, h.copy);
+    return { x, y, angle: topMuzzle(h.kind)!.turret ? h.aim : h.facing, share: figures };
+  }
+
+  /**
    * The heroes in the view from above (ROADMAP R288b, the classic look): each where its sprite would be drawn, as large
    * as it (HERO_SCALE in it), in its tint. `figures`: the close tier's share, by which its size and place go from its
    * element's to its figure's, as the two layers cross-fade.
@@ -2477,7 +2510,7 @@ export class MapView {
     // figures. Not only while the view holds figures: they lie where the fight was after it has
     // moved off the screen (PLAN 7.23a0; the share is the zoom's when the view has no element).
     this.hulls.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity * this.shares.individuals, FIGURE_MIN_PX, this.unitScale);
-    const close = { share: figures, minPx: FIGURE_MIN_PX, turret: (id: number, hull: number, t: number) => this.turretAims.angleAt(id, hull, t) };
+    const close = { share: figures, minPx: FIGURE_MIN_PX, turret: (id: number, hull: number, t: number) => this.turretAims.angleAt(id, hull, t), hero: (id: number, t: number) => this.heroMuzzle(id, t) };
     this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close);
   }
 

@@ -4,6 +4,9 @@ import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { COUNTER_STRIPE } from '../../src/render/units/counters';
 import { HERO_TOP_BRIGHT, heroTopTint } from '../../src/render/units/heroTint';
+import { FIRE_STRIDE, FireField } from '../../src/shared/events';
+import { BALL_R } from '../../src/render/units/ballShader';
+import { HERO_KINDS, SIDE_BALL_R, sideAnchor, sideMuzzle } from '../../src/render/units/heroArt';
 
 // ROADMAP R288 (the user's request, 4 December 2026): a hero looks like the vehicle it is named for, in the
 // countryball look too, where its nation's ball is the vehicle's crew; still larger than a division's units.
@@ -738,4 +741,145 @@ test('R332: the classic Maus at 60 m/px reads as a tank: its hull lighter than i
     const apart = Math.hypot(s.fill![0]! - ink[0]!, s.fill![1]! - ink[1]!, s.fill![2]! - ink[2]!);
     expect(apart, `${name}: its hull ${s.fill!.slice(0, 3)}, its outline ${ink}`).toBeGreaterThanOrEqual(90);
   }
+});
+
+/**
+ * Hero `id`'s gun (ROADMAP R337): drawn alone, its instance turned to `facing` and its turret by a shot toward `aimAt`
+ * (in the classic look; in the balls look its picture from the side faces east or west by its facing, its gun level).
+ * The end of its gun as drawn: the point of the gun's line as far along it as the farthest of its opaque pixels within
+ * `band` picture units of it (at least a device px), less half the outline's width. And where a cannon shot of it
+ * starts as the view draws it (`fire.flashAt`). Device px from the canvas's top left, and px a unit.
+ */
+async function seeHeroGun(page: Page, id: number, facing: number, aimAt: number, band: number, turret: boolean): Promise<{ tip: [number, number]; flash: [number, number] | null; px: number }> {
+  // Each picture's ball's height and its gun's from the side, units (`heroArt`'s), and a unit's share of a ball's side.
+  const side = HERO_KINDS.map((_, k) => [sideAnchor(k)[1], sideMuzzle(k)?.[1] ?? 0]);
+  const sideUnit = (BALL_R * 0.5) / SIDE_BALL_R;
+  return page.evaluate(({ id, facing, aimAt, band, turret, S, F, side, sideUnit }) => {
+    const v = window.__warsim!.view!;
+    interface Proxies {
+      data: Float32Array;
+      count: number;
+      upload(n: number): void;
+    }
+    const layers = v as unknown as Record<string, Proxies>;
+    let index = -1;
+    for (let i = 0; i < v.elementCount; i++) if (v.elementFormation[i] === id) index = i;
+    const element = v.elementId[index]!;
+    const saved: [Proxies, Float32Array][] = [];
+    for (const name of ['elementProxies', 'individualProxies']) {
+      const p = layers[name]!;
+      saved.push([p, p.data.slice(0, p.count * 8)]);
+      const first = name === 'elementProxies' ? v.elementCount : v.individualCount;
+      const owner = name === 'elementProxies' ? v.elementTurretOwner : v.individualTurretOwner;
+      const keep = new Set<number>();
+      if (name === 'elementProxies') keep.add(index);
+      else for (let q = 0; q < v.individualCount; q++) if (v.individualOwner[q] === element) keep.add(q);
+      for (let k = 0; k < owner.length; k++) if (keep.has(owner[k]!)) keep.add(first + k);
+      for (let q = 0; q < p.count; q++) {
+        if (!keep.has(q)) for (let c = 0; c < 4; c++) p.data[q * 8 + c] = 1e6;
+        else p.data[q * 8 + 4] = facing;
+      }
+      if (p.count > 0) p.upload(p.count);
+    }
+    const canvas = document.querySelector('canvas')!;
+    const gl = canvas.getContext('webgl2')!;
+    const [W, H] = [canvas.width, canvas.height];
+    const dpr = W / canvas.clientWidth;
+    const cam = v.controller.cam;
+    const [x, y] = [v.elementX[index]!, v.elementY[index]!];
+    const t0 = performance.now();
+    // Its turret on a target toward `aimAt` a second before the shot.
+    v.turretAims.add([{ shooter: element, target: 0, weapon: 1, x0: x, y0: y, x1: x + Math.cos(aimAt), y1: y + Math.sin(aimAt), dx: 0, dy: 0, start: t0, from: null }], t0, 0);
+    // A cannon shot toward the same: `add` begins it TURN_MS on, the flash read at its start.
+    const data = new Float64Array(S);
+    data[F.tick] = v.lastTick;
+    data[F.shooter] = element;
+    data[F.weapon] = 1;
+    [data[F.x0], data[F.y0], data[F.x1], data[F.y1]] = [x, y, x + Math.cos(aimAt), y + Math.sin(aimAt)];
+    const vv = v as unknown as { figureOfShooter(): unknown; geo: unknown };
+    // All in this task: the page's own frame draws after it.
+    v.fire.clear();
+    v.fire.add(1, data, t0 + 1000, 1000, vv.geo as never, vv.figureOfShooter() as never);
+    const shot = v.fire.shots[0]!;
+    const now = shot.start + 1;
+    v.drawUnitLayers(now, true);
+    const px = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    // At the frame's own place between two snapshots, as `drawUnitLayers` drew it.
+    const u = (v as unknown as { tickProgress(now: number): number }).tickProgress(now);
+    const balls = window.__warsim!.settings.unitLook.value === 'balls';
+    // The gun's line [k px a unit, its origin, its direction].
+    const line = (): [number, number, number, number] => {
+      if (balls) {
+        // From the side: level at the gun's height, ahead of the ball.
+        const sp = v.heroSprites(cam, dpr, u, [0]).find((s) => s.formation === id)!;
+        const k = sp.ballPx * sideUnit;
+        return [k, W / 2 + sp.x, H / 2 + sp.y + (side[sp.kind]![1]! - side[sp.kind]![0]!) * k, sp.right ? 0 : Math.PI];
+      }
+      // From above: through the ring (turned with the hull) along the aim, or through the middle along the facing.
+      const top = v.heroTops(cam, dpr, u, [0], now, v.shares.individuals).find((s) => s.formation === id)!;
+      const k = top.sidePx / 64;
+      const ring = turret ? v.heroTopRing(top.kind)! : ([0, 0] as const);
+      const [c, s] = [Math.cos(top.facing), Math.sin(top.facing)];
+      return [k, W / 2 + top.x + (c * ring[0] - s * ring[1]) * k, H / 2 + top.y + (s * ring[0] + c * ring[1]) * k, turret ? top.aim : top.facing];
+    };
+    const [k, ox, oy, dir] = line();
+    const [dx, dy] = [Math.cos(dir), Math.sin(dir)];
+    // Its pixels near the line: how far along it and how far aside.
+    const near: [number, number][] = [];
+    for (let yy = 0; yy < H; yy++) {
+      for (let xx = 0; xx < W; xx++) {
+        if (px[((H - 1 - yy) * W + xx) * 4 + 3]! < 96) continue;
+        const [rx, ry] = [xx + 0.5 - ox, yy + 0.5 - oy];
+        const aside = -dy * rx + dx * ry;
+        if (Math.abs(aside) <= Math.max(1, 2 * band * k)) near.push([dx * rx + dy * ry, aside]);
+      }
+    }
+    const best = Math.max(...near.filter(([, b]) => Math.abs(b) <= Math.max(1, band * k)).map(([a]) => a));
+    // Aside: the middle of its end as drawn, within twice the band (a gun may lie off the ring's line, the Maus's by
+    // a unit, and be wider than the band).
+    const end = near.filter(([a]) => a >= best - Math.max(1, k));
+    const aside = end.reduce((t, [, b]) => t + b, 0) / end.length;
+    // Along: as far as it is drawn, less half its outline (`barrel`'s 1.12 units from the side, `topGun`'s 2.4 from
+    // above): the end of its fill, the muzzle.
+    const reach = best - (balls ? 0.56 : 1.2) * k;
+    const tip: [number, number] = [ox + dx * reach - dy * aside, oy + dy * reach + dx * aside];
+    // The flash as the view draws it.
+    v.draw(now);
+    const f = v.fire.flashAt.find((q) => q.shot === shot);
+    const flash: [number, number] | null = f ? [W / 2 + (f.x - cam.cx) * cam.scale * dpr, H / 2 + (f.y - cam.cy) * cam.scale * dpr] : null;
+    for (const [q, d] of saved) {
+      q.data.set(d);
+      if (q.count > 0) q.upload(q.count);
+    }
+    v.turretAims.clear();
+    v.fire.clear();
+    return { tip, flash, px: k };
+  }, { id, facing, aimAt, band, turret, S: FIRE_STRIDE, F: FireField, side, sideUnit });
+}
+
+for (const look of ['classic', 'balls'] as const)
+test(`R337: in the ${look} look a hero tank’s shot leaves the end of its drawn gun`, async ({ page }) => {
+  test.setTimeout(300_000);
+  await openWithHeroes(page, look);
+  // Each hero tank (the seven of HERO_KINDS that are no ship); the T28's gun is its hull's (no turret).
+  const tanks: [string, boolean][] = [['T28', false], ['T-42', true], ['Maus', true], ['TOG II', true], ['Char 2C', true], ['P.100 Ercole', true], ['O-I', true]];
+  const worst: string[] = [];
+  // At 2.5 m/px a ball is some 400 px: its picture from the side reaches off the screen.
+  for (const m of look === 'classic' ? [15, 6, 2.5] : [15, 6]) {
+    for (const [name, turret] of tanks) {
+      const id = await lookAtHero(page, name, m, 3);
+      for (const facing of [0, 2.2]) {
+        for (const turn of turret && look === 'classic' ? [0, 1.1] : [0]) {
+          // Within 3 units of the gun's line: a main gun is at most 7.5 thick, a small turret's beside it 8 off (the O-I's).
+          const g = await seeHeroGun(page, id, facing, facing + turn, 3, turret);
+          expect(g.flash, `${name} at ${m} m/px: a flash`).not.toBeNull();
+          const off = Math.hypot(g.flash![0] - g.tip[0], g.flash![1] - g.tip[1]);
+          worst.push(`${name} ${m} m/px facing ${facing} turn ${turn}: ${off.toFixed(1)} px (${g.px.toFixed(2)} px a unit)`);
+          expect.soft(off, `${name} at ${m} m/px, facing ${facing}, turret ${turn}: flash ${g.flash!.map(Math.round)} from the gun's end ${g.tip.map(Math.round)}`).toBeLessThanOrEqual(2);
+        }
+      }
+    }
+  }
+  console.log(worst.join('\n'));
 });

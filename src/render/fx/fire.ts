@@ -105,6 +105,12 @@ export interface CloseTier {
   minPx: number;
   /** Where the turret of a tank of element `shooter` points at `now`, its hull facing `hull` (radians). */
   turret(shooter: number, hull: number, now: number): number;
+  /**
+   * Where the main gun of a hero `shooter` drawn as its own picture ends at `now`, cells, where it points, and how far
+   * its shot leaves there rather than its slot, 0–1 (ROADMAP R337: its class frame's muzzle stood on the larger
+   * picture's hull); null for any other shooter.
+   */
+  hero?(shooter: number, now: number): { x: number; y: number; angle: number; share: number } | null;
 }
 
 /**
@@ -129,11 +135,17 @@ export const FLASH_OF_FIGURE = 0.09;
  */
 export function originOf(s: Shot, now: number, scale: number, size: number, close?: CloseTier): Origin {
   const f = s.from;
+  // A hero's own picture: its gun's end as drawn (the flash's size its figure's), in either look.
+  const hero = close?.hero?.(s.shooter, now);
+  if (close && hero && hero.share > 0) {
+    const side = f ? (Math.max(figureCells(f.side) * (f.fit ?? 1) * scale, close.minPx) * size) / scale : 0;
+    return { x: s.x0 + hero.share * (hero.x - s.x0), y: s.y0 + hero.share * (hero.y - s.y0), angle: hero.angle, atBarrel: hero.share, side };
+  }
   if (!f || !close || close.share <= 0) return { x: s.x0, y: s.y0, angle: Math.atan2(s.y1 - s.y0, s.x1 - s.x0), atBarrel: 0, side: 0 };
-  const angle = turretOf(f.frame) >= 0 ? close.turret(s.shooter, f.facing, now) : f.facing;
-  const [mx, my] = muzzleOf(f.frame);
   // The side of the figure's sprite in cells: the shader's rule.
   const side = (Math.max(figureCells(f.side) * (f.fit ?? 1) * scale, close.minPx) * size) / scale;
+  const angle = turretOf(f.frame) >= 0 ? close.turret(s.shooter, f.facing, now) : f.facing;
+  const [mx, my] = muzzleOf(f.frame);
   const c = Math.cos(angle);
   const sn = Math.sin(angle);
   return { x: s.x0 + close.share * (f.dx + (c * mx - sn * my) * side), y: s.y0 + close.share * (f.dy + (sn * mx + c * my) * side), angle, atBarrel: close.share, side };

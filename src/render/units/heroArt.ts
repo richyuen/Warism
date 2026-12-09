@@ -154,8 +154,22 @@ const DECK = 62;
 interface SideArt {
   ax: number;
   ay: number;
+  /** A tank's main gun (ROADMAP R337): drawn from here (`sideGun`), and a shot's flash leaves its muzzle (`sideMuzzle`). */
+  gun?: SideGun;
   draw(g: G): void;
 }
+
+/** A main gun from the side: from (x0, y) to its muzzle at (x1, y), `half` to either side. */
+interface SideGun {
+  x0: number;
+  x1: number;
+  y: number;
+  half: number;
+  brake?: boolean;
+}
+
+/** Draws a main gun from the side (`SideArt.gun`). */
+const sideGun = (g: G, fill: string, a: SideGun): void => barrel(g, fill, a.x0, a.y, a.x1, a.y, a.half, a.brake);
 
 /** The ball's middle for a roof (or deck) at `y`: the cut is the roof's line. */
 const under = (roof: number): number => roof - SIDE_CUT * SIDE_BALL_R;
@@ -166,6 +180,7 @@ const under = (roof: number): number => roof - SIDE_CUT * SIDE_BALL_R;
 const MAUS: SideArt = {
   ax: 98,
   ay: under(29),
+  gun: { x0: 136, x1: 208, y: 39.5, half: 1.9 },
   draw(g) {
     const paint = '#b3a06c';
     const shade = '#8f7f55';
@@ -174,7 +189,7 @@ const MAUS: SideArt = {
     for (const x of [92, 122, 150]) ink(g, x, 60, x, 68);
     ink(g, 64, 60, 176, 60);
     barrel(g, shade, 136, 45.5, 162, 45.5, 1.2);
-    barrel(g, shade, 136, 39.5, 208, 39.5, 1.9);
+    sideGun(g, shade, MAUS.gun!);
     poly(g, paint, [70, 48, 70, 33, 74, 29, 118, 29, 130, 36, 134, 48]);
     poly(g, shade, [128, 35, 138, 37, 138, 48, 130, 48]);
     ink(g, 84, 29, 84, 48, 0.6);
@@ -185,6 +200,7 @@ const MAUS: SideArt = {
 const O_I: SideArt = {
   ax: 114,
   ay: under(28),
+  gun: { x0: 136, x1: 174, y: 38, half: 2.7 },
   draw(g) {
     const paint = '#877b52';
     const shade = '#6b5f3e';
@@ -196,7 +212,7 @@ const O_I: SideArt = {
     poly(g, paint, [62, 48, 148, 46, 152, 53, 178, 55, 178, 66, 62, 66]);
     rivets(g, 68, 172, 62);
     ink(g, 62, 58, 178, 58, 0.6);
-    barrel(g, shade, 136, 38, 174, 38, 2.7);
+    sideGun(g, shade, O_I.gun!);
     poly(g, paint, [92, 46, 92, 32, 96, 28, 132, 28, 138, 34, 138, 46]);
     rivets(g, 96, 134, 43, 7);
   },
@@ -206,11 +222,12 @@ const O_I: SideArt = {
 const T28: SideArt = {
   ax: 104,
   ay: under(46),
+  gun: { x0: 172, x1: 232, y: 54, half: 1.7, brake: true },
   draw(g) {
     const paint = '#5c673f';
     const shade = '#454e2f';
     track(g, 60, 172, 60, 8, 3);
-    barrel(g, shade, 172, 54, 232, 54, 1.7, true);
+    sideGun(g, shade, T28.gun!);
     rect(g, shade, 58, 56, 116, 8, 2);
     g.beginPath();
     g.moveTo(62, 58);
@@ -235,6 +252,7 @@ const T28: SideArt = {
 const T42: SideArt = {
   ax: 120,
   ay: under(28),
+  gun: { x0: 138, x1: 192, y: 37, half: 1.9 },
   draw(g) {
     const paint = '#4d6a3a';
     const shade = '#3a5229';
@@ -245,7 +263,7 @@ const T42: SideArt = {
     rect(g, paint, 150, 42, 16, 8, 2.5);
     poly(g, paint, [62, 58, 64, 50, 166, 50, 178, 56, 176, 62, 64, 62]);
     rect(g, paint, 96, 44, 48, 6);
-    barrel(g, shade, 138, 37, 192, 37, 1.9);
+    sideGun(g, shade, T42.gun!);
     poly(g, paint, [100, 44, 100, 32, 104, 28, 134, 28, 140, 34, 140, 44]);
     g.fillStyle = '#b3382e';
     g.beginPath();
@@ -261,6 +279,7 @@ const T42: SideArt = {
 const TOG2: SideArt = {
   ax: 130,
   ay: under(27),
+  gun: { x0: 150, x1: 210, y: 35, half: 1.5, brake: true },
   draw(g) {
     const paint = '#525d3d';
     const shade = '#3e472e';
@@ -271,7 +290,7 @@ const TOG2: SideArt = {
     rect(g, shade, 132, 54, 12, 12, 1, 0.8);
     rivets(g, 72, 168, 52.5, 6);
     rect(g, paint, 84, 41, 76, 5);
-    barrel(g, shade, 150, 35, 210, 35, 1.5, true);
+    sideGun(g, shade, TOG2.gun!);
     poly(g, paint, [112, 41, 108, 30, 112, 27, 146, 27, 152, 33, 152, 41]);
   },
 };
@@ -280,6 +299,7 @@ const TOG2: SideArt = {
 const CHAR_2C: SideArt = {
   ax: 155,
   ay: under(27),
+  gun: { x0: 168, x1: 198, y: 34, half: 1.6 },
   draw(g) {
     const paint = '#5a6944';
     const side = [66, 58, 74, 48, 166, 49, 176, 58, 170, 70, 72, 70];
@@ -294,7 +314,7 @@ const CHAR_2C: SideArt = {
     rect(g, paint, 82, 37, 38, 7);
     rect(g, STEEL, 96, 32, 4, 5, 1, 0.8);
     rect(g, paint, 118, 39, 34, 6);
-    barrel(g, STEEL, 168, 34, 198, 34, 1.6);
+    sideGun(g, STEEL, CHAR_2C.gun!);
     poly(g, paint, [140, 40, 140, 31, 144, 27, 166, 27, 170, 31, 170, 40]);
   },
 };
@@ -303,6 +323,7 @@ const CHAR_2C: SideArt = {
 const P100: SideArt = {
   ax: 120,
   ay: under(27),
+  gun: { x0: 140, x1: 194, y: 34, half: 1.7 },
   draw(g) {
     const paint = '#a1966a';
     const shade = '#7d744f';
@@ -315,7 +336,7 @@ const P100: SideArt = {
     rivets(g, 70, 168, 60, 7);
     poly(g, paint, [84, 48, 88, 40, 146, 40, 154, 48]);
     rivets(g, 92, 146, 45.5, 7);
-    barrel(g, shade, 140, 34, 194, 34, 1.7);
+    sideGun(g, shade, P100.gun!);
     poly(g, paint, [98, 40, 100, 30, 104, 27, 134, 27, 142, 33, 142, 40]);
     rivets(g, 104, 136, 37.5, 6);
   },
@@ -556,6 +577,12 @@ export function sideAnchor(kind: number): readonly [number, number] {
   return [a.ax, a.ay];
 }
 
+/** Where picture `kind`'s main gun ends in its side view, units (ROADMAP R337); null for one with none (a ship). */
+export function sideMuzzle(kind: number): readonly [number, number] | null {
+  const g = SIDES[HERO_KINDS[kind]!].gun;
+  return g ? [g.x1, g.y] : null;
+}
+
 /** Draws picture `kind` from the side into a box of SIDE_W × SIDE_H units at (x, y) of `g`, `px` canvas px a unit. */
 export function paintHeroSide(g: G, kind: number, x: number, y: number, px: number): void {
   g.save();
@@ -726,10 +753,32 @@ interface TopArt {
   turret?(g: G, p: Paint): void;
   /** The ring's place in the hull's picture, from its middle. */
   ring?: readonly [number, number];
+  /**
+   * Its main gun (ROADMAP R337): from `from` to its muzzle along +x at `y`, `calibre` thick; in the turret's picture
+   * where it has one, else in the hull's. The painter draws it from here and a shot's flash leaves its muzzle
+   * (`topMuzzle`). None: a ship's (its shots leave its sprite's place).
+   */
+  gun?: TopGunAt;
+}
+
+/** A main gun of a picture from above (`TopArt.gun`). */
+interface TopGunAt {
+  from: number;
+  y: number;
+  muzzle: number;
+  calibre: number;
+  brake?: boolean;
+}
+
+/** Draws picture `a`'s main gun (`TopArt.gun`). */
+function mainGun(g: G, p: Paint, a: TopGunAt): void {
+  topGun(g, p, a.from, a.y, a.muzzle, a.calibre, a.brake);
 }
 
 const TOP_MAUS: TopArt = {
   ring: [-9, 0],
+  // The 128 mm; the 75 mm beside it does not fire a shot of its own.
+  gun: { from: 16, y: -1, muzzle: 62, calibre: 5 },
   hull(g, p) {
     topHull(g, p, 72, 38, 9);
     grille(g, p, -33, -9, 9, 18);
@@ -742,7 +791,7 @@ const TOP_MAUS: TopArt = {
   },
   turret(g, p) {
     topGun(g, p, 16, 5.5, 34, 3);
-    topGun(g, p, 16, -1, 62, 5);
+    mainGun(g, p, TOP_MAUS.gun!);
     topShape(g, p(0.95), () => {
       g.moveTo(-17, -13);
       g.lineTo(10, -13);
@@ -757,6 +806,7 @@ const TOP_MAUS: TopArt = {
 
 const TOP_O_I: TopArt = {
   ring: [0, 0],
+  gun: { from: 9, y: 0, muzzle: 34, calibre: 7.5 },
   hull(g, p) {
     topHull(g, p, 72, 40, 9);
     grille(g, p, -22, -9, 8, 18);
@@ -765,16 +815,18 @@ const TOP_O_I: TopArt = {
     topSmallTurret(g, p, 27, 8, 5, 7);
   },
   turret(g, p) {
-    topGun(g, p, 9, 0, 34, 7.5);
+    mainGun(g, p, TOP_O_I.gun!);
     topShape(g, p(0.95), () => g.roundRect(-13, -11.5, 25, 23, 5));
     hatch(g, p, -5, -5);
   },
 };
 
 const TOP_T28: TopArt = {
+  // In the hull's front: a casemate's gun, no turret.
+  gun: { from: 30, y: 0, muzzle: 63, calibre: 4.2, brake: true },
   hull(g, p) {
     topHull(g, p, 70, 44, 6.5, true);
-    topGun(g, p, 30, 0, 63, 4.2, true);
+    mainGun(g, p, TOP_T28.gun!);
     topShape(g, p(1), () => {
       g.moveTo(-31, -8.5);
       g.lineTo(22, -8.5);
@@ -791,6 +843,7 @@ const TOP_T28: TopArt = {
 
 const TOP_T42: TopArt = {
   ring: [0, 0],
+  gun: { from: 9, y: 0, muzzle: 46, calibre: 4.5 },
   hull(g, p) {
     topHull(g, p, 76, 36, 8);
     grille(g, p, -35, -8, 7, 16);
@@ -799,7 +852,7 @@ const TOP_T42: TopArt = {
     hatch(g, p, 28, 7.5, 2);
   },
   turret(g, p) {
-    topGun(g, p, 9, 0, 46, 4.5);
+    mainGun(g, p, TOP_T42.gun!);
     topShape(g, p(0.95), () => g.ellipse(-1, 0, 12.5, 10.5, 0, 0, Math.PI * 2));
     hatch(g, p, -5, -4);
     // Its star, a mark (no colour of its own from above: the marks are grey).
@@ -815,6 +868,7 @@ const TOP_T42: TopArt = {
 
 const TOP_TOG2: TopArt = {
   ring: [14, 0],
+  gun: { from: 9, y: 0, muzzle: 52, calibre: 3.6, brake: true },
   hull(g, p) {
     topHull(g, p, 86, 30, 7.5);
     grille(g, p, -38, -6, 14, 12);
@@ -823,7 +877,7 @@ const TOP_TOG2: TopArt = {
     g.strokeRect(-12, -6, 10, 12);
   },
   turret(g, p) {
-    topGun(g, p, 9, 0, 52, 3.6, true);
+    mainGun(g, p, TOP_TOG2.gun!);
     topShape(g, p(0.95), () => {
       g.moveTo(-14, -8);
       g.lineTo(8, -9.5);
@@ -839,6 +893,7 @@ const TOP_TOG2: TopArt = {
 
 const TOP_CHAR2C: TopArt = {
   ring: [22, 0],
+  gun: { from: 7, y: 0, muzzle: 30, calibre: 4 },
   hull(g, p) {
     topHull(g, p, 88, 30, 7.5);
     topRect(g, p(0.85), -20, -7, 26, 14, 2, 2);
@@ -853,7 +908,7 @@ const TOP_CHAR2C: TopArt = {
     }
   },
   turret(g, p) {
-    topGun(g, p, 7, 0, 30, 4);
+    mainGun(g, p, TOP_CHAR2C.gun!);
     topDisc(g, p(0.95), 0, 0, 9.5);
     topDisc(g, p(0.7), -2, 0, 3.6, 1.4);
   },
@@ -861,6 +916,7 @@ const TOP_CHAR2C: TopArt = {
 
 const TOP_P100: TopArt = {
   ring: [3, 0],
+  gun: { from: 8, y: 0, muzzle: 44, calibre: 4.2 },
   hull(g, p) {
     topHull(g, p, 68, 36, 8.5);
     grille(g, p, -31, -8, 9, 16);
@@ -883,7 +939,7 @@ const TOP_P100: TopArt = {
     }
   },
   turret(g, p) {
-    topGun(g, p, 8, 0, 44, 4.2);
+    mainGun(g, p, TOP_P100.gun!);
     topShape(g, p(0.95), () => {
       g.moveTo(-10, -8);
       g.lineTo(5, -9);
@@ -1123,6 +1179,15 @@ const TOPS: Readonly<Record<HeroKind, TopArt>> = {
 export function topRing(kind: number): readonly [number, number] | null {
   const a = TOPS[HERO_KINDS[kind]!];
   return a.turret ? (a.ring ?? [0, 0]) : null;
+}
+
+/**
+ * Where picture `kind`'s main gun ends (ROADMAP R337), units: in its turret's picture from the ring where it has a
+ * turret (`turret` true), else in the hull's from its middle; null for a picture with no main gun (a ship).
+ */
+export function topMuzzle(kind: number): { at: readonly [number, number]; turret: boolean } | null {
+  const a = TOPS[HERO_KINDS[kind]!];
+  return a.gun ? { at: [a.gun.muzzle, a.gun.y], turret: a.turret !== undefined } : null;
 }
 
 const topCanvases = new Map<string, HTMLCanvasElement>();
