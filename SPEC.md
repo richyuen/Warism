@@ -2404,7 +2404,9 @@ builds).
   before the anchor of its glide (R324: by `setValueAtTime` alone it sounded at 440 Hz up to 2.9 ms); the tests'
   renders of a written sound play it into a context 0.3 s old, as the game's is (`WARM_SECONDS`, R325); every one goes
   through a room's echo (`CUE_WET`), the sounds' channel (`effects`, their volume, R307), the master gain, a compressor,
-  the main volume, a limiter and a soft clip (R294). The main volume (R316, ADR-1225 (6); `volumeGain`, `VOLUME_DB`) is a
+  the main volume, a limiter, a soft clip (R294) and a bound at the clip's top, 0.9894 (`CLIP_TOP`, R327: the clip is
+  oversampled and overshot its own curve when driven 2.5 dB harder than the game plays).
+  The main volume (R316, ADR-1225 (6); `volumeGain`, `VOLUME_DB`) is a
   gain after the compressor, which is driven as at the default (50 %) at every volume: −6 dB at 25 %, 0 at 50 %, +1 at
   75 %, +2 at 100 % (the steps: ADR-1226), silent at 0; so the music, the news and a close fight keep the
   default's balance at every volume (a close fight 14 dB over the war's music, within 0.15 dB), where the volume before the

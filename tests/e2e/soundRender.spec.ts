@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { measure, wav, type Measure } from './soundMeasure';
-import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
+import { CLIP_KNEE, CLIP_TOP, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
 import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUE_DETUNE, CUE_NOTES, cuePitch, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, SOFT_CUES, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
@@ -104,6 +104,36 @@ test('sound: every cue is heard on a small speaker, the nuke the loudest there t
   process.stderr.write(rows.join('\n') + '\n');
   const nuke = high.get('nuke')!;
   for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke, cue).toBeGreaterThan(high.get(cue)! * 1.1);
+});
+
+// ROADMAP R327: the soft clip did not hold a peak under 0.99. Its curve ends at 0.9894, but the shaper is oversampled
+// twice and its resampling overshoots the curve on a bent peak: the close tank fight with 6 dB more into the clip than
+// the game plays peaked 1.07 to 1.10, with 12 dB 1.21 to 1.26 (2.5 dB was enough: 0.984 to 1.006). A bound after the
+// clip holds every sample to the curve's top (`CLIP_TOP`). Driven so (`drive`, the tests' own), three stretches of a
+// game's plays peak at the top and no higher; what the game plays, the fight at 100 %, is all in the bound's straight
+// part, a twentieth under its top or more, so the bound passes it whole.
+test('sound: a close fight driven 6 and 12 dB harder into the clip peaks under 0.99; the game\'s own is under the bound (R327)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const peakOf = (r: Rendered): number => [r.left, r.right].reduce((m, ch) => ch.reduce((p, v) => Math.max(p, Math.abs(v)), m), 0);
+  expect(CLIP_TOP).toBeLessThan(0.99);
+  expect(CLIP_TOP).toBeGreaterThan(0.98);
+  const rows: string[] = [];
+  for (const from of [0, 400, 1300]) {
+    const peaks: number[] = [];
+    for (const drive of [1, 2, 4]) {
+      const r = await page.evaluate(([l, f, d]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f, false, 1, d), [tankFight(), from, drive] as const);
+      peaks.push(peakOf(r));
+    }
+    rows.push(`R327 the close fight at 100 % from play ${from}: peak ${peaks[0]!.toFixed(4)} as played, ${peaks[1]!.toFixed(4)} with 6 dB more into the clip, ${peaks[2]!.toFixed(4)} with 12 dB (the bound ${CLIP_TOP.toFixed(4)})`);
+    expect(peaks[0]!, `as played, from play ${from}`).toBeLessThan(CLIP_TOP * 0.95);
+    for (const p of peaks.slice(1)) {
+      expect(p, `driven, from play ${from}`).toBeLessThan(0.99);
+      // The bound bit: the drive did reach it.
+      expect(p, `driven, from play ${from}`).toBeGreaterThan(CLIP_TOP - 0.001);
+    }
+  }
+  process.stderr.write(rows.join('\n') + '\n');
 });
 
 // ROADMAP R326: the same news is as loud from one play to the next. A play's detune moved a bell's pure tones against the
@@ -231,7 +261,8 @@ test('sound: a close tank fight is loud and never clips (R294)', async ({ page }
   expect(m.peak).toBeLessThan(0.99);
   // Before R294 the same fight measured rms 0.116: now a quarter louder or more (0.19 measured).
   expect(m.rms).toBeGreaterThan(0.15);
-  // The soft clip's peak is under 0.99 by its making: what can fail is how much of the fight it bends (over its knee).
+  // The peak is under 0.99 by the bound after the soft clip (R327, below; the clip's curve alone did not hold it): what
+  // can fail here is how much of the fight the clip bends (over its knee).
   const all = [...r.left, ...r.right];
   const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
   process.stderr.write(`R294 close tank fight: ${(bent * 100).toFixed(2)} % of samples over the clip's knee\n`);

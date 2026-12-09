@@ -847,7 +847,7 @@ of `soundRender`'s figures, R326 measured after them.
     bells' every play at the written pitches with its level varied; red with the game's play taking the bare
     variation). R292d's room is as it was (the peace's 46 %, the death's 37 % of the dry cue). By hand: the eight
     sound specs, 61 of 61. Sample to the user: the peace's bell four times and the death's twice, before and after.
-- [ ] R327 **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5
+- [x] R327 **The soft clip does not hold a peak under 0.99** (measured at R316, 8 December 2026; since R294 of 5
   December, in no release yet): R294's test says "the soft clip's peak is under 0.99 by its making", and its curve
   does end there, yet with 2.5 dB more into it a close tank fight's peak read 1.012, and 1.002 at 2.69 dB (R316's
   first build, the volume after the limiter). Nothing the game plays reaches it: the limiter stands before the clip
@@ -856,6 +856,19 @@ of `soundRender`'s figures, R326 measured after them.
   level into the clip. AT (`soundRender`): a close tank fight with 6 dB more into the clip than the game plays peaks
   under 0.99, or, if the clip is left, the test's and the comment's words say what it holds and from what level; what
   the game plays (a close fight at 100 %) sample for sample as before within the test's tolerance.
+  - Done: the cause, then a bound. The clip's curve tops out at 0.9894, but the shaper is oversampled twice and its
+    resampling overshoots the curve on a bent peak: the close fight at 100 % with 2.5 dB more into the clip peaked
+    0.984 to 1.006, with 3 dB 1.007 to 1.026, with 6 dB 1.07 to 1.10, with 12 dB 1.21 to 1.26 (three stretches of
+    a game's plays); not oversampled, 0.9892 and 0.9894 at 6 and 12 dB. Not oversampling was not the fix: it moved
+    what the game plays (the fight's peak 0.8899 to 0.8882). A second shaper after the clip, not oversampled, with
+    a straight curve to the clip's own top (`CLIP_TOP`), cuts what is over it. `soundRender` 28 of 28 (1 new: the
+    fight driven 6 and 12 dB harder (`drive`, the tests' own) peaks 0.9894 at each of three stretches, under 0.99;
+    as played 0.8892 to 0.8925, a twentieth or more under the bound. Red with the bound out, 1.10; with it at 0.8;
+    with the game's level a quarter up). What the game plays: the fight's render with the bound and without, as
+    16-bit WAVs, 746 of 520,382 samples differ, by one step of 32,767 each; all 185 figures `soundRender` prints
+    are R326's to the digit, R316's record with them; `sound.test.ts` holds the bound's gain times its curve's end
+    to 1, its curve straight, the clip oversampled and the bound not (red with the gain a hundredth off). R294's comment says what holds the peak. No sample: no
+    sound changed. By hand: the eight sound specs, 62 of 62; `sound.test.ts` and `music.test.ts` 54 of 54.
 - [ ] R328 **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's
   gate, 8 December 2026; the machine, not the game: a player sees nothing): every process started from the session's
   shell ran on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep

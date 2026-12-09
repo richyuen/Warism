@@ -6,7 +6,8 @@
  *
  * The graph (R292a): every note goes to its channel and, by its cue's share, to a room (a convolver whose echo is
  * made here of decaying noise); the channels and the room go to the master gain and through a compressor, a limiter
- * and a soft clip (R294) to the speakers, so that cues over one another do not clip. The main volume (0 when muted)
+ * and a soft clip with a bound at its top (R294, R327) to the speakers, so that cues over one another do not clip. The
+ * main volume (0 when muted)
  * is a gain between the compressor and the limiter (R316): the compressor is driven alike at every volume.
  */
 import { hash2 } from '../render/hash';
@@ -150,6 +151,12 @@ function noiseBuffer(ctx: SoundContext, seconds: number, seed: number, fall = 0)
 /** Up to this the soft clip passes a sample unchanged; above it bends it toward 0.99 (R294). */
 export const CLIP_KNEE = 0.6;
 const CLIP_ROOM = 0.39;
+/**
+ * The soft clip's top: its curve's last point, 0.9894. The shaper is oversampled twice, and its resampling overshoots
+ * the curve on a bent peak (R327: a close fight with 6 dB more into the clip peaked 1.07 to 1.10, with 12 dB 1.21 to
+ * 1.26; not oversampled, 0.9892 and 0.9894). A bound after it holds every sample to this.
+ */
+export const CLIP_TOP = CLIP_KNEE + CLIP_ROOM * Math.tanh((2 - CLIP_KNEE) / CLIP_ROOM);
 
 /** The soft clip's curve: its points over −1 to 1 of the shaper's input, which is the signal at half (−2 to 2 of it). */
 export function softClip(points = 4097): Float32Array<ArrayBuffer> {
@@ -184,7 +191,8 @@ function duckUnder(cue: Cue | null, bus: Bus, music: Music | null, t0: number, l
 }
 
 /** Builds the graph on `ctx` at the main volume `volume` (0 when muted). */
-export function makeBus(ctx: SoundContext, volume: number): Bus {
+/** `drive`: the tests' (R327): that many times more into the soft clip than the game plays. */
+export function makeBus(ctx: SoundContext, volume: number, drive = 1): Bus {
   // The drive into the compressor is the default volume's whatever the volume (R316): what the compressor holds back, a
   // close fight against the music and the news, does not change with the volume.
   const master = ctx.createGain();
@@ -207,10 +215,10 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   limit.ratio.value = 20;
   limit.attack.value = 0.001;
   limit.release.value = 0.08;
-  // Last a soft clip (R294): straight to `CLIP_KNEE`, then bent toward full scale and never past it.
+  // Then a soft clip (R294): straight to `CLIP_KNEE`, then bent toward full scale; its curve never past `CLIP_TOP`.
   // A shaper's curve spans −1 to 1 of its input: the signal goes in at half, the curve is of −2 to 2 of it.
   const half = ctx.createGain();
-  half.gain.value = 0.5;
+  half.gain.value = 0.5 * drive;
   const clip = ctx.createWaveShaper();
   clip.curve = softClip();
   clip.oversample = '2x';
@@ -219,7 +227,15 @@ export function makeBus(ctx: SoundContext, volume: number): Bus {
   out.connect(limit);
   limit.connect(half);
   half.connect(clip);
-  clip.connect(ctx.destination);
+  // Last the bound (R327): what the clip's resampling puts over its curve's top is cut there. A shaper not oversampled
+  // holds its input to its curve's ends: the signal goes in over `CLIP_TOP`, and a straight curve gives it back whole.
+  const fit = ctx.createGain();
+  fit.gain.value = 1 / CLIP_TOP;
+  const bound = ctx.createWaveShaper();
+  bound.curve = new Float32Array([-CLIP_TOP, 0, CLIP_TOP]);
+  clip.connect(fit);
+  fit.connect(bound);
+  bound.connect(ctx.destination);
   const room = ctx.createConvolver();
   // The echo is made of unit energy here: the convolver's own scaling left it 60 dB down (R292d).
   room.normalize = false;
@@ -654,13 +670,13 @@ export class Sound {
    * battles lowered as under the cue and the cue not played: what the mix with the cue has over this one is the cue.
    * `volume`: at that main volume (R316).
    */
-  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1, from = 0, silent = false, volume = 1): Promise<Rendered> {
+  async renderBattleMix(log: readonly BattleHeard[], over: Cue | null = null, overAt = 1, from = 0, silent = false, volume = 1, drive = 1): Promise<Rendered> {
     const rate = 44100;
     const t0 = log[0]?.now ?? 0;
     const end = (log.length > 0 ? (log[log.length - 1]!.now - t0) / 1000 : 0) + 3;
     const ctx = new OfflineAudioContext(2, Math.ceil(end * rate), rate);
     const twin = new Sound(() => ctx);
-    const bus = makeBus(ctx, volume);
+    const bus = makeBus(ctx, volume, drive);
     twin.bus = bus;
     twin.offline = true;
     twin.battlePlays.fill(from);

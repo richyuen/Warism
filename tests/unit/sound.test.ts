@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LOOKS } from '../../src/render/fx/fire';
 import { VOLUMES } from '../../src/app/settings';
-import { BATTLE_DUCK, CLIP_KNEE, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
+import { BATTLE_DUCK, CLIP_KNEE, CLIP_TOP, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { ALERT_KINDS, REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import {
@@ -47,7 +47,7 @@ const row = (i: number, kind: number): TickerRow => ({ i, kind, tick: i, a: 1, b
 
 /** An audio context that records what was made on it: its sources (an oscillator or a noise), their pitch, start and stop (and where in its buffer a noise began), each gain's peak, and the levels its parameters were sent gliding to. */
 function fakeContext(state: AudioContextState = 'running') {
-  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number; offset: number }[], peaks: [] as number[], targets: [] as number[], pans: [] as number[], resumed: 0, filters: 0, panners: 0 };
+  const made = { oscillators: [] as { type: string; hz: number; start: number; stop: number; offset: number }[], peaks: [] as number[], targets: [] as number[], pans: [] as number[], resumed: 0, filters: 0, panners: 0, shapers: [] as { curve: Float32Array | null; oversample: string }[] };
   const param = (onSet: (v: number) => void = () => {}) => {
     let value = 0;
     return {
@@ -128,7 +128,11 @@ function fakeContext(state: AudioContextState = 'running') {
     },
     createConvolver: () => ({ ...node(), buffer: null }),
     createDynamicsCompressor: () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
-    createWaveShaper: () => ({ ...node(), curve: null, oversample: 'none' }),
+    createWaveShaper: () => {
+      const s = { ...node(), curve: null as Float32Array | null, oversample: 'none' };
+      made.shapers.push(s);
+      return s;
+    },
     createStereoPanner: () => {
       made.panners++;
       return { ...node(), pan: param((v) => made.pans.push(v)) };
@@ -140,8 +144,8 @@ function fakeContext(state: AudioContextState = 'running') {
 
 /** No variation: a cue as its notes are written. */
 const PLAIN = () => ({ pitch: 1, gain: 1 });
-/** The graph's own gains before the first note's: the drive, the main volume (R316), the soft clip's input (R294), the sounds' channel (R307), the cues' channel, the interface's (R292b), the battles' (R292c) and their duck (R294). */
-const BUS_GAINS = 8;
+/** The graph's own gains before the first note's: the drive, the main volume (R316), the soft clip's input (R294), its bound's (R327), the sounds' channel (R307), the cues' channel, the interface's (R292b), the battles' (R292c) and their duck (R294). */
+const BUS_GAINS = 9;
 
 describe('sound cues (PLAN 3.12d)', () => {
   it('every major event has a cue, a declaration of war the war cue, and no other event has one', () => {
@@ -633,6 +637,24 @@ describe('sound cues (PLAN 3.12d)', () => {
     }
     // Past the last step is the last step.
     expect(volumeGain(2)).toBe(volumeGain(1));
+  });
+
+  // ROADMAP R327: the bound after the soft clip. The clip's shaper is oversampled and overshoots its curve; a second, not
+  // oversampled, holds every sample to the curve's top and gives one under it back whole: its input gain times its
+  // curve's end is 1, its curve is straight, and its top is the soft clip's own last point.
+  it('the soft clip is followed by a bound at its own top that passes what is under it whole', () => {
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN);
+    sound.unlock();
+    const curve = softClip();
+    expect(CLIP_TOP).toBeCloseTo(curve[curve.length - 1]!, 6);
+    expect(CLIP_TOP).toBeLessThan(0.99);
+    for (const v of curve) expect(Math.abs(v)).toBeLessThanOrEqual(curve[curve.length - 1]!);
+    expect(made.shapers.map((s) => s.oversample)).toEqual(['2x', 'none']);
+    const bound = made.shapers[1]!.curve!;
+    expect(Array.from(bound)).toEqual(Array.from(new Float32Array([-CLIP_TOP, 0, CLIP_TOP])));
+    const gains = made.peaks.slice(0, BUS_GAINS).filter((g) => Math.abs(g * bound[2]! - 1) < 1e-6);
+    expect(gains.length).toBe(1);
   });
 
   it('the volume scales every note, and a muted cue is not asked for', () => {

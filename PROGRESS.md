@@ -1010,3 +1010,25 @@
   (`.cache/soundReview/R326-…-before` and `-after`: six plays at the default, the same levels both times).
 - The gate, started pinned: green (the related unit tests 115 of 115, the pin of seed 99 as it was, the build,
   `soundRender` 27 of 27 in 4.4 min).
+
+## 2026-12-08 · R327: a bound after the soft clip
+
+- The cause probed first (a scratch spec, not kept; `drive` added for it): the close fight at 100 % from plays 0, 400
+  and 1300 at 1, 1.33, 1.41, 2 and 4 times into the clip, oversampled twice and not at all. Twice: 0.8899/0.8892/
+  0.8925, then up to 1.006, 1.026, 1.100 and 1.263 (2, 12, 459 and 8,524 samples over 0.99). Not at all: 0.8882/
+  0.8846/0.8858, then 0.968, 0.975, 0.9892 and 0.9894.
+- `src/app/sound.ts`: `CLIP_TOP`; in `makeBus` a gain of 1 / `CLIP_TOP` and a shaper with the curve [-top, 0, top]
+  after the clip; `drive` (default 1) on `makeBus` and `renderBattleMix`.
+- `sound.test.ts`: the count of the bus's own gains 9 for 8 (the bound's input): the graph changed, no bar. A new
+  case (the advisor's point: nothing in the tree held the bound to passing a sample whole): `CLIP_TOP` is the
+  curve's last point, the shapers are '2x' then 'none', the bound's curve [-top, 0, top], one of the bus's gains
+  times its end 1. Red with the gain at 1.01 over the top, and with the clip not oversampled. The render suite
+  was not run under that mutant.
+- Words searched (`soft clip`, `never past`, `never clips` in `src`, `tools`, SPEC): the graph's comment at the top
+  of `src/app/sound.ts` names the bound.
+- `soundRender`'s new case, and R294's comment. Mutations: the bound out (red, 1.1003 driven); the bound at 0.8 (red:
+  the driven peak 0.8 is not at the top); the clip's input a quarter up (red: as played 0.968, over 0.95 of the top).
+- With and without the bound, R294's fight as WAVs (`SOUND_WAVS`): 746 of 520,382 samples one step apart, no more.
+- By hand, started pinned: the eight sound specs, 62 of 62 in 5.9 min; their 185 printed figures of `soundRender`
+  compared with R326's gate run: none moved.
+- The gate, started pinned: green (the related unit tests 66 of 66, the build, `soundRender` 28 of 28 in 4.5 min).

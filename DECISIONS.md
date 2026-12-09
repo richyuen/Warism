@@ -116,6 +116,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
   5. *A test changed with the feature.* `sound.test.ts` showed two plays of a cue detuned alike on the peace's
      bell; it shows it on the return's now, and of the bells that they are not detuned.
 
+- **Addendum (R327, 8 December 2026): a bound after the soft clip.**
+  1. *The cause.* The shaper's `oversample = '2x'`: it resamples up, bends, and resamples down, and the filters ring
+     past the curve where a peak is bent flat. Read on the close tank fight at 100 % with more into the clip: 0.984,
+     0.998 and 1.006 at 2.5 dB (three stretches of plays), 1.07 to 1.10 at 6 dB, 1.21 to 1.26 at 12 dB; with
+     `oversample = 'none'` 0.9892 and 0.9894. So the game's margin under full scale was 2.5 dB, not what the
+     curve's words said.
+  2. *Why not `none`.* It holds the bound by itself, but it changes what the game plays: the same fight as played
+     peaked 0.8882 for 0.8899, and R294 chose the oversampling against the harshness of a bent peak.
+  3. *The bound.* A second shaper, not oversampled, its curve straight from -`CLIP_TOP` to `CLIP_TOP` (the soft
+     clip's own last point, 0.9894, and no new number), fed through a gain of 1 over that: a shaper holds its input
+     to its curve's ends. Under the top it gives a sample back whole: the game's fight with and without it differs
+     in 746 of 520,382 samples by one step of sixteen bits.
+  4. *`drive`*, on `makeBus` and `renderBattleMix`: the tests' parameter, that many times more into the clip. The
+     game and `tools/musicPage` leave it at 1.
+  5. *A test's count changed with the graph.* `sound.test.ts` counts the bus's own gains before a note's: 9 for 8,
+     the bound's input. No bar in it moved. The same file pins that the bound passes what is under it whole (its
+     gain times its curve's end is 1): the render case reads peaks only, and a gain a hundredth off would have
+     passed it inside R316's 0.2 dB.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):
