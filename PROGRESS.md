@@ -94,3 +94,13 @@
   and samples until a snapshot can tell the two places apart; the bar is unchanged. `maxGlide1938` 40 of 40 green
   pinned at 8 workers (each 0.0000); red with `glideFrom` taken out. Seen once under the probe at 12 copies: "frames
   with the sprites partway" 0.45 (bar 0.5); not in the 80 runs since.
+
+## 2026-12-09 · R341: `heroes1938` R14 taps the hero counters at rest (ADR-1238)
+
+- The cause, caught by a probe at eight pages (3 and 7 red of 24): after a reset the hero counters were still
+  easing back (87 px, 0.3 s at 60 frames), the T-42's not drawn on the way; the fixed 400 ms ended there. A frame
+  record of one page in `docs/evidence/R341/frames-after-reset.txt`.
+- The test now waits until each hero counter stands at its start place, at rest (a frame before the ease reads as
+  at rest). R14 24 of 24 green at eight pages, desk and phone; `heroes1938` by hand on chromium and swiftshader,
+  11 green.
+- Found: closing a hero's panel on a phone blinks the other hero counters (filed).

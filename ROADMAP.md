@@ -76,8 +76,11 @@ sees first, then the director, then the tests and the gate.
   performance cores, the bar unchanged.
   Done 2026-12-09 (ADR-1237): the test read its clock before the view's; it now reads at the view's arrival. 40 of 40
   green at 8 workers, each 0.0000.
-- [ ] R341 **`heroes1938` "R14 (phone)" red about one run in eight under load** (seen at R290 and R292d): hero 1473 not
+- [x] R341 **`heroes1938` "R14 (phone)" red about one run in eight under load** (seen at R290 and R292d): hero 1473 not
   reached by taps on its counter. AT: its cause found (the trace kept); 24 runs of 24 green at eight pages at once.
+  Done 2026-12-09 (ADR-1238): with the panel closed the hero counters were still easing back, the T-42's not drawn;
+  the test now taps them at rest at their places. 24 of 24 green at eight pages, desk and phone. The frames kept in
+  `docs/evidence/R341/frames-after-reset.txt`.
 - [ ] R342 **Five browser tests red, or red at times, on `release-2026-11-30`'s code** (run 1 December 2026):
   `nukeAlertTwo1938`, `enemyClickPanel1938` seed 6827, `cityNames1938`, `warBannerRows1938` "a phone's row". AT: each
   run 8 at once (`--repeat-each=8 --workers=8`) on HEAD; one red has its cause found and fixed, then 16 of 16 green.
@@ -98,6 +101,10 @@ Batch 70 (ADR-1232).
 - **A time-lapse begun while a hero's counter is on its way may draw on for ever** (seen at R338; since R143b): a
   time-lapse skips the counters' draw, so a lift easing at its start keeps `Counters.animating` true until it ends, as
   R338's fade did. Cost: an hour (clear the lifts where the lapse skips the units; a case of R338's spec).
+- **On a phone, closing a hero's panel blinks the other hero counters** (seen at R341; since R152): the counters ease
+  back 87 px over 0.3 s, and on the way the T-42's is not drawn for 250 ms and the Hood's goes out twice (seed 5521's
+  start). The ease goes 5 px a frame, so a slow machine draws it longer. Cost: half a day (keep a counter whose
+  neighbour is on its way, or ease by the clock; a frame record as R341's).
 
 ## Released
 

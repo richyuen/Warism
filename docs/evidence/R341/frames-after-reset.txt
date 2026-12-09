@@ -1,0 +1,28 @@
+R341: one page (390 x 844, seed 5521, heroes on), the Sovetsky Soyuz (1472) tapped, then its panel closed and the start view set:
+each drawn frame, ms after, the hero counters' places (x,y px; - none drawn holds it) and counters.animating.
+before: ss 139,274 t42 - hood 13,274
+15 ms f49: ss 264,274 t42 - hood 138,274 anim true
+31 ms f50: ss 264,274 t42 - hood 138,274 anim true
+47 ms f51: ss 264,274 t42 - hood 138,274 anim false
+81 ms f52: ss 264,268 t42 - hood 138,268 anim true
+97 ms f53: ss 264,263 t42 - hood 138,263 anim true
+114 ms f54: ss 264,258 t42 - hood 138,258 anim true
+131 ms f55: ss 264,253 t42 - hood 138,253 anim true
+148 ms f56: ss 264,248 t42 - hood - anim true
+165 ms f57: ss 264,243 t42 - hood - anim true
+182 ms f58: ss 264,238 t42 - hood - anim true
+198 ms f59: ss 264,233 t42 - hood 138,233 anim true
+213 ms f60: ss 264,228 t42 - hood 138,228 anim true
+231 ms f61: ss 264,223 t42 - hood - anim true
+248 ms f62: ss 264,218 t42 - hood - anim true
+263 ms f63: ss 264,213 t42 298,213 hood - anim true
+281 ms f64: ss 264,208 t42 298,213 hood - anim true
+298 ms f65: ss 264,203 t42 298,213 hood 138,203 anim true
+313 ms f66: ss 264,198 t42 298,213 hood 138,198 anim true
+332 ms f67: ss 264,193 t42 298,213 hood 138,194 anim true
+348 ms f68: ss 264,188 t42 298,213 hood 138,194 anim true
+365 ms f69: ss 264,187 t42 298,213 hood 138,194 anim false
+
+At eight pages at once, HEAD's test (3 and 7 red of 24): at the tap on the T-42 (1473), 400 ms after the reset:
+null T-42 j=0 {"k":-1,"frames":37,"heroes":["Sovetsky Soyuz[1472] a1.00 @264,207","Bismarck[1474] a1.00 @181,225","Maus[1475] a1.00 @203,252","TOG II[1477] a1.00 @145,257","Richelieu +1[1478,1479] a1.00 @128,275","Roma +1[1480,1481] a1.00 @218,295"],"cam":{"cx":1024,"cy":512,"scale":0.741796875},"sel":0}
+back after 23 ms

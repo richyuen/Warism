@@ -624,6 +624,20 @@ for (const [label, width, height, touch] of [['desk', 1600, 900, false], ['phone
       const cut = folds.filter((f) => f.px >= 0 && f.px <= width && (f.x < -0.5 || f.x + f.w > width + 0.5)).map((f) => f.name);
       expect(cut, 'hero counters of a place in view cut by the screen edge').toEqual([]);
       await page.screenshot({ path: test.info().outputPath(`r14-${label}-start.png`) });
+      // The counters at rest at the start view (R341): with a hero's panel closed the hero counters ease back some
+      // 90 px on a phone, hiding the T-42's and the Hood's on the way, and a frame before the ease begins reads as at
+      // rest; at eight pages at once a fixed wait ended on the way. So: each hero counter where it stood at the start.
+      const places = await page.evaluate(() => window.__warsim!.view!.counters.drawn.filter((d) => d.hero !== undefined).map((d) => ({ lead: d.hero!, x: d.x, y: d.y })));
+      const atRest = (): Promise<unknown> =>
+        page.waitForFunction(
+          (places) => {
+            const v = window.__warsim!.view!;
+            const drawn = v.counters.drawn.filter((d) => d.hero !== undefined);
+            return !v.counters.animating(performance.now()) && places.every((p) => drawn.some((d) => d.hero === p.lead && Math.abs(d.x - p.x) < 0.5 && Math.abs(d.y - p.y) < 0.5));
+          },
+          places,
+          { timeout: 10_000 },
+        );
       // A point of the counter the map takes (no panel over it, no later hero counter), at the start view.
       const pointOf = (lead: number): Promise<readonly [number, number] | null> =>
         page.evaluate(({ lead, width, height }) => {
@@ -646,6 +660,7 @@ for (const [label, width, height, touch] of [['desk', 1600, 900, false], ['phone
             window.__warsim!.view!.controller.set(cam);
           }, start);
           await page.waitForTimeout(400);
+          await atRest();
           await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formation.value), { timeout: 5_000 }).toBe(0);
           const at = await pointOf(f.heroes[0]!);
           if (!at) break;
@@ -662,6 +677,7 @@ for (const [label, width, height, touch] of [['desk', 1600, 900, false], ['phone
         window.__warsim!.view!.controller.set(cam);
       }, start);
       await page.waitForTimeout(400);
+      await atRest();
       expect(tapped, 'taps made').toBeGreaterThan(3);
       // Every hero of a counter the map takes is reached (Japan's two under the desk's Ranking panel are R30-N2's).
       const open = [];

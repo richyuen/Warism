@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1238 · 2026-12-09 · accepted · R341: `heroes1938` R14 taps the hero counters at rest
+
+- **Context.** "R14 (phone)" was red about one run in eight under load: hero 1473 (the T-42) not reached. A probe at
+  eight pages at once (3 and 7 red of 24) caught the miss. After the tap on the Sovetsky Soyuz, the test closed its
+  panel, set the start view and waited a fixed 400 ms. No drawn counter held the T-42 then (the Sovetsky Soyuz
+  counter 15 to 30 px off its place; 37 frames drawn in the whole run); it was back 7 to 34 ms later.
+- **Seen, frame by frame** (`docs/evidence/R341/frames-after-reset.txt`, one page). With the panel closed the hero
+  counters ease back 87 px (`HeroLifts`, 5 px a frame), some 0.3 s at 60 frames a second. On the way the T-42's is
+  not drawn for 250 ms and the Hood's goes out twice. The frame before the ease begins already reads as at rest
+  (`counters.animating` false), so a wait on that alone can end too soon.
+- **Decision.** After each reset the test waits until each hero counter stands where it stood at the start view, at
+  rest, as well as the 400 ms. The view is unchanged. The counters going out on the way back are filed in "Found".
+- **Consequences.** R14 24 of 24 green at eight pages at once, desk and phone (48 of 48); the whole `heroes1938`
+  green on chromium and swiftshader.
+
 ## ADR-1237 · 2026-12-09 · accepted · R340: `maxGlide1938` reads where sprites were drawn at the view's own clock
 
 - **Context.** `maxGlide1938` (R53p) read "a sprite starts where it was drawn" as 0.034 for a bar of 0.02 about one
