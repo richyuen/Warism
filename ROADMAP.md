@@ -16,6 +16,21 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 71 — the Found list: the user's pick of 9 December 2026, after Batch 70 (ADR-1240), all of it
+
+Both entries of "Found, for the user to pick" after Batch 70, the user's choice.
+
+- [ ] R344 **A time-lapse begun while a hero's counter is on its way may draw on for ever** (seen at R338; since R143b):
+  a time-lapse skips the counters' draw, so a lift easing at its start keeps `Counters.animating` true until it ends,
+  as R338's fade did. AT: a hero's counter set on its way, then a time-lapse opened: no frame drawn 2 to 4 s after, as
+  R338's spec measures (a case of `heroCountersRest1938.spec.ts`, red before); the counters take their places when it
+  closes.
+- [ ] R345 **On a phone, closing a hero's panel blinks the other hero counters** (seen at R341; since R152): the counters
+  ease back 87 px over 0.3 s, and on the way the T-42's is not drawn for 250 ms and the Hood's goes out twice (seed
+  5521's start). AT: on R341's frame record (390 × 844, seed 5521, the Sovetsky Soyuz tapped, its panel closed), every
+  hero counter drawn at the start view is drawn in every frame of the ease back, at 60 frames a second and at a tenth of
+  that (a spec, red before); `heroes1938` and `heroCountersRest1938` green.
+
 ## Batch 70 — the Found list: the user's pick of 9 December 2026 (ADR-1232), all of it
 
 Every entry of "Found, for the user to pick" at `release-2026-12-09`, the user's choice ("all of them"). What a player
@@ -100,15 +115,8 @@ release, and its cost as guessed. Not a batch: "continue" takes none and the cri
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
-Batch 70 (ADR-1232).
+Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240).
 
-- **A time-lapse begun while a hero's counter is on its way may draw on for ever** (seen at R338; since R143b): a
-  time-lapse skips the counters' draw, so a lift easing at its start keeps `Counters.animating` true until it ends, as
-  R338's fade did. Cost: an hour (clear the lifts where the lapse skips the units; a case of R338's spec).
-- **On a phone, closing a hero's panel blinks the other hero counters** (seen at R341; since R152): the counters ease
-  back 87 px over 0.3 s, and on the way the T-42's is not drawn for 250 ms and the Hood's goes out twice (seed 5521's
-  start). The ease goes 5 px a frame, so a slow machine draws it longer. Cost: half a day (keep a counter whose
-  neighbour is on its way, or ease by the clock; a frame record as R341's).
 
 ## Released
 

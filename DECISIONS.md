@@ -5,6 +5,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1240 · 2026-12-09 · accepted (the user's decision) · Batch 71: both entries of the Found list
+
+- **Asked** at the stop after Batch 70, with no batch open: start the next release with a critic run, or pick from
+  "Found, for the user to pick".
+- **Decided:** pick from Found, both entries: the time-lapse that may draw on for ever (R344) and the phone's hero
+  counters that blink when a panel closes (R345). Batch 71; the list is empty.
+
 ## ADR-1239 · 2026-12-09 · accepted · R343: a file a test reads plans its reader (`READ_BY`)
 
 - **Context.** Two unit tests read a file that no import of theirs reaches and that is none of the shared inputs:
