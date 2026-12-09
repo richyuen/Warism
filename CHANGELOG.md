@@ -2,6 +2,32 @@
 
 What each release of Warism brought, for players. Play it at https://richyuen.github.io/Warism/
 
+## release-2026-12-09 — a war you can hear, countryballs on the title, and a front you command
+
+**Sound and music**
+- **Music made as you play.** It follows the world's tension and the nation you play, answers its news in seconds, and
+  plays the Second World War as a war in the replay; it starts with the title screen's first press.
+- **The war is heard.** Battles in view sound by what fights in them (tank guns apart from rifles, shells landing), a
+  distant front too; news, alarms for nuclear news, a call for your own nation's, the interface's presses and orders.
+- Main, sound and music volumes in Settings, one balance at each; heard on a phone's or laptop's small speakers.
+
+**Playing**
+- **Three ways to start on the title:** Watch history, Play a nation, Random chaos, each in one click; countryballs
+  move on it, the rest of the options behind "Advanced".
+- **The front command.** Tell your army on a front to hold it, attack or pull back, from the enemy's menu too. Attack
+  goes in whatever the odds: where your whole army already stands at that front, holding can gain more ground.
+- Your nation's alerts: a war declared or joined, its capital taken, its peace, its end. A click on a nation in the war
+  indicator goes to its part of the war.
+- The director says what it shows; headlines come before the month's tallies.
+- **Heroes look like their vehicles,** in the balls look and the classic one, and their orders start at their marker.
+- A breakthrough corridor is named on the map, by a tap on a phone too.
+
+**Fixes**
+- A nation's panel: five tabs, each whole; its name and "Playing ..." go to its capital.
+- God Mode sets selected troops down across the sea.
+- No sound before your first press when the game is opened from a link.
+- Phones and tablets: the Diplomacy toggle with a trackpad, the first cue above a nation's panel.
+
 ## release-2026-11-30 — a replay whose armies are there, fed and on the right side of the line
 
 **The replay of history**
