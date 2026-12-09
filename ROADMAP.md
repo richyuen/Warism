@@ -942,9 +942,15 @@ non-blocking issues are fixed before the release, with no critic run after them 
     Poland and unmet for Japan on China and the Soviet Union on Finland; the critic's figures reproduced for all three.
     Japan's whole army is allotted to the Chinese front under Auto already: Attack has no more to bring, and spends
     the same men attacking a front where it stands about 1 to 1.8. `tools/diag/frontStances.ts`.
-- [ ] R331 **R96-N3: a breakthrough corridor on a phone has no word** (a tap opens the nation; the legend's line is
+- [x] R331 **R96-N3: a breakthrough corridor on a phone has no word** (a tap opens the nation; the legend's line is
   under the folded legend; `critic/shots/c96sheet_cor.png`). AT: a tap on a corridor at 393 × 852 says whose
   breakthrough and how long; a spec red before.
+  - Done: a touch tap that gives no order on a corridor shows the map's tooltip there, as a mouse's hover
+    (`hoverAt`, R34k3), over the panel it opens; a tap on a counter opens that counter's panel and says nothing of
+    the corridor. A finger down anywhere off the map (the panel's ×, the bar) takes the line away; before, a tap's
+    line (R34k3's too) stood till the next finger on the map. `corridorTooltip1938` "a corridor tapped on a phone" at
+    393 × 852: under the panel and below it, then the ×; red on HEAD at the line, and without the second change at
+    the ×.
 - [ ] R332 **R96-N4: the classic look's hero tank at 60 m/px is a dark blob** (`critic/shots/c96sheet_hero.png`).
   AT: the Maus at 60 m/px in the classic look reads as a tank (its outline, turret and gun drawn), before and after
   shots.
@@ -965,6 +971,11 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
 
+- **A tap that opens a panel also taps what the panel puts under the finger** (seen at R331, 9 December 2026; since
+  the phone's panels, in every release): at 393 × 852 a tap on the map at y 420 opened Germany's panel, and the same
+  tap's click landed on its "At war with" chip there, opening France's menu. A player sees a menu they did not ask
+  for. Seen with Playwright's touch tap, on HEAD before R331 too; not yet on a phone. Cost as guessed: an hour (the
+  panel takes no click for a moment after it opens, or opens on the click).
 - **Two more files a test reads that no gate runs it for** (seen at R276, 8 December 2026; the gate's, a player
   sees nothing): `docs/replayProof.json` is a document, so a change of it runs no test, and `replayProof.test.ts`
   reads it; `gate.test.ts` reads the text of `tests/sweep/baselineHash.test.ts`, which `vitest related` does not

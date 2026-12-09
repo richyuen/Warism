@@ -1136,3 +1136,17 @@
 - Japan's whole army is the Chinese front's under Auto already (44 of 44 formations, `OP_PROBE.sectors`): Attack
   has no more to bring. Why the Soviet case does not differ by order was not traced.
 - No rule changed. R330 open, waiting on ADR-1231 (proposed, the user's decision).
+
+## 2026-12-09 · R331 (R96-N3): a corridor tapped on a phone says whose and how long
+
+- `src/app/game.tsx`: a touch tap that gives no order and picks no counter, on a breakthrough corridor, calls
+  `view.hoverAt` there: the tooltip's "Germany's breakthrough: 10 days left" beside the nation the tap opens, over
+  its panel (the tooltip stands above it). A tap on a counter opens the counter's panel, as before.
+- `src/app/MapView.ts`: a finger down off the map (a panel's ×, the bar) takes a tap's tooltip away; before, it stood
+  over what the next tap opened until a finger touched the map again (R34k3's sea hint too).
+- Spec: `corridorTooltip1938` "a corridor tapped on a phone" (393 × 852, touch): one tap among the panel's rows, one
+  below the panel; the line on the screen, nothing over it, a second later too; none after a tap off it, nor after
+  the panel's ×. Red on HEAD at the line; without the MapView change red at the ×; eight at once green.
+- By hand: `corridorTooltip1938`, `phoneTaps1938`, `mapTooltip1938`, `timeLapse1938`, `landingMarkMore1938`
+  (chromium and swiftshader): green.
+- Found: a tap that opens a panel also clicks what the panel puts under the finger (ROADMAP's found list).

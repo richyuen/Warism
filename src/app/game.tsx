@@ -285,6 +285,10 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         hud.tapAgain.value = false;
       }
       if (p.click(x, y, sx, sy, shift, own)) return true;
+      // A tap that gives no order, on a breakthrough corridor (ROADMAP R331; critic run 96, R96-N3: a phone has no hover,
+      // and the legend's line is under its folded legend): the tooltip there, as a mouse's hover (`hoverAt`, R34k3), whose
+      // and how long, over the panel the tap opens. A tap on a counter opens the counter's panel and says nothing of it.
+      if (touch && formation === 0 && corridorsAt(hud.corridors.peek(), x + 0.5, y + 0.5, geometry.w, view.wrapsX).length > 0) view.hoverAt(sx, sy);
       // Another nation's formation, or any with no nation played (PLAN 7.183): the camera follows
       // it where it is drawn, as it follows the player's selection.
       if (formation === 0) return false;

@@ -417,6 +417,13 @@ export class MapView {
       this.mouseAt = null;
       this.readHover();
     });
+    // A finger down anywhere else (a panel's ×, the bar): it goes too (ROADMAP R331). Before, it stood over what the
+    // next tap opened until a finger touched the map again.
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || !this.mouseAt || e.target === canvas) return;
+      this.mouseAt = null;
+      this.readHover();
+    });
     // The formation under a mouse at a battle (R81i): its tag is whole while the mouse is on it or its elements.
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
