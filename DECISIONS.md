@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1241 · 2026-12-09 · accepted · R344: a time-lapse lets the hero counters' lifts go
+
+- **Context.** A time-lapse draws the map alone: the view returns before the units' draw. A hero counter on its way
+  (`HeroLifts`, R152) when it opened was never eased again, so `Counters.animating` stayed true and the view drew
+  every frame until it closed (120 frames in 2 s at rest), as R338's fade did.
+- **Decision.** A frame of a time-lapse lets the counters' lifts and the markers' go (`Counters.letLiftsGo`, which
+  R338's frame with no counters now calls too, and `heroLifts.clear`): when it closes, the counters stand at their
+  places at once.
+- **Consequences.** `heroCountersRest1938.spec.ts`: a hero counter set on its way, then a time-lapse opened: no frame
+  2 to 4 s into it nor 2 to 4 s after it closed, and the hero counters at their places. Red on HEAD's view, 4 of 4
+  (121 frames); 48 of 48 green at eight pages with R338's cases. The test sets the lift 100 ms back: a frame's clock
+  is its start, which can come before the moment the test set it, and the ease was then dropped (1 run in 16).
+
 ## ADR-1240 · 2026-12-09 · accepted (the user's decision) · Batch 71: both entries of the Found list
 
 - **Asked** at the stop after Batch 70, with no batch open: start the next release with a critic run, or pick from

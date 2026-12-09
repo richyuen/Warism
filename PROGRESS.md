@@ -117,3 +117,15 @@
   unit stage for it) and the pin test's text plans `gate.test.ts`.
 - `gate.test.ts`: a new case (red with the planning taken out, `READ_BY` kept), and R276's two notes brought up to
   date; 20 green.
+
+## 2026-12-09 · Batch 71: the user's pick of the Found list (ADR-1240)
+
+- Both entries: R344 (a time-lapse with a hero counter on its way) and R345 (the phone's hero counters blinking).
+
+## 2026-12-09 · R344: a time-lapse lets the hero counters' lifts go (ADR-1241)
+
+- The cause: a time-lapse returns before the units' draw, so a lift on its way was never eased again and the view drew
+  every frame until it closed (120 in 2 s). Its frame now lets the counters' and markers' lifts go.
+- `heroCountersRest1938.spec.ts`: a new case, red on HEAD 4 of 4; 48 of 48 green at eight pages with R338's.
+- Run by hand (chromium, swiftshader), 27 green: counters1938, heroCountersRest1938, heroes1938, heroesClear1938,
+  heroOrderLine1938, tiers1938, timeLapse1938.

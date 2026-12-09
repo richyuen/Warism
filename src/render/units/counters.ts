@@ -359,6 +359,12 @@ export class CounterLayer {
     return this.last.map((o) => ({ key: o.key, x: o.x, y: o.y, folded: o.state.folded }));
   }
 
+  /** No hero counter on its way: the next drawn take their places at once (R338; a frame with no counters, R344). */
+  letLiftsGo(): void {
+    this.heroX.clear();
+    this.heroY.clear();
+  }
+
   /** True while a split/merge or a fold animation runs (the view keeps redrawing). */
   animating(now: number): boolean {
     return (this.trans !== null && running(now, this.trans.start, SPLIT_MS)) || running(now, this.foldStart, FOLD_MS) || this.heroX.animating() || this.heroY.animating();
@@ -671,8 +677,7 @@ export class CounterLayer {
     } else {
       // No counters drawn: none on its way, and the next take their places at once, as the markers' (ROADMAP R338: a
       // counter on its way as the counters faded out kept the view drawing for ever).
-      this.heroX.clear();
-      this.heroY.clear();
+      this.letLiftsGo();
     }
     ctx.restore();
   }

@@ -3800,7 +3800,13 @@ export class MapView {
       this.onGroundShown?.(close);
     }
     this.map.draw(cam, dpr, this.groundShare);
-    if (this.lapse) return;
+    if (this.lapse) {
+      // The units not drawn: their counters' and markers' lifts let go, or one on its way kept the view drawing until
+      // the time-lapse closed (ROADMAP R344, as R338's fade did).
+      this.counters.letLiftsGo();
+      this.heroLifts.clear();
+      return;
+    }
     this.drawGroundThings(cam, dpr);
     this.drawSprites(cam, now);
   }

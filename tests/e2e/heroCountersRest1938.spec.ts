@@ -72,3 +72,56 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
     }
   });
 }
+
+// ROADMAP R344 (seen at R338): a time-lapse draws the map alone and skips the counters' draw, so a hero's counter on its
+// way when it opened kept `Counters.animating` true, and the view drew, until it closed. Now the lifts are let go in a
+// frame of a time-lapse too; when it closes the counters stand at their places at once.
+test('a time-lapse opened with a hero counter on its way: the page stops drawing, and the counters stand at their places when it closes', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'classic'));
+  await page.goto('/?scenario=1938&paused=1&seed=3739&heroes=on');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  const out = await page.evaluate(async () => {
+    const v = window.__warsim!.view!;
+    interface Lifts {
+      was: Map<number, { lift: number; at: number }>;
+      animating(): boolean;
+    }
+    const counters = v.counters as unknown as { heroX: Lifts; heroY: Lifts };
+    const sleep = (ms: number): Promise<unknown> => new Promise((done) => setTimeout(done, ms));
+    const frame = (): Promise<unknown> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const places = (): string[] => v.counters.drawn.filter((d) => d.hero !== undefined).map((d) => `${d.hero}@${Math.round(d.x)},${Math.round(d.y)}`).sort();
+    const before = places();
+    // Each hero's counter 1000 px from its place: on its way back; a frame drawn so. A frame 500 ms late drops an ease
+    // (`HeroLifts.lift`), which eight pages at a time can give: up to three tries, as R338's.
+    let onItsWay = false;
+    for (let tries = 1; tries <= 3 && !onItsWay; tries++) {
+      if (tries > 1) await sleep(1500);
+      // Set 100 ms back: a frame's clock is its start, which can come before this (`lift` eases from a time before it).
+      const now = performance.now() - 100;
+      for (const w of counters.heroX.was.values()) [w.lift, w.at] = [w.lift + 1000, now];
+      v.requestDraw();
+      await frame();
+      onItsWay = counters.heroX.animating();
+    }
+    // The time-lapse's map: the owners as they are.
+    const grid = (v as unknown as { ownerGrid: Uint16Array }).ownerGrid.slice();
+    v.showTimeLapse(grid);
+    await sleep(2000);
+    const f0 = v.frames;
+    await sleep(2000);
+    const during = v.frames - f0;
+    v.showTimeLapse(null);
+    await sleep(2000);
+    const f1 = v.frames;
+    await sleep(2000);
+    return { heroes: before.length, onItsWay, during, after: v.frames - f1, same: JSON.stringify(places()) === JSON.stringify(before), before, now: places() };
+  });
+  expect(out.heroes, 'hero counters drawn').toBeGreaterThan(5);
+  expect(out.onItsWay, 'a hero counter on its way as the time-lapse opened').toBe(true);
+  expect(out.during, 'frames drawn 2 to 4 s into the time-lapse').toBe(0);
+  expect(out.after, 'frames drawn 2 to 4 s after it closed').toBe(0);
+  expect(out.now, 'the hero counters at their places after it closed').toEqual(out.before);
+});
