@@ -706,11 +706,21 @@ a sound's notes at full volume, as `soundRender` reads it.
     was the order's figure an octave down); the tick's length and its pitch's bar; the tick and the select of a
     kind; a little louder the faster; Space with a control in focus, and the first key on a fresh page, sound;
     the samples.
-- [ ] R321b **Music on the title screen** (the review's 12; the user's pick). The title is silent. The peace layer
+- [x] R321b **Music on the title screen** (the review's 12; the user's pick). The title is silent. The peace layer
   there once the browser lets the page sound (a press on the title that starts no game, or at once where it lets it),
   at the settings' main and music volumes, let go as a game opens. AT (`music1938` or `title.spec.ts`): after a press
   on the title's Advanced the music's notes go and the layers read the peace alone; with the music's volume 0 none;
   a start pressed, the game sounds with no press in it as before (R298's case green).
+  - Done: `titleMusic.ts`: a `Sound` on the title with the music alone wired, tension 0, the stored main and music
+    volumes; the audio asked for on a click after the control's own handler, or by a key not on a control, and tried
+    as the page opens; every way to a game from the title lets the music go first. `music1938` (5 new, each red under
+    its mutation of eight): no note before a press; after a press on Advanced, or a key as the page's first input,
+    notes, and the layers read peace 1, crisis 0, war 0; none at a music volume of 0, none at a main volume of 0; a
+    start's button held down and let go as the first press: no note and the music off in the click itself, and the
+    game sounds with no press in it; back from a game by Main menu the title sounds with no press there; a title left
+    and brought back as it was by the browser's Back plays again. R298's case green. By hand: the thirteen specs that
+    open the title, 97 of 97, and the sound specs that set the volumes; in the app's own browser the title sounded as
+    it opened (98 notes, the peace alone). No sample: the layer is the one the user has heard.
 
 ## Batch 68 — the flaws found: the user's pick of 8 December 2026 (ADR-1228), taken before R321b
 

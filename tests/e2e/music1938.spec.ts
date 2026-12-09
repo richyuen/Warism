@@ -318,6 +318,114 @@ test('music: from the title screen, the press that started the game lets it soun
   expect((await heard(page)).on).toBe(true);
 });
 
+// ROADMAP R321b (ADR-1225 (10), the user's pick): music on the title screen. The peace layer, once the browser lets the
+// page sound: by a press on the title that starts no game (its Advanced), or at once where it lets it (back from a game
+// by Main menu, in Chromium). At the settings' volumes: none at a music volume of 0, none at a main volume of 0. A start
+// pressed as the first press sounds no note here (the audio is asked for after the start's own handler, which has said
+// the page is leaving), and the game sounds with no press in it, as R298's case above has it.
+const titleMusic = (page: Page): Promise<{ notes: number; on: boolean; tension: number; levels: { peace: number; crisis: number; war: number } | null }> =>
+  page.evaluate(() => {
+    const s = window.__title!.sound;
+    return { notes: s.musicNotes, on: s.musicOn, tension: s.tension, levels: s.musicLevels };
+  });
+
+test('music: the title plays the peace after a press that starts no game, at the settings\' volumes (R321b)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  // No press yet: the page may not sound, and no note is given.
+  await page.waitForTimeout(600);
+  expect((await titleMusic(page)).notes).toBe(0);
+  await page.getByTestId('title-advanced').click();
+  await page.waitForFunction(() => window.__title!.sound.musicNotes > 0, null, { timeout: 5000 });
+  const t = await titleMusic(page);
+  expect(t.on).toBe(true);
+  expect(t.tension).toBe(0);
+  expect(t.levels).toEqual({ peace: 1, crisis: 0, war: 0 });
+  expect(await page.evaluate(() => window.__warsim)).toBeUndefined();
+  // The music's volume 0: none, whatever is pressed. The main volume 0: none.
+  for (const key of ['warsim.musicVolume', 'warsim.volume']) {
+    await page.evaluate((k) => {
+      localStorage.removeItem('warsim.musicVolume');
+      localStorage.removeItem('warsim.volume');
+      localStorage.setItem(k, '0');
+    }, key);
+    await page.reload();
+    await expect(page.getByTestId('title-screen')).toBeVisible();
+    await page.getByTestId('title-advanced').click();
+    await page.getByTestId('title-advanced').click();
+    await page.waitForTimeout(1200);
+    expect((await titleMusic(page)).notes, key).toBe(0);
+  }
+});
+
+// A key on the page, not on a control, asks as a press does: the first input of a page with no press before it.
+test('music: a key on the title, its first input, lets it play (R321b)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.waitForTimeout(600);
+  expect((await titleMusic(page)).notes).toBe(0);
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => window.__title!.sound.musicNotes > 0, null, { timeout: 5000 });
+});
+
+// A title left for a game and brought back as it was by the browser's Back (its back-forward cache, which the test's
+// browser does not keep: the leaving and the page's return are given by hand): it is the title again, and a press plays.
+test("music: a title left and shown again from the browser's cache plays again (R321b)", async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.evaluate(() => {
+    window.__title!.leave();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  expect((await titleMusic(page)).on).toBe(true);
+  await page.getByTestId('title-advanced').click();
+  await page.waitForFunction(() => window.__title!.sound.musicNotes > 0, null, { timeout: 5000 });
+  // A page shown anew, not from the cache, is not un-left by it: left, a press plays nothing.
+  await page.reload();
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.evaluate(() => {
+    window.__title!.leave();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+  });
+  expect((await titleMusic(page)).on).toBe(false);
+});
+
+test('music: a start pressed first sounds no note on the title, and the game sounds with no press in it (R321b)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const go = page.getByTestId('start-play-go');
+  await go.scrollIntoViewIfNeeded();
+  const box = (await go.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // The button held down: the page has had its press, and no note is given while it is held.
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  expect((await titleMusic(page)).notes).toBe(0);
+  // Let go: the start's handler says the page is leaving before the audio is asked for. Read in the click itself,
+  // after every listener of the page: no note, the music off.
+  await page.evaluate(() => {
+    window.addEventListener('click', () => sessionStorage.setItem('r321b', JSON.stringify({ notes: window.__title!.sound.musicNotes, on: window.__title!.sound.musicOn })));
+  });
+  await page.mouse.up();
+  await page.waitForURL(/scenario=/);
+  expect(JSON.parse((await page.evaluate(() => sessionStorage.getItem('r321b')))!)).toEqual({ notes: 0, on: false });
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+});
+
+test('music: back from a game by Main menu the title sounds with no press there (R321b)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  await page.getByTestId('settings-btn').click();
+  await page.getByTestId('settings-menu').click();
+  await Promise.all([page.waitForURL((u) => u.search === ''), page.getByTestId('settings-menu-yes').click()]);
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  // No press since the title opened: Chromium counts the game's, as it counts the title's for a game (R298).
+  await page.waitForFunction(() => window.__title!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  expect((await titleMusic(page)).levels).toEqual({ peace: 1, crisis: 0, war: 0 });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('music: a phone is known, its music voiced for its speaker, and a tap lets it play (R298)', async ({ page }) => {

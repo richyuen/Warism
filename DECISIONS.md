@@ -54,6 +54,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
      play, or say more, is the user's to ask for: not in the entry.
   5. *A nation revived and ended again is told again*: each end is its own row.
 
+- **Addendum (R321b, 8 December 2026; ADR-1225 (10)'s title music): how the title sounds and how it lets go.**
+  1. *A sound of the game's own, the music alone.* No statistics reach it: its tension is 0 and the layers are
+     the peace alone. No interface sound on the title: the item asked for the music, and a press there is silent
+     as before.
+  2. *A start's press is told apart by when the audio is asked for.* The game asks on pointer-down, before a
+     control's click; copied here a start's press would begin a note and the page's end would cut it. The title
+     asks on the click, at the window, after the control's own handler; a start has by then called `leave`.
+     A key asks too unless it is on a control, whose click it makes.
+  3. *"Let go as a game opens"* is: no note more from the moment a start is pressed, the music off, and the
+     page's end takes the sound. No fade: the page does not wait for one, and at a start's first press nothing
+     sounds yet.
+  4. *The volumes by the settings' own loading* (`loadVolume`, `loadMusicVolume`, which the settings now use too),
+     not the settings object: that sizes the interface for a game, and with it the title's Advanced button was
+     27.2 px on a phone where R278 asks 28 (`starts.spec.ts`, red until it was taken out). The title shows no
+     volume control; the game's settings are where they are set.
+  5. *The hook for tests* is `window.__title`, not `__warsim`: specs take that as the sign a game is up.
+  6. *A title brought back as it was left* (the browser's Back from the game, where the browser keeps the page):
+     it comes back left, its music off, and no press would undo that. On a `pageshow` from that cache the leaving
+     is undone. The test's browser keeps no such cache: the case gives the leaving and the event by hand.
+
 - **Addendum (the user's answer, 8 December 2026): the fight's level stays as R324 left it.** Asked whether to keep
   the close fight half a decibel louder or trim the guns' low tones, the user answered "Keep it". R324's point (4)
   is accepted: R316's record of the default's levels is the reading in the test, and no gun is changed. The other

@@ -92,6 +92,18 @@ export function appliedUiScale(chosen: number, viewWidth: number): number {
 }
 
 /** The persisted UI size where no game runs (the title screen, PLAN 1.43). */
+/** The main volume as stored: the default, or what the old mute switch said. The settings' and the title's music's (R321b). */
+export function loadVolume(): number {
+  migrate(KEY_MUTED, '1', KEY_VOLUME);
+  return load(KEY_VOLUME, VOLUMES, VOLUME_DEFAULT);
+}
+
+/** The music's volume as stored: full, or 0 where the old music switch was off. */
+export function loadMusicVolume(): number {
+  migrate(KEY_MUSIC, '0', KEY_MUSIC_VOLUME);
+  return load(KEY_MUSIC_VOLUME, VOLUMES, 1);
+}
+
 export function applyUiScale(): void {
   document.documentElement.style.fontSize = `${16 * load(KEY_UI, UI_SCALES, 1)}px`;
 }
@@ -104,7 +116,7 @@ export class Settings {
   readonly uiApplied = signal(appliedUiScale(this.uiScale.value, window.innerWidth));
   readonly unitScale = signal(load(KEY_UNIT, UNIT_SCALES, 1));
   /** The main volume, over the sounds and the music (R307); 0 is silence. */
-  readonly volume = signal((migrate(KEY_MUTED, '1', KEY_VOLUME), load(KEY_VOLUME, VOLUMES, VOLUME_DEFAULT)));
+  readonly volume = signal(loadVolume());
   /** The sounds' volume under it (R307): the news's cues, the interface and the battles; 0, none. */
   readonly soundVolume = signal(load(KEY_SOUND_VOLUME, VOLUMES, 1));
   /** The news's cues heard (R307, the user's: to hear the music alone). */
@@ -115,7 +127,7 @@ export class Settings {
   readonly battleSounds = signal(loadText(KEY_BATTLE_SOUNDS) !== '0');
   /** The music's volume (ROADMAP R297), full at first, under the main volume (50 % at first); 0 is off (R307: the switch of
    * R297 is gone). It sounds only after the first press, as every sound. */
-  readonly musicVolume = signal((migrate(KEY_MUSIC, '0', KEY_MUSIC_VOLUME), load(KEY_MUSIC_VOLUME, VOLUMES, 1)));
+  readonly musicVolume = signal(loadMusicVolume());
   /** A nuclear strike pauses the game (PLAN 6.6a). */
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
   /** A player's order over the sea takes a warfleet to escort its transports (ROADMAP R17d). */

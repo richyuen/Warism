@@ -30,7 +30,19 @@ declare global {
   interface Window {
     __warsim?: WarismTestApi;
     __warism?: WarismTestApi;
+    /** The title screen's (R321b): not `__warsim`, which a spec takes as the sign that a game is up. */
+    __title?: TitleTestApi;
   }
+}
+
+/** What the title screen gives a test: its sound, for the music, and its leaving for a game. */
+export interface TitleTestApi {
+  sound: Sound;
+  leave(): void;
+}
+
+export function installTitleApi(api: TitleTestApi): void {
+  window.__title = api;
 }
 
 export function installTestApi(api: WarismTestApi): void {

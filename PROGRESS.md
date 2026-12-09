@@ -1069,3 +1069,23 @@
 - R322 to R328 done and pushed. The report's question, R324's re-read of R316's levels: "Keep it". Recorded as an
   addendum of ADR-1228; nothing in the code changes.
 - Open after the batch: R321b (not asked for), the Found list's entries, the other points of the report.
+
+## 2026-12-08 · R321b: music on the title screen
+
+- "Continue": the next open item by the batches' order (ADR-1228: Batch 68 before R321b, that before Batch 64's R276).
+- `src/app/titleMusic.ts` (new), `src/app/main.tsx` (the title's six ways to a game through `open`: `leave`, then
+  the page), `src/app/testApi.ts` (`__title`), `src/app/settings.ts` (`loadVolume`, `loadMusicVolume`).
+- `music1938`, five new cases (the key's and the cached page's after the advisor's points). Mutations, each red at its
+  own case: the key's listener deaf; the cached page's return not undoing the leaving; `leave` not called (the start's
+  case: the music on in the click); the audio asked on pointer-down (notes while the button is held); no early try
+  (Main menu's case); the music on whatever its volume (39 notes at 0); not muted at a main volume of 0 (39 notes);
+  the music never on (the press's case and Main menu's). Eight.
+- First built on `new Settings(null, sound)`: `starts.spec.ts` red twice at phone sizes (the Advanced button 27.19 px
+  for 28): the settings size the interface. Only the volumes are loaded now; the thirteen specs 97 of 97.
+- By hand, started pinned: `title`, `starts`, `titleBalls`, `music1938`, `editorForces1938`, `gameOptions1938`,
+  `heroesRead1938`, `phoneTaps1938`, `randomWorld`, `replayYear1938h`, `scenario1938h`, `scenarioUpgrade1938`,
+  `trackView1938h`: 97 of 97 in 1.4 min; after the last change `music1938`, `sound1938`, `soundNews1938`,
+  `soundUi1938`, `soundBattle1938`, `title`, `starts`, `titleBalls`: 68 of 68. The dev page in the app's browser:
+  sounding as it opened, peace 1.
+- The gate, started pinned: green (the related unit tests 53 of 53 in 4 files, the build, `music1938` 15 of 15).
+- Batch 67 has no open item left; Batch 64's R276 is open, so no critic run yet (PROMPT.md "Releases").

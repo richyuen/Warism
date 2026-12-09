@@ -2503,7 +2503,10 @@ builds).
   plays (not a soft one, R311), to the master by its own (not the sounds' volume, R307); its volume in the settings, full by default (R298), 0 %
   off (R307); nothing scheduled off, at a main volume of 0, hidden or before the
   first press (the title screen's counts where the browser lets it: the game tries its audio as it opens). On a touch
-  screen its low part also sounds by its harmonics above 300 Hz, which a phone's speaker gives (R298).
+  screen its low part also sounds by its harmonics above 300 Hz, which a phone's speaker gives (R298). The title
+  screen plays the peace layer (R321b, `src/app/titleMusic.ts`: a sound with the music alone wired, at the stored main
+  and music volumes): at once where the browser lets the page sound, else from a press there that starts no game;
+  a start's press sounds nothing on the title, and the music is let go as the game's page opens.
 
 ### 9.3 Player control
 `src/app/player.ts`; `setPlayer` (saved). The Actions tab's Fronts (R282): a row an enemy with a land front (`playerFronts`,

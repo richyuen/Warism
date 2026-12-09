@@ -14,6 +14,8 @@ import { checkScenarioFile, stageScenarioFile } from './scenarioFiles';
 import { missingSections } from '../shared/stateCheck';
 import { applyUiScale } from './settings';
 import { titleBallUrl } from './titleBalls';
+import { startTitleMusic } from './titleMusic';
+import { installTitleApi } from './testApi';
 import '@fontsource/lato/400.css';
 import '@fontsource/lato/700.css';
 import '@fontsource/lato/900.css';
@@ -41,6 +43,13 @@ if (scenarioId !== null) {
 } else {
   canvas.remove();
   applyUiScale();
+  // The title's music (R321b), and every way to a game from here: the music is let go, then the game's page opens.
+  const music = startTitleMusic();
+  installTitleApi(music);
+  const open = (url: string): void => {
+    music.leave();
+    location.assign(url);
+  };
   // The autosave the title screen offers; an autosave of a scenario this version lacks is not offered.
   let save: SaveRecord | undefined;
   const readSave = async () => {
@@ -59,22 +68,22 @@ if (scenarioId !== null) {
         previewUrl={(id) => new URL(scenarioPreviewPath(id), document.baseURI).href}
         onStart={(id, seed, options, start) => {
           askCue();
-          location.assign(newGameUrl(id, seed, options, start));
+          open(newGameUrl(id, seed, options, start));
         }}
         ballUrl={titleBallUrl}
         starts={{
           tags: SCENARIO_INFO['1938'].livingTags,
           onWatch: (year) => {
             askCue('watch');
-            location.assign(newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, year === 1938 ? undefined : { year, free: false }, { watch: true }));
+            open(newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, year === 1938 ? undefined : { year, free: false }, { watch: true }));
           },
           onPlay: (tag) => {
             askCue('play');
-            location.assign(newGameUrl('1938', randomSeed(), { heroes: 'on' }, undefined, { play: tag }));
+            open(newGameUrl('1938', randomSeed(), { heroes: 'on' }, undefined, { play: tag }));
           },
           onRandom: () => {
             askCue('watch');
-            location.assign(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
+            open(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
           },
         }}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
@@ -82,13 +91,13 @@ if (scenarioId !== null) {
         yearPreviewUrl={yearPreviewUrl}
         readSave={readSave}
         onContinue={() => {
-          if (save) location.assign(continueUrl(save));
+          if (save) open(continueUrl(save));
         }}
         checkScenarioFile={async (file) => {
           const { header, scenario, upgraded } = await checkScenarioFile(new Uint8Array(await file.arrayBuffer()));
           return { name: header.name, scenario, startDay: SCENARIO_INFO[scenario].startDay, tick: header.tick, upgraded };
         }}
-        onScenarioFile={async (file) => location.assign(stagedScenarioUrl(await stageScenarioFile(new Uint8Array(await file.arrayBuffer()))))}
+        onScenarioFile={async (file) => open(stagedScenarioUrl(await stageScenarioFile(new Uint8Array(await file.arrayBuffer()))))}
         loadFailed={params.get('failed') === 'scenario'}
         saveFailed={params.get('failed') === 'save'}
         startFailed={params.get('failed') === 'start' ? (params.get('year') ?? '') : undefined}
