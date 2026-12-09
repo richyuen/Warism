@@ -924,10 +924,15 @@ of `soundRender`'s figures, R326 measured after them.
 Run 96 (focused, on `b433ef42`) had no blocking issue and every score at its bar: it is the release check. Its
 non-blocking issues are fixed before the release, with no critic run after them (PROMPT.md "Releases" 3).
 
-- [ ] R329 **R96-N1: on a phone held sideways the first cue of "Play a nation" is drawn under the nation panel**
+- [x] R329 **R96-N1: on a phone held sideways the first cue of "Play a nation" is drawn under the nation panel**
   (852 × 393 and 734 × 343: its three lines hidden, "Got it" in part; `critic/shots/c96cue_852x393_BRA.png`). AT:
   `critic/scripts/c96_cueUnder.mjs 852 393 touch BRA` and `734 343 touch BRA` show the three lines and the button
   whole; a spec red before.
+  - Done (ADR-1230 addendum): the cue one level above the panels (the alerts still above it). `starts.spec.ts`, Play's
+    cue at 852 × 393, 734 × 343, 393 × 852 and 393 × 659 on touch: each line and Got it on top at three points, then
+    closed by a tap (red before at the two sideways sizes, the cue's lines under `tab-economy` and `panel-overview`).
+    The measure is the spec and the shots (`docs/evidence/R329/`): the critic's probe was not run after, and it would
+    still name the panel, as it reads through the cue, which lets the pointer pass.
 - [ ] R330 **R96-N2: Attack does not out-gain Hold** (15 days from one start, whole-nation land: Japan on China
   96353 Attack -7.0k km², Hold +7.3k; the Soviet Union on Poland 96355 +19.2k and +22.1k; Germany on Poland 96351
   +23.3k and +11.7k; one run a stance, `critic/c96_front_*.log`). AT: over three seeds of each of the three pairs,

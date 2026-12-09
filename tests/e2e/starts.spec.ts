@@ -81,6 +81,49 @@ test('Random chaos runs a random world with the director on', async ({ page }) =
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
 });
 
+// ROADMAP R329 (critic run 96, R96-N1): on a phone held sideways Play's first cue was drawn under the nation panel
+// (the two at one level, the panel later in the page): its lines hidden, "Got it" in part. At each touch size the
+// cue's lines and its button are what the page has on top, and a tap on Got it closes it.
+for (const [w, h] of [[852, 393], [734, 343], [393, 852], [393, 659]] as const) {
+  test.describe(`${w} × ${h}, touch`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+    test("Play's first cue is above the nation panel, its lines and its button whole (R329)", async ({ page }) => {
+      test.setTimeout(150_000);
+      await page.goto('/');
+      await page.getByTestId('start-nation-other').selectOption('BRA');
+      await Promise.all([page.waitForURL(/scenario=1938&/), page.getByTestId('start-play-go').tap()]);
+      await ready(page);
+      await expect(page.getByTestId('nation-panel')).toBeVisible();
+      const cue = page.getByTestId('first-cue');
+      await expect(cue).toContainText('This nation is yours');
+      const hidden = await page.evaluate(() => {
+        const c = document.querySelector('[data-testid="first-cue"]')!;
+        const parts = [...c.querySelectorAll('li'), c.querySelector('[data-testid="first-cue-close"]')!];
+        // The cue lets the pointer through but for its button: for this reading alone, it takes it, so that what is
+        // drawn on top at a point is what the page names there.
+        const take = document.createElement('style');
+        take.textContent = '.first-cue, .first-cue * { pointer-events: auto !important; }';
+        document.head.append(take);
+        const out: string[] = [];
+        for (const el of parts) {
+          const r = el.getBoundingClientRect();
+          for (const [x, y] of [[r.left + 4, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2]]) {
+            const t = document.elementFromPoint(x!, y!);
+            if (!t || !c.contains(t)) out.push(`${(el.textContent ?? '').slice(0, 24)} at ${Math.round(x!)},${Math.round(y!)}: ${t?.closest('[data-testid]')?.getAttribute('data-testid') ?? t?.className ?? 'nothing'}`);
+          }
+          if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) out.push(`${(el.textContent ?? '').slice(0, 24)}: off the view`);
+        }
+        take.remove();
+        return out;
+      });
+      await page.screenshot({ path: test.info().outputPath(`cue-${w}x${h}.png`) });
+      expect(hidden).toEqual([]);
+      await page.getByTestId('first-cue-close').tap();
+      await expect(cue).toHaveCount(0);
+    });
+  });
+}
+
 for (const [how, tag] of [['suggested', 'POL'], ['another', 'BRA']] as const) {
   test(`Play opens paused, the ${how} nation taken, its panel open and its capital in view; Continue does not take it again`, async ({ page }) => {
     test.setTimeout(150_000);

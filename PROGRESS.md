@@ -1114,3 +1114,14 @@
   Run 95's cases met on their seeds; checkers 0 broken of 19, `landingFuzz` 0 of 90, eight monkeys 0 page errors.
 - New, not blocking: R96-N1 to R96-N6, Batch 69 (R329 to R334). Run on Opus after the first attempt hit the Fable limit.
   **Next: R329.**
+
+## 2026-12-09 · R329 (R96-N1): Play's first cue above the nation panel
+
+- `src/app/style.css`: `#ui > .first-cue` at level 4 (3, the panel's, before). `tests/e2e/starts.spec.ts`: Play's cue
+  at four touch sizes, every line and Got it on top at three points, closed by a tap; red before at 852 × 393 and
+  734 × 343, green after at all four. A first draft of the spec read the cue through `elementFromPoint`, which skips
+  an element that lets the pointer pass (the cue does): it read red after the fix too, and now lets the cue take the
+  pointer for the reading alone.
+- By hand, started pinned: `starts`, `reviewBatch1938`, `peaceLine`, `phoneTaps1938`: 40 of 40.
+- Shots before (the critic's) and after in `docs/evidence/R329/`. In the dev pane the Play link went back to the title
+  once; the cause was not looked for (the build opened the same link in every spec run).

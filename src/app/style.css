@@ -734,7 +734,10 @@ textarea,
   color: #f1e6d2;
   font-size: 0.9rem;
   pointer-events: none;
-  z-index: 3;
+  /* Above the nation panel (ROADMAP R329; critic run 96, R96-N1): Play opens with both, and on a phone the panel
+     spans the cue's place; at one level the panel, later in the page, hid the cue's lines and half its button. The
+     alerts stay above it. */
+  z-index: 4;
 }
 .first-cue ul {
   margin: 0 0 0.5rem;

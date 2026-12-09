@@ -19,6 +19,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
   design objection (the music on by default, R298) is the user's decision of ADR-1220, kept; its idea (a first hint
   anchored to what it names, as Polytopia does) is R329's to weigh.
 
+- **Addendum (R329, 9 December 2026): the first cue above the panels, not beside them.** On a phone held sideways the
+  nation panel spans the cue's place, and both stood at one level, so the panel, later in the page, hid it. The cue is
+  now a level above the panels and below the alerts: it covers the panel's top until Got it. Beside the panel there is
+  little room at 734 × 343 (the panel's right edge near 468 px of 734; the banners and bar below). The critic's idea,
+  a hint anchored to what it names (Polytopia), is not taken: the cue names three things, and only one is the panel.
+  A tap on the cue's words still reaches what lies under it (the cue lets the pointer pass but for Got it), as before.
+
 ## ADR-1229 · 2026-12-08 · accepted · R276: the unit tests that read the disk join every gate of code
 
 - **Context.** `vitest related` runs the unit tests whose imports reach a changed file. A test that reads a file
