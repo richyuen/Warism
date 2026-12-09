@@ -104,3 +104,9 @@
   at rest). R14 24 of 24 green at eight pages, desk and phone; `heroes1938` by hand on chromium and swiftshader,
   11 green.
 - Found: closing a hero's panel on a phone blinks the other hero counters (filed).
+
+## 2026-12-09 · R342: the reds of 1 December are green on HEAD
+
+- `nukeAlertTwo1938`, `enemyClickPanel1938`, `cityNames1938` and `warBannerRows1938` on HEAD (4fe10d60), chromium
+  and swiftshader, eight pages at once: 8 runs each (184 of 184 green), then 16 each (368 of 368). No red to trace or
+  fix; the gate's pinning to the performance cores (R328) and the fixes since 1 December came between.

@@ -81,9 +81,11 @@ sees first, then the director, then the tests and the gate.
   Done 2026-12-09 (ADR-1238): with the panel closed the hero counters were still easing back, the T-42's not drawn;
   the test now taps them at rest at their places. 24 of 24 green at eight pages, desk and phone. The frames kept in
   `docs/evidence/R341/frames-after-reset.txt`.
-- [ ] R342 **Five browser tests red, or red at times, on `release-2026-11-30`'s code** (run 1 December 2026):
+- [x] R342 **Five browser tests red, or red at times, on `release-2026-11-30`'s code** (run 1 December 2026):
   `nukeAlertTwo1938`, `enemyClickPanel1938` seed 6827, `cityNames1938`, `warBannerRows1938` "a phone's row". AT: each
   run 8 at once (`--repeat-each=8 --workers=8`) on HEAD; one red has its cause found and fixed, then 16 of 16 green.
+  Done 2026-12-09: none red on HEAD (4fe10d60), so no cause to find: 8 at once, then 16 at once, on chromium and
+  swiftshader, 552 of 552 green. The part of the AT that fixes a red had nothing to act on.
 - [ ] R343 **Two more files a test reads that no gate runs it for** (seen at R276): `replayProof.test.ts` reads
   `docs/replayProof.json`, a document; `gate.test.ts` reads `tests/sweep/baselineHash.test.ts`, which `vitest
   related` does not follow. AT: a change of either file alone plans its test in `npm run check` (cases in
