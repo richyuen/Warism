@@ -5,7 +5,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
-## ADR-1231 · 2026-12-09 · proposed, the user's decision · R330: Attack against Hold, measured; Japan and Finland
+## ADR-1231 · 2026-12-09 · accepted (a), the user's decision · R330: Attack against Hold, measured; Japan and Finland
 
 - **Context.** Critic run 96 (R96-N2): over 15 days the whole nation's land under Attack was below Hold's for Japan
   on China and the Soviet Union on Finland (the report says Poland; its JSON's `ENEMY` is Finland), above it for
@@ -39,7 +39,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   it holds the land beside them; its own plan was not read.
 - **Options (the user's).** (a) Keep: Attack is the player's gamble; with the whole army already at the front it
   gains less than holding against a larger enemy. (b) Something else for Attack: not drafted and not measured.
-- **Until decided:** no rule changed, and R330 stays open; the release waits on it (PROMPT.md "Releases" 3).
+- **Decided (the user, 2026-12-09): (a), Attack stays.** It is the player's gamble: with the whole army already at
+  the front it can gain less than holding. No rule changed; R330 closes on the reason recorded here.
 
 ## ADR-1230 · 2026-12-09 · accepted · Critic run 96: the release check; its issues are Batch 69
 

@@ -1186,3 +1186,8 @@
   distance; ready t979, ashore t1099, due t871.
 - With orders only in the first 31 days (no t763 click) the setup is 0 broken. No rule re-picks a gathering landing's
   port: the AT's second branch, the setup on `docs/BLOCKERS_WATCH.md` with why and what would bring it back.
+
+## 2026-12-09 · R330 (R96-N2): Attack stays, the user's decision (ADR-1231 (a))
+
+- The user chose (a): Attack is the player's gamble, and where the whole army is already at that front it can gain
+  less than Hold. No rule changed; the measures are ADR-1231's. Batch 69 is done; the release steps follow.
