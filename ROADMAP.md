@@ -16,65 +16,52 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 70 — the Found list: the user's pick of 9 December 2026 (ADR-1232), all of it
+
+Every entry of "Found, for the user to pick" at `release-2026-12-09`, the user's choice ("all of them"). What a player
+sees first, then the director, then the tests and the gate.
+
+- [ ] R335 **A tap that opens a panel also taps what the panel puts under the finger** (seen at R331; since the phone's
+  panels): at 393 × 852 a tap on the map at y 420 opened Germany's panel, and the same tap's click landed on its "At war
+  with" chip, opening France's menu. AT: at 393 × 852 and 852 × 393, with touch, a tap at each of five heights of the
+  map that opens a nation's panel opens no menu and changes nothing in the panel (a spec, red before at y 420); a
+  second tap on the chip still opens its menu.
+- [ ] R336 **A played nation that has ended is "Playing #13" in the top bar** (seen at R323; since PLAN 7.176a): Hungary
+  played and annexed, the bar reads "Playing #13 · 0 selected". AT: the bar names an ended played nation by its name
+  (a spec on the annexed played nation, red before). What its end does to the play (a screen, the watching view) is
+  not this item: proposed in ADR-1232, the user's decision.
+- [ ] R337 **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b; since ADR-789): `originOf`
+  (`src/render/fx/fire.ts`) takes a division's muzzle, so the flash stands on the hero's larger hull. AT: in both looks
+  a hero tank's flash within 2 px of its drawn muzzle at T3 (a case in `muzzles1938.spec.ts`, red before).
+- [ ] R338 **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290;
+  since R152): a hero's counter easing when the counters go leaves `Counters.animating` true. AT: after a zoom from T0
+  to T1 with a hero's counter easing, the page stops drawing within 2 s at rest (a frame count, red before), on 8
+  runs of 8.
+- [ ] R339 **Watched, a cut of the director seldom has a fight in view** (measured at R312; since R142): in Watch mode
+  at four days a second, no formation in view was in contact for 78 to 95 % of a cut's time in the replay, 43 to 67 %
+  on seed 99. AT: on R312's measure (two minutes, 1400 px wide and a phone; the replay from 1938 and from 1941, and
+  seed 99), a cut has a formation in contact in view for 50 % of its time or more where the world has contact anywhere
+  at that hour, and the news cuts keep their captions (R279); the bar and the measure in an ADR before the code.
+- [ ] R340 **`maxGlide1938` red one run in three or more on the performance cores** (seen at R328): "a sprite starts
+  where it was drawn" reads 0.034 for a bar of 0.02. AT: its cause found; 20 runs of 20 green pinned to the
+  performance cores, the bar unchanged.
+- [ ] R341 **`heroes1938` "R14 (phone)" red about one run in eight under load** (seen at R290 and R292d): hero 1473 not
+  reached by taps on its counter. AT: its cause found (the trace kept); 24 runs of 24 green at eight pages at once.
+- [ ] R342 **Five browser tests red, or red at times, on `release-2026-11-30`'s code** (run 1 December 2026):
+  `nukeAlertTwo1938`, `enemyClickPanel1938` seed 6827, `cityNames1938`, `warBannerRows1938` "a phone's row". AT: each
+  run 8 at once (`--repeat-each=8 --workers=8`) on HEAD; one red has its cause found and fixed, then 16 of 16 green.
+- [ ] R343 **Two more files a test reads that no gate runs it for** (seen at R276): `replayProof.test.ts` reads
+  `docs/replayProof.json`, a document; `gate.test.ts` reads `tests/sweep/baselineHash.test.ts`, which `vitest
+  related` does not follow. AT: a change of either file alone plans its test in `npm run check` (cases in
+  `gate.test.ts`, red before).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
 release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
-Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
-
-- **A tap that opens a panel also taps what the panel puts under the finger** (seen at R331, 9 December 2026; since
-  the phone's panels, in every release): at 393 × 852 a tap on the map at y 420 opened Germany's panel, and the same
-  tap's click landed on its "At war with" chip there, opening France's menu. A player sees a menu they did not ask
-  for. Seen with Playwright's touch tap, on HEAD before R331 too; not yet on a phone. Cost as guessed: an hour (the
-  panel takes no click for a moment after it opens, or opens on the click).
-- **Two more files a test reads that no gate runs it for** (seen at R276, 8 December 2026; the gate's, a player
-  sees nothing): `docs/replayProof.json` is a document, so a change of it runs no test, and `replayProof.test.ts`
-  reads it; `gate.test.ts` reads the text of `tests/sweep/baselineHash.test.ts`, which `vitest related` does not
-  follow: a change of the pin alone does not run `gate.test.ts`. A full run has both.
-- **`maxGlide1938` is red one run in three or more on the performance cores** (seen at R328, 8 December 2026; a
-  test's flake, a player sees nothing): "a sprite starts where it was drawn" reads 0.034 for a bar of 0.02, alone
-  at one worker, pinned by the gate or by hand (first runs red 7 of 10 and 3 of 9; six each in turn, 3 and 2);
-  twice green not pinned, on the efficiency cores, in 13.4 s for 9.4. Red twice in one whole-suite run of three
-  that evening, the gate's own; green in the hand-pinned one. Whether the gate's pinning makes it redder than a
-  hand's these counts do not tell. The cause was not looked for: the faster page may draw a frame between the
-  snapshot and the reading. Cost as guessed: an hour or two.
-- **A played nation that has ended is "Playing #13" in the top bar** (seen at R323, 8 December 2026; since the label,
-  PLAN 7.176a, in every release since): Hungary played and annexed, the bar's "Playing Hungary · 0 selected" turns to
-  "Playing #13 · 0 selected", the nation's number for its name, and the game plays on with nothing said but the
-  alert (R323) and the ticker's row. Cost as guessed: small for the name (the dead nations' names are in the
-  statistics message); what a played nation's end should do to the play (a screen, the watching view) is the user's.
-- **Watched, a cut of the director seldom has a fight in view** (measured at R312, 7 December 2026; since
-  `release-2026-11-19`, R142's director): in Watch mode at four days a second, two minutes each in a window 1400 px wide
-  and on a phone, the view was a cut (up to 3,000 km across) 73 to 95 % of the time, and of that time no formation in
-  view was in contact for 78 and 82 % in the replay from 1941, 94 and 95 % in the replay from 1938, 43 and 67 % in seed
-  99. A cut goes to the news (a war declared, a capital, a town), which is often not where armies meet, and the replay's
-  armies seldom meet at all (R304). A player watching sees and hears the fighting a small part of the time: R312's far
-  front sounds 3 guns in 45 s of the replay's first half of 1941 against 38 in seed 99. Cost as guessed: a director that
-  leans to a place with formations in contact, or holds a cut on one, a day or two with its tests (R142, R279); the
-  replay's armies meeting in battle is far larger.
-- **`heroes1938` "R14 (phone)" is flaky** (seen at R292d, 5 December 2026): red twice in that whole gate, one hero of ten (1473)
-  not reached by taps on its counter; 1 of 4 red at 6eed7b42, before Batch 66, and 8 of 8 green at R293. A player sees nothing,
-  or a hero's counter a tap misses at the start view on a phone; the test's taps or a layout race. Cost: an hour to read its trace.
-
-- **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290, 4 December 2026; since
-  `release-2026-11-19`, R152): a hero's counter still easing to its place when the counters go (the change to T1) leaves
-  `Counters.animating` true, as its `heroX` and `heroY` are only asked while the counters are drawn (`counters.ts`, `if (alpha > 0.01)`).
-  A player sees nothing; the page redraws every frame at rest, and a test's `settle` never returns (R290's spec waits on the markers
-  instead; 3 of 6 runs under eight pages). Cost as guessed: small (clear the two when the counters are not drawn, as the markers' lifts are).
-- **`heroes1938`'s R14 on a phone is red about one run in eight under load** (measured at R290, 4 December 2026, on the commit before
-  it: 3 of 24 eight pages at a time, "heroes reached of 10 on counters", hero 1473 never opened; noted at R288c as once in three
-  batches). Not shown to be the game: the test taps 400 ms after it sets the camera. Cost as guessed: small to trace (a trace is kept).
-- **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b, 4 December 2026; since heroes were first drawn twice
-  their kind's size, ADR-789): `originOf` (`src/render/fx/fire.ts`) takes the muzzle of the hero's class frame at a division's size, so the
-  flash stands on the hull of the larger picture, a few pixels behind its gun, in both looks. Cost as guessed: small (the hero's own
-  muzzle distance by kind, `heroArt.ts`, and a case in `muzzles1938.spec.ts`).
-- **Five browser tests red, or red at times, on `release-2026-11-30`'s own code** (4487a89f, run 1 December 2026; the release check had them
-  green, and `warBannerRows1938` was green earlier that day and 2 of 3 alone: so far the machine's timing or the tests' waits, not shown to be the game):
-  `nukeAlertTwo1938` (both: one banner or none where two strikes fell), `enemyClickPanel1938` seed 6827 (one click of 12 opens no panel),
-  `cityNames1938` (no name fades in the running watch), `warBannerRows1938` "a phone's row" (393 px: one of Nationalist Spain's two wars on the row).
-  Not looked into further. Cost: an hour or two.
+Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into Batch 70 (ADR-1232).
 
 ## Released
 
