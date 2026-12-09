@@ -54,6 +54,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
      play, or say more, is the user's to ask for: not in the entry.
   5. *A nation revived and ended again is told again*: each end is its own row.
 
+- **Addendum (R324, 8 December 2026): the tick at 440 Hz off every tone; what moved with it.**
+  1. *The fix is the oscillator's alone.* `frequency.value` set outright, the `setValueAtTime` kept as the anchor of
+     a glide. A filter's pitch given the same way shows no such fault: noise through each kind of filter and a
+     sawtooth through its lowpass are the same samples at five places in a render block. The line was tried on the
+     two filters all the same: the same at every place again, every loudness of the suite the same to the last
+     digit printed and the close fight's peaks 0.003 apart (0.855 to 0.862 with it, 0.858 to 0.863 without; the
+     render repeats to the digit). Which of the two is the truer was not found; the filters are left as they were.
+  2. *A tank gun's last swell, mine: the sound changed to keep R296's bar.* With its low tones beginning as written
+     the shot's first 20 ms are louder (the written gun's peak 0.584 for 0.445 read cold), and the ring, read against
+     the loudest 20 ms, came out 0.86 s: exactly the half second over rifles, which the bar asks more than. The
+     roll's last swell is 40 ms later, 35 ms shorter and three tenths louder (0.68 s, 0.515 s, 1.3; a play's is
+     that times its own 0.9 to 1): 0.90 s, and 0.58 s over rifles between any two plays. A longer swell alone moved
+     nothing; one that ended after 1.2 s broke the bar on a play's cost. The user has the sample.
+  3. *The two cues that lower nothing are read over the fight at six places, mine: R294's measure, not its bar.*
+     What the mix gained by a cue is the cue and what the compressor did to the fight beside it. Under a cue that
+     lowers the fight that second part falls out of the reading; under the town's and the air's (R311) it does not,
+     and it is as loud as the cue: the air's share read 137, 65, 0, -15, 118 and 64 % at six places a tenth of a
+     second apart before R324 and 24, -14, 124, 154, 141 and 96 % after it. The one place the test read was 68 % at
+     R310a, 137 % at R321a and 17 % now: chance each time. The mean of the six is 88 % (the town's 112 %), the bar
+     60 % as it was. The other cues are read at one place as before. With the two cues played at half their level
+     in the mix the air's mean is 38 %, red, and the town's 61 %: the reading follows the cue, and what the
+     compressor adds is worth some twelve points to the town's. A change of a measure beside a bar that was missed:
+     so it is put to the user with (4), who may ask for the one place back and the air's cue made to pass it.
+  4. *R316's record of the default's levels is read again: proposed, the user's decision.* R316's test holds the
+     default volume to what the game played before R316, within 0.2 dB. With the tick gone the close tank fight is
+     0.82 dB over that record (several guns' low tones, each beginning as written, add up more: -0.1 to +1.1 dB at
+     eight places of a game's plays; the fight of the sample sent, read with the context warm at the default, 0.1431
+     RMS for 0.1364, +0.4 dB) and the music at tension a half 0.28 dB over it; the music at full tension and
+     every cue alone are within 0.2 dB. The record in the test is the new reading, so that the test holds what the
+     game now plays. **The other way**, the user's to ask for: the guns' low tones about 0.6 dB down, which puts the
+     fight back where R294 and R316 set it by ear. Not taken unasked: it would change every gun to cancel half a
+     decibel, and the sample of the fight is with the user.
+  5. *`renderBare`*, a render with nothing after the notes, for the test of (1): the whole graph's compressor makes
+     two placements of one sound differ by more than the fault did.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

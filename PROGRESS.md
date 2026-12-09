@@ -942,3 +942,37 @@
   with its cue, and the three new kinds were not on it. Added there with the bell (the case's own rule, extended).
 - The gate, started pinned: green. Unit 2416 of 2416 in 478 files (the history module's importers), the pin of
   seed 99 as it was, the build, `newsForPlayer1938` 5 of 5.
+
+## 2026-12-08 · R324: no tick at 440 Hz on a struck tone
+
+- `src/app/sound.ts`, `playNotes`: `o.frequency.value = n.hz * pitch` before the `setValueAtTime` (kept: a glide's
+  anchor). `renderBare` (and `Sound.renderBare`): notes into a bare offline context, for the test.
+  `src/shared/sound.ts`: the tank gun's last swell (0.68 s, 0.515 s, gain 1.3; 0.64, 0.55 and 1), and a play's
+  last swell that gain times its own draw.
+- `soundRender`'s new case: a 1760 Hz and a 110 Hz sine with a 1 ms rise at frames 0, 17, 64, 100 and 127 of a
+  block against the tone as written: 0.82 and 0.44 % off at every place (with the line out 19, 186, 63, 73 and 6 %
+  for 1760 Hz); the five the same samples; five filtered notes the same samples at five places with and without a
+  filter's pitch set outright (so not set); each of the nine cues placed 61 frames on 100.0 % of itself.
+- The whole spec before and after (24 and 25 cases, every printed figure compared): 5 bars missed after the fix.
+  - R296's ring twice (the written gun 0.86 s against rifles' 0.36; the plays' shortest 0.78 against rifles' longest
+    0.28): the last swell tried longer (no change), later (ended after 1.2 s: `sound.test.ts`'s bar on a play's
+    notes), louder (0.88 s at 1.4), then later, shorter and louder: 0.90 s cold, 0.88 warm, 0.58 s between plays.
+  - R294's air over the fight (17 %): probed at six places before and after the fix (a scratch spec, not kept):
+    chance at each build for the two cues that lower nothing. Read at six, the mean.
+  - R316's two records (the fight 0.82 dB over, the music at a half 0.28): read again, put to the user.
+- Mutations: the oscillator's line out, the new case red: the tones (above) and the cues placed 61 frames on (13 to
+  189 % of themselves). The two filter lines out: green, and out they stayed (with them the suite's loudness
+  figures the same to the last digit and the fight's peaks 0.003 apart; the same case run twice on one tree
+  repeats to the digit). The two soft cues at half their level in the mix: R294's case red by the air's mean
+  (38 %; the town's 61 %).
+- The advisor's points before the commit, done: the two builds' figures compared; the mean shown to fail; the
+  placed-cue clause shown red; two comments that spoke of the fault as present; the warm figure beside the cold.
+- By hand, started pinned, on the last code: `soundRender` (25), `sound1938`, `soundNews1938`, `soundBattle1938`,
+  `soundUi1938`, `music1938`, `contextLost1938`, `newsForPlayer1938`: 59 of 59 in 5.6 min. `sound.test.ts` and
+  `music.test.ts` 53 of 53.
+- Samples for the user, sent before the commit (`.cache/soundReview/R324-1` to `-5`, before and after, at the
+  default volume with the context warm): the bells, the interface's sounds, a tank gun, a close fight, the music.
+- A slip of mine: `git checkout` of the spec after a mutation run threw away the new case; written again from its
+  script. A changed file is restored from its copy, not from git.
+- The gate, started pinned: green. The unit tests related to the two sources and `specRefs.test.ts`, the pin of
+  seed 99 as it was, the build, `soundRender` 25 of 25 in 4.3 min.

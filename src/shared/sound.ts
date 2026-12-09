@@ -307,8 +307,9 @@ export function paceCue(cue: Cue, now: number, pace: NewsPace): { sounds: boolea
  * by one clapper, a stroke every 28 ms as a ringer's armature gives, each ringing on a tenth of a second with its own
  * high partial. As short and as quiet as an interface sound (R292b's bars) and under the war's cue, on the news's channel,
  * with the interface's share of the room. Played as written, and no two of its notes of one pitch sound together but in
- * a stroke's last hundredths: an oscillator's phase at its start is not its own (ROADMAP's Found list, the 440 Hz tick),
- * so a held tone under the strokes would cancel some of them, by where each began in the context's blocks.
+ * a stroke's last hundredths: when it was written an oscillator's phase at its start was not its own (the 440 Hz tick,
+ * gone since R324), so a held tone under the strokes would have cancelled some of them, by where each began in the
+ * context's blocks. Left as written: the user has it by ear.
  */
 export const CALL_GONGS: readonly number[] = [1250, 1500];
 export const CALL_NOTES: readonly Note[] = Array.from({ length: 9 }, (_, i): Note[] => {
@@ -575,7 +576,10 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
     // Its roll across the field (R296): three swells of low noise, each later, lower and softer, over a second.
     { wave: 'noise', hz: 320, to: 90, at: 0.06, dur: 0.5, gain: 2, attack: 0.08 },
     { wave: 'noise', hz: 260, to: 80, at: 0.36, dur: 0.55, gain: 1.4, attack: 0.12 },
-    { wave: 'noise', hz: 220, to: 70, at: 0.64, dur: 0.55, gain: 1, attack: 0.15 },
+    // The last 40 ms later, 35 ms shorter and three tenths louder since R324 (0.64 s, 0.55 s and 1 before): with the shot's
+    // tones beginning as written its first 20 ms are louder, and the ring is read against them (0.90 s, 0.86
+    // without). It ends at 1.195 s, within the 1.2 s of a play.
+    { wave: 'noise', hz: 220, to: 70, at: 0.68, dur: 0.515, gain: 1.3, attack: 0.15 },
     { wave: 'sawtooth', hz: 72, to: 40, at: 0, dur: 0.4, gain: 0.306, lp: 260, attack: 0.002 },
     // The hit: a ring of steel, a crack, a crump and its thud.
     { wave: 'triangle', hz: 1180, to: 1050, at: 0.19, dur: 0.09, gain: 0.3, attack: 0.0005 },
@@ -760,7 +764,7 @@ const BATTLE_MAKERS: Readonly<Record<BattleSound, (shape: number, r: Draw) => No
       { ...b[3]!, hz: b[3]!.hz * size, to: b[3]!.to! * size, gain: b[3]!.gain * r(24, 0.84, 1) },
       { ...b[4]!, hz: r(13, 290, 350), at: first, gain: r(14, 1.75, 2) },
       { ...b[5]!, hz: r(15, 235, 285), at: second, gain: r(16, 1.2, 1.4) },
-      { ...b[6]!, hz: r(17, 200, 240), gain: r(18, 0.9, 1) },
+      { ...b[6]!, hz: r(17, 200, 240), gain: b[6]!.gain * r(18, 0.9, 1) },
       b[7]!,
       { ...b[8]!, hz: ring, to: ring * 0.89, dur: r(20, 0.07, 0.12), gain: r(21, 0.22, 0.3) },
       { ...b[9]!, gain: r(22, 0.5, 0.6) },

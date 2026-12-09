@@ -760,7 +760,7 @@ of `soundRender`'s figures, R326 measured after them.
     addendum): told once of two rows; no alert to an annexer; nothing new on the screen of a nation that has ended
     (the bar's label turns to "Playing #13": on the list below). The pin of seed 99 as it was (the gate's run);
     `sound.test.ts`'s table of every alert's cue has the three, the bell.
-- [ ] R324 **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first
+- [x] R324 **Every struck tone begins with a tick at 440 Hz** (seen at R310a, 7 December 2026; since the first
   release, PLAN 3.12d, and on every note of the music since R297): `playNotes` gives an oscillator its pitch by
   `setValueAtTime` at its start, and Chromium plays it at an oscillator's default 440 Hz until the next render block,
   up to 2.9 ms (read in a bare `OfflineAudioContext`: the first samples are 440 Hz's; with `frequency.value` set they
@@ -775,6 +775,28 @@ of `soundRender`'s figures, R326 measured after them.
   in a render block begins at its own pitch (its first samples the note's, the same wherever the start falls in the
   block); a cue read against itself placed at another time 99 % or more; every bar of the suite kept, a bar a figure
   now misses put to the user and not moved.
+  - Done: `playNotes` sets an oscillator's pitch outright before the anchor of its glide: one line. `soundRender`
+    (25; 1 new, with `renderBare`: notes with nothing after them): a 1760 Hz and a 110 Hz tone struck at five places
+    in a render block are the tone as written over their first 256 frames within 0.82 and 0.44 % (6 to 186 % off
+    with the line out, by the place) and the same samples at each place; every cue's notes placed 61 frames on are
+    100.0 % of themselves; noise through each filter and a sawtooth through its lowpass are the same samples at
+    every place with no change (a filter shows no such fault: the line tried there left every loudness as it was
+    and the fight's peaks 0.003 apart, and is not in).
+    Every figure of the suite moved a little, and five bars were missed. Three are met: (1) R296's ring, the tank
+    gun's half second over rifles: the shot's first 20 ms are louder now, as written, and the ring is read against
+    them (0.86 s, exactly the half second over): its roll's last swell 40 ms later, 35 ms shorter and three
+    tenths louder: 0.90 s written (0.92 before R324), 0.58 s over rifles between any two of sixteen plays (0.54
+    before). (2) R294's news over a close fight: the air's cue read 17 % at its one place (137 % before): of the
+    two cues that lower nothing under them the figure went by the place at every build (the air's -15 to 137 % at
+    six places before, -14 to 154 % now): those two are read at six and the mean taken, 88 % and the town's 112 %
+    (38 % and red with the air's cue at half its level in the mix): a measure changed, so **put to the user** too.
+    Two are the same figure, **put to the user** (ADR-1228's addendum): R316's record of the default's levels,
+    0.2 dB a bar, read again: the close tank fight 0.2007 for 0.18259 (+0.82 dB; at eight places of a game's plays
+    -0.1 to +1.1 dB, half a dB as a rule), the music at tension a half +0.28 dB, the cues within 0.2 dB alone.
+    Nothing clips: the fight peaks 0.890 at 100 % with 1.71 % of samples over the clip's knee (1.23 %; bar 2 %).
+    `sound.test.ts` 53 of 53 with `music.test.ts`. By hand: `soundRender`, `sound1938`, `soundNews1938`,
+    `soundBattle1938`, `soundUi1938`, `music1938`, `contextLost1938`, `newsForPlayer1938`, 59 of 59. Samples to the
+    user, before and after: the bells, the interface, a tank gun, a close fight, the war's music.
 - [ ] R325 **The render tests read a sound alone through a compressor not yet open** (measured at R315, 8 December
   2026; since R292a of 5 December, in no release yet; R310a's test noted it of the music): `renderOffline` plays a
   sound 10 ms into a new context, whose compressor lets its first 60 ms through up to four times too quiet. The game's
@@ -786,7 +808,7 @@ of `soundRender`'s figures, R326 measured after them.
   second) reads 0.56. R315's plays are read warm and hold the bar between any two (0.54 s); the tests of the written
   sounds and cues are as they were, and so are the levels R292 to R296 set by their figures. Cost: `renderOffline`'s
   `warm` on every caller and a pass over `soundRender`'s figures and bars (R292a's floors, the nuke a tenth over every
-  cue, R296's ring), half a day; one pass with the 440 Hz entry below, which moves the same figures. AT
+  cue, R296's ring), half a day; one pass with R324 above, which moves the same figures. AT
   (`soundRender`): every figure of a written sound or cue read with the context 0.3 s old, as a player hears it; every
   bar kept on the warm figures; one a warm figure misses (R296's ring at exactly its half second) met by the sound,
   with a sample, or put to the user as the bar's change.

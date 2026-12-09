@@ -6,7 +6,7 @@ import { measure, wav, type Measure } from './soundMeasure';
 import { CLIP_KNEE, type Rendered } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
-import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
+import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUE_NOTES, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, SOFT_CUES, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
 import { SPEED_LEVELS } from '../../src/shared/speed';
 
 // ROADMAP R292a AT: a test cannot hear, but it can read what a player would. Each cue rendered through the whole graph
@@ -220,17 +220,26 @@ test('sound: the news is heard over a close tank fight (R294)', async ({ page })
     // The cue alone starts at 0.01 s, over the fight at 1 s: what the fight's mix gained, projected on the cue alone, is the
     // cue's level in it (the fight's own dip under the cue, `duckBattle`, is not the cue's and falls out of the projection).
     const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
-    const both = await page.evaluate(([l, c]) => window.__warsim!.sound.renderBattleMix(l, c, 1), [tankFight(), cue] as const);
-    const shift = Math.round(0.99 * both.sampleRate);
-    const n = Math.min(solo.left.length, both.left.length - shift, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
-    let dot = 0;
-    let self = 0;
-    for (let i = 0; i < n; i++) {
-      dot += (both.left[i + shift]! - fight.left[i + shift]!) * solo.left[i]!;
-      self += solo.left[i]! * solo.left[i]!;
+    // A cue that lowers the fight under it is read at one place. The two that lower nothing (R311: the town's and the
+    // air's) are read at six and the mean taken (R324): what the mix gained by one of them is the cue and what the
+    // compressor did to the fight beside it, which is as loud as the cue and falls on its wave by chance. The air's
+    // read 137, 65, 0, -15, 118 and 64 % at these six before R324 and 17, -18, 123, 153, 141 and 95 % after it.
+    const places = SOFT_CUES.has(cue) ? [1, 1.07, 1.13, 1.21, 1.29, 1.37] : [1];
+    const at: number[] = [];
+    for (const place of places) {
+      const both = await page.evaluate(([l, c, a]) => window.__warsim!.sound.renderBattleMix(l, c, a), [tankFight(), cue, place] as const);
+      const shift = Math.round((place - 0.01) * both.sampleRate);
+      const n = Math.min(solo.left.length, both.left.length - shift, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
+      let dot = 0;
+      let self = 0;
+      for (let i = 0; i < n; i++) {
+        dot += (both.left[i + shift]! - fight.left[i + shift]!) * solo.left[i]!;
+        self += solo.left[i]! * solo.left[i]!;
+      }
+      at.push(dot / self);
     }
-    const share = dot / self;
-    rows.push(`${cue} over the fight: ${(share * 100).toFixed(0)} % of its level alone`);
+    const share = at.reduce((a, b) => a + b, 0) / at.length;
+    rows.push(`${cue} over the fight: ${(share * 100).toFixed(0)} % of its level alone${at.length > 1 ? ` (the mean of ${at.map((v) => (v * 100).toFixed(0)).join(', ')} at ${at.length} places)` : ''}`);
     shares.push([cue, share]);
   }
   process.stderr.write(rows.join('\n') + '\n');
@@ -404,6 +413,91 @@ test("sound: the speed's tick at each of the nine levels is within the interface
     expect(m.rms, `level ${l}`).toBeGreaterThan(0.0025);
     expect(m.tail, `level ${l}`).toBeLessThanOrEqual(0.6);
     expect(over, `level ${l}`).toBeGreaterThanOrEqual(6);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});
+
+// ROADMAP R324: every struck tone began with a tick at 440 Hz. `playNotes` gave an oscillator its pitch by
+// `setValueAtTime` at its start, and Chromium played it at an oscillator's default 440 Hz until the next render block of
+// 128 frames, up to 2.9 ms, and from a phase that went by where in the block the note began. Read with nothing after the
+// notes (`renderBare`): a tone struck at any place in a block is the tone as written from its first sample, and a cue
+// placed at two places in a block is the same sound.
+test('sound: a struck tone begins at its own pitch wherever in a render block it starts; a cue placed elsewhere is the same cue (R324)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const rate = 44100;
+  const rows: string[] = [];
+  /** How far `got` from frame `from` is from `want`, as a share of `want`'s level, at the best of a frame either way. */
+  const apart = (got: readonly number[], from: number, want: readonly number[]): number => {
+    let best = Infinity;
+    for (const d of [-1, 0, 1]) {
+      if (from + d < 0 || from + d + want.length > got.length) continue;
+      let err = 0;
+      let self = 0;
+      for (let i = 0; i < want.length; i++) {
+        err += (got[from + d + i]! - want[i]!) ** 2;
+        self += want[i]! ** 2;
+      }
+      best = Math.min(best, Math.sqrt(err / self));
+    }
+    return best;
+  };
+  // A sine far from 440 Hz, with a rise fast enough that its first block is heard: as written, its first 256 frames.
+  for (const hz of [1760, 110]) {
+    const tone = { wave: 'sine', hz, at: 0, dur: 0.2, gain: 0.5, attack: 0.001 } as const;
+    const written = Array.from({ length: 256 }, (_, i) => {
+      const t = i / rate;
+      const env = t < tone.attack ? (tone.gain * t) / tone.attack : tone.gain * Math.pow(0.0001 / tone.gain, (t - tone.attack) / (tone.dur - tone.attack));
+      return env * Math.sin(2 * Math.PI * hz * t);
+    });
+    const firsts: number[][] = [];
+    for (const frame of [1280, 1280 + 17, 1280 + 64, 1280 + 100, 1280 + 127]) {
+      const got = await page.evaluate(([n, at]) => window.__warsim!.sound.renderBare([n], at, 0.25), [tone, (frame + 0.25) / rate] as const);
+      const off = apart(got, frame, written);
+      rows.push(`a ${hz} Hz tone struck at frame ${frame % 128} of its block: ${(off * 100).toFixed(2)} % from the tone as written over its first 256 frames`);
+      expect(off, `${hz} Hz at frame ${frame % 128}`).toBeLessThan(0.02);
+      const lag = [-1, 0, 1].reduce((b, d) => (apart(got, frame + d, written) < apart(got, frame + b, written) ? d : b), 0);
+      firsts.push(got.slice(frame + lag, frame + lag + 256));
+    }
+    // And the same samples wherever it starts.
+    for (const f of firsts.slice(1)) expect(apart(f, 0, firsts[0]!), `${hz} Hz`).toBeLessThan(0.005);
+  }
+  // A filter has no such fault, and is left as it was: a burst of noise through each kind of filter, and a sawtooth
+  // through its lowpass, are the same samples wherever in a block they start (with the filter's pitch set outright too:
+  // tried, no sample moved).
+  const filtered = [
+    { wave: 'noise', hz: 3000, at: 0, dur: 0.05, gain: 0.5, attack: 0.0005 },
+    { wave: 'noise', hz: 3000, at: 0, dur: 0.05, gain: 0.5, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1500, to: 200, at: 0, dur: 0.05, gain: 0.5, filter: 'bandpass', q: 4, attack: 0.0005 },
+    { wave: 'sawtooth', hz: 220, at: 0, dur: 0.05, gain: 0.5, lp: 3000, attack: 0.0005 },
+    { wave: 'sawtooth', hz: 220, at: 0, dur: 0.05, gain: 0.5, lp: 3000, lpTo: 300, attack: 0.0005 },
+  ] as const;
+  for (const [k, note] of filtered.entries()) {
+    const firsts: number[][] = [];
+    for (const frame of [1280, 1280 + 17, 1280 + 64, 1280 + 100, 1280 + 127]) {
+      const got = await page.evaluate(([n, at]) => window.__warsim!.sound.renderBare([n], at, 0.1), [note, (frame + 0.25) / rate] as const);
+      firsts.push(got.slice(frame - 1, frame + 300));
+    }
+    const off = Math.max(...firsts.slice(1).map((f) => apart(f, 1, firsts[0]!.slice(1, 257))));
+    rows.push(`filtered note ${k} (${note.wave}${'filter' in note ? ' ' + note.filter : ''}${'lp' in note ? ' lowpass' : ''}): ${(off * 100).toFixed(2)} % apart at the most between five places in a block`);
+    expect(off, `filtered note ${k}`).toBeLessThan(0.005);
+  }
+  // Every cue's own notes at two places in a block: one sound (before, a pure tone's two plays were a phase apart).
+  for (const cue of CUES) {
+    const seconds = cueSeconds(cue) + 0.1;
+    const [a, b] = [441, 441 + 61];
+    const one = await page.evaluate(([c, at, s]) => window.__warsim!.sound.renderBare(c, at, s), [CUE_NOTES[cue], (a + 0.25) / rate, seconds] as const);
+    const two = await page.evaluate(([c, at, s]) => window.__warsim!.sound.renderBare(c, at, s), [CUE_NOTES[cue], (b + 0.25) / rate, seconds] as const);
+    const n = Math.round(cueSeconds(cue) * rate) - 64;
+    let dot = 0;
+    let self = 0;
+    for (let i = 0; i < n; i++) {
+      dot += two[b + i]! * one[a + i]!;
+      self += one[a + i]! * one[a + i]!;
+    }
+    rows.push(`${cue} placed 61 frames on: ${((dot / self) * 100).toFixed(1)} % of itself`);
+    expect(dot / self, cue).toBeGreaterThan(0.99);
+    expect(dot / self, cue).toBeLessThan(1.01);
   }
   process.stderr.write(rows.join('\n') + '\n');
 });
@@ -693,15 +787,19 @@ function rmsOver(r: Rendered, from: number, seconds: number): number {
 }
 const STEPS = VOLUME_DB.map(([v]) => v);
 /**
- * The game before R316 at the default volume (185f282f, through these renders): the RMS of the music over 20 s at tension
- * a half and 1, of the close tank fight over its 3 s, and of each cue alone and over the fight (its level alone times its
- * share there), over its notes and half a second of its echo.
+ * The game at the default volume, as R316 found it and kept it: the RMS of the music over 20 s at tension a half and 1, of
+ * the close tank fight over its 3 s, and of each cue alone and over the fight (its level alone times its share there),
+ * over its notes and half a second of its echo. First read before R316 (185f282f, through these renders): music 0.02976
+ * and 0.03627, the fight 0.18259, the cues 0.01117 (the town's) to 0.06569 (the nuke's). Read again at R324, which took
+ * the tick at 440 Hz off every tone and so moved each a little (ADR-1228's addendum, put to the user): the music at
+ * tension a half +0.28 dB and at 1 -0.04, the fight +0.82 dB (a gun's low tones begin as written and several guns
+ * add up more), the cues -0.14 to +0.18 dB alone.
  */
 const BEFORE_AT_DEFAULT = {
-  music: { half: 0.02976, full: 0.03627 },
-  fight: 0.18259,
-  alone: { nuke: 0.06569, war: 0.02218, death: 0.04385, capital: 0.03495, return: 0.02978, peace: 0.03017, town: 0.01117, air: 0.01896 },
-  over: { nuke: 0.06498, war: 0.02176, death: 0.04371, capital: 0.03492, return: 0.0295, peace: 0.03016, town: 0.01117, air: 0.01895 },
+  music: { half: 0.03073, full: 0.03611 },
+  fight: 0.2007,
+  alone: { nuke: 0.06707, war: 0.02219, death: 0.04379, capital: 0.03464, return: 0.02976, peace: 0.0302, town: 0.01118, air: 0.01866 },
+  over: { nuke: 0.06641, war: 0.02216, death: 0.04298, capital: 0.03456, return: 0.02972, peace: 0.03019, town: 0.01118, air: 0.01866 },
 } as const;
 /** Whether `cue` was a cue then: one made since (R317's alarm) has no figure from before. */
 const wasThen = (cue: string): cue is keyof typeof BEFORE_AT_DEFAULT.alone => cue in BEFORE_AT_DEFAULT.alone;
@@ -891,10 +989,10 @@ test('sound: the news is heard over the music (R297)', async ({ page }) => {
 
 // R310a: the cues the item changed, over the war's music. Read against the cue alone placed where it is in the mix (the
 // music's layers at 0, the render the same otherwise), not against `renderCue`'s cue 10 ms into a render of its own: a
-// note's first samples depend on where in a render block of 128 it starts (Chromium plays an oscillator at its default
-// 440 Hz until the block after the `setValueAtTime` that `playNotes` gives its pitch by: ROADMAP's list, found here), and
-// a new context's compressors take half a second to settle. Read the old way with no music in the render at all, the
-// death is 51 % of itself and the nuke 59 %. Placed alike, what the mix gained is the cue, and the bar is the music's.
+// note's first samples depended on where in a render block of 128 it started (Chromium played an oscillator at its
+// default 440 Hz until the block after the `setValueAtTime` that `playNotes` gave its pitch by: found here, gone since
+// R324), and a new context's compressors take half a second to settle. Read the old way with no music in the render
+// at all, the death was 51 % of itself and the nuke 59 %. Placed alike, what the mix gained is the cue, and the bar is the music's.
 test('sound: the low cues are heard over the war music as they are alone (R310a)', async ({ page }) => {
   test.setTimeout(180_000);
   await open(page);

@@ -290,6 +290,11 @@ export function playNotes(bus: Bus, notes: readonly Note[], t0: number, out: Aud
     } else {
       const o = ctx.createOscillator();
       o.type = n.wave;
+      // Its pitch outright (R324): given by `setValueAtTime` alone, Chromium plays the note at an oscillator's default
+      // 440 Hz until the render block after its start, up to 2.9 ms: a tick on every struck tone, and a phase that went
+      // by where in a block the note began. The anchor stays for the glide. A filter has no such fault: its pitch by
+      // `setValueAtTime` is its pitch from the note's first sample (`soundRender`'s case of R324 reads both).
+      o.frequency.value = n.hz * pitch;
       o.frequency.setValueAtTime(n.hz * pitch, start);
       if (n.to !== undefined) o.frequency.exponentialRampToValueAtTime(n.to * pitch, end);
       head = o;
@@ -344,6 +349,16 @@ export async function renderOffline(notes: readonly Note[], wet: number, sampleR
   const buf = await ctx.startRendering();
   const from = Math.round(lead * sampleRate);
   return { sampleRate, left: Array.from(buf.getChannelData(0).subarray(from)), right: Array.from(buf.getChannelData(1).subarray(from)) };
+}
+
+/**
+ * Renders `notes` from `at` seconds with nothing after them (no room, compressor, limiter or clip): the oscillators and
+ * envelopes as `playNotes` makes them, sample for sample (tests, R324). Mono, `seconds` long.
+ */
+export async function renderBare(notes: readonly Note[], at: number, seconds: number, sampleRate = 44100): Promise<number[]> {
+  const ctx = new OfflineAudioContext(1, Math.ceil(seconds * sampleRate), sampleRate);
+  playNotes(makeBus(ctx, 1), notes, at, ctx.destination, 0);
+  return Array.from((await ctx.startRendering()).getChannelData(0));
 }
 
 /** The rumble under the battles (R292c): looped noise under 110 Hz into a gain at 0, on the battles' channel. */
@@ -608,6 +623,11 @@ export class Sound {
     if (play === null) return renderOffline(BATTLE_NOTES[s], BATTLE_WET[s], 44100, pitch, 0, warm, volume);
     const p = battlePlay(s, play);
     return renderOffline(p.notes, BATTLE_WET[s], 44100, p.pitch, p.cut * NOISE_SECONDS, true, volume);
+  }
+
+  /** Notes with nothing after them, sample for sample (R324; `renderBare`). */
+  renderBare(notes: readonly Note[], at: number, seconds: number): Promise<number[]> {
+    return renderBare(notes, at, seconds);
   }
 
   /** A cue with no room: what the echo adds is the difference (R292d). */
