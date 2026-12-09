@@ -29,7 +29,12 @@ sees first, then the director, then the tests and the gate.
 - [ ] R336 **A played nation that has ended is "Playing #13" in the top bar** (seen at R323; since PLAN 7.176a): Hungary
   played and annexed, the bar reads "Playing #13 · 0 selected". AT: the bar names an ended played nation by its name
   (a spec on the annexed played nation, red before). What its end does to the play (a screen, the watching view) is
-  not this item: proposed in ADR-1232, the user's decision.
+  not this item: R336b.
+- [ ] R336b **A played nation's end is a screen to choose** (ADR-1232 (b), the user's decision): when the played
+  nation ends, the game pauses and a screen says so (how it ended, by whom) and offers to watch on or to pick a nation
+  among those alive. AT: on the annexed played nation (R336's case) the screen within a second of the end, the game
+  paused; Watch on runs the director with no nation played; a nation picked is played, in view, paused; on a desk and
+  at 393 × 852 every button on screen and 28 px or more on a phone; a loaded game of an ended nation shows it again.
 - [ ] R337 **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b; since ADR-789): `originOf`
   (`src/render/fx/fire.ts`) takes a division's muzzle, so the flash stands on the hero's larger hull. AT: in both looks
   a hero tank's flash within 2 px of its drawn muzzle at T3 (a case in `muzzles1938.spec.ts`, red before).

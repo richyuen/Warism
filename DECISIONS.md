@@ -13,3 +13,4 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Proposed, the user's decision:** what a played nation's end does to the play (R336 names it only): (a) as now, the
   game plays on with the alert; (b) a screen that says so and offers to watch or to pick a nation; (c) the watching
   view at once. Not drafted; nothing changes until decided.
+- **Decided (the user, the same day): (b), a screen to choose.** R336b.
