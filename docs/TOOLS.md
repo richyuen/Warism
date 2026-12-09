@@ -110,3 +110,7 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   and music volumes at the game's defaults. The game's own code bundled (`page.ts`), stamped with its commit; written to
   `.cache/musicPage/index.html`. The user's copy is a private artifact ("Warism music"): rebuild and republish it when the
   music changes.
+- `npx tsx tools/diag/frontStances.ts <days> <pre> <heroes 0|1> <TAG:ENEMY:seed>...`: the played nation's front orders
+  (R330): one world per order (Auto, Hold, Attack), the land changed hands at that front alone, the whole nation's, the
+  marches onto the enemy's cells, both armies' men at the front at the order and at the end, the whole army, the gained
+  cells no formation stood in, and an ally's share.

@@ -5,6 +5,42 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1231 · 2026-12-09 · proposed, the user's decision · R330: Attack against Hold, measured; Japan and Finland
+
+- **Context.** Critic run 96 (R96-N2): over 15 days the whole nation's land under Attack was below Hold's for Japan
+  on China and the Soviet Union on Finland (the report says Poland; its JSON's `ENEMY` is Finland), above it for
+  Germany on Poland. Filed as R330: over three seeds of each pair, Attack gains more land at that front than Hold,
+  or the reason recorded.
+- **Measured** (`tools/diag/frontStances.ts`, heroes on as the critic's page had it; one world per order, the order
+  at the second hour after the war; 15 days unless said). Net land at that front, km²:
+  - Germany on Poland (96351, 96357, 96359): Attack +11.8k, +7.1k, +10.5k; Hold -0.3k, -1.5k, -2.5k; Auto -3.6k,
+    -0.2k, -3.5k. At 30 days (96359) Attack +38.4k, Hold -17k. **Met.**
+  - Japan on China (96353, 96361, 96363): Attack +2.4k, +0.9k, +2.4k (Manchukuo's 9.4k in each: Japan's own -7.0k,
+    -8.5k, -7.0k); Hold +7.5k, +8.1k, -3.8k. At 30 days Attack -20.6k, +6.3k, -9.8k; Hold +52.2k, +38.7k,
+    -10.6k. **Unmet.**
+  - The Soviet Union on Finland (96355, 96365, 96367): Attack +19.2k, +19.2k, +18.4k; Hold +22.1k, +22.1k, +22.0k.
+    The seeds agree to 1k: one sample, not three. **Unmet.**
+  - The critic's whole-nation figures are reproduced to 0.1k for all three pairs.
+  - Begun after 120 days (Germany 96351): Attack -1.5k, Hold -0.5k. Japan after 60 days: Attack ahead of Hold on
+    96353 (by 10.6k) and 96363 (0.5k), behind on 96361 (14.1k): within the seeds' spread.
+  - An extra pair, the Soviet Union on Poland (not the critic's): Attack ahead on three seeds (62 to 64k against 56
+    to 60k).
+- **Why, as far as read.** At the order Japan has 353k men at that front against 449k (about 360k to 650k by day
+  15 under every order). 501k of its 604k stand within the plan's range of the front (DEPLOY_RANGE_CELLS), and the
+  plan already gives every formation of Japan's to the threatened sectors under Auto (44 of 44 on the first plan,
+  `OP_PROBE.sectors`): Attack has no more men to bring, and the men at the front and those marching to it are the
+  same under every order to within 3 %. Attack spends them on 74 marches onto Chinese cells (Hold: none); Hold's
+  manned line takes thin ground by its pressure with no march (`territory.ts`; 162 of its 205 cells taken were
+  stood in by no Japanese formation). The line's cover is no thinner under Attack (31 to 33 % of the front's cells
+  with a formation within the pressure's radius, against 32 to 34). Germany's Attack brings its western army (112k
+  at the front become 323k; 228k on the march on day 1 against Auto's 80k). The Soviet Union on Finland sends the
+  same 650k on the march to that front under every order; Finland starts with no men at it. Why the Soviet case
+  does not differ by order was not traced. Manchukuo takes 44 cells under Attack by the partners' rule (PLAN 1.42b):
+  it holds the land beside them; its own plan was not read.
+- **Options (the user's).** (a) Keep: Attack is the player's gamble; with the whole army already at the front it
+  gains less than holding against a larger enemy. (b) Something else for Attack: not drafted and not measured.
+- **Until decided:** no rule changed, and R330 stays open; the release waits on it (PROMPT.md "Releases" 3).
+
 ## ADR-1230 · 2026-12-09 · accepted · Critic run 96: the release check; its issues are Batch 69
 
 - **Context.** With R276 done no batch had an open item, and the critic ran (PROMPT.md "Releases" 1). Its first

@@ -1125,3 +1125,14 @@
 - By hand, started pinned: `starts`, `reviewBatch1938`, `peaceLine`, `phoneTaps1938`: 40 of 40.
 - Shots before (the critic's) and after in `docs/evidence/R329/`. In the dev pane the Play link went back to the title
   once; the cause was not looked for (the build opened the same link in every spec run).
+
+## 2026-12-09 · R330 (R96-N2): Attack against Hold, measured; to the user (ADR-1231)
+
+- `tools/diag/frontStances.ts` (new, `docs/TOOLS.md`): one world per order; the front's land alone, the nation's, the
+  marches onto the enemy's cells, the men at the front and marching to it, the army and its share within the plan's
+  range, the line's cover, the cells taken with no formation in them, an ally's share.
+- Met for Germany on Poland (3 of 3 seeds); unmet for Japan on China and the Soviet Union on Finland (the critic's
+  second pair is Finland: its JSON; its report says Poland). The critic's figures reproduced for all three pairs.
+- Japan's whole army is the Chinese front's under Auto already (44 of 44 formations, `OP_PROBE.sectors`): Attack
+  has no more to bring. Why the Soviet case does not differ by order was not traced.
+- No rule changed. R330 open, waiting on ADR-1231 (proposed, the user's decision).

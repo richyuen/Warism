@@ -934,9 +934,14 @@ non-blocking issues are fixed before the release, with no critic run after them 
     The measure is the spec and the shots (`docs/evidence/R329/`): the critic's probe was not run after, and it would
     still name the panel, as it reads through the cue, which lets the pointer pass.
 - [ ] R330 **R96-N2: Attack does not out-gain Hold** (15 days from one start, whole-nation land: Japan on China
-  96353 Attack -7.0k km², Hold +7.3k; the Soviet Union on Poland 96355 +19.2k and +22.1k; Germany on Poland 96351
-  +23.3k and +11.7k; one run a stance, `critic/c96_front_*.log`). AT: over three seeds of each of the three pairs,
-  Attack gains more land at that front than Hold; or, measured so and not, the reason recorded.
+  96353 Attack -7.0k km², Hold +7.3k; the Soviet Union on Finland 96355 +19.2k and +22.1k (the report says Poland;
+  its JSON, `ENEMY`, Finland); Germany on Poland 96351 +23.3k and +11.7k; one run a stance,
+  `critic/c96_front_*.log`). AT: over three seeds of each of the three pairs, Attack gains more land at that front
+  than Hold; or, measured so and not, the reason recorded.
+  - **Waiting on ADR-1231 (proposed, the user's decision).** Measured, no rule changed: the bar is met for Germany on
+    Poland and unmet for Japan on China and the Soviet Union on Finland; the critic's figures reproduced for all three.
+    Japan's whole army is allotted to the Chinese front under Auto already: Attack has no more to bring, and spends
+    the same men attacking a front where it stands about 1 to 1.8. `tools/diag/frontStances.ts`.
 - [ ] R331 **R96-N3: a breakthrough corridor on a phone has no word** (a tap opens the nation; the legend's line is
   under the folded legend; `critic/shots/c96sheet_cor.png`). AT: a tap on a corridor at 393 × 852 says whose
   breakthrough and how long; a spec red before.
