@@ -2335,7 +2335,10 @@ builds).
   nation's land formations; Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z undo and redo in the editor; F2 a
   screenshot. **Pointer:** drag (any button) pans, the wheel zooms about the cursor, double-click zooms
   × `DOUBLE_CLICK_ZOOM` (2), touch drags and pinches; Shift-drag draws a selection box (Ctrl+Shift-drag
-  takes away; a long press of `LONG_PRESS_MS` 450 on touch) (`src/app/input/CameraController.ts`).
+  takes away; a long press of `LONG_PRESS_MS` 450 on touch) (`src/app/input/CameraController.ts`). A touch tap
+  the map acts on is the map's alone: the click the browser sends after it, landing on anything but the map (the
+  panel the tap opened), is dropped; a new press ends that, and `GHOST_CLICK_MS` 700 and 12 px bound it (R335,
+  ADR-1233).
 - **Map modes** (`MAP_MODES`, `src/shared/mapModes.ts`; palette swaps, each with its legend): political,
   alliances, puppets (lightened `PUPPET_LIGHTEN`), terrain, wars, diplomacy, income, revolts (unrest),
   sea control (`SEA_HOLDERS_SHOWN` 8 in the legend), air control (held at `AIR_HELD`, contested striped),

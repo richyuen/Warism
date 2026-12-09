@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1233 · 2026-12-09 · accepted · R335: a touch tap the map acted on presses nothing else
+
+- **Context.** The map acts on a touch tap at the finger's lift (`pointerup`); the browser's click comes after it and
+  goes to whatever stands at that point by then. Where the tap opens a nation's panel, that is the panel: its war
+  chip opened a nation's menu (seen at R331 at 393 × 852), its name moved the camera to the capital, its tab or
+  "Take control" pressed themselves, its × closed it.
+- **Decision.** A click that follows a touch tap the map acted on, landing on anything but the map, is that tap's
+  and is dropped (a capture listener on the document, `MapView`'s `ghost`). The next press clears the record (a tap
+  sends no second press before its click), and `GHOST_CLICK_MS` 700 and 12 px from the lift bound it. A mouse is
+  unchanged: its click goes to where both the press and the lift were. A second tap is a click of its own, at once.
+- **Consequences.** `ghostTap1938.spec.ts`: at 393 × 852 and 852 × 393 each button the panel puts over Germany's
+  land, from beneath (four heights each), opens the panel and nothing else; red on HEAD at each size, and the chip's
+  menu alone red too. Seen with Playwright's touch, not on a phone.
+
 ## ADR-1232 · 2026-12-09 · accepted (the user's decision) · Batch 70: all of the Found list
 
 - **Asked** at the stop after `release-2026-12-09`: which entries of "Found, for the user to pick" make the next batch.

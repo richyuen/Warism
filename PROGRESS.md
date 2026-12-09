@@ -15,3 +15,12 @@
 
 - The user chose (b): a screen that says the nation has ended and offers to watch on or to pick a living nation.
   Filed as R336b after R336.
+
+## 2026-12-09 · R335: a touch tap the map acted on presses nothing else (ADR-1233)
+
+- The cause: the map acts on the lift, and the browser's click after it lands on the panel the tap opened. Dropped
+  in a capture listener on the document when it lands off the map; a new press, 700 ms or 12 px end it.
+- `ghostTap1938.spec.ts` (new): red on HEAD at 393 × 852 (the war chip's menu, y 387; the panel closed) and
+  852 × 393 (the camera to the capital), green after (chromium; swiftshader runs no untagged spec).
+- The tapping specs run by hand, 91 green: contextLost1938, corridorTooltip1938, heroes1938, landingMarkMore1938,
+  music1938, phoneGpu1938, phoneLayout1938, relationsTap1938, starts, touchMenu1938, traitsTap1938.

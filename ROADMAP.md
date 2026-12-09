@@ -21,11 +21,16 @@ Rules:
 Every entry of "Found, for the user to pick" at `release-2026-12-09`, the user's choice ("all of them"). What a player
 sees first, then the director, then the tests and the gate.
 
-- [ ] R335 **A tap that opens a panel also taps what the panel puts under the finger** (seen at R331; since the phone's
+- [x] R335 **A tap that opens a panel also taps what the panel puts under the finger** (seen at R331; since the phone's
   panels): at 393 × 852 a tap on the map at y 420 opened Germany's panel, and the same tap's click landed on its "At war
   with" chip, opening France's menu. AT: at 393 × 852 and 852 × 393, with touch, a tap at each of five heights of the
   map that opens a nation's panel opens no menu and changes nothing in the panel (a spec, red before at y 420); a
   second tap on the chip still opens its menu.
+  - Done (ADR-1233): the click after a touch tap the map acted on is dropped where it lands off the map.
+    `ghostTap1938.spec.ts`: four heights at each size (upright: Take control, the tab, a trait chip, a war chip;
+    sideways: the name, Take control, the tab, a trait chip), no menu, the same nation, tab and view; a chip
+    tapped at once after a tap opens its menu. Red on HEAD at both sizes, the war chip's menu alone too (y 387).
+    Not five heights: the panel puts four buttons over the map at each. Seen with Playwright's touch only.
 - [ ] R336 **A played nation that has ended is "Playing #13" in the top bar** (seen at R323; since PLAN 7.176a): Hungary
   played and annexed, the bar reads "Playing #13 · 0 selected". AT: the bar names an ended played nation by its name
   (a spec on the annexed played nation, red before). What its end does to the play (a screen, the watching view) is

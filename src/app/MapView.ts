@@ -142,6 +142,8 @@ const WING_MARK_PX = 14;
 const BOX_SLACK_PX = 6;
 /** How long a finger is held still for its drag to draw the selection box (ms). */
 const LONG_PRESS_MS = 450;
+/** How long after a touch tap's lift its click may come (`ghost`, R335): Chromium sends it within a frame or two. */
+const GHOST_CLICK_MS = 700;
 /** And at least this many CSS px, before the size setting. */
 const ELEMENT_MIN_PX = 5;
 /**
@@ -536,6 +538,23 @@ export class MapView {
       }
       down = [e.clientX, e.clientY];
     });
+    // The click a touch tap sends after its lift goes to whatever stands under the finger by then: the panel the lift
+    // has just opened, its chip, its name or its × (ROADMAP R335). A tap the map acted on is the map's alone: the click
+    // that follows it there, on anything but the map, is dropped. A second tap is a click of its own.
+    let ghost: { x: number; y: number; until: number } | null = null;
+    document.addEventListener(
+      'click',
+      (e) => {
+        const g = ghost;
+        ghost = null;
+        if (!g || e.target === canvas || performance.now() > g.until || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 12) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true,
+    );
+    // A new press is a new tap: a tap sends no second press before its click, so the record is the last tap's no more.
+    document.addEventListener('pointerdown', () => (ghost = null), true);
     canvas.addEventListener('pointerup', (e) => {
       if (e.button !== 0) return;
       const b = this.box;
@@ -554,6 +573,7 @@ export class MapView {
         endBox();
       }
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) {
+        if (e.pointerType === 'touch') ghost = { x: e.clientX, y: e.clientY, until: performance.now() + GHOST_CLICK_MS };
         const r = canvas.getBoundingClientRect();
         const sx = e.clientX - r.left;
         const sy = e.clientY - r.top;
