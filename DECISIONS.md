@@ -983,6 +983,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (at most 1); fought, the higher of that and 0.75 + 0.25 × the share on its fronts. A war of its own in a quiet world is
   still mostly the crisis (the world's 0.3: 0.65); in a world war it is the war (the replay's 1940 to 1944 played as Germany
   or Britain: the war loudest every day). A nation at peace and watching are unchanged.
+- **Addendum (R333, 9 December 2026): sound at once only on a page a press opened.** Critic run 96 (R96-N5): on a
+  direct link `tryEarly` made the audio before any press and Chromium warned ("The AudioContext was not allowed to
+  start", in every page log); it ran after the first press, no sound lost. Measured on HEAD (chromium, six cases):
+  the context runs at once only after the title's start and after a game's Main menu; a direct link, a reload after
+  a press and a link typed in the same tab after a press each made a suspended context and a warning.
+  `navigator.userActivation.hasBeenActive` was true in all six, so it cannot tell them apart. The rule: every press
+  on either page marks the tab (`markPress`, capture phase, before the start's handler leaves the page), and a page
+  tries early only if the mark is there, its navigation is a plain one (not a reload, not the history's) and its
+  referrer is this site; the mark is taken as the page opens (`pressCarried`). Given up: a browser set by its user to
+  let this site sound on a direct link now waits for a press there too (ADR-1221's "at once if the browser lets this
+  page sound"; not measured, the suite is Chromium's). The game's own reboot after a lost WebGL context, started by
+  no press, by `location.reload()` is no longer tried early, and by `location.replace()` is tried as before when a
+  press marked the tab.
 
 ## ADR-1220 · 2026-12-06 · accepted (the user's decision) · R297: music made in code, ambient only, mixed by the world's tension [AoC-DEVIATION lifted in part]
 

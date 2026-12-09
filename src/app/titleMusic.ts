@@ -9,7 +9,7 @@
  * Leaving lets the music go: no note more is given, and the page's end takes what sounds.
  */
 import { loadMusicVolume, loadVolume } from './settings';
-import { Sound } from './sound';
+import { markPress, Sound } from './sound';
 
 /** The controls a key pressed on them clicks: the click is what asks for the audio, as a pointer's does. */
 const CLICKED_BY_KEY = 'button, a, input, select, textarea, summary, [role="radio"], [role="button"]';
@@ -35,6 +35,9 @@ export function startTitleMusic(): TitleMusic {
   const ask = (): void => {
     if (!leaving) sound.unlock();
   };
+  // Every press marked first, the start's too (R333): the game it opens may sound at once (`pressCarried`); the audio
+  // is asked for below, after the control's own handler.
+  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, markPress, { capture: true });
   // In the bubble phase at the window: a control's own handler has run.
   window.addEventListener('click', ask);
   window.addEventListener('keydown', (e) => {

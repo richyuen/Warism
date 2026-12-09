@@ -958,10 +958,15 @@ non-blocking issues are fixed before the release, with no critic run after them 
     Germany's tanks' 46 grey become 128, no other hero's tint is touched. The Maus at 60 m/px shows its hull, turret
     and gun as the T28 does (`docs/evidence/R332/before-maus-60m.png`, `after-maus-60m.png`, `after-t28-60m.png`).
     `heroLooks1938` "R332": its hull 90 or more from its outline (RGB), the T28's tint its own; red on HEAD.
-- [ ] R333 **R96-N5: on a direct link the music's audio context is made before any press, and the console warns**
+- [x] R333 **R96-N5: on a direct link the music's audio context is made before any press, and the console warns**
   ("The AudioContext was not allowed to start", 101 page logs; no sound lost: it runs after the first click). AT: a
   direct link opened with no press logs no such warning; a press starts the music; R298's case (from the title, no
   press in the game) and R321b's green.
+  - Done: a page makes its audio before its own press only when a press on this site opened it (ADR-1221's
+    addendum: a mark of the tab, a plain navigation, a referrer of this site). `music1938` "R333": the title and a
+    game by direct link, a reload and a typed link after a press, and a reload of a game the title opened, warn of
+    nothing and play no note before a press; a press plays. Red on HEAD (six warnings), and red without the referrer
+    clause and without the navigation's. `music1938`, `sound1938`, `soundNews1938`, `soundRender`: 49 green.
 - [ ] R334 **R96-N6: `slowClick` broken in one named setup, as on runs 93 and 94** (`landingInvariants 30041 3517
   120 30041 30,90 1`: t729's click of formation 366 ashore after 15.4 days, its best way 5.9; 1 of 396 named, 0 of
   90 on new seeds; under ADR-914's 5 %). AT: that run reports 0 broken, or the cause recorded and the setup on the

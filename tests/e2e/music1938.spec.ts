@@ -441,3 +441,50 @@ test('music: a desk is not a phone (R298)', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => window.__warsim!.sound.phone)).toBe(false);
 });
+
+// ROADMAP R333 (critic run 96, R96-N5): a direct link made the audio before any press, and the console warned ("The
+// AudioContext was not allowed to start"). Now a page makes it at once only when a press on this site opened it (R298's
+// case above, and the Main menu's); a direct link, a reload or a link typed after a press waits for its own press.
+test('music: a direct link, a reload and a typed link make no audio before a press, and warn of none; a press plays (R333)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const warned: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().includes('AudioContext was not allowed')) warned.push(`${page.url()}: ${m.text().slice(0, 80)}`);
+  });
+  const up = (): Promise<unknown> => page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__title!.sound.musicNotes)).toBe(0);
+  await page.goto('/?scenario=1938');
+  await up();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__warsim!.sound.musicNotes)).toBe(0);
+  // A press in the game: the music plays.
+  await page.mouse.click(5, 300);
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  // Reloaded after that press (the tab marked): no audio before a press again.
+  await page.reload();
+  await up();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__warsim!.sound.musicNotes)).toBe(0);
+  // Pressed again (the tab marked), then a link typed: no referrer, so no audio before a press there either.
+  await page.mouse.click(5, 300);
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  await page.goto('/?scenario=1938&seed=5');
+  await up();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__warsim!.sound.musicNotes)).toBe(0);
+  // A game the title's start opened (its referrer this site), pressed in, then reloaded: a reload waits for a press.
+  await page.goto('/');
+  await page.getByTestId('start-play-go').click();
+  await page.waitForURL(/scenario=/);
+  await up();
+  await page.waitForFunction(() => window.__warsim!.sound.musicNotes > 0, null, { timeout: 10_000 });
+  await page.mouse.click(5, 300);
+  await page.reload();
+  await up();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__warsim!.sound.musicNotes)).toBe(0);
+  expect(warned).toEqual([]);
+});

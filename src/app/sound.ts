@@ -159,6 +159,36 @@ const CLIP_ROOM = 0.39;
 export const CLIP_TOP = CLIP_KNEE + CLIP_ROOM * Math.tanh((2 - CLIP_KNEE) / CLIP_ROOM);
 
 /** The soft clip's curve: its points over −1 to 1 of the shaper's input, which is the signal at half (−2 to 2 of it). */
+/** The tab's mark of a press on this site's pages (R333): set at every press, taken by the next page as it opens. */
+const PRESS_MARK = 'warism.press';
+
+/** A press on this page: the next page this tab opens from here may sound at once (`pressCarried`). */
+export function markPress(): void {
+  try {
+    sessionStorage.setItem(PRESS_MARK, '1');
+  } catch {
+    // no storage: no page sounds before its own press
+  }
+}
+
+/**
+ * Whether this page was opened by a press on a page of this site (ROADMAP R333; critic run 96, R96-N5): marked there
+ * (`markPress`), a plain navigation (not a reload, not the history's), and from this site (its referrer). Only then
+ * does Chromium let a page sound before a press in it (R298: the title's start, a game's Main menu); a direct link, a
+ * reload or a link typed in the same tab after a press does not, and a context made there warns in the console ("The
+ * AudioContext was not allowed to start"). The mark is taken: one press opens one page early.
+ */
+export function pressCarried(): boolean {
+  try {
+    const marked = sessionStorage.getItem(PRESS_MARK) === '1';
+    sessionStorage.removeItem(PRESS_MARK);
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return marked && nav?.type === 'navigate' && document.referrer.startsWith(`${location.origin}/`);
+  } catch {
+    return false;
+  }
+}
+
 export function softClip(points = 4097): Float32Array<ArrayBuffer> {
   const c = new Float32Array(points);
   for (let i = 0; i < points; i++) {
@@ -572,9 +602,12 @@ export class Sound {
   /**
    * As the game opens (R298, the user's): sound at once if the browser lets this page sound without a press here (a press on
    * the title screen of this site counts in Chromium). Held, the audio is let go: a context made in the first press runs at
-   * once, where one held from before resumes a moment after the press, and the press's own sound would be lost.
+   * once, where one held from before resumes a moment after the press, and the press's own sound would be lost. Tried
+   * only on a page a press opened (`pressCarried`, R333).
    */
-  tryEarly(): void {
+  tryEarly(carried = pressCarried()): void {
+    // Not opened by a press here (R333): no context made before this page's own press, and no warning.
+    if (!carried) return;
     this.unlock();
     const bus = this.bus;
     if (!bus || bus.ctx.state === 'running') return;

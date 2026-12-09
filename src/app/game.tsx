@@ -16,7 +16,7 @@ import { importScenarioFile, readStagedScenario } from './scenarioFiles';
 import { saveScreenshot, Settings } from './settings';
 import { screenshotLabel } from './screenshotLabel';
 import { SimClient } from './simClient';
-import { Sound } from './sound';
+import { markPress, Sound } from './sound';
 import { newStrikes, nextAlerts } from '../shared/nukeAlert';
 import { speedPitch, type Heard } from '../shared/sound';
 import { installTestApi } from './testApi';
@@ -406,7 +406,15 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       );
     };
   }
-  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.unlock(), { capture: true });
+  for (const type of ['pointerdown', 'keydown'] as const)
+    window.addEventListener(
+      type,
+      () => {
+        markPress();
+        sound.unlock();
+      },
+      { capture: true },
+    );
   // Tried at once too (R298, the user's): a browser that counts the press that opened this page (the title screen's, on this
   // site) lets it sound now, the music with it; one that does not waits for the first press here, as before.
   sound.tryEarly();

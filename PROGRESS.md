@@ -1164,3 +1164,15 @@
   workers green (after a wait for the moved hero in the view before the camera goes to it: without it 1 of 4 timed
   out). `docs/evidence/R288/b-classic-t*-maus.png`, rewritten by the run, are not committed: that folder's shots are
   stale against HEAD since before this item and are left to the user's tree.
+
+## 2026-12-09 · R333 (R96-N5): no audio before a press on a direct link
+
+- `src/app/sound.ts`: `markPress` and `pressCarried`; `tryEarly` makes the audio only on a page a press opened.
+  `game.tsx` and `titleMusic.ts` mark every press in the capture phase.
+- Measured on HEAD first (a probe spec, not kept): of six cases the context ran at once after the title's start and
+  after Main menu, and was suspended with a warning on a direct link to either page, a reload after a press and a
+  typed link after a press; `navigator.userActivation.hasBeenActive` was true in all six.
+- Spec: `music1938` "R333", red on HEAD (six warnings), red without the referrer clause (the typed link after a press)
+  and without the navigation-type clause (the reload of a game the title opened). By hand: `music1938`,
+  `sound1938`, `soundNews1938`, `soundRender` (chromium and swiftshader): 49 passed. No sound changed: no listening
+  sample.
