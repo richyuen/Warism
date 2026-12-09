@@ -71,9 +71,11 @@ sees first, then the director, then the tests and the gate.
   at that hour, and the news cuts keep their captions (R279); the bar and the measure in an ADR before the code.
   Done 2026-12-09 (ADR-1236): the cuts aim toward the fights, a row near one first, a fight with no caption when
   nothing waits, a taller cut on a desk; worst of three 60 to 95 % (HEAD 36 to 78 %).
-- [ ] R340 **`maxGlide1938` red one run in three or more on the performance cores** (seen at R328): "a sprite starts
+- [x] R340 **`maxGlide1938` red one run in three or more on the performance cores** (seen at R328): "a sprite starts
   where it was drawn" reads 0.034 for a bar of 0.02. AT: its cause found; 20 runs of 20 green pinned to the
   performance cores, the bar unchanged.
+  Done 2026-12-09 (ADR-1237): the test read its clock before the view's; it now reads at the view's arrival. 40 of 40
+  green at 8 workers, each 0.0000.
 - [ ] R341 **`heroes1938` "R14 (phone)" red about one run in eight under load** (seen at R290 and R292d): hero 1473 not
   reached by taps on its counter. AT: its cause found (the trace kept); 24 runs of 24 green at eight pages at once.
 - [ ] R342 **Five browser tests red, or red at times, on `release-2026-11-30`'s code** (run 1 December 2026):

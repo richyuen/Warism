@@ -85,3 +85,12 @@
 - Run by hand on the final code (chromium, swiftshader; directorFights1938 three times), 90 green: director1938,
   directorFights1938, landingClickWait1938, landingMark1938, landingMarkMore1938, landingNeutral1938,
   landingVoyage1938, nationEnded1938, newsForPlayer1938, soundBattle1938, soundRender, starts, timeLapse1938.
+
+## 2026-12-09 · R340: `maxGlide1938` reads where sprites were drawn at the view's own clock (ADR-1237)
+
+- The cause: the test's hook read the clock 0.4 to 2.1 ms before the view took the snapshot as come; at Max a sprite
+  goes up to 0.035 cells in that. Against the view's own instant the start was 0 in 12 of 12 probe runs.
+- The test now reads the sprites before at the view's `maxArrival`, asks the new step to start there (progress 0),
+  and samples until a snapshot can tell the two places apart; the bar is unchanged. `maxGlide1938` 40 of 40 green
+  pinned at 8 workers (each 0.0000); red with `glideFrom` taken out. Seen once under the probe at 12 copies: "frames
+  with the sprites partway" 0.45 (bar 0.5); not in the 80 runs since.

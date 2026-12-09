@@ -43,18 +43,27 @@ test('at Max the units glide between snapshots from where they were drawn, and a
       let matched = 0;
       let moved = 0;
       let newTicks = 0;
+      let stepAt = 0;
       type Snap = { tick: number; elements: { count: number; id: Uint32Array; prevX: Float64Array; prevY: Float64Array } };
       (v as never as { apply: (s: Snap) => void }).apply = function (this: typeof v, s: Snap): void {
         const fresh = s.tick !== v.lastTick;
         // The snapshot's own places an hour before, which the sprites started from until R53p.
         const hour = new Map<number, [number, number]>();
         for (let i = 0; i < s.elements.count; i++) hour.set(s.elements.id[i]!, [s.elements.prevX[i]!, s.elements.prevY[i]!]);
-        const t = v.tickProgress(performance.now());
-        const shown = new Map<number, [number, number]>();
-        for (let i = 0; i < v.elementCount; i++) shown.set(v.elementId[i]!, [v.elementPrevX[i]! + (v.elementX[i]! - v.elementPrevX[i]!) * t, v.elementPrevY[i]! + (v.elementY[i]! - v.elementPrevY[i]!) * t]);
+        // The sprites before, and their step's clock: where they were drawn is read at the instant the view took the
+        // snapshot as come (`maxArrival`), not at this hook's (R340: the view's palette and flags run between, and at
+        // Max a sprite goes 0.035 cells in half a millisecond).
+        const clock = v as never as { snapArrival: number; tickMs: number; maxArrival: number };
+        const [snap0, ms0] = [clock.snapArrival, clock.tickMs];
+        const old = { id: v.elementId.slice(), px: v.elementPrevX.slice(), py: v.elementPrevY.slice(), x: v.elementX.slice(), y: v.elementY.slice() };
         apply.call(this, s);
-        if (!fresh) return;
+        if (!fresh || clock.maxArrival < 0) return;
         newTicks++;
+        // The new step starts at that instant too: no hop when the snapshot comes.
+        stepAt = Math.max(stepAt, v.tickProgress(clock.maxArrival));
+        const t = ms0 > 0 ? Math.max(0, Math.min(1, (clock.maxArrival - snap0) / ms0)) : 1;
+        const shown = new Map<number, [number, number]>();
+        for (let i = 0; i < old.id.length; i++) shown.set(old.id[i]!, [old.px[i]! + (old.x[i]! - old.px[i]!) * t, old.py[i]! + (old.y[i]! - old.py[i]!) * t]);
         for (let i = 0; i < v.elementCount; i++) {
           const p = shown.get(v.elementId[i]!);
           if (!p) continue;
@@ -77,8 +86,10 @@ test('at Max the units glide between snapshots from where they were drawn, and a
           const p = v.tickProgress(performance.now());
           between++;
           if (p > 0 && p < 1) partway++;
-          // Forty frames, or 20 s: a headless run without a GPU draws a few frames a second.
-          if (raf >= 40 || performance.now() - t0 > 20_000) done();
+          // Forty frames, and a snapshot whose places an hour before are not where the sprites were drawn (R340: one
+          // tick on from a step finished, they are the same, and the measure tells nothing); or 20 s: a headless run
+          // without a GPU draws a few frames a second.
+          if ((raf >= 40 && hourOff > 0.02) || performance.now() - t0 > 20_000) done();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -102,16 +113,16 @@ test('at Max the units glide between snapshots from where they were drawn, and a
         pause = { before, after: v.tickProgress(performance.now()), ms: performance.now() - t1 };
       }
       sim.setPaused(true);
-      return { raf, draws, between, partway, newTicks, matched, moved, fromOff, hourOff, pause };
+      return { stepAt, raf, draws, between, partway, newTicks, matched, moved, fromOff, hourOff, pause };
     },
     [id('GER'), id('POL')],
   );
   console.log(`R53p: ${got.draws} draws of ${got.raf} frames; progress partway in ${got.partway} of ${got.between}; ${got.newTicks} snapshots of new ticks, ${got.matched} elements matched, ${got.moved} moving, their start at most ${got.fromOff.toFixed(4)} cells from where drawn (the snapshot's place an hour before: ${got.hourOff.toFixed(4)}); pause ${JSON.stringify(got.pause)}`);
   expect(got.newTicks, 'snapshots of new ticks at Max').toBeGreaterThan(5);
   expect(got.moved, 'elements on their way').toBeGreaterThan(0);
-  // Where each starts is where it was drawn when its snapshot came (to the few ms between the hook's clock and the
-  // view's), and not its place an hour before.
+  // Where each starts is where it was drawn when its snapshot came, and not its place an hour before.
   expect(got.fromOff, 'a sprite starts where it was drawn').toBeLessThan(0.02);
+  expect(got.stepAt, "the new step's progress at the instant its snapshot came").toBe(0);
   expect(got.hourOff, 'the places an hour before are elsewhere').toBeGreaterThan(got.fromOff * 5);
   // Between snapshots the sprites are on their way, and the view draws them there.
   expect(got.partway / got.between, 'frames with the sprites partway').toBeGreaterThan(0.5);

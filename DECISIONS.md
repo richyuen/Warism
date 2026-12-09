@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1237 · 2026-12-09 · accepted · R340: `maxGlide1938` reads where sprites were drawn at the view's own clock
+
+- **Context.** `maxGlide1938` (R53p) read "a sprite starts where it was drawn" as 0.034 for a bar of 0.02 about one
+  run in three on the performance cores. Its hook read the clock before calling the view's `apply`; the view takes
+  the snapshot as come (`arrived`, `maxArrival`) later, after the nations, the palette and the flags. A probe of 12
+  runs at 8 workers: the gap between the hook's clock and the view's was 0.4 to 2.1 ms (the most in each run), the
+  old measure 0 to 0.035 cells, and the start against where the sprites were drawn at the view's own instant 0 in
+  every run.
+- **Decision.** The test reads where the sprites before were drawn at the view's `maxArrival`, by the step's clock
+  before the snapshot (`snapArrival`, `tickMs`), and asks that the new step's progress at that instant be 0 (no hop
+  as it comes). The bar stays 0.02; the view is unchanged. One run in 20 at 8 copies drew 40 frames with every
+  snapshot one tick on from a step finished: the places an hour before were where the sprites were drawn, and the
+  measure could tell nothing ("elsewhere" read 0). The window goes on past 40 frames until a snapshot can tell
+  (more than 0.02 cells), 20 s at most.
+- **Consequences.** 20 of 20 green pinned at 4 workers, then 40 of 40 at 8 on the final spec, each at 0.0000; red
+  (0.02 and over) with `glideFrom` taken out, as R53p's fault was: the bar is what catches it, "elsewhere" now asks
+  only for a measure that can tell. The test reads three of the view's private fields.
+
 ## ADR-1236 · 2026-12-09 · accepted · R339: the director's cuts go toward the fights
 
 - **Context.** The director (R142) cut to the ticker's rows only, each to its place at 1,500 km across. Watched at
