@@ -486,6 +486,21 @@ export function alertRows(world: World, from: number, player: number, nationName
   return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
 }
 
+/**
+ * Nation `nation`'s end (R336b, ADR-1232): the last row of the log that ends it (`END_KINDS`), an annexation or a collapse
+ * before the "destroyed" of its hour; null where the log has none.
+ */
+export function endRow(world: World, nation: number, nationName: (id: number) => string): TickerRow | null {
+  const rows = world.history.rows;
+  const name = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
+  for (let i = rows.length - HISTORY_STRIDE; i >= 0; i -= HISTORY_STRIDE) {
+    if (!END_KINDS.has(rows[i + 1]!) || rows[i + 2] !== nation) continue;
+    if (rows[i + 1] === EventKind.NationEliminated && endedHow(rows, i)) continue;
+    return tickerRowAt(world, i, name, () => '', () => '');
+  }
+  return null;
+}
+
 /** Whether the log's rows from row `from` hold a nuclear strike (PLAN 7.109a: the worker stops its step there). */
 export function struckSince(world: World, from: number): boolean {
   const rows = world.history.rows;

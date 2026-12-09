@@ -38,11 +38,20 @@ sees first, then the director, then the tests and the gate.
   - Done: the bar takes an ended nation's name from the statistics' ended nations, as the map's tooltip does
     (`App.tsx`, `endedName`). `newsForPlayer1938` R323's case: "Playing Hungary · 0 selected" after the annexation
     (HEAD: "Playing #13"), and read every frame from the annexation on, no other text (HEAD red).
-- [ ] R336b **A played nation's end is a screen to choose** (ADR-1232 (b), the user's decision): when the played
+- [x] R336b **A played nation's end is a screen to choose** (ADR-1232 (b), the user's decision): when the played
   nation ends, the game pauses and a screen says so (how it ended, by whom) and offers to watch on or to pick a nation
   among those alive. AT: on the annexed played nation (R336's case) the screen within a second of the end, the game
   paused; Watch on runs the director with no nation played; a nation picked is played, in view, paused; on a desk and
   at 393 × 852 every button on screen and 28 px or more on a phone; a loaded game of an ended nation shows it again.
+  - Done (ADR-1232 addendum): `NationEnded.tsx`, the worker's stop at the end and at a load, `playerEnd`.
+    `nationEnded1938.spec.ts` (7): at 1400 × 800, 393 × 852 and 852 × 393 the game stopped 1 hour after the end (at
+    ×3 and at Max; the page's pause alone, 6,018 hours at Max), the screen 268 to 285 ms after the worker's pause
+    reached the page (at Max in the same frame), "Hungary was annexed by Germany", every choice on top, with three
+    alerts too, 28 px or more on a phone; Settings' Main menu on top while open, the screen back after; Watch on: no
+    nation, the director on, the clock running, the screen not back; a collapse: "Hungary collapsed"; Poland picked:
+    played, its panel, the camera on Warsaw, paused, the bar never Hungary again; a save of the end loaded at Max:
+    the screen, paused within an hour of the save. Shots `docs/evidence/R336b/`. At 852 × 393 three alerts cover
+    its title and line (its choices on top; an alert's × uncovers them).
 - [ ] R337 **A hero tank's shot starts short of its drawn muzzle at T3** (seen at R288b; since ADR-789): `originOf`
   (`src/render/fx/fire.ts`) takes a division's muzzle, so the flash stands on the hero's larger hull. AT: in both looks
   a hero tank's flash within 2 px of its drawn muzzle at T3 (a case in `muzzles1938.spec.ts`, red before).

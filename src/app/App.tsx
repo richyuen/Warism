@@ -27,6 +27,8 @@ import { noticeOld, orderNewsBrief, orderNewsText, staleNotice } from '../ui/ord
 import { DirectorCaption } from '../ui/DirectorCaption';
 import { PlayerAlerts } from '../ui/PlayerAlerts';
 import { FirstCue } from '../ui/FirstCue';
+import { NationEnded } from '../ui/NationEnded';
+import { historyText } from '../ui/historyText';
 import { TopBar } from '../ui/TopBar';
 import type { Hud } from './hud';
 import type { PlayerControl } from './player';
@@ -287,6 +289,29 @@ export function App({
           onShow={(r) => hud.showAlert(r)}
           onPause={() => hud.togglePause()}
           onClose={(r) => (hud.playerAlerts.value = hud.playerAlerts.value.filter((a) => a.row.i !== r.i))}
+        />
+      ) : null}
+      {stats && player && hud.ended.value && !hud.showSettings.value ? (
+        <NationEnded
+          name={endedName(hud.ended.value.nation)}
+          how={hud.ended.value.row ? `${dateText(dateOfTick(hud.startDay, hud.ended.value.row.tick))}: ${historyText(hud.ended.value.row)}` : null}
+          nations={stats.nations.map((n) => ({ id: n.id, name: displayName(n.name) })).sort((a, b) => a.name.localeCompare(b.name))}
+          // Any nation alive, as Take control; on the replay's track a pick ends its wars as Take control says (R336b).
+          endsTrack={stats.trackNext !== undefined}
+          onWatch={() => {
+            // As the title's Watch history (R278): no nation played, the director on, the game running.
+            hud.endChosen();
+            player.release();
+            if (!hud.director.on.peek()) hud.director.toggle(stats.ticker);
+            if (hud.paused.peek()) hud.togglePause();
+          }}
+          onPlay={(id) => {
+            // As the title's Play a nation (R278): taken, gone to, paused.
+            hud.endChosen();
+            player.take(id);
+            hud.onGoToNation(id);
+            if (!hud.paused.peek()) hud.togglePause();
+          }}
         />
       ) : null}
       {stats ? <WarBanners wars={stats.wars} byId={byId} onSelect={(id) => hud.onSelectNation(id)} onWar={(war, nation) => hud.toWar(war, nation)} phone={phone} player={player?.nation.value ?? 0} tick={stats.tick} world={stats.world} peace={stats.peace} /> : null}

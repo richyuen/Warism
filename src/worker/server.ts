@@ -23,7 +23,7 @@ import { Terrain, TERRAIN_IDS } from '../shared/terrain';
 import { wayLine } from '../shared/wayLine';
 import { encodeRuns } from '../shared/mapImport';
 import { playerFronts } from '../sim/ai/frontOrders';
-import { alertRows, directorRows, historyRows, nearestCity, strikeRows, struckSince, tickerNews, tickerRows } from './historyRows';
+import { alertRows, directorRows, endRow, historyRows, nearestCity, strikeRows, struckSince, tickerNews, tickerRows } from './historyRows';
 import { Lives } from './lives';
 import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
@@ -556,6 +556,10 @@ export class SimServer {
         const built = msg.after !== undefined ? this.requireSim().hash() : undefined;
         if (msg.after !== undefined && track) track.afterSeed = msg.after >>> 0;
         this.loaded();
+        // A save of a played nation that has ended (R336b): loaded paused, as the running game stops at the end, and its
+        // screen says so (at Max the page's own pause came 11 hours on).
+        const world = this.requireSim().world;
+        if (world.settings.player !== 0 && world.nations.cols.living[world.settings.player] !== 1) this.paused = true;
         if (up) {
           const s = this.requireSim();
           this.post({ type: 'reply', reqId: msg.reqId, status: { tick: s.tick, hash: s.hash(), upgraded: { fileHash: up.fileHash, added: up.added } } }, []);
@@ -892,7 +896,8 @@ export class SimServer {
     const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
     this.newsFrom = world.history.length;
     const fronts = playerFronts(world);
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...trackNext(world), ...this.peaceOf(world) }, []);
+    const playerDead = world.settings.player !== 0 && dead.some((d) => d.id === world.settings.player);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
   /** `peaceWhy`'s last reading and its key (the world, its day, its edits and the AI switch): asked once a day at most. */
@@ -1665,7 +1670,8 @@ export class SimServer {
   }
 
   /**
-   * Steps `n` ticks; with `atStrike`, stops after a tick that logged a nuclear strike (PLAN
+   * Steps `n` ticks; with `atStrike` (the running game), stops after the tick the played nation ended, paused (R336b), and
+   * after a tick that logged a nuclear strike (PLAN
    * 7.109a): the statistics with its alert go at once, not up to a second later (155 game hours at
    * Max, the critic's run 13), and with the setting on the game pauses on that tick. Returns `n`,
    * or minus the ticks stepped when a strike stopped it.
@@ -1677,7 +1683,18 @@ export class SimServer {
     for (let i = 0; i < n; i++) {
       this.snapshotPrev(sim.world);
       const from = sim.world.history.length;
+      const player = sim.world.settings.player;
+      const alive = player !== 0 && sim.world.nations.cols.living[player] === 1;
       sim.step(1, (w) => this.drainEvents(w));
+      // The played nation's end (ROADMAP R336b, ADR-1232): the game pauses on its tick, and its screen goes at once
+      // (at Max the page's own pause came 6,018 hours late).
+      if (atStrike && alive && sim.world.nations.cols.living[player] !== 1) {
+        this.paused = true;
+        this.statsTick = -1;
+        this.lastStatsMs = -1;
+        this.forceSend = true;
+        return -(i + 1);
+      }
       if (atStrike && struckSince(sim.world, from)) {
         if (this.nukePause) this.paused = true;
         this.statsTick = -1;

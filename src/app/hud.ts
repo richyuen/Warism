@@ -181,6 +181,14 @@ export class Hud {
 
   /** The played nation's alerts on the screen (ROADMAP R281). */
   readonly playerAlerts = signal<readonly PlayerAlert[]>([]);
+  /**
+   * The played nation's end, while the player has not chosen what next (R336b, ADR-1232): its nation and the row that
+   * ended it. Keyed by world and nation: the game pauses once at an end (`endsPaused`), and a choice made (`endChosen`)
+   * is not undone by a statistics message sent before it.
+   */
+  readonly ended = signal<{ key: string; nation: number; row: TickerRow | null } | null>(null);
+  private readonly endsPaused = new Set<string>();
+  private readonly endsChosen = new Set<string>();
   /** An alert's Show: to the player's part of the war it is of, while it lasts; else to its place. */
   showAlert(r: TickerRow): void {
     const s = this.stats.peek();
@@ -318,6 +326,7 @@ export class Hud {
       this.alertsOf = `${m.world}:${m.player}`;
       const next = nextPlayerAlerts(before, m.alerts ?? [], m.player, m.tick, performance.now());
       if (next !== this.playerAlerts.peek()) this.playerAlerts.value = next;
+      this.readEnd(m.player, `${m.world}:${m.player}`, m.dead, m.playerEnd ?? null);
       // A nation that has died is not selected any more (PLAN 2.17e3): its panel is gone, and the
       // legend, the diplomacy colours and the brush were its still. By the statistics that list it
       // dead, not when a Kill is sent: a Kill that is refused keeps its nation and its words.
@@ -879,6 +888,29 @@ export class Hud {
     // The territory brush paints through the drag path (`dragStart`, PLAN 1.44b) and stays
     // active. Its click arrives here only with no nation selected: nothing to paint for.
     return true;
+  }
+
+  /** The played nation's end from a statistics message (`ended`): shown, and the game paused the first time. */
+  private readEnd(player: number, key: string, dead: readonly { id: number }[], row: TickerRow | null): void {
+    const over = player !== 0 && dead.some((d) => d.id === player) && !this.endsChosen.has(key);
+    if (!over) {
+      if (this.ended.peek() !== null) this.ended.value = null;
+      return;
+    }
+    const was = this.ended.peek();
+    if (!was || was.key !== key || was.row?.i !== row?.i) this.ended.value = { key, nation: player, row };
+    if (!this.endsPaused.has(key)) {
+      this.endsPaused.add(key);
+      if (!this.paused.peek()) this.togglePause();
+    }
+  }
+
+  /** The player chose what next at its nation's end (`ended`): the screen goes, and does not come back for that end. */
+  endChosen(): void {
+    const e = this.ended.peek();
+    if (!e) return;
+    this.endsChosen.add(e.key);
+    this.ended.value = null;
   }
 
   togglePause(): void {

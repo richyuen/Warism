@@ -739,6 +739,64 @@ textarea,
      alerts stay above it. */
   z-index: 4;
 }
+/* The played nation's end (ROADMAP R336b, ADR-1232): in the middle of the view, above the panels, the nation's menu and
+   the tooltip; the alerts and the map modes' menu stay above it. */
+#ui > .nation-ended {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(24rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  background: rgba(20, 24, 32, 0.95);
+  border: 1px solid rgba(214, 178, 94, 0.8);
+  border-radius: 0.5rem;
+  color: #f1e6d2;
+  z-index: 7;
+}
+.nation-ended-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+}
+.nation-ended-how,
+.nation-ended-ask {
+  margin: 0.3rem 0;
+  font-size: 0.9rem;
+}
+.nation-ended-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.nation-ended-play {
+  display: flex;
+  gap: 0.4rem;
+  flex: 1 1 12rem;
+}
+.nation-ended-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: max(2rem, 28px);
+  font: inherit;
+}
+.nation-ended-btn {
+  min-height: max(2rem, 28px);
+  padding: 0.25rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+  background: rgba(233, 196, 106, 0.35);
+  color: #fff3c4;
+  border: 1px solid rgba(214, 178, 94, 0.7);
+  border-radius: 0.3rem;
+}
+.nation-ended-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .first-cue ul {
   margin: 0 0 0.5rem;
   padding-left: 1.1rem;

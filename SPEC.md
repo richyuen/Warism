@@ -2330,6 +2330,14 @@ builds).
   collapsed or destroyed, of the nation itself alone and told once (an annexation and a collapse are followed in the
   log by "destroyed" in the same hour); Show goes to the capital its columns hold after the end (where it stood;
   after a collapse the columns have moved it within its land), and the cue is the bell.
+  And a screen to choose (R336b, ADR-1232, the user's decision; `src/ui/NationEnded.tsx`): the running game stops on the
+  tick the played nation ends (the worker's own pause, as at a nuclear strike), and while it stays played and ended
+  (`nationStats.playerEnd`, its end's row from the log, `endRow`; again after a load) the screen says "X has ended",
+  the end's date and line, and offers Watch on (no nation played, the director on, the game running) or a nation alive
+  to play (taken, gone to, paused; on the replay's track with Take control's note that it ends its wars). A save of an
+  ended played nation loads paused. No ×; above the panels, the menu and the tooltip, under the alerts; it steps aside
+  while Settings is open (its Main menu). Space and the bars work under it; a choice made is not undone by a message
+  sent before it (keyed by world and nation).
 - **Keys:** arrows or WASD pan; E, =, numpad + zoom in, Q, −, numpad − out; space pauses, `.` and `,`
   change speed (kept, `warsim.speedLevel`, `warsim.paused`); 1–9 and 0 pick map modes; Escape closes the
   menu, the diplomacy toggle, placing, the selection, then the nearest panel; Ctrl+A selects the played

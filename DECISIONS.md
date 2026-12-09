@@ -28,3 +28,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
   game plays on with the alert; (b) a screen that says so and offers to watch or to pick a nation; (c) the watching
   view at once. Not drafted; nothing changes until decided.
 - **Decided (the user, the same day): (b), a screen to choose.** R336b.
+- **Addendum (R336b, built).** The worker stops the running game on the tick the played nation ends, as at a nuclear
+  strike: the page's own pause came 6,018 game hours late at Max, 1 hour after. The screen follows the statistics
+  (`playerEnd`): it shows while the played nation is ended and no choice was made for that world and nation, so a
+  load shows it again, and the worker loads such a save paused (at Max it ran 11 hours on). Its line is the end's row
+  of the log ("Hungary collapsed" names no one); with none, "Its end is not in the record". Watch on goes as the
+  title's Watch history, a pick as its Play a nation, any nation alive as Take control (on the replay's track with
+  its note). No × and no key of its own: Escape and Space do what they did; the alerts (three at most) and the map
+  modes' menu stand above it; it steps aside while Settings is open, so its Main menu is reachable. A desk,
+  393 × 852 and 852 × 393 (`nationEnded1938.spec.ts`).

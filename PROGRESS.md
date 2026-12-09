@@ -32,3 +32,19 @@
   with the bar read every frame from the annexation (one text seen).
 - Run by hand (chromium, swiftshader), 51 green: barNarrow1938, capitalLinks1938, forceWar1938, newsForPlayer1938,
   phoneLayout1938, player1938, playerActions1938, reviewBatch1938, ticker1938.
+
+## 2026-12-09 · R336b: a played nation's end is a screen to choose (ADR-1232 addendum)
+
+- The screen (`NationEnded.tsx`) follows the statistics' `playerEnd` (the end's row, `endRow`), shown while the played
+  nation is ended and no choice was made for that world and nation; Watch on and a pick go as the title's starts.
+- Timing swept: the page's pause alone came 6 hours late at ×3 and 6,018 at Max; the worker now stops the running
+  game on the end's tick, as at a nuclear strike: 1 hour at both, the screen within 285 ms of the stop. A save of the
+  end loaded at Max ran 11 hours on: the worker loads it paused. The screen steps aside under Settings (its Main
+  menu was covered at two sizes).
+- `nationEnded1938.spec.ts` (new, 7) green; with it, by hand on chromium and swiftshader on the final code, 125 green:
+  arrowsHeld1938h, barNarrow1938, burning1938, canvasOpaque1938, capitalLinks1938, fightSeen1938, flagsClear1938,
+  forceWar1938, formationFight1938, frontOrders1938, heroes1938, longStep1938, newsForPlayer1938, phoneLayout1938,
+  planesClose1938, player1938, playerActions1938, reviewBatch1938, soundRender, soundUi1938, ticker1938, toBattle1938,
+  trackView1938h, settings1938. Shots in `docs/evidence/R336b/` (three alerts over it at the phone's two sizes too).
+- Left as it is: at 852 × 393 three alerts cover the screen's title and line (its choices stay on top); an alert's ×
+  uncovers it. One alert, the end's own, covers only its top edge.
