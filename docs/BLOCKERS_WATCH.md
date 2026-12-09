@@ -2,6 +2,17 @@
 
 Suspicions and intermittent reds not worth an open entry; searched, not read (ADR-918). An entry that becomes a problem moves to `BLOCKERS.md`'s open entries.
 
+- **2026-12-09: `landingInvariants 30041 3517 120 30041 30,90 1`, `slowClick` 1 broken** (R334; critic runs 93, 94,
+  96, the same line each: t729's click of 364, 365, 366 ashore after 15.4 days, its best way 5.9). The cause: the click
+  joined 366 (at 1808.8, 389.5) to the landing gathering at Tokyo, where 364 stood, though 366's own way through
+  Hamamatsu was 5.9 days. 364 and 365 were ordered elsewhere at t763; the landing kept its port, and 366 walked on
+  to Tokyo over hills and mountains: 250 hours, which the march estimates (`bestWayHours`, `farVoyage`) reckon by
+  distance as 171. At the port t979, ashore t1099 (its landing due t871). No rule re-picks a gathering landing's
+  port when the division it gathered for leaves. With orders only in the first 31 days (no t763 click) the setup
+  is 0 broken. 1 of 396 named, 0 of 90 on new seeds, under ADR-914's 5 %. Back to BLOCKERS, as a rule to decide
+  (a landing re-picks its port when its divisions change, or the march estimate reckons the ground), if a second
+  setup or a fresh seed breaks so.
+
 - **2026-11-17: `nukeAlertTwo1938` "at Max with the pause off"** red in a whole browser run twice (R137's gate, the
   release's check:review), green alone each time. Back to BLOCKERS if it is red alone.
 

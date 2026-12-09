@@ -967,10 +967,14 @@ non-blocking issues are fixed before the release, with no critic run after them 
     game by direct link, a reload and a typed link after a press, and a reload of a game the title opened, warn of
     nothing and play no note before a press; a press plays. Red on HEAD (six warnings), and red without the referrer
     clause and without the navigation's. `music1938`, `sound1938`, `soundNews1938`, `soundRender`: 49 green.
-- [ ] R334 **R96-N6: `slowClick` broken in one named setup, as on runs 93 and 94** (`landingInvariants 30041 3517
+- [x] R334 **R96-N6: `slowClick` broken in one named setup, as on runs 93 and 94** (`landingInvariants 30041 3517
   120 30041 30,90 1`: t729's click of formation 366 ashore after 15.4 days, its best way 5.9; 1 of 396 named, 0 of
   90 on new seeds; under ADR-914's 5 %). AT: that run reports 0 broken, or the cause recorded and the setup on the
   watch list with why.
+  - Done, the cause recorded and the setup on the watch list (`docs/BLOCKERS_WATCH.md`, 2026-12-09): 366 was joined
+    to the landing at Tokyo, where 364 stood; 364 was ordered away at t763, the landing kept its port, and 366
+    walked 250 hours there over hills (the estimates reckon 171 by distance). No rule re-picks a gathering landing's
+    port; with no orders after day 31 the setup is 0 broken. No rule changed before the tag (no critic run follows).
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -1176,3 +1176,13 @@
   and without the navigation-type clause (the reload of a game the title opened). By hand: `music1938`,
   `sound1938`, `soundNews1938`, `soundRender` (chromium and swiftshader): 49 passed. No sound changed: no listening
   sample.
+
+## 2026-12-09 · R334 (R96-N6): `slowClick` on 30041/3517, the cause recorded, on the watch list
+
+- Reproduced on HEAD (1 broken, the critic's line), and the same line on runs 93 and 94's logs.
+- Traced (a probe, not kept): t729's click of 364 (at Tokyo, 6.6 days), 365 (7.7) and 366 (at 1808.8, 389.5, its
+  own port Hamamatsu, 5.9) made one landing at Tokyo for 364 and 366. At t763 364 and 365 were ordered elsewhere;
+  the landing kept Tokyo, and 366 marched there 250 hours over hills and mountains against the estimate's 171 by
+  distance; ready t979, ashore t1099, due t871.
+- With orders only in the first 31 days (no t763 click) the setup is 0 broken. No rule re-picks a gathering landing's
+  port: the AT's second branch, the setup on `docs/BLOCKERS_WATCH.md` with why and what would bring it back.
