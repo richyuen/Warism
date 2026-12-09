@@ -1032,3 +1032,34 @@
 - By hand, started pinned: the eight sound specs, 62 of 62 in 5.9 min; their 185 printed figures of `soundRender`
   compared with R326's gate run: none moved.
 - The gate, started pinned: green (the related unit tests 66 of 66, the build, `soundRender` 28 of 28 in 4.5 min).
+
+## 2026-12-08 · R328: the gate pins its browser runs to the performance cores
+
+- Read first: `tools/headless/affinity.ts` (a sim's pin: its own process by PowerShell, and its priority), what Node
+  reports (24 of one model), what Windows reports (a core's efficiency class: 8 of class 1, 8 of class 0).
+- `tools/gate/cores.ts` (new): `parseCores`, `performanceMask`, `readCores`, `onPerformanceCores` over a `Pinning`
+  (the machine's, or a test's). `tools/gate/review.ts`: the Playwright run inside it. `tests/unit/gateCores.test.ts`.
+- Tried by hand: the mask inside a stage 0xffff, before and after 0xffffff, the question 0.5 s.
+- The whole browser suite through `e2eRedTwice(e2eRuns([]))` from the session's shell, one at a time, the load by
+  core sampled each minute:
+  - pinned by the gate: 683 passed, 2 failed in 17.9 min (`maxGlide1938`, red again alone; `relationsTap1938`'s
+    empty graph, green alone); 19.6 min with the reruns and the perf specs.
+  - `GATE_PIN=off`: the efficiency cores 120 to 124 % busy, the performance cores 8 to 17 %: 673 passed, 12 failed
+    in 36.9 min; the reruns alone were stopped by hand in the seventh file (each on the efficiency cores).
+  - `GATE_PIN=off` under `start /affinity FFFF`: the performance cores 67 to 146 %, the others 8 to 25 %: 685 passed
+    in 18.0 min, none red.
+- `maxGlide1938` alone at one worker, first runs: pinned by the gate red 4 of 4, then six in turn with the hand's
+  arm 3 of 6 (7 of 10); pinned by hand 1 of 3, then 2 of 6 (3 of 9); not pinned green twice (13.4 s). The two
+  arms are not told apart by these counts (the advisor's point; in turn they are alike). On the Found list.
+- The eight sound specs under `start /high` with no mask: the efficiency cores 122 to 124 %, 10.0 min, 1 failed.
+- After those runs, the probe (pinning always would take a third of the processors on a day Windows schedules the
+  session as it should): `probeShare`, `pinMask`, `askMachine`; three readings each way: 0.002, 0.000, 0.000 from
+  the session's shell; 1.000 thrice under `start /affinity FFFF`; 0.000 thrice under `FF0000`; 0.7 to 1.0 s.
+  One browser run through the gate's path after it: pinned, as before.
+- Mutations of `cores.ts`, each red in `gateCores.test.ts`: the mask not put back (2 cases), the probe ignored (1),
+  the lowest class taken (2), a set where there is no mask (1), the mask never set (3).
+- `gateReview.test.ts`, `gate.test.ts`, `gateCores.test.ts`: 43 of 43.
+- A script's escapes were mangled twice more (a regex and a test's title, through a heredoc): repaired by hand,
+  the files read back.
+- The gate, from the session's shell and not pinned by hand: green (the related unit tests 55 of 55 in 4 files, no
+  spec changed); `gateReview.test.ts`'s browser fixture ran its four runs on the pinned path (the gate's line each).

@@ -135,6 +135,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
      gain times its curve's end is 1): the render case reads peaks only, and a gain a hundredth off would have
      passed it inside R316's 0.2 dB.
 
+- **Addendum (R328, 8 December 2026): the gate pins its browser runs to the performance cores.**
+  1. *How the machine is told: Windows is asked.* `GetLogicalProcessorInformationEx` gives each core an efficiency
+     class; this machine's sixteen read eight of class 1 with two threads each (0xffff) and eight of class 0. Node
+     says nothing of it (24 processors of one model and speed). Asked through PowerShell, once a run, half a
+     second. Not a mask written in a file or a variable: it would be this machine's and wrong on the next.
+  2. *What is pinned and how.* The gate's own process, for the length of a Playwright run, by its affinity mask;
+     the runner, the server and the browsers inherit it. No `start /affinity` around the command: the command
+     and the way its exit code comes back are as they were. The mask is put back after, so the unit stages run
+     as before. Priority is not touched: the eight sound specs at high priority with no mask stayed on the
+     efficiency cores (10.0 min, one red; 5.9 min pinned).
+  3. *Where nothing is pinned.* Cores of one class, any system but Windows (CI among them), more than one
+     processor group, PowerShell not answering, the mask not readable or not settable, or `GATE_PIN=off`. A gate
+     already started on the performance cores is left as it is.
+     *And on a day Windows gives the session every core.* Pinned, eight pages have sixteen threads for the 24 they
+     would have, and the suite's 9 min might be 18. So the gate looks first: with the question a probe runs, eight
+     busy threads for 0.4 s, each noting the logical processor it is on, and the gate pins only when under half of
+     that work was on the performance cores (`KEPT_OFF`). It read 0.000 to 0.002 from the session's shell that
+     evening, 1.000 started on the performance cores, 0.000 started on the others. A day of the first kind was
+     not there to be seen: that the probe reads it right is reasoned, not measured, and wrong it would pin as
+     before this point. The question and the probe together take 0.9 s a run.
+  4. *The bar's last clause: proposed, the user's decision.* The item asked that the gate from the session's shell
+     take "its usual time". Measured the same evening, the whole suite: 36.9 min not pinned, 17.9 pinned by the
+     gate, 18.0 pinned by hand. So the gate does what pinning by hand did for the time (of the reds its run had two
+     and the hand's none: `maxGlide1938`'s flake, on the Found list, and one green alone), and that is half, not the 9
+     min of a day when Windows gives the session all 24 processors: sixteen threads carry eight pages, their
+     sims and the GPU's process. More is not the gate's to take: where Windows puts a background session is a
+     setting of the system or of the app's window, the user's. Proposed: the bar read as "what a hand-pinned run
+     takes"; the other way is the user's (the app in front during a gate, or a power setting).
+  5. *Unit runs and sims are not pinned by this.* The item was the browser stage; a sim has `--affinity`.
+
 ## ADR-1227 · 2026-12-08 · accepted · `cityNames1938`'s watch of the T0 names runs 600 ticks at the least
 
 - **Context.** A spec that watches a running game counts the view's frames and the game's ticks, not seconds (ADR-1156):

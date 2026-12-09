@@ -38,7 +38,9 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     browser test that did not run are red in their run too (ADR-1159), and so is the file of an error vitest caught
     outside the tests (an unhandled rejection; with no file named, the run: ADR-1160).
   - The browser suite draws on the GPU on Windows at 8 workers (`tools/gate/render.ts`, ADR-1029; the whole
-    suite about 9 min); `E2E_RENDER=software` keeps SwiftShader. A test whose measure is SwiftShader's
+    suite about 9 min; 18 when Windows keeps the session off the performance cores, which the gate sees and pins its
+    browser runs to: `tools/gate/cores.ts`, R328, `GATE_PIN=off` for none); `E2E_RENDER=software` keeps
+    SwiftShader. A test whose measure is SwiftShader's
     picture is tagged `@swiftshader` (its own project); the perf specs stay on SwiftShader.
   - Run the whole unit suite by hand (`npm test`) when in doubt that the import graph covers a change.
   - Run the specs of what you touch by hand (`npx playwright test <file> --project=chromium

@@ -22,6 +22,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { onPerformanceCores } from './cores';
 import { GPU, SUITE } from './render';
 import { ERRORS_ENV, type RunError } from './vitestErrors';
 
@@ -299,7 +300,8 @@ function playwright(args: string, stage: string, at: RunAt = {}): string[] | nul
   const out = at.out ?? path.join(DIR, 'playwright.json');
   mkdirSync(path.dirname(out), { recursive: true });
   rmSync(out, { force: true });
-  const ok = run(`npx playwright test ${at.config === undefined ? '' : `${at.config} `}${args} --reporter=line,json`, { PLAYWRIGHT_JSON_OUTPUT_NAME: out }, at.quiet);
+  // On the performance cores where the machine has both kinds (R328, `cores.ts`); the command is the same.
+  const ok = onPerformanceCores(() => run(`npx playwright test ${at.config === undefined ? '' : `${at.config} `}${args} --reporter=line,json`, { PLAYWRIGHT_JSON_OUTPUT_NAME: out }, at.quiet));
   const r = readJson<Parameters<typeof playwrightRed>[0]>(out);
   return r === null ? null : runRed(playwrightRed(r, at.dir), ok, stage);
 }

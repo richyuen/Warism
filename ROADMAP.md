@@ -869,7 +869,7 @@ of `soundRender`'s figures, R326 measured after them.
     are R326's to the digit, R316's record with them; `sound.test.ts` holds the bound's gain times its curve's end
     to 1, its curve straight, the clip oversampled and the bound not (red with the gain a hundredth off). R294's comment says what holds the peak. No sample: no
     sound changed. By hand: the eight sound specs, 62 of 62; `sound.test.ts` and `music.test.ts` 54 of 54.
-- [ ] R328 **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's
+- [x] R328 **The browser suite crawls when Windows keeps background work on the efficiency cores** (seen at R316's
   gate, 8 December 2026; the machine, not the game: a player sees nothing): every process started from the session's
   shell ran on the eight efficiency cores alone that day, the sixteen performance threads idle. The test pages keep
   their 59 frames a second there and the sims' workers get what is left: four pages at once run the game at a
@@ -881,6 +881,24 @@ of `soundRender`'s figures, R326 measured after them.
   on a machine with both kinds of core the browser stage is started on the performance cores, and anywhere else as
   before (no pinning, the command unchanged); the gate run unpinned from the session's shell takes its usual time. An
   ADR: how the machine is told.
+  - Done: the gate's Playwright runs go through `onPerformanceCores` (`tools/gate/cores.ts`): Windows is asked for
+    each core's efficiency class and a probe is run (eight busy threads for 0.4 s, each noting its processor);
+    with two classes and under half the probe on the higher, the gate's process is confined to that class's
+    logical processors for the run, what it starts inherits that, and its own mask is put back after. Anywhere
+    else (cores of one class, the probe on the performance cores, not Windows, no answer, `GATE_PIN=off`) nothing
+    is asked of the process and the command is the same. The probe read 0.000 to 0.002 from the session's shell
+    that evening and 1.000 started on the performance cores. `gateCores.test.ts` (6, red under five mutations:
+    this machine's sixteen cores give 0xffff; one class, none, two groups give none; the probe's share decides;
+    pinned, run, put back, also when the stage throws; run as it is where there is no mask or it cannot be read or
+    set; and on this machine a process the stage starts reports 0xffff, a failing stage's exit code 3 comes back,
+    the gate's mask as before). The whole browser suite through the gate's stage, three times from the session's
+    shell on 8 December, Windows keeping the session on the efficiency cores that evening (they read 124 % busy,
+    the performance cores 14 %): not pinned 36.9 min with 12 tests red in the run; pinned by the gate 17.9 min
+    with 2 (one green alone, one `maxGlide1938`'s flake, on the list below); pinned by hand as before this item
+    18.0 min with none. **The bar's last clause is half met, and put to the user** (ADR-1228's addendum): the gate
+    now takes what a hand-pinned run takes, 18 min, not the 9 of a day Windows gives the session every core;
+    higher priority with no pinning did not move the work off the efficiency cores. `gateReview.test.ts`'s browser
+    fixture (red tests through the pinned stage) and `gate.test.ts` green.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -890,6 +908,13 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228).
 
+- **`maxGlide1938` is red one run in three or more on the performance cores** (seen at R328, 8 December 2026; a
+  test's flake, a player sees nothing): "a sprite starts where it was drawn" reads 0.034 for a bar of 0.02, alone
+  at one worker, pinned by the gate or by hand (first runs red 7 of 10 and 3 of 9; six each in turn, 3 and 2);
+  twice green not pinned, on the efficiency cores, in 13.4 s for 9.4. Red twice in one whole-suite run of three
+  that evening, the gate's own; green in the hand-pinned one. Whether the gate's pinning makes it redder than a
+  hand's these counts do not tell. The cause was not looked for: the faster page may draw a frame between the
+  snapshot and the reading. Cost as guessed: an hour or two.
 - **A played nation that has ended is "Playing #13" in the top bar** (seen at R323, 8 December 2026; since the label,
   PLAN 7.176a, in every release since): Hungary played and annexed, the bar's "Playing Hungary · 0 selected" turns to
   "Playing #13 · 0 selected", the nation's number for its name, and the game plays on with nothing said but the
