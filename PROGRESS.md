@@ -1150,3 +1150,17 @@
 - By hand: `corridorTooltip1938`, `phoneTaps1938`, `mapTooltip1938`, `timeLapse1938`, `landingMarkMore1938`
   (chromium and swiftshader): green.
 - Found: a tap that opens a panel also clicks what the panel puts under the finger (ROADMAP's found list).
+
+## 2026-12-09 · R332 (R96-N4): the classic Maus at 60 m/px reads as a tank
+
+- `src/render/units/heroTint.ts` (new): `heroTopTint`, a tint's brightest channel lifted toward white to 0.5;
+  `MapView.heroTops` draws the pictures from above in it. Only Germany's tanks are touched (46 grey to 128).
+- A floor in luma was tried first: at 0.33 the Maus stayed dark (`after` shot of the first try not kept), and at the
+  0.5 it needed it lifted every hero tank's tint; brightness leaves the hued tints alone.
+- Spec: `heroLooks1938` "R332" (Maus and T28 off their cities, 60 m/px): the hull's colour by the rule, the T28's its
+  own, the hull 90 or more from its outline; red on HEAD (the hull 41 grey). R288b now derives the hull's colour from
+  the nation's own tint through the rule. Shots in `docs/evidence/R332/`.
+- By hand: `heroLooks1938` (chromium; its tests are not `@swiftshader`): 5 passed; "R332" eight times at four
+  workers green (after a wait for the moved hero in the view before the camera goes to it: without it 1 of 4 timed
+  out). `docs/evidence/R288/b-classic-t*-maus.png`, rewritten by the run, are not committed: that folder's shots are
+  stale against HEAD since before this item and are left to the user's tree.

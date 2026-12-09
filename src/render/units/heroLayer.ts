@@ -7,13 +7,15 @@
  * above the cut (`SIDE_CUT` under the ball's middle) is drawn before the balls and the rest after them, so the ball
  * sits in its turret or hull as a ship's ball sits in its hull prop.
  *
- * From above (R288b), the classic look: the picture turned to its hero's facing in its nation's tint, in place of the
+ * From above (R288b), the classic look: the picture turned to its hero's facing in its nation's tint (no darker than
+ * `heroTopTint`'s floor, R332), in place of the
  * hero's sprite (which the sprite program leaves out, `HeroPass.others`), its main turret a second quad about its ring.
  */
 import * as twgl from 'twgl.js';
 import { HERO_KINDS, heroSideCanvas, heroTopCanvas, SIDE_BALL_R, SIDE_CUT, SIDE_H, SIDE_PX, SIDE_W, sideAnchor, TOP_H, TOP_PX, TOP_W, topRing } from './heroArt';
 import { ATLAS_FRAME } from './atlas';
 import { BALL_R } from './ballShader';
+export { HERO_TOP_BRIGHT, heroTopTint } from './heroTint';
 
 /** A hero's picture in a frame. */
 export interface HeroSprite {
@@ -69,7 +71,7 @@ export interface HeroTop {
   /** Its facing, and where its main turret points, radians (+x east, y down). */
   facing: number;
   aim: number;
-  /** Its nation's tint, 0–1, and its opacity. */
+  /** Its nation's tint through `heroTopTint` (R332), 0–1, and its opacity. */
   tint: readonly [number, number, number];
   alpha: number;
   formation: number;

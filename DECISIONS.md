@@ -1190,6 +1190,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **PLAN 7.184b2's test** measured a hero's ball against its kind's by the lesser side of each one's box, the same prop on both. The
   hero's has none now, so both are measured by their ball's diameter, the cover across its middle (1.9 to 2.1, as before; the measure
   reads 2 on the code before as well), the hero's drawn without its picture and found a disc; the picture is `heroLooks1938.spec.ts`'s.
+- **Addendum (R332, 9 December 2026): "in its nation's tint" is "no darker than a brightness of 0.5".** Critic
+  run 96 (R96-N4): the Maus at 60 m/px was a dark blob, Germany's land tint (46 of 255 each channel) against the
+  picture's near-black outline and tracks. A picture from above is drawn in its nation's tint with its brightest
+  channel lifted toward white to HERO_TOP_BRIGHT (0.5) where it is lower (`heroTint.ts`). Of the seven nations with
+  heroes only Germany's tanks are touched (their 46 become 128): the other tints' brightest channels are 0.6 or
+  more (the T28's 49, 89, 166; the T-42's 178, 36, 36; Germany's ships' 204). Brightness, not lightness: the T28
+  (luma 0.34) reads by its hue; a floor in luma at the Maus's need would have lifted every tank. R288b's test
+  compares the hull with the nation's own tint through the rule. The Maus is now lighter than the German tanks'
+  sprites beside it (their tint is 46): the hero stands out of its kind's, as its picture already does. At 60 and
+  150 m/px the ground under it is the terrain's, not Germany's grey.
 
 ## ADR-1214 · 2026-12-04 · accepted · R287: countryballs on the title (the user's pick)
 

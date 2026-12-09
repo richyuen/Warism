@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { COUNTER_STRIPE } from '../../src/render/units/counters';
+import { HERO_TOP_BRIGHT, heroTopTint } from '../../src/render/units/heroTint';
 
 // ROADMAP R288 (the user's request, 4 December 2026): a hero looks like the vehicle it is named for, in the
 // countryball look too, where its nation's ball is the vehicle's crew; still larger than a division's units.
@@ -280,6 +281,8 @@ interface SeenTop {
   /** The colour drawn at a point of its hull that the tint colours whole, and the tint. */
   fill: number[] | null;
   tint: number[];
+  /** Its nation's own tint, 0–255, as the sprites have it (before the pictures' rule). */
+  own: number[];
   /** Opaque pixels the sprite program alone draws of its instances: as the view draws them (the heroes left out), and with all. */
   spriteOut: number;
   spriteAll: number;
@@ -287,7 +290,7 @@ interface SeenTop {
 
 /** Hero `id` drawn alone in the classic look; with `facing` its instance turned to it first; with `aimAt` a shot of its gun toward that angle. */
 async function seeHeroTop(page: Page, id: number, opts: { facing?: number; aimAt?: number } = {}): Promise<SeenTop> {
-  return page.evaluate(({ id, facing, aimAt }) => {
+  const seen = await page.evaluate(({ id, facing, aimAt }) => {
     const v = window.__warsim!.view!;
     interface Proxies {
       data: Float32Array;
@@ -403,10 +406,13 @@ async function seeHeroTop(page: Page, id: number, opts: { facing?: number; aimAt
       }
     }
     return {
-      drawn: x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1], count, x: W / 2 + top.x, y: H / 2 + top.y, half, facing: top.facing, aim: top.aim, kind: top.kind, fill,
-      tint: [top.tint[0] * 255 * top.alpha, top.tint[1] * 255 * top.alpha, top.tint[2] * 255 * top.alpha], spriteOut, spriteAll,
+      drawn: (x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1]) as SeenTop['drawn'], count, x: W / 2 + top.x, y: H / 2 + top.y, half, facing: top.facing, aim: top.aim, kind: top.kind, fill,
+      own: [0, 1, 2].map((c) => layers['elementProxies']!.colors[index * 4 + c]! / 255) as [number, number, number], alpha: top.alpha, spriteOut, spriteAll,
     };
   }, { id, facing: opts.facing, aimAt: opts.aimAt });
+  // Its nation's own tint through the pictures' rule (its brightest channel no less than HERO_TOP_BRIGHT, R332), as the hull should be drawn.
+  const { own, alpha, ...rest } = seen;
+  return { ...rest, own: own.map((c) => c * 255), tint: heroTopTint(own).map((c) => c * 255 * alpha) };
 }
 
 test('R288b: in the classic look each hero is its own vehicle from above, in its nation’s tint, in place of its kind’s sprite', async ({ page }) => {
@@ -683,3 +689,53 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
     writeFileSync(path.join(EVIDENCE, `c-${label}-sizes.txt`), `${lines.join('\n')}\n`);
   });
 }
+
+// ROADMAP R332 (critic run 96, R96-N4): the classic look's Maus at 60 m/px was a dark blob: its hull in Germany's tint
+// (46 of 255 each channel) against its near-black outline and tracks, its turret and gun lost. The pictures from above
+// are drawn with the brightest channel no less than HERO_TOP_BRIGHT; the T28's blue as before. Shots with R332_SHOT=before on the code before.
+test('R332: the classic Maus at 60 m/px reads as a tank: its hull lighter than its outline, the T28 as it was', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openWithHeroes(page, 'classic');
+  const out = path.resolve('docs/evidence/R332');
+  mkdirSync(out, { recursive: true });
+  const phase = process.env['R332_SHOT'] ?? 'after';
+  for (const name of ['Maus', 'T28']) {
+    // Out of its city (Berlin's name lay over the Maus), onto open ground 8 cells south.
+    const moved = await page.evaluate(async (name) => {
+      const v = window.__warsim!.view!;
+      const id = v.heroFormations().find((f) => v.formationTitle(f)?.name === name) ?? 0;
+      const [x, y] = v.formationPos(id)!;
+      window.__warsim!.sim.command({ kind: 'godMove', ids: [id], x: x + 0.5, y: y + 8.5 });
+      await window.__warsim!.sim.step(1);
+      return { id, y };
+    }, name);
+    // The view has it where it went before the camera goes to it (else to where it was, and it out of the view).
+    await page.waitForFunction(({ id, y }) => (window.__warsim!.view!.formationPos(id)?.[1] ?? y) > y + 4, moved, { timeout: 30_000 });
+    const id = await lookAtHero(page, name, 60, 2);
+    const s = await seeHeroTop(page, id);
+    await page.screenshot({ path: path.join(out, `${phase}-${name.toLowerCase()}-60m.png`), clip: { x: s.x - 40, y: s.y - 25, width: 80, height: 50 } });
+    expect(s.drawn, `${name}: drawn`).not.toBeNull();
+    expect(s.fill, `${name}: a point of its hull`).not.toBeNull();
+    // Its hull in its nation's tint through the rule: within 24 at this size, the hull's fill a few px between outlines
+    // (R288b's 14 is at 150 m/px).
+    for (let i = 0; i < 3; i++) expect(Math.abs(s.fill![i]! - s.tint[i]!), `${name}: its hull ${s.fill}, its tint ${s.tint}`).toBeLessThanOrEqual(24);
+    // A tint above the rule's floor is its own (the T28's); below it, lifted to it (the Maus's).
+    const top = (c: readonly number[]): number => Math.max(c[0]!, c[1]!, c[2]!);
+    if (top(s.own) >= HERO_TOP_BRIGHT * 255) expect(s.tint.map(Math.round), `${name}: its own tint`).toEqual(s.own.map(Math.round));
+    else expect(top(s.tint), `${name}: lifted`).toBeCloseTo(HERO_TOP_BRIGHT * 255, 0);
+    // Its hull at least 90 apart (RGB distance, 0–255 a channel) from its outline, the darkest of what is drawn of it:
+    // before, the Maus's 41 grey against about 15 (45); a hue reads as a lightness does (the T28's blue against its ink).
+    const ink = await page.evaluate((box) => {
+      const canvas = document.querySelector('canvas')!;
+      const gl = canvas.getContext('webgl2')!;
+      const [w, h] = [box[2] - box[0], box[3] - box[1]];
+      const px = new Uint8Array(w * h * 4);
+      gl.readPixels(box[0], canvas.height - box[3], w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let best = [255, 255, 255];
+      for (let i = 0; i < px.length; i += 4) if (px[i]! + px[i + 1]! + px[i + 2]! < best[0]! + best[1]! + best[2]!) best = [px[i]!, px[i + 1]!, px[i + 2]!];
+      return best;
+    }, s.drawn!);
+    const apart = Math.hypot(s.fill![0]! - ink[0]!, s.fill![1]! - ink[1]!, s.fill![2]! - ink[2]!);
+    expect(apart, `${name}: its hull ${s.fill!.slice(0, 3)}, its outline ${ink}`).toBeGreaterThanOrEqual(90);
+  }
+});

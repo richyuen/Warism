@@ -22,7 +22,7 @@ import { drawSeaBattles } from '../render/units/seaBattles';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
 import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
 import { heroKindOf, heroSideCanvas, heroTopCanvas, topRing } from '../render/units/heroArt';
-import { HeroLayer, heroSideBox, heroTopHalf, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
+import { HeroLayer, heroSideBox, heroTopHalf, heroTopTint, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
 import { airFxSize, drawSorties, type PlacedSortie } from '../render/units/sorties';
 import { AirFx, airSoundOf } from '../render/fx/air';
@@ -2150,7 +2150,8 @@ export class MapView {
         if (turretOf(frame) >= 0 && topRing(kind)) aim = this.turretAims.angleAt(this.elementId[i]!, facing, now);
       }
       const sidePx = side * this.unitScale * HERO_SCALE * dpr;
-      const tint: [number, number, number] = [p.colors[i * 4]! / 255, p.colors[i * 4 + 1]! / 255, p.colors[i * 4 + 2]! / 255];
+      // Its nation's tint, no darker than HERO_TOP_LUMA (ROADMAP R332).
+      const tint = heroTopTint([p.colors[i * 4]! / 255, p.colors[i * 4 + 1]! / 255, p.colors[i * 4 + 2]! / 255]);
       for (const off of offs) {
         const x = (wx + off - cam.cx) * cam.scale * dpr;
         const y = (wy - cam.cy) * cam.scale * dpr;

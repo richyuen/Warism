@@ -2177,8 +2177,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   picture's anchor (a turret's roof, a casemate, a ship's deck abaft the funnels), what of the picture lies `SIDE_CUT` (0.32)
   of a radius under it drawn over the ball, the rest behind it. A hero's tag stands clear of the picture's box.
   Classic at T2 and T3: the picture from above (`TOP_W` × `TOP_H`, 128 × 48 units, one unit an atlas pixel of a sprite
-  `HERO_SCALE` its kind's), its fill in the nation's tint and its marks grey as a sprite's, turned to the hero's facing; a
-  turreted tank's main turret is its own picture, turned about its ring (`topRing`) to the hero's shot as any tank's
+  `HERO_SCALE` its kind's), its fill in the nation's tint (its brightest channel no less than 0.5, `heroTopTint`, R332)
+  and its marks grey as a sprite's, turned to the hero's facing; a turreted tank's main turret is its own picture,
+  turned about its ring (`topRing`) to the hero's shot as any tank's
   (`turretAims`); a ship's turrets and a casemate's gun lie along the hull. The sprite program leaves the hero's own
   sprite and turret out (`HeroPass.others`); its wake, shots and wreck are its kind's.
   Farther out (R288c): at T0 the hero's counter has the picture from the side between its flag and its name, 10 px high

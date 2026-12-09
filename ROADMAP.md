@@ -951,9 +951,13 @@ non-blocking issues are fixed before the release, with no critic run after them 
     line (R34k3's too) stood till the next finger on the map. `corridorTooltip1938` "a corridor tapped on a phone" at
     393 × 852: under the panel and below it, then the ×; red on HEAD at the line, and without the second change at
     the ×.
-- [ ] R332 **R96-N4: the classic look's hero tank at 60 m/px is a dark blob** (`critic/shots/c96sheet_hero.png`).
+- [x] R332 **R96-N4: the classic look's hero tank at 60 m/px is a dark blob** (`critic/shots/c96sheet_hero.png`).
   AT: the Maus at 60 m/px in the classic look reads as a tank (its outline, turret and gun drawn), before and after
   shots.
+  - Done: a picture from above is drawn with its tint's brightest channel no less than 0.5 (ADR-1215's addendum):
+    Germany's tanks' 46 grey become 128, no other hero's tint is touched. The Maus at 60 m/px shows its hull, turret
+    and gun as the T28 does (`docs/evidence/R332/before-maus-60m.png`, `after-maus-60m.png`, `after-t28-60m.png`).
+    `heroLooks1938` "R332": its hull 90 or more from its outline (RGB), the T28's tint its own; red on HEAD.
 - [ ] R333 **R96-N5: on a direct link the music's audio context is made before any press, and the console warns**
   ("The AudioContext was not allowed to start", 101 page logs; no sound lost: it runs after the first click). AT: a
   direct link opened with no press logs no such warning; a press starts the music; R298's case (from the title, no
