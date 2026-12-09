@@ -27,11 +27,13 @@ Both entries of "Found, for the user to pick" after Batch 70, the user's choice.
   closes.
   Done 2026-12-09 (ADR-1241): a time-lapse's frame lets the lifts go. Red on HEAD (121 frames in 2 s), 48 of 48 green
   at eight pages with R338's cases.
-- [ ] R345 **On a phone, closing a hero's panel blinks the other hero counters** (seen at R341; since R152): the
+- [x] R345 **On a phone, closing a hero's panel blinks the other hero counters** (seen at R341; since R152): the
   counters ease back 87 px over 0.3 s, and on the way the T-42's is not drawn for 250 ms and the Hood's goes out twice
   (seed 5521's start). AT: on R341's frame record (390 × 844, seed 5521, the Sovetsky Soyuz tapped, its panel closed),
   every hero counter drawn at the start view is drawn in every frame of the ease back, at 60 frames a second and at a
   tenth of that (a spec, red before); `heroes1938` and `heroCountersRest1938` green.
+  Done 2026-12-09 (ADR-1242): a counter beside a panel is kept off others by where it goes, not by where it is on its
+  way. `heroCountersClose1938.spec.ts` red on HEAD 4 of 4, 16 of 16 green at eight pages.
 
 ## Batch 70 — the Found list: the user's pick of 9 December 2026 (ADR-1232), all of it
 

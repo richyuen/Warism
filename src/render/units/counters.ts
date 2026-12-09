@@ -652,10 +652,12 @@ export class CounterLayer {
           // Under a panel floating over the map's middle: not drawn while it covers it (R87d).
           if (covered.some((r) => r.hides && over([r.x, r.y, r.w, r.h], ox, oy, w * hs, h * hs))) continue;
           const at = clearOf({ x: ox, y: oy, w: w * hs, h: h * hs }, covered, vw, vh);
+          // One set beside a panel is not drawn over one placed before it, by where it is going: not by where it is on
+          // its way, which made the counters easing back as a panel closed go out and in (ROADMAP R345).
+          if ((Math.abs(at.x - ox) > 0.5 || Math.abs(at.y - oy) > 0.5) && placed.some((b) => over(b, at.x, at.y, w * hs, h * hs))) continue;
           eased ??= [this.heroX.lift(g.lead.id, at.x - sx, now), this.heroY.lift(g.lead.id, at.y - sy0, now)];
           const [bx, by] = [sx + eased[0], sy0 + eased[1]];
           if (Math.abs(bx - ox) > 0.5 || Math.abs(by - oy) > 0.5) {
-            if (placed.some((b) => over(b, bx, by, w * hs, h * hs))) continue;
             ctx.globalAlpha = alpha;
             ctx.strokeStyle = colorOf(g.lead.nation);
             ctx.lineWidth = 1.5;
@@ -666,7 +668,7 @@ export class CounterLayer {
             ctx.globalAlpha = 1;
           }
           box ??= [bx, by];
-          placed.push([bx, by, w * hs, h * hs]);
+          placed.push([at.x, at.y, w * hs, h * hs]);
           this.boxes.push({ x: bx, y: by, w: w * hs, h: h * hs, alpha, own: 1 });
           this.paintHero(ctx, bx, by, w, h, hs, alpha, { ...g.lead, name }, widthOf, colorOf, flagOf, balls);
         }

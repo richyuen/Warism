@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1242 · 2026-12-09 · accepted · R345: a hero counter set beside a panel is kept off others by where it goes
+
+- **Context.** A hero counter set beside a panel (R34e) was not drawn where its box crossed one drawn before it, so
+  that the counters moved aside do not pile (R87d). The box judged was the eased one, on its way. With a hero's panel
+  closed on a phone the counters ease back 87 px (some 0.3 s), and on the way their boxes crossed: the T-42's was not
+  drawn for 250 ms, the Hood's went out twice; four of the start view's counters were out in 16 of 19 frames of the
+  ease.
+- **Decision.** The test is made on the box where the counter is going (`clearOf`'s place): one going beside a panel
+  over one placed before it is not drawn, steadily; one going home is drawn all the way, over another for a frame or
+  two if so. The boxes others are judged against are those places too.
+- **Consequences.** `heroCountersClose1938.spec.ts` (new): seed 5521's start at 390 × 844, the Sovetsky Soyuz tapped,
+  its panel closed; from the first frame of the ease back, each frame draws every hero counter of the start view, and
+  the last of the run too; at the page's pace and at six frames a second (each frame held 150 ms). Red on HEAD's
+  counters 4 of 4 (13 to 16 frames out); 16 of 16 green at eight pages. The one or two frames before the ease still
+  hide the counters the panel covered, as while it was open: the panel's going reaches their layout a frame late.
+
 ## ADR-1241 · 2026-12-09 · accepted · R344: a time-lapse lets the hero counters' lifts go
 
 - **Context.** A time-lapse draws the map alone: the view returns before the units' draw. A hero counter on its way

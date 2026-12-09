@@ -129,3 +129,14 @@
 - `heroCountersRest1938.spec.ts`: a new case, red on HEAD 4 of 4; 48 of 48 green at eight pages with R338's.
 - Run by hand (chromium, swiftshader), 27 green: counters1938, heroCountersRest1938, heroes1938, heroesClear1938,
   heroOrderLine1938, tiers1938, timeLapse1938.
+
+## 2026-12-09 · R345: a hero counter set beside a panel is kept off others by where it goes (ADR-1242)
+
+- The cause: a counter off its place was not drawn where its eased box crossed one drawn before it, so the counters
+  easing back as a hero's panel closed went out and in (four out in 16 of 19 frames). The test is now made on where
+  each is going.
+- `heroCountersClose1938.spec.ts` (new, 2): every hero counter of the start view drawn in each frame of the ease, at
+  the page's pace and at six frames a second; red on HEAD 4 of 4, 16 of 16 green at eight pages.
+- Run by hand (chromium, swiftshader), 81 green: counters1938, countryballs1938, declutter1938, gameOptions1938,
+  heroCountersClose1938, heroCountersRest1938, heroLooks1938, heroNear1938, heroOrderLine1938, heroStack1938,
+  heroes1938, heroesClear1938, heroesRead1938, phoneLayout1938, quietCounters1938, tiers1938, title.
