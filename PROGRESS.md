@@ -24,3 +24,11 @@
   852 × 393 (the camera to the capital), green after (chromium; swiftshader runs no untagged spec).
 - The tapping specs run by hand, 91 green: contextLost1938, corridorTooltip1938, heroes1938, landingMarkMore1938,
   music1938, phoneGpu1938, phoneLayout1938, relationsTap1938, starts, touchMenu1938, traitsTap1938.
+
+## 2026-12-09 · R336: an ended played nation keeps its name in the top bar
+
+- The bar named the played nation from the map's labels; an ended nation has none, so "#13". Now from the statistics'
+  ended nations (`endedName`), as the tooltip. `newsForPlayer1938` R323 red on HEAD ("Playing #13"), green after,
+  with the bar read every frame from the annexation (one text seen).
+- Run by hand (chromium, swiftshader), 51 green: barNarrow1938, capitalLinks1938, forceWar1938, newsForPlayer1938,
+  phoneLayout1938, player1938, playerActions1938, reviewBatch1938, ticker1938.

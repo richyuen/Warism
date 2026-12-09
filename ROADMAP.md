@@ -31,10 +31,13 @@ sees first, then the director, then the tests and the gate.
     sideways: the name, Take control, the tab, a trait chip), no menu, the same nation, tab and view; a chip
     tapped at once after a tap opens its menu. Red on HEAD at both sizes, the war chip's menu alone too (y 387).
     Not five heights: the panel puts four buttons over the map at each. Seen with Playwright's touch only.
-- [ ] R336 **A played nation that has ended is "Playing #13" in the top bar** (seen at R323; since PLAN 7.176a): Hungary
+- [x] R336 **A played nation that has ended is "Playing #13" in the top bar** (seen at R323; since PLAN 7.176a): Hungary
   played and annexed, the bar reads "Playing #13 · 0 selected". AT: the bar names an ended played nation by its name
   (a spec on the annexed played nation, red before). What its end does to the play (a screen, the watching view) is
   not this item: R336b.
+  - Done: the bar takes an ended nation's name from the statistics' ended nations, as the map's tooltip does
+    (`App.tsx`, `endedName`). `newsForPlayer1938` R323's case: "Playing Hungary · 0 selected" after the annexation
+    (HEAD: "Playing #13"), and read every frame from the annexation on, no other text (HEAD red).
 - [ ] R336b **A played nation's end is a screen to choose** (ADR-1232 (b), the user's decision): when the played
   nation ends, the game pauses and a screen says so (how it ended, by whom) and offers to watch on or to pick a nation
   among those alive. AT: on the annexed played nation (R336's case) the screen within a second of the end, the game

@@ -2304,7 +2304,8 @@ builds).
 
 ### 9.2 Screen and controls
 - **Top bar** (`src/ui/TopBar.tsx`): the title, or "Playing X · n selected", opening its panel with the camera on its
-  capital; so does the name in a nation's panel (`Hud.onGoToNation`, R283).
+  capital; so does the name in a nation's panel (`Hud.onGoToNation`, R283). An ended played nation keeps its name
+  there, from the statistics' ended nations (R336).
 - **Bottom bar** (`src/ui/BottomBar.tsx`): Cancel (when something can be), Diplomacy (on a phone, any touch screen or
   an iPad with its trackpad, while playing: R299), pause, slower, speed, faster, God Mode (and its tool row, §9.4), Map (the map mode menu),
   Director, Statistics, History, Relations, Editor, the date, Settings. The centre panels (History, Relations,

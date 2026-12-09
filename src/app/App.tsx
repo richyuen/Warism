@@ -92,6 +92,11 @@ export function App({
   const nation = byId.get(hud.selected.value) ?? null;
   // A nation dead now, named on the time-lapse's map of a month it held (R157, critic run 77: no tooltip on Sweden).
   const deadName = (id: number): string | null => stats?.dead.find((d) => d.id === id)?.name ?? null;
+  // An ended nation by its name, for the top bar's played nation (R336: the map has no label of it).
+  const endedName = (id: number): string => {
+    const n = deadName(id);
+    return n === null ? `#${id}` : displayName(n);
+  };
   // The formation panel (PLAN 2.14b) stands in the nation panel's place while a formation is picked.
   const formationTitle = view && hud.formation.value !== 0 ? view.formationTitle(hud.formation.value) : null;
   // What became of the player's orders (PLAN 4.9c), in words, with the formation's name as its tag has it.
@@ -162,7 +167,7 @@ export function App({
         paused={hud.paused.value}
         playing={
           player && player.nation.value !== 0
-            ? { name: nameOf(player.nation.value) ?? `#${player.nation.value}`, selected: player.selectedCount.value, onOpen: () => hud.onGoToNation(player.nation.value) }
+            ? { name: nameOf(player.nation.value) ?? endedName(player.nation.value), selected: player.selectedCount.value, onOpen: () => hud.onGoToNation(player.nation.value) }
             : null
         }
       />

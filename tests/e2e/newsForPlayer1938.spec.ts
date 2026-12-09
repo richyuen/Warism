@@ -147,11 +147,27 @@ test("the played nation's own end is an alert, once, with the call and the bell;
   await expect(alerts).toHaveCount(0);
   await expect(page.getByTestId('player-label')).toContainText('Playing Hungary');
   const before = await heard();
+  // The bar's text read every frame from the end on (R336): no "#" between the map's label going and the statistics.
+  await page.evaluate(() => {
+    const w = window as unknown as { barSeen: string[] };
+    w.barSeen = [];
+    const read = (): void => {
+      const s = document.querySelector('[data-testid="player-label"]')?.textContent ?? '';
+      if (w.barSeen.at(-1) !== s) w.barSeen.push(s);
+      requestAnimationFrame(read);
+    };
+    read();
+  });
   await step(page, [{ kind: 'annexNation', annexer: GER, target: HUN }], 2);
   // One alert of the end: the log has "annexed" and then "destroyed" of the same hour.
   await expect(alerts).toHaveCount(1, { timeout: 10_000 });
   await expect(alerts.first()).toHaveAttribute('data-kind-name', 'NationAnnexed');
   await expect(alerts.getByTestId('player-alert-text')).toHaveText('Hungary was annexed by Germany');
+  // The top bar names it still, from the statistics' ended nations (R336: before, "Playing #13", the map has no label of it).
+  await expect.poll(() => page.evaluate((n) => window.__warsim!.hud.stats.value!.dead.some((d) => d.id === n), HUN)).toBe(true);
+  await page.waitForTimeout(1000);
+  await expect(page.getByTestId('player-label')).toHaveText('Playing Hungary · 0 selected');
+  expect(await page.evaluate(() => (window as unknown as { barSeen: string[] }).barSeen)).toEqual(['Playing Hungary · 0 selected']);
   await page.screenshot({ path: test.info().outputPath('own-end.png') });
   // The call, and after it the bell of a nation's end.
   await expect.poll(async () => (await heard()).called).toBe(before.called + 1);
