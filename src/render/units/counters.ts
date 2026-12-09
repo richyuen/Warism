@@ -668,6 +668,11 @@ export class CounterLayer {
       }
       this.heroX.end();
       this.heroY.end();
+    } else {
+      // No counters drawn: none on its way, and the next take their places at once, as the markers' (ROADMAP R338: a
+      // counter on its way as the counters faded out kept the view drawing for ever).
+      this.heroX.clear();
+      this.heroY.clear();
     }
     ctx.restore();
   }

@@ -58,10 +58,12 @@ sees first, then the director, then the tests and the gate.
   Done (ADR-1234): each hero tank's main gun is one record its picture is drawn from, in each look, and the flash
   leaves its end. The case is in `heroLooks1938.spec.ts` (its helpers): the seven tanks at 15 and 6 m/px in both
   looks and at 2.5 in the classic one, two facings, two turret angles: at most 0.9 px at 15 m/px; red on HEAD.
-- [ ] R338 **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290;
+- [x] R338 **With heroes on, the view can draw on for ever after a zoom in from the world's counters** (seen at R290;
   since R152): a hero's counter easing when the counters go leaves `Counters.animating` true. AT: after a zoom from T0
   to T1 with a hero's counter easing, the page stops drawing within 2 s at rest (a frame count, red before), on 8
   runs of 8.
+  Done (ADR-1235): a frame that draws no counters lets their heroes' lifts go, as the markers'. In
+  `heroCountersRest1938.spec.ts` (new) frames at rest 0 in both looks, 16 of 16; 120 a 2 s on HEAD, 16 of 16.
 - [ ] R339 **Watched, a cut of the director seldom has a fight in view** (measured at R312; since R142): in Watch mode
   at four days a second, no formation in view was in contact for 78 to 95 % of a cut's time in the replay, 43 to 67 %
   on seed 99. AT: on R312's measure (two minutes, 1400 px wide and a phone; the replay from 1938 and from 1941, and
@@ -88,6 +90,10 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232).
+
+- **A time-lapse begun while a hero's counter is on its way may draw on for ever** (seen at R338; since R143b): a
+  time-lapse skips the counters' draw, so a lift easing at its start keeps `Counters.animating` true until it ends, as
+  R338's fade did. Cost: an hour (clear the lifts where the lapse skips the units; a case of R338's spec).
 
 ## Released
 

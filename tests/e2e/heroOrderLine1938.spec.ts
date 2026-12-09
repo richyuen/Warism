@@ -77,8 +77,8 @@ const off = (s: Seen): number => s.y + (s.w * 17) / 52 - s.fy;
 
 /**
  * Draws until the markers stand still: no hero's marker on its way and `id`'s box where it was, for 300 ms and ten
- * frames. Not `settle`: a hero's counter still on its way when the counters go at the change to T1 is never at rest
- * again (ROADMAP's "Found": the view says it animates for ever).
+ * frames. Not `settle` (written while a hero's counter on its way as the counters went at the change to T1 kept the
+ * view animating for ever, mended at R338): this waits on the markers alone.
  */
 async function rest(page: Page, id: number): Promise<void> {
   await page.evaluate(async (id) => {

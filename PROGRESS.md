@@ -58,3 +58,14 @@
   the pixels: at most 0.9 px at 15 m/px, 1.3 at 2.5 (bar 2); red on HEAD in all 106 cases. `heroArt.test.ts`: the placement functions.
 - Run by hand (chromium, swiftshader), 21 green: flash1938, heroLooks1938, heroes1938, muzzles1938, tankBattle1938.
   Shots in `docs/evidence/R337/` (before and after, Maus and T28, both looks, 15 m/px).
+
+## 2026-12-09 · R338: counters drawn by none let their heroes' lifts go (ADR-1235)
+
+- The cause: a hero counter's "on its way" flag was cleared only in a frame that drew the counters; one on its way as
+  they faded out at T1 kept the view drawing (120 frames in 2 s at rest). Now cleared in a frame that draws none.
+- `heroCountersRest1938.spec.ts` (new): 16 of 16 green at 8 workers, 16 of 16 red on HEAD's `counters.ts`.
+- Run by hand (chromium, swiftshader), 53 green: burstCounter1938, cityNames1938, counters1938, countryballs1938,
+  declutter1938, flagsClear1938, handover1938, heroCountersRest1938, heroes1938, heroesClear1938, heroLooks1938,
+  heroOrderLine1938 (its `rest` note brought up to date), lateFrame1938, navalCounter1938, quietCounters1938,
+  seamItems1938, tiers1938, zoomDemo1938.
+- Found: a time-lapse skips the counters' draw too (filed).

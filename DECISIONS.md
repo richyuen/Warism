@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1235 · 2026-12-09 · accepted · R338: counters drawn by none let their heroes' lifts go
+
+- **Context.** A hero's counter eases to where it stands (`HeroLifts`, R152), at most 6 px a frame; the flag that one
+  is on its way is set and cleared only in a frame that draws the hero counters (`alpha > 0.01`). A counter on its
+  way as the counters faded out at the change to T1 left the flag set, and the view drew for ever (120 frames in 2 s
+  at rest; seen at R290, whose spec waited on the markers alone for it).
+- **Decision.** A frame that draws no counters clears their heroes' lifts (`HeroLifts.clear`): none is on its way,
+  and the next counters take their places at once, as the markers already did (their "No markers" branch).
+- **Consequences.** `heroCountersRest1938.spec.ts` (new), in both looks: each hero's counter set 1000 px from its
+  place, then a zoom from the world's zoom to the Maus at 700 m/px; a counter still on its way in the last frame the
+  counters drew (asserted; up to three tries, as a frame 500 ms late drops an ease), and no frame 2 to 4 s after;
+  the same with heroes off as a control. 16 of 16 green, 16 of 16 red on HEAD. No natural path at hand put a counter
+  on its way at the fade (a jump, a flight, the wheel, the ranking, R290's own steps): the test sets it. A time-lapse
+  skips the counters' draw too: filed in "Found".
+
 ## ADR-1234 · 2026-12-09 · accepted · R337: a hero tank's shot leaves its picture's gun
 
 - **Context.** A shot at T3 leaves its figure's muzzle (`originOf`, PLAN 3.6c): the class frame's (`muzzleOf`) at the
