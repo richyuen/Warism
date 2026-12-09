@@ -61,7 +61,8 @@ Flaws found in passing that this cycle did not cause: one entry each, no box, wi
 release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
-Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into Batch 70 (ADR-1232).
+Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
+Batch 70 (ADR-1232).
 
 ## Released
 
