@@ -352,6 +352,11 @@ export class CounterLayer {
    * frame were the pinch's cost on a phone; the frames after it settle the fold as they come.
    */
   settleSteps = true;
+  /**
+   * While fingers pinch (ADR-1245): a change of the clustering level waits for them to lift and is animated then, one
+   * split or merge; a pinch two levels or more away steps the level at once to one short of the zoom's, unanimated.
+   */
+  holdLevel = false;
   /** When the latest fold or unfold began. */
   private foldStart = -Infinity;
   /** Counters drawn last frame (tests). */
@@ -504,7 +509,11 @@ export class CounterLayer {
       this.trans = null;
       if (!visible) return [];
     }
-    if (!this.trans && target !== this.level) this.trans = { from: this.level!, to: target, start: now };
+    if (!this.trans && target !== this.level) {
+      const gap = target - this.level!;
+      if (!this.holdLevel) this.trans = { from: this.level!, to: target, start: now };
+      else if (Math.abs(gap) >= 2) this.level = target - Math.sign(gap);
+    }
     if (!this.trans) {
       return [...buildClusters(src, this.level!).entries()].map(([key, c]) => ({ key, c, x: c.x, y: c.y }));
     }

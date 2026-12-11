@@ -2707,7 +2707,7 @@ export class MapView {
       });
     }
     // (The boxes do not move while they shrink into the T2 sprites: ADR-72.)
-    const stacks = this.markerStacks.frame(items, MARKER_W * this.unitScale, MARKER_H * this.unitScale, now, this.morph.scale < 1, STACK_RULE_TIGHT);
+    const stacks = this.markerStacks.frame(items, MARKER_W * this.unitScale, MARKER_H * this.unitScale, now, this.morph.scale < 1, STACK_RULE_TIGHT, this.controller.pinching);
     this.markerRects = drawMarkers(ctx, markers, this.majors, cam, this.geo, vw, vh, share, hex, flagOf, this.unitScale, this.morph, stacks, this.picked, this.unitLook === 'balls', this.heroLifts, now);
     // A held landing's transports joined to the fleet that holds them (ROADMAP R53e), over the markers (at 1500 m/px
     // the transports' marker hid its ring).
@@ -3732,7 +3732,8 @@ export class MapView {
     this.lastFrame = now;
     this.controller.update(dt);
     // A pinch's frames keep their costly work for when the fingers lift (ADR-1244): the names' sizes are held, the
-    // counters' fold settles over the frames, and the view's box goes to the worker less often.
+    // counters' fold settles over the frames, and the view's box goes to the worker less often. The counters' splits
+    // and merges and the markers' stacks wait for the lift too (ADR-1245).
     const pinching = this.controller.pinching;
     if (pinching) this.heldNameSizes ??= new Map();
     else if (this.heldNameSizes) {
@@ -3740,6 +3741,7 @@ export class MapView {
       this.dirty = true;
     }
     this.counters.settleSteps = this.quietCounters.settleSteps = !pinching;
+    this.counters.holdLevel = this.quietCounters.holdLevel = pinching;
     this.onFrame?.(now);
     this.maybeSubscribe(now);
     // Redraw only when something can have changed: a new snapshot, camera motion, a resize,
