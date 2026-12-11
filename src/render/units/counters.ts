@@ -308,6 +308,38 @@ export function foldOverlaps(items: readonly FoldItem[], boxOf: (total: number, 
   return out;
 }
 
+/**
+ * The folds of the last frame kept for `items` (fingers pinching, ADR-1247): each counter folded into the counter it
+ * was folded into, and each shown one shown, with the totals of the strengths now. Null when an item, or the counter
+ * one was folded into, was not in the last frame: the frame then folds afresh.
+ */
+export function heldFolds(items: readonly FoldItem[], last: ReadonlyMap<string, Fold>): Map<string, Fold> | null {
+  if (last.size === 0) return null;
+  const by = new Map(items.map((it) => [it.key, it]));
+  for (const it of items) {
+    const f = last.get(it.key);
+    if (!f || (f.into !== null && !by.has(f.into)) || !by.has(f.lead)) return null;
+  }
+  const total = new Map<string, number>();
+  const nations = new Map<string, Set<number>>();
+  const own = new Map<string, number>();
+  for (const it of items) {
+    const f = last.get(it.key)!;
+    const head = f.into ?? it.key;
+    total.set(head, (total.get(head) ?? 0) + it.strength);
+    if (!nations.has(head)) nations.set(head, new Set());
+    nations.get(head)!.add(it.nation);
+    own.set(f.lead, (own.get(f.lead) ?? 0) + it.strength);
+  }
+  const out = new Map<string, Fold>();
+  for (const it of items) {
+    const f = last.get(it.key)!;
+    const shown = f.into === null;
+    out.set(it.key, { into: f.into, total: shown ? total.get(it.key)! : 0, others: shown ? nations.get(it.key)!.size - 1 : 0, lead: f.lead, own: f.lead === it.key ? own.get(it.key)! : 0 });
+  }
+  return out;
+}
+
 export class CounterLayer {
   level: number | null = null;
   private trans: { from: number; to: number; start: number } | null = null;
@@ -344,6 +376,8 @@ export class CounterLayer {
    */
   private readonly heroPictures = new Map<string, { flag: CanvasImageSource | null; canvas: HTMLCanvasElement; pad: number }>();
   private hold = new Set<string>();
+  /** The last frame's folds (kept through a pinch: `heldFolds`, ADR-1247). */
+  private lastFolds = new Map<string, Fold>();
   /** The zoom (px per cell) of the frame that left `hold`. */
   private holdScale: number | null = null;
   /**
@@ -355,7 +389,7 @@ export class CounterLayer {
   /**
    * While fingers pinch (ADR-1245): a change of the clustering level waits for them to lift and is animated then, one
    * split or merge. A pinch in keeps the level, however far (ADR-1246); a pinch out two levels or more away steps it at
-   * once to one short of the zoom's, unanimated.
+   * once to one short of the zoom's, unanimated. The folds of the last frame are kept too (`heldFolds`, ADR-1247).
    */
   holdLevel = false;
   /** When the latest fold or unfold began. */
@@ -429,10 +463,13 @@ export class CounterLayer {
     // by side on the screen and a map's width apart in its cells; they were never folded.
     const near0 = (x: number): number => (wrap ? x + wrap.w * Math.round((wrap.cx - x) / wrap.w) : x);
     const boxes = items.map((it) => ({ key: it.key, nation: it.c.nation, x: near0(it.x) * scale, y: it.y * scale, strength: it.c.strength }));
-    let result = foldOverlaps(boxes, boxOf, (key) => this.hold.has(key));
+    // While fingers pinch (ADR-1247) the counters keep the folds of the last frame: none comes out of its neighbour, or
+    // goes into one, under the fingers; the frames after the lift fold at the zoom where they lifted.
+    const kept = this.holdLevel && !flying ? heldFolds(boxes, this.lastFolds) : null;
+    let result = kept ?? foldOverlaps(boxes, boxOf, (key) => this.hold.has(key));
     // The frame of a step of the zoom is folded as the frames after it would be, one by one, each
     // with the hold of the one before, until the fold stands: every counter that turns, turns now.
-    for (let round = 0; stepped && this.settleSteps && round < STEP_ROUNDS; round++) {
+    for (let round = 0; !kept && stepped && this.settleSteps && round < STEP_ROUNDS; round++) {
       const before = result;
       result = foldOverlaps(boxes, boxOf, (key) => before.get(key)!.into !== null);
       if (boxes.every((b) => result.get(b.key)!.into === before.get(b.key)!.into)) break;
@@ -466,8 +503,10 @@ export class CounterLayer {
       out.push({ key: it.key, nation: it.c.nation, x: it.x, y: it.y, alpha, strength: !folded ? f.total : f.lead === it.key ? f.own : it.c.strength, others: folded ? 0 : f.others, folded });
     }
     this.last = seen;
+    this.lastFolds = result;
     this.hold = hold;
-    this.holdScale = scale;
+    // Folds kept through a pinch are no memory of this zoom: the frame after the lift folds as a step to it.
+    this.holdScale = kept ? null : scale;
     this.foldStart = latest;
     return out;
   }
@@ -489,6 +528,7 @@ export class CounterLayer {
       // Nothing on the map: the next counters take their places at once.
       this.folds.clear();
       this.last = [];
+      this.lastFolds = new Map();
       this.hold.clear();
       return [];
     }

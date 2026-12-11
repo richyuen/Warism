@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1247 · 2026-12-11 · proposed (the user's report) · A pinch's frames: the counters keep their folds until the fingers lift
+
+- **Context** (the user, after ADR-1246: the counters still come apart during a smooth pinch in). The clustering level
+  was held (ADR-1245, ADR-1246), but the declutter was not: each frame of a pinch is a new zoom, the fold's hold is a
+  memory of one zoom (PLAN 3.5i) and was dropped, and the counters were folded afresh; as a pinch in spreads them,
+  each frame let out of its neighbour a counter that now had room, with its fade (FOLD_MS).
+- **Decision.** While `CounterLayer.holdLevel` (fingers pinching), `fold` keeps the last frame's folds (`heldFolds`:
+  each counter folded into the one it was folded into, each shown one shown, the totals those of the strengths now);
+  a frame whose counters are not all those of the last, or whose fold target has gone, folds afresh. A frame of kept
+  folds leaves no hold of its zoom, so the frame after the lift folds as a step to that zoom (with its rounds).
+- **Consequences.** A pinch in shows the same counters, further apart, until the lift; one out lets them overlap until
+  then. Once the fingers lift the counters are those of a view opened at that zoom. Not measured on a phone.
+
 ## ADR-1246 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the handovers between counters, markers and sprites wait for the fingers to lift
 
 - **Context** (the user, after ADR-1245: a pinch still stutters, and new units appear while zooming in). Within a pinch
