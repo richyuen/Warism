@@ -373,8 +373,8 @@ function defaultSpriteCanvas(w: number, h: number): SpriteCanvas | null {
  * With `sprites`, each glyph as its bitmap of the ladder size (PLAN 7.4f29); without, or where no
  * canvas can be made, as text.
  */
-export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined = () => undefined, sprites?: GlyphSprites): void {
-  if (sprites && drawAsSprites(ctx, labels, font, colourOf, sprites)) return;
+export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined = () => undefined, sprites?: GlyphSprites, held?: Map<number, number>): void {
+  if (sprites && drawAsSprites(ctx, labels, font, colourOf, sprites, held)) return;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -405,8 +405,25 @@ export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly
   ctx.restore();
 }
 
-/** The labels drawn as glyph bitmaps; false (nothing drawn) where no bitmap can be made. */
-function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined, sprites: GlyphSprites): boolean {
+/**
+ * A ladder size held through a pinch (ADR-1244): the size a name was last drawn at, while the size the zoom asks for is
+ * within HOLD_SPAN of it. Each new size made every letter of every name in view anew, in each nation's ink, at each
+ * of the ladder's 8 steps an octave; held, the bitmaps already made are scaled, a little soft until the fingers lift,
+ * and a pinch makes new ones once an octave at most.
+ */
+export function heldLadderPx(fontPx: number, had: number | undefined): number {
+  const want = ladderPx(fontPx);
+  return had !== undefined && want / had <= HOLD_SPAN && had / want <= HOLD_SPAN ? had : want;
+}
+
+/** How far (a ratio) a held size may be scaled: an octave. */
+const HOLD_SPAN = 2;
+
+/**
+ * The labels drawn as glyph bitmaps; false (nothing drawn) where no bitmap can be made. With `held` (a pinch under way:
+ * the ladder size of each nation's name by its id), the sizes are held as `heldLadderPx` says and kept there.
+ */
+function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined, sprites: GlyphSprites, held?: Map<number, number>): boolean {
   const t = ctx.getTransform();
   // Device px a CSS px, to a hundredth: the bitmaps are drawn 1 : 1 at the ladder size.
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
@@ -414,7 +431,8 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   for (const l of labels) {
     if (l.alpha <= 0) continue;
     ctx.globalAlpha = l.alpha;
-    const size = ladderPx(l.fontPx);
+    const size = held ? heldLadderPx(l.fontPx, held.get(l.id)) : ladderPx(l.fontPx);
+    held?.set(l.id, size);
     const k = l.fontPx / size;
     const rgb = colourOf(l.id);
     const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);

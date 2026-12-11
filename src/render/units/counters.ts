@@ -346,6 +346,12 @@ export class CounterLayer {
   private hold = new Set<string>();
   /** The zoom (px per cell) of the frame that left `hold`. */
   private holdScale: number | null = null;
+  /**
+   * Whether a step of the zoom is folded at once to where the frames after it would take it (STEP_ROUNDS). Off while
+   * fingers pinch (ADR-1244): each frame of a pinch is a step, and up to five folds of every formation on the map a
+   * frame were the pinch's cost on a phone; the frames after it settle the fold as they come.
+   */
+  settleSteps = true;
   /** When the latest fold or unfold began. */
   private foldStart = -Infinity;
   /** Counters drawn last frame (tests). */
@@ -420,7 +426,7 @@ export class CounterLayer {
     let result = foldOverlaps(boxes, boxOf, (key) => this.hold.has(key));
     // The frame of a step of the zoom is folded as the frames after it would be, one by one, each
     // with the hold of the one before, until the fold stands: every counter that turns, turns now.
-    for (let round = 0; stepped && round < STEP_ROUNDS; round++) {
+    for (let round = 0; stepped && this.settleSteps && round < STEP_ROUNDS; round++) {
       const before = result;
       result = foldOverlaps(boxes, boxOf, (key) => before.get(key)!.into !== null);
       if (boxes.every((b) => result.get(b.key)!.into === before.get(b.key)!.into)) break;
