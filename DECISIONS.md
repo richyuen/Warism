@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1248 · 2026-12-11 · proposed (the user's report) · A pinch's frames: no unit or nation name comes or goes under the fingers
+
+- **Context** (the user, after ADR-1247: units still show and hide during a pinch in and out, and the nations' names
+  pop in and out). What still changed under the fingers: (1) a snapshot in a pinch (one a game hour) can give a
+  counter a new key, a formation crossing into another cluster's cell, and `heldFolds` then gave up and the frame
+  folded every counter afresh at the pinch's zoom; (2) a pinch out stepped the clustering level at once two levels or
+  more away (ADR-1245); (3) the counters of nations at peace fade in and out with the zoom between 12,000 and 8,000
+  m/px (ROADMAP R108); (4) the names were laid out each frame, and one came in as the zoom made room for it, went
+  out as a larger one grew into it, or moved along its curve.
+- **Decision.** While fingers pinch: (1) `heldFolds` places a counter new since in the place of the counter of its
+  nation it stands on (the fold's heir), or folds it into a counter shown within HELD_FOLD_PX, or shows it; those
+  folded into a counter that has gone fold into the first of them; it gives up only with no last frame; (2) the
+  clustering level is kept in or out, however far; (3) the quiet counters keep the opacity of the pinch's first frame;
+  (4) the names laid out at its first frame are carried to the camera (`movedNationLabels`: each glyph moved, its
+  size scaled), with no layout. The frame after the lift lays out, folds, splits and fades for its zoom.
+- **Consequences.** A pinch moves and scales what was on the screen when it began, as a picture; what the new zoom
+  shows comes in, with its fades, once the fingers lift. A long pinch out crowds the counters and the names until then.
+  Not measured on a phone.
+
 ## ADR-1247 · 2026-12-11 · proposed (the user's report) · A pinch's frames: the counters keep their folds until the fingers lift
 
 - **Context** (the user, after ADR-1246: the counters still come apart during a smooth pinch in). The clustering level

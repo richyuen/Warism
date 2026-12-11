@@ -60,7 +60,7 @@ const FLAG_CLEAR_PX = 3;
 const FLAG_MOVE_MS = 150;
 /** Further than this above its usual place a flag no longer reads as its capital's: it is left out. */
 const FLAG_MAX_RISE = 40;
-import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, type Measure, type PlacedNationLabel } from '../render/labels/nationLabels';
+import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, type Measure, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { modeColor, type MapMode, type Relation } from '../shared/mapModes';
@@ -2600,6 +2600,9 @@ export class MapView {
     this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close);
   }
 
+  /** The quiet counters' opacity held through a pinch (`drawUnitMarkers`, ADR-1248). */
+  private pinchQuiet: number | undefined;
+
   /** Whether `nation`'s counters fade out at the world's zoom (ROADMAP R108): at war with no one, and not the nation played or looked at. */
   private quietNation(nation: number): boolean {
     return !this.atWar.has(nation) && nation !== this.selectionNation && nation !== this.selected;
@@ -2621,7 +2624,11 @@ export class MapView {
     const src: CounterSource[] = [];
     // Beyond QUIET_FROM_M the nations at peace are a layer of their own that fades out (ROADMAP R108).
     const quiet: CounterSource[] = [];
-    const quietAlpha = this.quietCountersKept ? 1 : quietAlphaAt(this.metresPerPx);
+    // In a pinch the counters of nations at peace keep the opacity of its first frame (ADR-1248): they neither come
+    // in nor go out under the fingers.
+    const zoomQuiet = this.quietCountersKept ? 1 : quietAlphaAt(this.metresPerPx);
+    if (!this.controller.pinching || this.pinchQuiet === undefined) this.pinchQuiet = zoomQuiet;
+    const quietAlpha = this.pinchQuiet;
     // A hero is a counter of its own, larger, with its name (PLAN 7.184b3): not in its nation's.
     const heroes: HeroCounter[] = [];
     // A fleet is a counter of its own, drawn as a navy's (PLAN 4.10a).
@@ -3895,9 +3902,22 @@ export class MapView {
     const { data, names } = this.labelData;
     const lang = document.documentElement.lang || 'en';
     const caps = (text: string): string => text.toLocaleUpperCase(lang);
+    // A pinch's frames carry the names laid out at its first frame to the camera (ADR-1248): no name comes in or
+    // goes out under the fingers, and none is laid out. The frame after the lift lays them out for its zoom.
+    const held = this.controller.pinching ? this.pinchNames : undefined;
+    if (held) {
+      const from = held.cam;
+      let dx = from.cx - cam.cx;
+      if (this.geo.wrapX) dx -= this.geo.w * Math.round(dx / this.geo.w);
+      const k = cam.scale / from.scale;
+      const map = (x: number, y: number): [number, number] => [((x - w / 2) / from.scale + dx) * cam.scale + w / 2, ((y - h / 2) / from.scale + from.cy - cam.cy) * cam.scale + h / 2];
+      this.nationLabels = movedNationLabels(held.labels, map, k);
+      return;
+    }
     const labels = fadeNationLabels(this.nameStates, now, (state) => layoutNationLabels(data, names, cam, this.geo, w, h, measure, state, caps));
     // Laid out here; drawn with the city layer, under its dots and names (`drawCityLayer`).
     this.nationLabels = labels;
+    this.pinchNames = this.controller.pinching ? { labels, cam: { ...cam } } : undefined;
   }
 
   /**
@@ -3925,6 +3945,8 @@ export class MapView {
 
   /** Each nation name in view: on or off, and the fade of a change (PLAN 2.7e). */
   private readonly nameStates = new SwitchBank<number>();
+  /** The names laid out at a pinch's first frame and its camera, carried through its frames (ADR-1248). */
+  private pinchNames: { labels: PlacedNationLabel[]; cam: Camera } | undefined;
 
   /** Stops the frame loop and the camera's listeners. The GL objects stay: a view that is stopped can still be drawn (tests stop it and draw one moment). */
   dispose(): void {
