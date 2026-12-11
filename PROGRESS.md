@@ -176,3 +176,10 @@
 - Tests: `handover.test.ts` (a held handover keeps its layer at any zoom and changes after the hold),
   `counters.test.ts` (a pinch in keeps the level, a pinch out a level short). Typecheck, lint, the related unit tests
   and the build run here; no browser and no phone.
+
+## 2026-12-11 · A pinch's frames: the counters keep their folds until the lift (ADR-1247)
+
+- The user: the counters still come apart during a smooth pinch in. `heldFolds`; `CounterLayer.fold` keeps the last
+  frame's folds while `holdLevel`, and the frame after the lift folds as a step.
+- Tests: `counters.test.ts` (`heldFolds`; the folds kept through a pinch in, and the counters of the zoom after the
+  lift). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.

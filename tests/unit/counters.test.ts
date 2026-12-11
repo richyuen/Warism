@@ -8,6 +8,7 @@ import { CLUSTER_PX,
   FOLD_HOLD_PX,
   FOLD_MS,
   foldOverlaps,
+  heldFolds,
   HYSTERESIS,
   SPLIT_MS,
   type Cluster,
@@ -280,6 +281,25 @@ describe('counter declutter (PLAN 1.45b)', () => {
 // without it and leaves none. Kept through the flight, it recorded which counters had touched
 // which on the way: the same step of the camera ended with other counters shown when its frames
 // were further apart (a gate run under load saw 2 counters over central Europe, every other run 3).
+describe('heldFolds (ADR-1247)', () => {
+  const it0 = (key: string, nation: number, strength: number) => ({ key, nation, x: 0, y: 0, strength });
+  it('keeps the last folds, with the totals of the strengths now', () => {
+    const last = foldOverlaps([it0('a', 1, 500), it0('b', 1, 200), it0('c', 2, 100)], () => [40, 14]);
+    expect(last.get('a')!.into).toBeNull();
+    const kept = heldFolds([it0('a', 1, 600), it0('b', 1, 200), it0('c', 2, 50)], last)!;
+    expect(kept.get('a')).toEqual({ into: null, total: 850, others: 1, lead: 'a', own: 800 });
+    expect(kept.get('b')!.into).toBe('a');
+    expect(kept.get('c')!.into).toBe('a');
+    expect(kept.get('c')!.own).toBe(50);
+  });
+  it('gives up when a counter is new, or the one it was folded into has gone', () => {
+    const last = foldOverlaps([it0('a', 1, 500), it0('b', 1, 200)], () => [40, 14]);
+    expect(heldFolds([it0('a', 1, 500), it0('b', 1, 200), it0('n', 3, 9)], last)).toBeNull();
+    expect(heldFolds([it0('b', 1, 200)], last)).toBeNull();
+    expect(heldFolds([it0('a', 1, 500)], new Map())).toBeNull();
+  });
+});
+
 describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
   const boxOf = (_total: number, others: number): [number, number] => [others > 0 ? 50 : 40, 14];
   const scaleAt = (lv: number): number => CLUSTER_PX / 2 ** lv;
@@ -370,6 +390,27 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
     L.settleSteps = true;
     expect(rest(L, 7, t + 16, 16).keys).toEqual(rest(new CounterLayer(), 7, 0, 16).keys);
     expect(L.level).toBe(7);
+  });
+
+  // ADR-1247: a pinch in spread the counters, and each frame let out of its neighbour one that now had room.
+  it('in a pinch keep their folds until the fingers lift, and are then those of the zoom', () => {
+    for (const lv of [5, 6, 7]) {
+      const L = new CounterLayer();
+      let t = rest(L, lv, 0, 16).end + 1000;
+      const before = L.laidOut.filter((o) => o.folded).map((o) => o.key).sort();
+      expect(before.length, `level ${lv}`).toBeGreaterThan(0);
+      L.holdLevel = true;
+      L.settleSteps = false;
+      for (let i = 1; i <= 30; i++, t += 16) {
+        const shown = L.declutter(SRC, scaleAt(lv) * (1 + 0.4 * (i / 30)), t, true, boxOf);
+        expect(L.laidOut.filter((o) => o.folded).map((o) => o.key).sort(), `level ${lv}, frame ${i}`).toEqual(before);
+        expect(shown.every((d) => d.alpha === 1)).toBe(true);
+      }
+      L.holdLevel = false;
+      L.settleSteps = true;
+      const end = scaleAt(lv) * 1.4;
+      expect(restAt(L, end, t, 16).keys, `level ${lv}`).toEqual(restAt(new CounterLayer(), end, 0, 16).keys);
+    }
   });
 
   it('are those of a view opened at that zoom after a step inside a level too', () => {
