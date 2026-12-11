@@ -165,6 +165,11 @@ export class CameraController {
     this.anchor = anchor ?? [this.viewW / 2, this.viewH / 2];
   }
 
+  /** True while two fingers pinch the map (ADR-1244: the view keeps its costly work for when they lift). */
+  get pinching(): boolean {
+    return this.pinch !== null;
+  }
+
   /** True while an animation or held key still changes the camera. */
   get animating(): boolean {
     return this.flying !== null || this.keys.size > 0 || Math.abs(Math.log(this.targetScale / this.cam.scale)) > 1e-4;

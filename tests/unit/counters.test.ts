@@ -329,6 +329,18 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
   // band kept it: a counter that had room at the new zoom stayed folded, and a view stepped to
   // 8 px per cell showed 20 counters over central Europe where a view opened there shows 27
   // (and the 6 px before it 21: `declutter1938`).
+  // ADR-1244: a pinch's frames are each a step; they fold once each, and the frames after the fingers lift settle it.
+  it('after a pinch, once at rest, are those of a view opened at the zoom where the fingers lifted', () => {
+    for (const [from, to] of [[8, 5], [7, 6], [5, 7]] as const) {
+      const L = new CounterLayer();
+      let t = rest(L, from, 0, 16).end + 1000;
+      L.settleSteps = false;
+      for (let i = 0; i <= 30; i++, t += 16) L.declutter(SRC, scaleAt(from + ((to - from) * i) / 30), t, true, boxOf);
+      L.settleSteps = true;
+      expect(rest(L, to, t, 16).keys, `${from} → ${to}`).toEqual(rest(new CounterLayer(), to, 0, 16).keys);
+    }
+  });
+
   it('are those of a view opened at that zoom after a step inside a level too', () => {
     for (const lv of [5, 6, 7]) {
       let fewer = 0;

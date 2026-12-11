@@ -150,3 +150,12 @@
   camera at once; `overlayDpr` for the names' and units' 2D canvases (at most 2 on a touch screen).
 - Tests: `phoneGpu1938.spec.ts` (names at 2; a running game drawn at most 2000 / 30 + 3 times in 2 s),
   `trackShown.test.ts` (`shownEvent`). Not run here: no packages installed and no browser in this container.
+
+## 2026-12-11 · A pinch's frames: the names' sizes held, the counters' fold settled over the frames (ADR-1244)
+
+- The user: a zoom is slow on his phone, a pan is not. Read from the code: the names' glyphs made anew at each ladder
+  size, the counters folded up to five times a frame, and a snapshot asked for every 100 ms, all on a pinch alone.
+- `CameraController.pinching`; `heldLadderPx` and the `held` map of `drawNationLabels`; `CounterLayer.settleSteps`;
+  PINCH_SUB_MS in `MapView.maybeSubscribe`.
+- Tests: `nationLabelLayout.test.ts` (a pinch of 23.7 to 40 px makes no glyph), `counters.test.ts` (the counters at
+  rest after a pinch). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.

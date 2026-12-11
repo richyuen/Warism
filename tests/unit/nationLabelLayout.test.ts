@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_PX, drawNationLabels, EDGE, GlyphSprites, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
+import { ATLAS_PX, drawNationLabels, EDGE, GlyphSprites, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
 import { FADE_MS, SwitchBank, ZOOM_HYSTERESIS } from '../../src/render/timing';
 import { LABEL_STRIDE } from '../../src/shared/nationLabels';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
@@ -304,6 +304,29 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     // Another ink, another glyph.
     drawNationLabels(t.ctx, [label(2, 'A', 23.7)], 'sans-serif', () => undefined, sprites);
     expect(a.drawn).toEqual(['A', 'B', 'A']);
+  });
+
+  // ADR-1244: a pinch made every letter of every name anew at each of the ladder's steps it passed.
+  it('a pinch holds each name at the size it had, within an octave, so a pinch of 23.7 to 40 px makes no glyph', () => {
+    const a = atlasCanvas();
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    const held = new Map<number, number>();
+    drawNationLabels(t.ctx, [label(1, 'AB', 23.7)], 'sans-serif', () => 0xc84b64, sprites, held);
+    expect(held.get(1)).toBe(ladderPx(23.7));
+    for (let px = 23.7; px <= 40; px *= 1.02) drawNationLabels(t.ctx, [label(1, 'AB', px)], 'sans-serif', () => 0xc84b64, sprites, held);
+    expect(sprites.made).toBe(2);
+    // Where it was, as large as the label: the held bitmap scaled.
+    const last = t.out.at(-1)!;
+    expect(last.scale).toBeGreaterThan(1.5 / 2);
+    // Past the octave a size of the ladder again, and held from there.
+    expect(heldLadderPx(60, ladderPx(23.7))).toBe(ladderPx(60));
+    expect(heldLadderPx(12, ladderPx(23.7))).toBe(ladderPx(23.7));
+    expect(heldLadderPx(11, ladderPx(23.7))).toBe(ladderPx(11));
+    expect(heldLadderPx(30, undefined)).toBe(ladderPx(30));
+    // Without a pinch, the ladder as before: the sizes passed make their glyphs.
+    drawNationLabels(t.ctx, [label(1, 'AB', 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(4);
   });
 
   it('a full atlas starts again; where no canvas can be made the names are drawn as text', () => {

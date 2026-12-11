@@ -188,6 +188,9 @@ const PHONE_GL_DPR = 2;
  * camera's motion and a resize draw at once.
  */
 export const PHONE_FRAME_MS = 30;
+
+/** While fingers pinch, the view's box goes to the worker at most this often (ADR-1244; 100 ms otherwise). */
+export const PINCH_SUB_MS = 300;
 /** Label typeface (system UI stack: every script renders). */
 const LABEL_FONT = MAP_FONT;
 /** The nation names are measured at this size and scaled (a width is linear in the size). */
@@ -1457,6 +1460,8 @@ export class MapView {
   private templates: TemplateInfo[] = [];
   /** The nation names' glyphs, each drawn once at a size of the ladder (PLAN 7.4f29). */
   readonly glyphSprites = new GlyphSprites();
+  /** While fingers pinch, each nation name's ladder size, held (ADR-1244); undefined between pinches. */
+  private heldNameSizes: Map<number, number> | undefined;
   /** T1 markers drawn last frame, CSS px (tests), and the layer's opacity (PLAN 2.1). */
   markerRects: PlacedMarker[] = [];
   /** The stacks of the T1 markers: which are in one, and the fade of a change (PLAN 2.7s1). */
@@ -1898,7 +1903,9 @@ export class MapView {
    * only when its key has changed (`viewSubscription`).
    */
   private maybeSubscribe(now: number): void {
-    if (now - this.lastSubAt < 100) return;
+    // A pinch changes the view's box every frame, and each change had the worker send a snapshot at once (ADR-1244):
+    // while fingers pinch, a new box is sent at most every PINCH_SUB_MS.
+    if (now - this.lastSubAt < (this.controller.pinching ? PINCH_SUB_MS : 100)) return;
     const { sub, key } = viewSubscription(this.controller.cam, this.canvas.clientWidth, this.canvas.clientHeight, this.geo.kmPerCell);
     if (key === this.lastSub) return;
     this.lastSub = key;
@@ -3724,6 +3731,15 @@ export class MapView {
     const dt = this.lastFrame < 0 ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.controller.update(dt);
+    // A pinch's frames keep their costly work for when the fingers lift (ADR-1244): the names' sizes are held, the
+    // counters' fold settles over the frames, and the view's box goes to the worker less often.
+    const pinching = this.controller.pinching;
+    if (pinching) this.heldNameSizes ??= new Map();
+    else if (this.heldNameSizes) {
+      this.heldNameSizes = undefined;
+      this.dirty = true;
+    }
+    this.counters.settleSteps = this.quietCounters.settleSteps = !pinching;
     this.onFrame?.(now);
     this.maybeSubscribe(now);
     // Redraw only when something can have changed: a new snapshot, camera motion, a resize,
@@ -3892,7 +3908,7 @@ export class MapView {
       if (arrows) this.drawArrows(ctx, cam, now);
       else this.moveArrows = [];
       // Not on a time-lapse's map (ROADMAP R143b): the names are laid out on the borders of now.
-      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.ownColor.get(id), this.glyphSprites);
+      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.ownColor.get(id), this.glyphSprites, this.heldNameSizes);
     });
   }
 

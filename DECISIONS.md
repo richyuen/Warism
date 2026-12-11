@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1244 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the names' sizes held, the counters' fold settled over the frames, the view's box sent less often
+
+- **Context** (the user: on his phone a zoom is slow and a pan is not; read from the code, not measured on a phone).
+  A pan and a pinch both draw every frame, but three things cost a pinch alone: (1) the nation names' glyph atlas is
+  keyed on the ladder size (8 steps an octave, ADR-408), so each step a pinch passed drew every letter of every name in
+  view anew, in each nation's ink, into a 2048 px atlas (the zoom's last long task on a desktop, ADR-414 g); (2) a frame
+  whose scale changed folded the counters of every formation on the map up to five times (STEP_ROUNDS, PLAN 2.7l),
+  for both counter layers, and in a pinch every frame is such a step; (3) each change of the view's box at most every
+  100 ms had the worker send a snapshot at once, and a pinch changes all four corners.
+- **Decision.** While two fingers pinch (`CameraController.pinching`): (1) each name keeps the ladder size it was last
+  drawn at while the size asked for is within an octave of it (`heldLadderPx`), its bitmaps scaled; the sizes are let
+  go when the fingers lift and the next frame draws at the ladder again; (2) `CounterLayer.settleSteps` is off: one fold
+  a frame, settled by the frames after; (3) the box goes to the worker at most every PINCH_SUB_MS (300).
+- **Consequences.** The names are a little soft during a pinch past half an octave, sharp on the frame after it. The
+  counters at rest after a pinch are those of a view opened at that zoom (`counters.test.ts`); during it, a counter can
+  fold a frame or two later than it would on a step. A wheel, a key or a flight is as before. Not measured on a phone.
+
 ## ADR-1243 · 2026-12-11 · proposed (the user's decision) · A phone's frames: the interface by the day, the game's motion some 30 a second, the 2D canvases at 2 px
 
 - **Context** (the user: the game runs sluggishly on his iPhone; read from the code, not measured on a phone). Three
