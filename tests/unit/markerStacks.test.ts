@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MarkerStacks, NUDGE_MAX_PX, NUDGE_MS, nudgeApart, partAlong, shareUnder, STACK_HOLD, STACK_RULE, STACK_RULE_TIGHT, STACK_UNDER, stackMarkers, type StackItem } from '../../src/render/units/markerStacks';
+import { heldStacks, MarkerStacks, NUDGE_MAX_PX, NUDGE_MS, nudgeApart, partAlong, shareUnder, STACK_HOLD, STACK_RULE, STACK_RULE_TIGHT, STACK_UNDER, stackMarkers, type StackItem } from '../../src/render/units/markerStacks';
 import { FADE_MS } from '../../src/render/timing';
 
 // PLAN 2.7s1: markers of one nation that stand on each other are one marker. On Spain's front
@@ -630,3 +630,38 @@ describe("the view's rule (ROADMAP R125)", () => {
     expect(stacks.animating(1000 + FADE_MS + NUDGE_MS + 1)).toBe(false);
   });
 });
+
+// ADR-1245: stacking and parting were most of a frame at T1, and a pinch changes both in every frame.
+describe('marker stacks through a pinch (ADR-1245)', () => {
+  const W = 40;
+  const H = 30;
+  const at = (k: number): StackItem[] => [
+    { id: 1, nation: 1, x: 100 * k, y: 100 * k, strength: 9000 },
+    { id: 2, nation: 1, x: 104 * k, y: 101 * k, strength: 5000 },
+    { id: 3, nation: 2, x: 300 * k, y: 100 * k, strength: 7000 },
+  ];
+  it('keeps the stacks and places of the frame before until the fingers lift, then stacks again', () => {
+    const M = new MarkerStacks();
+    const first = M.frame(at(1), W, H, 0);
+    expect(first.get(2)!.alpha).toBeLessThan(1);
+    expect(first.get(1)!.members).toEqual([1, 2]);
+    // Zoomed in twelve times: 2 stands 48 px from 1, clear of it, and would come out; held, it stays in its stack, 1 shows both.
+    const held = M.frame(at(12), W, H, 16, false, STACK_RULE, true);
+    expect(held.get(1)!.members).toEqual([1, 2]);
+    expect(held.get(1)!.strength).toBe(14000);
+    expect([held.get(1)!.dx, held.get(1)!.dy]).toEqual([first.get(1)!.dx, first.get(1)!.dy]);
+    // Lifted: stacked as the zoom has it.
+    const after = M.frame(at(12), W, H, 32);
+    expect(after.get(1)!.members).toEqual([1]);
+    expect(after.get(1)!.strength).toBe(9000);
+  });
+  it('a marker new to the view, or whose lead has gone, is shown alone', () => {
+    const last = stackMarkers(at(1), W, H);
+    const items = [...at(1).slice(1), { id: 4, nation: 2, x: 0, y: 0, strength: 1 }];
+    const h = heldStacks(items, last);
+    expect(h.get(2)).toEqual({ into: null, total: 5000, members: [2] });
+    expect(h.get(4)).toEqual({ into: null, total: 1, members: [4] });
+    expect(h.get(3)).toEqual({ into: null, total: 7000, members: [3] });
+  });
+});
+

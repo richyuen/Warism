@@ -308,6 +308,29 @@ export interface StackedMarker {
 }
 
 /**
+ * The stacks of `last` for `items` (ADR-1245): each marker in the stack it was in, where its lead is still a lead
+ * here; any other, a new one included, shown alone. The totals are those of the members here.
+ */
+export function heldStacks(items: readonly StackItem[], last: ReadonlyMap<number, Stack>): Map<number, Stack> {
+  const out = new Map<number, Stack>();
+  const here = new Set(items.map((it) => it.id));
+  const leadOf = (id: number): number | null => {
+    const into = last.get(id)?.into ?? null;
+    return into !== null && here.has(into) && last.get(into)!.into === null ? into : null;
+  };
+  for (const it of items) if (leadOf(it.id) === null) out.set(it.id, { into: null, total: it.strength, members: [it.id] });
+  for (const it of items) {
+    const lead = leadOf(it.id);
+    if (lead === null) continue;
+    const s = out.get(lead)!;
+    s.total += it.strength;
+    s.members.push(it.id);
+    out.set(it.id, { into: lead, total: 0, members: [] });
+  }
+  return out;
+}
+
+/**
  * The stacks over time: which markers are in one, and the fade of a change. A marker new to the
  * view takes its place at once.
  */
@@ -322,6 +345,9 @@ export class MarkerStacks {
   private moved = -Infinity;
   /** The generation of each id in the last frame. */
   private generations = new Map<number, number>();
+  /** The last frame's stacks and the shown boxes' places in it, px from their formations (kept through a pinch, ADR-1245). */
+  private stacks: Map<number, Stack> | null = null;
+  private places: Map<number, [number, number]> | null = null;
 
   /**
    * The markers of a frame at `now`. `still`: the boxes keep the moves they have (the morph into
@@ -329,7 +355,7 @@ export class MarkerStacks {
    * none stands where it will rest. `rule`: the view's is STACK_RULE_TIGHT; a change of it is a change like
    * any other (a fade into the stack, a box eased to its new place).
    */
-  frame(items: readonly StackItem[], w: number, h: number, now: number, still = false, rule: StackRule = STACK_RULE): Map<number, StackedMarker> {
+  frame(items: readonly StackItem[], w: number, h: number, now: number, still = false, rule: StackRule = STACK_RULE, hold = false): Map<number, StackedMarker> {
     this.shown.frame(now);
     // An id that is another formation's now: what the dead one had (its fade, its stack, its box's
     // move) is not the new one's. It is new to the view and takes its place at once (PLAN 7.4f24).
@@ -345,10 +371,16 @@ export class MarkerStacks {
       }
     }
     this.generations = generations;
-    const stacks = stackMarkers(items, w, h, (id) => this.inStack.has(id), rule);
+    // `hold` (fingers pinching, ADR-1245): the stacks and the boxes' places of the last frame, with no stacking or
+    // parting, which were 3 of the 4 ms of a frame of the 1938 start at T1 here; the changes wait for the fingers to lift.
+    const held = hold && this.stacks !== null && this.places !== null;
+    const stacks = held ? heldStacks(items, this.stacks!) : stackMarkers(items, w, h, (id) => this.inStack.has(id), rule);
     const leads = items.filter((it) => stacks.get(it.id)!.into === null);
     let to: Map<number, [number, number]>;
-    if (still) {
+    if (held) {
+      to = new Map();
+      for (const it of leads) to.set(it.id, this.places!.get(it.id) ?? [0, 0]);
+    } else if (still) {
       // A box with no move to keep stands where it will rest. On the way back from T2 that is
       // every box: the layer was cleared there. (They stood on their formations for the whole
       // morph, markers of two nations on each other, and eased apart when it ended: PLAN 2.7z.)
@@ -397,6 +429,8 @@ export class MarkerStacks {
     this.shown.end();
     this.inStack = inStack;
     this.moves = moves;
+    this.stacks = stacks;
+    this.places = to;
     return out;
   }
 
@@ -407,6 +441,8 @@ export class MarkerStacks {
 
   /** No markers are drawn: the next ones take their places at once. */
   clear(): void {
+    this.stacks = null;
+    this.places = null;
     this.shown.clear();
     this.inStack.clear();
     this.moves.clear();

@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1245 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the counters' splits and merges and the markers' stacks wait for the fingers to lift
+
+- **Context** (the user, after ADR-1244: a pinch is better, but it stutters where the units merge and split; from close
+  to very close it is smooth). Measured here on the 1938 start (1,467 formations, a Linux container's CPU, not a
+  phone): at T1 the markers' stacking and parting (`stackMarkers`, `nudgeApart`) were 3.4 ms of every frame's 4 (1.0
+  and 1.9 alone), and a pinch changes both each frame; at T0 a change of the clustering level builds clusters at two
+  levels for a 250 ms split or merge with its fades, and the counters' frames were 1.2 ms (p95 2.3, at most 7).
+- **Decision.** While fingers pinch: (1) `CounterLayer.holdLevel` keeps the clustering level, and a split or merge
+  waits for the lift, animated then; a pinch two or more levels away steps the level at once, unanimated, to one short
+  of the zoom's, so the lift has one step to animate and the counters never stand for a level far from the zoom;
+  (2) `MarkerStacks.frame(…, hold)` keeps the last frame's stacks (`heldStacks`: a marker new to the view, or whose lead
+  has gone, alone) and the boxes' places, with no stacking or parting.
+- **Consequences.** Here a pinch's marker frames went from 3.4 ms (p95 6.1) to 0.7 (p95 1.6), and its counter frames
+  from 1.2 (p95 2.3) to 0.5 (p95 1.4). During a pinch markers may stand on each other or a stack stay shut where the
+  zoom has room; they fade and ease to their places once the fingers lift. Not measured on a phone.
+
 ## ADR-1244 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the names' sizes held, the counters' fold settled over the frames, the view's box sent less often
 
 - **Context** (the user: on his phone a zoom is slow and a pan is not; read from the code, not measured on a phone).

@@ -159,3 +159,11 @@
   PINCH_SUB_MS in `MapView.maybeSubscribe`.
 - Tests: `nationLabelLayout.test.ts` (a pinch of 23.7 to 40 px makes no glyph), `counters.test.ts` (the counters at
   rest after a pinch). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## 2026-12-11 · A pinch's frames: the splits, merges and stacks wait for the fingers to lift (ADR-1245)
+
+- The user: a pinch still stutters where the units merge and split. `CounterLayer.holdLevel`; `MarkerStacks.frame`'s
+  `hold` and `heldStacks`; both set from `CameraController.pinching` in `MapView.frameAt`.
+- Measured here on the 1938 start: a pinch's marker frames 3.4 → 0.7 ms, its counter frames 1.2 → 0.5 ms.
+- Tests: `markerStacks.test.ts` (stacks held through a pinch), `counters.test.ts` (the level held, a level short at
+  most, the counters of the zoom after the lift).
