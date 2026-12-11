@@ -29,20 +29,24 @@ export class TierHandover {
     return this.state.on;
   }
 
-  /** The nearer layer's share of the two at `now`, in [0, 1], eased; the farther one has the rest. */
-  share(mPerPx: number, now: number): number {
-    return this.state.value(this.wants(mPerPx), now);
+  /**
+   * The nearer layer's share of the two at `now`, in [0, 1], eased; the farther one has the rest.
+   * `hold` (fingers pinching, ADR-1246): the layer shown stays, at whatever zoom, and a change waits for the lift.
+   */
+  share(mPerPx: number, now: number, hold = false): number {
+    return this.state.value(this.wants(mPerPx, hold), now);
   }
 
   /**
    * The change's progress toward the nearer layer at `now`, in [0, 1], linear in time. For a
    * change in several parts (the T1 → T2 morph, PLAN 2.7c); `share` is this, eased.
    */
-  linear(mPerPx: number, now: number): number {
-    return this.state.linear(this.wants(mPerPx), now);
+  linear(mPerPx: number, now: number, hold = false): number {
+    return this.state.linear(this.wants(mPerPx, hold), now);
   }
 
-  private wants(mPerPx: number): boolean {
+  private wants(mPerPx: number, hold: boolean): boolean {
+    if (hold && this.state.on !== null) return this.state.on;
     return mPerPx <= (this.state.on ? this.thresholdM * ZOOM_HYSTERESIS : this.thresholdM);
   }
 

@@ -1522,9 +1522,12 @@ export class MapView {
    */
   private tierShares(now: number): void {
     const m = this.metresPerPx;
-    this.shares.markers = this.handover.share(m, now);
+    // A pinch's frames keep the unit layer they began with (ADR-1246): no counters giving way to markers, nor markers
+    // shrinking into sprites, under moving fingers; the change, if the zoom still wants it, comes with the lift.
+    const hold = this.controller.pinching;
+    this.shares.markers = this.handover.share(m, now, hold);
     // T1 ↔ T2 in two parts: the box and the sprites cross-fade first, then the bar goes.
-    const change = markerMorph(this.tactical.linear(m, now));
+    const change = markerMorph(this.tactical.linear(m, now, hold));
     this.shares.elements = change.elements;
     this.morph = change.morph;
     const wanted = m <= (this.close.near ? T3_MAX_M * ZOOM_HYSTERESIS : T3_MAX_M);
@@ -2795,7 +2798,9 @@ export class MapView {
   private drawArrows(ctx: CanvasRenderingContext2D, cam: Camera, now: number): void {
     const viewer: OrderViewer = { picked: this.picked, selected: this.selectedFormations, player: this.selectionNation, nation: this.selected };
     const boxes = this.shares.markers * this.morph.box;
-    const far = Math.max(this.metresPerPx > T1_MAX_M ? 1 - this.shares.markers : 0, boxes);
+    // In a pinch the counters can be the layer shown inside T1 (ADR-1246): their arrows with them.
+    const farZoom = this.controller.pinching ? this.handover.near !== true : this.metresPerPx > T1_MAX_M;
+    const far = Math.max(farZoom ? 1 - this.shares.markers : 0, boxes);
     const close = Math.min(this.shares.elements, 1 - boxes);
     const t = this.tickProgress(now);
     // The nation played, else the one looked at (ROADMAP R106): its arrows whole, the others' thinner.
@@ -3733,7 +3738,8 @@ export class MapView {
     this.controller.update(dt);
     // A pinch's frames keep their costly work for when the fingers lift (ADR-1244): the names' sizes are held, the
     // counters' fold settles over the frames, and the view's box goes to the worker less often. The counters' splits
-    // and merges and the markers' stacks wait for the lift too (ADR-1245).
+    // and merges and the markers' stacks wait for the lift too (ADR-1245), and so do the handovers between the counters,
+    // the markers and the sprites (ADR-1246).
     const pinching = this.controller.pinching;
     if (pinching) this.heldNameSizes ??= new Map();
     else if (this.heldNameSizes) {
