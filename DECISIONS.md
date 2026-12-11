@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1243 · 2026-12-11 · proposed (the user's decision) · A phone's frames: the interface by the day, the game's motion some 30 a second, the 2D canvases at 2 px
+
+- **Context** (the user: the game runs sluggishly on his iPhone; read from the code, not measured on a phone). Three
+  things ran on the main thread whatever the map's size: (1) the interface's root (`App.tsx`) read the game's hour
+  (`hud.tick`: the date, the track's line, a formation's notice, the actions' day), so every panel and bar was drawn
+  again at each snapshot, 24 times a second at the default speed and up to the browser's frame rate at the fastest;
+  (2) with the game running a snapshot comes within 1.5 ticks of every frame, so `MapView.frameAt` drew every frame,
+  the map and its two 2D canvases (the units' counters, flags and tags; the nation and city names), each cleared and
+  drawn again; (3) those canvases were at the screen's px, 3 per CSS px on an iPhone, where the WebGL map is at 2
+  (ADR-1152). The map's size was looked at too: the sim's tick is about the same at S as at M (1.99 and 1.78 ms,
+  ADR-417, ADR-419), the units and the AI being the same; S holds a quarter of M's cells in memory. Not changed.
+- **Decision** (the user chose all three, 2026-12-11).
+  1. The root reads `hud.day` (a computed signal, the tick over 24) and `hud.trackShown` (the track's event shown,
+     `shownEvent`: the stats' own object, told only when another is shown); `hud.date()` is by the day (its hour 0). A
+     formation's old notice is asked in `FormationPanel`'s own drawing (`noticeOld` a function), which follows the
+     hour itself. The root is drawn again once a game day, at new stats (once a second) and on the player's acts.
+  2. On a touch screen the view's loop (`frame` → `frameAt(now, phonePace)`) draws the game's own motion (a snapshot,
+     units on their way, an animation) at least PHONE_FRAME_MS (30) apart: every second frame of a 60 Hz screen. The
+     frame that waits owes its draw to the next (`drawOwed`), so the end of a motion is drawn. The camera's motion and
+     a resize draw at once. A test's `frameAt(now)` draws as before; a desk as before.
+  3. The 2D canvases at `overlayDpr`: the WebGL map's (`glDpr`), at most PHONE_GL_DPR (2) on a touch screen.
+- **Consequences.** On an iPhone the names, cities, counters and flags are a little softer (2 px per CSS px in place
+  of 3; ADR-1152 had kept them at 3), and 2.25 times fewer of their px are cleared and drawn each frame. Units move at
+  some 30 draws a second while the camera is still. A formation's panel open still draws the root each hour (it reads
+  the formation's details, asked each tick). `phoneGpu1938.spec.ts`: the names at 2 on an emulated iPhone, and a
+  running game with the camera still drawn at most 2000 / 30 + 3 times in 2 s; `trackShown.test.ts`: `shownEvent`.
+  Not measured on a phone.
+
 ## ADR-1242 · 2026-12-09 · accepted · R345: a hero counter set beside a panel is kept off others by where it goes
 
 - **Context.** A hero counter set beside a panel (R34e) was not drawn where its box crossed one drawn before it, so

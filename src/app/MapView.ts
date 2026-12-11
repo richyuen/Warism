@@ -180,8 +180,14 @@ const MAX_INDIVIDUALS = 60_000;
 /** A wreck is drawn the size of its element's sprite, at most this (CSS px): at T3 the sprite's size is not a size any more. */
 const WRECK_MAX_PX = 30;
 
-/** The most WebGL px per CSS px on a touch screen (ADR-1152). */
+/** The most px per CSS px on a touch screen (ADR-1152): the WebGL map's, and the names' and units' 2D canvases' (ADR-1243). */
 const PHONE_GL_DPR = 2;
+/**
+ * On a touch screen, the least time between two draws of the game's own motion, ms (ADR-1243): some 30 a second on a
+ * 60 Hz screen (every second frame; under 1000 / 30, so a frame a little early is not put off to the third). The
+ * camera's motion and a resize draw at once.
+ */
+export const PHONE_FRAME_MS = 30;
 /** Label typeface (system UI stack: every script renders). */
 const LABEL_FONT = MAP_FONT;
 /** The nation names are measured at this size and scaled (a width is linear in the size). */
@@ -310,11 +316,19 @@ export class MapView {
 
   /**
    * The WebGL map's px per CSS px: the screen's, at most PHONE_GL_DPR on a touch screen (ADR-1152: an iPhone's 3 is
-   * 2.25 times the GPU memory of 2). The names' canvases keep the screen's own, sharp.
+   * 2.25 times the GPU memory of 2).
    */
   get glDpr(): number {
     const dpr = window.devicePixelRatio || 1;
     return this.touchScreen ? Math.min(dpr, PHONE_GL_DPR) : dpr;
+  }
+  /**
+   * The 2D canvases' px per CSS px (the names, the cities, the units' counters and flags): as the map's, at most
+   * PHONE_GL_DPR on a touch screen (ADR-1243, the user's choice: both are cleared and drawn again each frame, and an
+   * iPhone's 3 is 2.25 times the px of 2). A desk keeps the screen's own.
+   */
+  get overlayDpr(): number {
+    return this.glDpr;
   }
   /** Whether the instances are drawn (off: the ground without them; tests of the ground's texture). */
   instances = true;
@@ -327,6 +341,9 @@ export class MapView {
   private maxGapMs = 0;
   private maxArrival = -1;
   private lastFrame = -1;
+  /** When the view last drew (`frameAt`), and a draw put off by a phone's pace that the next frame owes (ADR-1243). */
+  private lastDrawAt = -Infinity;
+  private drawOwed = false;
   /** Something changed since the last draw (snapshot, resize, camera). */
   private dirty = true;
   private lastCam: Camera = { cx: NaN, cy: NaN, scale: NaN };
@@ -2330,7 +2347,7 @@ export class MapView {
     // the overlay is wiped and only the labels and the flags are left on it.
     this.tierShares(now);
     this.drawUnitMarkers(cam, now);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = this.overlayDpr;
     this.drawLabels(cam, dpr, now); // wipes the overlay first
     this.drawFlags(cam, now);
     this.drawCityLayer(cam, dpr, now, false);
@@ -3692,16 +3709,18 @@ export class MapView {
   }
 
   private frame(now: number): void {
-    this.frameAt(now);
+    this.frameAt(now, this.touchScreen);
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
   /**
    * One turn of the view's loop at `now`: the camera moves, and the view is drawn when something
    * can have changed. Returns whether it drew. (`frame` is this on the browser's clock; a test
-   * gives the times.)
+   * gives the times.) `phonePace` (a touch screen's loop, ADR-1243): a draw for the game's own motion (a snapshot, the
+   * units on their way, an animation) waits until PHONE_FRAME_MS after the last draw, and the next frame owes it; the
+   * camera's motion and a resize draw at once.
    */
-  frameAt(now: number): boolean {
+  frameAt(now: number, phonePace = false): boolean {
     const dt = this.lastFrame < 0 ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.controller.update(dt);
@@ -3719,7 +3738,14 @@ export class MapView {
       this.coveredNow(now);
       if (this.coverMoved) this.dirty = true;
     }
-    if (!(this.resize() || this.dirty || camMoved || interpolating)) return false;
+    const resized = this.resize();
+    if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) return false;
+    if (phonePace && !resized && !camMoved && now >= this.lastDrawAt && now - this.lastDrawAt < PHONE_FRAME_MS) {
+      this.drawOwed = true;
+      return false;
+    }
+    this.drawOwed = false;
+    this.lastDrawAt = now;
     this.draw(now);
     this.dirty = false;
     this.lastCam = { ...c };
@@ -3744,7 +3770,7 @@ export class MapView {
   /** Renders one frame (also used by tests for deterministic screenshots). */
   draw(now = performance.now()): void {
     this.resize();
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = this.overlayDpr;
     const cam = this.controller.cam;
     // T0 has counters (PLAN 2.2), T1 markers (PLAN 2.1), below them the sprites (PLAN 2.3, 2.6).
     this.tierShares(now);

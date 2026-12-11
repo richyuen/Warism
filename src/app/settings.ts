@@ -241,7 +241,8 @@ export class Settings {
 export function captureMap(view: MapView): Promise<Blob> {
   view.draw();
   const map = document.getElementById('map') as HTMLCanvasElement;
-  // At the names' resolution: a touch screen's map is drawn at fewer px than its names (ADR-1152), and is stretched to them.
+  // At the names' resolution: the largest canvas; on a touch screen the map and the names are both at most 2 px per CSS px
+  // (ADR-1152, ADR-1243), and a smaller one is stretched to the larger.
   const overlays = [...document.querySelectorAll<HTMLCanvasElement>('canvas.map-labels')];
   const out = document.createElement('canvas');
   out.width = Math.max(map.width, ...overlays.map((o) => o.width));

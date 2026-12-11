@@ -140,3 +140,13 @@
 - Run by hand (chromium, swiftshader), 81 green: counters1938, countryballs1938, declutter1938, gameOptions1938,
   heroCountersClose1938, heroCountersRest1938, heroLooks1938, heroNear1938, heroOrderLine1938, heroStack1938,
   heroes1938, heroesClear1938, heroesRead1938, phoneLayout1938, quietCounters1938, tiers1938, title.
+
+## 2026-12-11 · A phone's frames: the interface by the day, the game's motion some 30 a second, the 2D canvases at 2 px (ADR-1243)
+
+- The user's pick of three fixes for a sluggish game on his iPhone (read from the code; the map's size looked at and
+  left: the tick about the same at S, ADR-417).
+- `App.tsx` reads `hud.day` and `hud.trackShown` in place of the hour; `FormationPanel` asks `noticeOld` itself.
+- `MapView.frameAt(now, phonePace)`: on a touch screen the game's own motion drawn PHONE_FRAME_MS (30) apart, the
+  camera at once; `overlayDpr` for the names' and units' 2D canvases (at most 2 on a touch screen).
+- Tests: `phoneGpu1938.spec.ts` (names at 2; a running game drawn at most 2000 / 30 + 3 times in 2 s),
+  `trackShown.test.ts` (`shownEvent`). Not run here: no packages installed and no browser in this container.
