@@ -91,6 +91,31 @@ describe('T0 ↔ T1 handover (PLAN 1.45a)', () => {
     expect(h.animating(1_000)).toBe(false);
   });
 
+  // ADR-1246: a pinch keeps the layer it began with, and the change comes with the lift.
+  it('held (fingers pinching) keeps the layer shown at any zoom, and changes when the hold ends', () => {
+    const counters = resting(6_000);
+    for (const m of [3_000, 1_500, 800, 200]) {
+      expect(counters.share(m, 0, true), `${m} m/px, held`).toBe(0);
+      expect(counters.near).toBe(false);
+    }
+    expect(counters.animating(0)).toBe(false);
+    // Lifted at 200 m/px: the markers come in over FADE_MS from then.
+    expect(counters.share(200, 1_000)).toBe(0);
+    expect(counters.near).toBe(true);
+    expect(counters.share(200, 1_000 + FADE_MS)).toBe(1);
+    const markers = resting(1_000);
+    for (const m of [3_000, 10_000, 40_000]) expect(markers.share(m, 0, true), `${m} m/px, held`).toBe(1);
+    expect(markers.share(40_000, 1_000)).toBe(1);
+    expect(markers.share(40_000, 1_000 + FADE_MS)).toBe(0);
+    // A fade under way when the hold begins runs on to its end.
+    const fading = resting(6_000);
+    fading.share(1_500, 0);
+    expect(fading.share(6_000, 100, true)).toBeGreaterThan(0.2);
+    expect(fading.share(6_000, FADE_MS, true)).toBe(1);
+    // The first frame of all, held, is the zoom's.
+    expect(new TierHandover(T1_MAX_M).share(1_500, 0, true)).toBe(1);
+  });
+
   it('a handover can take longer, and gives its progress unsmoothed for a change in parts (PLAN 2.7c)', () => {
     const h = new TierHandover(T1_MIN_M, 470);
     h.linear(1_000, -10_000);

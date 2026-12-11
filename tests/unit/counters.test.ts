@@ -342,7 +342,8 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
   });
 
   // ADR-1245: a split or merge is two levels of clusters a frame and a fade; in a pinch it waits for the lift.
-  it('in a pinch keep their level until the fingers lift, a level short at most, and are then those of the zoom', () => {
+  // ADR-1246: a pinch in keeps the coarser level whatever its depth; a pinch out comes within a level of the zoom's.
+  it('in a pinch keep their level until the fingers lift (in, however far; out, a level short at most), and are then those of the zoom', () => {
     const L = new CounterLayer();
     let t = rest(L, 7, 0, 16).end + 1000;
     L.holdLevel = true;
@@ -352,13 +353,23 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
     // No split begun: frames well past one's length keep the level.
     L.declutter(SRC, scaleAt(6), (t += 2 * SPLIT_MS), true, boxOf);
     expect(L.level).toBe(7);
-    // Three levels away: a level short, at once and with no split under way.
+    // Three levels in: still the level the pinch began at, with no split under way.
     L.declutter(SRC, scaleAt(4), (t += 16), true, boxOf);
-    expect(L.level).toBe(5);
+    expect(L.level).toBe(7);
     L.holdLevel = false;
     L.settleSteps = true;
     expect(rest(L, 4, t + 16, 16).keys).toEqual(rest(new CounterLayer(), 4, 0, 16).keys);
     expect(L.level).toBe(4);
+    // Three levels out: a level short, at once and with no merge under way.
+    t += 10_000;
+    L.holdLevel = true;
+    L.settleSteps = false;
+    L.declutter(SRC, scaleAt(7), t, true, boxOf);
+    expect(L.level).toBe(6);
+    L.holdLevel = false;
+    L.settleSteps = true;
+    expect(rest(L, 7, t + 16, 16).keys).toEqual(rest(new CounterLayer(), 7, 0, 16).keys);
+    expect(L.level).toBe(7);
   });
 
   it('are those of a view opened at that zoom after a step inside a level too', () => {

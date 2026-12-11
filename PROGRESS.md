@@ -167,3 +167,12 @@
 - Measured here on the 1938 start: a pinch's marker frames 3.4 → 0.7 ms, its counter frames 1.2 → 0.5 ms.
 - Tests: `markerStacks.test.ts` (stacks held through a pinch), `counters.test.ts` (the level held, a level short at
   most, the counters of the zoom after the lift).
+
+## 2026-12-11 · A pinch's frames: the handovers between counters, markers and sprites wait for the lift (ADR-1246)
+
+- The user: a pinch still stutters, and new units appear while zooming in. `TierHandover.share` / `linear`'s `hold`,
+  set from `CameraController.pinching` in `MapView.tierShares` for the T0 ↔ T1 handover and the T1 ↔ T2 morph;
+  `CounterLayer.holdLevel` keeps the level whole on a pinch in; `drawArrows` follows the counters held inside T1.
+- Tests: `handover.test.ts` (a held handover keeps its layer at any zoom and changes after the hold),
+  `counters.test.ts` (a pinch in keeps the level, a pinch out a level short). Typecheck, lint, the related unit tests
+  and the build run here; no browser and no phone.

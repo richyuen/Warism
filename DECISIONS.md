@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1246 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the handovers between counters, markers and sprites wait for the fingers to lift
+
+- **Context** (the user, after ADR-1245: a pinch still stutters, and new units appear while zooming in). Within a pinch
+  three changes still put new units on the screen: the T0 → T1 handover at 2000 m/px (the markers of every formation
+  in view come in over FADE_MS, the first frame stacking them all, 3.4 ms here, and both layers drawn through the fade),
+  the T1 → T2 morph at 300 m/px (the boxes shrinking into the sprites over MORPH_MS), and a pinch in two levels or more
+  past the counters' clustering level, which ADR-1245 stepped at once to a level short (a re-cluster, counters popping
+  in mid-pinch). From close to very close (T2 ↔ T3) the user finds a pinch smooth.
+- **Decision.** While fingers pinch: (1) `TierHandover.share` / `linear`'s `hold` keeps the layer shown or fading in,
+  at whatever zoom, for the T0 ↔ T1 handover and the T1 ↔ T2 morph (a fade under way runs on); not the T2 ↔ T3 one;
+  (2) a pinch in keeps the counters' level whole however far (ADR-1245's step stays for a pinch out, so held counters
+  do not heap up); (3) the arrows go with the counters where they are the layer held inside T1. Once the fingers
+  lift, the zoom's layer and level come in with their usual fade and split.
+- **Consequences.** A pinch's frames draw one unit layer and change none: no first frame of stacking, no cross-fade, no
+  re-cluster under the fingers. A pinch from the world's zoom into a region shows the counters until the lift, and one
+  out from T1 the markers. The nations at peace still fade in by the zoom between 12,000 and 8,000 m/px (ROADMAP R108,
+  a fade of alpha, not a new layout). Not measured on a phone.
+
 ## ADR-1245 · 2026-12-11 · proposed (the user's question) · A pinch's frames: the counters' splits and merges and the markers' stacks wait for the fingers to lift
 
 - **Context** (the user, after ADR-1244: a pinch is better, but it stutters where the units merge and split; from close

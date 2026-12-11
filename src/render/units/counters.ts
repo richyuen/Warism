@@ -354,7 +354,8 @@ export class CounterLayer {
   settleSteps = true;
   /**
    * While fingers pinch (ADR-1245): a change of the clustering level waits for them to lift and is animated then, one
-   * split or merge; a pinch two levels or more away steps the level at once to one short of the zoom's, unanimated.
+   * split or merge. A pinch in keeps the level, however far (ADR-1246); a pinch out two levels or more away steps it at
+   * once to one short of the zoom's, unanimated.
    */
   holdLevel = false;
   /** When the latest fold or unfold began. */
@@ -512,7 +513,9 @@ export class CounterLayer {
     if (!this.trans && target !== this.level) {
       const gap = target - this.level!;
       if (!this.holdLevel) this.trans = { from: this.level!, to: target, start: now };
-      else if (Math.abs(gap) >= 2) this.level = target - Math.sign(gap);
+      // Held, a zoom in keeps the coarser level whole (fewer counters, further apart: ADR-1246); a zoom out comes
+      // within a level of the zoom's, at once, so that the counters held do not heap up.
+      else if (gap >= 2) this.level = target - 1;
     }
     if (!this.trans) {
       return [...buildClusters(src, this.level!).entries()].map(([key, c]) => ({ key, c, x: c.x, y: c.y }));
