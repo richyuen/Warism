@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LABEL_STRIDE, LabelField } from '../../src/shared/nationLabels';
 import { deriveNationLabels, MAX_BEND, MAX_TILT, STEEP_KEEP } from '../../src/worker/deriveLabels';
+import { movedNationLabels } from '../../src/render/labels/nationLabels';
 
 // PLAN 1.29: label curves derived from control (worker side, pure).
 
@@ -120,5 +121,16 @@ describe("a name's turn and bow (R92b)", () => {
     // A straight slab does not bow.
     const flat = deriveNationLabels(slab(100, 50, 60, 16, 10), W, H, false);
     expect(Math.hypot(field(flat, 1, 'cx') - (field(flat, 1, 'x0') + field(flat, 1, 'x2')) / 2, field(flat, 1, 'cy') - (field(flat, 1, 'y0') + field(flat, 1, 'y2')) / 2)).toBeLessThan(1);
+  });
+});
+
+// ADR-1248: a pinch's frames carry the names of its first frame to the camera; none is laid out under the fingers.
+describe('movedNationLabels (ADR-1248)', () => {
+  it('moves each glyph by the camera and scales the size, keeping the rest', () => {
+    const label = { id: 3, key: 7, text: 'France', fontPx: 12, area: 5, curved: true, alpha: 1, glyphs: [{ ch: 'F', x: 10, y: 20, angle: 0.3 }, { ch: 'R', x: 20, y: 22, angle: 0.25 }] };
+    const [moved] = movedNationLabels([label], (x, y) => [2 * x + 1, 2 * y - 1], 2);
+    expect(moved).toMatchObject({ id: 3, key: 7, text: 'France', fontPx: 24, alpha: 1, curved: true });
+    expect(moved!.glyphs).toEqual([{ ch: 'F', x: 21, y: 39, angle: 0.3 }, { ch: 'R', x: 41, y: 43, angle: 0.25 }]);
+    expect(label.glyphs[0]!.x).toBe(10);
   });
 });

@@ -292,10 +292,27 @@ describe('heldFolds (ADR-1247)', () => {
     expect(kept.get('c')!.into).toBe('a');
     expect(kept.get('c')!.own).toBe(50);
   });
-  it('gives up when a counter is new, or the one it was folded into has gone', () => {
-    const last = foldOverlaps([it0('a', 1, 500), it0('b', 1, 200)], () => [40, 14]);
-    expect(heldFolds([it0('a', 1, 500), it0('b', 1, 200), it0('n', 3, 9)], last)).toBeNull();
-    expect(heldFolds([it0('b', 1, 200)], last)).toBeNull();
+  // ADR-1248: a snapshot in a pinch can bring a counter with a new key (a formation into another cluster's cell);
+  // a fresh fold of every counter for it was a pinch's frame of counters coming out of their neighbours.
+  it('places a counter new since: in its heir\'s place, else into a near counter shown, else shown', () => {
+    const last = foldOverlaps([it0('a', 1, 500), it0('b', 1, 200), it0('c', 2, 100)], () => [40, 14]);
+    // `n` stands where `b` stood (its heir): folded into `a` as `b` was.
+    const heirOf = heldFolds([it0('a', 1, 500), it0('n', 1, 200), it0('c', 2, 100)], last, (k) => (k === 'n' ? 'b' : null))!;
+    expect(heirOf.get('n')!.into).toBe('a');
+    expect(heirOf.get('a')!.total).toBe(800);
+    // No heir: into the counter shown nearby.
+    const near = heldFolds([it0('a', 1, 500), it0('b', 1, 200), { ...it0('m', 3, 9), x: 30 }], last)!;
+    expect(near.get('m')!.into).toBe('a');
+    expect(near.get('a')).toMatchObject({ total: 709, others: 1 });
+    // No heir and nothing near: shown.
+    const far = heldFolds([it0('a', 1, 500), { ...it0('m', 3, 9), x: 500 }], last)!;
+    expect(far.get('m')).toMatchObject({ into: null, total: 9, others: 0 });
+  });
+  it('folds the counters of a head that has gone into the first of them', () => {
+    const last = foldOverlaps([it0('a', 1, 500), it0('b', 1, 200), it0('c', 2, 100)], () => [40, 14]);
+    const kept = heldFolds([it0('b', 1, 200), it0('c', 2, 100)], last)!;
+    expect(kept.get('b')).toMatchObject({ into: null, total: 300, others: 1 });
+    expect(kept.get('c')!.into).toBe('b');
     expect(heldFolds([it0('a', 1, 500)], new Map())).toBeNull();
   });
 });
@@ -362,8 +379,8 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
   });
 
   // ADR-1245: a split or merge is two levels of clusters a frame and a fade; in a pinch it waits for the lift.
-  // ADR-1246: a pinch in keeps the coarser level whatever its depth; a pinch out comes within a level of the zoom's.
-  it('in a pinch keep their level until the fingers lift (in, however far; out, a level short at most), and are then those of the zoom', () => {
+  // ADR-1246, ADR-1248: a pinch keeps the level it began at, in or out, however far.
+  it('in a pinch keep their level until the fingers lift, in or out however far, and are then those of the zoom', () => {
     const L = new CounterLayer();
     let t = rest(L, 7, 0, 16).end + 1000;
     L.holdLevel = true;
@@ -380,12 +397,12 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
     L.settleSteps = true;
     expect(rest(L, 4, t + 16, 16).keys).toEqual(rest(new CounterLayer(), 4, 0, 16).keys);
     expect(L.level).toBe(4);
-    // Three levels out: a level short, at once and with no merge under way.
+    // Three levels out: still the level the pinch began at, with no merge under way (ADR-1248).
     t += 10_000;
     L.holdLevel = true;
     L.settleSteps = false;
     L.declutter(SRC, scaleAt(7), t, true, boxOf);
-    expect(L.level).toBe(6);
+    expect(L.level).toBe(4);
     L.holdLevel = false;
     L.settleSteps = true;
     expect(rest(L, 7, t + 16, 16).keys).toEqual(rest(new CounterLayer(), 7, 0, 16).keys);

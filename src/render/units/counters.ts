@@ -308,34 +308,89 @@ export function foldOverlaps(items: readonly FoldItem[], boxOf: (total: number, 
   return out;
 }
 
+/** In a pinch, a counter new to the map folds into a counter shown this close, px (`heldFolds`). */
+const HELD_FOLD_PX = 64;
+
 /**
- * The folds of the last frame kept for `items` (fingers pinching, ADR-1247): each counter folded into the counter it
- * was folded into, and each shown one shown, with the totals of the strengths now. Null when an item, or the counter
- * one was folded into, was not in the last frame: the frame then folds afresh.
+ * The folds of the last frame kept for `items` (fingers pinching, ADR-1247, ADR-1248): each counter folded into the
+ * counter it was folded into, and each shown one shown, with the totals of the strengths now. A counter new since (a
+ * formation that crossed into another cluster's cell) takes the place of `heir(key)`, the counter of its nation it
+ * stands on, or else folds into the nearest counter shown within HELD_FOLD_PX, or else is shown; the counters folded into one that has gone fold into the first of them, which is shown.
+ * Null only with no last frame.
  */
-export function heldFolds(items: readonly FoldItem[], last: ReadonlyMap<string, Fold>): Map<string, Fold> | null {
+export function heldFolds(items: readonly FoldItem[], last: ReadonlyMap<string, Fold>, heir: (key: string) => string | null = () => null): Map<string, Fold> | null {
   if (last.size === 0) return null;
   const by = new Map(items.map((it) => [it.key, it]));
+  const into = new Map<string, string | null>();
+  const lead = new Map<string, string>();
+  const lost: FoldItem[] = [];
   for (const it of items) {
-    const f = last.get(it.key);
-    if (!f || (f.into !== null && !by.has(f.into)) || !by.has(f.lead)) return null;
+    let f = last.get(it.key);
+    if (!f) {
+      const h = heir(it.key);
+      f = h !== null ? last.get(h) : undefined;
+      if (!f || h === null) {
+        lost.push(it);
+        lead.set(it.key, it.key);
+        continue;
+      }
+      // In its heir's place: folded where it was folded, or into it where it is still here and was shown.
+      into.set(it.key, f.into ?? (by.has(h) ? h : null));
+      lead.set(it.key, f.lead === h ? (by.has(h) ? h : it.key) : f.lead);
+      continue;
+    }
+    into.set(it.key, f.into);
+    lead.set(it.key, f.lead);
+  }
+  // A counter with no heir folds into the nearest counter shown within HELD_FOLD_PX, or else is shown.
+  for (const it of lost) {
+    let best: string | null = null;
+    let d2 = HELD_FOLD_PX * HELD_FOLD_PX;
+    for (const o of items) {
+      if (o === it || !last.has(o.key) || into.get(o.key) !== null) continue;
+      const d = (o.x - it.x) ** 2 + (o.y - it.y) ** 2;
+      if (d < d2) {
+        d2 = d;
+        best = o.key;
+      }
+    }
+    into.set(it.key, best);
+  }
+  // A head gone: those folded into it fold into the first of them.
+  const successor = new Map<string, string>();
+  for (const it of items) {
+    const t = into.get(it.key)!;
+    if (t === null || t === it.key) {
+      into.set(it.key, null);
+      continue;
+    }
+    if (by.has(t) && into.get(t) === null) continue;
+    const next = successor.get(t);
+    if (next === undefined) {
+      successor.set(t, it.key);
+      into.set(it.key, null);
+    } else into.set(it.key, next);
+  }
+  for (const it of items) {
+    const l = lead.get(it.key)!;
+    if (!by.has(l) || by.get(l)!.nation !== it.nation) lead.set(it.key, it.key);
   }
   const total = new Map<string, number>();
   const nations = new Map<string, Set<number>>();
   const own = new Map<string, number>();
   for (const it of items) {
-    const f = last.get(it.key)!;
-    const head = f.into ?? it.key;
+    const head = into.get(it.key) ?? it.key;
     total.set(head, (total.get(head) ?? 0) + it.strength);
     if (!nations.has(head)) nations.set(head, new Set());
     nations.get(head)!.add(it.nation);
-    own.set(f.lead, (own.get(f.lead) ?? 0) + it.strength);
+    const l = lead.get(it.key)!;
+    own.set(l, (own.get(l) ?? 0) + it.strength);
   }
   const out = new Map<string, Fold>();
   for (const it of items) {
-    const f = last.get(it.key)!;
-    const shown = f.into === null;
-    out.set(it.key, { into: f.into, total: shown ? total.get(it.key)! : 0, others: shown ? nations.get(it.key)!.size - 1 : 0, lead: f.lead, own: f.lead === it.key ? own.get(it.key)! : 0 });
+    const t = into.get(it.key)!;
+    const l = lead.get(it.key)!;
+    out.set(it.key, { into: t, total: t === null ? total.get(it.key)! : 0, others: t === null ? nations.get(it.key)!.size - 1 : 0, lead: l, own: l === it.key ? own.get(it.key)! : 0 });
   }
   return out;
 }
@@ -388,8 +443,8 @@ export class CounterLayer {
   settleSteps = true;
   /**
    * While fingers pinch (ADR-1245): a change of the clustering level waits for them to lift and is animated then, one
-   * split or merge. A pinch in keeps the level, however far (ADR-1246); a pinch out two levels or more away steps it at
-   * once to one short of the zoom's, unanimated. The folds of the last frame are kept too (`heldFolds`, ADR-1247).
+   * split or merge. The level is kept, however far the pinch goes in or out (ADR-1246, ADR-1248), and so are the folds
+   * of the last frame (`heldFolds`, ADR-1247).
    */
   holdLevel = false;
   /** When the latest fold or unfold began. */
@@ -449,12 +504,14 @@ export class CounterLayer {
     // stood there, the most visible one: a fade goes on through the swap.
     const at = new Map(items.map((it) => [it.key, it]));
     const fresh = new Set<string>();
+    const heirs = new Map<string, string>();
     for (const it of items) {
       if (this.folds.has(it.key)) continue;
       fresh.add(it.key);
       let heir: (typeof this.last)[number] | null = null;
       for (const o of this.last) if (o.nation === it.c.nation && near(o, it) && (!heir || o.alpha > heir.alpha)) heir = o;
       if (!heir) continue;
+      heirs.set(it.key, heir.key);
       this.folds.set(it.key, { ...heir.state });
       if (this.hold.has(heir.key)) this.hold.add(it.key);
     }
@@ -465,7 +522,7 @@ export class CounterLayer {
     const boxes = items.map((it) => ({ key: it.key, nation: it.c.nation, x: near0(it.x) * scale, y: it.y * scale, strength: it.c.strength }));
     // While fingers pinch (ADR-1247) the counters keep the folds of the last frame: none comes out of its neighbour, or
     // goes into one, under the fingers; the frames after the lift fold at the zoom where they lifted.
-    const kept = this.holdLevel && !flying ? heldFolds(boxes, this.lastFolds) : null;
+    const kept = this.holdLevel && !flying ? heldFolds(boxes, this.lastFolds, (key) => heirs.get(key) ?? null) : null;
     let result = kept ?? foldOverlaps(boxes, boxOf, (key) => this.hold.has(key));
     // The frame of a step of the zoom is folded as the frames after it would be, one by one, each
     // with the hold of the one before, until the fold stands: every counter that turns, turns now.
@@ -550,13 +607,9 @@ export class CounterLayer {
       this.trans = null;
       if (!visible) return [];
     }
-    if (!this.trans && target !== this.level) {
-      const gap = target - this.level!;
-      if (!this.holdLevel) this.trans = { from: this.level!, to: target, start: now };
-      // Held, a zoom in keeps the coarser level whole (fewer counters, further apart: ADR-1246); a zoom out comes
-      // within a level of the zoom's, at once, so that the counters held do not heap up.
-      else if (gap >= 2) this.level = target - 1;
-    }
+    // Held, the level stays whole either way until the lift (ADR-1246, ADR-1248): a zoom in shows fewer counters
+    // further apart, a zoom out the same counters closer together.
+    if (!this.trans && target !== this.level && !this.holdLevel) this.trans = { from: this.level!, to: target, start: now };
     if (!this.trans) {
       return [...buildClusters(src, this.level!).entries()].map(([key, c]) => ({ key, c, x: c.x, y: c.y }));
     }

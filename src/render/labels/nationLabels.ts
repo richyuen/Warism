@@ -177,6 +177,22 @@ export function layoutNationLabels(
 }
 
 /**
+ * The names of a frame laid out at another camera, carried to this one (fingers pinching, ADR-1248): each glyph where
+ * `map` takes its point and its size × `k`, the camera's zoom over the other's. No name comes in, goes out or moves
+ * along its curve under the fingers; the layout of the frame after the lift places them for its zoom.
+ */
+export function movedNationLabels(labels: readonly PlacedNationLabel[], map: (x: number, y: number) => [number, number], k: number): PlacedNationLabel[] {
+  return labels.map((l) => ({
+    ...l,
+    fontPx: l.fontPx * k,
+    glyphs: l.glyphs.map((g) => {
+      const [x, y] = map(g.x, g.y);
+      return { ...g, x, y };
+    }),
+  }));
+}
+
+/**
  * The names of a frame at `now` with the opacity of each: the layout is told what the bank
  * holds, and the bank what the layout wants, a switch a copy of a name (PLAN 7.4f45: one a nation
  * left a copy in a larger name's way out in one frame, while the other was wanted).

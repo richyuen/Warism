@@ -183,3 +183,12 @@
   frame's folds while `holdLevel`, and the frame after the lift folds as a step.
 - Tests: `counters.test.ts` (`heldFolds`; the folds kept through a pinch in, and the counters of the zoom after the
   lift). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## 2026-12-11 · A pinch's frames: no unit or nation name comes or goes under the fingers (ADR-1248)
+
+- The user: units still show and hide during a pinch, and the names pop in and out. `heldFolds` places a counter new
+  since (heir, a near counter shown, or shown) and no longer gives up; the level held in or out; the quiet counters'
+  opacity held (`MapView.pinchQuiet`); the names of the pinch's first frame carried by the camera
+  (`movedNationLabels`, `MapView.pinchNames`).
+- Tests: `counters.test.ts` (`heldFolds` with new and orphaned counters; the level held out), `nationLabels.test.ts`
+  (`movedNationLabels`). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
