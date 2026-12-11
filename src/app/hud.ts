@@ -6,8 +6,9 @@
  */
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { dateOfTick } from '../shared/calendar';
+import { shownEvent } from './trackShown';
 import { MAP_MODES, type MapMode } from '../shared/mapModes';
 import { clampSpeedLevel, DEFAULT_SPEED_LEVEL, speedOfLevel } from '../shared/speed';
 import type { Command } from '../shared/commands';
@@ -94,6 +95,11 @@ function store(key: string, value: string): void {
 
 export class Hud {
   readonly tick = signal(0);
+  /**
+   * The game's day (a tick is an hour). The interface's root reads this and not `tick`: a snapshot comes each hour, and
+   * the root read of the hour drew every panel and bar again 24 times a second at the default speed (ADR-1243).
+   */
+  readonly day = computed(() => Math.floor(this.tick.value / 24));
   readonly speedLevel = signal(DEFAULT_SPEED_LEVEL);
   readonly paused = signal(true);
   /** The nuclear strikes' alert banners (PLAN 6.6a), oldest first: one a strike (PLAN 7.109a). */
@@ -304,6 +310,11 @@ export class Hud {
   readonly techs = signal<TechInfo[]>([]);
   /** Nation panel / war banner data from the worker (PLAN 1.31). */
   readonly stats = signal<NationStats | null>(null);
+  /**
+   * The historical track's event under the date (`shownEvent`, ROADMAP R64f): read each hour, told only when another
+   * event is shown or new stats came, so the root is not drawn again every hour for it (ADR-1243).
+   */
+  readonly trackShown = computed(() => shownEvent(this.stats.value?.trackNext, this.tick.value));
   /** Speed and pause as last reported by the worker (snapshots), for tests and diagnostics. */
   readonly worker = signal<{ speed: number | 'max'; paused: boolean } | null>(null);
 
@@ -393,8 +404,9 @@ export class Hud {
     });
   }
 
+  /** The date shown, by the day (`day`): its hour is 0. A reader of the hour reads `tick`. */
   date() {
-    return dateOfTick(this.startDay, this.tick.value);
+    return dateOfTick(this.startDay, this.day.value * 24);
   }
 
   /**

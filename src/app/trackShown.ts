@@ -8,7 +8,16 @@ import type { TrackNext } from '../shared/protocol';
  * past (more than `TRACK_AHEAD` + 1 events within a second).
  */
 export function nextShown(next: TrackNext | undefined, tick: number, startDay: number): { note: string; date: SimDate } | undefined {
+  return lineOf(shownEvent(next, tick), startDay);
+}
+
+/** The event `nextShown` shows at `tick`: one of the stats' own objects, the same one from hour to hour until it passes. */
+export function shownEvent(next: TrackNext | undefined, tick: number): { note: string; tick: number } | undefined {
   if (!next) return undefined;
-  const shown = [next, ...next.ahead].find((e) => e.tick >= tick);
+  return [next, ...next.ahead].find((e) => e.tick >= tick);
+}
+
+/** The line of an event `shownEvent` gave: its note and its date. */
+export function lineOf(shown: { note: string; tick: number } | undefined, startDay: number): { note: string; date: SimDate } | undefined {
   return shown ? { note: shown.note, date: dateOfTick(startDay, shown.tick) } : undefined;
 }

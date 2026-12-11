@@ -30,7 +30,7 @@ export function FormationPanel({
   onClose,
   notice = null,
   noticeDate = null,
-  noticeOld = false,
+  noticeOld,
   escort = null,
   aiBack = false,
 }: {
@@ -52,7 +52,8 @@ export function FormationPanel({
    * muted (ROADMAP R58c; critic run 59, R59-N2: "the landing is over" in orange 11 days on, read as live news).
    */
   noticeDate?: string | null;
-  noticeOld?: boolean;
+  /** Asked while the panel draws (ADR-1243): it reads the game's hour, and so the panel, not the interface's root, follows it. */
+  noticeOld?: (() => boolean) | undefined;
   /** The player's land formation (ROADMAP R17d): whether its orders over the sea take an escort, and the change; the setting's, remembered. */
   escort?: { on: boolean; onChange: (on: boolean) => void } | null;
   /**
@@ -78,6 +79,7 @@ export function FormationPanel({
         : t(info?.engaged ? 'formation.status.engaged' : info?.moving ? 'formation.status.moving' : 'formation.status.holding');
   // At its port, waiting for the rest of its landing (ROADMAP R22c, R33b): how many, and how far the last.
   const waitText = waitOf(voyage);
+  const old = notice !== null && noticeOld !== undefined && noticeOld();
   return (
     <aside class="nation-panel formation-panel" data-testid="formation-panel" data-formation={info?.id ?? 0}>
       <div class="panel-head">
@@ -148,7 +150,7 @@ export function FormationPanel({
             </label>
           ) : null}
           {notice ? (
-            <div class={noticeOld ? 'panel-row formation-notice old' : 'panel-row formation-notice'} data-testid="formation-notice" data-old={noticeOld ? '1' : '0'} role="status">
+            <div class={old ? 'panel-row formation-notice old' : 'panel-row formation-notice'} data-testid="formation-notice" data-old={old ? '1' : '0'} role="status">
               {noticeDate ? <span class="formation-notice-date">{noticeDate}</span> : null}
               {noticeDate ? ' ' : null}
               {notice}

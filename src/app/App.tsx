@@ -13,7 +13,7 @@ import { RelationsPanel } from '../ui/RelationsPanel';
 import { StatsChart } from '../ui/StatsChart';
 import { EditorPanel } from '../ui/EditorPanel';
 import { dateOfTick } from '../shared/calendar';
-import { nextShown } from './trackShown';
+import { lineOf } from './trackShown';
 import { displayName, t, type MessageKey } from '../ui/i18n';
 import { NationPanel } from '../ui/NationPanel';
 import { StatsRanking } from '../ui/StatsRanking';
@@ -185,7 +185,7 @@ export function App({
       <BottomBar
         date={hud.date()}
         // Not one already past (R64f; critic run 62, R62-N6): the stats come once a second, the date every frame.
-        trackNext={nextShown(stats?.trackNext, hud.tick.value, hud.startDay)}
+        trackNext={lineOf(hud.trackShown.value, hud.startDay)}
         speedLevel={hud.speedLevel.value}
         paused={hud.paused.value}
         onTogglePause={() => hud.togglePause()}
@@ -466,7 +466,8 @@ export function App({
           onClose={() => hud.selectFormation(0)}
           notice={lastOrder ? orderNewsText(lastOrder, formationTitle.name) : null}
           noticeDate={lastOrder ? dateText(dateOfTick(hud.startDay, lastOrder.tick)) : null}
-          noticeOld={lastOrder !== undefined && noticeOld(hud.tick.value, lastOrder.tick)}
+          // Read in the panel's own drawing, not here: the hour it reads would draw the whole interface again each hour (ADR-1243).
+          noticeOld={lastOrder !== undefined ? () => noticeOld(hud.tick.value, lastOrder.tick) : undefined}
           aiBack={hud.formationInfo.value?.aiRun === true && lastOrder?.kind !== 'refused'}
           escort={
             player && formationTitle.nation === player.nation.value && hud.formationInfo.value && hud.templates.value[hud.formationInfo.value.template]?.domain === 0
@@ -495,7 +496,7 @@ export function App({
                   nations: stats.nations,
                   wars: stats.wars,
                   templates: hud.templates.value,
-                  day: Math.floor(hud.tick.value / 24),
+                  day: hud.day.value,
                   onCommand: (c) => hud.command(c),
                   wings: stats.wings,
                   wingOrder: player.wingOrder.value,
