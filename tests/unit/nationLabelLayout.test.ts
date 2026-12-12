@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_PX, drawNationLabels, EDGE, GlyphSprites, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
+import { ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
 import { FADE_MS, SwitchBank, ZOOM_HYSTERESIS } from '../../src/render/timing';
 import { LABEL_STRIDE } from '../../src/shared/nationLabels';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
@@ -141,15 +141,18 @@ describe('a name on a looping map (PLAN 2.7k)', () => {
 });
 
 describe('nation names drawn at sizes of a ladder (PLAN 7.1l5)', () => {
-  it('a size of the ladder is within 4.5 % of the one asked for (half a step), and a zoom asks few of them', () => {
+  it('a size of the ladder is at or above the one asked for and within a step of it (19 %), and a zoom asks few of them (ADR-1254)', () => {
     const sizes = new Set<number>();
     for (let px = 7; px <= 64; px *= 1.004) {
       const q = ladderPx(px);
-      expect(Math.abs(q / px - 1)).toBeLessThan(0.045);
+      // A bitmap as large or larger: scaled down only (to the hundredth of a px the font is written in).
+      expect(q).toBeGreaterThanOrEqual(px - 0.005);
+      expect(q / px).toBeLessThan(2 ** (1 / 4) + 1e-3);
       sizes.add(q);
     }
-    // 7 to 64 px is 3.2 octaves: some 26 sizes, where every frame of a zoom had sizes of its own.
-    expect(sizes.size).toBeLessThanOrEqual(27);
+    // 7 to 64 px is 3.2 octaves: 14 sizes at 4 an octave (27 at the 8 until ADR-1254), where every frame of a zoom
+    // had sizes of its own.
+    expect(sizes.size).toBeLessThanOrEqual(14);
   });
 
   it('each glyph is drawn as large as the label, where it was, the font of the ladder scaled', () => {
@@ -331,11 +334,16 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     const held = new Map<number, number>();
     drawNationLabels(t.ctx, [label(1, 'AB', 23.7)], 'sans-serif', () => 0xc84b64, sprites, held);
     expect(held.get(1)).toBe(ladderPx(23.7));
-    for (let px = 23.7; px <= 40; px *= 1.02) drawNationLabels(t.ctx, [label(1, 'AB', px)], 'sans-serif', () => 0xc84b64, sprites, held);
+    let lastPx = 23.7;
+    for (let px = 23.7; px <= 40; px *= 1.02) {
+      drawNationLabels(t.ctx, [label(1, 'AB', px)], 'sans-serif', () => 0xc84b64, sprites, held);
+      lastPx = px;
+    }
     expect(sprites.made).toBe(2);
-    // Where it was, as large as the label: the held bitmap scaled.
+    // Where it was, as large as the label: the held bitmap scaled, by more than 1.4.
     const last = t.out.at(-1)!;
-    expect(last.scale).toBeGreaterThan(1.5 / 2);
+    expect(last.scale).toBeCloseTo(lastPx / ladderPx(23.7) / 2, 12);
+    expect(last.scale).toBeGreaterThan(1.4 / 2);
     // Larger, never made anew (ADR-1250): a pinch in from the world grew the names past MAX_PX. Smaller, past the
     // octave a size of the ladder again, and held from there.
     expect(heldLadderPx(60, ladderPx(23.7))).toBe(ladderPx(23.7));
@@ -346,6 +354,63 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     // Without a pinch, the ladder as before: the sizes passed make their glyphs.
     drawNationLabels(t.ctx, [label(1, 'AB', 40)], 'sans-serif', () => 0xc84b64, sprites);
     expect(sprites.made).toBe(4);
+  });
+
+  // ADR-1254: at far zoom a change of zoom asked for some 40 glyphs of up to 64 px; each was given a capital's box of
+  // 1.3 em by 1.5, so the atlas held some 90 and started again every two or three steps of a zoom.
+  it('a measured glyph gets its own box, its edge and a px round it, and is drawn with its point where the label puts it', () => {
+    const a = atlasCanvas();
+    const set: number[][] = [];
+    // A capital of 0.7 em by 0.72, its point (centre, middle) 0.35 em from either side, 0.36 from top and bottom.
+    (a.ctx as unknown as { measureText: (ch: string) => TextMetrics }).measureText = () => {
+      const px = parseFloat(/([\d.]+)px/.exec((a.ctx as unknown as { font: string }).font)![1]!);
+      return { actualBoundingBoxLeft: 0.35 * px, actualBoundingBoxRight: 0.35 * px, actualBoundingBoxAscent: 0.36 * px, actualBoundingBoxDescent: 0.36 * px } as TextMetrics;
+    };
+    (a.ctx as unknown as { setTransform: (...m: number[]) => void }).setTransform = (...m: number[]) => void set.push(m);
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    const placed: { dx: number; dy: number }[] = [];
+    (t.ctx as unknown as { drawImage: (...v: number[]) => void }).drawImage = (_s: number, _sx: number, _sy: number, _sw: number, _sh: number, dx: number, dy: number) => void placed.push({ dx, dy });
+    drawNationLabels(t.ctx, [label(1, 'A', 64)], 'sans-serif', () => 0xc84b64, sprites);
+    const line = 64 * EDGE;
+    const left = Math.ceil((0.35 * 64 + line) * 2) + 2;
+    const up = Math.ceil((0.36 * 64 + line) * 2) + 2;
+    const box = a.cleared.at(-1)!;
+    expect(box[2]).toBe(2 * left);
+    expect(box[3]).toBe(2 * up);
+    // A third of the box a capital's was given (1.3 em by 1.5 and the edge), and drawn about its own point.
+    expect((box[2]! * box[3]!) / ((Math.ceil((64 * 1.3 + line * 2) * 2) + 2) * (Math.ceil((64 * 1.5 + line * 2) * 2) + 2))).toBeLessThan(0.4);
+    expect(set.at(-1)).toEqual([2, 0, 0, 2, box[0]! + left, box[1]! + up]);
+    expect(placed).toEqual([{ dx: -left, dy: -up }]);
+    // So 26 letters in four inks at 64 px, the most a view asks for at far zoom, fit the atlas with room.
+    const many = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for (let f = 0; f < 20; f++) drawNationLabels(t.ctx, [0x336699, 0x993366, 0x669933, 0xc84b64].map((c) => label(c, many, 64)), 'sans-serif', (id) => id, sprites);
+    expect([sprites.made, sprites.restarts]).toEqual([104, 0]);
+  });
+
+  it('a frame makes GLYPHS_A_FRAME glyphs at most; past them a glyph of another size stands in, scaled to the label (ADR-1254)', () => {
+    const a = atlasCanvas();
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    const name = 'ABCDEFGHIJKL';
+    drawNationLabels(t.ctx, [label(1, name, 20)], 'sans-serif', () => 0xc84b64, sprites);
+    // A first sight of the name: no glyph to stand in, all made.
+    expect(sprites.made).toBe(12);
+    // A step of the zoom: GLYPHS_A_FRAME made, the rest drawn from the size before, as large as the label.
+    t.out.length = 0;
+    drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(12 + GLYPHS_A_FRAME);
+    expect(t.out).toHaveLength(12);
+    const scales = t.out.map((p) => p.scale);
+    for (const k of scales.slice(0, GLYPHS_A_FRAME)) expect(k).toBeCloseTo(40 / ladderPx(40) / 2, 12);
+    for (const k of scales.slice(GLYPHS_A_FRAME)) expect(k).toBeCloseTo(40 / ladderPx(20) / 2, 12);
+    // The frame after makes the rest.
+    drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(24);
+    t.out.length = 0;
+    drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(24);
+    for (const p of t.out) expect(p.scale).toBeCloseTo(40 / ladderPx(40) / 2, 12);
   });
 
   it('a full atlas starts again; where no canvas can be made the names are drawn as text', () => {
