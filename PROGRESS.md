@@ -226,3 +226,10 @@
   timings on screen, for a phone's numbers.
 - Tests: `cities.test.ts`, `subscription.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the
   build run here; no browser and no phone.
+
+## 2026-12-12 · The timings' sweep: a part of the frame left undrawn at a time (ADR-1253)
+
+- The user's `?perf=1` on an iPhone at T0: frames 101 ms apart, the parts timed some 6 ms. The rest is the 2D
+  canvases' and the GPU's work after the frame's code. `?perf=sweep` leaves out the map, the names, the units and the
+  city canvas in turn while the map moves, and shows each step's gaps.
+- Tests: `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no phone.

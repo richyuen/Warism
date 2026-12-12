@@ -38,7 +38,7 @@ import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTE
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
 import { BLOCK_STRIDE, NO_HEALTH, FormationFlag, marching, tierOf, type SnapshotElements, type Subscription, type TemplateInfo } from '../shared/protocol';
 import { fingerKeepsBox, SUBSCRIPTION_PAD, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from './subscription';
-import { PerfMeter, perfWanted } from './perfMeter';
+import { PerfMeter, PerfSweep, perfSweepWanted, perfWanted, type PerfSkip } from './perfMeter';
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
 
 /** Flags are drawn at capitals from this zoom (px per cell), at this size (PLAN 1.37b). */
@@ -362,6 +362,12 @@ export class MapView {
   /** The timings on screen (`?perf=1`, ADR-1252), and their box; null without the parameter. */
   private readonly perf: PerfMeter | null = null;
   private readonly perfBox: HTMLElement | null = null;
+  /** The sweep (`?perf=sweep`, ADR-1253): a part of the frame left undrawn at a time while the map moves. */
+  private readonly perfSweep: PerfSweep | null = null;
+  /** Whether the sweep's step leaves `part` undrawn. */
+  private perfSkips(part: PerfSkip): boolean {
+    return this.perfSweep?.skips(part) ?? false;
+  }
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -379,6 +385,7 @@ export class MapView {
     // The timings on screen, asked for by the page's address (`?perf=1`, ADR-1252).
     if (typeof location !== 'undefined' && typeof document !== 'undefined' && perfWanted(location.search)) {
       this.perf = new PerfMeter();
+      if (perfSweepWanted(location.search)) this.perfSweep = new PerfSweep();
       const box = document.createElement('pre');
       box.className = 'perf-meter';
       box.style.cssText = 'position:fixed;left:4px;top:max(4px,env(safe-area-inset-top));z-index:99999;margin:0;padding:4px 6px;font:11px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,0.65);pointer-events:none;white-space:pre';
@@ -3817,6 +3824,7 @@ export class MapView {
     const resized = this.resize();
     if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
       this.perf?.idle();
+      this.perfSweep?.idle();
       return false;
     }
     if (phonePace && !resized && !camMoved && now >= this.lastDrawAt && now - this.lastDrawAt < PHONE_FRAME_MS) {
@@ -3826,7 +3834,8 @@ export class MapView {
     this.drawOwed = false;
     this.lastDrawAt = now;
     this.draw(now);
-    if (this.perf?.frame(now, `T${tierOf(this.metresPerPx)} ${Math.round(this.metresPerPx)} m/px${this.controller.touching ? ' touch' : ''}`) && this.perfBox) this.perfBox.textContent = this.perf.text;
+    if (this.perf?.frame(now, `T${tierOf(this.metresPerPx)} ${Math.round(this.metresPerPx)} m/px${this.controller.touching ? ' touch' : ''}`) && this.perfBox && !this.perfSweep) this.perfBox.textContent = this.perf.text;
+    if (this.perfSweep?.frame(now, camMoved) && this.perfBox) this.perfBox.textContent = this.perfSweep.text;
     this.dirty = false;
     this.lastCam = { ...c };
     // A tag hovered under a mouse that has not moved (R81i): a zoom, a pan or a snapshot changes what is under it. Read
@@ -3858,7 +3867,9 @@ export class MapView {
     if (this.flags.version !== this.flagAtlasVersion) this.syncFlagAtlas();
     this.flagTexture = this.unitLook === 'balls' ? this.flagAtlas.upload(this.gl) : null;
     const perf = this.perf;
-    if (perf) perf.time('gl', () => this.drawWebGl(now));
+    if (this.perfSkips('map')) {
+      // The sweep's step without the map (ADR-1253): the canvas keeps the frame it last showed.
+    } else if (perf) perf.time('gl', () => this.drawWebGl(now));
     else this.drawWebGl(now);
     if (perf) perf.time('names', () => this.drawLabels(cam, dpr, now));
     else this.drawLabels(cam, dpr, now);
@@ -3871,7 +3882,7 @@ export class MapView {
     const vh = this.canvas.clientHeight;
     this.nukeFx.draw(this.overlay.getContext('2d')!, cam, this.geo, vw, vh, now, 'ground');
     // A time-lapse (ROADMAP R143b) is the borders alone: none of the units of now, their orders or the capitals' flags.
-    if (!this.lapse) {
+    if (!this.lapse && !this.perfSkips('units')) {
       const units = (): void => {
         this.drawUnitMarkers(cam, now);
         this.drawCloseOrders(cam, now);
@@ -3882,7 +3893,9 @@ export class MapView {
       if (perf) perf.time('units', units);
       else units();
     }
-    if (perf) perf.time('cities', () => this.drawCityLayer(cam, dpr, now, !this.lapse));
+    // The sweep's step without the city canvas (ADR-1253): it keeps what it last showed, not drawn again.
+    if (this.perfSkips('cities')) this.nationLabels = [];
+    else if (perf) perf.time('cities', () => this.drawCityLayer(cam, dpr, now, !this.lapse));
     else this.drawCityLayer(cam, dpr, now, !this.lapse);
     if (!this.lapse) {
       this.drawSelection(cam);
@@ -3937,7 +3950,7 @@ export class MapView {
     const ctx = o.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (!this.labelData || this.mapMode === 'terrain' || this.mapMode === 'revolts') {
+    if (!this.labelData || this.mapMode === 'terrain' || this.mapMode === 'revolts' || this.perfSkips('names')) {
       // A map mode without names: they go with the mode, at once, and come back the same way.
       this.nationLabels = [];
       this.nameStates.clear();

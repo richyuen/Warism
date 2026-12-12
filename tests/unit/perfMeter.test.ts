@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PERF_WINDOW_MS, PerfMeter, perfWanted } from '../../src/app/perfMeter';
+import { PERF_WINDOW_MS, PerfMeter, PerfSweep, perfSweepWanted, perfWanted, SWEEP_STEP_MS, SWEEP_STEPS } from '../../src/app/perfMeter';
 
 // ADR-1252: the view's timings on a phone's own screen (`?perf=1`), a window of a second at a time.
 describe('the timings on screen (ADR-1252)', () => {
@@ -57,5 +57,51 @@ describe('the timings on screen (ADR-1252)', () => {
     m.frame(0);
     m.frame(PERF_WINDOW_MS);
     expect(m.text).toMatch(/snap\s+3\.0\s+3\.0/);
+  });
+});
+
+// ADR-1253: the parts' timings came to 6 ms of frames 100 ms apart on an iPhone at T0; the rest is the canvases' and the
+// GPU's, done after the frame's code. The sweep leaves one part undrawn at a time and times the gaps of each step.
+describe('the sweep (ADR-1253)', () => {
+  it('is asked for as perf=sweep, which shows the timings too', () => {
+    expect(perfSweepWanted('?perf=sweep')).toBe(true);
+    expect(perfWanted('?perf=sweep')).toBe(true);
+    expect(perfSweepWanted('?perf=1')).toBe(false);
+  });
+
+  it('leaves each part undrawn in its turn, for SWEEP_STEP_MS of moving frames, then nothing', () => {
+    const s = new PerfSweep();
+    let now = 0;
+    const seen: string[] = [];
+    for (let step = 0; step < SWEEP_STEPS.length; step++) {
+      const skipped = (['map', 'names', 'units', 'cities'] as const).filter((p) => s.skips(p));
+      expect(skipped).toEqual([...SWEEP_STEPS[step]!.skip]);
+      seen.push(SWEEP_STEPS[step]!.label);
+      s.frame(now, true);
+      // The first frame of the step counts its gap from the step before's last.
+      const gap = 20 * (step + 1);
+      for (let k = 0; k < Math.ceil(SWEEP_STEP_MS / gap); k++) s.frame((now += gap), true);
+      // A pause between strokes is not a gap.
+      s.idle();
+      now += 5000;
+    }
+    expect(s.done).toBe(true);
+    expect((['map', 'names', 'units', 'cities'] as const).some((p) => s.skips(p))).toBe(false);
+    const lines = s.text.split('\n');
+    expect(lines[0]).toBe('sweep done: gap ms');
+    expect(lines).toHaveLength(SWEEP_STEPS.length + 1);
+    // Each step's gaps as they came: 20 ms in the first, 40 in the second…
+    expect(lines[1]).toMatch(/^all drawn\s+20\.0\s+20\s+100$/);
+    expect(lines[2]).toMatch(/^no map\s+40\.0\s+40\s+50$/);
+    expect(lines[6]).toMatch(/^nothing\s+120\.0\s+120\s+17$/);
+  });
+
+  it('a frame the camera did not move for counts no gap', () => {
+    const s = new PerfSweep();
+    s.frame(0, true);
+    s.frame(500, false);
+    s.frame(520, true);
+    s.frame(540, true);
+    expect(s.text.split('\n')[1]).toMatch(/^all drawn\s+20\.0\s+20\s+1$/);
   });
 });
