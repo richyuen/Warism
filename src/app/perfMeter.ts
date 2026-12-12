@@ -85,3 +85,87 @@ export function perfWanted(search: string): boolean {
   const v = new URLSearchParams(search).get('perf');
   return v !== null && v !== '0';
 }
+
+/** What a step of the sweep leaves undrawn: the WebGL map and sprites, the nation names, the units' layer, the city canvas. */
+export type PerfSkip = 'map' | 'names' | 'units' | 'cities';
+
+/**
+ * The sweep (`?perf=sweep`, ADR-1253): while the map is panned or zoomed, the view leaves one part undrawn at a time,
+ * for SWEEP_STEP_MS of moving frames each, and times the gaps between the frames of each step. The part whose absence
+ * shortens the gaps is the part that makes them long. A phone's 2D canvases and its GPU do their work after the
+ * frame's code has run (the 2D commands are kept and drawn at the composite), so the parts' own timings (`PerfMeter`)
+ * leave that work out: on an iPhone at T0 they came to some 6 ms of frames 100 ms apart.
+ */
+export const SWEEP_STEPS: readonly { label: string; skip: readonly PerfSkip[] }[] = [
+  { label: 'all drawn', skip: [] },
+  { label: 'no map', skip: ['map'] },
+  { label: 'no names', skip: ['names'] },
+  { label: 'no units', skip: ['units'] },
+  { label: 'no cities', skip: ['cities'] },
+  { label: 'nothing', skip: ['map', 'names', 'units', 'cities'] },
+];
+export const SWEEP_STEP_MS = 2000;
+
+export class PerfSweep {
+  private step = 0;
+  private spent = 0;
+  private last = -1;
+  private lastText = -1;
+  private readonly tallies: Tally[] = SWEEP_STEPS.map(() => ({ sum: 0, n: 0, worst: 0 }));
+
+  /** Whether the step in hand leaves `part` undrawn (none once the sweep is done). */
+  skips(part: PerfSkip): boolean {
+    return SWEEP_STEPS[this.step]?.skip.includes(part) ?? false;
+  }
+
+  get done(): boolean {
+    return this.step >= SWEEP_STEPS.length;
+  }
+
+  /**
+   * A frame was drawn at `now`; `moving`: the camera moved for it. The gap from the frame before counts when both
+   * moved. Returns true when `text` should be shown again (a step ended, or half a second went by).
+   */
+  frame(now: number, moving: boolean): boolean {
+    let changed = false;
+    if (!this.done && moving && this.last >= 0) {
+      const gap = now - this.last;
+      const t = this.tallies[this.step]!;
+      t.sum += gap;
+      t.n++;
+      if (gap > t.worst) t.worst = gap;
+      this.spent += gap;
+      if (this.spent >= SWEEP_STEP_MS) {
+        this.step++;
+        this.spent = 0;
+        changed = true;
+      }
+    }
+    this.last = moving ? now : -1;
+    if (changed || now - this.lastText >= 500) {
+      this.lastText = now;
+      return true;
+    }
+    return false;
+  }
+
+  /** The view went idle (the gesture ended): the next frame's gap is not counted. */
+  idle(): void {
+    this.last = -1;
+  }
+
+  /** Each step's mean and worst gap, ms, and its frames; while it runs, which step is on and how far. */
+  get text(): string {
+    const lines = [this.done ? 'sweep done: gap ms' : `sweep: keep panning (${this.step + 1}/${SWEEP_STEPS.length} ${Math.round((this.spent / SWEEP_STEP_MS) * 100)}%)`];
+    SWEEP_STEPS.forEach((s, i) => {
+      const t = this.tallies[i]!;
+      if (t.n > 0) lines.push(`${s.label.padEnd(10)} ${(t.sum / t.n).toFixed(1).padStart(6)} ${t.worst.toFixed(0).padStart(5)} ${String(t.n).padStart(4)}`);
+    });
+    return lines.join('\n');
+  }
+}
+
+/** Whether the page asks for the sweep (`?perf=sweep`). */
+export function perfSweepWanted(search: string): boolean {
+  return new URLSearchParams(search).get('perf') === 'sweep';
+}

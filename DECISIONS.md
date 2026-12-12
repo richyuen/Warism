@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1253 · 2026-12-12 · proposed (the user's numbers) · The timings' sweep: a part of the frame left undrawn at a time
+
+- **Context** (the user's `?perf=1` on an iPhone at T0, 2,343 m/px, paused): the frames came 101 ms apart on the mean,
+  626 at worst, while the parts timed came to some 6 ms (WebGL 0.4, names 0.3, units 2.5, cities 1.7, a snapshot 1.0).
+  The rest is work done after the frame's code: Safari keeps a 2D canvas's commands and draws them at the composite,
+  and the GPU draws the map after it is told to. Which part it is cannot be read from those numbers.
+- **Decision.** `?perf=sweep` (`PerfSweep`): while the map is panned or zoomed, the view leaves out one part at a time,
+  for two seconds of moving frames each: all drawn; no WebGL map and sprites; no nation names; no units' layer
+  (counters, markers, tags, effects, flags); no city canvas (its dots, its names and the nation names on it, which then
+  keep what they last showed); nothing. Each step's mean and worst gap and its frames are shown. A gap counts only
+  between two frames the camera moved for, so the pauses between strokes do not. The part whose absence shortens the
+  gaps is the one to make cheaper.
+- **Consequences.** Without the parameter nothing changes. With it, the map is drawn wrong for some ten seconds of
+  panning by design, and is whole again once the sweep is done.
+- Tests: `perfMeter.test.ts` (the steps in turn, their gaps, a frame that did not move). Typecheck, lint, the related
+  unit tests and the build run here; no browser and no phone.
+
 ## ADR-1252 · 2026-12-12 · proposed (the user's report) · The city layer skips cities off the view; a finger at T0 keeps its box; the timings on screen
 
 - **Context** (the user, after ADR-1251: close in a pan and a zoom are fine; at far zoom, and zooming out to it, they
