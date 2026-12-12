@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1252 · 2026-12-12 · proposed (the user's report) · The city layer skips cities off the view; a finger at T0 keeps its box; the timings on screen
+
+- **Context** (the user, after ADR-1251: close in a pan and a zoom are fine; at far zoom, and zooming out to it, they
+  still lag). Read from the code and timed in Node on this machine, not on a phone. (1) `layoutCityLabels` asked the
+  dot and name states of all 5,757 cities of the 1938 start in every frame, and worked out each one's place on screen
+  only after: some 3 ms a frame at every zoom here on a 390 × 844 view, 0.2 to 2 ms once the cities off the view are
+  skipped first. (2) At T0 the box asks for no elements and no fire (PLAN 7.21c1), but a finger kept it only while it
+  held the view (ADR-1251): a zoom out at T0 outgrew it every half a level, a pan there crosses a continent in a few
+  strokes, and each new box brought a whole snapshot under the fingers. (3) A phone's slow frame cannot be timed from
+  here: the GPU's share, the canvas's and the snapshots' are not known.
+- **Decision.** (1) A city with no copy within the view's margins is skipped before its states are asked
+  (`layoutCityLabels`): what is placed is as before, and such a city lost its state at the frame's end already
+  (`SwitchBank.end`). (2) `fingerKeepsBox`: a finger keeps a box of T0 while the zoom stays at T0, and otherwise as
+  `subscriptionHolds`. A zoom in to T1 asks again, its markers want the elements. After the lift the box is the
+  view's. (3) `?perf=1` puts the view's timings in a corner of the screen (`PerfMeter`): for each second the mean and
+  the worst ms of the gap between drawn frames, the WebGL passes (their CPU side), the names' layout, the units, the
+  city layer and the snapshots taken in, the zoom, and how many snapshots and new boxes came. Without the parameter
+  nothing is timed.
+- **Consequences.** A spatial event (a nuclear burst's, a wreck's) outside a T0 box kept by a finger is not sent while
+  the finger stays down. The worker's state is not touched (invariant I4). The meter adds a few `performance.now()`
+  calls a frame where asked for, and a box over the map that takes no touches.
+- Tests: `cities.test.ts` (a city off the view is not asked about; what is placed is as before), `subscription.test.ts`
+  (a finger at T0), `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and
+  no phone.
+
 ## ADR-1251 · 2026-12-12 · proposed (the user's report) · A finger on the map keeps the view's box while it holds the view
 
 - **Context** (the user, after ADR-1250: much better, but the first split second of a zoom or a pan often stutters).

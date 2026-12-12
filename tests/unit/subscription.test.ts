@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUBSCRIPTION_PAD, subscriptionHolds, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from '../../src/app/subscription';
+import { fingerKeepsBox, SUBSCRIPTION_PAD, subscriptionHolds, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from '../../src/app/subscription';
 import { maxScale, type Camera } from '../../src/render/camera';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 
@@ -164,5 +164,45 @@ describe("a finger's box (ADR-1251)", () => {
     const over = { ...cam, cx: 0.5 };
     expect(subscriptionHolds(sub, over, ...PHONE, KM, GEO.w)).toBe(true);
     expect(subscriptionHolds(sub, over, ...PHONE, KM)).toBe(false);
+  });
+});
+
+// ADR-1252: at far zoom a pan or a zoom out was still slow on a phone. At T0 the box asks for no elements and no fire, but
+// a zoom out outgrew it every half a level and a pan crossed it in a few strokes, and each new box brought a snapshot
+// under the fingers. A finger at T0 keeps the box it found while the zoom stays at T0.
+describe('a finger at T0 (ADR-1252)', () => {
+  const PHONE = [390, 844] as const;
+  const at = (mPerPx: number): Camera => ({ cx: 1100.3, cy: 288.7, scale: (KM * 1000) / mPerPx });
+
+  it('keeps the box through any pan and zoom that stay at T0', () => {
+    const cam = at(2500);
+    const { sub } = viewSubscription(cam, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+    expect(sub.tier).toBe(0);
+    expect(sub.wantsElements).toBe(false);
+    for (const mPerPx of [2100, 2500, 5000, 20_000, 40_000]) {
+      for (const dx of [0, 0.5, 3, -7]) {
+        const to = at(mPerPx);
+        const moved: Camera = { ...to, cx: cam.cx + (dx * PHONE[0]) / to.scale };
+        expect(fingerKeepsBox(sub, moved, ...PHONE, KM, GEO.w), `${mPerPx} m/px, a pan of ${dx} views`).toBe(true);
+      }
+    }
+    // Where `subscriptionHolds` alone let it go: out to twice the view.
+    expect(subscriptionHolds(sub, at(5000), ...PHONE, KM)).toBe(false);
+  });
+
+  it('a zoom in to T1 asks again: its markers want the elements', () => {
+    const { sub } = viewSubscription(at(5000), ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+    expect(fingerKeepsBox(sub, at(1900), ...PHONE, KM)).toBe(false);
+    expect(fingerKeepsBox(sub, at(2000), ...PHONE, KM)).toBe(false);
+  });
+
+  it('above T0 it is `subscriptionHolds`', () => {
+    for (let i = 0; i < 1000; i++) {
+      const scale = (KM * 1000) / (10 + rnd() * 1900);
+      const a: Camera = { cx: rnd() * GEO.w, cy: rnd() * GEO.h, scale };
+      const { sub } = viewSubscription(a, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+      const b: Camera = { cx: a.cx + ((rnd() - 0.5) * PHONE[0]) / scale, cy: a.cy + ((rnd() - 0.5) * PHONE[1]) / scale, scale: scale * (0.7 + rnd() * 0.6) };
+      expect(fingerKeepsBox(sub, b, ...PHONE, KM, GEO.w)).toBe(subscriptionHolds(sub, b, ...PHONE, KM, GEO.w));
+    }
   });
 });

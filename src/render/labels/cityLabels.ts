@@ -220,12 +220,15 @@ export function layoutCityLabels(
   const inView = (sx: number, sy: number): boolean => sx >= -200 && sx <= viewW + 200 && sy >= -40 && sy <= viewH + 40;
   for (const i of order) {
     const c = cities[i]!;
+    // A city with no copy in view places nothing and is told nothing (ADR-1252): the rest of the loop is skipped for it.
+    // Asked first, it spares the state's lookups of the thousands of cities off a phone's view in every frame.
+    if (!offsets.some((off) => inView(...worldToScreen(cam, c.x + off, c.y, viewW, viewH)))) continue;
     // In a pinch what the layer knows is kept (`LabelState.hold`).
     const kept = (s: SwitchState<number>, want: () => boolean): boolean => (state.hold && s.known?.(i) ? s.held(i) : want());
     const dot = kept(state.dot, () => wanted(mPerPx, dotMaxMPerPx(c), state.dot.held(i)));
     const lingers = state.dot.visible(i) || state.name.visible(i);
     if (!dot && !lingers) {
-      if ((state.dot.hidden || state.name.hidden) && offsets.some((off) => inView(...worldToScreen(cam, c.x + off, c.y, viewW, viewH)))) {
+      if (state.dot.hidden || state.name.hidden) {
         state.dot.hidden?.(i);
         state.name.hidden?.(i);
       }

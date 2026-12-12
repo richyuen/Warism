@@ -217,3 +217,12 @@
   view (`subscriptionHolds`, `CameraController.touching`).
 - Tests: `subscription.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no
   phone.
+
+## 2026-12-12 · The city layer skips cities off the view; a finger at T0 keeps its box; timings on screen (ADR-1252)
+
+- The user: close in a pan and a zoom are fine, but at far zoom and zooming out to it they still lag. The city layer
+  asked about all 5,757 cities each frame (some 3 ms here; now 0.2 to 2 ms); a finger at T0 now keeps its box while
+  the zoom stays there, so a zoom out or a long pan at far zoom asks the worker for nothing. `?perf=1` shows the view's
+  timings on screen, for a phone's numbers.
+- Tests: `cities.test.ts`, `subscription.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the
+  build run here; no browser and no phone.

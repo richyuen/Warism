@@ -36,8 +36,9 @@ import { WreckFx } from '../render/fx/wrecks';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
-import { BLOCK_STRIDE, NO_HEALTH, FormationFlag, marching, type SnapshotElements, type Subscription, type TemplateInfo } from '../shared/protocol';
-import { SUBSCRIPTION_PAD, subscriptionHolds, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from './subscription';
+import { BLOCK_STRIDE, NO_HEALTH, FormationFlag, marching, tierOf, type SnapshotElements, type Subscription, type TemplateInfo } from '../shared/protocol';
+import { fingerKeepsBox, SUBSCRIPTION_PAD, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from './subscription';
+import { PerfMeter, perfWanted } from './perfMeter';
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
 
 /** Flags are drawn at capitals from this zoom (px per cell), at this size (PLAN 1.37b). */
@@ -358,6 +359,9 @@ export class MapView {
   private loaded = false;
   /** Snapshots applied (tests: one of a tick already in hand does not move `lastTick`). */
   snapshots = 0;
+  /** The timings on screen (`?perf=1`, ADR-1252), and their box; null without the parameter. */
+  private readonly perf: PerfMeter | null = null;
+  private readonly perfBox: HTMLElement | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -372,6 +376,15 @@ export class MapView {
     // (ADR-1151). Its map is drawn at most at PHONE_GL_DPR, and the frame drawn is not kept once shown (the screenshot
     // draws in its own task, `captureMap`). Elsewhere it is kept: tests read the map's pixels after a frame.
     this.touchScreen = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+    // The timings on screen, asked for by the page's address (`?perf=1`, ADR-1252).
+    if (typeof location !== 'undefined' && typeof document !== 'undefined' && perfWanted(location.search)) {
+      this.perf = new PerfMeter();
+      const box = document.createElement('pre');
+      box.className = 'perf-meter';
+      box.style.cssText = 'position:fixed;left:4px;top:max(4px,env(safe-area-inset-top));z-index:99999;margin:0;padding:4px 6px;font:11px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,0.65);pointer-events:none;white-space:pre';
+      document.body.appendChild(box);
+      this.perfBox = box;
+    }
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: !this.touchScreen });
     if (!gl) throw new Error('WebGL2 is required');
     this.gl = gl;
@@ -385,7 +398,11 @@ export class MapView {
     this.individualProxies = new ProxyRenderer(gl, atlas);
     this.heroLayer = new HeroLayer(gl);
     this.controller = new CameraController(canvas, geo, { cx: geo.w / 2, cy: geo.h / 2, scale: 0 });
-    sim.onSnapshotReceived((s) => this.apply(s));
+    sim.onSnapshotReceived((s) => {
+      if (!this.perf) return this.apply(s);
+      this.perf.count('snap');
+      this.perf.time('snap', () => this.apply(s));
+    });
     sim.onLoad(() => this.worldLoaded());
     // R84i (critic run 69's R69-N6): an Undo puts the city names back where they stood as the act began.
     sim.onAct((act) => {
@@ -1912,14 +1929,16 @@ export class MapView {
     const cam = this.controller.cam;
     const [vw, vh] = [this.canvas.clientWidth, this.canvas.clientHeight];
     // A finger on the map keeps the box in hand while it holds the view (ADR-1251): a gesture's first frames, and most
-    // of a pinch in, have no snapshot of the worker's to take in. After the lift the box is the view's again.
-    if (this.controller.touching && this.subscription && subscriptionHolds(this.subscription, cam, vw, vh, this.geo.kmPerCell, this.geo.wrapX ? this.geo.w : 0)) return;
+    // of a pinch in, have no snapshot of the worker's to take in. At T0 it keeps it while the zoom stays there (ADR-1252).
+    // After the lift the box is the view's again.
+    if (this.controller.touching && this.subscription && fingerKeepsBox(this.subscription, cam, vw, vh, this.geo.kmPerCell, this.geo.wrapX ? this.geo.w : 0)) return;
     const { sub, key } = viewSubscription(cam, vw, vh, this.geo.kmPerCell, this.touchScreen ? TOUCH_SUBSCRIPTION_PAD : SUBSCRIPTION_PAD);
     if (key === this.lastSub) return;
     this.lastSub = key;
     this.lastSubAt = now;
     this.subscription = sub;
     this.sim.subscribe(sub);
+    this.perf?.count('box');
   }
 
   /**
@@ -3796,7 +3815,10 @@ export class MapView {
       if (this.coverMoved) this.dirty = true;
     }
     const resized = this.resize();
-    if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) return false;
+    if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
+      this.perf?.idle();
+      return false;
+    }
     if (phonePace && !resized && !camMoved && now >= this.lastDrawAt && now - this.lastDrawAt < PHONE_FRAME_MS) {
       this.drawOwed = true;
       return false;
@@ -3804,6 +3826,7 @@ export class MapView {
     this.drawOwed = false;
     this.lastDrawAt = now;
     this.draw(now);
+    if (this.perf?.frame(now, `T${tierOf(this.metresPerPx)} ${Math.round(this.metresPerPx)} m/px${this.controller.touching ? ' touch' : ''}`) && this.perfBox) this.perfBox.textContent = this.perf.text;
     this.dirty = false;
     this.lastCam = { ...c };
     // A tag hovered under a mouse that has not moved (R81i): a zoom, a pan or a snapshot changes what is under it. Read
@@ -3834,8 +3857,11 @@ export class MapView {
     // A flag painted since the last frame is in the atlas in this one (PLAN 7.174b).
     if (this.flags.version !== this.flagAtlasVersion) this.syncFlagAtlas();
     this.flagTexture = this.unitLook === 'balls' ? this.flagAtlas.upload(this.gl) : null;
-    this.drawWebGl(now);
-    this.drawLabels(cam, dpr, now);
+    const perf = this.perf;
+    if (perf) perf.time('gl', () => this.drawWebGl(now));
+    else this.drawWebGl(now);
+    if (perf) perf.time('names', () => this.drawLabels(cam, dpr, now));
+    else this.drawLabels(cam, dpr, now);
     // Unit markers below capital flags, so capitals stay readable (PLAN 2.1); the flags keep
     // clear of the T0 counters (PLAN 1.45c), and the city names of the flags and of the unit
     // layer that is shown, counters or markers (PLAN 2.7r, 2.7u).
@@ -3846,13 +3872,18 @@ export class MapView {
     this.nukeFx.draw(this.overlay.getContext('2d')!, cam, this.geo, vw, vh, now, 'ground');
     // A time-lapse (ROADMAP R143b) is the borders alone: none of the units of now, their orders or the capitals' flags.
     if (!this.lapse) {
-      this.drawUnitMarkers(cam, now);
-      this.drawCloseOrders(cam, now);
-      this.drawFormationTags(cam);
-      this.drawFx(cam, now);
-      this.drawFlags(cam, now);
+      const units = (): void => {
+        this.drawUnitMarkers(cam, now);
+        this.drawCloseOrders(cam, now);
+        this.drawFormationTags(cam);
+        this.drawFx(cam, now);
+        this.drawFlags(cam, now);
+      };
+      if (perf) perf.time('units', units);
+      else units();
     }
-    this.drawCityLayer(cam, dpr, now, !this.lapse);
+    if (perf) perf.time('cities', () => this.drawCityLayer(cam, dpr, now, !this.lapse));
+    else this.drawCityLayer(cam, dpr, now, !this.lapse);
     if (!this.lapse) {
       this.drawSelection(cam);
       this.drawWingMark(cam, now);
