@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD_FILL, ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, PHONE_GLYPHS_A_FRAME, ladderStepPx, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
+import { AHEAD_FILL, ATLAS_PAGES, ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, PHONE_GLYPHS_A_FRAME, ladderStepPx, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, PAGE_PX, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
 import { FADE_MS, SwitchBank, ZOOM_HYSTERESIS } from '../../src/render/timing';
 import { LABEL_STRIDE } from '../../src/shared/nationLabels';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
@@ -261,27 +261,48 @@ describe('nation names in the hand of AoC (PLAN 7.4a, ADR-440)', () => {
 // frames of some 230 missed 60 Hz; with the atlas none (as with the names laid out and not drawn).
 describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
   /** An atlas canvas that counts what is drawn into it. */
-  const atlasCanvas = () => {
+  const atlasCanvas = (log?: string[], name = 'atlas') => {
     const drawn: string[] = [];
     /** The box each glyph was clipped to, and each rectangle cleared (ROADMAP R92a). */
     const clips: number[][] = [];
     const cleared: number[][] = [];
     const ctx = {
-      setTransform: () => {}, clearRect: (...r: number[]) => cleared.push(r), strokeText: (ch: string) => drawn.push(ch), fillText: () => {},
+      setTransform: () => {}, clearRect: (...r: number[]) => { cleared.push(r); log?.push(`${r[2] === ATLAS_PX ? 'wipe' : 'clear'} ${name}`); },
+      strokeText: (ch: string) => { drawn.push(ch); log?.push(`glyph ${name}`); }, fillText: () => {},
       save: () => {}, restore: () => {}, beginPath: () => {}, rect: (...r: number[]) => clips.push(r), clip: () => {},
       font: '', textAlign: '', textBaseline: '', lineJoin: '', lineWidth: 0, strokeStyle: '', fillStyle: '',
     } as unknown as CanvasRenderingContext2D;
-    return { canvas: { atlas: true } as unknown as CanvasImageSource, ctx, drawn, clips, cleared };
+    return { canvas: { atlas: name } as unknown as CanvasImageSource, ctx, drawn, clips, cleared };
+  };
+  /** Glyphs measured as a browser does: a capital of 0.7 em by 0.72, about its point. */
+  const measured = <T extends { ctx: CanvasRenderingContext2D }>(a: T): T => {
+    (a.ctx as unknown as { measureText: (ch: string) => TextMetrics }).measureText = () => {
+      const px = parseFloat(/([\d.]+)px/.exec((a.ctx as unknown as { font: string }).font)![1]!);
+      return { actualBoundingBoxLeft: 0.35 * px, actualBoundingBoxRight: 0.35 * px, actualBoundingBoxAscent: 0.36 * px, actualBoundingBoxDescent: 0.36 * px } as TextMetrics;
+    };
+    return a;
+  };
+  /** An atlas of pages, each its own canvas, made as asked for (ADR-1260); `log` lists what is drawn in order. */
+  const pagedAtlas = (log?: string[], measure = false) => {
+    const pages: ReturnType<typeof atlasCanvas>[] = [];
+    const make = () => {
+      const p = atlasCanvas(log, `page ${pages.length}`);
+      pages.push(measure ? measured(p) : p);
+      return p;
+    };
+    /** Each glyph's box, down the whole atlas. */
+    const boxes = () => pages.flatMap((p, i) => p.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => [r[0]!, i * PAGE_PX + r[1]!, r[2]!, r[3]!]));
+    return { pages, make, boxes };
   };
   /** The page's canvas at `dpr`: each piece drawn, its source and the size it is drawn at. */
   const target = (dpr: number) => {
-    const out: { sx: number; sy: number; sw: number; sh: number; scale: number; at: string }[] = [];
+    const out: { src: unknown; sx: number; sy: number; sw: number; sh: number; scale: number; at: string }[] = [];
     let scale = 1;
     let at = '';
     const ctx = {
       getTransform: () => ({ a: dpr, b: 0 }), save: () => {}, restore: () => { scale = 1; },
       translate: (x: number, y: number) => { at = `${x},${y}`; }, rotate: () => {}, scale: (k: number) => { scale = k; },
-      drawImage: (_s: unknown, sx: number, sy: number, sw: number, sh: number) => out.push({ sx, sy, sw, sh, scale, at }),
+      drawImage: (src: unknown, sx: number, sy: number, sw: number, sh: number) => out.push({ src, sx, sy, sw, sh, scale, at }),
       strokeText: () => { throw new Error('drawn as text'); }, fillText: () => {}, globalAlpha: 1,
     } as unknown as CanvasRenderingContext2D;
     return { ctx, out };
@@ -442,21 +463,23 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
   });
 
   it('glyphs are made ahead only while the atlas is filled less than AHEAD_FILL, and never start it again (ADR-1257)', () => {
-    const a = atlasCanvas();
-    const sprites = new GlyphSprites(() => a);
+    // Measured glyphs, as a browser's (ADR-1260): a page of 256 px holds two or three shelves of them.
+    const a = pagedAtlas(undefined, true);
+    const sprites = new GlyphSprites(a.make);
     const t = target(2);
     // 120 letters of 40 px, a third of the atlas or so; ahead, their sizes up to 2 steps larger would fill it.
     const many = Array.from({ length: 120 }, (_, i) => String.fromCharCode(0x4e00 + i)).join('');
     drawNationLabels(t.ctx, [label(1, many, 40)], 'sans-serif', () => 0x336699, sprites);
     expect(sprites.restarts).toBe(0);
+    expect(Math.max(...a.boxes().map((r) => r[1]! + r[3]!))).toBeLessThan(ATLAS_PX / 2);
     while (sprites.ahead(10) > 0);
     expect(sprites.restarts).toBe(0);
     expect(sprites.madeAhead).toBeGreaterThan(0);
     expect(sprites.madeAhead).toBeLessThan(4 * 120);
-    const used = Math.max(...a.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => r[1]! + r[3]!));
+    const used = Math.max(...a.boxes().map((r) => r[1]! + r[3]!));
     expect(used).toBeLessThanOrEqual(ATLAS_PX);
     // The shelf that crossed AHEAD_FILL is the last one begun.
-    expect(Math.min(...a.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => r[1]!).filter((y) => y > ATLAS_PX * AHEAD_FILL))).toBe(Infinity);
+    expect(Math.min(...a.boxes().map((r) => r[1]!).filter((y) => y > ATLAS_PX * AHEAD_FILL))).toBe(Infinity);
   });
 
   // ADR-1258: the user's iPhone drew each new glyph some 7 to 9 ms after the frame's code, which took 2 ms at most.
@@ -480,6 +503,72 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     expect(sprites.ms).toBeCloseTo(24 * 0.5, 9);
   });
 
+  // ADR-1260: the user's iPhone after ADR-1258: slow frames of 72 to 79 ms after 4 to 8 glyphs, the code drawing them
+  // 1 ms at most. One atlas of 2048 px a side, a glyph added between the pieces drawn from it: sent to the GPU, 16 MB, once a glyph.
+  it('the atlas is pages, each its own canvas, and no glyph crosses from one to the next (ADR-1260)', () => {
+    const a = pagedAtlas(undefined, true);
+    const sprites = new GlyphSprites(a.make);
+    const t = target(2);
+    const many = Array.from({ length: 150 }, (_, i) => String.fromCharCode(0x4e00 + i)).join('');
+    drawNationLabels(t.ctx, [label(1, many, 48)], 'sans-serif', () => 0x336699, sprites);
+    expect(sprites.restarts).toBe(0);
+    // Made as the shelves reach them: more than one, not yet all.
+    expect(sprites.pageCount).toBe(a.pages.length);
+    expect(sprites.pageCount).toBeGreaterThan(1);
+    expect(sprites.pageCount).toBeLessThan(ATLAS_PAGES);
+    for (const p of a.pages) {
+      const boxes = p.cleared.filter((r) => r[2] !== ATLAS_PX);
+      expect(boxes.length).toBeGreaterThan(0);
+      for (const r of boxes) expect(r[1]! + r[3]!).toBeLessThanOrEqual(PAGE_PX);
+      // Drawn from its own page: as many pieces from it as glyphs on it.
+      expect(t.out.filter((o) => o.src === p.canvas)).toHaveLength(boxes.length);
+      // The glyph's clip on its own page.
+      expect(p.clips).toHaveLength(boxes.length);
+    }
+  });
+
+  it('a frame gets every glyph before it draws a piece, so a page goes to the GPU once a frame (ADR-1260)', () => {
+    const log: string[] = [];
+    const a = pagedAtlas(log, true);
+    const sprites = new GlyphSprites(a.make);
+    const t = target(2);
+    (t.ctx as unknown as { drawImage: (src: { atlas: string }) => void }).drawImage = (src) => void log.push(`piece ${src.atlas}`);
+    drawNationLabels(t.ctx, [label(1, 'ABCDEF', 30), label(2, 'GHIJ', 20)], 'sans-serif', () => 0x336699, sprites);
+    const first = log.findIndex((e) => e.startsWith('piece'));
+    expect(log.filter((e) => e.startsWith('glyph'))).toHaveLength(10);
+    expect(log.slice(first).every((e) => e.startsWith('piece'))).toBe(true);
+    // A frame after: a zoom's new size, a glyph or two made, and drawn after all of them.
+    log.length = 0;
+    drawNationLabels(t.ctx, [label(1, 'ABCDEF', 40), label(2, 'GHIJ', 20)], 'sans-serif', () => 0x336699, sprites);
+    const at = log.findIndex((e) => e.startsWith('piece'));
+    expect(log.slice(0, at).filter((e) => e.startsWith('glyph')).length).toBeGreaterThan(0);
+    expect(log.slice(at).every((e) => e.startsWith('piece'))).toBe(true);
+    expect(log.filter((e) => e.startsWith('piece'))).toHaveLength(10);
+  });
+
+  it('an atlas that starts again in a frame first draws the pieces got from it (ADR-1260)', () => {
+    const log: string[] = [];
+    const a = pagedAtlas(log);
+    const sprites = new GlyphSprites(a.make);
+    const t = target(2);
+    (t.ctx as unknown as { drawImage: (src: { atlas: string }) => void }).drawImage = (src) => void log.push(`piece ${src.atlas}`);
+    const many = Array.from({ length: 300 }, (_, i) => String.fromCharCode(0x4e00 + i)).join('');
+    drawNationLabels(t.ctx, [label(1, many, 64)], 'sans-serif', () => 0x336699, sprites);
+    expect(sprites.restarts).toBeGreaterThanOrEqual(2);
+    expect(log.filter((e) => e.startsWith('piece'))).toHaveLength(300);
+    // Between two wipes, a piece for each glyph made, drawn before the wipe that would take its page.
+    let glyphs = 0;
+    let pieces = 0;
+    for (const e of log) {
+      if (e.startsWith('glyph')) glyphs++;
+      else if (e.startsWith('piece')) pieces++;
+      else if (e.startsWith('wipe page 0')) {
+        expect(pieces).toBe(glyphs);
+      }
+    }
+    expect(pieces).toBe(glyphs);
+  });
+
   it('a full atlas starts again; where no canvas can be made the names are drawn as text', () => {
     const a = atlasCanvas();
     const sprites = new GlyphSprites(() => a);
@@ -489,19 +578,21 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     drawNationLabels(t.ctx, [label(1, many, 64)], 'sans-serif', () => 0x336699, sprites);
     expect(sprites.restarts).toBeGreaterThanOrEqual(2);
     expect(sprites.size).toBeLessThan(300);
-    // Each restart wipes the whole atlas (ROADMAP R92a): what stood beside a new glyph's box was read across its side.
-    expect(a.cleared.filter((r) => r[0] === 0 && r[1] === 0 && r[2] === ATLAS_PX && r[3] === ATLAS_PX)).toHaveLength(sprites.restarts);
+    // Each restart wipes the whole atlas, every page (ROADMAP R92a, ADR-1260): what stood beside a new glyph's box was
+    // read across its side.
+    expect(sprites.pageCount).toBe(ATLAS_PAGES);
+    expect(a.cleared.filter((r) => r[0] === 0 && r[1] === 0 && r[2] === ATLAS_PX && r[3] === PAGE_PX)).toHaveLength(sprites.restarts * ATLAS_PAGES);
     // And each glyph is drawn inside its box, a px clear of its sides.
     expect(a.clips).toHaveLength(300);
     for (const [k, c] of a.clips.entries()) {
       const box = a.cleared.filter((r) => r[2] !== ATLAS_PX)[k]!;
       expect(c).toEqual([box[0]! + 1, box[1]! + 1, box[2]! - 2, box[3]! - 2]);
     }
-    // Every glyph drawn, each from inside the atlas.
+    // Every glyph drawn, each from inside its page.
     expect(t.out).toHaveLength(300);
     for (const p of t.out) {
       expect(p.sx + p.sw).toBeLessThanOrEqual(ATLAS_PX);
-      expect(p.sy + p.sh).toBeLessThanOrEqual(ATLAS_PX);
+      expect(p.sy + p.sh).toBeLessThanOrEqual(PAGE_PX);
     }
     // No canvas: the text path, as before.
     const strokes: string[] = [];

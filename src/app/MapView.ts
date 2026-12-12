@@ -4,7 +4,6 @@
  * between the previous and current tick.
  */
 import { drawTaking, takerOf } from '../render/fx/taking';
-import type { ScreenRect } from '../render/units/clearOf';
 import { CityLabelLayer, NAME_CLEAR_PX, type LabelMemory, type NameObstacle } from '../render/labels/cityLabels';
 import { LABEL_STRIDE } from '../shared/nationLabels';
 import { FlagStore } from './flagStore';
@@ -14,7 +13,7 @@ import { drawCorridors, type CorridorMark } from '../render/fx/corridors';
 import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
 import { arrowFill, drawMoveArrows, groupMarches, ownSideLength, wayStart, type DrawnArrow, type March } from '../render/units/moveArrows';
-import { AT_REST, drawLandingMark, drawMarkers, drawOrderArrows, drawVoyages, HeroLifts, MARKER_H, MARKER_W, markerMorph, MORPH_MS, orderLine, orderShown, strengthText, T1_MAX_M, T1_MIN_M, type MarkerInput, type MarkerMorph, type OrderArrow, type OrderViewer, type PlacedMarker } from '../render/units/markers';
+import { AT_REST, drawLandingMark, drawMarkers, drawOrderArrows, drawVoyages, idsAt, MARKER_H, MARKER_W, markerMorph, MORPH_MS, orderLine, orderShown, strengthText, T1_MAX_M, T1_MIN_M, type MarkerInput, type MarkerMorph, type OrderArrow, type OrderViewer, type PlacedMarker } from '../render/units/markers';
 import { BATTLE_TAG_M, drawTags, followTags, layoutTags, type PlacedTag, type TagInput, type TagObstacle } from '../render/units/tags';
 import { MarkerStacks, STACK_RULE_TIGHT, type StackItem } from '../render/units/markerStacks';
 import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSource, type HeroCounter, quietAlphaAt } from '../render/units/counters';
@@ -42,17 +41,11 @@ import { PerfMeter, PerfSweep, perfSweepWanted, perfWanted, type PerfSkip } from
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
 
 /** Flags are drawn at capitals from this zoom (px per cell), at this size (PLAN 1.37b). */
-/** How often the panels over the map are read again for the hero counters (ROADMAP R34e), ms. */
-const COVER_MS = 250;
 /** At Max (R53p): a gap between snapshots is taken as at most this (a stall is not the pace); and a new gap's weight. */
 const MAX_GAP_CAP_MS = 1000;
 const MAX_GAP_WEIGHT = 0.25;
-/** The panels that lie over the map (ROADMAP R34e): a hero's counter under one is drawn beside it. */
-const COVER_SELECTOR = '.topbar, .topclock, .bottombar, .stats-ranking, .nation-panel, .formation-panel, .history-panel, .relations-panel, .editor-panel, .settings-panel, .map-legend, .landings-bar';
-/** Of those, the ones that float over the map's middle (R87d; critic run 72, R72-N4): a hero's counter under one is not drawn. */
 /** The page's lasting boxes a city's or a nation's name keeps clear of (ROADMAP R110): the war banners. Not the bars: a name under one is not seen whether it gives way or not, and the bottom bar's height changes with God Mode's tools (the spec godUndoPicture1938). */
 const NAME_COVER_SELECTOR = '.war-banner, .war-more';
-const HIDES_SELECTOR = '.history-panel, .relations-panel, .editor-panel, .settings-panel';
 const FLAG_MIN_SCALE = 3;
 const FLAG_PX_W = 24;
 const FLAG_PX_H = 16;
@@ -1404,33 +1397,6 @@ export class MapView {
   corridorMarks: CorridorMark[] = [];
   /** The sorties placed on screen at the last frame (PLAN 5.7a), for tests. */
   sortieMarks: PlacedSortie[] = [];
-  /** The panels over the map in canvas px (ROADMAP R34e: hero counters kept clear of them), read at most every COVER_MS. */
-  private covered: ScreenRect[] = [];
-  private coveredAt = -Infinity;
-  /** Whether the last frame drew a hero's counter: an idle map is drawn again when a panel over it moves (R78b). */
-  private heroesDrawn = false;
-
-  /** The page's panels over the map, in the canvas's px (`covered`), read again after COVER_MS. */
-  private coveredNow(now: number): readonly ScreenRect[] {
-    if (now - this.coveredAt < COVER_MS || typeof document === 'undefined') return this.covered;
-    this.coveredAt = now;
-    const cr = this.canvas.getBoundingClientRect();
-    const out: ScreenRect[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(COVER_SELECTOR)) {
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0 || getComputedStyle(el).visibility === 'hidden') continue;
-      out.push({ x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, ...(el.matches(HIDES_SELECTOR) ? { hides: true } : {}) });
-    }
-    const moved = out.length !== this.covered.length || out.some((r, i) => {
-      const o = this.covered[i]!;
-      return r.x !== o.x || r.y !== o.y || r.w !== o.w || r.h !== o.h;
-    });
-    this.covered = out;
-    this.coverMoved ||= moved;
-    return out;
-  }
-  /** Whether the panels over the map moved since the last frame's reading (`coveredNow`). */
-  private coverMoved = false;
   /** The air's fights, bombs and flak (PLAN 5.7b). */
   airFx = new AirFx();
   /** Nuclear bursts' flash, shockwave and cloud (PLAN 6.6b). */
@@ -1523,8 +1489,12 @@ export class MapView {
   markerRects: PlacedMarker[] = [];
   /** The stacks of the T1 markers: which are in one, and the fade of a change (PLAN 2.7s1). */
   readonly markerStacks = new MarkerStacks();
-  /** The heroes' markers at T1 from frame to frame (ROADMAP R131). */
-  readonly heroLifts = new HeroLifts();
+  /**
+   * Whether a hero's marker is on its way to where it stands: never, since a hero is drawn on its own place (ADR-1261).
+   * Kept for the browser specs that wait on it (heroOrderLine1938, heroLooks1938, heroNear1938) until they are changed
+   * and run on a machine with a browser.
+   */
+  readonly heroLifts = { animating: (): boolean => false };
   markerOpacity = 0;
   /** T0 counters (PLAN 2.2). */
   readonly counters = new CounterLayer();
@@ -1564,7 +1534,7 @@ export class MapView {
    */
   unitsAnimating(now = performance.now()): boolean {
     const handing = this.handover.animating(now) || this.tactical.animating(now) || this.close.animating(now) || this.flagsIn.animating(now) || this.cityLabels.animating(now) || this.nameStates.animating(now);
-    return this.counters.animating(now) || this.quietCounters.animating(now) || this.markerStacks.animating(now) || this.heroLifts.animating() || handing || running(now, this.flagMoveStart, FLAG_MOVE_MS) || this.fire.animating(now) || this.turretAims.animating(now) || this.wrecks.bursting(now) || this.airFx.animating(now) || this.nukeFx.animating(now);
+    return this.counters.animating(now) || this.quietCounters.animating(now) || this.markerStacks.animating(now) || handing || running(now, this.flagMoveStart, FLAG_MOVE_MS) || this.fire.animating(now) || this.turretAims.animating(now) || this.wrecks.bursting(now) || this.airFx.animating(now) || this.nukeFx.animating(now);
   }
 
   /** Opacity of the element sprites, their figures and their fire in the frame being drawn: in as the T1 markers go out. */
@@ -2723,9 +2693,7 @@ export class MapView {
     // names in 1940 (ROADMAP R40d; critic run 48, R48-N3); twice from 5,000 m/px, blended between (R42c, R49-N1).
     // Those at peace first, under the others (ROADMAP R108).
     this.quietCounters.draw(ctx, quiet, cam, this.geo, vw, vh, (1 - share) * quietAlpha, now, hex, flagOf, this.unitScale * COUNTER_SCALE, balls);
-    this.counters.draw(ctx, src, cam, this.geo, vw, vh, 1 - share, now, hex, flagOf, this.unitScale * COUNTER_SCALE, balls, heroes, heroScaleAt(this.metresPerPx), this.coveredNow(now));
-    this.heroesDrawn = heroes.length > 0;
-    this.coverMoved = false;
+    this.counters.draw(ctx, src, cam, this.geo, vw, vh, 1 - share, now, hex, flagOf, this.unitScale * COUNTER_SCALE, balls, heroes, heroScaleAt(this.metresPerPx));
     // The voyages over the sea of the formations whose orders are shown (ROADMAP R17c), at every tier.
     const shownTo: OrderViewer = { picked: this.picked, selected: this.selectedFormations, player: this.selectionNation, nation: this.selected };
     const nationOf = new Map<number, number>();
@@ -2736,7 +2704,6 @@ export class MapView {
     if (share * Math.max(this.morph.box, this.morph.bar) <= 0.01) {
       // No markers: the next ones take their places in their stacks at once.
       this.markerStacks.clear();
-      this.heroLifts.clear();
       // A held landing's transports joined to the fleet that holds them (ROADMAP R53e), over the counters.
       this.holdMarks = drawHolds(ctx, this.holds, cam, this.geo, vw, vh, tint, this.unitScale);
       // The landing an order under the cursor is for (ADR-827, ROADMAP R27b), over everything.
@@ -2782,7 +2749,7 @@ export class MapView {
     }
     // (The boxes do not move while they shrink into the T2 sprites: ADR-72.)
     const stacks = this.markerStacks.frame(items, MARKER_W * this.unitScale, MARKER_H * this.unitScale, now, this.morph.scale < 1, STACK_RULE_TIGHT, this.controller.pinching);
-    this.markerRects = drawMarkers(ctx, markers, this.majors, cam, this.geo, vw, vh, share, hex, flagOf, this.unitScale, this.morph, stacks, this.picked, this.unitLook === 'balls', this.heroLifts, now);
+    this.markerRects = drawMarkers(ctx, markers, this.majors, cam, this.geo, vw, vh, share, hex, flagOf, this.unitScale, this.morph, stacks, this.picked, this.unitLook === 'balls');
     // A held landing's transports joined to the fleet that holds them (ROADMAP R53e), over the markers (at 1500 m/px
     // the transports' marker hid its ring).
     this.holdMarks = drawHolds(ctx, this.holds, cam, this.geo, vw, vh, tint, this.unitScale);
@@ -2804,7 +2771,7 @@ export class MapView {
    * stretch of its way is a length on the screen, and of a line to the march's target it lay 2 cells past the front at
    * 1,000 m/px where it stayed in its own cell at 60.
    */
-  private marchesShown(viewer: OrderViewer, from?: (i: number) => [number, number], lift?: (id: number) => [number, number]): March[] {
+  private marchesShown(viewer: OrderViewer, from?: (i: number) => [number, number]): March[] {
     const w = this.geo.w;
     const marches: March[] = [];
     for (let i = 0; i < this.formIds.length; i++) {
@@ -2813,12 +2780,10 @@ export class MapView {
       const bold = (this.formFlags[i]! & FormationFlag.advancing) !== 0;
       if (!bold && !orderShown(id, this.formNation[i]!, viewer)) continue;
       const [fx, fy] = [this.formFront[2 * i]!, this.formFront[2 * i + 1]!];
-      // How far beside and under its place a hero's marker stands, cells (ROADMAP R290, R291): its arrow starts there.
-      const [dx, dy] = lift && this.heroAt(i) ? lift(id) : [0, 0];
       if (bold && !Number.isNaN(fx)) {
         // An advance (ROADMAP R241): from where it is drawn to the cell it presses on, and no further.
         const [sx, sy] = from ? from(i) : [this.formX[i]!, this.formY[i]!];
-        marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line: [sx + dx, sy + dy, fx, fy] });
+        marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line: [sx, sy, fx, fy] });
         continue;
       }
       const target = this.formTarget[i]!;
@@ -2827,9 +2792,6 @@ export class MapView {
       let line = orderLine({ x: this.formX[i]!, y: this.formY[i]!, target: [(target % w) + 0.5, Math.floor(target / w) + 0.5], way: we - ws >= 4 ? this.formWay.subarray(ws, we) : null, ...(from ? { from: from(i) } : {}) }, this.geo)!;
       // A march behind the lines is drawn on its own side of a front (R241): its line is straight to its target.
       const own = this.ownSideOf(i, line);
-      // (Asked before the line's start goes to a hero's marker: whose land it is on is its formation's matter.)
-      line[0] = line[0]! + dx;
-      line[1] = line[1]! + dy;
       if (own < Infinity) line = wayStart(line, own);
       marches.push({ id, nation: this.formNation[i]!, men: this.formStrength[i]!, line, ...(bold ? {} : { faint: true }) });
     }
@@ -2877,8 +2839,7 @@ export class MapView {
     // The nation played, else the one looked at (ROADMAP R106): its arrows whole, the others' thinner.
     const own = this.selectionNation || this.selected;
     this.moveArrows = [
-      // A hero's from where its marker stands, as its order's line (ROADMAP R290): clear of the markers it would cover.
-      ...(far > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer, undefined, (id) => [this.heroLifts.besideOf(id) / cam.scale, this.heroLifts.of(id) / cam.scale]), cam, far, own) : []),
+      ...(far > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer), cam, far, own) : []),
       ...(close > 0.01 ? this.drawMarches(ctx, this.marchesShown(viewer, (i) => this.shownAt(i, t)), cam, close, own) : []),
     ];
   }
@@ -3131,29 +3092,29 @@ export class MapView {
   formationPick(sx: number, sy: number): number {
     const inside = (r: { x: number; y: number; w: number; h: number }): boolean => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h;
     // A hero's counter (ROADMAP R8, R29-B1): drawn above the others, so the last drawn under the
-    // click wins; one with heroes folded into it opens the one after the open one, round to the
-    // first, as a marker's stack does. Before, a click on one at the world's zoom went to the nation under it.
-    // The fold's place in its round is kept with the panel closed (ROADMAP R14, R30-B1): on a phone the
+    // click wins; one with heroes folded into it, or over another hero's (each on its place, ADR-1261), opens the
+    // one after the open one, round to the first, as a marker's stack does (`idsAt`). Before, a click on one at the
+    // world's zoom went to the nation under it.
+    // The place in its round is kept with the panel closed (ROADMAP R14, R30-B1): on a phone the
     // panel the first tap opens covers the counter, and closing it started the round at its lead again.
-    for (let i = this.counters.drawn.length - 1; i >= 0; i--) {
-      const d = this.counters.drawn[i]!;
-      if (d.hero === undefined || d.alpha < 0.5 || !inside(d)) continue;
-      const all = d.heroes ?? [d.hero];
-      let k = all.indexOf(this.picked);
-      if (k < 0 && this.foldRound?.key === d.key) k = this.foldRound.at;
-      const id = k >= 0 && all.length > 1 ? all[(k + 1) % all.length]! : d.hero;
-      this.foldRound = { key: d.key, at: all.indexOf(id) };
+    const heroIds = idsAt(this.counters.drawn.flatMap((d) => (d.hero === undefined || d.alpha < 0.5 ? [] : [{ x: d.x, y: d.y, w: d.w, h: d.h, members: d.heroes ?? [d.hero] }])), sx, sy);
+    if (heroIds.length > 0) {
+      const key = heroIds.join(',');
+      let k = heroIds.indexOf(this.picked);
+      if (k < 0 && this.foldRound?.key === key) k = this.foldRound.at;
+      const id = k >= 0 && heroIds.length > 1 ? heroIds[(k + 1) % heroIds.length]! : heroIds[0]!;
+      this.foldRound = { key, at: heroIds.indexOf(id) };
       return id;
     }
     if (this.tagOpacity > 0.5) for (const g of this.tagRects) if (inside(g)) return g.id;
     if (this.markerOpacity > 0.5) {
-      for (let i = this.markerRects.length - 1; i >= 0; i--) {
-        const r = this.markerRects[i]!;
-        if (!inside(r)) continue;
-        // A stack (PLAN 7.4f20): a click on the marker whose formation is open opens the next of
-        // the stack, round to the lead; else the lead. Each formation in it can be picked.
-        const k = r.members.indexOf(this.picked);
-        return k >= 0 && r.members.length > 1 ? r.members[(k + 1) % r.members.length]! : r.id;
+      // A stack (PLAN 7.4f20), or markers drawn over one another (a hero's on its place over a stack's, ADR-1261): a
+      // click where the open formation is drawn opens the next drawn there, round to the top's lead; else the top's
+      // lead. Each formation there can be picked.
+      const ids = idsAt(this.markerRects, sx, sy);
+      if (ids.length > 0) {
+        const k = ids.indexOf(this.picked);
+        return k >= 0 && ids.length > 1 ? ids[(k + 1) % ids.length]! : ids[0]!;
       }
     }
     if (this.shares.elements <= 0.5) return 0;
@@ -3848,12 +3809,6 @@ export class MapView {
     const camMoved = c.cx !== this.lastCam.cx || c.cy !== this.lastCam.cy || c.scale !== this.lastCam.scale;
     const animating = this.flashes.animating(now) || this.unitsAnimating(now) || this.wrecks.animating(now) || this.hulls.animating(now) || (this.unitLook === 'balls' && this.deadBalls.animating(now));
     const interpolating = (this.tickMs > 0 && now - this.snapArrival < this.tickMs * 1.5) || animating || this.unitsAnimated;
-    // A panel that opens, closes or grows over an idle map moves the hero counters it covers (R78b: on a paused desk start
-    // the Ranking came after the last frame and Japan's two heroes stayed under it until the next).
-    if (this.heroesDrawn) {
-      this.coveredNow(now);
-      if (this.coverMoved) this.dirty = true;
-    }
     const resized = this.resize();
     if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
       this.perf?.idle();
@@ -3963,13 +3918,8 @@ export class MapView {
       this.onGroundShown?.(close);
     }
     this.map.draw(cam, dpr, this.groundShare);
-    if (this.lapse) {
-      // The units not drawn: their counters' and markers' lifts let go, or one on its way kept the view drawing until
-      // the time-lapse closed (ROADMAP R344, as R338's fade did).
-      this.counters.letLiftsGo();
-      this.heroLifts.clear();
-      return;
-    }
+    // The units not drawn under a time-lapse.
+    if (this.lapse) return;
     this.drawGroundThings(cam, dpr);
     this.drawSprites(cam, now);
   }

@@ -126,65 +126,12 @@ export function markerMorph(p: number): { elements: number; morph: MarkerMorph }
   return { elements: smooth(q), morph: { box: 1 - smooth(q), scale: 1 - MARKER_SHRINK * q, bar: 1 - smooth(late) } };
 }
 
-/**
- * Where a hero's marker of size `ms` about (px, py) stands so that it covers none of the markers `placed` this frame
- * (ROADMAP R34g): where it is if it covers none; else just above those it covers, or just below them (and on from
- * there while it covers one, HERO_CLEAR_STEPS times at most), whichever covers less of the others (above when even);
- * never further from its place than HERO_REACH of its heights (ROADMAP R291): with no clear place that near on its
- * side it takes one on the other, and with none on either the place that covers the least.
- */
-export function heroClear(
-  placed: readonly { x: number; y: number; w: number; h: number; alpha: number }[],
-  px: number,
-  py: number,
-  ms: number,
-  /** The side it stood on in the last frame (ROADMAP R131): -1 above, 1 below, 0 on its place. It keeps it while it must stand off. */
-  side = 0,
-  /** How wide it is drawn, before `ms`: its box, or its vehicle's picture where that is wider (ROADMAP R288c, the ball look). */
-  wide = BOX_W,
-  /** And how far over its box's top the picture's crew stands, before `ms`. */
-  above = 0,
-): number {
-  const rectAt = (cy: number): [number, number, number, number] => heroRect(px, cy, ms, wide, above);
-  const cover = (cy: number): number => heroCover(placed, px, cy, ms, wide, above);
-  if (cover(py) <= 0) return py;
-  // Just over those it covers, or just under them; and from there over or under those it covers there, a few times
-  // (ROADMAP R288c: a vehicle twice its box's width among a port's fleets was clear of the first and on the next), while
-  // that is within HERO_REACH of its place (ROADMAP R291): the places on side `dir`, the nearest first.
-  const reach = HERO_REACH * MARKER_H * ms;
-  const places = (dir: number): number[] => {
-    const out: number[] = [];
-    let cy = py;
-    for (let n = 0; n < HERO_CLEAR_STEPS && cover(cy) > 0; n++) {
-      const [x, y, w, h] = rectAt(cy);
-      const under = placed.filter((o) => o.alpha > 0.01 && o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h);
-      // Above them clear of a stack's tag too, which stands 6 px over its box.
-      cy = dir < 0 ? Math.min(...under.map((o) => o.y)) - 8 - (MARKER_H - BOX_H / 2) * ms : Math.max(...under.map((o) => o.y + o.h)) + 2 + (BOX_H / 2 + above) * ms;
-      if (Math.abs(cy - py) > reach) break;
-      out.push(cy);
-    }
-    return out;
-  };
-  const [down, up] = [places(1), places(-1)];
-  // Its side as ever: the one it had, or the one whose first step covers less (above when even, or with no step below).
-  const first = side !== 0 ? side : down.length > 0 && (up.length === 0 || cover(down[0]!) < cover(up[0]!)) ? 1 : -1;
-  // The first clear place on its side, else on the other; with none clear in reach, the place that covers the least:
-  // of those on its side, then the other's, then its own.
-  let [best, least] = [py, Infinity];
-  for (const cy of [...(first > 0 ? down : up), ...(first > 0 ? up : down), py]) {
-    const c = cover(cy);
-    if (c <= 0) return cy;
-    if (c < least) [best, least] = [cy, c];
-  }
-  return best;
-}
-
 /** The box of a hero's marker of size `ms` about (cx, cy), `wide` and with `above` over its top (both before `ms`): x, y, w, h. */
 function heroRect(cx: number, cy: number, ms: number, wide: number, above: number): [number, number, number, number] {
   return [cx - (wide / 2) * ms, cy - (BOX_H / 2 + above) * ms, wide * ms, (MARKER_H + above) * ms];
 }
 
-/** How much of the markers `placed` a hero's marker about (cx, cy) lies over, px² (`heroClear`'s measure). */
+/** How much of the markers `placed` a hero's marker about (cx, cy) lies over, px². */
 export function heroCover(placed: readonly { x: number; y: number; w: number; h: number; alpha: number }[], cx: number, cy: number, ms: number, wide = BOX_W, above = 0): number {
   const [x, y, w, h] = heroRect(cx, cy, ms, wide, above);
   let sum = 0;
@@ -193,136 +140,18 @@ export function heroCover(placed: readonly { x: number; y: number; w: number; h:
 }
 
 /**
- * Where a hero's marker stands beside its place, at its own height, so that it covers none of `placed` (ROADMAP R291):
- * for one with no clear place over or under it within HERO_REACH (`heroClear`: a column of divisions by Berlin, and the
- * Maus's marker hid one of them whole). Just left of those it covers or just right of them, and on from there, within
- * HERO_REACH: the side it had (`side`: -1 left, 1 right) where that has a clear place, else the nearer; null with none.
+ * The formations that a click at (sx, sy) can open of the boxes drawn there, the last drawn (the top) first and each
+ * box's members in its order (ADR-1261): a hero drawn on its place over a stack's marker, and a click on it opens the
+ * hero, then what is under it.
  */
-export function heroBeside(
-  placed: readonly { x: number; y: number; w: number; h: number; alpha: number }[],
-  px: number,
-  py: number,
-  ms: number,
-  side = 0,
-  wide = BOX_W,
-  above = 0,
-  /** The view's width: with its place in the view it does not stand beside it outside the view. */
-  vw = Infinity,
-): number | null {
-  const reach = HERO_REACH * MARKER_H * ms;
-  const half = (wide / 2) * ms;
-  const inView = (cx: number): boolean => px < 0 || px > vw || (cx - half >= 0 && cx + half <= vw);
-  const clearOn = (dir: number): number | null => {
-    let cx = px;
-    for (let n = 0; n < HERO_CLEAR_STEPS && heroCover(placed, cx, py, ms, wide, above) > 0; n++) {
-      const [x, y, w, h] = heroRect(cx, py, ms, wide, above);
-      const under = placed.filter((o) => o.alpha > 0.01 && o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h);
-      // Clear of a stack's tag and a retreat's badge too, which reach 4 px past their box's sides.
-      cx = dir < 0 ? Math.min(...under.map((o) => o.x)) - BESIDE_GAP - half : Math.max(...under.map((o) => o.x + o.w)) + BESIDE_GAP + half;
-      if (Math.abs(cx - px) > reach) return null;
-    }
-    return heroCover(placed, cx, py, ms, wide, above) > 0 || !inView(cx) ? null : cx;
-  };
-  const [left, right] = [clearOn(-1), clearOn(1)];
-  if (side < 0 && left !== null) return left;
-  if (side > 0 && right !== null) return right;
-  if (left === null || right === null) return left ?? right;
-  return px - left <= right - px ? left : right;
-}
-
-/** The gap `heroBeside` leaves to the box it steps past, px. */
-const BESIDE_GAP = 6;
-/** How many times `heroClear` steps on from a place that still covers a marker. */
-const HERO_CLEAR_STEPS = 4;
-/**
- * How far from its place a hero's marker may stand, in its own heights (`MARKER_H` at its size; ROADMAP R291, ADR-1218):
- * 136 px at the heroes' twice (past two markers one over the other: 103 under them, 129 over them). Stepping on with
- * no bound (R288c), the Maus by Berlin stood 341 px from its place in the ball look at 1,500 m/px: south of Prague.
- */
-export const HERO_REACH = 2;
-
-/** A hero's marker moves to where it stands clear at this speed at most, px a ms (ROADMAP R131): 6 px a frame. */
-export const HERO_LIFT_PX_MS = 0.3;
-/** The longest frame the move is reckoned by, ms: a slow frame is no leap. */
-const HERO_LIFT_FRAME_MS = 20;
-
-/**
- * How far each hero's marker stands from its formation, from frame to frame (ROADMAP R131). `heroClear` chose its
- * place anew in each frame against that frame's markers: as the zoom changed it leapt 30 px at a step, and for a
- * frame to the other side of its unit while the boxes about it eased (R125's wheel run, seed 56951, day 30). Now it
- * keeps its side while it stands off, and goes to its place at HERO_LIFT_PX_MS. One new to the view, or not drawn
- * for half a second, stands there at once.
- */
-export class HeroLifts {
-  private was = new Map<number, { lift: number; at: number }>();
-  private now = new Map<number, { lift: number; at: number }>();
-  private moving = false;
-
-  begin(): void {
-    this.now = new Map();
-    this.moving = false;
+export function idsAt(boxes: readonly { x: number; y: number; w: number; h: number; members: readonly number[] }[], sx: number, sy: number): number[] {
+  const out: number[] = [];
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const r = boxes[i]!;
+    if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) continue;
+    for (const id of r.members) if (!out.includes(id)) out.push(id);
   }
-
-  /** The side `key`'s marker stood on in the last frame: -1 above its formation, 1 below, 0 on it or new. */
-  side(key: number): number {
-    return Math.sign(this.was.get(key)?.lift ?? 0);
-  }
-
-  /** The lift drawn at `now` for a marker that should stand `want` px from its formation. */
-  lift(key: number, want: number, now: number): number {
-    const was = this.was.get(key);
-    let lift = want;
-    if (was && now >= was.at && now - was.at < 500) {
-      const most = HERO_LIFT_PX_MS * Math.min(HERO_LIFT_FRAME_MS, now - was.at);
-      lift = was.lift + Math.max(-most, Math.min(most, want - was.lift));
-      if (Math.abs(lift - want) > 0.01) this.moving = true;
-    }
-    this.now.set(key, { lift, at: now });
-    return lift;
-  }
-
-  end(): void {
-    this.was = this.now;
-  }
-
-  /**
-   * How far formation `id`'s marker stood from it in the last frame, px (ROADMAP R290: its march's arrow starts there):
-   * of the copies of a looping map the one that stood off the most (a copy outside the view covers none).
-   */
-  of(id: number): number {
-    let lift = 0;
-    for (let copy = 0; copy < 4; copy++) {
-      const was = this.was.get(id * 4 + copy);
-      if (was && Math.abs(was.lift) > Math.abs(lift)) lift = was.lift;
-    }
-    return lift;
-  }
-
-  /** The key of how far beside its place the marker of key `key` stands (ROADMAP R291): its own, eased as the other. */
-  static across(key: number): number {
-    return -(key + 1);
-  }
-
-  /** As `of`, how far beside its formation (under 0: left of it). */
-  besideOf(id: number): number {
-    let lift = 0;
-    for (let copy = 0; copy < 4; copy++) {
-      const was = this.was.get(HeroLifts.across(id * 4 + copy));
-      if (was && Math.abs(was.lift) > Math.abs(lift)) lift = was.lift;
-    }
-    return lift;
-  }
-
-  /** True while a hero's marker is on its way (the view keeps redrawing). */
-  animating(): boolean {
-    return this.moving;
-  }
-
-  clear(): void {
-    this.was.clear();
-    this.now.clear();
-    this.moving = false;
-  }
+  return out;
 }
 
 export interface PlacedMarker {
@@ -721,18 +550,11 @@ export function drawMarkers(
   picked = 0,
   /** The ball look (PLAN 7.174f): each box a countryball. */
   balls = false,
-  /** The heroes' markers from frame to frame, and the frame's time (ROADMAP R131). None: each where `heroClear` puts it. */
-  lifts?: HeroLifts,
-  now = 0,
 ): PlacedMarker[] {
-  lifts?.begin();
   const placed: PlacedMarker[] = [];
   const boxAlpha = alpha * morph.box;
   const barAlpha = alpha * morph.bar;
-  if (Math.max(boxAlpha, barAlpha) <= 0.01) {
-    lifts?.end();
-    return placed;
-  }
+  if (Math.max(boxAlpha, barAlpha) <= 0.01) return placed;
   ctx.save();
   ctx.globalAlpha = boxAlpha;
   ctx.imageSmoothingEnabled = false;
@@ -768,43 +590,21 @@ export function drawMarkers(
       // The box stands on its formation, or a few px from it to keep clear of a marker of
       // another nation (PLAN 2.7s2); the order arrow starts at the formation (a hero's at its marker: below).
       const [fx, fy] = worldToScreen(cam, m.x + off, m.y, vw, vh);
-      let px = fx + (stack?.dx ?? 0);
-      let py = fy + (stack?.dy ?? 0);
+      const px = fx + (stack?.dx ?? 0);
+      const py = fy + (stack?.dy ?? 0);
       let heroLine: [number, number] | null = null;
       let heroOver = -1;
-      // A hero's marker over others (ROADMAP R34g; critic run 30, R30-N4: Bismarck's hid the German fleets'
-      // "×3" at Kiel, and every click opened Bismarck): stepped clear of them, a line to its place.
+      // A hero's marker on its own place, over the others (ADR-1261, the user's choice: "Keep heroes on their units"). It
+      // stepped clear of the markers it covered (ROADMAP R34g, R291), a line to its place, and moved as the zoom went.
+      // A click on it opens the hero, and the next what is under it (`idsAt`).
       if (m.hero) {
-        const key = m.id * 4 + copy;
-        // In the ball look its vehicle is wider than its box (ROADMAP R288c): clear of the others by the picture's width.
+        // In the ball look its vehicle is wider than its box (ROADMAP R288c): what it covers, by the picture's width.
         const pictured = balls && m.heroKind !== undefined && m.heroKind >= 0 && typeof document !== 'undefined';
         const wide = pictured ? Math.max(BOX_W, heroMarkerWidth(m.heroKind!)) : BOX_W;
         const over = pictured ? heroMarkerAbove(m.heroKind!) : 0;
-        const clear = heroClear(placed, px, py, ms, lifts?.side(key) ?? 0, wide, over);
-        let [wantX, wantY] = [0, clear - py];
-        // With no clear place over or under it within reach, beside its place where one is (ROADMAP R291).
-        if (heroCover(placed, px, clear, ms, wide, over) > 0) {
-          const beside = heroBeside(placed, px, py, ms, lifts?.side(HeroLifts.across(key)) ?? 0, wide, over, vw);
-          if (beside !== null) [wantX, wantY] = [beside - px, 0];
-        }
-        px += lifts ? lifts.lift(HeroLifts.across(key), wantX, now) : wantX;
-        py += lifts ? lifts.lift(key, wantY, now) : wantY;
         heroOver = heroCover(placed, px, py, ms, wide, over);
-        if (py !== fy || px !== fx) {
-          ctx.save();
-          ctx.globalAlpha = boxAlpha;
-          ctx.strokeStyle = colorOf(m.nation);
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          // From its place to the nearest point of its box and plate.
-          ctx.moveTo(fx, fy);
-          ctx.lineTo(Math.min(Math.max(fx, px - (BOX_W / 2) * ms), px + (BOX_W / 2) * ms), Math.min(Math.max(fy, py - (BOX_H / 2) * ms), py + (MARKER_H - BOX_H / 2) * ms));
-          ctx.stroke();
-          ctx.restore();
-        }
-        // Its order's line from where its marker stands (ROADMAP R290; the user: "the arrow is in the wrong place"):
-        // from its formation's place, under the markers it stepped clear of, the line began at another division's box.
-        // Over the others' boxes, which were placed before it, and under its own.
+        // Its order's line from where its marker stands (ROADMAP R290; the user: "the arrow is in the wrong place"), over
+        // the others' boxes, which were placed before it, and under its own.
         const line = m.wayShown && boxAlpha > 0.01 ? orderLine(m, geo) : null;
         if (line) {
           const pts: [number, number][] = [[px, py]];
@@ -980,7 +780,6 @@ export function drawMarkers(
     }
   }
   ctx.restore();
-  lifts?.end();
   return placed;
 }
 

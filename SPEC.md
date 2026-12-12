@@ -2072,9 +2072,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   number is the men (`1.54M`, `12.3k`), a hero's its health; a hero has a counter of its own, `HERO_SCALE`
   its nation's, its nation's size from `HERO_SMALL_M` (10,000 m/px: the whole world in view, ROADMAP R40d), blended by
   zoom level to `HERO_FULL_M` (5,000; `heroScaleAt`, R42c: no jump at one step of the wheel), and no wider above its
-  nation's size than `HERO_SCREEN_SHARE` (a quarter) of the screen (the widest name's). One whose place a panel covers is
-  drawn beside the panel at the screen's edge (R34e), over no other hero's; under one floating over the map's middle
-  (Relations, History, the editor, the settings), not drawn while it covers it (R87d). Balls: the
+  nation's size than `HERO_SCREEN_SHARE` (a quarter) of the screen (the widest name's). It stands on its place whatever
+  is there (ADR-1261): under a panel, at the screen's edge, over another hero's; one over its nation's hero counter is
+  folded into it ("Char 2C +2"), and a click where hero counters lie over each other opens each in turn (`idsAt`). Balls: the
   flag chip a ball of `COUNTER_BALL_R` (8 px) over the box's left end.
 - **A nation's name** (ROADMAP R92a, ADR-1081; `nameInk`): white letters with an edge of a deep shade of the land's
   colour (`NAME_SHADE` 0.3); over a light land (`LIGHT_NATION`, a luminance over 0.45) letters of that shade with
@@ -2188,9 +2188,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   Farther out (R288c): at T0 the hero's counter has the picture from the side between its flag and its name, 10 px high
   (a navy's 8) and at most 30 wide at the counter's own size, the box wider by it (`heroIconSpan`); at T1 its marker has it
   in the box for its arm's symbol in Classic, and in the balls look about the box's middle with a small ball its crew, as
-  at T2, at most `HERO_MARKER_W` (52) wide before the hero's `HERO_SCALE`, and clear of the other markers by that width
-  (`heroClear`): over or under them, or beside its place where neither is clear (`heroBeside`), never further from its
-  place than `HERO_REACH` (2) of its heights, 136 px (ROADMAP R291, ADR-1218). The marker's box and the counter's height are as they were; a counter's picture is as wide as the name
+  at T2, at most `HERO_MARKER_W` (52) wide before the hero's `HERO_SCALE`, on its place over the other markers (ADR-1261);
+  a click there opens the hero, then the markers under it in turn (`idsAt`). The marker's box and the counter's height are as they were; a counter's picture is as wide as the name
   leaves room for within `HERO_SCREEN_SHARE` of the screen, and left out under 12 px.
 - **Sorties** at every tier (`src/render/units/sorties.ts`): one to three planes, a symbol far out and
   the true wingspan close in, a small ball on each in the balls look (`PLANE_BALL` 0.17 of the span).
