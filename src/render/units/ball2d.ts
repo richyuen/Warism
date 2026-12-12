@@ -189,7 +189,17 @@ interface CachedBall {
 const CACHE_MOST = 4096;
 
 /** A ball's place off the device pixel, as cached: to a quarter of a pixel each way. */
-const PHASES = 4;
+export const PHASES = 4;
+
+/**
+ * The counters' places off the device pixel (ADR-1256): none at a device scale of 2 or more, a quarter of a pixel each
+ * way under it. Each place was a ball of its own, drawn into a canvas of its own: 16 a flag, made anew as a pan or a
+ * zoom brought the counters to places not seen yet, the first seconds of a phone's pan at far zoom 120 to 145 ms a
+ * frame. A counter's ball is then up to half a device pixel off its box, a quarter of a CSS px on a phone.
+ */
+export function counterPhases(scale: number): number {
+  return scale >= 2 ? 1 : PHASES;
+}
 
 /**
  * Balls drawn once, by their look, size, device scale and place off the device pixel (PLAN
@@ -202,6 +212,11 @@ export class Ball2dCache {
   private byFlag = new WeakMap<object, Map<string, CachedBall | null>>();
   private noFlag = new Map<string, CachedBall | null>();
   private count = 0;
+  /** Balls drawn into canvases of their own (the timings on screen, tests). */
+  made = 0;
+
+  /** `phasesAt`: the places off the device pixel a ball is cached at, each way, at a device scale. */
+  constructor(readonly phasesAt: (scale: number) => number = () => PHASES) {}
 
   /** The ball of radius `r` CSS px at `scale` device px a CSS px, its centre (px, py) device px off its pixel's corner. */
   get(r: number, b: Ball2d, scale: number, px = 0, py = 0): CachedBall | null {
@@ -223,6 +238,7 @@ export class Ball2dCache {
     // Wide enough for a hull (1.7 ball units out), treads, and the engaged ring.
     const half = Math.ceil((2 * (r / BALL_R) + 3) * scale);
     const made = canvasOf(2 * half);
+    this.made++;
     let ball: CachedBall | null = null;
     if (made) {
       made.ctx.setTransform(scale, 0, 0, scale, half + px, half + py);
@@ -251,8 +267,9 @@ export function drawBall2dCached(ctx: CanvasRenderingContext2D, cache: Ball2dCac
   const dy = m.d * y + m.f;
   let ix = Math.floor(dx);
   let iy = Math.floor(dy);
-  let px = Math.round((dx - ix) * PHASES) / PHASES;
-  let py = Math.round((dy - iy) * PHASES) / PHASES;
+  const phases = cache.phasesAt(m.a);
+  let px = Math.round((dx - ix) * phases) / phases;
+  let py = Math.round((dy - iy) * phases) / phases;
   if (px === 1) {
     ix++;
     px = 0;

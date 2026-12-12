@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BALL_R } from '../../src/render/units/ballShader';
-import { Ball2dCache, drawBall2dCached, type Ball2d } from '../../src/render/units/ball2d';
+import { Ball2dCache, counterPhases, drawBall2dCached, PHASES, type Ball2d } from '../../src/render/units/ball2d';
 
 // PLAN 7.181: a countryball on the overlay drawn once and copied. Node has no canvas: a stub
 // OffscreenCanvas whose context takes every call and keeps its transform.
@@ -92,6 +92,31 @@ describe('Ball2dCache (PLAN 7.181)', () => {
     // A place of 0.9 rounds up to the next pixel's 0.
     drawBall2dCached(ctx, c, (19.9 - 3) / 1.5, 20, 1.3, ball(flagA));
     expect(draws[1]!.x).toBe(20 - half);
+  });
+
+  it('a counter at a device scale of 2 or more is copied onto the whole pixel: one ball a flag, wherever it stands (ADR-1256)', () => {
+    expect(counterPhases(3)).toBe(1);
+    expect(counterPhases(2)).toBe(1);
+    expect(counterPhases(1.5)).toBe(PHASES);
+    // 25 places off the pixel, a fifth of a CSS px apart each way.
+    const places = Array.from({ length: 25 }, (_, i) => [10 + (i % 5) / 5, 20 + Math.floor(i / 5) / 5] as const);
+    const phone = new Ball2dCache(counterPhases);
+    const { ctx, draws } = target(3);
+    for (const [x, y] of places) drawBall2dCached(ctx, phone, x, y, 6, ball(flagA));
+    expect(phone.made).toBe(1);
+    // Each copy is within half a device pixel of the ball's centre: a sixth of a CSS px at 3.
+    const half = (phone.get(6, ball(flagA), 3) as { half: number }).half;
+    places.forEach(([x, y], i) => {
+      expect(Math.abs(draws[i]!.x + half - 3 * x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(draws[i]!.y + half - 3 * y)).toBeLessThanOrEqual(0.5);
+    });
+    // Under a scale of 2 the quarter pixels stay, a ball each.
+    made.length = 0;
+    const desk = new Ball2dCache(counterPhases);
+    const d = target(1);
+    for (const [x, y] of places) drawBall2dCached(d.ctx, desk, x + 0.01, y + 0.01, 6, ball(flagA));
+    expect(desk.made).toBeGreaterThan(9);
+    expect(desk.made).toBe(made.length);
   });
 
   it('starts again past its most, so zooming does not keep every size', () => {

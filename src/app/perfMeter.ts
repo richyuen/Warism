@@ -19,9 +19,20 @@ interface Tally {
   worst: number;
 }
 
+/**
+ * A gap between frames this long is a slow frame (ADR-1256): kept in the box with what was made or came in before it,
+ * the last SLOW_KEPT of them.
+ */
+export const SLOW_MS = 60;
+export const SLOW_KEPT = 4;
+
 export class PerfMeter {
   private tallies = new Map<PerfPart, Tally>();
   private counts = new Map<string, number>();
+  /** What was made or came in since the frame before (`note`): the work a gap ending at the next frame waited on. */
+  private notes = new Map<string, number>();
+  /** The last slow frames: the gap and its notes, the newest last. */
+  readonly slow: string[] = [];
   private windowStart = -1;
   private lastFrame = -1;
   /** The text of the last whole window (what is shown). */
@@ -41,6 +52,14 @@ export class PerfMeter {
     this.counts.set(what, (this.counts.get(what) ?? 0) + 1);
   }
 
+  /**
+   * Notes `n` of `what` (glyphs made, balls made, a snapshot, a pinch's lift) toward the next frame's gap: a frame's
+   * work is done after its code (a phone's canvases and GPU), so it shows in the gap that ends at the frame after.
+   */
+  note(what: string, n = 1): void {
+    if (n > 0) this.notes.set(what, (this.notes.get(what) ?? 0) + n);
+  }
+
   /** Times `fn` as `part`. */
   time<T>(part: PerfPart, fn: () => T, clock: () => number = () => performance.now()): T {
     const t0 = clock();
@@ -56,7 +75,16 @@ export class PerfMeter {
    * `text` is new.
    */
   frame(now: number, where = ''): boolean {
-    if (this.lastFrame >= 0) this.add('gap', now - this.lastFrame);
+    if (this.lastFrame >= 0) {
+      const gap = now - this.lastFrame;
+      this.add('gap', gap);
+      if (gap >= SLOW_MS) {
+        const notes = [...this.notes].map(([k, v]) => (v === 1 ? k : `${k} ${v}`)).join(', ');
+        this.slow.push(`${gap.toFixed(0).padStart(4)}: ${notes || 'nothing noted'}`);
+        if (this.slow.length > SLOW_KEPT) this.slow.shift();
+      }
+    }
+    this.notes.clear();
     this.lastFrame = now;
     if (this.windowStart < 0) this.windowStart = now;
     if (now - this.windowStart < PERF_WINDOW_MS) return false;
@@ -77,6 +105,11 @@ export class PerfMeter {
   /** A gap in the drawing (the view went idle): the next frame's gap is not counted. */
   idle(): void {
     this.lastFrame = -1;
+  }
+
+  /** The window's text and the last slow frames under it (what the box shows, ADR-1256). */
+  get shown(): string {
+    return this.slow.length > 0 ? `${this.text}\nslow ms:\n${this.slow.join('\n')}` : this.text;
   }
 }
 

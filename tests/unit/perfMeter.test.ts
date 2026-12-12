@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PERF_WINDOW_MS, PerfMeter, PerfSweep, perfSweepWanted, perfWanted, SWEEP_STEP_MS, SWEEP_STEPS } from '../../src/app/perfMeter';
+import { PERF_WINDOW_MS, PerfMeter, PerfSweep, perfSweepWanted, perfWanted, SLOW_KEPT, SLOW_MS, SWEEP_STEP_MS, SWEEP_STEPS } from '../../src/app/perfMeter';
 
 // ADR-1252: the view's timings on a phone's own screen (`?perf=1`), a window of a second at a time.
 describe('the timings on screen (ADR-1252)', () => {
@@ -46,6 +46,46 @@ describe('the timings on screen (ADR-1252)', () => {
     m.frame(5000);
     m.frame(5016);
     expect(m.text.split('\n').find((l) => l.startsWith('gap'))).toMatch(/^gap\s+16\.0\s+16\.0$/);
+  });
+
+  // ADR-1256: a stutter on the phone after PR 22 came now and then; each slow gap is kept with what the frame before it
+  // made or took in, so the phone's own screen says what the slow ones have in common.
+  it('keeps the last SLOW_KEPT slow gaps, each with what was noted since the frame before', () => {
+    const m = new PerfMeter();
+    let now = 0;
+    m.frame(now);
+    // A frame that made glyphs and took in a snapshot, then a slow gap.
+    m.note('glyphs', 8);
+    m.note('snap');
+    m.note('balls', 0);
+    now += SLOW_MS + 20;
+    m.frame(now);
+    // Notes of a quick gap are dropped with it.
+    m.note('balls', 3);
+    now += 16;
+    m.frame(now);
+    // A slow gap with nothing noted.
+    now += 200;
+    m.frame(now);
+    expect(m.slow).toEqual(['  80: glyphs 8, snap', ' 200: nothing noted']);
+    for (let k = 0; k < SLOW_KEPT; k++) {
+      m.note('lift');
+      now += 100 + k;
+      m.frame(now);
+    }
+    expect(m.slow).toEqual([' 100: lift', ' 101: lift', ' 102: lift', ' 103: lift']);
+    // A gap just under SLOW_MS is not slow.
+    now += SLOW_MS - 1;
+    m.frame(now);
+    expect(m.slow.length).toBe(SLOW_KEPT);
+    // The box shows them under the window's text.
+    m.frame(now + PERF_WINDOW_MS);
+    expect(m.text).not.toContain('slow');
+    const lines = m.shown.split('\n');
+    expect(lines.slice(0, lines.indexOf('slow ms:')).join('\n')).toBe(m.text);
+    const at = lines.indexOf('slow ms:');
+    expect(at).toBeGreaterThan(0);
+    expect(lines.slice(at + 1)).toEqual([' 101: lift', ' 102: lift', ' 103: lift', '1000: nothing noted']);
   });
 
   it('times a part, also when it throws', () => {

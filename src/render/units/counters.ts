@@ -13,7 +13,7 @@
  */
 import { UNIT_FONT } from '../labels/fonts';
 import { progress, running } from '../timing';
-import { Ball2dCache, drawBall2dCached } from './ball2d';
+import { Ball2dCache, counterPhases, drawBall2dCached } from './ball2d';
 import { HERO_SCALE } from './ballShader';
 import { heroIconWidth, paintHeroIcon } from './heroArt';
 import { HeroLifts, strengthText } from './markers';
@@ -424,7 +424,12 @@ export class CounterLayer {
    * not those of a view opened there.
    */
   /** The ball look's chips, drawn once each (PLAN 7.181). */
-  private readonly ballCache = new Ball2dCache();
+  private readonly ballCache = new Ball2dCache(counterPhases);
+
+  /** The balls drawn into canvases of their own so far (the timings on screen, ADR-1256). */
+  get ballsMade(): number {
+    return this.ballCache.made;
+  }
   /**
    * The heroes' counters as pictures (PLAN 7.184b3), each drawn once at its device scale and copied: painted
    * anew each frame, the 14 boxes at twice the size cost bench G's T0 5 % of its frames (ADR-789).

@@ -141,7 +141,7 @@ describe('a name on a looping map (PLAN 2.7k)', () => {
 });
 
 describe('nation names drawn at sizes of a ladder (PLAN 7.1l5)', () => {
-  it('a size of the ladder is at or above the one asked for and within a step of it (19 %), and a zoom asks few of them (ADR-1254)', () => {
+  it('a size of the ladder is at or above the one asked for and within a step of it (19 %), and a zoom asks few of them (ADR-1255)', () => {
     const sizes = new Set<number>();
     for (let px = 7; px <= 64; px *= 1.004) {
       const q = ladderPx(px);
@@ -150,7 +150,7 @@ describe('nation names drawn at sizes of a ladder (PLAN 7.1l5)', () => {
       expect(q / px).toBeLessThan(2 ** (1 / 4) + 1e-3);
       sizes.add(q);
     }
-    // 7 to 64 px is 3.2 octaves: 14 sizes at 4 an octave (27 at the 8 until ADR-1254), where every frame of a zoom
+    // 7 to 64 px is 3.2 octaves: 14 sizes at 4 an octave (27 at the 8 until ADR-1255), where every frame of a zoom
     // had sizes of its own.
     expect(sizes.size).toBeLessThanOrEqual(14);
   });
@@ -356,7 +356,7 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     expect(sprites.made).toBe(4);
   });
 
-  // ADR-1254: at far zoom a change of zoom asked for some 40 glyphs of up to 64 px; each was given a capital's box of
+  // ADR-1255: at far zoom a change of zoom asked for some 40 glyphs of up to 64 px; each was given a capital's box of
   // 1.3 em by 1.5, so the atlas held some 90 and started again every two or three steps of a zoom.
   it('a measured glyph gets its own box, its edge and a px round it, and is drawn with its point where the label puts it', () => {
     const a = atlasCanvas();
@@ -388,7 +388,7 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     expect([sprites.made, sprites.restarts]).toEqual([104, 0]);
   });
 
-  it('a frame makes GLYPHS_A_FRAME glyphs at most; past them a glyph of another size stands in, scaled to the label (ADR-1254)', () => {
+  it('a frame makes GLYPHS_A_FRAME glyphs at most; past them a glyph of another size stands in, scaled to the label (ADR-1255)', () => {
     const a = atlasCanvas();
     const sprites = new GlyphSprites(() => a);
     const t = target(2);

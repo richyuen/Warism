@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1256 · 2026-12-12 · proposed (the user's report) · Counters on whole device pixels on a phone; slow frames listed with their cause
+
+- **Context.** After ADR-1255 the user: zooming on an iPhone is much better, with a little stutter now and then. The
+  counters' balls are drawn once into canvases of their own and copied (PLAN 7.181), one for each flag, tint, look,
+  size, device scale and place off the device pixel, a quarter of a pixel each way: up to 16 canvases a flag, each made
+  anew as a pan or a zoom moves a counter across a pixel. The timings on screen (`?perf=1`, ADR-1252) gave a second's
+  means and worsts, which hide a stutter of one frame, and said nothing of what that frame did.
+- **Decision.** (1) At a device scale of 2 or more (a phone's screen) a counter's ball is copied onto the whole device
+  pixel, half a device px from where it would be drawn at most (a sixth of a CSS px at 3): one canvas a flag. Under 2
+  the quarter pixels stay. The sorties' balls keep theirs. (2) The timings keep the last `SLOW_KEPT` (4) gaps between
+  frames of `SLOW_MS` (60) ms or more, each with what was noted since the frame before: name glyphs and counter balls
+  made, snapshots taken in, a pinch's lift. They show under the window's numbers.
+- **Consequences.** A pan on a phone makes a counter's ball once for each flag on screen, not up to 16 times; the balls
+  can sit up to a sixth of a CSS px from their place, which a 3x screen does not show. The next phone report names the
+  work before each stutter. The glyph code's notes said ADR-1254 for ADR-1255; corrected.
+- Tests: `ball2dCache.test.ts` (one ball a flag across 25 places at a scale of 3, each within half a device px; a ball
+  for each quarter place at 1); `perfMeter.test.ts` (the slow gaps, their notes and the last four kept). Typecheck,
+  lint, the related unit tests and the build run here; no browser and no phone.
+
 ## ADR-1255 · 2026-12-12 · proposed (the user's report and numbers) · Nation-name glyphs: their own boxes, 4 sizes an octave, 8 made a frame
 
 - **Context.** The user's sweep with `all again` (ADR-1254) on an iPhone at T0: everything drawn while panning came to
