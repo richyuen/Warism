@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1250 · 2026-12-12 · proposed (the user's report) · A pinch in makes no larger letter of a nation's name
+
+- **Context** (the user, after ADR-1249: a pinch from far out in to T1, the Low Countries filling a phone, stutters a
+  lot). Since ADR-1248 the names of a pinch's first frame are carried with the camera, each glyph's size scaled with
+  the zoom, no longer capped at MAX_PX by a layout. From the world in to T1 that is some twenty times: names of 10 to
+  20 px grew to letters of hundreds. `heldLadderPx` held a size within an octave and then made the glyphs anew at the
+  ladder's size: a few letters of 256 or 512 px at a DPR of 2 filled the 2048 px atlas, which began again each frame
+  and went to the GPU whole each time, and one too large for it (`GlyphSprites.get` null) sent the frame to the names
+  drawn as text, each letter outlined anew. Zooming out shrinks the letters, and cost nothing like it.
+- **Decision.** In a pinch a name's ladder size is never raised (`heldLadderPx`): growing, its bitmaps of the pinch's
+  first frame are scaled, soft until the lift; shrinking, a new size past the octave as before. And a letter wholly off
+  the canvas is not drawn (`drawAsSprites`), most of a name grown past the view's edges. The frame after the lift lays
+  the names out at their own sizes, MAX_PX at most.
+- Tests: `nationLabelLayout.test.ts` (a name grown twenty times makes no glyph and starts no atlas; its letters off
+  the canvas are not drawn; `heldLadderPx` never larger). Typecheck, lint, the related unit tests and the build run
+  here; no browser and no phone.
+
 ## ADR-1249 · 2026-12-12 · proposed (the user's report) · A pinch's frames: the city dots and names, the capitals' flags and the formations' tags stay as they are
 
 - **Context** (the user, after ADR-1248: city dots and names still seem drawn and changed in a pinch). Every layer of

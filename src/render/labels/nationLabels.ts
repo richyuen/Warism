@@ -429,7 +429,13 @@ export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly
  */
 export function heldLadderPx(fontPx: number, had: number | undefined): number {
   const want = ladderPx(fontPx);
-  return had !== undefined && want / had <= HOLD_SPAN && had / want <= HOLD_SPAN ? had : want;
+  if (had === undefined) return want;
+  // Never larger than it was (ADR-1250): the names of a pinch's first frame are carried with the camera at its zoom
+  // (ADR-1248), and a pinch from the world in to T1 grew them twenty times, past MAX_PX, to letters of hundreds of px.
+  // Made anew at each octave, a few of those filled the atlas, which began again each frame and was sent to the GPU
+  // again whole, and a letter too large for it was drawn as text, outlined anew each frame.
+  if (want >= had) return had;
+  return had / want <= HOLD_SPAN ? had : want;
 }
 
 /** How far (a ratio) a held size may be scaled: an octave. */
@@ -443,6 +449,7 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   const t = ctx.getTransform();
   // Device px a CSS px, to a hundredth: the bitmaps are drawn 1 : 1 at the ladder size.
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
+  const view = ctx.canvas ? { w: ctx.canvas.width / scale, h: ctx.canvas.height / scale } : null;
   ctx.save();
   for (const l of labels) {
     if (l.alpha <= 0) continue;
@@ -452,7 +459,10 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
     const k = l.fontPx / size;
     const rgb = colourOf(l.id);
     const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);
+    // A letter wholly off the canvas is not drawn (ADR-1250): in a pinch in, most of a name grown past the view's edges.
+    const reach = l.fontPx * 1.5;
     for (const g of l.glyphs) {
+      if (view && (g.x < -reach || g.y < -reach || g.x > view.w + reach || g.y > view.h + reach)) continue;
       const s = sprites.get(g.ch, size, font, ink, scale);
       if (!s) {
         ctx.restore();
