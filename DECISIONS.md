@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1257 · 2026-12-12 · proposed (the user's choice and numbers) · Name glyphs made ahead in the frames the view does not draw
+
+- **Context.** The user's `?perf=1` on an iPhone after ADR-1256, at T0 over Tibet and China: zooming is pretty good;
+  the four slow frames kept (65, 87, 135 and 185 ms) each followed name glyphs made, 7 to 22 of them (one with a
+  pinch's lift and 9 counter balls, one with a snapshot). Offered to make the glyphs ahead, the user chose it.
+- **Decision.** A frame the view does not draw (the map idle, or a phone's paced frame owed to the next, ADR-1243) makes
+  `GLYPHS_AHEAD` (1) glyph of the names last drawn at the ladder's sizes a step above and below theirs, then two, the
+  larger first, unless a finger is down. The list is made again only when the names or their sizes change. Glyphs are
+  made ahead while the atlas's shelves are under `AHEAD_FILL` (70 %) of it, and never where one would start the atlas
+  again. `?perf=1` notes them as `ahead`.
+- **Consequences.** Measured in Node on the 1938 start at a DPR of 2 (a phone's, ADR-1152) over zooms of 1,500 to 4,000
+  and 5,000 to 10,000 m/px, a level at a time with 2 s still between: frames that made 7 or more glyphs, after the
+  first level, 3 to 0 and 12 to 0 over Asia, 48 to 21 and 51 to 29 at far zoom over Europe and Italy, 19 to 2 and 31
+  to 13 near; no restart. A still map spends some ms a frame on glyphs for a few seconds after it stops; a running
+  game's frames between its paced draws do too. The first frame drawn after sends the atlas to the GPU once.
+- Tests: `nationLabelLayout.test.ts` (the sizes made ahead, one a call, and a zoom a step in and two out making none;
+  the same names laid out again asking for nothing; under AHEAD_FILL and no restart). Typecheck, lint, the related unit
+  tests and the build run here; no browser and no phone.
+
 ## ADR-1256 · 2026-12-12 · proposed (the user's report) · Counters on whole device pixels on a phone; slow frames listed with their cause
 
 - **Context.** After ADR-1255 the user: zooming on an iPhone is much better, with a little stutter now and then. The

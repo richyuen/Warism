@@ -381,6 +381,16 @@ export class MapView {
     this.perfSeen = { glyphs, balls, pinching };
   }
 
+  /**
+   * A frame the view does not draw makes a few of the names' glyphs at the next sizes a zoom asks for (ADR-1257), unless
+   * a finger is down (a gesture's frames are drawn, and its first one is not to wait on these).
+   */
+  private namesAhead(): void {
+    if (this.controller.touching) return;
+    const n = this.glyphSprites.ahead();
+    if (n > 0) this.perf?.note('ahead', n);
+  }
+
   /** Whether the sweep's step leaves `part` undrawn. */
   private perfSkips(part: PerfSkip): boolean {
     return this.perfSweep?.skips(part) ?? false;
@@ -3843,10 +3853,12 @@ export class MapView {
     if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
       this.perf?.idle();
       this.perfSweep?.idle();
+      this.namesAhead();
       return false;
     }
     if (phonePace && !resized && !camMoved && now >= this.lastDrawAt && now - this.lastDrawAt < PHONE_FRAME_MS) {
       this.drawOwed = true;
+      this.namesAhead();
       return false;
     }
     this.drawOwed = false;

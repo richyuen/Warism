@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
+import { AHEAD_FILL, ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, ladderStepPx, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
 import { FADE_MS, SwitchBank, ZOOM_HYSTERESIS } from '../../src/render/timing';
 import { LABEL_STRIDE } from '../../src/shared/nationLabels';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
@@ -411,6 +411,52 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
     expect(sprites.made).toBe(24);
     for (const p of t.out) expect(p.scale).toBeCloseTo(40 / ladderPx(40) / 2, 12);
+  });
+
+  // ADR-1257: on the user's iPhone after ADR-1255 every slow frame left followed 7 to 22 glyphs made in it.
+  it('a frame the view does not draw makes the last names\' glyphs a step and two up and down the ladder, one a call (ADR-1257)', () => {
+    const a = atlasCanvas();
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    const names = [label(1, 'ROMA', 20), label(2, 'ROMA', 30)];
+    expect(sprites.ahead()).toBe(0);
+    drawNationLabels(t.ctx, names, 'sans-serif', (id) => (id === 1 ? 0xc84b64 : 0x336699), sprites);
+    expect(sprites.made).toBe(8);
+    expect(ladderStepPx(20, 1)).toBeCloseTo(ladderPx(20) * 2 ** 0.25, 1);
+    expect(ladderStepPx(20, -1)).toBeLessThan(20);
+    // 4 letters of 2 names at 4 sizes each, one a call.
+    let n = 0;
+    while (sprites.ahead() === 1) n++;
+    expect(n).toBe(32);
+    expect(sprites.ahead(5)).toBe(0);
+    // A zoom a step in, then a step out from where it began: nothing to make, every glyph its own size.
+    t.out.length = 0;
+    const made = sprites.made;
+    drawNationLabels(t.ctx, [label(1, 'ROMA', ladderStepPx(20, 1)), label(2, 'ROMA', ladderStepPx(30, 1))], 'sans-serif', (id) => (id === 1 ? 0xc84b64 : 0x336699), sprites);
+    drawNationLabels(t.ctx, [label(1, 'ROMA', ladderStepPx(20, -2)), label(2, 'ROMA', ladderStepPx(30, -2))], 'sans-serif', (id) => (id === 1 ? 0xc84b64 : 0x336699), sprites);
+    expect(sprites.made).toBe(made);
+    expect(sprites.madeAhead).toBe(32);
+    // The same names laid out anew at the same sizes ask for nothing more.
+    drawNationLabels(t.ctx, names.map((l) => ({ ...l })), 'sans-serif', (id) => (id === 1 ? 0xc84b64 : 0x336699), sprites);
+    expect(sprites.ahead(100)).toBe(0);
+  });
+
+  it('glyphs are made ahead only while the atlas is filled less than AHEAD_FILL, and never start it again (ADR-1257)', () => {
+    const a = atlasCanvas();
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    // 120 letters of 40 px, a third of the atlas or so; ahead, their sizes up to 2 steps larger would fill it.
+    const many = Array.from({ length: 120 }, (_, i) => String.fromCharCode(0x4e00 + i)).join('');
+    drawNationLabels(t.ctx, [label(1, many, 40)], 'sans-serif', () => 0x336699, sprites);
+    expect(sprites.restarts).toBe(0);
+    while (sprites.ahead(10) > 0);
+    expect(sprites.restarts).toBe(0);
+    expect(sprites.madeAhead).toBeGreaterThan(0);
+    expect(sprites.madeAhead).toBeLessThan(4 * 120);
+    const used = Math.max(...a.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => r[1]! + r[3]!));
+    expect(used).toBeLessThanOrEqual(ATLAS_PX);
+    // The shelf that crossed AHEAD_FILL is the last one begun.
+    expect(Math.min(...a.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => r[1]!).filter((y) => y > ATLAS_PX * AHEAD_FILL))).toBe(Infinity);
   });
 
   it('a full atlas starts again; where no canvas can be made the names are drawn as text', () => {

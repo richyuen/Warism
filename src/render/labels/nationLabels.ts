@@ -228,6 +228,11 @@ export function ladderPx(px: number): number {
   return Math.round(100 * 2 ** (Math.ceil(Math.log2(px) * LADDER_STEPS - 1e-9) / LADDER_STEPS)) / 100;
 }
 
+/** The size of the ladder `steps` steps from the one at or above `px` (the sizes a zoom from there asks for next). */
+export function ladderStepPx(px: number, steps: number): number {
+  return Math.round(100 * 2 ** ((Math.ceil(Math.log2(px) * LADDER_STEPS - 1e-9) + steps) / LADDER_STEPS)) / 100;
+}
+
 /** The colours a name is drawn in: its letters and their edge, as CSS colours. */
 export interface NameInk {
   fill: string;
@@ -297,6 +302,16 @@ export interface Sprite {
  */
 export const GLYPHS_A_FRAME = 8;
 
+/**
+ * Glyphs made ahead in a frame the view does not draw (ADR-1257): the letters of the names last drawn at the ladder's
+ * sizes a step and two above and below theirs, the sizes a zoom from there asks for first. On the user's iPhone after ADR-1255
+ * every slow frame left (65 to 185 ms) followed 7 to 22 glyphs made; made while the map stands still, a zoom finds
+ * them made.
+ */
+export const GLYPHS_AHEAD = 1;
+/** Glyphs are made ahead while the atlas is filled less than this (its shelves' height): room stays for the view's own. */
+export const AHEAD_FILL = 0.7;
+
 /** The atlas's side, device px: a few ladder steps of the names of a view at a DPR of 2. */
 export const ATLAS_PX = 2048;
 
@@ -320,9 +335,16 @@ export class GlyphSprites {
   private shelfX = 0;
   private shelfY = 0;
   private shelfH = 0;
-  /** Glyphs drawn into the atlas, and times it started again (tests). */
+  /** Glyphs drawn into the atlas for a frame, made ahead (`ahead`), and times the atlas started again (tests). */
   made = 0;
+  madeAhead = 0;
   restarts = 0;
+  /** The names last drawn (`drawAsSprites`), whose glyphs at the next sizes `ahead` makes. */
+  drawn: { labels: readonly PlacedNationLabel[]; font: string; colourOf: (id: number) => number | undefined; scale: number } | null = null;
+  /** The glyphs to make ahead for `drawn`, and how far `ahead` has gone through them. */
+  private wish: { ch: string; size: number; font: string; ink: NameInk; scale: number }[] = [];
+  private wishFor: string | null = null;
+  private wishAt = 0;
 
   constructor(private readonly make: (w: number, h: number) => SpriteCanvas | null = defaultSpriteCanvas) {}
 
@@ -355,6 +377,63 @@ export class GlyphSprites {
       for (const sp of this.sizes.get(kin) ?? []) if (!near || Math.abs(Math.log(sp.size / size)) < Math.abs(Math.log(near.size / size))) near = sp;
       if (near) return near;
     }
+    const sp = this.draw(ch, size, font, ink, scale, true);
+    if (sp) {
+      this.made++;
+      this.madeNow++;
+    }
+    return sp;
+  }
+
+  /**
+   * Up to `most` glyphs made ahead (ADR-1257): the letters of the names last drawn at the ladder's sizes a step above and
+   * below theirs, the larger first, then two steps, while the atlas has room (AHEAD_FILL) and without starting it again. For a frame
+   * the view does not draw; returns how many were made.
+   */
+  ahead(most = GLYPHS_AHEAD): number {
+    const d = this.drawn;
+    if (!d || !this.atlas) return 0;
+    // The names and their sizes: a new layout of the same names at the same sizes (a pan, a running game's frames) asks
+    // for the same glyphs, and the list is not made again.
+    let sig = `${d.font}|${d.scale}`;
+    for (const l of d.labels) if (l.alpha > 0) sig += `|${l.id}:${ladderPx(l.fontPx)}`;
+    if (this.wishFor !== sig) {
+      this.wishFor = sig;
+      this.wishAt = 0;
+      this.wish = [];
+      const seen = new Set<string>();
+      for (const steps of [1, -1, 2, -2]) {
+        for (const l of d.labels) {
+          if (l.alpha <= 0) continue;
+          const size = ladderStepPx(l.fontPx, steps);
+          if (size > ladderPx(MAX_PX) || size < ladderPx(MIN_PX / ZOOM_HYSTERESIS)) continue;
+          const rgb = d.colourOf(l.id);
+          const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);
+          for (const g of l.glyphs) {
+            const key = `${g.ch}|${size}|${ink.fill}|${ink.edge}|${d.scale}|${d.font}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            this.wish.push({ ch: g.ch, size, font: d.font, ink, scale: d.scale });
+          }
+        }
+      }
+    }
+    let n = 0;
+    while (n < most && this.wishAt < this.wish.length) {
+      if (this.shelfY + this.shelfH > ATLAS_PX * AHEAD_FILL) return n;
+      const w = this.wish[this.wishAt++]!;
+      if (this.sprites.has(`${w.ch}|${w.size}|${w.ink.fill}|${w.ink.edge}|${w.scale}|${w.font}`)) continue;
+      if (!this.draw(w.ch, w.size, w.font, w.ink, w.scale, false)) return n;
+      this.madeAhead++;
+      n++;
+    }
+    return n;
+  }
+
+  /** Draws the glyph into the atlas; `mayRestart` false: none where it does not fit as the atlas stands. */
+  private draw(ch: string, size: number, font: string, ink: NameInk, scale: number, mayRestart: boolean): Sprite | null {
+    const key = `${ch}|${size}|${ink.fill}|${ink.edge}|${scale}|${font}`;
+    const kin = `${ch}|${ink.fill}|${ink.edge}|${scale}|${font}`;
     if (this.atlas === undefined) this.atlas = this.make(ATLAS_PX, ATLAS_PX);
     const a = this.atlas;
     if (!a) return null;
@@ -387,6 +466,7 @@ export class GlyphSprites {
       oy = h / 2;
     }
     if (w > ATLAS_PX || h > ATLAS_PX) return null;
+    if (!mayRestart && (this.shelfX + w > ATLAS_PX ? this.shelfY + this.shelfH : this.shelfY) + h > ATLAS_PX) return null;
     if (this.shelfX + w > ATLAS_PX) {
       this.shelfY += this.shelfH;
       this.shelfX = 0;
@@ -398,6 +478,7 @@ export class GlyphSprites {
       this.sizes.clear();
       this.shelfX = this.shelfY = this.shelfH = 0;
       this.restarts++;
+      this.wishFor = null;
       // And the atlas is wiped (ROADMAP R92a): a new glyph cleared its own box alone, and beside and below it stood
       // what was there before, read across the box's side by a piece drawn at an angle until the next glyph took the
       // place: a sliver of a letter for one frame, a pop of 59 of 255.
@@ -430,8 +511,6 @@ export class GlyphSprites {
     const kins = this.sizes.get(kin);
     if (kins) kins.push(sp);
     else this.sizes.set(kin, [sp]);
-    this.made++;
-    this.madeNow++;
     return sp;
   }
 }
@@ -521,6 +600,7 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
   const view = ctx.canvas ? { w: ctx.canvas.width / scale, h: ctx.canvas.height / scale } : null;
   sprites.frame();
+  if (sprites.drawn?.labels !== labels || sprites.drawn.font !== font || sprites.drawn.scale !== scale) sprites.drawn = { labels, font, colourOf, scale };
   ctx.save();
   for (const l of labels) {
     if (l.alpha <= 0) continue;
