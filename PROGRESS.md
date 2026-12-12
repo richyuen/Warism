@@ -302,3 +302,10 @@
   specs `heroesClear1938`, `heroStack1938`, `heroCountersRest1938`.
 - Gate green here (no browser, no phone).
 
+## 2026-12-12 · An iPad draws as a phone with a trackpad attached (ADR-1262)
+
+- The user's choice ("iPad performance is basically same as iPhone"): `drawsAsPhone()` is the touch query or `isIPad()`,
+  so an iPad with a trackpad or a mouse keeps the phone's 2 px canvases, 30 frames a second, wider box under a finger
+  and 3 glyphs a frame. Tests: `isIPad.test.ts`.
+- Gate green here (no browser, no iPad).
+
