@@ -315,3 +315,9 @@
   from its start (scenario, seed, options, a replay's year or the scenario file), paused, as the nation that ended;
   Main menu writes the autosave and opens the title screen, as Settings' does.
 - Tests: `gameUrl.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser.
+
+## 2026-12-12 · A touch screen's tap on another nation opens its menu while one is played (ADR-1264)
+
+- The user's request: on a phone or an iPad (a trackpad too), with a nation played, a tap on another nation's ground that
+  gives no order opens its menu (war, peace, alliance), not its panel; "Country details" in it opens the panel. Not with
+  God Mode on. Tests: `tapMenu.test.ts`.

@@ -2366,7 +2366,9 @@ builds).
   *Economy:* income, expenses, balance, gold, manpower, bankruptcy, the month in parts, research. *Actions*
   for the played nation; *God* with God Mode on. A nation chip opens the nation menu.
 - **Nation menu** (right-click; `src/ui/NationMenu.tsx`): the two nations' standing, Go to country, Take
-  or Release control, war, peace, alliance; God's items with God Mode on. A refusal shows
+  or Release control, war, peace, alliance; God's items with God Mode on. On a touch screen (an iPad with a
+  trackpad too) with a nation played, a tap on another nation's ground that gives no order opens it in the
+  panel's place, Country details first (ADR-1264); not with God Mode on. A refusal shows
   `MENU_ANSWER_MS` (3 s) in the menu, `MENU_NOTICE_MS` (5 s) after.
 - **Formation panel** (`src/ui/FormationPanel.tsx`): name, kind, nation, men against full strength, org,
   supply, fuel, health (heroes), status (retreat with its hours), elements, the latest order news, a

@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1264 · 2026-12-12 · proposed (the user's request) · A touch screen's tap on another nation opens its menu while one is played
+
+- **Context.** On a touch screen there is no right click: the nation menu (war, peace, alliance) was reached by the bar's
+  Diplomacy toggle and then a tap (PLAN 7.175d), and a plain tap on another nation opened its panel. The user asked: "for
+  Warism, let's change it on mobile/iPad so that if you have control of a country, then default click on a different
+  country is the diplomacy menu (instead of the nation panel)."
+- **Decision.** `MapView.tapMenu`, asked where a click that gives no order and picks no formation would select the
+  nation of its ground: with `tapOpensMenu` (`src/app/player.ts`), that is a touch screen as the drawing has it
+  (`MapView.touchScreen`, ADR-1262: an iPad with a trackpad or a mouse too), a nation played, and the ground another
+  nation's, the nation's menu opens there in place of its panel. The menu so opened has "Country details" first
+  (`nation-menu-details`), which selects the nation and opens its panel. Orders, a formation under the tap, God tools,
+  the editor and an enemy pointer go first as before. The Diplomacy toggle stays: it still opens the menu where the tap
+  would give an order. Not with God Mode on (its tools act on the panel's nation), nor on the time-lapse; the played
+  nation's own ground and the sea select as before.
+- **Consequences.** Another nation's panel is one tap further on a touch screen while a nation is played. A desk is
+  unchanged.
+- Tests: `tapMenu.test.ts` (`tapOpensMenu`).
+
 ## ADR-1263 · 2026-12-12 · proposed (the user's request) · The played nation's end screen offers Restart and Main menu
 
 - **Context.** The screen at the played nation's end (R336b, ADR-1232) offered to watch on or to play a nation alive; the

@@ -666,7 +666,11 @@ export class MapView {
         const cell = this.cellAt(sx, sy);
         // A God Mode map tool or a player order consumes the click (PLAN 1.32b/1.33a); otherwise
         // it selects the nation.
-        if (!(this.onPick && cell && this.onPick(cell[0], cell[1], sx, sy, e.shiftKey, e.pointerType === 'touch'))) this.select(this.nationAt(sx, sy));
+        if (!(this.onPick && cell && this.onPick(cell[0], cell[1], sx, sy, e.shiftKey, e.pointerType === 'touch'))) {
+          // A touch screen's tap on another nation's ground while one is played: its menu, not its panel (ADR-1264).
+          const nation = this.nationAt(sx, sy);
+          if (!this.tapMenu?.(nation, e.clientX, e.clientY)) this.select(nation);
+        }
       }
       down = null;
     });
@@ -1258,6 +1262,11 @@ export class MapView {
   onContextClick: ((nation: number, sx: number, sy: number, cx: number, cy: number) => void) | null = null;
   /** Asked at a tap (PLAN 7.175d): true when the phone's Diplomacy toggle was on, and the tap opens the menu (`onContextClick`). */
   menuTap: (() => boolean) | null = null;
+  /**
+   * Asked at a click that gives no order and picks no formation, before it selects the nation there (ADR-1264): true when
+   * it opened that nation's menu at the page's (cx, cy) instead (a touch screen, a nation played, the tap on another's).
+   */
+  tapMenu: ((nation: number, cx: number, cy: number) => boolean) | null = null;
 
   /** The tool that paints on a primary-button drag, if any (PLAN 1.44; the editor's brush and line). */
   paint: PaintDrag | null = null;
