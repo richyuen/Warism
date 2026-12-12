@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutTags, TAG_CORNER_RINGS, TAG_SHORT_PAD_Y, TAG_FAR, TAG_FLAG_W, TAG_GAP, TAG_LINE_FROM, TAG_NAME_FONT, TAG_PAD, TAG_SIDES, TAG_STRENGTH_FONT, TAG_TRIES, type PlacedTag, type TagInput, type TagObstacle } from '../../src/render/units/tags';
+import { followTags, layoutTags, TAG_CORNER_RINGS, TAG_SHORT_PAD_Y, TAG_FAR, TAG_FLAG_W, TAG_GAP, TAG_LINE_FROM, TAG_NAME_FONT, TAG_PAD, TAG_SIDES, TAG_STRENGTH_FONT, TAG_TRIES, type PlacedTag, type TagInput, type TagObstacle } from '../../src/render/units/tags';
 
 // PLAN 2.14a: the tags of T2 and T3. The layout alone (the drawing is in tests/e2e/tags1938.spec.ts).
 
@@ -489,5 +489,28 @@ describe('formation tags at a battle (ROADMAP R81i, ADR-1037)', () => {
       for (let j = i + 1; j < placed.length; j++) expect(over(placed[i]!, placed[j]!), `${placed[i]!.id} / ${placed[j]!.id}`).toBe(false);
     }
     expect(placed.filter((t) => t.short).length).toBeGreaterThan(20);
+  });
+});
+
+describe('formation tags in a pinch (ADR-1249)', () => {
+  it('each tag moves with its formation, keeping its side and size; none comes in, and one whose formation left goes', () => {
+    const before = [item(1, 9000, 300, 300, 340, 330), item(2, 8000, 700, 300, 740, 330)];
+    const { placed } = layoutTags(before, measure, 1400, 800);
+    expect(placed.map((t) => t.id)).toEqual([1, 2]);
+    // The zoom has spread the blocks; a third formation is in view, the second has gone.
+    const after = [item(1, 9000, 250, 280, 330, 340), item(3, 7000, 900, 500, 940, 530)];
+    const moved = followTags(placed, after, 1400, 800);
+    expect(moved.map((t) => t.id)).toEqual([1]);
+    const [was, now] = [placed[0]!, moved[0]!];
+    expect([now.tx, now.ty]).toEqual([290, 310]);
+    expect([now.x - was.x, now.y - was.y]).toEqual([Math.round(290 - was.tx), Math.round(310 - was.ty)]);
+    expect([now.w, now.h, now.line, now.text]).toEqual([was.w, was.h, was.line, was.text]);
+  });
+
+  it('a looping map: a tag goes with the copy of its formation nearest where it was', () => {
+    const { placed } = layoutTags([item(1, 9000, 100, 300, 140, 330)], measure, 1400, 800);
+    const moved = followTags(placed, [item(1, 9000, 1200, 300, 1240, 330), item(1, 9000, 90, 300, 130, 330)], 1400, 800);
+    expect(moved).toHaveLength(1);
+    expect(moved[0]!.tx).toBe(110);
   });
 });

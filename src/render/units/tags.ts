@@ -395,3 +395,33 @@ export function drawTags(ctx: CanvasRenderingContext2D, tags: PlacedTag[], alpha
   }
   ctx.restore();
 }
+
+/**
+ * The tags of a pinch's frame (ADR-1249): `last`, the tags of the frame before, each moved with its formation, the middle
+ * of whose elements in the view (`items`, a looping map's copies each one) it keeps its offset from. A tag goes with the
+ * copy of its formation nearest where it was; one whose formation has left the view goes with it. None is added, and each
+ * keeps its side, its size and its lines, so nothing comes, goes or jumps under moving fingers.
+ */
+export function followTags(last: readonly PlacedTag[], items: readonly TagInput[], vw: number, vh: number): PlacedTag[] {
+  const mids = new Map<number, [number, number][]>();
+  for (const it of items) {
+    const vx0 = Math.max(it.x0, 0);
+    const vx1 = Math.min(it.x1, vw);
+    const vy0 = Math.max(it.y0, 0);
+    const vy1 = Math.min(it.y1, vh);
+    if (vx1 < vx0 || vy1 < vy0) continue;
+    let m = mids.get(it.id);
+    if (!m) mids.set(it.id, (m = []));
+    m.push([(vx0 + vx1) / 2, (vy0 + vy1) / 2]);
+  }
+  const out: PlacedTag[] = [];
+  for (const t of last) {
+    const m = mids.get(t.id);
+    if (!m) continue;
+    let best = m[0]!;
+    for (const p of m) if (Math.hypot(p[0] - t.tx, p[1] - t.ty) < Math.hypot(best[0] - t.tx, best[1] - t.ty)) best = p;
+    const [tx, ty] = best;
+    out.push({ ...t, x: Math.round(t.x + tx - t.tx), y: Math.round(t.y + ty - t.ty), tx, ty });
+  }
+  return out;
+}

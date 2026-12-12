@@ -140,6 +140,12 @@ export interface LabelState {
   name: SwitchState<number>;
   /** Where a city's name was last placed (asked for a name that is still on screen). */
   place?(index: number): NamePlace | undefined;
+  /**
+   * The fingers pinch (ADR-1249): a dot or a name the layer knows stays as it is, on or off, whatever the zoom wants,
+   * and a name shown keeps its place beside its dot though something now stands on it. A city new to the layer (come
+   * into the view at its edge) is placed by the zoom, as a pan places it. The frame after the lift asks the zoom again.
+   */
+  hold?: boolean;
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -214,7 +220,9 @@ export function layoutCityLabels(
   const inView = (sx: number, sy: number): boolean => sx >= -200 && sx <= viewW + 200 && sy >= -40 && sy <= viewH + 40;
   for (const i of order) {
     const c = cities[i]!;
-    const dot = wanted(mPerPx, dotMaxMPerPx(c), state.dot.held(i));
+    // In a pinch what the layer knows is kept (`LabelState.hold`).
+    const kept = (s: SwitchState<number>, want: () => boolean): boolean => (state.hold && s.known?.(i) ? s.held(i) : want());
+    const dot = kept(state.dot, () => wanted(mPerPx, dotMaxMPerPx(c), state.dot.held(i)));
     const lingers = state.dot.visible(i) || state.name.visible(i);
     if (!dot && !lingers) {
       if ((state.dot.hidden || state.name.hidden) && offsets.some((off) => inView(...worldToScreen(cam, c.x + off, c.y, viewW, viewH)))) {
@@ -223,7 +231,7 @@ export function layoutCityLabels(
       }
       continue;
     }
-    const name = dot && wanted(mPerPx, nameMaxMPerPx(c), state.name.held(i));
+    const name = dot && kept(state.name, () => wanted(mPerPx, nameMaxMPerPx(c), state.name.held(i)));
     const dotR = (c.capital ? 3 : 1.5 + 0.35 * c.size) * Math.min(1.6, Math.max(0.8, Math.sqrt(cam.scale / 8)));
     for (const off of offsets) {
       const [sx, sy] = worldToScreen(cam, c.x + off, c.y, viewW, viewH);
@@ -236,13 +244,13 @@ export function layoutCityLabels(
         const h = fontPx * 1.2;
         // A name on screen has its place, and keeps it while nothing stands on it. Otherwise it
         // takes the first place that is clear.
-        const kept = state.name.visible(i) ? state.place?.(key) : undefined;
+        const place = state.name.visible(i) ? state.place?.(key) : undefined;
         const at = (side: number): Box | null => nameBox(side, sx, sy, dotR, w, h, obstacles, c.capital ? CAPITAL_REACH : 1);
         const free = (box: Box | null, taking: boolean): box is Box => box !== null && !boxes.some((b) => touching(b, box)) && !near(box, obstacles, taking);
-        const held: Box | null = kept ? { x: sx + kept.dx, y: sy + kept.dy, w, h } : null;
+        const held: Box | null = place ? { x: sx + place.dx, y: sy + place.dy, w, h } : null;
         let side: number | undefined;
         let box: Box | null = null;
-        if (name && kept && free(held, false)) [side, box] = [kept.side, held];
+        if (name && place && (state.hold || free(held, false))) [side, box] = [place.side, held];
         else if (name) {
           side = NAME_SIDES.find((k) => free(at(k), true));
           box = side === undefined ? null : at(side);
@@ -254,7 +262,7 @@ export function layoutCityLabels(
           placed.side = side;
         } else if (lingers) {
           // Where its name fades out.
-          placed.side = kept?.side ?? 0;
+          placed.side = place?.side ?? 0;
           placed.box = held ?? at(0)!;
         }
       }
@@ -297,6 +305,8 @@ export class CityLabelLayer {
   private readonly places = new Map<number, NamePlace>();
   /** What still shows of names at places they have left: going out there, from the opacity they had. */
   private ghosts: { index: number; key: number; dx: number; dy: number; w: number; h: number; from: number; start: number }[] = [];
+  /** The fingers pinch (`LabelState.hold`, ADR-1249): the dots and the names stay as they are until the lift. */
+  hold = false;
   /** Labels placed by the last draw, with the opacities drawn (tests and stats). */
   lastPlaced: PlacedLabel[] = [];
 
@@ -432,7 +442,7 @@ export class CityLabelLayer {
     }
     const { dots, names } = this;
     const nameState = names.frame(now);
-    const placed = layoutCityLabels(this.cities, this.order, cam, this.geo, viewW, viewH, this.measure, { dot: dots.frame(now), name: nameState, place: (k) => this.places.get(k) }, obstacles);
+    const placed = layoutCityLabels(this.cities, this.order, cam, this.geo, viewW, viewH, this.measure, { dot: dots.frame(now), name: nameState, place: (k) => this.places.get(k), hold: this.hold }, obstacles);
     const moved = new Set<number>();
     const at = new Map<number, PlacedLabel>();
     for (const p of placed) {

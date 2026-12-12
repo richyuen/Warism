@@ -5,6 +5,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1249 · 2026-12-12 · proposed (the user's report) · A pinch's frames: the city dots and names, the capitals' flags and the formations' tags stay as they are
+
+- **Context** (the user, after ADR-1248: city dots and names still seem drawn and changed in a pinch). Every layer of
+  a frame was gone through. The map's own pass (borders, coasts, relief, the occupied hatch) and the ground's scatter
+  blend with the zoom and pop nothing. What still came, went or moved under the fingers: (1) each city's dot and name
+  comes in and goes out at its own zoom (`dotMaxMPerPx`, `nameMaxMPerPx`), and a name moves to another side of its
+  dot when a counter, a marker or a flag comes to stand on it, which in a pinch they do as the zoom moves them apart
+  or together; (2) the capitals' flags as a layer come in at FLAG_MIN_SCALE, and each rises over a counter or is left
+  out as the counters move under it; (3) at T2 and T3 the formations' tags are laid out each frame: one comes in,
+  goes out, turns short (BATTLE_TAG_M) or moves to another side.
+- **Decision.** While fingers pinch: (1) a city's dot and name the layer knows (`SwitchState.known`) keep their state
+  on or off whatever the zoom, and a name shown keeps its place by its dot though something stands on it, and is not
+  laid among obstacles (none are gathered); a city new to the layer, come in at the view's edge, is placed by the
+  zoom, as a pan places it; (2) the flags' layer keeps its state, and each flag its rise and whether it shows; (3) the
+  tags of the pinch's first frame move with their formations (`followTags`: the offset from the middle of its
+  elements in the view kept, its side, size, text and line kept); none comes in; one whose formation has left the
+  view goes with it. The frame after the lift asks the zoom again, and lays the tags out.
+- Tests: `cities.test.ts` (the hold of known dots and names, a name kept under a counter), `tags.test.ts`
+  (`followTags`), `timing.test.ts` (`known`). Typecheck, lint, the related unit tests and the build run here; no
+  browser and no phone.
+
 ## ADR-1248 · 2026-12-11 · proposed (the user's report) · A pinch's frames: no unit or nation name comes or goes under the fingers
 
 - **Context** (the user, after ADR-1247: units still show and hide during a pinch in and out, and the nations' names

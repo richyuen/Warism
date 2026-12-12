@@ -80,6 +80,8 @@ export interface SwitchState<K> {
   visible(key: K): boolean;
   /** Called for a thing that is in view and not placed. */
   hidden?(key: K): void;
+  /** The layer knows the thing from the frames before: it was placed or hidden in the last one. */
+  known?(key: K): boolean;
 }
 
 /**
@@ -108,6 +110,7 @@ export class SwitchBank<K> {
         return e !== undefined && (e.s.on === true || e.s.animating(now));
       },
       hidden: (key) => void this.value(key, false),
+      known: (key) => (this.switches.get(key)?.s.on ?? null) !== null,
     };
   }
 

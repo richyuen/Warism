@@ -192,3 +192,11 @@
   (`movedNationLabels`, `MapView.pinchNames`).
 - Tests: `counters.test.ts` (`heldFolds` with new and orphaned counters; the level held out), `nationLabels.test.ts`
   (`movedNationLabels`). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## 2026-12-12 · A pinch's frames: city dots and names, capitals' flags and formations' tags held (ADR-1249)
+
+- The user: city dots and names still seem drawn in a pinch. Every layer gone through; the map's pass and the
+  ground's scatter blend, the rest held: the city layer (`CityLabelLayer.hold`, `SwitchState.known`), the flags'
+  layer and each flag's place, and the tags (`followTags`, `MapView.pinchTags`).
+- Tests: `cities.test.ts`, `tags.test.ts`, `timing.test.ts`. Typecheck, lint, the related unit tests and the build
+  run here; no browser and no phone.
