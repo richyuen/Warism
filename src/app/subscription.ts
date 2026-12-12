@@ -55,3 +55,15 @@ export function subscriptionHolds(sub: Subscription, cam: Camera, viewW: number,
   const dy = cam.cy - (y0 + y1) / 2;
   return Math.abs(dx) + hw <= (x1 - x0) / 2 && Math.abs(dy) + hh <= (y1 - y0) / 2;
 }
+
+/**
+ * Whether a finger on the map keeps the box `sub` it found (ADR-1252): where `subscriptionHolds` does, and at T0 wherever
+ * the camera stays at T0. A box of T0 asks for no elements and no fire (`wantsElements`, PLAN 7.21c1): of what the worker
+ * sends, only the events of a place go by it. A zoom out at the world's tier outgrew the box every half a level, and a
+ * pan there crosses a continent: each was a new box, a snapshot taken in under the fingers. The view's own box goes when
+ * the finger lifts.
+ */
+export function fingerKeepsBox(sub: Subscription, cam: Camera, viewW: number, viewH: number, kmPerCell: number, wrapW = 0): boolean {
+  if (sub.tier === 0 && tierOf((kmPerCell * 1000) / cam.scale) === 0) return true;
+  return subscriptionHolds(sub, cam, viewW, viewH, kmPerCell, wrapW);
+}

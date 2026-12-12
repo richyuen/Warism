@@ -78,6 +78,34 @@ describe('city label layout', () => {
     }
   });
 
+  // ADR-1252: the layout asked the states of all 5,757 cities in every frame, most of them off a phone's view, some 3 ms
+  // of each frame of a pan at any zoom. A city with no copy in view is skipped before it is asked about.
+  it('asks nothing of a city with no copy in view (ADR-1252)', () => {
+    for (const scale of [0.8, 4, 16, 64]) {
+      const asked = new Set<number>();
+      const ask = (k: number): boolean => {
+        asked.add(k);
+        return false;
+      };
+      const st: SwitchState<number> = { held: ask, visible: ask, known: ask, hidden: (k) => void asked.add(k) };
+      const plain = layoutCityLabels(points, order, { cx: ber.x, cy: ber.y, scale }, geo, 1600, 900, measure);
+      const told = layoutCityLabels(points, order, { cx: ber.x, cy: ber.y, scale }, geo, 1600, 900, measure, { dot: st, name: st });
+      // What it places is what it placed before.
+      expect(told).toEqual(plain);
+      for (const k of asked) {
+        const c = points[k]!;
+        let dx = c.x - ber.x;
+        dx -= W * Math.round(dx / W);
+        const sx = dx * scale + 800;
+        const sy = (c.y - ber.y) * scale + 450;
+        // In the view and its margins (200 px each side, 40 above and below), on one copy of the map or another.
+        const near = [-W, 0, W].some((o) => sx + o * scale >= -200 && sx + o * scale <= 1800);
+        expect(near && sy >= -40 && sy <= 940, `${c.name} at ${sx.toFixed(0)}, ${sy.toFixed(0)} px, scale ${scale}`).toBe(true);
+      }
+      if (scale >= 4) expect(asked.size, `scale ${scale}`).toBeLessThan(points.length / 4);
+    }
+  });
+
   // PLAN 2.7d: a dot or a name is a state. The layout says what is wanted; what is on now holds
   // through a band above its limit, and what is still fading out is placed without being wanted.
   describe('with the states of the frames before', () => {
