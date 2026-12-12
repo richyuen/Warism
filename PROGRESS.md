@@ -200,3 +200,11 @@
   layer and each flag's place, and the tags (`followTags`, `MapView.pinchTags`).
 - Tests: `cities.test.ts`, `tags.test.ts`, `timing.test.ts`. Typecheck, lint, the related unit tests and the build
   run here; no browser and no phone.
+
+## 2026-12-12 · A pinch in makes no larger letter of a nation's name (ADR-1250)
+
+- The user: a pinch from far out in to T1 stutters a lot. The names carried with the camera (ADR-1248) grew some
+  twenty times and their glyphs were made anew at each octave, filling and restarting the atlas each frame.
+  `heldLadderPx` never raises a size in a pinch; `drawAsSprites` skips letters off the canvas.
+- Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and
+  no phone.

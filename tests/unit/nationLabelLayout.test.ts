@@ -285,6 +285,23 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
   };
   const label = (id: number, text: string, px: number): PlacedNationLabel => ({ id, key: id, text, fontPx: px, area: 1, curved: false, alpha: 1, glyphs: [...text].map((ch, i) => ({ ch, x: 10 * i, y: 5, angle: 0.1 * i })) });
 
+  it('a pinch in from the world (ADR-1250): a name grown twenty times makes no glyph, and its letters off the canvas are not drawn', () => {
+    const a = atlasCanvas();
+    const sprites = new GlyphSprites(() => a);
+    const t = target(2);
+    (t.ctx as unknown as { canvas: { width: number; height: number } }).canvas = { width: 800, height: 1200 }; // 400 × 600 CSS px
+    const held = new Map<number, number>();
+    const name = (px: number, k: number): PlacedNationLabel => ({ ...label(1, 'ABCD', px), glyphs: [...'ABCD'].map((ch, i) => ({ ch, x: 100 + 80 * i * k, y: 300, angle: 0 })) });
+    drawNationLabels(t.ctx, [name(12, 1)], 'sans-serif', () => 0xc84b64, sprites, held);
+    expect(sprites.made).toBe(4);
+    for (let k = 1; k <= 20; k *= 1.1) drawNationLabels(t.ctx, [name(12 * k, k)], 'sans-serif', () => 0xc84b64, sprites, held);
+    expect([sprites.made, sprites.restarts, held.get(1)]).toEqual([4, 0, ladderPx(12)]);
+    // At twenty times only its first letter is on the canvas.
+    t.out.length = 0;
+    drawNationLabels(t.ctx, [name(240, 20)], 'sans-serif', () => 0xc84b64, sprites, held);
+    expect(t.out).toHaveLength(1);
+  });
+
   it('a glyph of a size and ink is drawn into the atlas once, and each frame as its piece', () => {
     const a = atlasCanvas();
     const sprites = new GlyphSprites(() => a);
@@ -319,8 +336,10 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     // Where it was, as large as the label: the held bitmap scaled.
     const last = t.out.at(-1)!;
     expect(last.scale).toBeGreaterThan(1.5 / 2);
-    // Past the octave a size of the ladder again, and held from there.
-    expect(heldLadderPx(60, ladderPx(23.7))).toBe(ladderPx(60));
+    // Larger, never made anew (ADR-1250): a pinch in from the world grew the names past MAX_PX. Smaller, past the
+    // octave a size of the ladder again, and held from there.
+    expect(heldLadderPx(60, ladderPx(23.7))).toBe(ladderPx(23.7));
+    expect(heldLadderPx(1000, ladderPx(23.7))).toBe(ladderPx(23.7));
     expect(heldLadderPx(12, ladderPx(23.7))).toBe(ladderPx(23.7));
     expect(heldLadderPx(11, ladderPx(23.7))).toBe(ladderPx(11));
     expect(heldLadderPx(30, undefined)).toBe(ladderPx(30));
