@@ -309,3 +309,9 @@
   and 3 glyphs a frame. Tests: `isIPad.test.ts`.
 - Gate green here (no browser, no iPad).
 
+## 2026-12-12 · The played nation's end screen offers Restart and Main menu (ADR-1263)
+
+- The user asked for restart and main menu on the screen at the played nation's end. Restart starts the same game again
+  from its start (scenario, seed, options, a replay's year or the scenario file), paused, as the nation that ended;
+  Main menu writes the autosave and opens the title screen, as Settings' does.
+- Tests: `gameUrl.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser.

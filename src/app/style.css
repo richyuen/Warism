@@ -793,6 +793,14 @@ textarea,
   border: 1px solid rgba(214, 178, 94, 0.7);
   border-radius: 0.3rem;
 }
+.nation-ended-again {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(214, 178, 94, 0.3);
+}
+.nation-ended-again .nation-ended-btn {
+  flex: 1 1 8rem;
+}
 .nation-ended-btn:disabled {
   opacity: 0.5;
   cursor: default;

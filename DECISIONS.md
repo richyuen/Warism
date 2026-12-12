@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1263 · 2026-12-12 · proposed (the user's request) · The played nation's end screen offers Restart and Main menu
+
+- **Context.** The screen at the played nation's end (R336b, ADR-1232) offered to watch on or to play a nation alive; the
+  title screen was reached only through Settings. The user asked: "If the country you're playing as dies in Warism, in the
+  dialog box, let's have options for restart/main menu too."
+- **Decision.** A second row of two buttons. (1) Restart (`nation-ended-restart`): this game again from its start, paused,
+  with the nation that ended taken (`?play=`), by `restartUrl` (`src/app/gameUrl.ts`): the scenario, the seed and the
+  options of the game (the start's own options where it was a replay's year played free), the replay's year and mode,
+  or `load=scenario` for a game started from a scenario file (still staged). Never `continue`, which would load the
+  autosave of the game just ended; the autosave is not written first. `?play=` also takes a nation's id where the
+  scenario has no tags (the random world, the toy world: `playedOf`). (2) Main menu (`nation-ended-menu`): as Settings'
+  Main menu, the autosave written and the title screen opened, with no question (the screen is itself the question).
+- **Consequences.** A nation that did not exist at the start (formed later in the game) is not found by the restart's
+  first stats: the game starts with no nation played, as a `?play=` of a nation not alive. A continued game started from
+  a replay's year has no year in its URL (`continueUrl`): its restart is the replay from 1938 with its second seed.
+- Tests: `gameUrl.test.ts` (`restartUrl`, `playedOf`). The spec `nationEnded1938` is not edited unrun (ADR-87): no browser
+  runs here.
+
 ## ADR-1262 · 2026-12-12 · proposed (the user's choice) · An iPad draws as a phone with a trackpad or a mouse attached
 
 - **Context.** The phone's measures (ADR-1152's 2 px GPU canvas and the frame not kept, ADR-1243's 30 a second, ADR-1251's

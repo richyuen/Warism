@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { continueUrl, newGameUrl, optionsFromUrl, stagedScenarioUrl, withLooping, yearStartOptions } from '../../src/app/gameUrl';
+import { continueUrl, newGameUrl, optionsFromUrl, playedOf, restartUrl, stagedScenarioUrl, withLooping, yearStartOptions } from '../../src/app/gameUrl';
 import { checkScenarioFile } from '../../src/app/scenarioFiles';
 import { encodeScenarioFile, SCENARIO_FORMAT } from '../../src/shared/scenarioFile';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
@@ -109,5 +109,28 @@ describe('the options of a start from a year (ROADMAP R84l)', () => {
     const replayed = newGameUrl('1938h', 1938, { heroes: 'on', after: 4242 }, { year: 1960, free: false });
     expect(yearStartOptions(new URLSearchParams(replayed.slice(1)), 4242)).toEqual({});
     expect(yearStartOptions(new URLSearchParams('scenario=1938h&heroes=on'), 4242)).toEqual({});
+  });
+});
+
+// ADR-1263 (the user's request of 12 December 2026): the played nation's end screen's Restart starts the game again from
+// its start, as the nation that ended, paused; never the autosave.
+describe('the URL of a restart (ADR-1263)', () => {
+  const p = (url: string): URLSearchParams => new URLSearchParams(url.slice(1));
+  it('a new game: its scenario, seed and options, the nation taken, paused; not continue or watch', () => {
+    const was = p(`${continueUrl({ scenario: '1938', seed: 4242, options: { heroes: 'on', aggression: 'random' } })}&watch=1&play=GER`);
+    const url = restartUrl(was, '1938', 4242, optionsFromUrl(was), 'HUN');
+    expect(query(url)).toEqual({ scenario: '1938', seed: '4242', paused: '1', play: 'HUN', heroes: 'on', aggr: 'random' });
+    expect(query(restartUrl(was, '1938', 4242, {}, null))).toEqual({ scenario: '1938', seed: '4242', paused: '1' });
+  });
+  it("a start from a replay's year keeps its year and mode; a scenario file is loaded again", () => {
+    const year = p(newGameUrl('1938h', 1938, { heroes: 'on', after: 7 }, { year: 1960, free: true }));
+    expect(query(restartUrl(year, '1938h', 1938, { heroes: 'on', after: 7 }, 'POL'))).toEqual({ scenario: '1938h', seed: '1938', paused: '1', play: 'POL', heroes: 'on', after: '7', year: '1960', mode: 'free' });
+    expect(query(restartUrl(p(stagedScenarioUrl('random')), 'random', 99, { nations: 40 }, '12'))).toEqual({ scenario: 'random', paused: '1', load: 'scenario', play: '12' });
+  });
+  it('play: a tag, or an id where no tag is it', () => {
+    expect(playedOf('HUN', ['GER', 'HUN'])).toBe(2);
+    expect(playedOf('12', [])).toBe(12);
+    expect(playedOf('XYZ', ['GER'])).toBe(0);
+    expect(playedOf(null, ['GER'])).toBe(0);
   });
 });

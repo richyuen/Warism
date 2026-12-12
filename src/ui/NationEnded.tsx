@@ -3,9 +3,10 @@ import { t } from './i18n';
 
 /**
  * The played nation's end (ROADMAP R336b, ADR-1232, the user's decision): the game paused, a screen says how it ended
- * and offers to watch on or to play a nation alive. No ×: the two choices are its ways out.
+ * and offers to watch on or to play a nation alive; and (ADR-1263, the user's request of 12 December 2026) to start this
+ * game again from its start as the same nation, or to leave for the title screen. No ×: the choices are its ways out.
  */
-export function NationEnded({ name, how, nations, endsTrack, onWatch, onPlay }: { name: string; how: string | null; nations: readonly { id: number; name: string }[]; endsTrack: boolean; onWatch: () => void; onPlay: (id: number) => void }) {
+export function NationEnded({ name, how, nations, endsTrack, onWatch, onPlay, onRestart, onMenu }: { name: string; how: string | null; nations: readonly { id: number; name: string }[]; endsTrack: boolean; onWatch: () => void; onPlay: (id: number) => void; onRestart: () => void; onMenu: () => void }) {
   const [picked, setPicked] = useState(0);
   return (
     <div class="nation-ended" data-testid="nation-ended" role="dialog" aria-labelledby="nation-ended-title">
@@ -33,6 +34,14 @@ export function NationEnded({ name, how, nations, endsTrack, onWatch, onPlay }: 
             {t('ended.play')}
           </button>
         </span>
+      </div>
+      <div class="nation-ended-acts nation-ended-again">
+        <button type="button" class="nation-ended-btn" data-testid="nation-ended-restart" title={t('ended.restartTip', { name })} onClick={onRestart}>
+          {t('ended.restart')}
+        </button>
+        <button type="button" class="nation-ended-btn" data-testid="nation-ended-menu" onClick={onMenu}>
+          {t('ended.menu')}
+        </button>
       </div>
       {endsTrack ? (
         <p class="nation-ended-ask" data-testid="nation-ended-track">

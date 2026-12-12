@@ -113,3 +113,29 @@ export function withLooping(params: URLSearchParams, looping: boolean): string {
   else q.set('looping', '0');
   return `?${q.toString()}`;
 }
+
+/**
+ * The URL that starts this game again from its start (the user's request of 12 December 2026, ADR-1263): its scenario,
+ * seed and options, the replay's year and mode, or the staged scenario file it was loaded from; paused, with `play`
+ * taken (a nation's tag, or its id where the scenario has no tags: the random world, the toy world). Never `continue`,
+ * which would load the autosave of the game just ended.
+ */
+export function restartUrl(params: URLSearchParams, base: string, seed: number, o: GameOptions, play: string | null): string {
+  if (params.get('load') === 'scenario') {
+    const q = new URLSearchParams(stagedScenarioUrl(base).slice(1));
+    if (play !== null) q.set('play', play);
+    return `?${q.toString()}`;
+  }
+  const year = params.get('year');
+  const mode = params.get('mode');
+  const start = year !== null && /^\d{1,4}$/.test(year) && (mode === 'free' || mode === 'replay') ? { year: Number(year), free: mode === 'free' } : undefined;
+  return newGameUrl(base, seed, o, start, play === null ? {} : { play });
+}
+
+/** The nation a `?play=` value takes (ADR-1263): its tag's, or a number's where no tag is it; 0 for none. */
+export function playedOf(play: string | null, tags: readonly string[]): number {
+  if (play === null) return 0;
+  const at = tags.indexOf(play);
+  if (at >= 0) return at + 1;
+  return /^\d{1,5}$/.test(play) ? Number(play) : 0;
+}

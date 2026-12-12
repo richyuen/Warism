@@ -11,7 +11,7 @@ import { DIRECTOR_AIM_SHARE, DIRECTOR_INSET_PX } from './director';
 import { corridorsAt } from '../render/fx/corridors';
 import { PlayerControl } from './player';
 import type { GameOptions } from '../shared/gameOptions';
-import { continueUrl, loadFailedUrl, optionsFromUrl, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
+import { continueUrl, loadFailedUrl, optionsFromUrl, playedOf, restartUrl, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
 import { startFromYear } from './replayStart';
 import { importScenarioFile, readStagedScenario } from './scenarioFiles';
 import { saveScreenshot, Settings } from './settings';
@@ -505,6 +505,12 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       .catch(() => {})
       .then(() => location.assign(location.pathname));
   };
+  // The played nation's end screen's Restart (ADR-1263): this game from its start, the nation that ended taken, paused.
+  // The autosave is not written first: the game just ended is the one left.
+  const toRestart = (nation: number): void => {
+    const play = nation === 0 ? null : (scenario.nationTags[nation - 1] ?? String(nation));
+    location.assign(restartUrl(params, scenarioId, seed.value, { ...yearOptions, ...setup.value }, play));
+  };
   // A loaded world has its own seed and its own number of nations. A continued game keeps the
   // number of its URL (`keep`): that is the number it was started with, and the world's may have
   // changed since.
@@ -520,7 +526,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   };
   if (uiRoot) {
     render(
-      <App hud={hud} player={player} view={view} base={scenarioId} settings={settings} seed={seed} nameOf={(id) => view?.nationName(id) ?? null} onMenu={toMenu} onLoaded={() => void showWorld(false)} />,
+      <App hud={hud} player={player} view={view} base={scenarioId} settings={settings} seed={seed} nameOf={(id) => view?.nationName(id) ?? null} onMenu={toMenu} onRestart={toRestart} onLoaded={() => void showWorld(false)} />,
       uiRoot,
     );
   }
@@ -577,8 +583,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   // page knows the world (its first stats).
   if (view && player && params.get('continue') !== '1') {
     const p = player;
-    const tag = params.get('play');
-    const id = tag === null ? 0 : scenario.nationTags.indexOf(tag) + 1;
+    // A tag, or an id where the scenario has no tags (a restart of the random or the toy world, ADR-1263).
+    const id = playedOf(params.get('play'), scenario.nationTags);
     const open = (): void => {
       const s = hud.stats.peek();
       if (!s) return void setTimeout(open, 50);
