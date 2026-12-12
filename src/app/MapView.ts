@@ -15,7 +15,7 @@ import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
 import { arrowFill, drawMoveArrows, groupMarches, ownSideLength, wayStart, type DrawnArrow, type March } from '../render/units/moveArrows';
 import { AT_REST, drawLandingMark, drawMarkers, drawOrderArrows, drawVoyages, HeroLifts, MARKER_H, MARKER_W, markerMorph, MORPH_MS, orderLine, orderShown, strengthText, T1_MAX_M, T1_MIN_M, type MarkerInput, type MarkerMorph, type OrderArrow, type OrderViewer, type PlacedMarker } from '../render/units/markers';
-import { BATTLE_TAG_M, drawTags, layoutTags, type PlacedTag, type TagInput, type TagObstacle } from '../render/units/tags';
+import { BATTLE_TAG_M, drawTags, followTags, layoutTags, type PlacedTag, type TagInput, type TagObstacle } from '../render/units/tags';
 import { MarkerStacks, STACK_RULE_TIGHT, type StackItem } from '../render/units/markerStacks';
 import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSource, type HeroCounter, quietAlphaAt } from '../render/units/counters';
 import { drawSeaBattles } from '../render/units/seaBattles';
@@ -2886,6 +2886,8 @@ export class MapView {
   }
   /** Whether the last frame's tags were at a battle (R81i): BATTLE_TAG_M or nearer, a formation in contact in view (tests). */
   tagBattle = false;
+  /** The tags of a pinch's frames (`drawFormationTags`, ADR-1249): those of its first, carried with their formations. */
+  private pinchTags: PlacedTag[] | undefined;
 
   /**
    * What the page has above the map that a tag does not stand under (PLAN 2.14f2): the war
@@ -3025,6 +3027,18 @@ export class MapView {
     // view, the tag of one not in contact is one line, its flag and strength; the engaged, the picked, the selected and
     // the hovered keep the whole tag.
     const inView = (it: TagInput): boolean => it.x1 >= 0 && it.x0 <= vw && it.y1 >= 0 && it.y0 <= vh;
+    // A pinch's frames keep the tags laid out at its first (ADR-1249), each by its formation where that has gone: none
+    // comes in, goes out, shortens or moves to another side under the fingers. The frame after the lift lays them out.
+    const held = this.controller.pinching ? this.pinchTags : undefined;
+    if (held) {
+      this.tagInputs = items;
+      this.tagsLeft = 0;
+      this.tagRects = followTags(held, items, vw, vh);
+      this.pinchTags = this.tagRects;
+      const hex = (id: number): string => `#${(this.ownColor.get(id) ?? 0x888888).toString(16).padStart(6, '0')}`;
+      drawTags(this.overlay.getContext('2d')!, this.tagRects, alpha, (n) => this.flags.canvasOf(n), hex, this.unitScale);
+      return;
+    }
     this.tagBattle = this.metresPerPx <= BATTLE_TAG_M * 1.001 && items.some((it) => it.engaged && inView(it));
     // A hero keeps its whole tag: its name is who it is (ROADMAP R81i).
     if (this.tagBattle) for (const it of items) it.short = !it.engaged && !it.picked && !this.selectedFormations.has(it.id) && it.id !== this.tagHover && !this.heroAt(index.get(it.id)!);
@@ -3040,6 +3054,7 @@ export class MapView {
     this.tagInputs = items;
     this.tagsLeft = left;
     this.tagRects = placed;
+    this.pinchTags = this.controller.pinching ? placed : undefined;
     const hex = (id: number): string => `#${(this.ownColor.get(id) ?? 0x888888).toString(16).padStart(6, '0')}`;
     drawTags(ctx, placed, alpha, (n) => this.flags.canvasOf(n), hex, this.unitScale);
   }
@@ -3414,7 +3429,10 @@ export class MapView {
     this.flagRects = [];
     // The flags as a layer are a state (PLAN 2.7d): in at FLAG_MIN_SCALE, out below it by the
     // hysteresis, a fade in time. They used to appear in one frame.
-    const want = this.capitals.size > 0 && cam.scale >= (this.flagsIn.on ? FLAG_MIN_SCALE / ZOOM_HYSTERESIS : FLAG_MIN_SCALE);
+    // A pinch's frames keep the layer as it is (ADR-1249), and each flag where it stands, shown or left out.
+    const pinching = this.controller.pinching;
+    const zoomWants = this.capitals.size > 0 && cam.scale >= (this.flagsIn.on ? FLAG_MIN_SCALE / ZOOM_HYSTERESIS : FLAG_MIN_SCALE);
+    const want = pinching && this.flagsIn.on !== null ? this.capitals.size > 0 && this.flagsIn.on : zoomWants;
     const layer = this.flagsIn.value(want, now);
     if (layer <= 0.01) {
       this.flagPlace.clear();
@@ -3457,7 +3475,7 @@ export class MapView {
         let st = this.flagPlace.get(key);
         const ease = (s: { start: number }, v: [number, number]): number => v[0] + (v[1] - v[0]) * smooth(progress(now, s.start, FLAG_MOVE_MS));
         if (!st) st = { rise: [rise ?? 0, rise ?? 0], alpha: [rise === null ? 0 : 1, rise === null ? 0 : 1], start: -Infinity };
-        else if (st.alpha[1] !== (rise === null ? 0 : 1) || (rise !== null && st.rise[1] !== rise)) {
+        else if (!pinching && (st.alpha[1] !== (rise === null ? 0 : 1) || (rise !== null && st.rise[1] !== rise))) {
           const a = ease(st, st.alpha);
           // A flag left out stays where it was while it fades; one coming back appears in its new place.
           const r = rise === null ? ease(st, st.rise) : a < 0.01 ? rise : ease(st, st.rise);
@@ -3755,6 +3773,9 @@ export class MapView {
     }
     this.counters.settleSteps = this.quietCounters.settleSteps = !pinching;
     this.counters.holdLevel = this.quietCounters.holdLevel = pinching;
+    // And the city dots and names, the capitals' flags and the formations' tags (ADR-1249).
+    this.cityLabels.hold = pinching;
+    if (!pinching) this.pinchTags = undefined;
     this.onFrame?.(now);
     this.maybeSubscribe(now);
     // Redraw only when something can have changed: a new snapshot, camera motion, a resize,
@@ -3927,7 +3948,8 @@ export class MapView {
    * way round it does not. The units and the flags, on the overlay, are above both as before.
    */
   private drawCityLayer(cam: Camera, dpr: number, now: number, arrows = true): void {
-    this.cityLabels.draw(cam, dpr, now, this.nameObstacles(cam), (ctx) => {
+    // A pinch's names keep their places (ADR-1249): nothing to keep clear of, nor to gather.
+    this.cityLabels.draw(cam, dpr, now, this.cityLabels.hold ? [] : this.nameObstacles(cam), (ctx) => {
       // The flashes of land that changed hands (ROADMAP R90b), then the marches' arrows (R89c): under the nations'
       // names and the cities'.
       // The glow of ground being taken (ROADMAP R105), under the flashes.

@@ -109,6 +109,23 @@ describe('city label layout', () => {
       expect(on.find((p) => p.index === hamburg)).toMatchObject({ dotAlpha: 1, nameAlpha: 1 });
     });
 
+    it('in a pinch (ADR-1249) a dot or a name known keeps its state at any zoom; a city new to the layer goes by the zoom', () => {
+      const limit = nameMaxMPerPx(points[hamburg]!);
+      /** Hamburg known, its dot and its name as given; every other city new to the layer. */
+      const known = (on: boolean): SwitchState<number> => ({ held: (k) => on && k === hamburg, visible: (k) => on && k === hamburg, known: (k) => k === hamburg });
+      // Far past its name's limit, its name on: held on.
+      const far = (geo.kmPerCell * 1000) / (limit * 3);
+      expect(layout(far, { dot: known(true), name: known(true) }).find((p) => p.index === hamburg)!.nameAlpha).toBe(0);
+      expect(layout(far, { dot: known(true), name: known(true), hold: true }).find((p) => p.index === hamburg)).toMatchObject({ dotAlpha: 1, nameAlpha: 1 });
+      // Well inside it, its name off: held off, its dot on.
+      const near = (geo.kmPerCell * 1000) / (limit / 3);
+      expect(layout(near, { dot: known(true), name: known(false) }).find((p) => p.index === hamburg)!.nameAlpha).toBe(1);
+      expect(layout(near, { dot: known(true), name: known(false), hold: true }).find((p) => p.index === hamburg)).toMatchObject({ dotAlpha: 1, nameAlpha: 0 });
+      // The others, unknown, as the zoom has them: the same with and without the hold.
+      const others = (l: ReturnType<typeof layoutCityLabels>): string => l.filter((p) => p.index !== hamburg).map((p) => `${p.index}:${p.dotAlpha}:${p.nameAlpha}`).join(' ');
+      expect(others(layout(near, { dot: known(true), name: known(false), hold: true }))).toBe(others(layout(near, { dot: known(true), name: known(false) })));
+    });
+
     it('what still fades out is placed with its box, and wants nothing', () => {
       // Far out, where only capitals and the largest cities have dots: a town that was on.
       const town = points.findIndex((c) => !c.capital && c.size === 1 && Math.abs(c.x - ber.x) < 20 && Math.abs(c.y - ber.y) < 10);
@@ -241,6 +258,14 @@ describe('city names among obstacles (PLAN 2.7r)', () => {
     const going = lay([{ x: 300, y: 240, w: 200, h: 120 }], { dot: ON, name: ON, place: () => place });
     expect(going.nameAlpha).toBe(0);
     expect(going.box).toEqual(alone.box);
+  });
+
+  it('in a pinch (ADR-1249) a name shown keeps its place though something comes to stand on it', () => {
+    const place = { side: 0, dx: alone.box!.x - 400, dy: alone.box!.y - 300 };
+    const counter = counterAt(412, 293);
+    const p = lay([counter], { dot: ON, name: ON, place: () => place, hold: true });
+    expect(p).toMatchObject({ nameAlpha: 1, side: 0 });
+    expect(p.box).toEqual(alone.box);
   });
 
   it('a new place needs room to spare; a place held only has to be untouched', () => {

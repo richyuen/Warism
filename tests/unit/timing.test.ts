@@ -103,6 +103,19 @@ describe('animation clock', () => {
     expect(bank.frame(7000).held('b')).toBe(false);
   });
 
+  it('a bank of switches tells what it knows from the frames before, on or off (ADR-1249)', () => {
+    const bank = new SwitchBank<string>();
+    let state = bank.frame(1000);
+    expect(state.known!('a')).toBe(false);
+    bank.value('a', true);
+    state.hidden!('b');
+    bank.end();
+    state = bank.frame(2000);
+    expect([state.known!('a'), state.known!('b'), state.known!('c')]).toEqual([true, true, false]);
+    bank.end(); // neither placed nor hidden: out of view, forgotten
+    expect(bank.frame(3000).known!('a')).toBe(false);
+  });
+
   // PLAN 2.7r: a thing that is another thing now under its key (a city's name at another
   // place) starts again from nothing; the caller fades out what showed of the old one.
   it('a bank of switches: a thing that starts again is off at once and fades in', () => {
