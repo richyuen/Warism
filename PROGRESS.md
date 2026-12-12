@@ -208,3 +208,12 @@
   `heldLadderPx` never raises a size in a pinch; `drawAsSprites` skips letters off the canvas.
 - Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and
   no phone.
+
+## 2026-12-12 · A finger on the map keeps the view's box while it holds the view (ADR-1251)
+
+- The user: much better, but the first split second of a zoom or a pan often stutters. A new box went to the worker
+  every 8 to 15 px of a phone's pan, and the snapshot it answered with was taken in under the fingers. A touch screen's
+  box is the view and half of it more each way (`TOUCH_SUBSCRIPTION_PAD`), and a finger keeps it while it holds the
+  view (`subscriptionHolds`, `CameraController.touching`).
+- Tests: `subscription.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no
+  phone.
