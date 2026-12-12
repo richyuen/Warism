@@ -61,7 +61,7 @@ const FLAG_CLEAR_PX = 3;
 const FLAG_MOVE_MS = 150;
 /** Further than this above its usual place a flag no longer reads as its capital's: it is left out. */
 const FLAG_MAX_RISE = 40;
-import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, type Measure, type PlacedNationLabel } from '../render/labels/nationLabels';
+import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, PHONE_GLYPHS_A_FRAME, type Measure, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { modeColor, type MapMode, type Relation } from '../shared/mapModes';
@@ -365,7 +365,7 @@ export class MapView {
   /** The sweep (`?perf=sweep`, ADR-1253): a part of the frame left undrawn at a time while the map moves. */
   private readonly perfSweep: PerfSweep | null = null;
   /** What the timings had seen made, and whether a pinch was on, at the frame before (the slow frames' notes, ADR-1256). */
-  private perfSeen = { glyphs: 0, balls: 0, pinching: false };
+  private perfSeen = { glyphs: 0, glyphMs: 0, balls: 0, pinching: false };
   /**
    * What this frame made (name glyphs, counter balls) and whether the fingers just lifted, toward the next frame's gap
    * (ADR-1256): a frame's canvases are drawn on the phone after its code, so a slow gap is the work of the frame before.
@@ -374,11 +374,14 @@ export class MapView {
     const perf = this.perf!;
     const seen = this.perfSeen;
     const glyphs = this.glyphSprites.made;
+    const glyphMs = this.glyphSprites.ms;
     const balls = this.counters.ballsMade + this.quietCounters.ballsMade;
     perf.note('glyphs', glyphs - seen.glyphs);
+    // The main thread's part of them, to the tenth of a ms (ADR-1258): the rest of a slow gap is the phone's drawing.
+    if (glyphs > seen.glyphs) perf.note('glyph ms', Math.max(0.1, Math.round((glyphMs - seen.glyphMs) * 10) / 10));
     perf.note('balls', balls - seen.balls);
     if (seen.pinching && !pinching) perf.note('lift');
-    this.perfSeen = { glyphs, balls, pinching };
+    this.perfSeen = { glyphs, glyphMs, balls, pinching };
   }
 
   /**
@@ -409,6 +412,8 @@ export class MapView {
     // (ADR-1151). Its map is drawn at most at PHONE_GL_DPR, and the frame drawn is not kept once shown (the screenshot
     // draws in its own task, `captureMap`). Elsewhere it is kept: tests read the map's pixels after a frame.
     this.touchScreen = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+    // A phone draws a new glyph some 7 to 9 ms after the frame's code (ADR-1258): 3 a frame, not 8.
+    if (this.touchScreen) this.glyphSprites.perFrame = PHONE_GLYPHS_A_FRAME;
     // The timings on screen, asked for by the page's address (`?perf=1`, ADR-1252).
     if (typeof location !== 'undefined' && typeof document !== 'undefined' && perfWanted(location.search)) {
       this.perf = new PerfMeter();

@@ -68,6 +68,13 @@ describe('the timings on screen (ADR-1252)', () => {
     now += 200;
     m.frame(now);
     expect(m.slow).toEqual(['  80: glyphs 8, snap', ' 200: nothing noted']);
+    // A time is shown with its number, also at 1, to a tenth (ADR-1258).
+    m.note('glyph ms', 1);
+    m.note('glyph ms', 0.25);
+    now += 90;
+    m.frame(now);
+    expect(m.slow.at(-1)).toBe('  90: glyph ms 1.3');
+    m.slow.splice(-1);
     for (let k = 0; k < SLOW_KEPT; k++) {
       m.note('lift');
       now += 100 + k;

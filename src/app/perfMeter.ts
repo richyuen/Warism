@@ -79,7 +79,8 @@ export class PerfMeter {
       const gap = now - this.lastFrame;
       this.add('gap', gap);
       if (gap >= SLOW_MS) {
-        const notes = [...this.notes].map(([k, v]) => (v === 1 ? k : `${k} ${v}`)).join(', ');
+        // A count of 1 is the thing alone (`snap`, `lift`); a time (`glyph ms`) always has its number, to a tenth.
+        const notes = [...this.notes].map(([k, v]) => (v === 1 && !k.endsWith(' ms') ? k : `${k} ${Number.isInteger(v) ? v : v.toFixed(1)}`)).join(', ');
         this.slow.push(`${gap.toFixed(0).padStart(4)}: ${notes || 'nothing noted'}`);
         if (this.slow.length > SLOW_KEPT) this.slow.shift();
       }

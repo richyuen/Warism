@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD_FILL, ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, ladderStepPx, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
+import { AHEAD_FILL, ATLAS_PX, drawNationLabels, EDGE, GLYPHS_A_FRAME, GlyphSprites, PHONE_GLYPHS_A_FRAME, ladderStepPx, heldLadderPx, nationNameKey, fadeNationLabels, ladderPx, layoutNationLabels, LIGHT_NATION, luminance, MIN_PX, NAME_SHADE, nameInk, TRACKING, type NameState, type PlacedNationLabel } from '../../src/render/labels/nationLabels';
 import { FADE_MS, SwitchBank, ZOOM_HYSTERESIS } from '../../src/render/timing';
 import { LABEL_STRIDE } from '../../src/shared/nationLabels';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
@@ -457,6 +457,27 @@ describe('the names drawn from a glyph atlas (PLAN 7.4f29)', () => {
     expect(used).toBeLessThanOrEqual(ATLAS_PX);
     // The shelf that crossed AHEAD_FILL is the last one begun.
     expect(Math.min(...a.cleared.filter((r) => r[2] !== ATLAS_PX).map((r) => r[1]!).filter((y) => y > ATLAS_PX * AHEAD_FILL))).toBe(Infinity);
+  });
+
+  // ADR-1258: the user's iPhone drew each new glyph some 7 to 9 ms after the frame's code, which took 2 ms at most.
+  it('a phone\'s frame makes PHONE_GLYPHS_A_FRAME glyphs, and the main thread\'s ms on them are kept (ADR-1258)', () => {
+    const a = atlasCanvas();
+    let now = 0;
+    const sprites = new GlyphSprites(() => a, () => (now += 0.5));
+    sprites.perFrame = PHONE_GLYPHS_A_FRAME;
+    expect(PHONE_GLYPHS_A_FRAME).toBeLessThan(GLYPHS_A_FRAME);
+    const t = target(2);
+    const name = 'ABCDEFGHIJKL';
+    drawNationLabels(t.ctx, [label(1, name, 20)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(12);
+    // Each glyph made is timed: two reads of a clock that moves 0.5 ms a read.
+    expect(sprites.ms).toBeCloseTo(12 * 0.5, 9);
+    drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(12 + PHONE_GLYPHS_A_FRAME);
+    // Four frames more make the rest, three a frame.
+    for (let f = 0; f < 4; f++) drawNationLabels(t.ctx, [label(1, name, 40)], 'sans-serif', () => 0xc84b64, sprites);
+    expect(sprites.made).toBe(24);
+    expect(sprites.ms).toBeCloseTo(24 * 0.5, 9);
   });
 
   it('a full atlas starts again; where no canvas can be made the names are drawn as text', () => {

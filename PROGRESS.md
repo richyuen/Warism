@@ -268,3 +268,11 @@
   or more glyphs in a zoom with 2 s still between its levels: over Asia 12 to 0, at far zoom over Europe 48 to 21.
 - Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and
   no phone.
+
+## 2026-12-12 · A phone makes 3 new name glyphs a frame, and the slow frames show their main-thread ms (ADR-1258)
+
+- The user's `?perf=1` on an iPhone: slow frames of 72 to 209 ms each followed 8 to 24 name glyphs made, while the
+  frame's code drawing them took 2 ms at most. A touch screen now makes 3 a frame (8 before), and `?perf=1` notes the
+  main-thread ms of the glyphs beside each slow frame.
+- Tests: `nationLabelLayout.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run
+  here; no browser and no phone.
