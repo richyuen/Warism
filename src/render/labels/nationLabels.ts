@@ -286,6 +286,8 @@ export interface SpriteCanvas {
  * for when it stands in for that one, `GlyphSprites.get`).
  */
 export interface Sprite {
+  /** The atlas's page the glyph is on (ADR-1260), and its box on that page. */
+  page: number;
   x: number;
   y: number;
   w: number;
@@ -320,6 +322,16 @@ export const AHEAD_FILL = 0.7;
 
 /** The atlas's side, device px: a few ladder steps of the names of a view at a DPR of 2. */
 export const ATLAS_PX = 2048;
+/**
+ * The height of a page of the atlas (ADR-1260): the atlas is ATLAS_PX / PAGE_PX canvases of ATLAS_PX by PAGE_PX, each its
+ * own texture, and no glyph's box crosses from one to the next. The user's iPhone after ADR-1258: slow frames of 72 to 79
+ * ms after 4 to 8 glyphs, of which the frame's code drawing them took 1 ms at most. One canvas of 2048 px a side is 16 MB
+ * the browser sends to the GPU again when a glyph is added to it, and a glyph was added between the pieces drawn from it,
+ * so it went once a glyph; a page is 2 MB.
+ */
+export const PAGE_PX = 256;
+/** The atlas's pages. */
+export const ATLAS_PAGES = ATLAS_PX / PAGE_PX;
 
 /**
  * Each glyph of the names drawn once per letter, ladder size, ink and device scale into one
@@ -341,7 +353,11 @@ export class GlyphSprites {
   perFrame = GLYPHS_A_FRAME;
   /** Main-thread ms spent drawing glyphs into the atlas, all told (the timings on screen, ADR-1258). */
   ms = 0;
-  private atlas: SpriteCanvas | null | undefined;
+  /** The atlas's pages, made as the shelves reach them; none: no canvas here (ADR-1260). */
+  private readonly pages: SpriteCanvas[] = [];
+  private noCanvas = false;
+  /** Called as a full atlas starts again, before it is wiped: the pieces got from it are drawn first (ADR-1260). */
+  beforeRestart: (() => void) | null = null;
   private shelfX = 0;
   private shelfY = 0;
   private shelfH = 0;
@@ -365,9 +381,39 @@ export class GlyphSprites {
     return this.sprites.size;
   }
 
-  /** The atlas the sprites are in (none: no canvas here). */
-  get canvas(): CanvasImageSource | null {
-    return this.atlas?.canvas ?? null;
+  /** The page of the atlas a sprite is on. */
+  canvasOf(sp: Sprite): CanvasImageSource {
+    return this.pages[sp.page]!.canvas;
+  }
+
+  /** Pages of the atlas made (tests). */
+  get pageCount(): number {
+    return this.pages.length;
+  }
+
+  /** The atlas's page `i`, made where it is not yet; null: no canvas here. */
+  private page(i: number): SpriteCanvas | null {
+    if (this.noCanvas) return null;
+    while (this.pages.length <= i) {
+      const c = this.make(ATLAS_PX, PAGE_PX);
+      if (!c) {
+        this.noCanvas = true;
+        return null;
+      }
+      this.pages.push(c);
+    }
+    return this.pages[i]!;
+  }
+
+  /**
+   * Where a glyph of `w` by `h` goes as the shelves stand (ADR-1260): on the shelf begun where it fits beside its glyphs
+   * and in its page, else on a new shelf below, else at the top of the next page; y is down the whole atlas.
+   */
+  private place(w: number, h: number): { x: number; y: number; newShelf: boolean } {
+    if (this.shelfX + w <= ATLAS_PX && (this.shelfY % PAGE_PX) + h <= PAGE_PX) return { x: this.shelfX, y: this.shelfY, newShelf: false };
+    let y = this.shelfY + this.shelfH;
+    if ((y % PAGE_PX) + h > PAGE_PX) y = (Math.floor(y / PAGE_PX) + 1) * PAGE_PX;
+    return { x: 0, y, newShelf: true };
   }
 
   /** A frame begins: `perFrame` glyphs may be made in it. */
@@ -407,7 +453,7 @@ export class GlyphSprites {
    */
   ahead(most = GLYPHS_AHEAD): number {
     const d = this.drawn;
-    if (!d || !this.atlas) return 0;
+    if (!d || this.pages.length === 0) return 0;
     // The names and their sizes: a new layout of the same names at the same sizes (a pan, a running game's frames) asks
     // for the same glyphs, and the list is not made again.
     let sig = `${d.font}|${d.scale}`;
@@ -449,10 +495,9 @@ export class GlyphSprites {
   private draw(ch: string, size: number, font: string, ink: NameInk, scale: number, mayRestart: boolean): Sprite | null {
     const key = `${ch}|${size}|${ink.fill}|${ink.edge}|${scale}|${font}`;
     const kin = `${ch}|${ink.fill}|${ink.edge}|${scale}|${font}`;
-    if (this.atlas === undefined) this.atlas = this.make(ATLAS_PX, ATLAS_PX);
-    const a = this.atlas;
-    if (!a) return null;
-    const g = a.ctx;
+    const first = this.page(0);
+    if (!first) return null;
+    let g = first.ctx;
     const line = Math.max(1.5, size * EDGE);
     g.font = `${NAME_WEIGHT} ${size}px ${font}`;
     g.textAlign = 'center';
@@ -480,14 +525,11 @@ export class GlyphSprites {
       ox = w / 2;
       oy = h / 2;
     }
-    if (w > ATLAS_PX || h > ATLAS_PX) return null;
-    if (!mayRestart && (this.shelfX + w > ATLAS_PX ? this.shelfY + this.shelfH : this.shelfY) + h > ATLAS_PX) return null;
-    if (this.shelfX + w > ATLAS_PX) {
-      this.shelfY += this.shelfH;
-      this.shelfX = 0;
-      this.shelfH = 0;
-    }
-    if (this.shelfY + h > ATLAS_PX) {
+    if (w > ATLAS_PX || h > PAGE_PX) return null;
+    let at = this.place(w, h);
+    if (!mayRestart && at.y + h > ATLAS_PX) return null;
+    if (at.y + h > ATLAS_PX) {
+      this.beforeRestart?.();
       // Full: everything goes, and the glyphs of this frame are drawn again as they come.
       this.sprites.clear();
       this.sizes.clear();
@@ -497,11 +539,22 @@ export class GlyphSprites {
       // And the atlas is wiped (ROADMAP R92a): a new glyph cleared its own box alone, and beside and below it stood
       // what was there before, read across the box's side by a piece drawn at an angle until the next glyph took the
       // place: a sliver of a letter for one frame, a pop of 59 of 255.
-      a.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      a.ctx.clearRect(0, 0, ATLAS_PX, ATLAS_PX);
+      for (const p of this.pages) {
+        p.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        p.ctx.clearRect(0, 0, ATLAS_PX, PAGE_PX);
+      }
+      at = { x: 0, y: 0, newShelf: true };
     }
-    const sp: Sprite = { x: this.shelfX, y: this.shelfY, w, h, ox, oy, size };
-    this.shelfX += w;
+    if (at.newShelf) {
+      this.shelfY = at.y;
+      this.shelfH = 0;
+    }
+    const pi = Math.floor(at.y / PAGE_PX);
+    const pg = this.page(pi);
+    if (!pg) return null;
+    g = pg.ctx;
+    const sp: Sprite = { page: pi, x: at.x, y: at.y - pi * PAGE_PX, w, h, ox, oy, size };
+    this.shelfX = at.x + w;
     this.shelfH = Math.max(this.shelfH, h);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(sp.x, sp.y, w, h);
@@ -616,10 +669,28 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   const view = ctx.canvas ? { w: ctx.canvas.width / scale, h: ctx.canvas.height / scale } : null;
   sprites.frame();
   if (sprites.drawn?.labels !== labels || sprites.drawn.font !== font || sprites.drawn.scale !== scale) sprites.drawn = { labels, font, colourOf, scale };
-  ctx.save();
-  for (const l of labels) {
+  // Every glyph got first, then every piece drawn (ADR-1260): a glyph added to a page between pieces drawn from it had the
+  // browser send the page to the GPU again for the next piece, once a glyph; got first, once a frame.
+  const pieces: { l: PlacedNationLabel; g: PlacedNationLabel['glyphs'][number]; s: Sprite; ks: number }[] = [];
+  const drawPieces = (): void => {
+    ctx.save();
+    for (const { l, g, s, ks } of pieces) {
+      ctx.globalAlpha = l.alpha;
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.angle);
+      ctx.scale(ks / scale, ks / scale);
+      ctx.drawImage(sprites.canvasOf(s), s.x, s.y, s.w, s.h, -s.ox, -s.oy, s.w, s.h);
+      ctx.restore();
+    }
+    ctx.restore();
+    pieces.length = 0;
+  };
+  // A full atlas started again in the frame: what was got from it is drawn before it is wiped, as before.
+  sprites.beforeRestart = drawPieces;
+  try {
+    for (const l of labels) {
     if (l.alpha <= 0) continue;
-    ctx.globalAlpha = l.alpha;
     const size = held ? heldLadderPx(l.fontPx, held.get(l.id)) : ladderPx(l.fontPx);
     held?.set(l.id, size);
     const k = l.fontPx / size;
@@ -630,20 +701,14 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
     for (const g of l.glyphs) {
       if (view && (g.x < -reach || g.y < -reach || g.x > view.w + reach || g.y > view.h + reach)) continue;
       const s = sprites.get(g.ch, size, font, ink, scale);
-      if (!s) {
-        ctx.restore();
-        return false;
-      }
+      if (!s) return false;
       // As large as the label: the bitmap's own size (a stand-in's another than the one asked for) scaled to it.
-      const ks = s.size === size ? k : l.fontPx / s.size;
-      ctx.save();
-      ctx.translate(g.x, g.y);
-      ctx.rotate(g.angle);
-      ctx.scale(ks / scale, ks / scale);
-      ctx.drawImage(sprites.canvas!, s.x, s.y, s.w, s.h, -s.ox, -s.oy, s.w, s.h);
-      ctx.restore();
+      pieces.push({ l, g, s, ks: s.size === size ? k : l.fontPx / s.size });
     }
+    }
+  } finally {
+    sprites.beforeRestart = null;
   }
-  ctx.restore();
+  drawPieces();
   return true;
 }

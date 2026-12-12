@@ -16,9 +16,8 @@ import { progress, running } from '../timing';
 import { Ball2dCache, counterPhases, drawBall2dCached } from './ball2d';
 import { HERO_SCALE } from './ballShader';
 import { heroIconWidth, paintHeroIcon } from './heroArt';
-import { HeroLifts, strengthText } from './markers';
+import { strengthText } from './markers';
 import { worldToScreen, itemOffsets, type Camera, type MapGeometry } from '../camera';
-import { clearOf, type ScreenRect } from './clearOf';
 
 export interface CounterSource {
   x: number;
@@ -465,26 +464,17 @@ export class CounterLayer {
     return this.last.map((o) => ({ key: o.key, x: o.x, y: o.y, folded: o.state.folded }));
   }
 
-  /** No hero counter on its way: the next drawn take their places at once (R338; a frame with no counters, R344). */
-  letLiftsGo(): void {
-    this.heroX.clear();
-    this.heroY.clear();
-  }
-
   /** True while a split/merge or a fold animation runs (the view keeps redrawing). */
   animating(now: number): boolean {
-    return (this.trans !== null && running(now, this.trans.start, SPLIT_MS)) || running(now, this.foldStart, FOLD_MS) || this.heroX.animating() || this.heroY.animating();
+    return (this.trans !== null && running(now, this.trans.start, SPLIT_MS)) || running(now, this.foldStart, FOLD_MS);
   }
 
   /**
-   * Where each hero's counter stands from its place, from frame to frame (R152, critic run 76's R76-N6). Chosen anew each
-   * frame, its step flipped as the wheel moved two heroes' counters together and apart (P.100 Ercole and Char 2C, 56901:
-   * 11 leaps of 13-42 px), and a counter set beside a panel (`clearOf`) leapt 380 px as its box came over the panel's edge
-   * and off it (Richelieu, 58905). Each goes to where it stands at R131's HERO_LIFT_PX_MS, across and down, as T1's
-   * markers do.
+   * The hero counters' groups of the last frame, each by its lead and its members, kept while fingers pinch (`holdLevel`,
+   * ADR-1260): a pinch moved the heroes' places together and apart, and each frame grouped them anew, their counters
+   * folding in and out under the fingers.
    */
-  private readonly heroX = new HeroLifts();
-  private readonly heroY = new HeroLifts();
+  private heroGroups: { lead: number; members: number[] }[] = [];
 
   /**
    * Declutters `items` (already laid out, in cells) at `scale` px per cell and returns what to
@@ -646,12 +636,10 @@ export class CounterLayer {
     size = 1,
     /** The ball look (PLAN 7.174f): the flag chip a countryball. */
     balls = false,
-    /** The heroes (PLAN 7.184b3), not in `src`: each its own counter, never folded, above the others. */
+    /** The heroes (PLAN 7.184b3), not in `src`: each its own counter on its place, above the others. */
     heroes: readonly HeroCounter[] = [],
     /** A hero counter's size × the others' (`heroScaleAt`: 1 at the world's zoom, ROADMAP R40d, R42c); within HERO_SCREEN_SHARE of `vw`. */
     heroScale = HERO_SCALE,
-    /** The panels over the map (screen px): a hero's counter under one is drawn beside it (ROADMAP R34e). */
-    covered: readonly ScreenRect[] = [],
   ): void {
     this.drawn = [];
     this.boxes = [];
@@ -692,16 +680,12 @@ export class CounterLayer {
       }
       if (box) this.drawn.push({ key: it.key, nation, naval, wx: it.x, wy: it.y, alpha: a, strength: it.strength, text, others: it.others, folded: it.folded, x: box[0], y: box[1], w: w * size, h: h * size });
     }
-    // The heroes (PLAN 7.184b3): each its own counter about its place, HERO_SCALE × the size, its name for
-    // its strength; never folded into its nation's, and above them. One that would cover another hero's
-    // (Japan's two, at Yokosuka and Tokyo) steps one height down, else one up; else it is folded into the
-    // hero counter of its nation it covers, which reads "Char 2C +2" and opens its heroes in turn (ROADMAP
-    // R8, R29-B1); with none of its nation, at the one of those three steps that covers the least of the
-    // others (ROADMAP R14, R30-B1:
-    // HMS Hood was folded into "Sovetsky Soyuz +1", under the Soviet flag ~2,900 km from itself).
-    // Stepped down as often as it took, Europe's ten heroes at the world's zoom cascaded into Africa,
-    // P.100 Ercole drawn 5,009 km from itself. Laid out once, on the first copy; each copy drawn, a
-    // counter whose place is in the view kept whole in it ("+1" was cut by the screen's edge).
+    // The heroes (PLAN 7.184b3): each its own counter on its place, HERO_SCALE × the size, its name for its strength;
+    // never folded into its nation's, and above them. On its place whatever is there (ADR-1261, the user's choice:
+    // "Keep heroes on their units"): it stepped a height down or up clear of another hero's (ROADMAP R8, R14, R152),
+    // beside a panel over it (R34e) and inside the screen's edge, and so moved as the map did. One whose box would be
+    // over the hero counter of its nation drawn before is folded into it ("Char 2C +2", opening its heroes in turn: a
+    // fold is no move); over another nation's, drawn over it, and a click on both opens one and then the other (`idsAt`).
     // No larger than the others where its box would be over HERO_SCREEN_SHARE of the screen's width (ROADMAP R42c;
     // critic run 49, R49-N1: "P.100 Ercole" 148 px, 38 % of a phone's): the widest name's.
     // Its vehicle's picture (ROADMAP R288c) in what room the name leaves of that share at the others' size.
@@ -713,89 +697,53 @@ export class CounterLayer {
     const room = widest > 0 ? (HERO_SCREEN_SHARE * vw) / (widest * size) : heroScale;
     const hs = size * Math.max(1, Math.min(heroScale, room));
     if (alpha > 0.01) {
-      const step = (h + 2) * hs;
-      const groups: { lead: HeroCounter; members: number[]; dy: number; box: [number, number, number, number] }[] = [];
-      const over = (a: [number, number, number, number], x: number, y: number, w: number, hh: number): boolean => !(x >= a[0] + a[2] || x + w <= a[0] || y >= a[1] + a[3] || y + hh <= a[1]);
-      for (const hero of heroes) {
+      const groups: { lead: HeroCounter; members: number[]; box: [number, number, number, number] }[] = [];
+      const over = (a: [number, number, number, number], b: [number, number, number, number]): boolean => !(b[0] >= a[0] + a[2] || b[0] + b[2] <= a[0] || b[1] >= a[1] + a[3] || b[1] + b[3] <= a[1]);
+      const boxOf = (hero: HeroCounter): [number, number, number, number] => {
         const w = heroWidth(hero, hero.name);
-        const [sx, sy0] = worldToScreen(cam, hero.x, hero.y, vw, vh);
-        const boxAt = (dy: number): [number, number, number, number] => [sx - (w / 2) * hs, sy0 + dy - (h / 2) * hs, w * hs, h * hs];
-        const dy = [0, step, -step].find((d) => groups.every((g) => !over(g.box, ...boxAt(d))));
-        if (dy !== undefined) {
-          groups.push({ lead: hero, members: [hero.id], dy, box: boxAt(dy) });
-          continue;
+        const [sx, sy] = worldToScreen(cam, hero.x, hero.y, vw, vh);
+        return [sx - (w / 2) * hs, sy - (h / 2) * hs, w * hs, h * hs];
+      };
+      // Fingers pinching (ADR-1260): the groups of the last frame, of the heroes still here; a hero new to them is placed as any.
+      const grouped = new Set<number>();
+      if (this.holdLevel) {
+        const byId = new Map(heroes.map((hero) => [hero.id, hero]));
+        for (const g of this.heroGroups) {
+          const lead = byId.get(g.lead);
+          if (!lead || grouped.has(lead.id)) continue;
+          const members = g.members.filter((id) => byId.has(id) && !grouped.has(id));
+          for (const id of members) grouped.add(id);
+          groups.push({ lead, members, box: boxOf(lead) });
         }
-        const mine = (g: (typeof groups)[number]): boolean => g.lead.nation === hero.nation;
-        const host = groups.find((g) => mine(g) && over(g.box, ...boxAt(0))) ?? groups.find((g) => mine(g) && over(g.box, ...boxAt(step)));
-        if (host) {
-          host.members.push(hero.id);
-          continue;
-        }
-        // None of its nation: at the step of the three that covers the least of the others.
-        const cover = (d: number): number => {
-          const [x, y, bw, bh] = boxAt(d);
-          let sum = 0;
-          for (const g of groups) sum += Math.max(0, Math.min(x + bw, g.box[0] + g.box[2]) - Math.max(x, g.box[0])) * Math.max(0, Math.min(y + bh, g.box[1] + g.box[3]) - Math.max(y, g.box[1]));
-          return sum;
-        };
-        const least = [0, step, -step].reduce((a, d) => (cover(d) < cover(a) ? d : a));
-        groups.push({ lead: hero, members: [hero.id], dy: least, box: boxAt(least) });
       }
-      /**
-       * The hero counters drawn in this frame (R87d; critic run 72, R72-N4: with Relations open Europe's ten heroes stood
-       * in a pile at its edge): one moved beside a panel over one of them is not drawn while the panel covers its place.
-       */
-      const placed: [number, number, number, number][] = [];
-      this.heroX.begin();
-      this.heroY.begin();
+      for (const hero of heroes) {
+        if (grouped.has(hero.id)) continue;
+        const box = boxOf(hero);
+        const host = groups.find((g) => g.lead.nation === hero.nation && over(g.box, box));
+        if (host) host.members.push(hero.id);
+        else groups.push({ lead: hero, members: [hero.id], box });
+      }
+      this.heroGroups = groups.map((g) => ({ lead: g.lead.id, members: g.members }));
       for (const g of groups) {
-        // The offset drawn, eased, from the first copy's place; the other copies the same.
-        let eased: [number, number] | null = null;
         const name = g.members.length > 1 ? `${g.lead.name} +${g.members.length - 1}` : g.lead.name;
         const w = heroWidth(g.lead, name);
         let box: [number, number] | null = null;
         for (const off of offs) {
-          const [sx, sy0] = worldToScreen(cam, g.lead.x + off, g.lead.y, vw, vh);
-          let sx1 = sx;
-          const sy = sy0 + g.dy;
+          const [sx, sy] = worldToScreen(cam, g.lead.x + off, g.lead.y, vw, vh);
           if (sx - (w / 2) * hs > vw || sy - (h / 2) * hs > vh || sx + (w / 2) * hs < 0 || sy + (h / 2) * hs < 0) continue;
-          // The box is rounded before it is scaled: a margin of `hs` keeps the rounding inside the view.
-          if (sx >= 0 && sx <= vw) sx1 = Math.min(Math.max(sx, (w / 2 + 1) * hs), vw - (w / 2 + 1) * hs);
-          const x = Math.round(sx1 - w / 2);
+          // The box is rounded before it is scaled, about its place.
+          const x = Math.round(sx - w / 2);
           const y = Math.round(sy - h / 2);
-          // Under a panel (the Ranking, a nation's): beside it, a thin line to its place (ROADMAP R34e).
-          const [ox, oy] = [sx1 + (x - sx1) * hs, sy + (y - sy) * hs];
-          // Under a panel floating over the map's middle: not drawn while it covers it (R87d).
-          if (covered.some((r) => r.hides && over([r.x, r.y, r.w, r.h], ox, oy, w * hs, h * hs))) continue;
-          const at = clearOf({ x: ox, y: oy, w: w * hs, h: h * hs }, covered, vw, vh);
-          // One set beside a panel is not drawn over one placed before it, by where it is going: not by where it is on
-          // its way, which made the counters easing back as a panel closed go out and in (ROADMAP R345).
-          if ((Math.abs(at.x - ox) > 0.5 || Math.abs(at.y - oy) > 0.5) && placed.some((b) => over(b, at.x, at.y, w * hs, h * hs))) continue;
-          eased ??= [this.heroX.lift(g.lead.id, at.x - sx, now), this.heroY.lift(g.lead.id, at.y - sy0, now)];
-          const [bx, by] = [sx + eased[0], sy0 + eased[1]];
-          if (Math.abs(bx - ox) > 0.5 || Math.abs(by - oy) > 0.5) {
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = colorOf(g.lead.nation);
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(Math.min(Math.max(sx, bx), bx + w * hs), Math.min(Math.max(sy, by), by + h * hs));
-            ctx.lineTo(sx, sy);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
+          const [bx, by] = [sx + (x - sx) * hs, sy + (y - sy) * hs];
           box ??= [bx, by];
-          placed.push([at.x, at.y, w * hs, h * hs]);
           this.boxes.push({ x: bx, y: by, w: w * hs, h: h * hs, alpha, own: 1 });
           this.paintHero(ctx, bx, by, w, h, hs, alpha, { ...g.lead, name }, widthOf, colorOf, flagOf, balls);
         }
         if (box) this.drawn.push({ key: `hero:${g.lead.id}`, nation: g.lead.nation, naval: g.lead.naval, wx: g.lead.x, wy: g.lead.y, alpha, strength: 0, text: name, others: g.members.length - 1, folded: false, x: box[0], y: box[1], w: w * hs, h: h * hs, hero: g.lead.id, heroes: g.members });
       }
-      this.heroX.end();
-      this.heroY.end();
     } else {
-      // No counters drawn: none on its way, and the next take their places at once, as the markers' (ROADMAP R338: a
-      // counter on its way as the counters faded out kept the view drawing for ever).
-      this.letLiftsGo();
+      // No counters drawn: the next grouped anew.
+      this.heroGroups = [];
     }
     ctx.restore();
   }

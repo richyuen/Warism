@@ -282,3 +282,23 @@
 - The user asked to see the director as a toggle when it is on, yellow like God Mode. The camera in the bar now takes
   God Mode's brass plate while the director is on, so a Watch or Random chaos start shows it lit.
 - Tests: none new (CSS alone). Typecheck, lint and the build run here; no browser.
+
+## 2026-12-12 · The name atlas in pages, its glyphs got before any is drawn; heroes kept on their places in a pinch (ADR-1260)
+
+- The user's `?perf=1` on an iPhone after ADR-1258: three slow frames of 72 to 79 ms, the glyphs' code 1 ms at most.
+  The atlas is now 8 pages of 2048 by 256 px, each its own canvas, and a frame makes its glyphs before it draws any
+  piece, so a page goes to the GPU once a frame (the atlas of 16 MB went once a glyph).
+- The user saw heroes leave their places in a pinch and float back after it: their markers keep their lift through a
+  pinch, their counters keep their groups, and a counter's offset grows with it.
+- Tests: `nationLabelLayout.test.ts`, `heroLifts.test.ts`, `counterHeroPinch.test.ts`. Typecheck, lint, the related unit
+  tests and the build run here; no browser and no phone.
+
+## 2026-12-12 · Heroes on their own places, whatever is there (ADR-1261)
+
+- The user's choice after asking why heroes move: a hero's marker (T1) and counter (T0) are drawn on the hero's place,
+  over what is there. No stepping clear of other markers or heroes, beside panels or inside the screen's edge; a hero
+  counter over its nation's is folded into it. A click opens what is drawn under it in turn (`idsAt`).
+- Removed: `heroClear`, `heroBeside`, `HeroLifts`, `clearOf` and the panel reads behind it; their unit tests, and the
+  specs `heroesClear1938`, `heroStack1938`, `heroCountersRest1938`.
+- Gate green here (no browser, no phone).
+

@@ -5,6 +5,54 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1261 · 2026-12-12 · proposed (the user's choice) · Heroes on their own places, whatever is there
+
+- **Context.** With ADR-1260 open the user asked: "Why do the heroes have to move at all?" A hero's marker at T1 stepped
+  over, under or beside the markers it would cover (ROADMAP R34g, R291), eased at 6 px a frame (R131); its counter at T0
+  stepped a height down or up clear of another hero's (R8, R14, R152), beside a panel over it (R34e) and inside the
+  screen's edge. Each moved it from its unit as the map moved. Offered to keep them on their units, with what is under a
+  hero hidden and a tap there opening the hero, the user chose to: "Keep heroes on their units".
+- **Decision.** (1) A hero's marker is drawn on its place (and its stack's offset, PLAN 2.7s2), over the others; its
+  order's line and march arrow start there. `heroClear`, `heroBeside`, `HERO_REACH` and `HeroLifts` go. (2) A hero's
+  counter is drawn on its place: no step, no panel's side (`clearOf` goes, and the page's panels are no longer read
+  for it), no clamp to the screen's edge. One whose box is over a hero counter of its nation placed before it is folded
+  into it ("+n"); over another nation's it is drawn over it. In a pinch the groups are kept (ADR-1260). (3) A click opens
+  the formations drawn under it in turn (`idsAt`): the top's first, then those under it, round; for hero counters the
+  round's place is kept with the panel closed (R14). A marker or counter under a hero is reached by a second click.
+- **Consequences.** Under a hero the others' markers and counters are hidden; a hero under a panel is hidden by it; two
+  heroes' counters near each other overlap. The specs of what goes are removed: `heroesClear1938` (R34e),
+  `heroStack1938` (R34g: no marker under Bismarck at Kiel) and `heroCountersRest1938` (R338: the counters' lifts).
+  `MapView.heroLifts` stays as `animating(): false` for three specs that wait on it (`heroOrderLine1938`,
+  `heroLooks1938`, `heroNear1938`): an edited spec is not committed unrun (ADR-87), and no browser runs here.
+- Tests: `counterHeroPinch.test.ts` (a hero counter on its place over another nation's, and at the screen's edge;
+  `idsAt`). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## ADR-1260 · 2026-12-12 · proposed (the user's choice and report) · The name atlas in pages, its glyphs got before any is drawn; heroes kept on their places in a pinch
+
+- **Context.** The user's `?perf=1` on an iPhone after ADR-1258, at T0 over France: frames 28 ms apart on average,
+  three slow ones of 72 to 79 ms after 4 to 8 glyphs made, of which the code drawing them took 1 ms at most (`glyph ms`
+  0.1 to 1). The atlas was one canvas of 2048 px a side, 16 MB, and a glyph was made between the pieces drawn from it:
+  a browser sends a canvas changed since its last draw to the GPU again, so the atlas went once a glyph. Offered to
+  split it, the user chose to. The user also saw the heroes leave their places in a pinch and float to new ones after
+  the lift; the others' counters and markers do not: a hero's marker at T1 went after its clear place among the others
+  at 6 px a frame as they moved under the fingers, and its counter at T0 was grouped anew each frame, stepping up and
+  down and folding in and out.
+- **Decision.** (1) The atlas is `ATLAS_PAGES` (8) canvases of 2048 by `PAGE_PX` (256), made as the shelves reach
+  them; no glyph's box crosses from a page to the next, and a glyph taller than a page is drawn as text, as one wider
+  than the atlas was. A restart wipes every page. (2) A frame gets every glyph of its names, then draws every piece: a
+  page goes to the GPU once a frame. An atlas that starts again in the frame first draws the pieces got from it.
+  (3) While fingers pinch, a hero's marker keeps the lift of the frame before (`HeroLifts.held`), carried with its
+  formation, and the hero counters keep the last frame's groups and steps (`holdLevel`), a hero new to them placed as
+  any; after the lift each eases to where it stands, as before. (4) A hero counter's offset from its place is eased in
+  units of its size: a zoom that grows it carries the offset at once.
+- **Consequences.** A frame that makes 3 glyphs sends a page or two of 2 MB, once, not the atlas of 16 MB three times.
+  A page's foot is left empty under its last shelf: some 10 % of the atlas at far zoom's sizes. A hero's marker that
+  would stand clear elsewhere at the pinch's end stays over the others until the lift, and moves then.
+- Tests: `nationLabelLayout.test.ts` (pages, the order of a frame's draws, a restart in a frame; the fill and restart
+  tests on pages); `heroLifts.test.ts` (held in a pinch, a lift in units; removed with `HeroLifts` by ADR-1261);
+  `counterHeroPinch.test.ts` (on their places as a zoom grows them, groups kept in a pinch). Typecheck, lint, the related unit tests and the build run here; no
+  browser and no phone.
+
 ## ADR-1259 · 2026-12-12 · proposed (the user's request) · The director's switch is brass while on, as God Mode
 
 - **Context.** The director's switch (ROADMAP R142) is a camera drawn in the bar, on at the start of Watch and Random
