@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1255 · 2026-12-12 · proposed (the user's report and numbers) · Nation-name glyphs: their own boxes, 4 sizes an octave, 8 made a frame
+
+- **Context.** The user's sweep with `all again` (ADR-1254) on an iPhone at T0: everything drawn while panning came to
+  16.8 ms between frames once the first seconds had gone by; the user: it still lags when zooming, and after a change
+  of zoom. Panning does not change the names' sizes; a zoom does. Each name's glyphs are drawn once into a 2048 px
+  atlas at each size of a ladder (8 an octave, the nearest), each in its nation's ink, each in a box of 1.3 em by 1.5
+  whatever the letter. Measured in Node on this machine over a zoom of 1,500 to 4,000 m/px and back on a 390 × 844 view
+  at a DPR of 2 (the 1938 start, over Europe and over Italy): some 45 new glyphs of up to 64 px at each step of the
+  zoom, in one frame; the atlas held about 90 of them, started again 3 to 6 times in 20 steps and made every letter
+  anew each time: 779 and 1,202 glyphs made where 347 and 431 were wanted. On a phone each is stroked and filled as
+  text at up to 128 device px, and the atlas is sent to the GPU again after.
+- **Decision.** (1) A glyph's box is its own, from `measureText`'s bounds, with its edge and a px round it; its point
+  in the box is kept and the piece drawn about it (a box of a capital as before where it cannot be measured). (2) The
+  ladder has 4 sizes an octave, and the size drawn is the one at or above the size asked for: the bitmap is only scaled
+  down, by 19 % at most. (3) A frame makes `GLYPHS_A_FRAME` (8) glyphs; past them, the glyph made at the nearest other
+  size stands in, scaled to the size asked for, and the frames after make the rest (a glyph with none to stand in is
+  made at once). A held size (ADR-1244) counts an octave of the ladder to the hundredth its sizes are written in.
+- **Consequences.** Over the same zoom: 214 and 324 glyphs made, no restart, at most 8 to 16 in a frame (16 where
+  names come into view with nothing to stand in), nothing made going back over sizes already seen. A name's letters
+  can be a little soft for a few frames after a change of zoom (a stand-in scaled) and are a little lighter on the GPU
+  (scaled down up to 19 %). The ladder's test now asks for a size at or above the one asked for and within a step.
+- Tests: `nationLabelLayout.test.ts` (the ladder; a measured glyph's box and point; 104 glyphs of 64 px in the atlas
+  without a restart; the frame's glyphs and the stand-ins; the pinch's held size). Typecheck, lint, the related unit
+  tests and the build run here; no browser and no phone.
+
 ## ADR-1254 · 2026-12-12 · proposed (the user's numbers) · The sweep draws everything once more at its end
 
 - **Context** (the user's `?perf=sweep` on an iPhone at T0, paused, just after the page opened): all drawn 144.6 ms

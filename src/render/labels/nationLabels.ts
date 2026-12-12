@@ -212,12 +212,20 @@ export function fadeNationLabels(bank: SwitchBank<number>, now: number, layout: 
   return labels;
 }
 
-/** Steps of the font sizes the names are drawn at: 8 an octave, 9 % apart. */
-const LADDER_STEPS = 8;
+/**
+ * Steps of the font sizes the names are drawn at: 4 an octave, 19 % apart (8 until ADR-1254). Each step a zoom passes
+ * makes every letter of every name in view anew, in each nation's ink: at far zoom on a phone some 40 letters of up to
+ * 64 px at each step, 8 an octave.
+ */
+const LADDER_STEPS = 4;
 
-/** The size of the ladder nearest `px`, in hundredths of a px (as the font is written). */
+/**
+ * The size of the ladder at or above `px` (ADR-1254; the nearest until then), in hundredths of a px (as the font is
+ * written): a glyph is drawn from a bitmap as large or larger, so it is only ever scaled down, by 19 % at most, and
+ * stays sharp.
+ */
 export function ladderPx(px: number): number {
-  return Math.round(100 * 2 ** (Math.round(Math.log2(px) * LADDER_STEPS) / LADDER_STEPS)) / 100;
+  return Math.round(100 * 2 ** (Math.ceil(Math.log2(px) * LADDER_STEPS - 1e-9) / LADDER_STEPS)) / 100;
 }
 
 /** The colours a name is drawn in: its letters and their edge, as CSS colours. */
@@ -267,13 +275,27 @@ export interface SpriteCanvas {
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 }
 
-/** A glyph drawn once: where it is in the atlas (device px); its middle is the box's. */
+/**
+ * A glyph drawn once: where it is in the atlas (device px), where in that box its point is (`ox`, `oy`: the middle of
+ * the box where the glyph could not be measured), and the ladder size it was drawn at (another than the one asked
+ * for when it stands in for that one, `GlyphSprites.get`).
+ */
 export interface Sprite {
   x: number;
   y: number;
   w: number;
   h: number;
+  ox: number;
+  oy: number;
+  size: number;
 }
+
+/**
+ * New glyphs made in a frame (ADR-1254); past them, a glyph already made at another size stands in for one not made
+ * yet, scaled to the size asked for, and the frames after make the rest. A zoom's change of step at far zoom asked for
+ * some 40 glyphs of up to 64 px in one frame, stroked and filled as text: a frame of a few hundred ms on a phone.
+ */
+export const GLYPHS_A_FRAME = 8;
 
 /** The atlas's side, device px: a few ladder steps of the names of a view at a DPR of 2. */
 export const ATLAS_PX = 2048;
@@ -290,6 +312,10 @@ export const ATLAS_PX = 2048;
  */
 export class GlyphSprites {
   private readonly sprites = new Map<string, Sprite>();
+  /** The sprites of each glyph, ink, scale and font, at whatever sizes they were made (stand-ins, ADR-1254). */
+  private readonly sizes = new Map<string, Sprite[]>();
+  /** Glyphs made since `frame`. */
+  private madeNow = 0;
   private atlas: SpriteCanvas | null | undefined;
   private shelfX = 0;
   private shelfY = 0;
@@ -309,18 +335,57 @@ export class GlyphSprites {
     return this.atlas?.canvas ?? null;
   }
 
-  /** The glyph `ch` at `size` px (a ladder size) in `ink`, at `scale` device px a CSS px; null: no canvas here. */
+  /** A frame begins: GLYPHS_A_FRAME glyphs may be made in it. */
+  frame(): void {
+    this.madeNow = 0;
+  }
+
+  /**
+   * The glyph `ch` at `size` px (a ladder size) in `ink`, at `scale` device px a CSS px; null: no canvas here. Past
+   * GLYPHS_A_FRAME glyphs made since `frame`, the glyph made at the nearest other size stands in for one not made yet
+   * (its `size` tells), where there is one.
+   */
   get(ch: string, size: number, font: string, ink: NameInk, scale: number): Sprite | null {
     const key = `${ch}|${size}|${ink.fill}|${ink.edge}|${scale}|${font}`;
     const had = this.sprites.get(key);
     if (had) return had;
+    const kin = `${ch}|${ink.fill}|${ink.edge}|${scale}|${font}`;
+    if (this.madeNow >= GLYPHS_A_FRAME) {
+      let near: Sprite | undefined;
+      for (const sp of this.sizes.get(kin) ?? []) if (!near || Math.abs(Math.log(sp.size / size)) < Math.abs(Math.log(near.size / size))) near = sp;
+      if (near) return near;
+    }
     if (this.atlas === undefined) this.atlas = this.make(ATLAS_PX, ATLAS_PX);
     const a = this.atlas;
     if (!a) return null;
+    const g = a.ctx;
     const line = Math.max(1.5, size * EDGE);
-    // A capital's box and the edge round it, with room: letters are about 0.6 to 1 em wide.
-    const w = Math.ceil((size * 1.3 + line * 2) * scale) + 2;
-    const h = Math.ceil((size * 1.5 + line * 2) * scale) + 2;
+    g.font = `${NAME_WEIGHT} ${size}px ${font}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    // The glyph's own box (ADR-1254), its edge and a px round it: until then a capital's box was taken for every
+    // letter, 1.3 em by 1.5, and at far zoom a 2048 px atlas held some 90 glyphs of 64 px, fewer than a view asks for
+    // across a few steps of a zoom; it started again every two or three of them, and made all the letters anew.
+    const m = typeof g.measureText === 'function' ? g.measureText(ch) : undefined;
+    const ok = m !== undefined && [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].every((v) => Number.isFinite(v));
+    let w: number;
+    let h: number;
+    let ox: number;
+    let oy: number;
+    if (ok) {
+      const left = Math.ceil((Math.max(0, m.actualBoundingBoxLeft) + line) * scale) + 2;
+      const up = Math.ceil((Math.max(0, m.actualBoundingBoxAscent) + line) * scale) + 2;
+      w = left + Math.ceil((Math.max(0, m.actualBoundingBoxRight) + line) * scale) + 2;
+      h = up + Math.ceil((Math.max(0, m.actualBoundingBoxDescent) + line) * scale) + 2;
+      ox = left;
+      oy = up;
+    } else {
+      // Unmeasured: a capital's box and the edge round it, with room: letters are about 0.6 to 1 em wide.
+      w = Math.ceil((size * 1.3 + line * 2) * scale) + 2;
+      h = Math.ceil((size * 1.5 + line * 2) * scale) + 2;
+      ox = w / 2;
+      oy = h / 2;
+    }
     if (w > ATLAS_PX || h > ATLAS_PX) return null;
     if (this.shelfX + w > ATLAS_PX) {
       this.shelfY += this.shelfH;
@@ -330,6 +395,7 @@ export class GlyphSprites {
     if (this.shelfY + h > ATLAS_PX) {
       // Full: everything goes, and the glyphs of this frame are drawn again as they come.
       this.sprites.clear();
+      this.sizes.clear();
       this.shelfX = this.shelfY = this.shelfH = 0;
       this.restarts++;
       // And the atlas is wiped (ROADMAP R92a): a new glyph cleared its own box alone, and beside and below it stood
@@ -338,10 +404,9 @@ export class GlyphSprites {
       a.ctx.setTransform(1, 0, 0, 1, 0, 0);
       a.ctx.clearRect(0, 0, ATLAS_PX, ATLAS_PX);
     }
-    const sp = { x: this.shelfX, y: this.shelfY, w, h };
+    const sp: Sprite = { x: this.shelfX, y: this.shelfY, w, h, ox, oy, size };
     this.shelfX += w;
     this.shelfH = Math.max(this.shelfH, h);
-    const g = a.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(sp.x, sp.y, w, h);
     // Drawn inside its box and a px clear of its sides (ROADMAP R92a): a piece drawn at an angle reads a px across
@@ -350,7 +415,7 @@ export class GlyphSprites {
     g.beginPath();
     g.rect(sp.x + 1, sp.y + 1, w - 2, h - 2);
     g.clip();
-    g.setTransform(scale, 0, 0, scale, sp.x + w / 2, sp.y + h / 2);
+    g.setTransform(scale, 0, 0, scale, sp.x + ox, sp.y + oy);
     g.font = `${NAME_WEIGHT} ${size}px ${font}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -362,7 +427,11 @@ export class GlyphSprites {
     g.fillText(ch, 0, 0);
     g.restore();
     this.sprites.set(key, sp);
+    const kins = this.sizes.get(kin);
+    if (kins) kins.push(sp);
+    else this.sizes.set(kin, [sp]);
     this.made++;
+    this.madeNow++;
     return sp;
   }
 }
@@ -435,7 +504,8 @@ export function heldLadderPx(fontPx: number, had: number | undefined): number {
   // Made anew at each octave, a few of those filled the atlas, which began again each frame and was sent to the GPU
   // again whole, and a letter too large for it was drawn as text, outlined anew each frame.
   if (want >= had) return had;
-  return had / want <= HOLD_SPAN ? had : want;
+  // An octave of the ladder to the hundredth of a px its sizes are written in (13.45 and 26.91: 2.0007).
+  return had / want <= HOLD_SPAN * 1.001 ? had : want;
 }
 
 /** How far (a ratio) a held size may be scaled: an octave. */
@@ -450,6 +520,7 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   // Device px a CSS px, to a hundredth: the bitmaps are drawn 1 : 1 at the ladder size.
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
   const view = ctx.canvas ? { w: ctx.canvas.width / scale, h: ctx.canvas.height / scale } : null;
+  sprites.frame();
   ctx.save();
   for (const l of labels) {
     if (l.alpha <= 0) continue;
@@ -468,11 +539,13 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
         ctx.restore();
         return false;
       }
+      // As large as the label: the bitmap's own size (a stand-in's another than the one asked for) scaled to it.
+      const ks = s.size === size ? k : l.fontPx / s.size;
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.angle);
-      ctx.scale(k / scale, k / scale);
-      ctx.drawImage(sprites.canvas!, s.x, s.y, s.w, s.h, -s.w / 2, -s.h / 2, s.w, s.h);
+      ctx.scale(ks / scale, ks / scale);
+      ctx.drawImage(sprites.canvas!, s.x, s.y, s.w, s.h, -s.ox, -s.oy, s.w, s.h);
       ctx.restore();
     }
   }

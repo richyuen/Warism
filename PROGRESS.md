@@ -240,3 +240,13 @@
   opened) was slow, 145 ms between frames; each step after it, whichever part it left out, came to 17 to 28 ms. A last
   step, `all again`, tells that start from the whole frame.
 - Tests: `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## 2026-12-12 · Nation-name glyphs: their own boxes, 4 sizes an octave, 8 made a frame (ADR-1255)
+
+- The user's sweep: everything drawn pans at 16.8 ms a frame on an iPhone at T0 once warm; the lag left is in a zoom
+  and after it. Each step of a zoom made some 45 glyphs of up to 64 px in one frame, and the atlas, which held about
+  90, started again every few steps. Now a glyph has its own box, the ladder 4 sizes an octave (the one at or above),
+  and a frame makes 8, a glyph of another size standing in for the rest. Over a zoom of 1,500 to 4,000 m/px and back:
+  214 and 324 glyphs made, no restart (779 and 1,202, 3 and 6 restarts before).
+- Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no
+  phone.
