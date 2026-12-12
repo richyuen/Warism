@@ -94,6 +94,8 @@ describe('the sweep (ADR-1253)', () => {
     expect(lines[1]).toMatch(/^all drawn\s+20\.0\s+20\s+100$/);
     expect(lines[2]).toMatch(/^no map\s+40\.0\s+40\s+50$/);
     expect(lines[6]).toMatch(/^nothing\s+120\.0\s+120\s+17$/);
+    // All drawn once more at the end, to tell the first seconds after the page opened from the whole frame (ADR-1254).
+    expect(lines[7]).toMatch(/^all again\s+140\.0\s+140\s+15$/);
   });
 
   it('a frame the camera did not move for counts no gap', () => {

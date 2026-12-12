@@ -233,3 +233,10 @@
   canvases' and the GPU's work after the frame's code. `?perf=sweep` leaves out the map, the names, the units and the
   city canvas in turn while the map moves, and shows each step's gaps.
 - Tests: `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
+## 2026-12-12 · The sweep draws everything once more at its end (ADR-1254)
+
+- The user's sweep on an iPhone: only the first step (all drawn, the first two seconds of panning after the page
+  opened) was slow, 145 ms between frames; each step after it, whichever part it left out, came to 17 to 28 ms. A last
+  step, `all again`, tells that start from the whole frame.
+- Tests: `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
