@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUBSCRIPTION_PAD, viewSubscription } from '../../src/app/subscription';
+import { SUBSCRIPTION_PAD, subscriptionHolds, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from '../../src/app/subscription';
 import { maxScale, type Camera } from '../../src/render/camera';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 
@@ -92,5 +92,77 @@ describe('the view subscription (PLAN 2.7n2)', () => {
       }
     }
     expect(again).toBeLessThan(n / 4);
+  });
+});
+
+// ADR-1251: the first split second of a pan or a pinch on a phone stuttered. A new box went to the worker each time
+// the camera had moved a few px, a tenth of a second from a gesture's first frame, and its snapshot was taken in under
+// the fingers. A touch screen's box is the view and half of it more each way, and a finger keeps the box it found
+// while the box holds what a desk's view would ask for.
+describe("a finger's box (ADR-1251)", () => {
+  const PHONE = [390, 844] as const;
+
+  it("a touch screen's box is the view and half of it more each way", () => {
+    const { sub } = viewSubscription({ cx: 1000, cy: 400, scale: 100 }, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+    expect(sub.bbox).toEqual([1000 - 1.95 * 2, 400 - 4.22 * 2, 1000 + 1.95 * 2, 400 + 4.22 * 2]);
+    expect(sub.tier).toBe(2);
+  });
+
+  it('keeps the box through a pan of a third of the view each way, and not of half of it, at every tier', () => {
+    for (const mPerPx of [20_000, 5000, 1000, 400, 120, 10, 1]) {
+      const scale = (KM * 1000) / mPerPx;
+      const cam: Camera = { cx: 1100.3, cy: 288.7, scale };
+      const { sub } = viewSubscription(cam, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+      for (const [fx, fy] of [[1 / 3, 0], [-1 / 3, 0], [0, 1 / 3], [0, -1 / 3], [0.3, -0.3]] as const) {
+        const moved = { ...cam, cx: cam.cx + (fx * PHONE[0]) / scale, cy: cam.cy + (fy * PHONE[1]) / scale };
+        expect(subscriptionHolds(sub, moved, ...PHONE, KM), `${mPerPx} m/px, a pan of ${fx}, ${fy} of the view`).toBe(true);
+      }
+      for (const [fx, fy] of [[1 / 2, 0], [0, -1 / 2]] as const) {
+        const moved = { ...cam, cx: cam.cx + (fx * PHONE[0]) / scale, cy: cam.cy + (fy * PHONE[1]) / scale };
+        expect(subscriptionHolds(sub, moved, ...PHONE, KM), `${mPerPx} m/px, a pan of ${fx}, ${fy} of the view`).toBe(false);
+      }
+    }
+  });
+
+  it('while it holds the view padded as a desk asks: what the worker sends holds the view, with room for the next frames', () => {
+    for (let i = 0; i < 2000; i++) {
+      const scale = 0.5 * 2 ** (rnd() * 12);
+      const a: Camera = { cx: rnd() * GEO.w, cy: rnd() * GEO.h, scale };
+      const { sub } = viewSubscription(a, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+      const b: Camera = { cx: a.cx + ((rnd() - 0.5) * PHONE[0]) / scale, cy: a.cy + ((rnd() - 0.5) * PHONE[1]) / scale, scale: scale * (0.7 + rnd() * 0.6) };
+      if (!subscriptionHolds(sub, b, ...PHONE, KM)) continue;
+      const desk = viewSubscription(b, ...PHONE, KM, SUBSCRIPTION_PAD).sub.bbox;
+      expect(desk[0]).toBeGreaterThanOrEqual(sub.bbox[0]);
+      expect(desk[1]).toBeGreaterThanOrEqual(sub.bbox[1]);
+      expect(desk[2]).toBeLessThanOrEqual(sub.bbox[2]);
+      expect(desk[3]).toBeLessThanOrEqual(sub.bbox[3]);
+    }
+  });
+
+  it('a zoom in within the tier keeps it, a zoom out of the box or to another tier does not', () => {
+    const scale = (KM * 1000) / 1500; // T1
+    const cam: Camera = { cx: 1100.3, cy: 288.7, scale };
+    const { sub } = viewSubscription(cam, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+    expect(sub.tier).toBe(1);
+    expect(subscriptionHolds(sub, { ...cam, scale: (KM * 1000) / 500 }, ...PHONE, KM)).toBe(true);
+    expect(subscriptionHolds(sub, { ...cam, scale: (KM * 1000) / 1900 }, ...PHONE, KM)).toBe(true);
+    // Out to 2,500 m/px: T0.
+    expect(subscriptionHolds(sub, { ...cam, scale: (KM * 1000) / 2500 }, ...PHONE, KM)).toBe(false);
+    // In to 400 m/px: T1.5, whose elements the worker sends otherwise.
+    expect(subscriptionHolds(sub, { ...cam, scale: (KM * 1000) / 400 }, ...PHONE, KM)).toBe(false);
+    // Within T0, out to twice the view: the box no longer holds it.
+    const far: Camera = { ...cam, scale: (KM * 1000) / 5000 };
+    const t0 = viewSubscription(far, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD).sub;
+    expect(subscriptionHolds(t0, { ...far, scale: far.scale / 1.5 }, ...PHONE, KM)).toBe(true);
+    expect(subscriptionHolds(t0, { ...far, scale: far.scale / 2 }, ...PHONE, KM)).toBe(false);
+  });
+
+  it('across the seam of a map that loops, the nearer way round', () => {
+    const scale = (KM * 1000) / 1000;
+    const cam: Camera = { cx: GEO.w - 0.5, cy: 288.7, scale };
+    const { sub } = viewSubscription(cam, ...PHONE, KM, TOUCH_SUBSCRIPTION_PAD);
+    const over = { ...cam, cx: 0.5 };
+    expect(subscriptionHolds(sub, over, ...PHONE, KM, GEO.w)).toBe(true);
+    expect(subscriptionHolds(sub, over, ...PHONE, KM)).toBe(false);
   });
 });

@@ -170,6 +170,11 @@ export class CameraController {
     return this.pinch !== null;
   }
 
+  /** True while a finger is on the map: a pan's or a pinch's (ADR-1251: the view's box is kept while it holds the view). */
+  get touching(): boolean {
+    return this.touches.size > 0;
+  }
+
   /** True while an animation or held key still changes the camera. */
   get animating(): boolean {
     return this.flying !== null || this.keys.size > 0 || Math.abs(Math.log(this.targetScale / this.cam.scale)) > 1e-4;

@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1251 · 2026-12-12 · proposed (the user's report) · A finger on the map keeps the view's box while it holds the view
+
+- **Context** (the user, after ADR-1250: much better, but the first split second of a zoom or a pan often stutters).
+  The view sent the worker a new box whenever its key changed (`viewSubscription`), and the key's step is a 16th to a
+  32nd of the box's half-size: on a phone 390 CSS px wide, some 8 to 15 px. So a gesture's first frames asked anew, the
+  worker answered with a whole snapshot (`forceSend`), and the view took it in under the fingers (`MapView.apply`: the
+  formations copied, the palette, the flags' atlas, the sprites' and the elements' buffers to the GPU, the interface's
+  listener) and drew its next frame from new formations. A pan then asked again every tenth of a second. Read from the
+  code, not timed: there is no browser here, and no phone.
+- **Decision.** On a touch screen the box is the view and half of it more each way (`TOUCH_SUBSCRIPTION_PAD`, 2; a
+  phone's box so is about a desk view's, 780 × 1,688 CSS px against 1,600 × 900). While a finger is on the map
+  (`CameraController.touching`) the box in hand is kept as long as it holds the view padded as a desk asks
+  (SUBSCRIPTION_PAD) at the same tier (`subscriptionHolds`): a pan of some three eighths of the view each way, and a
+  zoom in within a tier, ask for nothing. A tier crossed, or the view near the box's edge, asks as before (at most every
+  PINCH_SUB_MS in a pinch), with the larger box. After the lift the key decides again: the box is the view's at rest,
+  with the map still.
+- **Consequences.** A phone's snapshots carry the elements (from T1) of a box about 2.5 times the area it asked for
+  before. A desk's view is as it was. The worker's state is not touched (invariant I4).
+- Tests: `subscription.test.ts` (the touch box; kept through a third of the view, not half; what is sent then holds a
+  desk's box of the view; a zoom in within the tier; tiers; the seam of a looping map). Typecheck, lint, the related unit
+  tests and the build run here; no browser and no phone.
+
 ## ADR-1250 · 2026-12-12 · proposed (the user's report) · A pinch in makes no larger letter of a nation's name
 
 - **Context** (the user, after ADR-1249: a pinch from far out in to T1, the Low Countries filling a phone, stutters a

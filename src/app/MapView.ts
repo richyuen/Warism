@@ -37,7 +37,7 @@ import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
 import { BLOCK_STRIDE, NO_HEALTH, FormationFlag, marching, type SnapshotElements, type Subscription, type TemplateInfo } from '../shared/protocol';
-import { viewSubscription } from './subscription';
+import { SUBSCRIPTION_PAD, subscriptionHolds, TOUCH_SUBSCRIPTION_PAD, viewSubscription } from './subscription';
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
 
 /** Flags are drawn at capitals from this zoom (px per cell), at this size (PLAN 1.37b). */
@@ -1909,7 +1909,12 @@ export class MapView {
     // A pinch changes the view's box every frame, and each change had the worker send a snapshot at once (ADR-1244):
     // while fingers pinch, a new box is sent at most every PINCH_SUB_MS.
     if (now - this.lastSubAt < (this.controller.pinching ? PINCH_SUB_MS : 100)) return;
-    const { sub, key } = viewSubscription(this.controller.cam, this.canvas.clientWidth, this.canvas.clientHeight, this.geo.kmPerCell);
+    const cam = this.controller.cam;
+    const [vw, vh] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    // A finger on the map keeps the box in hand while it holds the view (ADR-1251): a gesture's first frames, and most
+    // of a pinch in, have no snapshot of the worker's to take in. After the lift the box is the view's again.
+    if (this.controller.touching && this.subscription && subscriptionHolds(this.subscription, cam, vw, vh, this.geo.kmPerCell, this.geo.wrapX ? this.geo.w : 0)) return;
+    const { sub, key } = viewSubscription(cam, vw, vh, this.geo.kmPerCell, this.touchScreen ? TOUCH_SUBSCRIPTION_PAD : SUBSCRIPTION_PAD);
     if (key === this.lastSub) return;
     this.lastSub = key;
     this.lastSubAt = now;
