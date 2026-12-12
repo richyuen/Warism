@@ -276,3 +276,9 @@
   main-thread ms of the glyphs beside each slow frame.
 - Tests: `nationLabelLayout.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run
   here; no browser and no phone.
+
+## 2026-12-12 · The director's switch is brass while on, as God Mode (ADR-1259)
+
+- The user asked to see the director as a toggle when it is on, yellow like God Mode. The camera in the bar now takes
+  God Mode's brass plate while the director is on, so a Watch or Random chaos start shows it lit.
+- Tests: none new (CSS alone). Typecheck, lint and the build run here; no browser.

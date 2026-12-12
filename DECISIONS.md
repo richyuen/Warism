@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1259 · 2026-12-12 · proposed (the user's request) · The director's switch is brass while on, as God Mode
+
+- **Context.** The director's switch (ROADMAP R142) is a camera drawn in the bar, on at the start of Watch and Random
+  chaos (R278), but it looked the same on as off: only `aria-pressed` told them apart. The user asked to see it as a
+  toggle when it is on, yellow like God Mode.
+- **Decision.** `.bar-director.active` takes the God Mode toggle's lit look: the brass plate and dark ink (the camera
+  is drawn in `currentColor`), with the phone's older lit rule beside it. No word is added: the bars' cover at
+  1600 x 900 stays as it was (ADR-1086, ADR-1122).
+- **Consequences.** A game that starts with the director on shows the camera lit at once; a wheel, press or camera key
+  that takes the camera back turns it plain.
+- Tests: none new (a look alone; `starts.spec.ts` and `director1938.spec.ts` already hold `aria-pressed`, which the
+  class follows). Typecheck, lint and the build run here; no browser.
+
 ## ADR-1258 · 2026-12-12 · proposed (the user's choice and numbers) · A phone makes 3 new name glyphs a frame, and the slow frames show their main-thread ms
 
 - **Context.** The user's `?perf=1` on an iPhone after ADR-1257, at T0 near Peiping: the four slow frames kept (72,

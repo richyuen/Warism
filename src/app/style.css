@@ -997,8 +997,9 @@ textarea,
   color: #fff3c4;
   font-weight: 700;
 }
-/* The phone's Diplomacy toggle (PLAN 7.175d), lit while on. */
+/* The phone's Diplomacy toggle (PLAN 7.175d), lit while on; the director's switch too (ADR-1259). */
 .bar-diplomacy.active,
+.bar-director.active,
 .bar-god.active {
   background: rgba(233, 196, 106, 0.35);
   color: #fff3c4;
@@ -2692,9 +2693,10 @@ body {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
-/* The chosen one is brass: a tab, the God Mode toggle, the touch screen's way out. */
+/* The chosen one is brass: a tab, the God Mode toggle, the director's switch while on (ADR-1259), the touch screen's way out. */
 .panel-tabs .tab.active,
 .bar-god.active,
+.bar-director.active,
 .bar-cancel,
 .start-btn {
   color: #2e2100;
