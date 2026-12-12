@@ -259,3 +259,12 @@
   the glyphs and balls made, the snapshots and a pinch's lift before each.
 - Tests: `ball2dCache.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no
   browser and no phone.
+
+## 2026-12-12 · Name glyphs made ahead in the frames the view does not draw (ADR-1257)
+
+- The user's `?perf=1` on an iPhone: zooming pretty good, and each slow frame left followed 7 to 22 name glyphs made.
+  The user chose to have them made ahead: a frame the view does not draw makes a glyph of the names last drawn at the
+  sizes a step and two up and down the ladder, while the atlas is under 70 % full. In Node at a DPR of 2, frames of 7
+  or more glyphs in a zoom with 2 s still between its levels: over Asia 12 to 0, at far zoom over Europe 48 to 21.
+- Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and
+  no phone.
