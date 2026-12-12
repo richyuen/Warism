@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1258 · 2026-12-12 · proposed (the user's choice and numbers) · A phone makes 3 new name glyphs a frame, and the slow frames show their main-thread ms
+
+- **Context.** The user's `?perf=1` on an iPhone after ADR-1257, at T0 near Peiping: the four slow frames kept (72,
+  105, 152 and 209 ms) each followed 8 to 24 name glyphs made (with 2 counter balls, a snapshot or a pinch's lift
+  beside some). In the window of the 209 ms frame the city layer, which draws the glyphs into the atlas, took 2 ms at
+  most: the frame's code is quick, and the phone draws the glyphs after it, some 7 to 9 ms each. Making them ahead
+  (ADR-1257) does not reach the sizes asked for after a pinch's lift or the names coming into view. Offered to make
+  fewer a frame on a phone and to time them, the user chose it.
+- **Decision.** (1) On a touch screen a frame makes `PHONE_GLYPHS_A_FRAME` (3) new glyphs, not 8; past them a glyph of
+  another size stands in as before (ADR-1255). A glyph with nothing to stand in is still made at once. (2) The atlas
+  keeps the main-thread ms spent making glyphs, and a slow frame's notes give them as `glyph ms`, to a tenth.
+- **Consequences.** A step of a zoom costs a phone some 25 ms of glyphs a frame for a few more frames, not one frame
+  of 70 to 100, and a name's letters stay soft (a stand-in scaled) a few frames longer. `glyph ms` beside a long gap
+  tells the main thread's part from the phone's: small, and the next step is in how the atlas is drawn (its clip and
+  stroke, or the GPU sending it again), not in the code.
+- Tests: `nationLabelLayout.test.ts` (3 a frame with `perFrame`, the ms kept); `perfMeter.test.ts` (a time noted shows
+  its number). Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
 ## ADR-1257 · 2026-12-12 · proposed (the user's choice and numbers) · Name glyphs made ahead in the frames the view does not draw
 
 - **Context.** The user's `?perf=1` on an iPhone after ADR-1256, at T0 over Tibet and China: zooming is pretty good;

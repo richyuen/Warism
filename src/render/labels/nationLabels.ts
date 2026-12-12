@@ -301,6 +301,12 @@ export interface Sprite {
  * some 40 glyphs of up to 64 px in one frame, stroked and filled as text: a frame of a few hundred ms on a phone.
  */
 export const GLYPHS_A_FRAME = 8;
+/**
+ * New glyphs made in a frame on a touch screen (ADR-1258). The user's iPhone after ADR-1257: slow frames of 72 to 209
+ * ms each followed 8 to 24 glyphs made, while the frame's code drawing them took 2 ms at most: the phone draws them
+ * after the frame's code, some 7 to 9 ms a glyph. A frame of 3 is some 25 ms.
+ */
+export const PHONE_GLYPHS_A_FRAME = 3;
 
 /**
  * Glyphs made ahead in a frame the view does not draw (ADR-1257): the letters of the names last drawn at the ladder's
@@ -331,6 +337,10 @@ export class GlyphSprites {
   private readonly sizes = new Map<string, Sprite[]>();
   /** Glyphs made since `frame`. */
   private madeNow = 0;
+  /** The glyphs a frame may make (`PHONE_GLYPHS_A_FRAME` on a touch screen). */
+  perFrame = GLYPHS_A_FRAME;
+  /** Main-thread ms spent drawing glyphs into the atlas, all told (the timings on screen, ADR-1258). */
+  ms = 0;
   private atlas: SpriteCanvas | null | undefined;
   private shelfX = 0;
   private shelfY = 0;
@@ -346,7 +356,10 @@ export class GlyphSprites {
   private wishFor: string | null = null;
   private wishAt = 0;
 
-  constructor(private readonly make: (w: number, h: number) => SpriteCanvas | null = defaultSpriteCanvas) {}
+  constructor(
+    private readonly make: (w: number, h: number) => SpriteCanvas | null = defaultSpriteCanvas,
+    private readonly clock: () => number = () => (typeof performance === 'undefined' ? 0 : performance.now()),
+  ) {}
 
   get size(): number {
     return this.sprites.size;
@@ -357,7 +370,7 @@ export class GlyphSprites {
     return this.atlas?.canvas ?? null;
   }
 
-  /** A frame begins: GLYPHS_A_FRAME glyphs may be made in it. */
+  /** A frame begins: `perFrame` glyphs may be made in it. */
   frame(): void {
     this.madeNow = 0;
   }
@@ -372,12 +385,14 @@ export class GlyphSprites {
     const had = this.sprites.get(key);
     if (had) return had;
     const kin = `${ch}|${ink.fill}|${ink.edge}|${scale}|${font}`;
-    if (this.madeNow >= GLYPHS_A_FRAME) {
+    if (this.madeNow >= this.perFrame) {
       let near: Sprite | undefined;
       for (const sp of this.sizes.get(kin) ?? []) if (!near || Math.abs(Math.log(sp.size / size)) < Math.abs(Math.log(near.size / size))) near = sp;
       if (near) return near;
     }
+    const t0 = this.clock();
     const sp = this.draw(ch, size, font, ink, scale, true);
+    this.ms += this.clock() - t0;
     if (sp) {
       this.made++;
       this.madeNow++;
