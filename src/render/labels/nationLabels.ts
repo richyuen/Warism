@@ -213,14 +213,14 @@ export function fadeNationLabels(bank: SwitchBank<number>, now: number, layout: 
 }
 
 /**
- * Steps of the font sizes the names are drawn at: 4 an octave, 19 % apart (8 until ADR-1254). Each step a zoom passes
+ * Steps of the font sizes the names are drawn at: 4 an octave, 19 % apart (8 until ADR-1255). Each step a zoom passes
  * makes every letter of every name in view anew, in each nation's ink: at far zoom on a phone some 40 letters of up to
  * 64 px at each step, 8 an octave.
  */
 const LADDER_STEPS = 4;
 
 /**
- * The size of the ladder at or above `px` (ADR-1254; the nearest until then), in hundredths of a px (as the font is
+ * The size of the ladder at or above `px` (ADR-1255; the nearest until then), in hundredths of a px (as the font is
  * written): a glyph is drawn from a bitmap as large or larger, so it is only ever scaled down, by 19 % at most, and
  * stays sharp.
  */
@@ -291,7 +291,7 @@ export interface Sprite {
 }
 
 /**
- * New glyphs made in a frame (ADR-1254); past them, a glyph already made at another size stands in for one not made
+ * New glyphs made in a frame (ADR-1255); past them, a glyph already made at another size stands in for one not made
  * yet, scaled to the size asked for, and the frames after make the rest. A zoom's change of step at far zoom asked for
  * some 40 glyphs of up to 64 px in one frame, stroked and filled as text: a frame of a few hundred ms on a phone.
  */
@@ -312,7 +312,7 @@ export const ATLAS_PX = 2048;
  */
 export class GlyphSprites {
   private readonly sprites = new Map<string, Sprite>();
-  /** The sprites of each glyph, ink, scale and font, at whatever sizes they were made (stand-ins, ADR-1254). */
+  /** The sprites of each glyph, ink, scale and font, at whatever sizes they were made (stand-ins, ADR-1255). */
   private readonly sizes = new Map<string, Sprite[]>();
   /** Glyphs made since `frame`. */
   private madeNow = 0;
@@ -363,7 +363,7 @@ export class GlyphSprites {
     g.font = `${NAME_WEIGHT} ${size}px ${font}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    // The glyph's own box (ADR-1254), its edge and a px round it: until then a capital's box was taken for every
+    // The glyph's own box (ADR-1255), its edge and a px round it: until then a capital's box was taken for every
     // letter, 1.3 em by 1.5, and at far zoom a 2048 px atlas held some 90 glyphs of 64 px, fewer than a view asks for
     // across a few steps of a zoom; it started again every two or three of them, and made all the letters anew.
     const m = typeof g.measureText === 'function' ? g.measureText(ch) : undefined;

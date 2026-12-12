@@ -250,3 +250,12 @@
   214 and 324 glyphs made, no restart (779 and 1,202, 3 and 6 restarts before).
 - Tests: `nationLabelLayout.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no
   phone.
+
+## 2026-12-12 · Counters on whole device pixels on a phone; slow frames listed with their cause (ADR-1256)
+
+- The user: zooming on an iPhone is much better, a little stutter now and then. A counter's ball was a canvas for each
+  quarter pixel it stood off the device pixel, up to 16 a flag, made anew as the map moved; at a device scale of 2 or
+  more it is now copied onto the whole pixel, one a flag. `?perf=1` lists the last four frames slower than 60 ms with
+  the glyphs and balls made, the snapshots and a pinch's lift before each.
+- Tests: `ball2dCache.test.ts`, `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no
+  browser and no phone.

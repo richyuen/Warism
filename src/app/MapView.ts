@@ -364,6 +364,23 @@ export class MapView {
   private readonly perfBox: HTMLElement | null = null;
   /** The sweep (`?perf=sweep`, ADR-1253): a part of the frame left undrawn at a time while the map moves. */
   private readonly perfSweep: PerfSweep | null = null;
+  /** What the timings had seen made, and whether a pinch was on, at the frame before (the slow frames' notes, ADR-1256). */
+  private perfSeen = { glyphs: 0, balls: 0, pinching: false };
+  /**
+   * What this frame made (name glyphs, counter balls) and whether the fingers just lifted, toward the next frame's gap
+   * (ADR-1256): a frame's canvases are drawn on the phone after its code, so a slow gap is the work of the frame before.
+   */
+  private notePerf(pinching: boolean): void {
+    const perf = this.perf!;
+    const seen = this.perfSeen;
+    const glyphs = this.glyphSprites.made;
+    const balls = this.counters.ballsMade + this.quietCounters.ballsMade;
+    perf.note('glyphs', glyphs - seen.glyphs);
+    perf.note('balls', balls - seen.balls);
+    if (seen.pinching && !pinching) perf.note('lift');
+    this.perfSeen = { glyphs, balls, pinching };
+  }
+
   /** Whether the sweep's step leaves `part` undrawn. */
   private perfSkips(part: PerfSkip): boolean {
     return this.perfSweep?.skips(part) ?? false;
@@ -408,6 +425,7 @@ export class MapView {
     sim.onSnapshotReceived((s) => {
       if (!this.perf) return this.apply(s);
       this.perf.count('snap');
+      this.perf.note('snap');
       this.perf.time('snap', () => this.apply(s));
     });
     sim.onLoad(() => this.worldLoaded());
@@ -3834,8 +3852,9 @@ export class MapView {
     this.drawOwed = false;
     this.lastDrawAt = now;
     this.draw(now);
-    if (this.perf?.frame(now, `T${tierOf(this.metresPerPx)} ${Math.round(this.metresPerPx)} m/px${this.controller.touching ? ' touch' : ''}`) && this.perfBox && !this.perfSweep) this.perfBox.textContent = this.perf.text;
+    if (this.perf?.frame(now, `T${tierOf(this.metresPerPx)} ${Math.round(this.metresPerPx)} m/px${this.controller.touching ? ' touch' : ''}`) && this.perfBox && !this.perfSweep) this.perfBox.textContent = this.perf.shown;
     if (this.perfSweep?.frame(now, camMoved) && this.perfBox) this.perfBox.textContent = this.perfSweep.text;
+    if (this.perf) this.notePerf(pinching);
     this.dirty = false;
     this.lastCam = { ...c };
     // A tag hovered under a mouse that has not moved (R81i): a zoom, a pan or a snapshot changes what is under it. Read
