@@ -58,6 +58,7 @@ export function App({
   seed,
   nameOf,
   onMenu,
+  onRestart,
   onLoaded,
 }: {
   hud: Hud;
@@ -70,6 +71,8 @@ export function App({
   nameOf: (id: number) => string | null;
   /** Leaves the game for the title screen (PLAN 1.43). */
   onMenu: () => void;
+  /** Starts this game again from its start, with the nation that ended taken (ADR-1263). */
+  onRestart: (nation: number) => void;
   /** A scenario file was loaded into the running game (its world has its own seed). */
   onLoaded: () => void;
 }) {
@@ -312,6 +315,9 @@ export function App({
             hud.onGoToNation(id);
             if (!hud.paused.peek()) hud.togglePause();
           }}
+          // The user's request of 12 December 2026 (ADR-1263): this game again from its start as the same nation, or the title.
+          onRestart={() => onRestart(hud.ended.value?.nation ?? 0)}
+          onMenu={onMenu}
         />
       ) : null}
       {stats ? <WarBanners wars={stats.wars} byId={byId} onSelect={(id) => hud.onSelectNation(id)} onWar={(war, nation) => hud.toWar(war, nation)} phone={phone} player={player?.nation.value ?? 0} tick={stats.tick} world={stats.world} peace={stats.peace} /> : null}
