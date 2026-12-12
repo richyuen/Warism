@@ -103,6 +103,9 @@ export const SWEEP_STEPS: readonly { label: string; skip: readonly PerfSkip[] }[
   { label: 'no units', skip: ['units'] },
   { label: 'no cities', skip: ['cities'] },
   { label: 'nothing', skip: ['map', 'names', 'units', 'cities'] },
+  // All drawn once more (ADR-1254): the first step is the first two seconds of panning after the page opened, and on
+  // the user's phone it alone was slow, whichever part the steps after it left out.
+  { label: 'all again', skip: [] },
 ];
 export const SWEEP_STEP_MS = 2000;
 

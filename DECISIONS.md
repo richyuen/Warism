@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1254 · 2026-12-12 · proposed (the user's numbers) · The sweep draws everything once more at its end
+
+- **Context** (the user's `?perf=sweep` on an iPhone at T0, paused, just after the page opened): all drawn 144.6 ms
+  between frames on the mean (628 at worst, 14 frames); no map 27.9 (514, 72); no names 16.9 (35, 119); no units 20.4
+  (217, 98); no cities 17.0 (35, 118); nothing 16.6 (19, 121). Leaving out any one part gave a frame every 17 to 28 ms,
+  so no one part is the cost; only the first step was slow, and its two seconds were the first panning after the page
+  opened. The sweep cannot tell that start from the whole frame.
+- **Decision.** A seventh step, `all again`, draws everything for two more seconds at the end.
+- **Consequences.** If `all again` is fast, the slow frames at far zoom are the first seconds of panning after the page
+  opens (or after something else that starts work, to be found next), not the drawing of a frame; if it is as slow as
+  the first step, it is the whole frame together. Without the parameter nothing changes.
+- Tests: `perfMeter.test.ts`. Typecheck, lint, the related unit tests and the build run here; no browser and no phone.
+
 ## ADR-1253 · 2026-12-12 · proposed (the user's numbers) · The timings' sweep: a part of the frame left undrawn at a time
 
 - **Context** (the user's `?perf=1` on an iPhone at T0, 2,343 m/px, paused): the frames came 101 ms apart on the mean,
