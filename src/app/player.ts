@@ -20,7 +20,9 @@
  * A right-click on another nation's ground opens its menu (`menu`): declare war on it, or offer
  * peace in the war with it, and propose an alliance; the same commands as the Actions tab's. The
  * menu closes with its action, a press on the map, Escape, or a change of the nation played. What
- * the sim refuses of its action in the next seconds is told where the menu was (`menuNotice`).
+ * the sim refuses of its action in the next seconds is told where the menu was (`menuNotice`). On a
+ * touch screen a tap on another nation's ground that gives no order opens it too, in the panel's place
+ * (`tapMenu`, ADR-1264), with "Country details" first for the panel.
  *
  * With God Mode on, a template of any domain can be armed for placing (`placing`) from God's tab
  * of a nation's panel, played or not (`placeFor`, PLAN 7.176b): each map click then puts one of
@@ -32,6 +34,15 @@ import type { Command } from '../shared/commands';
 import type { Hud } from './hud';
 import type { MapView } from './MapView';
 
+/**
+ * Whether a tap that gives no order and picks no formation opens the menu of `nation`, the nation of its ground, in its
+ * panel's place (ADR-1264): on a touch screen (`drawsAsPhone`, an iPad with a trackpad too), with `played` played, on
+ * another nation's ground; not with God Mode on, nor on the time-lapse.
+ */
+export function tapOpensMenu(nation: number, played: number, touch: boolean, god: boolean, timeLapse: boolean): boolean {
+  return touch && !god && !timeLapse && played !== 0 && nation !== 0 && nation !== played;
+}
+
 /** What a wing can be ordered to do at a place (PLAN 5.8v1): a mission, or a rebase there. */
 export type WingOrder = 'patrol' | 'strike' | 'supply' | 'rebase';
 
@@ -42,6 +53,8 @@ export interface NationMenu {
   y: number;
   /** Opened by a nation chip of the Overview (PLAN 7.175f): it has "Go to country" first. */
   chip?: boolean;
+  /** Opened by a touch screen's tap in the panel's place (ADR-1264): it has "Country details" first, the panel. */
+  details?: boolean;
 }
 
 /** How long after a menu's action a refusal is taken for its (ms): the sim answers a `now` command at once. */
@@ -143,6 +156,19 @@ export class PlayerControl {
   openMenu(nation: number, x: number, y: number): void {
     this.menuNotice.value = null;
     this.menu.value = nation !== 0 ? { nation, x, y } : null;
+  }
+
+  /**
+   * A touch screen's tap on the map (ADR-1264, the user's request): with a nation played, a tap on another nation's ground
+   * that gives no order opens its menu, not its panel; "Country details" in it opens the panel. Not with God Mode on, whose
+   * tools act on the panel's nation, nor on the time-lapse, nor on the sea or the played nation's own ground. True when
+   * the menu opened.
+   */
+  tapMenu(nation: number, x: number, y: number, touch: boolean, god: boolean, timeLapse: boolean): boolean {
+    if (!tapOpensMenu(nation, this.nation.value, touch, god, timeLapse)) return false;
+    this.menuNotice.value = null;
+    this.menu.value = { nation, x, y, details: true };
+    return true;
   }
 
   /** Opens the menu of `nation` from a chip of the Overview (PLAN 7.175f) at page point (x, y): always, "Go to country" first. */

@@ -620,6 +620,14 @@ export function App({
                       }
                     : null
                 }
+                onDetails={
+                  m.details
+                    ? () => {
+                        player.closeMenu();
+                        hud.onSelectNation(m.nation);
+                      }
+                    : null
+                }
               />
             );
           })()

@@ -314,6 +314,9 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     view.onContextClick = (nation, _sx, _sy, cx, cy) => p.openMenu(nation, cx, cy);
     // The phone's Diplomacy toggle (PLAN 7.175d): its tap is the menu's, as a right-click.
     view.menuTap = () => p.takeDiplomacy();
+    // And with a nation played, a touch screen's tap on another nation's ground opens its menu, not its panel (ADR-1264);
+    // a touch screen as the drawing has it (ADR-1262: an iPad with a trackpad too).
+    view.tapMenu = (nation, cx, cy) => p.tapMenu(nation, cx, cy, view.touchScreen, hud.godMode.peek(), hud.timeLapse.peek() !== null);
     // A selection box (Shift-drag; Ctrl+Shift-drag takes out; a long press's drag on a touch screen).
     view.onBoxSelect = (ids, remove) => p.boxSelect(ids, remove);
     // God Mode's placing is God Mode's: it goes with it, and with a God tool armed.

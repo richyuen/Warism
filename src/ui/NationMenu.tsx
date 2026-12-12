@@ -50,6 +50,8 @@ export interface NationMenuProps {
   god: GodItems | null;
   /** "Go to country", first (PLAN 7.175f: the menu of an Overview chip): selects it and goes there. */
   onGoTo?: (() => void) | null;
+  /** "Country details", first (ADR-1264: the menu a touch screen's tap opens in the panel's place): selects it, its panel. */
+  onDetails?: (() => void) | null;
   /** The played nation's order to its land front with this enemy (ROADMAP R285; the Actions tab's Fronts, R282): the order now,
    *  why the buttons are greyed ('' when they are not), and the giving of one. */
   front?: { stance: FrontStance; why: string; onOrder: (stance: FrontStance) => void } | null;
@@ -82,7 +84,7 @@ function placed(x: number, y: number, w: number, h: number): { left: string; top
  * war with it) and propose an alliance, the Actions tab's commands for that nation; with God Mode
  * on, God's diplomacy too (PLAN 7.175e).
  */
-export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, god, onGoTo, control, front }: NationMenuProps) {
+export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, god, onGoTo, onDetails, control, front }: NationMenuProps) {
   const btn = (id: string, label: string, onClick: () => void, opts: { disabled?: boolean; title?: string | undefined; active?: boolean; force?: boolean } = {}) => (
     <button type="button" class={opts.active ? 'god-btn active' : 'god-btn'} role="menuitem" data-testid={id} data-force={opts.force === undefined ? undefined : opts.force ? 1 : 0} disabled={opts.disabled} title={opts.title} onClick={onClick}>
       {label}
@@ -90,6 +92,7 @@ export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, 
   );
   const items = [
     onGoTo ? btn('nation-menu-goto', t('menu.goTo'), onGoTo) : null,
+    onDetails ? btn('nation-menu-details', t('menu.details'), onDetails) : null,
     // Not on a partner in a war (PLAN 7.189, R25-B1): greyed, with the sim's reason.
     war === null && onWar ? btn('nation-menu-war', t(standing?.bond ? 'act.forceWar' : 'god.war'), onWar, { force: standing?.bond ?? false, disabled: standing?.kind === 'beside', title: standing?.kind === 'beside' ? t('refusal.beside') : undefined }) : null,
     war !== null && player ? btn('nation-menu-peace', t('act.offerPeace'), () => player.onPeace(war), { disabled: player.peace ? !player.peace.accepted : false, title: player.peace ? peaceWhy(player.peace) || undefined : undefined }) : null,
