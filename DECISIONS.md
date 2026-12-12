@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1262 · 2026-12-12 · proposed (the user's choice) · An iPad draws as a phone with a trackpad or a mouse attached
+
+- **Context.** The phone's measures (ADR-1152's 2 px GPU canvas and the frame not kept, ADR-1243's 30 a second, ADR-1251's
+  wider box under a finger, ADR-1258's 3 glyphs a frame) were taken where `(hover: none) and (pointer: coarse)` matched.
+  An iPad with a Magic Keyboard's trackpad or a mouse matches neither (its main pointer is fine and hovers), so it drew
+  as a desk. Asked, the user said: "iPad performance is basically same as iPhone, so let's make that change."
+- **Decision.** `drawsAsPhone()` (`src/ui/usePhone.ts`): the touch query, or `isIPad()` (R299b: iPadOS Safari's
+  "Macintosh" with touch points). `MapView.touchScreen` is it. The music's phone voicing (R298, `sound.ts`) is a speaker's
+  matter and stays on the touch query.
+- **Consequences.** A Mac and a Windows laptop with a touch screen and a trackpad still draw as a desk.
+- Tests: `isIPad.test.ts` (`drawsAsPhone`). Typecheck, lint, the related unit tests and the build run here; no browser and
+  no iPad.
+
 ## ADR-1261 · 2026-12-12 · proposed (the user's choice) · Heroes on their own places, whatever is there
 
 - **Context.** With ADR-1260 open the user asked: "Why do the heroes have to move at all?" A hero's marker at T1 stepped

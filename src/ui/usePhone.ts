@@ -30,6 +30,21 @@ export function isIPad(nav: { userAgent: string; maxTouchPoints?: number } | und
   return /iPad/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1);
 }
 
+/** A touch screen with no mouse or trackpad attached: hover none, its main pointer a finger (ADR-1152). */
+export const TOUCH_GPU_QUERY = '(hover: none) and (pointer: coarse)';
+
+/**
+ * Whether the device draws as a phone (ADR-1152, ADR-1243, ADR-1262): a touch screen with nothing attached, or an iPad
+ * with a trackpad or a mouse attached (the user's: "iPad performance is basically same as iPhone"). Its GPU is a
+ * tablet's either way; the trackpad only makes the main pointer fine.
+ */
+export function drawsAsPhone(
+  matches: (query: string) => boolean = (q) => typeof matchMedia === 'function' && matchMedia(q).matches,
+  nav: { userAgent: string; maxTouchPoints?: number } | undefined = typeof navigator === 'undefined' ? undefined : navigator,
+): boolean {
+  return matches(TOUCH_GPU_QUERY) || isIPad(nav);
+}
+
 /** Whether the Diplomacy toggle is wanted beside a phone's size: a touch screen or an iPad, kept as it changes. */
 export function useTouch(): boolean {
   const coarse = useMedia(TOUCH_QUERY);

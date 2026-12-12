@@ -79,6 +79,7 @@ import type { MapLayers, SimClient } from './simClient';
 import { setSizeScale, sizeScale } from '../render/sizeScale';
 import { loadMapFonts, MAP_FONT, NAME_WEIGHT } from '../render/labels/fonts';
 import type { MapHover } from '../ui/mapHover';
+import { drawsAsPhone } from '../ui/usePhone';
 
 /**
  * A tool that paints on a primary-button drag (PLAN 1.44). Positions are world cells, fractional,
@@ -404,7 +405,7 @@ export class MapView {
     // A touch screen's GPU is a phone's or a tablet's (ADR-1152): iOS takes the context away under memory pressure
     // (ADR-1151). Its map is drawn at most at PHONE_GL_DPR, and the frame drawn is not kept once shown (the screenshot
     // draws in its own task, `captureMap`). Elsewhere it is kept: tests read the map's pixels after a frame.
-    this.touchScreen = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+    this.touchScreen = drawsAsPhone(); // an iPad with a trackpad too (ADR-1262)
     // A phone draws a new glyph some 7 to 9 ms after the frame's code (ADR-1258): 3 a frame, not 8.
     if (this.touchScreen) this.glyphSprites.perFrame = PHONE_GLYPHS_A_FRAME;
     // The timings on screen, asked for by the page's address (`?perf=1`, ADR-1252).
