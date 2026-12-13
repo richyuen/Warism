@@ -486,3 +486,13 @@ looked at (22 in the page). Frame 16 ms the median on forest, city and valley al
 Not looked at: night on the new fields; a battle played by hand on any of the three; the pass's frame time.
 Left: desert, tundra, ice, marsh, a coast, no town, the town's size, who attacks from where; planes with anti-air
 (the user's note) when the game's forces come; the city's draw calls (2,500); fog and snow's lean to a holder.
+
+**The diorama: guns laid by what their side sees, auto-battle by the ball (ADR-1273).** Fog and snow favoured a
+town's holder because only its guns could bear: sight capped every range, and the attack's guns stayed back. A gun now
+reaches its whole range at what any of its side sees. A town held, 12 a kind, fog and snow: valley 6-6 and 5-7 (it was
+6-0 and 5-1 of six), ridge 5-7 and 4-8, forest 7-5 and 8-4, pass 4-8 and 3-9, city 7-5 and 9-3; clear untouched.
+The AI orders each of the player's balls until the player orders it (`own`); "Auto" (U) hands the picked back.
+62 tests. In the page: three tanks ordered under auto-battle stayed put while the rest went on, and rejoined when
+handed back by the button.
+Not looked at: night's figures; the bar with its new button at a phone's width.
+Left: a mark on a ball that is in the player's hand; the AI that sits on strong ground out of sight.

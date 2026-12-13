@@ -11,6 +11,7 @@ import { nationName, TEXT, unitName } from './strings';
 export interface HudHandlers {
   select(what: 'all' | BallModel): void;
   hold(): void;
+  release(): void;
   pause(): void;
   speed(x: number): void;
   auto(on: boolean): void;
@@ -57,6 +58,8 @@ export interface HudState {
   auto: boolean;
   /** The player's hand gives no orders now; a pursuit of the player's is on. */
   idle: boolean;
+  /** How many of the picked balls the player has taken from the AI. */
+  inHand: number;
   pursuit: boolean;
   sides: readonly [HudSide, HudSide];
   selected: number;
@@ -116,6 +119,7 @@ export class Hud {
   private readonly letGoButton: HTMLButtonElement;
   private readonly callOff: HTMLButtonElement;
   private readonly concede: HTMLButtonElement;
+  private readonly release: HTMLButtonElement;
   private readonly count: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly banner: HTMLElement;
@@ -167,16 +171,19 @@ export class Hud {
 
     const bottom = make('div', 'bottom', root);
     const orders = make('div', 'panel orders', bottom);
-    const order = (label: string, key: string, run: () => void): void => {
+    const order = (label: string, key: string, run: () => void): HTMLButtonElement => {
       const b = make('button', '', orders);
       make('span', '', b, label);
       make('kbd', '', b, key);
       b.addEventListener('click', run);
       this.orders.push(b);
+      return b;
     };
     order(TEXT.all, TEXT.ctrlA, () => handlers.select('all'));
     for (const k of KINDS) order(unitName(k.unit), k.key, () => handlers.select(k.model));
     order(TEXT.hold, 'H', () => handlers.hold());
+    this.release = order(TEXT.release, 'U', () => handlers.release());
+    this.release.title = TEXT.releaseTitle;
     this.reserve = make('button', 'reserve', orders);
     this.reserveLabel = make('span', '', this.reserve);
     make('kbd', '', this.reserve, 'T');
@@ -328,6 +335,9 @@ export class Hud {
     this.autoBox.checked = s.auto;
     const idle = s.idle;
     for (const b of this.orders) b.disabled = idle;
+    // Back to the AI: where it gives orders, and one of the picked is in the player's hand.
+    this.release.classList.toggle('hidden', !s.auto);
+    this.release.disabled = idle || s.inHand === 0;
     this.reserve.disabled = idle || s.pursuit || !s.reserve || s.reserve.seconds > 0;
     this.callOff.classList.toggle('hidden', !s.pursuit);
     this.end.classList.toggle('hidden', s.over === null);

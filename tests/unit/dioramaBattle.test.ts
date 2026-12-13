@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
 import {
-  addElement, callReserve, canPursue, canReserve, concede, endPursuit, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, stepBattle, takeEvents, volley,
+  addElement, aiAlone, callReserve, canPursue, canReserve, concede, endPursuit, handBack, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, spotted, takeOver, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
 } from '../../src/app/diorama/battle';
 import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, routeTo, type Land } from '../../src/app/diorama/land';
@@ -595,7 +595,8 @@ describe('the diorama: weather, a pursuit, a line drawn (ADR-1270)', () => {
       expect(reachOf(b, gun)).toBe(Math.min(gun.range, sight));
       // A rifle sees as far as it fires in any weather.
       expect(reachOf(b, rifle)).toBe(rifle.range);
-      for (const e of living(b)) for (const t of living(b)) expect(reachAt(b, e, t)).toBeLessThanOrEqual(sight);
+      // As they form up no one sees the other side: no one reaches it past what is seen (a gun does at what its side sees, ADR-1273).
+      for (const e of living(b)) for (const t of living(b)) if (t.side !== e.side) expect(reachAt(b, e, t)).toBeLessThanOrEqual(sight);
     }
     expect(WEATHER.fog.sight).toBeLessThan(gun.range);
     expect(WEATHER.snow.sight).toBeLessThan(gun.range);
@@ -820,7 +821,8 @@ describe('the diorama: what the AI does with a side spread out (ADR-1271)', () =
     expect(reachOf(night, rifle)).toBe(Math.min(rifle.range, NIGHT_SIGHT));
     expect(reachOf(fog, gun)).toBe(Math.min(NIGHT_SIGHT, WEATHER.fog.sight));
     const e = night.elements.find((x) => x.rule.gun)!;
-    expect(reachAt(night, e, { x: e.x + 3, y: e.y })).toBeLessThanOrEqual(NIGHT_SIGHT);
+    // At what none of its side sees (the enemy, across the field); at what one does, as far as it carries (ADR-1273).
+    for (const t of living(night, 1)) expect(reachAt(night, e, t)).toBeLessThanOrEqual(NIGHT_SIGHT);
     expect(isNight(22)).toBe(true);
     expect(isNight(3)).toBe(true);
     expect(isNight(5)).toBe(false);
@@ -986,5 +988,94 @@ describe('the diorama: the country a battle\'s place makes (ADR-1272)', () => {
         expect(wayKinds(land, unit, land.town.x, land.town.y), `seed ${seed}: ${unit} to the town`).not.toBeNull();
       }
     }
+  });
+});
+
+describe('the diorama: guns laid by what is seen, and auto-battle by the ball (ADR-1273)', () => {
+  it('in fog a gun reaches its whole range at what one of its side sees, and no farther than sight at what none does; no other arm past sight', () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3, { weather: 'fog' });
+    const sight = WEATHER.fog.sight;
+    const gun = living(b, 0).find((e) => e.rule.gun)!;
+    const tank = living(b, 0).find((e) => e.rule.arm === 'armour')!;
+    const scout = living(b, 0).find((e) => e.rule.arm === 'infantry')!;
+    const foe = living(b, 1)[0]!;
+    expect(gun.rule.range).toBeGreaterThan(sight);
+    // The enemy out of everyone's sight, 6 from the gun and the tank.
+    foe.x = gun.x + 6;
+    foe.y = gun.y;
+    tank.x = gun.x;
+    tank.y = gun.y + 1;
+    for (const e of living(b, 0)) if (e !== gun && e !== tank) e.x = gun.x - 8;
+    expect(spotted(b, 0, foe)).toBe(false);
+    expect(reachAt(b, gun, foe)).toBe(sight);
+    // A rifle comes up to within sight of it: the gun bears, the tank still does not.
+    scout.x = foe.x - 2;
+    scout.y = foe.y;
+    expect(spotted(b, 0, foe)).toBe(true);
+    expect(reachAt(b, gun, foe)).toBeGreaterThanOrEqual(gun.rule.range);
+    expect(reachAt(b, gun, foe)).toBeGreaterThanOrEqual(6);
+    for (const e of living(b, 0)) if (!e.rule.gun) expect(reachAt(b, e, foe)).toBeLessThanOrEqual(sight);
+    // One knocked out sees nothing.
+    scout.out = true;
+    expect(reachAt(b, gun, foe)).toBe(sight);
+    // In clear weather all is seen.
+    expect(spotted(newBattle(land, TAGS, BATTLE_GROUP, 3), 0, foe)).toBe(true);
+  });
+
+  it('the AI leaves alone a ball the player has ordered, orders the rest, and takes it up again when it is handed back', () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    b.sides[0].ai = true;
+    expect(aiAlone(b, 0)).toBe(true);
+    const mine = living(b, 0);
+    const kept = mine[0]!;
+    expect(kept.own).toBe(false);
+    takeOver(b, [kept.id]);
+    orderHold(b, [kept.id]);
+    expect(aiAlone(b, 0)).toBe(false);
+    const at = { x: kept.x, y: kept.y };
+    const from = mine.map((e) => ({ x: e.x, y: e.y }));
+    fight(b, 12, [0, 1]);
+    expect(Math.hypot(kept.x - at.x, kept.y - at.y)).toBeLessThan(0.3);
+    expect(isMoving(kept)).toBe(false);
+    // The others have gone on with the side.
+    const moved = mine.filter((e, k) => e !== kept && Math.hypot(e.x - from[k]!.x, e.y - from[k]!.y) > 2).length;
+    expect(moved).toBeGreaterThan(mine.length / 2);
+    // A march of the player's is not taken from it by the AI's next thought.
+    orderMove(b, [kept.id], kept.x, kept.y + 6, true);
+    const goal = { ...kept.march! };
+    thinkSide(b, 0);
+    expect(kept.march).toEqual(goal);
+    // Handed back, it is the AI's again.
+    handBack(b, [kept.id]);
+    expect(aiAlone(b, 0)).toBe(true);
+    fight(b, 12, [0, 1]);
+    expect(Math.hypot(kept.x - at.x, kept.y - at.y)).toBeGreaterThan(2);
+    // With every ball in hand the AI gives no order at all.
+    const c = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    c.sides[0].ai = true;
+    takeOver(c, living(c, 0).map((e) => e.id));
+    thinkSide(c, 0);
+    expect(living(c, 0).some((e) => isMoving(e))).toBe(false);
+  });
+
+  it('an attack the player has a hand in is not given up for it by the AI\'s rule', () => {
+    const land = landOf('ridge');
+    const plan: Plan = { defender: 1, attack: ATTACK_GROUPS.ridge!, reserve: RESERVE_GROUP };
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3, plan);
+    b.sides[0].ai = true;
+    // Every ball of the attack held by the player where it formed up: no shot is ever fired.
+    takeOver(b, living(b, 0).map((e) => e.id));
+    orderHold(b, living(b, 0).map((e) => e.id));
+    b.lastFire = 0;
+    fight(b, STALL_HOURS + 20, [0, 1]);
+    expect(b.over).toBeNull();
+    // Handed back and still idle that long, the AI's attack is given up as before.
+    const c = newBattle(land, TAGS, BATTLE_GROUP, 3, plan);
+    c.sides[0].ai = true;
+    c.lastFire = 0;
+    fight(c, STALL_HOURS + 20, []);
+    expect(c.over?.winner).toBe(1);
   });
 });

@@ -59,6 +59,8 @@ export interface Element {
   heading: number;
   /** The way it is to face where it is bound (a line drawn for it, ADR-1271), or null: as it comes. */
   face: number | null;
+  /** The player has given it an order: its side's AI leaves it alone until it is handed back (ADR-1273). */
+  own: boolean;
   /** The enemy it fires at and the hours it keeps it; the one it was ordered to attack (-1: none). */
   target: number;
   keep: number;
@@ -248,7 +250,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
   const id = b.elements.length;
   const e: Element = {
     id, side, rule, units: rule.size, x: p.x, y: p.y, path: [], goal: null, chasing: false, march: null, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
-    heading: side === 0 ? 0 : Math.PI, face: null, target: -1, keep: 0, focus: -1,
+    heading: side === 0 ? 0 : Math.PI, face: null, own: false, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
     org: 1, out: false, fled: false,
@@ -285,15 +287,46 @@ export function callReserve(b: Battle, side: SideId): number {
   return n;
 }
 
-/** How far a unit's weapon reaches in the battle's weather: no farther than can be seen. */
+/** The player takes these in hand: the AI of their side gives them no more orders. */
+export function takeOver(b: Battle, ids: readonly number[]): void {
+  for (const id of ids) {
+    const e = b.elements[id];
+    if (e) e.own = true;
+  }
+}
+
+/** And hands them back: the AI orders them again from its next thought. */
+export function handBack(b: Battle, ids: readonly number[]): void {
+  for (const id of ids) {
+    const e = b.elements[id];
+    if (e) e.own = false;
+  }
+}
+
+/** Whether a side is the AI's alone: it runs it, and the player has none of it in hand. */
+export const aiAlone = (b: Battle, s: SideId): boolean => b.sides[s].ai && !b.elements.some((e) => e.side === s && e.own && !e.out && !e.fled);
+
 /** How far anyone sees to fire: the weather's, and the night's. */
 export const sightOf = (b: Battle): number => Math.min(WEATHER[b.weather].sight, b.night ? NIGHT_SIGHT : Infinity);
 export const reachOf = (b: Battle, rule: UnitRule): number => Math.min(rule.range, sightOf(b));
 
-/** How far `e` reaches at `t`: its weapon's reach, and farther from higher ground; no farther than the weather lets it see. */
+/** Whether any of `side` still on the field is near enough to `t` to see it in this weather. */
+export function spotted(b: Battle, side: SideId, t: Point): boolean {
+  const sight = sightOf(b);
+  if (sight === Infinity) return true;
+  for (const m of b.elements) if (m.side === side && !m.out && !m.fled && Math.hypot(m.x - t.x, m.y - t.y) <= sight) return true;
+  return false;
+}
+
+/**
+ * How far `e` reaches at `t`: its weapon's reach, and farther from higher ground; no farther than the weather lets it
+ * see. A gun is laid by what others see (ADR-1273): it reaches its whole range at what any of its side is in sight of.
+ */
 export function reachAt(b: Battle, e: Element, t: Point): number {
   const up = heightAt(b.land, e.x, e.y) - heightAt(b.land, t.x, t.y);
-  return Math.min(sightOf(b), e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH)));
+  const far = e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH));
+  const sight = sightOf(b);
+  return far <= sight || (e.rule.gun && spotted(b, e.side, t)) ? far : sight;
 }
 
 /** What fire from where `e` stands at where `t` stands is multiplied by: more from above, less from below. */
@@ -883,11 +916,11 @@ function hourEnd(b: Battle): void {
   const gone = ([0, 1] as const).map((s) => living(b, s).length === 0);
   // A town's holder does not fall back from it: it stands until it has no ball left or the town is lost (ADR-1270).
   // And an AI come for it gives it up where the fight has died away with neither able to end it (a player's attack is the player's to end).
-  const stalled = b.defender !== null && b.sides[b.defender === 0 ? 1 : 0].ai && b.lastFire >= 0 && b.hour - b.lastFire >= STALL_HOURS;
+  const stalled = b.defender !== null && aiAlone(b, b.defender === 0 ? 1 : 0) && b.lastFire >= 0 && b.hour - b.lastFire >= STALL_HOURS;
   // The day's end, between AIs: the attack that has not carried its town, or of two met the one that has lost the more.
   const late = b.hour >= LIMIT_HOURS;
   const share = (s: SideId): number => b.sides[s].men / Math.max(1, b.sides[s].menStart);
-  const spent = (s: SideId): boolean => late && b.sides[s].ai && (b.defender !== null || (b.sides[s === 0 ? 1 : 0].ai && share(s) <= share(s === 0 ? 1 : 0)));
+  const spent = (s: SideId): boolean => late && aiAlone(b, s) && (b.defender !== null || (aiAlone(b, s === 0 ? 1 : 0) && share(s) <= share(s === 0 ? 1 : 0)));
   const broke = b.sides.map((side, s) => b.conceded === s || (s === b.defender ? fell : side.org < RETREAT_ORG || stalled || spent(s as SideId)));
   if (!gone[0] && !gone[1] && !broke[0] && !broke[1]) return;
   // Both in one hour: the one with less org left goes, then the one with fewer men.

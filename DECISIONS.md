@@ -5,6 +5,49 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1273 · 2026-12-13 · accepted (the user's choice) · The diorama: guns laid by what their side sees, and auto-battle by the ball
+
+- **Context.** After ADR-1272 I asked whether to go on to more terrains or mend fog and snow's lean to a town's
+  holder first. The user: "Let's fix the fog and snow first. Also, let's change default to auto-battle for each unit
+  until player overrides that unit's orders."
+- **Decision.**
+  - *Why fog and snow favoured the holder.* On the river's valley, six town battles a weather, counting the men each
+    arm hit: in clear weather the attack's guns hit 5,114 and the holder's 5,198; in fog 621 and 3,641. Short sight
+    capped every weapon at 3 (fog) or 4.5 (snow), and only a gun carries farther than that: the holder's guns stand
+    in the town and the attack walks into them, the attack's had to come up almost into contact to bear, and the AI
+    keeps them back. The holder kept the town 6 of 6 in fog and 5 of 6 in snow, 3 of 6 in clear.
+  - *A gun is laid by what its side sees* (`spotted`, `reachAt`): it reaches its whole range at an enemy that any
+    of its side still on the field is within sight of, and no farther than sight at one that none is. No other arm
+    is changed (none carries past sight). The AI weighs a gun's places by the same rule. Night is short sight by the
+    same figure, so it is changed with them. Clear weather is untouched: everything is seen. The same six: fog 3 of
+    6, snow 4 of 6, clear 3 of 6, the attack's guns hitting 5,380 in fog.
+  - *Measured on all five* (a town held, 12 battles a kind, holder to attacker): the river's valley 6 to 6 in fog
+    and 5 to 7 in snow (it was 6 to 0 and 5 to 1 of six); the ridge 5 to 7 and 4 to 8; forest 7 to 5 and 8 to 4;
+    pass 4 to 8 and 3 to 9; city 7 to 5 and 9 to 3. One battle ended by the limit (the valley, fog), none given up
+    unfought. Not tuned further: the attack's sizes are those of clear weather, and 12 battles do not tell 4 to 8
+    from 6 to 6.
+  - *Auto-battle by the ball.* A ball has `own`: the player has ordered it. The AI of its side gives it no order,
+    does not end its move-attack, and leaves it out of a pursuit; the rest it orders as before. Any order of the
+    player's (a march, a line, an attack, hold) takes the balls it is given to; "Auto" on the bar (U) hands the
+    picked ones back. So with Auto-battle ticked, as it is at the start, the player may pick and order under it,
+    which the page did not allow before; unticked, the AI orders none, as before. The bar says how many of the
+    picked are on the player's orders.
+  - *What followed from it.* An attack is given up after `STALL_HOURS` without a shot, and a side is spent at the
+    day's limit, only where the AI has the whole side (`aiAlone`): a player holding even one ball is not ended by
+    the AI's rule. The end's card says Victory or Defeat once the player has given any order in the battle, and
+    names the holder of the field when it gave none. The AI still calls up a holder's reserve while it has any ball
+    to order.
+- **Tests changed with the rule.** Two lines said no one reaches past sight at anything; they now say it of the
+  enemy as the sides form up (no one sees it yet), and of a gun at night at what none of its side sees.
+- **Not done.** Night is not measured. A ball in the player's hand looks like any other on the field (the bar
+  tells them apart, nothing on the ball). Reinforcements come as the AI's. The lean's other half, an AI that sits on
+  strong ground out of sight (ADR-1272), is as it was.
+- **Evidence.** `dioramaBattle.test.ts`, three new (a gun's reach with and without a spotter, and no other arm past
+  sight; a ball ordered is left alone, its march kept, and taken up again when handed back; an attack held by the
+  player is not given up, the AI's own is). In the page, auto-battle on: tanks picked and marched north, "3 balls ·
+  marching · your orders", they stayed there twenty seconds while the other thirteen went on to the river; "Auto"
+  clicked, "3 balls · standing", and they rejoined.
+
 ## ADR-1272 · 2026-12-13 · accepted (the user's choice) · The diorama's field by where the battle is: a spec of the game's terrain, and a forest, a mountain pass and a city
 
 - **Context.** Asked what next, the user named "building out map variety depending on where the battle might take

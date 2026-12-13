@@ -9,7 +9,8 @@
  *   ?terrain=forest&river=1   or the place as the game knows it: the province's terrain (the game's ids), and a river
  *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
- *   ?auto=0        the player gives its own orders (with none named the AI gives them: auto-battle, ADR-1270)
+ *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
+ *                  it, and again once it is handed back: auto-battle by the ball, ADR-1270, ADR-1273)
  *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
  *   ?date=1940-05-10&hour=6   the day and hour the battle begins (the game's, when it is one of the game's); with
  *                  none named, a day and an hour of the daylight by the seed (an hour from 21 to 4 is night: dark, and
@@ -30,7 +31,7 @@ import { thinkSide } from './ai';
 import { capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
 import {
-  addElement, callReserve, canPursue, concede, endPursuit, groundOf, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, resultOf, stepBattle, takeEvents,
+  addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
   type Battle, type BattleEvent, type Slot,
 } from './battle';
 import { CameraRig } from './cameraRig';
@@ -136,6 +137,8 @@ interface Game {
   stopped: number | null;
   /** The player chose to make no pursuit. */
   letGo: boolean;
+  /** The player has given an order in this battle: its end is the player's victory or defeat. */
+  commanded: boolean;
   banner: string;
   bannerUntil: number;
 }
@@ -162,6 +165,8 @@ export interface DioramaDebug {
   endPursuit(): void;
   /** The player gives the battle up; what the battle came to, once it is over (what a game that asked for it is told). */
   concede(): boolean;
+  /** The picked balls back to the AI (ADR-1273). */
+  release(): void;
   result(): unknown;
   /** God Mode's hand: a unit for a side at a place; the player's reserve. */
   add(side: 0 | 1, unit: string, x: number, z: number): number;
@@ -335,7 +340,7 @@ function newGame(seed: number, tags: [string, string]): void {
   const mine = living(battle, 0);
   const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
   rig.frame(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE);
-  game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, hourOfDay, night, ended: -1, stopped: null, letGo: false, banner: '', bannerUntil: 0 };
+  game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, hourOfDay, night, ended: -1, stopped: null, letGo: false, commanded: false, banner: '', bannerUntil: 0 };
   drawn = [];
   muster();
   hud?.minimap.set(land);
@@ -474,8 +479,20 @@ function figures(): void {
 // The player's hand
 // ---------------------------------------------------------------------------------------------------
 
-/** Whether the player's hand gives orders: not while the AI does, nor once it is over, but in a pursuit of the player's. */
-const orders = (): boolean => !auto && (!game.battle.over || game.battle.pursuit);
+/** Whether the player's hand gives orders: not once it is over, but in a pursuit of the player's. Under auto-battle too: an order takes a ball from the AI. */
+const orders = (): boolean => !game.battle.over || game.battle.pursuit;
+
+/** An order of the player's: the balls it is given to are the player's until handed back (ADR-1273). */
+function inHand(ids: readonly number[]): void {
+  takeOver(game.battle, ids);
+  game.commanded = true;
+}
+
+/** The picked balls back to the AI. */
+function giveBack(): void {
+  if (!orders()) return;
+  handBack(game.battle, [...selected]);
+}
 
 /** The player runs the beaten down (ADR-1270): the battle goes on for its side alone. */
 function runDown(): boolean {
@@ -526,7 +543,10 @@ function doing(): string {
     count[what] = (count[what] ?? 0) + 1;
   }
   if (n === 0) return '';
-  return TEXT.orders(n, Object.keys(TEXT.doing).filter((k) => count[k]).map((k) => [TEXT.doing[k]!, count[k]!] as const));
+  const said = TEXT.orders(n, Object.keys(TEXT.doing).filter((k) => count[k]).map((k) => [TEXT.doing[k]!, count[k]!] as const));
+  // Under auto-battle: how many of them the player has in hand.
+  const own = [...selected].filter((id) => game.battle.elements[id]!.own && !game.battle.elements[id]!.out && !game.battle.elements[id]!.fled).length;
+  return auto && own > 0 ? `${said} · ${TEXT.yours(own, n)}` : said;
 }
 
 function select(ids: readonly number[], add = false): number {
@@ -554,6 +574,7 @@ function march(x: number, z: number, engage = false): number {
   const { land } = game.battle;
   const px = MathUtils.clamp(x, -land.w / 2, land.w / 2);
   const pz = MathUtils.clamp(z, -land.d / 2, land.d / 2);
+  inHand([...selected]);
   const sent = orderMove(game.battle, [...selected], px, pz, engage);
   fx.mark(a.set(px, game.view.surface(px, pz) + 0.08, pz), engage ? 0xffb347 : 0xfff3a8);
   return sent;
@@ -562,6 +583,7 @@ function march(x: number, z: number, engage = false): number {
 /** The picked balls to a line drawn on the ground, from its left end to its right. */
 function marchLine(x0: number, z0: number, x1: number, z1: number, engage = false): number {
   if (!orders() || selected.size === 0) return 0;
+  inHand([...selected]);
   const sent = orderLine(game.battle, [...selected], x0, z0, x1, z1, engage);
   const mx = (x0 + x1) / 2;
   const mz = (z0 + z1) / 2;
@@ -591,6 +613,7 @@ function reserve(): number {
 function attack(id: number): void {
   const foe = game.battle.elements[id];
   if (!orders() || selected.size === 0 || !foe || foe.side !== 1 || foe.out || foe.fled) return;
+  inHand([...selected]);
   orderAttack(game.battle, [...selected], id);
   const ball = game.balls[id]!;
   fx.mark(a.copy(ball.root.position).setY(ball.root.position.y + 0.08), 0xff4a3d);
@@ -685,6 +708,7 @@ function order(clientX: number, clientY: number, engage: boolean): void {
 
 function hold(): void {
   if (!orders()) return;
+  inHand([...selected]);
   orderHold(game.battle, [...selected]);
 }
 
@@ -793,7 +817,10 @@ const release = (ev: PointerEvent): void => {
     // To the line as it was last shown.
     const to = groundUnder(rayAt(ev.clientX, ev.clientY));
     if (to) marchLine(p.from.x, p.from.z, to.x, to.z, !(ev.ctrlKey || ev.metaKey));
-    else if (line.length > 0) for (const s of line) orderMove(game.battle, [s.id], s.x, s.y, !(ev.ctrlKey || ev.metaKey));
+    else if (line.length > 0) {
+      inHand(line.map((s) => s.id));
+      for (const s of line) orderMove(game.battle, [s.id], s.x, s.y, !(ev.ctrlKey || ev.metaKey));
+    }
     point(ev.clientX, ev.clientY);
     return;
   }
@@ -838,6 +865,7 @@ window.addEventListener('keydown', (ev) => {
     ev.preventDefault();
   } else if (HUD_KINDS.some((k) => k.key === key)) selectKind(HUD_KINDS.find((k) => k.key === key)!.model);
   else if (key === 'h') hold();
+  else if (key === 'u') giveBack();
   else if (key === 't') reserve();
   else if (key === 'g') god.on = !god.on;
   else if (key === 'escape') {
@@ -1045,8 +1073,8 @@ function hudState(): HudState {
     }
     if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
     over = {
-      headline: auto ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
-      won: auto || winner === 0,
+      headline: auto && !game.commanded ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
+      won: (auto && !game.commanded) || winner === 0,
       lines,
       // The player's alone to choose (ADR-1270): the enemy's AI lets a beaten player go.
       pursue: winner === 0 && canPursue(battle) && !game.letGo,
@@ -1061,12 +1089,13 @@ function hudState(): HudState {
     speed,
     auto,
     idle: !orders(),
+    inHand: [...selected].filter((id) => game.battle.elements[id]!.own).length,
     pursuit: battle.pursuit,
     sides: [side(0), side(1)],
     selected: selected.size,
     doing: doing(),
     canConcede: !battle.over && battle.conceded === null,
-    hint: battle.pursuit ? TEXT.hintPursuit : battle.over ? TEXT.hintOver : drawn.length > 0 ? TEXT.hintLine : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : auto ? TEXT.hintAuto : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
+    hint: battle.pursuit ? TEXT.hintPursuit : battle.over ? TEXT.hintOver : drawn.length > 0 ? TEXT.hintLine : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : auto && selected.size === 0 ? TEXT.hintAuto : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
     info,
     banner: seconds < game.bannerUntil ? game.banner : '',
     over,
@@ -1108,6 +1137,7 @@ async function start(): Promise<void> {
     hud = new Hud(hudRoot, {
       select: (what) => selectKind(what),
       hold,
+      release: giveBack,
       pause: () => (paused = !paused),
       speed: (x) => (speed = x),
       auto: (on) => {
@@ -1182,7 +1212,7 @@ async function start(): Promise<void> {
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
           id: e.id, side: e.side, unit: e.rule.id, x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
-          units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading,
+          units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading, own: e.own,
         })),
         camera: rig.view(),
         tufts: game.view.tufts,
@@ -1218,6 +1248,7 @@ async function start(): Promise<void> {
     letGo,
     endPursuit: callOff,
     concede: giveUp,
+    release: giveBack,
     result: () => resultOf(game.battle),
     attack,
     add: setDown,

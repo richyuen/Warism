@@ -5,7 +5,7 @@
  * come up until they bear and stay out of the rifles' reach. Pure, and the same for the same battle: no draw
  * but by the seed.
  */
-import { boundFor, callReserve, canReserve, groundOf, isMoving, living, orderAttack, reach, reachOf, sendTo, type Battle, type Element, type SideId } from './battle';
+import { boundFor, callReserve, canReserve, groundOf, isMoving, living, orderAttack, reach, reachOf, sendTo, spotted, type Battle, type Element, type SideId } from './battle';
 import { deckAt, hash01, heightAt, kindAt, navNode, navX, navY, type Point } from './land';
 import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense, TOWN_REACH, WORKS, WORKS_REACH } from './rules';
 
@@ -47,6 +47,8 @@ const APART = 0.95;
 interface Foe {
   e: Element;
   ground: number;
+  /** In sight of one of the side that thinks: its guns reach it at their whole range (ADR-1273). */
+  seen: boolean;
 }
 
 function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
@@ -57,8 +59,10 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   let tanks = 0;
   let nearest = Infinity;
   // As far as each can fire in this weather.
-  const range = reachOf(b, e.rule);
-  for (const { e: t, ground } of enemies) {
+  const sighted = reachOf(b, e.rule);
+  // A gun is laid by what its side sees: as far as its weapon carries.
+  const range = e.rule.gun && enemies.some((f) => f.seen) ? e.rule.range : sighted;
+  for (const { e: t, ground, seen } of enemies) {
     const d = Math.hypot(x - t.x, y - t.y);
     // Rifles do not take on armour they cannot pierce: it is no prey of theirs, and in the open they keep out of its reach.
     if (e.rule.arm === 'infantry' && t.rule.armor > e.rule.piercing) {
@@ -66,7 +70,7 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
       continue;
     }
     nearest = Math.min(nearest, d);
-    if (d <= range) {
+    if (d <= (e.rule.gun && seen ? e.rule.range : sighted)) {
       inReach++;
       prey = Math.max(prey, (effectiveness(e.rule, t.rule) * terrainAttack(e.rule, ground)) / (isMoving(t) ? 1 : terrainDefense(t.rule, ground)) / t.rule.hpPerUnit);
     }
@@ -111,15 +115,17 @@ export function thinkSide(b: Battle, side: SideId): void {
     return;
   }
   const mine = living(b, side);
-  const enemies: Foe[] = living(b, side === 0 ? 1 : 0).map((e) => ({ e, ground: groundOf(b, e) }));
+  // What the player has in hand is left to the player (ADR-1273); with all of it in hand there is nothing to think of.
+  if (mine.every((e) => e.own)) return;
+  const enemies: Foe[] = living(b, side === 0 ? 1 : 0).map((e) => ({ e, ground: groundOf(b, e), seen: spotted(b, side, e) }));
   if (mine.length === 0 || enemies.length === 0) return;
   // A defender worn or thinned calls up its reserve.
   const own = b.sides[side];
   if (canReserve(b, side) && (own.org < 0.85 || own.men < own.menStart * 0.8)) callReserve(b, side);
   const home = b.defender === side && !b.taken ? b.town : null;
   const prize = b.defender !== null && b.defender !== side && !b.taken ? b.town : null;
-  // What the player ordered is over once the AI gives the orders.
-  for (const e of mine) e.march = null;
+  // What the player ordered before the AI was given the orders is over.
+  for (const e of mine) if (!e.own) e.march = null;
   const { nav } = b.land;
   const centre: Point = { x: mine.reduce((s, e) => s + e.x, 0) / mine.length, y: mine.reduce((s, e) => s + e.y, 0) / mine.length };
   // Where the others are bound: no two to one place.
@@ -132,6 +138,7 @@ export function thinkSide(b: Battle, side: SideId): void {
   const shut = new Uint8Array(nav.cols * nav.rows);
   const lull = !home && b.lastFire >= 0 && b.hour - b.lastFire >= LULL;
   for (const e of mine) {
+    if (e.own) continue;
     // A lull: at the enemy's middle by the whole way there, whatever stands between.
     if (lull) {
       if (!isMoving(e) && sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
@@ -229,7 +236,7 @@ export function thinkSide(b: Battle, side: SideId): void {
 function chase(b: Battle, side: SideId): void {
   const prey = living(b, side === 0 ? 1 : 0);
   for (const e of living(b, side)) {
-    if (e.rule.gun) continue;
+    if (e.rule.gun || e.own) continue;
     const now = b.elements[e.focus];
     if (now && !now.out && !now.fled) continue;
     let best: Element | null = null;
