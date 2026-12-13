@@ -434,11 +434,11 @@ function within(x: number, z: number, b: Building): boolean {
 
 const made = new Map<string, Country>();
 
-/** The country of a kind and a seed: made once, and kept. */
-export function makeCountry(kind: MapKind, seed: number): Country {
+/** The country of a kind and a seed: made once, and kept (`fresh`: made anew, and not kept). */
+export function makeCountry(kind: MapKind, seed: number, fresh = false): Country {
   const key = `${kind}:${seed}`;
   const had = made.get(key);
-  if (had) return had;
+  if (had && !fresh) return had;
   const lay = new Layout(kind, seed);
   const ax = axisLines(FIELD_W / 2);
   const az = axisLines(FIELD_D / 2);
@@ -583,7 +583,7 @@ export function makeCountry(kind: MapKind, seed: number): Country {
     deploy: [lay.deploy, { x: -lay.deploy.x, y: -lay.deploy.y }], town: lay.town, trees, solids,
   });
   const country: Country = { land, xs, zs, heights, paint, props };
-  made.set(key, country);
+  if (!fresh) made.set(key, country);
   return country;
 }
 

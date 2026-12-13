@@ -20,11 +20,12 @@
  * a finish, three or four balls of ten out, where a rout after the first two would be over before an order
  * was given.
  */
-import { canStand, hash01, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
+import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN, RETREAT_ORG, SUPPRESSED, Terrain, terrainAttack, terrainDefense, unitRule, UNSCREENED, VOLLEY_HOURS,
-  WITHDRAW_SPEED, type Arm, type UnitRule,
+  ATTACK_SUPPLY_LOSS, CUT_SUPPLY, HEIGHT_FIRE, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  RESERVE_HOURS, RETREAT_ORG, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_ORG, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WORKS, WORKS_REACH,
+  WITHDRAW_SPEED, type Arm, type Group, type UnitRule,
 } from './rules';
 
 export type SideId = 0 | 1;
@@ -44,6 +45,8 @@ export interface Element {
   goal: Point | null;
   /** Its march is after the enemy it was set on: it halts when it bears. */
   chasing: boolean;
+  /** Where it is to fight its way to (a move-attack): it halts to fire at what it comes on, and goes on when none is left in reach. */
+  march: Point | null;
   /** What is left of its way when it last made some, and the hour: an element that makes none is held up. */
   left: number;
   leftAt: number;
@@ -81,6 +84,18 @@ export interface Side {
   /** Its arms with an element left, taken at the hour's start. */
   arms: ReadonlySet<Arm>;
   broke: boolean;
+  /** Its supply, 0 to 1: its fire is 0.5 + 0.5 of it (the game's). A defender in its town is in full supply; an attacker's thins as it comes on. */
+  supply: number;
+  /** What it can still call up, and from which hour. */
+  reserve: Group;
+  reserveAt: number;
+}
+
+/** What a battle is beside a meeting of two like groups: who holds a town against the other, what comes against it, what the holder can call up. */
+export interface Plan {
+  defender?: SideId;
+  attack?: Group;
+  reserve?: Group;
 }
 
 /** A shot in the air. */
@@ -97,6 +112,8 @@ export type BattleEvent =
   | { type: 'fire'; shooter: number; target: number; hours: number }
   | { type: 'hit'; shooter: number; target: number; units: number; men: number; out: boolean }
   | { type: 'broke'; side: SideId }
+  | { type: 'reserve'; side: SideId; count: number }
+  | { type: 'town'; side: SideId }
   | { type: 'over'; winner: SideId; reason: 'retreat' | 'destroyed' };
 
 export interface Battle {
@@ -111,6 +128,11 @@ export interface Battle {
   /** What happened since they were last taken (`takeEvents`). */
   events: BattleEvent[];
   over: { winner: SideId; reason: 'retreat' | 'destroyed'; hour: number } | null;
+  /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
+  defender: SideId | null;
+  town: Point | null;
+  held: number;
+  taken: boolean;
 }
 
 /** The longest step `stepBattle` takes at once. */
@@ -152,46 +174,97 @@ function armsOf(b: Battle, side: SideId): Set<Arm> {
  * at the back. Across the line (files to the south positive), and ranks back from it.
  */
 const DEPLOY_FILES: Readonly<Record<string, readonly number[]>> = {
-  infantry: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5, -3.5, 3.5, -4.5, 4.5],
-  armour: [-2, 2, 0, -4, 4, -1, 1],
-  artillery: [-1, 1, -3, 3, 0],
+  infantry: [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5, -6.5, 6.5, -7.5, 7.5, -8.5, 8.5, -10.5, 10.5],
+  grenadier: [-4.5, 4.5, -5.5, 5.5, -9.5, 9.5],
+  armour: [-2, 2, 0, -4, 4, -6, 6, -1, 1],
+  artillery: [-1, 1, -3, 3, 0, -5, 5],
 };
-const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, armour: 1, artillery: 2 };
+const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2 };
 
-export function newBattle(land: Land, tags: readonly [string, string], group: readonly { unit: string; count: number }[], seed = 1): Battle {
-  const side = (tag: string, ai: boolean): Side => ({ tag, ai, org: 1, men: 0, menStart: 0, menHour: 0, lostHour: 0, arms: new Set(), broke: false });
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null };
+export function newBattle(land: Land, tags: readonly [string, string], group: Group, seed = 1, plan: Plan = {}): Battle {
+  const side = (tag: string, ai: boolean): Side => ({ tag, ai, org: 1, men: 0, menStart: 0, menHour: 0, lostHour: 0, arms: new Set(), broke: false, supply: 1, reserve: [], reserveAt: RESERVE_HOURS });
+  const defender = plan.defender ?? null;
+  // The west's town is the land's; the east's is that turned half about.
+  const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, defender, town, held: 0, taken: false };
+  if (defender !== null) b.sides[defender].reserve = plan.reserve ?? [];
   // The lines stand a little north or south of the middle by the seed, the one as the other turned about.
   const slide = (hash01(seed, 0x2d, 1) - 0.5) * 2;
   for (const s of [0, 1] as const) {
-    const at = land.deploy[s];
+    // A defender forms up before its town, the rest on their own line.
+    const at = s === defender && town ? town : land.deploy[s];
     const ahead = s === 0 ? 1 : -1;
     const used: Record<string, number> = {};
-    for (const { unit, count } of group) {
+    for (const { unit, count } of defender !== null && s !== defender && plan.attack ? plan.attack : group) {
       const rule = unitRule(unit);
       for (let k = 0; k < count; k++) {
         const n = used[rule.model] ?? 0;
         used[rule.model] = n + 1;
         const files = DEPLOY_FILES[rule.model]!;
-        const file = files[n % files.length]! * 1.05;
-        const rank = DEPLOY_RANK[rule.model]!;
-        const p = settle(b, rule, at.x - ahead * rank * RANK_DEPTH, at.y + ahead * (file + slide), []);
-        const id = b.elements.length;
-        b.elements.push({
-          id, side: s, rule, units: rule.size, x: p.x, y: p.y, path: [], goal: null, chasing: false, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
-          heading: s === 0 ? 0 : Math.PI, target: -1, keep: 0, focus: -1,
-          // Each on its own beat, so that a line does not fire as one.
-          fireAt: READY_HOURS + hash01(seed, id, 0x51) * VOLLEY_HOURS,
-          org: 1, out: false, fled: false,
-        });
+        const file = (files[n % files.length]! + Math.floor(n / files.length) * 0.5) * 1.05;
+        addElement(b, s, unit, at.x - ahead * DEPLOY_RANK[rule.model]! * RANK_DEPTH, at.y + ahead * (file + slide));
       }
     }
   }
-  for (const s of [0, 1] as const) {
-    const men = b.elements.filter((e) => e.side === s).reduce((sum, e) => sum + e.units * e.rule.menPerUnit, 0);
-    Object.assign(b.sides[s], { men, menStart: men, menHour: men, arms: armsOf(b, s) });
-  }
   return b;
+}
+
+/**
+ * An element more for a side, on the free ground nearest a place: how each side is fielded, how a reserve comes
+ * up, how God Mode sets one down. Its side has that many more men, to lose as the rest.
+ */
+export function addElement(b: Battle, side: SideId, unit: string, x: number, y: number): Element {
+  const rule = unitRule(unit);
+  const p = settle(b, rule, x, y, []);
+  const id = b.elements.length;
+  const e: Element = {
+    id, side, rule, units: rule.size, x: p.x, y: p.y, path: [], goal: null, chasing: false, march: null, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
+    heading: side === 0 ? 0 : Math.PI, target: -1, keep: 0, focus: -1,
+    // Each on its own beat, so that a line does not fire as one.
+    fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
+    org: 1, out: false, fled: false,
+  };
+  b.elements.push(e);
+  const men = rule.size * rule.menPerUnit;
+  const s = b.sides[side];
+  s.men += men;
+  s.menStart += men;
+  s.menHour += men;
+  s.arms = armsOf(b, side);
+  return e;
+}
+
+/** Whether a side can call up its reserve now. */
+export const canReserve = (b: Battle, side: SideId): boolean => !b.over && b.sides[side].reserve.length > 0 && b.hour >= b.sides[side].reserveAt;
+
+/** A side's reserve comes on at its own edge, level with its town, and marches to it. How many came. */
+export function callReserve(b: Battle, side: SideId): number {
+  if (!canReserve(b, side)) return 0;
+  const s = b.sides[side];
+  const to = b.town && b.defender === side ? b.town : b.land.deploy[side];
+  const edge = (side === 0 ? -1 : 1) * (b.land.w / 2 - 1.5);
+  let n = 0;
+  for (const { unit, count } of s.reserve) {
+    for (let k = 0; k < count; k++, n++) {
+      const off = (n % 2 === 0 ? 1 : -1) * Math.ceil(n / 2) * 1.2;
+      const e = addElement(b, side, unit, edge, to.y + off);
+      sendTo(b, e, to.x + (side === 0 ? -1.5 : 1.5), to.y + off);
+    }
+  }
+  s.reserve = [];
+  b.events.push({ type: 'reserve', side, count: n });
+  return n;
+}
+
+/** How far `e` reaches at `t`: its weapon's reach, and farther from higher ground. */
+export function reachAt(b: Battle, e: Element, t: Point): number {
+  const up = heightAt(b.land, e.x, e.y) - heightAt(b.land, t.x, t.y);
+  return e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH));
+}
+
+/** What fire from where `e` stands at where `t` stands is multiplied by: more from above, less from below. */
+export function heightFire(b: Battle, e: Point, t: Point): number {
+  return Math.min(HEIGHT_FIRE_MAX, Math.max(HEIGHT_FIRE_MIN, 1 + (heightAt(b.land, e.x, e.y) - heightAt(b.land, t.x, t.y)) * HEIGHT_FIRE));
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -283,9 +356,10 @@ function halt(b: Battle, e: Element): void {
 
 /**
  * The player's march: the elements `ids` to a place, in line across the way they go: rifles and tanks in the
- * front rank, guns behind, each to the file nearest where it stands in the line now.
+ * front rank, guns behind, each to the file nearest where it stands in the line now. With `engage` it is a
+ * move-attack: each halts to fire at the enemy it comes on, and goes on when there is none left in its reach.
  */
-export function orderMove(b: Battle, ids: readonly number[], x: number, y: number): number {
+export function orderMove(b: Battle, ids: readonly number[], x: number, y: number, engage = false): number {
   const group = ids.map((id) => b.elements[id]!).filter((e) => e && alive(e));
   if (group.length === 0) return 0;
   const cx = group.reduce((s, e) => s + e.x, 0) / group.length;
@@ -318,7 +392,11 @@ export function orderMove(b: Battle, ids: readonly number[], x: number, y: numbe
       const p = settle(b, e.rule, x + ax * off - fx * r * RANK_DEPTH, y + ay * off - fy * r * RANK_DEPTH, taken, ordered);
       taken.push(p);
       e.focus = -1;
-      if (sendTo(b, e, p.x, p.y)) sent++;
+      e.march = null;
+      if (sendTo(b, e, p.x, p.y)) {
+        sent++;
+        if (engage) e.march = p;
+      }
     });
   });
   return sent;
@@ -332,13 +410,14 @@ export function orderAttack(b: Battle, ids: readonly number[], target: number): 
     const e = b.elements[id]!;
     if (!alive(e) || e.side === t.side) continue;
     e.focus = target;
+    e.march = null;
     approach(b, e, t);
   }
 }
 
 /** `e` to where it reaches `t`: it halts if it bears from where it is, else marches at it until it does. */
 function approach(b: Battle, e: Element, t: Element): void {
-  if (dist(e.x, e.y, t.x, t.y) <= e.rule.range * CLOSE_TO) {
+  if (dist(e.x, e.y, t.x, t.y) <= reachAt(b, e, t) * CLOSE_TO) {
     halt(b, e);
     return;
   }
@@ -352,7 +431,26 @@ export function orderHold(b: Battle, ids: readonly number[]): void {
     if (!alive(e)) continue;
     halt(b, e);
     e.focus = -1;
+    e.march = null;
   }
+}
+
+/**
+ * Whether `e` fires at `t` of its own accord: rifles leave alone the armour they cannot pierce (the player can
+ * still set them on it), and that is the grenadiers' and the guns' to deal with.
+ */
+export const preys = (e: Element, t: Element): boolean => !(e.rule.arm === 'infantry' && t.rule.armor > e.rule.piercing);
+
+/** A move-attack's turn: on the march it halts when an enemy it would fire at is in its reach; halted with none, it goes on. */
+function engage(b: Battle, e: Element): void {
+  const m = e.march!;
+  const foe = b.elements.some((t) => alive(t) && t.side !== e.side && preys(e, t) && dist(e.x, e.y, t.x, t.y) <= reachAt(b, e, t) * CLOSE_TO);
+  if (isMoving(e)) {
+    if (foe) {
+      halt(b, e);
+      e.march = m;
+    }
+  } else if (!foe && (dist(e.x, e.y, m.x, m.y) < 0.3 || !sendTo(b, e, m.x, m.y))) e.march = null;
 }
 
 const inContact = (b: Battle, e: Element): boolean => b.elements.some((o) => alive(o) && o.side !== e.side && dist(e.x, e.y, o.x, o.y) <= CONTACT_CELLS);
@@ -403,6 +501,7 @@ function advance(b: Battle, e: Element, ux: number, uy: number, step: number): b
 
 function arrive(b: Battle, e: Element): void {
   halt(b, e);
+  e.march = null;
   const fleeing = b.over !== null && b.sides[e.side].broke;
   if (fleeing && Math.abs(e.x - (e.side === 0 ? -1 : 1) * (b.land.w / 2)) <= EDGE) e.fled = true;
 }
@@ -413,7 +512,7 @@ function move(b: Battle, e: Element, dt: number): void {
   if (e.chasing) {
     const foe = b.elements[e.focus];
     if (!foe || !alive(foe)) e.chasing = false;
-    else if (dist(e.x, e.y, foe.x, foe.y) <= e.rule.range * CLOSE_TO) {
+    else if (dist(e.x, e.y, foe.x, foe.y) <= reachAt(b, e, foe) * CLOSE_TO) {
       halt(b, e);
       return;
     }
@@ -522,14 +621,14 @@ function separate(b: Battle): void {
 
 /** The enemy `e` fires at: the one it was ordered to, the one it keeps, or a new pick by weight; -1 for none in reach. */
 function targetOf(b: Battle, e: Element): number {
-  const reaches = (t: Element | undefined): t is Element => !!t && alive(t) && t.side !== e.side && dist(e.x, e.y, t.x, t.y) <= e.rule.range + 1e-9;
+  const reaches = (t: Element | undefined): t is Element => !!t && alive(t) && t.side !== e.side && dist(e.x, e.y, t.x, t.y) <= reachAt(b, e, t) + 1e-9;
   if (reaches(b.elements[e.focus])) return e.focus;
   if (e.keep > 0 && reaches(b.elements[e.target])) return e.target;
   const cand: Element[] = [];
   const cum: number[] = [];
   let total = 0;
   for (const t of b.elements) {
-    if (!reaches(t)) continue;
+    if (!reaches(t) || !preys(e, t)) continue;
     const w = (effectiveness(e.rule, t.rule) * t.units * t.rule.hpPerUnit) / (1 + dist(e.x, e.y, t.x, t.y));
     if (w <= 0) continue;
     total += w;
@@ -541,6 +640,9 @@ function targetOf(b: Battle, e: Element): number {
   return cand[cum.findIndex((c) => c > u)]?.id ?? cand[cand.length - 1]!.id;
 }
 
+/** Whether `e` stands in its side's prepared ground: a town's holder, about the town, while it holds it. */
+export const inWorks = (b: Battle, e: Element): boolean => b.town !== null && e.side === b.defender && !b.taken && !isMoving(e) && dist(e.x, e.y, b.town.x, b.town.y) <= WORKS_REACH;
+
 /** A volley's damage in the target's units: SPEC §5.2's sum for `VOLLEY_HOURS` hours of fire. */
 export function volley(b: Battle, e: Element, t: Element): number {
   const us = e.rule;
@@ -549,9 +651,9 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const mine = b.sides[e.side];
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
-  // In supply (the first factor of the sim's, 0.5 + 0.5 × supply, is 1), by its org, with its side's three arms.
-  const shooter = (ORG_FIRE + (1 - ORG_FIRE) * mine.org) * (allArms ? COMBINED_ARMS : 1);
-  const def = isMoving(t) ? 1 : terrainDefense(ut, terrain);
+  // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; and from above or below.
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t);
+  const def = isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;
   const open = us.arm === 'armour' && ut.armor === 0 && isOpen(terrain) && !theirs.arms.has('at') ? IN_THE_OPEN : 1;
@@ -611,6 +713,35 @@ function strike(b: Battle, s: Shot): void {
   b.events.push({ type: 'hit', shooter: s.shooter, target: t.id, units: lost, men, out });
 }
 
+/**
+ * A town held (ADR-1269): its holder is in full supply; the attacker's thins as its middle comes on from its own
+ * line to the town. The town is taken when the attacker has stood in it alone for `TOWN_HOURS`: then the supply
+ * is the attacker's, and the side that lost it loses org by the hour until it has it back.
+ */
+function holdTown(b: Battle): void {
+  const { defender, town } = b;
+  if (defender === null || !town) return;
+  const attacker: SideId = defender === 0 ? 1 : 0;
+  const inTown = (s: SideId): number => living(b, s).filter((e) => dist(e.x, e.y, town.x, town.y) <= TOWN_REACH).length;
+  const theirs = inTown(attacker);
+  const ours = inTown(defender);
+  // It changes hands to whoever stands in it alone long enough.
+  const alone = b.taken ? ours > 0 && theirs === 0 : theirs > 0 && ours === 0;
+  b.held = alone ? b.held + 1 : 0;
+  if (b.held >= TOWN_HOURS) {
+    b.taken = !b.taken;
+    b.held = 0;
+    b.events.push({ type: 'town', side: b.taken ? attacker : defender });
+  }
+  const mine = living(b, attacker);
+  const from = b.land.deploy[attacker].x;
+  const cx = mine.length > 0 ? mine.reduce((s, e) => s + e.x, 0) / mine.length : from;
+  const on = Math.min(1, Math.max(0, (cx - from) / (town.x - from)));
+  b.sides[attacker].supply = b.taken ? 1 : 1 - ATTACK_SUPPLY_LOSS * on;
+  b.sides[defender].supply = b.taken ? CUT_SUPPLY : 1;
+  if (b.taken) b.sides[defender].org = Math.max(0, b.sides[defender].org - TOWN_ORG);
+}
+
 /** The hour's turn: the org that goes with the hour's losses, the arms left, a retreat, the end. */
 function hourEnd(b: Battle): void {
   for (const s of [0, 1] as const) {
@@ -621,6 +752,7 @@ function hourEnd(b: Battle): void {
     side.arms = armsOf(b, s);
   }
   if (b.over) return;
+  holdTown(b);
   // An element ordered at an enemy that has gone out of its reach goes after it.
   for (const e of b.elements) {
     const t = b.elements[e.focus];
@@ -628,7 +760,7 @@ function hourEnd(b: Battle): void {
     if (!alive(t)) {
       e.focus = -1;
       e.chasing = false;
-    } else if (!isMoving(e) && dist(e.x, e.y, t.x, t.y) > e.rule.range) approach(b, e, t);
+    } else if (!isMoving(e) && dist(e.x, e.y, t.x, t.y) > reachAt(b, e, t)) approach(b, e, t);
   }
   const gone = ([0, 1] as const).map((s) => living(b, s).length === 0);
   const broke = b.sides.map((side) => side.org < RETREAT_ORG);
@@ -648,6 +780,7 @@ function hourEnd(b: Battle): void {
   for (const e of living(b)) {
     e.focus = -1;
     e.target = -1;
+    e.march = null;
     e.path = [];
     e.goal = null;
     e.chasing = false;
@@ -681,6 +814,7 @@ export function stepBattle(b: Battle, hours: number): void {
     left -= dt;
     const before = Math.floor(b.hour + 1e-9);
     b.hour += dt;
+    if (!b.over) for (const e of b.elements) if (alive(e) && e.march) engage(b, e);
     for (const e of b.elements) if (alive(e)) move(b, e, dt);
     separate(b);
     if (b.shots.length > 0) {

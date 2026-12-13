@@ -30,7 +30,7 @@
         height: 100%;
         display: block;
         touch-action: none;
-        cursor: grab;
+        cursor: default;
       }
       #shade {
         position: fixed;
@@ -128,9 +128,64 @@
       }
       #hud .pips {
         display: flex;
+        flex-wrap: wrap;
         gap: 4px;
-        height: 13px;
+        min-height: 13px;
+        max-width: 250px;
         align-items: center;
+      }
+      #hud .supply {
+        font-weight: 700;
+        font-size: 12px;
+        opacity: 0.75;
+        margin-top: 3px;
+        pointer-events: auto;
+      }
+      #hud .supply:empty {
+        display: none;
+      }
+      #hud .supply.low {
+        color: #c0392b;
+        opacity: 1;
+      }
+      #hud .east .supply {
+        text-align: right;
+      }
+      #hud .pip.grenadier {
+        border-radius: 50% 50% 3px 3px;
+      }
+      #hud .hidden {
+        display: none !important;
+      }
+      #hud .map {
+        position: absolute;
+        left: 16px;
+        top: 118px;
+        width: 180px;
+        height: 120px;
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        box-shadow: 0 4px 0 var(--ink);
+        pointer-events: auto;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      #hud .god {
+        grid-area: god;
+        justify-self: end;
+        background: #f6e3a1;
+      }
+      #hud button.god-switch.on,
+      #hud .god button.on {
+        background: linear-gradient(#f3d77a, #c9a23f);
+      }
+      #box {
+        position: fixed;
+        display: none;
+        border: 2px solid #fff3a8;
+        background: rgba(255, 243, 168, 0.16);
+        box-shadow: 0 0 0 1px var(--ink);
+        pointer-events: none;
       }
       #hud .east .pips {
         justify-content: flex-end;
@@ -206,6 +261,7 @@
         grid-template-columns: auto 1fr;
         grid-template-areas:
           'hint hint'
+          '. god'
           'orders controls';
         align-items: end;
         gap: 8px 12px;
@@ -398,11 +454,21 @@
           width: 10px;
         }
       }
+      @media (max-width: 1500px) {
+        #hud .bottom {
+          grid-template-columns: 1fr;
+          grid-template-areas: 'hint' 'god' 'orders' 'controls';
+        }
+      }
       @media (max-width: 980px) {
         #hud .hint,
         #hud kbd,
+        #hud .map,
         #hud .count {
           display: none;
+        }
+        #hud .god {
+          justify-self: start;
         }
         #hud .side {
           min-width: 0;
@@ -420,7 +486,7 @@
         }
         #hud .bottom {
           grid-template-columns: 1fr;
-          grid-template-areas: 'orders' 'controls';
+          grid-template-areas: 'god' 'orders' 'controls';
           gap: 8px;
         }
         #hud .controls {
@@ -433,6 +499,7 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="shade"></div>
+    <div id="box"></div>
     <div id="hud"></div>
     <div id="veil">Setting out the field…</div>
     <script type="module" src="/src/app/diorama/main.ts"></script>

@@ -35,48 +35,62 @@ interface Scene {
 }
 
 const SCENES: readonly Scene[] = [
-  // The field as the armies form up on it, from where the camera rests.
+  // The field as the armies form up on it, from where the camera rests: behind the player's line.
   { name: '01-deployed', query: 'seed=7&map=meadow&paused=1&still=1' },
-  // The country about it, low and far: where the camera opens.
+  // The country about it, low and far.
   {
     name: '02-vista',
     query: 'seed=7&map=meadow&paused=1&still=1',
     set: (d) => {
-      d.camera({ bearing: -36 * (Math.PI / 180), height: 8 * (Math.PI / 180), distance: 1.2, target: [0, 0.5, 0] });
+      d.camera({ bearing: -36 * (Math.PI / 180), height: 8 * (Math.PI / 180), distance: 1.0, target: [0, 0.5, 0] });
       d.step(0.3);
     },
   },
-  // The two lines closing: the march, the first shots.
-  { name: '03-advance', query: 'seed=7&map=meadow&paused=1&still=1&auto=1', set: (d) => d.step(10) },
+  // The two lines closing on the river: the march, the first shots.
+  {
+    name: '03-advance',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(19);
+      const balls = (d.state()['balls'] as { side: number; x: number; y: number; out: boolean }[]).filter((b) => b.side === 0 && !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: -90 * (Math.PI / 180), height: 27 * (Math.PI / 180), distance: 0.32, target: [x + 4, 0.5, z] });
+      d.step(0.3);
+    },
+  },
   // The fight at its height, nearer and lower.
   {
     name: '04-firefight',
     query: 'seed=7&map=meadow&paused=1&still=1&auto=1',
     set: (d) => {
-      d.step(34);
-      d.camera({ bearing: -20 * (Math.PI / 180), height: 17 * (Math.PI / 180), distance: 0.5, target: [0, 0.5, 0.4] });
+      d.step(46);
+      const balls = (d.state()['balls'] as { x: number; y: number; out: boolean }[]).filter((b) => !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: -62 * (Math.PI / 180), height: 17 * (Math.PI / 180), distance: 0.2, target: [x, 0.5, z] });
       d.step(0.4);
     },
   },
-  // Balls close to, in the grass: their flags, their eyes, their kit.
+  // Balls close to, in the grass: their flags, their eyes, their kit; a grenadier among the rifles.
   {
     name: '05-closeup',
     query: 'seed=7&map=meadow&paused=1&still=1',
     set: (d) => {
-      d.camera({ bearing: 58 * (Math.PI / 180), height: 15 * (Math.PI / 180), distance: 0.3, target: [-7.1, 0.7, 0.3] });
+      const g = (d.state()['balls'] as { side: number; unit: string; x: number; y: number }[]).find((b) => b.side === 0 && b.unit === 'anti_tank')!;
+      d.camera({ bearing: -32 * (Math.PI / 180), height: 13 * (Math.PI / 180), distance: 0.075, target: [g.x, 0.7, g.y - 0.6] });
       d.step(0.5);
     },
   },
-  // The player's hand: balls picked, sent to the ford below the bridge.
+  // The player's hand: the rifles picked, sent on a move-attack to the bridge; the field in small.
   {
     name: '06-orders',
     query: 'seed=7&map=meadow&paused=1&still=1',
     set: (d) => {
-      d.step(2);
+      d.step(1);
       d.select('infantry');
-      d.march(-2.6, 5.0);
-      d.step(3);
-      d.camera({ bearing: -14 * (Math.PI / 180), height: 30 * (Math.PI / 180), distance: 0.62, target: [-4.4, 0.4, 2.4] });
+      d.march(-12, -6, true);
+      d.step(4);
     },
   },
   // The other country, from its far side.
@@ -84,8 +98,11 @@ const SCENES: readonly Scene[] = [
     name: '07-ridge',
     query: 'seed=21&map=ridge&west=ENG&east=ITA&paused=1&still=1&auto=1',
     set: (d) => {
-      d.step(26);
-      d.camera({ bearing: 150 * (Math.PI / 180), height: 24 * (Math.PI / 180), distance: 0.85 });
+      d.step(30);
+      const balls = (d.state()['balls'] as { x: number; y: number; out: boolean }[]).filter((b) => !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: 118 * (Math.PI / 180), height: 22 * (Math.PI / 180), distance: 0.42, target: [x, 0.8, z] });
       d.step(0.3);
     },
   },
@@ -94,12 +111,36 @@ const SCENES: readonly Scene[] = [
     name: '08-end',
     query: 'seed=7&map=meadow&paused=1&still=1&auto=1&speed=4',
     set: (d) => {
-      for (let i = 0; i < 120 && d.state()['over'] === null; i++) d.step(2);
+      for (let i = 0; i < 200 && d.state()['over'] === null; i++) d.step(2);
       d.step(3.5);
     },
   },
   // A phone held upright.
   { name: '09-portrait', query: 'seed=7&map=meadow&paused=1&still=1&auto=1', set: (d) => d.step(8) },
+  // A town held: the attacker over the river and at it, its supply thinned; the holder's reserve called up.
+  {
+    name: '10-defend',
+    query: 'seed=7&map=ridge&battle=defend&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(36);
+      const town = d.state()['town'] as { x: number; y: number };
+      d.camera({ bearing: -100 * (Math.PI / 180), height: 30 * (Math.PI / 180), distance: 0.3, target: [town.x + 2, 0.5, town.y] });
+      d.step(0.3);
+    },
+  },
+  // God Mode: tanks set down for the enemy, grenadiers for the player.
+  {
+    name: '11-god',
+    query: 'seed=7&map=meadow&paused=1&still=1&god=1',
+    set: (d) => {
+      const mine = (d.state()['balls'] as { side: number; x: number; y: number }[]).filter((b) => b.side === 0);
+      const x = mine.reduce((s, b) => s + b.x, 0) / mine.length;
+      const z = mine.reduce((s, b) => s + b.y, 0) / mine.length;
+      for (let k = 0; k < 4; k++) d.add(1, 'tank_light', x + 9, z - 3 + k * 2);
+      for (let k = 0; k < 3; k++) d.add(0, 'anti_tank', x + 3, z - 2 + k * 2);
+      d.step(0.6);
+    },
+  },
 ];
 
 function arg(name: string): string[] {

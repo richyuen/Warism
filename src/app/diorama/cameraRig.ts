@@ -194,6 +194,14 @@ export class CameraRig {
     this.slide(right * c - ahead * s, -right * s - ahead * c);
   }
 
+  /** Looks at a place of the field, from where it is. */
+  look(x: number, z: number): void {
+    this.own = true;
+    this.opening = false;
+    this.want.target.x = MathUtils.clamp(x, -this.halfW - PAST, this.halfW + PAST);
+    this.want.target.z = MathUtils.clamp(z, -this.halfD - PAST, this.halfD + PAST);
+  }
+
   private slide(dx: number, dz: number): void {
     this.want.target.x = MathUtils.clamp(this.want.target.x + dx, -this.halfW - PAST, this.halfW + PAST);
     this.want.target.z = MathUtils.clamp(this.want.target.z + dz, -this.halfD - PAST, this.halfD + PAST);

@@ -8,6 +8,8 @@ const GAME = en as Readonly<Record<string, string>>;
 
 /** The game's text for `key`, or the key where it has none. */
 export const gameText = (key: string): string => GAME[key] ?? key;
+/** A unit's name: the game's, but for its anti-tank troops, who are the diorama's grenadiers. */
+export const unitName = (id: string): string => (id === 'anti_tank' ? 'Grenadiers' : gameText(`unit.${id}`));
 export const nationName = (tag: string): string => GAME[`nation.${tag}`] ?? tag;
 
 export const TEXT = {
@@ -31,8 +33,10 @@ export const TEXT = {
   hold: 'Hold',
   none: 'No ball selected',
   selected: (n: number): string => (n === 1 ? '1 ball selected' : `${n} balls selected`),
-  hintIdle: 'Click one of your balls (or press 1, 2, 3, A) to select · drag to look round · wheel to zoom · right-drag or arrows to slide',
-  hintOrders: 'Click the ground to march there · click an enemy to attack it · H to hold · Esc to let go',
+  hintIdle: 'Click a ball or drag a box to select · WASD or right-drag to slide · Q E or middle-drag to turn · wheel to zoom',
+  hintOrders: 'Right-click the ground to move and attack (Ctrl: march without stopping) · right-click an enemy to attack it · H to hold',
+  hintGod: (unit: string, nation: string): string => `God Mode: click the ground to set down ${unit.toLowerCase()} for ${nation} · Esc to stop`,
+  hintGodIdle: 'God Mode: choose a side and a kind of troops to set down',
   hintOver: 'The battle is over: Rematch for the same ground, New battle for another',
   victory: 'Victory!',
   defeat: 'Defeat',
@@ -44,6 +48,18 @@ export const TEXT = {
   knockedOut: 'K.O.!',
   ping: 'ping!',
   broke: 'Retreat!',
+  reserve: 'Reinforcements',
+  reserveTitle: (hours: number): string => (hours > 0 ? `Your reserve can be called in ${hours} hours` : 'Call up your reserve: it comes on at your edge of the field'),
+  reserveCame: 'Reinforcements!',
+  townFell: (town: string): string => `${town} has fallen!`,
+  townBack: (town: string): string => `${town} is retaken!`,
+  supply: (share: number): string => `Supply ${Math.round(share * 100)}%`,
+  supplyTitle: 'In supply a side fires in full; with none, at half. A town\'s holder is in full supply; the attacker\'s thins as it comes on.',
+  god: 'God Mode',
+  godTitle: 'Set down troops for either side',
+  kinds: { meeting: 'Meeting battle', defend: 'Defend the town', attack: 'Attack the town' } as Readonly<Record<string, string>>,
+  maps: { meadow: 'River valley', ridge: 'Ridge' } as Readonly<Record<string, string>>,
+  ctrlA: 'Ctrl A',
   ball: (nation: string, unit: string, left: number, of: number, ground: string): string => `${nation} · ${unit} · ${left} of ${of} · on ${ground.toLowerCase()}`,
   ground: (name: string, cover: number): string => `${name} · cover ×${cover.toFixed(2)}`,
 } as const;

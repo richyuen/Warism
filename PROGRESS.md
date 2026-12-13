@@ -398,3 +398,17 @@ longer for the longer field). AI against AI, 30 battles on each of four fields: 
 235 hours each. A frame on the Intel UHD at 1280 by 800: 20.8 ms in the firefight, 20.7 ms over the whole field.
 Not yet: `shots.ts`'s scenes are still aimed for the old field (01 and 02 looked at); a roaming camera's keys; more
 balls a side; the rest of the list above.
+
+## 2026-12-13 · The diorama's battle: grenadiers, height, a town held, orders, God Mode (ADR-1269)
+
+The rest of the user's list. `battle.ts`: `addElement` (the one way in), `preys`, `reachAt` and `heightFire`, a `Plan`
+(a town's holder, what comes for it, a reserve), `holdTown`, `callReserve`, `inWorks`, a move-attack (`march`,
+`engage`). `ai.ts`: rifles keep off armour, a holder stays in its works and calls its reserve, an attacker presses on to
+the town. `main.ts`: box-select, right-click orders, keys for a roaming camera, God Mode, the battle's kind and the
+country chosen on the bar; `minimap.ts`; `grenadier.glb`. `tools/diorama/stats.ts` counts who wins between the AIs.
+`dioramaBattle.test.ts` 23 passed (9 new: the generated ground, grenadiers, height, supply and works, a town taken,
+the reserve, the move-attack, God Mode's hand; two adapted to 16 a side, of the same strength). Looked at in the
+browser at 1280 by 800: a box picks all 16, a right click sends them as a move-attack and at an enemy sets them on
+it, God Mode sets down tanks and grenadiers, the reserve comes at hour 12; no error on the console. A frame on the
+Intel UHD: 20.8 ms in the firefight. Pictures retaken (`docs/evidence/diorama/`, 01 to 11).
+Left: the AI of a holder does not go out to hold a height near its town; a ball's order is not shown on the bar.

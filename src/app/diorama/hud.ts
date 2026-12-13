@@ -4,8 +4,9 @@
  * written to as what they show changes.
  */
 import { flagCanvas, hasFlag } from './assets';
-import type { BallModel } from './rules';
-import { gameText, nationName, TEXT } from './strings';
+import { Minimap } from './minimap';
+import { UNITS, type BallModel } from './rules';
+import { nationName, TEXT, unitName } from './strings';
 
 export interface HudHandlers {
   select(what: 'all' | BallModel): void;
@@ -16,6 +17,17 @@ export interface HudHandlers {
   rematch(): void;
   fresh(): void;
   nations(west: string, east: string): void;
+  /** The player's reserve. */
+  reserve(): void;
+  /** The kind of battle and of country: a new battle of it. */
+  kind(kind: string): void;
+  map(map: string): void;
+  /** God Mode: on or off, the side it sets down for, the unit (null: none). */
+  god(on: boolean): void;
+  godSide(side: 0 | 1): void;
+  godUnit(unit: string | null): void;
+  /** The camera to a place of the field. */
+  jump(x: number, z: number): void;
 }
 
 export interface HudSide {
@@ -23,6 +35,8 @@ export interface HudSide {
   org: number;
   /** A ball each, in the order they were fielded: what it is, and whether it is still in the fight. */
   balls: readonly { model: BallModel; left: boolean }[];
+  /** Its supply, where the battle is for a town. */
+  supply: number | null;
 }
 
 export interface HudState {
@@ -38,13 +52,23 @@ export interface HudState {
   info: string;
   banner: string;
   over: { headline: string; won: boolean; lines: readonly string[] } | null;
+  kind: string;
+  map: string;
+  /** The player's reserve: how many balls, and the hours until it can be called (0: now); null where it has none. */
+  reserve: { count: number; hours: number } | null;
+  god: { on: boolean; side: 0 | 1; unit: string | null };
 }
 
 export const SPEEDS = [1, 2, 4] as const;
 /** Nations offered for a side: those of the 1938 world with a flag, the great powers first. */
 const OFFERED = ['FRA', 'GER', 'ENG', 'SOV', 'USA', 'ITA', 'JAP', 'POL', 'CHI', 'TUR', 'BRA', 'CAN', 'AST', 'SWE', 'FIN', 'BEL', 'ROM', 'HUN', 'YUG', 'GRE'].filter(hasFlag);
-const UNIT_KEYS: Readonly<Record<BallModel, string>> = { infantry: 'unit.infantry', armour: 'unit.tank_light', artillery: 'unit.artillery' };
-const UNIT_HOTKEY: Readonly<Record<BallModel, string>> = { infantry: '1', armour: '2', artillery: '3' };
+/** The balls by kind: the unit each is named for, and its key. */
+export const KINDS: readonly { model: BallModel; unit: string; key: string }[] = [
+  { model: 'infantry', unit: 'infantry', key: '1' },
+  { model: 'grenadier', unit: 'anti_tank', key: '2' },
+  { model: 'armour', unit: 'tank_light', key: '3' },
+  { model: 'artillery', unit: 'artillery', key: '4' },
+];
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -59,6 +83,7 @@ interface SideParts {
   name: HTMLElement;
   fill: HTMLElement;
   pips: HTMLElement;
+  supply: HTMLElement;
   tag: string;
   pipsKey: string;
 }
@@ -78,6 +103,15 @@ export class Hud {
   private readonly end: HTMLElement;
   private readonly endHead: HTMLElement;
   private readonly endLines: HTMLElement;
+  private readonly reserve: HTMLButtonElement;
+  private readonly reserveLabel: HTMLElement;
+  private readonly kind: HTMLSelectElement;
+  private readonly map: HTMLSelectElement;
+  private readonly godButton: HTMLButtonElement;
+  private readonly godPanel: HTMLElement;
+  private readonly godSides: HTMLButtonElement[] = [];
+  private readonly godUnits: HTMLButtonElement[] = [];
+  readonly minimap: Minimap;
   private last = '';
 
   constructor(root: HTMLElement, handlers: HudHandlers) {
@@ -94,7 +128,9 @@ export class Hud {
       bar.title = TEXT.org;
       const fill = make('i', '', bar);
       const pips = make('div', 'pips', who);
-      return { flag, name, fill, pips, tag: '', pipsKey: '' };
+      const supply = make('div', 'supply', who);
+      supply.title = TEXT.supplyTitle;
+      return { flag, name, fill, pips, supply, tag: '', pipsKey: '' };
     };
     const west = side('west');
     const middle = make('div', 'middle', top);
@@ -102,6 +138,7 @@ export class Hud {
     this.clock = make('div', 'clock', middle);
     this.sides = [west, side('east')];
     this.banner = make('div', 'banner', root);
+    this.minimap = new Minimap(root, handlers.jump);
 
     const bottom = make('div', 'bottom', root);
     const orders = make('div', 'panel orders', bottom);
@@ -112,12 +149,31 @@ export class Hud {
       b.addEventListener('click', run);
       this.orders.push(b);
     };
-    order(TEXT.all, 'A', () => handlers.select('all'));
-    for (const model of ['infantry', 'armour', 'artillery'] as const) order(gameText(UNIT_KEYS[model]), UNIT_HOTKEY[model], () => handlers.select(model));
+    order(TEXT.all, TEXT.ctrlA, () => handlers.select('all'));
+    for (const k of KINDS) order(unitName(k.unit), k.key, () => handlers.select(k.model));
     order(TEXT.hold, 'H', () => handlers.hold());
+    this.reserve = make('button', 'reserve', orders);
+    this.reserveLabel = make('span', '', this.reserve);
+    make('kbd', '', this.reserve, 'T');
+    this.reserve.addEventListener('click', () => handlers.reserve());
     this.count = make('span', 'count', orders);
 
     this.hint = make('div', 'hint', bottom);
+
+    // God Mode's hand: a side, and the troops to set down for it.
+    this.godPanel = make('div', 'panel god hidden', bottom);
+    for (const s of [0, 1] as const) {
+      const b = make('button', 'side-pick', this.godPanel);
+      b.addEventListener('click', () => handlers.godSide(s));
+      this.godSides.push(b);
+    }
+    make('span', 'vs', this.godPanel, '+');
+    for (const unit of UNITS) {
+      const b = make('button', '', this.godPanel, unitName(unit));
+      b.dataset.unit = unit;
+      b.addEventListener('click', () => handlers.godUnit(b.classList.contains('on') ? null : unit));
+      this.godUnits.push(b);
+    }
 
     const controls = make('div', 'panel controls', bottom);
     this.pauseButton = make('button', 'pause', controls);
@@ -145,6 +201,17 @@ export class Hud {
     const first = pick();
     make('span', 'vs', controls, TEXT.versus);
     this.picks = [first, pick()];
+    const choice = (texts: Readonly<Record<string, string>>, run: (v: string) => void): HTMLSelectElement => {
+      const sel = make('select', '', controls);
+      for (const [value, text] of Object.entries(texts)) make('option', '', sel, text).value = value;
+      sel.addEventListener('change', () => run(sel.value));
+      return sel;
+    };
+    this.kind = choice(TEXT.kinds, handlers.kind);
+    this.map = choice(TEXT.maps, handlers.map);
+    this.godButton = make('button', 'god-switch', controls, TEXT.god);
+    this.godButton.title = TEXT.godTitle;
+    this.godButton.addEventListener('click', () => handlers.god(!this.godButton.classList.contains('on')));
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
 
@@ -186,7 +253,21 @@ export class Hud {
         parts.pips.textContent = '';
         for (const b of side.balls) make('span', `pip ${b.model}${b.left ? '' : ' out'}`, parts.pips);
       }
+      parts.supply.textContent = side.supply === null ? '' : TEXT.supply(side.supply);
+      parts.supply.classList.toggle('low', side.supply !== null && side.supply < 0.75);
+      if (this.godSides[i]!.textContent !== nationName(side.tag)) this.godSides[i]!.textContent = nationName(side.tag);
     });
+    this.reserve.classList.toggle('hidden', s.reserve === null);
+    if (s.reserve) {
+      this.reserveLabel.textContent = `${TEXT.reserve} +${s.reserve.count}`;
+      this.reserve.title = TEXT.reserveTitle(s.reserve.hours);
+    }
+    if (this.kind.value !== s.kind) this.kind.value = s.kind;
+    if (this.map.value !== s.map) this.map.value = s.map;
+    this.godButton.classList.toggle('on', s.god.on);
+    this.godPanel.classList.toggle('hidden', !s.god.on);
+    this.godSides.forEach((b, i) => b.classList.toggle('on', s.god.side === i));
+    for (const b of this.godUnits) b.classList.toggle('on', b.dataset.unit === s.god.unit);
     this.count.textContent = s.selected > 0 ? TEXT.selected(s.selected) : TEXT.none;
     this.hint.textContent = s.info || s.hint;
     this.hint.classList.toggle('info', s.info !== '');
@@ -199,6 +280,7 @@ export class Hud {
     this.autoBox.checked = s.auto;
     const idle = s.auto || s.over !== null;
     for (const b of this.orders) b.disabled = idle;
+    this.reserve.disabled = idle || !s.reserve || s.reserve.hours > 0;
     this.end.classList.toggle('hidden', s.over === null);
     if (s.over) {
       this.endHead.textContent = s.over.headline;

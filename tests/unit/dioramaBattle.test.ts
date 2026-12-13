@@ -5,10 +5,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
-import { isMoving, living, newBattle, orderAttack, orderHold, orderMove, stepBattle, takeEvents, type Battle, type BattleEvent } from '../../src/app/diorama/battle';
-import { canStand, groundAt, kindAt, navCost, onField, type Land } from '../../src/app/diorama/land';
+import {
+  addElement, callReserve, canReserve, heightFire, inWorks, isMoving, living, newBattle, orderAttack, orderHold, orderMove, preys, reachAt, stepBattle, takeEvents, volley,
+  type Battle, type BattleEvent, type Plan,
+} from '../../src/app/diorama/battle';
+import { canStand, groundAt, heightAt, kindAt, navCost, onField, type Land } from '../../src/app/diorama/land';
 import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
-import { BATTLE_GROUP, Terrain, unitRule } from '../../src/app/diorama/rules';
+import {
+  ATTACK_GROUPS, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, CUT_SUPPLY, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, RESERVE_GROUP, RESERVE_HOURS, Terrain, TOWN_HOURS, unitRule, WORKS,
+} from '../../src/app/diorama/rules';
+import { FIELD_D, FIELD_W, makeCountry, type MapKind } from '../../src/app/diorama/terrain';
 
 const UNITS = ['infantry', 'tank_light', 'artillery'];
 const TAGS: [string, string] = ['FRA', 'GER'];
@@ -193,10 +199,11 @@ describe("the diorama: the player's orders", () => {
     fight(b, 30, []);
     const mine = living(b, 0);
     expect(mine.length).toBe(ids.length);
+    // The front rank (all but the guns) stands 1.3 apart: its ends are that far from its middle, and no ball a unit farther.
+    const end = ((mine.filter((e) => !e.rule.gun).length - 1) / 2) * 1.3;
     for (const e of mine) {
       expect(isMoving(e), `#${e.id} has arrived`).toBe(false);
-      // Eight in the front rank, 1.3 apart: the line's ends are 4.55 from its middle.
-      expect(Math.hypot(e.x - to.x, e.y - to.y)).toBeLessThan(5.5);
+      expect(Math.hypot(e.x - to.x, e.y - to.y)).toBeLessThan(end + 0.95);
     }
     for (const p of mine) for (const q of mine) if (p.id < q.id) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan((p.rule.radius + q.rule.radius) * 0.85);
     expect(misplaced(b, land)).toEqual([]);
@@ -248,11 +255,11 @@ describe("the diorama: the player's orders", () => {
       for (const ev of events) {
         if (ev.type !== 'fire' || !mine.includes(ev.shooter)) continue;
         if (ev.target === foe.id) at++;
-        else other++;
+        else if (!foe.out && !foe.fled) other++;
       }
     });
     expect(at).toBeGreaterThan(5);
-    // While the enemy named is in reach they fire at no other (once it is out, at whom they can).
+    // While the enemy named stands they fire at another only where it is out of their reach (once it is out, at whom they can).
     expect(at).toBeGreaterThan(other);
     const c = newBattle(land, TAGS, BATTLE_GROUP, 9);
     const ids = living(c, 0).map((e) => e.id);
@@ -266,5 +273,249 @@ describe("the diorama: the player's orders", () => {
       // Balls that stand part where their footprints met on the march, and no more.
       expect(Math.hypot(c.elements[id]!.x - where[k]![0]!, c.elements[id]!.y - where[k]![1]!)).toBeLessThan(0.6);
     });
+  });
+});
+
+describe('the diorama: the ground the page makes (ADR-1268)', () => {
+  it.each(MAP_NAMES)('%s is the same for a seed, another for another, and each half the other turned about', (name) => {
+    const land = landOf(name, 4);
+    expect(land.w).toBe(FIELD_W);
+    expect(land.d).toBe(FIELD_D);
+    // Made again from nothing, not read back from what was kept.
+    const again = makeCountry(name as MapKind, 4, true).land;
+    expect(again).not.toBe(land);
+    expect(again.kinds).toEqual(land.kinds);
+    expect(again.ground).toEqual(land.ground);
+    const other = landOf(name, 5);
+    let differ = 0;
+    for (let i = 0; i < land.kinds.length; i++) if (land.kinds[i] !== other.kinds[i]) differ++;
+    expect(differ).toBeGreaterThan(land.kinds.length / 50);
+    // Fair to the bit: a cell and the one opposite it through the middle are of one kind and one height.
+    const n = land.kinds.length;
+    for (let i = 0; i < n; i++) {
+      expect(land.kinds[n - 1 - i]).toBe(land.kinds[i]);
+      expect(land.ground[n - 1 - i]).toBeCloseTo(land.ground[i]!, 5);
+    }
+    // Country, not a lawn: woods, hills, a town, and ground no one crosses.
+    const count = (kind: number): number => land.kinds.reduce((sum, k) => sum + (k === kind ? 1 : 0), 0);
+    for (const kind of [Terrain.forest, Terrain.hills, Terrain.urban, Terrain.solid]) expect(count(kind), `cells of kind ${kind}`).toBeGreaterThan(20);
+    if (name === 'meadow') {
+      expect(count(Terrain.water)).toBeGreaterThan(200);
+      expect(count(Terrain.crossing)).toBeGreaterThan(10);
+      expect(land.bridges.length).toBe(2);
+    }
+  });
+});
+
+describe('the diorama: grenadiers, height, and a town held (ADR-1269)', () => {
+  const HOLD: Plan = { defender: 0, attack: ATTACK_GROUPS.ridge!, reserve: RESERVE_GROUP };
+  const first = (b: Battle, side: 0 | 1, unit: string) => b.elements.find((e) => e.side === side && e.rule.id === unit)!;
+
+  it('rifles leave armour to the grenadiers: they fire at it only when set on it', () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, [{ unit: 'infantry', count: 2 }], 3);
+    const rifle = first(b, 0, 'infantry');
+    // A grenadier beside it.
+    const grenadier = addElement(b, 0, 'anti_tank', rifle.x, rifle.y - 0.9);
+    expect(grenadier.rule.model).toBe('grenadier');
+    expect(grenadier.rule.gun).toBe(false);
+    // A tank within the reach of both, and nothing else of the enemy near.
+    const tank = addElement(b, 1, 'tank_light', rifle.x + 1.2, rifle.y - 0.45);
+    for (const e of [rifle, grenadier]) expect(Math.hypot(e.x - tank.x, e.y - tank.y)).toBeLessThan(e.rule.range);
+    expect(preys(rifle, tank)).toBe(false);
+    expect(preys(grenadier, tank)).toBe(true);
+    expect(preys(rifle, first(b, 1, 'infantry'))).toBe(true);
+    // A grenadier's volley at it is many times a rifle's.
+    expect(volley(b, grenadier, tank) * grenadier.rule.size).toBeGreaterThan(0);
+    expect(volley(b, grenadier, tank) / grenadier.units).toBeGreaterThan((4 * volley(b, rifle, tank)) / rifle.units);
+    const shots = new Map<number, number>();
+    const watch = (events: BattleEvent[]): void => {
+      for (const ev of events) if (ev.type === 'fire' && ev.target === tank.id) shots.set(ev.shooter, (shots.get(ev.shooter) ?? 0) + 1);
+    };
+    fight(b, 8, [], watch);
+    expect(shots.get(grenadier.id) ?? 0).toBeGreaterThan(0);
+    for (const e of living(b, 0)) if (e.rule.id === 'infantry') expect(shots.get(e.id) ?? 0).toBe(0);
+    // Set on it, a rifle fires at it all the same.
+    if (!tank.out) {
+      orderAttack(b, [rifle.id], tank.id);
+      fight(b, 8, [], watch);
+      expect(shots.get(rifle.id) ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  it('fire from higher ground tells more and carries farther; from lower, less', () => {
+    const land = landOf('ridge');
+    // The highest and the lowest ground a ball can stand on.
+    let high = { x: 0, y: 0, h: -Infinity };
+    let low = { x: 0, y: 0, h: Infinity };
+    for (let y = -land.d / 2 + 1; y < land.d / 2; y += 0.5) {
+      for (let x = -land.w / 2 + 1; x < land.w / 2; x += 0.5) {
+        if (!canStand(land, unitRule('infantry'), x, y)) continue;
+        const h = heightAt(land, x, y);
+        if (h > high.h) high = { x, y, h };
+        if (h < low.h) low = { x, y, h };
+      }
+    }
+    expect(high.h - low.h).toBeGreaterThan(1);
+    const b = newBattle(land, TAGS, [{ unit: 'infantry', count: 1 }], 3);
+    const up = addElement(b, 0, 'infantry', high.x, high.y);
+    const down = addElement(b, 1, 'infantry', low.x, low.y);
+    expect(heightFire(b, up, down)).toBeGreaterThan(1);
+    expect(heightFire(b, up, down)).toBeLessThanOrEqual(HEIGHT_FIRE_MAX);
+    expect(heightFire(b, down, up)).toBeLessThan(1);
+    expect(heightFire(b, down, up)).toBeGreaterThanOrEqual(HEIGHT_FIRE_MIN);
+    expect(heightFire(b, up, up)).toBe(1);
+    expect(reachAt(b, up, down)).toBeGreaterThan(up.rule.range);
+    expect(reachAt(b, down, up)).toBe(down.rule.range);
+    // The same two on the same kinds of ground: the one above does the other more harm than it takes, by the two factors.
+    const there = { x: down.x, y: down.y };
+    const cover = (e: typeof up, t: typeof up): number => volley(b, e, t) / heightFire(b, e, t);
+    expect(volley(b, up, down) / cover(up, down)).toBeCloseTo(heightFire(b, up, there), 9);
+  });
+
+  it("a town held: its holder stands in prepared ground in full supply, the attacker's supply thins as it comes on", () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3, HOLD);
+    expect(b.defender).toBe(0);
+    expect(b.town).toEqual(land.town);
+    expect(living(b, 1).length).toBe(ATTACK_GROUPS.ridge!.reduce((n, g) => n + g.count, 0));
+    expect(living(b, 0).length).toBe(BATTLE_GROUP.reduce((n, g) => n + g.count, 0));
+    expect(misplaced(b, land)).toEqual([]);
+    // The holder forms up about its town, in its works; the attacker on its own line.
+    const mine = living(b, 0);
+    const mid = mine.reduce((sum, e) => sum + e.x, 0) / mine.length;
+    expect(Math.abs(mid - land.town.x)).toBeLessThan(3);
+    expect(mine.filter((e) => inWorks(b, e)).length).toBeGreaterThan(mine.length / 2);
+    for (const e of living(b, 1)) expect(inWorks(b, e)).toBe(false);
+    // A ball in the works takes a volley divided by them.
+    const rifle = mine.find((e) => e.rule.id === 'infantry' && inWorks(b, e))!;
+    const foe = first(b, 1, 'infantry');
+    const inside = volley(b, foe, rifle);
+    b.taken = true;
+    expect(inWorks(b, rifle)).toBe(false);
+    expect(volley(b, foe, rifle)).toBeCloseTo(inside * WORKS, 9);
+    b.taken = false;
+    // Supply: full at the start for both; the attacker's falls as it marches on the town, the holder's does not.
+    fight(b, 1, []);
+    expect(b.sides[0].supply).toBe(1);
+    expect(b.sides[1].supply).toBeCloseTo(1, 1);
+    const fresh = volley(b, foe, rifle);
+    fight(b, 60, [1]);
+    expect(b.sides[0].supply).toBe(1);
+    expect(b.sides[1].supply).toBeLessThan(0.75);
+    expect(b.sides[1].supply).toBeGreaterThanOrEqual(1 - ATTACK_SUPPLY_LOSS - 1e-9);
+    // And its fire with it: 0.5 + 0.5 of its supply (the game's), all else the same.
+    if (!foe.out && !rifle.out && !isMoving(rifle) && inWorks(b, rifle)) {
+      const now = volley(b, foe, rifle) / (foe.units / foe.rule.size);
+      expect(now).toBeLessThan(fresh);
+    }
+  });
+
+  it("a town stood in alone by the attacker falls: the supply is the attacker's, and the holder's org goes by the hour", () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, [{ unit: 'infantry', count: 2 }], 3, { defender: 0, attack: [{ unit: 'infantry', count: 2 }] });
+    // The holder is sent off out of it, and an attacker set down in it.
+    orderMove(b, living(b, 0).map((e) => e.id), land.deploy[0].x, land.deploy[0].y + 10);
+    fight(b, 30, []);
+    addElement(b, 1, 'infantry', land.town.x, land.town.y);
+    const events: BattleEvent[] = [];
+    const org = b.sides[0].org;
+    for (let h = 0; h < TOWN_HOURS + 2 && !b.taken; h++) fight(b, 1, [], (evs) => events.push(...evs));
+    expect(b.taken).toBe(true);
+    expect(events.filter((e) => e.type === 'town')).toEqual([{ type: 'town', side: 1 }]);
+    fight(b, 3, []);
+    expect(b.sides[1].supply).toBe(1);
+    expect(b.sides[0].supply).toBe(CUT_SUPPLY);
+    expect(b.sides[0].org).toBeLessThan(org);
+    // Left to it, the holder that does not take it back breaks.
+    fight(b, 60, []);
+    expect(b.over?.winner).toBe(1);
+  });
+
+  it("a holder's reserve comes once, from the hour it may, at its own edge, and marches to the town", () => {
+    const land = landOf('meadow');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3, { defender: 0, attack: ATTACK_GROUPS.meadow!, reserve: RESERVE_GROUP });
+    const before = living(b, 0).length;
+    const men = b.sides[0].men;
+    expect(canReserve(b, 0)).toBe(false);
+    expect(callReserve(b, 0)).toBe(0);
+    // The attacker has none.
+    expect(canReserve(b, 1)).toBe(false);
+    fight(b, RESERVE_HOURS, []);
+    expect(canReserve(b, 0)).toBe(true);
+    const n = RESERVE_GROUP.reduce((sum, g) => sum + g.count, 0);
+    expect(callReserve(b, 0)).toBe(n);
+    expect(takeEvents(b).filter((e) => e.type === 'reserve')).toEqual([{ type: 'reserve', side: 0, count: n }]);
+    expect(living(b, 0).length).toBe(before + n);
+    expect(b.sides[0].men).toBeGreaterThan(men);
+    const came = b.elements.slice(-n);
+    for (const e of came) {
+      expect(e.side).toBe(0);
+      expect(e.x).toBeLessThan(-land.w / 2 + 4);
+      expect(isMoving(e)).toBe(true);
+    }
+    expect(misplaced(b, land)).toEqual([]);
+    expect(canReserve(b, 0)).toBe(false);
+    expect(callReserve(b, 0)).toBe(0);
+    fight(b, 60, []);
+    for (const e of came) expect(Math.hypot(e.x - land.town.x, e.y - land.town.y)).toBeLessThan(8);
+    expect(misplaced(b, land)).toEqual([]);
+  });
+
+  it('a move-attack halts to fire at what it comes on and goes on when it is gone; a march stops for nothing', () => {
+    const land = landOf('ridge');
+    const setUp = (): { b: Battle; rifle: Battle['elements'][number]; foe: Battle['elements'][number]; to: { x: number; y: number } } => {
+      const b = newBattle(land, TAGS, [{ unit: 'infantry', count: 1 }], 3);
+      const rifle = first(b, 0, 'infantry');
+      // An enemy beside the way, within reach of it; the place ordered well past.
+      const foe = addElement(b, 1, 'infantry', rifle.x + 5, rifle.y + 1.2);
+      return { b, rifle, foe, to: { x: rifle.x + 10, y: rifle.y } };
+    };
+    // The march: on past the enemy, firing at nothing on the way.
+    const m = setUp();
+    expect(orderMove(m.b, [m.rifle.id], m.to.x, m.to.y)).toBe(1);
+    let fired = 0;
+    for (let h = 0; h < 40 && isMoving(m.rifle); h++) fight(m.b, 0.5, [], (evs) => (fired += evs.filter((e) => e.type === 'fire' && e.shooter === m.rifle.id).length));
+    expect(fired).toBe(0);
+    expect(Math.hypot(m.rifle.x - m.to.x, m.rifle.y - m.to.y)).toBeLessThan(0.6);
+    // The move-attack: it halts short, where it bears, and fires.
+    const a = setUp();
+    expect(orderMove(a.b, [a.rifle.id], a.to.x, a.to.y, true)).toBe(1);
+    let shots = 0;
+    let halted = false;
+    for (let h = 0; h < 40 && !a.foe.out && !a.rifle.out; h++) {
+      fight(a.b, 0.5, [], (evs) => (shots += evs.filter((e) => e.type === 'fire' && e.shooter === a.rifle.id && e.target === a.foe.id).length));
+      if (!isMoving(a.rifle) && a.rifle.x < a.to.x - 2) halted = true;
+    }
+    expect(halted).toBe(true);
+    expect(shots).toBeGreaterThan(0);
+    expect(a.rifle.march).not.toBeNull();
+    // The enemy gone, it goes on to where it was sent.
+    a.foe.out = true;
+    fight(a.b, 30, []);
+    expect(isMoving(a.rifle)).toBe(false);
+    expect(Math.hypot(a.rifle.x - a.to.x, a.rifle.y - a.to.y)).toBeLessThan(0.6);
+    expect(a.rifle.march).toBeNull();
+  });
+
+  it("God Mode's hand: a ball more for a side, on ground it can stand on, with its men", () => {
+    const land = landOf('meadow');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    const men = [b.sides[0].men, b.sides[1].men];
+    const n = b.elements.length;
+    // Into the river, onto a house, onto another ball: each is set down on the nearest free ground.
+    let wet = { x: 0, y: 0 };
+    for (let x = -10; x <= 10 && wet.x === 0; x += 0.25) if (kindAt(land, x, 4.5) === Terrain.water) wet = { x, y: 4.5 };
+    const one = first(b, 0, 'infantry');
+    const added = [addElement(b, 1, 'tank_light', wet.x, wet.y), addElement(b, 0, 'anti_tank', land.town.x, land.town.y), addElement(b, 1, 'artillery', one.x, one.y)];
+    expect(b.elements.length).toBe(n + 3);
+    added.forEach((e, k) => expect(e.id).toBe(n + k));
+    expect(misplaced(b, land)).toEqual([]);
+    expect(b.sides[0].men).toBeGreaterThan(men[0]!);
+    expect(b.sides[1].men).toBeGreaterThan(men[1]!);
+    expect(b.sides[0].arms.has('at')).toBe(true);
+    // And they fight as the rest.
+    fight(b, LIMIT, [0, 1]);
+    expect(b.over).not.toBeNull();
   });
 });

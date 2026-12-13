@@ -5,6 +5,49 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1269 · 2026-12-13 · accepted (the user's list) · The diorama's battle: grenadiers, height, a town held, the player's hand, God Mode
+
+- **Context.** With the field of ADR-1268 the user's list stood: "Infantry probably shouldn't try to fight tanks
+  directly, unless we can give them some kind of grenadiers"; "Terrain (height/cover) should definitely have an
+  advantage"; "Defenders should definitely have a supply advantage. At least defenders should be able to call
+  reinforcements"; "we should also be able to drag select, and then right-click move-attack, or if right-click on enemy
+  troop then attack that specific troop"; "There should be a God Mode to add troops to either side".
+- **Decision.** All in the diorama's own files; the game's figures where it has them, the diorama's own where it has
+  none (`rules.ts` says which).
+  - *Groups.* A side fields 16 balls (8 infantry, 2 grenadiers, 3 light tanks, 3 guns). One way in for every ball
+    (`addElement`): the deployment, a reserve, God Mode.
+  - *Grenadiers* are the game's `anti_tank` (soft 4, hard 18, piercing 45, reach 1.5 km), drawn as the diorama's own:
+    a rifleman with stick grenades in its helmet's band and a long anti-tank rifle (`grenadier.glb`). On foot in the
+    front rank, not a gun.
+  - *Rifles and armour.* A ball of the infantry arm does not fire of its own accord at armour it cannot pierce
+    (`preys`): it picks no such target, a move-attack does not halt for one, and the AI's rifles keep out of a tank's
+    reach in the open. The player can still set them on one (the game's halved fire).
+  - *Height* (the diorama's own; the game has none): fire is multiplied by 1 + 0.25 a unit of height the shooter
+    stands above its target, between 0.85 and 1.3, and reaches 0.6 farther a unit above, up to 1.5.
+  - *A town held* (`?battle=defend|attack`, or the bar's choice; a meeting of two like groups stays the first): one
+    side forms up about its town and the other comes for it. The holder is in full supply; the attacker's supply
+    falls from 1 on its own line to 0.4 at the town, and fire is the game's 0.5 + 0.5 × supply. The holder's balls
+    standing still within 7 of the town are in prepared ground: fire at them is divided by 1.35 (the game models no
+    entrenchment, SPEC §5.2). From hour 12 the holder can call up a reserve once (3 infantry, a grenadier, a tank),
+    which comes on at its edge and marches to the town. The attacker alone in the town for 6 hours takes it: the
+    supply is then the attacker's, the old holder is at half, and loses 0.03 org an hour until it has it back.
+  - *What comes for the town* is sized by the kind of country so that the two AIs win about as often as each
+    other: 29 balls over the river, 21 over the ridge (24 a kind, `tools/diorama/stats.ts`: the holder 14-10 on the
+    river, 10-14 on the ridge; meeting battles 13-11 and 16-8 to the west). The AI of a holder stays in its works;
+    that of an attacker is drawn on to the town.
+  - *The player's hand.* The left button picks: a click a ball, a drag a box, Shift adds, a double click all of a
+    kind, Ctrl+A all. The right button orders: on the ground a move-attack (each ball halts to fire at what it comes
+    on and goes on when none is left in its reach; with Ctrl a march that stops for nothing), on an enemy an attack
+    on that one. A finger's tap does both. The camera roams: W A S D or the arrows or a right drag slide it, Q and E
+    or a middle drag (or Alt and a left drag) turn it, the wheel zooms, C goes home, a press on the small map goes
+    there.
+  - *God Mode* (a brass switch, G): a side and a kind of troops are chosen, and each click on the ground sets one
+    down there, for either side, while the battle runs or stands.
+- **Consequences.** A battle is longer (some 130 to 220 hours between the AIs) and its test file takes over a minute.
+  The supply, the works and the reserve are the diorama's stand-ins for what the game would hand it (ADR-1268's
+  door): the game's own supply and its own reinforcements replace them then. The west won 29 of 48 meeting battles
+  between the AIs, within what chance gives and not looked into further.
+
 ## ADR-1268 · 2026-12-12 · accepted (the user's decisions) · The diorama is a standalone battle on `main`, with a gate of its own; where it is headed
 
 - **Context.** Shown ADR-1266's field, the user asked how it works in the game, for maps of Total War's scale, and for

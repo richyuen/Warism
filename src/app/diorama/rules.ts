@@ -48,7 +48,29 @@ export const FLIGHT_HOURS = 0.2;
 export const FLIGHT_HOURS_GUN = 1;
 
 /** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
-export const FOOTPRINT = { infantry: 0.36, armour: 0.52, artillery: 0.46 } as const;
+export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46 } as const;
+
+// The diorama's own, of an attack on a town held (ADR-1269).
+/** Fire from higher ground: so much more a unit of height (and less from lower), between these; and so much farther, up to this. */
+export const HEIGHT_FIRE = 0.25;
+export const HEIGHT_FIRE_MIN = 0.85;
+export const HEIGHT_FIRE_MAX = 1.3;
+export const HEIGHT_REACH = 0.6;
+export const HEIGHT_REACH_MAX = 1.5;
+/** The game's: a formation's fire is 0.5 + 0.5 × its supply. An attacker's supply falls by this from its own line to the town it is after. */
+export const SUPPLY_FIRE = 0.5;
+export const ATTACK_SUPPLY_LOSS = 0.6;
+/** A side with no town left to draw on. */
+export const CUT_SUPPLY = 0.5;
+/** A town is held from within this of its flag; taken after so many hours of the attacker there and no defender; a defender who has lost it loses this much org an hour. */
+export const TOWN_REACH = 3;
+export const TOWN_HOURS = 6;
+export const TOWN_ORG = 0.03;
+/** A town's holder has prepared its ground: its balls standing still within this of the town take fire divided by this, while it holds it. */
+export const WORKS_REACH = 7;
+export const WORKS = 1.35;
+/** The defender's reserve can be called from this hour. */
+export const RESERVE_HOURS = 12;
 
 /**
  * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
@@ -61,7 +83,7 @@ export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains
 export type Mobility = 'foot' | 'motor' | 'tracked';
 export type Arm = 'infantry' | 'artillery' | 'armour' | 'at' | 'none';
 /** Which of the diorama's balls stands for a unit. */
-export type BallModel = 'infantry' | 'armour' | 'artillery';
+export type BallModel = 'infantry' | 'grenadier' | 'armour' | 'artillery';
 
 export interface TerrainRule {
   id: TerrainId;
@@ -138,8 +160,9 @@ export function unitRule(id: string): UnitRule {
   const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id);
   if (!row) throw new Error(`no unit ${id} in data/units/land.json`);
   const arm = armOf(row.class);
-  const gun = arm === 'artillery' || arm === 'at';
-  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : 'infantry';
+  // The game's anti-tank troops are the diorama's grenadiers: on foot among the rifles, with grenades and an anti-tank rifle.
+  const gun = arm === 'artillery';
+  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : arm === 'at' ? 'grenadier' : 'infantry';
   const mod = (k: 'atk' | 'def' | 'speed'): number[] => TERRAIN_IDS.map((t) => row.terrainMods[t]?.[k] ?? 1);
   return {
     id,
@@ -199,9 +222,39 @@ const OPEN: readonly string[] = combatJson.open.terrain;
 export const isClose = (terrain: number): boolean => CLOSE.includes(TERRAIN_IDS[terrain]!);
 export const isOpen = (terrain: number): boolean => OPEN.includes(TERRAIN_IDS[terrain]!);
 
-/** A battle group: what each side fields, by unit of the game's data (a third of a rifle division, with its tanks). */
-export const BATTLE_GROUP: readonly { unit: string; count: number }[] = [
-  { unit: 'infantry', count: 6 },
-  { unit: 'tank_light', count: 2 },
-  { unit: 'artillery', count: 2 },
+export type Group = readonly { unit: string; count: number }[];
+
+/** A battle group: what each side fields, by unit of the game's data (half a rifle division, with its tanks). */
+export const BATTLE_GROUP: Group = [
+  { unit: 'infantry', count: 8 },
+  { unit: 'anti_tank', count: 2 },
+  { unit: 'tank_light', count: 3 },
+  { unit: 'artillery', count: 3 },
 ];
+/**
+ * What comes against a town held, by the kind of country: more where a river is to be crossed under fire than
+ * where the way in is over a ridge that looks down on the town. Sized so that the two AIs, one holding, win about
+ * as often as each other (ADR-1269).
+ */
+export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
+  meadow: [
+    { unit: 'infantry', count: 14 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 7 },
+    { unit: 'artillery', count: 5 },
+  ],
+  ridge: [
+    { unit: 'infantry', count: 10 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 4 },
+    { unit: 'artillery', count: 4 },
+  ],
+};
+/** What a defender can call up. */
+export const RESERVE_GROUP: Group = [
+  { unit: 'infantry', count: 3 },
+  { unit: 'anti_tank', count: 1 },
+  { unit: 'tank_light', count: 1 },
+];
+/** The units God Mode sets down. */
+export const UNITS = ['infantry', 'anti_tank', 'tank_light', 'artillery'] as const;

@@ -19,6 +19,7 @@ import { sceneryMaterial, treeMaterial } from './nature';
 // One literal URL a file: the bundler takes each for an asset of the page.
 const URLS = {
   infantry: new URL('./models/infantry.glb', import.meta.url).href,
+  grenadier: new URL('./models/grenadier.glb', import.meta.url).href,
   armour: new URL('./models/armour.glb', import.meta.url).href,
   artillery: new URL('./models/artillery.glb', import.meta.url).href,
   oak: new URL('./models/oak.glb', import.meta.url).href,

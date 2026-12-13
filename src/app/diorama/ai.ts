@@ -5,14 +5,16 @@
  * come up until they bear and stay out of the rifles' reach. Pure, and the same for the same battle: no draw
  * but by the seed.
  */
-import { boundFor, groundOf, isMoving, living, reach, sendTo, type Battle, type Element, type SideId } from './battle';
-import { deckAt, hash01, kindAt, navNode, navX, navY, type Point } from './land';
-import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense } from './rules';
+import { boundFor, callReserve, canReserve, groundOf, isMoving, living, reach, sendTo, type Battle, type Element, type SideId } from './battle';
+import { deckAt, hash01, heightAt, kindAt, navNode, navX, navY, type Point } from './land';
+import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense, TOWN_REACH, WORKS, WORKS_REACH } from './rules';
 
 /** Hours of march an element looks ahead. */
 const LOOK_HOURS = 10;
 /** A place must be this much better than where it is bound for an element to change its mind. */
 const BETTER = 0.4;
+/** And this much for one that stands in its side's prepared ground: it is not drawn out of it lightly. */
+const BETTER_HELD = 1.5;
 /**
  * An element with no enemy within this of it is on the approach: it marches with its side toward the enemy's middle,
  * by the whole way there (a bridge, a pass), so far at a time, and thinks of it again so often (hours).
@@ -20,6 +22,11 @@ const BETTER = 0.4;
 const APPROACH = 9;
 const STRIDE = 14;
 const RETHINK = 6;
+/** A town's holder fights within this of it, and is drawn back by this a unit beyond: far enough out to get at the guns that shell it. */
+const HOME_REACH = 6;
+const HOME_PULL = 0.2;
+/** A side come for a town is drawn on to it by this a unit. */
+const PRIZE_PULL = 0.15;
 /** Guns keep this far from the nearest enemy. */
 const GUN_CLEAR = 3.2;
 /** No two of a side are sent within this of one place. */
@@ -30,14 +37,20 @@ interface Foe {
   ground: number;
 }
 
-function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point): number {
+function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
   const terrain = kindAt(b.land, x, y);
   let inReach = 0;
   let prey = 0;
   let threats = 0;
+  let tanks = 0;
   let nearest = Infinity;
   for (const { e: t, ground } of enemies) {
     const d = Math.hypot(x - t.x, y - t.y);
+    // Rifles do not take on armour they cannot pierce: it is no prey of theirs, and in the open they keep out of its reach.
+    if (e.rule.arm === 'infantry' && t.rule.armor > e.rule.piercing) {
+      if (d <= t.rule.range + 0.5 && !isClose(terrain)) tanks++;
+      continue;
+    }
     nearest = Math.min(nearest, d);
     if (d <= e.rule.range) {
       inReach++;
@@ -48,7 +61,19 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   let s = 0;
   // To where it bears; from there, on what it hurts most.
   if (inReach > 0) s += 3 + 0.2 * Math.min(inReach, 3) + 0.12 * Math.min(prey, 10);
-  else s -= 0.6 * (nearest - e.rule.range);
+  else if (nearest < Infinity) s -= 0.6 * (nearest - e.rule.range);
+  s -= 1.1 * tanks;
+  // Higher ground: fire from it carries farther and tells more.
+  if (e.rule.arm !== 'armour') s += 0.6 * Math.min(1.5, Math.max(0, heightAt(b.land, x, y) - 0.5));
+  // A town held is not left.
+  if (home) {
+    const out = Math.hypot(x - home.x, y - home.y);
+    s -= HOME_PULL * Math.max(0, out - HOME_REACH);
+    // Its prepared ground is cover as the ground's own is.
+    if (out <= WORKS_REACH) s += (WORKS - 1) * (e.rule.arm === 'armour' ? 1.5 : 5);
+  }
+  // A town to take is pressed on to: it is not won by standing off.
+  if (prize && !e.rule.gun) s -= PRIZE_PULL * Math.max(0, Math.hypot(x - prize.x, y - prize.y) - TOWN_REACH);
   // Cover: the ground's defence, worth most to those on foot.
   s += (terrainDefense(e.rule, terrain) - 1) * (e.rule.arm === 'armour' ? 1.5 : 5);
   s -= 0.3 * threats * (e.rule.gun ? 3 : 1);
@@ -69,6 +94,13 @@ export function thinkSide(b: Battle, side: SideId): void {
   const mine = living(b, side);
   const enemies: Foe[] = living(b, side === 0 ? 1 : 0).map((e) => ({ e, ground: groundOf(b, e) }));
   if (mine.length === 0 || enemies.length === 0) return;
+  // A defender worn or thinned calls up its reserve.
+  const own = b.sides[side];
+  if (canReserve(b, side) && (own.org < 0.85 || own.men < own.menStart * 0.8)) callReserve(b, side);
+  const home = b.defender === side && !b.taken ? b.town : null;
+  const prize = b.defender !== null && b.defender !== side && !b.taken ? b.town : null;
+  // What the player ordered is over once the AI gives the orders.
+  for (const e of mine) e.march = null;
   const { nav } = b.land;
   const centre: Point = { x: mine.reduce((s, e) => s + e.x, 0) / mine.length, y: mine.reduce((s, e) => s + e.y, 0) / mine.length };
   // Where the others are bound: no two to one place.
@@ -82,6 +114,8 @@ export function thinkSide(b: Battle, side: SideId): void {
   for (const e of mine) {
     // Far from any enemy: on with its side, each keeping its place in it.
     if (!enemies.some((f) => Math.hypot(f.e.x - e.x, f.e.y - e.y) <= APPROACH)) {
+      // A town's holder waits for them in it.
+      if (home) continue;
       // By its place in its side, so that the two sides think alike.
       if (isMoving(e) && (Math.floor(b.hour + 1e-9) + rank.get(e.id)!) % RETHINK !== 0) continue;
       const stride = Math.min(STRIDE, Math.max(0, gap - APPROACH * 0.5));
@@ -114,14 +148,14 @@ export function thinkSide(b: Battle, side: SideId): void {
     let best = -1;
     // Bound for a place there is no way to now (an enemy has come to stand in it): anywhere it can get to is better.
     const cut = isMoving(e) && from.hours[nowNode] === Infinity;
-    let bestScore = cut ? -Infinity : score(b, e, now.x, now.y, nowNode, nowHours, enemies, centre) + BETTER;
+    let bestScore = cut ? -Infinity : score(b, e, now.x, now.y, nowNode, nowHours, enemies, centre, home, prize) + (home && Math.hypot(now.x - home.x, now.y - home.y) <= WORKS_REACH ? BETTER_HELD : BETTER);
     for (let n = 0; n < from.hours.length; n++) {
       const h = from.hours[n]!;
       if (h > LOOK_HOURS) continue;
       const x = navX(nav, n);
       const y = navY(nav, n);
       if (others.some((p) => Math.hypot(p.x - x, p.y - y) < APART)) continue;
-      const s = score(b, e, x, y, n, h, enemies, centre);
+      const s = score(b, e, x, y, n, h, enemies, centre, home, prize);
       if (s > bestScore) {
         bestScore = s;
         best = n;

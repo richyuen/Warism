@@ -75,6 +75,25 @@
       "height": 0.17,
       "kind": "tuft"
     },
+    "grenadier": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.64
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.66
+    },
     "house-dark": {
       "clips": {},
       "kind": "scenery"

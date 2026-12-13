@@ -21,17 +21,17 @@ import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadow
 import { thinkSide } from './ai';
 import { capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
-import { groundOf, isMoving, living, newBattle, orderAttack, orderHold, orderMove, stepBattle, takeEvents, type Battle, type BattleEvent } from './battle';
+import { addElement, callReserve, groundOf, isMoving, living, newBattle, orderAttack, orderHold, orderMove, stepBattle, takeEvents, type Battle, type BattleEvent } from './battle';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
-import { Hud, SPEEDS, type HudState } from './hud';
+import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, mapOfSeed } from './maps';
 import { Markers, type Hover } from './markers';
 import { ENV, SKY, WINDOWS } from './nature';
-import { BATTLE_GROUP, Terrain, TERRAIN, terrainDefense, type BallModel } from './rules';
-import { gameText, nationName, TEXT } from './strings';
+import { ATTACK_GROUPS, BATTLE_GROUP, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, type BallModel } from './rules';
+import { gameText, nationName, TEXT, unitName } from './strings';
 
 /** Hours of the battle to a second of the page, at the clock's first speed. */
 const HOURS_PER_SECOND = 1.5;
@@ -78,13 +78,18 @@ const FAST = 1 / 80;
 /** The camera's home: this far ahead of the middle of the player's line, seen from this far. */
 const HOME_AHEAD = 4;
 const HOME_DISTANCE = 22;
-/** The arrow keys slide the view by this much of the distance it is seen from. */
-const NUDGE = 0.12;
+/** Keys held slide the view by this much of the distance it is seen from a second, and turn it by this many pixels of a drag. */
+const SLIDE = 0.9;
+const TURN = 260;
+/** The kinds of battle: a meeting of two like groups, or a town held by the player or against it. */
+const KINDS = ['meeting', 'defend', 'attack'] as const;
+type Kind = (typeof KINDS)[number];
 
 interface Game {
   seed: number;
   tags: [string, string];
   map: string;
+  kind: Kind;
   battle: Battle;
   view: LandView;
   balls: BallView[];
@@ -92,8 +97,8 @@ interface Game {
   nextThink: number;
   outs: [number, number];
   /** Men lost by each ball since the page last put a figure over it, and when it did. */
-  lost: Float64Array;
-  lostAt: Float64Array;
+  lost: number[];
+  lostAt: number[];
   /** Seconds since the battle ended, -1 before. */
   ended: number;
   banner: string;
@@ -112,7 +117,10 @@ export interface DioramaDebug {
   camera(view: { bearing?: number; height?: number; distance?: number; target?: [number, number, number] } | 'home'): void;
   select(what: 'all' | 'none' | BallModel | number[]): number;
   /** The picked balls to a place of the field (x east, z south). */
-  march(x: number, z: number): number;
+  march(x: number, z: number, engage?: boolean): number;
+  /** God Mode's hand: a unit for a side at a place; the player's reserve. */
+  add(side: 0 | 1, unit: string, x: number, z: number): number;
+  reserve(): number;
   attack(id: number): void;
   restart(seed?: number, west?: string, east?: string): void;
   /** Where a place of the ground or a ball is on the page, in CSS pixels. */
@@ -189,7 +197,10 @@ let seconds = 0;
 const selected = new Set<number>();
 const hover: Hover = { point: null, ball: null };
 /** The country the address names, if it names one. */
-const mapParam = isMap(params.get('map') ?? '') ? params.get('map')! : null;
+let mapParam = isMap(params.get('map') ?? '') ? params.get('map')! : null;
+let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : 'meeting';
+/** God Mode: on, the side it sets down for, the unit in its hand. */
+const god: { on: boolean; side: 0 | 1; unit: string | null } = { on: params.get('god') === '1', side: 0, unit: null };
 /** Where the fight is: the camera leans to it. */
 const action = new Vector3();
 const a = new Vector3();
@@ -211,35 +222,48 @@ function newGame(seed: number, tags: [string, string]): void {
   const map = mapParam ?? mapOfSeed(seed);
   const country = countryOf(map, seed);
   const land = country.land;
-  const battle = newBattle(land, tags, BATTLE_GROUP, seed);
+  // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
+  const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
+  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP });
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
-  const holder: 0 | 1 = hash01(seed, 7, 0x70) < 0.5 ? 0 : 1;
+  const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
   const title = TEXT.battleOf(capitalOf(tags[holder]));
   const view = new LandView(country, models, tags[holder], holder);
   view.thin(DETAIL[detail]!.grass);
   scene.add(view.group);
   rig.surface = (x, z) => view.surface(x, z);
   // The camera's home: behind the player's line, its army before it.
-  rig.frame(land.w / 2, land.d / 2, land.deploy[0].x + HOME_AHEAD, land.deploy[0].y, HOME_DISTANCE);
-  const balls = battle.elements.map((e) => {
+  const mine = living(battle, 0);
+  const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
+  rig.frame(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE);
+  game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], ended: -1, banner: '', bannerUntil: 0 };
+  muster();
+  hud?.minimap.set(land);
+  action.set(home.x, 0, home.z);
+  document.title = `${title} · ${TEXT.page}`;
+}
+
+/** A ball for each element that has none yet: those the battle began with, a reserve come up, what God Mode set down. */
+function muster(): void {
+  const { battle, balls, view, tags } = game;
+  for (let i = balls.length; i < battle.elements.length; i++) {
+    const e = battle.elements[i]!;
     const ball = new BallView(e, models[e.rule.model], tags[e.side], view);
     ball.onGone = (at) => fx.puff(at, 0.34, 0xf2efe6, 0.6);
     scene.add(ball.root, ball.over, ball.foot);
-    return ball;
-  });
-  game = {
-    seed, tags, map, battle, view, balls, title, nextThink: 0, outs: [0, 0],
-    lost: new Float64Array(balls.length), lostAt: new Float64Array(balls.length), ended: -1, banner: '', bannerUntil: 0,
-  };
-  action.set(land.deploy[0].x + HOME_AHEAD, 0, land.deploy[0].y);
-  document.title = `${title} · ${TEXT.page}`;
+    balls.push(ball);
+    game.lost.push(0);
+    game.lostAt.push(0);
+  }
 }
 
 function restart(seed = game.seed, tags: [string, string] = game.tags): void {
   newGame(seed, tags);
   const q = new URLSearchParams(location.search);
   q.set('seed', String(seed));
+  q.set('battle', kind);
+  if (mapParam) q.set('map', mapParam);
   q.set('west', tags[0]);
   q.set('east', tags[1]);
   history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
@@ -255,6 +279,8 @@ function stepSim(hours: number): void {
   while (left > 1e-9) {
     if (battle.hour >= game.nextThink - 1e-9) {
       for (const s of [0, 1] as const) if (battle.sides[s].ai) thinkSide(battle, s);
+      // A side's reserve may have come up.
+      muster();
       game.nextThink = Math.floor(battle.hour + 1e-9) + 1;
     }
     const d = Math.min(left, SLICE, Math.max(1e-6, game.nextThink - battle.hour));
@@ -309,6 +335,14 @@ function tell(events: readonly BattleEvent[]): void {
     } else if (ev.type === 'broke') {
       game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.broke}`;
       game.bannerUntil = seconds + 3.2;
+    } else if (ev.type === 'reserve') {
+      muster();
+      game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.reserveCame}`;
+      game.bannerUntil = seconds + 2.6;
+    } else if (ev.type === 'town') {
+      const town = capitalOf(game.tags[battle.defender ?? 0]);
+      game.banner = ev.side === battle.defender ? TEXT.townBack(town) : TEXT.townFell(town);
+      game.bannerUntil = seconds + 3.2;
     } else {
       game.ended = 0;
       for (const id of selected) balls[id]!.setSelected(false);
@@ -357,14 +391,34 @@ function selectKind(what: 'all' | 'none' | BallModel): number {
   return select(living(game.battle, 0).filter((e) => what === 'all' || e.rule.model === what).map((e) => e.id));
 }
 
-function march(x: number, z: number): number {
+/** The picked balls to a place: a move-attack (they halt to fire at what they come on), or a march that stops for nothing. */
+function march(x: number, z: number, engage = false): number {
   if (!orders() || selected.size === 0) return 0;
   const { land } = game.battle;
   const px = MathUtils.clamp(x, -land.w / 2, land.w / 2);
   const pz = MathUtils.clamp(z, -land.d / 2, land.d / 2);
-  const sent = orderMove(game.battle, [...selected], px, pz);
-  fx.mark(a.set(px, game.view.surface(px, pz) + 0.08, pz), 0xfff3a8);
+  const sent = orderMove(game.battle, [...selected], px, pz, engage);
+  fx.mark(a.set(px, game.view.surface(px, pz) + 0.08, pz), engage ? 0xffb347 : 0xfff3a8);
   return sent;
+}
+
+/** God Mode's hand: a unit for a side, on the free ground nearest a place. */
+function setDown(side: 0 | 1, unit: string, x: number, z: number): number {
+  const { battle } = game;
+  if (battle.over || !(UNITS as readonly string[]).includes(unit)) return -1;
+  const { land } = battle;
+  const e = addElement(battle, side, unit, MathUtils.clamp(x, -land.w / 2 + 0.5, land.w / 2 - 0.5), MathUtils.clamp(z, -land.d / 2 + 0.5, land.d / 2 - 0.5));
+  muster();
+  const ball = game.balls[e.id]!;
+  fx.puff(a.set(e.x, game.view.surface(e.x, e.y) + 0.3, e.y), 0.5, 0xffe9a8, 0.7);
+  ball.root.position.set(e.x, game.view.surface(e.x, e.y), e.y);
+  return e.id;
+}
+
+function reserve(): number {
+  const came = orders() ? callReserve(game.battle, 0) : 0;
+  muster();
+  return came;
 }
 
 function attack(id: number): void {
@@ -418,14 +472,20 @@ function point(clientX: number, clientY: number): void {
   const at = hover.ball ? null : groundUnder(ray);
   hover.point = at ? (hover.point ?? new Vector3()).copy(at) : null;
   const ball = hover.ball;
-  canvas.style.cursor = !orders() ? 'grab' : ball ? (ball.element.side === 0 ? 'pointer' : selected.size > 0 ? 'crosshair' : 'grab') : hover.point && selected.size > 0 ? 'pointer' : 'grab';
+  canvas.style.cursor = god.on && god.unit ? 'copy' : !orders() ? 'default' : ball ? (ball.element.side === 0 ? 'pointer' : selected.size > 0 ? 'crosshair' : 'default') : 'default';
 }
 
 let lastClick = { id: -1, at: 0 };
 
-function click(clientX: number, clientY: number, add: boolean): void {
-  if (!orders()) return;
+/** A press of the left button (or a tap) that did not move: a ball of the player's is picked; God Mode sets down what is in its hand. */
+function click(clientX: number, clientY: number, add: boolean, touch: boolean): void {
   const ray = rayAt(clientX, clientY);
+  if (god.on && god.unit) {
+    const at = groundUnder(ray);
+    if (at) setDown(god.side, god.unit, at.x, at.z);
+    return;
+  }
+  if (!orders()) return;
   const ball = pickBall(ray);
   if (ball) {
     const e = ball.element;
@@ -438,9 +498,22 @@ function click(clientX: number, clientY: number, add: boolean): void {
     lastClick = { id: e.id, at: performance.now() };
     return;
   }
+  // A finger has no right button: its tap on the ground is the order. A mouse's click on the ground lets go.
+  if (touch) order(clientX, clientY, true);
+  else if (!add) select([]);
+}
+
+/** The right button's order: at an enemy, attack it; at the ground, go there (fighting on the way, or not). */
+function order(clientX: number, clientY: number, engage: boolean): void {
+  if (!orders() || selected.size === 0) return;
+  const ray = rayAt(clientX, clientY);
+  const ball = pickBall(ray);
+  if (ball && ball.element.side === 1) {
+    attack(ball.element.id);
+    return;
+  }
   const at = groundUnder(ray);
-  if (at && selected.size > 0) march(at.x, at.z);
-  else if (!at) select([]);
+  if (at) march(at.x, at.z, engage);
 }
 
 function hold(): void {
@@ -448,20 +521,58 @@ function hold(): void {
   orderHold(game.battle, [...selected]);
 }
 
+/** The player's balls whose middles are in a box of the page are picked. */
+function selectBox(x0: number, y0: number, x1: number, y1: number, add: boolean): void {
+  if (!orders()) return;
+  const r = canvas.getBoundingClientRect();
+  const ids: number[] = [];
+  for (const ball of game.balls) {
+    const e = ball.element;
+    if (e.side !== 0 || e.out || e.fled || ball.gone) continue;
+    ball.centre(a).project(rig.camera);
+    if (a.z > 1) continue;
+    const px = r.left + ((a.x + 1) / 2) * r.width;
+    const py = r.top + ((1 - a.y) / 2) * r.height;
+    if (px >= Math.min(x0, x1) && px <= Math.max(x0, x1) && py >= Math.min(y0, y1) && py <= Math.max(y0, y1)) ids.push(e.id);
+  }
+  select(ids, add);
+}
+
 interface Press {
   x: number;
   y: number;
+  /** Where it went down. */
+  x0: number;
+  y0: number;
   button: number;
+  touch: boolean;
+  /** What its drag does: draws a box to pick by, turns the view, slides it. */
+  does: 'box' | 'orbit' | 'pan';
   moved: boolean;
 }
 const presses = new Map<number, Press>();
 let pinch = 0;
+const boxEl = document.getElementById('box');
+
+function drawBox(p: Press | null): void {
+  if (!boxEl) return;
+  boxEl.style.display = p ? 'block' : 'none';
+  if (!p) return;
+  boxEl.style.left = `${Math.min(p.x0, p.x)}px`;
+  boxEl.style.top = `${Math.min(p.y0, p.y)}px`;
+  boxEl.style.width = `${Math.abs(p.x - p.x0)}px`;
+  boxEl.style.height = `${Math.abs(p.y - p.y0)}px`;
+}
 
 canvas.addEventListener('pointerdown', (ev) => {
   canvas.setPointerCapture(ev.pointerId);
-  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, button: ev.button, moved: false });
-  rig.hold(true);
+  const touch = ev.pointerType !== 'mouse';
+  // A mouse: the left button draws a box (with Alt it turns the view, as the middle button does), the right slides. A finger slides.
+  const does = touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
+  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, touch, does, moved: false });
+  if (does !== 'box') rig.hold(true);
   pinch = 0;
+  if (ev.button === 1) ev.preventDefault();
 });
 canvas.addEventListener('pointermove', (ev) => {
   const p = presses.get(ev.pointerId);
@@ -476,13 +587,16 @@ canvas.addEventListener('pointermove', (ev) => {
   p.x = ev.clientX;
   p.y = ev.clientY;
   if (presses.size >= 2) {
-    // Two fingers: apart or together for the distance, along for the slide.
+    // Two fingers: apart or together for the distance, round each other for the bearing, along for the slide.
     const [p0, p1] = [...presses.values()];
     const gap = Math.hypot(p0!.x - p1!.x, p0!.y - p1!.y);
     if (pinch > 0 && gap > 0) rig.zoom(pinch / gap);
     pinch = gap;
     rig.pan(dx / 2, dy / 2, canvas.clientHeight);
-  } else if (p.button === 0 && !ev.shiftKey) rig.orbit(dx, dy);
+  } else if (p.does === 'box') {
+    drawBox(p);
+    return;
+  } else if (p.does === 'orbit') rig.orbit(dx, dy);
   else rig.pan(dx, dy, canvas.clientHeight);
   canvas.style.cursor = 'grabbing';
 });
@@ -491,11 +605,13 @@ const release = (ev: PointerEvent): void => {
   presses.delete(ev.pointerId);
   if (presses.size === 0) rig.hold(false);
   pinch = 0;
+  drawBox(null);
   if (!p || ev.type === 'pointercancel') return;
+  const add = ev.shiftKey;
   if (!p.moved) {
-    if (p.button === 0) click(ev.clientX, ev.clientY, ev.shiftKey || ev.ctrlKey || ev.metaKey);
-    else if (p.button === 2) select([]);
-  }
+    if (p.button === 0) click(ev.clientX, ev.clientY, add, p.touch);
+    else if (p.button === 2) order(ev.clientX, ev.clientY, !(ev.ctrlKey || ev.metaKey));
+  } else if (p.does === 'box' && presses.size === 0) selectBox(p.x0, p.y0, ev.clientX, ev.clientY, add);
   point(ev.clientX, ev.clientY);
 };
 canvas.addEventListener('pointerup', release);
@@ -510,28 +626,54 @@ canvas.addEventListener('wheel', (ev) => {
   rig.zoom(Math.exp(ev.deltaY * 0.0011));
 }, { passive: false });
 
+/** The keys held that move the camera. */
+const held = new Set<string>();
+const CAMERA_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
+
 window.addEventListener('keydown', (ev) => {
-  if (ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLInputElement || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLInputElement || ev.altKey) return;
   const key = ev.key.toLowerCase();
-  if (key === ' ') {
+  if (ev.ctrlKey || ev.metaKey) {
+    // As everywhere: all of them.
+    if (key === 'a') {
+      selectKind('all');
+      ev.preventDefault();
+    }
+    return;
+  }
+  if (CAMERA_KEYS.has(key)) {
+    held.add(key);
+    ev.preventDefault();
+  } else if (key === ' ') {
     paused = !paused;
     ev.preventDefault();
-  } else if (key === '1') selectKind('infantry');
-  else if (key === '2') selectKind('armour');
-  else if (key === '3') selectKind('artillery');
-  else if (key === 'a') selectKind('all');
+  } else if (HUD_KINDS.some((k) => k.key === key)) selectKind(HUD_KINDS.find((k) => k.key === key)!.model);
   else if (key === 'h') hold();
-  else if (key === 'escape') select([]);
-  else if (key === 'c') rig.reset();
-  else if (key === 'arrowleft') rig.drift(-NUDGE * rig.view().distance, 0);
-  else if (key === 'arrowright') rig.drift(NUDGE * rig.view().distance, 0);
-  else if (key === 'arrowup') rig.drift(0, NUDGE * rig.view().distance);
-  else if (key === 'arrowdown') rig.drift(0, -NUDGE * rig.view().distance);
+  else if (key === 't') reserve();
+  else if (key === 'g') god.on = !god.on;
+  else if (key === 'escape') {
+    if (god.unit) god.unit = null;
+    else select([]);
+  } else if (key === 'c') rig.reset();
   else if (key === 'r') restart();
   else if (key === 'n') restart(freshSeed());
-  else if (key === '+' || key === '=' || key === 'f') speed = SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1)]!;
-  else if (key === '-' || key === 's') speed = SPEEDS[Math.max(0, SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) - 1)]!;
+  else if (key === '+' || key === '=') speed = SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1)]!;
+  else if (key === '-') speed = SPEEDS[Math.max(0, SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) - 1)]!;
 });
+window.addEventListener('keyup', (ev) => held.delete(ev.key.toLowerCase()));
+window.addEventListener('blur', () => held.clear());
+
+/** The camera by the keys held: W A S D or the arrows slide it, Q and E turn it. */
+function steer(dt: number): void {
+  if (held.size === 0) return;
+  const on = (...keys: string[]): number => (keys.some((k) => held.has(k)) ? 1 : 0);
+  const right = on('d', 'arrowright') - on('a', 'arrowleft');
+  const ahead = on('w', 'arrowup') - on('s', 'arrowdown');
+  const by = SLIDE * rig.view().distance * dt;
+  if (right !== 0 || ahead !== 0) rig.drift(right * by, ahead * by);
+  const turn = on('e') - on('q');
+  if (turn !== 0) rig.orbit(turn * TURN * dt, 0);
+}
 
 const freshSeed = (): number => 1 + Math.floor(Math.random() * 99999);
 
@@ -547,6 +689,7 @@ function advance(dt: number, forced = false): void {
   if (game.ended >= 0) game.ended += dt;
   figures();
 
+  steer(dt);
   rig.watch(action);
   rig.update(dt);
   const winner = battle.over?.winner;
@@ -561,7 +704,10 @@ function advance(dt: number, forced = false): void {
   if (hover.ball && (hover.ball.gone || hover.ball.element.out)) hover.ball = null;
   markers.update(battle, view, balls, selected, hover, orders(), seconds);
   hud?.set(hudState());
+  if (hud && (frames++ & 3) === 0) hud.minimap.draw(battle.elements, selected, battle.town && battle.defender !== null ? { ...battle.town, side: battle.taken ? (battle.defender === 0 ? 1 : 0) : battle.defender } : null, rig.view());
 }
+
+let frames = 0;
 
 /** Tells the country where the balls are and where the camera looks: the grass lies flat about each ball and is set about what is looked at, what stands before a ball opens, the shadows are of what is in view. */
 function country(): void {
@@ -677,11 +823,13 @@ function hudState(): HudState {
     tag: tags[s],
     org: battle.sides[s].org,
     balls: battle.elements.filter((e) => e.side === s).map((e) => ({ model: e.rule.model, left: !e.out && !e.fled })),
+    supply: battle.defender === null ? null : battle.sides[s].supply,
   });
+  const mine = battle.sides[0];
   let info = '';
   if (hover.ball) {
     const e = hover.ball.element;
-    info = TEXT.ball(nationName(tags[e.side]), gameText(e.rule.nameKey), Math.ceil(e.units), e.rule.size, gameText(TERRAIN[groundOf(battle, e)]!.nameKey));
+    info = TEXT.ball(nationName(tags[e.side]), unitName(e.rule.id), Math.ceil(e.units), e.rule.size, gameText(TERRAIN[groundOf(battle, e)]!.nameKey));
   } else if (hover.point && selected.size > 0) {
     const code = kindAt(battle.land, hover.point.x, hover.point.z);
     const first = battle.elements[[...selected][0]!]!;
@@ -706,10 +854,14 @@ function hudState(): HudState {
     auto,
     sides: [side(0), side(1)],
     selected: selected.size,
-    hint: battle.over ? TEXT.hintOver : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
+    hint: battle.over ? TEXT.hintOver : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
     info,
     banner: seconds < game.bannerUntil ? game.banner : '',
     over,
+    kind,
+    map: game.map,
+    reserve: mine.reserve.length > 0 ? { count: mine.reserve.reduce((n, g) => n + g.count, 0), hours: Math.max(0, Math.ceil(mine.reserveAt - battle.hour)) } : null,
+    god: { ...god },
   };
 }
 
@@ -736,7 +888,8 @@ async function start(): Promise<void> {
   };
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
   newGame(Number.isFinite(seed) ? seed : freshSeed(), [tag('west', 'FRA'), tag('east', 'GER')]);
-  if (params.get('hud') !== '0') {
+  const withHud = params.get('hud') !== '0';
+  if (withHud) {
     hud = new Hud(hudRoot, {
       select: (what) => selectKind(what),
       hold,
@@ -750,8 +903,25 @@ async function start(): Promise<void> {
       rematch: () => restart(),
       fresh: () => restart(freshSeed()),
       nations: (west, east) => restart(game.seed, [west, east]),
+      reserve,
+      kind: (k) => {
+        if (KINDS.includes(k as Kind)) kind = k as Kind;
+        restart();
+      },
+      map: (m) => {
+        if (isMap(m)) mapParam = m;
+        restart();
+      },
+      god: (on) => {
+        god.on = on;
+        if (!on) god.unit = null;
+      },
+      godSide: (side) => (god.side = side),
+      godUnit: (unit) => (god.unit = unit),
+      jump: (x, z) => rig.look(x, z),
     });
   }
+  hud?.minimap.set(game.battle.land);
   setDetail(detail);
   resize();
   window.addEventListener('resize', resize);
@@ -780,11 +950,11 @@ async function start(): Promise<void> {
     state: () => {
       const { battle } = game;
       return {
-        seed: game.seed, map: game.map, tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
+        seed: game.seed, map: game.map, kind: game.kind, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
           id: e.id, side: e.side, unit: e.rule.id, x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
-          units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus,
+          units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march,
         })),
         camera: rig.view(),
         tufts: game.view.tufts,
@@ -810,6 +980,8 @@ async function start(): Promise<void> {
     select: (what) => (Array.isArray(what) ? select(what) : selectKind(what)),
     march,
     attack,
+    add: setDown,
+    reserve,
     restart: (s, west, east) => restart(s ?? game.seed, [west ?? game.tags[0], east ?? game.tags[1]]),
     three: { renderer, scene, sun, sky: skyLight },
     screenOf: (what) => {
