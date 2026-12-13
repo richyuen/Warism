@@ -10,7 +10,7 @@
 import { thinkSide } from '../../src/app/diorama/ai';
 import { living, newBattle, stepBattle, takeEvents, type Plan } from '../../src/app/diorama/battle';
 import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
-import { ATTACK_GROUPS, BATTLE_GROUP, LIMIT_HOURS, RESERVE_GROUP, WEATHERS, type Weather } from '../../src/app/diorama/rules';
+import { ATTACK_GROUPS, BATTLE_GROUP, LIMIT_HOURS, RESERVE_GROUP, STALL_HOURS, WEATHERS, type Weather } from '../../src/app/diorama/rules';
 
 const at = process.argv.indexOf('--battles');
 const BATTLES = at >= 0 ? Math.max(2, Number(process.argv[at + 1]) || 16) : 16;
@@ -20,8 +20,9 @@ const TOWN_ONLY = process.argv.includes('--town');
 const named = process.argv[process.argv.indexOf('--weather') + 1] as Weather;
 const weather: Weather = process.argv.includes('--weather') && WEATHERS.includes(named) ? named : 'clear';
 
-/** Battles the day's limit ended: not fought out. */
+/** Battles the day's limit ended, and attacks given up with no shot fired for `STALL_HOURS`: not fought out. */
 let limited = 0;
+let stalled = 0;
 
 function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hours: number; fell: boolean } {
   const b = newBattle(landOf(map, seed), ['FRA', 'GER'], BATTLE_GROUP, seed, { ...plan, weather });
@@ -40,6 +41,10 @@ function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hou
   if (b.over && b.over.hour >= LIMIT_HOURS - 1) {
     limited++;
     console.log(`  ended by the limit: ${map} seed ${seed}${plan.defender === undefined ? '' : `, held by ${plan.defender}`}`);
+  }
+  else if (b.over && plan.defender !== undefined && b.over.winner === plan.defender && b.over.hour - b.lastFire >= STALL_HOURS - 1) {
+    stalled++;
+    console.log(`  given up, no shot fired for ${STALL_HOURS} hours: ${map} seed ${seed}, held by ${plan.defender}`);
   }
   return { winner: b.over?.winner ?? null, hours: b.hour, fell };
 }
@@ -67,4 +72,4 @@ for (const map of MAP_NAMES) {
   if (!TOWN_ONLY) console.log(`${map} (${weather}): meeting, west ${meet[0]} east ${meet[1]} unended ${meet[2]}, ${Math.round(meetHours / BATTLES)} hours a battle`);
   console.log(`${map} (${weather}): a town held, its holder ${held[0]} the attacker ${held[1]} unended ${held[2]}, the town taken in ${fell}, ${Math.round(heldHours / BATTLES)} hours a battle`);
 }
-console.log(`ended by the limit: ${limited}`);
+console.log(`ended by the limit: ${limited}; attacks given up with no shot fired: ${stalled}`);

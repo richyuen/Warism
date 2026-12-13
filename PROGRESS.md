@@ -466,6 +466,10 @@ line drawn south to north leaves all 16 facing west; the bar says "16 balls · m
 battle" clicked: "Falling back!", then the card with a line for each side, and the hook's result. Pictures 18 to 20
 new (night, the village, the result), 01 to 17 retaken; 05, 09, 18, 19 and 20 looked at: the eyes round, tiles and
 timber and shutters on the houses, stone on the bridge, the bar's seven buttons in two rows at a phone's width.
+After the first commit of it: the eye's line made an even ring (it was a crescent), a line's facing kept through a
+move-attack's halts (it was lost at the first), `stats.ts` counts attacks given up with no shot fired (none in fog or
+snow: the holder's 6 to 0 and 5 to 1 there are fought out), the result's card read at a phone's width. A stash of an
+earlier session was popped by mistake while measuring and the tree put back as committed; both stashes are as they were.
 Not looked at: the holder's party on its height in the page; dawn and dusk; the dapple on crowns from the home
 view (it is faint there); night, rain and heat in numbers; a real mouse.
 Left: fog and snow so favour a holder behind a river and no one has looked why; flank fire (facing changes no

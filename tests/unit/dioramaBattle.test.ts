@@ -788,6 +788,20 @@ describe('the diorama: what the AI does with a side spread out (ADR-1271)', () =
     orderLine(b, ids, at.x, at.y - 9, at.x, at.y + 9);
     fight(b, 40, []);
     for (const id of ids) expect(Math.cos(b.elements[id]!.heading)).toBeGreaterThan(0.999);
+    // A move-attack that halted on its way (as to fire) and goes on still faces as the line does when it is there.
+    expect(orderLine(b, ids, at.x + 3, at.y + 9, at.x + 3, at.y - 9, true)).toBe(ids.length);
+    fight(b, 1, []);
+    const halted = b.elements[ids[0]!]!;
+    expect(isMoving(halted)).toBe(true);
+    halted.path = [];
+    halted.goal = null;
+    fight(b, 1, []);
+    expect(isMoving(halted)).toBe(true);
+    fight(b, 40, []);
+    for (const id of ids) {
+      expect(isMoving(b.elements[id]!)).toBe(false);
+      expect(Math.cos(b.elements[id]!.heading)).toBeLessThan(-0.999);
+    }
     // A march has no facing of its own.
     orderMove(b, ids, at.x + 2, at.y);
     for (const id of ids) expect(b.elements[id]!.face).toBeNull();

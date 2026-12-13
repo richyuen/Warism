@@ -9,7 +9,8 @@
  *   ?auto=0        the player gives its own orders (with none named the AI gives them: auto-battle, ADR-1270)
  *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
  *   ?date=1940-05-10&hour=6   the day and hour the battle begins (the game's, when it is one of the game's); with
- *                  none named, a day and an hour of the daylight by the seed. The clock runs in real time (ADR-1270)
+ *                  none named, a day and an hour of the daylight by the seed (an hour from 21 to 4 is night: dark, and
+ *                  no one fires farther than 4; ADR-1271). The clock runs in real time (ADR-1270)
  *   ?weather=fog   clear, fog, rain, heat or snow; with none named, by the seed and the season
  *   ?speed=2       the clock's speed (1, 2, 4), and ?paused=1 to start with it stopped
  *   ?still=1       no sway and no opening sweep of the camera; ?hud=0 no bars: for pictures

@@ -19,16 +19,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
     `APPROACH` from any enemy, so they were "on the approach": they march with their side, by a stride measured from
     the side's *middle* to the enemy's. The middle had arrived, the stride was nothing, and they stood for the
     rest of the battle. Now one so left behind, its side's middle up, is sent to the enemy by the whole way. That
-    alone ends the battle (hour 270, the attack broken). The rest stood off because the two tanks before the town
-    kept the rifles out of the open, which is as the AI is meant to think. `stats.ts` now counts apart the battles
-    the day's limit ended, so that "none unended" cannot hide this again: none, in clear, fog or snow.
+    alone ends the battle (hour 270, the attack broken). Of the other eighteen the printout showed a rifle with a
+    better place in its reach that it did not take, and tanks whose best place was taken by one of their own: not
+    looked into further. `stats.ts` now counts apart the battles the day's limit ended and the attacks given up with
+    no shot fired, so that "none unended" cannot hide this again: none of either, in clear weather, and in fog and
+    snow for a town (6 a kind, the river). There the holder wins 6 to 0 and 5 to 1 by the attack's breaking, fought
+    out: short sight favours prepared ground that much.
   - *A height held.* In the first two hours a town's holder under the AI sends its guns, its anti-tank and one
     rifle in three to the best height within its prepared ground (`WORKS_REACH`) that is 0.35 or more above where
     they stand; the rest wait in the town as before. No one leaves the prepared ground, so no one gives up its
     cover, and no one goes more than 1.5 out before the town toward the enemy: without that the ridge's holder, its
     guns the first thing the attack met, won 3 of 12 where it had won 6.
   - *Facing.* The balls of a line drawn face the way the line faces when they come to it (`Element.face`), and
-    turn where they stand if they are on it already; a plain march has none. It changes no fire: flank fire is not made.
+    turn where they stand if they are on it already; a plain march has none, and a move-attack keeps its facing
+    through its halts to fire. It changes no fire: flank fire is not made.
   - *Night.* A battle begun from 21:00 to 04:59 is by night: no one fires farther than 4 (`NIGHT_SIGHT`; the
     weather's limit where that is less), and it is lit by a blue moon under a dark sky; one begun from 05:00 to 06:59
     or 19:00 to 20:59 has a low red sun and no rule. By the hour it begins at: a battle is minutes long. The seed
@@ -44,6 +48,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
     pursuit); the card shows a line of it for each side, and the page's hook gives it whole. This is what a game
     that pauses and asks for a battle will read; the link itself is not made.
   - *Eyes.* It was the model, not the screen: an eye was a sphere of 12 sides and its line followed it. 28 now.
+    And its line was a shell about it sunk in the ball, seen as a crescent on one side and nothing on the other: now
+    a dark eye a little larger under the white one, an even ring from any side. Looked at twice the size of the
+    user's picture, before and after.
   - *Props.* No picture is loaded and no triangle added for it: the shader paints tiles on a roof (courses by
     height, each piece set over the joints of the row below, each its own shade), masonry on stone, weathering on
     plaster, boards on timber, furrows on bark, lichen on rock, and clumps of leaf on a crown; each fades where its
@@ -54,7 +61,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
   have scored a won attack as given up. Facing without flank fire because the user took the offer as made, and
   flank fire is a rule the AI would have to play and the groups be sized for again.
 - **Consequences.** `dioramaBattle.test.ts`: 37 passed, 5 new (one left behind is sent on, which the AI before
-  fails; a line's facing; night; a battle given up and its result; the holder's height). Between the AIs in clear
+  fails; a line's facing, through a move-attack's halt too; night; a battle given up and its result; the holder's
+  height). Between the AIs in clear
   weather, 12 battles a kind, on the rules as they are: meeting 6 to 6 on the river and on the ridge; a town held,
   its holder 7 and the attacker 5 on the river (the town lost in 5), 6 and 6 on the ridge (lost in 4); none
   unended, none ended by the limit. The groups stay at 34 and 25. In fog and snow (6 a kind, the river, with the

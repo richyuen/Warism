@@ -444,8 +444,11 @@ def ball(root_name, r, lift=0.0):
     up = math.degrees(math.asin(EYE_UP))
     for side, tag in ((1, "L"), (-1, "R")):
         eye = Part("Eye" + tag)
-        # As round as the ball's own line: twelve sides showed as corners in a close view.
-        eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), outline=0.045 * r, segs=28, rings=14)
+        # As round as the ball's own line: twelve sides showed as corners in a close view. Its line is a dark
+        # eye a little larger under the white one, not a shell about it: a shell sunk in the ball showed as a
+        # crescent on one side and nothing on the other.
+        eye.sphere("Outline", S((EYE_RX + 0.03) * r, 0.062 * r, (EYE_RZ + 0.03) * r), segs=28, rings=14)
+        eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), segs=28, rings=14)
         eye.build(face).matrix_local = on_ball(r, side * gap, up, lift=-0.012 * r)
         # A brow: a dark bar across the eye's top, falling toward the other eye.
         brow = Part("Brow" + tag)

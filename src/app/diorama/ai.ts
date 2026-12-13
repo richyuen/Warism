@@ -49,7 +49,7 @@ interface Foe {
   ground: number;
 }
 
-export function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
+function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
   const terrain = kindAt(b.land, x, y);
   let inReach = 0;
   let prey = 0;

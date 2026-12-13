@@ -548,7 +548,15 @@ function engage(b: Battle, e: Element): void {
       halt(b, e);
       e.march = m;
     }
-  } else if (!foe && (dist(e.x, e.y, m.x, m.y) < 0.3 || !sendTo(b, e, m.x, m.y))) e.march = null;
+  } else if (!foe) {
+    // On again, to face at its place as it was told to (a march sent anew has no facing of its own).
+    const face = e.face;
+    if (dist(e.x, e.y, m.x, m.y) < 0.3 || !sendTo(b, e, m.x, m.y)) {
+      e.march = null;
+      if (face !== null) e.heading = face;
+      e.face = null;
+    } else e.face = face;
+  }
 }
 
 const inContact = (b: Battle, e: Element): boolean => b.elements.some((o) => alive(o) && o.side !== e.side && dist(e.x, e.y, o.x, o.y) <= CONTACT_CELLS);
