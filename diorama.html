@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Warism: battle diorama</title>
+    <link rel="icon" href="data:," />
+    <!-- The battle diorama (ADR-1265): a Three.js prototype of a battle, beside the game. -->
+    <style>
+      :root {
+        --ink: #1b1b1f;
+        --paper: #fff7e3;
+        --gold: #ffd23e;
+        --west: #3d8bff;
+        --east: #f0483e;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #9fd2f3;
+        color: var(--ink);
+        font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      #shade {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% 46%, transparent 58%, rgba(16, 44, 92, 0.3) 100%);
+      }
+      #veil {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #9fd2f3;
+        color: #fff;
+        font-weight: 800;
+        font-size: 20px;
+        text-shadow: 0 2px 0 var(--ink);
+      }
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #hud .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+      #hud .side,
+      #hud .middle,
+      #hud .panel {
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 0 4px 0 var(--ink);
+        pointer-events: auto;
+      }
+      #hud .side {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        min-width: 238px;
+      }
+      #hud .side.east {
+        flex-direction: row-reverse;
+        text-align: right;
+      }
+      #hud .flag {
+        width: 72px;
+        height: 48px;
+        border: 3px solid var(--ink);
+        border-radius: 7px;
+        flex: none;
+      }
+      #hud .who {
+        flex: 1;
+        min-width: 0;
+      }
+      #hud .name {
+        font-weight: 800;
+        font-size: 18px;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #hud .bar {
+        height: 10px;
+        margin: 5px 0;
+        border: 2px solid var(--ink);
+        border-radius: 7px;
+        background: #d9d1bd;
+        overflow: hidden;
+        display: flex;
+      }
+      #hud .east .bar {
+        justify-content: flex-end;
+      }
+      #hud .bar i {
+        display: block;
+        height: 100%;
+        background: #57d163;
+        transition: width 0.3s;
+      }
+      #hud .bar i.worn {
+        background: #f2c230;
+      }
+      #hud .bar i.spent {
+        background: #ef5148;
+      }
+      #hud .pips {
+        display: flex;
+        gap: 4px;
+        height: 13px;
+        align-items: center;
+      }
+      #hud .east .pips {
+        justify-content: flex-end;
+      }
+      #hud .pip {
+        box-sizing: border-box;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--west);
+      }
+      #hud .east .pip {
+        background: var(--east);
+      }
+      #hud .pip.armour {
+        border-radius: 3px;
+        width: 14px;
+      }
+      #hud .pip.artillery {
+        border-radius: 2px;
+        transform: rotate(45deg) scale(0.86);
+      }
+      #hud .pip.out {
+        background: transparent;
+        opacity: 0.4;
+      }
+      #hud .middle {
+        padding: 7px 22px 8px;
+        text-align: center;
+        transform: rotate(-1deg);
+      }
+      #hud .title {
+        font-weight: 900;
+        font-size: 22px;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      #hud .clock {
+        font-weight: 700;
+        font-size: 13px;
+        opacity: 0.75;
+        font-variant-numeric: tabular-nums;
+      }
+      #hud .banner {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 19%;
+        text-align: center;
+        font-weight: 900;
+        font-size: 46px;
+        color: var(--gold);
+        -webkit-text-stroke: 2.5px var(--ink);
+        paint-order: stroke fill;
+        text-shadow: 0 5px 0 var(--ink);
+        opacity: 0;
+        transform: scale(0.8) rotate(-2deg);
+        transition:
+          opacity 0.25s,
+          transform 0.25s cubic-bezier(0.2, 1.7, 0.4, 1);
+      }
+      #hud .banner.shown {
+        opacity: 1;
+        transform: scale(1) rotate(-2deg);
+      }
+      #hud .bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+          'hint hint'
+          'orders controls';
+        align-items: end;
+        gap: 8px 12px;
+        padding: 12px 16px 14px;
+      }
+      #hud .orders {
+        grid-area: orders;
+        justify-self: start;
+      }
+      #hud .controls {
+        grid-area: controls;
+        justify-self: end;
+      }
+      #hud .panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 10px;
+      }
+      #hud .controls {
+        justify-content: flex-end;
+      }
+      #hud button {
+        font: inherit;
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--ink);
+        background: #fff;
+        border: 2.5px solid var(--ink);
+        border-radius: 10px;
+        box-shadow: 0 3px 0 var(--ink);
+        padding: 5px 10px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #hud button:hover:not(:disabled) {
+        background: #fff3bf;
+      }
+      #hud button:active:not(:disabled) {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--ink);
+      }
+      #hud button.on {
+        background: var(--gold);
+      }
+      #hud button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #hud button.pause {
+        min-width: 40px;
+      }
+      #hud kbd {
+        font: 700 11px ui-monospace, Consolas, monospace;
+        color: #fff;
+        background: var(--ink);
+        border-radius: 4px;
+        padding: 1px 4px;
+        margin-left: 6px;
+      }
+      #hud .count {
+        font-weight: 700;
+        font-size: 13px;
+        margin-left: 6px;
+        opacity: 0.75;
+      }
+      #hud .hint {
+        grid-area: hint;
+        justify-self: center;
+        text-align: center;
+        font-weight: 700;
+        font-size: 13.5px;
+        color: #fff;
+        text-shadow:
+          0 1px 0 var(--ink),
+          0 0 6px rgba(10, 20, 40, 0.7);
+      }
+      #hud .hint.info {
+        color: var(--gold);
+        font-size: 15px;
+      }
+      #hud select {
+        font: inherit;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--ink);
+        background: #fff;
+        border: 2.5px solid var(--ink);
+        border-radius: 10px;
+        padding: 5px 4px;
+        max-width: 132px;
+        pointer-events: auto;
+      }
+      #hud .auto {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        margin: 0 4px;
+      }
+      #hud .vs {
+        font-weight: 800;
+        font-size: 12px;
+        opacity: 0.7;
+      }
+      #hud .end {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(16, 24, 48, 0.32);
+        pointer-events: auto;
+      }
+      #hud .end.hidden {
+        display: none;
+      }
+      #hud .card {
+        background: var(--paper);
+        border: 4px solid var(--ink);
+        border-radius: 22px;
+        box-shadow: 0 8px 0 var(--ink);
+        padding: 18px 40px 26px;
+        text-align: center;
+        transform: rotate(-1.5deg);
+        animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      #hud .card h1 {
+        margin: 0 0 6px;
+        font-weight: 900;
+        font-size: 60px;
+        -webkit-text-stroke: 3px var(--ink);
+        paint-order: stroke fill;
+        text-shadow: 0 5px 0 var(--ink);
+      }
+      #hud .card h1.won {
+        color: var(--gold);
+      }
+      #hud .card h1.lost {
+        color: #ef5148;
+      }
+      #hud .card p {
+        margin: 4px 0;
+        font-weight: 700;
+        font-size: 16px;
+      }
+      #hud .card .buttons {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      #hud button.big {
+        font-size: 18px;
+        padding: 9px 18px;
+      }
+      @keyframes pop {
+        from {
+          transform: rotate(-1.5deg) scale(0.6);
+          opacity: 0;
+        }
+      }
+      /* A phone held upright: the battle's name over the two sides, each side half the width. */
+      @media (max-width: 560px) {
+        #hud .top {
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 8px;
+        }
+        #hud .middle {
+          order: -1;
+          flex: 1 1 100%;
+          transform: none;
+          padding: 3px 12px 4px;
+        }
+        #hud .side {
+          flex: 1 1 0;
+        }
+        #hud .pips {
+          gap: 2px;
+        }
+        #hud .pip {
+          width: 9px;
+          height: 9px;
+          border-width: 1.5px;
+        }
+        #hud .pip.armour {
+          width: 10px;
+        }
+      }
+      @media (max-width: 980px) {
+        #hud .hint,
+        #hud kbd,
+        #hud .count {
+          display: none;
+        }
+        #hud .side {
+          min-width: 0;
+          padding: 6px 8px;
+        }
+        #hud .flag {
+          width: 48px;
+          height: 32px;
+        }
+        #hud .name {
+          font-size: 14px;
+        }
+        #hud .title {
+          font-size: 16px;
+        }
+        #hud .bottom {
+          grid-template-columns: 1fr;
+          grid-template-areas: 'orders' 'controls';
+          gap: 8px;
+        }
+        #hud .controls {
+          justify-self: start;
+          justify-content: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="shade"></div>
+    <div id="hud"></div>
+    <div id="veil">Setting out the field…</div>
+    <script type="module" src="/src/app/diorama/main.ts"></script>
+  </body>
+</html>

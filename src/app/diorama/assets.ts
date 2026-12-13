@@ -1,0 +1,254 @@
+/**
+ * The diorama's models and materials (ADR-1265, ADR-1266): the GLBs `tools/diorama/build_assets.py` writes, loaded
+ * once, and the nations' flags drawn for the balls' skins. A GLB's materials are flat colours with names; the
+ * page gives each piece its own by its kind: a ball and the flagpole are drawn as a cartoon (a toon ramp, a
+ * dark line round each part), the country as country (`nature.ts`).
+ */
+import {
+  CanvasTexture, ClampToEdgeWrapping, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, MeshToonMaterial, NearestFilter,
+  RedFormat, SRGBColorSpace, type AnimationClip, type Group, type Material, type Mesh, type MeshStandardMaterial, type Object3D,
+} from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import presetsJson from '../../../data/flags/presets.json' with { type: 'json' };
+import flagsJson from '../../../data/scenarios/1938/flags.json' with { type: 'json' };
+import nationsJson from '../../../data/scenarios/1938/nations.json' with { type: 'json' };
+import { rasterizeFlag, type FlagPresets, type FlagSpec } from '../../shared/flags';
+import manifestJson from './models/manifest.json' with { type: 'json' };
+import { landMaterial, sceneryMaterial, treeMaterial } from './nature';
+
+// One literal URL a file: the bundler takes each for an asset of the page.
+const URLS = {
+  infantry: new URL('./models/infantry.glb', import.meta.url).href,
+  armour: new URL('./models/armour.glb', import.meta.url).href,
+  artillery: new URL('./models/artillery.glb', import.meta.url).href,
+  oak: new URL('./models/oak.glb', import.meta.url).href,
+  pine: new URL('./models/pine.glb', import.meta.url).href,
+  birch: new URL('./models/birch.glb', import.meta.url).href,
+  bush: new URL('./models/bush.glb', import.meta.url).href,
+  tuft: new URL('./models/tuft.glb', import.meta.url).href,
+  flower: new URL('./models/flower.glb', import.meta.url).href,
+  flagpole: new URL('./models/flagpole.glb', import.meta.url).href,
+  cloud: new URL('./models/cloud.glb', import.meta.url).href,
+  'land-meadow': new URL('./models/land-meadow.glb', import.meta.url).href,
+  'land-ridge': new URL('./models/land-ridge.glb', import.meta.url).href,
+} as const;
+export type ModelName = keyof typeof URLS;
+
+/** What `manifest.json` tells of a piece. */
+export interface ModelInfo {
+  kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'land';
+  /** Seconds a clip, by name. */
+  clips: Readonly<Record<string, number>>;
+  /** A ball: its radius, the height of its middle and of its top, the band of its height the flag is laid over, the most its face tips up (degrees). */
+  radius?: number;
+  centre?: number;
+  top?: number;
+  flag?: readonly [number, number];
+  faceMax?: number;
+  /** A tree, a tuft of grass, a flower: how high it stands. */
+  height?: number;
+  /** The flagpole's cloth: across and high. */
+  cloth?: readonly [number, number];
+}
+
+export interface Model {
+  name: ModelName;
+  scene: Group;
+  clips: AnimationClip[];
+  info: ModelInfo;
+}
+
+export type Models = Readonly<Record<ModelName, Model>>;
+
+const MANIFEST = manifestJson as unknown as { fps: number; field: [number, number]; maps: string[]; models: Record<string, ModelInfo> };
+
+/** The field: across and deep. */
+export const FIELD: readonly [number, number] = MANIFEST.field;
+
+/**
+ * The toon ramp: what of the sun a face takes by how it is turned to it. Sixteen steps from turned away (left)
+ * to full on: nothing, a half tone on the turn, all of it. The sky's light is added to each.
+ */
+const RAMP = new DataTexture(new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 100, 150, 150, 150, 255, 255, 255, 255]), 16, 1, RedFormat);
+RAMP.minFilter = NearestFilter;
+RAMP.magFilter = NearestFilter;
+RAMP.generateMipmaps = false;
+RAMP.needsUpdate = true;
+
+/** Materials drawn as they are, with no light: the dark line round a part, the white of an eye. */
+const UNLIT: ReadonlySet<string> = new Set(['Outline']);
+/** Lit, and bright in the shade too. */
+const GLOW: Readonly<Record<string, number>> = { Eye: 0.35 };
+
+const made = new Map<string, Material>();
+
+/** The page's material for a GLB's: one a name, shared by every piece. */
+export function toon(src: Material): Material {
+  const had = made.get(src.name);
+  if (had) return had;
+  const color = (src as MeshStandardMaterial).color ?? new Color(1, 1, 1);
+  let m: Material;
+  if (UNLIT.has(src.name)) m = new MeshBasicMaterial({ color });
+  else {
+    const t = new MeshToonMaterial({ color, gradientMap: RAMP, side: src.side });
+    const glow = GLOW[src.name];
+    if (glow !== undefined) {
+      t.emissive = color.clone();
+      t.emissiveIntensity = glow;
+    }
+    m = t;
+  }
+  m.name = src.name;
+  made.set(src.name, m);
+  return m;
+}
+
+export const isMesh = (o: Object3D): o is Mesh => (o as Mesh).isMesh === true;
+
+/** The country's material for a GLB's, by the piece's kind: one a name, shared. */
+function country(kind: ModelInfo['kind'], src: MeshStandardMaterial, shaded: boolean): Material {
+  const key = `${kind}:${src.name}`;
+  const had = made.get(key);
+  if (had) return had;
+  let m: Material;
+  if (kind === 'tree') m = treeMaterial(src.color, shaded, src.name);
+  else if (src.name === 'Land') m = landMaterial();
+  else if (kind === 'land') m = sceneryMaterial(src.color, src.name);
+  else m = new MeshLambertMaterial({ color: src.color, vertexColors: shaded });
+  m.name = src.name;
+  made.set(key, m);
+  return m;
+}
+
+/** Gives each mesh of a piece the page's material for it, and says what casts a shadow and what takes one. */
+function dress(name: ModelName, scene: Group, info: ModelInfo): void {
+  const cartoon = info.kind === 'ball' || name === 'flagpole';
+  scene.traverse((o) => {
+    if (!isMesh(o)) return;
+    const src = o.material as MeshStandardMaterial;
+    if (cartoon) {
+      o.material = toon(src);
+      const line = src.name === 'Outline';
+      o.castShadow = !line;
+      o.receiveShadow = !line && src.name !== 'Eye';
+      return;
+    }
+    if (src.name === 'Land') {
+      // The land's vertex colours are weights, not a colour: under a name of their own, out of three's way.
+      o.geometry.setAttribute('paint', o.geometry.getAttribute('color'));
+      o.geometry.deleteAttribute('color');
+    }
+    // A tuft of grass and a flower keep the GLB's own: the land gives each ring of them its material (`landView.ts`).
+    if (info.kind === 'tuft') return;
+    o.material = country(info.kind, src, o.geometry.hasAttribute('color'));
+    // The ground takes shadows and casts none (a hill's own would crawl on it); grass and a cloud cast none.
+    o.castShadow = src.name !== 'Land' && name !== 'cloud';
+    o.receiveShadow = name !== 'cloud';
+  });
+}
+
+export async function loadModels(): Promise<Models> {
+  const loader = new GLTFLoader();
+  const names = Object.keys(URLS) as ModelName[];
+  const loaded = await Promise.all(names.map((n) => loader.loadAsync(URLS[n])));
+  const out = {} as Record<ModelName, Model>;
+  names.forEach((name, i) => {
+    const gltf = loaded[i]!;
+    const info = MANIFEST.models[name];
+    if (!info) throw new Error(`no ${name} in the models' manifest`);
+    dress(name, gltf.scene, info);
+    out[name] = { name, scene: gltf.scene, clips: gltf.animations, info };
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Flags: the game's own (`data/scenarios/1938/flags.json`), drawn by its rasteriser
+// ---------------------------------------------------------------------------------------------------
+
+const FLAGS = flagsJson.flags as unknown as Readonly<Record<string, FlagSpec>>;
+const PRESETS = presetsJson.presets as unknown as FlagPresets;
+const FLAG_W = 384;
+const FLAG_H = 256;
+
+interface NationRow {
+  tag: string;
+  color: string;
+  capital?: { name: string };
+}
+const NATIONS = nationsJson.nations as unknown as readonly NationRow[];
+
+export const hasFlag = (tag: string): boolean => FLAGS[tag] !== undefined;
+export const capitalOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.capital?.name ?? tag;
+export const colourOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.color ?? '#888888';
+
+const canvases = new Map<string, HTMLCanvasElement>();
+
+/** The flag of `tag`, 384 by 256, filled edge to edge. */
+export function flagCanvas(tag: string): HTMLCanvasElement {
+  const had = canvases.get(tag);
+  if (had) return had;
+  const spec = FLAGS[tag];
+  if (!spec) throw new Error(`no flag for ${tag}`);
+  const rgba = new Uint8Array(FLAG_W * FLAG_H * 4);
+  rasterizeFlag({ ...spec, aspect: FLAG_W / FLAG_H }, PRESETS, rgba, FLAG_W, 0, 0, FLAG_W, FLAG_H);
+  const canvas = document.createElement('canvas');
+  canvas.width = FLAG_W;
+  canvas.height = FLAG_H;
+  const image = new ImageData(FLAG_W, FLAG_H);
+  image.data.set(rgba);
+  canvas.getContext('2d')!.putImageData(image, 0, 0);
+  canvases.set(tag, canvas);
+  return canvas;
+}
+
+/** A texture of a canvas as a GLB's are laid: its first row at v = 0. */
+export function canvasTexture(canvas: HTMLCanvasElement): CanvasTexture {
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  t.flipY = false;
+  t.wrapS = ClampToEdgeWrapping;
+  t.wrapT = ClampToEdgeWrapping;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.magFilter = LinearFilter;
+  t.anisotropy = 4;
+  return t;
+}
+
+const skins = new Map<string, MeshToonMaterial>();
+
+/**
+ * The skin of a ball of `tag`: its flag over the band `[v0, v1]` of the ball's height that shows (from the
+ * ball's foot at 0 to its crown at 1), so that the flag is whole below a helmet's brim, as the game draws it.
+ */
+export function flagSkin(tag: string, band: readonly [number, number]): MeshToonMaterial {
+  const key = `${tag}:${band[0]}:${band[1]}`;
+  const had = skins.get(key);
+  if (had) return had;
+  const map = canvasTexture(flagCanvas(tag));
+  // A GLB's v runs down from the crown: the band's top is at 1 − v1.
+  const span = band[1] - band[0];
+  map.repeat.set(1, 1 / span);
+  map.offset.set(0, -(1 - band[1]) / span);
+  const m = new MeshToonMaterial({ map, gradientMap: RAMP });
+  m.name = 'Flag';
+  skins.set(key, m);
+  return m;
+}
+
+/** A flat cloth's material of `tag`'s flag, seen from both sides. */
+export function clothOf(tag: string, side: MeshToonMaterial['side']): MeshToonMaterial {
+  const m = new MeshToonMaterial({ map: canvasTexture(flagCanvas(tag)), gradientMap: RAMP, side });
+  m.name = 'Cloth';
+  return m;
+}
+
+/** A toon material of one colour, for what the page makes itself. */
+export function toonOf(color: number | string, glow = 0): MeshToonMaterial {
+  const m = new MeshToonMaterial({ color, gradientMap: RAMP });
+  if (glow > 0) {
+    m.emissive = new Color(color);
+    m.emissiveIntensity = glow;
+  }
+  return m;
+}

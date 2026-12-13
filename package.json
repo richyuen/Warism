@@ -23,7 +23,9 @@
     "soak": "tsx tools/soak/cli.ts",
     "sweep": "tsx tools/sweep/run.ts",
     "sweep:quick": "tsx tools/sweep/run.ts --seeds 10 --years 20 --scratch",
-    "diag": "tsx tools/diag/nations.ts"
+    "diag": "tsx tools/diag/nations.ts",
+    "diorama:assets": "tsx tools/diorama/assets.ts",
+    "diorama:shots": "tsx tools/diorama/shots.ts"
   },
   "dependencies": {
     "@fontsource/lato": "5.3.0",
@@ -37,11 +39,13 @@
     "@playwright/test": "^1.63.0",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.4",
+    "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.11.0",
     "geotiff": "^3.0.5",
     "globals": "^17.13.0",
     "pixi.js": "^8.22.0",
+    "three": "^0.187.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0",
     "typescript-eslint": "^8.71.0",

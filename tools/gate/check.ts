@@ -5,6 +5,8 @@
  *   only documents changed (Markdown anywhere, anything under docs/)  → nothing; the tree is recorded
  *     with SPEC.md among them, or one of them gone                    → the test of SPEC.md's references alone
  *     since HEAD, or since a tree the gate has passed with the code as it is uncommitted (ROADMAP R264)
+ *   only the battle diorama's own files changed (and documents)      → typecheck, lint, the diorama's tests, build
+ *     (ADR-1268, the user's decision: a page of its own that nothing of the game reads)
  *   no sim input changed                                             → everything but the 10-year sweep tests
  *   otherwise                                                        → everything, the sweep stage the pin alone
  *
@@ -77,6 +79,21 @@ export type Stage = (typeof ALL_STAGES)[number];
 const ignored = (file: string): boolean => file.startsWith('critic/');
 const isDocument = (file: string): boolean => file.endsWith('.md') || file.startsWith('docs/');
 
+/**
+ * The battle diorama's own files (ADR-1268, the user's decision): a page of its own (`/diorama.html`) that nothing of
+ * the game imports and that feeds the sim nothing. A change of these alone, with documents or none, is proved by the
+ * typecheck, the lint, the diorama's own unit tests and the build: the game's unit tests, its browser specs and the
+ * pin of seed 99 cannot be moved by it. Once the game opens the diorama, this goes.
+ */
+export const DIORAMA = ['src/app/diorama/', 'tools/diorama/', 'tests/unit/diorama', 'diorama.html'];
+export const DIORAMA_TESTS = ['tests/unit/dioramaBattle.test.ts'];
+const isDiorama = (file: string): boolean => DIORAMA.some((p) => file.startsWith(p));
+/** Whether what changed but documents is the diorama's alone. */
+export function dioramaOnly(files: readonly string[]): boolean {
+  const code = files.filter((f) => !ignored(f) && !isDocument(f));
+  return code.length > 0 && code.every(isDiorama);
+}
+
 /** The one document a test reads, and that test (ROADMAP R233, ADR-1161): what SPEC.md cites exists (`tools/spec/refs.ts`). */
 const SPEC = 'SPEC.md';
 export const SPEC_TEST = 'tests/unit/specRefs.test.ts';
@@ -118,6 +135,7 @@ export function planGate(files: readonly string[] | null, gated = false, exists:
   // Documents alone: nothing, but the unit stage for SPEC.md's references when one of them can break a line, or for the
   // reader of one a test reads (`READ_BY`, R343; `planUnit`).
   if (changed.length > 0 && changed.every(isDocument)) return changed.some((f) => touchesSpec(f, exists) || f in READ_BY) ? ['test'] : [];
+  if (dioramaOnly(changed)) return ['typecheck', 'lint', 'test', 'build'];
   const sim = changed.some((f) => SWEEP_INPUTS.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p)));
   return ALL_STAGES.filter((s) => s !== 'test:sweep' || sim);
 }
@@ -185,6 +203,7 @@ export function planUnit(files: readonly string[] | null, exists: (f: string) =>
   if (files === null) return { mode: 'full', files: [], why: 'what changed is not known' };
   const live = files.filter((f) => !ignored(f));
   const changed = live.filter((f) => !isDocument(f));
+  if (dioramaOnly(live)) return { mode: 'related', files: [...DIORAMA_TESTS], why: "the diorama's own files alone changed: its tests (ADR-1268)" };
   const timeline = changed.includes(TIMELINE);
   const gone = changed.find((f) => (f === TIMELINE || f === HISTORY_TRACK) && !exists(f));
   if (gone !== undefined) return { mode: 'full', files: [], why: `${gone} removed` };

@@ -1,0 +1,120 @@
+{
+  "field": [
+    20.0,
+    14.0
+  ],
+  "fps": 30,
+  "maps": [
+    "meadow",
+    "ridge"
+  ],
+  "models": {
+    "armour": {
+      "centre": 0.432,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.2,
+        "Fire": 0.7,
+        "Hit": 0.4667,
+        "Idle": 1.2,
+        "March": 0.6
+      },
+      "faceMax": 40,
+      "flag": [
+        0.08,
+        1.0
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.7469999999999999
+    },
+    "artillery": {
+      "centre": 0.324,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.2,
+        "Fire": 0.9,
+        "Hit": 0.4667,
+        "Idle": 2.2,
+        "March": 0.8
+      },
+      "faceMax": 30,
+      "flag": [
+        0.0,
+        1.0
+      ],
+      "kind": "ball",
+      "radius": 0.27,
+      "top": 0.7290000000000001
+    },
+    "birch": {
+      "clips": {},
+      "height": 3.05,
+      "kind": "tree"
+    },
+    "bush": {
+      "clips": {},
+      "height": 0.46,
+      "kind": "tree"
+    },
+    "cloud": {
+      "clips": {},
+      "kind": "prop"
+    },
+    "flagpole": {
+      "clips": {},
+      "cloth": [
+        0.62,
+        0.4
+      ],
+      "kind": "prop"
+    },
+    "flower": {
+      "clips": {},
+      "height": 0.17,
+      "kind": "tuft"
+    },
+    "infantry": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.64
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.66
+    },
+    "land-meadow": {
+      "clips": {},
+      "kind": "land"
+    },
+    "land-ridge": {
+      "clips": {},
+      "kind": "land"
+    },
+    "oak": {
+      "clips": {},
+      "height": 2.45,
+      "kind": "tree"
+    },
+    "pine": {
+      "clips": {},
+      "height": 3.25,
+      "kind": "tree"
+    },
+    "tuft": {
+      "clips": {},
+      "height": 0.2,
+      "kind": "tuft"
+    }
+  }
+}

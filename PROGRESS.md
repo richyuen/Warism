@@ -321,3 +321,69 @@
 - The user's request: on a phone or an iPad (a trackpad too), with a nation played, a tap on another nation's ground that
   gives no order opens its menu (war, peace, alliance), not its panel; "Country details" in it opens the panel. Not with
   God Mode on. Tests: `tapMenu.test.ts`.
+
+## 2026-12-12 · A battle diorama in Three.js on its own page (ADR-1265)
+
+- The user's request, on the branch `prototypes/threejs-diorama`: a playable battle as a cartoon scene. `/diorama.html`:
+  two battle groups of ten countryballs (six rifles, two tanks, two guns) on a board of raised tiles, SPEC §5.2's
+  figures, orders by click, an AI for the enemy. Its models are GLBs made by a Python script in Blender 5.3
+  (`npm run diorama:assets`); pictures by `npm run diorama:shots` (the machine's Edge on the GPU).
+- Forty seeds of AI against AI: west 18, east 22 (mirrored 23, 17); a battle of 97 to 230 hours, three balls out on the
+  side that breaks, one on the other.
+- The whole unit suite before the change, on this machine with Blender and a browser at work beside it: 11 tests of 9
+  files red, timeouts and time budgets.
+
+## 2026-12-12 · The diorama on open country (ADR-1266)
+
+- The user, shown the board: no squares, free terrain, and a field that looks real though the balls are cartoons. The
+  tiles are gone: one piece of country a map (`meadow`: a river, a bridge, two fords, a village; `ridge`: a ridge, a
+  hamlet, two ponds), made in Blender as a GLB the page draws and a JSON of the same figures the battle is fought on;
+  balls at points, marching by ways found over the ground; grass, flowers, trees, water, sky, haze in the page's
+  shaders. `?map=` names the country, `?sun=` tries a light.
+- Found by the pictures: rocks and crowns smeared into shards (a warp about the world's middle, not the piece's own);
+  a screen of dots over every crown before a ball (now a round window); a flat light (the sun moved to the side, low).
+- Found by 100 battles a map of AI against AI: the church on one bank alone won that side 18 of 20 on `ridge` (the mill
+  now has a yard of the church's ground: 57 to 43 and 53 to 47); balls sent through an enemy on the bridge marched on
+  the spot without firing; a gun deployed behind three stooks never left; a goal under a tree's trunk was never reached.
+  A battle is 208 to 256 hours at the median (108 to 733), four balls out on the side that breaks.
+- The gate: three unit files are red alone on this machine at HEAD's source (BLOCKERS), and the unit stage has no list
+  of known reds, so `npm run check` cannot pass a change of `package.json` here. Run by hand: typecheck, lint,
+  `dioramaBattle.test.ts` and `specRefs.test.ts`, the pin of seed 99, the build.
+
+## 2026-12-12 · The diorama's drawing goes by the view (ADR-1267)
+
+The first step of the rework the user asked for after ADR-1266 (a field
+of Total War's scale, grenadiers, height, the defender's supply and reinforcements, drag-select and right-click orders,
+a God Mode): what a frame costs no longer goes by the field's size.
+
+- Grass and flowers are rings of a repeating pattern about where the camera looks (`nature.ts`, `landView.ts`), thinned
+  by a level of detail; the trees stand in groves 24 across, each culled by the view and drawn in a plainer form (`Far`
+  in its GLB) past 54 from the eye; the shadows' picture is fitted to what is looked at and snapped to its own grain;
+  the see-through windows are the twelve balls nearest the eye; a ball too small on the page is drawn without its dark
+  line; the ball, tuft and tree models are lighter (`tools/diorama/build_assets.py`, all models regenerated).
+- The page picks its level of detail by its own frames (`?detail=0|1|2` fixes it).
+- Measured with `npm run diorama:shots -- --frames 6` at 1280x800 on the Intel UHD, the firefight of seed 7 on meadow:
+  34.5 ms a frame before (median), 14 ms at detail 1 (what the page settles on here), 27.6 ms at detail 2.
+  The "21 ms" in ADR-1266 was wrong and is replaced with these.
+- Also since the last entry: a view taller than wide has its home behind the player's line and its bars stacked
+  (`cameraRig.ts`, `diorama.html`); `shots.ts` has `--frames`.
+- Run by hand after it: `npx tsc -b`, eslint on the diorama's files, `dioramaBattle.test.ts` (14 passed). The scenes
+  01, 02, 04 and 05 retaken and looked at (`.cache/diorama-shots/`); `docs/evidence/diorama/` is still of the build before.
+- A `vitest related` run on the changed files was stopped: under its load `worldInvariantsEconomy` and
+  `worldInvariantsAir` timed out; each passes alone (8 and 9 tests).
+
+Still to do, in this order: the field at 60 by 40 with two bridges and fords (meadow) and a long ridge with passes
+(ridge), some sixteen balls a side, a camera that roams; one `addElement` in `battle.ts` for deployment, reinforcements
+and God Mode; attack-and-defend as a second kind of battle (the meeting battle and its tests kept); the game's
+`anti_tank` drawn as grenadiers, rifles that keep off tanks; height in the fire; left-drag box select, right-click
+orders, the God Mode switch; tests, the 100-battle statistics (to move into `tools/diorama`), every scene retaken;
+ADR-1267. Restore points: `git stash list` (the 20x14 build of ADR-1266, and the tiled build of ADR-1265).
+
+## 2026-12-12 · The diorama on `main`, with a gate of its own (ADR-1268)
+
+The user's decisions: a standalone mode first; the ground generated in the page, not authored; on `main`; no gate of
+the game for work on the diorama alone until the game opens it. `tools/gate/check.ts` sizes such a change to typecheck,
+lint, the diorama's tests and the build (`gate.test.ts` holds it). The first commit carries `three`, the page's build
+entry and the gate's rule, so it is not the diorama's alone: proved by hand with the user's leave (typecheck, lint,
+`dioramaBattle`, `gate`, `specRefs` and the disk tests, the pin of seed 99, the build); the whole unit stage is red
+here at HEAD in three files (BLOCKERS). Next: the ground generated in the page at 60 by 40, then the list above.

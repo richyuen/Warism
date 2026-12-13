@@ -1,0 +1,210 @@
+/**
+ * The diorama's bars (ADR-1265), over the scene: the two sides with their flags, their org and a pip a ball; the
+ * battle's name and clock; the orders, the clock's speed, and the end of it. Plain elements, made once and
+ * written to as what they show changes.
+ */
+import { flagCanvas, hasFlag } from './assets';
+import type { BallModel } from './rules';
+import { gameText, nationName, TEXT } from './strings';
+
+export interface HudHandlers {
+  select(what: 'all' | BallModel): void;
+  hold(): void;
+  pause(): void;
+  speed(x: number): void;
+  auto(on: boolean): void;
+  rematch(): void;
+  fresh(): void;
+  nations(west: string, east: string): void;
+}
+
+export interface HudSide {
+  tag: string;
+  org: number;
+  /** A ball each, in the order they were fielded: what it is, and whether it is still in the fight. */
+  balls: readonly { model: BallModel; left: boolean }[];
+}
+
+export interface HudState {
+  title: string;
+  hour: number;
+  paused: boolean;
+  speed: number;
+  auto: boolean;
+  sides: readonly [HudSide, HudSide];
+  selected: number;
+  hint: string;
+  /** What is under the pointer, or ''. */
+  info: string;
+  banner: string;
+  over: { headline: string; won: boolean; lines: readonly string[] } | null;
+}
+
+export const SPEEDS = [1, 2, 4] as const;
+/** Nations offered for a side: those of the 1938 world with a flag, the great powers first. */
+const OFFERED = ['FRA', 'GER', 'ENG', 'SOV', 'USA', 'ITA', 'JAP', 'POL', 'CHI', 'TUR', 'BRA', 'CAN', 'AST', 'SWE', 'FIN', 'BEL', 'ROM', 'HUN', 'YUG', 'GRE'].filter(hasFlag);
+const UNIT_KEYS: Readonly<Record<BallModel, string>> = { infantry: 'unit.infantry', armour: 'unit.tank_light', artillery: 'unit.artillery' };
+const UNIT_HOTKEY: Readonly<Record<BallModel, string>> = { infantry: '1', armour: '2', artillery: '3' };
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  parent?.appendChild(e);
+  return e;
+}
+
+interface SideParts {
+  flag: HTMLCanvasElement;
+  name: HTMLElement;
+  fill: HTMLElement;
+  pips: HTMLElement;
+  tag: string;
+  pipsKey: string;
+}
+
+export class Hud {
+  private readonly sides: [SideParts, SideParts];
+  private readonly title: HTMLElement;
+  private readonly clock: HTMLElement;
+  private readonly count: HTMLElement;
+  private readonly hint: HTMLElement;
+  private readonly banner: HTMLElement;
+  private readonly pauseButton: HTMLButtonElement;
+  private readonly speedButtons: HTMLButtonElement[] = [];
+  private readonly autoBox: HTMLInputElement;
+  private readonly orders: HTMLButtonElement[] = [];
+  private readonly picks: [HTMLSelectElement, HTMLSelectElement];
+  private readonly end: HTMLElement;
+  private readonly endHead: HTMLElement;
+  private readonly endLines: HTMLElement;
+  private last = '';
+
+  constructor(root: HTMLElement, handlers: HudHandlers) {
+    root.textContent = '';
+    const top = make('div', 'top', root);
+    const side = (cls: string): SideParts => {
+      const box = make('div', `side ${cls}`, top);
+      const flag = make('canvas', 'flag', box);
+      flag.width = 96;
+      flag.height = 64;
+      const who = make('div', 'who', box);
+      const name = make('div', 'name', who);
+      const bar = make('div', 'bar', who);
+      bar.title = TEXT.org;
+      const fill = make('i', '', bar);
+      const pips = make('div', 'pips', who);
+      return { flag, name, fill, pips, tag: '', pipsKey: '' };
+    };
+    const west = side('west');
+    const middle = make('div', 'middle', top);
+    this.title = make('div', 'title', middle);
+    this.clock = make('div', 'clock', middle);
+    this.sides = [west, side('east')];
+    this.banner = make('div', 'banner', root);
+
+    const bottom = make('div', 'bottom', root);
+    const orders = make('div', 'panel orders', bottom);
+    const order = (label: string, key: string, run: () => void): void => {
+      const b = make('button', '', orders);
+      make('span', '', b, label);
+      make('kbd', '', b, key);
+      b.addEventListener('click', run);
+      this.orders.push(b);
+    };
+    order(TEXT.all, 'A', () => handlers.select('all'));
+    for (const model of ['infantry', 'armour', 'artillery'] as const) order(gameText(UNIT_KEYS[model]), UNIT_HOTKEY[model], () => handlers.select(model));
+    order(TEXT.hold, 'H', () => handlers.hold());
+    this.count = make('span', 'count', orders);
+
+    this.hint = make('div', 'hint', bottom);
+
+    const controls = make('div', 'panel controls', bottom);
+    this.pauseButton = make('button', 'pause', controls);
+    this.pauseButton.addEventListener('click', () => handlers.pause());
+    for (const x of SPEEDS) {
+      const b = make('button', 'speed', controls, TEXT.speed(x));
+      b.addEventListener('click', () => handlers.speed(x));
+      this.speedButtons.push(b);
+    }
+    const auto = make('label', 'auto', controls);
+    auto.title = TEXT.autoTitle;
+    this.autoBox = make('input', '', auto);
+    this.autoBox.type = 'checkbox';
+    this.autoBox.addEventListener('change', () => handlers.auto(this.autoBox.checked));
+    make('span', '', auto, TEXT.auto);
+    const pick = (): HTMLSelectElement => {
+      const s = make('select', '', controls);
+      for (const tag of OFFERED) {
+        const o = make('option', '', s, nationName(tag));
+        o.value = tag;
+      }
+      s.addEventListener('change', () => handlers.nations(this.picks[0].value, this.picks[1].value));
+      return s;
+    };
+    const first = pick();
+    make('span', 'vs', controls, TEXT.versus);
+    this.picks = [first, pick()];
+    const again = make('button', '', controls, TEXT.newBattle);
+    again.addEventListener('click', () => handlers.fresh());
+
+    this.end = make('div', 'end hidden', root);
+    const card = make('div', 'card', this.end);
+    this.endHead = make('h1', '', card);
+    this.endLines = make('div', 'lines', card);
+    const buttons = make('div', 'buttons', card);
+    make('button', 'big', buttons, TEXT.rematch).addEventListener('click', () => handlers.rematch());
+    make('button', 'big', buttons, TEXT.newBattle).addEventListener('click', () => handlers.fresh());
+  }
+
+  set(s: HudState): void {
+    // Most frames change nothing that is shown.
+    const key = JSON.stringify(s);
+    if (key === this.last) return;
+    this.last = key;
+    this.title.textContent = s.title;
+    this.clock.textContent = TEXT.clock(1 + Math.floor(s.hour / 24), Math.floor(s.hour) % 24);
+    s.sides.forEach((side, i) => {
+      const parts = this.sides[i]!;
+      if (parts.tag !== side.tag) {
+        parts.tag = side.tag;
+        parts.name.textContent = nationName(side.tag);
+        const g = parts.flag.getContext('2d')!;
+        g.drawImage(flagCanvas(side.tag), 0, 0, parts.flag.width, parts.flag.height);
+        const pick = this.picks[i]!;
+        if (pick.value !== side.tag) {
+          // A nation given in the address that is not among those offered is offered too.
+          if (!Array.from(pick.options).some((o) => o.value === side.tag)) make('option', '', pick, nationName(side.tag)).value = side.tag;
+          pick.value = side.tag;
+        }
+      }
+      parts.fill.style.width = `${Math.round(Math.max(0, Math.min(1, side.org)) * 100)}%`;
+      parts.fill.className = side.org > 0.5 ? 'good' : side.org > 0.25 ? 'worn' : 'spent';
+      const pipsKey = side.balls.map((b) => `${b.model}${b.left ? 1 : 0}`).join(',');
+      if (pipsKey !== parts.pipsKey) {
+        parts.pipsKey = pipsKey;
+        parts.pips.textContent = '';
+        for (const b of side.balls) make('span', `pip ${b.model}${b.left ? '' : ' out'}`, parts.pips);
+      }
+    });
+    this.count.textContent = s.selected > 0 ? TEXT.selected(s.selected) : TEXT.none;
+    this.hint.textContent = s.info || s.hint;
+    this.hint.classList.toggle('info', s.info !== '');
+    this.banner.textContent = s.banner;
+    this.banner.classList.toggle('shown', s.banner !== '');
+    this.pauseButton.textContent = s.paused ? '▶' : '❚❚';
+    this.pauseButton.title = s.paused ? TEXT.resume : TEXT.pause;
+    this.pauseButton.classList.toggle('on', s.paused);
+    this.speedButtons.forEach((b, i) => b.classList.toggle('on', SPEEDS[i] === s.speed));
+    this.autoBox.checked = s.auto;
+    const idle = s.auto || s.over !== null;
+    for (const b of this.orders) b.disabled = idle;
+    this.end.classList.toggle('hidden', s.over === null);
+    if (s.over) {
+      this.endHead.textContent = s.over.headline;
+      this.endHead.className = s.over.won ? 'won' : 'lost';
+      this.endLines.textContent = '';
+      for (const line of s.over.lines) make('p', '', this.endLines, line);
+    }
+  }
+}

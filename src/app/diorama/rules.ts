@@ -1,0 +1,207 @@
+/**
+ * The diorama's rules (ADR-1265, ADR-1266): the game's own figures, read from its data (`data/units/land.json`,
+ * `data/terrain.json`, `data/combat.json`), and the few of the diorama's own that put a battle of SPEC §5.2 on
+ * a field of open country twenty across and fourteen deep (`land.ts`), where a rifle reaches two and a ball is
+ * some two thirds across. `src/app` may not import the sim (SPEC §2.1), so the sim's constants are restated
+ * here by name.
+ */
+import combatJson from '../../../data/combat.json' with { type: 'json' };
+import terrainJson from '../../../data/terrain.json' with { type: 'json' };
+import landJson from '../../../data/units/land.json' with { type: 'json' };
+
+// The sim's (`src/sim/systems/combat.ts`, `retreat.ts`), by name.
+/** A volley's damage per point of attack. */
+export const FIRE_SCALE = 0.1;
+/** What is left of a shot at armour its piercing does not beat. */
+export const ARMOR_PEN = 0.5;
+/** Hours an element keeps its target. */
+export const COOLDOWN = 4;
+/** The share of its fire a formation with no org keeps. */
+export const ORG_FIRE = 0.25;
+/** A march out of contact goes at this share of its speed. */
+export const WITHDRAW_SPEED = 0.5;
+/** Elements within this far of an enemy are in contact (the sim's, in cells). */
+export const CONTACT_CELLS = 1.5;
+export const COMBINED_ARMS = combatJson.combinedArms.bonus;
+export const UNSCREENED = combatJson.screen.taken;
+export const SUPPRESSED = combatJson.gunsOnGuns.fire;
+export const IN_THE_OPEN = combatJson.open.fire;
+/** A formation loses org 1 ÷ this × the share of its men lost in an hour, and retreats under `RETREAT_ORG`. */
+export const LOSS_TO_BREAK = combatJson.retreat.lossToBreak;
+export const RETREAT_ORG = combatJson.retreat.below;
+
+// The diorama's own: what puts the sim's hours and kilometres on a small field.
+/** A battle group stands twice as long as a formation of the map: a ball out counts lost with all its men (`battle.ts`). */
+export const GROUP_LOSS_TO_BREAK = LOSS_TO_BREAK * 2;
+/** An element fires one volley in this many hours, with that many hours' damage: a ball fires every two seconds. */
+export const VOLLEY_HOURS = 3;
+/** A weapon's reach on the field: one more than its kilometres, between these (a rifle two, a gun a third of the field). */
+export const RANGE_MIN = 2;
+export const RANGE_MAX = 6.5;
+/** The field's units an hour on plain ground at 4 km/h; faster units by the square root of their speed (a tank twice a rifleman). */
+export const SPEED_AT_4_KMH = 0.4;
+/** Hours an element takes to make ready after a march before it fires: a gun longer. */
+export const READY_HOURS = 0.75;
+export const READY_HOURS_GUN = 2;
+/** Hours a shot is in the air: a shell's arc, a bullet's blink. */
+export const FLIGHT_HOURS = 0.2;
+export const FLIGHT_HOURS_GUN = 1;
+
+/** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
+export const FOOTPRINT = { infantry: 0.36, armour: 0.52, artillery: 0.46 } as const;
+
+/**
+ * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
+ * terrain classes, and one of the diorama's own, `solid`: a wall, a rock, the mill. Nothing enters it.
+ */
+export const TERRAIN_IDS = ['plains', 'grassland', 'forest', 'hills', 'mountains', 'marsh', 'urban', 'water', 'crossing', 'solid'] as const;
+export type TerrainId = (typeof TERRAIN_IDS)[number];
+export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains: 4, marsh: 5, urban: 6, water: 7, crossing: 8, solid: 9 } as const;
+
+export type Mobility = 'foot' | 'motor' | 'tracked';
+export type Arm = 'infantry' | 'artillery' | 'armour' | 'at' | 'none';
+/** Which of the diorama's balls stands for a unit. */
+export type BallModel = 'infantry' | 'armour' | 'artillery';
+
+export interface TerrainRule {
+  id: TerrainId;
+  nameKey: string;
+  /** What a target standing still on it divides the fire it takes by. */
+  defense: number;
+  /** By shooter class: what its fire at a target on this ground is multiplied by (1 where the class has none). */
+  attack: Readonly<Record<string, number>>;
+  /** Cost of entering, by mobility; null where it cannot. */
+  moveCost: Readonly<Record<Mobility, number | null>>;
+}
+
+export interface UnitRule {
+  id: string;
+  nameKey: string;
+  cls: string;
+  arm: Arm;
+  model: BallModel;
+  mobility: Mobility;
+  /** Men, guns or tanks in an element, and men to each. */
+  size: number;
+  menPerUnit: number;
+  soft: number;
+  hard: number;
+  armor: number;
+  piercing: number;
+  hpPerUnit: number;
+  /** Its reach on the field, and the field's units it makes an hour on ground of cost 1. */
+  range: number;
+  speed: number;
+  /** Its footprint: half the room it takes on the field. */
+  radius: number;
+  /** A gun: it fires in an arc, and takes longer to make ready. */
+  gun: boolean;
+  /** Its own figures for the ground, by terrain code: its fire at a target there, the fire it takes there, its speed there. */
+  terrainAtk: readonly number[];
+  terrainDef: readonly number[];
+  terrainSpeed: readonly number[];
+}
+
+interface TerrainRow {
+  id: string;
+  nameKey: string;
+  defense: number;
+  attack: Record<string, number>;
+  moveCost: Record<Mobility, number | null>;
+}
+interface UnitRow {
+  id: string;
+  nameKey: string;
+  class: string;
+  elementSize: number;
+  mobility: Mobility;
+  stats: { soft: number; hard: number; armor: number; piercing: number; range_km: number; speed_kmh: number; hpPerUnit: number };
+  cost: { manpower: number };
+  terrainMods: Record<string, { atk: number; def: number; speed: number }>;
+}
+
+export const TERRAIN: readonly TerrainRule[] = TERRAIN_IDS.map((id) => {
+  if (id === 'solid') return { id, nameKey: '', defense: 1, attack: {}, moveCost: { foot: null, motor: null, tracked: null } };
+  const row = (terrainJson.terrain as unknown as TerrainRow[]).find((t) => t.id === id);
+  if (!row) throw new Error(`no terrain ${id} in data/terrain.json`);
+  return { id, nameKey: row.nameKey, defense: row.defense, attack: row.attack, moveCost: row.moveCost };
+});
+
+const ARMS = combatJson.combinedArms.arms;
+const armOf = (cls: string): Arm =>
+  ARMS.infantry.includes(cls) ? 'infantry' : ARMS.artillery.includes(cls) ? 'artillery' : ARMS.armour.includes(cls) ? 'armour' : combatJson.gunsOnGuns.shooter.includes(cls) ? 'at' : 'none';
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/** The rule of the land unit `id` of the game's data. */
+export function unitRule(id: string): UnitRule {
+  const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id);
+  if (!row) throw new Error(`no unit ${id} in data/units/land.json`);
+  const arm = armOf(row.class);
+  const gun = arm === 'artillery' || arm === 'at';
+  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : 'infantry';
+  const mod = (k: 'atk' | 'def' | 'speed'): number[] => TERRAIN_IDS.map((t) => row.terrainMods[t]?.[k] ?? 1);
+  return {
+    id,
+    nameKey: row.nameKey,
+    cls: row.class,
+    arm,
+    model,
+    mobility: row.mobility,
+    size: row.elementSize,
+    menPerUnit: row.cost.manpower / row.elementSize,
+    soft: row.stats.soft,
+    hard: row.stats.hard,
+    armor: row.stats.armor,
+    piercing: row.stats.piercing,
+    hpPerUnit: row.stats.hpPerUnit,
+    range: clamp(1 + row.stats.range_km, RANGE_MIN, RANGE_MAX),
+    speed: SPEED_AT_4_KMH * Math.sqrt(row.stats.speed_kmh / 4),
+    radius: FOOTPRINT[model],
+    gun,
+    terrainAtk: mod('atk'),
+    terrainDef: mod('def'),
+    terrainSpeed: mod('speed'),
+  };
+}
+
+/** Attack value of a shooter type against a target type (SPEC §5.2): hard at armour, halved where it does not pierce. */
+export function effectiveness(us: UnitRule, ut: UnitRule): number {
+  const base = ut.armor > 0 ? us.hard : us.soft;
+  return ut.armor > us.piercing ? base * ARMOR_PEN : base;
+}
+
+/**
+ * The terrain's attack figure for a shooter's class and unit, at a target on `terrain`. The diorama's own: a
+ * ford is the game's crossing for the march alone. The game's figures for it are those of a river's far bank
+ * held against a crossing, and a ball here stands in the water: no cover to it, and none taken from the fire at it.
+ */
+export function terrainAttack(us: UnitRule, terrain: number): number {
+  if (terrain === Terrain.crossing) return 1;
+  return (TERRAIN[terrain]!.attack[us.cls] ?? 1) * us.terrainAtk[terrain]!;
+}
+
+/** What a target standing still on `terrain` divides the fire it takes by (in a ford, 1: see `terrainAttack`). */
+export function terrainDefense(ut: UnitRule, terrain: number): number {
+  if (terrain === Terrain.crossing) return 1;
+  return TERRAIN[terrain]!.defense * ut.terrainDef[terrain]!;
+}
+
+/** Hours to cross one unit of ground of `terrain`; Infinity where the unit cannot enter it. */
+export function enterHours(u: UnitRule, terrain: number): number {
+  const cost = TERRAIN[terrain]!.moveCost[u.mobility];
+  return cost === null ? Infinity : cost / (u.speed * u.terrainSpeed[terrain]!);
+}
+
+const CLOSE: readonly string[] = combatJson.screen.terrain;
+const OPEN: readonly string[] = combatJson.open.terrain;
+/** Close ground (forest, urban): armour there with no infantry of its side takes more. Open ground: armour fires more at the unarmoured. */
+export const isClose = (terrain: number): boolean => CLOSE.includes(TERRAIN_IDS[terrain]!);
+export const isOpen = (terrain: number): boolean => OPEN.includes(TERRAIN_IDS[terrain]!);
+
+/** A battle group: what each side fields, by unit of the game's data (a third of a rifle division, with its tanks). */
+export const BATTLE_GROUP: readonly { unit: string; count: number }[] = [
+  { unit: 'infantry', count: 6 },
+  { unit: 'tank_light', count: 2 },
+  { unit: 'artillery', count: 2 },
+];

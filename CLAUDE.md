@@ -27,6 +27,9 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run check`: the gate, sized to what changed since HEAD. It must pass before every commit.
   - Documents only (Markdown, `docs/`), or a tree it has passed but for its documents: nothing to run; with SPEC.md among
     them, or a document removed, the test of what SPEC.md cites (`tests/unit/specRefs.test.ts`, ADR-1161).
+  - The battle diorama's own files alone (`src/app/diorama/`, `tools/diorama/`, `tests/unit/diorama*.test.ts`,
+    `diorama.html`; ADR-1268): typecheck, lint, the diorama's unit tests, build. A page of its own that the game does
+    not read: no test of the game, no browser spec, no pin.
   - Code: typecheck, lint, the unit tests whose imports reach a changed file (`vitest related`, and those that
     read the disk where no import reaches, `DISK_TESTS`, R276, and the reader of a file one reads,
     `READ_BY`, R343; all of them when something they stand on changed: `vitest.config.ts`, `tests/helpers/`, `data/`,
@@ -53,6 +56,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run typecheck`: `src/`, `tools/` and `tests/` (a bare `tsc --noEmit -p .` checks nothing).
 - Unit tests make each 1938 world after a file's first from a template, and load pure runs from
   `.cache/checkpoints/` (`tests/helpers/checkpoint.ts`; ADR-279). `NOTEMPLATES=1` builds every world.
+- The battle diorama (a standalone page, `/diorama.html`): `npm run diorama:assets` makes its models with Blender
+  (`BLENDER` names the program), `npm run diorama:shots` takes its pictures and frame times.
 - `npm run dev`: title screen at `/`; the 1938 world at `/?scenario=1938`, the toy world at
   `/?scenario=toy`; benches at `/bench.html?b=A|P|R`.
 - `npm run sim -- --scenario 1938 --seed 99 --years 5 --affinity 0xFFFF`: a tick-time measurement

@@ -1,0 +1,258 @@
+/**
+ * The diorama's camera (ADR-1265, ADR-1266): it floats over open country. It circles a point of the ground at a
+ * bearing, a height and a distance that close on what is asked of them, keeps above the ground it is over, and
+ * adds a slow sway of its own, which stills while a hand is on it. It opens low and far, on the whole valley, and
+ * comes in to the field; left to itself it leans toward where the fight is.
+ */
+import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, type Ray } from 'three';
+
+export interface View {
+  /** Radians round the field: 0 from the south, looking north. */
+  bearing: number;
+  /** Radians above the ground. */
+  height: number;
+  /** From the point looked at. */
+  distance: number;
+  target: Vector3;
+}
+
+const FOV = 40;
+const HEIGHT_MIN = MathUtils.degToRad(5);
+const HEIGHT_MAX = MathUtils.degToRad(80);
+export const HOME_HEIGHT = MathUtils.degToRad(29);
+/**
+ * A view taller than it is wide (a phone held upright) has its home behind the player's line, looking along the
+ * field, and higher: from the south the field's twenty across left it a third of the view's height.
+ */
+const UPRIGHT = 0.85;
+const UPRIGHT_BEARING = -Math.PI / 2;
+const UPRIGHT_HEIGHT = MathUtils.degToRad(38);
+/** How far round from its home the camera opens. */
+const OPENS = -0.62;
+/** How fast the camera closes on what is asked of it, a second; and while it opens. */
+const RATE = 3.2;
+const RATE_OPENING = 0.95;
+/** How much of the way to the fight the camera leans. */
+const LEAN = 0.3;
+/** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
+const CLEAR = 0.8;
+const EYE = 0.35;
+/** The point looked at may leave the field by this much. */
+const PAST = 3;
+
+export class CameraRig {
+  readonly camera = new PerspectiveCamera(FOV, 1, 0.3, 900);
+  private readonly now: View = { bearing: OPENS, height: MathUtils.degToRad(11), distance: 30, target: new Vector3() };
+  private readonly want: View = { bearing: 0, height: HOME_HEIGHT, distance: 20, target: new Vector3() };
+  private readonly home = new Vector3(0, EYE, 0.6);
+  private readonly attend = new Vector3();
+  private fitDistance = 20;
+  private homeBearing = 0;
+  private homeHeight = HOME_HEIGHT;
+  private held = false;
+  private sway = 1;
+  /** Whether it sways when no hand is on it. */
+  floats = true;
+  private own = false;
+  private first = true;
+  private opening = true;
+  private seconds = 0;
+  private readonly raycaster = new Raycaster();
+  private readonly probe = new PerspectiveCamera(FOV, 1, 0.3, 900);
+  /** The height of what is under a place: the land's, once there is one. */
+  surface: (x: number, z: number) => number = () => 0;
+
+  /** `halfW`, `halfD`: half the field, across and deep. */
+  constructor(private readonly halfW: number, private readonly halfD: number) {
+    this.want.target.copy(this.home);
+    this.now.target.copy(this.home);
+    this.attend.copy(this.home);
+  }
+
+  /**
+   * The viewport changed: where the camera's home is for its shape, and the distance the whole field is seen
+   * from there, between the bars of the page (`topPx`, `bottomPx`: what they cover).
+   */
+  resize(width: number, height: number, topPx = 96, bottomPx = 100): void {
+    this.camera.aspect = width / Math.max(1, height);
+    this.camera.updateProjectionMatrix();
+    const upright = this.camera.aspect < UPRIGHT;
+    this.homeBearing = upright ? UPRIGHT_BEARING : 0;
+    this.homeHeight = upright ? UPRIGHT_HEIGHT : HOME_HEIGHT;
+    const was = this.fitDistance;
+    this.fitDistance = this.fit(this.camera.aspect, height, topPx, bottomPx);
+    this.want.distance = this.own ? (this.want.distance * this.fitDistance) / was : this.fitDistance;
+    if (!this.own) {
+      this.want.bearing = this.homeBearing;
+      this.want.height = this.homeHeight;
+    }
+    // It opens from farther off, and round to one side.
+    if (this.first) {
+      this.now.distance = this.fitDistance * 1.35;
+      this.now.bearing = this.homeBearing + OPENS;
+    }
+    this.first = false;
+  }
+
+  /** The least distance from which the field fits the view at the home bearing and height. */
+  private fit(aspect: number, heightPx: number, topPx: number, bottomPx: number): number {
+    const p = this.probe;
+    p.aspect = aspect;
+    p.updateProjectionMatrix();
+    // The page's bars cover the top and the bottom: so many pixels of each, as a share of the view.
+    const topBar = Math.min(0.3, topPx / Math.max(1, heightPx)) * 2;
+    const bottomBar = Math.min(0.3, bottomPx / Math.max(1, heightPx)) * 2;
+    const corner = new Vector3();
+    const fits = (d: number): boolean => {
+      this.put(p, { bearing: this.homeBearing, height: this.homeHeight, distance: d, target: this.home });
+      p.updateMatrixWorld(true);
+      for (const x of [-this.halfW, this.halfW]) {
+        for (const z of [-this.halfD, this.halfD]) {
+          corner.set(x, 0.4, z).project(p);
+          if (Math.abs(corner.x) > 0.97 || corner.y > 1 - topBar || corner.y < -1 + bottomBar) return false;
+        }
+      }
+      return true;
+    };
+    let lo = 4;
+    let hi = 120;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  }
+
+  private put(camera: PerspectiveCamera, v: View): void {
+    const c = Math.cos(v.height);
+    camera.position.set(v.target.x + v.distance * Math.sin(v.bearing) * c, v.target.y + v.distance * Math.sin(v.height), v.target.z + v.distance * Math.cos(v.bearing) * c);
+    // Over the ground it is over, hill or wood's edge.
+    const floor = this.surface(camera.position.x, camera.position.z) + CLEAR;
+    if (camera.position.y < floor) camera.position.y = floor;
+    camera.lookAt(v.target);
+  }
+
+  /** A hand on the camera: it stops swaying, and its opening is over. */
+  hold(on: boolean): void {
+    this.held = on;
+    if (on) this.opening = false;
+  }
+
+  /** Turns it by a drag of `dx`, `dy` pixels. */
+  orbit(dx: number, dy: number): void {
+    this.own = true;
+    this.opening = false;
+    this.want.bearing -= dx * 0.0055;
+    this.want.height = MathUtils.clamp(this.want.height + dy * 0.0045, HEIGHT_MIN, HEIGHT_MAX);
+  }
+
+  /** Slides the point looked at by a drag of `dx`, `dy` pixels over a view `heightPx` high. */
+  pan(dx: number, dy: number, heightPx: number): void {
+    this.own = true;
+    this.opening = false;
+    const perPixel = (2 * this.want.distance * Math.tan(MathUtils.degToRad(FOV / 2))) / Math.max(1, heightPx);
+    const s = Math.sin(this.want.bearing);
+    const c = Math.cos(this.want.bearing);
+    // Right on the screen is (cos, 0, −sin) on the ground; up on the screen is away from the camera.
+    const right = -dx * perPixel;
+    const away = (dy * perPixel) / Math.max(0.35, Math.sin(this.want.height));
+    this.slide(right * c - away * s, -right * s - away * c);
+  }
+
+  /** Slides the point looked at over the ground: `right` and `ahead` as the camera looks. */
+  drift(right: number, ahead: number): void {
+    this.own = true;
+    this.opening = false;
+    const s = Math.sin(this.want.bearing);
+    const c = Math.cos(this.want.bearing);
+    this.slide(right * c - ahead * s, -right * s - ahead * c);
+  }
+
+  private slide(dx: number, dz: number): void {
+    this.want.target.x = MathUtils.clamp(this.want.target.x + dx, -this.halfW - PAST, this.halfW + PAST);
+    this.want.target.z = MathUtils.clamp(this.want.target.z + dz, -this.halfD - PAST, this.halfD + PAST);
+  }
+
+  /** Nearer (`factor` under 1) or farther. */
+  zoom(factor: number): void {
+    this.own = true;
+    this.opening = false;
+    this.want.distance = MathUtils.clamp(this.want.distance * factor, 3.2, this.fitDistance * 1.45);
+  }
+
+  /** Back to where it began, the fight in view. */
+  reset(): void {
+    this.own = false;
+    // By the shorter way round.
+    this.want.bearing = this.homeBearing + Math.round((this.now.bearing - this.homeBearing) / (Math.PI * 2)) * Math.PI * 2;
+    this.want.height = this.homeHeight;
+    this.want.distance = this.fitDistance;
+    this.want.target.copy(this.home);
+  }
+
+  /** Puts it at once at a view (the parts not given as they are wanted now; the distance in shares of the one the field fits in): for a picture. */
+  set(view: Partial<Omit<View, 'target'>> & { target?: readonly [number, number, number] }, own = true): void {
+    this.own = own;
+    this.opening = false;
+    if (view.bearing !== undefined) this.want.bearing = view.bearing;
+    if (view.height !== undefined) this.want.height = view.height;
+    if (view.distance !== undefined) this.want.distance = view.distance * this.fitDistance;
+    if (view.target) this.want.target.set(...view.target);
+    this.now.bearing = this.want.bearing;
+    this.now.height = this.want.height;
+    this.now.distance = this.want.distance;
+    this.now.target.copy(this.want.target);
+    this.sway = 0;
+    this.put(this.camera, this.now);
+    this.camera.updateMatrixWorld(true);
+  }
+
+  /** At once to its home (for a picture). */
+  settle(): void {
+    this.set({ bearing: this.homeBearing, height: this.homeHeight, distance: 1, target: [this.home.x, this.home.y, this.home.z] }, false);
+  }
+
+  /** Where the fight is: left to itself the camera leans that way. */
+  watch(point: Vector3): void {
+    this.attend.copy(point);
+  }
+
+  update(dt: number): void {
+    this.seconds += dt;
+    if (!this.own) this.want.target.lerpVectors(this.home, this.attend, LEAN);
+    // The point looked at lies on the ground.
+    this.want.target.y = this.surface(this.want.target.x, this.want.target.z) + EYE;
+    const k = 1 - Math.exp(-(this.opening ? RATE_OPENING : RATE) * dt);
+    this.now.bearing += (this.want.bearing - this.now.bearing) * k;
+    this.now.height += (this.want.height - this.now.height) * k;
+    this.now.distance += (this.want.distance - this.now.distance) * k;
+    this.now.target.lerp(this.want.target, k);
+    if (this.opening && Math.abs(this.now.height - this.want.height) < 0.01 && Math.abs(this.now.bearing - this.want.bearing) < 0.01) this.opening = false;
+    const still = this.held || !this.floats;
+    this.sway += ((still ? 0 : 1) - this.sway) * (1 - Math.exp(-(still ? 8 : 0.8) * dt));
+    const t = this.seconds;
+    const s = this.sway;
+    this.put(this.camera, {
+      bearing: this.now.bearing + s * 0.04 * Math.sin(t * 0.23),
+      height: this.now.height + s * 0.012 * Math.sin(t * 0.31 + 1.3),
+      distance: this.now.distance * (1 + s * 0.012 * Math.sin(t * 0.19 + 0.6)),
+      target: _target.copy(this.now.target).setY(this.now.target.y + s * 0.06 * Math.sin(t * 0.47)),
+    });
+    this.camera.updateMatrixWorld(true);
+  }
+
+  /** The ray under a point of the view, each of `x` and `y` from -1 to 1. */
+  ray(x: number, y: number): Ray {
+    this.raycaster.setFromCamera(_point.set(x, y), this.camera);
+    return this.raycaster.ray;
+  }
+
+  /** The view as it is, for the page's own account of itself. */
+  view(): { bearing: number; height: number; distance: number; fit: number; target: [number, number, number] } {
+    return { bearing: this.now.bearing, height: this.now.height, distance: this.now.distance, fit: this.fitDistance, target: [this.now.target.x, this.now.target.y, this.now.target.z] };
+  }
+}
+
+const _target = new Vector3();
+const _point = new Vector2();

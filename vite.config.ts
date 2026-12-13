@@ -9,7 +9,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
-    // bench.html hosts the render benchmarks (PLAN 0.14/0.15, `npm run bench`).
-    rollupOptions: { input: { main: 'index.html', bench: 'bench.html' } },
+    // bench.html hosts the render benchmarks (PLAN 0.14/0.15, `npm run bench`); diorama.html the battle diorama,
+    // a Three.js prototype (ADR-1265).
+    rollupOptions: { input: { main: 'index.html', bench: 'bench.html', diorama: 'diorama.html' } },
   },
 });

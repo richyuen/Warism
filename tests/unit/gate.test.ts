@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
-import { ALL_STAGES, changedFiles, DISK_TESTS, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
+import { ALL_STAGES, changedFiles, DIORAMA_TESTS, dioramaOnly, DISK_TESTS, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
 // gate has already passed runs nothing. ADR-805: the plan's phase reviews no longer widen it; the
@@ -291,5 +291,38 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     const files = changedFiles();
     expect(files).not.toBeNull();
     for (const f of files!) expect(f).not.toMatch(/^.. /); // paths, not status lines
+  });
+});
+
+// ADR-1268 (the user's decision): the battle diorama is a page of its own; a change of its files alone is proved by
+// the typecheck, the lint, its own tests and the build.
+describe("the gate: the diorama's own files", () => {
+  const own = ['src/app/diorama/battle.ts', 'tools/diorama/build_assets.py', 'src/app/diorama/models/oak.glb', 'tests/unit/dioramaBattle.test.ts', 'diorama.html'];
+
+  it('alone, or with documents: typecheck, lint, its tests and the build, and no test of the game', () => {
+    for (const files of [own, [...own, 'PROGRESS.md', 'docs/evidence/diorama/01-deployed.png'], [own[0]!]]) {
+      expect(dioramaOnly(files)).toBe(true);
+      expect(planGate(files)).toEqual(['typecheck', 'lint', 'test', 'build']);
+      expect(planUnit(files, () => true)).toMatchObject({ mode: 'related', files: DIORAMA_TESTS });
+      expect(planE2e(files).mode).toBe('none');
+    }
+  });
+
+  it('with anything else of the code, the gate is as it was', () => {
+    for (const other of ['package.json', 'vite.config.ts', 'src/app/hud.ts', 'src/sim/world.ts', 'tests/unit/gate.test.ts', 'src/app/dioramas.ts']) {
+      const files = [...own, other];
+      expect(dioramaOnly(files), other).toBe(false);
+      expect(planGate(files), other).toContain('e2e');
+      expect(planUnit(files, () => true).files, other).not.toEqual(DIORAMA_TESTS);
+    }
+    expect(planGate([...own, 'src/sim/world.ts'])).toContain('test:sweep');
+    // Documents alone are no diorama.
+    expect(dioramaOnly(['PROGRESS.md'])).toBe(false);
+    expect(planGate(['PROGRESS.md'])).toEqual([]);
+  });
+
+  it("its tests are every unit test named for it", () => {
+    const onDisk = readdirSync(path.join(import.meta.dirname)).filter((f) => f.startsWith('diorama') && f.endsWith('.test.ts')).map((f) => `tests/unit/${f}`);
+    expect([...DIORAMA_TESTS].sort()).toEqual(onDisk.sort());
   });
 });

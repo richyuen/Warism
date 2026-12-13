@@ -5,6 +5,148 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1268 · 2026-12-12 · accepted (the user's decisions) · The diorama is a standalone battle on `main`, with a gate of its own; where it is headed
+
+- **Context.** Shown ADR-1266's field, the user asked how it works in the game, for maps of Total War's scale, and for
+  more of a battle (grenadiers, height, the defender's supply and reinforcements, drag-select and right-click orders, a
+  God Mode). Asked what it is to become, the user decided: "A standalone mode first for sure"; the ground is to be
+  generated, not authored ("we should procedurally generate the terrain now not hand-author"); and "Let's move to main
+  branch if it's really standalone, but until it's linked back to the actual game, can we avoid running pins/gates for
+  the main game for this development?", then "Yes, go ahead" to the gate below and to a commit on `main`.
+- **Decision.**
+  - *Standalone, on `main`.* The diorama stays a page of its own (`/diorama.html`), linked from nowhere in the game. It
+    is committed to `main` and deployed with it; the branch `prototypes/threejs-diorama` was never pushed.
+  - *Its gate.* A change of the diorama's own files alone (`src/app/diorama/`, `tools/diorama/`,
+    `tests/unit/diorama*.test.ts`, `diorama.html`), with documents or none, runs the typecheck, the lint, the diorama's
+    unit tests and the build (`tools/gate/check.ts`, `DIORAMA`, `dioramaOnly`; `gate.test.ts`). Nothing of the game
+    imports those files and they feed the sim nothing, so the game's unit tests, its browser specs and the pin of seed
+    99 cannot be moved by them. A change that touches anything else is gated as before. The rule goes when the game
+    opens the diorama.
+  - *The first commit* is not the diorama's alone (`three` in `package.json` and the lock file, the page in
+    `vite.config.ts`, the gate's rule), and the whole unit stage it calls for is red on this machine at HEAD in three
+    files (BLOCKERS). With the user's leave it was proved by hand: typecheck, lint, the diorama's tests, `gate.test.ts`,
+    `specRefs.test.ts` and the tests that read the disk, the pin of seed 99, the build.
+  - *The ground is generated in the page* from a seed and a kind of country, at the scale asked for; Blender keeps
+    the props (balls, trees, houses, a bridge). Not done yet: the two maps of ADR-1266 are still baked.
+  - *The door from the game, when it comes* (the user's design): the game pauses; the battle of the formation picked
+    is handed over (its formations, strengths, supply, ground, who defends) and fought with the kinds of unit the
+    diorama has; a ball stands for several elements; the result alone goes back, as one command (losses by formation,
+    org, who retreats), and the game resumes. Only the battles the player chooses are fought so. Reinforcements on the
+    march are left out for now. A battle fought by hand may do better than one resolved by the sim: accepted.
+- **Consequences.** The diorama is public at the Pages address under `/diorama.html`. Work on it alone no longer waits
+  on the game's suites, and a mistake in the list of its files would let a change of the game through with less proof:
+  `gate.test.ts` holds the list to prefixes that are the diorama's and nothing else's.
+
+## ADR-1267 · 2026-12-12 · accepted (the user's request, measured) · What the diorama draws goes by the view, not by the field's size
+
+- **Context.** The user asked for a field of Total War's scale. ADR-1266's page drew every tuft and tree of the field
+  each frame: 34.5 ms a frame at 1280 by 800 on this machine's Intel UHD (29 a second), 1.12 million triangles, of
+  which the shadows' pass cost some 14 ms and the grass 13.5 ms. A field nine times the area could not be drawn so.
+- **Decision.** Grass and flowers are rings of a repeating pattern about where the camera looks, placed and coloured
+  in the shader from pictures of the ground's height, paint and tread (`nature.ts`, `landView.ts`). Trees stand in
+  groves 24 across, culled by the view, each in a plainer form (`Far` in its GLB) past 54 from the eye. The shadows'
+  picture is fitted to what is looked at and snapped to its own grain. The see-through windows are the twelve balls
+  nearest the eye. A ball smaller than 11 pixels in radius is drawn without its dark line. The ball, tuft and tree
+  models have fewer faces. The page has three levels of detail (shadow picture, share of grass, pixel ratio) and
+  picks one by its own frames (`?detail=` fixes it).
+- **Consequences.** The same scene: 14 ms a frame at detail 1 (what the page settles on here), 27.6 ms at detail 2.
+  A view taller than wide has its home behind the player's line (`cameraRig.ts`). `shots.ts --frames` measures.
+
+## ADR-1266 · 2026-12-12 · proposed (the user's request) · The diorama is fought over open country, not a board of tiles
+
+- **Context.** Shown ADR-1265's board of raised tiles, the user said: "This is not bad, but let's not do it on a field
+  with squares like a board game - it needs to be free terrain like a Total War game. And even though it has an animated
+  look, the field should look realistic like Breath of the Wild". Those two are named for a kind of field and a kind of
+  look: nothing of either is copied, and every model and shader here is our own.
+- **Decision.** The tiles and the plinth go. The field is one piece of country, twenty across and fourteen deep, with no
+  line on it; a ball is at a point and marches to a point; the balls stay cartoons (toon bands, a dark line round each)
+  and the country is drawn without a line, soft, as a landscape.
+  - *The land.* `build_assets.py` makes a map from fields of numbers in Blender (its numpy): a height at every crossing
+    of a grid 0.25 apart over the field and four more about it, then wider and wider out to hills and mountains 118
+    away; what is painted on it (bare earth, crop, woodland floor, wet) as four weights in the vertex colour; the
+    ground's kind at each crossing, in the game's classes with two of the diorama's own (`crossing`, a ford, and `solid`,
+    where nothing stands). It writes the same figures twice: `land-<name>.glb`, which the page draws (the ground, the
+    village, a bridge, a mill whose sails turn), and `land-<name>.json`, by which the battle is fought (heights to
+    sixteen bits, kinds, the bridge's deck, the trees, the trunks and rocks in the way, where each side forms up), and
+    reads the GLB back against them. Two maps: `meadow` (a river, a stone bridge, two fords, a village on both banks)
+    and `ridge` (a ridge with a saddle, a hamlet in it, two ponds). Trees (oak, pine, birch, bush), a tuft of grass and
+    a flower are models of their own, set by the page.
+  - *A fair field.* A map is the same turned half about its middle, to the lump: its noise is made even
+    (`Noise.even`), every tree and stook has its twin, and the generator stops if the kinds or the heights are not.
+    One bank has the church and the other the mill; the mill stands in a walled yard of exactly the church's ground.
+    Before that the church's nave gave its side three places under cover at the hamlet's edge that the other side had
+    not, and the other side won 18 battles of 20 on `ridge`; with the ground alike, 100 battles of AI against AI go
+    57 to 43 on `meadow` and 53 to 47 on `ridge`.
+  - *Rules* (`battle.ts`, `land.ts`, `rules.ts`). SPEC §5.2's fire and losses as ADR-1265 has them. A ball has a
+    footprint (0.36, 0.52, 0.46 for a rifleman, a tank, a gun) and a reach; it marches by a way found over a grid of
+    points 0.5 apart (Dijkstra, the way then pulled straight), at the pace of the ground under it, and goes round
+    ground it cannot enter. Water is closed but at a ford (slow, no cover) and on the bridge. Footprints of enemies do
+    not meet; two of one side brush by each other on the march (0.6 of their footprints) and part where they stand; a
+    way is not laid through a trunk, a rock or three stooks in a row; a march that makes no way for an hour passes
+    through its own side, and after another halts. A player's march sets its balls in line across the way they go,
+    rifles and tanks in front, guns behind.
+  - *The AI* (`ai.ts`). Each hour a ball weighs the points it can reach in ten hours and goes to the best: to where it
+    bears, in cover, with its side. It stops on no bridge and in no ford, and counts the points an enemy stands on as
+    closed: balls sent through an enemy on the bridge marched on the spot and did not fire.
+  - *The picture* (`nature.ts`, `landView.ts`). The land's colour is mixed in the shader from the paint, the slope and
+    the height (grass, earth, crop, rock, sand, snow far off); 18,460 tufts of grass, instanced, take the colour of the
+    ground under them, blow in a wind that comes over in gusts, and lie flat about a ball; flowers in drifts; trees
+    that sway; water whose colour is its depth, with foam at the bank; a sky dome, clouds that drift and their shadows
+    on the ground; the far land into haze. What stands between the eye and a ball opens in a round window on the ball
+    (`ENV.seen`). The camera stays above the ground and looks at a point on it (`cameraRig.ts`); a click finds the
+    ground by marching the ray down the heights. The sun is low in the west-south-west (246° round, 35° up) and the
+    sky's light strong (1.9 and 1.25): at the viewer's shoulder (231°, 43°) it lit the field flat, and from the side
+    the shadows show the lie of the ground (`?sun=` tries another).
+- **Consequences.** The GLBs are 3.28 MB (the two maps 2.5 MB of it). A frame is about 555 draw calls and 1.1 million
+  triangles with the shadow's pass; this machine's Intel UHD drew one in 34.5 ms at 1280 by 800
+  (the median of the firefight of seed 7 on `meadow`, by `npm run diorama:shots -- --frames 6`; an earlier 21 ms here
+  was read in the app's browser pane at another size and was wrong: ADR-1267 has what was done about it). The tiled board is not kept: ADR-1265's tiles, plinth
+  and `terrain.ts` are gone, its balls, flags, clips, HUD and effects stay. A ball does not climb: a hill is its kind of
+  ground (cover, a slower march), not a height that carries farther. A march still stalls now and then: a ball on the
+  march no farther on than an hour before in 249 ball-hours of those 200 battles (some 0.04%), not traced further.
+- Tests: `dioramaBattle.test.ts`: each map the same turned half about (kinds, heights, obstacles, the march's grid for
+  each arm); the sides formed up as each other turned about; eight battles of AI against AI a map fought to an end
+  within 1,200 hours with no ball off the field, on ground it cannot enter or on an enemy, and each side winning some;
+  the same battle for the same seed; the beaten side off by its own edge; a march in line that arrives, one into the
+  river that ends on the bank, one over it that never wades deep water; an attack that fires at the enemy named; a
+  halt. `npm run diorama:shots`: nine scenes with no error on the page (`docs/evidence/diorama/`). By hand in the
+  app's browser, with real clicks: a ball picked, sent to a place on the ground, set on an enemy; the clock at 4; the
+  end's panel; Rematch.
+
+## ADR-1265 · 2026-12-12 · proposed (the user's request) · A battle diorama in Three.js on its own page, its models made in Blender
+
+- **Context.** The user asked, on a branch `prototypes/threejs-diorama`: "build a playable Three.js prototype of a Warism
+  battle. Make it look like a cartoon-style battle scene with animated Countryballs, raised terrain tiles, and a floating
+  camera. Use a Python script to generate and export the terrain pieces and character models as GLB files using Blender.
+  Run the prototype in a browser, check that it works, and capture screenshots to refine the framing and lighting." The
+  game draws its map flat with its own WebGL2 renderer; nothing in it is three-dimensional.
+- **Decision.** A prototype beside the game, as the benchmarks are: its own page `diorama.html` (a third input of the
+  build), its code in `src/app/diorama/`, `three` a devDependency in that page's bundle alone.
+  - *Models.* `tools/diorama/build_assets.py` makes every piece from code in Blender (bmesh primitives, flat named
+    materials, no texture) and exports one GLB a piece to `src/app/diorama/models/`, with a `manifest.json` of what the
+    page must know of each: nine terrain tiles (the game's classes), a plinth, a flagpole, a cloud, and three countryballs
+    (a rifleman, a tank, a field gun) with six clips each (Idle, March, Fire, Hit, Die, Cheer), baked a key a frame into
+    one action a clip. The dark line round a part is a shell of the mesh turned inside out. `npm run diorama:assets` runs
+    it; the GLBs are kept in the repo (1.07 MB), so that the page builds with no Blender about.
+  - *Rules.* `battle.ts` is SPEC §5.2's battle on a board of thirteen tiles by nine: the game's own figures from
+    `data/units/land.json`, `data/terrain.json` and `data/combat.json`, the sim's constants restated by name (`src/app`
+    may not import the sim). Its own: a weapon's reach in tiles, no fire on the march, a volley of three hours' fire at
+    once that lands when its shot does; a ball is out when it has lost a quarter of its men (the formation's rule on the
+    element), and its formation, which counts it lost with all its men, stands twice as long as one on the map
+    (`GROUP_LOSS_TO_BREAK`): at the game's own figures a battle ended with every ball standing. The town has a quarter on
+    each bank: with it on one, that side won 22 of 30. `ai.ts` gives the enemy's orders, and the player's on Auto-battle.
+  - *The page.* Toon materials by the GLB's material names, the flag of the 1938 world's nation on a ball by the game's
+    rasteriser, turned to the camera as the game's ball shows its flag; a tile instanced by model; a camera that sways
+    and leans to the fight; orders by click (pick, march, attack, hold), a clock at 1, 2 and 4 times, a rematch on the
+    same ground or a new one. `window.__diorama` steps and reads the battle for a check or a picture.
+- **Consequences.** Merged to `main`, the build would publish `/diorama.html` beside the game. The page's words are
+  English alone (`strings.ts`): the names of nations, units and ground are the game's. `npm run diorama:shots` takes its
+  pictures in the machine's own Edge or Chrome on the GPU.
+- Tests: none of its own yet. Typecheck, lint and the build take it in; `npm run diorama:shots` ran eight scenes with no
+  error on the page.
+- The board of tiles gave way to open country the same day, before a commit: ADR-1266 (the balls, their clips, the
+  flags, the HUD and the page's place in the build stand as here).
+
 ## ADR-1264 · 2026-12-12 · proposed (the user's request) · A touch screen's tap on another nation opens its menu while one is played
 
 - **Context.** On a touch screen there is no right click: the nation menu (war, peace, alliance) was reached by the bar's

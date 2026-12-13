@@ -121,6 +121,13 @@ answer. An entry goes into a batch, with its box, only when the user says. Those
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240).
 
+- **Three unit files are red alone on the development PC at HEAD's source** (seen at ADR-1265's gate, 12 December
+  2026; since: not traced, `nextVoyageDays1938` red there at its own commit of 10 November): `nextVoyageDays1938` (3 of
+  4), `landingInvariants1938` (seed 28037, 1 of 28), `snapshot-perf` (over its 90 s). A player sees nothing; no change of
+  `package.json` or of the sim passes `npm run check` on that PC, while the nightly run is green. Cost guessed: a day
+  for the landing files (what of the machine moves those seeds' worlds), an hour for the timing test's budget.
+  BLOCKERS has what was read.
+
 
 ## Released
 
