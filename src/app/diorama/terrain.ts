@@ -21,7 +21,8 @@ export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge', 'forest', 'pass
  * or a fair fight is measured on. The coast: the sea at one side's back, which is the side that lands.
  */
 export const SET_PIECES: readonly MapKind[] = ['coast'];
-/** Every kind, the fair ones first: a kind's place here is in its seed, so it is added to and never reordered. */
+const SET_SEED: Partial<Record<MapKind, number>> = { coast: 8 };
+/** Every kind, the fair ones first. */
 export const ALL_KINDS: readonly MapKind[] = [...MAP_KINDS, ...SET_PIECES];
 /** A country's climate: its ground's colours, the snow that lies on it, its weather (`nature.ts`, ADR-1274). */
 export type Climate = 'temperate' | 'dry' | 'cold';
@@ -257,7 +258,8 @@ class Layout {
   constructor(readonly kind: MapKind, seed: number) {
     const shape = SHAPES[kind];
     this.shape = shape;
-    const index = ALL_KINDS.indexOf(kind);
+    // A fair kind's place in its list is in its seed; a set piece's is its own figure, which the list's growing does not move.
+    const index = kind in SET_SEED ? SET_SEED[kind]! : MAP_KINDS.indexOf(kind);
     const base = (seed >>> 0) * 2 + (index % 2) + (index < 2 ? 0 : index * 1000003);
     this.base = base;
     this.n = Array.from({ length: 9 }, (_, k) => new Noise(base * 101 + k + 1));

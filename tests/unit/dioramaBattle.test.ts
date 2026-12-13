@@ -13,7 +13,7 @@ import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, rout
 import { ALL_MAPS, isMap, landingOf, landOf, mapOfSeed, MAP_NAMES } from '../../src/app/diorama/maps';
 import { LANDING_ORG as GAME_LANDING_ORG } from '../../src/sim/systems/amphibious';
 import {
-  ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
+  ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, inClimate, isNight, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, ORG_FIRE, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
 } from '../../src/app/diorama/rules';
 import { fieldOf, SPEC_TERRAINS } from '../../src/app/diorama/spec';
 import { FIELD_D, FIELD_W, inland, makeCountry, MAP_KINDS, SET_PIECES, type MapKind } from '../../src/app/diorama/terrain';
@@ -948,6 +948,8 @@ describe('the diorama: the country a battle\'s place makes (ADR-1272)', () => {
     // A landing (ADR-1275): the coast, someone attacking; plains' own, a stand-in for the rest.
     expect(fieldOf({ terrain: 'plains', landing: true })).toEqual({ map: 'coast', exact: true, climate: null, battle: 'attack' });
     expect(fieldOf({ terrain: 'forest', landing: true, stance: 'defend' })).toEqual({ map: 'coast', exact: false, climate: null, battle: 'defend' });
+    expect(fieldOf({ terrain: 'hills', landing: true }).exact).toBe(false);
+    expect(fieldOf({ terrain: 'plains', landing: true, town: 'city' }).exact).toBe(false);
     expect(fieldOf({ terrain: 'forest', river: true })).toEqual({ map: 'forest', exact: false, ...own });
     expect(() => fieldOf({ terrain: 'jungle' })).toThrow();
     // An attack is sized for each kind.
@@ -1159,6 +1161,17 @@ describe('the diorama: dry, cold and wet country (ADR-1274)', () => {
 });
 
 describe('the diorama: a landing on a coast (ADR-1275)', () => {
+  it('a climate has its weather: no snow or fog in the dry, no heat or rain in the cold', () => {
+    for (const w of WEATHERS) {
+      expect(inClimate(w, 'temperate')).toBe(w);
+      expect(['clear', 'heat']).toContain(inClimate(w, 'dry'));
+      expect(['clear', 'fog', 'snow']).toContain(inClimate(w, 'cold'));
+    }
+    expect(inClimate('snow', 'dry')).toBe('heat');
+    expect(inClimate('heat', 'cold')).toBe('clear');
+    expect(inClimate('rain', 'cold')).toBe('snow');
+  });
+
   it('the coast is a set piece: named, and not among the kinds a seed picks or a fair fight is measured on', () => {
     expect(SET_PIECES).toEqual(['coast']);
     expect(MAP_NAMES).not.toContain('coast');
@@ -1219,6 +1232,15 @@ describe('the diorama: a landing on a coast (ADR-1275)', () => {
     expect(ashore(b, 0)).toBeCloseTo((1 + LANDING_ORG) / 2, 9);
     b.hour = LANDING_HOURS * 3;
     expect(ashore(b, 0)).toBe(1);
+    // Its fire is the less by that: the same volley at the same target, with the landing and without.
+    const plain = newBattle(landOf('coast', 1), ['FRA', 'GER'], BATTLE_GROUP, 1, plan);
+    const pair = (x: Battle): [Battle['elements'][number], Battle['elements'][number]] => [living(x, 0).find((e) => e.rule.id === 'infantry')!, living(x, 1).find((e) => e.rule.id === 'infantry')!];
+    b.hour = 0;
+    const [mine, theirs] = pair(b);
+    const [mineP, theirsP] = pair(plain);
+    expect(volley(b, mine, theirs)).toBeLessThan(volley(plain, mineP, theirsP));
+    expect(volley(b, mine, theirs) / volley(plain, mineP, theirsP)).toBeCloseTo((ORG_FIRE + (1 - ORG_FIRE) * LANDING_ORG) / 1, 9);
+    expect(volley(b, theirs, mine)).toBe(volley(plain, theirsP, mineP));
     // No landing where no one holds, and none on a field that is no coast.
     expect(newBattle(landOf('coast', 1), ['FRA', 'GER'], BATTLE_GROUP, 1).landing).toBeNull();
     expect(newBattle(landOf('ridge', 1), ['FRA', 'GER'], BATTLE_GROUP, 1, { ...plan, landing: landingOf('ridge', 1) }).landing).toBeNull();
@@ -1231,7 +1253,18 @@ describe('the diorama: a landing on a coast (ADR-1275)', () => {
       const b = newBattle(landOf('coast', seed, defender === 0), ['FRA', 'GER'], BATTLE_GROUP, seed, {
         defender, attack: ATTACK_GROUPS.coast!, reserve: RESERVE_GROUP, landing: landingOf('coast', defender),
       });
-      fight(b, LIMIT_HOURS + 2, [0, 1]);
+      const land = b.land;
+      const wrong: string[] = [];
+      while (!b.over && b.hour < LIMIT_HOURS + 2) {
+        fight(b, 4, [0, 1]);
+        if (wrong.length < 5) wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, hour ${b.hour.toFixed(0)}: ${w}`));
+      }
+      // The beaten leave or stand where they may: no one is left in the sea, whoever lost.
+      const loser = b.over!.winner === 0 ? 1 : 0;
+      for (let h = 0; h < 120 && living(b, loser).some((e) => !e.fled); h++) stepBattle(b, 1);
+      wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, after: ${w}`));
+      for (const e of living(b, loser)) expect(e.fled, `seed ${seed}: ball ${e.id} of the beaten`).toBe(true);
+      expect(wrong).toEqual([]);
       expect(b.over, `seed ${seed}`).not.toBeNull();
       expect(b.over!.winner, `seed ${seed}`).not.toBeNull();
       won[b.over!.winner === defender ? 0 : 1]!++;

@@ -46,7 +46,7 @@ import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
-import { ATTACK_GROUPS, BATTLE_GROUP, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { ATTACK_GROUPS, BATTLE_GROUP, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
 import { lookAt, WeatherView } from './weather';
 import { gameText, nationName, TEXT, unitName } from './strings';
 
@@ -270,7 +270,7 @@ const placed: Field | null =
     : null;
 if (placed) mapParam = placed.map;
 /** A climate the address names: the country is dressed in it whatever its kind. */
-const climateParam: Climate | null = placed?.climate ?? CLIMATES.find((c) => c === params.get('climate')) ?? null;
+let climateParam: Climate | null = placed?.climate ?? CLIMATES.find((c) => c === params.get('climate')) ?? null;
 /** Said once, when the place has no field of its own yet and is fought on the nearest. */
 let standIn = placed !== null && !placed.exact;
 let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : (placed?.battle ?? 'meeting');
@@ -314,10 +314,6 @@ function weatherOf(seed: number, start: number): Weather {
   return 'clear';
 }
 
-/** A season's weather as a climate has it: no snow, fog or rain in the dry, no heat or rain in the cold (ADR-1274). */
-const inClimate = (w: Weather, climate: Climate): Weather =>
-  climate === 'dry' ? (w === 'snow' ? 'heat' : w === 'fog' || w === 'rain' ? 'clear' : w) : climate === 'cold' ? (w === 'heat' ? 'clear' : w === 'rain' ? 'snow' : w) : w;
-
 /** The light, the sky and what falls, by the weather. */
 function dress(weather: Weather, hourOfDay: number, view: LandView): void {
   const look = lookAt(weather, hourOfDay);
@@ -341,6 +337,8 @@ function newGame(seed: number, tags: [string, string]): void {
   hover.point = null;
   hover.ball = null;
   const map = mapParam ?? mapOfSeed(seed);
+  // A coast is a landing: someone comes from the sea and someone holds. No meeting there; the player lands.
+  if (kind === 'meeting' && landingOf(map, 1) !== null) kind = 'attack';
   // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
   const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
   // A coast's sea is at the back of the side that lands: in the east when the player holds the town.
@@ -371,6 +369,10 @@ function newGame(seed: number, tags: [string, string]): void {
     game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
     game.bannerUntil = seconds + 6;
     standIn = false;
+  } else if (battle.landing !== null) {
+    // A landing says what it costs: the side from the sea fires as half its org until it has found its feet.
+    game.banner = TEXT.landed(nationName(tags[battle.landing]));
+    game.bannerUntil = seconds + 6;
   }
   drawn = [];
   muster();
@@ -1192,6 +1194,8 @@ async function start(): Promise<void> {
       },
       map: (m) => {
         if (isMap(m)) mapParam = m;
+        // A kind named on the bar is that kind as it is: the place's climate goes with the place (the address's own stays).
+        climateParam = CLIMATES.find((c) => c === params.get('climate')) ?? null;
         restart();
       },
       weather: (w) => {

@@ -519,8 +519,11 @@ Left: the coast (a landing, a set piece of its own); a place with nothing built;
 The coast: a set piece, named and never picked by a seed. The sea along one edge, a beach, five barges; the side
 that comes on the town comes from the sea, fires as half its org at first (the game's figure) and as all of it after
 72 hours. Turned half about when the player holds the town. The spec's `landing`. 12 landings: 6-6 clear, 6-6 fog,
-with 14 rifles, 3 anti-tank, 7 tanks, 4 guns. The eight fair kinds are what they were to the bit. 86 tests. Picture 27.
+with 14 rifles, 3 anti-tank, 7 tanks, 4 guns. The eight fair kinds are what they were to the bit. Picture 27.
 Put right from ADR-1274: a place's climate is its terrain's where none is named, on a stand-in too.
+After its first commit: the coast from the bar is a landing (it was a meeting by the sea); a beaten landing leaves
+by its boats (it stood on the beach for good); a place's climate no longer stays when the bar names another kind;
+the page says a landing fires at half strength; snow on the coast 3-9 for the landing, not mended. 87 tests.
 Not looked at: rain, snow and night on the coast; a phone's width with nine kinds in the list.
 Left: boats that move, waves, ships' fire, works on the beach; a beaten landing's way off; ice; a place with
 nothing built; a mark on a ball in the player's hand; planes with anti-air.

@@ -22,22 +22,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
     the page turns it when the player holds the town. The fair kinds take no notice of `turned`.
   - *A landing fires as half its org at first:* `ashore` multiplies the landing side's org in its fire by
     `LANDING_ORG` (0.5, tested equal to the game's), rising to the whole over `LANDING_HOURS` (72; the diorama's
-    own figure: its org does not otherwise recover). A meeting on the coast is no landing: a field with the sea at
-    the west's back.
-  - *The spec* gains `landing`: the coast whatever the terrain (plains' and grassland's own, a stand-in for the
-    rest), and a stance of attack where none is named. `?landing=1` with `?terrain=`.
+    own figure: its org does not otherwise recover). The page says so as the battle opens. A coast has no
+    meeting: on the bar or by `?map=coast` the page makes it the player's landing.
+  - *A beaten landing leaves by its boats.* A beaten side leaves by its own edge, and a landing's is under the sea:
+    its balls stood on the beach for good, the battle over. One with no way to its edge now goes to the nearest
+    place to it that it can reach, and is gone from there (`boats`). The fair kinds' beaten always have a way.
+  - *The spec* gains `landing`: the coast whatever the terrain (the own field of plains and grassland with a
+    village and no river; a stand-in for the rest), and a stance of attack where none is named. `?landing=1` with `?terrain=`.
   - *Put right from ADR-1274.* A place's climate, none named, is now its terrain's as the spec's own words said
     (dry for desert, cold for tundra and ice) whatever field stands in: a city on tundra lies under snow. And not
     said there: a bare seed's kind (`mapOfSeed`, each fair kind in turn) moved when three kinds were added, as it
     did for ADR-1272; every picture's scene names its kind, so none changed. The coast does not move it again.
 - **Measured.** The eight kinds' fingerprints (seeds 1 to 3) are the same to the bit with this change and without.
   Landings, 12, holder to landing: 4-8 with 15 rifles, 3 anti-tank, 7 tanks, 4 guns; **6-6 with 14/3/7/4** (kept);
-  7-5 with 14/3/6/4. In fog 6-6. None ended by the limit, none given up unfought. A median frame of 16 ms, 95 in
+  7-5 with 14/3/6/4. In fog 6-6; in snow 3-9, the landing's (not mended). None ended by the limit, none given up
+  unfought. Six landings in the tests, three from each sea: all ended, no one in the water, the beaten all gone. A median frame of 16 ms, 95 in
   100 within 24, 1,570 draw calls. In the page: the sea behind the player landing, and behind the AI when the
-  player holds; a January desert is not in snow and a July tundra not in heat.
+  player holds; a landing fought to its end and its card; the valley green again after the tundra. A climate's
+  weather is tested as a rule (`inClimate`); the two dates looked at in the page were clear in any climate.
+  The coast's seed is its own figure (`SET_SEED`), which more fair kinds will not move.
 - **Not done.** The landing's own acts: boats that come in, a first wave and a second, fire from ships, the
-  holder's works on the beach. A beaten landing stands on the beach where the others leave by their edge. The
-  coast's ground by its terrain (a desert shore, a cliff). Rain, snow and night on the coast are not measured.
+  holder's works on the beach. The coast's ground by its terrain (a desert shore, a cliff). Rain, snow and night on the coast are not measured.
 
 ## ADR-1274 · 2026-12-13 · accepted · The diorama: dry, cold and wet country, and a place's town, climate and stance
 

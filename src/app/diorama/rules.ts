@@ -107,6 +107,10 @@ export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
  * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
  * terrain classes, and one of the diorama's own, `solid`: a wall, a rock, the mill. Nothing enters it.
  */
+/** A season's weather as a climate has it: no snow, fog or rain in the dry, no heat or rain in the cold (ADR-1274). */
+export const inClimate = (w: Weather, climate: 'temperate' | 'dry' | 'cold'): Weather =>
+  climate === 'dry' ? (w === 'snow' ? 'heat' : w === 'fog' || w === 'rain' ? 'clear' : w) : climate === 'cold' ? (w === 'heat' ? 'clear' : w === 'rain' ? 'snow' : w) : w;
+
 /** A landing is ashore at half its org (the game's `LANDING_ORG`), and has all of it after this many hours on land (ADR-1275). */
 export const LANDING_ORG = 0.5;
 export const LANDING_HOURS = 72;

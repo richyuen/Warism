@@ -62,6 +62,7 @@ export const TEXT = {
   concedeTitle: 'Give the battle up: your side falls back, and a town it holds is lost',
   conceded: 'Falling back!',
   standIn: (map: string): string => `Stand-in field: ${map}`,
+  landed: (nation: string): string => `${nation} lands: half strength at first`,
   sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
     `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,
   hintAuto: 'Auto-battle: the AI orders each ball until you do. Pick balls and right-click to take them over · WASD or right-drag to slide · Q E to turn · wheel to zoom',

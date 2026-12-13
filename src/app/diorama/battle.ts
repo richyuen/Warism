@@ -73,6 +73,8 @@ export interface Element {
   out: boolean;
   /** Off the field's edge with its formation in retreat. */
   fled: boolean;
+  /** Beaten with no way to its edge: it leaves from the nearest place to it that it can reach (a landing's boats). */
+  boats: boolean;
 }
 
 export interface Side {
@@ -261,7 +263,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
     heading: side === 0 ? 0 : Math.PI, face: null, own: false, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
-    org: 1, out: false, fled: false,
+    org: 1, out: false, fled: false, boats: false,
   };
   b.elements.push(e);
   const men = rule.size * rule.menPerUnit;
@@ -652,7 +654,8 @@ function arrive(b: Battle, e: Element): void {
   if (e.face !== null) e.heading = e.face;
   e.face = null;
   const fleeing = b.over !== null && b.sides[e.side].broke;
-  if (fleeing && Math.abs(e.x - (e.side === 0 ? -1 : 1) * (b.land.w / 2)) <= EDGE) e.fled = true;
+  // Off the field by its edge; or, where no way leads to its edge (the sea is there), from where it was sent: its boats.
+  if (fleeing && (Math.abs(e.x - (e.side === 0 ? -1 : 1) * (b.land.w / 2)) <= EDGE || e.boats)) e.fled = true;
 }
 
 function move(b: Battle, e: Element, dt: number): void {
@@ -966,7 +969,10 @@ function hourEnd(b: Battle): void {
       if (from.hours[n] === Infinity) continue;
       if (best < 0 || from.hours[n]! < from.hours[best]!) best = n;
     }
-    if (best < 0) best = openNode(ground, cost, edge, e.y, ground.w);
+    if (best < 0) {
+      best = openNode(ground, cost, edge, e.y, ground.w);
+      e.boats = true;
+    }
     if (best < 0 || !sendTo(b, e, navX(ground.nav, best), navY(ground.nav, best), from)) e.fled = true;
     e.squeeze = Infinity;
   }

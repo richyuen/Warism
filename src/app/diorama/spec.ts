@@ -92,7 +92,7 @@ export function fieldOf(spec: BattleSpec): Field {
   let battle = spec.stance ?? 'meeting';
   if (spec.landing) {
     // The shore is one kind of country: plains by the sea. Someone lands and someone holds: no meeting.
-    exact = map === 'ridge' && exact;
+    exact = RIVER_OVER.includes(spec.terrain) && !spec.river && (spec.town ?? 'village') === 'village';
     map = 'coast';
     if (battle === 'meeting') battle = 'attack';
   }
