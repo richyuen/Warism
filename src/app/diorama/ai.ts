@@ -22,6 +22,8 @@ const BETTER_HELD = 1.5;
 const APPROACH = 9;
 const STRIDE = 14;
 const RETHINK = 6;
+/** On the approach no element goes farther than this ahead of its side's middle. */
+const LEAD = 6;
 /** A town's holder fights within this of it, and is drawn back by this a unit beyond: far enough out to get at the guns that shell it. */
 const HOME_REACH = 6;
 const HOME_PULL = 0.2;
@@ -118,9 +120,14 @@ export function thinkSide(b: Battle, side: SideId): void {
       if (home) continue;
       // By its place in its side, so that the two sides think alike.
       if (isMoving(e) && (Math.floor(b.hour + 1e-9) + rank.get(e.id)!) % RETHINK !== 0) continue;
-      const stride = Math.min(STRIDE, Math.max(0, gap - APPROACH * 0.5));
-      const gx = e.x + ((foes.x - centre.x) / Math.max(gap, 1e-6)) * stride;
-      const gy = e.y + ((foes.y - centre.y) / Math.max(gap, 1e-6)) * stride;
+      const ux = (foes.x - centre.x) / Math.max(gap, 1e-6);
+      const uy = (foes.y - centre.y) / Math.max(gap, 1e-6);
+      // Together: the fast do not run on ahead of the side's middle to meet the enemy alone.
+      const ahead = (e.x - centre.x) * ux + (e.y - centre.y) * uy;
+      const stride = Math.min(STRIDE, Math.max(0, gap - APPROACH * 0.5), Math.max(0, LEAD - ahead));
+      if (stride < 0.5) continue;
+      const gx = e.x + ux * stride;
+      const gy = e.y + uy * stride;
       // Its place ahead, or where the enemy is if no one can stand there.
       if (sendTo(b, e, gx, gy) || sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
       continue;

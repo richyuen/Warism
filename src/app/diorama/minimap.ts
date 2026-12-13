@@ -38,13 +38,23 @@ export class Minimap {
       const r = this.canvas.getBoundingClientRect();
       jump(((ev.clientX - r.left) / r.width - 0.5) * land.w, ((ev.clientY - r.top) / r.height - 0.5) * land.d);
     };
+    let down = false;
     this.canvas.addEventListener('pointerdown', (ev) => {
-      this.canvas.setPointerCapture(ev.pointerId);
+      down = true;
       go(ev);
+      // The drag is the map's even when it leaves it (a pointer that is no longer there cannot be held).
+      try {
+        this.canvas.setPointerCapture(ev.pointerId);
+      } catch {
+        // Gone already.
+      }
     });
     this.canvas.addEventListener('pointermove', (ev) => {
-      if (this.canvas.hasPointerCapture(ev.pointerId)) go(ev);
+      if (down) go(ev);
     });
+    const up = (): void => void (down = false);
+    this.canvas.addEventListener('pointerup', up);
+    this.canvas.addEventListener('pointercancel', up);
   }
 
   /** A new field: its ground is drawn once. */

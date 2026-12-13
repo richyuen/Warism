@@ -411,4 +411,10 @@ the reserve, the move-attack, God Mode's hand; two adapted to 16 a side, of the 
 browser at 1280 by 800: a box picks all 16, a right click sends them as a move-attack and at an enemy sets them on
 it, God Mode sets down tanks and grenadiers, the reserve comes at hour 12; no error on the console. A frame on the
 Intel UHD: 20.8 ms in the firefight. Pictures retaken (`docs/evidence/diorama/`, 01 to 11).
-Left: the AI of a holder does not go out to hold a height near its town; a ball's order is not shown on the bar.
+After a review: the attack test now asks for no shot at another while the enemy named is in a ball's reach (it had
+counted them); `?battle=attack` looked at on both countries (29 and then 31 against 16 on the river, 22 on the
+ridge, the town and its flag in the east); the AI's own reserve seen to come (hour 93) with its balls and pips; a
+choice from a list gives the keys back; W, D, E and a press on the small map move the camera. The AI's fast balls
+keep with their side on the approach. Pictures 03 and 05 to 09 looked at.
+Left: the AI of a holder does not go out to hold a height near its town; the town is almost never taken between the
+AIs; a ball's order is not shown on the bar.

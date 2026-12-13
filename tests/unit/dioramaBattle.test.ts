@@ -255,12 +255,16 @@ describe("the diorama: the player's orders", () => {
       for (const ev of events) {
         if (ev.type !== 'fire' || !mine.includes(ev.shooter)) continue;
         if (ev.target === foe.id) at++;
-        else if (!foe.out && !foe.fled) other++;
+        else {
+          // At another while the enemy named stands within this shooter's reach.
+          const me = b.elements[ev.shooter]!;
+          if (!foe.out && !foe.fled && Math.hypot(me.x - foe.x, me.y - foe.y) <= reachAt(b, me, foe)) other++;
+        }
       }
     });
     expect(at).toBeGreaterThan(5);
-    // While the enemy named stands they fire at another only where it is out of their reach (once it is out, at whom they can).
-    expect(at).toBeGreaterThan(other);
+    // While the enemy named is in a ball's reach it fires at no other (out of its reach, or once it is out, at whom it can).
+    expect(other).toBe(0);
     const c = newBattle(land, TAGS, BATTLE_GROUP, 9);
     const ids = living(c, 0).map((e) => e.id);
     orderMove(c, ids, 0, 0);

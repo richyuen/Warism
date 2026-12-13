@@ -1,7 +1,7 @@
 /**
  * How the diorama's battles go between its two AIs (ADR-1269), for sizing its groups and its rules:
  *
- *     npx tsx tools/diorama/stats.ts [--battles 16]
+ *     npx tsx tools/diorama/stats.ts [--battles 16] [--map ridge]
  *
  * For each kind of country: meeting battles (who wins, west or east), and a town held by each side in turn
  * against what comes for it there (how often its holder keeps it). Each battle on a field of its own seed.
@@ -28,7 +28,9 @@ function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hou
   return { winner: b.over?.winner ?? null, hours: b.hour, fell };
 }
 
+const only = process.argv.indexOf('--map');
 for (const map of MAP_NAMES) {
+  if (only >= 0 && process.argv[only + 1] !== map) continue;
   const meet = [0, 0, 0];
   let meetHours = 0;
   const held = [0, 0, 0];

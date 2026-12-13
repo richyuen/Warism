@@ -32,9 +32,11 @@ from AoC are tagged **[AoC-DEVIATION]**.
     which comes on at its edge and marches to the town. The attacker alone in the town for 6 hours takes it: the
     supply is then the attacker's, the old holder is at half, and loses 0.03 org an hour until it has it back.
   - *What comes for the town* is sized by the kind of country so that the two AIs win about as often as each
-    other: 29 balls over the river, 21 over the ridge (24 a kind, `tools/diorama/stats.ts`: the holder 14-10 on the
-    river, 10-14 on the ridge; meeting battles 13-11 and 16-8 to the west). The AI of a holder stays in its works;
-    that of an attacker is drawn on to the town.
+    other: 31 balls over the river, 22 over the ridge (24 battles a kind, `tools/diorama/stats.ts`: the holder 11-13
+    on the river, 12-12 on the ridge; meeting battles 11-13 and 13-11). A gun more or less swings it far: the guns
+    do most of the harm. The AI of a holder stays in its works; that of an attacker is drawn on to the town; on the
+    approach no ball goes more than 6 ahead of its side's middle (the tanks had run on to meet the enemy alone).
+    Of the tanks knocked out in 16 meeting battles the grenadiers had 53 of 113.
   - *The player's hand.* The left button picks: a click a ball, a drag a box, Shift adds, a double click all of a
     kind, Ctrl+A all. The right button orders: on the ground a move-attack (each ball halts to fire at what it comes
     on and goes on when none is left in its reach; with Ctrl a march that stops for nothing), on an enemy an attack
@@ -45,8 +47,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
     down there, for either side, while the battle runs or stands.
 - **Consequences.** A battle is longer (some 130 to 220 hours between the AIs) and its test file takes over a minute.
   The supply, the works and the reserve are the diorama's stand-ins for what the game would hand it (ADR-1268's
-  door): the game's own supply and its own reinforcements replace them then. The west won 29 of 48 meeting battles
-  between the AIs, within what chance gives and not looked into further.
+  door): the game's own supply and its own reinforcements replace them then. Between the AIs the town itself is
+  almost never taken (once in 96 battles): a holder is beaten by its losses, not by losing the town.
 
 ## ADR-1268 · 2026-12-12 · accepted (the user's decisions) · The diorama is a standalone battle on `main`, with a gate of its own; where it is headed
 

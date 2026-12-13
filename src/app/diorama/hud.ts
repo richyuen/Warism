@@ -195,7 +195,11 @@ export class Hud {
         const o = make('option', '', s, nationName(tag));
         o.value = tag;
       }
-      s.addEventListener('change', () => handlers.nations(this.picks[0].value, this.picks[1].value));
+      s.addEventListener('change', () => {
+        // The keys are the battle's again.
+        s.blur();
+        handlers.nations(this.picks[0].value, this.picks[1].value);
+      });
       return s;
     };
     const first = pick();
@@ -204,7 +208,10 @@ export class Hud {
     const choice = (texts: Readonly<Record<string, string>>, run: (v: string) => void): HTMLSelectElement => {
       const sel = make('select', '', controls);
       for (const [value, text] of Object.entries(texts)) make('option', '', sel, text).value = value;
-      sel.addEventListener('change', () => run(sel.value));
+      sel.addEventListener('change', () => {
+        sel.blur();
+        run(sel.value);
+      });
       return sel;
     };
     this.kind = choice(TEXT.kinds, handlers.kind);

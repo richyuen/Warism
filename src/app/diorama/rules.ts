@@ -238,16 +238,16 @@ export const BATTLE_GROUP: Group = [
  */
 export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
   meadow: [
-    { unit: 'infantry', count: 14 },
+    { unit: 'infantry', count: 15 },
     { unit: 'anti_tank', count: 3 },
-    { unit: 'tank_light', count: 7 },
+    { unit: 'tank_light', count: 8 },
     { unit: 'artillery', count: 5 },
   ],
   ridge: [
-    { unit: 'infantry', count: 10 },
+    { unit: 'infantry', count: 11 },
     { unit: 'anti_tank', count: 3 },
-    { unit: 'tank_light', count: 4 },
-    { unit: 'artillery', count: 4 },
+    { unit: 'tank_light', count: 5 },
+    { unit: 'artillery', count: 3 },
   ],
 };
 /** What a defender can call up. */

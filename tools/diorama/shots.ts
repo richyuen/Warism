@@ -78,7 +78,7 @@ const SCENES: readonly Scene[] = [
     query: 'seed=7&map=meadow&paused=1&still=1',
     set: (d) => {
       const g = (d.state()['balls'] as { side: number; unit: string; x: number; y: number }[]).find((b) => b.side === 0 && b.unit === 'anti_tank')!;
-      d.camera({ bearing: -32 * (Math.PI / 180), height: 13 * (Math.PI / 180), distance: 0.075, target: [g.x, 0.7, g.y - 0.6] });
+      d.camera({ bearing: -58 * (Math.PI / 180), height: 11 * (Math.PI / 180), distance: 0.042, target: [g.x, 0.6, g.y + 0.35] });
       d.step(0.5);
     },
   },

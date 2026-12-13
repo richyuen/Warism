@@ -176,7 +176,7 @@ function armsOf(b: Battle, side: SideId): Set<Arm> {
 const DEPLOY_FILES: Readonly<Record<string, readonly number[]>> = {
   infantry: [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5, -6.5, 6.5, -7.5, 7.5, -8.5, 8.5, -10.5, 10.5],
   grenadier: [-4.5, 4.5, -5.5, 5.5, -9.5, 9.5],
-  armour: [-2, 2, 0, -4, 4, -6, 6, -1, 1],
+  armour: [-2, 2, 0, -4, 4, -6, 6, -8, 8, -1, 1],
   artillery: [-1, 1, -3, 3, 0, -5, 5],
 };
 const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2 };
