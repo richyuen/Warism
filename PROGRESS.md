@@ -500,3 +500,16 @@ ball back; the reach ring of a gun and the weather's notes say the new rule; the
 at a phone's width (three rows). Pictures 12, 15 and 18 retaken.
 Not looked at: night's figures; meetings in fog and snow since the rule.
 Left: a mark on a ball that is in the player's hand; the AI that sits on strong ground out of sight.
+
+## 2026-12-13 · The diorama: desert, tundra and marsh; a place's town, climate and stance (ADR-1274)
+
+Three more kinds of country, each the game's terrain of that name: a desert (sand, dunes, a pool with palms, no
+wood), a tundra (a heath under lying snow, firs, bog) and a marsh (a quarter bog, the roads the dry way). Desert and
+tundra are ground of their own with the game's costs. A country has a climate: its colours, its lying snow, the
+weather it can have. The spec takes a town (village or city), a climate and a stance; the page says when it fights
+on a stand-in (ice, a city off urban ground). A town held, 12 a kind, clear: desert 6-6, tundra 6-6, marsh 7-5, each
+with an attack sized for it; their weathers between 4-8 and 9-3. The first five kinds' ground is what it was
+(fingerprints). 82 tests. Pictures 24 to 26. In the page: each loads by `?terrain=`, the valley is green again after
+the tundra.
+Not looked at: night on the new kinds; a phone's width with the longer list of maps.
+Left: the coast (a landing, a set piece of its own); a place with nothing built; ice; the carry-overs of ADR-1273.

@@ -18,6 +18,8 @@ const COLOURS: Readonly<Record<number, string>> = {
   [Terrain.water]: '#4d8fd0',
   [Terrain.crossing]: '#9cc8e8',
   [Terrain.solid]: '#6e5a48',
+  [Terrain.desert]: '#dcc88e',
+  [Terrain.tundra]: '#dfe6ea',
 };
 const SIDES = ['#3f8cff', '#ef4a3f'] as const;
 /** Pixels to a unit of the field. */

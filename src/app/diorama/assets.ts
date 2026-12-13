@@ -26,6 +26,7 @@ const URLS = {
   pine: new URL('./models/pine.glb', import.meta.url).href,
   birch: new URL('./models/birch.glb', import.meta.url).href,
   bush: new URL('./models/bush.glb', import.meta.url).href,
+  palm: new URL('./models/palm.glb', import.meta.url).href,
   tuft: new URL('./models/tuft.glb', import.meta.url).href,
   flower: new URL('./models/flower.glb', import.meta.url).href,
   flagpole: new URL('./models/flagpole.glb', import.meta.url).href,

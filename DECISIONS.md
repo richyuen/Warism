@@ -5,6 +5,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1274 · 2026-12-13 · accepted · The diorama: dry, cold and wet country, and a place's town, climate and stance
+
+- **Context.** ADR-1272 left desert, tundra, ice and marsh fought on stand-ins, and the spec with a terrain and a river
+  alone. The user, to "the second terrain pass (desert, marsh, tundra, coast, plus town size and attack direction in
+  the spec)": "Yes continue".
+- **Decision.**
+  - *Desert and tundra are ground of their own.* `TERRAIN_IDS` gains `desert` and `tundra` (codes 10 and 11, after
+    `solid`: no code moves), read from `data/terrain.json` like the rest: the game's cost to cross them and its cover.
+  - *Three kinds of country,* appended to `MAP_KINDS` (the first five's seeds do not move; their fingerprints of seeds
+    1 to 3 are what they were). *Desert:* sand and dunes, rocks, no wood on the field or about it, a pool with palms
+    (a new model) by it and by the houses. *Tundra:* a low ridge, firs and birches, bog in the hollows. *Marsh:* a
+    quarter of the field bog, pools, the two roads the dry way. A `Shape` now also says its open ground, its marshes
+    and ponds, whether forest frames it.
+  - *A climate is a country's,* `temperate`, `dry` or `cold`: the ground's colours (one set of uniforms, shared by
+    every material of the land, set when a country is made) and, in the cold, snow lying whatever the weather (the
+    weather's snow or the climate's, whichever is more). Lying snow slows no one: the tundra's cost is its terrain's.
+    A season's weather is put through the climate: no snow, fog or rain in the dry, no heat or rain in the cold.
+  - *The spec* gains `town` (village, city, none), `climate` and `stance` (attack, defend, meeting), and a field says
+    the climate and the battle the page is to set. A city on any ground is the city kind, and owns up to not being
+    that ground's own (`exact: false`); a village on urban ground is the ridge, likewise; no town is not made, and
+    says so. Stance is the page's `?battle=`: the field is not turned. Ice is fought on the tundra, not exact.
+  - *The page says when it fights on a stand-in* (a banner, once). `?climate=` dresses any kind.
+  - *The tests' required ground is by kind.* The first five keep their list word for word; a desert must have
+    desert, hills, town and walls (it has no wood and no grass, by design), a tundra tundra in grassland's place, a
+    marsh marsh in the hills' place. Nothing is asked less of the first five.
+- **Measured.** A town held, 12 battles, holder to attacker, clear: desert 6-6 (15 rifles, 3 anti-tank, 7 tanks, 4
+  guns), tundra 6-6 (14/3/7/4), marsh 7-5 (14/3/7/4; 15/3/6/4 gave 5-7). At the first five's size of 13/3/6/3 the holder
+  won 12-0, 11-1 and 12-0: open ground gives an attack no cover. In their weathers: desert in heat 4-8, tundra in fog
+  7-5 and snow 6-6, marsh in fog 9-3 and snow 7-5. None ended by the limit, none given up unfought. Meetings, west to
+  east: desert 4-8, tundra 7-5, marsh 3-9 (a field that mirrors: the lean is the draws'). Frames: a median of 16 ms
+  on each, 95 in 100 within 24, about 1,300 draw calls.
+- **Not done.** The coast: a landing is not a field that mirrors, so it is a set piece outside the fair kinds, for
+  its own change. Town size beyond village and city; a place with nothing built; ice's own field; a city's
+  surroundings by its terrain; the field turned by where the attack comes from.
+
 ## ADR-1273 · 2026-12-13 · accepted (the user's choice) · The diorama: guns laid by what their side sees, and auto-battle by the ball
 
 - **Context.** After ADR-1272 I asked whether to go on to more terrains or mend fog and snow's lean to a town's

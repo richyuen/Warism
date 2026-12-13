@@ -61,6 +61,7 @@ export const TEXT = {
   concede: 'End battle',
   concedeTitle: 'Give the battle up: your side falls back, and a town it holds is lost',
   conceded: 'Falling back!',
+  standIn: (map: string): string => `Stand-in field: ${map}`,
   sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
     `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,
   hintAuto: 'Auto-battle: the AI orders each ball until you do. Pick balls and right-click to take them over · WASD or right-drag to slide · Q E to turn · wheel to zoom',
@@ -97,7 +98,7 @@ export const TEXT = {
   god: 'God Mode',
   godTitle: 'Set down troops for either side',
   kinds: { meeting: 'Meeting battle', defend: 'Defend the town', attack: 'Attack the town' } as Readonly<Record<string, string>>,
-  maps: { meadow: 'River valley', ridge: 'Ridge', forest: 'Forest', pass: 'Mountain pass', city: 'City' } as Readonly<Record<string, string>>,
+  maps: { meadow: 'River valley', ridge: 'Ridge', forest: 'Forest', pass: 'Mountain pass', city: 'City', desert: 'Desert', tundra: 'Tundra', marsh: 'Marsh' } as Readonly<Record<string, string>>,
   ctrlA: 'Ctrl A',
   ball: (nation: string, unit: string, left: number, of: number, ground: string): string => `${nation} · ${unit} · ${left} of ${of} · on ${ground.toLowerCase()}`,
   ground: (name: string, cover: number): string => `${name} · cover ×${cover.toFixed(2)}`,

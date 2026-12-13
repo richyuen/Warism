@@ -14,8 +14,10 @@
 import { makeLand, stream, type Bridge, type Land, type Point, type Solid } from './land';
 import { Terrain } from './rules';
 
-export type MapKind = 'meadow' | 'ridge' | 'forest' | 'pass' | 'city';
-export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge', 'forest', 'pass', 'city'];
+export type MapKind = 'meadow' | 'ridge' | 'forest' | 'pass' | 'city' | 'desert' | 'tundra' | 'marsh';
+export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge', 'forest', 'pass', 'city', 'desert', 'tundra', 'marsh'];
+/** A country's climate: its ground's colours, the snow that lies on it, its weather (`nature.ts`, ADR-1274). */
+export type Climate = 'temperate' | 'dry' | 'cold';
 
 /**
  * What a kind of country is made of (ADR-1272): a river through its middle or a crest along it (how high, how wide,
@@ -40,10 +42,20 @@ interface Shape {
   crags: number;
   /** Ground above this height is cliff: no one goes there (the diorama's own; the game lets all on its mountains). */
   cliff: number;
+  /** Its open ground, where it is not the game's grassland (desert, tundra), and its climate. */
+  base: number;
+  climate: Climate;
+  /** Marshes and ponds asked of the draws, and how many times as wide a marsh is; the forest that frames the field. */
+  marshes: number;
+  marshBig: number;
+  ponds: number;
+  framed: boolean;
+  /** Its lone trees are palms, by the water and the houses alone. */
+  palms: boolean;
 }
-const OPEN: Shape = { river: false, crest: 0, crestWide: 3.4, passDip: 0.84, passWide: 2.6, forest: false, city: false, hills: 4, woods: 8, rocks: 14, pines: false, alpine: Infinity, crags: 0, cliff: Infinity };
+const OPEN: Shape = { river: false, crest: 0, crestWide: 3.4, passDip: 0.84, passWide: 2.6, forest: false, city: false, hills: 4, woods: 8, rocks: 14, pines: false, alpine: Infinity, crags: 0, cliff: Infinity, base: Terrain.grassland, climate: 'temperate', marshes: 2, marshBig: 1, ponds: 2, framed: true, palms: false };
 const SHAPES: Readonly<Record<MapKind, Shape>> = {
-  meadow: { ...OPEN, river: true },
+  meadow: { ...OPEN, river: true, ponds: 1 },
   ridge: { ...OPEN, crest: 1.8 },
   // Woodland from edge to edge, two roads through it, clearings.
   forest: { ...OPEN, forest: true, hills: 5, woods: 0 },
@@ -52,6 +64,12 @@ const SHAPES: Readonly<Record<MapKind, Shape>> = {
   pass: { ...OPEN, crest: 5.4, crestWide: 4.4, passDip: 0.94, passWide: 2.6, hills: 3, woods: 5, rocks: 30, pines: true, alpine: 1.9, crags: 1.5, cliff: 3 },
   // A city across the middle of the field: streets between its houses, each side's half of it the other's turned about.
   city: { ...OPEN, city: true },
+  // Sand and scrub: dunes, rocks, a pool with palms about it, no wood on the field or about it.
+  desert: { ...OPEN, hills: 7, woods: 0, rocks: 26, marshes: 0, ponds: 1, base: Terrain.desert, climate: 'dry', framed: false, palms: true },
+  // A heath under snow: a low ridge, a few firs, bog in the hollows.
+  tundra: { ...OPEN, crest: 1.1, hills: 3, woods: 3, rocks: 20, marshes: 4, marshBig: 1.5, pines: true, base: Terrain.tundra, climate: 'cold' },
+  // Fen: wide marshes and pools over the field, the two roads the dry way through it.
+  marsh: { ...OPEN, hills: 2, woods: 4, rocks: 6, marshes: 30, marshBig: 2.7, ponds: 5 },
 };
 /** The city: its houses stand on a lattice so far apart, out to so far from the middle and so far north and south. */
 const CITY_X = 2.6;
@@ -82,7 +100,7 @@ const CHURCH_GROUND: readonly [number, number, number] = [1.65, 0.72, 0.26];
 /** Where the bridges or the passes are, north and south of the middle; a side forms up this far from its edge. */
 const CROSS_Z = 9;
 const DEPLOY_IN = 8;
-const TREES = ['oak', 'pine', 'birch', 'bush'] as const;
+const TREES = ['oak', 'pine', 'birch', 'bush', 'palm'] as const;
 const HOUSES = ['house-red', 'house-dark', 'house-thatch'] as const;
 /** A city's houses: of two storeys and three on a cottage's ground, a cottage among them. */
 const TOWN_HOUSES = ['town-red', 'town-slate', 'town-red', 'town-slate', 'house-dark'] as const;
@@ -107,6 +125,7 @@ export interface Country {
   heights: Float32Array;
   paint: Float32Array;
   props: Prop[];
+  climate: Climate;
 }
 
 const smoothstep = (a: number, b: number, x: number): number => {
@@ -323,13 +342,13 @@ class Layout {
         if (p) this.clearings.push([p[0], p[1], r]);
       }
     }
-    for (let k = 0; k < 2; k++) {
-      const r = between(1.2, 2.1);
+    for (let k = 0; k < shape.marshes; k++) {
+      const r = between(1.2, 2.1) * shape.marshBig;
       const z = between(-hd + 3, hd - 3);
       const p: [number, number] | null = this.river ? [this.riverX(z) - 2.2 - r * 0.6, z] : place(-hw + 4, -6, -hd + 3, hd - 3, r);
       if (p && Math.hypot(p[0] - tx, p[1] - tz) > r + 5) this.marsh.push([p[0], p[1], r]);
     }
-    for (let k = 0; k < (this.river ? 1 : 2); k++) {
+    for (let k = 0; k < shape.ponds; k++) {
       const r = between(1.3, 2.2);
       const p = place(-hw + 4, -7, -hd + 3, hd - 3, r + 1);
       if (p) this.ponds.push([p[0], p[1], r]);
@@ -485,7 +504,7 @@ class Layout {
       wood = Math.max(wood, (1 - open) * (1 - formed) * smoothstep(1.6, 2.6, nearest));
     }
     const past = Math.max(Math.abs(x) - FIELD_W / 2, Math.abs(z) - FIELD_D / 2);
-    if (past > 0.6) wood = Math.max(wood, smoothstep(0.6, 3.2, past) * smoothstep(-0.12, 0.2, n[5]!.even(x, z, 0.07, 3, 40)));
+    if (past > 0.6 && this.shape.framed) wood = Math.max(wood, smoothstep(0.6, 3.2, past) * smoothstep(-0.12, 0.2, n[5]!.even(x, z, 0.07, 3, 40)));
     wood *= smoothstep(1.35, 2.4, s) * (1 - smoothstep(0.1, 0.5, dirt)) * (1 - smoothstep(0.1, 0.5, crop)) * (1 - smoothstep(5, 9, upland));
     let wet = 0;
     for (const [mx, mz, r] of this.marsh) wet = Math.max(wet, 1 - smoothstep(r * 0.6, r, Math.hypot(x - mx, z - mz) + 0.3 * ragged));
@@ -565,7 +584,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     const fi = i - ax.far;
     const fj = j - az.far;
     if (fi < 0 || fj < 0 || fi >= nx || fj >= nz) continue;
-    let kind: number = Terrain.grassland;
+    let kind: number = lay.shape.base;
     if (fig.crop > 0.5 || fig.dirt > 0.5) kind = Terrain.plains;
     if (fig.h > 0.92) kind = Terrain.hills;
     if (fig.wood > 0.5) kind = Terrain.forest;
@@ -658,9 +677,16 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     if (fig.wood > 0.45 && u < 0.9) {
       gap = onField ? 1.3 : 1.25 + 1.6 * smoothstep(0, 16, fig.out);
       tree = lay.shape.pines || pineAt(lay, x, z) > 0.12 ? 1 : which < 0.22 ? 2 : 0;
+    } else if (lay.shape.palms) {
+      // Palms: by the pool and by the houses, and nowhere else.
+      const by = (fig.s > 1.15 && fig.s < 3.4) || (fig.nearest > 1.7 && fig.nearest < 4.5);
+      if (!by || fig.dirt > 0.3 || fig.crop > 0.05 || u >= 0.16) continue;
+      gap = 1.5;
+      tree = 4;
     } else if (lone && u < 0.012) {
       gap = 2.6;
-      tree = which < 0.3 ? 2 : 0;
+      // A cold country's lone trees are firs and birches.
+      tree = which < 0.3 ? 2 : lay.shape.climate === 'cold' ? 1 : 0;
     } else if ((fig.wood > 0.12 && fig.wood <= 0.45) || (fig.s > 1.12 && fig.s < 1.7 && fig.dirt < 0.2)) {
       if (u >= 0.3 || fig.nearest <= 1.6) continue;
       gap = 0.75;
@@ -682,7 +708,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     name: kind, w: FIELD_W, d: FIELD_D, cell: CELL, cols: nx, rows: nz, x0, y0: z0, ground, kinds, bridges,
     deploy: [lay.deploy, { x: -lay.deploy.x, y: -lay.deploy.y }], town: lay.town, trees, solids,
   });
-  const country: Country = { land, xs, zs, heights, paint, props };
+  const country: Country = { land, xs, zs, heights, paint, props, climate: lay.shape.climate };
   if (!fresh) made.set(key, country);
   return country;
 }

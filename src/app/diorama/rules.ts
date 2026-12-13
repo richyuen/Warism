@@ -107,9 +107,9 @@ export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
  * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
  * terrain classes, and one of the diorama's own, `solid`: a wall, a rock, the mill. Nothing enters it.
  */
-export const TERRAIN_IDS = ['plains', 'grassland', 'forest', 'hills', 'mountains', 'marsh', 'urban', 'water', 'crossing', 'solid'] as const;
+export const TERRAIN_IDS = ['plains', 'grassland', 'forest', 'hills', 'mountains', 'marsh', 'urban', 'water', 'crossing', 'solid', 'desert', 'tundra'] as const;
 export type TerrainId = (typeof TERRAIN_IDS)[number];
-export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains: 4, marsh: 5, urban: 6, water: 7, crossing: 8, solid: 9 } as const;
+export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains: 4, marsh: 5, urban: 6, water: 7, crossing: 8, solid: 9, desert: 10, tundra: 11 } as const;
 
 export type Mobility = 'foot' | 'motor' | 'tracked';
 export type Arm = 'infantry' | 'artillery' | 'armour' | 'at' | 'none';
@@ -297,6 +297,24 @@ export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
     { unit: 'anti_tank', count: 3 },
     { unit: 'tank_light', count: 6 },
     { unit: 'artillery', count: 3 },
+  ],
+  desert: [
+    { unit: 'infantry', count: 15 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 7 },
+    { unit: 'artillery', count: 4 },
+  ],
+  tundra: [
+    { unit: 'infantry', count: 14 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 7 },
+    { unit: 'artillery', count: 4 },
+  ],
+  marsh: [
+    { unit: 'infantry', count: 14 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 7 },
+    { unit: 'artillery', count: 4 },
   ],
 };
 /** What a defender can call up. */

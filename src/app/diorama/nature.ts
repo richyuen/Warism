@@ -238,11 +238,30 @@ const LAND_COLOURS = {
   uSnow: '#f4f7fb',
 } as const;
 
-const landUniforms = (): Record<string, IUniform> => {
-  const out: Record<string, IUniform> = {};
-  for (const [k, hex] of Object.entries(LAND_COLOURS)) out[k] = { value: linear(hex) };
-  return out;
+/** A country's climate (ADR-1274): what its ground's colours are, and whether snow lies on it in any weather. */
+export type { Climate } from './terrain';
+import type { Climate } from './terrain';
+/** The colours a climate changes: sand and scrub for the dry, a dull heath for the cold. */
+const CLIMATE_COLOURS: Readonly<Record<Climate, Partial<Record<keyof typeof LAND_COLOURS, string>>>> = {
+  temperate: {},
+  dry: { uGrass: '#d6be84', uGrassLight: '#e4d19a', uGrassDry: '#c4a66c', uEarth: '#c9a779', uEarthDark: '#a88658', uWood: '#9c9456', uLitter: '#a08a58', uCrop: '#c9b060', uCropDark: '#a8904e' },
+  cold: { uGrass: '#7f8f62', uGrassLight: '#9aa474', uGrassDry: '#b0a67e', uWood: '#4f6040', uWet: '#566860' },
 };
+/** How white a cold country lies whatever the weather. */
+const COLD_SNOW = 0.72;
+/** The ground's colours as every material of the land reads them: one of each, shared, set by the climate. */
+const LAND: Record<string, IUniform> = Object.fromEntries(Object.entries(LAND_COLOURS).map(([k, hex]) => [k, { value: linear(hex) }]));
+const landUniforms = (): Record<string, IUniform> => ({ ...LAND });
+let lying = 0;
+
+/** The climate of the country that is shown: its ground's colours, and the snow that lies on it. */
+export function setClimate(climate: Climate): void {
+  for (const [k, hex] of Object.entries(LAND_COLOURS)) (LAND[k]!.value as Vector3).copy(linear(CLIMATE_COLOURS[climate][k as keyof typeof LAND_COLOURS] ?? hex));
+  lying = climate === 'cold' ? COLD_SNOW : 0;
+}
+
+/** How white the country lies: the weather's snow, and no less than its climate's. */
+export const snowLying = (weather: number): number => Math.max(weather, lying);
 
 /**
  * The ground's colour at a place: `paint` is what the map paints there (bare earth, crop, woodland floor, wet),

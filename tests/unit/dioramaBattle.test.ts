@@ -12,12 +12,23 @@ import {
 import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, routeTo, type Land } from '../../src/app/diorama/land';
 import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
 import {
-  ATTACK_GROUPS, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
+  ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
 } from '../../src/app/diorama/rules';
 import { fieldOf, SPEC_TERRAINS } from '../../src/app/diorama/spec';
-import { FIELD_D, FIELD_W, makeCountry, type MapKind } from '../../src/app/diorama/terrain';
+import { FIELD_D, FIELD_W, makeCountry, MAP_KINDS, type MapKind } from '../../src/app/diorama/terrain';
 
 const UNITS = ['infantry', 'tank_light', 'artillery'];
+/**
+ * The ground a kind of country must have: the first five's as it always was; a desert has no wood and no grass, a
+ * tundra no grass, a fen no hills to speak of (ADR-1274). Each has its own open ground, a town and walls.
+ */
+const USUAL: readonly number[] = [Terrain.grassland, Terrain.forest, Terrain.hills, Terrain.urban, Terrain.solid];
+const GROUND: Readonly<Record<string, readonly number[]>> = {
+  desert: [Terrain.desert, Terrain.hills, Terrain.urban, Terrain.solid],
+  tundra: [Terrain.tundra, Terrain.forest, Terrain.hills, Terrain.urban, Terrain.solid],
+  marsh: [Terrain.grassland, Terrain.forest, Terrain.marsh, Terrain.urban, Terrain.solid],
+};
+const groundOfKind = (name: string): readonly number[] => GROUND[name] ?? USUAL;
 const TAGS: [string, string] = ['FRA', 'GER'];
 /** Hours within which a battle between the AIs is over. */
 const LIMIT = 1200;
@@ -99,7 +110,7 @@ describe('the diorama: the field', () => {
     const land = landOf(name);
     const seen = new Set<number>();
     for (let y = -land.d / 2; y <= land.d / 2; y += land.cell) for (let x = -land.w / 2; x <= land.w / 2; x += land.cell) seen.add(kindAt(land, x, y));
-    for (const k of [Terrain.grassland, Terrain.forest, Terrain.hills, Terrain.urban, Terrain.solid]) expect(seen.has(k), `kind ${k}`).toBe(true);
+    for (const k of groundOfKind(name)) expect(seen.has(k), `kind ${k}`).toBe(true);
     for (const at of land.deploy) expect(groundAt(land, at.x, at.y)).toBeGreaterThan(0);
   });
 });
@@ -303,7 +314,7 @@ describe('the diorama: the ground the page makes (ADR-1268)', () => {
     }
     // Country, not a lawn: woods, hills, a town, and ground no one crosses.
     const count = (kind: number): number => land.kinds.reduce((sum, k) => sum + (k === kind ? 1 : 0), 0);
-    for (const kind of [Terrain.forest, Terrain.hills, Terrain.urban, Terrain.solid]) expect(count(kind), `cells of kind ${kind}`).toBeGreaterThan(20);
+    for (const kind of groundOfKind(name).filter((k) => k !== Terrain.grassland)) expect(count(kind), `cells of kind ${kind}`).toBeGreaterThan(20);
     if (name === 'meadow') {
       expect(count(Terrain.water)).toBeGreaterThan(200);
       expect(count(Terrain.crossing)).toBeGreaterThan(10);
@@ -913,14 +924,21 @@ describe('the diorama: the country a battle\'s place makes (ADR-1272)', () => {
   it('every terrain of the game has a field, its own or the nearest that is built, and says which', () => {
     expect(SPEC_TERRAINS.length).toBe(12);
     for (const terrain of SPEC_TERRAINS) for (const river of [false, true]) expect(MAP_NAMES).toContain(fieldOf({ terrain, river }).map);
-    expect(fieldOf({ terrain: 'forest' })).toEqual({ map: 'forest', exact: true });
-    expect(fieldOf({ terrain: 'mountains' })).toEqual({ map: 'pass', exact: true });
-    expect(fieldOf({ terrain: 'urban' })).toEqual({ map: 'city', exact: true });
-    expect(fieldOf({ terrain: 'hills' })).toEqual({ map: 'ridge', exact: true });
-    expect(fieldOf({ terrain: 'plains', river: true })).toEqual({ map: 'meadow', exact: true });
+    const own = { climate: null, battle: 'meeting' };
+    expect(fieldOf({ terrain: 'forest' })).toEqual({ map: 'forest', exact: true, ...own });
+    expect(fieldOf({ terrain: 'mountains' })).toEqual({ map: 'pass', exact: true, ...own });
+    expect(fieldOf({ terrain: 'urban' })).toEqual({ map: 'city', exact: true, ...own });
+    expect(fieldOf({ terrain: 'hills' })).toEqual({ map: 'ridge', exact: true, ...own });
+    expect(fieldOf({ terrain: 'plains', river: true })).toEqual({ map: 'meadow', exact: true, ...own });
+    // What stands there, its climate, what the player does (ADR-1274): a city anywhere is the city, and not that ground's own.
+    expect(fieldOf({ terrain: 'forest', town: 'city' })).toEqual({ map: 'city', exact: false, ...own });
+    expect(fieldOf({ terrain: 'urban', town: 'village' })).toEqual({ map: 'ridge', exact: false, ...own });
+    expect(fieldOf({ terrain: 'forest', town: 'none' })).toEqual({ map: 'forest', exact: false, ...own });
+    expect(fieldOf({ terrain: 'forest', climate: 'cold', stance: 'defend' })).toEqual({ map: 'forest', exact: true, climate: 'cold', battle: 'defend' });
+    for (const terrain of ['desert', 'tundra', 'marsh']) expect(fieldOf({ terrain }), terrain).toEqual({ map: terrain, exact: true, ...own });
     // Not made yet: fought on a stand-in, which the field owns up to.
-    for (const terrain of ['desert', 'tundra', 'ice', 'marsh']) expect(fieldOf({ terrain }).exact, terrain).toBe(false);
-    expect(fieldOf({ terrain: 'forest', river: true })).toEqual({ map: 'forest', exact: false });
+    expect(fieldOf({ terrain: 'ice' })).toEqual({ map: 'tundra', exact: false, ...own });
+    expect(fieldOf({ terrain: 'forest', river: true })).toEqual({ map: 'forest', exact: false, ...own });
     expect(() => fieldOf({ terrain: 'jungle' })).toThrow();
     // An attack is sized for each kind.
     for (const map of MAP_NAMES) expect(ATTACK_GROUPS[map], map).toBeDefined();
@@ -1086,5 +1104,46 @@ describe('the diorama: guns laid by what is seen, and auto-battle by the ball (A
     c.lastFire = 0;
     fight(c, STALL_HOURS + 20, []);
     expect(c.over?.winner).toBe(1);
+  });
+});
+
+describe('the diorama: dry, cold and wet country (ADR-1274)', () => {
+  const share = (land: Land, kind: number): number => land.kinds.reduce((sum, k) => sum + (k === kind ? 1 : 0), 0) / land.kinds.length;
+
+  it('desert and tundra are the game\'s own ground: its costs to cross, its cover', () => {
+    const rifle = unitRule('infantry');
+    const tank = unitRule('tank_light');
+    expect(TERRAIN[Terrain.desert]!.moveCost).toEqual({ foot: 1.2, motor: 1.3, tracked: 1.3 });
+    expect(TERRAIN[Terrain.tundra]!.moveCost).toEqual({ foot: 1.4, motor: 1.6, tracked: 1.6 });
+    expect(TERRAIN[Terrain.tundra]!.defense).toBe(1.05);
+    for (const rule of [rifle, tank]) {
+      expect(enterHours(rule, Terrain.desert)).toBeGreaterThan(enterHours(rule, Terrain.plains));
+      expect(enterHours(rule, Terrain.tundra)).toBeGreaterThan(enterHours(rule, Terrain.desert));
+      expect(enterHours(rule, Terrain.marsh)).toBeGreaterThan(enterHours(rule, Terrain.tundra));
+    }
+  });
+
+  it('a desert is sand with no wood, a tundra a cold heath, a fen a third bog with a dry way through; each has its climate', () => {
+    for (const seed of [1, 2, 3]) {
+      const desert = landOf('desert', seed);
+      expect(share(desert, Terrain.desert)).toBeGreaterThan(0.6);
+      expect(share(desert, Terrain.forest)).toBe(0);
+      expect(share(desert, Terrain.grassland)).toBe(0);
+      expect(desert.trees.every((t) => t.kind === 'palm' || t.kind === 'bush')).toBe(true);
+      expect(desert.trees.some((t) => t.kind === 'palm')).toBe(true);
+      const tundra = landOf('tundra', seed);
+      expect(share(tundra, Terrain.tundra)).toBeGreaterThan(0.6);
+      expect(tundra.trees.some((t) => t.kind === 'oak')).toBe(false);
+      const fen = landOf('marsh', seed);
+      expect(share(fen, Terrain.marsh)).toBeGreaterThan(0.15);
+      expect(share(fen, Terrain.marsh)).toBeGreaterThan(4 * share(landOf('ridge', seed), Terrain.marsh));
+      // A tank gets to the other side, and not by the bog where there is a way round.
+      const rule = unitRule('tank_light');
+      const from = fen.deploy[0];
+      const way = routeTo(fen, rule, from, reachFrom(fen, rule, from.x, from.y), fen.deploy[1].x, fen.deploy[1].y);
+      expect(way, `seed ${seed}`).not.toBeNull();
+    }
+    const climates = Object.fromEntries(MAP_KINDS.map((k) => [k, makeCountry(k, 1).climate]));
+    expect(climates).toEqual({ meadow: 'temperate', ridge: 'temperate', forest: 'temperate', pass: 'temperate', city: 'temperate', desert: 'dry', tundra: 'cold', marsh: 'temperate' });
   });
 });

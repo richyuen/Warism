@@ -6,19 +6,37 @@
  * does. Pure: no page.
  */
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
-import type { MapKind } from './terrain';
+import type { Climate, MapKind } from './terrain';
+
+/** What the player's side does there: it comes on a place held, holds one, or the two meet. */
+export type Stance = 'attack' | 'defend' | 'meeting';
+export const STANCES: readonly Stance[] = ['meeting', 'defend', 'attack'];
+export const CLIMATES: readonly Climate[] = ['temperate', 'dry', 'cold'];
+/** What is built on the place: a village (every kind has one), a city across the field, or nothing (not made yet). */
+export type Town = 'village' | 'city' | 'none';
+export const TOWNS: readonly Town[] = ['village', 'city', 'none'];
 
 export interface BattleSpec {
   /** The province's terrain: an id of `data/terrain.json`. */
   terrain: string;
   /** A river between the two sides. */
   river?: boolean;
+  /** What stands there; with none named, a city on urban ground and a village elsewhere (ADR-1274). */
+  town?: Town | undefined;
+  /** The province's climate; with none named, its terrain's (dry for desert, cold for tundra and ice). */
+  climate?: Climate | undefined;
+  /** What the player's side does; with none named, the two meet. */
+  stance?: Stance | undefined;
 }
 
 export interface Field {
   map: MapKind;
-  /** Whether the field is this terrain's own, or the nearest that is built. */
+  /** Whether the field is this place's own, or the nearest that is built. */
   exact: boolean;
+  /** The climate the page dresses it in, or null: the kind's own. */
+  climate: Climate | null;
+  /** The battle the page sets on it (its `?battle=`). */
+  battle: Stance;
 }
 
 /** The game's terrains. */
@@ -32,11 +50,11 @@ const FIELDS: Readonly<Record<string, readonly [MapKind, boolean]>> = {
   forest: ['forest', true],
   mountains: ['pass', true],
   urban: ['city', true],
-  // Not made yet: open country stands for the dry and the frozen, the river's valley for the wet.
-  desert: ['ridge', false],
-  tundra: ['ridge', false],
-  ice: ['ridge', false],
-  marsh: ['meadow', false],
+  desert: ['desert', true],
+  tundra: ['tundra', true],
+  marsh: ['marsh', true],
+  // Not made yet: the tundra stands for the ice.
+  ice: ['tundra', false],
   // No land battle is fought on these in the game; a strait's stand-in is the river.
   crossing: ['meadow', false],
   water: ['meadow', false],
@@ -50,6 +68,21 @@ export const isSpecTerrain = (id: string): boolean => SPEC_TERRAINS.includes(id)
 export function fieldOf(spec: BattleSpec): Field {
   const row = FIELDS[spec.terrain];
   if (!row || !isSpecTerrain(spec.terrain)) throw new Error(`no terrain ${spec.terrain}`);
-  if (spec.river) return RIVER_OVER.includes(spec.terrain) ? { map: 'meadow', exact: true } : { map: row[0], exact: false };
-  return { map: row[0], exact: row[1] };
+  let map = row[0];
+  let exact = row[1];
+  if (spec.river) {
+    if (RIVER_OVER.includes(spec.terrain)) map = 'meadow';
+    else exact = false;
+  }
+  // A city is one kind of country whatever it stands on: the ground about it is not its terrain's yet. A place
+  // with nothing built is not made: every kind has its village.
+  const town = spec.town ?? (spec.terrain === 'urban' ? 'city' : 'village');
+  if (town === 'city' && map !== 'city') {
+    map = 'city';
+    exact = false;
+  } else if (town === 'village' && map === 'city') {
+    map = 'ridge';
+    exact = false;
+  } else if (town === 'none') exact = false;
+  return { map, exact, climate: spec.climate ?? null, battle: spec.stance ?? 'meeting' };
 }

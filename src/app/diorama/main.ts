@@ -7,7 +7,9 @@
  *                  forest (woodland, two roads, clearings), pass (a mountain wall with two passes) or city (streets
  *                  across the field's middle); the seed sets it out
  *   ?terrain=forest&river=1   or the place as the game knows it: the province's terrain (the game's ids), and a river
- *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not
+ *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not. With it, &town=city
+ *                  (or village), &stance=defend (attack, meeting) and &climate=cold (dry, temperate; ADR-1274)
+ *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
  *                  it, and again once it is handed back: auto-battle by the ball, ADR-1270, ADR-1273)
@@ -40,9 +42,9 @@ import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, mapOfSeed } from './maps';
-import { fieldOf, isSpecTerrain } from './spec';
+import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
-import { ENV, SKY, WINDOWS } from './nature';
+import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
 import { lookAt, WeatherView } from './weather';
 import { gameText, nationName, TEXT, unitName } from './strings';
@@ -253,8 +255,23 @@ const selected = new Set<number>();
 const hover: Hover = { point: null, ball: null };
 /** The country the address names, if it names one. */
 let mapParam = isMap(params.get('map') ?? '') ? params.get('map')! : null;
-if (mapParam === null && isSpecTerrain(params.get('terrain') ?? '')) mapParam = fieldOf({ terrain: params.get('terrain')!, river: params.get('river') === '1' }).map;
-let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : 'meeting';
+/** The place as the game knows it, if the address gives it and names no kind outright (`spec.ts`). */
+const placed: Field | null =
+  mapParam === null && isSpecTerrain(params.get('terrain') ?? '')
+    ? fieldOf({
+        terrain: params.get('terrain')!,
+        river: params.get('river') === '1',
+        town: TOWNS.find((t) => t === params.get('town')),
+        climate: CLIMATES.find((c) => c === params.get('climate')),
+        stance: STANCES.find((s) => s === params.get('stance')),
+      })
+    : null;
+if (placed) mapParam = placed.map;
+/** A climate the address names: the country is dressed in it whatever its kind. */
+const climateParam: Climate | null = placed?.climate ?? CLIMATES.find((c) => c === params.get('climate')) ?? null;
+/** Said once, when the place has no field of its own yet and is fought on the nearest. */
+let standIn = placed !== null && !placed.exact;
+let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : (placed?.battle ?? 'meeting');
 /** The weather the address names, if it names one. */
 let weatherParam: Weather | null = WEATHERS.includes(params.get('weather') as Weather) ? (params.get('weather') as Weather) : null;
 /** A line being drawn for the picked balls: where each would stand. */
@@ -295,6 +312,10 @@ function weatherOf(seed: number, start: number): Weather {
   return 'clear';
 }
 
+/** A season's weather as a climate has it: no snow, fog or rain in the dry, no heat or rain in the cold (ADR-1274). */
+const inClimate = (w: Weather, climate: Climate): Weather =>
+  climate === 'dry' ? (w === 'snow' ? 'heat' : w === 'fog' || w === 'rain' ? 'clear' : w) : climate === 'cold' ? (w === 'heat' ? 'clear' : w === 'rain' ? 'snow' : w) : w;
+
 /** The light, the sky and what falls, by the weather. */
 function dress(weather: Weather, hourOfDay: number, view: LandView): void {
   const look = lookAt(weather, hourOfDay);
@@ -304,7 +325,7 @@ function dress(weather: Weather, hourOfDay: number, view: LandView): void {
   (scene.background as Color).set(look.horizon);
   haze.color.set(look.horizon);
   view.paintSky(look);
-  ENV.snow.value = look.snow;
+  ENV.snow.value = snowLying(look.snow);
   falling.set(look.falls, detail / (DETAIL.length - 1));
 }
 
@@ -323,7 +344,7 @@ function newGame(seed: number, tags: [string, string]): void {
   // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
   const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
   const start = startOf(seed);
-  const weather = weatherParam ?? weatherOf(seed, start);
+  const weather = weatherParam ?? inClimate(weatherOf(seed, start), climateParam ?? country.climate);
   const hourOfDay = new Date(start).getUTCHours();
   const night = isNight(hourOfDay);
   const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? { weather, night } : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, weather, night });
@@ -331,6 +352,8 @@ function newGame(seed: number, tags: [string, string]): void {
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
   const title = TEXT.battleOf(capitalOf(tags[holder]));
+  const climate = climateParam ?? country.climate;
+  setClimate(climate);
   const view = new LandView(country, models, tags[holder], holder);
   view.thin(DETAIL[detail]!.grass);
   dress(weather, hourOfDay, view);
@@ -341,6 +364,11 @@ function newGame(seed: number, tags: [string, string]): void {
   const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
   rig.frame(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE);
   game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, hourOfDay, night, ended: -1, stopped: null, letGo: false, commanded: false, banner: '', bannerUntil: 0 };
+  if (standIn) {
+    game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
+    game.bannerUntil = seconds + 6;
+    standIn = false;
+  }
   drawn = [];
   muster();
   hud?.minimap.set(land);

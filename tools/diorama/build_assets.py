@@ -825,6 +825,36 @@ def birch(rng):
     return {"kind": "tree", "height": 3.05, "_colors": True}
 
 
+def palm(rng):
+    """A palm of a dry country's pools: a leaning stem, a crown of fronds that hang."""
+    root = empty("Palm")
+    trunk = Part("Trunk")
+    bend = rng.uniform(0.04, 0.07)
+    lean = lambda co: Vector((co.x + bend * co.z * co.z, co.y, co.z))
+    trunk.cyl("Bark", T(0, 0, 1.15) @ S(0.075, 0.075, 2.3), segs=7, top=0.6, warp=lean)
+    trunk.build(root, sharp=80)
+    top = (bend * 2.3 * 2.3, 0.0, 2.3)
+    leaves = Part("Leaves")
+    for k in range(8):
+        a = k * 45 + rng.uniform(-12, 12)
+        def hang(co, a=math.radians(a)):
+            # A frond runs out from the crown and droops the farther it goes.
+            out = co.x * math.cos(a) + co.y * math.sin(a)
+            return Vector((co.x, co.y, co.z - 0.55 * max(0.0, out) ** 2))
+        m = T(*top) @ R(a, "Z") @ T(0.42, 0, 0.06) @ S(0.84, 0.2, 0.05)
+        leaves.ico("Leaf" if k % 2 == 0 else "LeafPale", m, subdivisions=1, warp=lambda co, hang=hang, top=top: hang(co - Vector(top)) + Vector(top))
+    leaves.build(root, sharp=180, tint=crown_tint(1.8, 2.6, 0.7))
+    # From afar: the stem and a flat crown.
+    far = empty("Far", root)
+    trunk = Part("FarTrunk")
+    trunk.cyl("Bark", T(0, 0, 1.15) @ S(0.07, 0.07, 2.3), segs=4, top=0.6, warp=lean)
+    trunk.build(far, sharp=80)
+    leaves = Part("FarLeaves")
+    leaves.cyl("Leaf", T(top[0], 0, 2.25) @ S(0.8, 0.8, 0.22), segs=8, top=0.15)
+    leaves.build(far, sharp=180, tint=crown_tint(1.8, 2.6, 0.7))
+    return {"kind": "tree", "height": 2.6, "_colors": True}
+
+
 def bush(rng):
     """A low bush of a wood's edge and a bank."""
     root = empty("Bush")
@@ -1171,6 +1201,7 @@ ASSETS = {
     "pine": pine,
     "birch": birch,
     "bush": bush,
+    "palm": palm,
     "tuft": tuft,
     "flower": flower,
     "flagpole": flagpole,

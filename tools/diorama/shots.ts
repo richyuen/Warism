@@ -279,6 +279,33 @@ const SCENES: readonly Scene[] = [
       d.camera({ bearing: -35 * (Math.PI / 180), height: 32 * (Math.PI / 180), distance: 0.42, target: [-2, 0.5, 0] });
       d.step(0.3);
     },
+  },  // Dry, cold and wet country (ADR-1274).
+  {
+    name: '24-desert',
+    query: 'seed=7&terrain=desert&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(40);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 28 * (Math.PI / 180), distance: 0.5, target: [-4, 0.5, -2] });
+      d.step(0.3);
+    },
+  },
+  {
+    name: '25-tundra',
+    query: 'seed=7&terrain=tundra&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(40);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 28 * (Math.PI / 180), distance: 0.5, target: [-4, 0.5, -2] });
+      d.step(0.3);
+    },
+  },
+  {
+    name: '26-marsh',
+    query: 'seed=7&terrain=marsh&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(40);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 28 * (Math.PI / 180), distance: 0.5, target: [-4, 0.5, -2] });
+      d.step(0.3);
+    },
   },
 ];
 
