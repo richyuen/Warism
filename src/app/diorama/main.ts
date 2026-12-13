@@ -3,8 +3,11 @@
  * of balls in open country, played by orders. A prototype beside the game, on its own page (`/diorama.html`):
  *
  *   ?seed=7        the draws, and the country where none is named (any whole number; one is taken where none is given)
- *   ?map=meadow    the kind of country: meadow (a river, two bridges, fords) or ridge (a long ridge with two passes);
- *                  the seed sets it out
+ *   ?map=meadow    the kind of country: meadow (a river, two bridges, fords), ridge (a long ridge with two passes),
+ *                  forest (woodland, two roads, clearings), pass (a mountain wall with two passes) or city (streets
+ *                  across the field's middle); the seed sets it out
+ *   ?terrain=forest&river=1   or the place as the game knows it: the province's terrain (the game's ids), and a river
+ *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=0        the player gives its own orders (with none named the AI gives them: auto-battle, ADR-1270)
  *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
@@ -36,6 +39,7 @@ import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, mapOfSeed } from './maps';
+import { fieldOf, isSpecTerrain } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, SKY, WINDOWS } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
@@ -244,6 +248,7 @@ const selected = new Set<number>();
 const hover: Hover = { point: null, ball: null };
 /** The country the address names, if it names one. */
 let mapParam = isMap(params.get('map') ?? '') ? params.get('map')! : null;
+if (mapParam === null && isSpecTerrain(params.get('terrain') ?? '')) mapParam = fieldOf({ terrain: params.get('terrain')!, river: params.get('river') === '1' }).map;
 let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : 'meeting';
 /** The weather the address names, if it names one. */
 let weatherParam: Weather | null = WEATHERS.includes(params.get('weather') as Weather) ? (params.get('weather') as Weather) : null;

@@ -9,11 +9,12 @@ import {
   addElement, callReserve, canPursue, canReserve, concede, endPursuit, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
 } from '../../src/app/diorama/battle';
-import { canStand, groundAt, heightAt, kindAt, navCost, onField, type Land } from '../../src/app/diorama/land';
+import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, routeTo, type Land } from '../../src/app/diorama/land';
 import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
 import {
   ATTACK_GROUPS, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
 } from '../../src/app/diorama/rules';
+import { fieldOf, SPEC_TERRAINS } from '../../src/app/diorama/spec';
 import { FIELD_D, FIELD_W, makeCountry, type MapKind } from '../../src/app/diorama/terrain';
 
 const UNITS = ['infantry', 'tank_light', 'artillery'];
@@ -889,3 +890,101 @@ describe('the diorama: what the AI does with a side spread out (ADR-1271)', () =
   });
 });
 
+describe('the diorama: the country a battle\'s place makes (ADR-1272)', () => {
+  /** The way of a unit from where the west forms up to a place, walked by quarter units: the kinds of ground under it. */
+  const wayKinds = (land: Land, unit: string, x: number, y: number): Set<number> | null => {
+    const rule = unitRule(unit);
+    const from = land.deploy[0];
+    const way = routeTo(land, rule, from, reachFrom(land, rule, from.x, from.y), x, y);
+    if (!way) return null;
+    const kinds = new Set<number>();
+    let at = from;
+    for (const p of way) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(p.x - at.x, p.y - at.y) / 0.25));
+      for (let k = 1; k <= steps; k++) kinds.add(kindAt(land, at.x + ((p.x - at.x) * k) / steps, at.y + ((p.y - at.y) * k) / steps));
+      at = p;
+    }
+    return kinds;
+  };
+  const share = (land: Land, kind: number): number => land.kinds.reduce((sum, k) => sum + (k === kind ? 1 : 0), 0) / land.kinds.length;
+
+  it('every terrain of the game has a field, its own or the nearest that is built, and says which', () => {
+    expect(SPEC_TERRAINS.length).toBe(12);
+    for (const terrain of SPEC_TERRAINS) for (const river of [false, true]) expect(MAP_NAMES).toContain(fieldOf({ terrain, river }).map);
+    expect(fieldOf({ terrain: 'forest' })).toEqual({ map: 'forest', exact: true });
+    expect(fieldOf({ terrain: 'mountains' })).toEqual({ map: 'pass', exact: true });
+    expect(fieldOf({ terrain: 'urban' })).toEqual({ map: 'city', exact: true });
+    expect(fieldOf({ terrain: 'hills' })).toEqual({ map: 'ridge', exact: true });
+    expect(fieldOf({ terrain: 'plains', river: true })).toEqual({ map: 'meadow', exact: true });
+    // Not made yet: fought on a stand-in, which the field owns up to.
+    for (const terrain of ['desert', 'tundra', 'ice', 'marsh']) expect(fieldOf({ terrain }).exact, terrain).toBe(false);
+    expect(fieldOf({ terrain: 'forest', river: true })).toEqual({ map: 'forest', exact: false });
+    expect(() => fieldOf({ terrain: 'jungle' })).toThrow();
+    // An attack is sized for each kind.
+    for (const map of MAP_NAMES) expect(ATTACK_GROUPS[map], map).toBeDefined();
+  });
+
+  it('a forest is woodland from edge to edge, with a way through it for a tank', () => {
+    for (const seed of [1, 2, 3]) {
+      const land = landOf('forest', seed);
+      expect(share(land, Terrain.forest)).toBeGreaterThan(0.5);
+      expect(share(landOf('ridge', seed), Terrain.forest)).toBeLessThan(0.3);
+      const east = land.deploy[1];
+      expect(wayKinds(land, 'tank_light', east.x, east.y), `seed ${seed}`).not.toBeNull();
+    }
+  });
+
+  it('a mountain pass is a wall of mountains across the field, and a tank goes through a pass and not over the wall', () => {
+    for (const seed of [1, 2, 3]) {
+      const land = landOf('pass', seed);
+      // Along the field's middle line from north to south: mountains but for the two passes.
+      let wall = 0;
+      let open = 0;
+      for (let y = -FIELD_D / 2 + 0.5; y < FIELD_D / 2; y += 0.5) {
+        let rock = false;
+        for (let x = -6; x <= 6; x += 0.25) if (kindAt(land, x, y) === Terrain.mountains) rock = true;
+        if (rock) wall++;
+        else open++;
+      }
+      expect(wall, `seed ${seed}: rows of the wall`).toBeGreaterThan(50);
+      // Its crags are cliff: no one stands on the wall's top, on foot or on tracks.
+      let top = { x: 0, y: 0, h: 0 };
+      for (let x = -6; x <= 6; x += 0.25) if (heightAt(land, x, 0) > top.h) top = { x, y: 0, h: heightAt(land, x, 0) };
+      expect(top.h).toBeGreaterThan(3);
+      for (const unit of UNITS) expect(canStand(land, unitRule(unit), top.x, top.y), `seed ${seed}: ${unit} on the top`).toBe(false);
+      expect(open, `seed ${seed}: rows of the passes`).toBeGreaterThan(3);
+      // A tank's way to the other side crosses the middle in a pass (they are 9 north and south of it), on low ground.
+      const rule = unitRule('tank_light');
+      const from = land.deploy[0];
+      const east = land.deploy[1];
+      const way = routeTo(land, rule, from, reachFrom(land, rule, from.x, from.y), east.x, east.y);
+      expect(way).not.toBeNull();
+      let at = from;
+      let crossed = 0;
+      for (const p of way!) {
+        if (at.x < 0 !== p.x < 0) {
+          const y = at.y + ((p.y - at.y) * (0 - at.x)) / (p.x - at.x);
+          crossed++;
+          expect(Math.abs(Math.abs(y) - 9), `seed ${seed}: crossing at ${y.toFixed(1)}`).toBeLessThan(2.5);
+          expect(heightAt(land, 0, y)).toBeLessThan(1.9);
+        }
+        at = p;
+      }
+      expect(crossed).toBe(1);
+    }
+  });
+
+  it('a city stands across the middle of the field: streets a tank and a gun pass, its middle the town', () => {
+    for (const seed of [1, 2, 3]) {
+      const land = landOf('city', seed);
+      expect(share(land, Terrain.urban)).toBeGreaterThan(3 * share(landOf('ridge', seed), Terrain.urban));
+      expect(Math.hypot(land.town.x, land.town.y)).toBeLessThan(7);
+      for (const unit of ['tank_light', 'artillery']) {
+        const kinds = wayKinds(land, unit, 0, 0);
+        expect(kinds, `seed ${seed}: ${unit} to the avenue`).not.toBeNull();
+        expect(kinds!.has(Terrain.urban)).toBe(true);
+        expect(wayKinds(land, unit, land.town.x, land.town.y), `seed ${seed}: ${unit} to the town`).not.toBeNull();
+      }
+    }
+  });
+});

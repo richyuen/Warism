@@ -67,7 +67,9 @@ export class Minimap {
     const g = this.ground.getContext('2d')!;
     for (let j = 0; j < land.rows; j++) {
       for (let i = 0; i < land.cols; i++) {
-        g.fillStyle = COLOURS[land.kinds[j * land.cols + i]!] ?? '#8fbf5f';
+        // What no one crosses is a wall's brown, or a cliff's grey where it is high ground.
+        const kind = land.kinds[j * land.cols + i]!;
+        g.fillStyle = kind === Terrain.solid && land.ground[j * land.cols + i]! > 2 ? '#6f6c66' : (COLOURS[kind] ?? '#8fbf5f');
         g.fillRect(i, j, 1, 1);
       }
     }

@@ -147,6 +147,14 @@
       "clips": {},
       "kind": "scenery"
     },
+    "town-red": {
+      "clips": {},
+      "kind": "scenery"
+    },
+    "town-slate": {
+      "clips": {},
+      "kind": "scenery"
+    },
     "tuft": {
       "clips": {},
       "height": 0.2,

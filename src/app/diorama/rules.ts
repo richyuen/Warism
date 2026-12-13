@@ -280,6 +280,24 @@ export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
     { unit: 'tank_light', count: 6 },
     { unit: 'artillery', count: 3 },
   ],
+  forest: [
+    { unit: 'infantry', count: 12 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 6 },
+    { unit: 'artillery', count: 3 },
+  ],
+  pass: [
+    { unit: 'infantry', count: 17 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 8 },
+    { unit: 'artillery', count: 5 },
+  ],
+  city: [
+    { unit: 'infantry', count: 13 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 6 },
+    { unit: 'artillery', count: 3 },
+  ],
 };
 /** What a defender can call up. */
 export const RESERVE_GROUP: Group = [

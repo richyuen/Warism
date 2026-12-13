@@ -5,6 +5,58 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1272 · 2026-12-13 · accepted (the user's choice) · The diorama's field by where the battle is: a spec of the game's terrain, and a forest, a mountain pass and a city
+
+- **Context.** Asked what next, the user named "building out map variety depending on where the battle might take
+  place on the strategic map". I proposed one input that says where a battle is, the field made from it, and three
+  terrains first (forest, mountain pass, city); the user: "Yes", and of the unit types to come, "if we have anti-air,
+  I guess we also need to incorporate planes of sort, though probably not directly controllable" (noted for the step
+  that brings the game's forces; nothing of it is made here).
+- **Decision.**
+  - *A spec* (`spec.ts`): the province's terrain, by the game's own twelve ids, and whether a river is in the way;
+    `fieldOf` gives the kind of country and whether it is that terrain's own. Plains, grassland and hills: the ridge
+    (the river's valley with a river, for the two open ones); forest, mountains and urban: the three new kinds.
+    Desert, tundra, ice and marsh have none of their own yet and are fought on a stand-in, which `exact: false`
+    says; so is a river over any terrain but the open two. The page takes it as `?terrain=forest&river=1`; `?map`
+    still names a kind outright, and a seed with neither takes the five in turn.
+  - *The game models no river crossing* (SPEC §5, "Not modelled"), so `river` is the diorama's own input until it
+    does. Not in the spec yet, though I listed them to the user: a coast, the town's size or its absence, climate,
+    which side attacks from where. Every kind still has a town, and the west is still the player.
+  - *`terrain.ts` by features, not river-or-ridge.* A kind is a `Shape` (river, crest and its passes, forest, city,
+    counts of hills, woods and rocks, pines, the height above which ground is mountains, crags). The river's valley
+    and the ridge are as they were to the bit: a fingerprint of the ground, kinds, paint, trees, solids and props of
+    four seeds each was taken before and matched after each change (a scratch check, not a test: it would pin
+    floating-point sums across machines).
+  - *Forest.* Woodland over the whole field but for clearings (one on each hill's top, six by the draws), where the
+    sides form up, the two roads and the village. Over half its cells are the game's forest.
+  - *Mountain pass.* The ridge's crest raised to 5.4 with crags on it and its two passes cut lower and narrower;
+    ground above 1.9 is the game's mountains whatever its slope, and bare; ground above 3 is cliff, where no one
+    goes. The cliff is the diorama's own: the game's data lets every arm on its mountains (tracks at five times the
+    cost), and with that alone both AIs climbed the wall and fought on its top, tanks and guns at a height of 6,
+    and in snow (seed 6) stood on its two slopes out of each other's sight and fired no shot: the gate's test of a
+    snow battle fought to an end failed on it. With the cliff the way to the other side is a pass, the fight is at
+    the passes, and that battle ends at hour 474.
+  - *City.* Houses on a lattice across the field's middle, 4 by 12 on each side of an avenue, the two roads through
+    it and a yard for one in eight; the church's square west of the avenue is the town, the mill's the other half's.
+    It is central, not twinned, so a town held is held in the field's middle: the holder's prepared ground and the
+    attack's march are both shorter than on the other four. Two new models from Blender, a cottage's ground with two
+    storeys and three (`town-red`, `town-slate`), a cottage among them. Its streets are earth, not paved, and it is
+    sparse for a city.
+  - *An attack sized for each* (`ATTACK_GROUPS`), by the two AIs, 12 battles a kind, clear: forest 12 rifles, 3
+    anti-tank, 6 tanks, 3 guns: held 7 to 5 (with 13 rifles 4 to 8; with 5 tanks 11 to 1: it is that sharp). Pass 17,
+    3, 8, 5: held 6 to 6, the town taken in 6 (with the cliff 14, 3, 6, 3 was held 12 to 0, and 20, 4, 9, 6 only 2
+    to 10 with one battle ended by the limit). City 13, 3, 6, 3: 5 to 7. Meetings 7 to 5 on all three. None of the
+    sizes kept ended by the limit or given up unfought.
+- **Not done.** Fog, snow and night on the new fields are not measured, and the holder's 6 to 0 behind a river
+  (ADR-1271) is as it was: I told the user it was worth doing alongside and did not. Desert, tundra, ice, marsh, a
+  coast. The city's houses are 2,500 draw calls where the other fields have 1,300 to 1,500.
+- **Evidence.** `dioramaBattle.test.ts`: the tests of every kind now run on five, and four new (the spec; a forest
+  mostly forest with a tank's way through; a pass a wall no one stands on, a tank's crossing in a pass on low ground; a city's
+  streets passed by a tank and a gun, its middle the town). Frame, the same hour: forest 16.2 ms the median (1.58 M
+  triangles), city 16.0, the river's valley 16.0 (the pass not measured since its crags). In the page: the three by
+  `?terrain=`, their names on the bar; on the pass at hour 113 each side had forced a different pass and no one
+  stood on the wall. Pictures 21 to 23.
+
 ## ADR-1271 · 2026-12-13 · accepted (the user's list) · The diorama: the AI's stragglers, a height held, facing, night, orders shown, a battle given up and its result, rounder eyes, painted props
 
 - **Context.** After ADR-1270 I offered six things and the user took them all: "Yes, do 1 through 6. I like the

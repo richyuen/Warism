@@ -933,9 +933,11 @@ MILL_R = 0.5
 MILL_OFF = 0.5                # the mill's middle from its yard's, along it
 
 
-def cottage(p, rng, x, y, z, turn, roof, wall, size=HOUSE):
-    """A cottage: plastered walls on a stone footing, a steep roof with eaves, a chimney, a door and windows."""
-    w, d, h = size
+def cottage(p, rng, x, y, z, turn, roof, wall, size=HOUSE, storeys=1):
+    """A cottage: plastered walls on a stone footing, a steep roof with eaves, a chimney, a door and windows.
+    Of more storeys than one it is a town's house: as long and as wide, a floor of windows over each."""
+    w, d, floor = size
+    h = floor * storeys
     m = T(x, y, z) @ R(turn, "Z")
     p.box("Stone", m @ T(0, 0, -0.2) @ S(w + 0.05, d + 0.05, 0.56), bevel=0.012, segments=1)
     p.box(wall, m @ T(0, 0, 0.08 + h / 2) @ S(w, d, h), bevel=0.01, segments=1)
@@ -952,18 +954,19 @@ def cottage(p, rng, x, y, z, turn, roof, wall, size=HOUSE):
         for sy in (-1, 1):
             p.box("Timber", m @ T(sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.08 + h / 2) @ S(0.055, 0.055, h))
     for sy in (-1, 1):
-        p.box("Timber", m @ T(0, sy * (d / 2 + 0.003), 0.08 + h - 0.03) @ S(w, 0.012, 0.05))
+        for k in range(1, storeys + 1):
+            p.box("Timber", m @ T(0, sy * (d / 2 + 0.003), 0.08 + floor * k - 0.03) @ S(w, 0.012, 0.05))
     # The door: its frame, its step, a knob.
     p.box("Stone", m @ T(-0.2 * w, -d / 2 - 0.003, 0.08 + 0.2) @ S(0.22, 0.012, 0.4))
     p.box("Timber", m @ T(-0.2 * w, -d / 2 - 0.008, 0.08 + 0.19) @ S(0.17, 0.014, 0.36))
     p.box("Stone", m @ T(-0.2 * w, -d / 2 - 0.05, 0.08 + 0.012) @ S(0.24, 0.1, 0.03))
     p.box("Brass", m @ T(-0.2 * w + 0.055, -d / 2 - 0.017, 0.08 + 0.19) @ S(0.018, 0.012, 0.018))
 
-    def window(wx, sy):
+    def window(wx, sy, up=0):
         # A window: its frame and sill, two panes of glass behind a cross, a shutter on either side.
         y = sy * (d / 2 + 0.003)
         out = sy * 0.005
-        z = 0.08 + 0.3
+        z = 0.08 + 0.3 + floor * up
         p.box("Timber", m @ T(wx, y, z) @ S(0.14, 0.012, 0.16))
         p.box("Window", m @ T(wx, y + out, z) @ S(0.11, 0.012, 0.13))
         for px in (-0.027, 0.027):
@@ -975,6 +978,11 @@ def cottage(p, rng, x, y, z, turn, roof, wall, size=HOUSE):
     for wx in (0.14, 0.4):
         window(wx * w, -1)
     window(0.0, 1)
+    for up in range(1, storeys):
+        for wx in (-0.3, 0.02, 0.34):
+            window(wx * w, -1, up)
+        for wx in (-0.22, 0.22):
+            window(wx * w, 1, up)
 
 
 def church(p, rng, x, y, z, turn):
@@ -1100,10 +1108,10 @@ def bridge(p, half):
             p.box("Stone", T(sx * (half - 0.06), sy * (BRIDGE_WIDE - 0.045), BRIDGE_ENDS + 0.16) @ S(0.16, 0.16, 0.4), bevel=0.015, segments=1)
 
 
-def house(roof, wall):
+def house(roof, wall, storeys=1):
     def make(rng):
         p = Part("House")
-        cottage(p, rng, 0.0, 0.0, 0.0, 0.0, roof, wall)
+        cottage(p, rng, 0.0, 0.0, 0.0, 0.0, roof, wall, storeys=storeys)
         p.build(None, sharp=42)
         return {"kind": "scenery"}
     return make
@@ -1172,6 +1180,8 @@ ASSETS.update({
     "house-red": house("Roof", "Wall"),
     "house-dark": house("RoofDark", "WallWarm"),
     "house-thatch": house("Thatch", "Wall"),
+    "town-red": house("Roof", "WallWarm", 2),
+    "town-slate": house("RoofSlate", "Wall", 3),
     "church": church_prop,
     "mill": mill_prop,
     "bridge": bridge_prop,

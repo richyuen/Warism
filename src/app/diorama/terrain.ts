@@ -3,6 +3,7 @@
  * across and forty deep and the land about it, what is painted on it, the ground's kinds (the game's terrain classes),
  * its trees, and where the things Blender made stand on it (houses, a church, a mill, bridges, rocks). Nothing of it
  * is authored: a seed sets out the river's bends or the ridge's passes, the hills, woods, marsh, ponds and fields.
+ * Five kinds (ADR-1272): the river's valley, the ridge, a forest, a mountain pass, a city.
  *
  * A field is fair: it is the same turned half about its middle, to the last lump and the last tree. Half of it is
  * worked out and the other half is that half turned about, so the two are alike to the bit. One side's village has
@@ -13,8 +14,51 @@
 import { makeLand, stream, type Bridge, type Land, type Point, type Solid } from './land';
 import { Terrain } from './rules';
 
-export type MapKind = 'meadow' | 'ridge';
-export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge'];
+export type MapKind = 'meadow' | 'ridge' | 'forest' | 'pass' | 'city';
+export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge', 'forest', 'pass', 'city'];
+
+/**
+ * What a kind of country is made of (ADR-1272): a river through its middle or a crest along it (how high, how wide,
+ * how low and how wide its two passes), a forest over the whole field or a city across its middle, and how many
+ * hills, woods and rocks the draws are asked for. The first two are as ADR-1268 made them, to the bit.
+ */
+interface Shape {
+  river: boolean;
+  crest: number;
+  crestWide: number;
+  passDip: number;
+  passWide: number;
+  forest: boolean;
+  city: boolean;
+  hills: number;
+  woods: number;
+  rocks: number;
+  /** Every tree of its woods a pine. */
+  pines: boolean;
+  /** Ground above this height is the game's mountains, whatever its slope: bare, with crags this high on the crest. */
+  alpine: number;
+  crags: number;
+  /** Ground above this height is cliff: no one goes there (the diorama's own; the game lets all on its mountains). */
+  cliff: number;
+}
+const OPEN: Shape = { river: false, crest: 0, crestWide: 3.4, passDip: 0.84, passWide: 2.6, forest: false, city: false, hills: 4, woods: 8, rocks: 14, pines: false, alpine: Infinity, crags: 0, cliff: Infinity };
+const SHAPES: Readonly<Record<MapKind, Shape>> = {
+  meadow: { ...OPEN, river: true },
+  ridge: { ...OPEN, crest: 1.8 },
+  // Woodland from edge to edge, two roads through it, clearings.
+  forest: { ...OPEN, forest: true, hills: 5, woods: 0 },
+  // A mountain wall with two narrow passes: its foot is the game's mountains, slow for men and all but shut to
+  // tanks, and its crags are cliff, shut to all: the way to the other side is a pass.
+  pass: { ...OPEN, crest: 5.4, crestWide: 4.4, passDip: 0.94, passWide: 2.6, hills: 3, woods: 5, rocks: 30, pines: true, alpine: 1.9, crags: 1.5, cliff: 3 },
+  // A city across the middle of the field: streets between its houses, each side's half of it the other's turned about.
+  city: { ...OPEN, city: true },
+};
+/** The city: its houses stand on a lattice so far apart, out to so far from the middle and so far north and south. */
+const CITY_X = 2.6;
+const CITY_Z = 2.4;
+const CITY_COLS = 4;
+const CITY_ROWS = 12;
+const CITY_HALF: readonly [number, number] = [CITY_X * CITY_COLS + 1.2, (CITY_Z * CITY_ROWS) / 2 + 1.4];
 
 /** The field: across and deep. The grid's cell; how far past the field the grid runs fine, and the land runs. */
 export const FIELD_W = 60;
@@ -40,8 +84,10 @@ const CROSS_Z = 9;
 const DEPLOY_IN = 8;
 const TREES = ['oak', 'pine', 'birch', 'bush'] as const;
 const HOUSES = ['house-red', 'house-dark', 'house-thatch'] as const;
+/** A city's houses: of two storeys and three on a cottage's ground, a cottage among them. */
+const TOWN_HOUSES = ['town-red', 'town-slate', 'town-red', 'town-slate', 'house-dark'] as const;
 
-export type PropModel = (typeof HOUSES)[number] | 'church' | 'mill' | 'bridge' | 'rock' | 'stook';
+export type PropModel = (typeof HOUSES)[number] | 'town-red' | 'town-slate' | 'church' | 'mill' | 'bridge' | 'rock' | 'stook';
 
 /** A thing that stands on the land: which, where (y: the ground's height), turned how (radians about the upright, as the page turns), how big. */
 export interface Prop {
@@ -159,6 +205,10 @@ interface Fig {
 /** A kind of country set out by a seed: every figure of a place. */
 class Layout {
   readonly river: boolean;
+  readonly shape: Shape;
+  /** The draws' root: the first two kinds' as ADR-1268 had it. */
+  readonly base: number;
+  private readonly clearings: (readonly [number, number, number])[] = [];
   private readonly n: Noise[];
   private readonly bend: number;
   private readonly fords: number[];
@@ -175,30 +225,50 @@ class Layout {
   readonly deploy: Point = { x: -FIELD_W / 2 + DEPLOY_IN, y: 0 };
 
   constructor(readonly kind: MapKind, seed: number) {
-    const base = (seed >>> 0) * 2 + (kind === 'meadow' ? 0 : 1);
+    const shape = SHAPES[kind];
+    this.shape = shape;
+    const index = MAP_KINDS.indexOf(kind);
+    const base = (seed >>> 0) * 2 + (index % 2) + (index < 2 ? 0 : index * 1000003);
+    this.base = base;
     this.n = Array.from({ length: 9 }, (_, k) => new Noise(base * 101 + k + 1));
     const next = stream(base * 7919 + 13);
     const between = (a: number, b: number): number => a + (b - a) * next();
-    this.river = kind === 'meadow';
+    this.river = shape.river;
     this.bend = this.river ? between(3, 5.5) : between(1.6, 2.8);
     this.fords = this.river ? [-(FIELD_D / 2 - 3.5), 0, FIELD_D / 2 - 3.5] : [];
     const cx = this.river ? this.bend : this.ridgeX(CROSS_Z);
     this.crossings = [{ x: cx, y: CROSS_Z }, { x: -cx, y: -CROSS_Z }];
 
     // The west's village: at the northern crossing, on its own side of it. The east's is that turned about.
-    const tx = -cx - (this.river ? 3.6 : 6);
-    const tz = -CROSS_Z;
-    this.town = { x: tx - 0.1, y: tz + 0.8 };
+    // A city's middle is its church's square, west of the avenue through the field's middle.
+    const tx = shape.city ? -CITY_X * 1.5 - 0.3 : -cx - (this.river ? 3.6 : 6);
+    const tz = shape.city ? 0 : -CROSS_Z;
+    this.town = shape.city ? { x: tx, y: tz + 1.5 } : { x: tx - 0.1, y: tz + 0.8 };
     const level = Math.max(0.3, this.figures(tx, tz, true).h);
-    const house = (x: number, z: number, turn: number, which: number, at: number): void => {
+    const house = (x: number, z: number, turn: number, which: number, at: number, of: readonly PropModel[] = HOUSES): void => {
       for (const [hx, hz, t] of [[x, z, turn], [-x, -z, turn + 180]] as const) {
-        this.buildings.push({ model: HOUSES[which % HOUSES.length]!, x: hx, z: hz, turn: t, level: at, inner: 0.8, outer: 1.7, size: [HOUSE[0], HOUSE[1], HOUSE_PAD] });
+        this.buildings.push({ model: of[which % of.length]!, x: hx, z: hz, turn: t, level: at, inner: 0.8, outer: 1.7, size: [HOUSE[0], HOUSE[1], HOUSE_PAD] });
       }
     };
     const village: readonly (readonly [number, number, number])[] = [[0.7, -1.25, 6], [-1.2, 1.2, 172], [-2.8, -1.3, -10], [-3.1, 1.35, 14], [0.8, 1.3, -8]];
-    village.forEach(([ox, oz, turn], k) => house(tx + ox, tz + oz, turn + between(-6, 6), k, level));
+    if (!shape.city) village.forEach(([ox, oz, turn], k) => house(tx + ox, tz + oz, turn + between(-6, 6), k, level));
     // The church on the west's side; on the east's its ground, turned half about, is the mill's walled yard.
-    const church: readonly [number, number, number] = [tx - 5, tz - 2.2, between(-12, 12)];
+    const church: readonly [number, number, number] = shape.city ? [tx, tz, between(-4, 4)] : [tx - 5, tz - 2.2, between(-12, 12)];
+    if (shape.city) {
+      // Houses on a lattice west of the avenue, but where the two roads run and about the church; one in eight is a yard.
+      for (let i = 0; i < CITY_COLS; i++) {
+        for (let j = 0; j < CITY_ROWS; j++) {
+          const x = -(i + 0.5) * CITY_X - 0.3;
+          const z = (j - (CITY_ROWS - 1) / 2) * CITY_Z;
+          const turn = (next() < 0.5 ? 0 : 180) + between(-4, 4);
+          const which = Math.floor(next() * TOWN_HOUSES.length);
+          const yard = next() < 0.125;
+          if (yard || Math.hypot(x - church[0], z - church[1]) < 2.3) continue;
+          if (this.crossings.some((c) => Math.abs(z - this.roadZ(c, x)) < 1.05)) continue;
+          house(x, z, turn, which, level, TOWN_HOUSES);
+        }
+      }
+    }
     this.buildings.push({ model: 'church', x: church[0], z: church[1], turn: church[2], level, inner: 1.35, outer: 2.3, size: CHURCH_GROUND });
     this.buildings.push({ model: 'mill', x: -church[0], z: -church[1], turn: church[2] + 180, level, inner: 1.35, outer: 2.3, size: CHURCH_GROUND });
 
@@ -206,6 +276,7 @@ class Layout {
     const far = (x: number, z: number, from: number): boolean => {
       for (const p of [{ x: tx - 1.5, y: tz }, { x: -tx + 1.5, y: -tz }]) if (Math.hypot(x - p.x, z - p.y) < from + 3) return false;
       for (const p of [this.deploy, { x: -this.deploy.x, y: 0 }]) if (Math.abs(x - p.x) < from + 4 && Math.abs(z - p.y) < from + 8) return false;
+      if (shape.city && Math.abs(x) < CITY_HALF[0] + from + 1 && Math.abs(z) < CITY_HALF[1] + from + 1) return false;
       return !this.river || Math.abs(x - this.riverX(z)) > from + 2.5;
     };
     /** A place of the western half by the draws, kept clear by `from`; null where none was found. */
@@ -227,17 +298,28 @@ class Layout {
       house(farm[0] + 1.7, farm[1] + 1.2, between(60, 120), 0, at);
       this.crops.push([farm[0] - 2.6, farm[1] + 0.4, between(1.3, 2), between(0.9, 1.4), between(-20, 20)]);
     }
-    this.crops.push([tx - 2, tz + 3.6, between(1.4, 2.2), between(0.9, 1.3), between(-12, 12)]);
-    this.crops.push([tx - 6.5, tz + 1.6, between(1.2, 1.8), between(0.9, 1.3), between(60, 110)]);
-    for (let k = 0; k < 4; k++) {
+    // The fields by the village; a city's are out past its last houses.
+    const fx = shape.city ? -CITY_HALF[0] - 4 : tx;
+    this.crops.push([fx - 2, tz + 3.6, between(1.4, 2.2), between(0.9, 1.3), between(-12, 12)]);
+    this.crops.push([fx - 6.5, tz + 1.6, between(1.2, 1.8), between(0.9, 1.3), between(60, 110)]);
+    for (let k = 0; k < shape.hills; k++) {
       const r = between(3, 5.5);
       const p = place(-hw + 2, -3, -hd + 1, hd - 1, r * 0.7);
       if (p) this.hills.push([p[0], p[1], r, between(0.7, 1.4)]);
     }
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < shape.woods; k++) {
       const r = between(2.2, 4.6);
       const p = place(-hw + 1, -1, -hd + 1, hd - 1, r * 0.6);
       if (p) this.woods.push([p[0], p[1], r]);
+    }
+    if (shape.forest) {
+      // Clearings: one on each hill's top (a height to see from), the rest by the draws.
+      for (const [x, z, r] of this.hills) this.clearings.push([x, z, r * 0.45]);
+      for (let k = 0; k < 6; k++) {
+        const r = between(1.8, 3.4);
+        const p = place(-hw + 2, -2, -hd + 2, hd - 2, r * 0.5);
+        if (p) this.clearings.push([p[0], p[1], r]);
+      }
     }
     for (let k = 0; k < 2; k++) {
       const r = between(1.2, 2.1);
@@ -250,13 +332,13 @@ class Layout {
       const p = place(-hw + 4, -7, -hd + 3, hd - 3, r + 1);
       if (p) this.ponds.push([p[0], p[1], r]);
     }
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < shape.rocks; k++) {
       const hill = this.hills[k % Math.max(1, this.hills.length)];
       const p = hill && k < 8 ? ([hill[0] + between(-1.6, 1.6), hill[1] + between(-1.6, 1.6)] as [number, number]) : place(-hw + 1, -2, -hd + 1, hd - 1, 1);
       if (p && far(p[0], p[1], 0.5)) this.rocks.push([p[0], p[1], between(0.2, 0.34)]);
     }
     // Each feature and its like turned half about the middle.
-    for (const list of [this.hills, this.woods, this.marsh, this.ponds, this.crops, this.rocks] as (readonly number[])[][]) {
+    for (const list of [this.hills, this.woods, this.marsh, this.ponds, this.crops, this.rocks, this.clearings] as (readonly number[])[][]) {
       for (const f of [...list]) list.push([-f[0]!, -f[1]!, ...f.slice(2)]);
     }
   }
@@ -272,8 +354,9 @@ class Layout {
   }
 
   private crest(z: number): number {
-    const pass = Math.exp(-(((z - CROSS_Z) / 2.6) ** 2)) + Math.exp(-(((z + CROSS_Z) / 2.6) ** 2));
-    return 1.8 * (1 - 0.84 * Math.min(1, pass));
+    const { crest, passDip, passWide } = this.shape;
+    const pass = Math.exp(-(((z - CROSS_Z) / passWide) ** 2)) + Math.exp(-(((z + CROSS_Z) / passWide) ** 2));
+    return crest * (1 - passDip * Math.min(1, pass));
   }
 
   private ford(z: number): number {
@@ -301,7 +384,12 @@ class Layout {
     const lump = n[2]!.even(x, z, 0.3, 3);
     let h = 0.36 + 0.2 * n[0]!.even(x, z, 0.09, 4) + 0.07 * n[1]!.even(x, z, 0.22, 3) + 0.02 * n[1]!.even(x, z, 0.6, 2, 9);
     for (const [hx, hz, r, hh] of this.hills) h += hh * Math.exp((-1.3 * ((x - hx) ** 2 + (z - hz) ** 2)) / (r * r)) * (0.92 + 0.22 * lump);
-    if (!this.river) h += this.crest(z) * Math.exp(-1.3 * ((x - this.ridgeX(z)) / 3.4) ** 2) * (0.9 + 0.25 * lump);
+    if (this.shape.crest > 0) h += this.crest(z) * Math.exp(-1.3 * ((x - this.ridgeX(z)) / this.shape.crestWide) ** 2) * (0.9 + 0.25 * lump);
+    if (this.shape.crags > 0) {
+      // Crags on the wall, none in its passes: ridges of a noise, the sharper the higher.
+      const wall = this.crest(z) * Math.exp(-1.3 * ((x - this.ridgeX(z)) / this.shape.crestWide) ** 2);
+      h += this.shape.crags * smoothstep(1.1, 3.2, wall) * (1 - 2 * Math.abs(n[8]!.even(x, z, 0.42, 3))) ** 2;
+    }
     // Past the field the land rises: hills about it, mountains far off.
     const out = Math.max(Math.abs(x) - (FIELD_W / 2 + MARGIN), Math.abs(z) - (FIELD_D / 2 + MARGIN), 0);
     const rise = smoothstep(0, 24, out);
@@ -387,6 +475,13 @@ class Layout {
     const ragged = n[5]!.even(x, z, 0.6);
     let wood = 0;
     for (const [wx, wz, r] of this.woods) wood = Math.max(wood, 1 - smoothstep(r * 0.72, r * 1.05, Math.hypot(x - wx, z - wz) + 0.5 * ragged));
+    if (this.shape.forest) {
+      // The forest: all of the field but its clearings, where the sides form up, and (below) its roads and its village.
+      let open = 0;
+      for (const [cx, cz, r] of this.clearings) open = Math.max(open, 1 - smoothstep(r * 0.75, r * 1.1, Math.hypot(x - cx, z - cz) + 0.5 * ragged));
+      const formed = 1 - smoothstep(0.8, 1.1, Math.hypot((Math.abs(x) - Math.abs(this.deploy.x)) / 4.5, z / 8.5) + 0.12 * ragged);
+      wood = Math.max(wood, (1 - open) * (1 - formed) * smoothstep(1.6, 2.6, nearest));
+    }
     const past = Math.max(Math.abs(x) - FIELD_W / 2, Math.abs(z) - FIELD_D / 2);
     if (past > 0.6) wood = Math.max(wood, smoothstep(0.6, 3.2, past) * smoothstep(-0.12, 0.2, n[5]!.even(x, z, 0.07, 3, 40)));
     wood *= smoothstep(1.35, 2.4, s) * (1 - smoothstep(0.1, 0.5, dirt)) * (1 - smoothstep(0.1, 0.5, crop)) * (1 - smoothstep(5, 9, upland));
@@ -394,6 +489,7 @@ class Layout {
     for (const [mx, mz, r] of this.marsh) wet = Math.max(wet, 1 - smoothstep(r * 0.6, r, Math.hypot(x - mx, z - mz) + 0.3 * ragged));
     wet *= smoothstep(0.98, 1.1, s) * (1 - smoothstep(0.2, 0.6, dirt));
     wood *= 1 - wet;
+    if (h > this.shape.alpine - 0.3) wood = 0;
 
     f.h = h;
     f.s = s;
@@ -472,6 +568,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     if (fig.h > 0.92) kind = Terrain.hills;
     if (fig.wood > 0.5) kind = Terrain.forest;
     if (fig.wet > 0.5) kind = Terrain.marsh;
+    if (fig.h > lay.shape.alpine) kind = Terrain.mountains;
     if (fig.nearest < 1.45 && fig.h > 0) kind = Terrain.urban;
     for (const at of [fj * nx + fi, nx * nz - 1 - (fj * nx + fi)]) kinds[at] = kind;
   }
@@ -484,6 +581,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
       const gx = (ground[j * nx + Math.min(nx - 1, i + 1)]! - ground[j * nx + Math.max(0, i - 1)]!) / (2 * CELL);
       const gz = (ground[Math.min(nz - 1, j + 1) * nx + i]! - ground[Math.max(0, j - 1) * nx + i]!) / (2 * CELL);
       if (Math.hypot(gx, gz) > 0.8 && kinds[at] !== Terrain.urban && h >= 0) kinds[at] = Terrain.mountains;
+      if (h > lay.shape.cliff) kinds[at] = Terrain.solid;
       if (h < -0.004) kinds[at] = Terrain.crossing;
       if (h < -WADE) kinds[at] = Terrain.water;
     }
@@ -511,7 +609,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
       props.push({ model: 'bridge', x: c.x, y: 0, z: c.y, turn: 0, scale: 1 });
     }
   }
-  const next = stream(((seed >>> 0) * 2 + (kind === 'meadow' ? 0 : 1)) * 104729 + 7);
+  const next = stream(lay.base * 104729 + 7);
   for (const [x, z, r] of lay.rocks) {
     props.push({ model: 'rock', x, y: height(x, z), z, turn: next() * Math.PI * 2, scale: r });
     solids.push({ x, y: z, r });
@@ -551,13 +649,13 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     const turns = [next(), next()];
     lay.figures(x, z, false, fig);
     const onField = fig.past < 0.6;
-    let lone = fig.wood < 0.08 && fig.s > 2.2 && fig.dirt < 0.05 && fig.crop < 0.05 && fig.nearest > 2.4 && fig.h < 4;
+    let lone = fig.wood < 0.08 && fig.s > 2.2 && fig.dirt < 0.05 && fig.crop < 0.05 && fig.nearest > 2.4 && fig.h < 4 && fig.h < lay.shape.alpine - 0.3;
     if (lone && onField && Math.abs(Math.abs(x) - Math.abs(lay.deploy.x)) < 5 && Math.abs(z) < 9) lone = false;
     let gap: number;
     let tree: number;
     if (fig.wood > 0.45 && u < 0.9) {
       gap = onField ? 1.3 : 1.25 + 1.6 * smoothstep(0, 16, fig.out);
-      tree = pineAt(lay, x, z) > 0.12 ? 1 : which < 0.22 ? 2 : 0;
+      tree = lay.shape.pines || pineAt(lay, x, z) > 0.12 ? 1 : which < 0.22 ? 2 : 0;
     } else if (lone && u < 0.012) {
       gap = 2.6;
       tree = which < 0.3 ? 2 : 0;

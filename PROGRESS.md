@@ -474,3 +474,14 @@ Not looked at: the holder's party on its height in the page; dawn and dusk; the 
 view (it is faint there); night, rain and heat in numbers; a real mouse.
 Left: fog and snow so favour a holder behind a river and no one has looked why; flank fire (facing changes no
 fire); the game's link itself (the page takes a day and an hour and gives a result; nothing calls it).
+
+**The diorama's field by where the battle is (ADR-1272).** A spec (`spec.ts`: the game's terrain id, a river) names
+the kind of country; three new kinds beside the river's valley and the ridge: a forest, a mountain pass, a city
+(`?terrain=forest|mountains|urban`, or `?map=forest|pass|city`). The two old fields are unchanged to the bit (checked
+by a fingerprint of four seeds each). An attack sized for each new kind: held 7 to 5 (forest), 6 to 6 (pass), 5 to 7 (city),
+meetings 7 to 5, 12 battles a kind, none ended by the limit. The pass's crags are cliff, where no one goes: without
+it both AIs fought on the wall's top, and in snow sat on its two slopes unseen and the gate's snow test failed. Two town houses from Blender. 59 tests. Pictures 21 to 23
+looked at (22 in the page). Frame 16 ms the median on forest, city and valley alike.
+Not looked at: fog, snow and night on the new fields; a battle played by hand on any of the three.
+Left: desert, tundra, ice, marsh, a coast, no town, the town's size, who attacks from where; planes with anti-air
+(the user's note) when the game's forces come; the city's draw calls (2,500); fog and snow's lean to a holder.

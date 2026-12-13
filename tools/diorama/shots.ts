@@ -252,6 +252,34 @@ const SCENES: readonly Scene[] = [
       d.step(5);
     },
   },
+  // The kinds of country a battle's place makes (ADR-1272), each named as the game names its province's terrain.
+  {
+    name: '21-forest',
+    query: 'seed=7&terrain=forest&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(40);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 30 * (Math.PI / 180), distance: 0.5, target: [-3, 0.5, 0] });
+      d.step(0.3);
+    },
+  },
+  {
+    name: '22-pass',
+    query: 'seed=7&terrain=mountains&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(40);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 28 * (Math.PI / 180), distance: 0.6, target: [-2, 0.5, 0] });
+      d.step(0.3);
+    },
+  },
+  {
+    name: '23-city',
+    query: 'seed=7&terrain=urban&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.step(60);
+      d.camera({ bearing: -35 * (Math.PI / 180), height: 32 * (Math.PI / 180), distance: 0.42, target: [-2, 0.5, 0] });
+      d.step(0.3);
+    },
+  },
 ];
 
 /** A scene with no day or weather of its own is of one clear afternoon: its picture does not change with the seed's season. */

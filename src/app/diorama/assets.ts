@@ -33,6 +33,8 @@ const URLS = {
   'house-red': new URL('./models/house-red.glb', import.meta.url).href,
   'house-dark': new URL('./models/house-dark.glb', import.meta.url).href,
   'house-thatch': new URL('./models/house-thatch.glb', import.meta.url).href,
+  'town-red': new URL('./models/town-red.glb', import.meta.url).href,
+  'town-slate': new URL('./models/town-slate.glb', import.meta.url).href,
   church: new URL('./models/church.glb', import.meta.url).href,
   mill: new URL('./models/mill.glb', import.meta.url).href,
   bridge: new URL('./models/bridge.glb', import.meta.url).href,
