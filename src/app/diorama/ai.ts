@@ -127,7 +127,9 @@ export function thinkSide(b: Battle, side: SideId): void {
   // What the player ordered before the AI was given the orders is over.
   for (const e of mine) if (!e.own) e.march = null;
   const { nav } = b.land;
-  const centre: Point = { x: mine.reduce((s, e) => s + e.x, 0) / mine.length, y: mine.reduce((s, e) => s + e.y, 0) / mine.length };
+  // Its side's middle is that of the balls it orders: it does not wait for those the player keeps elsewhere.
+  const run = mine.filter((e) => !e.own);
+  const centre: Point = { x: run.reduce((s, e) => s + e.x, 0) / run.length, y: run.reduce((s, e) => s + e.y, 0) / run.length };
   // Where the others are bound: no two to one place.
   const bound = new Map<number, Point>();
   for (const e of mine) bound.set(e.id, boundFor(e));

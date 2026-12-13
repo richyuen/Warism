@@ -1052,6 +1052,15 @@ describe('the diorama: guns laid by what is seen, and auto-battle by the ball (A
     expect(aiAlone(b, 0)).toBe(true);
     fight(b, 12, [0, 1]);
     expect(Math.hypot(kept.x - at.x, kept.y - at.y)).toBeGreaterThan(2);
+    // Half a side kept where it formed up: the AI's half goes on without it, and does not wait on its side's old middle.
+    const h = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    h.sides[0].ai = true;
+    const keep = living(h, 0).filter((_, k) => k % 2 === 0).map((e) => e.id);
+    takeOver(h, keep);
+    orderHold(h, keep);
+    const start = living(h, 0)[1]!.x;
+    fight(h, 120, [0]);
+    for (const e of living(h, 0)) if (!e.own) expect(e.x - start, `ball ${e.id}`).toBeGreaterThan(20);
     // With every ball in hand the AI gives no order at all.
     const c = newBattle(land, TAGS, BATTLE_GROUP, 3);
     c.sides[0].ai = true;

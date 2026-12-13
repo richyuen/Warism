@@ -494,5 +494,9 @@ reaches its whole range at what any of its side sees. A town held, 12 a kind, fo
 The AI orders each of the player's balls until the player orders it (`own`); "Auto" (U) hands the picked back.
 62 tests. In the page: three tanks ordered under auto-battle stayed put while the rest went on, and rejoined when
 handed back by the button.
-Not looked at: night's figures; the bar with its new button at a phone's width.
+After its first commit: the AI's half of a side no longer waits for the half the player holds (it measured its side's
+middle over all of it, and stopped 11 short of where it formed up, for good); ticking Auto-battle again hands every
+ball back; the reach ring of a gun and the weather's notes say the new rule; the bar with its new button looked at
+at a phone's width (three rows). Pictures 12, 15 and 18 retaken.
+Not looked at: night's figures; meetings in fog and snow since the rule.
 Left: a mark on a ball that is in the player's hand; the AI that sits on strong ground out of sight.

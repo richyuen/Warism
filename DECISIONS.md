@@ -29,7 +29,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   - *Auto-battle by the ball.* A ball has `own`: the player has ordered it. The AI of its side gives it no order,
     does not end its move-attack, and leaves it out of a pursuit; the rest it orders as before. Any order of the
     player's (a march, a line, an attack, hold) takes the balls it is given to; "Auto" on the bar (U) hands the
-    picked ones back. So with Auto-battle ticked, as it is at the start, the player may pick and order under it,
+    picked ones back, and ticking Auto-battle again hands back all. The AI's middle of its side, by which it paces
+    its approach, is of the balls it orders: with half a side held by the player it had stopped 11 from where it
+    formed up and waited there for good. So with Auto-battle ticked, as it is at the start, the player may pick and order under it,
     which the page did not allow before; unticked, the AI orders none, as before. The bar says how many of the
     picked are on the player's orders.
   - *What followed from it.* An attack is given up after `STALL_HOURS` without a shot, and a side is spent at the

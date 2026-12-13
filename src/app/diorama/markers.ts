@@ -174,7 +174,7 @@ export class Markers {
         aimed.add(e.focus);
         this.band(this.aims, aims++, RED, 0.08).set(view, foe.root.position.x, foe.root.position.z, (foe.element.rule.radius + 0.26) * pulse);
       }
-      if (selected.size <= REACH_MAX) this.band(this.reaches, reaches++, FAINT, 0.035).set(view, e.x, e.y, reachOf(battle, e.rule));
+      if (selected.size <= REACH_MAX) this.band(this.reaches, reaches++, FAINT, 0.035).set(view, e.x, e.y, e.rule.gun ? e.rule.range : reachOf(battle, e.rule));
     }
   }
 }

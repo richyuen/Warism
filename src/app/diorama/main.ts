@@ -14,7 +14,7 @@
  *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
  *   ?date=1940-05-10&hour=6   the day and hour the battle begins (the game's, when it is one of the game's); with
  *                  none named, a day and an hour of the daylight by the seed (an hour from 21 to 4 is night: dark, and
- *                  no one fires farther than 4; ADR-1271). The clock runs in real time (ADR-1270)
+ *                  no one sees farther than 4, ADR-1271; a gun fires past that at what its side sees, ADR-1273). The clock runs in real time (ADR-1270)
  *   ?weather=fog   clear, fog, rain, heat or snow; with none named, by the seed and the season
  *   ?speed=2       the clock's speed (1, 2, 4), and ?paused=1 to start with it stopped
  *   ?still=1       no sway and no opening sweep of the camera; ?hud=0 no bars: for pictures
@@ -1143,6 +1143,8 @@ async function start(): Promise<void> {
       auto: (on) => {
         auto = on;
         game.battle.sides[0].ai = on;
+        // Ticked: the AI has every ball again, those ordered while it was off too.
+        if (on) handBack(game.battle, game.battle.elements.filter((e) => e.side === 0).map((e) => e.id));
         if (on) select([]);
         // The address says who commands, for a page loaded again.
         const q = new URLSearchParams(location.search);
