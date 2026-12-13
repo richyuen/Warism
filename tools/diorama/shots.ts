@@ -221,6 +221,37 @@ const SCENES: readonly Scene[] = [
       d.step(0.4);
     },
   },
+  // A battle begun at eleven at night: a moon's light, the clock's note of it.
+  {
+    name: '18-night',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=1&date=1940-05-10&hour=23',
+    set: (d) => {
+      d.step(44);
+      d.camera({ bearing: -30 * (Math.PI / 180), height: 26 * (Math.PI / 180), distance: 0.5, target: [0, 0.5, 0] });
+      d.step(0.3);
+    },
+  },
+  // The village from close by: tiles, timber, shutters, the bridge's stone; what is painted on the trees.
+  {
+    name: '19-village',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=1',
+    set: (d) => {
+      d.camera({ bearing: -150 * (Math.PI / 180), height: 22 * (Math.PI / 180), distance: 0.09, target: [-7.4, 0.6, -8.2] });
+      d.step(0.3);
+    },
+  },
+  // The player gives the battle up: the card says what it cost each side.
+  {
+    name: '20-result',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=0&speed=4',
+    set: (d) => {
+      d.select('all');
+      d.march(0, 0, true);
+      d.step(60);
+      d.concede();
+      d.step(5);
+    },
+  },
 ];
 
 /** A scene with no day or weather of its own is of one clear afternoon: its picture does not change with the seed's season. */

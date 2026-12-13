@@ -63,6 +63,10 @@ export const ATTACK_SUPPLY_LOSS = 0.6;
 /** A town is held from within this of its flag, and lost (and the battle with it) after so many hours of the attacker there and no defender (ADR-1270). */
 export const TOWN_REACH = 3;
 export const TOWN_HOURS = 6;
+/** By night no one fires farther than this, whatever the weather (ADR-1271); and the hours of the day that are night. */
+export const NIGHT_SIGHT = 4;
+export const isNight = (hourOfDay: number): boolean => hourOfDay < 5 || hourOfDay >= 21;
+
 /** An AI's attack on a town in which no one has fired for this many hours has stalled: it falls back (ADR-1270). */
 export const STALL_HOURS = 120;
 /**

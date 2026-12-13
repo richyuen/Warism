@@ -6,13 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
 import {
-  addElement, callReserve, canPursue, canReserve, endPursuit, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, stepBattle, takeEvents, volley,
+  addElement, callReserve, canPursue, canReserve, concede, endPursuit, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
 } from '../../src/app/diorama/battle';
 import { canStand, groundAt, heightAt, kindAt, navCost, onField, type Land } from '../../src/app/diorama/land';
 import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
 import {
-  ATTACK_GROUPS, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, LIMIT_HOURS, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS,
+  ATTACK_GROUPS, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
 } from '../../src/app/diorama/rules';
 import { FIELD_D, FIELD_W, makeCountry, type MapKind } from '../../src/app/diorama/terrain';
 
@@ -747,3 +747,131 @@ describe('the diorama: weather, a pursuit, a line drawn (ADR-1270)', () => {
     expect(misplaced(b, land)).toEqual([]);
   });
 });
+
+describe('the diorama: what the AI does with a side spread out (ADR-1271)', () => {
+  it("one left behind when its side's middle has come up to the enemy is sent on to it", () => {
+    const land = landOf('meadow', 3);
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    b.sides[0].ai = true;
+    const mine = living(b, 0);
+    const foes = living(b, 1);
+    const fx = foes.reduce((s, e) => s + e.x, 0) / foes.length;
+    const cx = mine.reduce((s, e) => s + e.x, 0) / mine.length;
+    // The side's middle up to within 3 of the enemy's, one rifle of it still where it began.
+    const behind = mine.find((e) => e.rule.id === 'infantry')!;
+    for (const e of mine) if (e !== behind) e.x += ((fx - 3 - cx) * mine.length) / (mine.length - 1);
+    expect(Math.min(...foes.map((f) => Math.hypot(f.x - behind.x, f.y - behind.y)))).toBeGreaterThan(9);
+    expect(isMoving(behind)).toBe(false);
+    thinkSide(b, 0);
+    expect(isMoving(behind)).toBe(true);
+    const from = Math.hypot(fx - behind.x, 0);
+    fight(b, 6, []);
+    expect(Math.hypot(fx - behind.x, 0)).toBeLessThan(from - 1);
+  });
+
+  it('a line drawn sets the way its balls face when they come to it; a plain march does not', () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 5);
+    const ids = living(b, 0).map((e) => e.id);
+    const at = { x: land.deploy[0].x + 3, y: 0 };
+    // Drawn from south to north its left is south: it faces west, away from the enemy it would else turn to.
+    expect(orderLine(b, ids, at.x, at.y + 9, at.x, at.y - 9)).toBe(ids.length);
+    for (const id of ids) expect(Math.abs(Math.abs(b.elements[id]!.face!) - Math.PI)).toBeLessThan(1e-9);
+    fight(b, 40, []);
+    for (const id of ids) {
+      const e = b.elements[id]!;
+      expect(isMoving(e)).toBe(false);
+      expect(Math.cos(e.heading)).toBeLessThan(-0.999);
+      expect(e.face).toBeNull();
+    }
+    // The same line drawn again where they stand: no march, and they turn about on the spot.
+    orderLine(b, ids, at.x, at.y - 9, at.x, at.y + 9);
+    fight(b, 40, []);
+    for (const id of ids) expect(Math.cos(b.elements[id]!.heading)).toBeGreaterThan(0.999);
+    // A march has no facing of its own.
+    orderMove(b, ids, at.x + 2, at.y);
+    for (const id of ids) expect(b.elements[id]!.face).toBeNull();
+  });
+
+  it('by night no one fires farther than the night lets it see, in any weather', () => {
+    const land = landOf('ridge');
+    const day = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    const night = newBattle(land, TAGS, BATTLE_GROUP, 3, { night: true });
+    const fog = newBattle(land, TAGS, BATTLE_GROUP, 3, { night: true, weather: 'fog' });
+    const gun = unitRule('artillery');
+    const rifle = unitRule('infantry');
+    expect(reachOf(day, gun)).toBe(gun.range);
+    expect(reachOf(night, gun)).toBe(NIGHT_SIGHT);
+    expect(reachOf(night, rifle)).toBe(Math.min(rifle.range, NIGHT_SIGHT));
+    expect(reachOf(fog, gun)).toBe(Math.min(NIGHT_SIGHT, WEATHER.fog.sight));
+    const e = night.elements.find((x) => x.rule.gun)!;
+    expect(reachAt(night, e, { x: e.x + 3, y: e.y })).toBeLessThanOrEqual(NIGHT_SIGHT);
+    expect(isNight(22)).toBe(true);
+    expect(isNight(3)).toBe(true);
+    expect(isNight(5)).toBe(false);
+    expect(isNight(14)).toBe(false);
+    // And a battle by night is fought to an end.
+    night.sides[0].ai = true;
+    fight(night, LIMIT, [0, 1]);
+    expect(night.over).not.toBeNull();
+  });
+
+  it('a side that gives the battle up falls back at the hour, a town it held lost with it; the result says what it cost', () => {
+    const land = landOf('ridge');
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    expect(resultOf(b)).toBeNull();
+    expect(concede(b, 0)).toBe(true);
+    expect(concede(b, 1)).toBe(false);
+    fight(b, 2, []);
+    expect(b.over).toMatchObject({ winner: 1, reason: 'retreat' });
+    expect(b.sides[0].broke).toBe(true);
+    expect(living(b, 0).every((e) => isMoving(e) || e.fled)).toBe(true);
+    const r = resultOf(b)!;
+    expect(r).toMatchObject({ winner: 1, reason: 'retreat', townLost: false, pursued: null });
+    expect(r.sides[0]!.tag).toBe('FRA');
+    expect(r.sides[0]!.units.reduce((n, u) => n + u.fielded, 0)).toBe(living(b, 0).length + b.elements.filter((e) => e.side === 0 && (e.out || e.fled)).length);
+    expect(r.sides[0]!.units.map((u) => u.unit)).toEqual([...new Set(BATTLE_GROUP.map((g) => g.unit))]);
+    expect(r.sides[0]!.men).toBe(r.sides[0]!.menStart);
+    expect(concede(b, 1)).toBe(false);
+    // A town's holder: the town goes with it.
+    const t = newBattle(land, TAGS, BATTLE_GROUP, 3, { defender: 0, attack: ATTACK_GROUPS.ridge!, reserve: RESERVE_GROUP });
+    concede(t, 0);
+    fight(t, 2, []);
+    expect(t.over).toMatchObject({ winner: 1, reason: 'town' });
+    expect(resultOf(t)!.townLost).toBe(true);
+    // And a battle fought out counts its knocked out.
+    const f = newBattle(land, TAGS, BATTLE_GROUP, 3);
+    f.sides[0].ai = true;
+    fight(f, LIMIT, [0, 1]);
+    const fr = resultOf(f)!;
+    for (const s of [0, 1] as const) {
+      expect(fr.sides[s]!.units.reduce((n, u) => n + u.out, 0)).toBe(f.elements.filter((e) => e.side === s && e.out).length);
+      expect(fr.sides[s]!.men).toBeLessThanOrEqual(fr.sides[s]!.menStart);
+    }
+    expect(fr.hours).toBe(f.over!.hour);
+  });
+
+  it("a town's holder sends guns up to a height in its prepared ground where there is one, and no one out of that ground", () => {
+    let went = 0;
+    for (const map of MAP_NAMES) {
+      for (const seed of [1, 2, 3, 4]) {
+        const land = landOf(map, seed);
+        const b = newBattle(land, TAGS, BATTLE_GROUP, seed, { defender: 1, attack: ATTACK_GROUPS[map]!, reserve: RESERVE_GROUP });
+        b.sides[0].ai = true;
+        const before = new Map(living(b, 1).map((e) => [e.id, heightAt(land, e.x, e.y)]));
+        thinkSide(b, 1);
+        for (const e of living(b, 1)) {
+          if (!e.goal) continue;
+          went++;
+          expect(e.rule.arm === 'armour').toBe(false);
+          expect(heightAt(land, e.goal.x, e.goal.y)).toBeGreaterThan(before.get(e.id)! + 0.3);
+          expect(Math.hypot(e.goal.x - b.town!.x, e.goal.y - b.town!.y)).toBeLessThanOrEqual(WORKS_REACH + 0.5);
+        }
+        // Most of it waits in the town.
+        expect(living(b, 1).filter((e) => !e.goal).length).toBeGreaterThanOrEqual(8);
+      }
+    }
+    expect(went).toBeGreaterThan(0);
+  });
+});
+

@@ -8,8 +8,8 @@ const GAME = en as Readonly<Record<string, string>>;
 
 /** The game's text for `key`, or the key where it has none. */
 export const gameText = (key: string): string => GAME[key] ?? key;
-/** A unit's name: the game's, but for its anti-tank troops, who are the diorama's grenadiers. */
-export const unitName = (id: string): string => (id === 'anti_tank' ? 'Grenadiers' : gameText(`unit.${id}`));
+/** A unit's name: the game's (ADR-1271: its anti-tank guns are no longer the diorama's "grenadiers"; the ball in the beret with the launcher is their crew). */
+export const unitName = (id: string): string => gameText(`unit.${id}`);
 export const nationName = (tag: string): string => GAME[`nation.${tag}`] ?? tag;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -35,6 +35,8 @@ export const TEXT = {
     heat: 'Heat: men on foot march at 80% and fire 10% less. Tanks and guns are as ever.',
     snow: 'Snow: every march is slower (guns 60%, men on foot 75%, tanks 85%), and no one fires farther than 4.5.',
   } as Readonly<Record<string, string>>,
+  night: 'Night',
+  nightTitle: 'Night: no one fires farther than 4.',
   org: 'Organisation',
   you: 'You',
   enemy: 'Enemy',
@@ -50,10 +52,18 @@ export const TEXT = {
   hold: 'Hold',
   none: 'No ball selected',
   selected: (n: number): string => (n === 1 ? '1 ball selected' : `${n} balls selected`),
+  /** What the picked are about: by order, how many. */
+  doing: { attack: 'attacking', engage: 'move-attack', march: 'marching', fire: 'firing', stand: 'standing' } as Readonly<Record<string, string>>,
+  orders: (n: number, by: readonly (readonly [string, number])[]): string => `${n === 1 ? '1 ball' : `${n} balls`} · ${by.length === 1 ? by[0]![0] : by.map(([what, k]) => `${k} ${what}`).join(', ')}`,
+  concede: 'End battle',
+  concedeTitle: 'Give the battle up: your side falls back, and a town it holds is lost',
+  conceded: 'Falling back!',
+  sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
+    `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,
   hintAuto: 'Auto-battle: the AI gives your orders. Untick Auto-battle to command yourself · WASD or right-drag to slide · Q E to turn · wheel to zoom',
   hintIdle: 'Click a ball or drag a box to select · WASD or right-drag to slide · Q E or middle-drag to turn · wheel to zoom',
   hintOrders: 'Right-click: move and attack (Ctrl: march on) · right-drag: draw the line they form · right-click an enemy: attack it · H: hold',
-  hintLine: 'Draw the line from its left end to its right: it faces away from you as you draw left to right · let go to send them (Ctrl: march on)',
+  hintLine: 'Draw the line from its left end to its right: they form on it and face away from you as you draw left to right · let go to send them (Ctrl: march on)',
   hintPursuit: 'Run them down before they are off the field: your balls take orders again',
   pursue: 'Run them down',
   letGo: 'Let them go',
@@ -71,8 +81,6 @@ export const TEXT = {
   span,
   retreat: (name: string, time: string): string => `${name} broke and fell back after ${time}.`,
   destroyed: (name: string, time: string): string => `${name} had no ball left standing after ${time}.`,
-  tally: (mine: number, theirs: number): string => `Knocked out: ${theirs} of theirs, ${mine} of yours.`,
-  tallyAuto: (west: number, east: number): string => `Knocked out: ${west} in the west, ${east} in the east.`,
   knockedOut: 'K.O.!',
   ping: 'ping!',
   broke: 'Retreat!',

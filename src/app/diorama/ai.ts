@@ -9,7 +9,7 @@ import { boundFor, callReserve, canReserve, groundOf, isMoving, living, orderAtt
 import { deckAt, hash01, heightAt, kindAt, navNode, navX, navY, type Point } from './land';
 import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense, TOWN_REACH, WORKS, WORKS_REACH } from './rules';
 
-/** Hours of march an element looks ahead. */
+/** Hours of march an element looks ahead (as the ground alone slows it: the same ground in any weather). */
 const LOOK_HOURS = 10;
 /** A place must be this much better than where it is bound for an element to change its mind. */
 const BETTER = 0.4;
@@ -31,6 +31,14 @@ const HOME_REACH = 6;
 const HOME_PULL = 0.2;
 /** A side come for a town is drawn on to it by this a unit. */
 const PRIZE_PULL = 0.15;
+/**
+ * A town's holder sends its guns, its anti-tank and a rifle in three up to the best height within its prepared
+ * ground before the enemy is on it (ADR-1271), where there is one this much above where they stand: fire from it
+ * carries farther and tells more.
+ */
+const HILL_UP = 0.35;
+const HILL_HOURS = 2;
+const HILL_AHEAD = 1.5;
 /** Guns keep this far from the nearest enemy. */
 const GUN_CLEAR = 3.2;
 /** No two of a side are sent within this of one place. */
@@ -41,7 +49,7 @@ interface Foe {
   ground: number;
 }
 
-function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
+export function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
   const terrain = kindAt(b.land, x, y);
   let inReach = 0;
   let prey = 0;
@@ -131,8 +139,34 @@ export function thinkSide(b: Battle, side: SideId): void {
     }
     // Far from any enemy: on with its side, each keeping its place in it.
     if (!enemies.some((f) => Math.hypot(f.e.x - e.x, f.e.y - e.y) <= APPROACH)) {
-      // A town's holder waits for them in it.
-      if (home) continue;
+      // A town's holder waits for them in it, some of it on the height beside it.
+      if (home) {
+        if (b.hour < HILL_HOURS && !isMoving(e) && (e.rule.gun || e.rule.arm === 'at' || (e.rule.arm === 'infantry' && rank.get(e.id)! % 3 === 0))) {
+          const from = reach(b, e, LOOK_HOURS);
+          const others: Point[] = [];
+          for (const [id, p] of bound) if (id !== e.id) others.push(p);
+          const here = heightAt(b.land, e.x, e.y);
+          let best = -1;
+          let bestUp = here + HILL_UP;
+          for (let n = 0; n < from.hours.length; n++) {
+            if (from.hours[n]! > LOOK_HOURS) continue;
+            const x = navX(nav, n);
+            const y = navY(nav, n);
+            // In its prepared ground, and not out before the town toward the enemy: a gun there is the first thing they meet.
+            if (Math.hypot(x - home.x, y - home.y) > WORKS_REACH || (x - home.x) * (side === 0 ? 1 : -1) > HILL_AHEAD || others.some((p) => Math.hypot(p.x - x, p.y - y) < APART)) continue;
+            const terrain = kindAt(b.land, x, y);
+            if (terrain === Terrain.crossing || deckAt(b.land, x, y) !== null) continue;
+            // The height, and the nearer of two alike.
+            const up = heightAt(b.land, x, y) - 0.02 * from.hours[n]! + 0.001 * hash01(b.seed, e.id, n);
+            if (up > bestUp) {
+              bestUp = up;
+              best = n;
+            }
+          }
+          if (best >= 0 && sendTo(b, e, navX(nav, best), navY(nav, best), from)) bound.set(e.id, boundFor(e));
+        }
+        continue;
+      }
       // By its place in its side, so that the two sides think alike.
       if (isMoving(e) && (Math.floor(b.hour + 1e-9) + rank.get(e.id)!) % RETHINK !== 0) continue;
       const ux = (foes.x - centre.x) / Math.max(gap, 1e-6);
@@ -140,7 +174,11 @@ export function thinkSide(b: Battle, side: SideId): void {
       // Together: the fast do not run on ahead of the side's middle to meet the enemy alone.
       const ahead = (e.x - centre.x) * ux + (e.y - centre.y) * uy;
       const stride = Math.min(STRIDE, Math.max(0, gap - APPROACH * 0.5), Math.max(0, LEAD - ahead));
-      if (stride < 0.5) continue;
+      if (stride < 0.5) {
+        // Its side's middle has come up and it has not (it went round, or came on the field late): to the enemy by the whole way.
+        if (gap - APPROACH * 0.5 < 0.5 && !isMoving(e) && sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
+        continue;
+      }
       const gx = e.x + ux * stride;
       const gy = e.y + uy * stride;
       // Its place ahead, or where the enemy is if no one can stand there.

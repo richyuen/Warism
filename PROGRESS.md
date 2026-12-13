@@ -445,3 +445,28 @@ looked into; "Let them go" and "Call off" were clicked and the end's card read a
 the rest. The light does not follow the hour of the day (a battle at night is lit as at noon); the AI's holder still does
 not go out to a height; a ball's order is not shown on the bar; rain and heat are told by light and streaks alone (no
 wet ground, no shimmer).
+
+## 2026-12-13 · The diorama: the six that were offered, rounder eyes, painted props (ADR-1271)
+The user took all six offers and asked for rounder eyes and more detail on trees and houses. The snow battle that
+never ended is explained: four of the attack were left behind for good by the AI's approach (a stride measured from
+the side's middle, which had arrived), mended; a holder's AI sends guns up to a height in its prepared ground; a
+line drawn sets the way its balls face (no flank fire); a battle begun at night is dark and no one fires past 4;
+the bar says what the picked are about; "Grenadiers" are the game's "Anti-tank guns" (renamed, the look kept);
+"End battle" gives a battle up and `resultOf` says what it came to; an eye is a sphere of 28 sides, not 12; roofs,
+stone, plaster, timber, bark and crowns are painted by the shader and the cottage and church have more to them.
+Diorama's files alone: its own gate.
+`dioramaBattle.test.ts` 37 passed (5 new; the test of one left behind fails on the AI before). Between the AIs,
+clear, 12 a kind: meeting 6 to 6 on both; a town held 7 to 5 on the river, 6 to 6 on the ridge; none unended, none
+ended by the limit (`stats.ts` counts those apart now). The height first cost the ridge's holder 9 of 12: its party
+may no longer go out before the town. Fog and snow, 6 a kind on the river, before the height: none ended by the
+limit, the holder 6 to 0 and 5 to 1 as before. A frame: 34.7 ms, the same as the commit before it measured then
+(the machine slower than this morning's 20.8) and the same with nothing painted.
+Looked at in the browser at 1280 by 800, by the page's hook: a battle at 23:00 is dark and says "Clear · Night"; a
+line drawn south to north leaves all 16 facing west; the bar says "16 balls · marching", then "standing"; "End
+battle" clicked: "Falling back!", then the card with a line for each side, and the hook's result. Pictures 18 to 20
+new (night, the village, the result), 01 to 17 retaken; 05, 09, 18, 19 and 20 looked at: the eyes round, tiles and
+timber and shutters on the houses, stone on the bridge, the bar's seven buttons in two rows at a phone's width.
+Not looked at: the holder's party on its height in the page; dawn and dusk; the dapple on crowns from the home
+view (it is faint there); night, rain and heat in numbers; a real mouse.
+Left: fog and snow so favour a holder behind a river and no one has looked why; flank fire (facing changes no
+fire); the game's link itself (the page takes a day and an hour and gives a result; nothing calls it).

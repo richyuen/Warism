@@ -84,6 +84,8 @@ PALETTE = {
     "Thatch": "#b39a5c",
     "Timber": "#5d4630",
     "Window": "#3b3530",
+    "Pane": "#9fc0cf",
+    "Shutter": "#3f6f66",
     "Hay": "#d9b85a",
     "Canvas": "#efe7d3",
     # What grows on it. A blade and a petal are white: the page colours each by where it grows.
@@ -442,7 +444,8 @@ def ball(root_name, r, lift=0.0):
     up = math.degrees(math.asin(EYE_UP))
     for side, tag in ((1, "L"), (-1, "R")):
         eye = Part("Eye" + tag)
-        eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), outline=0.045 * r, segs=12, rings=6)
+        # As round as the ball's own line: twelve sides showed as corners in a close view.
+        eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), outline=0.045 * r, segs=28, rings=14)
         eye.build(face).matrix_local = on_ball(r, side * gap, up, lift=-0.012 * r)
         # A brow: a dark bar across the eye's top, falling toward the other eye.
         brow = Part("Brow" + tag)
@@ -936,11 +939,39 @@ def cottage(p, rng, x, y, z, turn, roof, wall, size=HOUSE):
     # A gabled roof: a prism along the house, its ridge up, over the eaves.
     rh = 0.78 * d
     p.prism(roof, m @ T(0, 0, 0.08 + h - 0.006) @ S(w + 0.12, d + 0.16, rh))
+    p.box("RoofDark", m @ T(0, 0, 0.08 + h + rh - 0.012) @ S(w + 0.14, 0.07, 0.04))
+    # The chimney and its pot.
     p.box("Stone", m @ T(w * 0.28, 0.0, 0.08 + h + rh * 0.62) @ S(0.12, 0.12, 0.3))
-    p.box("Timber", m @ T(-0.2 * w, -d / 2 - 0.004, 0.08 + 0.19) @ S(0.17, 0.014, 0.36))
-    for wx in (0.14, 0.34):
-        p.box("Window", m @ T(wx * w, -d / 2 - 0.004, 0.08 + 0.3) @ S(0.11, 0.012, 0.13))
-    p.box("Window", m @ T(0.0, d / 2 + 0.004, 0.08 + 0.3) @ S(0.11, 0.012, 0.13))
+    p.box("StoneDark", m @ T(w * 0.28, 0.0, 0.08 + h + rh * 0.62 + 0.16) @ S(0.15, 0.15, 0.035))
+    p.cyl("Roof", m @ T(w * 0.28, 0.0, 0.08 + h + rh * 0.62 + 0.21) @ S(0.035, 0.035, 0.07), segs=6, top=0.8)
+    # Its frame of timber: a post at each corner, a beam under the eaves.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box("Timber", m @ T(sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.08 + h / 2) @ S(0.055, 0.055, h))
+    for sy in (-1, 1):
+        p.box("Timber", m @ T(0, sy * (d / 2 + 0.003), 0.08 + h - 0.03) @ S(w, 0.012, 0.05))
+    # The door: its frame, its step, a knob.
+    p.box("Stone", m @ T(-0.2 * w, -d / 2 - 0.003, 0.08 + 0.2) @ S(0.22, 0.012, 0.4))
+    p.box("Timber", m @ T(-0.2 * w, -d / 2 - 0.008, 0.08 + 0.19) @ S(0.17, 0.014, 0.36))
+    p.box("Stone", m @ T(-0.2 * w, -d / 2 - 0.05, 0.08 + 0.012) @ S(0.24, 0.1, 0.03))
+    p.box("Brass", m @ T(-0.2 * w + 0.055, -d / 2 - 0.017, 0.08 + 0.19) @ S(0.018, 0.012, 0.018))
+
+    def window(wx, sy):
+        # A window: its frame and sill, two panes of glass behind a cross, a shutter on either side.
+        y = sy * (d / 2 + 0.003)
+        out = sy * 0.005
+        z = 0.08 + 0.3
+        p.box("Timber", m @ T(wx, y, z) @ S(0.14, 0.012, 0.16))
+        p.box("Window", m @ T(wx, y + out, z) @ S(0.11, 0.012, 0.13))
+        for px in (-0.027, 0.027):
+            p.box("Pane", m @ T(wx + px, y + out * 1.6, z + 0.03) @ S(0.035, 0.012, 0.045))
+        p.box("Stone", m @ T(wx, y + out * 3, z - 0.085) @ S(0.17, 0.03, 0.022))
+        for sx in (-1, 1):
+            p.box("Shutter", m @ T(wx + sx * 0.094, y + out, z) @ S(0.045, 0.014, 0.15))
+
+    for wx in (0.14, 0.4):
+        window(wx * w, -1)
+    window(0.0, 1)
 
 
 def church(p, rng, x, y, z, turn):
@@ -957,10 +988,30 @@ def church(p, rng, x, y, z, turn):
     tx = -w / 2 - tw / 2 + 0.1
     p.box("Wall", m @ T(tx, 0, 0.08 + th / 2) @ S(tw, tw, th), bevel=0.012, segments=1)
     p.cyl("RoofSlate", m @ T(tx, 0, 0.08 + th + 0.36) @ R(45, "Z") @ S(tw * 0.78, tw * 0.78, 0.76), segs=4, top=0.0, flat=True)
-    p.box("Window", m @ T(tx, -tw / 2 - 0.004, 0.08 + th - 0.3) @ S(0.12, 0.012, 0.22))
-    p.box("Timber", m @ T(tx, -tw / 2 - 0.004, 0.08 + 0.2) @ S(0.18, 0.014, 0.38))
+    p.box("StoneDark", m @ T(tx, 0, 0.08 + th + 0.01) @ S(tw + 0.05, tw + 0.05, 0.05))
+    p.box("Brass", m @ T(tx, 0, 0.08 + th + 0.36 + 0.44) @ S(0.02, 0.02, 0.16))
+    p.box("Brass", m @ T(tx, 0, 0.08 + th + 0.36 + 0.46) @ S(0.02, 0.09, 0.02))
+    # The belfry's opening with its louvres, a clock under it, the west door in its stone.
+    p.box("Stone", m @ T(tx, -tw / 2 - 0.003, 0.08 + th - 0.3) @ S(0.17, 0.012, 0.27))
+    p.box("Window", m @ T(tx, -tw / 2 - 0.008, 0.08 + th - 0.3) @ S(0.12, 0.012, 0.22))
+    for k in range(4):
+        p.box("Timber", m @ T(tx, -tw / 2 - 0.013, 0.08 + th - 0.38 + 0.055 * k) @ S(0.12, 0.012, 0.018))
+    p.cyl("Canvas", m @ T(tx, -tw / 2 - 0.006, 0.08 + th - 0.62) @ R(90, "X") @ S(0.085, 0.085, 0.014), segs=14)
+    p.box("Window", m @ T(tx, -tw / 2 - 0.015, 0.08 + th - 0.6) @ S(0.012, 0.006, 0.06))
+    p.box("Window", m @ T(tx + 0.02, -tw / 2 - 0.015, 0.08 + th - 0.62) @ S(0.045, 0.006, 0.012))
+    p.box("Stone", m @ T(tx, -tw / 2 - 0.003, 0.08 + 0.21) @ S(0.24, 0.012, 0.43))
+    p.box("Timber", m @ T(tx, -tw / 2 - 0.008, 0.08 + 0.2) @ S(0.18, 0.014, 0.38))
+    # The nave: tall windows of coloured glass in stone, a buttress between them.
     for wx in (-0.2, 0.2):
-        p.box("Window", m @ T(wx * w + 0.1, -d / 2 - 0.004, 0.08 + 0.34) @ S(0.1, 0.012, 0.26))
+        for sy in (-1, 1):
+            y = sy * (d / 2 + 0.003)
+            p.box("Stone", m @ T(wx * w + 0.1, y, 0.08 + 0.34) @ S(0.14, 0.012, 0.31))
+            p.box("Window", m @ T(wx * w + 0.1, y + sy * 0.005, 0.08 + 0.34) @ S(0.1, 0.012, 0.26))
+            p.box("Pane", m @ T(wx * w + 0.1, y + sy * 0.008, 0.08 + 0.38) @ S(0.06, 0.012, 0.12))
+    for bx in (-0.42, 0.0, 0.42):
+        for sy in (-1, 1):
+            p.box("Stone", m @ T(bx * w + 0.1, sy * (d / 2 + 0.03), 0.08 + h * 0.36) @ S(0.07, 0.08, h * 0.72))
+    p.box("RoofSlate", m @ T(0, 0, 0.08 + h + rh - 0.012) @ S(w + 0.12, 0.07, 0.04))
 
 
 def mill(rng, x, y, z, turn):

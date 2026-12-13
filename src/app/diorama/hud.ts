@@ -27,6 +27,8 @@ export interface HudHandlers {
   pursue(): void;
   letGo(): void;
   endPursuit(): void;
+  /** The player gives the battle up. */
+  concede(): void;
   /** God Mode: on or off, the side it sets down for, the unit (null: none). */
   god(on: boolean): void;
   godSide(side: 0 | 1): void;
@@ -49,6 +51,7 @@ export interface HudState {
   /** The battle's day and time, to the second (milliseconds since 1970, UTC), and its weather. */
   clock: number;
   weather: string;
+  night: boolean;
   paused: boolean;
   speed: number;
   auto: boolean;
@@ -57,6 +60,10 @@ export interface HudState {
   pursuit: boolean;
   sides: readonly [HudSide, HudSide];
   selected: number;
+  /** What the picked are about, in words ('' with none picked). */
+  doing: string;
+  /** The battle can be given up. */
+  canConcede: boolean;
   hint: string;
   /** What is under the pointer, or ''. */
   info: string;
@@ -108,6 +115,7 @@ export class Hud {
   private readonly pursueButton: HTMLButtonElement;
   private readonly letGoButton: HTMLButtonElement;
   private readonly callOff: HTMLButtonElement;
+  private readonly concede: HTMLButtonElement;
   private readonly count: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly banner: HTMLElement;
@@ -176,6 +184,9 @@ export class Hud {
     this.callOff = make('button', 'reserve hidden', orders, TEXT.endPursuit);
     this.callOff.title = TEXT.endPursuitTitle;
     this.callOff.addEventListener('click', () => handlers.endPursuit());
+    this.concede = make('button', 'reserve', orders, TEXT.concede);
+    this.concede.title = TEXT.concedeTitle;
+    this.concede.addEventListener('click', () => handlers.concede());
     this.count = make('span', 'count', orders);
 
     this.hint = make('div', 'hint', bottom);
@@ -263,9 +274,9 @@ export class Hud {
     this.last = key;
     this.title.textContent = s.title;
     this.clock.textContent = TEXT.clock(s.clock);
-    this.weatherNote.textContent = TEXT.weathers[s.weather] ?? '';
-    this.weatherNote.title = TEXT.weatherTitles[s.weather] ?? '';
-    this.weatherNote.className = `weather ${s.weather}`;
+    this.weatherNote.textContent = `${TEXT.weathers[s.weather] ?? ''}${s.night ? ` · ${TEXT.night}` : ''}`;
+    this.weatherNote.title = `${TEXT.weatherTitles[s.weather] ?? ''}${s.night ? ` ${TEXT.nightTitle}` : ''}`;
+    this.weatherNote.className = `weather ${s.weather}${s.night ? ' night' : ''}`;
     if (this.weather.value !== s.weather) this.weather.value = s.weather;
     s.sides.forEach((side, i) => {
       const parts = this.sides[i]!;
@@ -304,7 +315,8 @@ export class Hud {
     this.godPanel.classList.toggle('hidden', !s.god.on);
     this.godSides.forEach((b, i) => b.classList.toggle('on', s.god.side === i));
     for (const b of this.godUnits) b.classList.toggle('on', b.dataset.unit === s.god.unit);
-    this.count.textContent = s.selected > 0 ? TEXT.selected(s.selected) : TEXT.none;
+    this.count.textContent = s.selected > 0 ? s.doing || TEXT.selected(s.selected) : TEXT.none;
+    this.concede.classList.toggle('hidden', !s.canConcede);
     this.hint.textContent = s.info || s.hint;
     this.hint.classList.toggle('info', s.info !== '');
     this.banner.textContent = s.banner;

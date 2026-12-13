@@ -4,8 +4,8 @@
  * The rain is one draw of streaks and the snow one of flakes, each a pattern in a box that is kept about the
  * place looked at and repeats past its sides.
  */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineSegments, NormalBlending, Points, ShaderMaterial, Vector3 } from 'three';
-import type { Weather } from './rules';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, LineSegments, NormalBlending, Points, ShaderMaterial, Vector3 } from 'three';
+import { isNight, type Weather } from './rules';
 
 export interface Look {
   /** What the sun's strength and the sky's are multiplied by, and the sun's colour. */
@@ -38,6 +38,30 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
   // A white ground under a white sky.
   snow: { sun: 0.78, sky: 1.12, sunColour: 0xf3f4f8, zenith: '#a9b6c4', mid: '#c4ced8', horizon: '#dfe5ea', glow: '#e8ecef', haze: 0.015, hazeAtField: 0.6, snow: 1, falls: 'snow' },
 };
+
+const blend = (hex: string, to: string, share: number): string => `#${new Color(hex).lerp(new Color(to), share).getHexString()}`;
+
+/**
+ * A weather's look at an hour of the day (ADR-1271; a battle is minutes long, so it is the hour it begins at):
+ * by night a blue moon's light under a dark sky, about dawn and dusk a low red sun.
+ */
+export function lookAt(weather: Weather, hourOfDay: number): Look {
+  const look = LOOKS[weather];
+  if (isNight(hourOfDay)) {
+    const dark = '#0a1024';
+    return {
+      ...look, sun: look.sun * 0.3, sky: look.sky * 0.5, sunColour: 0x9fb6ff,
+      zenith: blend(look.zenith, dark, 0.9), mid: blend(look.mid, dark, 0.84), horizon: blend(look.horizon, '#1b2744', 0.84), glow: blend(look.glow, '#44558a', 0.8),
+    };
+  }
+  if (hourOfDay < 7 || hourOfDay >= 19) {
+    return {
+      ...look, sun: look.sun * 0.78, sky: look.sky * 0.86, sunColour: new Color(look.sunColour).lerp(new Color(0xff9a55), 0.6).getHex(),
+      zenith: blend(look.zenith, '#34508f', 0.4), mid: blend(look.mid, '#c79aa8', 0.4), horizon: blend(look.horizon, '#f2b48a', 0.5), glow: blend(look.glow, '#ffd08a', 0.6),
+    };
+  }
+  return look;
+}
 
 /** The most that fall at once, and the share of them at the least detail. */
 const DROPS = 2600;

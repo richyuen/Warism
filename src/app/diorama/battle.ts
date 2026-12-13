@@ -23,7 +23,7 @@
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LIMIT_HOURS, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
@@ -57,6 +57,8 @@ export interface Element {
   veer: 1 | -1;
   /** Radians: 0 east (+x), a quarter turn south (+y). */
   heading: number;
+  /** The way it is to face where it is bound (a line drawn for it, ADR-1271), or null: as it comes. */
+  face: number | null;
   /** The enemy it fires at and the hours it keeps it; the one it was ordered to attack (-1: none). */
   target: number;
   keep: number;
@@ -97,6 +99,8 @@ export interface Plan {
   attack?: Group;
   reserve?: Group;
   weather?: Weather;
+  /** Fought by night: no one fires farther than `NIGHT_SIGHT`. */
+  night?: boolean;
 }
 
 /** A shot in the air. */
@@ -142,6 +146,9 @@ export interface Battle {
   pursuit: boolean;
   pursued: { out: number; fled: number; men: number } | null;
   weather: Weather;
+  night: boolean;
+  /** The side that has given the battle up (`concede`), until the hour's turn ends it. */
+  conceded: SideId | null;
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
   defender: SideId | null;
   town: Point | null;
@@ -208,7 +215,7 @@ export function newBattle(land: Land, tags: readonly [string, string], group: Gr
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', defender, town, held: 0, taken: false, lastFire: -1 };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
   if (defender !== null) b.sides[defender].reserve = plan.reserve ?? [];
   // The lines stand a little north or south of the middle by the seed, the one as the other turned about.
   const slide = (hash01(seed, 0x2d, 1) - 0.5) * 2;
@@ -241,7 +248,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
   const id = b.elements.length;
   const e: Element = {
     id, side, rule, units: rule.size, x: p.x, y: p.y, path: [], goal: null, chasing: false, march: null, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
-    heading: side === 0 ? 0 : Math.PI, target: -1, keep: 0, focus: -1,
+    heading: side === 0 ? 0 : Math.PI, face: null, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
     org: 1, out: false, fled: false,
@@ -279,12 +286,14 @@ export function callReserve(b: Battle, side: SideId): number {
 }
 
 /** How far a unit's weapon reaches in the battle's weather: no farther than can be seen. */
-export const reachOf = (b: Battle, rule: UnitRule): number => Math.min(rule.range, WEATHER[b.weather].sight);
+/** How far anyone sees to fire: the weather's, and the night's. */
+export const sightOf = (b: Battle): number => Math.min(WEATHER[b.weather].sight, b.night ? NIGHT_SIGHT : Infinity);
+export const reachOf = (b: Battle, rule: UnitRule): number => Math.min(rule.range, sightOf(b));
 
 /** How far `e` reaches at `t`: its weapon's reach, and farther from higher ground; no farther than the weather lets it see. */
 export function reachAt(b: Battle, e: Element, t: Point): number {
   const up = heightAt(b.land, e.x, e.y) - heightAt(b.land, t.x, t.y);
-  return Math.min(WEATHER[b.weather].sight, e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH)));
+  return Math.min(sightOf(b), e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH)));
 }
 
 /** What fire from where `e` stands at where `t` stands is multiplied by: more from above, less from below. */
@@ -365,6 +374,7 @@ export function sendTo(b: Battle, e: Element, x: number, y: number, from: Reach 
   while (path.length > 0 && dist(e.x, e.y, path[0]!.x, path[0]!.y) < 0.03) path.shift();
   e.path = path;
   e.goal = path.length > 0 ? { x: path[path.length - 1]!.x, y: path[path.length - 1]!.y } : null;
+  e.face = null;
   e.chasing = false;
   e.left = wayLeft(e);
   e.leftAt = b.hour;
@@ -384,6 +394,8 @@ export interface Slot {
   id: number;
   x: number;
   y: number;
+  /** The way it faces there, where the line was drawn (null: as it comes). */
+  face: number | null;
 }
 
 /**
@@ -420,7 +432,7 @@ function lineUp(b: Battle, group: readonly Element[], x: number, y: number, fx: 
         const off = (k - (rank.length - 1) / 2) * gap;
         const p = settle(b, e.rule, x + ax * off - fx * back * RANK_DEPTH, y + ay * off - fy * back * RANK_DEPTH, taken, ordered);
         taken.push(p);
-        out.push({ id: e.id, x: p.x, y: p.y });
+        out.push({ id: e.id, x: p.x, y: p.y, face: width === null ? null : Math.atan2(fy, fx) });
       });
       back++;
     }
@@ -437,6 +449,9 @@ function sendSlots(b: Battle, slots: readonly Slot[], engage: boolean): number {
     if (sendTo(b, e, p.x, p.y)) {
       sent++;
       if (engage) e.march = { x: p.x, y: p.y };
+      // Already in its place: it turns where it stands.
+      if (p.face !== null && !isMoving(e)) e.heading = p.face;
+      e.face = p.face;
     }
   }
   return sent;
@@ -585,6 +600,8 @@ function advance(b: Battle, e: Element, ux: number, uy: number, step: number): b
 function arrive(b: Battle, e: Element): void {
   halt(b, e);
   e.march = null;
+  if (e.face !== null) e.heading = e.face;
+  e.face = null;
   const fleeing = b.over !== null && b.sides[e.side].broke;
   if (fleeing && Math.abs(e.x - (e.side === 0 ? -1 : 1) * (b.land.w / 2)) <= EDGE) e.fled = true;
 }
@@ -863,7 +880,7 @@ function hourEnd(b: Battle): void {
   const late = b.hour >= LIMIT_HOURS;
   const share = (s: SideId): number => b.sides[s].men / Math.max(1, b.sides[s].menStart);
   const spent = (s: SideId): boolean => late && b.sides[s].ai && (b.defender !== null || (b.sides[s === 0 ? 1 : 0].ai && share(s) <= share(s === 0 ? 1 : 0)));
-  const broke = b.sides.map((side, s) => (s === b.defender ? fell : side.org < RETREAT_ORG || stalled || spent(s as SideId)));
+  const broke = b.sides.map((side, s) => b.conceded === s || (s === b.defender ? fell : side.org < RETREAT_ORG || stalled || spent(s as SideId)));
   if (!gone[0] && !gone[1] && !broke[0] && !broke[1]) return;
   // Both in one hour: the one with less org left goes, then the one with fewer men.
   const worse = (s: SideId): number => (gone[s] ? 2 : 0) + (broke[s] ? 1 : 0);
@@ -904,6 +921,53 @@ function hourEnd(b: Battle): void {
     if (best < 0 || !sendTo(b, e, navX(ground.nav, best), navY(ground.nav, best), from)) e.fled = true;
     e.squeeze = Infinity;
   }
+}
+
+/**
+ * A side gives the battle up (ADR-1271): at the hour's turn it falls back as one that broke, and a town it held is
+ * lost with it. What the player's "End battle" does; the game it is linked to will need it to leave a fight.
+ */
+export function concede(b: Battle, side: SideId): boolean {
+  if (b.over || b.conceded !== null) return false;
+  b.conceded = side;
+  return true;
+}
+
+/** What a battle came to, for whoever asked for it to be fought (ADR-1271): by side, the men and the balls of each kind. */
+export interface BattleResult {
+  winner: SideId;
+  reason: Reason;
+  hours: number;
+  /** A town was fought for, and its holder lost it. */
+  townLost: boolean;
+  sides: readonly {
+    tag: string;
+    org: number;
+    men: number;
+    menStart: number;
+    /** By unit, in the order fielded: fielded, knocked out, off the field (those of the beaten that got away). */
+    units: readonly { unit: string; fielded: number; out: number; fled: number; left: number }[];
+  }[];
+  pursued: { out: number; fled: number; men: number } | null;
+}
+
+export function resultOf(b: Battle): BattleResult | null {
+  if (!b.over) return null;
+  const sides = ([0, 1] as const).map((s) => {
+    const units: { unit: string; fielded: number; out: number; fled: number; left: number }[] = [];
+    for (const e of b.elements) {
+      if (e.side !== s) continue;
+      let u = units.find((x) => x.unit === e.rule.id);
+      if (!u) units.push((u = { unit: e.rule.id, fielded: 0, out: 0, fled: 0, left: 0 }));
+      u.fielded++;
+      if (e.out) u.out++;
+      else if (e.fled) u.fled++;
+      else u.left++;
+    }
+    const side = b.sides[s];
+    return { tag: side.tag, org: side.org, men: Math.round(side.men), menStart: Math.round(side.menStart), units };
+  });
+  return { winner: b.over.winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && b.over.winner !== b.defender, sides, pursued: b.pursued };
 }
 
 /** Whether the winner can still run the beaten side down: it broke (it was not destroyed) and has balls on the field yet. */

@@ -447,15 +447,127 @@ const TREE_MOVE = /* glsl */ `
 `;
 
 /** A tree's wood or leaves: it sways, and opens before a ball behind it. Leaves have a shade a vertex. */
+/**
+ * What is painted on a thing by the shader (ADR-1271): no picture is loaded, and no triangle more is drawn. Each
+ * is given up where its marks would be finer than the screen's dots (`fwidth`), so that nothing far off glitters.
+ */
+const PAINT_PARS = /* glsl */ `
+float paintHash( vec2 p ) {
+	return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+}
+`;
+
+/** `along`: how far along a wall or a roof's slope, on the level, a fragment is: the way its courses run. */
+const ALONG = /* glsl */ `
+	vec3 paintN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
+	float along = dot( vWorld.xz, abs( paintN.x ) + abs( paintN.z ) > 0.05 ? normalize( vec2( - paintN.z, paintN.x ) ) : vec2( 1.0, 0.0 ) );
+`;
+
+/** A crown: clumps of leaves in the light, hollows between them, a few gone yellow. */
+const LEAF_COLOUR = /* glsl */ `
+#include <color_fragment>
+{
+	vec2 at = vWorld.xz + vWorld.y * vec2( 0.37, 0.61 );
+	float n = texture2D( uNoise, at * 0.62 ).g * 0.62 + texture2D( uNoise, at * 0.47 + 0.31 ).b * 0.38;
+	float keep = 1.0 - smoothstep( 0.02, 0.07, fwidth( n ) );
+	float clump = smoothstep( 0.53, 0.57, n );
+	float hollow = 1.0 - smoothstep( 0.4, 0.44, n );
+	vec3 col = diffuseColor.rgb * ( 1.0 + 0.2 * clump - 0.2 * hollow );
+	col = mix( col, col * vec3( 1.16, 1.1, 0.74 ), 0.6 * smoothstep( 0.63, 0.68, n ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, col, keep );
+}
+`;
+
+/** Bark: furrows that run up the bole. */
+const BARK_COLOUR = /* glsl */ `
+#include <color_fragment>
+{
+	float n = texture2D( uNoise, vec2( ( vWorld.x + vWorld.z ) * 1.7, vWorld.y * 0.16 ) ).b;
+	float keep = 1.0 - smoothstep( 0.03, 0.1, fwidth( n ) );
+	diffuseColor.rgb *= 1.0 + keep * ( 0.14 * smoothstep( 0.52, 0.58, n ) - 0.24 * ( 1.0 - smoothstep( 0.38, 0.44, n ) ) );
+}
+`;
+
+/** `?paint=0`: nothing is painted (for measuring what it costs: nothing that the frame's time shows, ADR-1271). */
+const PAINT = typeof location === 'undefined' || new URLSearchParams(location.search).get('paint') !== '0';
+
 export function treeMaterial(color: Color, leaves: boolean, name: string): MeshLambertMaterial {
-  const m = patch(new MeshLambertMaterial({ color, vertexColors: leaves }), { key: leaves ? 'leaves' : 'trunk', move: TREE_MOVE, seen: true });
+  const m = patch(new MeshLambertMaterial({ color, vertexColors: leaves }), PAINT ? { key: leaves ? 'leaves' : 'trunk', move: TREE_MOVE, seen: true, colour: leaves ? LEAF_COLOUR : BARK_COLOUR } : { key: leaves ? 'leaves0' : 'trunk0', move: TREE_MOVE, seen: true });
   m.name = name;
   return m;
 }
 
-/** What stands on the land (a wall, a roof, a rock): lit as the land is, and open before a ball behind it. */
+/** Courses laid in rows, each of pieces set over the joints of the row below: `ROWS` and `PIECES` a unit, `DARK` how dark a joint is, `VARY` how much one piece differs from the next. */
+const coursed = (rows: number, pieces: number, lip: number, dark: number, vary: number): string => /* glsl */ `
+#include <color_fragment>
+{
+	${ALONG}
+	float v = vWorld.y * ${rows.toFixed(1)};
+	float row = floor( v );
+	float u = along * ${pieces.toFixed(1)} + 0.5 * mod( row, 2.0 );
+	float keep = 1.0 - smoothstep( 0.25, 0.6, max( fwidth( v ), fwidth( u ) ) );
+	float joint = max( 1.0 - smoothstep( 0.0, ${lip.toFixed(2)}, fract( v ) ), 1.0 - smoothstep( 0.0, 0.1, fract( u ) ) );
+	float piece = paintHash( vec2( floor( u ), row ) );
+	diffuseColor.rgb *= 1.0 + keep * ( ${vary.toFixed(2)} * ( piece - 0.5 ) - ${dark.toFixed(2)} * joint );
+}
+`;
+
+/** Plaster: patches of weather, and a darker foot where the rain splashes. */
+const PLASTER_COLOUR = /* glsl */ `
+#include <color_fragment>
+{
+	${ALONG}
+	vec2 at = vec2( along, vWorld.y );
+	float n = texture2D( uNoise, at * 0.55 ).g;
+	float keep = 1.0 - smoothstep( 0.03, 0.1, fwidth( n ) );
+	diffuseColor.rgb *= 1.0 + keep * ( 0.07 * smoothstep( 0.5, 0.56, n ) - 0.1 * ( 1.0 - smoothstep( 0.36, 0.4, n ) ) );
+}
+`;
+
+/** Boards: one beside the next along the wall, each its own shade, a grain down it. */
+const BOARD_COLOUR = /* glsl */ `
+#include <color_fragment>
+{
+	${ALONG}
+	float u = along * 16.0 + vWorld.y * 0.6;
+	float keep = 1.0 - smoothstep( 0.25, 0.6, fwidth( u ) );
+	float gap = 1.0 - smoothstep( 0.0, 0.14, fract( u ) );
+	diffuseColor.rgb *= 1.0 + keep * ( 0.16 * ( paintHash( vec2( floor( u ), 3.0 ) ) - 0.5 ) - 0.22 * gap );
+}
+`;
+
+/** A boulder: lichen and shade in blotches. */
+const ROCK_COLOUR = /* glsl */ `
+#include <color_fragment>
+{
+	float n = texture2D( uNoise, ( vWorld.xz + vWorld.y * vec2( 0.4, 0.7 ) ) * 0.5 ).g;
+	float keep = 1.0 - smoothstep( 0.03, 0.1, fwidth( n ) );
+	diffuseColor.rgb *= 1.0 + keep * ( 0.1 * smoothstep( 0.52, 0.56, n ) - 0.14 * ( 1.0 - smoothstep( 0.38, 0.42, n ) ) );
+}
+`;
+
+/** What is painted on what: by the material's name in the GLB. */
+const PAINTED: Readonly<Record<string, readonly [string, string]>> = {
+  Roof: ['tiles', coursed(10, 9, 0.2, 0.26, 0.2)],
+  RoofDark: ['tiles', coursed(10, 9, 0.2, 0.26, 0.2)],
+  RoofSlate: ['slates', coursed(12, 8, 0.14, 0.2, 0.26)],
+  Thatch: ['thatch', coursed(5, 34, 0.3, 0.16, 0.22)],
+  Stone: ['masonry', coursed(7, 4, 0.12, 0.2, 0.18)],
+  StoneDark: ['masonry', coursed(7, 4, 0.12, 0.2, 0.18)],
+  Paving: ['masonry', coursed(7, 4, 0.12, 0.2, 0.18)],
+  Wall: ['plaster', PLASTER_COLOUR],
+  WallWarm: ['plaster', PLASTER_COLOUR],
+  Timber: ['boards', BOARD_COLOUR],
+  Wood: ['boards', BOARD_COLOUR],
+  WoodDark: ['boards', BOARD_COLOUR],
+  Rock: ['rock', ROCK_COLOUR],
+  RockDark: ['rock', ROCK_COLOUR],
+};
+
+/** What stands on the land (a wall, a roof, a rock): lit as the land is, painted by its kind, and open before a ball behind it. */
 export function sceneryMaterial(color: Color, name: string): MeshLambertMaterial {
-  const m = patch(new MeshLambertMaterial({ color }), { key: 'scenery', seen: true });
+  const painted = PAINT ? PAINTED[name] : undefined;
+  const m = patch(new MeshLambertMaterial({ color }), painted ? { key: `scenery:${painted[0]}`, seen: true, fragmentPars: PAINT_PARS, colour: painted[1] } : { key: 'scenery', seen: true });
   m.name = name;
   return m;
 }

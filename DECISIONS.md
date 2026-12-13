@@ -5,6 +5,66 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1271 · 2026-12-13 · accepted (the user's list) · The diorama: the AI's stragglers, a height held, facing, night, orders shown, a battle given up and its result, rounder eyes, painted props
+
+- **Context.** After ADR-1270 I offered six things and the user took them all: "Yes, do 1 through 6. I like the
+  animations - I feel like the eyes have too much aliasing, i.e., not as round as the outer outline. Maybe we can add
+  a little more detail to the prop textures, like trees and houses." The six: why one snow battle never finished;
+  the light by the hour, and a night; a ball's order on the bar, and facing from a drawn line (flank fire "later":
+  not made here); grenadiers renamed or redrawn to match the game's "Anti-tank guns"; the holder's AI on a height
+  near its town; an "End battle" and a result for the game the page will be linked to.
+- **Decision.**
+  - *The battle that never finished (ADR-1270's "not understood") was the AI's fault, not snow's.* Late in it 22 of
+    the attacker's 26 fired at no one. Four of them (three rifles gone round by a wood, a gun) were more than
+    `APPROACH` from any enemy, so they were "on the approach": they march with their side, by a stride measured from
+    the side's *middle* to the enemy's. The middle had arrived, the stride was nothing, and they stood for the
+    rest of the battle. Now one so left behind, its side's middle up, is sent to the enemy by the whole way. That
+    alone ends the battle (hour 270, the attack broken). The rest stood off because the two tanks before the town
+    kept the rifles out of the open, which is as the AI is meant to think. `stats.ts` now counts apart the battles
+    the day's limit ended, so that "none unended" cannot hide this again: none, in clear, fog or snow.
+  - *A height held.* In the first two hours a town's holder under the AI sends its guns, its anti-tank and one
+    rifle in three to the best height within its prepared ground (`WORKS_REACH`) that is 0.35 or more above where
+    they stand; the rest wait in the town as before. No one leaves the prepared ground, so no one gives up its
+    cover, and no one goes more than 1.5 out before the town toward the enemy: without that the ridge's holder, its
+    guns the first thing the attack met, won 3 of 12 where it had won 6.
+  - *Facing.* The balls of a line drawn face the way the line faces when they come to it (`Element.face`), and
+    turn where they stand if they are on it already; a plain march has none. It changes no fire: flank fire is not made.
+  - *Night.* A battle begun from 21:00 to 04:59 is by night: no one fires farther than 4 (`NIGHT_SIGHT`; the
+    weather's limit where that is less), and it is lit by a blue moon under a dark sky; one begun from 05:00 to 06:59
+    or 19:00 to 20:59 has a low red sun and no rule. By the hour it begins at: a battle is minutes long. The seed
+    still draws an hour of daylight, so night comes only when the hour is named (`?hour=`), as the game will.
+  - *Orders shown.* The bar says what the picked are about: "16 balls · move-attack", or by count where they differ
+    (attacking, move-attack, marching, firing, standing).
+  - *The game's name.* The ball in the red beret is "Anti-tank guns", the game's own name for the unit; "Grenadiers"
+    is gone from the page. Its look is kept (the user asked for it in ADR-1270): the launcher is its gun. Renamed,
+    not redrawn: a towed gun would be the artillery's picture twice.
+  - *A battle given up, and its result.* "End battle" on the bar (`concede`): the player's side falls back at the
+    hour's turn as one that broke, and a town it held is lost. `resultOf` says what a battle came to (winner,
+    reason, hours, the town, by side its men and by unit the balls fielded, knocked out, off the field, left; the
+    pursuit); the card shows a line of it for each side, and the page's hook gives it whole. This is what a game
+    that pauses and asks for a battle will read; the link itself is not made.
+  - *Eyes.* It was the model, not the screen: an eye was a sphere of 12 sides and its line followed it. 28 now.
+  - *Props.* No picture is loaded and no triangle added for it: the shader paints tiles on a roof (courses by
+    height, each piece set over the joints of the row below, each its own shade), masonry on stone, weathering on
+    plaster, boards on timber, furrows on bark, lichen on rock, and clumps of leaf on a crown; each fades where its
+    marks would be finer than the screen's dots. And in the models: a cottage has a timber frame, a ridge, a chimney
+    pot, a door in stone with a step and a knob, windows with frame, sill, panes and shutters; the church a clock,
+    louvres, buttresses, glass and a cross.
+- **Why.** The user's list. The straggler is fixed where it was wrong rather than left to the limit, which would
+  have scored a won attack as given up. Facing without flank fire because the user took the offer as made, and
+  flank fire is a rule the AI would have to play and the groups be sized for again.
+- **Consequences.** `dioramaBattle.test.ts`: 37 passed, 5 new (one left behind is sent on, which the AI before
+  fails; a line's facing; night; a battle given up and its result; the holder's height). Between the AIs in clear
+  weather, 12 battles a kind, on the rules as they are: meeting 6 to 6 on the river and on the ridge; a town held,
+  its holder 7 and the attacker 5 on the river (the town lost in 5), 6 and 6 on the ridge (lost in 4); none
+  unended, none ended by the limit. The groups stay at 34 and 25. In fog and snow (6 a kind, the river, with the
+  straggler mended but before the height and the night): none ended by the limit; the holder still won 6 to 0 and
+  5 to 1, and why is still not looked into. Night was not fought in numbers: one battle by night to its end, in the
+  tests. A frame on the Intel UHD at 1280 by 800, detail 1: 34.7 ms, and 34.7 ms for the commit before it measured
+  in the same quarter of an hour (the machine was slower than at ADR-1270's 20.8), and 34.7 ms with nothing painted
+  (`?paint=0`): what was added costs nothing the measure shows. Triangles 907 to 1,002 thousand, draw calls 1,181
+  to 1,298 (the eyes, the houses' parts and their materials).
+
 ## ADR-1270 · 2026-12-13 · accepted (the user's list) · The diorama: a clock in real time, weather, a pursuit, a stand to the end, a line drawn, auto-battle first
 
 - **Context.** After ADR-1269 the user: "Let's change the clock so it's real time (when linked to the game it should
@@ -76,7 +136,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   snow alone were fought (6 a kind): none unended, and a holder behind a river won 6 to 0 in fog and 5 to 1 in snow
   (the attacker's guns cannot see to shell it, by guess: not looked into). Rain and heat were fought on the river
   alone and before the lull and the limit (3 to 3 each, none unended). One battle is ended by the limit alone and
-  not understood: snow, the river, seed 3, the town held by the east, where 23 attackers still fired at 4 rifles at
+  not understood (explained and mended in ADR-1271: the AI left four of the attack behind): snow, the river, seed 3, the town held by the east, where 23 attackers still fired at 4 rifles at
   hour 1200 and did not finish them; the limit now scores it as the attack given up. A
   frame on the Intel UHD at 1280 by 800: 20.8 ms in clear weather, in rain and in snow.
 
