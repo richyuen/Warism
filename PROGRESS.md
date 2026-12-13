@@ -428,7 +428,8 @@ the grenadier has a red beret and a launcher. Diorama's files alone: its own gat
 `dioramaBattle.test.ts` 32 passed (9 new; the test of a town that fell and could be retaken is now of a town whose
 loss ends the battle: that rule is gone). Between the AIs, 12 battles a kind in clear weather: meeting 6 to 6 on both
 countries; a town held 5 to 7 on the river (34 come for it) and 6 to 6 on the ridge (25), the town itself lost in 11
-of the 24; none unended, in any weather. Two ends more for a battle between AIs, found in fog (rifles left on either
+of the 24; none unended (in fog and snow too, 6 a kind; rain and heat were fought on the river alone, before the
+rules below). Two ends more for a battle between AIs, found in fog (rifles left on either
 bank, out of reach, for ever): an idle AI closes again after 24 hours with no shot, an AI's attack is given up after
 120, and any battle between AIs ends at hour 900.
 Looked at in the browser at 1280 by 800 (the page's hook and pointer events the page made itself: the pane's own
@@ -438,6 +439,9 @@ a battle won stands still for the choice, "Run them down" by auto and by hand (a
 pursuit: 540 men and a ball more), "Call off" on the bar. A frame on the Intel UHD: 20.8 ms in clear, rain and snow.
 Not looked at: a live right drag by a real mouse; a touch screen; the clock running unstepped (the pane was hidden).
 Pictures: 12 to 17 new (the four weathers, the line, the pursuit), 01 to 11 retaken.
-Left: the light does not follow the hour of the day (a battle at night is lit as at noon); the AI's holder still does
+Left: one battle the limit ends and nothing explains (snow, the river, seed 3, held by the east: 23 attackers firing
+at 4 rifles to hour 1200 without finishing them); why fog and snow so favour a holder behind a river was guessed, not
+looked into; "Let them go" and "Call off" were clicked and the end's card read at a phone's width after the commit of
+the rest. The light does not follow the hour of the day (a battle at night is lit as at noon); the AI's holder still does
 not go out to a height; a ball's order is not shown on the bar; rain and heat are told by light and streaks alone (no
 wet ground, no shimmer).

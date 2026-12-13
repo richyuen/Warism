@@ -72,8 +72,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (`tools/diorama/stats.ts`, 12 battles a kind, clear): meeting 6 to 6 on the river and on the ridge; a town held, its
   holder 5 and the attacker 7 on the river, 6 and 6 on the ridge, the town itself lost in 6 and 5 of the 12 (once in
   96 before); none unended. With the old groups the holder that could not break won 20 of 24 and 22 of 24; with 37
-  and 27 it lost 8 of 11 and 12 of 12: a gun more or less still swings it. In weather (6 a kind): none unended; fog
-  and snow favour a holder behind a river (6 to 0 and 5 to 1), where the attacker's guns cannot see to shell it. A
+  and 27 it lost 8 of 11 and 12 of 12: a gun more or less still swings it. In weather, on the final rules, fog and
+  snow alone were fought (6 a kind): none unended, and a holder behind a river won 6 to 0 in fog and 5 to 1 in snow
+  (the attacker's guns cannot see to shell it, by guess: not looked into). Rain and heat were fought on the river
+  alone and before the lull and the limit (3 to 3 each, none unended). One battle is ended by the limit alone and
+  not understood: snow, the river, seed 3, the town held by the east, where 23 attackers still fired at 4 rifles at
+  hour 1200 and did not finish them; the limit now scores it as the attack given up. A
   frame on the Intel UHD at 1280 by 800: 20.8 ms in clear weather, in rain and in snow.
 
 ## ADR-1269 · 2026-12-13 · accepted (the user's list) · The diorama's battle: grenadiers, height, a town held, the player's hand, God Mode
