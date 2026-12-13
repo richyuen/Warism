@@ -85,7 +85,7 @@ const SCENES: readonly Scene[] = [
   // The player's hand: the rifles picked, sent on a move-attack to the bridge; the field in small.
   {
     name: '06-orders',
-    query: 'seed=7&map=meadow&paused=1&still=1',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=0',
     set: (d) => {
       d.step(1);
       d.select('infantry');
@@ -141,7 +141,90 @@ const SCENES: readonly Scene[] = [
       d.step(0.6);
     },
   },
+  // The weather (ADR-1270). Fog: the fight at its height, the far bank gone.
+  {
+    name: '12-fog',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=1&weather=fog&date=1940-11-03&hour=8',
+    set: (d) => {
+      d.step(46);
+      const balls = (d.state()['balls'] as { x: number; y: number; out: boolean }[]).filter((b) => !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: -62 * (Math.PI / 180), height: 19 * (Math.PI / 180), distance: 0.26, target: [x, 0.5, z] });
+      d.step(0.4);
+    },
+  },
+  // Rain on the ridge.
+  {
+    name: '13-rain',
+    query: 'seed=21&map=ridge&west=ENG&east=ITA&paused=1&still=1&auto=1&weather=rain&date=1940-04-21&hour=15',
+    set: (d) => {
+      d.step(34);
+      const balls = (d.state()['balls'] as { x: number; y: number; out: boolean }[]).filter((b) => !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: 118 * (Math.PI / 180), height: 22 * (Math.PI / 180), distance: 0.36, target: [x, 0.8, z] });
+      d.step(0.3);
+    },
+  },
+  // Heat: the march to the river under a white sun.
+  {
+    name: '14-heat',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=1&weather=heat&date=1940-07-28&hour=13',
+    set: (d) => {
+      d.step(22);
+      const balls = (d.state()['balls'] as { side: number; x: number; y: number; out: boolean }[]).filter((b) => b.side === 0 && !b.out);
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: -90 * (Math.PI / 180), height: 27 * (Math.PI / 180), distance: 0.32, target: [x + 4, 0.5, z] });
+      d.step(0.3);
+    },
+  },
+  // Snow: a town held in winter.
+  {
+    name: '15-snow',
+    query: 'seed=7&map=ridge&battle=defend&paused=1&still=1&auto=1&weather=snow&date=1940-01-16&hour=10',
+    set: (d) => {
+      d.step(44);
+      const town = d.state()['town'] as { x: number; y: number };
+      d.camera({ bearing: -100 * (Math.PI / 180), height: 30 * (Math.PI / 180), distance: 0.3, target: [town.x + 2, 0.5, town.y] });
+      d.step(0.3);
+    },
+  },
+  // A line being drawn with the right button for all the player's balls: a ring where each would stand.
+  {
+    name: '16-line',
+    query: 'seed=7&map=meadow&paused=1&still=1&auto=0',
+    set: (d) => {
+      d.step(0.5);
+      d.select('all');
+      const mine = (d.state()['balls'] as { side: number; x: number; y: number }[]).filter((b) => b.side === 0);
+      const x = mine.reduce((s, b) => s + b.x, 0) / mine.length;
+      const z = mine.reduce((s, b) => s + b.y, 0) / mine.length;
+      d.preview(x + 4.5, z - 5, x + 7.5, z + 4.5);
+    },
+  },
+  // The beaten run down before they are off the field.
+  {
+    name: '17-pursuit',
+    query: 'seed=2&map=ridge&paused=1&still=1&auto=1&speed=4',
+    set: (d) => {
+      for (let i = 0; i < 300 && d.state()['over'] === null; i++) d.step(2);
+      d.step(2);
+      if (!d.pursue()) return;
+      d.step(1);
+      const balls = (d.state()['balls'] as { side: number; x: number; y: number; out: boolean; fled: boolean }[]).filter((b) => b.side === 1 && !b.out && !b.fled);
+      if (balls.length === 0) return;
+      const x = balls.reduce((s, b) => s + b.x, 0) / balls.length;
+      const z = balls.reduce((s, b) => s + b.y, 0) / balls.length;
+      d.camera({ bearing: -70 * (Math.PI / 180), height: 24 * (Math.PI / 180), distance: 0.3, target: [x - 2, 0.6, z] });
+      d.step(0.4);
+    },
+  },
 ];
+
+/** A scene with no day or weather of its own is of one clear afternoon: its picture does not change with the seed's season. */
+const dated = (query: string): string => `${query}${query.includes('weather=') ? '' : '&weather=clear'}${query.includes('date=') ? '' : '&date=1940-05-10&hour=14'}`;
 
 function arg(name: string): string[] {
   const out: string[] = [];
@@ -178,7 +261,7 @@ async function shoot(page: Page, base: string, scene: Scene, out: string, look?:
   const onError = (e: Error): void => void errors.push(e.message);
   page.on('console', onConsole);
   page.on('pageerror', onError);
-  await page.goto(`${base}diorama.html?${scene.query}`);
+  await page.goto(`${base}diorama.html?${dated(scene.query)}`);
   await page.waitForFunction(() => window.__diorama?.ready === true, undefined, { timeout: 60_000 });
   if (scene.set) await page.evaluate(`(${scene.set.toString()})(window.__diorama)`);
   if (look) {
@@ -202,7 +285,7 @@ async function shoot(page: Page, base: string, scene: Scene, out: string, look?:
 
 /** How long a frame takes while the fight is at its height: the page left to run, its own frames timed. */
 async function frames(page: Page, base: string, query: string, seconds: number, trial: string | undefined): Promise<void> {
-  await page.goto(`${base}diorama.html?${query}`);
+  await page.goto(`${base}diorama.html?${dated(query)}`);
   await page.waitForFunction(() => window.__diorama?.ready === true, undefined, { timeout: 60_000 });
   // As text: the page has none of what the loader of this file wraps a named function in.
   const got = (await page.evaluate(`(async () => {

@@ -5,7 +5,7 @@
  */
 import { BufferAttribute, BufferGeometry, CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three';
 import type { BallView } from './ballView';
-import type { Battle } from './battle';
+import { reachOf, type Battle, type Slot } from './battle';
 import type { LandView } from './landView';
 
 const flat = (g: BufferGeometry): BufferGeometry => g.rotateX(-Math.PI / 2);
@@ -72,7 +72,7 @@ export class Markers {
   readonly group = new Group();
   private readonly cursor = new Mesh(CURSOR, WHITE);
   private readonly over: Band;
-  private readonly pools: Mesh[][] = [[], [], []];
+  private readonly pools: Mesh[][] = [[], [], [], []];
   private readonly aims: Band[] = [];
   private readonly reaches: Band[] = [];
   private readonly normal = new Vector3();
@@ -115,7 +115,7 @@ export class Markers {
     m.quaternion.setFromUnitVectors(UP, view.normal(x, z, this.normal));
   }
 
-  update(battle: Battle, view: LandView, balls: readonly BallView[], selected: ReadonlySet<number>, hover: Hover, orders: boolean, seconds: number): void {
+  update(battle: Battle, view: LandView, balls: readonly BallView[], selected: ReadonlySet<number>, hover: Hover, orders: boolean, seconds: number, line: readonly Slot[] = []): void {
     for (const list of this.pools) for (const m of list) m.visible = false;
     for (const b of this.aims) b.mesh.visible = false;
     for (const b of this.reaches) b.mesh.visible = false;
@@ -128,7 +128,13 @@ export class Markers {
       this.over.mesh.material = ball.element.side === 0 ? GOLD : RED;
       this.over.set(view, ball.root.position.x, ball.root.position.z, (ball.element.rule.radius + 0.2) * pulse);
     }
-    this.cursor.visible = orders && ball === null && hover.point !== null && selected.size > 0;
+    // A line being drawn: a ring where each ball would stand, as large as the ball.
+    line.forEach((p, k) => {
+      const ring = this.take(3, k, GOAL, WHITE);
+      this.lay(ring, view, p.x, p.y);
+      ring.scale.setScalar((battle.elements[p.id]!.rule.radius / 0.22) * pulse);
+    });
+    this.cursor.visible = orders && ball === null && hover.point !== null && selected.size > 0 && line.length === 0;
     if (this.cursor.visible && hover.point) {
       this.lay(this.cursor, view, hover.point.x, hover.point.z);
       this.cursor.scale.setScalar(pulse);
@@ -168,7 +174,7 @@ export class Markers {
         aimed.add(e.focus);
         this.band(this.aims, aims++, RED, 0.08).set(view, foe.root.position.x, foe.root.position.z, (foe.element.rule.radius + 0.26) * pulse);
       }
-      if (selected.size <= REACH_MAX) this.band(this.reaches, reaches++, FAINT, 0.035).set(view, e.x, e.y, e.rule.range);
+      if (selected.size <= REACH_MAX) this.band(this.reaches, reaches++, FAINT, 0.035).set(view, e.x, e.y, reachOf(battle, e.rule));
     }
   }
 }

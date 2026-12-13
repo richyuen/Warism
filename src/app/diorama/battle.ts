@@ -23,9 +23,9 @@
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  ATTACK_SUPPLY_LOSS, CUT_SUPPLY, HEIGHT_FIRE, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
-  RESERVE_HOURS, RETREAT_ORG, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_ORG, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WORKS, WORKS_REACH,
-  WITHDRAW_SPEED, type Arm, type Group, type UnitRule,
+  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LIMIT_HOURS, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
+  WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
 
 export type SideId = 0 | 1;
@@ -96,6 +96,7 @@ export interface Plan {
   defender?: SideId;
   attack?: Group;
   reserve?: Group;
+  weather?: Weather;
 }
 
 /** A shot in the air. */
@@ -114,7 +115,12 @@ export type BattleEvent =
   | { type: 'broke'; side: SideId }
   | { type: 'reserve'; side: SideId; count: number }
   | { type: 'town'; side: SideId }
-  | { type: 'over'; winner: SideId; reason: 'retreat' | 'destroyed' };
+  | { type: 'over'; winner: SideId; reason: Reason }
+  /** A pursuit's end: the beaten balls knocked out in it, and those that got off the field. */
+  | { type: 'pursued'; out: number; fled: number; men: number };
+
+/** How a battle ends: a side breaks and falls back, has no ball left, or loses the town it held. */
+export type Reason = 'retreat' | 'destroyed' | 'town';
 
 export interface Battle {
   seed: number;
@@ -127,18 +133,32 @@ export interface Battle {
   serial: number;
   /** What happened since they were last taken (`takeEvents`). */
   events: BattleEvent[];
-  over: { winner: SideId; reason: 'retreat' | 'destroyed'; hour: number } | null;
+  over: { winner: SideId; reason: Reason; hour: number } | null;
+  /**
+   * The winner runs down the beaten side before it is off the field (ADR-1270): its balls take orders and fire again,
+   * the beaten only run. The balls the pursuit knocked out, those that got away and the men it cost them, once it is
+   * over (null: none was made).
+   */
+  pursuit: boolean;
+  pursued: { out: number; fled: number; men: number } | null;
+  weather: Weather;
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
   defender: SideId | null;
   town: Point | null;
   held: number;
   taken: boolean;
+  /** The hour of the last volley fired (-1: none yet). */
+  lastFire: number;
 }
 
 /** The longest step `stepBattle` takes at once. */
 const STEP = 0.05;
 /** A formation in retreat runs. */
 const FLEE_SPEED = 1.7;
+/** And those who run it down in a pursuit, not far short of that. */
+const PURSUE_SPEED = 1.5;
+/** Fire at the backs of those who run tells this much more. */
+const ROUTED = 2.5;
 /** An element set on an enemy halts at this share of its reach from it. */
 const CLOSE_TO = 0.92;
 /** Hours with no way made before an element is held up, and the hours it then passes through its own. */
@@ -153,6 +173,8 @@ const EDGE = 0.3;
 /** A line's files are this far apart beyond their footprints, its ranks this deep. */
 const FILE_GAP = 0.26;
 const RANK_DEPTH = 1.3;
+/** A line drawn wide opens its files to no more than this many times their own gap. */
+const SPREAD = 2.5;
 
 const alive = (e: Element): boolean => !e.out && !e.fled;
 export const living = (b: Battle, side?: SideId): Element[] => b.elements.filter((e) => alive(e) && (side === undefined || e.side === side));
@@ -186,7 +208,7 @@ export function newBattle(land: Land, tags: readonly [string, string], group: Gr
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, defender, town, held: 0, taken: false };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', defender, town, held: 0, taken: false, lastFire: -1 };
   if (defender !== null) b.sides[defender].reserve = plan.reserve ?? [];
   // The lines stand a little north or south of the middle by the seed, the one as the other turned about.
   const slide = (hash01(seed, 0x2d, 1) - 0.5) * 2;
@@ -256,10 +278,13 @@ export function callReserve(b: Battle, side: SideId): number {
   return n;
 }
 
-/** How far `e` reaches at `t`: its weapon's reach, and farther from higher ground. */
+/** How far a unit's weapon reaches in the battle's weather: no farther than can be seen. */
+export const reachOf = (b: Battle, rule: UnitRule): number => Math.min(rule.range, WEATHER[b.weather].sight);
+
+/** How far `e` reaches at `t`: its weapon's reach, and farther from higher ground; no farther than the weather lets it see. */
 export function reachAt(b: Battle, e: Element, t: Point): number {
   const up = heightAt(b.land, e.x, e.y) - heightAt(b.land, t.x, t.y);
-  return e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH));
+  return Math.min(WEATHER[b.weather].sight, e.rule.range + Math.min(HEIGHT_REACH_MAX, Math.max(0, up * HEIGHT_REACH)));
 }
 
 /** What fire from where `e` stands at where `t` stands is multiplied by: more from above, less from below. */
@@ -354,13 +379,78 @@ function halt(b: Battle, e: Element): void {
   e.chasing = false;
 }
 
+/** A place in a line for an element. */
+export interface Slot {
+  id: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Where the elements of `group` stand in line about a place, facing (fx, fy): rifles and tanks in front, guns
+ * behind, each to the file nearest where it stands across the line now. With no `width` each is one rank; with
+ * one, the front is no wider than it (more ranks where it is short) and opens out to it where it is long, up to
+ * `SPREAD` times the files' own gap.
+ */
+function lineUp(b: Battle, group: readonly Element[], x: number, y: number, fx: number, fy: number, width: number | null): Slot[] {
+  const cx = group.reduce((s, e) => s + e.x, 0) / group.length;
+  const cy = group.reduce((s, e) => s + e.y, 0) / group.length;
+  // Across the line: the way it faces turned a quarter, to its right.
+  const ax = -fy;
+  const ay = fx;
+  const across = (e: Element): number => (e.x - cx) * ax + (e.y - cy) * ay;
+  const kinds: Element[][] = [[], []];
+  for (const e of group) kinds[e.rule.gun && group.some((o) => !o.rule.gun) ? 1 : 0]!.push(e);
+  const taken: Point[] = [];
+  // Those ordered are in no one's way: they go.
+  const ordered = new Set(group.map((e) => e.id));
+  const out: Slot[] = [];
+  let back = 0;
+  for (const kind of kinds) {
+    if (kind.length === 0) continue;
+    kind.sort((p, q) => across(p) - across(q) || p.id - q.id);
+    const own = 2 * Math.max(0, ...kind.map((e) => e.rule.radius)) + FILE_GAP;
+    const files = width === null ? kind.length : Math.max(1, Math.min(kind.length, Math.floor(width / own) + 1));
+    const ranks = Math.ceil(kind.length / files);
+    for (let r = 0; r < ranks; r++) {
+      // Each rank is the whole line's width: every `ranks`-th of them, so that no one crosses the line to its place.
+      const rank = kind.filter((_, k) => k % ranks === r);
+      const gap = width === null || rank.length < 2 ? own : Math.min(own * SPREAD, Math.max(own, width / (rank.length - 1)));
+      rank.forEach((e, k) => {
+        const off = (k - (rank.length - 1) / 2) * gap;
+        const p = settle(b, e.rule, x + ax * off - fx * back * RANK_DEPTH, y + ay * off - fy * back * RANK_DEPTH, taken, ordered);
+        taken.push(p);
+        out.push({ id: e.id, x: p.x, y: p.y });
+      });
+      back++;
+    }
+  }
+  return out;
+}
+
+function sendSlots(b: Battle, slots: readonly Slot[], engage: boolean): number {
+  let sent = 0;
+  for (const p of slots) {
+    const e = b.elements[p.id]!;
+    e.focus = -1;
+    e.march = null;
+    if (sendTo(b, e, p.x, p.y)) {
+      sent++;
+      if (engage) e.march = { x: p.x, y: p.y };
+    }
+  }
+  return sent;
+}
+
+const able = (b: Battle, ids: readonly number[]): Element[] => ids.map((id) => b.elements[id]!).filter((e) => e && alive(e));
+
 /**
  * The player's march: the elements `ids` to a place, in line across the way they go: rifles and tanks in the
  * front rank, guns behind, each to the file nearest where it stands in the line now. With `engage` it is a
  * move-attack: each halts to fire at the enemy it comes on, and goes on when there is none left in its reach.
  */
 export function orderMove(b: Battle, ids: readonly number[], x: number, y: number, engage = false): number {
-  const group = ids.map((id) => b.elements[id]!).filter((e) => e && alive(e));
+  const group = able(b, ids);
   if (group.length === 0) return 0;
   const cx = group.reduce((s, e) => s + e.x, 0) / group.length;
   const cy = group.reduce((s, e) => s + e.y, 0) / group.length;
@@ -374,32 +464,25 @@ export function orderMove(b: Battle, ids: readonly number[], x: number, y: numbe
     fx /= len;
     fy /= len;
   }
-  // Across the line: the way of the march turned a quarter.
-  const ax = -fy;
-  const ay = fx;
-  const across = (e: Element): number => (e.x - cx) * ax + (e.y - cy) * ay;
-  const ranks: Element[][] = [[], []];
-  for (const e of group) ranks[e.rule.gun && group.some((o) => !o.rule.gun) ? 1 : 0]!.push(e);
-  const taken: Point[] = [];
-  // Those ordered are in no one's way: they go.
-  const ordered = new Set(group.map((e) => e.id));
-  let sent = 0;
-  ranks.forEach((rank, r) => {
-    rank.sort((p, q) => across(p) - across(q) || p.id - q.id);
-    const gap = 2 * Math.max(0, ...rank.map((e) => e.rule.radius)) + FILE_GAP;
-    rank.forEach((e, k) => {
-      const off = (k - (rank.length - 1) / 2) * gap;
-      const p = settle(b, e.rule, x + ax * off - fx * r * RANK_DEPTH, y + ay * off - fy * r * RANK_DEPTH, taken, ordered);
-      taken.push(p);
-      e.focus = -1;
-      e.march = null;
-      if (sendTo(b, e, p.x, p.y)) {
-        sent++;
-        if (engage) e.march = p;
-      }
-    });
-  });
-  return sent;
+  return sendSlots(b, lineUp(b, group, x, y, fx, fy, null), engage);
+}
+
+/**
+ * A line drawn on the ground (ADR-1270): where `ids` would stand in a line from its left end (x0, y0) to its right
+ * (x1, y1), facing the way that puts them so; as wide as it is drawn, in more ranks where it is drawn short.
+ */
+export function lineSlots(b: Battle, ids: readonly number[], x0: number, y0: number, x1: number, y1: number): Slot[] {
+  const group = able(b, ids);
+  const width = Math.hypot(x1 - x0, y1 - y0);
+  if (group.length === 0 || width < 1e-6) return [];
+  const ax = (x1 - x0) / width;
+  const ay = (y1 - y0) / width;
+  return lineUp(b, group, (x0 + x1) / 2, (y0 + y1) / 2, ay, -ax, width);
+}
+
+/** The player's march to a line drawn on the ground (`lineSlots`). */
+export function orderLine(b: Battle, ids: readonly number[], x0: number, y0: number, x1: number, y1: number, engage = false): number {
+  return sendSlots(b, lineSlots(b, ids, x0, y0, x1, y1), engage);
 }
 
 /** The player's attack: `ids` fire at `target` while they can reach it, and go to where they can. */
@@ -417,7 +500,7 @@ export function orderAttack(b: Battle, ids: readonly number[], target: number): 
 
 /** `e` to where it reaches `t`: it halts if it bears from where it is, else marches at it until it does. */
 function approach(b: Battle, e: Element, t: Element): void {
-  if (dist(e.x, e.y, t.x, t.y) <= reachAt(b, e, t) * CLOSE_TO) {
+  if (!b.pursuit && dist(e.x, e.y, t.x, t.y) <= reachAt(b, e, t) * CLOSE_TO) {
     halt(b, e);
     return;
   }
@@ -509,7 +592,8 @@ function arrive(b: Battle, e: Element): void {
 function move(b: Battle, e: Element, dt: number): void {
   if (e.path.length === 0) return;
   const fleeing = b.over !== null && b.sides[e.side].broke;
-  if (e.chasing) {
+  // In a pursuit no one halts to fire: the beaten are run down, and fired at on the move.
+  if (e.chasing && !b.pursuit) {
     const foe = b.elements[e.focus];
     if (!foe || !alive(foe)) e.chasing = false;
     else if (dist(e.x, e.y, foe.x, foe.y) <= reachAt(b, e, foe) * CLOSE_TO) {
@@ -517,7 +601,7 @@ function move(b: Battle, e: Element, dt: number): void {
       return;
     }
   }
-  const pace = fleeing ? FLEE_SPEED : inContact(b, e) ? WITHDRAW_SPEED : 1;
+  const pace = (fleeing ? FLEE_SPEED : b.pursuit ? PURSUE_SPEED : inContact(b, e) ? WITHDRAW_SPEED : 1) * WEATHER[b.weather].pace[e.rule.mobility];
   const hours = enterHours(e.rule, groundOf(b, e));
   // On ground it could not have entered (pushed there): off it at a walk.
   let left = (dt * pace) / (hours === Infinity ? enterHours(e.rule, Terrain.plains) : hours);
@@ -651,9 +735,9 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const mine = b.sides[e.side];
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
-  // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; and from above or below.
-  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t);
-  const def = isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1);
+  // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; from above or below; in the weather.
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
+  const def = (isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1)) / (b.pursuit && theirs.broke ? ROUTED : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;
   const open = us.arm === 'armour' && ut.armor === 0 && isOpen(terrain) && !theirs.arms.has('at') ? IN_THE_OPEN : 1;
@@ -678,6 +762,7 @@ function fire(b: Battle, e: Element): void {
   if (dmg <= 0) return;
   const hours = e.rule.gun ? FLIGHT_HOURS_GUN : FLIGHT_HOURS;
   b.shots.push({ at: b.hour + hours, shooter: e.id, target: id, dmg, serial: b.serial++ });
+  b.lastFire = b.hour;
   b.events.push({ type: 'fire', shooter: e.id, target: id, hours });
 }
 
@@ -704,8 +789,10 @@ function strike(b: Battle, s: Shot): void {
   const side = b.sides[t.side];
   side.men = Math.max(0, side.men - gone);
   side.lostHour += gone;
+  if (b.pursuit && b.pursued) b.pursued.men += gone;
   if (out) {
     t.out = true;
+    if (b.pursuit && b.pursued) b.pursued.out++;
     t.path = [];
     t.goal = null;
     t.chasing = false;
@@ -714,32 +801,39 @@ function strike(b: Battle, s: Shot): void {
 }
 
 /**
- * A town held (ADR-1269): its holder is in full supply; the attacker's thins as its middle comes on from its own
- * line to the town. The town is taken when the attacker has stood in it alone for `TOWN_HOURS`: then the supply
- * is the attacker's, and the side that lost it loses org by the hour until it has it back.
+ * A town held (ADR-1269, ADR-1270): its holder is in full supply; the attacker's thins as its middle comes on from
+ * its own line to the town. The town is lost when the attacker has stood in it alone for `TOWN_HOURS`, and the
+ * battle with it. True when it fell.
  */
-function holdTown(b: Battle): void {
+function holdTown(b: Battle): boolean {
   const { defender, town } = b;
-  if (defender === null || !town) return;
+  if (defender === null || !town || b.taken) return false;
   const attacker: SideId = defender === 0 ? 1 : 0;
   const inTown = (s: SideId): number => living(b, s).filter((e) => dist(e.x, e.y, town.x, town.y) <= TOWN_REACH).length;
-  const theirs = inTown(attacker);
-  const ours = inTown(defender);
-  // It changes hands to whoever stands in it alone long enough.
-  const alone = b.taken ? ours > 0 && theirs === 0 : theirs > 0 && ours === 0;
-  b.held = alone ? b.held + 1 : 0;
+  b.held = inTown(attacker) > 0 && inTown(defender) === 0 ? b.held + 1 : 0;
   if (b.held >= TOWN_HOURS) {
-    b.taken = !b.taken;
-    b.held = 0;
-    b.events.push({ type: 'town', side: b.taken ? attacker : defender });
+    b.taken = true;
+    b.events.push({ type: 'town', side: attacker });
+    return true;
   }
   const mine = living(b, attacker);
   const from = b.land.deploy[attacker].x;
   const cx = mine.length > 0 ? mine.reduce((s, e) => s + e.x, 0) / mine.length : from;
   const on = Math.min(1, Math.max(0, (cx - from) / (town.x - from)));
-  b.sides[attacker].supply = b.taken ? 1 : 1 - ATTACK_SUPPLY_LOSS * on;
-  b.sides[defender].supply = b.taken ? CUT_SUPPLY : 1;
-  if (b.taken) b.sides[defender].org = Math.max(0, b.sides[defender].org - TOWN_ORG);
+  b.sides[attacker].supply = 1 - ATTACK_SUPPLY_LOSS * on;
+  return false;
+}
+
+/** An element ordered at an enemy that has gone out of its reach goes after it. */
+function follow(b: Battle): void {
+  for (const e of b.elements) {
+    const t = b.elements[e.focus];
+    if (!alive(e) || !t) continue;
+    if (!alive(t)) {
+      e.focus = -1;
+      e.chasing = false;
+    } else if (b.pursuit || (!isMoving(e) && dist(e.x, e.y, t.x, t.y) > reachAt(b, e, t))) approach(b, e, t);
+  }
 }
 
 /** The hour's turn: the org that goes with the hour's losses, the arms left, a retreat, the end. */
@@ -751,30 +845,36 @@ function hourEnd(b: Battle): void {
     side.menHour = side.men;
     side.arms = armsOf(b, s);
   }
-  if (b.over) return;
-  holdTown(b);
-  // An element ordered at an enemy that has gone out of its reach goes after it.
-  for (const e of b.elements) {
-    const t = b.elements[e.focus];
-    if (!alive(e) || !t) continue;
-    if (!alive(t)) {
-      e.focus = -1;
-      e.chasing = false;
-    } else if (!isMoving(e) && dist(e.x, e.y, t.x, t.y) > reachAt(b, e, t)) approach(b, e, t);
+  if (b.over) {
+    if (b.pursuit) {
+      follow(b);
+      // One of the beaten with no way left to its edge has given itself up.
+      for (const e of living(b, b.over.winner === 0 ? 1 : 0)) if (!isMoving(e)) e.fled = true;
+    }
+    return;
   }
+  const fell = holdTown(b);
+  follow(b);
   const gone = ([0, 1] as const).map((s) => living(b, s).length === 0);
-  const broke = b.sides.map((side) => side.org < RETREAT_ORG);
+  // A town's holder does not fall back from it: it stands until it has no ball left or the town is lost (ADR-1270).
+  // And an AI come for it gives it up where the fight has died away with neither able to end it (a player's attack is the player's to end).
+  const stalled = b.defender !== null && b.sides[b.defender === 0 ? 1 : 0].ai && b.lastFire >= 0 && b.hour - b.lastFire >= STALL_HOURS;
+  // The day's end, between AIs: the attack that has not carried its town, or of two met the one that has lost the more.
+  const late = b.hour >= LIMIT_HOURS;
+  const share = (s: SideId): number => b.sides[s].men / Math.max(1, b.sides[s].menStart);
+  const spent = (s: SideId): boolean => late && b.sides[s].ai && (b.defender !== null || (b.sides[s === 0 ? 1 : 0].ai && share(s) <= share(s === 0 ? 1 : 0)));
+  const broke = b.sides.map((side, s) => (s === b.defender ? fell : side.org < RETREAT_ORG || stalled || spent(s as SideId)));
   if (!gone[0] && !gone[1] && !broke[0] && !broke[1]) return;
   // Both in one hour: the one with less org left goes, then the one with fewer men.
   const worse = (s: SideId): number => (gone[s] ? 2 : 0) + (broke[s] ? 1 : 0);
   let loser: SideId = worse(0) > worse(1) ? 0 : 1;
   if (worse(0) === worse(1)) loser = b.sides[0].org !== b.sides[1].org ? (b.sides[0].org < b.sides[1].org ? 0 : 1) : b.sides[0].men <= b.sides[1].men ? 0 : 1;
   const winner: SideId = loser === 0 ? 1 : 0;
-  const reason = gone[loser] ? 'destroyed' : 'retreat';
+  const reason: Reason = gone[loser] ? 'destroyed' : loser === b.defender ? 'town' : 'retreat';
   b.sides[loser].broke = true;
   b.over = { winner, reason, hour: b.hour };
   b.shots = [];
-  if (reason === 'retreat') b.events.push({ type: 'broke', side: loser });
+  if (reason !== 'destroyed') b.events.push({ type: 'broke', side: loser });
   b.events.push({ type: 'over', winner, reason });
   // The beaten formation makes for its own edge; the other stands.
   for (const e of living(b)) {
@@ -806,6 +906,37 @@ function hourEnd(b: Battle): void {
   }
 }
 
+/** Whether the winner can still run the beaten side down: it broke (it was not destroyed) and has balls on the field yet. */
+export const canPursue = (b: Battle): boolean => b.over !== null && !b.pursuit && b.pursued === null && living(b, b.over.winner === 0 ? 1 : 0).length > 0;
+
+/**
+ * The winner goes after the beaten side (ADR-1270): its balls take orders and fire again, on the move too and with
+ * no halt to make ready, until none of the beaten is left on the field. The beaten run faster than they marched
+ * (`FLEE_SPEED`): it is the tanks that catch men on foot.
+ */
+export function pursue(b: Battle): boolean {
+  if (!canPursue(b)) return false;
+  b.pursuit = true;
+  b.pursued = { out: 0, fled: 0, men: 0 };
+  return true;
+}
+
+/** The pursuit is over: called off, or no one left to run down. */
+export function endPursuit(b: Battle): void {
+  if (!b.pursuit || !b.over || !b.pursued) return;
+  b.pursuit = false;
+  b.shots = [];
+  const loser: SideId = b.over.winner === 0 ? 1 : 0;
+  b.pursued.fled = b.elements.filter((e) => e.side === loser && !e.out).length;
+  for (const e of living(b, b.over.winner)) {
+    halt(b, e);
+    e.focus = -1;
+    e.target = -1;
+    e.march = null;
+  }
+  b.events.push({ type: 'pursued', ...b.pursued });
+}
+
 /** Steps the battle by `hours`. */
 export function stepBattle(b: Battle, hours: number): void {
   let left = hours;
@@ -814,7 +945,10 @@ export function stepBattle(b: Battle, hours: number): void {
     left -= dt;
     const before = Math.floor(b.hour + 1e-9);
     b.hour += dt;
-    if (!b.over) for (const e of b.elements) if (alive(e) && e.march) engage(b, e);
+    // In a pursuit the winner's balls alone fight on.
+    const fights = (e: Element): boolean => alive(e) && (!b.over || (b.pursuit && e.side === b.over.winner));
+    // A move-attack halts for no one in a pursuit: it is a march.
+    if (!b.pursuit) for (const e of b.elements) if (fights(e) && e.march) engage(b, e);
     for (const e of b.elements) if (alive(e)) move(b, e, dt);
     separate(b);
     if (b.shots.length > 0) {
@@ -824,8 +958,9 @@ export function stepBattle(b: Battle, hours: number): void {
         for (const s of due) strike(b, s);
       }
     }
-    if (!b.over) for (const e of b.elements) if (alive(e) && !isMoving(e) && b.hour >= e.fireAt) fire(b, e);
+    for (const e of b.elements) if (fights(e) && (b.pursuit || !isMoving(e)) && b.hour >= e.fireAt) fire(b, e);
     if (Math.floor(b.hour + 1e-9) > before) hourEnd(b);
+    if (b.pursuit && living(b, b.over!.winner === 0 ? 1 : 0).length === 0) endPursuit(b);
   }
 }
 

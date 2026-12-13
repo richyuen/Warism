@@ -60,17 +60,44 @@ export const HEIGHT_REACH_MAX = 1.5;
 /** The game's: a formation's fire is 0.5 + 0.5 × its supply. An attacker's supply falls by this from its own line to the town it is after. */
 export const SUPPLY_FIRE = 0.5;
 export const ATTACK_SUPPLY_LOSS = 0.6;
-/** A side with no town left to draw on. */
-export const CUT_SUPPLY = 0.5;
-/** A town is held from within this of its flag; taken after so many hours of the attacker there and no defender; a defender who has lost it loses this much org an hour. */
+/** A town is held from within this of its flag, and lost (and the battle with it) after so many hours of the attacker there and no defender (ADR-1270). */
 export const TOWN_REACH = 3;
 export const TOWN_HOURS = 6;
-export const TOWN_ORG = 0.03;
+/** An AI's attack on a town in which no one has fired for this many hours has stalled: it falls back (ADR-1270). */
+export const STALL_HOURS = 120;
+/**
+ * And a battle between AIs that is not over by this hour is ended (ten minutes of the clock): an AI come for a town
+ * has not carried it and falls back; of two AIs met, the one with the smaller share of its men left.
+ */
+export const LIMIT_HOURS = 900;
 /** A town's holder has prepared its ground: its balls standing still within this of the town take fire divided by this, while it holds it. */
 export const WORKS_REACH = 7;
 export const WORKS = 1.35;
 /** The defender's reserve can be called from this hour. */
 export const RESERVE_HOURS = 12;
+
+// The diorama's own, of the weather (ADR-1270): the game has none yet.
+export const WEATHERS = ['clear', 'fog', 'rain', 'heat', 'snow'] as const;
+export type Weather = (typeof WEATHERS)[number];
+export interface WeatherRule {
+  /** No weapon reaches farther than this: what cannot be seen is not fired at. */
+  sight: number;
+  /** A march's pace, by how the unit moves. */
+  pace: Readonly<Record<'foot' | 'motor' | 'tracked', number>>;
+  /** A volley's weight, by the shooter's arm (1 where it names none). */
+  fire: Readonly<Partial<Record<'infantry' | 'artillery' | 'armour' | 'at' | 'none', number>>>;
+}
+/**
+ * Fog blinds the guns and whatever else reaches far; rain is mud under wheels and tracks, and shells that bury
+ * themselves in it; heat wears down those who march and fight on foot; snow slows every march and shortens the view.
+ */
+export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
+  clear: { sight: Infinity, pace: { foot: 1, motor: 1, tracked: 1 }, fire: {} },
+  fog: { sight: 3, pace: { foot: 1, motor: 1, tracked: 1 }, fire: {} },
+  rain: { sight: Infinity, pace: { foot: 0.9, motor: 0.6, tracked: 0.7 }, fire: { artillery: 0.85 } },
+  heat: { sight: Infinity, pace: { foot: 0.8, motor: 1, tracked: 1 }, fire: { infantry: 0.9, at: 0.9 } },
+  snow: { sight: 4.5, pace: { foot: 0.75, motor: 0.6, tracked: 0.85 }, fire: {} },
+};
 
 /**
  * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
@@ -238,15 +265,15 @@ export const BATTLE_GROUP: Group = [
  */
 export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
   meadow: [
-    { unit: 'infantry', count: 15 },
+    { unit: 'infantry', count: 17 },
     { unit: 'anti_tank', count: 3 },
     { unit: 'tank_light', count: 8 },
-    { unit: 'artillery', count: 5 },
+    { unit: 'artillery', count: 6 },
   ],
   ridge: [
-    { unit: 'infantry', count: 11 },
+    { unit: 'infantry', count: 13 },
     { unit: 'anti_tank', count: 3 },
-    { unit: 'tank_light', count: 5 },
+    { unit: 'tank_light', count: 6 },
     { unit: 'artillery', count: 3 },
   ],
 };

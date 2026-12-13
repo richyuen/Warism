@@ -6,7 +6,11 @@
  *   ?map=meadow    the kind of country: meadow (a river, two bridges, fords) or ridge (a long ridge with two passes);
  *                  the seed sets it out
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
- *   ?auto=1        the AI gives the player's orders too
+ *   ?auto=0        the player gives its own orders (with none named the AI gives them: auto-battle, ADR-1270)
+ *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
+ *   ?date=1940-05-10&hour=6   the day and hour the battle begins (the game's, when it is one of the game's); with
+ *                  none named, a day and an hour of the daylight by the seed. The clock runs in real time (ADR-1270)
+ *   ?weather=fog   clear, fog, rain, heat or snow; with none named, by the seed and the season
  *   ?speed=2       the clock's speed (1, 2, 4), and ?paused=1 to start with it stopped
  *   ?still=1       no sway and no opening sweep of the camera; ?hud=0 no bars: for pictures
  *   ?sun=246,35    where the sun stands, to try a light: degrees round from north by east, and above the horizon
@@ -21,7 +25,10 @@ import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadow
 import { thinkSide } from './ai';
 import { capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
-import { addElement, callReserve, groundOf, isMoving, living, newBattle, orderAttack, orderHold, orderMove, stepBattle, takeEvents, type Battle, type BattleEvent } from './battle';
+import {
+  addElement, callReserve, canPursue, endPursuit, groundOf, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, stepBattle, takeEvents,
+  type Battle, type BattleEvent, type Slot,
+} from './battle';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
@@ -30,25 +37,39 @@ import { LandView } from './landView';
 import { countryOf, isMap, mapOfSeed } from './maps';
 import { Markers, type Hover } from './markers';
 import { ENV, SKY, WINDOWS } from './nature';
-import { ATTACK_GROUPS, BATTLE_GROUP, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, type BallModel } from './rules';
+import { ATTACK_GROUPS, BATTLE_GROUP, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { LOOKS, WeatherView } from './weather';
 import { gameText, nationName, TEXT, unitName } from './strings';
 
-/** Hours of the battle to a second of the page, at the clock's first speed. */
+/**
+ * The rules' hours (SPEC §5.2's, as `battle.ts` counts) to a second of the page, at the clock's first speed. The
+ * clock shown runs in real time (ADR-1270): a second of the page at that speed is a second of the battle's day, so
+ * one of the rules' hours is `1 / HOURS_PER_SECOND` seconds on it.
+ */
 const HOURS_PER_SECOND = 1.5;
+/** A battle with no day named begins in one of these years, between these hours of the day. */
+const YEARS: readonly [number, number] = [1938, 1945];
+const DAYLIGHT: readonly [number, number] = [6, 16];
+/** The weather a season brings, where none is named: each kind's share, December to February first. */
+const SEASONS: readonly Readonly<Partial<Record<Weather, number>>>[] = [
+  { snow: 0.45, clear: 0.25, fog: 0.2, rain: 0.1 },
+  { clear: 0.45, rain: 0.35, fog: 0.2 },
+  { clear: 0.5, heat: 0.35, rain: 0.15 },
+  { clear: 0.35, fog: 0.35, rain: 0.3 },
+];
 /** The battle is stepped by no more than this at once, so that what it tells is shown when it happens. */
 const SLICE = 0.05;
 /** Seconds after its end that the battle's outcome is put up. */
 const END_AFTER = 1.8;
+/**
+ * A battle the player has won stands still this many of the rules' hours after its end, while the player chooses
+ * whether to run the beaten down: at the clock's fourth speed they would be off the field before the choice was read.
+ */
+const CHOICE_AFTER = 2;
 /** A press that moves fewer pixels than this is a click. */
 const CLICK_SLOP = 6;
 /** A click this far past the field's edge is still a click on its edge. */
 const EDGE = 1.5;
-/**
- * The haze's density, and the most of it times the distance the whole field is seen from: on a narrow view, seen
- * from far, the field would be half lost in it.
- */
-const HAZE = 0.0105;
-const HAZE_AT_FIELD = 0.55;
 /** Where the sun stands: degrees round from north by east, and above the horizon. */
 const SUN: readonly [number, number] = [246, 35];
 /** The sun's strength and the sky's: about π together, so that a flag in the sun has its own colours. */
@@ -99,8 +120,14 @@ interface Game {
   /** Men lost by each ball since the page last put a figure over it, and when it did. */
   lost: number[];
   lostAt: number[];
-  /** Seconds since the battle ended, -1 before. */
+  /** When the battle begins: a day and an hour, as a date is kept (milliseconds since 1970, UTC). */
+  start: number;
+  weather: Weather;
+  /** Seconds since the battle ended (or its pursuit), -1 before and while one is on; the hour the clock stopped at. */
   ended: number;
+  stopped: number | null;
+  /** The player chose to make no pursuit. */
+  letGo: boolean;
   banner: string;
   bannerUntil: number;
 }
@@ -116,8 +143,15 @@ export interface DioramaDebug {
   /** Puts the camera at a view: radians, and the distance as a share of the one the field fits in. */
   camera(view: { bearing?: number; height?: number; distance?: number; target?: [number, number, number] } | 'home'): void;
   select(what: 'all' | 'none' | BallModel | number[]): number;
-  /** The picked balls to a place of the field (x east, z south). */
+  /** The picked balls to a place of the field (x east, z south); to a line drawn from its left end to its right. */
   march(x: number, z: number, engage?: boolean): number;
+  line(x0: number, z0: number, x1: number, z1: number, engage?: boolean): number;
+  /** Shows such a line as it is while it is being drawn: how many places it has. */
+  preview(x0: number, z0: number, x1: number, z1: number): number;
+  /** The player runs the beaten down; calls it off. */
+  pursue(): boolean;
+  letGo(): void;
+  endPursuit(): void;
   /** God Mode's hand: a unit for a side at a place; the player's reserve. */
   add(side: 0 | 1, unit: string, x: number, z: number): number;
   reserve(): number;
@@ -149,7 +183,7 @@ renderer.shadowMap.type = PCFShadowMap;
 const scene = new Scene();
 // The far land goes into the haze of the horizon, and the sky's dome is of that colour where it meets it.
 scene.background = new Color(SKY.horizon);
-const haze = new FogExp2(new Color(SKY.horizon), HAZE);
+const haze = new FogExp2(new Color(SKY.horizon), LOOKS.clear.haze);
 scene.fog = haze;
 
 // The light of a late afternoon: a warm sun low in the west-south-west, at the viewer's left, whose long shadows fall
@@ -171,6 +205,9 @@ sun.shadow.camera.near = 1;
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(skyLight, sun, sun.target);
+/** The light of a clear day: the weather's is so much of it. */
+const SUN_LIGHT = sun.intensity;
+const SKY_LIGHT = skyLight.intensity;
 ENV.sun.value.copy(SUN_FROM);
 
 /** How much is drawn (`DETAIL`), and whether the address fixed it. */
@@ -185,20 +222,26 @@ let shadeHalf = 0;
 const rig = new CameraRig();
 const fx = new Effects();
 const markers = new Markers();
-scene.add(fx.group, markers.group);
+const falling = new WeatherView();
+scene.add(fx.group, markers.group, falling.group);
 
 let models: Models;
 let game: Game;
 let hud: Hud | null = null;
 let paused = params.get('paused') === '1';
 let speed: number = SPEEDS.includes(Number(params.get('speed')) as (typeof SPEEDS)[number]) ? Number(params.get('speed')) : 1;
-let auto = params.get('auto') === '1';
+// Auto-battle unless the address says the player commands (ADR-1270).
+let auto = params.get('auto') !== '0';
 let seconds = 0;
 const selected = new Set<number>();
 const hover: Hover = { point: null, ball: null };
 /** The country the address names, if it names one. */
 let mapParam = isMap(params.get('map') ?? '') ? params.get('map')! : null;
 let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('battle') as Kind) : 'meeting';
+/** The weather the address names, if it names one. */
+let weatherParam: Weather | null = WEATHERS.includes(params.get('weather') as Weather) ? (params.get('weather') as Weather) : null;
+/** A line being drawn for the picked balls: where each would stand. */
+let drawn: Slot[] = [];
 /** God Mode: on, the side it sets down for, the unit in its hand. */
 const god: { on: boolean; side: 0 | 1; unit: string | null } = { on: params.get('god') === '1', side: 0, unit: null };
 /** Where the fight is: the camera leans to it. */
@@ -209,6 +252,44 @@ const c = new Vector3();
 const sphere = new Sphere();
 const ground = new Vector3();
 const size = new Vector2();
+
+/** When a battle begins: the day and hour the address names, or a day and an hour of the daylight by the seed. */
+function startOf(seed: number): number {
+  const named = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(params.get('date') ?? '');
+  const hourNamed = Number.parseInt(params.get('hour') ?? '', 10);
+  const hour = hourNamed >= 0 && hourNamed <= 23 ? hourNamed : DAYLIGHT[0] + Math.floor(hash01(seed, 0x64, 2) * (DAYLIGHT[1] - DAYLIGHT[0] + 1));
+  if (named) {
+    const at = Date.UTC(Number(named[1]), Number(named[2]) - 1, Number(named[3]), hour);
+    if (Number.isFinite(at)) return at;
+  }
+  const year = YEARS[0] + Math.floor(hash01(seed, 0x64, 0) * (YEARS[1] - YEARS[0] + 1));
+  return Date.UTC(year, 0, 1 + Math.floor(hash01(seed, 0x64, 1) * 365), hour);
+}
+
+/** The weather of a day, by the seed: what its season brings. */
+function weatherOf(seed: number, start: number): Weather {
+  const month = new Date(start).getUTCMonth();
+  const season = SEASONS[Math.floor(((month + 1) % 12) / 3)]!;
+  let u = hash01(seed, 0x77, 3);
+  for (const w of WEATHERS) {
+    u -= season[w] ?? 0;
+    if (u < 0) return w;
+  }
+  return 'clear';
+}
+
+/** The light, the sky and what falls, by the weather. */
+function dress(weather: Weather, view: LandView): void {
+  const look = LOOKS[weather];
+  sun.intensity = SUN_LIGHT * look.sun;
+  sun.color.setHex(look.sunColour);
+  skyLight.intensity = SKY_LIGHT * look.sky;
+  (scene.background as Color).set(look.horizon);
+  haze.color.set(look.horizon);
+  view.paintSky(look);
+  ENV.snow.value = look.snow;
+  falling.set(look.falls, detail / (DETAIL.length - 1));
+}
 
 function newGame(seed: number, tags: [string, string]): void {
   if (game) {
@@ -224,20 +305,24 @@ function newGame(seed: number, tags: [string, string]): void {
   const land = country.land;
   // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
   const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
-  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP });
+  const start = startOf(seed);
+  const weather = weatherParam ?? weatherOf(seed, start);
+  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? { weather } : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, weather });
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
   const title = TEXT.battleOf(capitalOf(tags[holder]));
   const view = new LandView(country, models, tags[holder], holder);
   view.thin(DETAIL[detail]!.grass);
+  dress(weather, view);
   scene.add(view.group);
   rig.surface = (x, z) => view.surface(x, z);
   // The camera's home: behind the player's line, its army before it.
   const mine = living(battle, 0);
   const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
   rig.frame(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE);
-  game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], ended: -1, banner: '', bannerUntil: 0 };
+  game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, ended: -1, stopped: null, letGo: false, banner: '', bannerUntil: 0 };
+  drawn = [];
   muster();
   hud?.minimap.set(land);
   action.set(home.x, 0, home.z);
@@ -264,6 +349,8 @@ function restart(seed = game.seed, tags: [string, string] = game.tags): void {
   q.set('seed', String(seed));
   q.set('battle', kind);
   if (mapParam) q.set('map', mapParam);
+  if (weatherParam) q.set('weather', weatherParam);
+  q.set('auto', auto ? '1' : '0');
   q.set('west', tags[0]);
   q.set('east', tags[1]);
   history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
@@ -344,7 +431,10 @@ function tell(events: readonly BattleEvent[]): void {
       game.banner = ev.side === battle.defender ? TEXT.townBack(town) : TEXT.townFell(town);
       game.bannerUntil = seconds + 3.2;
     } else {
+      // The end, or a pursuit's: the clock stops, and the outcome is put up.
       game.ended = 0;
+      game.stopped = battle.hour;
+      drawn = [];
       for (const id of selected) balls[id]!.setSelected(false);
       selected.clear();
     }
@@ -370,7 +460,36 @@ function figures(): void {
 // The player's hand
 // ---------------------------------------------------------------------------------------------------
 
-const orders = (): boolean => !auto && !game.battle.over;
+/** Whether the player's hand gives orders: not while the AI does, nor once it is over, but in a pursuit of the player's. */
+const orders = (): boolean => !auto && (!game.battle.over || game.battle.pursuit);
+
+/** The player runs the beaten down (ADR-1270): the battle goes on for its side alone. */
+function runDown(): boolean {
+  const { battle } = game;
+  if (battle.over?.winner !== 0 || game.letGo || !pursue(battle)) return false;
+  game.ended = -1;
+  game.stopped = null;
+  game.nextThink = 0;
+  game.banner = TEXT.pursuitOn;
+  game.bannerUntil = seconds + 2.2;
+  return true;
+}
+
+/** The battle is held for the player's choice: won, the beaten still on the field, a pursuit neither made nor passed up. */
+const choosing = (): boolean => {
+  const { battle } = game;
+  return battle.over?.winner === 0 && canPursue(battle) && !game.letGo && battle.hour >= battle.over.hour + CHOICE_AFTER;
+};
+
+/** The player lets the beaten go: they leave the field as they would have. */
+function letGo(): void {
+  game.letGo = true;
+}
+
+function callOff(): void {
+  endPursuit(game.battle);
+  tell(takeEvents(game.battle));
+}
 
 function select(ids: readonly number[], add = false): number {
   if (!add) {
@@ -399,6 +518,16 @@ function march(x: number, z: number, engage = false): number {
   const pz = MathUtils.clamp(z, -land.d / 2, land.d / 2);
   const sent = orderMove(game.battle, [...selected], px, pz, engage);
   fx.mark(a.set(px, game.view.surface(px, pz) + 0.08, pz), engage ? 0xffb347 : 0xfff3a8);
+  return sent;
+}
+
+/** The picked balls to a line drawn on the ground, from its left end to its right. */
+function marchLine(x0: number, z0: number, x1: number, z1: number, engage = false): number {
+  if (!orders() || selected.size === 0) return 0;
+  const sent = orderLine(game.battle, [...selected], x0, z0, x1, z1, engage);
+  const mx = (x0 + x1) / 2;
+  const mz = (z0 + z1) / 2;
+  fx.mark(a.set(mx, game.view.surface(mx, mz) + 0.08, mz), engage ? 0xffb347 : 0xfff3a8);
   return sent;
 }
 
@@ -546,8 +675,9 @@ interface Press {
   y0: number;
   button: number;
   touch: boolean;
-  /** What its drag does: draws a box to pick by, turns the view, slides it. */
-  does: 'box' | 'orbit' | 'pan';
+  /** What its drag does: draws a box to pick by, turns the view, slides it, draws the line the picked balls are to form (from this place of the ground). */
+  does: 'box' | 'orbit' | 'pan' | 'line';
+  from: { x: number; z: number } | null;
   moved: boolean;
 }
 const presses = new Map<number, Press>();
@@ -565,12 +695,18 @@ function drawBox(p: Press | null): void {
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
-  canvas.setPointerCapture(ev.pointerId);
+  try {
+    canvas.setPointerCapture(ev.pointerId);
+  } catch {
+    // A pointer the page made itself has nothing to capture.
+  }
   const touch = ev.pointerType !== 'mouse';
-  // A mouse: the left button draws a box (with Alt it turns the view, as the middle button does), the right slides. A finger slides.
-  const does = touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
-  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, touch, does, moved: false });
-  if (does !== 'box') rig.hold(true);
+  // A mouse: the left button draws a box (with Alt it turns the view, as the middle button does); the right draws the
+  // line the picked balls are to form, and with none picked slides the view. A finger slides.
+  const at = !touch && ev.button === 2 && orders() && selected.size > 0 ? groundUnder(rayAt(ev.clientX, ev.clientY)) : null;
+  const does: Press['does'] = at ? 'line' : touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
+  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, touch, does, from: at ? { x: at.x, z: at.z } : null, moved: false });
+  if (does === 'orbit' || does === 'pan') rig.hold(true);
   pinch = 0;
   if (ev.button === 1) ev.preventDefault();
 });
@@ -596,6 +732,11 @@ canvas.addEventListener('pointermove', (ev) => {
   } else if (p.does === 'box') {
     drawBox(p);
     return;
+  } else if (p.does === 'line') {
+    const to = groundUnder(rayAt(ev.clientX, ev.clientY));
+    if (to && p.from && orders()) drawn = lineSlots(game.battle, [...selected], p.from.x, p.from.z, to.x, to.z);
+    canvas.style.cursor = 'crosshair';
+    return;
   } else if (p.does === 'orbit') rig.orbit(dx, dy);
   else rig.pan(dx, dy, canvas.clientHeight);
   canvas.style.cursor = 'grabbing';
@@ -606,8 +747,18 @@ const release = (ev: PointerEvent): void => {
   if (presses.size === 0) rig.hold(false);
   pinch = 0;
   drawBox(null);
+  const line = drawn;
+  drawn = [];
   if (!p || ev.type === 'pointercancel') return;
   const add = ev.shiftKey;
+  if (p.does === 'line' && p.moved && p.from) {
+    // To the line as it was last shown.
+    const to = groundUnder(rayAt(ev.clientX, ev.clientY));
+    if (to) marchLine(p.from.x, p.from.z, to.x, to.z, !(ev.ctrlKey || ev.metaKey));
+    else if (line.length > 0) for (const s of line) orderMove(game.battle, [s.id], s.x, s.y, !(ev.ctrlKey || ev.metaKey));
+    point(ev.clientX, ev.clientY);
+    return;
+  }
   if (!p.moved) {
     if (p.button === 0) click(ev.clientX, ev.clientY, add, p.touch);
     else if (p.button === 2) order(ev.clientX, ev.clientY, !(ev.ctrlKey || ev.metaKey));
@@ -652,7 +803,11 @@ window.addEventListener('keydown', (ev) => {
   else if (key === 't') reserve();
   else if (key === 'g') god.on = !god.on;
   else if (key === 'escape') {
-    if (god.unit) god.unit = null;
+    if (drawn.length > 0) {
+      // A line let go of: no order.
+      drawn = [];
+      for (const p of presses.values()) if (p.does === 'line') p.from = null;
+    } else if (god.unit) god.unit = null;
     else select([]);
   } else if (key === 'c') rig.reset();
   else if (key === 'r') restart();
@@ -684,7 +839,7 @@ const freshSeed = (): number => 1 + Math.floor(Math.random() * 99999);
 function advance(dt: number, forced = false): void {
   seconds += dt;
   const { battle, balls, view } = game;
-  const running = forced || !paused;
+  const running = (forced || !paused) && !choosing();
   if (running) stepSim(dt * speed * HOURS_PER_SECOND);
   if (game.ended >= 0) game.ended += dt;
   figures();
@@ -696,13 +851,15 @@ function advance(dt: number, forced = false): void {
   const zoom = canvas.clientHeight / 2 / Math.tan(MathUtils.degToRad(rig.camera.fov / 2));
   for (const ball of balls) {
     const side = ball.element.side;
-    ball.update(dt, rig.camera, running, winner === side, winner !== undefined && winner !== side, zoom);
+    ball.update(dt, rig.camera, running, winner === side && !battle.pursuit, winner !== undefined && winner !== side, zoom);
   }
   view.update(seconds, dt, rig.camera);
   country();
   fx.update(dt, battle.hour);
   if (hover.ball && (hover.ball.gone || hover.ball.element.out)) hover.ball = null;
-  markers.update(battle, view, balls, selected, hover, orders(), seconds);
+  markers.update(battle, view, balls, selected, hover, orders(), seconds, drawn);
+  const looked = rig.view();
+  falling.update(seconds, looked.target, looked.distance, zoom);
   hud?.set(hudState());
   if (hud && (frames++ & 3) === 0) hud.minimap.draw(battle.elements, selected, battle.town && battle.defender !== null ? { ...battle.town, side: battle.taken ? (battle.defender === 0 ? 1 : 0) : battle.defender } : null, rig.view());
 }
@@ -755,7 +912,8 @@ function country(): void {
   game.view.attend(v.target[0] + Math.sin(v.bearing) * pull, v.target[2] + Math.cos(v.bearing) * pull);
   shade(v);
   // The haze is the far land's: what is looked at stays clear from however far it is seen.
-  haze.density = Math.min(HAZE, HAZE_AT_FIELD / Math.max(1, v.distance));
+  const look = LOOKS[game.weather];
+  haze.density = Math.min(look.haze, look.hazeAtField / Math.max(1, v.distance));
 }
 
 const treads: { x: number; z: number; r: number }[] = [];
@@ -796,6 +954,7 @@ function setDetail(level: number): void {
     sun.shadow.map = null;
   }
   game.view.thin(d.grass);
+  falling.set(LOOKS[game.weather].falls, detail / (DETAIL.length - 1));
   const pixels = Math.min(window.devicePixelRatio || 1, d.pixels);
   if (renderer.getPixelRatio() !== pixels) {
     renderer.setPixelRatio(pixels);
@@ -836,34 +995,47 @@ function hudState(): HudState {
     if (code !== Terrain.solid) info = TEXT.ground(gameText(TERRAIN[code]!.nameKey), terrainDefense(first.rule, code));
   }
   let over: HudState['over'] = null;
-  if (battle.over && game.ended >= END_AFTER) {
+  if (battle.over && !battle.pursuit && game.ended >= END_AFTER) {
     const { winner, reason, hour } = battle.over;
     const loser = nationName(tags[winner === 0 ? 1 : 0]);
-    const hours = Math.round(hour);
+    const time = TEXT.span(onClock(hour));
+    const lines = [
+      reason === 'town' ? TEXT.townLost(loser, capitalOf(tags[battle.defender ?? 0]), time) : reason === 'retreat' ? TEXT.retreat(loser, time) : TEXT.destroyed(loser, time),
+      auto ? TEXT.tallyAuto(game.outs[0], game.outs[1]) : TEXT.tally(game.outs[0], game.outs[1]),
+    ];
+    if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
     over = {
       headline: auto ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
       won: auto || winner === 0,
-      lines: [reason === 'retreat' ? TEXT.retreat(loser, hours) : TEXT.destroyed(loser, hours), auto ? TEXT.tallyAuto(game.outs[0], game.outs[1]) : TEXT.tally(game.outs[0], game.outs[1])],
+      lines,
+      // The player's alone to choose (ADR-1270): the enemy's AI lets a beaten player go.
+      pursue: winner === 0 && canPursue(battle) && !game.letGo,
     };
   }
   return {
     title: game.title,
-    hour: Math.floor(battle.over ? battle.over.hour : battle.hour),
+    clock: game.start + onClock(game.stopped ?? battle.hour) * 1000,
+    weather: game.weather,
     paused,
     speed,
     auto,
+    idle: !orders(),
+    pursuit: battle.pursuit,
     sides: [side(0), side(1)],
     selected: selected.size,
-    hint: battle.over ? TEXT.hintOver : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
+    hint: battle.pursuit ? TEXT.hintPursuit : battle.over ? TEXT.hintOver : drawn.length > 0 ? TEXT.hintLine : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : auto ? TEXT.hintAuto : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
     info,
     banner: seconds < game.bannerUntil ? game.banner : '',
     over,
     kind,
     map: game.map,
-    reserve: mine.reserve.length > 0 ? { count: mine.reserve.reduce((n, g) => n + g.count, 0), hours: Math.max(0, Math.ceil(mine.reserveAt - battle.hour)) } : null,
+    reserve: mine.reserve.length > 0 ? { count: mine.reserve.reduce((n, g) => n + g.count, 0), seconds: Math.max(0, Math.ceil((mine.reserveAt - battle.hour) / HOURS_PER_SECOND)) } : null,
     god: { ...god },
   };
 }
+
+/** The clock's whole seconds for so many of the rules' hours. */
+const onClock = (hours: number): number => Math.floor(hours / HOURS_PER_SECOND + 1e-6);
 
 function draw(): void {
   renderer.render(scene, rig.camera);
@@ -899,6 +1071,10 @@ async function start(): Promise<void> {
         auto = on;
         game.battle.sides[0].ai = on;
         if (on) select([]);
+        // The address says who commands, for a page loaded again.
+        const q = new URLSearchParams(location.search);
+        q.set('auto', on ? '1' : '0');
+        history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
       },
       rematch: () => restart(),
       fresh: () => restart(freshSeed()),
@@ -912,6 +1088,13 @@ async function start(): Promise<void> {
         if (isMap(m)) mapParam = m;
         restart();
       },
+      weather: (w) => {
+        if (WEATHERS.includes(w as Weather)) weatherParam = w as Weather;
+        restart();
+      },
+      pursue: () => void runDown(),
+      letGo,
+      endPursuit: callOff,
       god: (on) => {
         god.on = on;
         if (!on) god.unit = null;
@@ -950,7 +1133,8 @@ async function start(): Promise<void> {
     state: () => {
       const { battle } = game;
       return {
-        seed: game.seed, map: game.map, kind: game.kind, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
+        seed: game.seed, map: game.map, kind: game.kind, weather: game.weather, start: game.start, clock: TEXT.clock(game.start + onClock(game.stopped ?? battle.hour) * 1000),
+        pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
           id: e.id, side: e.side, unit: e.rule.id, x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
@@ -979,6 +1163,16 @@ async function start(): Promise<void> {
     },
     select: (what) => (Array.isArray(what) ? select(what) : selectKind(what)),
     march,
+    line: marchLine,
+    preview: (x0, z0, x1, z1) => {
+      drawn = orders() ? lineSlots(game.battle, [...selected], x0, z0, x1, z1) : [];
+      advance(0);
+      draw();
+      return drawn.length;
+    },
+    pursue: runDown,
+    letGo,
+    endPursuit: callOff,
     attack,
     add: setDown,
     reserve,

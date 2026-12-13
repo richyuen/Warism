@@ -5,7 +5,7 @@
  * come up until they bear and stay out of the rifles' reach. Pure, and the same for the same battle: no draw
  * but by the seed.
  */
-import { boundFor, callReserve, canReserve, groundOf, isMoving, living, reach, sendTo, type Battle, type Element, type SideId } from './battle';
+import { boundFor, callReserve, canReserve, groundOf, isMoving, living, orderAttack, reach, reachOf, sendTo, type Battle, type Element, type SideId } from './battle';
 import { deckAt, hash01, heightAt, kindAt, navNode, navX, navY, type Point } from './land';
 import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense, TOWN_REACH, WORKS, WORKS_REACH } from './rules';
 
@@ -24,6 +24,8 @@ const STRIDE = 14;
 const RETHINK = 6;
 /** On the approach no element goes farther than this ahead of its side's middle. */
 const LEAD = 6;
+/** With no shot fired by anyone for this many hours the fight has died away out of reach (a river between, fog): a side not holding a town closes again. */
+const LULL = 24;
 /** A town's holder fights within this of it, and is drawn back by this a unit beyond: far enough out to get at the guns that shell it. */
 const HOME_REACH = 6;
 const HOME_PULL = 0.2;
@@ -46,24 +48,26 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   let threats = 0;
   let tanks = 0;
   let nearest = Infinity;
+  // As far as each can fire in this weather.
+  const range = reachOf(b, e.rule);
   for (const { e: t, ground } of enemies) {
     const d = Math.hypot(x - t.x, y - t.y);
     // Rifles do not take on armour they cannot pierce: it is no prey of theirs, and in the open they keep out of its reach.
     if (e.rule.arm === 'infantry' && t.rule.armor > e.rule.piercing) {
-      if (d <= t.rule.range + 0.5 && !isClose(terrain)) tanks++;
+      if (d <= reachOf(b, t.rule) + 0.5 && !isClose(terrain)) tanks++;
       continue;
     }
     nearest = Math.min(nearest, d);
-    if (d <= e.rule.range) {
+    if (d <= range) {
       inReach++;
       prey = Math.max(prey, (effectiveness(e.rule, t.rule) * terrainAttack(e.rule, ground)) / (isMoving(t) ? 1 : terrainDefense(t.rule, ground)) / t.rule.hpPerUnit);
     }
-    if (!t.rule.gun && d <= t.rule.range) threats++;
+    if (!t.rule.gun && d <= reachOf(b, t.rule)) threats++;
   }
   let s = 0;
   // To where it bears; from there, on what it hurts most.
   if (inReach > 0) s += 3 + 0.2 * Math.min(inReach, 3) + 0.12 * Math.min(prey, 10);
-  else if (nearest < Infinity) s -= 0.6 * (nearest - e.rule.range);
+  else if (nearest < Infinity) s -= 0.6 * (nearest - range);
   s -= 1.1 * tanks;
   // Higher ground: fire from it carries farther and tells more.
   if (e.rule.arm !== 'armour') s += 0.6 * Math.min(1.5, Math.max(0, heightAt(b.land, x, y) - 0.5));
@@ -85,14 +89,19 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   if (e.rule.arm === 'armour' && (isClose(terrain) || terrain === Terrain.marsh || terrain === Terrain.mountains)) s -= 1.2;
   // No one stops in a ford, nor on a bridge: it is the way over for the rest.
   if (terrain === Terrain.crossing || deckAt(b.land, x, y) !== null) s -= 1.5;
-  if (e.rule.gun && nearest < GUN_CLEAR) s -= (GUN_CLEAR - nearest) * 2.5;
+  // Guns keep clear of the enemy, but not farther off than they can see to fire (fog).
+  const clear = Math.min(GUN_CLEAR, range * 0.8);
+  if (e.rule.gun && nearest < clear) s -= (clear - nearest) * 2.5;
   // A tie is broken the same way every time.
   return s + 0.01 * hash01(b.seed, e.id, key);
 }
 
 /** One hour's thought for `side`: each of its elements to the best place it can reach, if that is better than where it is bound. */
 export function thinkSide(b: Battle, side: SideId): void {
-  if (b.over) return;
+  if (b.over) {
+    if (b.pursuit && b.over.winner === side) chase(b, side);
+    return;
+  }
   const mine = living(b, side);
   const enemies: Foe[] = living(b, side === 0 ? 1 : 0).map((e) => ({ e, ground: groundOf(b, e) }));
   if (mine.length === 0 || enemies.length === 0) return;
@@ -113,7 +122,13 @@ export function thinkSide(b: Battle, side: SideId): void {
   const rank = new Map<number, number>();
   for (const e of b.elements) if (e.side === side) rank.set(e.id, rank.size);
   const shut = new Uint8Array(nav.cols * nav.rows);
+  const lull = !home && b.lastFire >= 0 && b.hour - b.lastFire >= LULL;
   for (const e of mine) {
+    // A lull: at the enemy's middle by the whole way there, whatever stands between.
+    if (lull) {
+      if (!isMoving(e) && sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
+      continue;
+    }
     // Far from any enemy: on with its side, each keeping its place in it.
     if (!enemies.some((f) => Math.hypot(f.e.x - e.x, f.e.y - e.y) <= APPROACH)) {
       // A town's holder waits for them in it.
@@ -169,5 +184,26 @@ export function thinkSide(b: Battle, side: SideId): void {
       }
     }
     if (best >= 0 && sendTo(b, e, navX(nav, best), navY(nav, best), from)) bound.set(e.id, boundFor(e));
+  }
+}
+
+/** A pursuit: each of the winner's that can move and fire goes after the nearest of the beaten it would fire at. */
+function chase(b: Battle, side: SideId): void {
+  const prey = living(b, side === 0 ? 1 : 0);
+  for (const e of living(b, side)) {
+    if (e.rule.gun) continue;
+    const now = b.elements[e.focus];
+    if (now && !now.out && !now.fled) continue;
+    let best: Element | null = null;
+    let bestD = Infinity;
+    for (const t of prey) {
+      if (e.rule.arm === 'infantry' && t.rule.armor > e.rule.piercing) continue;
+      const d = Math.hypot(t.x - e.x, t.y - e.y);
+      if (d < bestD) {
+        bestD = d;
+        best = t;
+      }
+    }
+    if (best) orderAttack(b, [e.id], best.id);
   }
 }

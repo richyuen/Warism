@@ -12,12 +12,29 @@ export const gameText = (key: string): string => GAME[key] ?? key;
 export const unitName = (id: string): string => (id === 'anti_tank' ? 'Grenadiers' : gameText(`unit.${id}`));
 export const nationName = (tag: string): string => GAME[`nation.${tag}`] ?? tag;
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = (n: number): string => String(n).padStart(2, '0');
+/** A length of the clock's time, in words. */
+const span = (seconds: number): string => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${two(seconds % 60)} s`);
+
 export const TEXT = {
   page: 'Warism: battle diorama',
   loading: 'Setting out the field…',
   failed: 'The diorama could not be set out.',
   battleOf: (town: string): string => `Battle of ${town}`,
-  clock: (day: number, hour: number): string => `Day ${day} · ${String(hour).padStart(2, '0')}:00`,
+  /** The day and the time of day, to the second (`ms`: since 1970, as a date is kept). */
+  clock: (ms: number): string => {
+    const d = new Date(ms);
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`;
+  },
+  weathers: { clear: 'Clear', fog: 'Fog', rain: 'Rain', heat: 'Heat', snow: 'Snow' } as Readonly<Record<string, string>>,
+  weatherTitles: {
+    clear: 'Clear: nothing is in anyone\'s way.',
+    fog: 'Fog: no one fires farther than 3. The guns are all but blind; rifles lose nothing.',
+    rain: 'Rain: mud. Guns march at 60%, tanks at 70%, men on foot at 90%; shells tell 15% less.',
+    heat: 'Heat: men on foot march at 80% and fire 10% less. Tanks and guns are as ever.',
+    snow: 'Snow: every march is slower (guns 60%, men on foot 75%, tanks 85%), and no one fires farther than 4.5.',
+  } as Readonly<Record<string, string>>,
   org: 'Organisation',
   you: 'You',
   enemy: 'Enemy',
@@ -33,28 +50,39 @@ export const TEXT = {
   hold: 'Hold',
   none: 'No ball selected',
   selected: (n: number): string => (n === 1 ? '1 ball selected' : `${n} balls selected`),
+  hintAuto: 'Auto-battle: the AI gives your orders. Untick Auto-battle to command yourself · WASD or right-drag to slide · Q E to turn · wheel to zoom',
   hintIdle: 'Click a ball or drag a box to select · WASD or right-drag to slide · Q E or middle-drag to turn · wheel to zoom',
-  hintOrders: 'Right-click the ground to move and attack (Ctrl: march without stopping) · right-click an enemy to attack it · H to hold',
+  hintOrders: 'Right-click: move and attack (Ctrl: march on) · right-drag: draw the line they form · right-click an enemy: attack it · H: hold',
+  hintLine: 'Draw the line from its left end to its right: it faces away from you as you draw left to right · let go to send them (Ctrl: march on)',
+  hintPursuit: 'Run them down before they are off the field: your balls take orders again',
+  pursue: 'Run them down',
+  letGo: 'Let them go',
+  endPursuit: 'Call off',
+  endPursuitTitle: 'End the pursuit: the rest of them get away',
+  pursued: (out: number, men: number, fled: number): string => `The pursuit cost them ${men} more men${out > 0 ? ` and ${out} more knocked out` : ''}; ${fled === 0 ? 'none' : fled} got away.`,
+  pursuitOn: 'Run them down!',
+  townLost: (name: string, town: string, time: string): string => `${name} lost ${town} after ${time}.`,
   hintGod: (unit: string, nation: string): string => `God Mode: click the ground to set down ${unit.toLowerCase()} for ${nation} · Esc to stop`,
   hintGodIdle: 'God Mode: choose a side and a kind of troops to set down',
   hintOver: 'The battle is over: Rematch for the same ground, New battle for another',
   victory: 'Victory!',
   defeat: 'Defeat',
   autoOver: (name: string): string => `${name} holds the field`,
-  retreat: (name: string, hours: number): string => `${name} broke and fell back after ${hours} hours.`,
-  destroyed: (name: string, hours: number): string => `${name} had no ball left standing after ${hours} hours.`,
+  span,
+  retreat: (name: string, time: string): string => `${name} broke and fell back after ${time}.`,
+  destroyed: (name: string, time: string): string => `${name} had no ball left standing after ${time}.`,
   tally: (mine: number, theirs: number): string => `Knocked out: ${theirs} of theirs, ${mine} of yours.`,
   tallyAuto: (west: number, east: number): string => `Knocked out: ${west} in the west, ${east} in the east.`,
   knockedOut: 'K.O.!',
   ping: 'ping!',
   broke: 'Retreat!',
   reserve: 'Reinforcements',
-  reserveTitle: (hours: number): string => (hours > 0 ? `Your reserve can be called in ${hours} hours` : 'Call up your reserve: it comes on at your edge of the field'),
+  reserveTitle: (seconds: number): string => (seconds > 0 ? `Your reserve can be called in ${span(seconds)}` : 'Call up your reserve: it comes on at your edge of the field'),
   reserveCame: 'Reinforcements!',
   townFell: (town: string): string => `${town} has fallen!`,
   townBack: (town: string): string => `${town} is retaken!`,
   supply: (share: number): string => `Supply ${Math.round(share * 100)}%`,
-  supplyTitle: 'In supply a side fires in full; with none, at half. A town\'s holder is in full supply; the attacker\'s thins as it comes on.',
+  supplyTitle: 'In supply a side fires in full; with none, at half. A town\'s holder is in full supply and does not fall back from it; the attacker\'s supply thins as it comes on.',
   god: 'God Mode',
   godTitle: 'Set down troops for either side',
   kinds: { meeting: 'Meeting battle', defend: 'Defend the town', attack: 'Attack the town' } as Readonly<Record<string, string>>,

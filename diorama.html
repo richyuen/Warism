@@ -230,6 +230,31 @@
         opacity: 0.75;
         font-variant-numeric: tabular-nums;
       }
+      /* The weather, under the clock: a word in the weather's own colour. */
+      #hud .weather {
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: help;
+        color: #b9892c;
+      }
+      #hud .weather.fog {
+        color: #7d8a92;
+      }
+      #hud .weather.rain {
+        color: #3f6f9c;
+      }
+      #hud .weather.heat {
+        color: #d2541d;
+      }
+      #hud .weather.snow {
+        color: #5b93b8;
+      }
+      #hud button.pursue {
+        background: #c8402f;
+        color: #fff8ea;
+      }
       #hud .banner {
         position: absolute;
         left: 0;

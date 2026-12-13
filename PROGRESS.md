@@ -418,3 +418,26 @@ choice from a list gives the keys back; W, D, E and a press on the small map mov
 keep with their side on the approach. Pictures 03 and 05 to 09 looked at.
 Left: the AI of a holder does not go out to hold a height near its town; the town is almost never taken between the
 AIs; a ball's order is not shown on the bar.
+
+## 2026-12-13 · The diorama: a real-time clock, weather, a pursuit, a town held to the end, a line drawn (ADR-1270)
+The user's second list. The clock shows a day and a time to the second and runs in real time from the day and hour
+named (`?date=`, `?hour=`); weather (clear, fog, rain, heat, snow) on the battle and in the picture; a town's holder
+stands until it has no ball left or the town is lost, which ends the battle; the player may run a beaten enemy down
+before it is off the field; a right drag with balls picked draws the line they form; the page opens on auto-battle;
+the grenadier has a red beret and a launcher. Diorama's files alone: its own gate.
+`dioramaBattle.test.ts` 32 passed (9 new; the test of a town that fell and could be retaken is now of a town whose
+loss ends the battle: that rule is gone). Between the AIs, 12 battles a kind in clear weather: meeting 6 to 6 on both
+countries; a town held 5 to 7 on the river (34 come for it) and 6 to 6 on the ridge (25), the town itself lost in 11
+of the 24; none unended, in any weather. Two ends more for a battle between AIs, found in fog (rifles left on either
+bank, out of reach, for ever): an idle AI closes again after 24 hours with no shot, an AI's attack is given up after
+120, and any battle between AIs ends at hour 900.
+Looked at in the browser at 1280 by 800 (the page's hook and pointer events the page made itself: the pane's own
+mouse has no right drag): the page opens on auto-battle; 12 seconds stepped are 12 seconds on the clock from the hour
+named; the weather chosen on the bar is a new battle in it; a right drag with 16 picked shows 16 rings and sends 16;
+a battle won stands still for the choice, "Run them down" by auto and by hand (a right click and a drawn line in the
+pursuit: 540 men and a ball more), "Call off" on the bar. A frame on the Intel UHD: 20.8 ms in clear, rain and snow.
+Not looked at: a live right drag by a real mouse; a touch screen; the clock running unstepped (the pane was hidden).
+Pictures: 12 to 17 new (the four weathers, the line, the pursuit), 01 to 11 retaken.
+Left: the light does not follow the hour of the day (a battle at night is lit as at noon); the AI's holder still does
+not go out to a height; a ball's order is not shown on the bar; rain and heat are told by light and streaks alone (no
+wet ground, no shimmer).

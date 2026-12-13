@@ -22,6 +22,11 @@ export interface HudHandlers {
   /** The kind of battle and of country: a new battle of it. */
   kind(kind: string): void;
   map(map: string): void;
+  weather(weather: string): void;
+  /** The player runs the beaten side down; calls the pursuit off. */
+  pursue(): void;
+  letGo(): void;
+  endPursuit(): void;
   /** God Mode: on or off, the side it sets down for, the unit (null: none). */
   god(on: boolean): void;
   godSide(side: 0 | 1): void;
@@ -41,21 +46,27 @@ export interface HudSide {
 
 export interface HudState {
   title: string;
-  hour: number;
+  /** The battle's day and time, to the second (milliseconds since 1970, UTC), and its weather. */
+  clock: number;
+  weather: string;
   paused: boolean;
   speed: number;
   auto: boolean;
+  /** The player's hand gives no orders now; a pursuit of the player's is on. */
+  idle: boolean;
+  pursuit: boolean;
   sides: readonly [HudSide, HudSide];
   selected: number;
   hint: string;
   /** What is under the pointer, or ''. */
   info: string;
   banner: string;
-  over: { headline: string; won: boolean; lines: readonly string[] } | null;
+  /** The outcome; `pursue`: the player may still run the beaten down. */
+  over: { headline: string; won: boolean; lines: readonly string[]; pursue: boolean } | null;
   kind: string;
   map: string;
-  /** The player's reserve: how many balls, and the hours until it can be called (0: now); null where it has none. */
-  reserve: { count: number; hours: number } | null;
+  /** The player's reserve: how many balls, and the clock's seconds until it can be called (0: now); null where it has none. */
+  reserve: { count: number; seconds: number } | null;
   god: { on: boolean; side: 0 | 1; unit: string | null };
 }
 
@@ -92,6 +103,11 @@ export class Hud {
   private readonly sides: [SideParts, SideParts];
   private readonly title: HTMLElement;
   private readonly clock: HTMLElement;
+  private readonly weatherNote: HTMLElement;
+  private readonly weather: HTMLSelectElement;
+  private readonly pursueButton: HTMLButtonElement;
+  private readonly letGoButton: HTMLButtonElement;
+  private readonly callOff: HTMLButtonElement;
   private readonly count: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly banner: HTMLElement;
@@ -136,6 +152,7 @@ export class Hud {
     const middle = make('div', 'middle', top);
     this.title = make('div', 'title', middle);
     this.clock = make('div', 'clock', middle);
+    this.weatherNote = make('div', 'weather', middle);
     this.sides = [west, side('east')];
     this.banner = make('div', 'banner', root);
     this.minimap = new Minimap(root, handlers.jump);
@@ -156,6 +173,9 @@ export class Hud {
     this.reserveLabel = make('span', '', this.reserve);
     make('kbd', '', this.reserve, 'T');
     this.reserve.addEventListener('click', () => handlers.reserve());
+    this.callOff = make('button', 'reserve hidden', orders, TEXT.endPursuit);
+    this.callOff.title = TEXT.endPursuitTitle;
+    this.callOff.addEventListener('click', () => handlers.endPursuit());
     this.count = make('span', 'count', orders);
 
     this.hint = make('div', 'hint', bottom);
@@ -216,6 +236,7 @@ export class Hud {
     };
     this.kind = choice(TEXT.kinds, handlers.kind);
     this.map = choice(TEXT.maps, handlers.map);
+    this.weather = choice(TEXT.weathers, handlers.weather);
     this.godButton = make('button', 'god-switch', controls, TEXT.god);
     this.godButton.title = TEXT.godTitle;
     this.godButton.addEventListener('click', () => handlers.god(!this.godButton.classList.contains('on')));
@@ -227,6 +248,10 @@ export class Hud {
     this.endHead = make('h1', '', card);
     this.endLines = make('div', 'lines', card);
     const buttons = make('div', 'buttons', card);
+    this.pursueButton = make('button', 'big pursue', buttons, TEXT.pursue);
+    this.pursueButton.addEventListener('click', () => handlers.pursue());
+    this.letGoButton = make('button', 'big', buttons, TEXT.letGo);
+    this.letGoButton.addEventListener('click', () => handlers.letGo());
     make('button', 'big', buttons, TEXT.rematch).addEventListener('click', () => handlers.rematch());
     make('button', 'big', buttons, TEXT.newBattle).addEventListener('click', () => handlers.fresh());
   }
@@ -237,7 +262,11 @@ export class Hud {
     if (key === this.last) return;
     this.last = key;
     this.title.textContent = s.title;
-    this.clock.textContent = TEXT.clock(1 + Math.floor(s.hour / 24), Math.floor(s.hour) % 24);
+    this.clock.textContent = TEXT.clock(s.clock);
+    this.weatherNote.textContent = TEXT.weathers[s.weather] ?? '';
+    this.weatherNote.title = TEXT.weatherTitles[s.weather] ?? '';
+    this.weatherNote.className = `weather ${s.weather}`;
+    if (this.weather.value !== s.weather) this.weather.value = s.weather;
     s.sides.forEach((side, i) => {
       const parts = this.sides[i]!;
       if (parts.tag !== side.tag) {
@@ -267,7 +296,7 @@ export class Hud {
     this.reserve.classList.toggle('hidden', s.reserve === null);
     if (s.reserve) {
       this.reserveLabel.textContent = `${TEXT.reserve} +${s.reserve.count}`;
-      this.reserve.title = TEXT.reserveTitle(s.reserve.hours);
+      this.reserve.title = TEXT.reserveTitle(s.reserve.seconds);
     }
     if (this.kind.value !== s.kind) this.kind.value = s.kind;
     if (this.map.value !== s.map) this.map.value = s.map;
@@ -285,13 +314,16 @@ export class Hud {
     this.pauseButton.classList.toggle('on', s.paused);
     this.speedButtons.forEach((b, i) => b.classList.toggle('on', SPEEDS[i] === s.speed));
     this.autoBox.checked = s.auto;
-    const idle = s.auto || s.over !== null;
+    const idle = s.idle;
     for (const b of this.orders) b.disabled = idle;
-    this.reserve.disabled = idle || !s.reserve || s.reserve.hours > 0;
+    this.reserve.disabled = idle || s.pursuit || !s.reserve || s.reserve.seconds > 0;
+    this.callOff.classList.toggle('hidden', !s.pursuit);
     this.end.classList.toggle('hidden', s.over === null);
     if (s.over) {
       this.endHead.textContent = s.over.headline;
       this.endHead.className = s.over.won ? 'won' : 'lost';
+      this.pursueButton.classList.toggle('hidden', !s.over.pursue);
+      this.letGoButton.classList.toggle('hidden', !s.over.pursue);
       this.endLines.textContent = '';
       for (const line of s.over.lines) make('p', '', this.endLines, line);
     }

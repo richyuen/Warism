@@ -11,11 +11,11 @@
 import {
   Color, DataTexture, DataUtils, DoubleSide, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry,
   Quaternion, RedFormat, RGBAFormat, SphereGeometry, UnsignedByteType, Vector3, BufferAttribute, BufferGeometry, type Camera, type Material, type MeshStandardMaterial,
-  type Object3D, type Ray,
+  type Object3D, type Ray, type ShaderMaterial,
 } from 'three';
 import { clothOf, isMesh, type ModelName, type Models } from './assets';
 import { deckAt, groundAt, hash01, heightAt, kindAt, stream, type Land } from './land';
-import { ENV, flowerMaterial, grassMaterial, landMaterial, skyMaterial, waterMaterial } from './nature';
+import { ENV, flowerMaterial, grassMaterial, landMaterial, paintSky, skyMaterial, waterMaterial } from './nature';
 import type { Country } from './terrain';
 import { Terrain } from './rules';
 
@@ -148,6 +148,11 @@ export class LandView {
     this.group.add(this.sky);
     this.owned.push(this.sky.geometry, this.sky.material as Material);
     this.cloudsUp();
+  }
+
+  /** The sky's colours, by the weather. */
+  paintSky(sky: { zenith: string; mid: string; horizon: string; glow: string }): void {
+    paintSky(this.sky.material as ShaderMaterial, sky);
   }
 
   /** The height of what is under a place: the field's ground or the bridge's deck, the far land past the fine grid, the water where it lies over them. */

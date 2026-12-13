@@ -59,6 +59,8 @@ PALETTE = {
     "Eye": "#ffffff",
     "Helmet": "#5c6645",
     "HelmetBand": "#4a5338",
+    "Beret": "#b8352a",
+    "BeretBand": "#3a2a26",
     "Tread": "#424547",
     "Steel": "#6b7073",
     "SteelDark": "#4a4e52",
@@ -463,35 +465,45 @@ def ball(root_name, r, lift=0.0):
 def infantry(rng, grenadier=False):
     """
     A rifleman: the ball under a steel helmet tipped back, its rifle afloat at its right. A grenadier (the
-    game's anti-tank troops, drawn as the diorama's own): stick grenades in its helmet's band, and for a rifle a
-    long anti-tank one on a bipod.
+    game's anti-tank troops, drawn as the diorama's own) is told from it at a glance and from above: a red beret
+    for the helmet, a launcher's fat tube for the rifle, stick grenades at its side.
     """
     r = 0.3
     root, rig, base, head = ball("Grenadier" if grenadier else "Infantry", r)
 
     helmet = Part("Helmet")
-    helmet.sphere("Helmet", T(0, 0, 0.5 * r) @ S(0.86 * r, 0.86 * r, 0.6 * r), outline=OUTLINE * r * 0.85, segs=24, rings=12)
-    helmet.cyl("Helmet", T(0, 0, 0.5 * r) @ S(1.1 * r, 1.1 * r, 0.1 * r), outline=OUTLINE * r * 0.85, segs=24, bevel=0.035 * r, segments=1)
-    helmet.cyl("HelmetBand", T(0, 0, 0.6 * r) @ S(0.87 * r, 0.87 * r, 0.1 * r), segs=24)
     if grenadier:
-        for side in (1, -1):
-            m = T(side * 0.8 * r, 0.1 * r, 0.78 * r) @ R(side * 24, "Y") @ R(70, "X")
-            helmet.cyl("Wood", m @ S(0.05 * r, 0.05 * r, 0.62 * r), outline=0.03 * r, segs=6)
-            helmet.cyl("SteelDark", m @ T(0, 0, 0.36 * r) @ S(0.105 * r, 0.105 * r, 0.26 * r), outline=0.035 * r, segs=8)
+        # A beret pulled down to one side, its band, a badge at the front.
+        helmet.sphere("Beret", T(0.1 * r, 0.04 * r, 0.7 * r) @ R(-14, "Y") @ S(1.02 * r, 0.98 * r, 0.3 * r), outline=OUTLINE * r * 0.85, segs=24, rings=10)
+        helmet.cyl("BeretBand", T(0, 0, 0.56 * r) @ S(0.84 * r, 0.84 * r, 0.1 * r), outline=OUTLINE * r * 0.6, segs=24)
+        helmet.cyl("Brass", T(-0.3 * r, -0.74 * r, 0.62 * r) @ R(78, "X") @ S(0.13 * r, 0.13 * r, 0.04 * r), outline=0.02 * r, segs=10)
+        # Two stick grenades in its belt, at its left.
+        for k, lean in enumerate((16, -12)):
+            m = T((0.98 + 0.05 * k) * r, (-0.12 + 0.26 * k) * r, -0.2 * r) @ R(lean, "X") @ R(12, "Y")
+            helmet.cyl("Wood", m @ S(0.05 * r, 0.05 * r, 0.6 * r), outline=0.03 * r, segs=6)
+            helmet.cyl("SteelDark", m @ T(0, 0, 0.38 * r) @ S(0.11 * r, 0.11 * r, 0.26 * r), outline=0.035 * r, segs=8)
+    else:
+        helmet.sphere("Helmet", T(0, 0, 0.5 * r) @ S(0.86 * r, 0.86 * r, 0.6 * r), outline=OUTLINE * r * 0.85, segs=24, rings=12)
+        helmet.cyl("Helmet", T(0, 0, 0.5 * r) @ S(1.1 * r, 1.1 * r, 0.1 * r), outline=OUTLINE * r * 0.85, segs=24, bevel=0.035 * r, segments=1)
+        helmet.cyl("HelmetBand", T(0, 0, 0.6 * r) @ S(0.87 * r, 0.87 * r, 0.1 * r), segs=24)
     helmet_ob = helmet.build(head, rot=(-16, 0, 0))
 
     rifle = Part("Rifle")
     if grenadier:
-        # Half as long again, a brake at its mouth, a bipod under it.
-        rifle.cyl("SteelDark", T(0, -1.2 * r, 0.035 * r) @ R(90, "X") @ S(0.075 * r, 0.075 * r, 0.9 * r), outline=0.04 * r, segs=8)
-        rifle.box("Steel", T(0, -1.68 * r, 0.035 * r) @ S(0.2 * r, 0.14 * r, 0.14 * r), outline=0.035 * r, bevel=0.02 * r, segments=1)
-        for side in (1, -1):
-            rifle.cyl("SteelDark", T(side * 0.1 * r, -0.95 * r, -0.2 * r) @ R(side * 24, "Y") @ S(0.03 * r, 0.03 * r, 0.44 * r), segs=5)
-    rifle.box("Wood", T(0, 0.3 * r, -0.07 * r) @ R(-12, "X") @ S(0.15 * r, 0.75 * r, 0.24 * r), outline=0.045 * r, bevel=0.035 * r, segments=1)
-    rifle.box("Wood", T(0, -0.25 * r, 0.0) @ S(0.13 * r, 0.6 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r, segments=1)
-    rifle.cyl("SteelDark", T(0, -0.72 * r, 0.035 * r) @ R(90, "X") @ S(0.05 * r, 0.05 * r, 0.75 * r), outline=0.04 * r, segs=8)
-    rifle_ob = rifle.build(rig, at=(-1.2 * r, -0.15 * r, 0.7 * r))
-    empty("Muzzle", rifle_ob, at=(0, (-1.76 if grenadier else -1.1) * r, 0.035 * r))
+        # A launcher: a fat tube half as long again as a rifle, a shield at its mouth, a flare at its tail, a grip under it.
+        rifle.cyl("Helmet", T(0, -0.35 * r, 0.06 * r) @ R(90, "X") @ S(0.15 * r, 0.15 * r, 2.3 * r), outline=0.045 * r, segs=12)
+        rifle.cyl("SteelDark", T(0, -1.5 * r, 0.06 * r) @ R(90, "X") @ S(0.19 * r, 0.19 * r, 0.16 * r), outline=0.04 * r, segs=12)
+        rifle.cyl("SteelDark", T(0, 0.86 * r, 0.06 * r) @ R(-90, "X") @ S(0.24 * r, 0.24 * r, 0.3 * r), outline=0.04 * r, segs=12, top=0.55)
+        rifle.box("Steel", T(0, -0.95 * r, 0.3 * r) @ S(0.36 * r, 0.05 * r, 0.3 * r), outline=0.035 * r, bevel=0.02 * r, segments=1)
+        rifle.box("Wood", T(0, -0.3 * r, -0.2 * r) @ R(-14, "X") @ S(0.11 * r, 0.14 * r, 0.3 * r), outline=0.04 * r, bevel=0.03 * r, segments=1)
+        rifle_ob = rifle.build(rig, at=(-1.22 * r, -0.15 * r, 0.78 * r))
+        empty("Muzzle", rifle_ob, at=(0, -1.6 * r, 0.06 * r))
+    else:
+        rifle.box("Wood", T(0, 0.3 * r, -0.07 * r) @ R(-12, "X") @ S(0.15 * r, 0.75 * r, 0.24 * r), outline=0.045 * r, bevel=0.035 * r, segments=1)
+        rifle.box("Wood", T(0, -0.25 * r, 0.0) @ S(0.13 * r, 0.6 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r, segments=1)
+        rifle.cyl("SteelDark", T(0, -0.72 * r, 0.035 * r) @ R(90, "X") @ S(0.05 * r, 0.05 * r, 0.75 * r), outline=0.04 * r, segs=8)
+        rifle_ob = rifle.build(rig, at=(-1.2 * r, -0.15 * r, 0.7 * r))
+        empty("Muzzle", rifle_ob, at=(0, -1.1 * r, 0.035 * r))
 
     # Idle: it breathes.
     bake("Idle", 2.0, {

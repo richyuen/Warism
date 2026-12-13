@@ -100,12 +100,15 @@ export const ENV = {
   grassAt: { value: new Vector2(0, 0) },
   /** To the sun. */
   sun: { value: new Vector3(0, 1, 0) },
+  /** How white the country lies under snow, 0 to 1 (`weather.ts`). */
+  snow: { value: 0 },
 };
 
 const COMMON = /* glsl */ `
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec2 uWind;
+uniform float uSnowfall;
 varying vec3 vWorld;
 // The shadow of clouds on the land: two layers of the noise, drifting with the wind. 1 in the sun.
 float cloudShade( vec2 xz ) {
@@ -113,6 +116,14 @@ float cloudShade( vec2 xz ) {
 	float b = texture2D( uNoise, xz * 0.031 - uTime * uWind * 0.011 + 0.4 ).g;
 	return 1.0 - 0.34 * smoothstep( 0.5, 0.7, a * 0.72 + b * 0.28 );
 }
+`;
+
+/** Snow lies on what the country is made of: whiter in drifts, a little of its own colour left through it. */
+const SNOW = /* glsl */ `
+	if ( uSnowfall > 0.0 ) {
+		float drift = texture2D( uNoise, vWorld.xz * 0.09 ).b;
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.95, 0.99 ), uSnowfall * ( 0.48 + 0.32 * drift ) );
+	}
 `;
 
 const SEEN_PARS = /* glsl */ `
@@ -155,6 +166,8 @@ interface Patch {
   colour?: string;
   /** Opens before a ball behind it. */
   seen?: boolean;
+  /** No snow lies on it (water). */
+  dry?: boolean;
   /** Lit the same from both sides: a blade's back is no darker than its front. */
   bothLit?: boolean;
   uniforms?: Record<string, IUniform>;
@@ -170,7 +183,7 @@ function swap(source: string, chunk: string, put: string, key: string): string {
 /** Puts a patch into one of three's lit materials: the vertex in the world, the clouds' shadows, and the patch's own. */
 export function patch<M extends Material>(material: M, p: Patch): M {
   material.onBeforeCompile = (shader: Shader): void => {
-    Object.assign(shader.uniforms, { uNoise: ENV.noise, uTime: ENV.time, uWind: ENV.wind, uSeen: ENV.seen, uView: ENV.view, uAspect: ENV.aspect }, p.uniforms ?? {});
+    Object.assign(shader.uniforms, { uNoise: ENV.noise, uTime: ENV.time, uWind: ENV.wind, uSeen: ENV.seen, uView: ENV.view, uAspect: ENV.aspect, uSnowfall: ENV.snow }, p.uniforms ?? {});
     let vertex = swap(shader.vertexShader, 'common', `#include <common>\n${COMMON}\n${p.pars ?? ''}\n${p.vertexPars ?? ''}`, p.key);
     vertex = swap(
       vertex,
@@ -191,7 +204,7 @@ export function patch<M extends Material>(material: M, p: Patch): M {
     shader.vertexShader = swap(vertex, 'worldpos_vertex', 'vec4 worldPosition = wpos;', p.key);
     let fragment = swap(shader.fragmentShader, 'common', `#include <common>\n${COMMON}\n${p.pars ?? ''}\n${p.seen ? SEEN_PARS : ''}\n${p.fragmentPars ?? ''}`, p.key);
     fragment = swap(fragment, 'lights_fragment_end', '#include <lights_fragment_end>\n\treflectedLight.directDiffuse *= cloudShade( vWorld.xz );', p.key);
-    if (p.colour) fragment = swap(fragment, 'color_fragment', p.colour, p.key);
+    fragment = swap(fragment, 'color_fragment', `${p.colour ?? '#include <color_fragment>'}${p.dry ? '' : SNOW}`, p.key);
     if (p.seen) fragment = swap(fragment, 'clipping_planes_fragment', `#include <clipping_planes_fragment>\n${SEEN}`, p.key);
     if (p.bothLit) fragment = swap(fragment, 'normal_fragment_begin', 'float faceDirection = 1.0;\n\tvec3 normal = normalize( vNormal );\n\tvec3 nonPerturbedNormal = normal;', p.key);
     shader.fragmentShader = fragment;
@@ -487,6 +500,7 @@ const WATER_COLOUR = /* glsl */ `
 export function waterMaterial(): MeshLambertMaterial {
   const m = patch(new MeshLambertMaterial({ transparent: true, depthWrite: false }), {
     key: 'water',
+    dry: true,
     fragmentPars: WATER_PARS,
     colour: WATER_COLOUR,
     uniforms: {
@@ -507,6 +521,14 @@ export function waterMaterial(): MeshLambertMaterial {
 export const SKY = { zenith: '#3f86d6', mid: '#86bdea', horizon: '#dbe9f1', glow: '#fff3d6' } as const;
 
 /** The sky: a dome about the eye, bluer overhead, pale at the horizon, bright about the sun. */
+/** Sets a sky's colours (`weather.ts`'s looks). */
+export function paintSky(material: ShaderMaterial, sky: { zenith: string; mid: string; horizon: string; glow: string }): void {
+  material.uniforms['uZenith']!.value = linear(sky.zenith);
+  material.uniforms['uMid']!.value = linear(sky.mid);
+  material.uniforms['uHorizon']!.value = linear(sky.horizon);
+  material.uniforms['uGlow']!.value = linear(sky.glow);
+}
+
 export function skyMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     side: BackSide,

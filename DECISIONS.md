@@ -5,6 +5,77 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1270 · 2026-12-13 · accepted (the user's list) · The diorama: a clock in real time, weather, a pursuit, a stand to the end, a line drawn, auto-battle first
+
+- **Context.** After ADR-1269 the user: "Let's change the clock so it's real time (when linked to the game it should
+  start on the day and hour). Let's add weather effects (fog/rain/heat/snow) that will debuff some of the troops.
+  Let's add an option to victory like in Total War where you can try to run down the retreating army before they
+  leave the map (only for player side). Let's make auto-battle default. If defending a town, the defender should be
+  forced to fight to the death/lose the town"; "is it possible to make grenadiers look different than infantry? When
+  troops are selected, right-drag should show final formation and adjust that instead of panning camera".
+- **Decision.** All in the diorama's own files.
+  - *The clock* shows a day and a time of day to the second and runs in real time: at 1× a second of the page is a
+    second of the battle's day (2× and 4× run it faster). It begins on the day and hour the address names
+    (`?date=1940-05-10&hour=6`, what the game would hand it: ADR-1268's link), else on a day of 1938 to 1945 and an
+    hour of the daylight by the seed. The rules still count SPEC §5.2's hours (`battle.ts` is untouched by it): one
+    is `1 / HOURS_PER_SECOND` (two thirds of a second) on the clock, one constant in `main.ts`, and every time the
+    page tells (the end's, the reserve's) is the clock's. A battle of two hundred of the rules' hours is some two
+    minutes of an afternoon. The light does not follow the hour yet.
+  - *Weather* (the diorama's own: the game has a stream for it and no rule): clear, fog, rain, heat, snow, on
+    `Battle.weather` (`rules.ts`, `WEATHER`), named in the address (`?weather=`) or on the bar, else by the seed among
+    what the day's season brings. Clear changes nothing. Fog: no weapon reaches past 3 (the guns, 6.5, all but
+    blind; rifles lose nothing). Rain: mud, a march at 0.9 on foot, 0.6 for guns, 0.7 on tracks, and shells 15% less.
+    Heat: men on foot march at 0.8 and fire 10% less. Snow: a march at 0.75 on foot, 0.6 for guns, 0.85 on tracks,
+    and no reach past 4.5. The height adds no reach past what is seen, and the AI weighs places by the reach the
+    weather leaves (`reachOf`), its guns keeping no farther off than they can see. Seen (`weather.ts`): each kind's
+    light, sky and haze; rain as one draw of streaks and snow as one of flakes about the place looked at, fewer at
+    less detail; under snow the country lies white.
+  - *A town held is fought to the end.* Its holder no longer breaks with its org: the battle ends when the attacker
+    breaks, when the holder has no ball left, or when the town is lost (the attacker alone within 3 of it for 6
+    hours), which now ends the battle at once (`reason: 'town'`) and sends what is left of the holder off the field.
+    This replaces ADR-1269's town that changed hands and could be retaken (the supply cut, the org lost by the hour:
+    `CUT_SUPPLY`, `TOWN_ORG` are gone). A holder's org still falls with its losses and its fire with it. One end
+    more, for a fight neither can finish (rifles that will not close with the tanks left in a town): an AI's attack
+    in which no one has fired for 120 hours (80 seconds of the clock) is given up, and the holder has won. A
+    player's attack is the player's to end.
+  - *A battle between the AIs always ends.* Fog showed what the guns had hidden: two sides worn down to rifles on
+    either bank of a river, out of each other's reach, neither breaking. An AI side that holds no town closes on
+    the enemy's middle again when no one has fired for 24 hours (`LULL`); and a battle between AIs not over by hour
+    900 (ten minutes of the clock) is ended: an AI's attack on a town is given up, and of two AIs met the one with
+    the smaller share of its men left falls back. Neither touches a side the player commands.
+  - *A pursuit* (`pursue`, `endPursuit`): when the player's side has won and the beaten still have balls on the field,
+    the end's card offers "Run them down". The battle then goes on for the winner alone: its balls take orders
+    again, fire on the move with no halt to make ready, march at 1.5 times their pace, and their fire at those who
+    run tells 2.5 times; the beaten only run (1.7 times their pace: it is the tanks that catch men on foot). It ends
+    when none of the beaten is left on the field or the player calls it off, and the card says what it cost them.
+    A battle the player has won stands still from two hours after its end until the player chooses ("Run them
+    down" or "Let them go"): at 4× the beaten would be off the field before the card was read.
+    The enemy's AI makes none: a beaten player is let go. Under auto-battle the AI runs them down for the player
+    once the player chooses it. Without one, nothing is changed: no shot after the end.
+  - *A line drawn.* With balls picked, a drag of the right button draws the line they are to form, from its left end
+    to its right (so they face away from the hand that draws left to right), a ring shown where each would stand as
+    it is drawn; let go, they march there (a move-attack; Ctrl: a march). As wide as drawn: more ranks where it is
+    short, files opened up to 2.5 times their gap where it is long; guns behind. Esc lets go of it. A right click is
+    still the order of ADR-1269; with nothing picked the right drag still slides the view (as W A S D and the small
+    map do). `lineSlots` is the one sum for what is shown and what is ordered.
+  - *Auto-battle first.* The page opens with the AI giving the player's orders (`?auto=0`, or the box, for the
+    player's own hand); the bar says so.
+  - *The grenadier* is told from a rifleman at the camera's resting distance: a red beret for the steel helmet, a
+    launcher's fat tube for the rifle, stick grenades at its belt (`grenadier.glb`, rebuilt). The game's unit is
+    still `anti_tank` ("Anti-tank guns": towed guns in its words, one element to an infantry division's 24 of rifles).
+  - *What comes for a town*, sized again for a holder that does not break: 34 over the river (17 infantry, 3
+    grenadiers, 8 tanks, 6 guns; it was 31), 25 over the ridge (13, 3, 6, 3; it was 22), against 16 and their
+    reserve of 5.
+- **Consequences.** `dioramaBattle.test.ts`: the test of a town that fell and could be retaken is now of a town whose
+  loss ends the battle (the rule it tested is gone); new: a holder that stands at no org, weather's reach, pace and
+  fire, a battle to an end in each weather, a pursuit and its absence, a line drawn; 32 in all. Between the AIs
+  (`tools/diorama/stats.ts`, 12 battles a kind, clear): meeting 6 to 6 on the river and on the ridge; a town held, its
+  holder 5 and the attacker 7 on the river, 6 and 6 on the ridge, the town itself lost in 6 and 5 of the 12 (once in
+  96 before); none unended. With the old groups the holder that could not break won 20 of 24 and 22 of 24; with 37
+  and 27 it lost 8 of 11 and 12 of 12: a gun more or less still swings it. In weather (6 a kind): none unended; fog
+  and snow favour a holder behind a river (6 to 0 and 5 to 1), where the attacker's guns cannot see to shell it. A
+  frame on the Intel UHD at 1280 by 800: 20.8 ms in clear weather, in rain and in snow.
+
 ## ADR-1269 · 2026-12-13 · accepted (the user's list) · The diorama's battle: grenadiers, height, a town held, the player's hand, God Mode
 
 - **Context.** With the field of ADR-1268 the user's list stood: "Infantry probably shouldn't try to fight tanks
