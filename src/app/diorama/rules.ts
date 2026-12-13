@@ -1,7 +1,7 @@
 /**
  * The diorama's rules (ADR-1265, ADR-1266): the game's own figures, read from its data (`data/units/land.json`,
  * `data/terrain.json`, `data/combat.json`), and the few of the diorama's own that put a battle of SPEC §5.2 on
- * a field of open country twenty across and fourteen deep (`land.ts`), where a rifle reaches two and a ball is
+ * a field of open country sixty across and forty deep (`land.ts`), where a rifle reaches two and a ball is
  * some two thirds across. `src/app` may not import the sim (SPEC §2.1), so the sim's constants are restated
  * here by name.
  */
@@ -39,7 +39,7 @@ export const VOLLEY_HOURS = 3;
 export const RANGE_MIN = 2;
 export const RANGE_MAX = 6.5;
 /** The field's units an hour on plain ground at 4 km/h; faster units by the square root of their speed (a tank twice a rifleman). */
-export const SPEED_AT_4_KMH = 0.4;
+export const SPEED_AT_4_KMH = 0.6;
 /** Hours an element takes to make ready after a march before it fires: a gun longer. */
 export const READY_HOURS = 0.75;
 export const READY_HOURS_GUN = 2;

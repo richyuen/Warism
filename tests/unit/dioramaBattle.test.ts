@@ -173,7 +173,7 @@ describe('the diorama: a battle', () => {
     expect(b.over).not.toBeNull();
     const loser = b.over!.winner === 0 ? 1 : 0;
     const left = living(b, loser).length;
-    for (let h = 0; h < 80 && living(b, loser).length > 0; h++) stepBattle(b, 1);
+    for (let h = 0; h < 300 && living(b, loser).length > 0; h++) stepBattle(b, 1);
     expect(left).toBeGreaterThan(0);
     expect(living(b, loser).length).toBe(0);
     expect(b.elements.filter((e) => e.side === loser && e.fled).length).toBe(left);
@@ -212,26 +212,27 @@ describe("the diorama: the player's orders", () => {
     const land = landOf('meadow');
     const b = newBattle(land, TAGS, BATTLE_GROUP, 5);
     const rifle = living(b, 0).find((e) => e.rule.model === 'infantry')!;
-    // Deep water south of the bridge: no one stands there.
+    // Deep water between a ford and a bridge: no one stands there.
     let wet = { x: 0, y: 0 };
-    for (let y = 1.5; y <= 3.5 && wet.y === 0; y += land.cell) for (let x = -2; x <= 2; x += land.cell) if (kindAt(land, x, y) === Terrain.water) wet = { x, y };
+    for (let y = 3.5; y <= 5.5 && wet.y === 0; y += land.cell) for (let x = -10; x <= 10; x += land.cell) if (kindAt(land, x, y) === Terrain.water) wet = { x, y };
     expect(kindAt(land, wet.x, wet.y)).toBe(Terrain.water);
     expect(orderMove(b, [rifle.id], wet.x, wet.y)).toBe(1);
     expect(rifle.goal).not.toBeNull();
     expect(canStand(land, rifle.rule, rifle.goal!.x, rifle.goal!.y)).toBe(true);
     // Over the river: the way is by the bridge (or a ford), never through deep water.
-    expect(orderMove(b, [rifle.id], 4.5, -3)).toBe(1);
+    expect(orderMove(b, [rifle.id], wet.x + 7, wet.y)).toBe(1);
     let crossed = false;
-    for (let h = 0; h < 80 && isMoving(rifle); h++) {
+    // A field sixty across: the march is long.
+    for (let h = 0; h < 400 && isMoving(rifle); h++) {
       for (let k = 0; k < 20; k++) {
         stepBattle(b, 0.05);
         expect(kindAt(land, rifle.x, rifle.y)).not.toBe(Terrain.water);
-        if (rifle.x > 0) crossed = true;
+        if (rifle.x > wet.x + 2) crossed = true;
       }
     }
     expect(crossed).toBe(true);
     expect(isMoving(rifle)).toBe(false);
-    expect(rifle.x).toBeGreaterThan(2);
+    expect(rifle.x).toBeGreaterThan(wet.x + 4);
   });
 
   it('an attack goes to where it bears and fires at the enemy named; a halt stops a march', () => {
@@ -242,7 +243,8 @@ describe("the diorama: the player's orders", () => {
     orderAttack(b, mine, foe.id);
     let at = 0;
     let other = 0;
-    fight(b, 90, [], (events) => {
+    // The enemy's line is forty-four away.
+    fight(b, 260, [], (events) => {
       for (const ev of events) {
         if (ev.type !== 'fire' || !mine.includes(ev.shooter)) continue;
         if (ev.target === foe.id) at++;

@@ -387,3 +387,14 @@ lint, the diorama's tests and the build (`gate.test.ts` holds it). The first com
 entry and the gate's rule, so it is not the diorama's alone: proved by hand with the user's leave (typecheck, lint,
 `dioramaBattle`, `gate`, `specRefs` and the disk tests, the pin of seed 99, the build); the whole unit stage is red
 here at HEAD in three files (BLOCKERS). Next: the ground generated in the page at 60 by 40, then the list above.
+
+## 2026-12-12 · The diorama's ground is made in the page (ADR-1268)
+
+`terrain.ts` makes a field of 60 by 40 and the land about it from a kind of country and a seed; Blender makes only
+what stands on it (`house-*`, `church`, `mill`, `bridge`, `rock`, `stook`), and `land-*.glb` and `land-*.json` are gone.
+The camera's home is behind the player's line. The AI has an approach march (`ai.ts`), enemies' footprints part in
+full, a march is half as fast again. `dioramaBattle.test.ts` 14 passed (the river test finds its water; waits are
+longer for the longer field). AI against AI, 30 battles on each of four fields: 14-16, 17-13, 14-16, 15-15, some 160 to
+235 hours each. A frame on the Intel UHD at 1280 by 800: 20.8 ms in the firefight, 20.7 ms over the whole field.
+Not yet: `shots.ts`'s scenes are still aimed for the old field (01 and 02 looked at); a roaming camera's keys; more
+balls a side; the rest of the list above.

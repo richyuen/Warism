@@ -27,7 +27,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
     files (BLOCKERS). With the user's leave it was proved by hand: typecheck, lint, the diorama's tests, `gate.test.ts`,
     `specRefs.test.ts` and the tests that read the disk, the pin of seed 99, the build.
   - *The ground is generated in the page* from a seed and a kind of country, at the scale asked for; Blender keeps
-    the props (balls, trees, houses, a bridge). Not done yet: the two maps of ADR-1266 are still baked.
+    the props (balls, trees, houses, a church, a mill, a bridge, a rock). Done the same day (`terrain.ts`): a field
+    sixty across and forty deep; `meadow` (a river with two bridges and three fords, a village at a bridge on each
+    side) and `ridge` (a long ridge with two passes); hills, woods, marsh, ponds, fields and farms by the seed; half
+    of it worked out and the other half that half turned about, so a field is fair to the bit. The baked maps of
+    ADR-1266 and their figures are gone. The AI marches its side toward the enemy by the whole way (a bridge, a
+    pass) until one is within 9, and then thinks as before; a march goes half as fast again (0.6 a battle hour at
+    4 km/h). Of 30 battles between the two AIs on each of four fields: 14-16, 17-13, 14-16, 15-15.
   - *The door from the game, when it comes* (the user's design): the game pauses; the battle of the formation picked
     is handed over (its formations, strengths, supply, ground, who defends) and fought with the kinds of unit the
     diorama has; a ball stands for several elements; the result alone goes back, as one command (losses by formation,

@@ -13,6 +13,13 @@ import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense } from '
 const LOOK_HOURS = 10;
 /** A place must be this much better than where it is bound for an element to change its mind. */
 const BETTER = 0.4;
+/**
+ * An element with no enemy within this of it is on the approach: it marches with its side toward the enemy's middle,
+ * by the whole way there (a bridge, a pass), so far at a time, and thinks of it again so often (hours).
+ */
+const APPROACH = 9;
+const STRIDE = 14;
+const RETHINK = 6;
 /** Guns keep this far from the nearest enemy. */
 const GUN_CLEAR = 3.2;
 /** No two of a side are sent within this of one place. */
@@ -67,8 +74,23 @@ export function thinkSide(b: Battle, side: SideId): void {
   // Where the others are bound: no two to one place.
   const bound = new Map<number, Point>();
   for (const e of mine) bound.set(e.id, boundFor(e));
+  const foes: Point = { x: enemies.reduce((s, f) => s + f.e.x, 0) / enemies.length, y: enemies.reduce((s, f) => s + f.e.y, 0) / enemies.length };
+  const gap = Math.hypot(foes.x - centre.x, foes.y - centre.y);
+  const rank = new Map<number, number>();
+  for (const e of b.elements) if (e.side === side) rank.set(e.id, rank.size);
   const shut = new Uint8Array(nav.cols * nav.rows);
   for (const e of mine) {
+    // Far from any enemy: on with its side, each keeping its place in it.
+    if (!enemies.some((f) => Math.hypot(f.e.x - e.x, f.e.y - e.y) <= APPROACH)) {
+      // By its place in its side, so that the two sides think alike.
+      if (isMoving(e) && (Math.floor(b.hour + 1e-9) + rank.get(e.id)!) % RETHINK !== 0) continue;
+      const stride = Math.min(STRIDE, Math.max(0, gap - APPROACH * 0.5));
+      const gx = e.x + ((foes.x - centre.x) / Math.max(gap, 1e-6)) * stride;
+      const gy = e.y + ((foes.y - centre.y) / Math.max(gap, 1e-6)) * stride;
+      // Its place ahead, or where the enemy is if no one can stand there.
+      if (sendTo(b, e, gx, gy) || sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
+      continue;
+    }
     const now = bound.get(e.id)!;
     const others: Point[] = [];
     for (const [id, p] of bound) if (id !== e.id) others.push(p);

@@ -1,28 +1,20 @@
 /**
- * The diorama's maps (ADR-1266): the account of each piece of country that `tools/diorama/build_assets.py` writes
- * beside its model (`models/land-*.json`), read once. Pure: no page, no model.
+ * The diorama's maps (ADR-1268): a kind of country and a seed make one (`terrain.ts`). Pure: no page, no model.
  */
-import { decodeLand, type Land, type LandFile } from './land';
-import meadow from './models/land-meadow.json' with { type: 'json' };
-import ridge from './models/land-ridge.json' with { type: 'json' };
+import type { Land } from './land';
+import { makeCountry, MAP_KINDS, type Country, type MapKind } from './terrain';
 
-const FILES: Readonly<Record<string, LandFile>> = { meadow: meadow as unknown as LandFile, ridge: ridge as unknown as LandFile };
+export const MAP_NAMES: readonly string[] = MAP_KINDS;
+export const isMap = (name: string): name is MapKind => (MAP_KINDS as readonly string[]).includes(name);
 
-export const MAP_NAMES: readonly string[] = Object.keys(FILES);
-export const isMap = (name: string): boolean => FILES[name] !== undefined;
-
-const made = new Map<string, Land>();
-
-/** The land of a map, by its name. */
-export function landOf(name: string): Land {
-  const had = made.get(name);
-  if (had) return had;
-  const file = FILES[name];
-  if (!file) throw new Error(`no map ${name}`);
-  const land = decodeLand(file);
-  made.set(name, land);
-  return land;
+/** The country of a kind (and a seed: with none, the kind's first). */
+export function countryOf(name: string, seed = 1): Country {
+  if (!isMap(name)) throw new Error(`no map ${name}`);
+  return makeCountry(name, seed);
 }
 
-/** The map a seed's battle is fought on: each in turn. */
+/** The land of a kind of country. */
+export const landOf = (name: string, seed = 1): Land => countryOf(name, seed).land;
+
+/** The kind of country a seed's battle is fought on: each in turn. */
 export const mapOfSeed = (seed: number): string => MAP_NAMES[Math.abs(Math.trunc(seed)) % MAP_NAMES.length]!;

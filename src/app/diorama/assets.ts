@@ -14,7 +14,7 @@ import flagsJson from '../../../data/scenarios/1938/flags.json' with { type: 'js
 import nationsJson from '../../../data/scenarios/1938/nations.json' with { type: 'json' };
 import { rasterizeFlag, type FlagPresets, type FlagSpec } from '../../shared/flags';
 import manifestJson from './models/manifest.json' with { type: 'json' };
-import { landMaterial, sceneryMaterial, treeMaterial } from './nature';
+import { sceneryMaterial, treeMaterial } from './nature';
 
 // One literal URL a file: the bundler takes each for an asset of the page.
 const URLS = {
@@ -29,14 +29,20 @@ const URLS = {
   flower: new URL('./models/flower.glb', import.meta.url).href,
   flagpole: new URL('./models/flagpole.glb', import.meta.url).href,
   cloud: new URL('./models/cloud.glb', import.meta.url).href,
-  'land-meadow': new URL('./models/land-meadow.glb', import.meta.url).href,
-  'land-ridge': new URL('./models/land-ridge.glb', import.meta.url).href,
+  'house-red': new URL('./models/house-red.glb', import.meta.url).href,
+  'house-dark': new URL('./models/house-dark.glb', import.meta.url).href,
+  'house-thatch': new URL('./models/house-thatch.glb', import.meta.url).href,
+  church: new URL('./models/church.glb', import.meta.url).href,
+  mill: new URL('./models/mill.glb', import.meta.url).href,
+  bridge: new URL('./models/bridge.glb', import.meta.url).href,
+  rock: new URL('./models/rock.glb', import.meta.url).href,
+  stook: new URL('./models/stook.glb', import.meta.url).href,
 } as const;
 export type ModelName = keyof typeof URLS;
 
 /** What `manifest.json` tells of a piece. */
 export interface ModelInfo {
-  kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'land';
+  kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery';
   /** Seconds a clip, by name. */
   clips: Readonly<Record<string, number>>;
   /** A ball: its radius, the height of its middle and of its top, the band of its height the flag is laid over, the most its face tips up (degrees). */
@@ -60,10 +66,7 @@ export interface Model {
 
 export type Models = Readonly<Record<ModelName, Model>>;
 
-const MANIFEST = manifestJson as unknown as { fps: number; field: [number, number]; maps: string[]; models: Record<string, ModelInfo> };
-
-/** The field: across and deep. */
-export const FIELD: readonly [number, number] = MANIFEST.field;
+const MANIFEST = manifestJson as unknown as { fps: number; models: Record<string, ModelInfo> };
 
 /**
  * The toon ramp: what of the sun a face takes by how it is turned to it. Sixteen steps from turned away (left)
@@ -112,8 +115,7 @@ function country(kind: ModelInfo['kind'], src: MeshStandardMaterial, shaded: boo
   if (had) return had;
   let m: Material;
   if (kind === 'tree') m = treeMaterial(src.color, shaded, src.name);
-  else if (src.name === 'Land') m = landMaterial();
-  else if (kind === 'land') m = sceneryMaterial(src.color, src.name);
+  else if (kind === 'scenery') m = sceneryMaterial(src.color, src.name);
   else m = new MeshLambertMaterial({ color: src.color, vertexColors: shaded });
   m.name = src.name;
   made.set(key, m);
@@ -133,16 +135,11 @@ function dress(name: ModelName, scene: Group, info: ModelInfo): void {
       o.receiveShadow = !line && src.name !== 'Eye';
       return;
     }
-    if (src.name === 'Land') {
-      // The land's vertex colours are weights, not a colour: under a name of their own, out of three's way.
-      o.geometry.setAttribute('paint', o.geometry.getAttribute('color'));
-      o.geometry.deleteAttribute('color');
-    }
     // A tuft of grass and a flower keep the GLB's own: the land gives each ring of them its material (`landView.ts`).
     if (info.kind === 'tuft') return;
     o.material = country(info.kind, src, o.geometry.hasAttribute('color'));
     // The ground takes shadows and casts none (a hill's own would crawl on it); grass and a cloud cast none.
-    o.castShadow = src.name !== 'Land' && name !== 'cloud';
+    o.castShadow = name !== 'cloud';
     o.receiveShadow = name !== 'cloud';
   });
 }

@@ -884,314 +884,15 @@ def cloud(rng):
 
 
 # ---------------------------------------------------------------------------------------------------
-# The land: one piece of country a map, with no tile to it
+# What stands on the land (ADR-1268): the page makes the ground itself (`src/app/diorama/terrain.ts`) and
+# sets these on it, each on ground it has levelled for it. Their sizes here are the page's too (`terrain.ts`).
 # ---------------------------------------------------------------------------------------------------
-#
-# A map is a height at every point (the page's x east and z south, the field's middle at 0, 0, the water
-# at height 0), what is painted on the ground there, and what stands on it. It is written twice from the
-# same figures: `land-<name>.glb`, which the page draws, and `land-<name>.json`, by which the battle is
-# fought on it (`src/app/diorama/land.ts`): the heights and the ground's kinds on the grid of the field,
-# the bridge, the trees, what stands in the way, where each side forms up.
-#
-# A map is the same turned half about its middle, to the last lump of its ground and the last tree: what
-# one side has of hill, wood, ford and town, the other has. One bank's village has the church and the
-# other's the mill, in a walled yard of the church's ground: the ground no one can stand on is the same
-# too (a church's nave gave one side three places under cover that the other had not, and that side won
-# eighteen battles of twenty).
 
-# The field: across and deep. The grid's cell; how far past the field the grid runs fine, and the land runs.
-FIELD = (20.0, 14.0)
-CELL = 0.25
-MARGIN = 4.0
-FAR = 112.0
-STEP_GROWS = 1.22
-STEP_MAX = 6.0
-HEIGHT_STEP = 0.0005
-# The bridge: half its deck's width as it is walked and as it is built, the height of its ends, its rise.
-BRIDGE_WALK = 0.6
+# The bridge: half its length, half its deck's width as it is built, the height of its ends, its rise.
+BRIDGE_HALF = 2.0
 BRIDGE_WIDE = 0.92
 BRIDGE_ENDS = 0.3
 BRIDGE_HUMP = 0.3
-# Under this much water a ball wades; under more it cannot go.
-WADE = 0.14
-# The ground's kinds, in the page's code order (`rules.ts`, TERRAIN_IDS).
-KINDS = ("plains", "grassland", "forest", "hills", "mountains", "marsh", "urban", "water", "crossing", "solid")
-K = {name: i for i, name in enumerate(KINDS)}
-TREES = ("oak", "pine", "birch", "bush")
-
-MAPS = {
-    # A river through water meadows, a stone bridge and a village on both banks, a ford above and below.
-    "meadow": {
-        "seed": 11,
-        "river": True,
-        "fords": (4.75,),
-        "hills": ((-6.3, 3.5, 3.1, 1.15),),
-        "woods": ((-5.6, -4.8, 2.4), (-8.9, 5.6, 1.8), (-3.1, 6.0, 1.4)),
-        "marsh": ((-2.45, 3.35, 1.25),),
-        "ponds": (),
-        "crops": ((-7.9, -1.8, 1.45, 1.0, 8.0),),
-        "houses": ((-3.45, -1.5, 14.0, "Roof", "Wall"), (-4.35, 1.35, -76.0, "RoofDark", "WallWarm"), (-3.0, 1.85, 22.0, "Thatch", "Wall")),
-        "church": (-5.1, -2.2, 8.0),
-        "millTurn": 24.0,
-        "rocks": ((-6.2, 3.1, 0.3), (-7.1, 4.2, 0.22), (-5.4, 4.4, 0.26), (-1.9, -3.5, 0.24), (-9.1, -4.0, 0.3), (-4.2, 3.7, 0.2)),
-        "deploy": (-6.9, 0.0),
-        "town": (-2.75, -0.62),
-    },
-    # A ridge across the middle with a saddle in it and a hamlet in the saddle, a pond on each side.
-    "ridge": {
-        "seed": 23,
-        "river": False,
-        "fords": (),
-        "hills": ((-0.7, -4.3, 2.9, 1.35), (-1.9, -0.2, 2.0, 0.42), (-7.4, 4.6, 2.6, 0.8)),
-        "woods": ((-3.9, -5.0, 2.0), (-4.6, 3.1, 2.1), (-9.0, -1.8, 1.5)),
-        "marsh": ((-5.9, -1.9, 0.9),),
-        "ponds": ((-6.9, -3.4, 1.25),),
-        "crops": ((-7.6, 1.4, 1.3, 1.0, -12.0),),
-        "houses": ((-1.5, -0.9, 20.0, "Roof", "Wall"), (-1.75, 1.0, -70.0, "Thatch", "WallWarm"), (-0.4, 1.6, 8.0, "RoofDark", "Wall")),
-        "church": (-2.9, -1.4, -10.0),
-        "millTurn": 20.0,
-        "rocks": ((-0.9, -4.6, 0.32), (0.1, -3.7, 0.24), (-1.6, -5.4, 0.26), (-7.2, 4.9, 0.28), (-3.0, 2.0, 0.2), (-8.4, -5.2, 0.3)),
-        "deploy": (-6.9, 0.0),
-        "town": (-0.75, -0.2),
-    },
-}
-
-
-def smoothstep(a, b, x):
-    t = np.clip((x - a) / (b - a), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
-
-
-class Noise:
-    """Gradient noise in two dimensions (Perlin's, with a table of its own): the same for the same seed, on any machine."""
-
-    def __init__(self, seed):
-        rng = np.random.RandomState(seed)
-        perm = rng.permutation(256).astype(np.int64)
-        self.perm = np.concatenate([perm, perm])
-        angle = rng.uniform(0.0, 2.0 * np.pi, 256)
-        self.gx = np.cos(angle)
-        self.gy = np.sin(angle)
-
-    def at(self, x, y):
-        x = np.asarray(x, dtype=np.float64)
-        y = np.asarray(y, dtype=np.float64)
-        xi = np.floor(x).astype(np.int64)
-        yi = np.floor(y).astype(np.int64)
-        xf = x - xi
-        yf = y - yi
-        u = xf * xf * xf * (xf * (xf * 6 - 15) + 10)
-        v = yf * yf * yf * (yf * (yf * 6 - 15) + 10)
-
-        def corner(ix, iy, dx, dy):
-            h = self.perm[self.perm[ix & 255] + (iy & 255)]
-            return self.gx[h] * dx + self.gy[h] * dy
-
-        a = corner(xi, yi, xf, yf)
-        b = corner(xi + 1, yi, xf - 1, yf)
-        c = corner(xi, yi + 1, xf, yf - 1)
-        d = corner(xi + 1, yi + 1, xf - 1, yf - 1)
-        return ((a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v) * 1.5
-
-    def fbm(self, x, y, octaves=4, gain=0.5):
-        total = 0.0
-        amp = 1.0
-        norm = 0.0
-        f = 1.0
-        for o in range(octaves):
-            total = total + amp * self.at(x * f + o * 17.3, y * f + o * 31.7)
-            norm += amp
-            amp *= gain
-            f *= 2.0
-        return total / norm
-
-    def even(self, x, y, f, octaves=1, ox=0.0, oy=0.0):
-        """
-        Noise over the land at the scale `f` (`octaves` of it, from the offset `ox`, `oy`), the same at a place
-        and at that place turned half about the middle: of two readings, as rough as one.
-        """
-        def raw(u, v):
-            return self.fbm(u, v, octaves) if octaves > 1 else self.at(u, v)
-
-        return (raw(x * f + ox, y * f + oy) + raw(-x * f + ox, -y * f + oy)) * 0.7071
-
-
-def about(rows):
-    """Each feature and its like turned half about the middle (one at the middle is its own)."""
-    out = []
-    for r in rows:
-        out.append(tuple(r))
-        if abs(r[0]) + abs(r[1]) > 1e-6:
-            out.append((-r[0], -r[1]) + tuple(r[2:]))
-    return out
-
-
-class Country:
-    """A map's ground as figures of a place: its height, what is painted on it, its kind."""
-
-    def __init__(self, name):
-        spec = MAPS[name]
-        self.name = name
-        self.spec = spec
-        self.n = [Noise(spec["seed"] * 101 + k) for k in range(9)]
-        self.river = spec["river"]
-        self.fords = sorted(list(spec["fords"]) + [-z for z in spec["fords"]])
-        self.hills = about(spec["hills"])
-        self.woods = about(spec["woods"])
-        self.marsh = about(spec["marsh"])
-        self.ponds = about(spec["ponds"])
-        self.crops = about(spec["crops"])
-        # A house turned about faces the other way.
-        self.houses = [h for x, z, turn, roof, wall in spec["houses"] for h in ((x, z, turn, roof, wall), (-x, -z, turn + 180.0, roof, wall))]
-        self.church = spec["church"]
-        # The mill's yard is the church's ground turned half about: what one side cannot stand on, nor can the
-        # other. The mill is at the yard's end.
-        cx, cz, ct = spec["church"]
-        self.yard = (-cx, -cz, ct + 180.0)
-        a = math.radians(ct + 180.0)
-        self.mill = (round(-cx + MILL_OFF * math.cos(a), 3), round(-cz - MILL_OFF * math.sin(a), 3), spec["millTurn"])
-        self.rocks = about(spec["rocks"])
-        # Half the bridge's length: over the water and a little of each bank.
-        self.bridge_half = float(self.river_half(np.array(0.0))) + 0.85 if self.river else 0.0
-
-    # The river: from the north to the south through the middle, under the bridge square on.
-    def river_x(self, z):
-        s = np.sin(0.4 * z)
-        return 1.6 * s ** 3 + 0.25 * np.sin(1.3 * z) * z * z / (z * z + 4.0) + 7.0 * np.sin(0.045 * z) * smoothstep(9.0, 30.0, np.abs(z))
-
-    def ford(self, z):
-        f = np.zeros_like(np.asarray(z, dtype=np.float64))
-        for zf in self.fords:
-            f = f + np.exp(-(((z - zf) / 1.5) ** 2))
-        return np.clip(f, 0.0, 1.0)
-
-    def river_half(self, z):
-        return (1.05 + 0.18 * np.cos(0.9 * z)) * (1.0 + 0.5 * self.ford(z)) + 8.0 * smoothstep(16.0, 44.0, np.abs(z))
-
-    def road_z(self, x):
-        return 0.9 * np.sin(0.35 * x) * smoothstep(self.bridge_half, self.bridge_half + 3.5, np.abs(x))
-
-    def figures(self, x, z):
-        """The ground at the places (x, z), arrays of one shape: its height and what is painted on it."""
-        n = self.n
-        x = np.asarray(x, dtype=np.float64)
-        z = np.asarray(z, dtype=np.float64)
-        h = 0.36 + 0.2 * n[0].even(x, z, 0.09, 4) + 0.07 * n[1].even(x, z, 0.22, 3) + 0.02 * n[1].even(x, z, 0.6, 2, 9.0)
-        for hx, hz, r, hh in self.hills:
-            d2 = ((x - hx) ** 2 + (z - hz) ** 2) / (r * r)
-            h = h + hh * np.exp(-1.3 * d2) * (0.92 + 0.22 * n[2].even(x, z, 0.3, 3, abs(hx), abs(hz)))
-        # Past the field the land rises: hills about it, mountains far off.
-        out = np.maximum(np.maximum(np.abs(x) - (FIELD[0] / 2 + MARGIN), np.abs(z) - (FIELD[1] / 2 + MARGIN)), 0.0)
-        rise = smoothstep(0.0, 24.0, out)
-        peak = smoothstep(16.0, 78.0, out)
-        h = h + rise * (0.5 + 1.0 * (0.5 + 0.5 * n[3].even(x, z, 0.06, 3)))
-        ridge = (1.0 - np.abs(n[4].even(x, z, 0.017, 4))) ** 2
-        h = h + peak * (2.0 + 14.0 * ridge)
-        upland = h
-
-        # Water: the river and the ponds. `s` is 1 at the water's edge, less in it; `beyond`, the way past the edge.
-        s = np.full(x.shape, 99.0)
-        depth = np.full(x.shape, 0.5)
-        half = np.full(x.shape, 1.0)
-        ford = np.zeros(x.shape)
-        if self.river:
-            slope = (self.river_x(z + 0.05) - self.river_x(z - 0.05)) / 0.1
-            dr = np.abs(x - self.river_x(z)) / np.sqrt(1.0 + slope * slope)
-            half = self.river_half(z)
-            ford = self.ford(z)
-            s = dr / half
-            depth = 0.5 * (1.0 - ford) + 0.065 * ford
-        for px, pz, r in self.ponds:
-            d = np.hypot(x - px, z - pz) * (1.0 + 0.16 * n[6].even(x, z, 0.5, 1, abs(px), abs(pz)))
-            sp = d / r
-            take = sp < s
-            s = np.where(take, sp, s)
-            depth = np.where(take, 0.42, depth)
-            half = np.where(take, r, half)
-        beyond = (s - 1.0) * half
-        plain = 0.15 + 0.04 * n[1].even(x, z, 0.3)
-        h = plain + (h - plain) * smoothstep(0.0, 3.0 + 10.0 * rise, beyond)
-        bed = -depth * (1.0 - smoothstep(0.42, 1.0, s))
-        bank = smoothstep(0.86, 1.55, s)
-        h = bed * (1.0 - bank) + h * bank
-
-        # The bridge's ends: level ground to step on to it from.
-        pad = np.zeros(x.shape)
-        if self.river:
-            pad = np.exp(-((((np.abs(x) - (self.bridge_half + 0.25)) / 0.95) ** 2) + (z / 1.0) ** 2))
-            pad = np.clip(pad * 1.25, 0.0, 1.0) * smoothstep(1.0, 1.5, s)
-            h = h + (BRIDGE_ENDS - h) * pad
-
-        # What is painted on it. Bare earth: the road, the village, a ford's banks.
-        wobble = n[7].even(x, z, 0.9)
-        rs = (self.road_z(x + 0.05) - self.road_z(x - 0.05)) / 0.1
-        road = 1.0 - smoothstep(0.2, 0.44, np.abs(z - self.road_z(x)) / np.sqrt(1.0 + rs * rs) + 0.07 * wobble)
-        road = road * smoothstep(1.05, 1.3, s) * (np.abs(x) > self.bridge_half - 0.3)
-        village = np.zeros(x.shape)
-        nearest = np.full(x.shape, 99.0)
-        for hx, hz, *_ in self.houses + [self.church, self.yard]:
-            d = np.hypot(x - hx, z - hz)
-            nearest = np.minimum(nearest, d)
-        village = (1.0 - smoothstep(0.85, 1.9, nearest + 0.3 * wobble)) * smoothstep(1.0, 1.3, s)
-        shingle = ford * (1.0 - smoothstep(1.0, 2.0, s)) * (s > 0.9)
-        dirt = np.clip(np.maximum(np.maximum(road, village * 0.85), np.maximum(shingle * 0.75, pad * 0.8)), 0.0, 1.0)
-
-        crop = np.zeros(x.shape)
-        for cx, cz, hw, hd, turn in self.crops:
-            c, sn = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-            u = (x - cx) * c + (z - cz) * sn
-            v = -(x - cx) * sn + (z - cz) * c
-            crop = np.maximum(crop, (1.0 - smoothstep(hw - 0.14, hw, np.abs(u))) * (1.0 - smoothstep(hd - 0.14, hd, np.abs(v))))
-        crop = crop * (1.0 - smoothstep(0.2, 0.5, dirt))
-
-        # Woods: those of the field, and the forest that frames it past its edge.
-        wood = np.zeros(x.shape)
-        ragged = n[5].even(x, z, 0.6)
-        for wx, wz, r in self.woods:
-            d = np.hypot(x - wx, z - wz) + 0.5 * ragged
-            wood = np.maximum(wood, 1.0 - smoothstep(r * 0.72, r * 1.05, d))
-        past = np.maximum(np.abs(x) - FIELD[0] / 2, np.abs(z) - FIELD[1] / 2)
-        frame = smoothstep(0.6, 3.2, past) * smoothstep(-0.12, 0.2, n[5].even(x, z, 0.07, 3, 40.0))
-        wood = np.maximum(wood, frame)
-        wood = wood * smoothstep(1.35, 2.4, s) * (1.0 - smoothstep(0.1, 0.5, dirt)) * (1.0 - smoothstep(0.1, 0.5, crop)) * (1.0 - smoothstep(5.0, 9.0, upland))
-
-        wet = np.zeros(x.shape)
-        for mx, mz, r in self.marsh:
-            d = np.hypot(x - mx, z - mz) + 0.3 * ragged
-            wet = np.maximum(wet, 1.0 - smoothstep(r * 0.6, r, d))
-        wet = wet * smoothstep(0.98, 1.1, s) * (1.0 - smoothstep(0.2, 0.6, dirt))
-        wood = wood * (1.0 - wet)
-
-        return {"h": h, "s": s, "dirt": dirt, "crop": crop, "wood": wood, "wet": wet, "village": village, "nearest": nearest, "past": past, "out": out}
-
-    def height(self, x, z):
-        """The ground's height at one place."""
-        return float(self.figures(np.array([x]), np.array([z]))["h"][0])
-
-
-def axis_lines(half):
-    """The grid's lines along one axis: `CELL` apart over the field and its margin, then farther and farther apart."""
-    n = int(round((half + MARGIN) / CELL))
-    inner = [k * CELL for k in range(-n, n + 1)]
-    far = []
-    step = CELL
-    at = half + MARGIN
-    while at < FAR:
-        step = min(STEP_MAX, step * STEP_GROWS)
-        at += step
-        far.append(at)
-    return [-v for v in reversed(far)] + inner + far, len(far), len(inner)
-
-
-def footprint(x, z, hx, hz, turn, w, d, pad):
-    """Whether the places (x, z) are within `pad` of a house's walls: it stands at (hx, hz), turned `turn` degrees as Blender turns it."""
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    bx = x - hx
-    by = -(z - hz)
-    u = bx * c + by * s
-    v = -bx * s + by * c
-    return (np.abs(u) < w / 2 + pad) & (np.abs(v) < d / 2 + pad)
-
 
 HOUSE = (0.95, 0.72, 0.5)     # a cottage: along, across, to the eaves
 CHURCH = (1.25, 0.72, 0.62)
@@ -1319,184 +1020,54 @@ def bridge(p, half):
             p.box("Stone", T(sx * (half - 0.06), sy * (BRIDGE_WIDE - 0.045), BRIDGE_ENDS + 0.16) @ S(0.16, 0.16, 0.4), bevel=0.015, segments=1)
 
 
-def land(name):
+def house(roof, wall):
     def make(rng):
-        return build_land(name, rng)
+        p = Part("House")
+        cottage(p, rng, 0.0, 0.0, 0.0, 0.0, roof, wall)
+        p.build(None, sharp=42)
+        return {"kind": "scenery"}
     return make
 
 
-def build_land(name, rng):
-    c = Country(name)
-    xs, far_x, nx = axis_lines(FIELD[0] / 2)
-    zs, far_z, nz = axis_lines(FIELD[1] / 2)
-    X, Z = np.meshgrid(np.array(xs), np.array(zs))
-    f = c.figures(X, Z)
-    H = f["h"].copy()
+def church_prop(rng):
+    p = Part("Church")
+    church(p, rng, 0.0, 0.0, 0.0, 0.0)
+    p.build(None, sharp=42)
+    return {"kind": "scenery"}
 
-    # The fine grid: its heights as the sidecar has them, to the sixteen bits of its step.
-    fine = (slice(far_z, far_z + nz), slice(far_x, far_x + nx))
-    h_min = math.floor(float(H[fine].min()) * 100.0) / 100.0
-    q = np.clip(np.rint((H[fine] - h_min) / HEIGHT_STEP), 0, 65535).astype(np.uint16)
-    H[fine] = h_min + q.astype(np.float64) * HEIGHT_STEP
 
-    # Its kinds.
-    hf = H[fine]
-    gz, gx = np.gradient(hf, CELL)
-    slope = np.hypot(gx, gz)
-    fx, fz = X[fine], Z[fine]
-    kind = np.full(hf.shape, K["grassland"], dtype=np.uint8)
-    kind[(f["crop"][fine] > 0.5) | (f["dirt"][fine] > 0.5)] = K["plains"]
-    kind[hf > 0.92] = K["hills"]
-    kind[slope > 0.8] = K["mountains"]
-    kind[f["wood"][fine] > 0.5] = K["forest"]
-    kind[f["wet"][fine] > 0.5] = K["marsh"]
-    kind[(f["nearest"][fine] < 1.45) & (hf > 0.0)] = K["urban"]
-    kind[hf < -0.004] = K["crossing"]
-    kind[hf < -WADE] = K["water"]
-    for hx, hz, turn, _roof, _wall in c.houses:
-        kind[footprint(fx, fz, hx, hz, turn, HOUSE[0], HOUSE[1], 0.26)] = K["solid"]
-    # The church's ground, and the same ground turned half about: the mill's yard.
-    hx, hz, turn = c.church
-    ground = footprint(fx, fz, hx, hz, turn, *CHURCH_GROUND)
-    kind[ground | ground[::-1, ::-1]] = K["solid"]
-    # A battle is fair: what one side has, the other has, to the point.
-    if not np.array_equal(kind, kind[::-1, ::-1]) or not np.array_equal(q, q[::-1, ::-1]):
-        raise SystemExit("%s: the field is not the same turned half about" % name)
+def mill_prop(rng):
+    """The mill in its yard, the yard's middle at the origin: the ground a church keeps, walled."""
+    p = Part("Yard")
+    mill_yard(p, rng, 0.0, 0.0, 0.0, 0.0, lambda u, v: 0.0)
+    p.build(None, sharp=42)
+    mill(rng, MILL_OFF, 0.0, 0.0, 30.0)
+    return {"kind": "scenery"}
 
-    # The mesh: a vertex a crossing of the grid's lines; each square two triangles, cut from its north-west
-    # corner to its south-east (`land.ts` reads a height the same way).
-    cols, rows = len(xs), len(zs)
-    verts = np.stack([X.ravel(), -Z.ravel(), H.ravel()], axis=1)
-    i, j = np.meshgrid(np.arange(cols - 1), np.arange(rows - 1))
-    a = (j * cols + i).ravel()
-    b = a + 1
-    cc = a + cols
-    d = cc + 1
-    faces = np.concatenate([np.stack([a, cc, d], axis=1), np.stack([a, d, b], axis=1)])
-    me = bpy.data.meshes.new("Land")
-    me.from_pydata(verts.tolist(), [], faces.tolist())
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-    me.update()
-    # What is painted on the ground, a weight a channel: bare earth, crop, woodland floor, wet.
-    paint = np.stack([f["dirt"].ravel(), f["crop"].ravel(), f["wood"].ravel(), f["wet"].ravel()], axis=1).astype(np.float32)
-    attr = me.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
-    attr.data.foreach_set("color", paint.ravel())
-    me.color_attributes.active_color = attr
-    me.materials.append(material("Land"))
-    ob = bpy.data.objects.new("Land", me)
-    bpy.context.scene.collection.objects.link(ob)
 
-    # What stands on it.
-    scenery = Part("Scenery")
-    for hx, hz, turn, roof, wall in c.houses:
-        cottage(scenery, rng, hx, -hz, c.height(hx, hz), turn, roof, wall)
-    church(scenery, rng, c.church[0], -c.church[1], c.height(c.church[0], c.church[1]), c.church[2])
-    if c.river:
-        bridge(scenery, c.bridge_half)
-    solids = []
-    for rx, rz, r in c.rocks:
-        z0 = c.height(rx, rz)
-        at = (rx, -rz, z0 + r * 0.3)
-        scenery.ico("Rock", T(*at) @ R(rng.uniform(0, 360), "Z") @ S(r * 1.15, r * rng.uniform(0.85, 1.1), r * rng.uniform(0.62, 0.85)), subdivisions=2, warp=warped_at(at, jitter(rng, 0.2)))
-        at = (rx + r * 0.9, -rz + r * 0.4, z0 + r * 0.12)
-        scenery.ico("RockDark", T(*at) @ R(rng.uniform(0, 360), "Z") @ S(r * 0.5, r * 0.42, r * 0.34), subdivisions=1, warp=warped_at(at, jitter(rng, 0.2)))
-        solids += [rx, rz, r]
-    # Stooks in the crop.
-    for cx, cz, hw, hd, turn in MAPS[name]["crops"]:
-        for k in range(3):
-            ox, oz = rng.uniform(-hw * 0.6, hw * 0.6), rng.uniform(-hd * 0.6, hd * 0.6)
-            for sx, sz in ((cx + ox, cz + oz), (-cx - ox, -cz - oz)):
-                sx, sz = round(sx, 3), round(sz, 3)
-                scenery.cyl("Hay", T(sx, -sz, c.height(sx, sz) + 0.17) @ S(0.2, 0.2, 0.36), segs=9, top=0.25)
-                solids += [sx, sz, 0.17]
-    yx, yz, yt = c.yard
-    ya = math.radians(yt)
+def bridge_prop(rng):
+    p = Part("Bridge")
+    bridge(p, BRIDGE_HALF)
+    p.build(None, sharp=42)
+    return {"kind": "scenery", "half": BRIDGE_HALF}
 
-    def yard_height(u, v):
-        # From the yard's own frame (Blender's, turned) to the land's.
-        bx = yx + u * math.cos(ya) - v * math.sin(ya)
-        by = -yz + u * math.sin(ya) + v * math.cos(ya)
-        return c.height(bx, -by)
 
-    mill_yard(scenery, rng, yx, -yz, 0.0, yt, yard_height)
-    scenery.build(None, sharp=42)
-    mill(rng, c.mill[0], -c.mill[1], c.height(c.mill[0], c.mill[1]), c.mill[2])
+def rock(rng):
+    """A rock a unit across, a smaller one against it."""
+    p = Part("Rock")
+    at = (0.0, 0.0, 0.3)
+    p.ico("Rock", T(*at) @ S(1.15, 0.97, 0.74), subdivisions=2, warp=warped_at(at, jitter(rng, 0.2)))
+    at = (0.9, 0.4, 0.12)
+    p.ico("RockDark", T(*at) @ S(0.5, 0.42, 0.34), subdivisions=1, warp=warped_at(at, jitter(rng, 0.2)))
+    p.build(None, sharp=42)
+    return {"kind": "scenery"}
 
-    # Trees: where the woods are, well apart on the field (a tank passes between two), and a few alone.
-    trees = []
-    placed = {}
 
-    def clear(x, z, gap):
-        gx0, gz0 = int(math.floor(x / 2.7)), int(math.floor(z / 2.7))
-        for gi in range(gx0 - 1, gx0 + 2):
-            for gj in range(gz0 - 1, gz0 + 2):
-                for px, pz, pg in placed.get((gi, gj), ()):
-                    if math.hypot(px - x, pz - z) < max(gap, pg):
-                        return False
-        return True
-
-    # Each with its twin, turned half about the middle: the places are tried over the western half.
-    count = 3600
-    cx = np.array([rng.uniform(-32.0, 0.0) for _ in range(count)])
-    cz = np.array([rng.uniform(-28.0, 28.0) for _ in range(count)])
-    cf = c.figures(cx, cz)
-    pines = c.n[8].even(cx, cz, 0.11)
-    deploy = MAPS[name]["deploy"]
-    for k in range(count):
-        x, z = float(cx[k]), float(cz[k])
-        wood, s, past = float(cf["wood"][k]), float(cf["s"][k]), float(cf["past"][k])
-        on_field = past < 0.6
-        u = rng.random()
-        lone = wood < 0.08 and s > 2.2 and float(cf["dirt"][k]) < 0.05 and float(cf["crop"][k]) < 0.05 and float(cf["nearest"][k]) > 2.4 and float(cf["h"][k]) < 4.0
-        if lone and on_field and abs(abs(x) - abs(deploy[0])) < 3.2 and abs(z) < 4.6:
-            lone = False
-        if wood > 0.45 and u < 0.9:
-            gap = 1.3 if on_field else 1.15 + 0.9 * smoothstep(0.0, 14.0, float(cf["out"][k]))
-            which = 1 if pines[k] > 0.12 else (2 if rng.random() < 0.22 else 0)
-        elif lone and u < 0.012:
-            gap = 2.6
-            which = 2 if rng.random() < 0.3 else 0
-        elif (0.12 < wood <= 0.45 or (1.12 < s < 1.7 and float(cf["dirt"][k]) < 0.2)) and u < 0.3 and float(cf["nearest"][k]) > 1.6:
-            gap = 0.75
-            which = 3
-        else:
-            continue
-        if not clear(x, z, gap) or not clear(-x, -z, gap) or 2.0 * math.hypot(x, z) < gap:
-            continue
-        size = rng.uniform(0.82, 1.22) * (1.0 + 0.25 * smoothstep(0.0, 10.0, float(cf["out"][k])))
-        for px, pz in ((x, z), (-x, -z)):
-            px, pz = round(px, 3), round(pz, 3)
-            placed.setdefault((int(math.floor(px / 2.7)), int(math.floor(pz / 2.7))), []).append((px, pz, gap))
-            # The twin is as big, turned and leaning its own way.
-            trees += [px, pz, round(float(cf["h"][k]) - 0.03, 3), which, round(size, 3), round(rng.uniform(0, math.tau), 3)]
-            if which != 3 and abs(px) < FIELD[0] / 2 + 1.0 and abs(pz) < FIELD[1] / 2 + 1.0:
-                solids += [px, pz, round(0.1 * size, 3)]
-
-    sidecar = {
-        "name": name,
-        "size": list(FIELD),
-        "cell": CELL,
-        "cols": nx,
-        "rows": nz,
-        "origin": [xs[far_x], zs[far_z]],
-        "heights": {"min": h_min, "step": HEIGHT_STEP, "data": base64.b64encode(q.astype("<u2").tobytes()).decode("ascii")},
-        "kinds": base64.b64encode(kind.tobytes()).decode("ascii"),
-        "bridge": {"at": [0.0, 0.0], "half": [round(c.bridge_half, 4), BRIDGE_WALK], "ends": BRIDGE_ENDS, "hump": BRIDGE_HUMP} if c.river else None,
-        "deploy": [[deploy[0], deploy[1]], [-deploy[0], -deploy[1]]],
-        "town": list(MAPS[name]["town"]),
-        "mill": [c.mill[0], c.mill[1], math.radians(c.mill[2])],
-        "trees": trees,
-        "treeKinds": list(TREES),
-        "solids": [round(v, 3) for v in solids],
-    }
-    counts = {KINDS[k]: int((kind == k).sum()) for k in range(len(KINDS)) if (kind == k).any()}
-    return {
-        "kind": "land",
-        "_colors": True,
-        "_sidecar": sidecar,
-        "_check": {"x": X.ravel(), "z": Z.ravel(), "h": H.ravel(), "paint": paint},
-        "_note": "grid %d by %d, %d trees, %d solids, kinds %s" % (nx, nz, len(trees) // 6, len(solids) // 3, counts),
-    }
+def stook(rng):
+    p = Part("Stook")
+    p.cyl("Hay", T(0, 0, 0.17) @ S(0.2, 0.2, 0.36), segs=9, top=0.25)
+    p.build(None, sharp=42)
+    return {"kind": "scenery"}
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -1516,8 +1087,16 @@ ASSETS = {
     "flagpole": flagpole,
     "cloud": cloud,
 }
-for _name in MAPS:
-    ASSETS["land-" + _name] = land(_name)
+ASSETS.update({
+    "house-red": house("Roof", "Wall"),
+    "house-dark": house("RoofDark", "WallWarm"),
+    "house-thatch": house("Thatch", "Wall"),
+    "church": church_prop,
+    "mill": mill_prop,
+    "bridge": bridge_prop,
+    "rock": rock,
+    "stook": stook,
+})
 
 
 def reset():
@@ -1670,7 +1249,7 @@ def main():
         raise SystemExit("no such model: " + ", ".join(unknown))
     os.makedirs(out, exist_ok=True)
     manifest_path = os.path.join(out, "manifest.json")
-    manifest = {"fps": FPS, "field": list(FIELD), "maps": list(MAPS), "models": {}}
+    manifest = {"fps": FPS, "models": {}}
     if only and os.path.exists(manifest_path):
         with open(manifest_path, encoding="utf8") as f:
             manifest["models"] = {k: v for k, v in json.load(f)["models"].items() if k in ASSETS}

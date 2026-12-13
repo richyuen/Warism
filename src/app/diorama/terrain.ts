@@ -1,0 +1,599 @@
+/**
+ * The diorama's country, made in the page (ADR-1268): from a kind of country and a seed, the ground of a field sixty
+ * across and forty deep and the land about it, what is painted on it, the ground's kinds (the game's terrain classes),
+ * its trees, and where the things Blender made stand on it (houses, a church, a mill, bridges, rocks). Nothing of it
+ * is authored: a seed sets out the river's bends or the ridge's passes, the hills, woods, marsh, ponds and fields.
+ *
+ * A field is fair: it is the same turned half about its middle, to the last lump and the last tree. Half of it is
+ * worked out and the other half is that half turned about, so the two are alike to the bit. One side's village has
+ * the church and the other's the mill, in a walled yard of the church's ground.
+ *
+ * x runs east and z south (the battle's y), the field's middle at 0, 0, the water at height 0. Pure: no page.
+ */
+import { makeLand, stream, type Bridge, type Land, type Point, type Solid } from './land';
+import { Terrain } from './rules';
+
+export type MapKind = 'meadow' | 'ridge';
+export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge'];
+
+/** The field: across and deep. The grid's cell; how far past the field the grid runs fine, and the land runs. */
+export const FIELD_W = 60;
+export const FIELD_D = 40;
+const CELL = 0.25;
+const MARGIN = 4;
+const FAR = 150;
+const STEP_GROWS = 1.22;
+const STEP_MAX = 6;
+/** Under this much water a ball wades; under more it cannot go. */
+const WADE = 0.14;
+/** The bridge, as Blender builds it (`build_assets.py`): half its length, half its deck as it is walked, its ends' height, its rise. */
+const BRIDGE_HALF = 2;
+const BRIDGE_WALK = 0.6;
+const BRIDGE_ENDS = 0.3;
+const BRIDGE_HUMP = 0.3;
+/** A cottage and a church's ground, as Blender builds them: along, across, and (the church) how far about it is kept. */
+const HOUSE: readonly [number, number] = [0.95, 0.72];
+const HOUSE_PAD = 0.26;
+const CHURCH_GROUND: readonly [number, number, number] = [1.65, 0.72, 0.26];
+/** Where the bridges or the passes are, north and south of the middle; a side forms up this far from its edge. */
+const CROSS_Z = 9;
+const DEPLOY_IN = 8;
+const TREES = ['oak', 'pine', 'birch', 'bush'] as const;
+const HOUSES = ['house-red', 'house-dark', 'house-thatch'] as const;
+
+export type PropModel = (typeof HOUSES)[number] | 'church' | 'mill' | 'bridge' | 'rock' | 'stook';
+
+/** A thing that stands on the land: which, where (y: the ground's height), turned how (radians about the upright, as the page turns), how big. */
+export interface Prop {
+  model: PropModel;
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  scale: number;
+}
+
+export interface Country {
+  land: Land;
+  /** The lines of the ground's mesh, fine over the field and wider past it, and a height and four weights of paint (bare earth, crop, woodland floor, wet) at each crossing, row by row from the north. */
+  xs: Float64Array;
+  zs: Float64Array;
+  heights: Float32Array;
+  paint: Float32Array;
+  props: Prop[];
+}
+
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+
+/** Gradient noise in two dimensions (Perlin's), the same for the same seed. */
+class Noise {
+  private readonly perm = new Uint8Array(512);
+  private readonly gx = new Float64Array(256);
+  private readonly gy = new Float64Array(256);
+
+  constructor(seed: number) {
+    const next = stream(seed);
+    const p = Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [p[i], p[j]] = [p[j]!, p[i]!];
+    }
+    for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255]!;
+    for (let i = 0; i < 256; i++) {
+      const a = next() * Math.PI * 2;
+      this.gx[i] = Math.cos(a);
+      this.gy[i] = Math.sin(a);
+    }
+  }
+
+  at(x: number, y: number): number {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+    const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+    const corner = (ix: number, iy: number, dx: number, dy: number): number => {
+      const h = this.perm[this.perm[ix & 255]! + (iy & 255)]!;
+      return this.gx[h]! * dx + this.gy[h]! * dy;
+    };
+    const a = corner(xi, yi, xf, yf);
+    const b = corner(xi + 1, yi, xf - 1, yf);
+    const c = corner(xi, yi + 1, xf, yf - 1);
+    const d = corner(xi + 1, yi + 1, xf - 1, yf - 1);
+    const top = a + (b - a) * u;
+    return (top + (c + (d - c) * u - top) * v) * 1.5;
+  }
+
+  private fbm(x: number, y: number, octaves: number): number {
+    let total = 0;
+    let amp = 1;
+    let norm = 0;
+    let f = 1;
+    for (let o = 0; o < octaves; o++) {
+      total += amp * this.at(x * f + o * 17.3, y * f + o * 31.7);
+      norm += amp;
+      amp *= 0.5;
+      f *= 2;
+    }
+    return total / norm;
+  }
+
+  /** Noise at the scale `f`, the same at a place and at that place turned half about the middle. */
+  even(x: number, y: number, f: number, octaves = 1, ox = 0, oy = 0): number {
+    const raw = (u: number, v: number): number => (octaves > 1 ? this.fbm(u, v, octaves) : this.at(u, v));
+    return (raw(x * f + ox, y * f + oy) + raw(-x * f + ox, -y * f + oy)) * 0.7071;
+  }
+}
+
+interface Building {
+  model: PropModel;
+  x: number;
+  z: number;
+  /** Degrees, as Blender turns it. */
+  turn: number;
+  /** The level its ground is made, and how far about it: all of it within `inner`, none past `outer`. */
+  level: number;
+  inner: number;
+  outer: number;
+  /** Its footprint, where nothing stands: along, across, and how far about it. */
+  size: readonly [number, number, number];
+}
+
+interface Fig {
+  h: number;
+  s: number;
+  dirt: number;
+  crop: number;
+  wood: number;
+  wet: number;
+  nearest: number;
+  past: number;
+  out: number;
+}
+
+/** A kind of country set out by a seed: every figure of a place. */
+class Layout {
+  readonly river: boolean;
+  private readonly n: Noise[];
+  private readonly bend: number;
+  private readonly fords: number[];
+  /** Where a road crosses the middle: a bridge's middle, or a pass. */
+  readonly crossings: Point[];
+  private readonly hills: (readonly [number, number, number, number])[] = [];
+  private readonly woods: (readonly [number, number, number])[] = [];
+  private readonly marsh: (readonly [number, number, number])[] = [];
+  private readonly ponds: (readonly [number, number, number])[] = [];
+  readonly crops: (readonly [number, number, number, number, number])[] = [];
+  readonly rocks: (readonly [number, number, number])[] = [];
+  readonly buildings: Building[] = [];
+  readonly town: Point;
+  readonly deploy: Point = { x: -FIELD_W / 2 + DEPLOY_IN, y: 0 };
+
+  constructor(readonly kind: MapKind, seed: number) {
+    const base = (seed >>> 0) * 2 + (kind === 'meadow' ? 0 : 1);
+    this.n = Array.from({ length: 9 }, (_, k) => new Noise(base * 101 + k + 1));
+    const next = stream(base * 7919 + 13);
+    const between = (a: number, b: number): number => a + (b - a) * next();
+    this.river = kind === 'meadow';
+    this.bend = this.river ? between(3, 5.5) : between(1.6, 2.8);
+    this.fords = this.river ? [-(FIELD_D / 2 - 3.5), 0, FIELD_D / 2 - 3.5] : [];
+    const cx = this.river ? this.bend : this.ridgeX(CROSS_Z);
+    this.crossings = [{ x: cx, y: CROSS_Z }, { x: -cx, y: -CROSS_Z }];
+
+    // The west's village: at the northern crossing, on its own side of it. The east's is that turned about.
+    const tx = -cx - (this.river ? 3.6 : 6);
+    const tz = -CROSS_Z;
+    this.town = { x: tx - 0.1, y: tz + 0.8 };
+    const level = Math.max(0.3, this.figures(tx, tz, true).h);
+    const house = (x: number, z: number, turn: number, which: number, at: number): void => {
+      for (const [hx, hz, t] of [[x, z, turn], [-x, -z, turn + 180]] as const) {
+        this.buildings.push({ model: HOUSES[which % HOUSES.length]!, x: hx, z: hz, turn: t, level: at, inner: 0.8, outer: 1.7, size: [HOUSE[0], HOUSE[1], HOUSE_PAD] });
+      }
+    };
+    const village: readonly (readonly [number, number, number])[] = [[0.7, -1.25, 6], [-1.2, 1.2, 172], [-2.8, -1.3, -10], [-3.1, 1.35, 14], [0.8, 1.3, -8]];
+    village.forEach(([ox, oz, turn], k) => house(tx + ox, tz + oz, turn + between(-6, 6), k, level));
+    // The church on the west's side; on the east's its ground, turned half about, is the mill's walled yard.
+    const church: readonly [number, number, number] = [tx - 5, tz - 2.2, between(-12, 12)];
+    this.buildings.push({ model: 'church', x: church[0], z: church[1], turn: church[2], level, inner: 1.35, outer: 2.3, size: CHURCH_GROUND });
+    this.buildings.push({ model: 'mill', x: -church[0], z: -church[1], turn: church[2] + 180, level, inner: 1.35, outer: 2.3, size: CHURCH_GROUND });
+
+    // What a place is kept clear of: the villages, where the sides form up, the water.
+    const far = (x: number, z: number, from: number): boolean => {
+      for (const p of [{ x: tx - 1.5, y: tz }, { x: -tx + 1.5, y: -tz }]) if (Math.hypot(x - p.x, z - p.y) < from + 3) return false;
+      for (const p of [this.deploy, { x: -this.deploy.x, y: 0 }]) if (Math.abs(x - p.x) < from + 4 && Math.abs(z - p.y) < from + 8) return false;
+      return !this.river || Math.abs(x - this.riverX(z)) > from + 2.5;
+    };
+    /** A place of the western half by the draws, kept clear by `from`; null where none was found. */
+    const place = (x0: number, x1: number, z0: number, z1: number, from: number): [number, number] | null => {
+      for (let k = 0; k < 40; k++) {
+        const x = between(x0, x1);
+        const z = between(z0, z1);
+        if (far(x, z, from)) return [x, z];
+      }
+      return null;
+    };
+    const hw = FIELD_W / 2;
+    const hd = FIELD_D / 2;
+    // A farm behind the west's line, and the east's.
+    const farm = place(-hw + 5, -hw + 14, -hd + 4, hd - 4, 1.5);
+    if (farm) {
+      const at = Math.max(0.3, this.figures(farm[0], farm[1], true).h);
+      house(farm[0], farm[1], between(-30, 30), 2, at);
+      house(farm[0] + 1.7, farm[1] + 1.2, between(60, 120), 0, at);
+      this.crops.push([farm[0] - 2.6, farm[1] + 0.4, between(1.3, 2), between(0.9, 1.4), between(-20, 20)]);
+    }
+    this.crops.push([tx - 2, tz + 3.6, between(1.4, 2.2), between(0.9, 1.3), between(-12, 12)]);
+    this.crops.push([tx - 6.5, tz + 1.6, between(1.2, 1.8), between(0.9, 1.3), between(60, 110)]);
+    for (let k = 0; k < 4; k++) {
+      const r = between(3, 5.5);
+      const p = place(-hw + 2, -3, -hd + 1, hd - 1, r * 0.7);
+      if (p) this.hills.push([p[0], p[1], r, between(0.7, 1.4)]);
+    }
+    for (let k = 0; k < 8; k++) {
+      const r = between(2.2, 4.6);
+      const p = place(-hw + 1, -1, -hd + 1, hd - 1, r * 0.6);
+      if (p) this.woods.push([p[0], p[1], r]);
+    }
+    for (let k = 0; k < 2; k++) {
+      const r = between(1.2, 2.1);
+      const z = between(-hd + 3, hd - 3);
+      const p: [number, number] | null = this.river ? [this.riverX(z) - 2.2 - r * 0.6, z] : place(-hw + 4, -6, -hd + 3, hd - 3, r);
+      if (p && Math.hypot(p[0] - tx, p[1] - tz) > r + 5) this.marsh.push([p[0], p[1], r]);
+    }
+    for (let k = 0; k < (this.river ? 1 : 2); k++) {
+      const r = between(1.3, 2.2);
+      const p = place(-hw + 4, -7, -hd + 3, hd - 3, r + 1);
+      if (p) this.ponds.push([p[0], p[1], r]);
+    }
+    for (let k = 0; k < 14; k++) {
+      const hill = this.hills[k % Math.max(1, this.hills.length)];
+      const p = hill && k < 8 ? ([hill[0] + between(-1.6, 1.6), hill[1] + between(-1.6, 1.6)] as [number, number]) : place(-hw + 1, -2, -hd + 1, hd - 1, 1);
+      if (p && far(p[0], p[1], 0.5)) this.rocks.push([p[0], p[1], between(0.2, 0.34)]);
+    }
+    // Each feature and its like turned half about the middle.
+    for (const list of [this.hills, this.woods, this.marsh, this.ponds, this.crops, this.rocks] as (readonly number[])[][]) {
+      for (const f of [...list]) list.push([-f[0]!, -f[1]!, ...f.slice(2)]);
+    }
+  }
+
+  /** The river: from the north to the south through the middle, square under each bridge. */
+  riverX(z: number): number {
+    return this.bend * Math.sin((Math.PI * z) / (2 * CROSS_Z)) + 7 * Math.sin(0.045 * z) * smoothstep(24, 50, Math.abs(z));
+  }
+
+  /** The ridge's crest: where it runs, and how high it stands there (low in its two passes). */
+  private ridgeX(z: number): number {
+    return this.bend * Math.sin(0.15 * z);
+  }
+
+  private crest(z: number): number {
+    const pass = Math.exp(-(((z - CROSS_Z) / 2.6) ** 2)) + Math.exp(-(((z + CROSS_Z) / 2.6) ** 2));
+    return 1.8 * (1 - 0.84 * Math.min(1, pass));
+  }
+
+  private ford(z: number): number {
+    let f = 0;
+    for (const zf of this.fords) f += Math.exp(-(((z - zf) / 1.5) ** 2));
+    return Math.min(1, f);
+  }
+
+  private riverHalf(z: number): number {
+    // Of one width under the bridges, which are of one length.
+    const calm = 1 - Math.exp(-(((Math.abs(z) - CROSS_Z) / 2.2) ** 2));
+    return (1.15 + 0.14 * Math.cos(0.9 * z) * calm) * (1 + 0.5 * this.ford(z)) + 8 * smoothstep(26, 60, Math.abs(z));
+  }
+
+  /** The road through a crossing, east and west of it: how far south it runs at `x`. */
+  private roadZ(c: Point, x: number): number {
+    const dx = x - c.x;
+    const half = this.river ? BRIDGE_HALF : 0;
+    return c.y + 0.9 * Math.sin(0.35 * dx) * smoothstep(half, half + 3.5, Math.abs(dx));
+  }
+
+  /** The figures of a place. `raw`: the ground as it lay before anything was built on it. */
+  figures(x: number, z: number, raw = false, f: Fig = { h: 0, s: 0, dirt: 0, crop: 0, wood: 0, wet: 0, nearest: 0, past: 0, out: 0 }): Fig {
+    const n = this.n;
+    const lump = n[2]!.even(x, z, 0.3, 3);
+    let h = 0.36 + 0.2 * n[0]!.even(x, z, 0.09, 4) + 0.07 * n[1]!.even(x, z, 0.22, 3) + 0.02 * n[1]!.even(x, z, 0.6, 2, 9);
+    for (const [hx, hz, r, hh] of this.hills) h += hh * Math.exp((-1.3 * ((x - hx) ** 2 + (z - hz) ** 2)) / (r * r)) * (0.92 + 0.22 * lump);
+    if (!this.river) h += this.crest(z) * Math.exp(-1.3 * ((x - this.ridgeX(z)) / 3.4) ** 2) * (0.9 + 0.25 * lump);
+    // Past the field the land rises: hills about it, mountains far off.
+    const out = Math.max(Math.abs(x) - (FIELD_W / 2 + MARGIN), Math.abs(z) - (FIELD_D / 2 + MARGIN), 0);
+    const rise = smoothstep(0, 24, out);
+    const peak = smoothstep(16, 78, out);
+    h += rise * (0.5 + (0.5 + 0.5 * n[3]!.even(x, z, 0.06, 3)));
+    if (peak > 0) h += peak * (2 + 14 * (1 - Math.abs(n[4]!.even(x, z, 0.017, 4))) ** 2);
+    const upland = h;
+
+    // Water: the river and the ponds. `s` is 1 at the water's edge, less in it.
+    let s = 99;
+    let depth = 0.5;
+    let half = 1;
+    let ford = 0;
+    if (this.river) {
+      const slope = (this.riverX(z + 0.05) - this.riverX(z - 0.05)) / 0.1;
+      half = this.riverHalf(z);
+      ford = this.ford(z);
+      s = Math.abs(x - this.riverX(z)) / Math.sqrt(1 + slope * slope) / half;
+      depth = 0.5 * (1 - ford) + 0.065 * ford;
+    }
+    if (this.ponds.length > 0) {
+      const ragged = 1 + 0.16 * n[6]!.even(x, z, 0.5);
+      for (const [px, pz, r] of this.ponds) {
+        const sp = (Math.hypot(x - px, z - pz) * ragged) / r;
+        if (sp < s) {
+          s = sp;
+          depth = 0.42;
+          half = r;
+        }
+      }
+    }
+    const beyond = (s - 1) * half;
+    const plain = 0.15 + 0.04 * n[1]!.even(x, z, 0.3);
+    h = plain + (h - plain) * smoothstep(0, 3 + 10 * rise, beyond);
+    const bank = smoothstep(0.86, 1.55, s);
+    h = -depth * (1 - smoothstep(0.42, 1, s)) * (1 - bank) + h * bank;
+
+    // A bridge's ends: level ground to step on to it from.
+    let pad = 0;
+    if (this.river) {
+      for (const c of this.crossings) pad = Math.max(pad, Math.exp(-(((Math.abs(x - c.x) - (BRIDGE_HALF + 0.25)) / 0.95) ** 2 + (z - c.y) ** 2)));
+      pad = Math.min(1, pad * 1.25) * smoothstep(1, 1.5, s);
+      h += (BRIDGE_ENDS - h) * pad;
+    }
+    // What is built stands on level ground.
+    let nearest = 99;
+    let built = 0;
+    let level = 0;
+    for (const b of this.buildings) {
+      const d = Math.hypot(x - b.x, z - b.z);
+      nearest = Math.min(nearest, d);
+      const w = 1 - smoothstep(b.inner, b.outer, d);
+      if (w > built) {
+        built = w;
+        level = b.level;
+      }
+    }
+    if (!raw) h += (level - h) * built * smoothstep(1, 1.4, s);
+
+    // What is painted on it. Bare earth: the roads, the villages, a ford's banks.
+    const wobble = n[7]!.even(x, z, 0.9);
+    let road = 0;
+    for (const c of this.crossings) {
+      const rs = (this.roadZ(c, x + 0.05) - this.roadZ(c, x - 0.05)) / 0.1;
+      const on = 1 - smoothstep(0.2, 0.44, Math.abs(z - this.roadZ(c, x)) / Math.sqrt(1 + rs * rs) + 0.07 * wobble);
+      road = Math.max(road, this.river && Math.abs(x - c.x) <= BRIDGE_HALF - 0.3 ? 0 : on);
+    }
+    road *= smoothstep(1.05, 1.3, s);
+    const village = (1 - smoothstep(0.85, 1.9, nearest + 0.3 * wobble)) * smoothstep(1, 1.3, s);
+    const shingle = s > 0.9 ? ford * (1 - smoothstep(1, 2, s)) : 0;
+    const dirt = Math.min(1, Math.max(road, village * 0.85, shingle * 0.75, pad * 0.8));
+    let crop = 0;
+    for (const [cx, cz, cw, cd, turn] of this.crops) {
+      const c = Math.cos(rad(turn));
+      const sn = Math.sin(rad(turn));
+      const u = (x - cx) * c + (z - cz) * sn;
+      const v = -(x - cx) * sn + (z - cz) * c;
+      crop = Math.max(crop, (1 - smoothstep(cw - 0.14, cw, Math.abs(u))) * (1 - smoothstep(cd - 0.14, cd, Math.abs(v))));
+    }
+    crop *= (1 - smoothstep(0.2, 0.5, dirt)) * smoothstep(1.2, 1.6, s);
+
+    // Woods: those of the field, and the forest that frames it past its edge.
+    const ragged = n[5]!.even(x, z, 0.6);
+    let wood = 0;
+    for (const [wx, wz, r] of this.woods) wood = Math.max(wood, 1 - smoothstep(r * 0.72, r * 1.05, Math.hypot(x - wx, z - wz) + 0.5 * ragged));
+    const past = Math.max(Math.abs(x) - FIELD_W / 2, Math.abs(z) - FIELD_D / 2);
+    if (past > 0.6) wood = Math.max(wood, smoothstep(0.6, 3.2, past) * smoothstep(-0.12, 0.2, n[5]!.even(x, z, 0.07, 3, 40)));
+    wood *= smoothstep(1.35, 2.4, s) * (1 - smoothstep(0.1, 0.5, dirt)) * (1 - smoothstep(0.1, 0.5, crop)) * (1 - smoothstep(5, 9, upland));
+    let wet = 0;
+    for (const [mx, mz, r] of this.marsh) wet = Math.max(wet, 1 - smoothstep(r * 0.6, r, Math.hypot(x - mx, z - mz) + 0.3 * ragged));
+    wet *= smoothstep(0.98, 1.1, s) * (1 - smoothstep(0.2, 0.6, dirt));
+    wood *= 1 - wet;
+
+    f.h = h;
+    f.s = s;
+    f.dirt = dirt;
+    f.crop = crop;
+    f.wood = wood;
+    f.wet = wet;
+    f.nearest = nearest;
+    f.past = past;
+    f.out = out;
+    return f;
+  }
+}
+
+/** The grid's lines along one axis: `CELL` apart over the field and its margin, then farther and farther apart. */
+function axisLines(half: number): { lines: Float64Array; far: number; inner: number } {
+  const n = Math.round((half + MARGIN) / CELL);
+  const far: number[] = [];
+  let step = CELL;
+  let at = half + MARGIN;
+  while (at < FAR) {
+    step = Math.min(STEP_MAX, step * STEP_GROWS);
+    at += step;
+    far.push(at);
+  }
+  const inner = Array.from({ length: 2 * n + 1 }, (_, k) => (k - n) * CELL);
+  return { lines: Float64Array.from([...far.map((v) => -v).reverse(), ...inner, ...far]), far: far.length, inner: inner.length };
+}
+
+/** Whether a place is within `pad` of a building's walls (it is turned as Blender turns it: the page's z is its −y). */
+function within(x: number, z: number, b: Building): boolean {
+  const c = Math.cos(rad(b.turn));
+  const s = Math.sin(rad(b.turn));
+  const bx = x - b.x;
+  const by = -(z - b.z);
+  return Math.abs(bx * c + by * s) < b.size[0] / 2 + b.size[2] && Math.abs(-bx * s + by * c) < b.size[1] / 2 + b.size[2];
+}
+
+const made = new Map<string, Country>();
+
+/** The country of a kind and a seed: made once, and kept. */
+export function makeCountry(kind: MapKind, seed: number): Country {
+  const key = `${kind}:${seed}`;
+  const had = made.get(key);
+  if (had) return had;
+  const lay = new Layout(kind, seed);
+  const ax = axisLines(FIELD_W / 2);
+  const az = axisLines(FIELD_D / 2);
+  const xs = ax.lines;
+  const zs = az.lines;
+  const cols = xs.length;
+  const rows = zs.length;
+  const count = cols * rows;
+  const heights = new Float32Array(count);
+  const paint = new Float32Array(count * 4);
+  // The fine grid's own figures: its heights, and what its kinds are read from.
+  const nx = ax.inner;
+  const nz = az.inner;
+  const ground = new Float32Array(nx * nz);
+  const kinds = new Uint8Array(nx * nz);
+  const fig = lay.figures(0, 0);
+  // Half the land, and each place's like turned half about the middle: the same to the bit.
+  for (let n = 0; n <= count >> 1; n++) {
+    const i = n % cols;
+    const j = (n - i) / cols;
+    lay.figures(xs[i]!, zs[j]!, false, fig);
+    for (const at of [n, count - 1 - n]) {
+      heights[at] = fig.h;
+      paint.set([fig.dirt, fig.crop, fig.wood, fig.wet], at * 4);
+    }
+    const fi = i - ax.far;
+    const fj = j - az.far;
+    if (fi < 0 || fj < 0 || fi >= nx || fj >= nz) continue;
+    let kind: number = Terrain.grassland;
+    if (fig.crop > 0.5 || fig.dirt > 0.5) kind = Terrain.plains;
+    if (fig.h > 0.92) kind = Terrain.hills;
+    if (fig.wood > 0.5) kind = Terrain.forest;
+    if (fig.wet > 0.5) kind = Terrain.marsh;
+    if (fig.nearest < 1.45 && fig.h > 0) kind = Terrain.urban;
+    for (const at of [fj * nx + fi, nx * nz - 1 - (fj * nx + fi)]) kinds[at] = kind;
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) ground[j * nx + i] = heights[(j + az.far) * cols + i + ax.far]!;
+  // What goes by the heights and by what is built: steep ground, water, walls.
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const at = j * nx + i;
+      const h = ground[at]!;
+      const gx = (ground[j * nx + Math.min(nx - 1, i + 1)]! - ground[j * nx + Math.max(0, i - 1)]!) / (2 * CELL);
+      const gz = (ground[Math.min(nz - 1, j + 1) * nx + i]! - ground[Math.max(0, j - 1) * nx + i]!) / (2 * CELL);
+      if (Math.hypot(gx, gz) > 0.8 && kinds[at] !== Terrain.urban && h >= 0) kinds[at] = Terrain.mountains;
+      if (h < -0.004) kinds[at] = Terrain.crossing;
+      if (h < -WADE) kinds[at] = Terrain.water;
+    }
+  }
+  const x0 = xs[ax.far]!;
+  const z0 = zs[az.far]!;
+  for (const b of lay.buildings) {
+    const reach = Math.hypot(b.size[0], b.size[1]) / 2 + b.size[2] + CELL;
+    for (let j = Math.max(0, Math.floor((b.z - reach - z0) / CELL)); j <= Math.min(nz - 1, Math.ceil((b.z + reach - z0) / CELL)); j++) {
+      for (let i = Math.max(0, Math.floor((b.x - reach - x0) / CELL)); i <= Math.min(nx - 1, Math.ceil((b.x + reach - x0) / CELL)); i++) {
+        // A wall and its like turned about: the church's ground is the mill's yard.
+        if (within(x0 + i * CELL, z0 + j * CELL, b)) kinds[j * nx + i] = kinds[nx * nz - 1 - (j * nx + i)] = Terrain.solid;
+      }
+    }
+  }
+
+  const props: Prop[] = [];
+  const solids: Solid[] = [];
+  const height = (x: number, z: number): number => lay.figures(x, z, false, fig).h;
+  for (const b of lay.buildings) props.push({ model: b.model, x: b.x, y: b.level, z: b.z, turn: rad(b.turn), scale: 1 });
+  const bridges: Bridge[] = [];
+  if (lay.river) {
+    for (const c of lay.crossings) {
+      bridges.push({ x: c.x, y: c.y, halfLength: BRIDGE_HALF, halfWidth: BRIDGE_WALK, ends: BRIDGE_ENDS, hump: BRIDGE_HUMP });
+      props.push({ model: 'bridge', x: c.x, y: 0, z: c.y, turn: 0, scale: 1 });
+    }
+  }
+  const next = stream(((seed >>> 0) * 2 + (kind === 'meadow' ? 0 : 1)) * 104729 + 7);
+  for (const [x, z, r] of lay.rocks) {
+    props.push({ model: 'rock', x, y: height(x, z), z, turn: next() * Math.PI * 2, scale: r });
+    solids.push({ x, y: z, r });
+  }
+  // Stooks in the crop, each with its like turned about.
+  for (const [cx, cz, cw, cd] of lay.crops.slice(0, lay.crops.length / 2)) {
+    for (let k = 0; k < 3; k++) {
+      const ox = (next() * 2 - 1) * cw * 0.6;
+      const oz = (next() * 2 - 1) * cd * 0.6;
+      for (const [x, z] of [[cx + ox, cz + oz], [-cx - ox, -cz - oz]] as const) {
+        props.push({ model: 'stook', x, y: height(x, z), z, turn: 0, scale: 1 });
+        solids.push({ x, y: z, r: 0.17 });
+      }
+    }
+  }
+
+  // Trees: where the woods are, well apart on the field (a tank passes between two), and a few alone. Each with
+  // its twin: the places are tried over the western half.
+  const trees: Land['trees'][number][] = [];
+  const placed = new Map<number, [number, number, number][]>();
+  const bin = (x: number, z: number): number => (Math.floor(x / 2.7) + 256) * 1024 + Math.floor(z / 2.7) + 256;
+  const clear = (x: number, z: number, gap: number): boolean => {
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        for (const [px, pz, pg] of placed.get(bin(x + di * 2.7, z + dj * 2.7)) ?? []) if (Math.hypot(px - x, pz - z) < Math.max(gap, pg)) return false;
+      }
+    }
+    return true;
+  };
+  const span = 26;
+  for (let k = 0; k < 9000; k++) {
+    const x = -(FIELD_W / 2 + span) * next();
+    const z = (FIELD_D / 2 + span) * (next() * 2 - 1);
+    const u = next();
+    const which = next();
+    const size = next();
+    const turns = [next(), next()];
+    lay.figures(x, z, false, fig);
+    const onField = fig.past < 0.6;
+    let lone = fig.wood < 0.08 && fig.s > 2.2 && fig.dirt < 0.05 && fig.crop < 0.05 && fig.nearest > 2.4 && fig.h < 4;
+    if (lone && onField && Math.abs(Math.abs(x) - Math.abs(lay.deploy.x)) < 5 && Math.abs(z) < 9) lone = false;
+    let gap: number;
+    let tree: number;
+    if (fig.wood > 0.45 && u < 0.9) {
+      gap = onField ? 1.3 : 1.25 + 1.6 * smoothstep(0, 16, fig.out);
+      tree = pineAt(lay, x, z) > 0.12 ? 1 : which < 0.22 ? 2 : 0;
+    } else if (lone && u < 0.012) {
+      gap = 2.6;
+      tree = which < 0.3 ? 2 : 0;
+    } else if ((fig.wood > 0.12 && fig.wood <= 0.45) || (fig.s > 1.12 && fig.s < 1.7 && fig.dirt < 0.2)) {
+      if (u >= 0.3 || fig.nearest <= 1.6) continue;
+      gap = 0.75;
+      tree = 3;
+    } else continue;
+    if (!clear(x, z, gap) || !clear(-x, -z, gap) || 2 * Math.hypot(x, z) < gap) continue;
+    const big = (0.82 + 0.4 * size) * (1 + 0.25 * smoothstep(0, 10, fig.out));
+    [[x, z], [-x, -z]].forEach(([px, pz], t) => {
+      const list = placed.get(bin(px!, pz!));
+      if (list) list.push([px!, pz!, gap]);
+      else placed.set(bin(px!, pz!), [[px!, pz!, gap]]);
+      // The twin is as big, turned its own way.
+      trees.push({ x: px!, y: pz!, h: fig.h - 0.03, kind: TREES[tree]!, size: big, turn: turns[t]! * Math.PI * 2 });
+      if (tree !== 3 && Math.abs(px!) < FIELD_W / 2 + 1 && Math.abs(pz!) < FIELD_D / 2 + 1) solids.push({ x: px!, y: pz!, r: 0.1 * big });
+    });
+  }
+
+  const land = makeLand({
+    name: kind, w: FIELD_W, d: FIELD_D, cell: CELL, cols: nx, rows: nz, x0, y0: z0, ground, kinds, bridges,
+    deploy: [lay.deploy, { x: -lay.deploy.x, y: -lay.deploy.y }], town: lay.town, trees, solids,
+  });
+  const country: Country = { land, xs, zs, heights, paint, props };
+  made.set(key, country);
+  return country;
+}
+
+const pines = new WeakMap<Layout, Noise>();
+/** Where the pines stand among the oaks: a noise of the layout's own. */
+function pineAt(lay: Layout, x: number, z: number): number {
+  let n = pines.get(lay);
+  if (!n) {
+    n = new Noise(Math.round(lay.crossings[0]!.x * 1000) + 77);
+    pines.set(lay, n);
+  }
+  return n.even(x, z, 0.11);
+}

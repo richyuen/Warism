@@ -464,35 +464,42 @@ function move(b: Battle, e: Element, dt: number): void {
 /** Footprints that meet part: one on the march gives way to one that stands; each is kept out of trunks and rocks. */
 function separate(b: Battle): void {
   const list = b.elements.filter(alive);
-  for (let i = 0; i < list.length; i++) {
-    const p = list[i]!;
-    for (let j = i + 1; j < list.length; j++) {
-      const q = list[j]!;
-      const own = p.side === q.side;
-      // A rout runs through whatever is in its way.
-      if (b.over && (b.sides[p.side].broke || b.sides[q.side].broke)) continue;
-      if (own && (p.squeeze > b.hour || q.squeeze > b.hour)) continue;
-      const pm = isMoving(p);
-      const qm = isMoving(q);
-      const min = (p.rule.radius + q.rule.radius) * (own && (pm || qm) ? MARCH_SHARE : 1);
-      const dx = q.x - p.x;
-      const dy = q.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d >= min) continue;
-      // One on the other: apart along a line of their own.
-      const a = hash01(b.seed, p.id, q.id) * Math.PI * 2;
-      const ux = d < 1e-6 ? Math.cos(a) : dx / d;
-      const uy = d < 1e-6 ? Math.sin(a) : dy / d;
-      const push = (min - d) * PART;
-      const share = pm === qm ? 0.5 : pm ? 1 : 0;
-      // One on the march goes round one that stands, on the side its way lies.
-      const slide = (e: Element, ox: number, oy: number, amount: number): void => {
-        const to = pm !== qm ? e.path[0] : undefined;
-        const turn = to ? Math.sign((to.x - e.x) * -oy + (to.y - e.y) * ox) || e.veer : 0;
-        shift(b, e, (ox - oy * turn * 0.6) * amount, (oy + ox * turn * 0.6) * amount);
-      };
-      if (share > 0) slide(p, -ux, -uy, push * share);
-      if (share < 1) slide(q, ux, uy, push * (1 - share));
+  // Twice: in a crowd (two lines at one bridge) what one pair parts, the next presses together again.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]!;
+      for (let j = i + 1; j < list.length; j++) {
+        const q = list[j]!;
+        const own = p.side === q.side;
+        // A rout runs through whatever is in its way.
+        if (b.over && (b.sides[p.side].broke || b.sides[q.side].broke)) continue;
+        if (own && (p.squeeze > b.hour || q.squeeze > b.hour)) continue;
+        const pm = isMoving(p);
+        const qm = isMoving(q);
+        const min = (p.rule.radius + q.rule.radius) * (own && (pm || qm) ? MARCH_SHARE : 1);
+        const dx = q.x - p.x;
+        const dy = q.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= min) continue;
+        // One on the other: apart along a line of their own.
+        const a = hash01(b.seed, p.id, q.id) * Math.PI * 2;
+        const ux = d < 1e-6 ? Math.cos(a) : dx / d;
+        const uy = d < 1e-6 ? Math.sin(a) : dy / d;
+        // Enemies do not stand in each other: all of it at once.
+        const push = (min - d) * (own ? PART : 1);
+        const share = pm === qm ? 0.5 : pm ? 1 : 0;
+        // One on the march goes round one that stands, on the side its way lies.
+        const slide = (e: Element, ox: number, oy: number, amount: number): boolean => {
+          const to = pm !== qm ? e.path[0] : undefined;
+          const turn = to ? Math.sign((to.x - e.x) * -oy + (to.y - e.y) * ox) || e.veer : 0;
+          return shift(b, e, (ox - oy * turn * 0.6) * amount, (oy + ox * turn * 0.6) * amount) || shift(b, e, ox * amount, oy * amount);
+        };
+        const gaveP = share > 0 ? slide(p, -ux, -uy, push * share) : true;
+        const gaveQ = share < 1 ? slide(q, ux, uy, push * (1 - share)) : true;
+        // Where one of two enemies has nowhere to give (a bridge's edge, a wall), the other gives for it.
+        if (!own && !gaveP) slide(q, ux, uy, push * share);
+        if (!own && !gaveQ) slide(p, -ux, -uy, push * (1 - share));
+      }
     }
   }
   for (const e of list) {

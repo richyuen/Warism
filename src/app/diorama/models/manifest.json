@@ -1,13 +1,5 @@
 {
-  "field": [
-    20.0,
-    14.0
-  ],
   "fps": 30,
-  "maps": [
-    "meadow",
-    "ridge"
-  ],
   "models": {
     "armour": {
       "centre": 0.432,
@@ -52,10 +44,19 @@
       "height": 3.05,
       "kind": "tree"
     },
+    "bridge": {
+      "clips": {},
+      "half": 2.0,
+      "kind": "scenery"
+    },
     "bush": {
       "clips": {},
       "height": 0.46,
       "kind": "tree"
+    },
+    "church": {
+      "clips": {},
+      "kind": "scenery"
     },
     "cloud": {
       "clips": {},
@@ -73,6 +74,18 @@
       "clips": {},
       "height": 0.17,
       "kind": "tuft"
+    },
+    "house-dark": {
+      "clips": {},
+      "kind": "scenery"
+    },
+    "house-red": {
+      "clips": {},
+      "kind": "scenery"
+    },
+    "house-thatch": {
+      "clips": {},
+      "kind": "scenery"
     },
     "infantry": {
       "centre": 0.3,
@@ -93,13 +106,9 @@
       "radius": 0.3,
       "top": 0.66
     },
-    "land-meadow": {
+    "mill": {
       "clips": {},
-      "kind": "land"
-    },
-    "land-ridge": {
-      "clips": {},
-      "kind": "land"
+      "kind": "scenery"
     },
     "oak": {
       "clips": {},
@@ -110,6 +119,14 @@
       "clips": {},
       "height": 3.25,
       "kind": "tree"
+    },
+    "rock": {
+      "clips": {},
+      "kind": "scenery"
+    },
+    "stook": {
+      "clips": {},
+      "kind": "scenery"
     },
     "tuft": {
       "clips": {},

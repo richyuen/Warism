@@ -1,44 +1,13 @@
 /**
- * The diorama's ground (ADR-1266): one piece of country, sculpted in Blender (`tools/diorama/build_assets.py`),
- * with no tile to it. The script writes the ground twice from the same figures: the mesh the page draws
- * (`models/land-*.glb`) and this, its account of it (`models/land-*.json`): the height of the ground and its
- * kind (the game's terrain classes) at each point of a grid, the bridge, the trees and rocks that stand in the
- * way, and where each side forms up. A ball stands on what is drawn, and the battle is fought on what is seen.
+ * The diorama's ground (ADR-1266, ADR-1268): one piece of country, with no tile to it, made in the page
+ * (`terrain.ts`): the height of the ground and its kind (the game's terrain classes) at each point of a grid, the
+ * bridges, the trees and rocks that stand in the way, and where each side forms up. A ball stands on what is
+ * drawn, and the battle is fought on what is seen.
  *
  * The field's middle is at 0, 0: x runs east, y south (the page's x and z), heights up from the water at 0.
  * Pure: no page, no model.
  */
 import { enterHours, Terrain, type UnitRule } from './rules';
-
-/** A map's sidecar, as the script writes it. */
-export interface LandFile {
-  name: string;
-  /** The field: across and deep. */
-  size: readonly number[];
-  /** The grid: `cols` by `rows` points `cell` apart from `origin`, its north-west corner, row by row from the north. */
-  cell: number;
-  cols: number;
-  rows: number;
-  origin: readonly number[];
-  /** The ground's height at each point: `min` + `step` × a number of 16 bits (base64, the low byte first). */
-  heights: { min: number; step: number; data: string };
-  /** The ground's kind at each point: a `Terrain` code a byte (base64). */
-  kinds: string;
-  /** The bridge, along x: its middle, half its length and its width, the height of its ends and its rise between them. */
-  bridge: { at: readonly number[]; half: readonly number[]; ends: number; hump: number } | null;
-  /** Where each side forms up: the middle of its line. */
-  deploy: readonly (readonly number[])[];
-  /** Where the town's flag flies. */
-  town: readonly number[];
-  /** The mill: where it stands and how it is turned (radians), for the page. */
-  mill?: readonly number[];
-  /** Trees: x, y, the ground's height there, which, size, turn (radians), six numbers a tree. */
-  trees: readonly number[];
-  /** The names of the trees' models, by `which`. */
-  treeKinds: readonly string[];
-  /** What stands in a ball's way: x, y, radius, three numbers each (trunks and rocks). */
-  solids: readonly number[];
-}
 
 export interface Point {
   x: number;
@@ -83,10 +52,10 @@ export interface Land {
   y0: number;
   ground: Float32Array;
   kinds: Uint8Array;
-  bridge: Bridge | null;
+  bridges: readonly Bridge[];
   deploy: readonly [Point, Point];
+  /** Where the west's town is, and its flag flies; the east's is that turned half about the middle. */
   town: Point;
-  mill: { x: number; y: number; turn: number } | null;
   /** Trees, on the field and about it: where each stands (`h`: the ground's height there), which, how big, how turned. */
   trees: readonly { x: number; y: number; h: number; kind: string; size: number; turn: number }[];
   solids: readonly Solid[];
@@ -115,68 +84,25 @@ export function hash01(a: number, b: number, c: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function bytes(base64: string): Uint8Array {
-  const text = atob(base64);
-  const out = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
-  return out;
-}
-
 /** The step of the grid a march is found on, and the side of a cell of the solids' grid. */
 const NAV_STEP = 0.5;
 const SOLID_CELL = 2;
 const solidKey = (x: number, y: number): number => (Math.floor(x / SOLID_CELL) + 512) * 1024 + Math.floor(y / SOLID_CELL) + 512;
 
-export function decodeLand(file: LandFile): Land {
-  const n = file.cols * file.rows;
-  const raw = bytes(file.heights.data);
-  const kinds = bytes(file.kinds);
-  if (raw.length !== n * 2 || kinds.length !== n) throw new Error(`land ${file.name}: a grid of ${file.cols} by ${file.rows} with ${raw.length} bytes of heights and ${kinds.length} of kinds`);
-  const ground = new Float32Array(n);
-  for (let i = 0; i < n; i++) ground[i] = file.heights.min + file.heights.step * (raw[i * 2]! | (raw[i * 2 + 1]! << 8));
-  const [w, d] = file.size as [number, number];
-  const point = (p: readonly number[]): Point => ({ x: p[0]!, y: p[1]! });
-  const trees: Land['trees'][number][] = [];
-  for (let i = 0; i + 5 < file.trees.length; i += 6) {
-    trees.push({ x: file.trees[i]!, y: file.trees[i + 1]!, h: file.trees[i + 2]!, kind: file.treeKinds[file.trees[i + 3]!] ?? '', size: file.trees[i + 4]!, turn: file.trees[i + 5]! });
-  }
-  const solids: Solid[] = [];
+/** A land of its parts: the solids by cell, and the grid a march is found on. */
+export function makeLand(parts: Omit<Land, 'solidCells' | 'nav'>): Land {
+  if (parts.ground.length !== parts.cols * parts.rows || parts.kinds.length !== parts.ground.length) throw new Error(`land ${parts.name}: a grid of ${parts.cols} by ${parts.rows} with ${parts.ground.length} heights and ${parts.kinds.length} kinds`);
   const solidCells = new Map<number, Solid[]>();
-  for (let i = 0; i + 2 < file.solids.length; i += 3) {
-    const s: Solid = { x: file.solids[i]!, y: file.solids[i + 1]!, r: file.solids[i + 2]! };
-    solids.push(s);
+  for (const s of parts.solids) {
     const key = solidKey(s.x, s.y);
     const list = solidCells.get(key);
     if (list) list.push(s);
     else solidCells.set(key, [s]);
   }
-  const b = file.bridge;
   return {
-    name: file.name,
-    w,
-    d,
-    cell: file.cell,
-    cols: file.cols,
-    rows: file.rows,
-    x0: file.origin[0]!,
-    y0: file.origin[1]!,
-    ground,
-    kinds,
-    bridge: b ? { x: b.at[0]!, y: b.at[1]!, halfLength: b.half[0]!, halfWidth: b.half[1]!, ends: b.ends, hump: b.hump } : null,
-    deploy: [point(file.deploy[0]!), point(file.deploy[1]!)],
-    town: point(file.town),
-    mill: file.mill ? { x: file.mill[0]!, y: file.mill[1]!, turn: file.mill[2] ?? 0 } : null,
-    trees,
-    solids,
+    ...parts,
     solidCells,
-    nav: {
-      step: NAV_STEP,
-      cols: Math.round(w / NAV_STEP) + 1,
-      rows: Math.round(d / NAV_STEP) + 1,
-      x0: -w / 2,
-      y0: -d / 2,
-      costs: new Map(),
-    },
+    nav: { step: NAV_STEP, cols: Math.round(parts.w / NAV_STEP) + 1, rows: Math.round(parts.d / NAV_STEP) + 1, x0: -parts.w / 2, y0: -parts.d / 2, costs: new Map() },
   };
 }
 
@@ -199,12 +125,13 @@ export function groundAt(land: Land, x: number, y: number): number {
   return v >= u ? a + (c - a) * v + (e - c) * u : a + (b - a) * u + (e - b) * v;
 }
 
-/** The height of the bridge's deck over a point, or null off the bridge. */
+/** The height of a bridge's deck over a point, or null off the bridges. */
 export function deckAt(land: Land, x: number, y: number): number | null {
-  const b = land.bridge;
-  if (!b || Math.abs(y - b.y) > b.halfWidth || Math.abs(x - b.x) > b.halfLength) return null;
-  const t = (x - b.x + b.halfLength) / (2 * b.halfLength);
-  return b.ends + b.hump * Math.sin(Math.PI * t);
+  for (const b of land.bridges) {
+    if (Math.abs(y - b.y) > b.halfWidth || Math.abs(x - b.x) > b.halfLength) continue;
+    return b.ends + b.hump * Math.sin((Math.PI * (x - b.x + b.halfLength)) / (2 * b.halfLength));
+  }
+  return null;
 }
 
 /** The height a ball stands at: the ground's, or the bridge's deck over it. */

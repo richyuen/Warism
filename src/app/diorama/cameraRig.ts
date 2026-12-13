@@ -19,13 +19,13 @@ export interface View {
 const FOV = 40;
 const HEIGHT_MIN = MathUtils.degToRad(5);
 const HEIGHT_MAX = MathUtils.degToRad(80);
-export const HOME_HEIGHT = MathUtils.degToRad(29);
+export const HOME_HEIGHT = MathUtils.degToRad(31);
 /**
  * A view taller than it is wide (a phone held upright) has its home behind the player's line, looking along the
  * field, and higher: from the south the field's twenty across left it a third of the view's height.
  */
 const UPRIGHT = 0.85;
-const UPRIGHT_BEARING = -Math.PI / 2;
+const HOME_BEARING = -Math.PI / 2;
 const UPRIGHT_HEIGHT = MathUtils.degToRad(38);
 /** How far round from its home the camera opens. */
 const OPENS = -0.62;
@@ -45,6 +45,12 @@ export class CameraRig {
   private readonly now: View = { bearing: OPENS, height: MathUtils.degToRad(11), distance: 30, target: new Vector3() };
   private readonly want: View = { bearing: 0, height: HOME_HEIGHT, distance: 20, target: new Vector3() };
   private readonly home = new Vector3(0, EYE, 0.6);
+  /** The field's middle: the whole of it is fitted about this. */
+  private readonly middle = new Vector3(0, EYE, 0);
+  /** How far the home view is seen from; 0: from where the whole field fits. */
+  private homeDistance = 0;
+  private halfW = 10;
+  private halfD = 7;
   private readonly attend = new Vector3();
   private fitDistance = 20;
   private homeBearing = 0;
@@ -62,11 +68,30 @@ export class CameraRig {
   /** The height of what is under a place: the land's, once there is one. */
   surface: (x: number, z: number) => number = () => 0;
 
-  /** `halfW`, `halfD`: half the field, across and deep. */
-  constructor(private readonly halfW: number, private readonly halfD: number) {
+  /**
+   * A field: half of it across and deep, and the camera's home on it: the point looked at and the distance it is
+   * seen from, behind the player's line. The camera goes there.
+   */
+  frame(halfW: number, halfD: number, x: number, z: number, distance: number): void {
+    this.halfW = halfW;
+    this.halfD = halfD;
+    this.home.set(x, EYE, z);
+    this.homeDistance = distance;
+    this.own = false;
     this.want.target.copy(this.home);
-    this.now.target.copy(this.home);
     this.attend.copy(this.home);
+    if (this.first) this.now.target.copy(this.home);
+    else {
+      this.fitDistance = this.fit(this.camera.aspect, this.viewport[0], this.viewport[1], this.viewport[2]);
+      this.want.bearing = this.homeBearing + Math.round((this.now.bearing - this.homeBearing) / (Math.PI * 2)) * Math.PI * 2;
+      this.want.height = this.homeHeight;
+      this.want.distance = this.homeAt();
+    }
+  }
+
+  private viewport: [number, number, number] = [800, 96, 100];
+  private homeAt(): number {
+    return this.homeDistance > 0 ? Math.min(this.homeDistance, this.fitDistance) : this.fitDistance;
   }
 
   /**
@@ -76,19 +101,19 @@ export class CameraRig {
   resize(width: number, height: number, topPx = 96, bottomPx = 100): void {
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
-    const upright = this.camera.aspect < UPRIGHT;
-    this.homeBearing = upright ? UPRIGHT_BEARING : 0;
-    this.homeHeight = upright ? UPRIGHT_HEIGHT : HOME_HEIGHT;
-    const was = this.fitDistance;
+    // Behind the player's line, looking along the field; higher where the view is taller than wide.
+    this.homeBearing = HOME_BEARING;
+    this.homeHeight = this.camera.aspect < UPRIGHT ? UPRIGHT_HEIGHT : HOME_HEIGHT;
+    this.viewport = [height, topPx, bottomPx];
     this.fitDistance = this.fit(this.camera.aspect, height, topPx, bottomPx);
-    this.want.distance = this.own ? (this.want.distance * this.fitDistance) / was : this.fitDistance;
+    if (!this.own) this.want.distance = this.homeAt();
     if (!this.own) {
       this.want.bearing = this.homeBearing;
       this.want.height = this.homeHeight;
     }
     // It opens from farther off, and round to one side.
     if (this.first) {
-      this.now.distance = this.fitDistance * 1.35;
+      this.now.distance = this.fitDistance * 0.8;
       this.now.bearing = this.homeBearing + OPENS;
     }
     this.first = false;
@@ -104,7 +129,7 @@ export class CameraRig {
     const bottomBar = Math.min(0.3, bottomPx / Math.max(1, heightPx)) * 2;
     const corner = new Vector3();
     const fits = (d: number): boolean => {
-      this.put(p, { bearing: this.homeBearing, height: this.homeHeight, distance: d, target: this.home });
+      this.put(p, { bearing: this.homeBearing, height: this.homeHeight, distance: d, target: this.middle });
       p.updateMatrixWorld(true);
       for (const x of [-this.halfW, this.halfW]) {
         for (const z of [-this.halfD, this.halfD]) {
@@ -115,7 +140,7 @@ export class CameraRig {
       return true;
     };
     let lo = 4;
-    let hi = 120;
+    let hi = 400;
     for (let i = 0; i < 24; i++) {
       const mid = (lo + hi) / 2;
       if (fits(mid)) hi = mid;
@@ -178,7 +203,7 @@ export class CameraRig {
   zoom(factor: number): void {
     this.own = true;
     this.opening = false;
-    this.want.distance = MathUtils.clamp(this.want.distance * factor, 3.2, this.fitDistance * 1.45);
+    this.want.distance = MathUtils.clamp(this.want.distance * factor, 3.2, this.fitDistance * 1.1);
   }
 
   /** Back to where it began, the fight in view. */
@@ -187,7 +212,7 @@ export class CameraRig {
     // By the shorter way round.
     this.want.bearing = this.homeBearing + Math.round((this.now.bearing - this.homeBearing) / (Math.PI * 2)) * Math.PI * 2;
     this.want.height = this.homeHeight;
-    this.want.distance = this.fitDistance;
+    this.want.distance = this.homeAt();
     this.want.target.copy(this.home);
   }
 
@@ -210,7 +235,7 @@ export class CameraRig {
 
   /** At once to its home (for a picture). */
   settle(): void {
-    this.set({ bearing: this.homeBearing, height: this.homeHeight, distance: 1, target: [this.home.x, this.home.y, this.home.z] }, false);
+    this.set({ bearing: this.homeBearing, height: this.homeHeight, distance: this.homeAt() / this.fitDistance, target: [this.home.x, this.home.y, this.home.z] }, false);
   }
 
   /** Where the fight is: left to itself the camera leans that way. */

@@ -1,6 +1,6 @@
 /**
- * The land as it is seen (ADR-1266, ADR-1267): the ground the map's GLB holds, with what the page grows and sets on
- * it. The ground, the village, the bridge and the mill are the model's; the page adds the water, grass (taller
+ * The land as it is seen (ADR-1266 to ADR-1268): the ground the page makes (`terrain.ts`), with what it grows and
+ * sets on it. The houses, the bridges and the mills are models, set where the country has them; the page adds the water, grass (taller
  * where the corn stands and in the marsh, none on the road), flowers, the map's trees, the town's flag, the sky and
  * its clouds. A ray is met with the ground where the ground is, hill or hollow.
  *
@@ -10,12 +10,13 @@
  */
 import {
   Color, DataTexture, DataUtils, DoubleSide, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry,
-  Quaternion, RedFormat, RGBAFormat, SphereGeometry, UnsignedByteType, Vector3, type BufferAttribute, type BufferGeometry, type Camera, type Material, type MeshStandardMaterial,
+  Quaternion, RedFormat, RGBAFormat, SphereGeometry, UnsignedByteType, Vector3, BufferAttribute, BufferGeometry, type Camera, type Material, type MeshStandardMaterial,
   type Object3D, type Ray,
 } from 'three';
 import { clothOf, isMesh, type ModelName, type Models } from './assets';
 import { deckAt, groundAt, hash01, heightAt, kindAt, stream, type Land } from './land';
-import { ENV, flowerMaterial, grassMaterial, skyMaterial, waterMaterial } from './nature';
+import { ENV, flowerMaterial, grassMaterial, landMaterial, skyMaterial, waterMaterial } from './nature';
+import type { Country } from './terrain';
 import { Terrain } from './rules';
 
 /**
@@ -40,7 +41,7 @@ const GROVE = 24;
 const GROVE_FAR = 54;
 const GROVE_NEAR = 49;
 /** How far a ray is followed for the ground, and by what steps. */
-const PICK_FAR = 140;
+const PICK_FAR = 260;
 const PICK_STEP = 0.2;
 const UP = new Vector3(0, 1, 0);
 
@@ -61,9 +62,8 @@ export class LandView {
   readonly group = new Group();
   /** Where the town's flag flies, on the ground. */
   readonly flagAt = new Vector3();
-  private readonly model: Object3D;
   private readonly sky: Mesh;
-  private readonly sails: Object3D | undefined;
+  private readonly sails: Object3D[] = [];
   private readonly clouds: { node: Object3D; speed: number }[] = [];
   private cloth: { geometry: BufferGeometry; rest: Float32Array; width: number } | null = null;
   private readonly owned: { dispose(): void }[] = [];
@@ -81,46 +81,60 @@ export class LandView {
   private readonly zs: Float64Array;
   private readonly far: Float32Array;
 
-  constructor(readonly land: Land, private readonly models: Models, townTag: string, holder: 0 | 1) {
-    const model = models[`land-${land.name}` as ModelName];
-    if (!model) throw new Error(`no model of the land ${land.name}`);
-    this.model = model.scene;
-    this.group.add(this.model);
-    this.sails = this.model.getObjectByName('Sails');
+  readonly land: Land;
 
-    const ground = this.model.getObjectByName('Land');
-    if (!ground || !isMesh(ground)) throw new Error(`land-${land.name}.glb has no Land`);
-    const position = ground.geometry.getAttribute('position') as BufferAttribute;
-    const weights = ground.geometry.getAttribute('paint') as BufferAttribute;
-    // The mesh's lines, and a height at each crossing of them.
-    const xs = new Set<number>();
-    const zs = new Set<number>();
-    const key = (v: number): number => Math.round(v * 1000);
-    for (let i = 0; i < position.count; i++) {
-      xs.add(key(position.getX(i)));
-      zs.add(key(position.getZ(i)));
+  constructor(country: Country, private readonly models: Models, townTag: string, holder: 0 | 1) {
+    const land = country.land;
+    this.land = land;
+    // The ground: a vertex a crossing of the country's lines; each square two triangles, cut from its north-west
+    // corner to its south-east (`land.ts` reads a height the same way).
+    const { xs, zs } = country;
+    const cols = xs.length;
+    const rows = zs.length;
+    this.xs = xs;
+    this.zs = zs;
+    this.far = country.heights;
+    const position = new Float32Array(cols * rows * 3);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) position.set([xs[i]!, country.heights[j * cols + i]!, zs[j]!], (j * cols + i) * 3);
     }
-    const sorted = (s: Set<number>): number[] => [...s].sort((a, b) => a - b);
-    const xk = sorted(xs);
-    const zk = sorted(zs);
-    const xi = new Map(xk.map((v, i) => [v, i]));
-    const zi = new Map(zk.map((v, i) => [v, i]));
-    this.xs = Float64Array.from(xk, (v) => v / 1000);
-    this.zs = Float64Array.from(zk, (v) => v / 1000);
-    this.far = new Float32Array(xk.length * zk.length);
+    const index = new Uint32Array((cols - 1) * (rows - 1) * 6);
+    for (let j = 0, k = 0; j < rows - 1; j++) {
+      for (let i = 0; i < cols - 1; i++, k += 6) {
+        const nw = j * cols + i;
+        index.set([nw, nw + cols, nw + cols + 1, nw, nw + cols + 1, nw + 1], k);
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(position, 3));
+    geometry.setAttribute('paint', new BufferAttribute(country.paint, 4));
+    geometry.setIndex(new BufferAttribute(index, 1));
+    geometry.computeVertexNormals();
+    const material = landMaterial();
+    const ground = new Mesh(geometry, material);
+    ground.name = 'Land';
+    // It takes shadows and casts none: a hill's own would crawl on it.
+    ground.receiveShadow = true;
+    ground.frustumCulled = false;
+    this.group.add(ground);
+    this.owned.push(geometry, material);
+    // What is painted on the field's own grid.
+    const farX = (cols - land.cols) / 2;
+    const farZ = (rows - land.rows) / 2;
     this.paint = new Float32Array(land.cols * land.rows * 4);
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i);
-      const z = position.getZ(i);
-      this.far[zi.get(key(z))! * xk.length + xi.get(key(x))!] = position.getY(i);
-      const gi = Math.round((x - land.x0) / land.cell);
-      const gj = Math.round((z - land.y0) / land.cell);
-      if (gi < 0 || gj < 0 || gi >= land.cols || gj >= land.rows || Math.abs(land.x0 + gi * land.cell - x) > 1e-3 || Math.abs(land.y0 + gj * land.cell - z) > 1e-3) continue;
-      const at = (gj * land.cols + gi) * 4;
-      this.paint[at] = weights.getX(i);
-      this.paint[at + 1] = weights.getY(i);
-      this.paint[at + 2] = weights.getZ(i);
-      this.paint[at + 3] = weights.getW(i);
+    for (let j = 0; j < land.rows; j++) {
+      const from = ((j + farZ) * cols + farX) * 4;
+      this.paint.set(country.paint.subarray(from, from + land.cols * 4), j * land.cols * 4);
+    }
+    // What stands on it: each a copy of its model, where the country has it.
+    for (const p of country.props) {
+      const node = models[p.model].scene.clone(true);
+      node.position.set(p.x, p.y, p.z);
+      node.rotation.y = p.turn;
+      node.scale.setScalar(p.scale);
+      this.group.add(node);
+      const sails = node.getObjectByName('Sails');
+      if (sails) this.sails.push(sails);
     }
 
     this.water();
@@ -246,8 +260,7 @@ export class LandView {
   private grows(x: number, z: number): boolean {
     const { land } = this;
     if (groundAt(land, x, z) < 0.04 || deckAt(land, x, z) !== null) return false;
-    const b = land.bridge;
-    if (b && Math.abs(x - b.x) < b.halfLength + 0.1 && Math.abs(z - b.y) < 1.05) return false;
+    for (const b of land.bridges) if (Math.abs(x - b.x) < b.halfLength + 0.1 && Math.abs(z - b.y) < 1.05) return false;
     return kindAt(land, x, z) !== Terrain.solid;
   }
 
@@ -484,7 +497,7 @@ export class LandView {
       for (const mesh of g.near) mesh.visible = !plain;
       for (const mesh of g.far) mesh.visible = plain;
     }
-    if (this.sails) this.sails.rotateZ(dt * 0.85);
+    for (const sails of this.sails) sails.rotateZ(dt * 0.85);
     if (this.cloth) {
       const { geometry, rest, width } = this.cloth;
       const pos = geometry.getAttribute('position') as BufferAttribute;
@@ -511,7 +524,6 @@ export class LandView {
   dispose(): void {
     for (const o of this.owned) o.dispose();
     this.pole?.removeFromParent();
-    this.model.removeFromParent();
     this.group.removeFromParent();
   }
 }

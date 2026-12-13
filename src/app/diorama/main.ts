@@ -3,7 +3,8 @@
  * of balls in open country, played by orders. A prototype beside the game, on its own page (`/diorama.html`):
  *
  *   ?seed=7        the draws, and the country where none is named (any whole number; one is taken where none is given)
- *   ?map=meadow    the country: meadow (a river, a bridge and two fords) or ridge (a ridge with a saddle, two ponds)
+ *   ?map=meadow    the kind of country: meadow (a river, two bridges, fords) or ridge (a long ridge with two passes);
+ *                  the seed sets it out
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=1        the AI gives the player's orders too
  *   ?speed=2       the clock's speed (1, 2, 4), and ?paused=1 to start with it stopped
@@ -13,12 +14,12 @@
  *   ?detail=1      how much is drawn (0, 1, 2); with none named the page starts at the most and draws less where
  *                  its frames come slowly
  *
- * The models are GLBs made in Blender by `tools/diorama/build_assets.py`, the country among them; the rules are
- * `battle.ts`'s.
+ * The models are GLBs made in Blender by `tools/diorama/build_assets.py`; the country is made here (`terrain.ts`);
+ * the rules are `battle.ts`'s.
  */
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Ray } from 'three';
 import { thinkSide } from './ai';
-import { capitalOf, FIELD, hasFlag, loadModels, type Models } from './assets';
+import { capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
 import { groundOf, isMoving, living, newBattle, orderAttack, orderHold, orderMove, stepBattle, takeEvents, type Battle, type BattleEvent } from './battle';
 import { CameraRig } from './cameraRig';
@@ -26,7 +27,7 @@ import { Effects } from './fx';
 import { Hud, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
-import { isMap, landOf, mapOfSeed } from './maps';
+import { countryOf, isMap, mapOfSeed } from './maps';
 import { Markers, type Hover } from './markers';
 import { ENV, SKY, WINDOWS } from './nature';
 import { BATTLE_GROUP, Terrain, TERRAIN, terrainDefense, type BallModel } from './rules';
@@ -47,7 +48,7 @@ const EDGE = 1.5;
  * from far, the field would be half lost in it.
  */
 const HAZE = 0.0105;
-const HAZE_AT_FIELD = 0.4;
+const HAZE_AT_FIELD = 0.55;
 /** Where the sun stands: degrees round from north by east, and above the horizon. */
 const SUN: readonly [number, number] = [246, 35];
 /** The sun's strength and the sky's: about π together, so that a flag in the sun has its own colours. */
@@ -74,6 +75,9 @@ const DETAIL: readonly { shadow: number; grass: number; pixels: number }[] = [
 const PACE_FRAMES = 50;
 const SLOW = 1 / 45;
 const FAST = 1 / 80;
+/** The camera's home: this far ahead of the middle of the player's line, seen from this far. */
+const HOME_AHEAD = 4;
+const HOME_DISTANCE = 22;
 /** The arrow keys slide the view by this much of the distance it is seen from. */
 const NUDGE = 0.12;
 
@@ -170,7 +174,7 @@ let raises = 2;
 let detailAt = 0;
 let shadeHalf = 0;
 
-const rig = new CameraRig(FIELD[0] / 2, FIELD[1] / 2);
+const rig = new CameraRig();
 const fx = new Effects();
 const markers = new Markers();
 scene.add(fx.group, markers.group);
@@ -205,16 +209,19 @@ function newGame(seed: number, tags: [string, string]): void {
   hover.point = null;
   hover.ball = null;
   const map = mapParam ?? mapOfSeed(seed);
-  const land = landOf(map);
+  const country = countryOf(map, seed);
+  const land = country.land;
   const battle = newBattle(land, tags, BATTLE_GROUP, seed);
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = hash01(seed, 7, 0x70) < 0.5 ? 0 : 1;
   const title = TEXT.battleOf(capitalOf(tags[holder]));
-  const view = new LandView(land, models, tags[holder], holder);
+  const view = new LandView(country, models, tags[holder], holder);
   view.thin(DETAIL[detail]!.grass);
   scene.add(view.group);
   rig.surface = (x, z) => view.surface(x, z);
+  // The camera's home: behind the player's line, its army before it.
+  rig.frame(land.w / 2, land.d / 2, land.deploy[0].x + HOME_AHEAD, land.deploy[0].y, HOME_DISTANCE);
   const balls = battle.elements.map((e) => {
     const ball = new BallView(e, models[e.rule.model], tags[e.side], view);
     ball.onGone = (at) => fx.puff(at, 0.34, 0xf2efe6, 0.6);
@@ -225,7 +232,7 @@ function newGame(seed: number, tags: [string, string]): void {
     seed, tags, map, battle, view, balls, title, nextThink: 0, outs: [0, 0],
     lost: new Float64Array(balls.length), lostAt: new Float64Array(balls.length), ended: -1, banner: '', bannerUntil: 0,
   };
-  action.set(0, view.surface(0, 0), 0);
+  action.set(land.deploy[0].x + HOME_AHEAD, 0, land.deploy[0].y);
   document.title = `${title} · ${TEXT.page}`;
 }
 
@@ -601,6 +608,8 @@ function country(): void {
   const pull = Math.min(5, 0.22 * v.distance * Math.cos(v.height));
   game.view.attend(v.target[0] + Math.sin(v.bearing) * pull, v.target[2] + Math.cos(v.bearing) * pull);
   shade(v);
+  // The haze is the far land's: what is looked at stays clear from however far it is seen.
+  haze.density = Math.min(HAZE, HAZE_AT_FIELD / Math.max(1, v.distance));
 }
 
 const treads: { x: number; z: number; r: number }[] = [];
@@ -717,7 +726,6 @@ function resize(): void {
   const bottom = hudRoot.querySelector('.bottom')?.getBoundingClientRect();
   rig.resize(w, h, top && top.height > 0 ? top.bottom + 8 : 0, bottom && bottom.height > 0 ? h - bottom.top + 8 : 0);
   // The haze is the far land's: the field itself stays clear from however far its whole is seen.
-  haze.density = Math.min(HAZE, HAZE_AT_FIELD / rig.view().fit);
 }
 
 async function start(): Promise<void> {
