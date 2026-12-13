@@ -35,7 +35,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
     cost), and with that alone both AIs climbed the wall and fought on its top, tanks and guns at a height of 6,
     and in snow (seed 6) stood on its two slopes out of each other's sight and fired no shot: the gate's test of a
     snow battle fought to an end failed on it. With the cliff the way to the other side is a pass, the fight is at
-    the passes, and that battle ends at hour 474.
+    the passes, and that battle ends at hour 474. The cliff mends the one stall that was found; what made it is
+    still in the AI: two sides on strong ground out of each other's sight, and neither closes.
   - *City.* Houses on a lattice across the field's middle, 4 by 12 on each side of an avenue, the two roads through
     it and a yard for one in eight; the church's square west of the avenue is the town, the mill's the other half's.
     It is central, not twinned, so a town held is held in the field's middle: the holder's prepared ground and the
@@ -45,17 +46,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
   - *An attack sized for each* (`ATTACK_GROUPS`), by the two AIs, 12 battles a kind, clear: forest 12 rifles, 3
     anti-tank, 6 tanks, 3 guns: held 7 to 5 (with 13 rifles 4 to 8; with 5 tanks 11 to 1: it is that sharp). Pass 17,
     3, 8, 5: held 6 to 6, the town taken in 6 (with the cliff 14, 3, 6, 3 was held 12 to 0, and 20, 4, 9, 6 only 2
-    to 10 with one battle ended by the limit). City 13, 3, 6, 3: 5 to 7. Meetings 7 to 5 on all three. None of the
-    sizes kept ended by the limit or given up unfought.
-- **Not done.** Fog, snow and night on the new fields are not measured, and the holder's 6 to 0 behind a river
-  (ADR-1271) is as it was: I told the user it was worth doing alongside and did not. Desert, tundra, ice, marsh, a
+    to 10 with one battle ended by the limit). City 13, 3, 6, 3: 4 to 8, the town taken in 7 (with 12 rifles 10 to
+    2). Meetings 7 to 5 on forest and pass, 5 to 7 in the city. None of the sizes kept ended by the limit or was
+    given up unfought, in clear weather. Each size was chosen and is reported on the same 12 battles, and one ball
+    more or fewer turns the count over: these are not settled figures.
+  - *Snow and fog on the three, measured and not tuned* (6 battles a kind, the sizes above). A town held: forest 5
+    to 1 in both; pass 5 to 1 in fog and 4 to 2 in snow, one battle of each ended by the day's limit; city 3 to 3
+    in fog, 4 to 2 in snow. Meetings: 3 to 3 on forest in both and on the pass in fog, 2 to 4 on the pass in snow
+    and in the city in both. No attack given up unfought. So short sight leans to a holder here as behind the river
+    (ADR-1271), less in the city, where the fight is at arm's length anyway.
+  - *The city's crops* were first set where the west forms up (stooks stand in a line's way); they are short of it
+    now, by the city's edge. The figures above are after that.
+- **Not done.** Fog and snow are measured on the new fields and not balanced, night is not measured, and the
+  holder's 6 to 0 behind a river (ADR-1271) is as it was: I told the user it was worth doing alongside and did not.
+  The page does not say when a terrain is fought on a stand-in. No battle on the three was played by hand. Desert, tundra, ice, marsh, a
   coast. The city's houses are 2,500 draw calls where the other fields have 1,300 to 1,500.
 - **Evidence.** `dioramaBattle.test.ts`: the tests of every kind now run on five, and four new (the spec; a forest
   mostly forest with a tank's way through; a pass a wall no one stands on, a tank's crossing in a pass on low ground; a city's
   streets passed by a tank and a gun, its middle the town). Frame, the same hour: forest 16.2 ms the median (1.58 M
   triangles), city 16.0, the river's valley 16.0 (the pass not measured since its crags). In the page: the three by
-  `?terrain=`, their names on the bar; on the pass at hour 113 each side had forced a different pass and no one
-  stood on the wall. Pictures 21 to 23.
+  `?terrain=`, their names on the bar (at a phone's width too); on the pass at hour 113 each side had forced a
+  different pass and no one stood on the wall; a city held (`battle=defend`): its holder in the streets about the
+  church, the fight there by hour 45. Pictures 21 to 23.
 
 ## ADR-1271 · 2026-12-13 · accepted (the user's list) · The diorama: the AI's stragglers, a height held, facing, night, orders shown, a battle given up and its result, rounder eyes, painted props
 

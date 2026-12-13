@@ -299,9 +299,11 @@ class Layout {
       this.crops.push([farm[0] - 2.6, farm[1] + 0.4, between(1.3, 2), between(0.9, 1.4), between(-20, 20)]);
     }
     // The fields by the village; a city's are out past its last houses.
-    const fx = shape.city ? -CITY_HALF[0] - 4 : tx;
+    // Both short of where the west forms up: stooks are in the way of a line.
+    const fx = shape.city ? -CITY_HALF[0] - 0.8 : tx;
+    const second: readonly [number, number] = shape.city ? [fx - 2.2, tz - 5.4] : [fx - 6.5, tz + 1.6];
     this.crops.push([fx - 2, tz + 3.6, between(1.4, 2.2), between(0.9, 1.3), between(-12, 12)]);
-    this.crops.push([fx - 6.5, tz + 1.6, between(1.2, 1.8), between(0.9, 1.3), between(60, 110)]);
+    this.crops.push([second[0], second[1], between(1.2, 1.8), between(0.9, 1.3), between(60, 110)]);
     for (let k = 0; k < shape.hills; k++) {
       const r = between(3, 5.5);
       const p = place(-hw + 2, -3, -hd + 1, hd - 1, r * 0.7);
