@@ -307,6 +307,16 @@ const SCENES: readonly Scene[] = [
       d.step(0.3);
     },
   },
+  // A landing (ADR-1275): the player's side come ashore, its barges behind it.
+  {
+    name: '27-coast',
+    query: 'seed=7&terrain=plains&landing=1&paused=1&still=1&auto=1&weather=clear',
+    set: (d) => {
+      d.step(14);
+      d.camera({ bearing: -35 * (Math.PI / 180), height: 28 * (Math.PI / 180), distance: 0.5, target: [-19, 0.5, 0] });
+      d.step(0.3);
+    },
+  },
 ];
 
 /** A scene with no day or weather of its own is of one clear afternoon: its picture does not change with the seed's season. */

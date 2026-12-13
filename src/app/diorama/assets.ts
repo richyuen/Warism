@@ -39,6 +39,7 @@ const URLS = {
   church: new URL('./models/church.glb', import.meta.url).href,
   mill: new URL('./models/mill.glb', import.meta.url).href,
   bridge: new URL('./models/bridge.glb', import.meta.url).href,
+  barge: new URL('./models/barge.glb', import.meta.url).href,
   rock: new URL('./models/rock.glb', import.meta.url).href,
   stook: new URL('./models/stook.glb', import.meta.url).href,
 } as const;

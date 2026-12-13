@@ -23,7 +23,7 @@
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
@@ -103,6 +103,8 @@ export interface Plan {
   weather?: Weather;
   /** Fought by night: no one fires farther than `NIGHT_SIGHT`. */
   night?: boolean;
+  /** The side that came from the sea: its fire is that of half its org at first (`LANDING_ORG`). */
+  landing?: SideId | null;
 }
 
 /** A shot in the air. */
@@ -151,6 +153,8 @@ export interface Battle {
   night: boolean;
   /** The side that has given the battle up (`concede`), until the hour's turn ends it. */
   conceded: SideId | null;
+  /** The side that came from the sea, if one did (`ashore`). */
+  landing: SideId | null;
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
   defender: SideId | null;
   town: Point | null;
@@ -212,12 +216,16 @@ const DEPLOY_FILES: Readonly<Record<string, readonly number[]>> = {
 };
 const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2 };
 
+/** The share of its org a side fires with for having come from the sea: half as it lands, all of it in time. */
+export const ashore = (b: Battle, side: SideId): number =>
+  b.landing === side ? Math.min(1, LANDING_ORG + ((1 - LANDING_ORG) * b.hour) / LANDING_HOURS) : 1;
+
 export function newBattle(land: Land, tags: readonly [string, string], group: Group, seed = 1, plan: Plan = {}): Battle {
   const side = (tag: string, ai: boolean): Side => ({ tag, ai, org: 1, men: 0, menStart: 0, menHour: 0, lostHour: 0, arms: new Set(), broke: false, supply: 1, reserve: [], reserveAt: RESERVE_HOURS });
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
   if (defender !== null) b.sides[defender].reserve = plan.reserve ?? [];
   // The lines stand a little north or south of the middle by the seed, the one as the other turned about.
   const slide = (hash01(seed, 0x2d, 1) - 0.5) * 2;
@@ -794,7 +802,7 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
   // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; from above or below; in the weather.
-  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side)) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
   const def = (isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1)) / (b.pursuit && theirs.broke ? ROUTED : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;

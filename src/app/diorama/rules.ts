@@ -107,6 +107,9 @@ export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
  * The ground's kinds, in the code order of a map's sidecar (`tools/diorama/build_assets.py`, KINDS): the game's
  * terrain classes, and one of the diorama's own, `solid`: a wall, a rock, the mill. Nothing enters it.
  */
+/** A landing is ashore at half its org (the game's `LANDING_ORG`), and has all of it after this many hours on land (ADR-1275). */
+export const LANDING_ORG = 0.5;
+export const LANDING_HOURS = 72;
 export const TERRAIN_IDS = ['plains', 'grassland', 'forest', 'hills', 'mountains', 'marsh', 'urban', 'water', 'crossing', 'solid', 'desert', 'tundra'] as const;
 export type TerrainId = (typeof TERRAIN_IDS)[number];
 export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains: 4, marsh: 5, urban: 6, water: 7, crossing: 8, solid: 9, desert: 10, tundra: 11 } as const;
@@ -311,6 +314,12 @@ export const ATTACK_GROUPS: Readonly<Record<string, Group>> = {
     { unit: 'artillery', count: 4 },
   ],
   marsh: [
+    { unit: 'infantry', count: 14 },
+    { unit: 'anti_tank', count: 3 },
+    { unit: 'tank_light', count: 7 },
+    { unit: 'artillery', count: 4 },
+  ],
+  coast: [
     { unit: 'infantry', count: 14 },
     { unit: 'anti_tank', count: 3 },
     { unit: 'tank_light', count: 7 },

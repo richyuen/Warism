@@ -1170,6 +1170,20 @@ def bridge_prop(rng):
     return {"kind": "scenery", "half": BRIDGE_HALF}
 
 
+def barge(rng):
+    """A landing barge, its bow (+X) on the beach and its ramp down: a steel box of a hull, open on top."""
+    p = Part("Barge")
+    p.box("Steel", T(-0.55, 0, 0.02) @ S(1.9, 0.9, 0.16))
+    for side in (-1, 1):
+        p.box("Steel", T(-0.55, side * 0.42, 0.24) @ S(1.9, 0.07, 0.36), bevel=0.012, segments=1)
+    p.box("Steel", T(-1.47, 0, 0.24) @ S(0.07, 0.9, 0.36), bevel=0.012, segments=1)
+    p.box("StoneDark", T(-1.2, 0, 0.42) @ S(0.4, 0.5, 0.3), bevel=0.02, segments=1)
+    p.box("Wood", T(-0.4, 0, 0.11) @ S(1.5, 0.76, 0.03))
+    p.box("Steel", T(0.68, 0, 0.1) @ R(14, "Y") @ S(0.62, 0.8, 0.05))
+    p.build(None, sharp=42)
+    return {"kind": "scenery"}
+
+
 def rock(rng):
     """A rock a unit across, a smaller one against it."""
     p = Part("Rock")
@@ -1216,6 +1230,7 @@ ASSETS.update({
     "church": church_prop,
     "mill": mill_prop,
     "bridge": bridge_prop,
+    "barge": barge,
     "rock": rock,
     "stook": stook,
 })

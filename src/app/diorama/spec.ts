@@ -25,7 +25,9 @@ export interface BattleSpec {
   town?: Town | undefined;
   /** The province's climate; with none named, its terrain's (dry for desert, cold for tundra and ice). */
   climate?: Climate | undefined;
-  /** What the player's side does; with none named, the two meet. */
+  /** The attack comes from the sea: fought on the coast, whatever the terrain (not that terrain's own yet). */
+  landing?: boolean | undefined;
+  /** What the player's side does; with none named, the two meet (a landing: it attacks). */
   stance?: Stance | undefined;
 }
 
@@ -64,6 +66,9 @@ const RIVER_OVER: readonly string[] = ['plains', 'grassland'];
 
 export const isSpecTerrain = (id: string): boolean => SPEC_TERRAINS.includes(id);
 
+/** The climate a terrain brings where the place names none. */
+const CLIMATE_OF: Readonly<Record<string, Climate>> = { desert: 'dry', tundra: 'cold', ice: 'cold' };
+
 /** The field a battle's place makes. */
 export function fieldOf(spec: BattleSpec): Field {
   const row = FIELDS[spec.terrain];
@@ -84,5 +89,12 @@ export function fieldOf(spec: BattleSpec): Field {
     map = 'ridge';
     exact = false;
   } else if (town === 'none') exact = false;
-  return { map, exact, climate: spec.climate ?? null, battle: spec.stance ?? 'meeting' };
+  let battle = spec.stance ?? 'meeting';
+  if (spec.landing) {
+    // The shore is one kind of country: plains by the sea. Someone lands and someone holds: no meeting.
+    exact = map === 'ridge' && exact;
+    map = 'coast';
+    if (battle === 'meeting') battle = 'attack';
+  }
+  return { map, exact, climate: spec.climate ?? CLIMATE_OF[spec.terrain] ?? null, battle };
 }

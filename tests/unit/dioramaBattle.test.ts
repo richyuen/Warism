@@ -6,16 +6,17 @@
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
 import {
-  addElement, aiAlone, callReserve, canPursue, canReserve, concede, endPursuit, handBack, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, spotted, takeOver, stepBattle, takeEvents, volley,
+  addElement, aiAlone, ashore, callReserve, canPursue, canReserve, concede, endPursuit, handBack, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, spotted, takeOver, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
 } from '../../src/app/diorama/battle';
 import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, routeTo, type Land } from '../../src/app/diorama/land';
-import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
+import { ALL_MAPS, isMap, landingOf, landOf, mapOfSeed, MAP_NAMES } from '../../src/app/diorama/maps';
+import { LANDING_ORG as GAME_LANDING_ORG } from '../../src/sim/systems/amphibious';
 import {
-  ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
+  ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, isNight, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
 } from '../../src/app/diorama/rules';
 import { fieldOf, SPEC_TERRAINS } from '../../src/app/diorama/spec';
-import { FIELD_D, FIELD_W, makeCountry, MAP_KINDS, type MapKind } from '../../src/app/diorama/terrain';
+import { FIELD_D, FIELD_W, inland, makeCountry, MAP_KINDS, SET_PIECES, type MapKind } from '../../src/app/diorama/terrain';
 
 const UNITS = ['infantry', 'tank_light', 'artillery'];
 /**
@@ -935,9 +936,18 @@ describe('the diorama: the country a battle\'s place makes (ADR-1272)', () => {
     expect(fieldOf({ terrain: 'urban', town: 'village' })).toEqual({ map: 'ridge', exact: false, ...own });
     expect(fieldOf({ terrain: 'forest', town: 'none' })).toEqual({ map: 'forest', exact: false, ...own });
     expect(fieldOf({ terrain: 'forest', climate: 'cold', stance: 'defend' })).toEqual({ map: 'forest', exact: true, climate: 'cold', battle: 'defend' });
-    for (const terrain of ['desert', 'tundra', 'marsh']) expect(fieldOf({ terrain }), terrain).toEqual({ map: terrain, exact: true, ...own });
+    expect(fieldOf({ terrain: 'marsh' })).toEqual({ map: 'marsh', exact: true, ...own });
+    // A terrain brings its climate where the place names none, whatever field it is fought on.
+    expect(fieldOf({ terrain: 'desert' })).toEqual({ map: 'desert', exact: true, climate: 'dry', battle: 'meeting' });
+    expect(fieldOf({ terrain: 'tundra' })).toEqual({ map: 'tundra', exact: true, climate: 'cold', battle: 'meeting' });
+    expect(fieldOf({ terrain: 'desert', town: 'city' })).toEqual({ map: 'city', exact: false, climate: 'dry', battle: 'meeting' });
+    expect(fieldOf({ terrain: 'tundra', town: 'city' })).toEqual({ map: 'city', exact: false, climate: 'cold', battle: 'meeting' });
+    expect(fieldOf({ terrain: 'tundra', climate: 'temperate' }).climate).toBe('temperate');
     // Not made yet: fought on a stand-in, which the field owns up to.
-    expect(fieldOf({ terrain: 'ice' })).toEqual({ map: 'tundra', exact: false, ...own });
+    expect(fieldOf({ terrain: 'ice' })).toEqual({ map: 'tundra', exact: false, climate: 'cold', battle: 'meeting' });
+    // A landing (ADR-1275): the coast, someone attacking; plains' own, a stand-in for the rest.
+    expect(fieldOf({ terrain: 'plains', landing: true })).toEqual({ map: 'coast', exact: true, climate: null, battle: 'attack' });
+    expect(fieldOf({ terrain: 'forest', landing: true, stance: 'defend' })).toEqual({ map: 'coast', exact: false, climate: null, battle: 'defend' });
     expect(fieldOf({ terrain: 'forest', river: true })).toEqual({ map: 'forest', exact: false, ...own });
     expect(() => fieldOf({ terrain: 'jungle' })).toThrow();
     // An attack is sized for each kind.
@@ -1146,4 +1156,87 @@ describe('the diorama: dry, cold and wet country (ADR-1274)', () => {
     const climates = Object.fromEntries(MAP_KINDS.map((k) => [k, makeCountry(k, 1).climate]));
     expect(climates).toEqual({ meadow: 'temperate', ridge: 'temperate', forest: 'temperate', pass: 'temperate', city: 'temperate', desert: 'dry', tundra: 'cold', marsh: 'temperate' });
   });
+});
+
+describe('the diorama: a landing on a coast (ADR-1275)', () => {
+  it('the coast is a set piece: named, and not among the kinds a seed picks or a fair fight is measured on', () => {
+    expect(SET_PIECES).toEqual(['coast']);
+    expect(MAP_NAMES).not.toContain('coast');
+    expect(ALL_MAPS).toEqual([...MAP_NAMES, 'coast']);
+    expect(isMap('coast')).toBe(true);
+    for (let seed = 0; seed < 40; seed++) expect(mapOfSeed(seed)).not.toBe('coast');
+    expect(landingOf('coast', 1)).toBe(0);
+    expect(landingOf('coast', 0)).toBe(1);
+    expect(landingOf('coast', null)).toBeNull();
+    expect(landingOf('ridge', 1)).toBeNull();
+  });
+
+  it('the sea is at the west\'s back and nowhere else; turned, it is the same country half about', () => {
+    for (const seed of [1, 2, 3]) {
+      const land = landOf('coast', seed);
+      const turned = landOf('coast', seed, true);
+      const n = land.kinds.length;
+      let west = 0;
+      let rest = 0;
+      for (let at = 0; at < n; at++) {
+        const x = land.x0 + (at % land.cols) * land.cell;
+        const wet = land.kinds[at] === Terrain.water || land.kinds[at] === Terrain.crossing;
+        if (x < -28 && wet) west++;
+        if (x > -22 && wet) rest++;
+        expect(turned.kinds[n - 1 - at]).toBe(land.kinds[at]);
+        expect(turned.ground[n - 1 - at]).toBe(land.ground[at]);
+      }
+      // The western strip is the sea, top to bottom; no water inland (the coast has no pond).
+      expect(west).toBeGreaterThan(0.9 * land.rows * Math.round(2 / land.cell));
+      expect(rest).toBe(0);
+      // Nothing grows or stands on the beach or in the water; the barges are at the shore.
+      for (const t of land.trees) expect(inland(t.x, t.y), `tree at ${t.x}`).toBeGreaterThan(3);
+      const country = makeCountry('coast', seed);
+      const barges = country.props.filter((p) => p.model === 'barge');
+      expect(barges).toHaveLength(5);
+      for (const p of barges) expect(Math.abs(inland(p.x, p.z))).toBeLessThan(1);
+      for (const p of makeCountry('coast', seed, false, true).props.filter((q) => q.model === 'barge')) expect(p.x).toBeGreaterThan(20);
+      // Both sides form up on dry ground, and the one from the beach has a way to the town it comes for.
+      for (const unit of UNITS) {
+        const rule = unitRule(unit);
+        const from = land.deploy[0];
+        expect(canStand(land, rule, from.x, from.y), unit).toBe(true);
+        expect(routeTo(land, rule, from, reachFrom(land, rule, from.x, from.y), -land.town.x, -land.town.y), `${unit} seed ${seed}`).not.toBeNull();
+      }
+    }
+    // A fair kind takes no notice of being turned.
+    expect(makeCountry('ridge', 1, false, true)).toBe(makeCountry('ridge', 1));
+  });
+
+  it('a landing fires as half its org when it comes ashore (the game\'s figure), and as all of it in time', () => {
+    expect(LANDING_ORG).toBe(GAME_LANDING_ORG);
+    const plan = { defender: 1 as const, attack: ATTACK_GROUPS.coast!, reserve: RESERVE_GROUP };
+    const b = newBattle(landOf('coast', 1), ['FRA', 'GER'], BATTLE_GROUP, 1, { ...plan, landing: landingOf('coast', 1) });
+    expect(b.landing).toBe(0);
+    expect(ashore(b, 0)).toBe(LANDING_ORG);
+    expect(ashore(b, 1)).toBe(1);
+    b.hour = LANDING_HOURS / 2;
+    expect(ashore(b, 0)).toBeCloseTo((1 + LANDING_ORG) / 2, 9);
+    b.hour = LANDING_HOURS * 3;
+    expect(ashore(b, 0)).toBe(1);
+    // No landing where no one holds, and none on a field that is no coast.
+    expect(newBattle(landOf('coast', 1), ['FRA', 'GER'], BATTLE_GROUP, 1).landing).toBeNull();
+    expect(newBattle(landOf('ridge', 1), ['FRA', 'GER'], BATTLE_GROUP, 1, { ...plan, landing: landingOf('ridge', 1) }).landing).toBeNull();
+  });
+
+  it('landings are fought to an end, from either sea, and neither the landing nor the holder always wins', () => {
+    const won = [0, 0];
+    for (let seed = 1; seed <= 6; seed++) {
+      const defender = (seed % 2) as 0 | 1;
+      const b = newBattle(landOf('coast', seed, defender === 0), ['FRA', 'GER'], BATTLE_GROUP, seed, {
+        defender, attack: ATTACK_GROUPS.coast!, reserve: RESERVE_GROUP, landing: landingOf('coast', defender),
+      });
+      fight(b, LIMIT_HOURS + 2, [0, 1]);
+      expect(b.over, `seed ${seed}`).not.toBeNull();
+      expect(b.over!.winner, `seed ${seed}`).not.toBeNull();
+      won[b.over!.winner === defender ? 0 : 1]!++;
+    }
+    expect(won[0], 'the holder').toBeGreaterThan(0);
+    expect(won[1], 'the landing').toBeGreaterThan(0);
+  }, 300_000);
 });

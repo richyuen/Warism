@@ -39,6 +39,10 @@
       "radius": 0.27,
       "top": 0.7290000000000001
     },
+    "barge": {
+      "clips": {},
+      "kind": "scenery"
+    },
     "birch": {
       "clips": {},
       "height": 3.05,

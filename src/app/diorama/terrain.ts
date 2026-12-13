@@ -14,8 +14,15 @@
 import { makeLand, stream, type Bridge, type Land, type Point, type Solid } from './land';
 import { Terrain } from './rules';
 
-export type MapKind = 'meadow' | 'ridge' | 'forest' | 'pass' | 'city' | 'desert' | 'tundra' | 'marsh';
+export type MapKind = 'meadow' | 'ridge' | 'forest' | 'pass' | 'city' | 'desert' | 'tundra' | 'marsh' | 'coast';
 export const MAP_KINDS: readonly MapKind[] = ['meadow', 'ridge', 'forest', 'pass', 'city', 'desert', 'tundra', 'marsh'];
+/**
+ * The set pieces (ADR-1275): countries that are not the same for both sides, so not among the kinds a seed picks
+ * or a fair fight is measured on. The coast: the sea at one side's back, which is the side that lands.
+ */
+export const SET_PIECES: readonly MapKind[] = ['coast'];
+/** Every kind, the fair ones first: a kind's place here is in its seed, so it is added to and never reordered. */
+export const ALL_KINDS: readonly MapKind[] = [...MAP_KINDS, ...SET_PIECES];
 /** A country's climate: its ground's colours, the snow that lies on it, its weather (`nature.ts`, ADR-1274). */
 export type Climate = 'temperate' | 'dry' | 'cold';
 
@@ -52,8 +59,10 @@ interface Shape {
   framed: boolean;
   /** Its lone trees are palms, by the water and the houses alone. */
   palms: boolean;
+  /** The sea lies along its western edge (its eastern, turned): a beach, and nothing built or grown past it. */
+  sea: boolean;
 }
-const OPEN: Shape = { river: false, crest: 0, crestWide: 3.4, passDip: 0.84, passWide: 2.6, forest: false, city: false, hills: 4, woods: 8, rocks: 14, pines: false, alpine: Infinity, crags: 0, cliff: Infinity, base: Terrain.grassland, climate: 'temperate', marshes: 2, marshBig: 1, ponds: 2, framed: true, palms: false };
+const OPEN: Shape = { river: false, crest: 0, crestWide: 3.4, passDip: 0.84, passWide: 2.6, forest: false, city: false, hills: 4, woods: 8, rocks: 14, pines: false, alpine: Infinity, crags: 0, cliff: Infinity, base: Terrain.grassland, climate: 'temperate', marshes: 2, marshBig: 1, ponds: 2, framed: true, palms: false, sea: false };
 const SHAPES: Readonly<Record<MapKind, Shape>> = {
   meadow: { ...OPEN, river: true, ponds: 1 },
   ridge: { ...OPEN, crest: 1.8 },
@@ -69,6 +78,8 @@ const SHAPES: Readonly<Record<MapKind, Shape>> = {
   // A heath under snow: a low ridge, a few firs, bog in the hollows.
   tundra: { ...OPEN, crest: 1.1, hills: 3, woods: 3, rocks: 20, marshes: 4, marshBig: 1.5, pines: true, base: Terrain.tundra, climate: 'cold' },
   // Fen: wide marshes and pools over the field, the two roads the dry way through it.
+  // A shore: the sea at the west's back, a beach, low dunes and a few woods inland.
+  coast: { ...OPEN, hills: 3, woods: 3, rocks: 10, marshes: 1, ponds: 0, sea: true },
   marsh: { ...OPEN, hills: 2, woods: 4, rocks: 6, marshes: 30, marshBig: 2.7, ponds: 5 },
 };
 /** The city: its houses stand on a lattice so far apart, out to so far from the middle and so far north and south. */
@@ -105,7 +116,7 @@ const HOUSES = ['house-red', 'house-dark', 'house-thatch'] as const;
 /** A city's houses: of two storeys and three on a cottage's ground, a cottage among them. */
 const TOWN_HOUSES = ['town-red', 'town-slate', 'town-red', 'town-slate', 'house-dark'] as const;
 
-export type PropModel = (typeof HOUSES)[number] | 'town-red' | 'town-slate' | 'church' | 'mill' | 'bridge' | 'rock' | 'stook';
+export type PropModel = (typeof HOUSES)[number] | 'town-red' | 'town-slate' | 'church' | 'mill' | 'bridge' | 'rock' | 'stook' | 'barge';
 
 /** A thing that stands on the land: which, where (y: the ground's height), turned how (radians about the upright, as the page turns), how big. */
 export interface Prop {
@@ -246,7 +257,7 @@ class Layout {
   constructor(readonly kind: MapKind, seed: number) {
     const shape = SHAPES[kind];
     this.shape = shape;
-    const index = MAP_KINDS.indexOf(kind);
+    const index = ALL_KINDS.indexOf(kind);
     const base = (seed >>> 0) * 2 + (index % 2) + (index < 2 ? 0 : index * 1000003);
     this.base = base;
     this.n = Array.from({ length: 9 }, (_, k) => new Noise(base * 101 + k + 1));
@@ -551,9 +562,24 @@ function within(x: number, z: number, b: Building): boolean {
 
 const made = new Map<string, Country>();
 
-/** The country of a kind and a seed: made once, and kept (`fresh`: made anew, and not kept). */
-export function makeCountry(kind: MapKind, seed: number, fresh = false): Country {
-  const key = `${kind}:${seed}`;
+/** Where the shore runs, from the middle, and how far inland the beach is sand. */
+const SHORE_X = -(FIELD_W / 2 - 3.5);
+const BEACH = 4.5;
+/** How far a place is inland of the shore (less than 0: in the sea); `turned`: the sea in the east. */
+export function inland(x: number, z: number, turned = false): number {
+  const sx = turned ? -x : x;
+  const sz = turned ? -z : z;
+  return sx - (SHORE_X + 0.9 * Math.sin(0.23 * sz) + 0.45 * Math.sin(0.61 * sz + 1.3));
+}
+
+/**
+ * The country of a kind and a seed: made once, and kept (`fresh`: made anew, and not kept). `turned`: a set piece
+ * turned half about, its sea in the east; the fair kinds are the same turned, and take no notice.
+ */
+export function makeCountry(kind: MapKind, seed: number, fresh = false, turned = false): Country {
+  const sea = SHAPES[kind].sea;
+  turned = turned && sea;
+  const key = `${kind}:${seed}${turned ? ':turned' : ''}`;
   const had = made.get(key);
   if (had && !fresh) return had;
   const lay = new Layout(kind, seed);
@@ -593,6 +619,18 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     if (fig.nearest < 1.45 && fig.h > 0) kind = Terrain.urban;
     for (const at of [fj * nx + fi, nx * nz - 1 - (fj * nx + fi)]) kinds[at] = kind;
   }
+  if (sea) {
+    // The sea is let in at one side: the land falls to a beach and under the water, and nothing is painted there.
+    for (let n = 0; n < count; n++) {
+      const i = n % cols;
+      const d = inland(xs[i]!, zs[(n - i) / cols]!, turned);
+      if (d >= BEACH + 0.5) continue;
+      const beach = d >= 0 ? 0.02 + 0.018 * d : Math.max(-0.75, 0.3 * d);
+      const w = smoothstep(0.5, BEACH + 0.5, d);
+      heights[n] = beach + (heights[n]! - beach) * w;
+      for (let c = 0; c < 4; c++) paint[n * 4 + c]! *= w;
+    }
+  }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) ground[j * nx + i] = heights[(j + az.far) * cols + i + ax.far]!;
   // What goes by the heights and by what is built: steep ground, water, walls.
   for (let j = 0; j < nz; j++) {
@@ -601,6 +639,8 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
       const h = ground[at]!;
       const gx = (ground[j * nx + Math.min(nx - 1, i + 1)]! - ground[j * nx + Math.max(0, i - 1)]!) / (2 * CELL);
       const gz = (ground[Math.min(nz - 1, j + 1) * nx + i]! - ground[Math.max(0, j - 1) * nx + i]!) / (2 * CELL);
+      // A beach is open sand.
+      if (sea && inland(xs[ax.far]! + i * CELL, zs[az.far]! + j * CELL, turned) < BEACH) kinds[at] = Terrain.plains;
       if (Math.hypot(gx, gz) > 0.8 && kinds[at] !== Terrain.urban && h >= 0) kinds[at] = Terrain.mountains;
       if (h > lay.shape.cliff) kinds[at] = Terrain.solid;
       if (h < -0.004) kinds[at] = Terrain.crossing;
@@ -704,6 +744,18 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false): Country
     });
   }
 
+  if (sea) {
+    // Nothing stands on the beach or in the water but the barges the landing came in.
+    const dry = (x: number, z: number): boolean => inland(x, z, turned) > BEACH - 1;
+    for (const list of [trees, solids]) list.splice(0, list.length, ...list.filter((t) => dry(t.x, t.y)) as never[]);
+    props.splice(0, props.length, ...props.filter((p) => dry(p.x, p.z)));
+    const way = turned ? -1 : 1;
+    for (let k = 0; k < 5; k++) {
+      const z = (k - 2) * 3.4 + 0.8 * Math.sin(k * 2.1 + lay.base);
+      const x = SHORE_X + 0.9 * Math.sin(0.23 * z) + 0.45 * Math.sin(0.61 * z + 1.3) - 0.25;
+      props.push({ model: 'barge', x: way * x, y: 0, z: way * z, turn: (turned ? Math.PI : 0) + 0.12 * Math.sin(k * 1.7), scale: 1 });
+    }
+  }
   const land = makeLand({
     name: kind, w: FIELD_W, d: FIELD_D, cell: CELL, cols: nx, rows: nz, x0, y0: z0, ground, kinds, bridges,
     deploy: [lay.deploy, { x: -lay.deploy.x, y: -lay.deploy.y }], town: lay.town, trees, solids,

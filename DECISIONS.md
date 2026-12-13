@@ -5,6 +5,40 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1275 · 2026-12-13 · accepted · The diorama: a landing on a coast, a set piece; what ADR-1274 left wrong
+
+- **Context.** The coast was the last of the terrain pass the user said yes to (ADR-1274), and is not like the rest:
+  every kind so far is the same for both sides (half the country is made and turned about), and the tests hold
+  each to that. In the game (`src/sim/systems/amphibious.ts`, SPEC §5 "Landings") a landing comes ashore on a cell by
+  the water at half its org (`LANDING_ORG` 0.5), recovers it as any formation, and marches on.
+- **Decision.**
+  - *The coast is a set piece* (`SET_PIECES`): a kind by name (`?map=coast`, the bar's list, `ALL_MAPS`), not among
+    the fair kinds (`MAP_KINDS`, `MAP_NAMES`): a seed never picks it, and the tests that every kind mirrors and
+    that each side wins a meeting do not run on it. It has its own.
+  - *Its country* is made as the others are, and then the sea is let in along the western edge: the land falls to a
+    flat beach (open sand, the game's plains) and under the water; nothing is painted, grown or built past the
+    beach; five barges (a new model) lie at the shore. `turned`, it is the same country half about, its sea in the
+    east: the sea is at the back of the side that lands, which is the one that comes on the town (`landingOf`), so
+    the page turns it when the player holds the town. The fair kinds take no notice of `turned`.
+  - *A landing fires as half its org at first:* `ashore` multiplies the landing side's org in its fire by
+    `LANDING_ORG` (0.5, tested equal to the game's), rising to the whole over `LANDING_HOURS` (72; the diorama's
+    own figure: its org does not otherwise recover). A meeting on the coast is no landing: a field with the sea at
+    the west's back.
+  - *The spec* gains `landing`: the coast whatever the terrain (plains' and grassland's own, a stand-in for the
+    rest), and a stance of attack where none is named. `?landing=1` with `?terrain=`.
+  - *Put right from ADR-1274.* A place's climate, none named, is now its terrain's as the spec's own words said
+    (dry for desert, cold for tundra and ice) whatever field stands in: a city on tundra lies under snow. And not
+    said there: a bare seed's kind (`mapOfSeed`, each fair kind in turn) moved when three kinds were added, as it
+    did for ADR-1272; every picture's scene names its kind, so none changed. The coast does not move it again.
+- **Measured.** The eight kinds' fingerprints (seeds 1 to 3) are the same to the bit with this change and without.
+  Landings, 12, holder to landing: 4-8 with 15 rifles, 3 anti-tank, 7 tanks, 4 guns; **6-6 with 14/3/7/4** (kept);
+  7-5 with 14/3/6/4. In fog 6-6. None ended by the limit, none given up unfought. A median frame of 16 ms, 95 in
+  100 within 24, 1,570 draw calls. In the page: the sea behind the player landing, and behind the AI when the
+  player holds; a January desert is not in snow and a July tundra not in heat.
+- **Not done.** The landing's own acts: boats that come in, a first wave and a second, fire from ships, the
+  holder's works on the beach. A beaten landing stands on the beach where the others leave by their edge. The
+  coast's ground by its terrain (a desert shore, a cliff). Rain, snow and night on the coast are not measured.
+
 ## ADR-1274 · 2026-12-13 · accepted · The diorama: dry, cold and wet country, and a place's town, climate and stance
 
 - **Context.** ADR-1272 left desert, tundra, ice and marsh fought on stand-ins, and the spec with a terrain and a river

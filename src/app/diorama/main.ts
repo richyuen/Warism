@@ -9,6 +9,7 @@
  *   ?terrain=forest&river=1   or the place as the game knows it: the province's terrain (the game's ids), and a river
  *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not. With it, &town=city
  *                  (or village), &stance=defend (attack, meeting) and &climate=cold (dry, temperate; ADR-1274)
+ *                  and &landing=1: the attack comes from the sea, fought on the coast (ADR-1275)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
@@ -41,7 +42,7 @@ import { Effects } from './fx';
 import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
-import { countryOf, isMap, mapOfSeed } from './maps';
+import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
@@ -261,6 +262,7 @@ const placed: Field | null =
     ? fieldOf({
         terrain: params.get('terrain')!,
         river: params.get('river') === '1',
+        landing: params.get('landing') === '1',
         town: TOWNS.find((t) => t === params.get('town')),
         climate: CLIMATES.find((c) => c === params.get('climate')),
         stance: STANCES.find((s) => s === params.get('stance')),
@@ -339,15 +341,16 @@ function newGame(seed: number, tags: [string, string]): void {
   hover.point = null;
   hover.ball = null;
   const map = mapParam ?? mapOfSeed(seed);
-  const country = countryOf(map, seed);
-  const land = country.land;
   // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
   const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
+  // A coast's sea is at the back of the side that lands: in the east when the player holds the town.
+  const country = countryOf(map, seed, defender === 0);
+  const land = country.land;
   const start = startOf(seed);
   const weather = weatherParam ?? inClimate(weatherOf(seed, start), climateParam ?? country.climate);
   const hourOfDay = new Date(start).getUTCHours();
   const night = isNight(hourOfDay);
-  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? { weather, night } : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, weather, night });
+  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? { weather, night } : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, weather, night, landing: landingOf(map, defender) });
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);

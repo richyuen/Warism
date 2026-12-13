@@ -9,7 +9,7 @@
  */
 import { thinkSide } from '../../src/app/diorama/ai';
 import { living, newBattle, stepBattle, takeEvents, type Plan } from '../../src/app/diorama/battle';
-import { landOf, MAP_NAMES } from '../../src/app/diorama/maps';
+import { ALL_MAPS, landingOf, landOf } from '../../src/app/diorama/maps';
 import { ATTACK_GROUPS, BATTLE_GROUP, LIMIT_HOURS, RESERVE_GROUP, STALL_HOURS, WEATHERS, type Weather } from '../../src/app/diorama/rules';
 
 const at = process.argv.indexOf('--battles');
@@ -25,7 +25,7 @@ let limited = 0;
 let stalled = 0;
 
 function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hours: number; fell: boolean } {
-  const b = newBattle(landOf(map, seed), ['FRA', 'GER'], BATTLE_GROUP, seed, { ...plan, weather });
+  const b = newBattle(landOf(map, seed, plan.defender === 0), ['FRA', 'GER'], BATTLE_GROUP, seed, { ...plan, weather, landing: landingOf(map, plan.defender) });
   b.sides[0].ai = true;
   let fell = false;
   while (!b.over && b.hour < LIMIT) {
@@ -50,8 +50,9 @@ function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hou
 }
 
 const only = process.argv.indexOf('--map');
-for (const map of MAP_NAMES) {
-  if (only >= 0 && process.argv[only + 1] !== map) continue;
+// A set piece is fought when it is named: its meeting is no fair fight, and is not counted with the fair kinds'.
+for (const map of ALL_MAPS) {
+  if (only >= 0 ? process.argv[only + 1] !== map : landingOf(map, 0) !== null) continue;
   const meet = [0, 0, 0];
   let meetHours = 0;
   const held = [0, 0, 0];
