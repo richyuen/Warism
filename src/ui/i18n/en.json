@@ -1011,6 +1011,8 @@
   "formation.status.engaged": "In contact",
   "formation.toFight": "To its fight",
   "formation.toFight.title": "Click: to where it fights, with the enemy it faces in the view",
+  "formation.toDiorama": "Fight it",
+  "formation.toDiorama.title": "Click: pause the game and fight this battle by hand in the battle diorama, in a new tab (a prototype: the result does not come back)",
   "formation.status.moving": "On the march",
   "formation.status.retreat": "On the retreat: no orders for {n} h",
   "formation.status.holding": "Holding",

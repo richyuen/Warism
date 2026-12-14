@@ -991,13 +991,14 @@ function lose(b: Battle, t: Element, dmg: number, serial: number): { units: numb
 export interface Wing {
   id: number;
   template: string;
+  cover: boolean;
   rule: AirRule;
   start: number;
   aircraft: number;
   off: boolean;
   strikes: number;
 }
-const wingsOf = (wings: Wings | undefined): Wing[] => (wings ?? []).map((w) => ({ id: w.id, template: w.template, rule: airRule(w.unit), start: w.aircraft, aircraft: w.aircraft, off: false, strikes: 0 }));
+const wingsOf = (wings: Wings | undefined): Wing[] => (wings ?? []).map((w) => ({ id: w.id, template: w.template, cover: w.cover === true, rule: airRule(w.unit), start: w.aircraft, aircraft: w.aircraft, off: false, strikes: 0 }));
 
 /**
  * The wings of the two sides meet over the field (ADR-1278) before either bombs, by the game's rule: each aircraft
@@ -1045,7 +1046,7 @@ export const canStrike = (b: Battle): boolean => !b.night && sightOf(b) === Infi
  * the aircraft is that many's, and what it loses is spread over that many.
  */
 function airStrike(b: Battle, side: SideId, held = 1): void {
-  const wings = b.air[side].filter((w) => !w.off && w.aircraft > 0 && !w.rule.fighter);
+  const wings = b.air[side].filter((w) => !w.off && w.aircraft > 0 && !w.rule.fighter && !w.cover);
   const foes = living(b, side === 0 ? 1 : 0);
   if (wings.length === 0 || foes.length === 0) return;
   const touch = new Map(foes.map((e) => [e.id, inContact(b, e)]));

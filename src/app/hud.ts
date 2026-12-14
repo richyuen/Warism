@@ -212,6 +212,29 @@ export class Hud {
     else if (f) this.onShowBattle(f.x, f.y, f.span, true);
   }
 
+  /**
+   * The fight of the formation whose panel is open, in the battle diorama (ADR-1280): the game is paused, and the
+   * battle as the sim has it now opens there in a tab of its own. Nothing comes back: the game goes on from where
+   * it was. The address it opened, or null: the formation is in no land battle.
+   */
+  async fightInDiorama(open: (address: string) => void = (address) => void window.open(address, '_blank', 'noopener')): Promise<string | null> {
+    const id = this.formation.value;
+    if (id === 0) return null;
+    const battle = await this.sim.gameBattle(id);
+    if (!battle) return null;
+    if (!this.paused.value) {
+      this.paused.value = true;
+      this.sim.setPaused(true);
+    }
+    // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
+    const address = `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`;
+    this.dioramaAddress = address;
+    open(address);
+    return address;
+  }
+  /** The last address `fightInDiorama` opened (the browser specs read it). */
+  dioramaAddress = '';
+
   /** The formation whose panel is open (0 = none; PLAN 2.14b), set by map clicks, and what the sim says of it. */
   readonly formation = signal(0);
   readonly formationInfo = signal<FormationDetail | null>(null);

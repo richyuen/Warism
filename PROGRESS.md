@@ -570,3 +570,15 @@ their addresses. 13 real battles fought to an end; they are small and one-sided.
 A late formation too small for a ball is told by its hour (a fault of ADR-1278's result, found in review).
 Not looked at: a random or toy world; founded nations' tags (no flag: the page falls back to France or Germany).
 Next: the button in the game (worker request, formation panel); then, with the user's say, the result's way back.
+
+## 2026-12-13 · "Fight it": the game opens the diorama on the player's battle (ADR-1280)
+
+A formation of the player's in a land fight has "Fight it" in its panel: the game pauses and the diorama opens
+on that battle in its own tab (worker request `gameBattle`, the player's side first). Nothing comes back yet.
+From review of the hand-over: a battle given by night opens at first light; the data rides after the `#`; a wing
+on patrol flies cover and does not bomb; both sides standing, the cell's controller holds.
+Open for the user: ADR-1268's light gate for the diorama's own files, now that the game links to it; the way back.
+The gate: red at the unit stage on this PC by the two files of BLOCKERS' open entry of 12 December
+(`nextVoyageDays1938`, 3 tests; `landingInvariants1938`, 1), the same messages; every other related test green
+(the others red in the run green alone). Committed past them on the user's word ("Yes, commit past them"). The
+browser stage did not run: the spec was run by hand with the installed Edge, 1 passed.

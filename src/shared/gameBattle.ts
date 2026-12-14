@@ -27,6 +27,8 @@ export interface GameWing {
   /** A unit of `data/units/air.json` and its live aircraft. */
   unit: string;
   aircraft: number;
+  /** Its mission in the game: only a strike bombs; a patrol meets the enemy's wings and no more. */
+  mission: 'strike' | 'patrol';
 }
 
 export interface GameSide {
@@ -54,10 +56,15 @@ export interface GameBattle {
   town: 'village' | 'city';
   /** Cold in the far north and south, else the terrain's own. */
   climate: 'temperate' | 'dry' | 'cold';
-  /** The side that holds the ground (most of its men stand, most of the other's march), or null: the two met. */
+  /** The side that holds the ground (most of its men stand, most of the other's march; both standing, the side the cell's controller is of), or null: the two met. */
   holder: 0 | 1 | null;
   /** Side 0 is the side of the formation asked for. */
   sides: [GameSide, GameSide];
   /** A draw for whoever fights it: the same battle at the same hour is fought the same. */
   seed: number;
+}
+
+/** The same battle from the other side: its side 1 first. */
+export function turned(g: GameBattle): GameBattle {
+  return { ...g, holder: g.holder === null ? null : g.holder === 0 ? 1 : 0, sides: [g.sides[1], g.sides[0]] };
 }

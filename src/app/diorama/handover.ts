@@ -8,7 +8,10 @@
  */
 import type { GameBattle, GameFormation } from '../../shared/gameBattle';
 import type { Forces, FormationSpec, Wings } from './forces';
-import { airRule, unitRule } from './rules';
+import { airRule, isNight, unitRule } from './rules';
+
+/** The hour a battle handed over by night opens at. */
+export const FIRST_LIGHT = 5;
 import type { BattleSpec } from './spec';
 
 export interface HandedOver {
@@ -50,27 +53,31 @@ export function planOf(g: GameBattle): HandedOver {
       const ok = known(w.unit, airRule) && w.aircraft > 0;
       if (!ok && !skipped.includes(w.unit)) skipped.push(w.unit);
       return ok;
-    }).map((w) => ({ id: w.id, template: w.template, unit: w.unit, aircraft: w.aircraft })),
+    }).map((w) => ({ id: w.id, template: w.template, unit: w.unit, aircraft: w.aircraft, ...(w.mission === 'patrol' ? { cover: true } : {}) })),
   );
   return {
     spec: { terrain: g.terrain, town: g.town, climate: g.climate, stance: g.holder === null ? 'meeting' : g.holder === 0 ? 'defend' : 'attack' },
     tags: [g.sides[0].tag, g.sides[1].tag],
     forces: [forces[0]!, forces[1]!],
     air: [air[0]!, air[1]!],
-    seed: g.seed, date: g.date, hour: g.hour, skipped,
+    // A battle is fought by day or by night throughout: one handed over in the dark opens at first light.
+    seed: g.seed, date: g.date, hour: isNight(g.hour) ? FIRST_LIGHT : g.hour, skipped,
   };
 }
 
-/** The address that opens the diorama on it (its query, from the `?`). */
-export const addressOf = (g: GameBattle): string => `?game=${encodeURIComponent(JSON.stringify(g))}`;
+/** The address that opens the diorama on it: after the `#`, which no server is sent (a large battle is some kilobytes). */
+export const addressOf = (g: GameBattle): string => `#game=${encodeURIComponent(JSON.stringify(g))}`;
 
-/** The battle an address carries, or null: none, or not one. */
-export function battleOfAddress(search: string): GameBattle | null {
-  const text = new URLSearchParams(search).get('game');
+/** The battle an address carries (its part from the `#`, or its query), or null: none, or not one. */
+export function battleOfAddress(address: string): GameBattle | null {
+  const text = new URLSearchParams(address.replace(/^[#?]/, '')).get('game');
   if (!text) return null;
   try {
     const g = JSON.parse(text) as GameBattle;
-    return g.v === 1 && Array.isArray(g.sides) && g.sides.length === 2 && typeof g.terrain === 'string' ? g : null;
+    if (!(g.v === 1 && Array.isArray(g.sides) && g.sides.length === 2 && typeof g.terrain === 'string')) return null;
+    // One that cannot be planned is none.
+    planOf(g);
+    return g;
   } catch {
     return null;
   }

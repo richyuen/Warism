@@ -154,6 +154,8 @@ export interface WingSpec {
   /** A unit of `data/units/air.json`, and its live aircraft. */
   unit: string;
   aircraft: number;
+  /** It flies cover whatever its kind and does not bomb (in the game, a wing on patrol). A fighter always does. */
+  cover?: boolean;
 }
 export type Wings = readonly WingSpec[];
 

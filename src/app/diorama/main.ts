@@ -12,7 +12,7 @@
  *                  and &landing=1: the attack comes from the sea, fought on the coast (ADR-1275)
  *   ?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9   the formations each side came with, west then east, by the
  *                  game's land templates: `*n` of one, `@org/supply`, `%strength` (ADR-1276)
- *   ?game=...      a battle the game handed over, as data (`handover.ts`; `tools/diorama/fromSave.ts` writes one)
+ *   #game=...      a battle the game handed over, as data (`handover.ts`; `tools/diorama/fromSave.ts` writes one)
  *   ?air=close_support_group*2:tactical_bomber_group   the wings over the battle, west's then east's (either may be
  *                  empty), by the game's air templates: they strike of themselves (ADR-1277)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
@@ -203,7 +203,7 @@ const params = new URLSearchParams(location.search);
  * had named them one by one; its forces and wings are taken as data.
  */
 const handed = ((): HandedOver | null => {
-  const g = battleOfAddress(location.search);
+  const g = battleOfAddress(location.hash) ?? battleOfAddress(location.search);
   if (!g) return null;
   const plan = planOf(g);
   params.delete('map');

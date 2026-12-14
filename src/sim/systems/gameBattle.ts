@@ -6,7 +6,8 @@
  *
  * What the game does not hold and this decides:
  * - *Who holds the ground.* A formation in a fight keeps its march (`moving`), so a side most of whose men stand
- *   while most of the other's march holds; otherwise the two met.
+ *   while most of the other's march holds; with both standing, the side of the nation that controls the cell;
+ *   otherwise the two met.
  * - *The place.* The middle of the holder's men (of all, where the two met); the cell of its largest formation
  *   where that is no land.
  * - *The wings.* Those of the two sides whose mission (a strike, a patrol) is aimed within `AIR_NEAR` cells.
@@ -65,7 +66,7 @@ export function gameBattleOf(world: World, id: number, tagOf: (nation: number) =
     }
     return men > 0 ? still / men : 0;
   });
-  const holder: 0 | 1 | null = standing[0]! >= 0.5 && standing[1]! < 0.5 ? 0 : standing[1]! >= 0.5 && standing[0]! < 0.5 ? 1 : null;
+  let holder: 0 | 1 | null = standing[0]! >= 0.5 && standing[1]! < 0.5 ? 0 : standing[1]! >= 0.5 && standing[0]! < 0.5 ? 1 : null;
 
   // The place: the middle of the holder's men, or of all; its largest formation's cell where that is no land.
   const w = world.cells.w;
@@ -91,6 +92,11 @@ export function gameBattleOf(world: World, id: number, tagOf: (nation: number) =
     py = c.y[largest]!;
   }
   const cell = cellOf(px, py);
+  // Both stand: the ground is its controller's side's.
+  if (holder === null && standing[0]! >= 0.5 && standing[1]! >= 0.5) {
+    const s = sideOf(world.cells.controller[cell]!);
+    if (s !== -1) holder = s;
+  }
   const terrain = world.cells.terrain[cell]!;
   const reach = world.atSize(CONTACT_CELLS);
   let town: GameBattle['town'] = terrain === Terrain.Urban ? 'city' : 'village';
@@ -155,7 +161,7 @@ export function gameBattleOf(world: World, id: number, tagOf: (nation: number) =
     if (!world.formations.has(wing) || world.wingFerry.has(wing) || (m.kind !== 'strike' && m.kind !== 'patrol')) continue;
     const s = sideOf(c.nation[wing]!);
     if (s === -1 || cellDist(world, m.x, m.y, px, py) > near) continue;
-    for (const u of unitsOf(wing)) sides[s].wings.push({ id: wing, template: templateOf(wing), nation: tagOf(c.nation[wing]!), unit: u.unit, aircraft: u.strength } satisfies GameWing);
+    for (const u of unitsOf(wing)) sides[s].wings.push({ id: wing, template: templateOf(wing), nation: tagOf(c.nation[wing]!), unit: u.unit, aircraft: u.strength, mission: m.kind } satisfies GameWing);
   }
   for (const s of [0, 1] as const) {
     const by = [...menOf[s]].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));

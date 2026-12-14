@@ -215,3 +215,18 @@ describe('the diorama: formations that come up while a battle is on (ADR-1278)',
     }
   });
 });
+
+describe('the diorama: a wing that flies cover (ADR-1279)', () => {
+  it('a bomber on patrol meets the enemy\'s wings and does not bomb', () => {
+    const plain = parseForces('infantry_div*2', 101);
+    const patrol: Wings = cas.map((w) => ({ ...w, cover: true }));
+    const b = start(3, [two, plain], [patrol, parseWings('fighter_group', 101)], { weather: 'clear' });
+    const events: BattleEvent[] = [];
+    for (let h = 0; h < 30; h++) {
+      stepBattle(b, 1);
+      events.push(...takeEvents(b));
+    }
+    expect(events.some((e) => e.type === 'airfight')).toBe(true);
+    expect(events.some((e) => e.type === 'air')).toBe(false);
+  });
+});

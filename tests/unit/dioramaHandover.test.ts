@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
 import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
 import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
-import { addressOf, battleOfAddress, planOf } from '../../src/app/diorama/handover';
+import { addressOf, battleOfAddress, FIRST_LIGHT, planOf } from '../../src/app/diorama/handover';
 import { landOf } from '../../src/app/diorama/maps';
 import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
 import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
@@ -54,7 +54,10 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
           expect(f.elements.length).toBeGreaterThan(0);
           for (const e of f.elements) expect(e.strength).toBeGreaterThan(0);
         }
-        for (const w of g.sides[s].wings) expect(world.isWing(w.id)).toBe(true);
+        for (const w of g.sides[s].wings) {
+          expect(world.isWing(w.id)).toBe(true);
+          expect(w.mission).toBe(world.wingMission.get(w.id)!.kind);
+        }
       }
       // The two sides are at war, nation by nation.
       for (const a of g.sides[0].formations) for (const b of g.sides[1].formations) expect(world.wars.atWar(c.nation[a.id]!, c.nation[b.id]!)).toBe(true);
@@ -88,6 +91,7 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
   });
 
   it('the diorama fights what it is given: the same forces by id, within its balls, on the place\'s field, and to an end', () => {
+    const g0 = battles[0]!;
     for (const g of battles) {
       const plan = planOf(g);
       expect(plan.skipped).toEqual([]);
@@ -101,7 +105,19 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
       // It travels in an address and comes back the same.
       expect(battleOfAddress(addressOf(g))).toEqual(g);
     }
-    expect(battleOfAddress('?game=nonsense')).toBeNull();
+    expect(addressOf(g0).startsWith('#game=')).toBe(true);
+    expect(battleOfAddress(`?game=${encodeURIComponent(JSON.stringify(g0))}`)).toEqual(g0);
+    expect(battleOfAddress('#game=nonsense')).toBeNull();
+    expect(battleOfAddress(`#game=${encodeURIComponent(JSON.stringify({ v: 1, sides: [{}, {}], terrain: 'plains' }))}`)).toBeNull();
+    // By night it opens at first light; a wing on patrol flies cover and does not bomb.
+    expect(planOf({ ...g0, hour: 23 }).hour).toBe(FIRST_LIGHT);
+    expect(planOf({ ...g0, hour: 14 }).hour).toBe(14);
+    const flown: GameBattle = JSON.parse(JSON.stringify(g0)) as GameBattle;
+    flown.sides[0].wings = [
+      { id: 1, template: 'tactical_bomber_group', nation: 'GER', unit: 'bomber_tactical', aircraft: 20, mission: 'patrol' },
+      { id: 2, template: 'tactical_bomber_group', nation: 'GER', unit: 'bomber_tactical', aircraft: 20, mission: 'strike' },
+    ];
+    expect(planOf(flown).air[0].map((w) => w.cover === true)).toEqual([true, false]);
     expect(battleOfAddress('?map=ridge')).toBeNull();
     // Fought: the smallest of them, AI against AI.
     const g = battles[battles.length - 1]!;
@@ -122,7 +138,7 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
   it('what the diorama has no ball for is left out and said', () => {
     const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;
     g.sides[0].formations[0]!.elements.push({ unit: 'death_ray', strength: 3 });
-    g.sides[1].wings.push({ id: 9999, template: 'x', nation: 'GER', unit: 'zeppelin', aircraft: 4 });
+    g.sides[1].wings.push({ id: 9999, template: 'x', nation: 'GER', unit: 'zeppelin', aircraft: 4, mission: 'strike' });
     const plan = planOf(g);
     expect(plan.skipped).toEqual(['death_ray', 'zeppelin']);
     expect(plan.forces[0][0]!.elements.some((e) => e.unit === 'death_ray')).toBe(false);

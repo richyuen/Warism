@@ -5,6 +5,39 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1280 · 2026-12-13 · accepted (the user's choice) · "Fight it": the game opens the diorama on a battle of the player's; and what review found in the hand-over
+
+- **Context.** ADR-1279 left the button. The proposal the user took ("then the link") named it: a link in the
+  game that opens the diorama on a battle. It is the first thing in the released game that leads to the
+  diorama, which until now the game did not link (ADR-1268).
+- **Decision.**
+  - *The button.* A land formation of the player's own nation in a fight has "Fight it" beside "To its fight"
+    in its panel. The press pauses the game and opens `diorama.html#game=...` in a tab of its own, beside the
+    game's page wherever that is served. Nothing comes back: the game goes on from where it was when the player
+    returns to it. Another nation's formation has no button, and an observer has none: the player fights its
+    own side. The worker's request (`gameBattle`) puts the player's side first whichever formation was asked of
+    (`turned`). Its title says it is a prototype and that the result does not come back.
+  - *Found in review of ADR-1279, and changed:*
+    - A battle is by day or by night throughout, and the game's hour may be the middle of the night: one handed
+      over in the dark opens at first light (05:00). Before, such a battle would have been dark to its end, with
+      no wing flying.
+    - The data goes after the `#`, which no server is sent (a battle is 2 to 3 kilobytes); the query is still
+      read. Data that cannot be planned is no battle, and the page opens as if none were given.
+    - In the game only a wing on a strike bombs; one on patrol meets the enemy's wings and no more. A wing's
+      mission is carried, and a patrol flies cover whatever its aircraft (`WingSpec.cover`). Of the 52 wings
+      at the 13 battles measured, 17 were fighters and 17 naval bombers, mostly on patrol; before, each of
+      those bombers bombed.
+    - Both sides standing: the ground is the side's whose nation controls the cell (9 of the 13 had come out as
+      "the two met").
+- **Measured.** The end card of a battle handed over, in the page: the formation's and the wing's names from the
+  game's templates, a battle given at 02:00 opened at 05:00 by day. The browser spec
+  (`dioramaLink1938.spec.ts`: seed 5381, day 21, formation 386): no button until the player is its nation; the
+  press pauses a running game; the other tab is the diorama with that battle's seed and balls on both sides.
+- **Not done.** The way back. The game's page does not know the diorama's tab or wait for it. A nation the
+  scenario gives no tag (one founded in play) fights under a stand-in flag, unsaid. A defender held to the last
+  man in the diorama (2,751 of 2,751 in one of the 13) where the game's would have fallen back: for the way
+  back to settle.
+
 ## ADR-1279 · 2026-12-13 · accepted (the user's choice) · The game hands the diorama a battle: read from the world, carried as data, one way
 
 - **Context.** The diorama takes a place, forces, wings and arrivals (ADR-1272 to ADR-1278); the game's side of

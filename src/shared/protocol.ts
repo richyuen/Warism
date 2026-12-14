@@ -99,6 +99,8 @@ export type ToWorker =
   | { type: 'economy'; reqId: number; nation: number }
   /** PLAN 2.14e: the largest battle of war `war` as JSON `WarBattle` in the reply bytes (`null` when it has none). */
   | { type: 'warBattle'; reqId: number; war: number }
+  /** The land battle formation `formation` is in, as data for the battle diorama (ADR-1280): a `GameBattle`, or null. The player's side first. */
+  | { type: 'gameBattle'; reqId: number; formation: number }
   | { type: 'warPlace'; reqId: number; war: number; nation: number }
   /** PLAN 1.34b: the statistics series as raw f32 bytes (SERIES_STRIDE records: `chartRows`, PLAN 5.11c). */
   | { type: 'stats'; reqId: number }

@@ -27,6 +27,7 @@ export function FormationPanel({
   flagUrl,
   onNation,
   onFight,
+  onDiorama = null,
   onClose,
   notice = null,
   noticeDate = null,
@@ -44,6 +45,8 @@ export function FormationPanel({
   onNation: (id: number) => void;
   /** To where it fights (PLAN 3.11b): the button stands by the status of a formation in contact. */
   onFight: () => void;
+  /** Its fight in the battle diorama (ADR-1280), or null: not offered (not the player's, or a fight at sea). */
+  onDiorama?: (() => void) | null;
   onClose: () => void;
   /** What became of the player's last order of it (PLAN 4.9c), or null. */
   notice?: string | null;
@@ -133,6 +136,11 @@ export function FormationPanel({
               {info.fight ? (
                 <button class="nation-chip formation-fight" data-testid="formation-fight" title={t('formation.toFight.title')} onClick={onFight}>
                   {'⚔'} {t('formation.toFight')}
+                </button>
+              ) : null}
+              {info.fight && !info.fight.sea && onDiorama ? (
+                <button class="nation-chip formation-fight" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
+                  {t('formation.toDiorama')}
                 </button>
               ) : null}
             </span>
