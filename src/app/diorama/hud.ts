@@ -89,6 +89,7 @@ export const KINDS: readonly { model: BallModel; unit: string; key: string }[] =
   { model: 'grenadier', unit: 'anti_tank', key: '2' },
   { model: 'armour', unit: 'tank_light', key: '3' },
   { model: 'artillery', unit: 'artillery', key: '4' },
+  { model: 'flak', unit: 'anti_air', key: '5' },
 ];
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {

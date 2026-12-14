@@ -12,6 +12,8 @@
  *                  and &landing=1: the attack comes from the sea, fought on the coast (ADR-1275)
  *   ?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9   the formations each side came with, west then east, by the
  *                  game's land templates: `*n` of one, `@org/supply`, `%strength` (ADR-1276)
+ *   ?air=close_support_group*2:tactical_bomber_group   the wings over the battle, west's then east's (either may be
+ *                  empty), by the game's air templates: they strike of themselves (ADR-1277)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
@@ -31,7 +33,7 @@
  * The models are GLBs made in Blender by `tools/diorama/build_assets.py`; the country is made here (`terrain.ts`);
  * the rules are `battle.ts`'s.
  */
-import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Ray } from 'three';
+import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
 import { capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
@@ -45,7 +47,7 @@ import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
-import { parseForces, type Forces } from './forces';
+import { parseForces, parseWings, type Forces, type Wings } from './forces';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
@@ -283,6 +285,18 @@ const forcesParam = ((): readonly [Forces, Forces] | null => {
     return null;
   }
 })();
+/** The wings the address gives each side (`forces.ts`): `?air=close_support_group*2:tactical_bomber_group`, either side's may be empty. */
+const airParam = ((): readonly [Wings, Wings] | null => {
+  const text = params.get('air');
+  if (text === null || !text.includes(':')) return null;
+  const [west, east] = text.split(':');
+  try {
+    return [west ? parseWings(west, 1) : [], east ? parseWings(east, 101) : []];
+  } catch (err) {
+    console.warn(String(err));
+    return null;
+  }
+})();
 /** A climate the address names: the country is dressed in it whatever its kind. */
 let climateParam: Climate | null = placed?.climate ?? CLIMATES.find((c) => c === params.get('climate')) ?? null;
 /** Said once, when the place has no field of its own yet and is fought on the nearest. */
@@ -365,6 +379,7 @@ function newGame(seed: number, tags: [string, string]): void {
   const battle = newBattle(land, tags, BATTLE_GROUP, seed, {
     ...(defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, landing: landingOf(map, defender) }),
     ...(forcesParam ? { forces: forcesParam } : {}),
+    ...(airParam ? { air: airParam } : {}),
     weather, night,
   });
   battle.sides[0].ai = auto;
@@ -401,6 +416,61 @@ function newGame(seed: number, tags: [string, string]): void {
   hud?.minimap.set(land);
   action.set(home.x, 0, home.z);
   document.title = `${title} · ${TEXT.page}`;
+}
+
+/** A formation's name: its template's, or its unit's where it is a unit by itself (`formationOf`). */
+const templateName = (id: string): string => ((UNITS as readonly string[]).includes(id) ? unitName(id) : gameText(`template.${id}`));
+
+/** The aircraft in the air over the field: each flies a straight pass and is gone. */
+interface Flight {
+  node: Object3D;
+  from: Vector3;
+  to: Vector3;
+  t: number;
+  seconds: number;
+  puffs: number;
+}
+const flights: Flight[] = [];
+/** When the last strike's banner went up: a second in the same frame is said with it. */
+let airBannerAt = -1;
+const FLY_HEIGHT = 5.5;
+const FLY_SECONDS = 2.6;
+
+/** A side's wings pass over a place, from its own side of the field: a few aircraft for the many, flak about them if any fell. */
+function flyOver(side: 0 | 1, x: number, z: number, aircraft: number, lost: number): void {
+  const model = models.plane;
+  const way = side === 0 ? 1 : -1;
+  const n = Math.min(5, Math.max(1, Math.round(aircraft / 10)));
+  for (let k = 0; k < n; k++) {
+    const node = model.scene.clone(true);
+    // The model's nose is to +z as it is loaded (Blender's -Y); it flies along x.
+    node.rotation.y = way > 0 ? Math.PI / 2 : -Math.PI / 2;
+    node.scale.setScalar(1.5);
+    const off = (k - (n - 1) / 2) * 1.3;
+    const back = Math.abs(k - (n - 1) / 2) * 1.1;
+    const y = game.view.surface(x, z) + FLY_HEIGHT;
+    scene.add(node);
+    flights.push({ node, from: new Vector3(x - way * (34 + back), y, z + off), to: new Vector3(x + way * (34 - back), y, z + off), t: 0, seconds: FLY_SECONDS, puffs: lost > 0.01 ? 2 + Math.min(4, Math.round(lost * 2)) : 0 });
+  }
+}
+
+function fly(dt: number): void {
+  for (let k = flights.length - 1; k >= 0; k--) {
+    const f = flights[k]!;
+    const before = f.t;
+    f.t += dt / f.seconds;
+    f.node.position.lerpVectors(f.from, f.to, Math.min(1, f.t));
+    f.node.rotation.z = 0.12 * Math.sin(f.t * 9 + k);
+    // Flak bursts about it as it nears where it aimed.
+    if (f.puffs > 0 && before < 0.5 && f.t >= 0.3 && Math.floor(f.t * 20) !== Math.floor(before * 20)) {
+      fx.puff(new Vector3(f.node.position.x + Math.sin(k * 7 + f.t * 40), f.node.position.y + 0.5 * Math.cos(k * 3 + f.t * 31), f.node.position.z + Math.cos(k * 5 + f.t * 37)), 0.5, 0x3a3a3a, 0.9);
+      f.puffs--;
+    }
+    if (f.t >= 1) {
+      scene.remove(f.node);
+      flights.splice(k, 1);
+    }
+  }
 }
 
 /** A ball for each element that has none yet: those the battle began with, a reserve come up, what God Mode set down. */
@@ -493,6 +563,27 @@ function tell(events: readonly BattleEvent[]): void {
         fx.star(at, 0.62);
         fx.text(b.copy(at).setY(at.y + 0.55), TEXT.knockedOut, '#ffd23e', 0.46, 1.5);
       }
+    } else if (ev.type === 'air') {
+      // The wings come over: aircraft across the field over where they aimed, flak at them, the bombs where they fell.
+      flyOver(ev.side, ev.x, ev.y, ev.aircraft, ev.lost);
+      for (const h of ev.hits) {
+        const target = balls[h.target]!;
+        const at = target.centre(a);
+        fx.burst(b.copy(at).setY(target.root.position.y + 0.1), 0.6);
+        target.hit();
+        game.lost[h.target] = game.lost[h.target]! + h.men;
+        if (h.out) {
+          target.knockOut();
+          game.outs[target.element.side]++;
+          selected.delete(h.target);
+          target.setSelected(false);
+          fx.star(at, 0.62);
+        }
+      }
+      // Both sides' wings in one hour: the page says so, not the one that came second.
+      game.banner = ev.brokeOff > 0 ? TEXT.wingOff(nationName(game.tags[ev.side])) : airBannerAt === seconds ? TEXT.airStrikes : TEXT.airStrike(nationName(game.tags[ev.side]));
+      game.bannerUntil = seconds + 2.6;
+      airBannerAt = seconds;
     } else if (ev.type === 'broke') {
       game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.broke}`;
       game.bannerUntil = seconds + 3.2;
@@ -977,6 +1068,7 @@ function advance(dt: number, forced = false): void {
   view.update(seconds, dt, rig.camera);
   country();
   fx.update(dt, battle.hour);
+  fly(dt);
   if (hover.ball && (hover.ball.gone || hover.ball.element.out)) hover.ball = null;
   markers.update(battle, view, balls, selected, hover, orders(), seconds, drawn);
   const looked = rig.view();
@@ -1128,7 +1220,8 @@ function hudState(): HudState {
     }
     if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
     // Of forces the game gave: what each of the player's formations lost (the enemy's are in the result all the same).
-    for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(gameText(`template.${battle.forces![0].find((x) => x.id === f.id)!.template}`), f.lost, f.men));
+    for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(templateName(battle.forces![0].find((x) => x.id === f.id)!.template), f.lost, f.men));
+    for (const w of resultOf(battle)!.wings) if (w.side === 0 && lines.length < 10) lines.push(TEXT.wingResult(gameText(`template.${battle.air[0].find((x) => x.id === w.id)!.template}`), w.lost, w.aircraft + w.lost, w.brokeOff));;
     over = {
       headline: auto && !game.commanded ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
       won: (auto && !game.commanded) || winner === 0,

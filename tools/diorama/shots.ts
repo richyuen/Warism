@@ -317,6 +317,29 @@ const SCENES: readonly Scene[] = [
       d.step(0.3);
     },
   },
+  {
+    // The game's forces, and wings over them (ADR-1276, ADR-1277): a strike passing over the line it bombs.
+    name: '28-air-strike',
+    query: 'seed=3&map=ridge&forces=infantry_div*2:infantry_div*2%2Banti_air*4&air=close_support_group*2:close_support_group*2&paused=1&still=1&auto=1',
+    set: (d) => {
+      // The aircraft are the scene's own groups at their scale (no helper function here: the page is sent this text).
+      for (let n = 0; n < 900 && !d.three.scene.children.some((c) => c.type === 'Group' && c.scale.x === 1.5); n++) d.step(0.1);
+      d.step(1.15);
+      const over = d.three.scene.children.filter((c) => c.type === 'Group' && c.scale.x === 1.5 && c.position.x > 0);
+      const mid = over[Math.floor(over.length / 2)] ?? { position: { x: 0, z: 0 } };
+      d.camera({ bearing: -40 * (Math.PI / 180), height: 30 * (Math.PI / 180), distance: 0.3, target: [mid.position.x - 2, 2.5, mid.position.z - 3] });
+    },
+  },
+  {
+    // An anti-aircraft gun: the field gun's carriage, two thin barrels laid high.
+    name: '29-anti-air',
+    query: 'seed=3&map=ridge&forces=infantry_div*2:infantry_div*2%2Banti_air*4&air=close_support_group*2:close_support_group*2&paused=1&still=1&auto=1',
+    set: (d) => {
+      const g = (d.state()['balls'] as { unit: string; x: number; y: number; height: number }[]).find((x) => x.unit === 'anti_air')!;
+      d.camera({ bearing: -58 * (Math.PI / 180), height: 11 * (Math.PI / 180), distance: 0.042, target: [g.x, g.height + 0.45, g.y] });
+      d.step(0.3);
+    },
+  },
 ];
 
 /** A scene with no day or weather of its own is of one clear afternoon: its picture does not change with the seed's season. */

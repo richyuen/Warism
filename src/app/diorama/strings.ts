@@ -64,6 +64,10 @@ export const TEXT = {
   standIn: (map: string): string => `Stand-in field: ${map}`,
   scale: (n: number): string => `Each ball stands for ${n} elements`,
   formationResult: (name: string, lost: number, men: number): string => `${name}: ${lost.toLocaleString('en-GB')} of ${men.toLocaleString('en-GB')} men lost`,
+  airStrike: (nation: string): string => `${nation}: air strike`,
+  airStrikes: 'Air strikes on both sides',
+  wingResult: (name: string, lost: number, aircraft: number, off: boolean): string => `${name}: ${lost} of ${aircraft} aircraft lost${off ? ', driven off' : ''}`,
+  wingOff: (nation: string): string => `${nation}: a wing driven off`,
   landed: (nation: string): string => `${nation} lands: half strength at first`,
   sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
     `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,

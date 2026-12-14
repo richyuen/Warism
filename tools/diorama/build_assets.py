@@ -631,12 +631,13 @@ def armour(rng):
     return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.05 * r, "flag": [0.08, 1.0], "faceMax": 40}
 
 
-def artillery(rng):
-    """A field gun: the ball between two wheels, the barrel out of its brow, a trail behind."""
+def artillery(rng, name="Artillery", rise=24, twin=False):
+    """A field gun: the ball between two wheels, the barrel out of its brow, a trail behind. `twin`: an anti-aircraft
+    gun, two thin barrels laid high."""
     r = 0.27
     wheel_r = 0.9 * r
     lift = 0.2 * r
-    root, rig, base, head = ball("Artillery", r, lift)
+    root, rig, base, head = ball(name, r, lift)
     axle = lift + 0.72 * r
 
     wheels = []
@@ -659,13 +660,17 @@ def artillery(rng):
     carriage.build(rig)
 
     # The barrel: out of the ball above its eyes, raised; a collar where it leaves the skin.
-    rise = 24
-    up = 44
+    up = 44 if not twin else 58
     seat = on_ball(r, 0, up)
     barrel = Part("Barrel")
     barrel.sphere("Steel", S(0.34 * r, 0.26 * r, 0.3 * r), outline=0.05 * r, segs=12, rings=6)
-    barrel.cyl("SteelDark", T(0, -0.85 * r, 0) @ R(90, "X") @ S(0.15 * r, 0.15 * r, 1.75 * r), outline=0.05 * r, segs=12, top=0.82)
-    barrel.cyl("Steel", T(0, -1.7 * r, 0) @ R(90, "X") @ S(0.17 * r, 0.17 * r, 0.2 * r), outline=0.045 * r, segs=12, bevel=0.02 * r, segments=1)
+    for off in ((-0.14, 0.14) if twin else (0.0,)):
+        wide = 0.085 if twin else 0.15
+        barrel.cyl("SteelDark", T(off * r, -0.85 * r, 0) @ R(90, "X") @ S(wide * r, wide * r, 1.75 * r), outline=0.05 * r, segs=12, top=0.82)
+        barrel.cyl("Steel", T(off * r, -1.7 * r, 0) @ R(90, "X") @ S((wide + 0.03) * r, (wide + 0.03) * r, 0.2 * r), outline=0.045 * r, segs=12, bevel=0.02 * r, segments=1)
+    if twin:
+        # A ring sight over the breech.
+        barrel.cyl("Steel", T(0, 0.05 * r, 0.3 * r) @ R(90, "X") @ S(0.14 * r, 0.14 * r, 0.03 * r), outline=0.03 * r, segs=10)
     barrel_ob = barrel.build(base)
     barrel_ob.matrix_local = T(0, 0, r) @ T(*seat.translation) @ R(-rise, "X")
     empty("Muzzle", barrel_ob, at=(0, -1.85 * r, 0))
@@ -1184,6 +1189,24 @@ def barge(rng):
     return {"kind": "scenery"}
 
 
+def flak(rng):
+    """An anti-aircraft gun: the field gun's carriage, two thin barrels laid high (ADR-1277)."""
+    return artillery(rng, "Flak", rise=60, twin=True)
+
+
+def plane(rng):
+    """A low-winged aeroplane, nose to -Y, a span of 1: a strike's aircraft as it passes over (ADR-1277)."""
+    p = Part("Plane")
+    p.ico("Hull", S(0.16, 0.9, 0.15), subdivisions=2)
+    p.box("Hull", T(0, -0.02, -0.03) @ S(1.0, 0.24, 0.03), bevel=0.012, segments=1)
+    p.box("Hull", T(0, 0.38, 0.02) @ S(0.4, 0.13, 0.025), bevel=0.01, segments=1)
+    p.box("Hull", T(0, 0.4, 0.1) @ S(0.025, 0.14, 0.18), bevel=0.01, segments=1)
+    p.ico("Steel", T(0, -0.16, 0.07) @ S(0.11, 0.2, 0.08), subdivisions=1)
+    p.cyl("SteelDark", T(0, -0.46, 0) @ R(90, "X") @ S(0.05, 0.05, 0.06), segs=8)
+    p.build(None, sharp=42)
+    return {"kind": "scenery"}
+
+
 def rock(rng):
     """A rock a unit across, a smaller one against it."""
     p = Part("Rock")
@@ -1211,6 +1234,8 @@ ASSETS = {
     "grenadier": lambda rng: infantry(rng, True),
     "armour": armour,
     "artillery": artillery,
+    "flak": flak,
+    "plane": plane,
     "oak": oak,
     "pine": pine,
     "birch": birch,

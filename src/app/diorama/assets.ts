@@ -22,6 +22,8 @@ const URLS = {
   grenadier: new URL('./models/grenadier.glb', import.meta.url).href,
   armour: new URL('./models/armour.glb', import.meta.url).href,
   artillery: new URL('./models/artillery.glb', import.meta.url).href,
+  flak: new URL('./models/flak.glb', import.meta.url).href,
+  plane: new URL('./models/plane.glb', import.meta.url).href,
   oak: new URL('./models/oak.glb', import.meta.url).href,
   pine: new URL('./models/pine.glb', import.meta.url).href,
   birch: new URL('./models/birch.glb', import.meta.url).href,

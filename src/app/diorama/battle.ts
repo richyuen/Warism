@@ -23,11 +23,11 @@
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  ATTACK_SUPPLY_LOSS, HEIGHT_FIRE, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  AA_FIRE, AA_REACH, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
-import { fieldForces, formationResult, type Forces, type FormationResult } from './forces';
+import { fieldForces, formationResult, type Forces, type FormationResult, type WingResult, type Wings } from './forces';
 
 export type SideId = 0 | 1;
 
@@ -76,6 +76,8 @@ export interface Element {
   fled: boolean;
   /** Beaten with no way to its edge: it leaves from the nearest place to it that it can reach (a landing's boats). */
   boats: boolean;
+  /** The strikes from the air that hit it since midnight: the next is 1 / (1 + this) on it (the game's rule). */
+  struck: number;
   /** The formation it is of (the game's id; -1: of none) and that formation's org as it came, which its fire is by (ADR-1276). */
   formation: number;
   lead: number;
@@ -116,6 +118,8 @@ export interface Plan {
    * and the reserve (reinforcements on the march are not fought yet).
    */
   forces?: readonly [Forces, Forces];
+  /** The wings each side has over the battle (`forces.ts`): they strike of themselves; no one orders them (ADR-1277). */
+  air?: readonly [Wings, Wings];
 }
 
 /** A shot in the air. */
@@ -135,6 +139,11 @@ export type BattleEvent =
   | { type: 'reserve'; side: SideId; count: number }
   | { type: 'town'; side: SideId }
   | { type: 'over'; winner: SideId; reason: Reason }
+  /**
+   * A side's wings came over (ADR-1277): where they aimed, the aircraft that came and those the ground's fire
+   * took, the wings that turned home for good, and what the bombs did to each ball they fell on.
+   */
+  | { type: 'air'; side: SideId; x: number; y: number; aircraft: number; lost: number; flak: number; brokeOff: number; hits: readonly { target: number; units: number; men: number; out: boolean }[] }
   /** A pursuit's end: the beaten balls knocked out in it, and those that got off the field. */
   | { type: 'pursued'; out: number; fled: number; men: number };
 
@@ -171,6 +180,8 @@ export interface Battle {
   scale: number;
   /** The steps taken: the order the balls move in turns about on it. */
   steps: number;
+  /** Each side's wings: the aircraft each has left, whether it has turned home for good, the times it came over. */
+  air: readonly [Wing[], Wing[]];
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
   defender: SideId | null;
   town: Point | null;
@@ -225,12 +236,13 @@ function armsOf(b: Battle, side: SideId): Set<Arm> {
  * at the back. Across the line (files to the south positive), and ranks back from it.
  */
 const DEPLOY_FILES: Readonly<Record<string, readonly number[]>> = {
+  flak: [-7, 7, -9, 9, -11, 11],
   infantry: [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5, -6.5, 6.5, -7.5, 7.5, -8.5, 8.5, -10.5, 10.5],
   grenadier: [-4.5, 4.5, -5.5, 5.5, -9.5, 9.5],
   armour: [-2, 2, 0, -4, 4, -6, 6, -8, 8, -1, 1],
   artillery: [-1, 1, -3, 3, 0, -5, 5],
 };
-const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2 };
+const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2, flak: 2 };
 
 /** The share of its org a side fires with for having come from the sea: half as it lands, all of it in time. */
 export const ashore = (b: Battle, side: SideId): number =>
@@ -241,7 +253,7 @@ export function newBattle(land: Land, tags: readonly [string, string], group: Gr
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, forces: plan.forces ?? null, scale: 1, steps: 0, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, forces: plan.forces ?? null, scale: 1, steps: 0, air: [wingsOf(plan.air?.[0]), wingsOf(plan.air?.[1])], conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
   if (plan.forces) {
     fieldBalls(b, plan.forces, town, defender);
     return b;
@@ -305,7 +317,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
     heading: side === 0 ? 0 : Math.PI, face: null, own: false, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
-    org: 1, out: false, fled: false, boats: false, formation: -1, lead: 1,
+    org: 1, out: false, fled: false, boats: false, struck: 0, formation: -1, lead: 1,
   };
   b.elements.push(e);
   const men = rule.size * rule.menPerUnit;
@@ -907,17 +919,20 @@ function fire(b: Battle, e: Element): void {
 function strike(b: Battle, s: Shot): void {
   const t = b.elements[s.target]!;
   if (!alive(t)) return;
-  let lost = s.dmg;
+  const hit = lose(b, t, s.dmg, s.serial);
+  b.events.push({ type: 'hit', shooter: s.shooter, target: t.id, ...hit });
+}
+
+/** What a ball loses to fire that reached it, of its own units: taken from it and from its side. */
+function lose(b: Battle, t: Element, dmg: number, serial: number): { units: number; men: number; out: boolean } {
+  let lost = dmg;
   if (t.rule.arm === 'armour') {
     // A tank is knocked out or it is not: whole tanks, and one more by a draw on the rest.
     const whole = Math.floor(lost);
-    lost = whole + (hash01(b.seed, s.serial, 0x77) < lost - whole ? 1 : 0);
+    lost = whole + (hash01(b.seed, serial, 0x77) < lost - whole ? 1 : 0);
   }
   lost = Math.min(lost, t.units);
-  if (lost <= 0) {
-    b.events.push({ type: 'hit', shooter: s.shooter, target: t.id, units: 0, men: 0, out: false });
-    return;
-  }
+  if (lost <= 0) return { units: 0, men: 0, out: false };
   t.units -= lost;
   t.org = Math.max(0, 1 - (1 - t.units / t.rule.size) / LOSS_TO_BREAK);
   const men = lost * t.rule.menPerUnit;
@@ -935,7 +950,75 @@ function strike(b: Battle, s: Shot): void {
     t.goal = null;
     t.chasing = false;
   }
-  b.events.push({ type: 'hit', shooter: s.shooter, target: t.id, units: lost, men, out });
+  return { units: lost, men, out };
+}
+
+/** A wing over a battle. */
+export interface Wing {
+  id: number;
+  template: string;
+  rule: AirRule;
+  start: number;
+  aircraft: number;
+  off: boolean;
+  strikes: number;
+}
+const wingsOf = (wings: Wings | undefined): Wing[] => (wings ?? []).map((w) => ({ id: w.id, template: w.template, rule: airRule(w.unit), start: w.aircraft, aircraft: w.aircraft, off: false, strikes: 0 }));
+
+/** Whether a side's wings fly now: by day, in weather a pilot sees the ground through. */
+export const canStrike = (b: Battle): boolean => !b.night && sightOf(b) === Infinity;
+
+/**
+ * A side's wings come over (ADR-1277), of themselves. They aim where the enemy's balls are thickest (those in
+ * contact count double: the line is what the army asks for). The balls of the struck side within `AA_REACH` of
+ * that fire first, by the game's rule (aa x strength / size x `AA_FIRE`, shared among the wings by their
+ * aircraft, / the aircraft's defence and hit points); a wing down to 1 - `BREAK_OFF` of its aircraft turns home
+ * after this pass and comes no more. What is left bombs the balls within `STRIKE_RADIUS`: each aircraft
+ * `STRIKE_FIRE` x its attack on the target / the target's hit points, shared among those balls, a quarter on
+ * one out of contact, 1 / (1 + k) on one struck k times today, and all of it less for the ground's fire
+ * (`FLAK_BLUNT`, the diorama's own). A ball stands for `scale` elements: its fire at
+ * the aircraft is that many's, and what it loses is spread over that many.
+ */
+function airStrike(b: Battle, side: SideId): void {
+  const wings = b.air[side].filter((w) => !w.off && w.aircraft > 0);
+  const foes = living(b, side === 0 ? 1 : 0);
+  if (wings.length === 0 || foes.length === 0) return;
+  const touch = new Map(foes.map((e) => [e.id, inContact(b, e)]));
+  let aim = foes[0]!;
+  let best = -1;
+  for (const e of foes) {
+    let score = 0.001 * hash01(b.seed, e.id, 0xa1 + Math.floor(b.hour));
+    for (const o of foes) if (dist(e.x, e.y, o.x, o.y) <= STRIKE_RADIUS) score += touch.get(o.id) ? 2 : 1;
+    if (score > best) {
+      best = score;
+      aim = e;
+    }
+  }
+  const came = wings.reduce((sum, w) => sum + w.aircraft, 0);
+  let flak = 0;
+  for (const e of foes) if (dist(e.x, e.y, aim.x, aim.y) <= AA_REACH) flak += (e.rule.aa * e.units * AA_FIRE * b.scale) / e.rule.size;
+  let lost = 0;
+  let brokeOff = 0;
+  for (const w of wings) {
+    const down = Math.min(w.aircraft, (flak * w.aircraft) / came / Math.max(1, w.rule.defense) / w.rule.hpPerUnit);
+    w.aircraft -= down;
+    lost += down;
+    w.strikes++;
+    if (w.aircraft <= w.start * (1 - BREAK_OFF)) {
+      w.off = true;
+      brokeOff++;
+    }
+  }
+  const under = foes.filter((e) => dist(e.x, e.y, aim.x, aim.y) <= STRIKE_RADIUS);
+  const hits: { target: number; units: number; men: number; out: boolean }[] = [];
+  for (const t of under) {
+    let dmg = 0;
+    for (const w of wings) dmg += (w.aircraft * effectiveness(w.rule, t.rule) * STRIKE_FIRE) / t.rule.hpPerUnit;
+    dmg *= (touch.get(t.id) ? 1 : DISPERSED_STRIKE) / (1 + t.struck) / under.length / b.scale / (1 + flak / FLAK_BLUNT);
+    t.struck++;
+    hits.push({ target: t.id, ...lose(b, t, dmg, b.serial++) });
+  }
+  b.events.push({ type: 'air', side, x: aim.x, y: aim.y, aircraft: came, lost, flak, brokeOff, hits });
 }
 
 /**
@@ -990,6 +1073,14 @@ function hourEnd(b: Battle): void {
       for (const e of living(b, b.over.winner === 0 ? 1 : 0)) if (!isMoving(e)) e.fled = true;
     }
     return;
+  }
+  // Midnight: a ball is struck afresh. Then the wings, where they fly: both sides' in the hour, the one by the seed first.
+  const hours = Math.round(b.hour);
+  if (hours % 24 === 0) for (const e of b.elements) e.struck = 0;
+  if (hours >= STRIKE_FIRST && (hours - STRIKE_FIRST) % STRIKE_EVERY === 0 && canStrike(b)) {
+    const first: SideId = hash01(b.seed, hours, 0xa0) < 0.5 ? 0 : 1;
+    airStrike(b, first);
+    airStrike(b, first === 0 ? 1 : 0);
   }
   const fell = holdTown(b);
   follow(b);
@@ -1078,6 +1169,8 @@ export interface BattleResult {
   formations: readonly FormationResult[];
   /** No more will come of it: the beaten are off the field or let go, no pursuit is on. Until then the losses may grow. */
   final: boolean;
+  /** What each wing came back with. */
+  wings: readonly WingResult[];
 }
 
 export function resultOf(b: Battle): BattleResult | null {
@@ -1109,7 +1202,7 @@ export function resultOf(b: Battle): BattleResult | null {
     });
   });
   const final = !b.pursuit && living(b, winner === 0 ? 1 : 0).every((e) => e.fled);
-  return { winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && winner !== b.defender, sides, pursued: b.pursued, scale: b.scale, formations, final };
+  return { winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && winner !== b.defender, sides, pursued: b.pursued, scale: b.scale, formations, final, wings: b.air.flatMap((list, s) => list.map((w): WingResult => ({ id: w.id, side: s as SideId, aircraft: Math.round(w.aircraft), lost: w.start - Math.round(w.aircraft), brokeOff: w.off, strikes: w.strikes }))) };
 }
 
 /** Whether the winner can still run the beaten side down: it broke (it was not destroyed) and has balls on the field yet. */

@@ -538,3 +538,14 @@ balls moved first every step; the order turns about now (five fields, 41-31 of 7
 measured again: between 5-7 and 8-4, none retuned. 93 tests.
 Not looked at: forces in weather; frame time at 40 balls a side.
 Next: the anti-air ball; strikes from the air.
+
+## 2026-12-13 · The diorama: anti-aircraft guns, and strikes from the air (ADR-1277)
+
+The game's anti-aircraft gun is a ball of its own. A side may have wings (`?air=close_support_group:`,
+`stats.ts --air`): they come over of themselves every eighth hour by day in clear air, the ground fires at them
+by the game's rule, they bomb by the game's rule, a wing a quarter down turns home; the result says what each
+came back with. The diorama's own rule: fire from the ground spoils the aim (by the game's figures alone the guns
+changed nothing one could see). One close-support group over even forces: 10,900 men in 12 battles, 3,400 with
+four anti-aircraft elements under it, and every wing driven off. 96 tests; pictures 28, 29.
+Not looked at: wings in a landing or a pursuit; frame time with ten aircraft over.
+Next: fighters and cover; reinforcements on the march; the game's call itself.

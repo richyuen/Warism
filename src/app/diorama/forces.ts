@@ -8,8 +8,9 @@
  * sides, the least whole number that keeps the larger side within `MAX_BALLS`. A ball is whole: what a formation
  * has is rounded to balls by the largest remainders over its side, a unit with no ball yet first.
  */
-import templatesJson from '../../../data/templates/land.json';
-import { unitRule } from './rules';
+import templatesJson from '../../../data/templates/land.json' with { type: 'json' };
+import airTemplatesJson from '../../../data/templates/air.json' with { type: 'json' };
+import { airRule, UNITS, unitRule } from './rules';
 
 export interface FormationSpec {
   /** The game's id for it: the result is by this. */
@@ -36,7 +37,8 @@ export const TEMPLATE_IDS: readonly string[] = TEMPLATES.map((t) => t.id);
 
 /** A formation of one of the game's land templates, at a share of its full strength. */
 export function formationOf(template: string, id: number, org = 1, supply = 1, strength = 1): FormationSpec {
-  const t = TEMPLATES.find((x) => x.id === template);
+  // A unit by itself is a formation of one element of it (the game has no template with anti-aircraft guns yet).
+  const t = TEMPLATES.find((x) => x.id === template) ?? ((UNITS as readonly string[]).includes(template) ? { id: template, elements: [{ type: template, count: 1 }] } : undefined);
   if (!t) throw new Error(`no land template ${template}`);
   const share = Math.min(1, Math.max(0, strength));
   return {
@@ -129,4 +131,43 @@ export function formationResult(f: FormationSpec, side: 0 | 1, share: (unit: str
     return { unit: e.unit, strength: e.strength - gone };
   });
   return { id: f.id, side, elements, men: Math.round(menOf(f)), lost: Math.round(lost), org: f.org * sideOrg, retreats };
+}
+
+/** A wing the game would send over the battle: a formation of an air template; here one unit's aircraft of it. */
+export interface WingSpec {
+  /** The game's id for it: the result is by this. */
+  id: number;
+  template: string;
+  /** A unit of `data/units/air.json`, and its live aircraft. */
+  unit: string;
+  aircraft: number;
+}
+export type Wings = readonly WingSpec[];
+
+const AIR_TEMPLATES = (airTemplatesJson as unknown as { templates: Template[] }).templates;
+
+/** Wings from a line of text, as forces are: the game's air templates joined by `+`, `*n` of one, `%strength`. */
+export function parseWings(text: string, firstId = 1): Wings {
+  const out: WingSpec[] = [];
+  for (const part of text.split('+')) {
+    const m = /^([a-z0-9_]+)(?:\*(\d+))?(?:%([\d.]+))?$/.exec(part.trim());
+    const t = m && AIR_TEMPLATES.find((x) => x.id === m[1]);
+    if (!m || !t) throw new Error(`not a wing: ${part}`);
+    const n = Math.min(20, Math.max(1, Number(m[2] ?? 1)));
+    const share = Math.min(1, Math.max(0, Number(m[3] ?? 1)));
+    for (let k = 0; k < n; k++) for (const e of t.elements) out.push({ id: firstId + out.length, template: t.id, unit: e.type, aircraft: Math.round(e.count * airRule(e.type).size * share) });
+  }
+  return out;
+}
+
+/** What a wing came back with. */
+export interface WingResult {
+  id: number;
+  side: 0 | 1;
+  aircraft: number;
+  lost: number;
+  /** It lost the share of its aircraft at which a wing turns home, and flew no more over this battle. */
+  brokeOff: boolean;
+  /** The times it came over. */
+  strikes: number;
 }

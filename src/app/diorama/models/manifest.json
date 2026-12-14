@@ -74,6 +74,25 @@
       ],
       "kind": "prop"
     },
+    "flak": {
+      "centre": 0.324,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.2,
+        "Fire": 0.9,
+        "Hit": 0.4667,
+        "Idle": 2.2,
+        "March": 0.8
+      },
+      "faceMax": 30,
+      "flag": [
+        0.0,
+        1.0
+      ],
+      "kind": "ball",
+      "radius": 0.27,
+      "top": 0.7290000000000001
+    },
     "flower": {
       "clips": {},
       "height": 0.17,
@@ -147,6 +166,10 @@
       "clips": {},
       "height": 3.25,
       "kind": "tree"
+    },
+    "plane": {
+      "clips": {},
+      "kind": "scenery"
     },
     "rock": {
       "clips": {},

@@ -5,13 +5,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
-import { fieldForces, formationOf, MAX_BALLS, parseForces, TEMPLATE_IDS, type Forces } from '../../src/app/diorama/forces';
+import { fieldForces, formationOf, MAX_BALLS, parseForces, parseWings, TEMPLATE_IDS, type Forces, type Wings } from '../../src/app/diorama/forces';
 import {
   addElement, aiAlone, ashore, callReserve, canPursue, canReserve, concede, endPursuit, handBack, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, spotted, takeOver, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
 } from '../../src/app/diorama/battle';
 import { canStand, groundAt, heightAt, kindAt, navCost, onField, reachFrom, routeTo, type Land } from '../../src/app/diorama/land';
 import { ALL_MAPS, isMap, landingOf, landOf, mapOfSeed, MAP_NAMES } from '../../src/app/diorama/maps';
+import { AA_FIRE as GAME_AA_FIRE, BREAK_OFF as GAME_BREAK_OFF, DISPERSED_STRIKE as GAME_DISPERSED_STRIKE, STRIKE_FIRE as GAME_STRIKE_FIRE } from '../../src/sim/systems/airCombat';
+import * as air from '../../src/app/diorama/rules';
 import { LANDING_ORG as GAME_LANDING_ORG } from '../../src/sim/systems/amphibious';
 import {
   ATTACK_GROUPS, enterHours, TERRAIN, ATTACK_SUPPLY_LOSS, BATTLE_GROUP, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, inClimate, isNight, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, ORG_FIRE, RESERVE_GROUP, RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, Terrain, TOWN_HOURS, unitRule, WEATHER, WEATHERS, WORKS, WORKS_REACH,
@@ -1405,4 +1407,94 @@ describe('the diorama: the game\'s forces (ADR-1276)', () => {
     });
     expect(won).toEqual([0, 1]);
   }, 300_000);
+});
+
+describe('the diorama: anti-aircraft guns and strikes from the air (ADR-1277)', () => {
+  const two = parseForces('infantry_div*2', 1);
+  const guns = parseForces('infantry_div*2+anti_air*4', 101);
+  const plain = parseForces('infantry_div*2', 101);
+  const cas = parseWings('close_support_group', 1);
+  /** The air's events of a battle's first `hours`, with no AI: the balls stand where they formed up. */
+  const passes = (b: Battle, hours: number): Extract<BattleEvent, { type: 'air' }>[] => {
+    const out: Extract<BattleEvent, { type: 'air' }>[] = [];
+    for (let h = 0; h < hours && !b.over; h++) {
+      stepBattle(b, 1);
+      for (const e of takeEvents(b)) if (e.type === 'air') out.push(e);
+    }
+    return out;
+  };
+  const start = (east: Forces, wings: readonly [Wings, Wings] | undefined, more: Parameters<typeof newBattle>[4] = {}): Battle =>
+    newBattle(landOf('ridge', 3), TAGS, BATTLE_GROUP, 3, { forces: [two, east], ...(wings ? { air: wings } : {}), ...more });
+
+  it('the figures are the game\'s; an anti-aircraft gun is a ball of its own with the game\'s fire at aircraft', () => {
+    expect(air.STRIKE_FIRE).toBe(GAME_STRIKE_FIRE);
+    expect(air.AA_FIRE).toBe(GAME_AA_FIRE);
+    expect(air.DISPERSED_STRIKE).toBe(GAME_DISPERSED_STRIKE);
+    expect(air.BREAK_OFF).toBe(GAME_BREAK_OFF);
+    const gun = unitRule('anti_air');
+    expect(gun.model).toBe('flak');
+    expect(gun.aa).toBe(30);
+    expect(unitRule('infantry').aa).toBeLessThan(1);
+    expect(air.UNITS).toContain('anti_air');
+    // Four elements at a scale of 2: two balls, each a formation's.
+    const b = start(guns, undefined);
+    expect(b.elements.filter((e) => e.rule.id === 'anti_air')).toHaveLength(2);
+    expect(misplaced(b, b.land)).toEqual([]);
+    expect(cas).toEqual([{ id: 1, template: 'close_support_group', unit: 'close_air_support', aircraft: cas[0]!.aircraft }]);
+    expect(cas[0]!.aircraft).toBeGreaterThan(0);
+    expect(() => parseWings('infantry_div')).toThrow();
+  });
+
+  it('with no wings nothing comes over; with them they come of themselves every eighth hour, by day and in clear air', () => {
+    expect(passes(start(plain, undefined), 30)).toEqual([]);
+    const b = start(plain, [cas, []]);
+    const seen = passes(b, 30);
+    expect(seen.map((e) => e.side)).toEqual([0, 0, 0]);
+    expect(seen[0]!.aircraft).toBe(cas[0]!.aircraft);
+    // The bombs fall on the enemy alone, and take men.
+    for (const e of seen) for (const h of e.hits) expect(b.elements[h.target]!.side).toBe(1);
+    expect(seen.flatMap((e) => e.hits).reduce((s, h) => s + h.men, 0)).toBeGreaterThan(0);
+    expect(b.air[0]).toEqual([expect.objectContaining({ id: 1, strikes: 3, off: false })]);
+    expect(b.air[1]).toEqual([]);
+    expect(passes(start(plain, [cas, []], { night: true }), 30)).toEqual([]);
+    expect(passes(start(plain, [cas, []], { weather: 'fog' }), 30)).toEqual([]);
+    expect(passes(start(plain, [cas, []], { weather: 'rain' }), 30)).toHaveLength(3);
+    // The same seed, the same strikes.
+    expect(passes(start(plain, [cas, []]), 30)).toEqual(seen);
+  });
+
+  it('anti-aircraft guns under a strike take more of its aircraft and less falls on the ground; a wing a quarter down turns home', () => {
+    const open = start(plain, [cas, []]);
+    const held = start(guns, [cas, []]);
+    // The guns stand where the wings aim: with their side's thickest.
+    const at = passes(start(guns, [cas, []]), 9)[0]!;
+    for (const e of held.elements) {
+      if (e.rule.id !== 'anti_air') continue;
+      e.x = at.x;
+      e.y = at.y + 1;
+    }
+    const a = passes(open, 140);
+    const g = passes(held, 140);
+    const men = (list: typeof a): number => list.flatMap((e) => e.hits).reduce((s, h) => s + h.men, 0);
+    const down = (list: typeof a): number => list.reduce((s, e) => s + e.lost, 0);
+    expect(g[0]!.flak).toBeGreaterThan(a[0]!.flak * 3);
+    expect(g[0]!.lost).toBeGreaterThan(a[0]!.lost * 3);
+    // The first pass on the same balls, struck for the first time: less by the guns' fire, as the rule says.
+    const first = (list: typeof a): number => list[0]!.hits.reduce((s, h) => s + h.men, 0);
+    expect(first(g)).toBeLessThan(first(a) * 0.75);
+    expect(men(g)).toBeLessThan(men(a));
+    expect(down(g)).toBeGreaterThan(down(a));
+    // The wing over the guns has turned home, and comes no more; the other flies on.
+    const home = held.air[0][0]!;
+    expect(home.off).toBe(true);
+    expect(home.start - home.aircraft).toBeGreaterThanOrEqual(cas[0]!.aircraft * air.BREAK_OFF);
+    expect(home.strikes).toBeLessThan(open.air[0][0]!.strikes);
+    expect(g.length).toBe(home.strikes);
+    expect(open.air[0][0]!.off).toBe(false);
+    // The result, once a side has given the battle up, says what each wing came back with.
+    concede(held, 1);
+    stepBattle(held, 1);
+    const back = resultOf(held)!.wings;
+    expect(back).toEqual([{ id: 1, side: 0, aircraft: Math.round(home.aircraft), lost: cas[0]!.aircraft - Math.round(home.aircraft), brokeOff: true, strikes: home.strikes }]);
+  });
 });

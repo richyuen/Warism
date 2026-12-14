@@ -5,6 +5,46 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1277 · 2026-12-13 · accepted (the user's choice) · The diorama: anti-aircraft guns, and strikes from the air no one steers
+
+- **Context.** The second and third parts of "Yes, start forces" (ADR-1276). The user, of the types to come: "if we
+  have anti-air, I guess we also need to incorporate planes of sort, though probably not directly controllable."
+- **Decision.**
+  - *The anti-aircraft gun is a ball of its own* (`flak`: the field gun's carriage, two thin barrels laid high;
+    `build_assets.py`), the game's `anti_air` with all its figures; every unit carries the game's `aa` (a rifle
+    element 0.5, the gun 30). It forms up with the guns, has its key (5) and its place in God Mode. The game has
+    no template with one, so a unit by itself may be named as a formation of one element (`anti_air*4`).
+  - *Wings are the game's air formations* (`parseWings`, `?air=west:east`, `stats.ts --air`; either side's may be
+    empty). They are not on the field and no one orders them, the player or the AI: every eighth hour from the
+    eighth (`STRIKE_EVERY`, the diorama's own figure for the game's turnaround and the way out and back) a side's
+    wings come over, by day and where the weather lets the ground be seen (not at night, in fog or in snow). They
+    aim where the enemy's balls are thickest, those in contact counting double.
+  - *The ground fires first, by the game's rule:* each enemy ball within `AA_REACH` (6) of the aim, its aa x
+    strength / size x `AA_FIRE`, shared among the wings by their aircraft, over the aircraft's defence and hit
+    points. A wing down a quarter of its aircraft (`BREAK_OFF`, the game's) turns home after that pass and comes
+    no more.
+  - *Then the bombs, by the game's rule:* each aircraft `STRIKE_FIRE` x its attack on the target / the target's
+    hit points, shared among the balls within `STRIKE_RADIUS` (2.5), a quarter on one out of contact
+    (`DISPERSED_STRIKE`), 1 / (1 + k) on one struck k times since midnight. The four game figures are tested
+    equal to `airCombat.ts`'s.
+  - *The diorama's own, and said to be:* bombs aimed under fire fall wide, 1 / (1 + the ground's fire /
+    `FLAK_BLUNT` (12)): two anti-aircraft elements halve a strike. By the game's figures alone the guns took two
+    or three aircraft of thirty in a battle and changed nothing on the ground (two divisions' losses 5,300 a
+    division with them, 5,400 without); a gun the player fields has to do something he can see.
+  - *The result carries the wings:* aircraft left and lost, the passes flown, whether it was driven off
+    (`BattleResult.wings`); the end card lists the player's. The page draws a pass (aircraft over the aim from
+    their own side, flak about them where any fell, the bombs' bursts) and says whose it was.
+- **Measured.** A battle with no wings is the same to the last digit as before (five fingerprints). Two infantry
+  divisions a side on the ridge, 12 battles (6 meeting, 6 with a town held), one close-support group over the
+  attacker: 10,900 men to the bombs, 26 aircraft lost, no wing driven off; the attacker won all 12. The holder
+  with four anti-aircraft elements: 3,400 men to the bombs, 92 aircraft lost, all 12 wings driven off, and the
+  town held in 6 of 6 (the meetings still the attacker's). 96 tests. Pictures 28 and 29.
+- **Not done.** Fighters: no air against air, no superiority, no wing that covers. Naval and strategic bombers
+  strike as the others do. Rain does not ground a wing. The aircraft are one olive model with no nation's mark.
+  The AI does not know its anti-aircraft guns from its field guns (it keeps them back with them, which the
+  aim's reach mostly covers) and does not hide from the air. A group over even forces decides the battle: that
+  is the game's fire at the diorama's cadence, and is not tuned.
+
 ## ADR-1276 · 2026-12-13 · accepted (the user's choice) · The diorama: the game's forces, a result by formation, and no side that moves first
 
 - **Context.** With a field for every terrain but ice, I proposed going from where a battle is fought to who fights

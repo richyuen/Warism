@@ -8,6 +8,7 @@
 import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import landJson from '../../../data/units/land.json' with { type: 'json' };
+import airJson from '../../../data/units/air.json' with { type: 'json' };
 
 // The sim's (`src/sim/systems/combat.ts`, `retreat.ts`), by name.
 /** A volley's damage per point of attack. */
@@ -48,7 +49,7 @@ export const FLIGHT_HOURS = 0.2;
 export const FLIGHT_HOURS_GUN = 1;
 
 /** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
-export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46 } as const;
+export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46, flak: 0.46 } as const;
 
 // The diorama's own, of an attack on a town held (ADR-1269).
 /** Fire from higher ground: so much more a unit of height (and less from lower), between these; and so much farther, up to this. */
@@ -111,6 +112,47 @@ export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
 export const inClimate = (w: Weather, climate: 'temperate' | 'dry' | 'cold'): Weather =>
   climate === 'dry' ? (w === 'snow' ? 'heat' : w === 'fog' || w === 'rain' ? 'clear' : w) : climate === 'cold' ? (w === 'heat' ? 'clear' : w === 'rain' ? 'snow' : w) : w;
 
+/**
+ * The air (ADR-1277). The game's own figures (`src/sim/systems/airCombat.ts`, tested equal): target units an hour
+ * of an aircraft per point of its attack, the share of that on a formation out of contact, a ground element's
+ * fire at aircraft per point of its `aa`, the share of its aircraft a wing loses before it turns home.
+ */
+export const STRIKE_FIRE = 0.2;
+export const DISPERSED_STRIKE = 0.25;
+export const AA_FIRE = 0.2;
+export const BREAK_OFF = 0.25;
+/**
+ * The diorama's own: a side's wings come over every so many hours from the first (the game's turnaround and the
+ * way out and back, as one figure), bomb the balls this near where they aim, are fired on by the balls this near
+ * it, and a ball struck k times since midnight takes 1 / (1 + k) of the next (the game's rule for a formation).
+ */
+export const STRIKE_FIRST = 8;
+export const STRIKE_EVERY = 8;
+export const STRIKE_RADIUS = 2.5;
+export const AA_REACH = 6;
+/**
+ * The diorama's own, and not the game's: bombs aimed under fire fall wide. A strike's fire is 1 / (1 + the
+ * ground's fire at it / this): the fire of two anti-aircraft elements halves it. By the game's figures alone the
+ * guns take two or three aircraft of thirty in a battle and change nothing on the ground.
+ */
+export const FLAK_BLUNT = 12;
+
+/** An aircraft of the game's data, as far as a strike reads it. */
+export interface AirRule {
+  id: string;
+  size: number;
+  soft: number;
+  hard: number;
+  piercing: number;
+  defense: number;
+  hpPerUnit: number;
+}
+export function airRule(id: string): AirRule {
+  const row = (airJson.types as unknown as { id: string; elementSize: number; stats: { soft: number; hard: number; piercing: number; defense: number; hpPerUnit: number } }[]).find((u) => u.id === id);
+  if (!row) throw new Error(`no aircraft ${id} in data/units/air.json`);
+  return { id, size: row.elementSize, soft: row.stats.soft, hard: row.stats.hard, piercing: row.stats.piercing, defense: row.stats.defense, hpPerUnit: row.stats.hpPerUnit };
+}
+
 /** A landing is ashore at half its org (the game's `LANDING_ORG`), and has all of it after this many hours on land (ADR-1275). */
 export const LANDING_ORG = 0.5;
 export const LANDING_HOURS = 72;
@@ -121,7 +163,7 @@ export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains
 export type Mobility = 'foot' | 'motor' | 'tracked';
 export type Arm = 'infantry' | 'artillery' | 'armour' | 'at' | 'none';
 /** Which of the diorama's balls stands for a unit. */
-export type BallModel = 'infantry' | 'grenadier' | 'armour' | 'artillery';
+export type BallModel = 'infantry' | 'grenadier' | 'armour' | 'artillery' | 'flak';
 
 export interface TerrainRule {
   id: TerrainId;
@@ -149,6 +191,8 @@ export interface UnitRule {
   armor: number;
   piercing: number;
   hpPerUnit: number;
+  /** Its fire at aircraft overhead (the game's `aa`): a rifle's is 0.5, an anti-aircraft gun's 30. */
+  aa: number;
   /** Its reach on the field, and the field's units it makes an hour on ground of cost 1. */
   range: number;
   speed: number;
@@ -175,7 +219,7 @@ interface UnitRow {
   class: string;
   elementSize: number;
   mobility: Mobility;
-  stats: { soft: number; hard: number; armor: number; piercing: number; range_km: number; speed_kmh: number; hpPerUnit: number };
+  stats: { soft: number; hard: number; armor: number; piercing: number; aa: number; range_km: number; speed_kmh: number; hpPerUnit: number };
   cost: { manpower: number };
   terrainMods: Record<string, { atk: number; def: number; speed: number }>;
 }
@@ -200,7 +244,8 @@ export function unitRule(id: string): UnitRule {
   const arm = armOf(row.class);
   // The game's anti-tank troops are the diorama's grenadiers: on foot among the rifles, with grenades and an anti-tank rifle.
   const gun = arm === 'artillery';
-  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : arm === 'at' ? 'grenadier' : 'infantry';
+  // The game's anti-aircraft guns (class aa, of no arm of the three) have a ball of their own (ADR-1277).
+  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : arm === 'at' ? 'grenadier' : row.class === 'aa' ? 'flak' : 'infantry';
   const mod = (k: 'atk' | 'def' | 'speed'): number[] => TERRAIN_IDS.map((t) => row.terrainMods[t]?.[k] ?? 1);
   return {
     id,
@@ -216,6 +261,7 @@ export function unitRule(id: string): UnitRule {
     armor: row.stats.armor,
     piercing: row.stats.piercing,
     hpPerUnit: row.stats.hpPerUnit,
+    aa: row.stats.aa,
     range: clamp(1 + row.stats.range_km, RANGE_MIN, RANGE_MAX),
     speed: SPEED_AT_4_KMH * Math.sqrt(row.stats.speed_kmh / 4),
     radius: FOOTPRINT[model],
@@ -227,7 +273,7 @@ export function unitRule(id: string): UnitRule {
 }
 
 /** Attack value of a shooter type against a target type (SPEC §5.2): hard at armour, halved where it does not pierce. */
-export function effectiveness(us: UnitRule, ut: UnitRule): number {
+export function effectiveness(us: Pick<UnitRule, 'soft' | 'hard' | 'piercing'>, ut: UnitRule): number {
   const base = ut.armor > 0 ? us.hard : us.soft;
   return ut.armor > us.piercing ? base * ARMOR_PEN : base;
 }
@@ -337,4 +383,4 @@ export const RESERVE_GROUP: Group = [
   { unit: 'tank_light', count: 1 },
 ];
 /** The units God Mode sets down. */
-export const UNITS = ['infantry', 'anti_tank', 'tank_light', 'artillery'] as const;
+export const UNITS = ['infantry', 'anti_tank', 'tank_light', 'artillery', 'anti_air'] as const;
