@@ -561,3 +561,12 @@ side that holds the air bombs better. A formation may come up after the battle o
 counted in the scale from the start, and is in the result as not arrived if the battle ends first.
 Not looked at: these three together in weather; the page's picture of a meeting in the air.
 Next: the game hands the diorama a battle.
+
+## 2026-12-13 · The game hands the diorama a battle, one way (ADR-1279)
+
+`gameBattleOf` reads a battle of a world as data (read-only, in the sim; the pin does not move); the diorama
+opens it from `?game=`; `npx tsx tools/diorama/fromSave.ts --seed 99 --hours 4320` lists a world's battles with
+their addresses. 13 real battles fought to an end; they are small and one-sided. Land heroes are tank balls.
+A late formation too small for a ball is told by its hour (a fault of ADR-1278's result, found in review).
+Not looked at: a random or toy world; founded nations' tags (no flag: the page falls back to France or Germany).
+Next: the button in the game (worker request, formation panel); then, with the user's say, the result's way back.

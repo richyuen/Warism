@@ -178,6 +178,27 @@ describe('the diorama: formations that come up while a battle is on (ADR-1278)',
     const r = resultOf(b)!.formations;
     expect(r.find((f) => f.id === 102)).toEqual({ id: 102, side: 1, elements: late[1]!.elements, men: r.find((f) => f.id === 101)!.men, lost: 0, org: 0.6, retreats: true, arrived: false });
     expect(r.filter((f) => f.id !== 102).every((f) => f.arrived)).toBe(true);
+    // One too small for a ball of its own is told by its hour all the same.
+    const small = parseForces('infantry_div*2+anti_air>24+anti_air*3>24', 101);
+    const s = start(2, [two, small]);
+    const none = small.filter((f) => (f.arrives ?? 0) > 0 && !s.arrivals.some((a) => a.formation === f.id));
+    expect(none.length).toBeGreaterThan(0);
+    stepBattle(s, 1);
+    concede(s, 1);
+    stepBattle(s, 1);
+    for (const f of none) {
+      const gun = resultOf(s)!.formations.find((x) => x.id === f.id)!;
+      expect(gun).toMatchObject({ arrived: false, lost: 0, org: 1 });
+      expect(gun.elements).toEqual(f.elements);
+    }
+  });
+
+  it('a side with no ball on the field has lost, whatever is on the march', () => {
+    const b = start(2, [two, parseForces('infantry_div>24', 101)]);
+    expect(living(b, 1)).toEqual([]);
+    stepBattle(b, 1);
+    expect(b.over).toMatchObject({ winner: 0, reason: 'destroyed' });
+    expect(resultOf(b)!.formations.find((f) => f.id === 101)).toMatchObject({ arrived: false, lost: 0, retreats: true });
   });
 
   it('a lander\'s later wave comes in over its beach', () => {

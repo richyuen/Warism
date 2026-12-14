@@ -58,7 +58,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
   `.cache/checkpoints/` (`tests/helpers/checkpoint.ts`; ADR-279). `NOTEMPLATES=1` builds every world.
 - The battle diorama (a standalone page, `/diorama.html`): `npm run diorama:assets` makes its models with Blender
   (`BLENDER` names the program), `npm run diorama:shots` takes its pictures and frame times, `npx tsx tools/diorama/stats.ts` fights its two AIs
-  against each other and counts who wins.
+  against each other and counts who wins, `npx tsx tools/diorama/fromSave.ts --seed 99 --hours 4320` lists a world's land battles
+  with the address that opens the diorama on each (ADR-1279).
 - `npm run dev`: title screen at `/`; the 1938 world at `/?scenario=1938`, the toy world at
   `/?scenario=toy`; benches at `/bench.html?b=A|P|R`.
 - `npm run sim -- --scenario 1938 --seed 99 --years 5 --affinity 0xFFFF`: a tick-time measurement

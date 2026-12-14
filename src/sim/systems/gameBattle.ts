@@ -1,0 +1,181 @@
+/**
+ * A land battle of the world as data (ADR-1279): what the battle diorama is given to fight. Battles are derived
+ * each hour and not kept (`findBattles`); as `warBattle.ts` does, the battle of a formation is worked out again
+ * from the state: the formations of its war's two sides joined to it by contacts. Reads only: nothing of the
+ * state changes (tested by the state's hash), and no system calls this.
+ *
+ * What the game does not hold and this decides:
+ * - *Who holds the ground.* A formation in a fight keeps its march (`moving`), so a side most of whose men stand
+ *   while most of the other's march holds; otherwise the two met.
+ * - *The place.* The middle of the holder's men (of all, where the two met); the cell of its largest formation
+ *   where that is no land.
+ * - *The wings.* Those of the two sides whose mission (a strike, a patrol) is aimed within `AIR_NEAR` cells.
+ * - *On the march.* A land formation of either side not yet in contact, whose march ends within contact of the
+ *   place and would take it there within `ARRIVE_CAP` hours at its pace over the straight way.
+ * Not here: a landing (the game keeps no mark of one once ashore), weather and night (the game has none).
+ */
+import type { GameBattle, GameFormation, GameSide, GameWing } from '../../shared/gameBattle';
+import { dateOfTick } from '../../shared/calendar';
+import { isLand, Terrain, TERRAIN_IDS } from '../../shared/terrain';
+import { unproject } from '../data/projection';
+import { TEMPLATES_1938, UNIT_IDS_1938 } from '../scenario1938';
+import type { World } from '../world';
+import { cellDist, CONTACT_CELLS, contactsOf, elementIndex } from './elements';
+import { nearestCity } from './majorBattles';
+import { marchKmPerHour } from './movement';
+import { seaKm } from './navalCombat';
+import { battlesOf } from './warBattle';
+
+/** A wing's mission within this many cells of the battle (at the default map size) is aimed at it. */
+export const AIR_NEAR = 2;
+/** A formation that would not be there within this many hours is not of this battle. */
+export const ARRIVE_CAP = 72;
+/** A city of this size or more makes the battle one for a city. */
+export const CITY_SIZE = 3;
+/** Beyond this latitude the country is cold whatever its terrain. */
+export const COLD_LAT = 58;
+
+/** The battle formation `id` is in, or null: it is in none (not on land, not in contact, at war with no one there). `tagOf`: a nation's tag. */
+export function gameBattleOf(world: World, id: number, tagOf: (nation: number) => string): GameBattle | null {
+  const c = world.formations.cols;
+  if (!world.formations.has(id) || world.offLand(id) || c.engaged[id] !== 1) return null;
+  const enemy = contactsOf(world).get(id);
+  if (enemy === undefined) return null;
+  const between = world.wars.between(c.nation[id]!, c.nation[enemy]!);
+  if (!between) return null;
+  const all = battlesOf(world, between.war.id);
+  if (!all || !all.members.includes(id)) return null;
+  const root = all.find(id);
+  const mine = all.sideOf(c.nation[id]!);
+  const sideOf = (nation: number): 0 | 1 | -1 => {
+    const s = all.sideOf(nation);
+    return s < 0 ? -1 : s === mine ? 0 : 1;
+  };
+  const members: [number[], number[]] = [[], []];
+  for (const f of [...all.members].sort((a, b) => a - b)) if (all.find(f) === root) members[sideOf(c.nation[f]!) as 0 | 1].push(f);
+  if (members[0].length === 0 || members[1].length === 0) return null;
+
+  // Who holds: most of its men stand, most of the other's march.
+  const standing = members.map((list) => {
+    let men = 0;
+    let still = 0;
+    for (const f of list) {
+      men += c.strength[f]!;
+      if (c.moving[f] !== 1) still += c.strength[f]!;
+    }
+    return men > 0 ? still / men : 0;
+  });
+  const holder: 0 | 1 | null = standing[0]! >= 0.5 && standing[1]! < 0.5 ? 0 : standing[1]! >= 0.5 && standing[0]! < 0.5 ? 1 : null;
+
+  // The place: the middle of the holder's men, or of all; its largest formation's cell where that is no land.
+  const w = world.cells.w;
+  const h = world.cells.h;
+  const of = holder === null ? [...members[0], ...members[1]] : members[holder];
+  const cellOf = (x: number, y: number): number => Math.min(h - 1, Math.max(0, Math.floor(y))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
+  let largest = of[0]!;
+  let men = 0;
+  let sx = 0;
+  let sy = 0;
+  for (const f of of) {
+    if (c.strength[f]! > c.strength[largest]!) largest = f;
+    men += c.strength[f]!;
+    // About the largest's place, the short way round the map.
+    sx += c.strength[f]! * c.x[f]!;
+    sy += c.strength[f]! * c.y[f]!;
+  }
+  let px = men > 0 ? sx / men : c.x[largest]!;
+  let py = men > 0 ? sy / men : c.y[largest]!;
+  // A battle across the map's seam, or a middle in the sea: the largest formation's own place.
+  if (of.some((f) => Math.abs(c.x[f]! - c.x[largest]!) > w / 2) || !isLand(world.cells.terrain[cellOf(px, py)]!)) {
+    px = c.x[largest]!;
+    py = c.y[largest]!;
+  }
+  const cell = cellOf(px, py);
+  const terrain = world.cells.terrain[cell]!;
+  const reach = world.atSize(CONTACT_CELLS);
+  let town: GameBattle['town'] = terrain === Terrain.Urban ? 'city' : 'village';
+  if (world.cities.count > 0) {
+    const city = nearestCity(world, px, py);
+    const cc = world.cities.cols;
+    if (world.cities.has(city) && cc.size[city]! >= CITY_SIZE && cellDist(world, cc.x[city]!, cc.y[city]!, px, py) <= reach) town = 'city';
+  }
+  const [lon, lat] = unproject(px / w, py / h);
+  const climate: GameBattle['climate'] = terrain === Terrain.Desert ? 'dry' : terrain === Terrain.Tundra || terrain === Terrain.Ice || Math.abs(lat) >= COLD_LAT ? 'cold' : 'temperate';
+  const date = dateOfTick(world.startDay, world.tick);
+  const two = (n: number): string => (n < 10 ? `0${n}` : `${n}`);
+
+  const rules = world.rules!;
+  const index = elementIndex(world);
+  const ec = world.elements.cols;
+  const templateOf = (f: number): string => TEMPLATES_1938[c.template[f]!]?.id ?? '';
+  /** A formation's live strength by unit, in the order a unit first has an element. */
+  const unitsOf = (f: number): { unit: string; strength: number }[] => {
+    const out: { unit: string; strength: number }[] = [];
+    for (const e of index.get(f) ?? []) {
+      if (ec.strength[e] === 0) continue;
+      const unit = UNIT_IDS_1938[ec.unit[e]!] ?? '';
+      const row = out.find((r) => r.unit === unit);
+      if (row) row.strength += ec.strength[e]!;
+      else out.push({ unit, strength: ec.strength[e]! });
+    }
+    return out;
+  };
+  const formationOf = (f: number): GameFormation => ({ id: f, template: templateOf(f), nation: tagOf(c.nation[f]!), org: c.org[f]!, supply: c.supply[f]!, elements: unitsOf(f) });
+  const sides: [GameSide, GameSide] = [
+    { tag: '', nations: [], formations: [], wings: [] },
+    { tag: '', nations: [], formations: [], wings: [] },
+  ];
+  const menOf: [Map<string, number>, Map<string, number>] = [new Map(), new Map()];
+  for (const s of [0, 1] as const) {
+    for (const f of members[s]) {
+      const g = formationOf(f);
+      if (g.elements.length === 0) continue;
+      sides[s].formations.push(g);
+      menOf[s].set(g.nation, (menOf[s].get(g.nation) ?? 0) + c.strength[f]!);
+    }
+  }
+  const inBattle = new Set([...members[0], ...members[1]]);
+  // On the march to it: of either side, on land, not yet in contact, its march's end within contact of the place.
+  world.formations.forEach((f) => {
+    if (inBattle.has(f) || world.offLand(f) || c.engaged[f] === 1 || c.moving[f] !== 1 || c.retreat[f]! > 0) return;
+    const s = sideOf(c.nation[f]!);
+    if (s === -1) return;
+    const target = c.targetCell[f]!;
+    if (cellDist(world, (target % w) + 0.5, Math.floor(target / w) + 0.5, px, py) > reach) return;
+    const pace = marchKmPerHour(world, f, rules.templates[c.template[f]!]!);
+    if (!(pace > 0)) return;
+    const hours = Math.max(1, Math.ceil(seaKm(world, c.x[f]!, c.y[f]!, px, py) / pace));
+    if (hours > ARRIVE_CAP) return;
+    const g = formationOf(f);
+    if (g.elements.length > 0) sides[s].formations.push({ ...g, arrives: hours });
+  });
+  // The wings sent at it.
+  const near = world.atSize(AIR_NEAR);
+  for (const [wing, m] of [...world.wingMission].sort((a, b) => a[0] - b[0])) {
+    if (!world.formations.has(wing) || world.wingFerry.has(wing) || (m.kind !== 'strike' && m.kind !== 'patrol')) continue;
+    const s = sideOf(c.nation[wing]!);
+    if (s === -1 || cellDist(world, m.x, m.y, px, py) > near) continue;
+    for (const u of unitsOf(wing)) sides[s].wings.push({ id: wing, template: templateOf(wing), nation: tagOf(c.nation[wing]!), unit: u.unit, aircraft: u.strength } satisfies GameWing);
+  }
+  for (const s of [0, 1] as const) {
+    const by = [...menOf[s]].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    if (by.length === 0) return null;
+    sides[s].tag = by[0]![0];
+    sides[s].nations = by.map(([tag]) => tag);
+  }
+  return {
+    v: 1, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
+    x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, seed: (world.tick * 7919 + cell) % 1_000_000,
+  };
+}
+
+/** Every land battle of the world now, the largest first (by the men of its smaller side): one formation of each, to ask `gameBattleOf` with. */
+export function gameBattles(world: World): { formation: number; men: [number, number] }[] {
+  const out: { formation: number; men: [number, number] }[] = [];
+  for (const war of world.wars.list) {
+    const all = battlesOf(world, war.id);
+    if (!all) continue;
+    for (const g of all.battles) out.push({ formation: g.root, men: g.men });
+  }
+  return out.sort((a, b) => Math.min(b.men[0], b.men[1]) - Math.min(a.men[0], a.men[1]) || a.formation - b.formation);
+}

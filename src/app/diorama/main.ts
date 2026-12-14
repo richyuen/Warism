@@ -12,6 +12,7 @@
  *                  and &landing=1: the attack comes from the sea, fought on the coast (ADR-1275)
  *   ?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9   the formations each side came with, west then east, by the
  *                  game's land templates: `*n` of one, `@org/supply`, `%strength` (ADR-1276)
+ *   ?game=...      a battle the game handed over, as data (`handover.ts`; `tools/diorama/fromSave.ts` writes one)
  *   ?air=close_support_group*2:tactical_bomber_group   the wings over the battle, west's then east's (either may be
  *                  empty), by the game's air templates: they strike of themselves (ADR-1277)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
@@ -48,6 +49,7 @@ import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
 import { parseForces, parseWings, type Forces, type Wings } from './forces';
+import { battleOfAddress, planOf, type HandedOver } from './handover';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
@@ -196,6 +198,20 @@ declare global {
 }
 
 const params = new URLSearchParams(location.search);
+/**
+ * A battle the game handed over (`?game=`, ADR-1279): its place, day, nations and seed are read as if the address
+ * had named them one by one; its forces and wings are taken as data.
+ */
+const handed = ((): HandedOver | null => {
+  const g = battleOfAddress(location.search);
+  if (!g) return null;
+  const plan = planOf(g);
+  params.delete('map');
+  for (const [key, value] of Object.entries({ terrain: plan.spec.terrain, town: plan.spec.town, climate: plan.spec.climate, stance: plan.spec.stance, date: plan.date, hour: String(plan.hour), seed: String(plan.seed), west: plan.tags[0], east: plan.tags[1] })) {
+    if (value !== undefined) params.set(key, value);
+  }
+  return plan;
+})();
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const hudRoot = document.getElementById('hud') as HTMLElement;
 const veil = document.getElementById('veil');
@@ -275,7 +291,9 @@ const placed: Field | null =
     : null;
 if (placed) mapParam = placed.map;
 /** The forces the address gives, west and east (`forces.ts`): `?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9`. */
+let leftOutSaid = false;
 const forcesParam = ((): readonly [Forces, Forces] | null => {
+  if (handed) return handed.forces[0].length > 0 && handed.forces[1].length > 0 ? handed.forces : null;
   const [west, east] = (params.get('forces') ?? '').split(':');
   if (!west || !east) return null;
   try {
@@ -287,6 +305,7 @@ const forcesParam = ((): readonly [Forces, Forces] | null => {
 })();
 /** The wings the address gives each side (`forces.ts`): `?air=close_support_group*2:tactical_bomber_group`, either side's may be empty. */
 const airParam = ((): readonly [Wings, Wings] | null => {
+  if (handed) return handed.air;
   const text = params.get('air');
   if (text === null || !text.includes(':')) return null;
   const [west, east] = text.split(':');
@@ -402,6 +421,11 @@ function newGame(seed: number, tags: [string, string]): void {
     game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
     game.bannerUntil = seconds + 6;
     standIn = false;
+  } else if (handed && handed.skipped.length > 0 && !leftOutSaid) {
+    // Of a battle the game gave: what of it the diorama has no ball for.
+    game.banner = TEXT.leftOut(handed.skipped.map((u) => unitName(u)).join(', '));
+    game.bannerUntil = seconds + 6;
+    leftOutSaid = true;
   } else if (battle.scale > 1) {
     // Forces too large for a ball an element: say what a ball stands for.
     game.banner = TEXT.scale(battle.scale);

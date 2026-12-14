@@ -5,6 +5,50 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1279 · 2026-12-13 · accepted (the user's choice) · The game hands the diorama a battle: read from the world, carried as data, one way
+
+- **Context.** The diorama takes a place, forces, wings and arrivals (ADR-1272 to ADR-1278); the game's side of
+  it was missing. I proposed it one way first: the game describes a battle, the diorama fights it, nothing comes
+  back. The user: the smaller things first, "then the link". The result's way back changes the sim and is the
+  user's to decide; it is not here.
+- **Decision.**
+  - *The battle as data* (`src/shared/gameBattle.ts`, `GameBattle`): the place (cell, latitude, terrain, town,
+    climate), the day and the hour there, who holds, each side's formations as the game holds them (id, template,
+    nation, org, supply, live strength by unit, hours until it comes if on the march), its wings, a seed. Plain
+    JSON.
+  - *Read from the world* (`src/sim/systems/gameBattle.ts`, `gameBattleOf(world, formation, tagOf)`): the first
+    code the diorama has in the sim, because `src/app` may not import the sim (SPEC §2.1) and the diorama's files
+    are the app's. It reads only (the state's hash is the same after it, tested), no system calls it, and the
+    pin of seed 99 does not move. The game keeps no battle: as `warBattle.ts` does, the battle of a formation is
+    the formations of its war's two sides joined to it by contacts. Side 0 is the asker's.
+  - *What the game does not hold, decided here:*
+    - Who holds: a formation in a fight keeps its march, so a side most of whose men stand while most of the
+      other's march holds the ground; else the two met.
+    - The place: the middle of the holder's men (of all, where they met); its largest formation's cell where
+      that is sea or the battle lies across the map's seam.
+    - The town: a city on urban ground or with a city of size 3 or more within contact; else a village.
+    - The climate: the terrain's; cold beyond 58 degrees.
+    - The hour: the game's clock is one for the world; the hour there is by the longitude.
+    - The wings: those of the two sides whose strike or patrol is aimed within 2 cells.
+    - On the march: a land formation of either side, not in contact, whose march ends within contact of the
+      place and would be there in 72 hours at its pace over the straight way (`marchHoursLeft` is without end
+      for exactly these: they wait for the front).
+  - *What the diorama makes of it* (`handover.ts`, `planOf`): side 0 fights from the west; a side of several
+    nations under the flag of the one with most men; the stance from who holds; what it has no ball for is left
+    out and the page says so. The heroes that fight on land are tank balls of one (`unitRule` reads
+    `data/units/heroes.json` for them). The page takes it as `?game=`; `tools/diorama/fromSave.ts` lists a
+    world's battles with the address of each.
+- **Measured.** Three worlds from the checkpoints (seed 99 at 6 months, 1938 at 2 years, 11 at 3 years): 4, 3 and
+  9 land battles; 13 fought AI against AI, all to an end, the larger side the winner in each, in 67 to 752 hours.
+  They are small and one-sided beside the diorama's own: 2 to 37 balls a side, a ball for 1 to 5 elements; the
+  largest, 70,000 on a town held by 5,000, took 752 hours and 14,600 men. Up to 13 wings were aimed at one; their
+  bombs took 0 to 1,240 men a battle. In the page: Japan on China at a city, 30 June 1938 08:00, 6 balls on 20.
+  5 tests (`dioramaHandover.test.ts`, on a world at war).
+- **Not done.** Nothing goes back. No button in the game yet (the worker's request and the formation panel's:
+  next). A landing (the game keeps no mark of one once ashore). Weather and night are the diorama's, by the day
+  and the seed. Rivers. A battle of two wars at once is two battles here. The 1938 ids of templates and units are
+  used for any scenario, as the worker's are.
+
 ## ADR-1278 · 2026-12-13 · accepted (the user's choice) · The diorama: the AI's anti-aircraft guns, wings against wings, formations that come up
 
 - **Context.** Before the game hands the diorama a battle, the user: "Let's do all the smaller things first then
@@ -23,7 +67,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
     neither fires first. The diorama's own figure: they fight for `AIR_FIGHT_HOURS` (4) each time. A fighter
     wing flies cover and does not bomb (in the game a wing has a mission; here its kind is its mission); it
     comes every eighth hour as the others do. A side's bombs are x (1 + `AIR_STRIKE` x (2s - 1)), s its share
-    of the air power (aircraft x `aa`) that came: the game's factor, on this meeting's power and not a day's.
+    of the air power (aircraft x `aa`) that came: the game's factor, on this meeting's power and not a day's; a strike no one meets is x 1, where the game's, holding all the air,
+    is x 1.25.
     `AIR_FIRE` and `AIR_STRIKE` are tested equal to the game's.
   - *A wing turns home once it is a quarter down in all*, by flak or in the air, and comes no more. ADR-1277
     called that the game's rule: the game's figure, but there a sortie turns home that loses a quarter in one
@@ -36,8 +81,8 @@ from AoC are tagged **[AoC-DEVIATION]**.
     ends before its hour ends without it: it is in the result with `arrived` false, nothing lost, its org as
     it was, and `retreats` as its side's. A side with no ball left has lost, whatever is on the march.
 - **Measured.** Two infantry divisions a side on the ridge, a town held, 6 battles each way unless said.
-  The guns (the holder with four anti-aircraft elements under one close-support group, 12 battles): their balls
-  lost 0 to 17 in 100 where most were lost whole; 2,900 men to the bombs (3,400 before), 11 of 12 wings driven
+  The guns: in six meetings under two close-support groups their balls lost 0 to 17 in 100, where most were
+  lost whole; the holder with four anti-aircraft elements under one group, 12 battles: 2,900 men to the bombs (3,400 before), 11 of 12 wings driven
   off, the town held 6 of 6. Close support on both sides: the wings wear each other down (38 aircraft each in 96
   fights) and all turn home; holder 5-1. The holder with a fighter group against close support: the strike wing
   driven home after one pass in every battle (58 men to the bombs in all, 54 aircraft lost to 4); holder 6-0.

@@ -9,6 +9,7 @@ import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import landJson from '../../../data/units/land.json' with { type: 'json' };
 import airJson from '../../../data/units/air.json' with { type: 'json' };
+import heroesJson from '../../../data/units/heroes.json' with { type: 'json' };
 
 // The sim's (`src/sim/systems/combat.ts`, `retreat.ts`), by name.
 /** A volley's damage per point of attack. */
@@ -251,7 +252,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 /** The rule of the land unit `id` of the game's data. */
 export function unitRule(id: string): UnitRule {
-  const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id);
+  // The land's units, and the heroes that fight on land (ADR-1279): one great tank is a tank ball of one.
+  const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id) ?? (heroesJson.types as unknown as (UnitRow & { domain: string })[]).find((u) => u.id === id && u.domain === 'land');
   if (!row) throw new Error(`no unit ${id} in data/units/land.json`);
   const arm = armOf(row.class);
   // The game's anti-tank troops are the diorama's grenadiers: on foot among the rifles, with grenades and an anti-tank rifle.

@@ -1,0 +1,131 @@
+/**
+ * The game hands the diorama a battle (ADR-1279): the sim's read of a battle of a world (`gameBattleOf`), and
+ * what the diorama makes of it (`planOf`), on worlds at war from the checkpoints.
+ */
+import { describe, expect, it } from 'vitest';
+import { thinkSide } from '../../src/app/diorama/ai';
+import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
+import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
+import { addressOf, battleOfAddress, planOf } from '../../src/app/diorama/handover';
+import { landOf } from '../../src/app/diorama/maps';
+import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
+import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
+import type { GameBattle } from '../../src/shared/gameBattle';
+import { TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
+import { Domain } from '../../src/sim/world';
+import { ARRIVE_CAP, gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
+import { at1938 } from '../helpers/checkpoint';
+
+const tagOf = (n: number): string => TAGS_1938[n - 1] ?? `N${n}`;
+
+describe('the game hands the diorama a battle (ADR-1279)', () => {
+  const sim = at1938(99, 4320);
+  const world = sim.world;
+  const list = gameBattles(world);
+  const battles = list.map((b) => gameBattleOf(world, b.formation, tagOf)).filter((g): g is GameBattle => g !== null);
+
+  it('reading a battle changes nothing of the world', () => {
+    const before = sim.hash();
+    expect(list.length).toBeGreaterThan(0);
+    for (const b of list) gameBattleOf(world, b.formation, tagOf);
+    gameBattles(world);
+    expect(sim.hash()).toBe(before);
+  });
+
+  it('a battle is the formations in contact, as the game holds them: side 0 the asker\'s, each with its own org, supply and strength', () => {
+    expect(battles.length).toBe(list.length);
+    const c = world.formations.cols;
+    for (const g of battles) {
+      expect(isSpecTerrain(g.terrain)).toBe(true);
+      expect(g.tick).toBe(world.tick);
+      expect(g.date).toBe('1938-06-30');
+      for (const s of [0, 1] as const) {
+        const here = g.sides[s].formations.filter((f) => !f.arrives);
+        expect(here.length).toBeGreaterThan(0);
+        expect(g.sides[s].nations).toContain(g.sides[s].tag);
+        for (const f of g.sides[s].formations) {
+          expect(world.formations.has(f.id)).toBe(true);
+          expect(world.offLand(f.id)).toBe(false);
+          expect(f.nation).toBe(tagOf(c.nation[f.id]!));
+          expect(f.org).toBe(c.org[f.id]);
+          expect(f.supply).toBe(c.supply[f.id]);
+          expect(c.engaged[f.id] === 1).toBe(!f.arrives);
+          if (f.arrives) expect(f.arrives).toBeLessThanOrEqual(ARRIVE_CAP);
+          expect(f.elements.length).toBeGreaterThan(0);
+          for (const e of f.elements) expect(e.strength).toBeGreaterThan(0);
+        }
+        for (const w of g.sides[s].wings) expect(world.isWing(w.id)).toBe(true);
+      }
+      // The two sides are at war, nation by nation.
+      for (const a of g.sides[0].formations) for (const b of g.sides[1].formations) expect(world.wars.atWar(c.nation[a.id]!, c.nation[b.id]!)).toBe(true);
+      // Asked from the other side, the same battle the other way about.
+      const other = gameBattleOf(world, g.sides[1].formations.find((f) => !f.arrives)!.id, tagOf)!;
+      expect(other.sides[0].formations.map((f) => f.id)).toEqual(g.sides[1].formations.map((f) => f.id));
+      expect(other.holder).toBe(g.holder === null ? null : 1 - g.holder);
+      expect([other.x, other.y, other.terrain, other.seed]).toEqual([g.x, g.y, g.terrain, g.seed]);
+    }
+    // A formation in no fight has no battle.
+    let idle = -1;
+    world.formations.forEach((f) => {
+      if (idle < 0 && c.engaged[f] !== 1) idle = f;
+    });
+    expect(gameBattleOf(world, idle, tagOf)).toBeNull();
+  });
+
+  it('every land unit and template the game can field has its ball; a hero\'s too', () => {
+    const land = TEMPLATES_1938.filter((_, i) => world.rules!.templates[i]?.domain === Domain.land);
+    expect(land.length).toBeGreaterThan(10);
+    for (const t of land) {
+      for (const e of t.elements) {
+        expect(UNIT_IDS_1938).toContain(e.type);
+        const rule = unitRule(e.type);
+        expect(rule.size * rule.menPerUnit).toBeGreaterThan(0);
+        expect(['infantry', 'grenadier', 'armour', 'artillery', 'flak']).toContain(rule.model);
+      }
+    }
+    // A hero is one great tank: a tank ball of one.
+    expect(unitRule('hero_maus')).toMatchObject({ model: 'armour', size: 1 });
+  });
+
+  it('the diorama fights what it is given: the same forces by id, within its balls, on the place\'s field, and to an end', () => {
+    for (const g of battles) {
+      const plan = planOf(g);
+      expect(plan.skipped).toEqual([]);
+      expect(plan.forces.map((side) => side.map((f) => f.id))).toEqual(g.sides.map((s) => s.formations.map((f) => f.id)));
+      expect(plan.spec.stance).toBe(g.holder === null ? 'meeting' : g.holder === 0 ? 'defend' : 'attack');
+      const fielded = fieldForces(plan.forces);
+      for (const s of [0, 1] as const) {
+        expect(fielded.balls[s].length).toBeGreaterThan(0);
+        expect(fielded.balls[s].length).toBeLessThanOrEqual(MAX_BALLS);
+      }
+      // It travels in an address and comes back the same.
+      expect(battleOfAddress(addressOf(g))).toEqual(g);
+    }
+    expect(battleOfAddress('?game=nonsense')).toBeNull();
+    expect(battleOfAddress('?map=ridge')).toBeNull();
+    // Fought: the smallest of them, AI against AI.
+    const g = battles[battles.length - 1]!;
+    const plan = planOf(g);
+    const field = fieldOf(plan.spec);
+    const b = newBattle(landOf(field.map, plan.seed), plan.tags as [string, string], BATTLE_GROUP, plan.seed, { forces: plan.forces, air: plan.air, weather: 'clear', ...(field.battle === 'meeting' ? {} : { defender: field.battle === 'defend' ? 0 : 1 }) });
+    b.sides[0].ai = true;
+    while (!b.over && b.hour < 1300) {
+      thinkSide(b, 0);
+      thinkSide(b, 1);
+      stepBattle(b, 1);
+    }
+    const r = resultOf(b)!;
+    expect(r.formations.map((f) => f.id).sort((x, y) => x - y)).toEqual(g.sides.flatMap((s) => s.formations.map((f) => f.id)).sort((x, y) => x - y));
+    for (const f of r.formations) expect(f.lost).toBeLessThanOrEqual(f.men);
+  }, 300_000);
+
+  it('what the diorama has no ball for is left out and said', () => {
+    const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;
+    g.sides[0].formations[0]!.elements.push({ unit: 'death_ray', strength: 3 });
+    g.sides[1].wings.push({ id: 9999, template: 'x', nation: 'GER', unit: 'zeppelin', aircraft: 4 });
+    const plan = planOf(g);
+    expect(plan.skipped).toEqual(['death_ray', 'zeppelin']);
+    expect(plan.forces[0][0]!.elements.some((e) => e.unit === 'death_ray')).toBe(false);
+    expect(plan.air[1].some((w) => w.unit === 'zeppelin')).toBe(false);
+  });
+});

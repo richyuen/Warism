@@ -1266,7 +1266,8 @@ export function resultOf(b: Battle): BattleResult | null {
     return force.map((f) => {
       const mine = b.elements.filter((e) => e.side === side && e.formation === f.id);
       // Still on the march when it ended: nothing of it was in the battle.
-      const arrived = !b.arrivals.some((a) => a.side === side && a.formation === f.id) || mine.length > 0;
+      // By its hour, not by its balls: a small one may have no ball of its own.
+      const arrived = (f.arrives ?? 0) <= b.over!.hour + 1e-9;
       return formationResult(f, side, (unit) => lostOf(mine.filter((e) => e.rule.id === unit)), lostOf(mine) ?? sideLoss, b.sides[side].org, winner !== side, arrived);
     });
   });

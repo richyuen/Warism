@@ -67,6 +67,7 @@ export const TEXT = {
   airStrike: (nation: string): string => `${nation}: air strike`,
   airStrikes: 'Air strikes on both sides',
   airFight: 'The air forces meet overhead',
+  leftOut: (units: string): string => `Not fought here: ${units}`,
   wingResult: (name: string, lost: number, aircraft: number, off: boolean): string => `${name}: ${lost} of ${aircraft} aircraft lost${off ? ', driven off' : ''}`,
   wingOff: (nation: string): string => `${nation}: a wing driven off`,
   landed: (nation: string): string => `${nation} lands: half strength at first`,
