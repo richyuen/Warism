@@ -62,6 +62,8 @@ export const TEXT = {
   concedeTitle: 'Give the battle up: your side falls back, and a town it holds is lost',
   conceded: 'Falling back!',
   standIn: (map: string): string => `Stand-in field: ${map}`,
+  scale: (n: number): string => `Each ball stands for ${n} elements`,
+  formationResult: (name: string, lost: number, men: number): string => `${name}: ${lost.toLocaleString('en-GB')} of ${men.toLocaleString('en-GB')} men lost`,
   landed: (nation: string): string => `${nation} lands: half strength at first`,
   sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
     `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,

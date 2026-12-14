@@ -10,6 +10,8 @@
  *                  in the way; it names the country (`spec.ts`, ADR-1272), where ?map does not. With it, &town=city
  *                  (or village), &stance=defend (attack, meeting) and &climate=cold (dry, temperate; ADR-1274)
  *                  and &landing=1: the attack comes from the sea, fought on the coast (ADR-1275)
+ *   ?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9   the formations each side came with, west then east, by the
+ *                  game's land templates: `*n` of one, `@org/supply`, `%strength` (ADR-1276)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
  *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
@@ -43,6 +45,7 @@ import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
+import { parseForces, type Forces } from './forces';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
@@ -269,6 +272,17 @@ const placed: Field | null =
       })
     : null;
 if (placed) mapParam = placed.map;
+/** The forces the address gives, west and east (`forces.ts`): `?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9`. */
+const forcesParam = ((): readonly [Forces, Forces] | null => {
+  const [west, east] = (params.get('forces') ?? '').split(':');
+  if (!west || !east) return null;
+  try {
+    return [parseForces(west, 1), parseForces(east, 101)];
+  } catch (err) {
+    console.warn(String(err));
+    return null;
+  }
+})();
 /** A climate the address names: the country is dressed in it whatever its kind. */
 let climateParam: Climate | null = placed?.climate ?? CLIMATES.find((c) => c === params.get('climate')) ?? null;
 /** Said once, when the place has no field of its own yet and is fought on the nearest. */
@@ -348,7 +362,11 @@ function newGame(seed: number, tags: [string, string]): void {
   const weather = weatherParam ?? inClimate(weatherOf(seed, start), climateParam ?? country.climate);
   const hourOfDay = new Date(start).getUTCHours();
   const night = isNight(hourOfDay);
-  const battle = newBattle(land, tags, BATTLE_GROUP, seed, defender === null ? { weather, night } : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, weather, night, landing: landingOf(map, defender) });
+  const battle = newBattle(land, tags, BATTLE_GROUP, seed, {
+    ...(defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, landing: landingOf(map, defender) }),
+    ...(forcesParam ? { forces: forcesParam } : {}),
+    weather, night,
+  });
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
@@ -369,6 +387,10 @@ function newGame(seed: number, tags: [string, string]): void {
     game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
     game.bannerUntil = seconds + 6;
     standIn = false;
+  } else if (battle.scale > 1) {
+    // Forces too large for a ball an element: say what a ball stands for.
+    game.banner = TEXT.scale(battle.scale);
+    game.bannerUntil = seconds + 6;
   } else if (battle.landing !== null) {
     // A landing says what it costs: the side from the sea fires as half its org until it has found its feet.
     game.banner = TEXT.landed(nationName(tags[battle.landing]));
@@ -1105,6 +1127,8 @@ function hudState(): HudState {
       lines.push(TEXT.sideResult(nationName(r.tag), r.men, r.menStart, sum('out'), sum('fled'), sum('fielded')));
     }
     if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
+    // Of forces the game gave: what each of the player's formations lost (the enemy's are in the result all the same).
+    for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(gameText(`template.${battle.forces![0].find((x) => x.id === f.id)!.template}`), f.lost, f.men));
     over = {
       headline: auto && !game.commanded ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
       won: (auto && !game.commanded) || winner === 0,

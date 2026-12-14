@@ -527,3 +527,14 @@ the page says a landing fires at half strength; snow on the coast 3-9 for the la
 Not looked at: rain, snow and night on the coast; a phone's width with nine kinds in the list.
 Left: boats that move, waves, ships' fire, works on the beach; a beaten landing's way off; ice; a place with
 nothing built; a mark on a ball in the player's hand; planes with anti-air.
+
+## 2026-12-13 · The diorama: the game's forces, and no side that moves first (ADR-1276)
+
+A battle can be given each side's formations as the game holds them (template, org, supply, strength by unit):
+`?forces=infantry_div*2:panzer_div+infantry_div@0.8/0.9`, `stats.ts --forces`. A ball stands for as many elements
+as keeps the larger side within 40 balls; the result says what each formation has left and whether it falls back.
+Found on the way: of two forces the same the side made first won nearly every battle (ridge 10-2), because its
+balls moved first every step; the order turns about now (five fields, 41-31 of 72). The nine kinds' town battles
+measured again: between 5-7 and 8-4, none retuned. 93 tests.
+Not looked at: forces in weather; frame time at 40 balls a side.
+Next: the anti-air ball; strikes from the air.

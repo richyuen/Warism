@@ -5,6 +5,47 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1276 · 2026-12-13 · accepted (the user's choice) · The diorama: the game's forces, a result by formation, and no side that moves first
+
+- **Context.** With a field for every terrain but ice, I proposed going from where a battle is fought to who fights
+  it: "have the battle spec take each side's actual formations from the strategic game and turn them into balls",
+  with anti-air and planes, and a result the game could apply. The user: "Yes, start forces". This is the first of
+  three parts; the anti-air ball and the strikes from the air follow, each its own change.
+- **Decision.**
+  - *Forces are the game's formations* (`forces.ts`), in its own shape (`FORMATION_SCHEMA`, `ELEMENT_SCHEMA`): an
+    id, a template, an org and a supply (0 to 1), and by unit its live men, guns or vehicles. `formationOf` makes one
+    of a land template of `data/templates/land.json`; `parseForces` reads a line of them (`infantry_div*2+
+    panzer_div@0.8/0.9%0.75`: how many, org/supply, share of strength), which the page takes as `?forces=west:east`
+    and `stats.ts` as `--forces`. Every land unit of the game fields: its class gives its arm and so its ball (a
+    cavalry or motorised element is a rifle ball with its own figures, a medium tank a tank ball).
+  - *A ball stands for `scale` elements*, the same for both sides: the least whole number that keeps the larger
+    side within `MAX_BALLS` (40). Balls are whole; what the rounding owes a side goes to the largest remainders, a
+    unit with no ball yet first (a division's one anti-tank element is not rounded away). The page says the scale
+    as the battle opens.
+  - *With forces a battle is theirs:* the group, the attack's size by the kind of country and the reserve are not
+    used (reinforcements on the march are not fought yet, as the design of ADR-1268 left them). A ball fires by
+    its formation's org as it came (`lead`), beside its side's; a side's supply is its formations', by their men.
+    With no forces a battle is fielded as before.
+  - *The result is by formation* (`resultOf`: `formations`, `scale`, `final`): what each has left by unit, its men
+    and those lost, its org (its own as it came × its side's at the end), whether it falls back (its side lost).
+    A formation's unit loses the share its balls of that unit lost; one with no ball of a unit, the share its
+    balls lost over all. `final` is false while the beaten are still on the field or a pursuit is on: the losses
+    may grow until then. The page's end card lists the player's formations.
+  - *No side moves first.* Two forces the same met on the ridge: the west won 10 of 12, on the desert 6 of 8. The
+    balls moved, and were pushed apart, in the order they were made, the west's first, every step; whichever side
+    was made first won (made the other way about: 2-6). Unseen before because the groups were small and mixed.
+    The order now turns about each step (`steps`), for the moves and for the parting. With that, two enemies a
+    third had pressed together could be left a hair into each other (0.13 of their footprints, the tests allow
+    0.12), so the parting ends by parting any enemies still pressed.
+- **Measured.** Two forces the same (two infantry divisions each), after: ridge 7-5, valley 9-3, forest 9-7,
+  desert 8-8, tundra 8-8: 41-31 of 72 for the west, where the two fields measured before were 16-4. Three divisions
+  and a panzer division against one: the west in all, in under 90 hours, losing some 300 men a division. The
+  groups' town battles again, 12 a kind, holder to attacker (the engine changed for every battle): valley 7-5,
+  ridge 7-5, forest 8-4, pass 8-4 (one by the limit), city 5-7, desert 6-6, tundra 6-6, marsh 7-5, coast 7-5.
+  None retuned. 93 tests; the file takes some 13 minutes.
+- **Not done.** Anti-air and planes (next). Forces' weather figures; frame time at 40 balls a side. The valley's
+  9-3 is the most one-sided of the five and is not explained. The game does not call this yet.
+
 ## ADR-1275 · 2026-12-13 · accepted · The diorama: a landing on a coast, a set piece; what ADR-1274 left wrong
 
 - **Context.** The coast was the last of the terrain pass the user said yes to (ADR-1274), and is not like the rest:

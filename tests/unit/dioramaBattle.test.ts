@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
+import { fieldForces, formationOf, MAX_BALLS, parseForces, TEMPLATE_IDS, type Forces } from '../../src/app/diorama/forces';
 import {
   addElement, aiAlone, ashore, callReserve, canPursue, canReserve, concede, endPursuit, handBack, heightFire, inWorks, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, preys, pursue, reachAt, reachOf, resultOf, spotted, takeOver, stepBattle, takeEvents, volley,
   type Battle, type BattleEvent, type Plan,
@@ -1271,5 +1272,137 @@ describe('the diorama: a landing on a coast (ADR-1275)', () => {
     }
     expect(won[0], 'the holder').toBeGreaterThan(0);
     expect(won[1], 'the landing').toBeGreaterThan(0);
+  }, 300_000);
+});
+
+describe('the diorama: the game\'s forces (ADR-1276)', () => {
+  const two = (west: string, east: string): readonly [Forces, Forces] => [parseForces(west, 1), parseForces(east, 101)];
+  const count = (balls: readonly { unit: string }[], unit: string): number => balls.filter((x) => x.unit === unit).length;
+
+  it('a formation is one of the game\'s templates: its elements\' men, guns and tanks, its org and supply', () => {
+    const f = formationOf('infantry_div', 7, 0.8, 0.6);
+    expect(f).toEqual({ id: 7, template: 'infantry_div', org: 0.8, supply: 0.6, elements: [{ unit: 'infantry', strength: 12000 }, { unit: 'artillery', strength: 36 }, { unit: 'anti_tank', strength: 12 }] });
+    expect(formationOf('infantry_div', 1, 1, 1, 0.5).elements[0]).toEqual({ unit: 'infantry', strength: 6000 });
+    expect(() => formationOf('no_such_div', 1)).toThrow();
+    // Every land template of the game fields: each of its units is one the diorama has a rule and a ball for.
+    for (const id of TEMPLATE_IDS) for (const e of formationOf(id, 1).elements) expect(unitRule(e.unit).size, `${id}: ${e.unit}`).toBeGreaterThan(0);
+    const parsed = parseForces('infantry_div*2+panzer_div@0.8/0.9%0.75', 5);
+    expect(parsed.map((x) => [x.id, x.template, x.org, x.supply])).toEqual([[5, 'infantry_div', 1, 1], [6, 'infantry_div', 1, 1], [7, 'panzer_div', 0.8, 0.9]]);
+    expect(parsed[2]!.elements[0]).toEqual({ unit: 'tank_light', strength: 225 });
+    expect(() => parseForces('infantry_div*')).toThrow();
+  });
+
+  it('a ball stands for as many elements as keeps the larger side within the cap, the same for both', () => {
+    // A division is 28 elements: a ball an element.
+    const one = fieldForces(two('infantry_div', 'infantry_div'));
+    expect(one.scale).toBe(1);
+    expect([count(one.balls[0], 'infantry'), count(one.balls[0], 'artillery'), count(one.balls[0], 'anti_tank')]).toEqual([24, 3, 1]);
+    // Two: a ball stands for two; what the rounding owes goes to the unit with no ball (the anti-tank guns) before the guns' second.
+    const pair = fieldForces(two('infantry_div*2', 'infantry_div'));
+    expect(pair.scale).toBe(2);
+    expect(pair.balls[0]).toHaveLength(28);
+    expect(pair.balls[1]).toHaveLength(14);
+    expect(count(pair.balls[0], 'anti_tank')).toBe(2);
+    expect(new Set(pair.balls[0].map((x) => x.formation))).toEqual(new Set([1, 2]));
+    // Many against few: the many are within the cap, the few are as few as they are.
+    const many = fieldForces(two('infantry_div_square*6+panzer_div*2', 'garrison_brigade'));
+    expect(many.balls[0].length).toBeLessThanOrEqual(MAX_BALLS);
+    expect(many.balls[0].length).toBeGreaterThan(MAX_BALLS - 6);
+    expect(many.balls[1]).toHaveLength(1);
+    // A side's supply is its formations', by their men; a ball has its formation's org.
+    const mixed = fieldForces([parseForces('infantry_div@0.5/0.4+infantry_div@1/1'), parseForces('infantry_div', 101)]);
+    expect(mixed.supply[0]).toBeCloseTo(0.7, 9);
+    expect(mixed.supply[1]).toBe(1);
+    expect(new Set(mixed.balls[0].filter((x) => x.formation === 1).map((x) => x.org))).toEqual(new Set([0.5]));
+  });
+
+  it('with no forces a battle is its groups as before; with them it is their balls, formed up where they can stand', () => {
+    const plain = newBattle(landOf('ridge'), TAGS, BATTLE_GROUP, 1);
+    expect(plain.forces).toBeNull();
+    expect(plain.scale).toBe(1);
+    expect(plain.elements.every((e) => e.formation === -1 && e.lead === 1)).toBe(true);
+    const forces = two('infantry_div_square*4+panzer_div*2', 'infantry_div*5+tank_corps');
+    for (const [name, defender] of [['ridge', undefined], ['pass', 1], ['city', 0], ['coast', 1], ['coast', 0], ['marsh', undefined]] as const) {
+      const land = landOf(name, 2, defender === 0);
+      const b = newBattle(land, TAGS, BATTLE_GROUP, 2, { forces, ...(defender === undefined ? {} : { defender, attack: ATTACK_GROUPS[name]!, reserve: RESERVE_GROUP, landing: landingOf(name, defender) }) });
+      // 268 elements against 193: a ball for seven, 38 balls and 28.
+      expect(b.scale).toBe(7);
+      expect(living(b, 0).length, name).toBe(38);
+      expect(living(b, 1).length, name).toBe(28);
+      expect(living(b, 0).length, name).toBeLessThanOrEqual(MAX_BALLS);
+      expect(misplaced(b, land), `${name} held by ${defender}`).toEqual([]);
+      // The forces are what came: no group's attack, no reserve to call.
+      expect(canReserve(b, 0) || canReserve(b, 1)).toBe(false);
+      expect(b.elements.every((e) => e.formation > 0)).toBe(true);
+    }
+  });
+
+  it('a formation that came with half its org fires as half of it', () => {
+    const at = (org: number): number => {
+      const b = newBattle(landOf('ridge'), TAGS, BATTLE_GROUP, 1, { forces: [parseForces(`infantry_div@${org}`), parseForces('infantry_div', 101)] });
+      return volley(b, living(b, 0)[0]!, living(b, 1)[0]!);
+    };
+    expect(at(0.5) / at(1)).toBeCloseTo(ORG_FIRE + (1 - ORG_FIRE) * 0.5, 9);
+  });
+
+  it('the result is by formation: nothing lost where nothing was fought, and what was lost is its balls\' share', () => {
+    const forces = two('infantry_div+light_infantry_div', 'infantry_div');
+    // Given up at once: no one lost a man; the side that went is the one whose formations fall back.
+    const quit = newBattle(landOf('ridge'), TAGS, BATTLE_GROUP, 4, { forces });
+    expect(resultOf(quit)).toBeNull();
+    concede(quit, 1);
+    fight(quit, 2, []);
+    const none = resultOf(quit)!;
+    expect(none.winner).toBe(0);
+    expect(none.formations.map((f) => [f.id, f.side, f.lost, f.retreats])).toEqual([[1, 0, 0, false], [2, 0, 0, false], [101, 1, 0, true]]);
+    expect(none.formations[0]!.elements).toEqual(forces[0][0]!.elements);
+    expect(none.final).toBe(false);
+    for (let h = 0; h < 200; h++) stepBattle(quit, 1);
+    expect(resultOf(quit)!.final).toBe(true);
+    expect(resultOf(quit)!.formations.every((f) => f.lost === 0)).toBe(true);
+    // Fought out: the same seed, the same result; a formation loses no more than it had, and a side's formations
+    // lose together the share its balls lost.
+    const run = (): NonNullable<ReturnType<typeof resultOf>> => {
+      const b = newBattle(landOf('ridge'), TAGS, BATTLE_GROUP, 4, { forces });
+      b.sides[0].ai = true;
+      fight(b, LIMIT_HOURS + 2, [0, 1]);
+      return resultOf(b)!;
+    };
+    const r = run();
+    expect(run()).toEqual(r);
+    expect(r.scale).toBe(2);
+    for (const s of [0, 1] as const) {
+      const mine = r.formations.filter((f) => f.side === s);
+      for (const f of mine) {
+        expect(f.lost).toBeGreaterThanOrEqual(0);
+        expect(f.lost).toBeLessThanOrEqual(f.men);
+        for (const e of f.elements) expect(e.strength).toBeGreaterThanOrEqual(0);
+        expect(f.retreats).toBe(r.winner !== s);
+        expect(f.org).toBeLessThanOrEqual(1);
+      }
+      const share = mine.reduce((k, f) => k + f.lost, 0) / mine.reduce((k, f) => k + f.men, 0);
+      const side = r.sides[s]!;
+      expect(Math.abs(share - (1 - side.men / side.menStart)), `side ${s}`).toBeLessThan(0.06);
+      expect(share).toBeGreaterThan(0);
+    }
+  }, 300_000);
+
+  it('the larger force wins, and soon; of two the same, neither is the one that always wins', () => {
+    for (const seed of [1, 2]) {
+      const b = newBattle(landOf('ridge', seed), TAGS, BATTLE_GROUP, seed, { forces: two('infantry_div*3+panzer_div', 'infantry_div') });
+      b.sides[0].ai = true;
+      fight(b, LIMIT_HOURS + 2, [0, 1]);
+      expect(b.over?.winner, `seed ${seed}`).toBe(0);
+      expect(b.over!.hour).toBeLessThan(200);
+    }
+    // The balls of the side fielded first moved first every step, and it won every such battle (ADR-1276): the
+    // order turns about with the steps now.
+    const won = [2, 3].map((seed) => {
+      const b = newBattle(landOf('ridge', seed), TAGS, BATTLE_GROUP, seed, { forces: two('infantry_div*2', 'infantry_div*2') });
+      b.sides[0].ai = true;
+      fight(b, LIMIT_HOURS + 2, [0, 1]);
+      return b.over?.winner;
+    });
+    expect(won).toEqual([0, 1]);
   }, 300_000);
 });

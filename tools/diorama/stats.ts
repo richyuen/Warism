@@ -10,6 +10,7 @@
 import { thinkSide } from '../../src/app/diorama/ai';
 import { living, newBattle, stepBattle, takeEvents, type Plan } from '../../src/app/diorama/battle';
 import { ALL_MAPS, landingOf, landOf } from '../../src/app/diorama/maps';
+import { fieldForces, parseForces } from '../../src/app/diorama/forces';
 import { ATTACK_GROUPS, BATTLE_GROUP, LIMIT_HOURS, RESERVE_GROUP, STALL_HOURS, WEATHERS, type Weather } from '../../src/app/diorama/rules';
 
 const at = process.argv.indexOf('--battles');
@@ -49,6 +50,15 @@ function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hou
   return { winner: b.over?.winner ?? null, hours: b.hour, fell };
 }
 
+/** Forces in place of the groups: `--forces "infantry_div*2:panzer_div"` (west:east; in a town battle the first holds). */
+const forcesAt = process.argv.indexOf('--forces');
+const forcesText = forcesAt >= 0 ? (process.argv[forcesAt + 1] ?? '').split(':') : null;
+const FORCES = forcesText ? ([parseForces(forcesText[0]!, 1), parseForces(forcesText[1]!, 101)] as const) : null;
+if (FORCES) {
+  const f = fieldForces(FORCES);
+  console.log(`forces: a ball stands for ${f.scale} elements; ${f.balls[0].length} balls against ${f.balls[1].length}`);
+}
+
 const only = process.argv.indexOf('--map');
 // A set piece is fought when it is named: its meeting is no fair fight, and is not counted with the fair kinds'.
 for (const map of ALL_MAPS) {
@@ -60,12 +70,13 @@ for (const map of ALL_MAPS) {
   let fell = 0;
   for (let seed = 1; seed <= BATTLES; seed++) {
     if (!TOWN_ONLY) {
-      const m = run(map, seed, {});
+      const m = run(map, seed, FORCES ? { forces: FORCES } : {});
       meet[m.winner ?? 2]!++;
       meetHours += m.hours;
     }
+    // With forces the first named holds the town in every battle, and is fielded on the side that holds.
     const defender = (seed % 2) as 0 | 1;
-    const h = run(map, seed, { defender, attack: ATTACK_GROUPS[map]!, reserve: RESERVE_GROUP });
+    const h = run(map, seed, { defender, attack: ATTACK_GROUPS[map]!, reserve: RESERVE_GROUP, ...(FORCES ? { forces: defender === 0 ? FORCES : ([FORCES[1], FORCES[0]] as const) } : {}) });
     held[h.winner === null ? 2 : h.winner === defender ? 0 : 1]!++;
     heldHours += h.hours;
     if (h.fell) fell++;

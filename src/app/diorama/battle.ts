@@ -27,6 +27,7 @@ import {
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
+import { fieldForces, formationResult, type Forces, type FormationResult } from './forces';
 
 export type SideId = 0 | 1;
 
@@ -75,6 +76,9 @@ export interface Element {
   fled: boolean;
   /** Beaten with no way to its edge: it leaves from the nearest place to it that it can reach (a landing's boats). */
   boats: boolean;
+  /** The formation it is of (the game's id; -1: of none) and that formation's org as it came, which its fire is by (ADR-1276). */
+  formation: number;
+  lead: number;
 }
 
 export interface Side {
@@ -107,6 +111,11 @@ export interface Plan {
   night?: boolean;
   /** The side that came from the sea: its fire is that of half its org at first (`LANDING_ORG`). */
   landing?: SideId | null;
+  /**
+   * The formations each side came with (`forces.ts`): they are what is fielded, in place of the group, the attack's
+   * and the reserve (reinforcements on the march are not fought yet).
+   */
+  forces?: readonly [Forces, Forces];
 }
 
 /** A shot in the air. */
@@ -157,6 +166,11 @@ export interface Battle {
   conceded: SideId | null;
   /** The side that came from the sea, if one did (`ashore`). */
   landing: SideId | null;
+  /** The forces it is fought for, if it was given any, and the elements a ball stands for (1 with none). */
+  forces: readonly [Forces, Forces] | null;
+  scale: number;
+  /** The steps taken: the order the balls move in turns about on it. */
+  steps: number;
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
   defender: SideId | null;
   town: Point | null;
@@ -227,7 +241,11 @@ export function newBattle(land: Land, tags: readonly [string, string], group: Gr
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
-  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
+  const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, forces: plan.forces ?? null, scale: 1, steps: 0, conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
+  if (plan.forces) {
+    fieldBalls(b, plan.forces, town, defender);
+    return b;
+  }
   if (defender !== null) b.sides[defender].reserve = plan.reserve ?? [];
   // The lines stand a little north or south of the middle by the seed, the one as the other turned about.
   const slide = (hash01(seed, 0x2d, 1) - 0.5) * 2;
@@ -250,6 +268,30 @@ export function newBattle(land: Land, tags: readonly [string, string], group: Gr
   return b;
 }
 
+/** The balls of two forces, formed up as a group is and as many ranks deep as they need. */
+function fieldBalls(b: Battle, forces: readonly [Forces, Forces], town: Point | null, defender: SideId | null): void {
+  const fielded = fieldForces(forces);
+  b.scale = fielded.scale;
+  const slide = (hash01(b.seed, 0x2d, 1) - 0.5) * 2;
+  for (const s of [0, 1] as const) {
+    const at = s === defender && town ? town : b.land.deploy[s];
+    const ahead = s === 0 ? 1 : -1;
+    const used: Record<string, number> = {};
+    for (const ball of fielded.balls[s]) {
+      const rule = unitRule(ball.unit);
+      const n = used[rule.model] ?? 0;
+      used[rule.model] = n + 1;
+      const files = DEPLOY_FILES[rule.model]!;
+      // Past the last file, a rank behind.
+      const back = DEPLOY_RANK[rule.model]! + 3 * Math.floor(n / files.length);
+      const e = addElement(b, s, ball.unit, at.x - ahead * back * RANK_DEPTH, at.y + ahead * (files[n % files.length]! * 1.05 + slide));
+      e.formation = ball.formation;
+      e.lead = ball.org;
+    }
+    b.sides[s].supply = fielded.supply[s];
+  }
+}
+
 /**
  * An element more for a side, on the free ground nearest a place: how each side is fielded, how a reserve comes
  * up, how God Mode sets one down. Its side has that many more men, to lose as the rest.
@@ -263,7 +305,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
     heading: side === 0 ? 0 : Math.PI, face: null, own: false, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
-    org: 1, out: false, fled: false, boats: false,
+    org: 1, out: false, fled: false, boats: false, formation: -1, lead: 1,
   };
   b.elements.push(e);
   const men = rule.size * rule.menPerUnit;
@@ -716,6 +758,8 @@ function move(b: Battle, e: Element, dt: number): void {
 /** Footprints that meet part: one on the march gives way to one that stands; each is kept out of trunks and rocks. */
 function separate(b: Battle): void {
   const list = b.elements.filter(alive);
+  // Turn about with the steps, as the moves are: which of a pair is parted first is no side's to keep.
+  if (b.steps % 2 === 1) list.reverse();
   // Twice: in a crowd (two lines at one bridge) what one pair parts, the next presses together again.
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < list.length; i++) {
@@ -753,6 +797,31 @@ function separate(b: Battle): void {
         if (!own && !gaveQ) slide(p, -ux, -uy, push * (1 - share));
       }
     }
+  }
+  // What the passes left: two enemies that a third pressed together again are parted once more, each by half or
+  // the one that can give by all (no enemy stands in another, whatever the order they were taken in).
+  for (let pass = 0; pass < 3; pass++) {
+    let pressed = false;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]!;
+      for (let j = i + 1; j < list.length; j++) {
+        const q = list[j]!;
+        if (p.side === q.side || (b.over && (b.sides[p.side].broke || b.sides[q.side].broke))) continue;
+        const dx = q.x - p.x;
+        const dy = q.y - p.y;
+        const d = Math.hypot(dx, dy);
+        const over = p.rule.radius + q.rule.radius - d;
+        if (over <= 0.02 || d < 1e-6) continue;
+        pressed = true;
+        const ux = dx / d;
+        const uy = dy / d;
+        const gaveP = shift(b, p, (-ux * over) / 2, (-uy * over) / 2);
+        const gaveQ = shift(b, q, (ux * over) / 2, (uy * over) / 2);
+        if (!gaveP && gaveQ) shift(b, q, (ux * over) / 2, (uy * over) / 2);
+        if (!gaveQ && gaveP) shift(b, p, (-ux * over) / 2, (-uy * over) / 2);
+      }
+    }
+    if (!pressed) break;
   }
   for (const e of list) {
     for (const s of solidsNear(b.land, e.x, e.y, e.rule.radius + 1, near)) {
@@ -805,7 +874,7 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
   // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; from above or below; in the weather.
-  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side)) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side) * e.lead) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
   const def = (isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1)) / (b.pursuit && theirs.broke ? ROUTED : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;
@@ -1004,6 +1073,11 @@ export interface BattleResult {
     units: readonly { unit: string; fielded: number; out: number; fled: number; left: number }[];
   }[];
   pursued: { out: number; fled: number; men: number } | null;
+  /** The elements a ball stood for, and, of a battle given forces, what each formation came out with (`forces.ts`). */
+  scale: number;
+  formations: readonly FormationResult[];
+  /** No more will come of it: the beaten are off the field or let go, no pursuit is on. Until then the losses may grow. */
+  final: boolean;
 }
 
 export function resultOf(b: Battle): BattleResult | null {
@@ -1022,7 +1096,20 @@ export function resultOf(b: Battle): BattleResult | null {
     const side = b.sides[s];
     return { tag: side.tag, org: side.org, men: Math.round(side.men), menStart: Math.round(side.menStart), units };
   });
-  return { winner: b.over.winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && b.over.winner !== b.defender, sides, pursued: b.pursued };
+  const winner = b.over.winner;
+  const formations = (b.forces ?? []).flatMap((force, s) => {
+    const side = s as SideId;
+    // The share of its strength a set of balls lost: one knocked out is lost whole.
+    const lostOf = (balls: readonly Element[]): number | null =>
+      balls.length === 0 ? null : balls.reduce((sum, e) => sum + (e.out ? 1 : 1 - e.units / e.rule.size), 0) / balls.length;
+    const sideLoss = lostOf(b.elements.filter((e) => e.side === side)) ?? 0;
+    return force.map((f) => {
+      const mine = b.elements.filter((e) => e.side === side && e.formation === f.id);
+      return formationResult(f, side, (unit) => lostOf(mine.filter((e) => e.rule.id === unit)), lostOf(mine) ?? sideLoss, b.sides[side].org, winner !== side);
+    });
+  });
+  const final = !b.pursuit && living(b, winner === 0 ? 1 : 0).every((e) => e.fled);
+  return { winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && winner !== b.defender, sides, pursued: b.pursued, scale: b.scale, formations, final };
 }
 
 /** Whether the winner can still run the beaten side down: it broke (it was not destroyed) and has balls on the field yet. */
@@ -1068,7 +1155,14 @@ export function stepBattle(b: Battle, hours: number): void {
     const fights = (e: Element): boolean => alive(e) && (!b.over || (b.pursuit && e.side === b.over.winner));
     // A move-attack halts for no one in a pursuit: it is a march.
     if (!b.pursuit) for (const e of b.elements) if (fights(e) && e.march) engage(b, e);
-    for (const e of b.elements) if (alive(e)) move(b, e, dt);
+    // Who moves first has the ground first: turn about each step, so that neither side is always the first (ADR-1276).
+    b.steps++;
+    const last = b.elements.length - 1;
+    const back = b.steps % 2 === 1;
+    for (let k = 0; k <= last; k++) {
+      const e = b.elements[back ? last - k : k]!;
+      if (alive(e)) move(b, e, dt);
+    }
     separate(b);
     if (b.shots.length > 0) {
       const due = b.shots.filter((s) => s.at <= b.hour);
