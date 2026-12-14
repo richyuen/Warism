@@ -63,6 +63,8 @@ export interface GameBattle {
   /** Side 0 is the side of the formation asked for. */
   sides: [GameSide, GameSide];
   /** A draw for whoever fights it: the same battle at the same hour is fought the same. */
+  /** The index of each unit named here in the world's rules: a result goes back by it (`resultCommand`). */
+  units: Record<string, number>;
   seed: number;
 }
 
@@ -79,11 +81,12 @@ export function resultCommand(
     wings: readonly { id: number; unit: string; aircraft: number }[];
   },
 ): BattleResultCommand {
+  const unit = (id: string): number => (g.units as Record<string, number> | undefined)?.[id] ?? -1;
   const late = new Set(g.sides.flatMap((s) => s.formations.filter((f) => f.arrives !== undefined).map((f) => f.id)));
   return {
     kind: 'battleResult', id: asked, tick: g.tick,
-    formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.map((e) => ({ unit: e.unit, strength: e.strength })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
-    wings: result.wings.map((w) => ({ id: w.id, unit: w.unit, aircraft: w.aircraft })),
+    formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.filter((e) => unit(e.unit) >= 0).map((e) => ({ unit: unit(e.unit), strength: e.strength })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
+    wings: result.wings.filter((w) => unit(w.unit) >= 0).map((w) => ({ id: w.id, unit: unit(w.unit), aircraft: w.aircraft })),
   };
 }
 

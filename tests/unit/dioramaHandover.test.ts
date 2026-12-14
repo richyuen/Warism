@@ -17,17 +17,18 @@ import { ARRIVE_CAP, gameBattleOf, gameBattles } from '../../src/sim/systems/gam
 import { at1938 } from '../helpers/checkpoint';
 
 const tagOf = (n: number): string => TAGS_1938[n - 1] ?? `N${n}`;
+const names = { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 };
 
 describe('the game hands the diorama a battle (ADR-1279)', () => {
   const sim = at1938(99, 4320);
   const world = sim.world;
   const list = gameBattles(world);
-  const battles = list.map((b) => gameBattleOf(world, b.formation, tagOf)).filter((g): g is GameBattle => g !== null);
+  const battles = list.map((b) => gameBattleOf(world, b.formation, names)).filter((g): g is GameBattle => g !== null);
 
   it('reading a battle changes nothing of the world', () => {
     const before = sim.hash();
     expect(list.length).toBeGreaterThan(0);
-    for (const b of list) gameBattleOf(world, b.formation, tagOf);
+    for (const b of list) gameBattleOf(world, b.formation, names);
     gameBattles(world);
     expect(sim.hash()).toBe(before);
   });
@@ -62,7 +63,7 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
       // The two sides are at war, nation by nation.
       for (const a of g.sides[0].formations) for (const b of g.sides[1].formations) expect(world.wars.atWar(c.nation[a.id]!, c.nation[b.id]!)).toBe(true);
       // Asked from the other side, the same battle the other way about.
-      const other = gameBattleOf(world, g.sides[1].formations.find((f) => !f.arrives)!.id, tagOf)!;
+      const other = gameBattleOf(world, g.sides[1].formations.find((f) => !f.arrives)!.id, names)!;
       expect(other.sides[0].formations.map((f) => f.id)).toEqual(g.sides[1].formations.map((f) => f.id));
       expect(other.holder).toBe(g.holder === null ? null : 1 - g.holder);
       expect([other.x, other.y, other.terrain, other.seed]).toEqual([g.x, g.y, g.terrain, g.seed]);
@@ -72,7 +73,7 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     world.formations.forEach((f) => {
       if (idle < 0 && c.engaged[f] !== 1) idle = f;
     });
-    expect(gameBattleOf(world, idle, tagOf)).toBeNull();
+    expect(gameBattleOf(world, idle, names)).toBeNull();
   });
 
   it('every land unit and template the game can field has its ball; a hero\'s too', () => {

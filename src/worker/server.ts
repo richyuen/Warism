@@ -534,7 +534,7 @@ export class SimServer {
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? '';
         // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
-        const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, tagOf) : null;
+        const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
         let battle = read ? withoutLate(read) : null;
         // The player fights its own side, whichever formation was asked of.
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = turned(battle);

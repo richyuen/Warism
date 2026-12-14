@@ -19,7 +19,6 @@ import type { GameBattle, GameFormation, GameSide, GameWing } from '../../shared
 import { dateOfTick } from '../../shared/calendar';
 import { isLand, Terrain, TERRAIN_IDS } from '../../shared/terrain';
 import { unproject } from '../data/projection';
-import { TEMPLATES_1938, UNIT_IDS_1938 } from '../scenario1938';
 import type { World } from '../world';
 import { cellDist, CONTACT_CELLS, contactsOf, elementIndex } from './elements';
 import { nearestCity } from './majorBattles';
@@ -36,8 +35,22 @@ export const CITY_SIZE = 3;
 /** Beyond this latitude the country is cold whatever its terrain. */
 export const COLD_LAT = 58;
 
-/** The battle formation `id` is in, or null: it is in none (not on land, not in contact, at war with no one there). `tagOf`: a nation's tag. */
-export function gameBattleOf(world: World, id: number, tagOf: (nation: number) => string): GameBattle | null {
+/**
+ * The names the data is written in: a nation's tag, and the ids of the world's templates and units by their index
+ * in its rules. Given, not imported: this is read from `tick.ts` (`battleResult.ts`), which the scenario's own
+ * tables stand on.
+ */
+export interface BattleNames {
+  tagOf(nation: number): string;
+  templates: readonly string[];
+  units: readonly string[];
+}
+/** For who needs the battle's members and not their names. */
+export const NO_NAMES: BattleNames = { tagOf: String, templates: [], units: [] };
+
+/** The battle formation `id` is in, or null: it is in none (not on land, not in contact, at war with no one there). */
+export function gameBattleOf(world: World, id: number, names: BattleNames): GameBattle | null {
+  const tagOf = names.tagOf;
   const c = world.formations.cols;
   if (!world.formations.has(id) || world.offLand(id) || c.engaged[id] !== 1) return null;
   const enemy = contactsOf(world).get(id);
@@ -113,13 +126,15 @@ export function gameBattleOf(world: World, id: number, tagOf: (nation: number) =
   const rules = world.rules!;
   const index = elementIndex(world);
   const ec = world.elements.cols;
-  const templateOf = (f: number): string => TEMPLATES_1938[c.template[f]!]?.id ?? '';
+  const templateOf = (f: number): string => names.templates[c.template[f]!] ?? '';
+  const unitIndex: Record<string, number> = {};
   /** A formation's live strength by unit, in the order a unit first has an element. */
   const unitsOf = (f: number): { unit: string; strength: number }[] => {
     const out: { unit: string; strength: number }[] = [];
     for (const e of index.get(f) ?? []) {
       if (ec.strength[e] === 0) continue;
-      const unit = UNIT_IDS_1938[ec.unit[e]!] ?? '';
+      const unit = names.units[ec.unit[e]!] ?? `#${ec.unit[e]!}`;
+      unitIndex[unit] = ec.unit[e]!;
       const row = out.find((r) => r.unit === unit);
       if (row) row.strength += ec.strength[e]!;
       else out.push({ unit, strength: ec.strength[e]! });
@@ -171,7 +186,7 @@ export function gameBattleOf(world: World, id: number, tagOf: (nation: number) =
   }
   return {
     v: 1, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
-    x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, seed: (world.tick * 7919 + cell) % 1_000_000,
+    x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, units: unitIndex, seed: (world.tick * 7919 + cell) % 1_000_000,
   };
 }
 

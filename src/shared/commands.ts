@@ -19,8 +19,9 @@ export interface BattleResultCommand {
   kind: 'battleResult';
   id: number;
   tick: number;
-  formations: { id: number; left: { unit: string; strength: number }[]; org: number; retreats: boolean }[];
-  wings: { id: number; unit: string; aircraft: number }[];
+  /** `unit`: its index in the world's rules. */
+  formations: { id: number; left: { unit: number; strength: number }[]; org: number; retreats: boolean }[];
+  wings: { id: number; unit: number; aircraft: number }[];
 }
 
 /** The most formations, and wings, one battle's result names. */
@@ -418,9 +419,9 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
       const once = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
       return (
         whole(cmd.tick) && Array.isArray(cmd.formations) && Array.isArray(cmd.wings) && cmd.formations.length >= 1 && cmd.formations.length <= BATTLE_RESULT_MAX && cmd.wings.length <= BATTLE_RESULT_MAX &&
-        cmd.formations.every((f) => typeof f === 'object' && f !== null && whole(f.id) && typeof f.org === 'number' && f.org >= 0 && f.org <= 1 && typeof f.retreats === 'boolean' && Array.isArray(f.left) && f.left.length <= 64 && f.left.every((u) => typeof u === 'object' && u !== null && typeof u.unit === 'string' && typeof u.strength === 'number' && u.strength >= 0) && once(f.left.map((u) => u.unit))) &&
+        cmd.formations.every((f) => typeof f === 'object' && f !== null && whole(f.id) && typeof f.org === 'number' && f.org >= 0 && f.org <= 1 && typeof f.retreats === 'boolean' && Array.isArray(f.left) && f.left.length <= 64 && f.left.every((u) => typeof u === 'object' && u !== null && whole(u.unit) && typeof u.strength === 'number' && u.strength >= 0) && once(f.left.map((u) => u.unit))) &&
         once(cmd.formations.map((f) => f.id)) &&
-        cmd.wings.every((w) => typeof w === 'object' && w !== null && whole(w.id) && typeof w.unit === 'string' && typeof w.aircraft === 'number' && w.aircraft >= 0) &&
+        cmd.wings.every((w) => typeof w === 'object' && w !== null && whole(w.id) && whole(w.unit) && typeof w.aircraft === 'number' && w.aircraft >= 0) &&
         once(cmd.wings.map((w) => `${w.id} ${w.unit}`))
       );
     }

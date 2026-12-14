@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { Sim } from '../../src/sim/sim';
-import { SIZE_1938, TAGS_1938 } from '../../src/sim/scenario1938';
+import { SIZE_1938, TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
 import { stateHash } from '../../src/sim/core/state';
 import { addressOf } from '../../src/app/diorama/handover';
@@ -35,7 +35,7 @@ const before = stateHash(world.parts());
 const all = gameBattles(world);
 if (!json) console.log(`seed ${seed}, hour ${world.tick}: ${all.length} land battles`);
 for (const { formation } of all.slice(0, top)) {
-  const g = gameBattleOf(world, formation, tagOf);
+  const g = gameBattleOf(world, formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 });
   if (!g) continue;
   if (json) {
     console.log(JSON.stringify(g));

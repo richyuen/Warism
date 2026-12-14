@@ -16,8 +16,7 @@
  */
 import type { BattleResultCommand } from '../shared/commands';
 import { Refusal } from '../shared/commands';
-import { UNIT_IDS_1938 } from './scenario1938';
-import { gameBattleOf } from './systems/gameBattle';
+import { gameBattleOf, NO_NAMES } from './systems/gameBattle';
 import { elementIndex, settleFormation } from './systems/elements';
 import { breakOff } from './systems/retreat';
 import type { World } from './world';
@@ -47,7 +46,7 @@ function leave(world: World, fid: number, unit: number, left: number): void {
 
 export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
   if (cmd.tick !== world.tick) return Refusal.NoSuch;
-  const battle = gameBattleOf(world, cmd.id, String);
+  const battle = gameBattleOf(world, cmd.id, NO_NAMES);
   if (!battle) return Refusal.NoSuch;
   // In the fight now: one on the march to it has not fought in the game's hour.
   const fighting = new Set<number>();
@@ -57,18 +56,17 @@ export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
     for (const w of side.wings) flying.add(w.id);
   }
   if (cmd.formations.some((f) => !fighting.has(f.id)) || cmd.wings.some((w) => !flying.has(w.id))) return Refusal.NoSuch;
-  const unitOf = (id: string): number => UNIT_IDS_1938.indexOf(id);
   const c = world.formations.cols;
   for (const f of [...cmd.formations].sort((a, b) => a.id - b.id)) {
-    for (const u of f.left) if (unitOf(u.unit) >= 0) leave(world, f.id, unitOf(u.unit), u.strength);
+    for (const u of f.left) leave(world, f.id, u.unit, u.strength);
     settleFormation(world, f.id);
     if (!world.formations.has(f.id)) continue;
     c.org[f.id] = Math.min(c.org[f.id]!, Math.max(0, f.org));
     if (f.retreats && c.retreat[f.id] === 0) breakOff(world, f.id);
   }
-  for (const w of [...cmd.wings].sort((a, b) => a.id - b.id || (a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0))) {
+  for (const w of [...cmd.wings].sort((a, b) => a.id - b.id || a.unit - b.unit)) {
     if (!world.formations.has(w.id)) continue;
-    if (unitOf(w.unit) >= 0) leave(world, w.id, unitOf(w.unit), w.aircraft);
+    leave(world, w.id, w.unit, w.aircraft);
     settleFormation(world, w.id);
   }
   return Refusal.None;

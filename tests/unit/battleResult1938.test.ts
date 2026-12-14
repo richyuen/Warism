@@ -11,13 +11,14 @@ import { BATTLE_GROUP } from '../../src/app/diorama/rules';
 import { fieldOf } from '../../src/app/diorama/spec';
 import { Refusal, finiteCommand, inRange, type BattleResultCommand } from '../../src/shared/commands';
 import { resultCommand, withoutLate, type GameBattle } from '../../src/shared/gameBattle';
-import { TAGS_1938 } from '../../src/sim/scenario1938';
+import { TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
 import { RETREAT_HOURS } from '../../src/sim/systems/retreat';
 import { applyCommand } from '../../src/sim/tick';
 import { at1938 } from '../helpers/checkpoint';
 
 const tagOf = (n: number): string => TAGS_1938[n - 1] ?? `N${n}`;
+const names = { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 };
 
 function fieldBattle(g: GameBattle): Battle {
   const plan = planOf(g);
@@ -32,7 +33,7 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
   const world = sim.world;
   const c = world.formations.cols;
   const asked = gameBattles(world).map((b) => b.formation);
-  const battleOf = (formation: number): GameBattle => withoutLate(gameBattleOf(world, formation, tagOf)!);
+  const battleOf = (formation: number): GameBattle => withoutLate(gameBattleOf(world, formation, names)!);
   const strengths = (g: GameBattle): number[] => g.sides.flatMap((s) => [...s.formations, ...s.wings].map((f) => c.strength[f.id]!));
 
   it('given up at once it changes no strength: every element comes back as it went; the side that gave up falls back', () => {
@@ -62,8 +63,8 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
       if (idle === 0 && c.engaged[f] !== 1 && !world.offLand(f)) idle = f;
     });
     expect(applyCommand(world, { ...good, id: idle })).toBe(Refusal.NoSuch);
-    expect(applyCommand(world, { ...good, formations: [...good.formations, { id: idle, left: [{ unit: 'infantry', strength: 0 }], org: 0, retreats: true }] })).toBe(Refusal.NoSuch);
-    expect(applyCommand(world, { ...good, wings: [{ id: idle, unit: 'fighter', aircraft: 0 }] })).toBe(Refusal.NoSuch);
+    expect(applyCommand(world, { ...good, formations: [...good.formations, { id: idle, left: [{ unit: 0, strength: 0 }], org: 0, retreats: true }] })).toBe(Refusal.NoSuch);
+    expect(applyCommand(world, { ...good, wings: [{ id: idle, unit: 0, aircraft: 0 }] })).toBe(Refusal.NoSuch);
     expect(inRange({ ...good, formations: [...good.formations, good.formations[0]!] }, world.cells.w, world.cells.h)).toBe(false);
     expect(inRange({ ...good, formations: [{ ...good.formations[0]!, org: 2 }] }, world.cells.w, world.cells.h)).toBe(false);
     expect(sim.hash()).toBe(before);
@@ -76,7 +77,7 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
     const formation = asked[asked.length - 1]!;
     const g = battleOf(formation);
     const before = sim.hash();
-    const more: BattleResultCommand = { kind: 'battleResult', id: formation, tick: world.tick, formations: g.sides[0].formations.map((f) => ({ id: f.id, left: f.elements.map((e) => ({ unit: e.unit, strength: e.strength * 3 })), org: 1, retreats: false })), wings: [] };
+    const more: BattleResultCommand = { kind: 'battleResult', id: formation, tick: world.tick, formations: g.sides[0].formations.map((f) => ({ id: f.id, left: f.elements.map((e) => ({ unit: g.units[e.unit]!, strength: e.strength * 3 })), org: 1, retreats: false })), wings: [] };
     expect(applyCommand(world, more)).toBe(Refusal.None);
     expect(sim.hash()).toBe(before);
   });
@@ -104,9 +105,9 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
         lost++;
         continue;
       }
-      const now = gameBattleOf(world, f.id, tagOf)?.sides.flatMap((s) => s.formations).find((x) => x.id === f.id);
+      const now = gameBattleOf(world, f.id, names)?.sides.flatMap((s) => s.formations).find((x) => x.id === f.id);
       // Out of the fight (on the retreat) it is in no battle: read from the world's own figures then.
-      if (now) expect(now.elements, `${f.id}`).toEqual(f.left.filter((u) => u.strength > 0));
+      if (now) expect(now.elements.map((e) => ({ unit: g.units[e.unit]!, strength: e.strength })), `${f.id}`).toEqual(f.left.filter((u) => u.strength > 0));
       expect(c.org[f.id]).toBeLessThanOrEqual(f.org + 1e-6);
       if (f.retreats) expect([0, RETREAT_HOURS]).toContain(c.retreat[f.id]);
     }

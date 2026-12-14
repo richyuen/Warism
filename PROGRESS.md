@@ -603,3 +603,15 @@ The user: "The minimap covers the left side troops when there are many." The map
 many balls has three rows of them and its panel is taller. It now stands 12 px under the top bar's own height
 (`--top`, kept by a ResizeObserver in `hud.ts`). Read in the page with six divisions a side: the panel ends at
 113 px, the map begins at 138.
+
+## 2026-12-14 · The deploy of ADR-1281 failed: the result command stood on the scenario's tables
+
+The Pages build of `346d3bde` failed in `npm run saves`: "Cannot read properties of undefined (reading 'land')"
+in `scenario1938.ts`. `tick.ts` read `battleResult.ts`, which read the 1938 unit ids, whose module stands on
+`tick.ts`'s own: a circle, and the scenario's tables were made before what they need. The gate did not see it (it
+stopped at the unit stage, and no test bundles the saves' tool). Mended: the battle's reader is given its names
+(`BattleNames`), the battle carries each unit's index, and the command goes back by index; nothing under
+`tick.ts` reads the scenario. `npm run saves` to 1939 by hand: done.
+The gate: red on the same three files of this PC and nothing else (`nextVoyageDays1938` 3, `landingInvariants1938`
+seed 28037, `snapshot-perf`), as for `346d3bde`, which the user had committed past; this mends that commit's
+deploy. By hand: typecheck, lint, the result, hand-over and setup tests (12), the browser spec with Edge (1 passed).
