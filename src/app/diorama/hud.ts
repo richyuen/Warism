@@ -36,6 +36,8 @@ export interface HudHandlers {
   godUnit(unit: string | null): void;
   /** The camera to a place of the field. */
   jump(x: number, z: number): void;
+  /** Of a battle the game gave (ADR-1281, ADR-1283): its result accepted, to the game with it. */
+  back(): void;
 }
 
 export interface HudSide {
@@ -72,7 +74,8 @@ export interface HudState {
   info: string;
   banner: string;
   /** The outcome; `pursue`: the player may still run the beaten down. */
-  over: { headline: string; won: boolean; lines: readonly string[]; pursue: boolean } | null;
+  /** `back`: of a battle the game gave, its result is final: the player may accept it. */
+  over: { headline: string; won: boolean; lines: readonly string[]; pursue: boolean; back?: boolean } | null;
   kind: string;
   map: string;
   /** The player's reserve: how many balls, and the clock's seconds until it can be called (0: now); null where it has none. */
@@ -143,7 +146,8 @@ export class Hud {
   readonly minimap: Minimap;
   private last = '';
 
-  constructor(root: HTMLElement, handlers: HudHandlers) {
+  /** `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered. */
+  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -261,6 +265,28 @@ export class Hud {
     this.godButton.addEventListener('click', () => handlers.god(!this.godButton.classList.contains('on')));
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
+    const home = make('a', 'home', controls, TEXT.toTitle);
+    home.href = './';
+    // A battle of the game's fought again (ADR-1283): by a press and a second to say so, never by a key.
+    const retry = make('button', ofGame ? '' : 'hidden', controls, TEXT.retry);
+    retry.dataset.testid = 'diorama-retry';
+    retry.title = TEXT.retryTitle;
+    const sure = make('span', 'sure hidden', controls);
+    make('span', '', sure, TEXT.retrySure);
+    const yes = make('button', '', sure, TEXT.retryYes);
+    yes.dataset.testid = 'diorama-retry-yes';
+    const no = make('button', '', sure, TEXT.retryNo);
+    const ask = (on: boolean): void => {
+      sure.classList.toggle('hidden', !on);
+      retry.classList.toggle('hidden', on);
+    };
+    retry.addEventListener('click', () => ask(true));
+    no.addEventListener('click', () => ask(false));
+    yes.addEventListener('click', () => {
+      ask(false);
+      handlers.rematch();
+    });
+    if (ofGame) for (const el of [first, this.picks[1], this.kind, this.map, this.weather, this.godButton, again, home, ...controls.querySelectorAll('.vs')]) el.classList.add('hidden');
 
     this.end = make('div', 'end hidden', root);
     const card = make('div', 'card', this.end);
@@ -271,9 +297,18 @@ export class Hud {
     this.pursueButton.addEventListener('click', () => handlers.pursue());
     this.letGoButton = make('button', 'big', buttons, TEXT.letGo);
     this.letGoButton.addEventListener('click', () => handlers.letGo());
-    make('button', 'big', buttons, TEXT.rematch).addEventListener('click', () => handlers.rematch());
-    make('button', 'big', buttons, TEXT.newBattle).addEventListener('click', () => handlers.fresh());
+    this.letGoButton.dataset.testid = 'diorama-let-go';
+    const rematch = make('button', 'big', buttons, ofGame ? TEXT.retry : TEXT.rematch);
+    rematch.dataset.testid = 'diorama-retry-end';
+    rematch.addEventListener('click', () => handlers.rematch());
+    const fresh = make('button', 'big', buttons, TEXT.newBattle);
+    fresh.addEventListener('click', () => handlers.fresh());
+    this.backButton = make('button', 'big pursue hidden', buttons, TEXT.acceptResult);
+    this.backButton.dataset.testid = 'diorama-back';
+    this.backButton.addEventListener('click', () => handlers.back());
+    if (ofGame) fresh.classList.add('hidden');
   }
+  private readonly backButton: HTMLButtonElement;
 
   set(s: HudState): void {
     // Most frames change nothing that is shown.
@@ -347,6 +382,7 @@ export class Hud {
       this.endHead.className = s.over.won ? 'won' : 'lost';
       this.pursueButton.classList.toggle('hidden', !s.over.pursue);
       this.letGoButton.classList.toggle('hidden', !s.over.pursue);
+      this.backButton.classList.toggle('hidden', s.over.back !== true);
       this.endLines.textContent = '';
       for (const line of s.over.lines) make('p', '', this.endLines, line);
     }

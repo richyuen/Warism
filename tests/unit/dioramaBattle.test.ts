@@ -1510,6 +1510,6 @@ describe('the diorama: anti-aircraft guns and strikes from the air (ADR-1277)', 
     concede(held, 1);
     stepBattle(held, 1);
     const back = resultOf(held)!.wings;
-    expect(back).toEqual([{ id: 1, side: 0, aircraft: Math.round(home.aircraft), lost: cas[0]!.aircraft - Math.round(home.aircraft), brokeOff: true, strikes: home.strikes }]);
+    expect(back).toEqual([{ id: 1, unit: cas[0]!.unit, side: 0, aircraft: Math.round(home.aircraft), lost: cas[0]!.aircraft - Math.round(home.aircraft), brokeOff: true, strikes: home.strikes }]);
   });
 });

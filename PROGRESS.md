@@ -582,3 +582,17 @@ The gate: red at the unit stage on this PC by the two files of BLOCKERS' open en
 (`nextVoyageDays1938`, 3 tests; `landingInvariants1938`, 1), the same messages; every other related test green
 (the others red in the run green alone). Committed past them on the user's word ("Yes, commit past them"). The
 browser stage did not run: the spec was run by hand with the installed Edge, 1 passed.
+
+## 2026-12-14 · A battle fought by hand comes back to the game; a battle by itself from the menu (ADR-1281, ADR-1282)
+
+"Fight this battle", yellow, atop the panel of the player's formation in a land fight: the diorama opens over the
+game's page, the game held paused; its result, once final, is one command (`battleResult`) the sim applies by its
+own paths and refuses at another tick or of another battle. The title screen has a "Battle" card that sets up a
+battle of the diorama's. Open for the user: ADR-1268's light gate; the two unit files red on this PC.
+Retry (ADR-1283): a battle of the game's may be fought again without limit, by a press and never a key; its result
+waits for "Accept result".
+The gate: red at the unit stage on this PC by the three files of BLOCKERS' open entry of 12 December
+(`nextVoyageDays1938`, `landingInvariants1938`, `snapshot-perf`, the last timing out at 90 s alone too); one more
+red was this change's own and is mended (`dioramaBattle`: a wing's result now names its unit). Committed past the
+three on the user's word ("Yes, commit past all three and push"). The gate's build and browser stages did not
+run: the pin of seed 99 run by hand (unchanged), the browser spec by hand with the installed Edge (1 passed).

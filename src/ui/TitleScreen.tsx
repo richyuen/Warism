@@ -1,3 +1,4 @@
+import { BattleCard } from './BattleCard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dateOfTick } from '../shared/calendar';
 import type { GameOptions } from '../shared/gameOptions';
@@ -246,6 +247,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
         <div class="title-starts">
           {saved}
           <StartCards {...starts} ballUrl={ballUrl} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
+          <BattleCard />
         </div>
       )}
       {advanced ? (

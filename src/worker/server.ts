@@ -30,7 +30,7 @@ import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { gameBattleOf } from '../sim/systems/gameBattle';
-import { turned } from '../shared/gameBattle';
+import { turned, withoutLate } from '../shared/gameBattle';
 import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
 import { heroHealth, heroWaits } from '../sim/systems/heroes';
@@ -533,7 +533,9 @@ export class SimServer {
         const { world } = sim;
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? '';
-        let battle = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, tagOf) : null;
+        // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
+        const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, tagOf) : null;
+        let battle = read ? withoutLate(read) : null;
         // The player fights its own side, whichever formation was asked of.
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = turned(battle);
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);

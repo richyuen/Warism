@@ -212,6 +212,15 @@ const handed = ((): HandedOver | null => {
   }
   return plan;
 })();
+/**
+ * The battle is the game's, fought in the game's own page (ADR-1281): this page is a frame of it, and was given a
+ * battle. Nothing that would change the battle is offered. It may be fought again, by a press and never by a key
+ * (ADR-1283); its result, once final and accepted by the player, goes to the game once, as a message to the page
+ * around this one, of this page's own origin.
+ */
+const ofGame = handed !== null && window.parent !== window;
+let resultSent = false;
+const tellGame = (message: Record<string, unknown>): void => window.parent.postMessage({ source: 'warism-diorama', ...message }, location.origin);
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const hudRoot = document.getElementById('hud') as HTMLElement;
 const veil = document.getElementById('veil');
@@ -521,7 +530,7 @@ function restart(seed = game.seed, tags: [string, string] = game.tags): void {
   q.set('auto', auto ? '1' : '0');
   q.set('west', tags[0]);
   q.set('east', tags[1]);
-  history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
+  history.replaceState(null, '', `${location.pathname}?${q.toString()}${location.hash}`);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -1045,6 +1054,7 @@ window.addEventListener('keydown', (ev) => {
   else if (key === 'h') hold();
   else if (key === 'u') giveBack();
   else if (key === 't') reserve();
+  else if (ofGame && (key === 'g' || key === 'r' || key === 'n')) return;
   else if (key === 'g') god.on = !god.on;
   else if (key === 'escape') {
     if (drawn.length > 0) {
@@ -1261,6 +1271,12 @@ function hudState(): HudState {
       // The player's alone to choose (ADR-1270): the enemy's AI lets a beaten player go.
       pursue: winner === 0 && canPursue(battle) && !game.letGo,
     };
+    const result = resultOf(battle)!;
+    // Held until the player accepts it (ADR-1283): until then the battle may be fought again.
+    if (ofGame && result.final) {
+      over.back = true;
+      lines.push(TEXT.resultHeld);
+    }
   }
   return {
     title: game.title,
@@ -1331,10 +1347,17 @@ async function start(): Promise<void> {
         // The address says who commands, for a page loaded again.
         const q = new URLSearchParams(location.search);
         q.set('auto', on ? '1' : '0');
-        history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
+        history.replaceState(null, '', `${location.pathname}?${q.toString()}${location.hash}`);
       },
       rematch: () => restart(),
       fresh: () => restart(freshSeed()),
+      back: () => {
+        const result = resultOf(game.battle);
+        if (!ofGame || !result?.final || resultSent) return;
+        resultSent = true;
+        tellGame({ kind: 'result', winner: result.winner, formations: result.formations, wings: result.wings });
+        tellGame({ kind: 'close' });
+      },
       nations: (west, east) => restart(game.seed, [west, east]),
       reserve,
       kind: (k) => {
@@ -1362,7 +1385,7 @@ async function start(): Promise<void> {
       godSide: (side) => (god.side = side),
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
-    });
+    }, ofGame);
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);

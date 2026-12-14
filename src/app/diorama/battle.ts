@@ -1273,7 +1273,7 @@ export function resultOf(b: Battle): BattleResult | null {
     });
   });
   const final = !b.pursuit && living(b, winner === 0 ? 1 : 0).every((e) => e.fled);
-  return { winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && winner !== b.defender, sides, pursued: b.pursued, scale: b.scale, formations, final, wings: b.air.flatMap((list, s) => list.map((w): WingResult => ({ id: w.id, side: s as SideId, aircraft: Math.round(w.aircraft), lost: w.start - Math.round(w.aircraft), brokeOff: w.off, strikes: w.strikes }))) };
+  return { winner, reason: b.over.reason, hours: b.over.hour, townLost: b.defender !== null && winner !== b.defender, sides, pursued: b.pursued, scale: b.scale, formations, final, wings: b.air.flatMap((list, s) => list.map((w): WingResult => ({ id: w.id, unit: w.rule.id, side: s as SideId, aircraft: Math.round(w.aircraft), lost: w.start - Math.round(w.aircraft), brokeOff: w.off, strikes: w.strikes }))) };
 }
 
 /** Whether the winner can still run the beaten side down: it broke (it was not destroyed) and has balls on the field yet. */

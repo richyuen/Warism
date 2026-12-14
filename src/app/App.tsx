@@ -21,6 +21,7 @@ import { WarBanners } from '../ui/WarBanners';
 import { NARROW_DESK_QUERY, useMedia, usePhone, useTouch } from '../ui/usePhone';
 import { Ticker } from '../ui/Ticker';
 import { LandingsBar } from '../ui/LandingsBar';
+import { BattleOverlay } from '../ui/BattleOverlay';
 import { NukeAlerts } from '../ui/NukeAlert';
 import { GodToolbar } from '../ui/GodToolbar';
 import { noticeOld, orderNewsBrief, orderNewsText, staleNotice } from '../ui/orderNewsText';
@@ -282,6 +283,7 @@ export function App({
           }}
         />
       ) : null}
+      {hud.diorama.value ? <BattleOverlay address={hud.diorama.value.address} done={hud.diorama.value.result} onResult={(r) => hud.dioramaResult(r)} onClose={() => hud.closeDiorama()} /> : null}
       {stats && hud.nukeAlerts.value.length > 0 ? (
         <NukeAlerts alerts={hud.nukeAlerts.value} onGo={(r) => hud.onShowPlace(r.x, r.y)} onClose={(r) => (hud.nukeAlerts.value = hud.nukeAlerts.value.filter((a) => a.row.i !== r.i))} />
       ) : null}

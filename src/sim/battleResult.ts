@@ -1,0 +1,75 @@
+/**
+ * The result of a battle fought by hand in the battle diorama, taken back by the world (ADR-1281). The diorama is
+ * given a battle as data (`gameBattleOf`); it gives back, by formation, what each has left by unit, its org and
+ * whether it falls back, and what each wing has left. Here that becomes state, by the paths the game's own battle
+ * takes: strength off the elements and the formation settled (an element at none is gone, a formation with none
+ * left is destroyed, its men are its nation's casualties), org no higher than it was, the beaten ordered from the
+ * enemy as `retreatSystem` orders them.
+ *
+ * What comes from the page is not trusted. The result is of the battle as it stood at one tick: at another tick
+ * it is refused, and so is one that names a formation or a wing that is not in that battle as the world has it
+ * now (worked out again from `cmd.id`, the formation asked of). Strength only goes down: what a result gives over
+ * what is there is what is there. A unit the result does not name is untouched (the diorama fights what it has a
+ * ball for). No new state: the columns the game's battle writes.
+ *
+ * No hour of the game passes: the battle of the diorama's hours is over in the game's one.
+ */
+import type { BattleResultCommand } from '../shared/commands';
+import { Refusal } from '../shared/commands';
+import { UNIT_IDS_1938 } from './scenario1938';
+import { gameBattleOf } from './systems/gameBattle';
+import { elementIndex, settleFormation } from './systems/elements';
+import { breakOff } from './systems/retreat';
+import type { World } from './world';
+
+/** Leaves `left` of the formation's elements of `unit`, the loss off each by its share, the rest off the first that have any. */
+function leave(world: World, fid: number, unit: number, left: number): void {
+  const ec = world.elements.cols;
+  const of = (elementIndex(world).get(fid) ?? []).filter((e) => ec.unit[e] === unit && ec.strength[e]! > 0);
+  let total = 0;
+  for (const e of of) total += ec.strength[e]!;
+  let loss = total - Math.min(total, Math.max(0, Math.floor(left)));
+  if (loss <= 0) return;
+  const share = loss / total;
+  for (const e of of) {
+    const take = Math.min(loss, Math.floor(ec.strength[e]! * share));
+    ec.strength[e] = ec.strength[e]! - take;
+    loss -= take;
+  }
+  for (const e of of) {
+    if (loss === 0) break;
+    const take = Math.min(loss, ec.strength[e]!);
+    ec.strength[e] = ec.strength[e]! - take;
+    loss -= take;
+  }
+  for (const e of of) if (ec.strength[e] === 0) ec.wound[e] = 0;
+}
+
+export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
+  if (cmd.tick !== world.tick) return Refusal.NoSuch;
+  const battle = gameBattleOf(world, cmd.id, String);
+  if (!battle) return Refusal.NoSuch;
+  // In the fight now: one on the march to it has not fought in the game's hour.
+  const fighting = new Set<number>();
+  const flying = new Set<number>();
+  for (const side of battle.sides) {
+    for (const f of side.formations) if (f.arrives === undefined) fighting.add(f.id);
+    for (const w of side.wings) flying.add(w.id);
+  }
+  if (cmd.formations.some((f) => !fighting.has(f.id)) || cmd.wings.some((w) => !flying.has(w.id))) return Refusal.NoSuch;
+  const unitOf = (id: string): number => UNIT_IDS_1938.indexOf(id);
+  const c = world.formations.cols;
+  for (const f of [...cmd.formations].sort((a, b) => a.id - b.id)) {
+    for (const u of f.left) if (unitOf(u.unit) >= 0) leave(world, f.id, unitOf(u.unit), u.strength);
+    settleFormation(world, f.id);
+    if (!world.formations.has(f.id)) continue;
+    c.org[f.id] = Math.min(c.org[f.id]!, Math.max(0, f.org));
+    if (f.retreats && c.retreat[f.id] === 0) breakOff(world, f.id);
+  }
+  for (const w of [...cmd.wings].sort((a, b) => a.id - b.id || (a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0))) {
+    if (!world.formations.has(w.id)) continue;
+    if (unitOf(w.unit) >= 0) leave(world, w.id, unitOf(w.unit), w.aircraft);
+    settleFormation(world, w.id);
+  }
+  return Refusal.None;
+}

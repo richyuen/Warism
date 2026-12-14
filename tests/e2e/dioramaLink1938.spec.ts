@@ -1,16 +1,18 @@
 import { expect, test } from '@playwright/test';
 import type {} from '../../src/app/testApi';
-import type { GameBattle } from '../../src/shared/gameBattle';
 
-// ADR-1280: a formation of the player's in a land fight has "Fight it" in its panel. The press pauses the game and
-// opens the battle diorama, in a tab of its own, on that battle as the sim has it: the player's side from the
-// west, the forces the game holds. Another nation's formation has no such button (the player fights its own).
+// ADR-1281: a formation of the player's in a land fight has "Fight this battle" at the top of its panel. The press
+// pauses the game, holds it paused, and opens the battle diorama over the game's page on that battle as the sim has
+// it. The battle fought to its end, its result is in the game: what each formation has left, the beaten on the
+// retreat. Another nation's formation has no such button (the player fights its own side).
 // Seed 5381 on day 21, as `fightCamera1938.spec.ts`: formation 386 is in contact.
 
 const ID = 386;
 
-test('"Fight it": the game pauses and the diorama opens on the battle of the player\'s formation', async ({ page, context }) => {
-  test.setTimeout(600_000);
+type Diorama = { ready: boolean; step(seconds: number): void; result(): { final: boolean; winner: number; formations: { id: number; lost: number; retreats: boolean; elements: { strength: number }[] }[] } | null };
+
+test('"Fight this battle": the game waits paused under the diorama, and the battle\'s result comes back to it', async ({ page }) => {
+  test.setTimeout(900_000);
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto('/?scenario=1938&paused=1&seed=5381');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
@@ -36,27 +38,64 @@ test('"Fight it": the game pauses and the diorama opens on the battle of the pla
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(nation);
   const button = page.getByTestId('formation-diorama');
   await expect(button).toBeVisible();
-  // The game runs; the press stops it.
-  await page.evaluate(() => {
-    const { hud } = window.__warsim!;
-    hud.paused.value = false;
-    hud.apply();
-  });
-  const [diorama] = await Promise.all([context.waitForEvent('page'), button.click()]);
-  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
-  const address = await page.evaluate(() => window.__warsim!.hud.dioramaAddress);
-  expect(address.startsWith('diorama.html#game=')).toBe(true);
-  const battle = JSON.parse(decodeURIComponent(address.slice('diorama.html#game='.length))) as GameBattle;
+  // The game runs; the press stops it, and it stays stopped while the battle is fought.
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
+  await button.click();
+  const overlay = page.getByTestId('battle-overlay');
+  await expect(overlay).toBeVisible();
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  const battle = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
   expect(battle.sides[0].formations.map((f) => f.id)).toContain(ID);
-  expect(battle.sides[1].formations.length).toBeGreaterThan(0);
-  // The other tab: the diorama, on that battle.
-  await diorama.waitForFunction(() => (window as unknown as { __diorama?: { ready: boolean } }).__diorama?.ready === true, null, { timeout: 120_000 });
-  expect(new URL(diorama.url()).pathname.endsWith('/diorama.html')).toBe(true);
-  const state = await diorama.evaluate(() => {
-    const s = (window as unknown as { __diorama: { state(): { seed: number; balls: { side: number }[] } } }).__diorama.state();
-    return { seed: s.seed, west: s.balls.filter((b) => b.side === 0).length, east: s.balls.filter((b) => b.side === 1).length };
-  });
-  expect(state.seed).toBe(battle.seed);
-  expect(state.west).toBeGreaterThan(0);
-  expect(state.east).toBeGreaterThan(0);
+  expect(battle.sides[0].formations.concat(battle.sides[1].formations).every((f) => f.arrives === undefined)).toBe(true);
+  const tick = await page.evaluate(() => window.__warsim!.view!.lastTick);
+  const before = await page.evaluate((id) => window.__warsim!.hud.formationInfo.value!.id === id && window.__warsim!.hud.formationInfo.value!.strength, ID);
+
+  // The diorama, in its frame: the game's battle, with nothing that would change it or fight it again.
+  const frame = page.frameLocator('[data-testid="battle-overlay-frame"]');
+  const inner = page.frames().find((f) => f.url().includes('diorama.html'))!;
+  await inner.waitForFunction(() => (window as unknown as { __diorama?: Diorama }).__diorama?.ready === true, null, { timeout: 120_000 });
+  await expect(frame.locator('#hud .controls select').first()).toBeHidden();
+  // Fought by its AIs to the end, the beaten let go.
+  const fight = (): Promise<ReturnType<Diorama['result']>> =>
+    inner.evaluate(async () => {
+      const d = (window as unknown as { __diorama: Diorama }).__diorama;
+      for (let i = 0; i < 4000 && !d.result()?.final; i++) {
+        d.step(1);
+        const letGo = document.querySelector<HTMLElement>('[data-testid="diorama-let-go"]');
+        if (d.result() && letGo && !letGo.classList.contains('hidden')) letGo.click();
+        if (i % 50 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+      return d.result();
+    });
+  expect((await fight())?.final).toBe(true);
+  // Over, and nothing is in the game yet: the result waits for the player (ADR-1283).
+  await expect(frame.getByTestId('diorama-back')).toBeVisible({ timeout: 60_000 });
+  await expect(overlay).toHaveAttribute('data-done', '');
+  expect(await page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1)).toBe(before);
+  // Fought again by a press: from its start, the same battle. No key does it.
+  await inner.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })));
+  expect(await inner.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.result()?.final)).toBe(true);
+  await frame.getByTestId('diorama-retry-end').click();
+  await expect.poll(() => inner.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.result())).toBeNull();
+  // In the fight, Retry asks first.
+  await frame.getByTestId('diorama-retry').click();
+  await expect(frame.getByTestId('diorama-retry-yes')).toBeVisible();
+  await frame.getByTestId('diorama-retry-yes').click();
+  const result = await fight();
+  expect(result?.final).toBe(true);
+  // Accepted: back in the game with it, and the world's own figures are the diorama's.
+  await frame.getByTestId('diorama-back').click();
+  await expect(overlay).toHaveCount(0);
+  expect(await page.evaluate(() => window.__warsim!.hud.refusal.value)).toBe(0);
+  const mine = result!.formations.find((f) => f.id === ID)!;
+  const left = mine.elements.reduce((n, e) => n + e.strength, 0);
+  if (left > 0) await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1), { timeout: 30_000 }).toBe((before as number) - mine.lost);
+  expect(result!.formations.some((f) => f.lost > 0)).toBe(true);
+  // No hour of the game's passed; the game is the player's again.
+  expect(await page.evaluate(() => window.__warsim!.view!.lastTick)).toBe(tick);
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
 });

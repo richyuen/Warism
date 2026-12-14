@@ -10,6 +10,22 @@ import type { GameOptions } from './gameOptions';
 export const FrontStance = { auto: 0, attack: 1, hold: 2, back: 3 } as const;
 export type FrontStance = (typeof FrontStance)[keyof typeof FrontStance];
 
+/**
+ * The result of a battle fought by hand in the battle diorama (ADR-1281): of the land battle formation `id` was in
+ * at `tick`, what each formation has left by unit, its org and whether it falls back, and what each wing has left.
+ * Refused at another tick, and when it names one that is not in that battle (`sim/battleResult.ts`).
+ */
+export interface BattleResultCommand {
+  kind: 'battleResult';
+  id: number;
+  tick: number;
+  formations: { id: number; left: { unit: string; strength: number }[]; org: number; retreats: boolean }[];
+  wings: { id: number; unit: string; aircraft: number }[];
+}
+
+/** The most formations, and wings, one battle's result names. */
+export const BATTLE_RESULT_MAX = 4096;
+
 export type Command =
   /**
    * Place a formation at (x, y). With `template` (an index of the scenario's templates) it has
@@ -77,6 +93,7 @@ export type Command =
    * between; a fleet or a wing among them stays, and so does one the place's holder is foreign to.
    */
   | { kind: 'godMove'; ids: number[]; x: number; y: number }
+  | BattleResultCommand
   | { kind: 'collapseNation'; nation: number }
   /**
    * God Mode territory brush (PLAN 1.15): `nation` controls land cells within r of (x, y); with
@@ -204,6 +221,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   godNuke: true,
   forceBreakthrough: true,
   godMove: true,
+  battleResult: true,
   collapseNation: true,
   paintControl: true,
   leaveTrack: true,
@@ -395,6 +413,17 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
       return Number.isInteger(cmd.stance) && cmd.stance >= 0 && cmd.stance <= 3;
     case 'godMove':
       return Array.isArray(cmd.ids) && cmd.ids.length >= 1 && cmd.ids.length <= GOD_MOVE_MAX && cmd.ids.every((v) => Number.isInteger(v) && v >= 0) && new Set(cmd.ids).size === cmd.ids.length;
+    case 'battleResult': {
+      const whole = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
+      const once = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
+      return (
+        whole(cmd.tick) && Array.isArray(cmd.formations) && Array.isArray(cmd.wings) && cmd.formations.length >= 1 && cmd.formations.length <= BATTLE_RESULT_MAX && cmd.wings.length <= BATTLE_RESULT_MAX &&
+        cmd.formations.every((f) => typeof f === 'object' && f !== null && whole(f.id) && typeof f.org === 'number' && f.org >= 0 && f.org <= 1 && typeof f.retreats === 'boolean' && Array.isArray(f.left) && f.left.length <= 64 && f.left.every((u) => typeof u === 'object' && u !== null && typeof u.unit === 'string' && typeof u.strength === 'number' && u.strength >= 0) && once(f.left.map((u) => u.unit))) &&
+        once(cmd.formations.map((f) => f.id)) &&
+        cmd.wings.every((w) => typeof w === 'object' && w !== null && whole(w.id) && typeof w.unit === 'string' && typeof w.aircraft === 'number' && w.aircraft >= 0) &&
+        once(cmd.wings.map((w) => `${w.id} ${w.unit}`))
+      );
+    }
     case 'createAlliance':
       return Array.isArray(cmd.members) && cmd.members.every(id) && new Set([cmd.leader, ...cmd.members]).size === cmd.members.length + 1;
     default:

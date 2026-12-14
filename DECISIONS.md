@@ -5,6 +5,82 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1283 · 2026-12-14 · accepted (the user's choice) · A battle of the game's may be fought again, without limit; its result waits to be accepted
+
+- **Context.** ADR-1281 sent the result the moment the battle was final and offered no second try, so that a
+  battle could not be fought until won. The user: "Yes, unlimited retry"; and of a key for it, "could be
+  dangerous. Is there a way to do it via click/menu?".
+- **Decision.** This replaces ADR-1281's "sent once, when final" and its "no rematch".
+  - The result is held in the diorama until the player presses "Accept result" on the end card: then it goes to
+    the game and the overlay closes, in one step. Until then nothing of the battle is in the game.
+  - "Retry" on the end card fights the same battle again from its start (the same forces, ground, weather and
+    seed), as often as the player likes. In the fight, "Retry" on the bar asks first ("Start this battle
+    again?": Retry, Keep fighting).
+  - By a press only: R, N and G do nothing in a battle of the game's.
+  - "Leave the battle" is as it was: no result, the game decides.
+- **Measured.** The browser spec: over, the game's figures are as before and the overlay says nothing is done; R
+  changes nothing; "Retry" on the end card starts the battle again; the bar's asks and then starts it; accepted,
+  the overlay is gone and the panel's men are the diorama's.
+- **Not done.** The same seed: a retry by the AIs alone is the same battle again; it differs by what the player
+  orders.
+
+## ADR-1282 · 2026-12-14 · accepted (the user's choice) · A battle by itself from the main menu, with what to set up
+
+- **Context.** The user: "add a way to get to standalone battles from the main menu with setup options". The
+  diorama took everything by its address already; the menu had no way to it.
+- **Decision.** A card "Battle" on the title screen, under the starts: the two nations, the ground (the
+  diorama's nine kinds of country), the kind of battle, the weather (or as the day brings), the forces (the
+  diorama's own group, or four line-ups of the game's divisions, the same for both sides) and the aircraft (none,
+  the player's, the enemy's, both: a close support group and a fighter group). "To battle" is a link to
+  `diorama.html` with those in its address; the diorama's bar has "Main menu" back. What the menu offers is in
+  `src/shared/battleSetup.ts`, since `src/ui` does not import the app's diorama; a unit test holds each offer to
+  what the diorama takes (`dioramaSetup.test.ts`: flags, fields, kinds, weathers, lines that field).
+- **Not done.** Forces of the player's own making, a date, a seed, a climate: the address takes them, the card
+  does not offer them. The two sides' forces are the same.
+
+## ADR-1281 · 2026-12-14 · accepted (the user's choice) · A battle fought by hand comes back: the diorama over the game's page, its result one command
+
+- **Context.** ADR-1280's button opened the diorama in a tab and nothing came back; the game could be set
+  running under it. The user: a more prominent button ("a yellow button at the top of the formation panel"),
+  "the overlay and have the result come back".
+- **Decision.**
+  - *The button.* "Fight this battle", yellow, the first thing in the panel of a land formation of the player's
+    that is in a fight.
+  - *The overlay.* The diorama's page in a frame over the whole of the game's page (`BattleOverlay`): its own
+    page still, so three.js and its globals stay out of the game's bundle. The game is paused before the battle
+    is read and held paused while the overlay is up (`togglePause` does nothing then). The frame says its result
+    by a message to the page around it, of its own origin; the game's page takes it only from that frame and
+    that origin. In a frame and given a battle the diorama is the game's: no nation, ground, kind or weather
+    to pick, no God Mode, no new battle; auto-battle stays, and it may be fought again (ADR-1283).
+  - *The result* (`battleResult`, a command; `src/sim/battleResult.ts`): by formation, what it has left by
+    unit, its org, whether it falls back; by wing, its aircraft left. Applied by the game's own paths: the
+    loss off the elements by their share, the formation settled (an element at none gone, a formation with none
+    left destroyed, its men its nation's casualties), org no higher than it was, the beaten ordered from the
+    enemy as the hour's retreat orders them (`breakOff`, taken out of `retreatSystem` unchanged). No new state.
+  - *The page is not trusted.* The result is of the battle at one tick: refused at another, of a formation in
+    no battle, or naming a formation or wing not in that battle as the world has it then. Strength only goes
+    down. A unit the diorama had no ball for is untouched.
+  - *Sent once, when final* (the beaten off the field or let go) and accepted (ADR-1283). "Leave the battle"
+    before that: no result, and the game decides the battle itself, as it would have.
+  - *No hour of the game passes.* A battle of the diorama's hundreds of hours is over in the game's one. So
+    the formations on the march to it are not handed to a battle of the game's (they are not there in that
+    hour); `fromSave.ts` still lists them.
+  - *Not capped.* A side destroyed in the diorama is destroyed in the game.
+- **Found on the way.** The game could step between the battle being read and the pause: the result was refused
+  as of another tick (the browser spec's first run). The pause now comes first. The diorama's own address
+  changes dropped the battle after the `#`.
+- **Measured.** `battleResult1938.test.ts` (seed 99 at 6 months): given up at once, every strength as it went;
+  the three refusals and a result naming more than is there leave the state's hash as it was; a battle fought to
+  its end leaves each formation what the diorama gave, the beaten on the retreat or gone, casualties counted, and
+  the world steps on 48 hours. The browser spec (`dioramaLink1938.spec.ts`, seed 5381 day 21, formation 386):
+  the press pauses a running game and holds it; the frame has no picker; fought by its AIs to the end, the
+  panel's men are the diorama's; the tick is the same; back in the game it runs again. Run with the installed
+  Edge: 1 passed.
+- **Not done.** The historical track is not ended by it (a player's order is not either). The battle's name is
+  the defender's capital's, not the place's. Org comes back no higher, and the diorama's org is a side's, spread
+  by formation. A wing's losses come back; where it flies next is the game's. A result is not undone by God
+  Mode's undo.
+
 ## ADR-1280 · 2026-12-13 · accepted (the user's choice) · "Fight it": the game opens the diorama on a battle of the player's; and what review found in the hand-over
 
 - **Context.** ADR-1279 left the button. The proposal the user took ("then the link") named it: a link in the

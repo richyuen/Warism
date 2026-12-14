@@ -141,10 +141,21 @@ export function retreatSystem(world: World): void {
       return;
     }
     if (c.engaged[id] !== 1 || c.org[id]! >= RETREAT_ORG || (world.tick + id) % RETREAT_RETRY_HOURS !== 0) return;
-    const x = c.x[id]!;
-    const y = c.y[id]!;
-    if (!fallBack(world, id, world.atSize(CONTACT_CELLS))) return;
-    c.retreat[id] = RETREAT_HOURS;
-    world.out.emit(world.tick, EventKind.FormationRetreated, id, c.nation[id]!, x, y);
+    breakOff(world, id);
   });
+}
+
+/**
+ * Formation `id` breaks off from the nearest enemy in contact with it: ordered back by the rule of the head of this
+ * file and on the retreat from now; false, and nothing changed, with no such enemy, no ground to go to or no route.
+ * The hour's rule above, and a battle's result taken from the diorama (`battleResult.ts`).
+ */
+export function breakOff(world: World, id: number): boolean {
+  const c = world.formations.cols;
+  const x = c.x[id]!;
+  const y = c.y[id]!;
+  if (!fallBack(world, id, world.atSize(CONTACT_CELLS))) return false;
+  c.retreat[id] = RETREAT_HOURS;
+  world.out.emit(world.tick, EventKind.FormationRetreated, id, c.nation[id]!, x, y);
+  return true;
 }

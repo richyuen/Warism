@@ -178,6 +178,8 @@ export function parseWings(text: string, firstId = 1): Wings {
 /** What a wing came back with. */
 export interface WingResult {
   id: number;
+  /** Its unit: a wing of two kinds of aircraft is two here. */
+  unit: string;
   side: 0 | 1;
   aircraft: number;
   lost: number;

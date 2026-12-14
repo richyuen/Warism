@@ -1,9 +1,11 @@
 /**
  * A land battle of the game as data, for whoever fights it elsewhere (the battle diorama, ADR-1279): where it
  * is, who holds the ground, each side's formations as the game holds them, the wings sent at it, the formations
- * on the march to it. Made by `src/sim/systems/gameBattle.ts` from a world, read by `src/app/diorama`. Nothing of
- * it goes back to the game yet. Plain JSON: it travels in an address.
+ * on the march to it. Made by `src/sim/systems/gameBattle.ts` from a world, read by `src/app/diorama`. Its
+ * result goes back as one command (`resultCommand`, ADR-1281). Plain JSON: it travels in an address.
  */
+import type { BattleResultCommand } from './commands';
+
 export interface GameFormation {
   /** The game's id for it. */
   id: number;
@@ -62,6 +64,33 @@ export interface GameBattle {
   sides: [GameSide, GameSide];
   /** A draw for whoever fights it: the same battle at the same hour is fought the same. */
   seed: number;
+}
+
+/**
+ * The command that takes a fought battle's result back to the world (ADR-1281): of the formations that were in the
+ * fight when it was handed over and came onto the field, and of its wings. `asked`: the formation the battle was
+ * asked of.
+ */
+export function resultCommand(
+  g: GameBattle,
+  asked: number,
+  result: {
+    formations: readonly { id: number; elements: readonly { unit: string; strength: number }[]; org: number; retreats: boolean; arrived: boolean }[];
+    wings: readonly { id: number; unit: string; aircraft: number }[];
+  },
+): BattleResultCommand {
+  const late = new Set(g.sides.flatMap((s) => s.formations.filter((f) => f.arrives !== undefined).map((f) => f.id)));
+  return {
+    kind: 'battleResult', id: asked, tick: g.tick,
+    formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.map((e) => ({ unit: e.unit, strength: e.strength })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
+    wings: result.wings.map((w) => ({ id: w.id, unit: w.unit, aircraft: w.aircraft })),
+  };
+}
+
+/** The battle with none on the march to it: as the game's own hour has it. */
+export function withoutLate(g: GameBattle): GameBattle {
+  const sides = g.sides.map((s) => ({ ...s, formations: s.formations.filter((f) => f.arrives === undefined) })) as [GameSide, GameSide];
+  return { ...g, sides };
 }
 
 /** The same battle from the other side: its side 1 first. */

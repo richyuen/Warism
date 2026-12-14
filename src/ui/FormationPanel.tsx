@@ -94,6 +94,11 @@ export function FormationPanel({
           ×
         </button>
       </div>
+      {info?.fight && !info.fight.sea && onDiorama ? (
+        <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
+          {'⚔'} {t('formation.toDiorama')}
+        </button>
+      ) : null}
       <div class="panel-row">
         <span>{t('formation.kind')}</span>
         <span data-testid="formation-kind">{kind}</span>
@@ -138,11 +143,7 @@ export function FormationPanel({
                   {'⚔'} {t('formation.toFight')}
                 </button>
               ) : null}
-              {info.fight && !info.fight.sea && onDiorama ? (
-                <button class="nation-chip formation-fight" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
-                  {t('formation.toDiorama')}
-                </button>
-              ) : null}
+
             </span>
           </div>
           {waitText ? row('formation.wait', waitText, 'formation-wait') : null}

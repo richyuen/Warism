@@ -4,6 +4,7 @@
  * and are applied to the sim worker on start. Keyboard: Space toggles pause, `,` / `.` change speed
  * (+/− already zoom the camera).
  */
+import { resultCommand, type GameBattle } from '../shared/gameBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
 import { computed, effect, signal } from '@preact/signals';
@@ -213,27 +214,43 @@ export class Hud {
   }
 
   /**
-   * The fight of the formation whose panel is open, in the battle diorama (ADR-1280): the game is paused, and the
-   * battle as the sim has it now opens there in a tab of its own. Nothing comes back: the game goes on from where
-   * it was. The address it opened, or null: the formation is in no land battle.
+   * The fight of the formation whose panel is open, fought by hand in the battle diorama (ADR-1281): the game is
+   * paused and held so, and the battle as the sim has it now opens over the game's page (`BattleOverlay`). Its
+   * result, when the battle is over, goes to the sim as one command; left before its end, nothing comes back and
+   * the game decides the battle as it would have. False: the formation is in no land battle.
    */
-  async fightInDiorama(open: (address: string) => void = (address) => void window.open(address, '_blank', 'noopener')): Promise<string | null> {
+  async fightInDiorama(): Promise<boolean> {
     const id = this.formation.value;
-    if (id === 0) return null;
+    if (id === 0 || this.diorama.value) return false;
+    // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
+    const ran = !this.paused.value;
+    if (ran) this.togglePause();
     const battle = await this.sim.gameBattle(id);
-    if (!battle) return null;
-    if (!this.paused.value) {
-      this.paused.value = true;
-      this.sim.setPaused(true);
+    if (!battle) {
+      if (ran && this.paused.value) this.togglePause();
+      return false;
     }
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
-    const address = `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`;
-    this.dioramaAddress = address;
-    open(address);
-    return address;
+    this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null };
+    return true;
   }
-  /** The last address `fightInDiorama` opened (the browser specs read it). */
-  dioramaAddress = '';
+  /** The battle being fought in the diorama, over the game's page; `result`: it is over, and who won (0: the player's side). */
+  readonly diorama = signal<{ formation: number; battle: GameBattle; address: string; result: { winner: 0 | 1 } | null } | null>(null);
+
+  /** The diorama's battle is over: its result to the sim, once, at the tick the battle was read at (the game is held paused). */
+  dioramaResult(result: Parameters<typeof resultCommand>[2] & { winner: 0 | 1 }): void {
+    const d = this.diorama.value;
+    if (!d || d.result) return;
+    this.diorama.value = { ...d, result: { winner: result.winner } };
+    this.sim.command(resultCommand(d.battle, d.formation, result), true);
+    // The tick is the same one: the panel's figures are asked for again, after the command.
+    this.refreshFormation();
+  }
+
+  /** The overlay closes: the game is the player's again, paused as it was left. */
+  closeDiorama(): void {
+    this.diorama.value = null;
+  }
 
   /** The formation whose panel is open (0 = none; PLAN 2.14b), set by map clicks, and what the sim says of it. */
   readonly formation = signal(0);
@@ -949,6 +966,8 @@ export class Hud {
   }
 
   togglePause(): void {
+    // A battle of the diorama's is fought in one hour of the game's: the game waits (ADR-1281).
+    if (this.diorama.value && this.paused.value) return;
     // Resumed under the time-lapse, the plate closes: the game ran beneath a past month's map with its news hidden (R158,
     // critic run 77: 96 hours in 4 s).
     if (this.paused.value && this.timeLapse.value) this.closeTimeLapse();

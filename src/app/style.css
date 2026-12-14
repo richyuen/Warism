@@ -475,6 +475,48 @@ textarea,
   margin-left: 0.4rem;
   cursor: pointer;
 }
+/* The battle fought by hand (ADR-1281): the panel's one call to action. */
+.formation-diorama {
+  display: block;
+  width: 100%;
+  margin: 0.35rem 0 0.45rem;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-weight: 800;
+  color: #1d1a12;
+  background: #f5c518;
+  border: 2px solid #1d1a12;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #1d1a12;
+  cursor: pointer;
+}
+.formation-diorama:hover {
+  background: #ffd84a;
+}
+.battle-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: #10141a;
+}
+.battle-overlay-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.3rem 0.6rem;
+  color: #e8e6df;
+  font-size: 0.85rem;
+}
+.battle-overlay-bar > span {
+  flex: 1;
+}
+.battle-overlay iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
 .panel-block {
   margin-top: 0.4rem;
   padding-top: 0.3rem;
@@ -4217,4 +4259,27 @@ button.unit-icon.on {
   white-space: normal;
   opacity: 0.85;
   text-align: left;
+}
+/* The main menu's battle by itself (ADR-1282). */
+.title-battle-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.title-battle-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+}
+.title-battle-field select {
+  font: inherit;
+  padding: 0.25rem 0.3rem;
+}
+.title-battle-start {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
 }
