@@ -596,3 +596,10 @@ The gate: red at the unit stage on this PC by the three files of BLOCKERS' open 
 red was this change's own and is mended (`dioramaBattle`: a wing's result now names its unit). Committed past the
 three on the user's word ("Yes, commit past all three and push"). The gate's build and browser stages did not
 run: the pin of seed 99 run by hand (unchanged), the browser spec by hand with the installed Edge (1 passed).
+
+## 2026-12-14 · The diorama's map stands under the top bar
+
+The user: "The minimap covers the left side troops when there are many." The map was at a fixed 118 px; a side of
+many balls has three rows of them and its panel is taller. It now stands 12 px under the top bar's own height
+(`--top`, kept by a ResizeObserver in `hud.ts`). Read in the page with six divisions a side: the panel ends at
+113 px, the map begins at 138.

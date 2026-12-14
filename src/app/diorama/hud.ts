@@ -173,6 +173,10 @@ export class Hud {
     this.sides = [west, side('east')];
     this.banner = make('div', 'banner', root);
     this.minimap = new Minimap(root, handlers.jump);
+    // The map stands under the top bar: a side of many balls has rows of them, and its panel is taller.
+    const under = (): void => root.style.setProperty('--top', `${Math.ceil(top.getBoundingClientRect().height)}px`);
+    new ResizeObserver(under).observe(top);
+    under();
 
     const bottom = make('div', 'bottom', root);
     const orders = make('div', 'panel orders', bottom);

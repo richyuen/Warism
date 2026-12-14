@@ -160,7 +160,8 @@
       #hud .map {
         position: absolute;
         left: 16px;
-        top: 118px;
+        /* Under the top bar, however tall a side with many balls makes it (`--top`, kept by `hud.ts`). */
+        top: calc(var(--top, 106px) + 12px);
         width: 180px;
         height: 120px;
         border: 3px solid var(--ink);
