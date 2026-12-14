@@ -5,7 +5,7 @@
  * come up until they bear and stay out of the rifles' reach. Pure, and the same for the same battle: no draw
  * but by the seed.
  */
-import { boundFor, callReserve, canReserve, groundOf, isMoving, living, orderAttack, reach, reachOf, sendTo, spotted, type Battle, type Element, type SideId } from './battle';
+import { boundFor, callReserve, canReserve, canStrike, groundOf, isMoving, living, orderAttack, reach, reachOf, sendTo, spotted, type Battle, type Element, type SideId } from './battle';
 import { deckAt, hash01, heightAt, kindAt, navNode, navX, navY, type Point } from './land';
 import { effectiveness, isClose, Terrain, terrainAttack, terrainDefense, TOWN_REACH, WORKS, WORKS_REACH } from './rules';
 
@@ -41,6 +41,14 @@ const HILL_HOURS = 2;
 const HILL_AHEAD = 1.5;
 /** Guns keep this far from the nearest enemy. */
 const GUN_CLEAR = 3.2;
+/**
+ * An anti-aircraft gun (the game's `aa` this or more) keeps this far behind its side's middle while the enemy
+ * has a wing that flies, and is content within this of that place: its fire reaches the aircraft over its side's
+ * thickest from there (`AA_REACH`), and the enemy's rifles do not reach it.
+ */
+const GUARD_AA = 10;
+const GUARD_BACK = 2.5;
+const GUARD_SLACK = 1.5;
 /** No two of a side are sent within this of one place. */
 const APART = 0.95;
 
@@ -51,7 +59,7 @@ interface Foe {
   seen: boolean;
 }
 
-function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null): number {
+function score(b: Battle, e: Element, x: number, y: number, key: number, marchHours: number, enemies: readonly Foe[], centre: Point, home: Point | null, prize: Point | null, guard: Point | null = null): number {
   const terrain = kindAt(b.land, x, y);
   let inReach = 0;
   let prey = 0;
@@ -75,6 +83,13 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
       prey = Math.max(prey, (effectiveness(e.rule, t.rule) * terrainAttack(e.rule, ground)) / (isMoving(t) ? 1 : terrainDefense(t.rule, ground)) / t.rule.hpPerUnit);
     }
     if (!t.rule.gun && d <= reachOf(b, t.rule)) threats++;
+  }
+  // An anti-aircraft gun with aircraft to fire at (ADR-1278): behind its side's middle, out of the enemy's reach, in cover.
+  if (guard) {
+    return (
+      -Math.max(0, Math.hypot(x - guard.x, y - guard.y) - GUARD_SLACK) - 0.9 * threats - (nearest < GUN_CLEAR ? (GUN_CLEAR - nearest) * 2.5 : 0) +
+      (terrainDefense(e.rule, terrain) - 1) * 5 - 0.12 * marchHours - (terrain === Terrain.crossing || deckAt(b.land, x, y) !== null ? 1.5 : 0) + 0.01 * hash01(b.seed, e.id, key)
+    );
   }
   let s = 0;
   // To where it bears; from there, on what it hurts most.
@@ -137,12 +152,16 @@ export function thinkSide(b: Battle, side: SideId): void {
   const gap = Math.hypot(foes.x - centre.x, foes.y - centre.y);
   const rank = new Map<number, number>();
   for (const e of b.elements) if (e.side === side) rank.set(e.id, rank.size);
+  // Where its anti-aircraft guns stand, while the enemy has aircraft that come.
+  const flown = canStrike(b) && b.air[side === 0 ? 1 : 0].some((w) => !w.off && w.aircraft > 0);
+  const behind: Point = { x: centre.x - ((foes.x - centre.x) / Math.max(gap, 1e-6)) * GUARD_BACK, y: centre.y - ((foes.y - centre.y) / Math.max(gap, 1e-6)) * GUARD_BACK };
+  const guardOf = (e: Element): Point | null => (flown && e.rule.aa >= GUARD_AA ? behind : null);
   const shut = new Uint8Array(nav.cols * nav.rows);
   const lull = !home && b.lastFire >= 0 && b.hour - b.lastFire >= LULL;
   for (const e of mine) {
     if (e.own) continue;
     // A lull: at the enemy's middle by the whole way there, whatever stands between.
-    if (lull) {
+    if (lull && !guardOf(e)) {
       if (!isMoving(e) && sendTo(b, e, foes.x, foes.y)) bound.set(e.id, boundFor(e));
       continue;
     }
@@ -217,14 +236,14 @@ export function thinkSide(b: Battle, side: SideId): void {
     let best = -1;
     // Bound for a place there is no way to now (an enemy has come to stand in it): anywhere it can get to is better.
     const cut = isMoving(e) && from.hours[nowNode] === Infinity;
-    let bestScore = cut ? -Infinity : score(b, e, now.x, now.y, nowNode, nowHours, enemies, centre, home, prize) + (home && Math.hypot(now.x - home.x, now.y - home.y) <= WORKS_REACH ? BETTER_HELD : BETTER);
+    let bestScore = cut ? -Infinity : score(b, e, now.x, now.y, nowNode, nowHours, enemies, centre, home, prize, guardOf(e)) + (home && Math.hypot(now.x - home.x, now.y - home.y) <= WORKS_REACH ? BETTER_HELD : BETTER);
     for (let n = 0; n < from.hours.length; n++) {
       const h = from.hours[n]!;
       if (h > LOOK_HOURS) continue;
       const x = navX(nav, n);
       const y = navY(nav, n);
       if (others.some((p) => Math.hypot(p.x - x, p.y - y) < APART)) continue;
-      const s = score(b, e, x, y, n, h, enemies, centre, home, prize);
+      const s = score(b, e, x, y, n, h, enemies, centre, home, prize, guardOf(e));
       if (s > bestScore) {
         bestScore = s;
         best = n;

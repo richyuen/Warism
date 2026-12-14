@@ -437,7 +437,7 @@ const FLY_HEIGHT = 5.5;
 const FLY_SECONDS = 2.6;
 
 /** A side's wings pass over a place, from its own side of the field: a few aircraft for the many, flak about them if any fell. */
-function flyOver(side: 0 | 1, x: number, z: number, aircraft: number, lost: number): void {
+function flyOver(side: 0 | 1, x: number, z: number, aircraft: number, lost: number, higher = 0): void {
   const model = models.plane;
   const way = side === 0 ? 1 : -1;
   const n = Math.min(5, Math.max(1, Math.round(aircraft / 10)));
@@ -448,7 +448,7 @@ function flyOver(side: 0 | 1, x: number, z: number, aircraft: number, lost: numb
     node.scale.setScalar(1.5);
     const off = (k - (n - 1) / 2) * 1.3;
     const back = Math.abs(k - (n - 1) / 2) * 1.1;
-    const y = game.view.surface(x, z) + FLY_HEIGHT;
+    const y = game.view.surface(x, z) + FLY_HEIGHT + higher;
     scene.add(node);
     flights.push({ node, from: new Vector3(x - way * (34 + back), y, z + off), to: new Vector3(x + way * (34 - back), y, z + off), t: 0, seconds: FLY_SECONDS, puffs: lost > 0.01 ? 2 + Math.min(4, Math.round(lost * 2)) : 0 });
   }
@@ -563,6 +563,13 @@ function tell(events: readonly BattleEvent[]): void {
         fx.star(at, 0.62);
         fx.text(b.copy(at).setY(at.y + 0.55), TEXT.knockedOut, '#ffd23e', 0.46, 1.5);
       }
+    } else if (ev.type === 'airfight') {
+      // The two sides' wings meet over the middle of the field, higher than a strike flies.
+      flyOver(0, 0, -2, ev.aircraft[0], ev.lost[0], 2.5);
+      flyOver(1, 0, 2, ev.aircraft[1], ev.lost[1], 2.5);
+      game.banner = TEXT.airFight;
+      game.bannerUntil = seconds + 2.6;
+      airBannerAt = -1;
     } else if (ev.type === 'air') {
       // The wings come over: aircraft across the field over where they aimed, flak at them, the bombs where they fell.
       flyOver(ev.side, ev.x, ev.y, ev.aircraft, ev.lost);
@@ -581,6 +588,7 @@ function tell(events: readonly BattleEvent[]): void {
         }
       }
       // Both sides' wings in one hour: the page says so, not the one that came second.
+      if (seconds < game.bannerUntil && game.banner === TEXT.airFight) continue;
       game.banner = ev.brokeOff > 0 ? TEXT.wingOff(nationName(game.tags[ev.side])) : airBannerAt === seconds ? TEXT.airStrikes : TEXT.airStrike(nationName(game.tags[ev.side]));
       game.bannerUntil = seconds + 2.6;
       airBannerAt = seconds;

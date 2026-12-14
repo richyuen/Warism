@@ -5,6 +5,50 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1278 · 2026-12-13 · accepted (the user's choice) · The diorama: the AI's anti-aircraft guns, wings against wings, formations that come up
+
+- **Context.** Before the game hands the diorama a battle, the user: "Let's do all the smaller things first then
+  the link since it might affect the link." The three: the AI lost its anti-aircraft guns; nothing met a strike in
+  the air; a formation on the march to a battle could not be fought.
+- **Decision.**
+  - *The AI's anti-aircraft guns.* While the enemy has a wing that still comes (and the weather lets it), a
+    ball with the game's `aa` of 10 or more stands 2.5 behind its side's middle, out of the enemy's reach, in
+    cover: its fire reaches what flies over its side's thickest from there. With no such wing it fights as
+    before (a battle with no air is the same to the last digit). It is not made a gun: that is how a ball fires.
+    The AI does not spread its balls out under a strike: a strike's fire is shared among those under it, so
+    spreading saves nothing.
+  - *Wings against wings.* When both sides' wings come over in an hour they meet before either bombs, by the
+    game's rule (`airCombat.ts`): each aircraft its `aa` x `AIR_FIRE`, spread over the enemy's wings by their
+    aircraft, over the target's defence and hit points; both sides' losses are of the aircraft that came, so
+    neither fires first. The diorama's own figure: they fight for `AIR_FIGHT_HOURS` (4) each time. A fighter
+    wing flies cover and does not bomb (in the game a wing has a mission; here its kind is its mission); it
+    comes every eighth hour as the others do. A side's bombs are x (1 + `AIR_STRIKE` x (2s - 1)), s its share
+    of the air power (aircraft x `aa`) that came: the game's factor, on this meeting's power and not a day's.
+    `AIR_FIRE` and `AIR_STRIKE` are tested equal to the game's.
+  - *A wing turns home once it is a quarter down in all*, by flak or in the air, and comes no more. ADR-1277
+    called that the game's rule: the game's figure, but there a sortie turns home that loses a quarter in one
+    hour's fight, and flies again. Here a wing has one count for the battle.
+  - *Formations on the march.* A formation may have `arrives`, the hours until it comes (`infantry_div>24`).
+    Its balls count for the scale from the start, so a ball means the same all battle and a side is never over
+    40. At its hour it comes in at its side's edge and marches to its side's town or forming-up place, as a
+    reserve does; a lander's comes in over its beach, at the org the landing has by then. Its men are its
+    side's from then; it does not restore its side's org; it fires by its own org as it came. A battle that
+    ends before its hour ends without it: it is in the result with `arrived` false, nothing lost, its org as
+    it was, and `retreats` as its side's. A side with no ball left has lost, whatever is on the march.
+- **Measured.** Two infantry divisions a side on the ridge, a town held, 6 battles each way unless said.
+  The guns (the holder with four anti-aircraft elements under one close-support group, 12 battles): their balls
+  lost 0 to 17 in 100 where most were lost whole; 2,900 men to the bombs (3,400 before), 11 of 12 wings driven
+  off, the town held 6 of 6. Close support on both sides: the wings wear each other down (38 aircraft each in 96
+  fights) and all turn home; holder 5-1. The holder with a fighter group against close support: the strike wing
+  driven home after one pass in every battle (58 men to the bombs in all, 54 aircraft lost to 4); holder 6-0.
+  The attacker with an escort of fighters as well: the bombs fall again (3,200 men); attacker 4-2. One division
+  with a second coming at hour 48 against two: lost 6 of 6; with two coming: won 6 of 6. 9 tests more, in a file
+  of their own (`dioramaAir.test.ts`, 40 seconds).
+- **Not done.** A fighter does not strafe, an escort is not fired on by the ground. Air superiority over days,
+  and wings that fly when the other side's do not. A late formation's road: it comes at its own side's edge
+  whichever way it marched. The AI does not wait for what is coming. Supply is its side's from the start, the
+  late formations' counted.
+
 ## ADR-1277 · 2026-12-13 · accepted (the user's choice) · The diorama: anti-aircraft guns, and strikes from the air no one steers
 
 - **Context.** The second and third parts of "Yes, start forces" (ADR-1276). The user, of the types to come: "if we

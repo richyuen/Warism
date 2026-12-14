@@ -35,6 +35,14 @@ function run(map: string, seed: number, plan: Plan): { winner: 0 | 1 | null; hou
     stepBattle(b, 1);
     for (const e of takeEvents(b)) {
       if (e.type === 'town') fell = true;
+      if (e.type === 'airfight') {
+        air.fights++;
+        // By the side named first, whichever end of the field it has.
+        const flip = plan.defender === 1;
+        air.shot[0]! += e.lost[flip ? 1 : 0];
+        air.shot[1]! += e.lost[flip ? 0 : 1];
+        air.off += e.brokeOff[0] + e.brokeOff[1];
+      }
       if (e.type === 'air') {
         air.passes++;
         air.lost += e.lost;
@@ -72,7 +80,7 @@ const airAt = process.argv.indexOf('--air');
 const airText = airAt >= 0 ? (process.argv[airAt + 1] ?? ':').split(':') : null;
 const AIR = airText ? ([airText[0] ? parseWings(airText[0], 1) : [], airText[1] ? parseWings(airText[1], 101) : []] as const) : null;
 /** Aircraft that came, were lost, and men the bombs took, over all the battles. */
-const air = { passes: 0, lost: 0, men: 0, off: 0 };
+const air = { passes: 0, lost: 0, men: 0, off: 0, fights: 0, shot: [0, 0] };
 
 const only = process.argv.indexOf('--map');
 // A set piece is fought when it is named: its meeting is no fair fight, and is not counted with the fair kinds'.
@@ -100,4 +108,4 @@ for (const map of ALL_MAPS) {
   console.log(`${map} (${weather}): a town held, its holder ${held[0]} the attacker ${held[1]} unended ${held[2]}, the town taken in ${fell}, ${Math.round(heldHours / BATTLES)} hours a battle`);
 }
 console.log(`ended by the limit: ${limited}; attacks given up with no shot fired: ${stalled}`);
-if (AIR) console.log(`the air: ${air.passes} passes, ${Math.round(air.men)} men to the bombs, ${air.lost.toFixed(1)} aircraft to the ground's fire, ${air.off} wings turned home`);
+if (AIR) console.log(`the air: ${air.passes} passes, ${Math.round(air.men)} men to the bombs, ${air.lost.toFixed(1)} aircraft to the ground's fire, ${air.off} wings turned home; ${air.fights} fights in the air, ${air.shot[0]!.toFixed(1)} and ${air.shot[1]!.toFixed(1)} aircraft lost in them`);

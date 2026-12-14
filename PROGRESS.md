@@ -551,3 +551,13 @@ No strike falls once a battle is over; a pass is one an eighth hour at any step 
 frame: 12 ms for the groups, 16 ms for 54 balls, the same with aircraft over.
 Not looked at: wings in a landing; the AI takes its anti-aircraft guns forward and loses them.
 Next: fighters and cover; reinforcements on the march; the game's call itself.
+
+## 2026-12-13 · The diorama: the AI's anti-aircraft guns, fighters, formations that come up (ADR-1278)
+
+Three things before the game's link. The AI keeps its anti-aircraft guns behind its side's middle while the enemy
+has aircraft (they lived: 0 to 17 in 100 lost, where most were lost whole). Wings meet wings before either bombs,
+by the game's rule; a fighter group flies cover and drives unescorted close support home after one pass; the
+side that holds the air bombs better. A formation may come up after the battle opens (`infantry_div>24`), is
+counted in the scale from the start, and is in the result as not arrived if the battle ends first.
+Not looked at: these three together in weather; the page's picture of a meeting in the air.
+Next: the game hands the diorama a battle.

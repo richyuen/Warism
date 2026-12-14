@@ -5,7 +5,8 @@
  * In the game (`src/sim/world.ts`: `FORMATION_SCHEMA`, `ELEMENT_SCHEMA`) a formation is of a template, has an org
  * and a supply (0 to 1), and elements of a unit with their live men, guns or vehicles. A division is some 28
  * elements and a battle may be of several a side, so a ball stands for `scale` elements: the same for both
- * sides, the least whole number that keeps the larger side within `MAX_BALLS`. A ball is whole: what a formation
+ * sides, the least whole number that keeps the larger side within `MAX_BALLS` (those still on the march counted:
+ * a ball means the same all battle). A ball is whole: what a formation
  * has is rounded to balls by the largest remainders over its side, a unit with no ball yet first.
  */
 import templatesJson from '../../../data/templates/land.json' with { type: 'json' };
@@ -22,6 +23,11 @@ export interface FormationSpec {
   supply: number;
   /** By unit of `data/units/land.json`: its live men, guns or vehicles, over all its elements of that unit. */
   elements: readonly { unit: string; strength: number }[];
+  /**
+   * On the march to the battle (ADR-1278): the hours from its start until it comes onto the field, at its side's
+   * edge. None, or 0: it is on the field as the battle opens.
+   */
+  arrives?: number;
 }
 export type Forces = readonly FormationSpec[];
 
@@ -36,7 +42,7 @@ const TEMPLATES = (templatesJson as unknown as { templates: Template[] }).templa
 export const TEMPLATE_IDS: readonly string[] = TEMPLATES.map((t) => t.id);
 
 /** A formation of one of the game's land templates, at a share of its full strength. */
-export function formationOf(template: string, id: number, org = 1, supply = 1, strength = 1): FormationSpec {
+export function formationOf(template: string, id: number, org = 1, supply = 1, strength = 1, arrives = 0): FormationSpec {
   // A unit by itself is a formation of one element of it (the game has no template with anti-aircraft guns yet).
   const t = TEMPLATES.find((x) => x.id === template) ?? ((UNITS as readonly string[]).includes(template) ? { id: template, elements: [{ type: template, count: 1 }] } : undefined);
   if (!t) throw new Error(`no land template ${template}`);
@@ -44,21 +50,23 @@ export function formationOf(template: string, id: number, org = 1, supply = 1, s
   return {
     id, template, org: Math.min(1, Math.max(0, org)), supply: Math.min(1, Math.max(0, supply)),
     elements: t.elements.map((e) => ({ unit: e.type, strength: Math.round(e.count * unitRule(e.type).size * share) })),
+    ...(arrives > 0 ? { arrives } : {}),
   };
 }
 
 /**
  * Forces from a line of text, as the page's address and the tools give them: formations joined by `+`, each a
- * template, `*n` of them, `@org/supply`, `%strength` (shares of 1). `infantry_div*2+panzer_div@0.8/0.9%0.75`.
+ * template, `*n` of them, `@org/supply`, `%strength` (shares of 1), `>hours` until it arrives.
+ * `infantry_div*2+panzer_div@0.8/0.9%0.75+infantry_div>24`.
  * Ids run from `firstId`.
  */
 export function parseForces(text: string, firstId = 1): Forces {
   const out: FormationSpec[] = [];
   for (const part of text.split('+')) {
-    const m = /^([a-z0-9_]+)(?:\*(\d+))?(?:@([\d.]+)(?:\/([\d.]+))?)?(?:%([\d.]+))?$/.exec(part.trim());
+    const m = /^([a-z0-9_]+)(?:\*(\d+))?(?:@([\d.]+)(?:\/([\d.]+))?)?(?:%([\d.]+))?(?:>(\d+))?$/.exec(part.trim());
     if (!m) throw new Error(`not a formation: ${part}`);
     const n = Math.min(20, Math.max(1, Number(m[2] ?? 1)));
-    for (let k = 0; k < n; k++) out.push(formationOf(m[1]!, firstId + out.length, Number(m[3] ?? 1), Number(m[4] ?? 1), Number(m[5] ?? 1)));
+    for (let k = 0; k < n; k++) out.push(formationOf(m[1]!, firstId + out.length, Number(m[3] ?? 1), Number(m[4] ?? 1), Number(m[5] ?? 1), Number(m[6] ?? 0)));
   }
   return out;
 }
@@ -68,6 +76,8 @@ export interface Fielded {
   unit: string;
   formation: number;
   org: number;
+  /** The hour it comes onto the field: 0, it opens the battle. */
+  arrives: number;
 }
 export interface Field2 {
   /** The elements a ball stands for. */
@@ -96,7 +106,7 @@ export function fieldForces(forces: readonly [Forces, Forces], cap = MAX_BALLS):
       r.n++;
       have++;
     }
-    return rows.flatMap((r) => Array.from({ length: r.n }, (): Fielded => ({ unit: r.unit, formation: r.f.id, org: r.f.org })));
+    return rows.flatMap((r) => Array.from({ length: r.n }, (): Fielded => ({ unit: r.unit, formation: r.f.id, org: r.f.org, arrives: r.f.arrives ?? 0 })));
   });
   const supply = forces.map((side) => {
     const men = side.reduce((sum, f) => sum + menOf(f), 0);
@@ -117,20 +127,23 @@ export interface FormationResult {
   org: number;
   /** It is of the beaten side: it falls back. */
   retreats: boolean;
+  /** It came onto the field. One still on the march when the battle ended lost nothing, and has its org as it was. */
+  arrived: boolean;
 }
 
 /**
  * A formation's result from what became of its balls: `share(unit)` is the share of that unit's strength its
  * balls lost (null: it had no ball of that unit, and loses as the formation's balls did over all).
  */
-export function formationResult(f: FormationSpec, side: 0 | 1, share: (unit: string) => number | null, all: number, sideOrg: number, retreats: boolean): FormationResult {
+export function formationResult(f: FormationSpec, side: 0 | 1, share: (unit: string) => number | null, all: number, sideOrg: number, retreats: boolean, arrived = true): FormationResult {
+  if (!arrived) return { id: f.id, side, elements: f.elements.map((e) => ({ ...e })), men: Math.round(menOf(f)), lost: 0, org: f.org, retreats, arrived };
   let lost = 0;
   const elements = f.elements.map((e) => {
     const gone = Math.round(e.strength * Math.min(1, Math.max(0, share(e.unit) ?? all)));
     lost += gone * unitRule(e.unit).menPerUnit;
     return { unit: e.unit, strength: e.strength - gone };
   });
-  return { id: f.id, side, elements, men: Math.round(menOf(f)), lost: Math.round(lost), org: f.org * sideOrg, retreats };
+  return { id: f.id, side, elements, men: Math.round(menOf(f)), lost: Math.round(lost), org: f.org * sideOrg, retreats, arrived };
 }
 
 /** A wing the game would send over the battle: a formation of an air template; here one unit's aircraft of it. */

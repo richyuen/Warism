@@ -122,6 +122,15 @@ export const DISPERSED_STRIKE = 0.25;
 export const AA_FIRE = 0.2;
 export const BREAK_OFF = 0.25;
 /**
+ * Wings against wings (ADR-1278), the game's: the share of an aircraft's air attack (`aa`) that is hit points on a
+ * target of defence 1 in an hour; what holding the air adds to a strike's bombs or takes from them,
+ * x (1 + this x (2s - 1)), s the side's share of the air power over the field.
+ */
+export const AIR_FIRE = 0.05;
+export const AIR_STRIKE = 0.25;
+/** The diorama's own: the hours two sides' wings fight each time they come over together (the game's fight hour by hour while both are in the air). */
+export const AIR_FIGHT_HOURS = 4;
+/**
  * The diorama's own: a side's wings come over every so many hours from the first (the game's turnaround and the
  * way out and back, as one figure), bomb the balls this near where they aim, are fired on by the balls this near
  * it, and a ball struck k times since midnight takes 1 / (1 + k) of the next (the game's rule for a formation).
@@ -146,11 +155,14 @@ export interface AirRule {
   piercing: number;
   defense: number;
   hpPerUnit: number;
+  /** Its fire at aircraft; and whether it is a fighter: it flies cover and does not bomb (the game gives a wing a mission; here its kind is its mission). */
+  aa: number;
+  fighter: boolean;
 }
 export function airRule(id: string): AirRule {
-  const row = (airJson.types as unknown as { id: string; elementSize: number; stats: { soft: number; hard: number; piercing: number; defense: number; hpPerUnit: number } }[]).find((u) => u.id === id);
+  const row = (airJson.types as unknown as { id: string; class: string; elementSize: number; stats: { soft: number; hard: number; piercing: number; defense: number; hpPerUnit: number; aa: number } }[]).find((u) => u.id === id);
   if (!row) throw new Error(`no aircraft ${id} in data/units/air.json`);
-  return { id, size: row.elementSize, soft: row.stats.soft, hard: row.stats.hard, piercing: row.stats.piercing, defense: row.stats.defense, hpPerUnit: row.stats.hpPerUnit };
+  return { id, size: row.elementSize, soft: row.stats.soft, hard: row.stats.hard, piercing: row.stats.piercing, defense: row.stats.defense, hpPerUnit: row.stats.hpPerUnit, aa: row.stats.aa, fighter: row.class === 'fighter' };
 }
 
 /** A landing is ashore at half its org (the game's `LANDING_ORG`), and has all of it after this many hours on land (ADR-1275). */
