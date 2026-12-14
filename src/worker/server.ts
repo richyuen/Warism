@@ -30,7 +30,8 @@ import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { gameBattleOf } from '../sim/systems/gameBattle';
-import { turned, withoutLate } from '../shared/gameBattle';
+import { turned, withoutLate, type GameSide } from '../shared/gameBattle';
+import { foundedFlag } from '../shared/flagPixels';
 import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
 import { heroHealth, heroWaits } from '../sim/systems/heroes';
@@ -532,12 +533,24 @@ export class SimServer {
         const sim = this.requireSim();
         const { world } = sim;
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
-        const tagOf = (n: number): string => tags[n - 1] ?? '';
+        // A nation founded in the game has no tag of the scenario's: its number stands for one.
+        const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
         // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
         const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
         let battle = read ? withoutLate(read) : null;
         // The player fights its own side, whichever formation was asked of.
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = turned(battle);
+        if (battle) {
+          // The names are the page's side of it: the place the battle is called by, each side's nation as the game
+          // names it now, and the flag the game flies for one founded in it (ADR-1285).
+          const place = this.placeName(world, battle.x, battle.y);
+          const dressed = (s: GameSide): GameSide => {
+            const known = tags.indexOf(s.tag);
+            const id = known >= 0 ? known + 1 : Number(s.tag.slice(1));
+            return { ...s, name: this.nameOf(id), ...(known >= 0 ? {} : { flag: foundedFlag(id, world.nations.cols.color[id]!) }) };
+          };
+          battle = { ...battle, ...(place ? { place } : {}), sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
+        }
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
         break;
       }

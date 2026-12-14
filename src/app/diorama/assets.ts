@@ -182,7 +182,13 @@ interface NationRow {
 }
 const NATIONS = nationsJson.nations as unknown as readonly NationRow[];
 
-export const hasFlag = (tag: string): boolean => FLAGS[tag] !== undefined;
+/** The flags a battle of the game brought with it: of nations founded there, by the tag the game gave them. */
+const BROUGHT: Record<string, FlagSpec> = {};
+/** A flag the game gave for `tag`. One of the scenario's own stays. */
+export function bringFlag(tag: string, flag: FlagSpec): void {
+  if (FLAGS[tag] === undefined) BROUGHT[tag] = flag;
+}
+export const hasFlag = (tag: string): boolean => (FLAGS[tag] ?? BROUGHT[tag]) !== undefined;
 export const capitalOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.capital?.name ?? tag;
 export const colourOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.color ?? '#888888';
 
@@ -192,7 +198,7 @@ const canvases = new Map<string, HTMLCanvasElement>();
 export function flagCanvas(tag: string): HTMLCanvasElement {
   const had = canvases.get(tag);
   if (had) return had;
-  const spec = FLAGS[tag];
+  const spec = FLAGS[tag] ?? BROUGHT[tag];
   if (!spec) throw new Error(`no flag for ${tag}`);
   const rgba = new Uint8Array(FLAG_W * FLAG_H * 4);
   rasterizeFlag({ ...spec, aspect: FLAG_W / FLAG_H }, PRESETS, rgba, FLAG_W, 0, 0, FLAG_W, FLAG_H);

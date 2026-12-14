@@ -3,6 +3,29 @@
 The resolved entries of BLOCKERS.md, moved here on 2026-11-02 (ADR-804) in the order they stood. Searched, not
 read. New resolved entries are moved here when they are resolved.
 
+### RESOLVED 2026-12-14 (ADR-1284: the perf test's world was one ocean and its first sync divided it into sea zones; the landing helper's shuffle left its order to the engine, and Node 26 orders otherwise than Node 24; both mended in the tests, green here) · Three unit files red alone on this PC at HEAD's source: the gate cannot pass a change of `package.json` here (2026-12-12, ADR-1265)
+- **The bar:** `npm run check` green before a commit. A change of `package.json` runs the unit tests in full, and the
+  unit stage fails on any test red in the run and again alone (`tools/gate/check.ts`; `knownRed.json` is read for
+  the browser stage only).
+- **What was read** (Windows 11, Node 26.13.0; the diorama's gate, 51 min: 9 files red in the full run, 6 of them
+  green alone): red again alone, 5 tests of 3 files:
+  - `nextVoyageDays1938.test.ts`, 3 of 4: "273 left for the next voyage: expected null not to be null"; "366 left
+    for the next voyage: expected 0 to be greater than 0"; "the day-19 save holds a division left: expected 0 to be
+    greater than 0";
+  - `landingInvariants1938.test.ts`, 1 of 28 (seed 28037, Japan, 2 groups): "366 told the hour its landing sailed
+    without it: expected -1 to be greater than 179";
+  - `snapshot-perf.test.ts`: timed out at 90 s, its full sync 101.7 s (512 tiles), steady median 1.36 ms.
+- **Not the change:** the same three red in a worktree of `a4099577` (HEAD's source, no `.cache`, the same
+  `node_modules`): the same 3, the same 1 of 28, a full sync of 113.5 s (97.8 s with the run held to the performance
+  cores, `start /affinity FFFF`: not R328's cause). `nextVoyageDays1938` is red the same way at `d5e91fa8`, the commit
+  that last changed it (10 November). The nightly run on `717daf43` (Ubuntu, Node 24; nothing of the sim changed
+  since) was green, and the pin of seed 99 is green here (`baselineHash.test.ts`, 47 s).
+- **The cause:** not traced (ADR-1191). The landing tests each need one seed's world to leave a division behind at a
+  port; here those worlds do not. Something of the machine moves them and does not move seed 99's first year: Node's
+  version is a guess. `snapshot-perf` was on the watch list (18 November: 45 s alone); alone it now takes over 90.
+- **Left:** for the user: whether a commit may go past these three on this PC (the diorama's is held for that), and
+  whether the cause becomes an item (ROADMAP's "Found, for the user to pick").
+
 ### R260 (5): Normandy's 173 of 200 samples, "as it is", reads 158 on the own seed (2026-11-30)
 **RESOLVED** 2026-11-30: accepted as read (the user, ADR-1199).
 - **The bar:** critic run 93's "Fixed when" (5): R92-B1's cases, Normandy's 173 of 200, Uranus's 27 of 28 and the

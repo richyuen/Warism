@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FromWorker, Snapshot } from '../../src/shared/protocol';
 import { Sim } from '../../src/sim/sim';
+import { Terrain } from '../../src/shared/terrain';
 import { TILE, World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 
@@ -10,6 +11,9 @@ import { SimServer } from '../../src/worker/server';
 
 function bigWorld(): World {
   const w = new World(1, 2048, 1024);
+  // Land throughout: a blank world is one ocean of two million cells, and the first sync would divide it into sea
+  // zones for over a minute (80 s on a slower PC), which is the navigation's work and not the snapshot's.
+  w.cells.terrain.fill(Terrain.Plains);
   for (let n = 1; n <= 150; n++) w.nations.cols.color[w.nations.create()] = n * 997;
   for (let i = 0; i < w.cells.owner.length; i++) {
     w.cells.owner[i] = 1 + (i % 150);

@@ -4,6 +4,7 @@
  * on the march to it. Made by `src/sim/systems/gameBattle.ts` from a world, read by `src/app/diorama`. Its
  * result goes back as one command (`resultCommand`, ADR-1281). Plain JSON: it travels in an address.
  */
+import type { FlagSpec } from './flags';
 import type { BattleResultCommand } from './commands';
 
 export interface GameFormation {
@@ -40,6 +41,12 @@ export interface GameSide {
   nations: string[];
   formations: GameFormation[];
   wings: GameWing[];
+  /**
+   * That nation's name as the game has it now (a key of the game's text, or `=` and a name given in the game), and
+   * the flag of one no scenario gives a flag: a nation founded in the game, whose tag is `N` and its number.
+   */
+  name?: string;
+  flag?: FlagSpec;
 }
 
 export interface GameBattle {
@@ -52,6 +59,8 @@ export interface GameBattle {
   x: number;
   y: number;
   lat: number;
+  /** The city nearest it, by its name in the game: the battle is called by it. */
+  place?: string;
   /** The terrain there: an id of `data/terrain.json`. */
   terrain: string;
   /** What is built there: a city (urban ground, or a city of size 3 or more within contact of it), else a village. */

@@ -615,3 +615,18 @@ stopped at the unit stage, and no test bundles the saves' tool). Mended: the bat
 The gate: red on the same three files of this PC and nothing else (`nextVoyageDays1938` 3, `landingInvariants1938`
 seed 28037, `snapshot-perf`), as for `346d3bde`, which the user had committed past; this mends that commit's
 deploy. By hand: typecheck, lint, the result, hand-over and setup tests (12), the browser spec with Edge (1 passed).
+
+## 2026-12-14 · The gate's three red files are mended; the battle's place, a founded nation's flag, a retry's dice
+
+The user: "Let's fix the gate - this is a slower machine than originally used for development. Let's finish the
+polish". ADR-1284: neither cause was the machine's speed alone. `snapshot-perf`'s blank world was one ocean, and
+its first sync spent 80 to 200 s dividing it into sea zones (its world is now land; the 2 ms stands). The landing
+tests' helper shuffled with a comparator of chance, and Node 26 orders that otherwise than Node 24 (the shuffle
+is now written out, the order Node 24 gave). BLOCKERS' entry of 12 December is resolved and moved. ADR-1285: a
+battle of the game's is called by the city nearest it, a founded or renamed nation has its name and a founded one
+its flag, and a retry has its own dice on the same ground.
+
+The gate in full (every unit test, 37 min): one red, `gate.test.ts` "its tests are every unit test named for
+it": the light gate's list named `dioramaBattle` alone, and the three diorama tests added since ADR-1278 never ran
+in it. All four are on the list now. Playwright's Chromium is installed on this PC (the user: "Yes, install it").
+The gate again: green through every stage (unit in full, the pin, build, the browser spec on Playwright's Chromium).

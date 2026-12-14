@@ -6,6 +6,7 @@
  * flag of the one with the most men. What the diorama cannot field is left out and said: a unit that is not of
  * the land's data, a formation with nothing left of what it can field, an aircraft that is not of the air's.
  */
+import type { FlagSpec } from '../../shared/flags';
 import type { GameBattle, GameFormation } from '../../shared/gameBattle';
 import type { Forces, FormationSpec, Wings } from './forces';
 import { airRule, isNight, unitRule } from './rules';
@@ -22,6 +23,10 @@ export interface HandedOver {
   seed: number;
   date: string;
   hour: number;
+  /** The city the battle is called by, where the game named one. */
+  place?: string;
+  /** Each side's nation as the game names it, and the flag of one founded there. */
+  nations: readonly { tag: string; name?: string; flag?: FlagSpec }[];
   /** What was left out, for the page to say. */
   skipped: string[];
 }
@@ -62,6 +67,8 @@ export function planOf(g: GameBattle): HandedOver {
     air: [air[0]!, air[1]!],
     // A battle is fought by day or by night throughout: one handed over in the dark opens at first light.
     seed: g.seed, date: g.date, hour: isNight(g.hour) ? FIRST_LIGHT : g.hour, skipped,
+    ...(typeof g.place === 'string' && g.place !== '' ? { place: g.place } : {}),
+    nations: g.sides.map((s) => ({ tag: s.tag, ...(typeof s.name === 'string' ? { name: s.name } : {}), ...(Array.isArray(s.flag?.layers) ? { flag: s.flag! } : {}) })),
   };
 }
 

@@ -7,6 +7,8 @@ import { thinkSide } from '../../src/app/diorama/ai';
 import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
 import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
 import { addressOf, battleOfAddress, FIRST_LIGHT, planOf } from '../../src/app/diorama/handover';
+import { nameNation, nationName } from '../../src/app/diorama/strings';
+import { foundedFlag } from '../../src/shared/flagPixels';
 import { landOf } from '../../src/app/diorama/maps';
 import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
 import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
@@ -144,5 +146,22 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     expect(plan.skipped).toEqual(['death_ray', 'zeppelin']);
     expect(plan.forces[0][0]!.elements.some((e) => e.unit === 'death_ray')).toBe(false);
     expect(plan.air[1].some((w) => w.unit === 'zeppelin')).toBe(false);
+  });
+
+  it('the place the game names, a nation\'s name there and a founded nation\'s flag come with it (ADR-1285)', () => {
+    const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;
+    expect(planOf(g).place).toBeUndefined();
+    const flag = foundedFlag(212, 0x336699);
+    g.place = 'Smolensk';
+    g.sides[1] = { ...g.sides[1], tag: 'N212', name: '=Free State', flag };
+    const plan = planOf(battleOfAddress(addressOf(g))!);
+    expect(plan.place).toBe('Smolensk');
+    expect(plan.tags[1]).toBe('N212');
+    expect(plan.nations[1]).toEqual({ tag: 'N212', name: '=Free State', flag });
+    expect(plan.nations[0]).toEqual({ tag: g.sides[0].tag });
+    nameNation('N212', '=Free State');
+    expect(nationName('N212')).toBe('Free State');
+    nameNation(g.sides[0].tag, `nation.${g.sides[0].tag}`);
+    expect(nationName(g.sides[0].tag)).not.toContain('nation.');
   });
 });

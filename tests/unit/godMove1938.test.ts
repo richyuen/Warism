@@ -11,7 +11,7 @@ import { navOf, type World } from '../../src/sim/world';
 import { Breaks } from '../helpers/diploInvariants';
 import { assets1938 } from '../helpers/earth';
 import { GRID_SETUPS } from '../helpers/landingGrid';
-import { landingBreaks } from '../helpers/landingInvariants';
+import { landingBreaks, shuffled } from '../helpers/landingInvariants';
 import { nationId, runEvents } from '../helpers/sim1938';
 import { hourChecks } from '../helpers/worldInvariants';
 
@@ -223,7 +223,7 @@ describe("the landings' rules hold with God's set-downs among the orders (ROADMA
           // Those aboard first, two times in three: the rarest state, a landing at sea.
           const afloat = live.filter((id) => w.embarked.has(id));
           const of = afloat.length > 0 && r() < 0.67 ? afloat : live;
-          const ids = [...of].sort(() => r() - 0.5).slice(0, 1 + Math.floor(r() * 3)).sort((p, q) => p - q);
+          const ids = shuffled([...of], r).slice(0, 1 + Math.floor(r() * 3)).sort((p, q) => p - q);
           const to = [g.a, g.b, inland, g.home][Math.floor(r() * 4)]!;
           for (const id of ids) {
             if (w.embarked.has(id)) from.aboard++;

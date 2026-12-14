@@ -36,7 +36,7 @@
  */
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
-import { capitalOf, hasFlag, loadModels, type Models } from './assets';
+import { bringFlag, capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
 import {
   addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
@@ -55,7 +55,7 @@ import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
 import { lookAt, WeatherView } from './weather';
-import { gameText, nationName, TEXT, unitName } from './strings';
+import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
 
 /**
  * The rules' hours (SPEC §5.2's, as `battle.ts` counts) to a second of the page, at the clock's first speed. The
@@ -206,6 +206,10 @@ const handed = ((): HandedOver | null => {
   const g = battleOfAddress(location.hash) ?? battleOfAddress(location.search);
   if (!g) return null;
   const plan = planOf(g);
+  for (const n of plan.nations) {
+    if (n.flag) bringFlag(n.tag, n.flag);
+    if (n.name) nameNation(n.tag, n.name);
+  }
   params.delete('map');
   for (const [key, value] of Object.entries({ terrain: plan.spec.terrain, town: plan.spec.town, climate: plan.spec.climate, stance: plan.spec.stance, date: plan.date, hour: String(plan.hour), seed: String(plan.seed), west: plan.tags[0], east: plan.tags[1] })) {
     if (value !== undefined) params.set(key, value);
@@ -220,6 +224,10 @@ const handed = ((): HandedOver | null => {
  */
 const ofGame = handed !== null && window.parent !== window;
 let resultSent = false;
+/** The times a battle of the game was fought again: each has its own dice, on the same ground (ADR-1285). */
+let attempt = 0;
+/** The town a battle is called by: the place the game named, else the capital of the side that holds it. */
+const townOf = (tag: string): string => handed?.place ?? capitalOf(tag);
 const tellGame = (message: Record<string, unknown>): void => window.parent.postMessage({ source: 'warism-diorama', ...message }, location.origin);
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const hudRoot = document.getElementById('hud') as HTMLElement;
@@ -404,7 +412,7 @@ function newGame(seed: number, tags: [string, string]): void {
   const weather = weatherParam ?? inClimate(weatherOf(seed, start), climateParam ?? country.climate);
   const hourOfDay = new Date(start).getUTCHours();
   const night = isNight(hourOfDay);
-  const battle = newBattle(land, tags, BATTLE_GROUP, seed, {
+  const battle = newBattle(land, tags, BATTLE_GROUP, seed + attempt * 7919, {
     ...(defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, landing: landingOf(map, defender) }),
     ...(forcesParam ? { forces: forcesParam } : {}),
     ...(airParam ? { air: airParam } : {}),
@@ -413,7 +421,7 @@ function newGame(seed: number, tags: [string, string]): void {
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
-  const title = TEXT.battleOf(capitalOf(tags[holder]));
+  const title = TEXT.battleOf(townOf(tags[holder]));
   const climate = climateParam ?? country.climate;
   setClimate(climate);
   const view = new LandView(country, models, tags[holder], holder);
@@ -633,7 +641,7 @@ function tell(events: readonly BattleEvent[]): void {
       game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.reserveCame}`;
       game.bannerUntil = seconds + 2.6;
     } else if (ev.type === 'town') {
-      const town = capitalOf(game.tags[battle.defender ?? 0]);
+      const town = townOf(game.tags[battle.defender ?? 0]);
       game.banner = ev.side === battle.defender ? TEXT.townBack(town) : TEXT.townFell(town);
       game.bannerUntil = seconds + 3.2;
     } else {
@@ -1254,7 +1262,7 @@ function hudState(): HudState {
     const { winner, reason, hour } = battle.over;
     const loser = nationName(tags[winner === 0 ? 1 : 0]);
     const time = TEXT.span(onClock(hour));
-    const lines = [reason === 'town' ? TEXT.townLost(loser, capitalOf(tags[battle.defender ?? 0]), time) : reason === 'retreat' ? TEXT.retreat(loser, time) : TEXT.destroyed(loser, time)];
+    const lines = [reason === 'town' ? TEXT.townLost(loser, townOf(tags[battle.defender ?? 0]), time) : reason === 'retreat' ? TEXT.retreat(loser, time) : TEXT.destroyed(loser, time)];
     // What it cost each side (the result a game that asked for the battle is told: `resultOf`).
     for (const r of resultOf(battle)!.sides) {
       const sum = (key: 'fielded' | 'out' | 'fled'): number => r.units.reduce((k, u) => k + u[key], 0);
@@ -1349,7 +1357,10 @@ async function start(): Promise<void> {
         q.set('auto', on ? '1' : '0');
         history.replaceState(null, '', `${location.pathname}?${q.toString()}${location.hash}`);
       },
-      rematch: () => restart(),
+      rematch: () => {
+        if (ofGame) attempt++;
+        restart();
+      },
       fresh: () => restart(freshSeed()),
       back: () => {
         const result = resultOf(game.battle);
@@ -1416,7 +1427,7 @@ async function start(): Promise<void> {
     state: () => {
       const { battle } = game;
       return {
-        seed: game.seed, map: game.map, kind: game.kind, weather: game.weather, night: game.night, start: game.start, clock: TEXT.clock(game.start + onClock(game.stopped ?? battle.hour) * 1000),
+        seed: game.seed, dice: battle.seed, map: game.map, kind: game.kind, weather: game.weather, night: game.night, start: game.start, clock: TEXT.clock(game.start + onClock(game.stopped ?? battle.hour) * 1000),
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({

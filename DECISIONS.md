@@ -5,6 +5,59 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1285 · 2026-12-14 · accepted · A battle of the game's is called by its place, a nation there has its own name and flag, and a retry has its own dice
+
+- **Context.** Three things left from the link (ADR-1279 to ADR-1283). The diorama called a battle by the capital
+  of the side that held the ground ("Battle of Berlin" in the Ukraine). A nation founded in the game has no tag of
+  the scenario's: every one was the tag '' and fought under the stand-in flag and no name. A battle fought again
+  with the AI on both sides was the same battle to the shot, the seed being the same.
+- **Decision.**
+  - The worker adds to the battle it hands over (`gameBattle`): `place`, the name of the city nearest it as the
+    game has it; and to each side `name`, its nation as the game names it now (a key of the game's text, or `=`
+    and a name given there), and `flag` for a nation without a tag of the scenario's (`foundedFlag`, the one the
+    game flies for it). Such a nation's tag is `N` and its number. The sim's reader of the battle is unchanged:
+    names are the page's side of it.
+  - The diorama calls the battle, and the town taken or held, by `place`; without one, by the capital as before.
+    It flies a flag brought with the battle for a tag it has none for, and names a nation as the battle names it.
+  - This replaces ADR-1283's "the same battle again": a battle of the game's fought again has its own dice: the battle's seed is the game's plus the count of
+    retries × 7919. The ground, the weather, the hour and the forces are the first try's. A rematch of a battle by
+    itself is the same battle, as before.
+- **Not done.** A flag the player drew in the game's editor is not brought: the page keeps it as pixels, and the
+  diorama fights under the scenario's flag of that tag. `tools/diorama/fromSave.ts` names no place.
+- **Read.** `dioramaHandover.test.ts` (the place, the name and the flag come through the address); in the page, a
+  battle against "Free State of Minsk" (`N212`): "Battle of Smolensk", its name on the bar, its flag on the bar
+  and the balls, no error.
+
+## ADR-1284 · 2026-12-14 · accepted · The three files red on this PC: a test's world that was one ocean, and a shuffle that left its order to the engine
+
+- **Context.** BLOCKERS' entry of 12 December: `snapshot-perf`, `nextVoyageDays1938` (3 tests) and
+  `landingInvariants1938` (seed 28037) red alone on this PC and green on the nightly's machine. The gate stopped
+  at its unit stage on them, so its build never ran here, and a build broken by a circle of imports went to the
+  deploy (`346d3bde`). The user: "Let's fix the gate - this is a slower machine than originally used".
+- **The causes, both in the tests.**
+  - `snapshot-perf`: its world is 2048 × 1024 cells with no terrain set, so all of it sea. The first sync sends the
+    sea zones, and dividing one ocean of two million cells into zones took 45 s on the first machine and 80 to 200
+    here, past the test's 90 s. A profile: 53 s in `partition`, 26 in `neighbours4`, 13 in `spreadSeeds`; nothing
+    of the snapshot. The steady snapshot it measures was within its 2 ms when the machine was not hot from that.
+  - The landing tests: `tests/helpers/landingInvariants.ts` picked each order's divisions with
+    `[...live].sort(() => r() - 0.5)`. A comparator that answers by chance leaves the order to the engine's own
+    steps. Node 26 (V8 14.6, this PC) takes other steps than Node 24 (the nightly's): the same count of draws,
+    another order in 7,478 of 10,000 trials of 2 to 6 items against the algorithm as it long was, written out. Every
+    seed's run of orders was another run here, and the tests that need one world to leave a division at its port
+    did not find it. The sim is the same on both: the pin of seed 99 never moved.
+- **Decision.**
+  - `snapshot-perf`'s world is land throughout (`Terrain.Plains`). Its measure and its 2 ms are untouched; the
+    full sync it reports is 1.0 s here.
+  - The helper's shuffle is written out (`shuffled`: a run counted and turned, then binary insertion; what Node
+    24 did with a list of under 64 items, and the lists here are of a few), so a seed's orders are the same under any engine. `godMove1938.test.ts`, which shuffled the same way,
+    uses it too. No seed, bound or expectation of a test changed.
+- **Read.** `nextVoyageDays1938` 4 of 4, `landingInvariants1938` seed 28037 green, `snapshot-perf` green three
+  times of three (steady median 1.5 ms, p95 2.4), `godMove1938` green. That the written-out order is Node 24's is
+  read from those tests: their seeds were picked under it, and they find their divisions again.
+- **Consequences.** BLOCKERS' entry is resolved: the three are green alone, and the unit stage no longer stops on
+  them. The browser stage still wants Playwright's Chromium, which this PC does
+  not have: a changed browser spec is run by hand with the installed Edge until it is installed.
+
 ## ADR-1283 · 2026-12-14 · accepted (the user's choice) · A battle of the game's may be fought again, without limit; its result waits to be accepted
 
 - **Context.** ADR-1281 sent the result the moment the battle was final and offered no second try, so that a

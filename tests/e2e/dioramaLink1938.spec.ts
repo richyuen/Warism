@@ -75,11 +75,25 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await expect(frame.getByTestId('diorama-back')).toBeVisible({ timeout: 60_000 });
   await expect(overlay).toHaveAttribute('data-done', '');
   expect(await page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1)).toBe(before);
-  // Fought again by a press: from its start, the same battle. No key does it.
+  // It is called by its place in the game, and each side by the game's name of its nation (ADR-1285).
+  const handed = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
+  expect(handed.place).toBeTruthy();
+  expect(handed.sides.map((s) => typeof s.name)).toEqual(['string', 'string']);
+  const brief = (): Promise<{ dice: number; seed: number; map: string; title: string; balls: number }> =>
+    inner.evaluate(() => {
+      const s = (window as unknown as { __diorama: { state(): { dice: number; seed: number; map: string; title: string; balls: unknown[] } } }).__diorama.state();
+      return { dice: s.dice, seed: s.seed, map: s.map, title: s.title, balls: s.balls.length };
+    });
+  const first = await brief();
+  expect(first.title).toBe(`Battle of ${handed.place}`);
+  // Fought again by a press: from its start, on the same ground with the same forces, its dice its own. No key does it.
   await inner.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })));
   expect(await inner.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.result()?.final)).toBe(true);
   await frame.getByTestId('diorama-retry-end').click();
   await expect.poll(() => inner.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.result())).toBeNull();
+  const second = await brief();
+  expect(second.dice).not.toBe(first.dice);
+  expect({ ...second, dice: 0 }).toEqual({ ...first, dice: 0 });
   // In the fight, Retry asks first.
   await frame.getByTestId('diorama-retry').click();
   await expect(frame.getByTestId('diorama-retry-yes')).toBeVisible();

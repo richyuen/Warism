@@ -119,6 +119,41 @@ export interface LandingCase {
 }
 
 /** mulberry32: the fuzz's orders, apart from the sim's RNG. */
+/**
+ * The order of a run's picks: what `[...a].sort(() => r() - 0.5)` gave under Node 24 for a short list (under 64
+ * items the engine sorted so; the lists here are of a few), written out. A comparator
+ * that answers by chance leaves the order to the engine's own steps (a run counted and turned, then binary
+ * insertion), and Node 26 takes other steps: the same draws, another order, and each seed's orders after it another
+ * run (the tests that need one world's division left at its port were red there, ADR-1284). Written here, a seed's
+ * run is the same under any engine.
+ */
+export function shuffled(a: number[], r: () => number): number[] {
+  const n = a.length;
+  if (n < 2) return a;
+  const cmp = (): number => r() - 0.5;
+  let run = 2;
+  const desc = cmp() < 0;
+  for (let i = 2; i < n; i++) {
+    const o = cmp();
+    if (desc ? o >= 0 : o < 0) break;
+    run++;
+  }
+  if (desc) for (let i = 0, j = run - 1; i < j; i++, j--) [a[i], a[j]] = [a[j]!, a[i]!];
+  for (let start = run; start < n; start++) {
+    let left = 0;
+    let right = start;
+    const pivot = a[start]!;
+    while (left < right) {
+      const mid = left + ((right - left) >> 1);
+      if (cmp() < 0) right = mid;
+      else left = mid + 1;
+    }
+    for (let p = start; p > left; p--) a[p] = a[p - 1]!;
+    a[left] = pivot;
+  }
+  return a;
+}
+
 function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -359,7 +394,7 @@ export function landingBreaks(k: LandingCase): string[] {
       const live = pool.filter((id) => w.formations.has(id) && c.nation[id] === n);
       if (live.length > 0) {
         const size = pick([1, 1, 2, 3, live.length]);
-        const sel = [...live].sort(() => r() - 0.5).slice(0, size).sort((a, b) => a - b);
+        const sel = shuffled([...live], r).slice(0, size).sort((a, b) => a - b);
         const where = pick(['a', 'a', 'b', 'sea', 'home'] as const);
         const [dx, dy] = pick(DIRS);
         const off = pick([0, 1, 2, 3]);

@@ -10,7 +10,14 @@ const GAME = en as Readonly<Record<string, string>>;
 export const gameText = (key: string): string => GAME[key] ?? key;
 /** A unit's name: the game's (ADR-1271: its anti-tank guns are no longer the diorama's "grenadiers"; the ball in the beret with the launcher is their crew). */
 export const unitName = (id: string): string => gameText(`unit.${id}`);
-export const nationName = (tag: string): string => GAME[`nation.${tag}`] ?? tag;
+/** The names a battle of the game brought: a nation's as the game has it now (renamed, or founded there). */
+const NAMED = new Map<string, string>();
+/** `name` is a key of the game's text, or `=` and a name given in the game. */
+export function nameNation(tag: string, name: string): void {
+  if (name.startsWith('=')) NAMED.set(tag, name.slice(1));
+  else if (GAME[name] !== undefined) NAMED.set(tag, GAME[name]);
+}
+export const nationName = (tag: string): string => NAMED.get(tag) ?? GAME[`nation.${tag}`] ?? tag;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: number): string => String(n).padStart(2, '0');
