@@ -17,7 +17,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   - *Wings are the game's air formations* (`parseWings`, `?air=west:east`, `stats.ts --air`; either side's may be
     empty). They are not on the field and no one orders them, the player or the AI: every eighth hour from the
     eighth (`STRIKE_EVERY`, the diorama's own figure for the game's turnaround and the way out and back) a side's
-    wings come over, by day and where the weather lets the ground be seen (not at night, in fog or in snow). They
+    wings come over, where the ground can be seen (not in a battle fought by night, which is the whole battle's; not in fog or snow). They
     aim where the enemy's balls are thickest, those in contact counting double.
   - *The ground fires first, by the game's rule:* each enemy ball within `AA_REACH` (6) of the aim, its aa x
     strength / size x `AA_FIRE`, shared among the wings by their aircraft, over the aircraft's defence and hit
@@ -25,12 +25,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
     no more.
   - *Then the bombs, by the game's rule:* each aircraft `STRIKE_FIRE` x its attack on the target / the target's
     hit points, shared among the balls within `STRIKE_RADIUS` (2.5), a quarter on one out of contact
-    (`DISPERSED_STRIKE`), 1 / (1 + k) on one struck k times since midnight. The four game figures are tested
+    (`DISPERSED_STRIKE`), 1 / (1 + k) on one struck k times in the day (each 24 hours of the battle, not the clock's). The four game figures are tested
     equal to `airCombat.ts`'s.
   - *The diorama's own, and said to be:* bombs aimed under fire fall wide, 1 / (1 + the ground's fire /
     `FLAK_BLUNT` (12)): two anti-aircraft elements halve a strike. By the game's figures alone the guns took two
-    or three aircraft of thirty in a battle and changed nothing on the ground (two divisions' losses 5,300 a
-    division with them, 5,400 without); a gun the player fields has to do something he can see.
+    or three aircraft of thirty in a battle and changed nothing on the ground (two divisions' losses some 5,400 a
+    division either way); a gun the player fields has to do something he can see.
   - *The result carries the wings:* aircraft left and lost, the passes flown, whether it was driven off
     (`BattleResult.wings`); the end card lists the player's. The page draws a pass (aircraft over the aim from
     their own side, flak about them where any fell, the bombs' bursts) and says whose it was.
@@ -39,10 +39,13 @@ from AoC are tagged **[AoC-DEVIATION]**.
   attacker: 10,900 men to the bombs, 26 aircraft lost, no wing driven off; the attacker won all 12. The holder
   with four anti-aircraft elements: 3,400 men to the bombs, 92 aircraft lost, all 12 wings driven off, and the
   town held in 6 of 6 (the meetings still the attacker's). 96 tests. Pictures 28 and 29.
+  Frames, 10 s on the ridge on a day the machine ran slow (a group battle's median frame 27.9 ms, where 16 was
+  measured before): the page's own work a frame 12.2 ms for the groups, 16.0 ms for three divisions and a panzer
+  division against three and the guns (54 balls), 16.0 ms the same with two groups of aircraft a side.
 - **Not done.** Fighters: no air against air, no superiority, no wing that covers. Naval and strategic bombers
   strike as the others do. Rain does not ground a wing. The aircraft are one olive model with no nation's mark.
-  The AI does not know its anti-aircraft guns from its field guns (it keeps them back with them, which the
-  aim's reach mostly covers) and does not hide from the air. A group over even forces decides the battle: that
+  The AI takes its anti-aircraft guns forward with the rifles (they are not guns to it), where they are often
+  lost; it does not hide from the air. No strike falls once a battle is over, in a pursuit or after. A group over even forces decides the battle: that
   is the game's fire at the diorama's cadence, and is not tuned.
 
 ## ADR-1276 · 2026-12-13 · accepted (the user's choice) · The diorama: the game's forces, a result by formation, and no side that moves first

@@ -1461,6 +1461,21 @@ describe('the diorama: anti-aircraft guns and strikes from the air (ADR-1277)', 
     expect(passes(start(plain, [cas, []], { weather: 'rain' }), 30)).toHaveLength(3);
     // The same seed, the same strikes.
     expect(passes(start(plain, [cas, []]), 30)).toEqual(seen);
+    // In quarter-hour steps, as the page takes them: a pass an eighth hour still, not one a step.
+    const fine = start(plain, [cas, []]);
+    const quarters: BattleEvent[] = [];
+    for (let k = 0; k < 120; k++) {
+      stepBattle(fine, 0.25);
+      quarters.push(...takeEvents(fine).filter((e) => e.type === 'air'));
+    }
+    expect(quarters).toEqual(seen);
+    // A battle over: no wing comes, the beaten side's or the winner's, and the result stands.
+    const done = start(plain, [cas, cas]);
+    concede(done, 1);
+    stepBattle(done, 1);
+    const was = JSON.stringify(resultOf(done)!.wings);
+    expect(passes(done, 30)).toEqual([]);
+    expect(JSON.stringify(resultOf(done)!.wings)).toBe(was);
   });
 
   it('anti-aircraft guns under a strike take more of its aircraft and less falls on the ground; a wing a quarter down turns home', () => {

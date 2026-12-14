@@ -547,5 +547,7 @@ by the game's rule, they bomb by the game's rule, a wing a quarter down turns ho
 came back with. The diorama's own rule: fire from the ground spoils the aim (by the game's figures alone the guns
 changed nothing one could see). One close-support group over even forces: 10,900 men in 12 battles, 3,400 with
 four anti-aircraft elements under it, and every wing driven off. 96 tests; pictures 28, 29.
-Not looked at: wings in a landing or a pursuit; frame time with ten aircraft over.
+No strike falls once a battle is over; a pass is one an eighth hour at any step (tested). The page's own work a
+frame: 12 ms for the groups, 16 ms for 54 balls, the same with aircraft over.
+Not looked at: wings in a landing; the AI takes its anti-aircraft guns forward and loses them.
 Next: fighters and cover; reinforcements on the march; the game's call itself.
