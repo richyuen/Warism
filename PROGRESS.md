@@ -630,3 +630,12 @@ The gate in full (every unit test, 37 min): one red, `gate.test.ts` "its tests a
 it": the light gate's list named `dioramaBattle` alone, and the three diorama tests added since ADR-1278 never ran
 in it. All four are on the list now. Playwright's Chromium is installed on this PC (the user: "Yes, install it").
 The gate again: green through every stage (unit in full, the pin, build, the browser spec on Playwright's Chromium).
+
+## 2026-12-14 · The map zooms into a battle fought by hand; drawn flags go with it; its cost is told in the game
+
+The user: "Let's work on all those items. I wonder if we can do some kind of zoom from the world map into the
+diorama map". ADR-1286: the map dives to the battle's cell while the diorama loads unseen, the overlay fades in
+out of the map's picture, and the diorama's camera comes down from high over the field; the reverse on leaving.
+ADR-1287: a flag drawn in the game, and an identity's, fly in the diorama; back in the game a card tells what
+each side and each formation lost. Left of the list, each to its own change: the game's own outcome beside the
+hand's, sound, the field from the map's cell, sea and landing battles.

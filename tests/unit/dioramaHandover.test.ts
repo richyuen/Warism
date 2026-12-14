@@ -9,10 +9,11 @@ import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
 import { addressOf, battleOfAddress, FIRST_LIGHT, planOf } from '../../src/app/diorama/handover';
 import { nameNation, nationName } from '../../src/app/diorama/strings';
 import { foundedFlag } from '../../src/shared/flagPixels';
+import { encodeRuns } from '../../src/shared/mapImport';
 import { landOf } from '../../src/app/diorama/maps';
 import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
 import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
-import type { GameBattle } from '../../src/shared/gameBattle';
+import { summaryOf, type GameBattle } from '../../src/shared/gameBattle';
 import { TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { Domain } from '../../src/sim/world';
 import { ARRIVE_CAP, gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
@@ -159,9 +160,34 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     expect(plan.tags[1]).toBe('N212');
     expect(plan.nations[1]).toEqual({ tag: 'N212', name: '=Free State', flag });
     expect(plan.nations[0]).toEqual({ tag: g.sides[0].tag });
+    // A flag drawn in the game comes as its pixels; runs that are not a whole flag's are none. An identity taken, as its tag.
+    const drawn = new Uint32Array(36 * 24).fill(0x123456);
+    drawn[5] = 0xff0000;
+    g.sides[0] = { ...g.sides[0], pixels: encodeRuns(drawn), flies: 'FRA' };
+    const again = planOf(battleOfAddress(addressOf(g))!);
+    expect([...again.nations[0]!.pixels!]).toEqual([...drawn]);
+    expect(again.nations[0]!.flies).toBe('FRA');
+    g.sides[0] = { ...g.sides[0], pixels: [0x123456, 7] };
+    expect(planOf(g).nations[0]!.pixels).toBeUndefined();
     nameNation('N212', '=Free State');
     expect(nationName('N212')).toBe('Free State');
     nameNation(g.sides[0].tag, `nation.${g.sides[0].tag}`);
     expect(nationName(g.sides[0].tag)).not.toContain('nation.');
+  });
+
+  it('what a fought battle cost is told by side and formation: what is left of what there was (ADR-1287)', () => {
+    const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;
+    const all = g.sides.flatMap((s) => s.formations);
+    const first = all[0]!;
+    const half = first.elements.map((e) => ({ unit: e.unit, strength: Math.floor(e.strength / 2) }));
+    const s = summaryOf(g, { winner: 1, formations: all.map((f) => ({ id: f.id, elements: f === first ? half : f.elements, retreats: f === first, arrived: true })) });
+    const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
+    expect(s.winner).toBe(1);
+    expect(s.sides[0]!.formations[0]).toEqual({ id: first.id, template: first.template, before: sum(first.elements), left: sum(half), retreats: true });
+    expect(s.sides[0]!.before - s.sides[0]!.left).toBe(sum(first.elements) - sum(half));
+    expect(s.sides[1]!.left).toBe(s.sides[1]!.before);
+    // One that never came onto the field is as it was, whatever is said of it.
+    const none = summaryOf(g, { winner: 0, formations: [{ id: first.id, elements: [], retreats: true, arrived: false }] });
+    expect(none.sides[0]!.formations[0]).toMatchObject({ left: sum(first.elements), retreats: false });
   });
 });

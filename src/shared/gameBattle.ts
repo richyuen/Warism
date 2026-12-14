@@ -47,6 +47,12 @@ export interface GameSide {
    */
   name?: string;
   flag?: FlagSpec;
+  /**
+   * A flag drawn in the game for that nation: its 36 by 24 pixels (0xRRGGBB) in runs of a value and a count. And
+   * the tag whose flag it flies instead of its own: an identity taken on the historical track.
+   */
+  pixels?: number[];
+  flies?: string;
 }
 
 export interface GameBattle {
@@ -97,6 +103,31 @@ export function resultCommand(
     formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.filter((e) => unit(e.unit) >= 0).map((e) => ({ unit: unit(e.unit), strength: e.strength })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
     wings: result.wings.filter((w) => unit(w.unit) >= 0).map((w) => ({ id: w.id, unit: unit(w.unit), aircraft: w.aircraft })),
   };
+}
+
+/** What a fought battle cost, for the game to tell after it (ADR-1287): by side, and by formation of each. */
+export interface BattleSummary {
+  place: string;
+  winner: 0 | 1;
+  sides: { tag: string; name: string; before: number; left: number; formations: { id: number; template: string; before: number; left: number; retreats: boolean }[] }[];
+}
+
+/** The summary of `result` on `g`: elements before and left, of the formations that fought. Those that never came onto the field are as they were. */
+export function summaryOf(
+  g: GameBattle,
+  result: { winner: 0 | 1; formations: readonly { id: number; elements: readonly { unit: string; strength: number }[]; retreats: boolean; arrived: boolean }[] },
+): BattleSummary {
+  const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
+  const by = new Map(result.formations.map((f) => [f.id, f]));
+  const sides = g.sides.map((s) => {
+    const formations = s.formations.filter((f) => f.arrives === undefined).map((f) => {
+      const r = by.get(f.id);
+      const before = sum(f.elements);
+      return { id: f.id, template: f.template, before, left: r?.arrived ? Math.min(before, sum(r.elements)) : before, retreats: r?.arrived === true && r.retreats };
+    });
+    return { tag: s.tag, name: s.name ?? `nation.${s.tag}`, before: formations.reduce((n, f) => n + f.before, 0), left: formations.reduce((n, f) => n + f.left, 0), formations };
+  });
+  return { place: g.place ?? '', winner: result.winner, sides };
 }
 
 /** The battle with none on the march to it: as the game's own hour has it. */

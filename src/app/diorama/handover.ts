@@ -6,7 +6,9 @@
  * flag of the one with the most men. What the diorama cannot field is left out and said: a unit that is not of
  * the land's data, a formation with nothing left of what it can field, an aircraft that is not of the air's.
  */
+import { FLAG_H, FLAG_W } from '../../shared/flagPixels';
 import type { FlagSpec } from '../../shared/flags';
+import { decodeRunsU32 } from '../../shared/mapImport';
 import type { GameBattle, GameFormation } from '../../shared/gameBattle';
 import type { Forces, FormationSpec, Wings } from './forces';
 import { airRule, isNight, unitRule } from './rules';
@@ -26,7 +28,7 @@ export interface HandedOver {
   /** The city the battle is called by, where the game named one. */
   place?: string;
   /** Each side's nation as the game names it, and the flag of one founded there. */
-  nations: readonly { tag: string; name?: string; flag?: FlagSpec }[];
+  nations: readonly { tag: string; name?: string; flag?: FlagSpec; pixels?: Uint32Array; flies?: string }[];
   /** What was left out, for the page to say. */
   skipped: string[];
 }
@@ -39,6 +41,13 @@ const known = (id: string, rule: (id: string) => unknown): boolean => {
     return false;
   }
 };
+
+/** A flag drawn in the game, from its runs; nothing where they are not a whole flag's. */
+function drawnOf(runs: unknown): { pixels?: Uint32Array } {
+  if (!Array.isArray(runs) || !runs.every((n) => Number.isInteger(n))) return {};
+  const pixels = decodeRunsU32(runs as number[], FLAG_W * FLAG_H);
+  return pixels ? { pixels } : {};
+}
 
 /** What the diorama fights of a battle the game gave. */
 export function planOf(g: GameBattle): HandedOver {
@@ -68,7 +77,7 @@ export function planOf(g: GameBattle): HandedOver {
     // A battle is fought by day or by night throughout: one handed over in the dark opens at first light.
     seed: g.seed, date: g.date, hour: isNight(g.hour) ? FIRST_LIGHT : g.hour, skipped,
     ...(typeof g.place === 'string' && g.place !== '' ? { place: g.place } : {}),
-    nations: g.sides.map((s) => ({ tag: s.tag, ...(typeof s.name === 'string' ? { name: s.name } : {}), ...(Array.isArray(s.flag?.layers) ? { flag: s.flag! } : {}) })),
+    nations: g.sides.map((s) => ({ tag: s.tag, ...(typeof s.name === 'string' ? { name: s.name } : {}), ...(Array.isArray(s.flag?.layers) ? { flag: s.flag! } : {}), ...drawnOf(s.pixels), ...(typeof s.flies === 'string' ? { flies: s.flies } : {}) })),
   };
 }
 

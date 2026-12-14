@@ -188,7 +188,30 @@ const BROUGHT: Record<string, FlagSpec> = {};
 export function bringFlag(tag: string, flag: FlagSpec): void {
   if (FLAGS[tag] === undefined) BROUGHT[tag] = flag;
 }
-export const hasFlag = (tag: string): boolean => (FLAGS[tag] ?? BROUGHT[tag]) !== undefined;
+/** A flag drawn in the game for `tag` (`w` by `h` pixels, 0xRRGGBB): it flies in place of any other, each pixel a block. */
+export function bringPixels(tag: string, pixels: Uint32Array, w: number, h: number): void {
+  const small = document.createElement('canvas');
+  small.width = w;
+  small.height = h;
+  const image = new ImageData(w, h);
+  for (let i = 0; i < pixels.length; i++) image.data.set([(pixels[i]! >> 16) & 255, (pixels[i]! >> 8) & 255, pixels[i]! & 255, 255], i * 4);
+  small.getContext('2d')!.putImageData(image, 0, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = FLAG_W;
+  canvas.height = FLAG_H;
+  const g = canvas.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(small, 0, 0, FLAG_W, FLAG_H);
+  canvases.set(tag, canvas);
+  DRAWN.add(tag);
+}
+/** `tag` flies the flag of `as` (an identity taken in the game), where there is one here. */
+export function bringIdentity(tag: string, as: string): void {
+  const spec = FLAGS[as];
+  if (spec) BROUGHT[tag] = spec;
+}
+const DRAWN = new Set<string>();
+export const hasFlag = (tag: string): boolean => DRAWN.has(tag) || (BROUGHT[tag] ?? FLAGS[tag]) !== undefined;
 export const capitalOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.capital?.name ?? tag;
 export const colourOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.color ?? '#888888';
 
@@ -198,7 +221,7 @@ const canvases = new Map<string, HTMLCanvasElement>();
 export function flagCanvas(tag: string): HTMLCanvasElement {
   const had = canvases.get(tag);
   if (had) return had;
-  const spec = FLAGS[tag] ?? BROUGHT[tag];
+  const spec = BROUGHT[tag] ?? FLAGS[tag];
   if (!spec) throw new Error(`no flag for ${tag}`);
   const rgba = new Uint8Array(FLAG_W * FLAG_H * 4);
   rasterizeFlag({ ...spec, aspect: FLAG_W / FLAG_H }, PRESETS, rgba, FLAG_W, 0, 0, FLAG_W, FLAG_H);

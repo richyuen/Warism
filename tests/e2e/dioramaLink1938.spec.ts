@@ -41,9 +41,18 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // The game runs; the press stops it, and it stays stopped while the battle is fought.
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
+  const camera = (): Promise<{ cx: number; cy: number; scale: number }> => page.evaluate(() => ({ ...window.__warsim!.view!.camera }));
+  const from = await camera();
   await button.click();
   const overlay = page.getByTestId('battle-overlay');
   await expect(overlay).toBeVisible();
+  // Come to from the map (ADR-1286): the map goes down to the battle while the diorama loads unseen, then it is shown.
+  await expect(overlay).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
+  const down = await camera();
+  expect(down.scale).toBeGreaterThan(from.scale);
+  const at = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
+  expect(Math.abs(down.cx - (at.x + 0.5))).toBeLessThan(1);
+  expect(Math.abs(down.cy - (at.y + 0.5))).toBeLessThan(1);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
@@ -103,6 +112,16 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // Accepted: back in the game with it, and the world's own figures are the diorama's.
   await frame.getByTestId('diorama-back').click();
   await expect(overlay).toHaveCount(0);
+  // What it cost is told over the map (ADR-1287): each side, and the formation that fought, until dismissed.
+  const summary = page.getByTestId('battle-summary');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText(`Battle of ${handed.place}`);
+  await expect(page.getByTestId('battle-summary-side-0').locator('.battle-summary-row')).toHaveCount(handed.sides[0].formations.length);
+  await page.screenshot({ path: test.info().outputPath('summary.png') });
+  await page.getByTestId('battle-summary-close').click();
+  await expect(summary).toHaveCount(0);
+  // The map is back up where it was.
+  await expect.poll(async () => Math.abs((await camera()).scale / from.scale - 1), { timeout: 15_000 }).toBeLessThan(0.01);
   expect(await page.evaluate(() => window.__warsim!.hud.refusal.value)).toBe(0);
   const mine = result!.formations.find((f) => f.id === ID)!;
   const left = mine.elements.reduce((n, e) => n + e.strength, 0);

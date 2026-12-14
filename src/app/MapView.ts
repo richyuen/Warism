@@ -193,6 +193,9 @@ const LABEL_MEASURE_PX = 100;
 /** Widths kept at most (the names and their glyphs, in every language shown): beyond it they are measured again. */
 const LABEL_WIDTHS_MAX = 20_000;
 
+/** A dive to a battle is taken as done after this long at the most, in ms. */
+const DIVE_MS_MOST = 2500;
+
 export class MapView {
   readonly gl: WebGL2RenderingContext;
   readonly controller: CameraController;
@@ -1973,6 +1976,35 @@ export class MapView {
    * where the view is large enough for the battle's own zoom to be; for a war's battle (PLAN
    * 4.1d1) it goes as far out as holds the two, within T2 (`battleViewM`).
    */
+  /** Where the camera was before `dive`, for `rise`. */
+  private before: Camera | null = null;
+
+  /**
+   * Down to a place, as close as the view goes (ADR-1286: a battle fought by hand is come to from the map).
+   * Done when the camera is there, or after `DIVE_MS_MOST` whatever it does.
+   */
+  dive(x: number, y: number): Promise<void> {
+    this.before = { ...this.controller.cam };
+    this.controller.flyTo({ cx: x, cy: y, scale: Infinity });
+    this.dirty = true;
+    const t0 = performance.now();
+    return new Promise((done) => {
+      const wait = setInterval(() => {
+        if (this.controller.animating && performance.now() - t0 < DIVE_MS_MOST) return;
+        clearInterval(wait);
+        done();
+      }, 40);
+    });
+  }
+
+  /** Back up to where the camera was before the dive. */
+  rise(): void {
+    if (!this.before) return;
+    this.controller.flyTo(this.before);
+    this.before = null;
+    this.dirty = true;
+  }
+
   showBattle(x: number, y: number, span?: readonly [number, number], fight = false): void {
     const el = this.canvas;
     const m = battleViewM(el.clientWidth, el.clientHeight, this.geo.kmPerCell, span, fight);

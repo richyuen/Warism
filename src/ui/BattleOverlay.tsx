@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from './i18n';
 
 /**
@@ -14,8 +14,24 @@ export interface DioramaResult {
 
 const isResult = (d: Record<string, unknown>): d is Record<string, unknown> & DioramaResult => (d['winner'] === 0 || d['winner'] === 1) && Array.isArray(d['formations']) && Array.isArray(d['wings']);
 
-export function BattleOverlay({ address, done, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; onResult: (r: DioramaResult) => void; onClose: () => void }) {
+/** The overlay is shown this long after it was asked for at the latest, whatever its frame says, in ms. */
+const SHOWN_BY = 6000;
+
+/**
+ * `arrived`: the game's map has come down to the battle (ADR-1286). The frame loads unseen meanwhile; the overlay
+ * is shown, and the frame told so, once the map is there and the frame is ready. `leaving`: it fades out again.
+ */
+export function BattleOverlay({ address, done, arrived, leaving, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; onResult: (r: DioramaResult) => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+  const shown = arrived && ready;
+  useEffect(() => {
+    const late = setTimeout(() => setReady(true), SHOWN_BY);
+    return () => clearTimeout(late);
+  }, []);
+  useEffect(() => {
+    if (shown) frame.current?.contentWindow?.postMessage({ source: 'warism-game', kind: 'show' }, location.origin);
+  }, [shown]);
   useEffect(() => {
     const heard = (e: MessageEvent): void => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
@@ -23,12 +39,13 @@ export function BattleOverlay({ address, done, onResult, onClose }: { address: s
       if (typeof d !== 'object' || d === null || d['source'] !== 'warism-diorama') return;
       if (d['kind'] === 'result' && isResult(d)) onResult({ winner: d.winner, formations: d.formations, wings: d.wings });
       else if (d['kind'] === 'close') onClose();
+      else if (d['kind'] === 'ready') setReady(true);
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
   }, [onResult, onClose]);
   return (
-    <div class="battle-overlay" data-testid="battle-overlay" data-done={done ? String(done.winner) : ''}>
+    <div class={`battle-overlay${shown && !leaving ? ' shown' : ''}`} data-testid="battle-overlay" data-shown={shown ? '1' : '0'} data-done={done ? String(done.winner) : ''}>
       <div class="battle-overlay-bar">
         <span data-testid="battle-overlay-note">{done ? t(done.winner === 0 ? 'diorama.done.won' : 'diorama.done.lost') : t('diorama.note')}</span>
         <button class="god-btn" data-testid="battle-overlay-leave" title={done ? '' : t('diorama.leave.title')} onClick={onClose}>

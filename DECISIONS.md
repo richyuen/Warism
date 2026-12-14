@@ -5,6 +5,47 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1287 · 2026-12-14 · accepted · A flag drawn in the game goes to the diorama, and what a battle fought by hand cost is told in the game
+
+- **Context.** ADR-1285 left a flag drawn in the game's editor behind: the diorama flew the scenario's flag of that
+  tag. And a battle accepted closed the overlay with nothing said in the game of what it had cost: the player
+  read it off the formation's panel. The user: "Let's work on all those items".
+- **Decision.**
+  - The worker adds to each side of the battle it hands over the pixels of a flag drawn for its nation (`pixels`:
+    36 by 24, in runs, as the page is sent them), and the tag whose flag it flies by an identity taken on the
+    historical track (`flies`). The diorama flies the drawn flag in place of any other, each pixel a block of its
+    384 by 256; an identity's flag where it has one of that tag. Runs that are not a whole flag's are none.
+  - The result accepted, the game shows a card over the map, under the clock, until it is closed or another battle
+    is fought (`BattleSummaryCard`, `summaryOf` in `src/shared/gameBattle.ts`): the place, won or lost, and for
+    each side what it lost of what it had, with each formation that fought: what it has left, "destroyed", or
+    "retreating". The figures are the sums of the elements' strengths the result carried, the same the command
+    takes to the sim. A row of the player's side opens that formation's panel.
+- **Read.** `dioramaHandover.test.ts` (the pixels and the identity through the address; the summary of a result);
+  `dioramaLink1938.spec.ts` (the card after the result, a row for each of the player's formations, closed by its
+  button).
+
+## ADR-1286 · 2026-12-14 · accepted (the user's choice) · A battle fought by hand is come to from the map: the map goes down to it, the diorama comes down onto its field
+
+- **Context.** The overlay appeared at once over the map, its frame blank until the diorama had loaded. The user:
+  "I wonder if we can do some kind of zoom from the world map into the diorama map".
+- **Decision.**
+  - On "Fight this battle" the map's camera flies to the battle's cell, as close as the view goes
+    (`MapView.dive`; done when it is there, or after 2.5 s). The overlay is in the page from the press, unseen
+    and not to be clicked, so the diorama loads meanwhile.
+  - The diorama says when it is ready (a message `ready` to the page around it). The overlay is shown when the
+    map is there and the diorama is ready, or 6 s after the press whatever was said: it fades in over 0.55 s and
+    comes from 1.12 of its size to its own, out of the map's picture. The game's page then tells the frame `show`
+    (taken only from the page around it, of this origin).
+  - In a battle of the game's the diorama's camera opens high over the field, looking almost straight down (82°,
+    2.4 times the distance the field fits from), and waits there; the battle's clock waits too. On `show` it comes
+    down to its home view and the battle begins. A battle by itself opens as before.
+  - Leaving (the result accepted, or the battle left): the overlay fades out over 0.6 s while the map flies back
+    to where it was before the dive.
+  - With the system's "reduce motion" the overlay neither grows nor fades.
+- **Read.** `dioramaLink1938.spec.ts`: the overlay is shown, the map's camera is at the battle's cell and closer
+  than it was, and back at its zoom after the battle. Frames of the page 0.15 to 5.5 s after the press, by eye:
+  the field from overhead through the snow, the camera coming down behind the player's line.
+
 ## ADR-1285 · 2026-12-14 · accepted · A battle of the game's is called by its place, a nation there has its own name and flag, and a retry has its own dice
 
 - **Context.** Three things left from the link (ADR-1279 to ADR-1283). The diorama called a battle by the capital

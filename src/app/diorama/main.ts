@@ -36,7 +36,7 @@
  */
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
-import { bringFlag, capitalOf, hasFlag, loadModels, type Models } from './assets';
+import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, type Models } from './assets';
 import { BallView } from './ballView';
 import {
   addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
@@ -49,6 +49,7 @@ import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
 import { parseForces, parseWings, type Forces, type Wings } from './forces';
+import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
 import { battleOfAddress, planOf, type HandedOver } from './handover';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
@@ -208,6 +209,8 @@ const handed = ((): HandedOver | null => {
   const plan = planOf(g);
   for (const n of plan.nations) {
     if (n.flag) bringFlag(n.tag, n.flag);
+    if (n.flies) bringIdentity(n.tag, n.flies);
+    if (n.pixels) bringPixels(n.tag, n.pixels, GAME_FLAG_W, GAME_FLAG_H);
     if (n.name) nameNation(n.tag, n.name);
   }
   params.delete('map');
@@ -277,6 +280,19 @@ let detailAt = 0;
 let shadeHalf = 0;
 
 const rig = new CameraRig();
+// A battle of the game's is come to from the game's map: the view opens high over the field and the battle waits
+// until the game's page shows this one (ADR-1286).
+let awaited = ofGame;
+if (ofGame) {
+  rig.fromAbove();
+  window.addEventListener('message', (e: MessageEvent) => {
+    if (e.source !== window.parent || e.origin !== location.origin) return;
+    const d = e.data as { source?: unknown; kind?: unknown } | null;
+    if (d?.source !== 'warism-game' || d.kind !== 'show' || !awaited) return;
+    awaited = false;
+    rig.descend();
+  });
+}
 const fx = new Effects();
 const markers = new Markers();
 const falling = new WeatherView();
@@ -1101,7 +1117,7 @@ const freshSeed = (): number => 1 + Math.floor(Math.random() * 99999);
 function advance(dt: number, forced = false): void {
   seconds += dt;
   const { battle, balls, view } = game;
-  const running = (forced || !paused) && !choosing();
+  const running = (forced || (!paused && !awaited)) && !choosing();
   if (running) stepSim(dt * speed * HOURS_PER_SECOND);
   if (game.ended >= 0) game.ended += dt;
   figures();
@@ -1422,6 +1438,7 @@ async function start(): Promise<void> {
   requestAnimationFrame(frame);
   veil?.remove();
 
+  if (ofGame) tellGame({ kind: 'ready' });
   window.__diorama = {
     ready: true,
     state: () => {

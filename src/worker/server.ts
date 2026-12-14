@@ -547,7 +547,14 @@ export class SimServer {
           const dressed = (s: GameSide): GameSide => {
             const known = tags.indexOf(s.tag);
             const id = known >= 0 ? known + 1 : Number(s.tag.slice(1));
-            return { ...s, name: this.nameOf(id), ...(known >= 0 ? {} : { flag: foundedFlag(id, world.nations.cols.color[id]!) }) };
+            const drawn = world.flags.get(id);
+            const as = world.identities.get(id);
+            return {
+              ...s, name: this.nameOf(id),
+              ...(known >= 0 ? {} : { flag: foundedFlag(id, world.nations.cols.color[id]!) }),
+              ...(drawn ? { pixels: encodeRuns(drawn) } : {}),
+              ...(as !== undefined ? { flies: as } : {}),
+            };
           };
           battle = { ...battle, ...(place ? { place } : {}), sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
         }

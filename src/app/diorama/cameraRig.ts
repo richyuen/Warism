@@ -32,6 +32,10 @@ const OPENS = -0.62;
 /** How fast the camera closes on what is asked of it, a second; and while it opens. */
 const RATE = 3.2;
 const RATE_OPENING = 0.95;
+/** From high over the field: how high it looks down from, how far off as a multiple of the fitting distance, and how fast it comes down. */
+const ALOFT_HEIGHT = MathUtils.degToRad(82);
+const ALOFT_DISTANCE = 2.4;
+const RATE_DESCENT = 1.5;
 /** How much of the way to the fight the camera leans. */
 const LEAN = 0.3;
 /** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
@@ -62,6 +66,9 @@ export class CameraRig {
   private own = false;
   private first = true;
   private opening = true;
+  /** It opens from high over the field and waits there until `descend` (ADR-1286). */
+  private aloft = false;
+  private waits = false;
   private seconds = 0;
   private readonly raycaster = new Raycaster();
   private readonly probe = new PerspectiveCamera(FOV, 1, 0.3, 900);
@@ -115,6 +122,11 @@ export class CameraRig {
     if (this.first) {
       this.now.distance = this.fitDistance * 0.8;
       this.now.bearing = this.homeBearing + OPENS;
+    }
+    if (this.aloft && this.waits) {
+      this.now.distance = this.fitDistance * ALOFT_DISTANCE;
+      this.now.bearing = this.homeBearing;
+      this.now.height = ALOFT_HEIGHT;
     }
     this.first = false;
   }
@@ -251,12 +263,27 @@ export class CameraRig {
     this.attend.copy(point);
   }
 
+  /**
+   * The view opens from high over the field, looking almost straight down, as a map seen from above ends, and
+   * stays there until `descend`. Called before the first frame.
+   */
+  fromAbove(): void {
+    this.aloft = true;
+    this.waits = true;
+    this.now.height = ALOFT_HEIGHT;
+  }
+
+  /** It comes down to its home view. */
+  descend(): void {
+    this.waits = false;
+  }
+
   update(dt: number): void {
     this.seconds += dt;
     if (!this.own) this.want.target.lerpVectors(this.home, this.attend, LEAN);
     // The point looked at lies on the ground.
     this.want.target.y = this.surface(this.want.target.x, this.want.target.z) + EYE;
-    const k = 1 - Math.exp(-(this.opening ? RATE_OPENING : RATE) * dt);
+    const k = this.waits ? 0 : 1 - Math.exp(-(this.opening ? (this.aloft ? RATE_DESCENT : RATE_OPENING) : RATE) * dt);
     this.now.bearing += (this.want.bearing - this.now.bearing) * k;
     this.now.height += (this.want.height - this.now.height) * k;
     this.now.distance += (this.want.distance - this.now.distance) * k;
