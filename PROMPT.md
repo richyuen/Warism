@@ -84,7 +84,10 @@ from a critic run is done with every other open item before the critic runs agai
 exception (step 3: no critic run after them). A batch holds what the user asked for, the critic's findings, what a
 check of a release found and what this cycle broke; flaws found in passing are on the list (EACH ITEM 11), which no
 critic run waits on (ADR-1191). The message after a critic run puts the list to the user and does not wait. Then:
-1. Spawn the `critic` subagent with no hints (every run is focused, ADR-1138), wait for it, check that its report names HEAD, commit
+1. Spawn the `critic` subagent with no hints (every run is focused, ADR-1138). It runs on the session's model; if
+   that model's usage runs out before the report is written, spawn it again on Opus (the Agent tool's `model:
+   "opus"`), which starts the run over, and name the model in the PROGRESS line (ADR-1297, the user's decision).
+   Wait for it, check that its report names HEAD, commit
    `critic/` with a line in PROGRESS.md (scores, blocking count). Git takes only its report, JSON,
    scripts and scenario files; its logs and dumps stay on disk (`.gitignore`, ADR-914). That commit carries `critic/`,
    PROGRESS.md, ROADMAP.md and DECISIONS.md only; a fix is a commit of its own.
@@ -104,8 +107,8 @@ critic run waits on (ADR-1191). The message after a critic run puts the list to 
    The next message to the user starts with it; the loop takes no item of that dimension until the
    user decides.
    Not for naval (ADR-833, the user's decision, 2026-11-06): its blocking issues and its non-blocking
-   ones are items, fixed, then the critic again, until it is at its bar; before each critic run the
-   critic's own probes (`critic/scripts`) are replayed on the code and what they find is fixed first.
+   ones are items, fixed, then the critic again, until it is at its bar. The critic's old probes are not replayed
+   before a run (ADR-1297, the user's decision, 2026-12-15): each run re-runs the last report's cases itself.
 3. Focused runs until one has no blocking issue and every score at its bar (ADR-1138; `performance` scored afresh only
    by the rotation, ADR-1147, the user's decision): that run is the release check. Its
    non-blocking items, and those still open from earlier runs, are fixed **before the release, with no critic run
@@ -170,4 +173,5 @@ A feature the user asks for during a batch joins the next batch, unless the user
 - Ask no questions during the work (but of a report read two ways, above); make the best decision and record it in DECISIONS.md. A
   decision that only the user can make (a change of goal, of process, or a missed bar) is written
   as an ADR marked "proposed, the user's decision", and the next message to the user starts with it.
-- Never act as the critic, and never edit anything in `critic/` but by committing its output.
+- Never act as the critic, and never edit anything in `critic/` but by committing its output, and by taking out of
+  `critic/scripts` what neither the last report nor its scripts, nor a file outside `critic/`, names (ADR-1297).

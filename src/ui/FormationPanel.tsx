@@ -94,7 +94,7 @@ export function FormationPanel({
           ×
         </button>
       </div>
-      {info?.fight && onDiorama ? (
+      {info?.fight && info.byHand && onDiorama ? (
         <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
           {'⚔'} {t('formation.toDiorama')}
         </button>

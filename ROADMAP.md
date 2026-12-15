@@ -29,12 +29,15 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   after the tap on water; a case of `dioramaSeaLink1938.spec.ts` or a spec of the sea page by touch, red before.
   Done 2026-12-15 (ADR-1296): `dioramaSeaTouch.spec.ts` green at 393 x 852 and 852 x 393; the critic's probe at both:
   32 picked, 32 aimed at the tapped ship, 32 under way after the tap on water; the hint says "Tap ...".
-- [ ] R347 **An accepted battle is fought again in the same hour, without limit, against the men who just retreated**
+- [x] R347 **An accepted battle is fought again in the same hour, without limit, against the men who just retreated**
   (R97-B2, blocking; diplomacyWarDepth): after the accepted first round three more at one tick destroyed the rest of
   a 6,422-man division; the sim holds a retreating formation out of every battle (`combat.ts`), `gameBattleOf` still
   hands it over. `gameBattleOf` leaves out formations on the retreat and is no battle when a side is then empty.
   AT: a case of `battleResult1938.test.ts`, red before: after a result that sends a side on the retreat, the battle
   read again has none of the retreating, and is null where that empties a side; `c97_fight.mjs` round 2 is refused.
+  Done 2026-12-15 (ADR-1296): the case red before ("279 on the retreat" still handed over), green; and the worker hands
+  over no formation of a result in its hour, the panel's button gone (`dioramaLink1938.spec.ts`). The critic's probe
+  with AGAIN=4: Yangquan not offered again; its later rounds are other battles (Taiyuan, Xiangtai, Handan), each once.
 - [x] R348 **The fleet that wins a sea battle fought by hand is returned as breaking off** (R97-B3, blocking; naval):
   4 of 4; once the last enemy is off the water the winner has "nothing that can hurt the enemy" and is marked
   leaving in the battle's last minute. The battle is called over before that minute's break-off test. AT: a case of

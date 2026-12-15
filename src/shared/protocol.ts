@@ -847,6 +847,11 @@ export interface FormationDetail {
    * middle and the span are those of the box of the two fleets' ships (`MapView.showSeaBattle`).
    */
   fight: { x: number; y: number; enemy: number; span: [number, number]; sea: boolean } | null;
+  /**
+   * Whether that fight can be fought by hand in this hour (ROADMAP R347): not by one on the retreat, which is in no
+   * battle, and not again in the hour a battle of it fought by hand gave its result.
+   */
+  byHand: boolean;
   /** Its elements by unit type, in the template's order: how many elements, their units now and when whole. */
   units: { nameKey: string; cls: string; elements: number; strength: number; size: number }[];
   /**

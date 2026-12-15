@@ -299,6 +299,8 @@ export class SimServer {
   private nukePause = false;
   /** Whether the running game pauses on the tick a fleet of the player's comes into a sea battle (ADR-1295), the host's setting. */
   private seaPause = false;
+  /** The formations and fleets of the battles fought by hand whose result was given at `tick` (ROADMAP R347): none of them is handed over again in that hour. */
+  private fought: { tick: number; ids: Set<number> } = { tick: -1, ids: new Set() };
   /** The last such pause: told in the statistics while the world is at its tick; none within `SEA_PAUSE_EVERY` hours after. */
   private seaMeet: SeaMeet | null = null;
 
@@ -474,10 +476,21 @@ export class SimServer {
         this.advance(msg.n);
         this.reply(msg.reqId);
         break;
-      case 'cmd':
+      case 'cmd': {
         this.beforeAct(msg.act, msg.now);
-        if (this.take(msg.cmd) && msg.now) this.applyNow();
+        const cmd = msg.cmd;
+        const took = this.take(cmd);
+        // A battle fought by hand is fought once in an hour of the game (ROADMAP R347): who a result the sim took names
+        // is kept for that hour (one refused, or of another hour, holds nothing).
+        if (took && this.sim && (cmd.kind === 'battleResult' || cmd.kind === 'seaBattleResult') && cmd.tick === this.sim.world.tick) {
+          const named: readonly { id: number }[] | undefined = cmd.kind === 'battleResult' ? cmd.formations : cmd.fleets;
+          const ids = [cmd.id, ...(Array.isArray(named) ? named.map((f) => f?.id) : [])].filter((id): id is number => typeof id === 'number');
+          if (this.fought.tick !== this.sim.world.tick) this.fought = { tick: this.sim.world.tick, ids: new Set() };
+          for (const id of ids) this.fought.ids.add(id);
+        }
+        if (took && msg.now) this.applyNow();
         break;
+      }
       case 'undo': {
         const act = this.undoAct();
         this.reply(msg.reqId, undefined, true, act);
@@ -548,6 +561,7 @@ export class SimServer {
         // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
         const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
         let battle = read ? withoutLate(read) : null;
+        if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.formations.some((f) => this.fought.ids.has(f.id)))) battle = null;
         // The player fights its own side, whichever formation was asked of.
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = turned(battle);
         if (battle) {
@@ -578,6 +592,7 @@ export class SimServer {
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
         let battle = Number.isInteger(msg.fleet) ? gameSeaBattleOf(world, msg.fleet, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
+        if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.fleets.some((f) => this.fought.ids.has(f.id)))) battle = null;
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = seaTurned(battle);
         if (battle) {
           const dressed = (s: GameSeaSide): GameSeaSide => {
@@ -732,6 +747,7 @@ export class SimServer {
 
   private startSim(init: SimInit, reqId: number): void {
     this.sim = new Sim(init);
+    this.fought = { tick: -1, ids: new Set() };
     this.simInit = init;
     this.worldNo++;
     this.newsFrom = -1;
@@ -1404,6 +1420,7 @@ export class SimServer {
       retreat: fc.retreat[id]!,
       ...place,
       fight,
+      byHand: fight !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)),
       units: [...units.values()],
       deck: fleet ? this.deckOf(world, id) : null,
       voyage: this.voyageOf(world, id),

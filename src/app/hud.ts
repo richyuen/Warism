@@ -224,7 +224,6 @@ export class Hud {
    */
   async fightInDiorama(id = this.formation.value, atSea = this.formationInfo.value?.fight?.sea === true): Promise<boolean> {
     if (id === 0 || this.diorama.value) return false;
-    this.dioramaSummary.value = null;
     // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
     const ran = !this.paused.value;
     if (ran) this.togglePause();
@@ -235,6 +234,7 @@ export class Hud {
         if (ran && this.paused.value) this.togglePause();
         return false;
       }
+      this.dioramaSummary.value = null;
       this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, arrived: false, leaving: false };
       void this.onDive(sea.x + 0.5, sea.y + 0.5).then(() => {
         const d = this.diorama.value;
@@ -247,6 +247,8 @@ export class Hud {
       if (ran && this.paused.value) this.togglePause();
       return false;
     }
+    // The last battle's card goes when another opens, not at a press that opens none (ROADMAP R347).
+    this.dioramaSummary.value = null;
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
     this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, arrived: false, leaving: false };
     // The map comes down to the battle while the diorama loads unseen; the overlay shows once it is there (ADR-1286).

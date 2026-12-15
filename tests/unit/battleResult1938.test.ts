@@ -37,7 +37,8 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
   const strengths = (g: GameBattle): number[] => g.sides.flatMap((s) => [...s.formations, ...s.wings].map((f) => c.strength[f.id]!));
 
   it('given up at once it changes no strength: every element comes back as it went; the side that gave up falls back', () => {
-    const formation = asked[0]!;
+    // The hour's second battle: its beaten are in no battle after it (ROADMAP R347), and the first is fought below.
+    const formation = asked[1]!;
     const g = battleOf(formation);
     const b = fieldBattle(g);
     concede(b, 0);
@@ -50,6 +51,12 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
     expect(applyCommand(world, cmd)).toBe(Refusal.None);
     expect(strengths(g)).toEqual(before);
     for (const f of g.sides[1].formations) expect(c.retreat[f.id]).toBe(0);
+    // The same hour again: whoever of the side that gave up is on the retreat is handed over in no battle.
+    for (const f of g.sides[0].formations) if (c.retreat[f.id]! > 0) expect(gameBattleOf(world, f.id, names)).toBeNull();
+    for (const f of g.sides[1].formations) {
+      const again = gameBattleOf(world, f.id, names);
+      if (again) expect(again.sides.flatMap((s) => s.formations).some((x) => c.retreat[x.id]! > 0)).toBe(false);
+    }
   });
 
   it('refused, and nothing changed: at another tick, of a formation in no battle, naming one that is not in it', () => {
@@ -114,6 +121,15 @@ describe('a battle fought in the diorama comes back to the world (ADR-1281)', ()
     const beaten = cmd.formations.filter((f) => f.retreats && world.formations.has(f.id));
     if (beaten.length > 0) expect(beaten.some((f) => c.retreat[f.id] === RETREAT_HOURS), 'one of the beaten has ground to fall back to').toBe(true);
     expect(result!.formations.some((f) => f.lost > 0) || lost > 0).toBe(true);
+    // The same hour again (ROADMAP R347, critic run 97): one on the retreat is in no battle, its own or another's,
+    // so the men who have just fallen back are not handed over to be fought again with the clock stopped.
+    const falling = beaten.filter((f) => c.retreat[f.id]! > 0).map((f) => f.id);
+    expect(falling.length).toBeGreaterThan(0);
+    for (const f of falling) expect(gameBattleOf(world, f, names), `${f} on the retreat`).toBeNull();
+    for (const f of cmd.formations) {
+      const again = world.formations.has(f.id) ? gameBattleOf(world, f.id, names) : null;
+      if (again) expect(again.sides.flatMap((s) => s.formations.map((x) => x.id)).filter((x) => falling.includes(x)), `the battle of ${f.id}`).toEqual([]);
+    }
     expect(world.nations.cols.casualties.some((v, i) => v > casualties[i]!)).toBe(true);
     // The world goes on from it.
     sim.step(48);

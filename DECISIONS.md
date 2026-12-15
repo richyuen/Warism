@@ -5,6 +5,44 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1296 · 2026-12-15 · accepted · A battle fought by hand: once in an hour, never against the retreating; the winner at sea holds the water; orders by a finger
+
+- **Context.** Critic run 97's three blocking issues (R97-B1 to B3; ROADMAP R346 to R348), all in the battle
+  fought by hand from the game (ADR-1281 to ADR-1295).
+- **Decision.**
+  - **R347, on land.** `gameBattleOf` gives no battle to a formation on the retreat and leaves the retreating out
+    of the two sides, as `combat.ts` holds them out of every battle; a side then empty is no battle. And the worker
+    keeps who a result fought by hand named (`fought`, of the hour it was given in; nothing in the world, no save):
+    in that hour none of them is handed over again, on land or at sea, and the formation's detail says so
+    (`byHand`), so the panel offers no "Fight this battle" that would open nothing. Other battles of the same hour
+    are each fought once. This is the game's own rule made the diorama's (Total War's, in the critic's words); the
+    unlimited Retry before a result is accepted stays (ADR-1283, the user's).
+  - **R348, at sea.** A fleet breaks off only while both sides have a ship afloat: with the last enemy gone the
+    battle is over in that minute and the side left holds the water. Before, the winner had "nothing that can hurt
+    the enemy" once nothing was left to hurt, and was sent home in the battle's last minute, every battle won. The
+    game's two rules stand for a winner's fleet as for any (PLAN 7.31): under half the ships it came with, or hit
+    with no weapon against what is left (a submarine flotilla facing submarines alone) while the enemy is there.
+    The critic's other fix (the winner never in `breaks`) was not taken: it would keep on the water a fleet the
+    game's own battle sends home.
+  - **R346, by a finger.** On the sea page a tap on a ship of one's own picks it (the one picked, tapped again, is
+    let go); with ships picked, a tap elsewhere is their order, at the enemy ship under it or to the water there,
+    and the pick is kept. Two fingers zoom. The hint says so on a screen used by touch.
+  - A press of "Fight this battle" that opens nothing no longer takes the last battle's summary card away.
+- **A test moved.** `battleResult1938`'s first case (a side gives up at once) now uses the hour's second battle and
+  the fought-to-the-end case keeps the first: before, the second case fought the first's battle again, against the
+  side that had just fallen back, which is the flaw itself.
+- **Seen.** Red before, green after: `battleResult1938` (a retreating formation is in no battle, its own or
+  another's), `dioramaSea` (no fleet breaks off from a sea the enemy has left, six battles), the new
+  `dioramaSeaTouch.spec.ts` (393 x 852 and 852 x 393), `dioramaLink1938` (the hour's battle handed over no more,
+  the button gone, the summary kept), `dioramaSeaLink1938` (the winner's fleets not retreating). The critic's own
+  probes on the new build: `c97_seaTouch` at both phone sizes (32 picked, 32 aimed at the tapped ship, 32 under
+  way after the tap on water), `c97_seaMeet 97411` (`breaks` false for Japan's fleet, no "retreating" on its
+  line), `AGAIN=4 c97_fight 97401` (Yangquan not offered again; the later rounds are Taiyuan, Xiangtai, Handan,
+  each once).
+- **Not a sim input.** `gameBattleOf` is read by the worker for the diorama only; seed 99's pin does not move.
+
+----
+
 ## ADR-1295 · 2026-12-15 · accepted · The game pauses when a fleet of the player's meets the enemy
 
 - **Context.** ADR-1294's own limit: the button to fight a sea battle by hand is there only while the battle is,

@@ -123,16 +123,26 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   expect(told.sides.map((s) => s.left)).toEqual([afloat(0), afloat(1)]);
   expect(told.sides.map((s) => s.before)).toEqual(battle.sides.map((s) => s.fleets.reduce((n, f) => n + f.ships.length, 0)));
   await expect(page.getByTestId('battle-summary-side-0').locator('.battle-summary-row')).toHaveCount(battle.sides[0].fleets.length);
+  // The side that won holds the water (ROADMAP R348): no fleet of it falls back but one under half its ships.
+  for (const f of told.sides[told.winner]!.formations) expect(f.retreats && 2 * f.left >= f.before, `fleet ${f.id} of the winner`).toBe(false);
+  // Fought once in an hour (ROADMAP R347): the same hour, the fleets of that battle are handed over no more.
+  for (const f of battle.sides[0].fleets) expect(await page.evaluate((id) => window.__warsim!.sim.gameSeaBattle(id), f.id)).toBeNull();
+  await expect(page.getByTestId('formation-diorama')).toHaveCount(0);
   // In the world: the battle is over, and the hour is the same one.
   await expect.poll(() => page.evaluate((id) => window.__warsim!.sim.gameSeaBattle(id), fleet)).toBeNull();
   expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash)).not.toBe(hash);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
-  // The game goes on from there, and does not pause again for the same fleets (the beaten one is found anew
-  // where it cannot break off; one pause a day at most).
+  // The game goes on from there, and pauses again only for a meeting at sea a day or more on (one pause a day at
+  // most, ADR-1295). The winner holds the water now (R348), so it may well meet the enemy again after that day.
   await page.evaluate(() => window.__warsim!.hud.togglePause());
-  await expect.poll(() => page.evaluate(async () => (await window.__warsim!.sim.hash()).tick), { timeout: 60_000 }).toBeGreaterThan(meet.tick + 20);
-  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
-  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  await expect
+    .poll(async () => page.evaluate(async (until) => window.__warsim!.hud.paused.value || (await window.__warsim!.sim.hash()).tick > until, meet.tick + 20), { timeout: 60_000 })
+    .toBe(true);
+  const again = await page.evaluate(() => ({ paused: window.__warsim!.hud.paused.value, meet: window.__warsim!.hud.seaMeet.value }));
+  if (again.paused) {
+    expect(again.meet, 'a pause after the battle is a meeting at sea').not.toBeNull();
+    expect(again.meet!.tick - meet.tick, 'a day or more after the last').toBeGreaterThanOrEqual(24);
+  } else await page.evaluate(() => window.__warsim!.hud.togglePause());
   await page.getByTestId('battle-summary-close').click();
   await expect(summary).toHaveCount(0);
 });

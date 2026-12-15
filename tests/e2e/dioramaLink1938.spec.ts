@@ -133,6 +133,15 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // Accepted: back in the game with it, and the world's own figures are the diorama's.
   await frame.getByTestId('diorama-back').click();
   await expect(overlay).toHaveCount(0);
+  // Fought once in an hour (ROADMAP R347, critic run 97): in the hour of the result the battle is handed over no
+  // more, to that formation or to another of it, and a press of the button opens nothing.
+  expect((await page.evaluate(async () => (await window.__warsim!.sim.hash()).tick))).toBe(tick);
+  for (const f of handed.sides[0].formations) expect(await page.evaluate((id) => window.__warsim!.sim.gameBattle(id), f.id), `formation ${f.id} again`).toBeNull();
+  expect(await page.evaluate(() => window.__warsim!.hud.fightInDiorama())).toBe(false);
+  // And the panel offers it no more: the formation's own, and another's of that battle.
+  await expect(page.getByTestId('formation-panel')).toBeVisible();
+  await expect(page.getByTestId('formation-diorama')).toHaveCount(0);
+  await expect(overlay).toHaveCount(0);
   // What it cost is told over the map (ADR-1287): each side, and the formation that fought, until dismissed.
   const summary = page.getByTestId('battle-summary');
   await expect(summary).toBeVisible();

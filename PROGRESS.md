@@ -706,3 +706,10 @@ battle fought again in the same hour against the retreating (R347), the winner o
 seven non-blocking issues and two leads are R349 to R357 of Batch 72; the objections and ideas of the three
 dimensions under their bar are filed there, taken or not. The critic's naval probes were not replayed before the
 run (ADR-833's rule; some 7,100 scripts).
+
+## 2026-12-15 · R346, R347, R348: run 97's three blocking issues (ADR-1296)
+
+A sea battle is ordered by a finger (a tap with ships picked is their order). A battle fought by hand is fought
+once in an hour and never against formations on the retreat; the panel's button goes with it. The fleet that wins
+a sea battle holds the water. Each with a test red before; the critic's three probes rerun on the new build show
+each fixed. Next: the critic again (blocking fixed first, ADR-1138), then R349 on.

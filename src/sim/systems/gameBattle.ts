@@ -117,7 +117,8 @@ export function fromBeach(world: World, id: number): boolean {
 export function gameBattleOf(world: World, id: number, names: BattleNames): GameBattle | null {
   const tagOf = names.tagOf;
   const c = world.formations.cols;
-  if (!world.formations.has(id) || world.offLand(id) || c.engaged[id] !== 1) return null;
+  // One on the retreat is in no battle (`combat.ts`): not its own, and not as another's enemy below (ROADMAP R347).
+  if (!world.formations.has(id) || world.offLand(id) || c.engaged[id] !== 1 || c.retreat[id]! > 0) return null;
   const enemy = contactsOf(world).get(id);
   if (enemy === undefined) return null;
   const between = world.wars.between(c.nation[id]!, c.nation[enemy]!);
@@ -131,7 +132,7 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
     return s < 0 ? -1 : s === mine ? 0 : 1;
   };
   const members: [number[], number[]] = [[], []];
-  for (const f of [...all.members].sort((a, b) => a - b)) if (all.find(f) === root) members[sideOf(c.nation[f]!) as 0 | 1].push(f);
+  for (const f of [...all.members].sort((a, b) => a - b)) if (all.find(f) === root && !(c.retreat[f]! > 0)) members[sideOf(c.nation[f]!) as 0 | 1].push(f);
   if (members[0].length === 0 || members[1].length === 0) return null;
 
   // Who holds: most of its men stand, most of the other's march.
