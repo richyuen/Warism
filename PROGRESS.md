@@ -719,3 +719,14 @@ each fixed. Next: the critic again (blocking fixed first, ADR-1138), then R349 o
 The user's decision. ADR-833's replay of the critic's probes before each run is withdrawn; `critic/scripts` keeps the
 166 files the next run can reach (6,988 removed, in git's history); the critic is spawned again on Opus if the
 session's model runs out mid-run. Next: critic run 98 on R346 to R348.
+
+## 2026-12-15 · Critic run 98 (focused, on eb880c97)
+
+Run 97's three blocking issues are fixed on the cases that found them (R346, R347, R348). Three blocking issues:
+R346's touch hint is hidden on every phone (R358), and two checker breaks carried from run 97 as non-blocking that the
+critic's rules count as blocking, `farPort` on 97109 (R359) and `lift` on random 97003 (R360). `naval` 7 and
+`diplomacyWarDepth` 7, up from 6; `uiUxPolish` 6; `stability`, `godMode`, `mapVisuals` and `semanticZoom` 8 afresh;
+the rest 8, carried. Plain 1938 at run 97's hashes after 20 years. Its four new non-blocking issues and one rule to
+decide are R361 to R365 of Batch 73; the objections and ideas are filed there. No exit (ADR-829): `uiUxPolish` and
+`diplomacyWarDepth` are under their bar or blocked in two runs running, not three, and R358 is R346's own claim
+unfinished, not a fix that broke another. The critic ran on Opus 5.5, the session's model.

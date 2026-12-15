@@ -16,6 +16,66 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 73 — critic run 98 (focused, on eb880c97): run 97's fixes re-run
+
+Run 97's three blocking issues are fixed on the cases that found them. Run 98's three blocking issues: R346's touch
+hint is never drawn on a phone, and two checker breaks carried from run 97 as non-blocking that CRITIC_PROMPT counts
+as blocking (only `slowClick` is exempt). `naval` 7 (bar 8), `uiUxPolish` 6 (bar 7), `diplomacyWarDepth` 7 (at its
+bar, but R98-B3 blocks); every other score 8. Blocking first, then the critic again (ADR-1138); Batch 72's open items
+are done with these before that run.
+
+- [ ] R358 **The sea diorama's touch hint is hidden at every phone size** (R98-B1, blocking; uiUxPolish; R346's
+  claim): `diorama.html`'s `@media (max-width: 980px) { #hud .hint { display: none } }` hides it at 393 x 852,
+  393 x 659, 852 x 393 and 734 x 343. A short view shows the hint in some form (a line under the bar, a first-time
+  card, a "?" that opens it), at least while nothing has been ordered; the land page the same. AT:
+  `critic/scripts/c98_seaHint.mjs` gives the touch hint a box over 0 and on top at each phone size; a case of
+  `dioramaSeaTouch.spec.ts` measuring the drawn hint, red before.
+- [ ] R359 **`farPort` broken on 97109** (R98-B2, blocking; naval; was R354's third case): "t542 farPort: 365 made
+  landing 4 at Jiaxing, 25 days to its water; by Foochow 8" (`critic/c98_li/named_97109.log`). AT: the same setup
+  gives 0 `farPort`, or the checker's reckoning is shown wrong and fixed; the case in `landingInvariants1938.test.ts`
+  or the fuzz (EACH ITEM: a case the critic found goes into the checker).
+- [ ] R360 **Random world 97003, day 0, a `lift` break** (R98-B3, blocking; diplomacyWarDepth; was R355): "NED declared
+  on BRA over the sea, 0 men to lift for a room of 0" (`critic/c98_diploinv_97003r.log`); maybe the checker's first
+  hour, then the fix is the checker's, traced. AT: `diploInvariants 97003 random` 0 broken.
+- [ ] R361 **The battle summary card runs off the window at 734 x 343** (R98-N1; part of what `uiUxPolish`'s bar
+  needs): 377 x 303 at y 46 in a 343-px window, its columns a word to a line, China's list cut. AT:
+  `c98_fight.mjs 97405 734 343 touch JAP 25` `E.summary.inside: true`; a case of the link's spec at 734 x 343.
+- [ ] R362 **The time-lapse plate can stand over a running world** (R98-N2): resumed while the plate loads, the world
+  ran 126 hours in 4 s beneath it (`critic/c98_lapseRace.log`; R158's case by another door). AT: a spec: pause toggled
+  in the same turn as `openTimeLapse`, the tick does not move while the plate is up.
+- [ ] R363 **One monkey of twelve ended with the game "running" and the tick still for 25 s or more** (R98-N3; not
+  reproduced; `critic/c98_mky_98803_first.json`, and a second still end under an open time-lapse). AT: traced (worker
+  or view) with a test of the cause, or two more runs of 98803 at 2560 x 1305 with the tick moving, the trace in
+  BLOCKERS.
+- [ ] R364 **"Fight this battle" is offered where none opens, 18 of 13,923** (R98-N4): an engaged formation whose
+  only enemy in reach is on the retreat (`critic/c98_offerTruth_98901.log`); R347 said the panel offers no fight it
+  would not open. The worker's offer and `gameBattleOf` agree. AT: `c98_offerTruth.ts 98901 240 24` 0 that do not
+  open; a case of `battleResult1938.test.ts`.
+- [ ] R365 **A sea battle both sides break off returns its winner as retreating** (run 98, naval; 33 of 600 AI
+  battles, `critic/c98_seaWin.log`): `stepSea`'s rule "Both break off: the field is nobody's", in no ADR. AT: decided
+  in an ADR (kept and named on the summary, or the side with more left holds), the summary saying which.
+- Run 98's lead, read not proven: R347's hour lives in the worker (`server.ts` `fought`), not in the world; a save or
+  a reload clears it, and the sim takes a second result at the same tick when nobody retreats. With R364: the AT
+  includes a reload.
+- The sea summary's title "The battle" and a tap on the sea beyond the field that says nothing (run 98, naval): with
+  R352 (the title), and R358 (the hint says where the field ends).
+- At 734 x 343 the editor's panel and its import button lie over the bottom bar (run 98, the walk; as run 96): to
+  "Found" (not this cycle's).
+
+Design objections and ideas of the dimensions under their bar (ADR-843): taken, or why not.
+- Run 97's three (retry without limit; a battle of days in two minutes with its losses at once; the sea-meet pause
+  on by default): not taken, as Batch 72 says; the user's decisions (ADR-1281, ADR-1283, ADR-1295).
+- The whole front fought by hand in one paused hour, each battle at the diorama's bloodier rate (five in a row on
+  97401): not taken; the user's rule that fighting by hand beats auto-resolve, and R347 already keeps a formation to
+  one battle an hour. Put to the user with this run.
+- A battle offered and fought to a rout that the world's own reckoning would not have fought that day (97405): not
+  taken; the same decision. Put to the user with this run.
+- Total War's queue of a turn's battles, each with auto-resolve beside it: not taken now (a new screen); it would
+  answer R364 too. Put to the user with this run.
+- Rule the Waves' sea fight named by its sea or nearest coast: taken, with R352 (the sea summary's title).
+- What `naval`'s bar needs: R359, and `landingFuzz --seeds 15` on new seeds with no rule but `slowClick` broken
+  (R354). What `uiUxPolish`'s bar needs: R358, R349 (with the sea page at 734 x 343, `canvasShare` above 0.6) and R361.
+
 ## Batch 72 — critic run 97 (focused, on 57359982): the battle fought by hand
 
 Run 97's three blocking issues, its non-blocking ones and the two leads it read in the source, all in the battle
@@ -64,8 +124,8 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   the game runs on. It says the battle is over. AT: a case of the link's spec.
 - [ ] R354 **`landingFuzz` 3 of 90 on new seeds** (R97-N6; `slowClick` 2 on 97105, `farPort` 1 on 97109; R96-N6's named
   setup 30041 still 1 broken). AT: `landingFuzz --seeds 15 --first 97101` 0 broken, or each traced to the checker.
-- [ ] R355 **Random world 97003, day 0, a `lift` break** (R97-N7; on `b433ef42` too): "NED declared on BRA over the sea, 0
-  men to lift for a room of 0"; maybe the checker's first hour. AT: `diploInvariants 97003 random` 0 broken.
+  Run 98: 0 of 90 on 98101 on; 97105's two `slowClick` and 30041's stand; 97109's `farPort` is R359 (blocking).
+- R355 (random 97003's `lift` break, R97-N7): blocking in run 98, moved to R360.
 - [ ] R356 **The worker names a battle's units by the 1938 tables for any scenario** (run 97's lead, read not tested;
   `server.ts` `gameBattle`, `gameSeaBattle`). AT: a battle read in the random world names its own units, or the
   button is not offered where the tables are not the world's.
@@ -203,6 +263,10 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240).
 - **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix put the
   cue on top): `critic/shots/c96cue_852x393_BRA.png`. A player on a phone reads the cue and cannot press what it
   names until it is closed. Cost guessed: an hour (the cue beside or above the tab row).
+- **At 734 x 343 the editor's panel and its import button lie over the bottom bar's Map, Statistics, History and
+  Relations** (seen at critic runs 96 and 98, the walk): `critic/c98_c96_uiWalk.734_343_touch_a.log` ("editor-btn").
+  A player on a phone held sideways cannot reach those four while the editor is open. Cost guessed: an hour (the
+  panel above the bar on a short view).
 
 
 ## Released
