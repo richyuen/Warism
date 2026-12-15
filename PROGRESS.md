@@ -676,3 +676,10 @@ state. Measured on seed 99's first 1,500 days: 134 of 6,838 battle-days. The sea
 ADR-1292: the world gives a sea battle a fleet is in as data (fleets by side, each ship, carriers' squadrons) and
 takes a result back by the command `seaBattleResult` (ships sunk, ships holed, fleets that break off; the record
 closed). No new state; nothing of the game calls it yet. The diorama's sea is next, then the game's button.
+
+## 2026-12-14 · The diorama's sea
+
+ADR-1293: `/diorama.html?sea=1` is a sea battle fought ship by ship, by the game's own figures: guns and armour,
+torpedoes and the destroyers' screen, depth charges, carriers' strikes, fleets that break off. Seven ship models
+with ball crews. It takes a battle of the game's in its address and gives a result the world's command takes;
+the game's button to open it is next.

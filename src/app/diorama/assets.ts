@@ -42,6 +42,13 @@ const URLS = {
   mill: new URL('./models/mill.glb', import.meta.url).href,
   bridge: new URL('./models/bridge.glb', import.meta.url).href,
   barge: new URL('./models/barge.glb', import.meta.url).href,
+  destroyer: new URL('./models/destroyer.glb', import.meta.url).href,
+  'cruiser-light': new URL('./models/cruiser-light.glb', import.meta.url).href,
+  'cruiser-heavy': new URL('./models/cruiser-heavy.glb', import.meta.url).href,
+  battleship: new URL('./models/battleship.glb', import.meta.url).href,
+  carrier: new URL('./models/carrier.glb', import.meta.url).href,
+  submarine: new URL('./models/submarine.glb', import.meta.url).href,
+  transport: new URL('./models/transport.glb', import.meta.url).href,
   rock: new URL('./models/rock.glb', import.meta.url).href,
   stook: new URL('./models/stook.glb', import.meta.url).href,
 } as const;
@@ -49,7 +56,7 @@ export type ModelName = keyof typeof URLS;
 
 /** What `manifest.json` tells of a piece. */
 export interface ModelInfo {
-  kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery';
+  kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery' | 'ship';
   /** Seconds a clip, by name. */
   clips: Readonly<Record<string, number>>;
   /** A ball: its radius, the height of its middle and of its top, the band of its height the flag is laid over, the most its face tips up (degrees). */
@@ -60,6 +67,9 @@ export interface ModelInfo {
   faceMax?: number;
   /** A tree, a tuft of grass, a flower: how high it stands. */
   height?: number;
+  /** A ship (ADR-1293): how long it is, and how many gun houses the page lays on a target (`Turret1`…). Its ball's radius, middle, top and flag are a ball's. */
+  length?: number;
+  turrets?: number;
   /** The flagpole's cloth: across and high. */
   cloth?: readonly [number, number];
 }
@@ -131,7 +141,7 @@ function country(kind: ModelInfo['kind'], src: MeshStandardMaterial, shaded: boo
 
 /** Gives each mesh of a piece the page's material for it, and says what casts a shadow and what takes one. */
 function dress(name: ModelName, scene: Group, info: ModelInfo): void {
-  const cartoon = info.kind === 'ball' || name === 'flagpole';
+  const cartoon = info.kind === 'ball' || info.kind === 'ship' || name === 'flagpole';
   scene.traverse((o) => {
     if (!isMesh(o)) return;
     const src = o.material as MeshStandardMaterial;

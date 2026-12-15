@@ -43,6 +43,19 @@
       "clips": {},
       "kind": "scenery"
     },
+    "battleship": {
+      "centre": 0.8400000000000001,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 3.3,
+      "radius": 0.32,
+      "top": 1.1600000000000001,
+      "turrets": 3
+    },
     "birch": {
       "clips": {},
       "height": 3.05,
@@ -58,6 +71,19 @@
       "height": 0.46,
       "kind": "tree"
     },
+    "carrier": {
+      "centre": 0.97,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 3.5,
+      "radius": 0.26,
+      "top": 1.23,
+      "turrets": 0
+    },
     "church": {
       "clips": {},
       "kind": "scenery"
@@ -65,6 +91,45 @@
     "cloud": {
       "clips": {},
       "kind": "prop"
+    },
+    "cruiser-heavy": {
+      "centre": 0.64,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.7,
+      "radius": 0.24,
+      "top": 0.88,
+      "turrets": 4
+    },
+    "cruiser-light": {
+      "centre": 0.5499999999999999,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.3,
+      "radius": 0.21,
+      "top": 0.76,
+      "turrets": 3
+    },
+    "destroyer": {
+      "centre": 0.44000000000000006,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 1.7,
+      "radius": 0.17,
+      "top": 0.6100000000000001,
+      "turrets": 2
     },
     "flagpole": {
       "clips": {},
@@ -179,6 +244,19 @@
       "clips": {},
       "kind": "scenery"
     },
+    "submarine": {
+      "centre": 0.27,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 1.5,
+      "radius": 0.13,
+      "top": 0.4,
+      "turrets": 0
+    },
     "town-red": {
       "clips": {},
       "kind": "scenery"
@@ -186,6 +264,19 @@
     "town-slate": {
       "clips": {},
       "kind": "scenery"
+    },
+    "transport": {
+      "centre": 0.76,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.1,
+      "radius": 0.2,
+      "top": 0.96,
+      "turrets": 0
     },
     "tuft": {
       "clips": {},

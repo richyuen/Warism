@@ -5,6 +5,39 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1293 · 2026-12-14 · accepted · The diorama's sea: a sea battle fought ship by ship
+
+- **Context.** The user's list: "naval and landing battles from the game". ADR-1292 gave the world's half; this is
+  the page's, on its own first (`/diorama.html?sea=1`), as the land's was before its link. The game's button is next.
+- **Decision.** A second battle on the same page, chosen by the address (`boot.ts`: `?sea=1` or `#sea=` a
+  `GameSeaBattle`; anything else is the land, untouched). It shares the page's frame, camera, effects, flags and
+  sound; the battle, its AI, its picture and its bars are its own files (`sea*.ts`).
+  - **A ship is a ship.** Each element of the game's fleet is one ship on the water with the hit points of its
+    data, less what it had taken. Seven models made by the Blender script as the balls are (destroyer, light and
+    heavy cruiser, battleship, carrier, submarine, transport): a hull, gun houses that turn to their target, and a
+    countryball crew in its nation's flag on the bridge.
+  - **The game's rules, restated and tested against the game's.** A gun does its hard attack, half on armour its
+    piercing does not beat, twice over (`SEA_FIRE_SCALE`), within its range; torpedoes within theirs, less the
+    screen the target's destroyers give its heavy ships (`SCREEN`); depth charges alone reach a submarine; a
+    carrier's squadrons strike once in `CARRIER_CYCLE` hours for the game's damage; a fleet under half the ships it
+    came with breaks off. The sim's constants are imported by the test and compared by name; every ship of
+    `data/units/sea.json` is checked figure by figure against the page's rules.
+  - **The diorama's own.** A unit of the scene is a kilometre and a step a minute; the guns do an hour of the
+    game's work in `FIRE_HOUR` = 20 minutes (first 10: half the ships were gone in forty seconds of the page); a
+    salvo hits or misses whole (`HIT`), with as much more when it hits, so the mean is the game's; a torpedo is a
+    thing in the water that runs to its ship; the lines open as far apart as the game has them, within 14 to 38 km.
+  - **By hand.** Pick ships (a click, a box, a class's button), right-click the sea to sail there or an enemy
+    ship to go at it; the AI orders every ship the player has not, as on land. Break off gives the battle up.
+  - **The result** is `SeaResult` of ADR-1292: by element, sunk or afloat and what it has taken; a ship of a fleet
+    that got away is whole or lost, as the game's `applyWholeLoss` has it.
+- **Not done.** No weather or night at sea beyond the light; no land in sight; no aircraft from the land; ships
+  do not collide, they are kept apart. `npm run diorama:shots` takes no picture of the sea yet.
+- **Tested.** `tests/unit/dioramaSea.test.ts` (on the light gate's list): the rules against the game's, the
+  opening, the same battle from the same seed, the gun's damage against the game's formula within a quarter, the
+  submarine, the torpedo and its screen, the carrier's cycle and damage, breaking off and giving up, orders by
+  hand, six battles fought to an end with a result the command's check passes, the address there and back.
+  `fromSave.ts` lists a world's sea battles with their addresses. Looked at in the browser: three sample battles.
+
 ## ADR-1292 · 2026-12-14 · accepted · A sea battle of the world as data, and its result back
 
 - **Context.** The user's list: "naval and landing battles from the game". The landing is ADR-1291; this is the

@@ -279,6 +279,8 @@ export class Hud {
     this.godButton.addEventListener('click', () => handlers.god(!this.godButton.classList.contains('on')));
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
+    // The page's other battle, the sea's (ADR-1293): not from a battle of the game's.
+    if (!ofGame) make('a', 'home', controls, TEXT.toSea).href = '?sea=1';
     const home = make('a', 'home', controls, TEXT.toTitle);
     home.href = './';
     // A battle of the game's fought again (ADR-1283): by a press and a second to say so, never by a key.

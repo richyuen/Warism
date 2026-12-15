@@ -104,6 +104,15 @@ PALETTE = {
     "Brass": "#d0ad4f",
     "Cloth": "#ffffff",
     "Cloud": "#ffffff",
+    # The ships (ADR-1293).
+    "ShipGrey": "#93a0a8",
+    "ShipDark": "#5f6a72",
+    "ShipRed": "#a8483c",
+    "Deck": "#c6a26c",
+    "FlightDeck": "#77735f",
+    "DeckLine": "#f1ead6",
+    "Funnel": "#3d4348",
+    "Cargo": "#8a7350",
 }
 
 # Seen from both sides.
@@ -1258,6 +1267,200 @@ ASSETS.update({
     "barge": barge,
     "rock": rock,
     "stook": stook,
+})
+
+
+# ---------------------------------------------------------------------------------------------------
+# Ships (ADR-1293): the diorama's sea
+# ---------------------------------------------------------------------------------------------------
+
+
+def hull(root, length, beam, height, draft, bow=0.34, stern=0.14, deck="Deck", side="ShipGrey", sheer=0.25, stations=14):
+    """
+    A hull, its bow to +X and its waterline at z = 0: the topsides in `side` with a line round them, the bottom
+    red, a deck over it. `bow` and `stern`: the shares of its length it narrows over; `sheer`: how much higher
+    the deck is at the stem, in shares of `height`.
+    """
+    def half(t):
+        if t > 1 - bow:
+            u = (t - (1 - bow)) / bow
+            return max(0.03, 1 - u ** 1.7)
+        if t < stern:
+            return 0.7 + 0.3 * math.sin(0.5 * math.pi * t / stern)
+        return 1.0
+
+    def rise(t):
+        return height * (1 + sheer * max(0.0, (t - 0.6) / 0.4) ** 2)
+
+    ts = [i / (stations - 1) for i in range(stations)]
+
+    def strip(mat, level_a, level_b, outline=0.0):
+        """The two sides between two levels (each a function of t giving (half beam, z)), closed at the stern."""
+        tmp = bmesh.new()
+        rows = []
+        for t in ts:
+            x = (t - 0.5) * length
+            (ba, za), (bb, zb) = level_a(t), level_b(t)
+            rows.append([tmp.verts.new((x, -ba, za)), tmp.verts.new((x, -bb, zb)), tmp.verts.new((x, bb, zb)), tmp.verts.new((x, ba, za))])
+        for a, b in zip(rows, rows[1:]):
+            tmp.faces.new([a[0], b[0], b[1], a[1]])
+            tmp.faces.new([a[2], b[2], b[3], a[3]])
+        first, last = rows[0], rows[-1]
+        tmp.faces.new([first[0], first[1], first[2], first[3]])
+        tmp.faces.new([last[3], last[2], last[1], last[0]])
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+        p._take(tmp, mat, outline)
+
+    def cap(mat, level, up):
+        tmp = bmesh.new()
+        rows = []
+        for t in ts:
+            x = (t - 0.5) * length
+            b, z = level(t)
+            rows.append([tmp.verts.new((x, -b, z)), tmp.verts.new((x, b, z))])
+        for a, b in zip(rows, rows[1:]):
+            tmp.faces.new([a[0], b[0], b[1], a[1]] if up else [a[1], b[1], b[0], a[0]])
+        p._take(tmp, mat, flat=True)
+
+    p = Part("Hull")
+    top = lambda t: (0.5 * beam * half(t), rise(t))
+    water = lambda t: (0.5 * beam * half(t) * 0.93, 0.0)
+    keel = lambda t: (0.5 * beam * half(t) * 0.5, -draft)
+    strip(side, top, water, outline=0.022)
+    strip("ShipRed", water, keel)
+    cap(deck, top, True)
+    cap("ShipRed", keel, False)
+    p.build(root, sharp=50)
+    return rise
+
+
+def crew(root, r, at):
+    """The ship's countryball: `Crew`, which the page turns to the camera; its flag across its front (-Y here)."""
+    node = empty("Crew", root, at=at)
+    body = Part("Body")
+    body.sphere("Flag", S(r), outline=OUTLINE * r, segs=28, rings=14, uv=lambda co: (0.5 + co.x / (2 * r), 0.5 + co.z / (2 * r)))
+    body.build(node, at=(0, 0, r))
+    face = empty("Face", node, at=(0, 0, r))
+    gap = math.degrees(math.asin(EYE_GAP))
+    up = math.degrees(math.asin(EYE_UP))
+    for side, tag in ((1, "L"), (-1, "R")):
+        eye = Part("Eye" + tag)
+        eye.sphere("Outline", S((EYE_RX + 0.03) * r, 0.062 * r, (EYE_RZ + 0.03) * r), segs=20, rings=10)
+        eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), segs=20, rings=10)
+        eye.build(face).matrix_local = on_ball(r, side * gap, up, lift=-0.012 * r)
+    # A sailor's cap: a white disc and its band.
+    cap = Part("Cap")
+    cap.cyl("Pole", T(0, 0, 0.93 * r) @ S(0.62 * r, 0.62 * r, 0.16 * r), outline=0.02 * r, segs=20, bevel=0.02 * r, segments=1)
+    cap.cyl("ShipDark", T(0, 0, 0.84 * r) @ S(0.5 * r, 0.5 * r, 0.08 * r), segs=20)
+    cap.build(node, at=(0, 0, r))
+    return node
+
+
+def turret(root, k, x, z, size, barrels, aft=False, long=1.0):
+    """`Turret<k>`: a gun house at (x, 0, z), its barrels along +X (to the stern for an after one); the page lays it on its target."""
+    p = Part("Turret%d" % k)
+    p.box("ShipDark", T(0, 0, 0.3 * size) @ S(size, 0.86 * size, 0.6 * size), outline=0.018, bevel=0.12 * size, segments=1)
+    for i in range(barrels):
+        y = (i - (barrels - 1) / 2) * 0.26 * size
+        p.cyl("Funnel", T(0.5 * size + 0.5 * long * size, y, 0.36 * size) @ R(90, "Y") @ S(0.055 * size, 0.055 * size, long * size), segs=8)
+    return p.build(root, at=(x, 0, z), rot=(0, 0, 180 if aft else 0))
+
+
+def funnel(p, x, z, r, h, rake=8):
+    p.cyl("Funnel", T(x, 0, z + 0.5 * h) @ R(-rake, "Y") @ S(r, 0.8 * r, h), outline=0.016, segs=12, top=0.9)
+    p.cyl("ShipRed", T(x - math.tan(math.radians(rake)) * 0.36 * h, 0, z + 0.86 * h) @ R(-rake, "Y") @ S(1.03 * r, 0.83 * r, 0.14 * h), segs=12)
+
+
+def mast(p, x, z, h):
+    p.cyl("ShipDark", T(x, 0, z + 0.5 * h) @ S(0.018, 0.018, h), segs=6)
+    p.box("ShipDark", T(x, 0, z + 0.78 * h) @ S(0.02, 0.26 * h, 0.02))
+
+
+def warship(name, length, beam, height, draft, ball, guns, funnels, tower):
+    """
+    A ship of the line of battle. `guns`: each (x as a share of the length from its middle, size, barrels, aft,
+    raised); `funnels`: each (x share, radius, height); `tower`: the bridge's (x share, long, wide, high).
+    """
+    def make(rng):
+        root = empty(name)
+        rise = hull(root, length, beam, height, draft)
+        p = Part("Works")
+        tx, tl, tw, th = tower
+        p.box("ShipGrey", T(tx * length, 0, height + 0.5 * th) @ S(tl, tw, th), outline=0.02, bevel=0.03, segments=1)
+        p.box("ShipGrey", T(tx * length - 0.9 * tl, 0, height + 0.25 * th) @ S(1.1 * tl, 0.8 * tw, 0.5 * th), outline=0.02, bevel=0.025, segments=1)
+        for fx, fr, fh in funnels:
+            funnel(p, fx * length, height + 0.3 * th, fr, fh)
+        mast(p, (tx - 0.02) * length - 0.2, height + 0.5 * th, 2.6 * ball)
+        p.build(root, sharp=42)
+        for k, (gx, size, barrels, aft, raised) in enumerate(guns):
+            turret(root, k + 1, gx * length, rise(gx + 0.5) + (0.5 * size if raised else 0.0), size, barrels, aft, long=1.15)
+        crew(root, ball, (tx * length, 0, height + th))
+        return {"kind": "ship", "length": length, "radius": ball, "centre": height + th + ball, "top": height + th + 2 * ball, "flag": [0, 1], "turrets": len(guns)}
+    return make
+
+
+def carrier(rng):
+    """An aircraft carrier: a flat deck from end to end, its island to starboard (-Y) with the ball on it."""
+    length, beam, height = 3.5, 0.62, 0.3
+    root = empty("Carrier")
+    hull(root, length, beam, height, 0.12, bow=0.26, stern=0.1, sheer=0.0)
+    p = Part("Works")
+    p.box("FlightDeck", T(0, 0, height + 0.05) @ S(length * 1.0, beam * 1.28, 0.05), outline=0.02, bevel=0.02, segments=1)
+    p.box("DeckLine", T(0, 0.04, height + 0.078) @ S(length * 0.84, 0.03, 0.006))
+    for k in range(7):
+        p.box("DeckLine", T((k - 3) * 0.42, -0.12, height + 0.078) @ S(0.16, 0.022, 0.006))
+    p.box("ShipGrey", T(0.35, -0.34, height + 0.24) @ S(0.62, 0.2, 0.34), outline=0.02, bevel=0.03, segments=1)
+    funnel(p, 0.12, height + 0.3, 0.09, 0.3, rake=4)
+    mast(p, 0.5, height + 0.4, 0.5)
+    # Two aircraft ranged on the deck.
+    for x, y in ((-1.1, 0.16), (-0.78, -0.02)):
+        p.box("Hull", T(x, y, height + 0.11) @ S(0.3, 0.05, 0.04), bevel=0.01, segments=1)
+        p.box("Hull", T(x + 0.04, y, height + 0.11) @ S(0.08, 0.34, 0.016))
+    p.build(root, sharp=42)
+    crew(root, 0.26, (0.46, -0.34, height + 0.41))
+    return {"kind": "ship", "length": length, "radius": 0.26, "centre": height + 0.67, "top": height + 0.93, "flag": [0, 1], "turrets": 0}
+
+
+def submarine(rng):
+    """A submarine on the surface: a long low back awash, its conning tower and the ball in it."""
+    length = 1.5
+    root = empty("Submarine")
+    p = Part("Hull")
+    p.ico("ShipDark", T(0, 0, -0.03) @ S(0.5 * length, 0.13, 0.1), outline=0.018, subdivisions=2)
+    p.box("ShipDark", T(0.05, 0, 0.1) @ S(0.34, 0.12, 0.12), outline=0.016, bevel=0.03, segments=1)
+    p.cyl("Funnel", T(0.12, 0, 0.26) @ S(0.012, 0.012, 0.2), segs=6)
+    p.box("Funnel", T(0.42, 0, 0.085) @ S(0.16, 0.03, 0.03))
+    p.build(root, sharp=46)
+    crew(root, 0.13, (0.0, 0, 0.14))
+    return {"kind": "ship", "length": length, "radius": 0.13, "centre": 0.27, "top": 0.4, "flag": [0, 1], "turrets": 0}
+
+
+def transport(rng):
+    """A merchant ship: a bluff hull, two holds with their derricks, the bridge and its funnel aft of the middle."""
+    length, beam, height = 2.1, 0.5, 0.26
+    root = empty("Transport")
+    hull(root, length, beam, height, 0.12, bow=0.24, stern=0.12, side="ShipDark", sheer=0.18)
+    p = Part("Works")
+    p.box("Wall", T(-0.42, 0, height + 0.15) @ S(0.44, 0.4, 0.3), outline=0.02, bevel=0.03, segments=1)
+    funnel(p, -0.5, height + 0.3, 0.075, 0.26, rake=6)
+    for x in (0.15, 0.6):
+        p.box("Cargo", T(x, 0, height + 0.05) @ S(0.34, 0.34, 0.1), bevel=0.015, segments=1)
+    for x in (0.38, -0.08):
+        p.cyl("Wood", T(x, 0, height + 0.22) @ S(0.016, 0.016, 0.44), segs=6)
+        p.cyl("Wood", T(x + 0.1, 0, height + 0.3) @ R(60, "Y") @ S(0.012, 0.012, 0.3), segs=6)
+    p.build(root, sharp=42)
+    crew(root, 0.2, (-0.42, 0, height + 0.3))
+    return {"kind": "ship", "length": length, "radius": 0.2, "centre": height + 0.5, "top": height + 0.7, "flag": [0, 1], "turrets": 0}
+
+
+ASSETS.update({
+    "destroyer": warship("Destroyer", 1.7, 0.3, 0.15, 0.07, 0.17, [(0.3, 0.15, 1, False, False), (-0.36, 0.15, 1, True, False)], [(-0.08, 0.05, 0.2)], (0.1, 0.2, 0.2, 0.12)),
+    "cruiser-light": warship("CruiserLight", 2.3, 0.4, 0.18, 0.08, 0.21, [(0.31, 0.2, 2, False, False), (0.2, 0.2, 2, False, True), (-0.36, 0.2, 2, True, False)], [(-0.04, 0.06, 0.24), (-0.16, 0.06, 0.24)], (0.08, 0.26, 0.26, 0.16)),
+    "cruiser-heavy": warship("CruiserHeavy", 2.7, 0.48, 0.2, 0.09, 0.24, [(0.32, 0.25, 2, False, False), (0.21, 0.25, 2, False, True), (-0.28, 0.25, 2, True, True), (-0.38, 0.25, 2, True, False)], [(-0.03, 0.075, 0.28), (-0.14, 0.075, 0.28)], (0.08, 0.3, 0.3, 0.2)),
+    "battleship": warship("Battleship", 3.3, 0.66, 0.24, 0.11, 0.32, [(0.33, 0.36, 3, False, False), (0.2, 0.36, 3, False, True), (-0.35, 0.36, 3, True, False)], [(-0.04, 0.1, 0.34), (-0.15, 0.1, 0.34)], (0.07, 0.4, 0.42, 0.28)),
+    "carrier": carrier,
+    "submarine": submarine,
+    "transport": transport,
 })
 
 

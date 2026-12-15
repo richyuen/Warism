@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { Sim } from '../../src/sim/sim';
 import { SIZE_1938, TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
+import { gameSeaBattleOf, gameSeaBattles } from '../../src/sim/systems/gameSeaBattle';
+import { seaAddressOf, seaPlanOf } from '../../src/app/diorama/seaHandover';
 import { stateHash } from '../../src/sim/core/state';
 import { addressOf } from '../../src/app/diorama/handover';
 import { fieldForces } from '../../src/app/diorama/forces';
@@ -52,5 +54,21 @@ for (const { formation } of all.slice(0, top)) {
   console.log(`  ${side(0)}\n  ${side(1)}`);
   console.log(`  a ball for ${fielded.scale} elements: ${fielded.balls[0].length} against ${fielded.balls[1].length}${plan.skipped.length > 0 ? `; left out: ${plan.skipped.join(', ')}` : ''}`);
   console.log(`  /diorama.html${addressOf(g)}`);
+}
+// The sea's battles (ADR-1292, ADR-1293): each with the address that opens the diorama's sea on it.
+const seas = gameSeaBattles(world);
+if (!json) console.log(`\n${seas.length} sea battles`);
+for (const { fleet } of seas.slice(0, top)) {
+  const g = gameSeaBattleOf(world, fleet, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 });
+  if (!g) continue;
+  if (json) {
+    console.log(JSON.stringify(g));
+    continue;
+  }
+  const plan = seaPlanOf(g);
+  const side = (s: 0 | 1): string => `${g.sides[s].nations.join('+')} ${g.sides[s].fleets.length} fleets, ${g.sides[s].fleets.reduce((n, f) => n + f.ships.length, 0)} ships`;
+  console.log(`\n${g.date} ${g.hour}h at ${g.x},${g.y} (${g.lat}°)${g.place ? `, off ${g.place}` : ''}: the range ${g.range} km`);
+  console.log(`  ${side(0)}\n  ${side(1)}${plan.skipped.length > 0 ? `\n  left out: ${plan.skipped.join(', ')}` : ''}`);
+  console.log(`  /diorama.html${seaAddressOf(g)}`);
 }
 if (stateHash(world.parts()) !== before) throw new Error('the world changed');
