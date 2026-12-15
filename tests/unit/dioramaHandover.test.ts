@@ -13,10 +13,10 @@ import { encodeRuns } from '../../src/shared/mapImport';
 import { landOf } from '../../src/app/diorama/maps';
 import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
 import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
-import { summaryOf, type GameBattle } from '../../src/shared/gameBattle';
+import { leftBySide, summaryOf, type GameBattle } from '../../src/shared/gameBattle';
 import { TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { Domain } from '../../src/sim/world';
-import { ARRIVE_CAP, gameBattleOf, gameBattles } from '../../src/sim/systems/gameBattle';
+import { ARRIVE_CAP, gameBattleOf, gameBattles, LEFT_CAP, leftToGame } from '../../src/sim/systems/gameBattle';
 import { at1938 } from '../helpers/checkpoint';
 
 const tagOf = (n: number): string => TAGS_1938[n - 1] ?? `N${n}`;
@@ -173,6 +173,33 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     expect(nationName('N212')).toBe('Free State');
     nameNation(g.sides[0].tag, `nation.${g.sides[0].tag}`);
     expect(nationName(g.sides[0].tag)).not.toContain('nation.');
+  });
+
+  it('the battle left to the game is played on a copy: the world is as it was, and each formation has at most what it had (ADR-1288)', { timeout: 300_000 }, () => {
+    const before = sim.hash();
+    const asked = list[0]!.formation;
+    const g = gameBattleOf(world, asked, names)!;
+    const copy = at1938(99, 4320);
+    expect(copy.hash()).toBe(before);
+    const left = leftToGame(copy.world, () => copy.step(1), asked)!;
+    expect(sim.hash()).toBe(before);
+    expect(left.hours).toBeGreaterThan(0);
+    expect(left.hours).toBeLessThanOrEqual(LEFT_CAP);
+    expect(left.over).toBe(gameBattleOf(copy.world, asked, names) === null);
+    const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
+    const here = g.sides.flatMap((s) => s.formations.filter((f) => f.arrives === undefined));
+    expect(Object.keys(left.left).map(Number).sort((a, b) => a - b)).toEqual(here.map((f) => f.id).sort((a, b) => a - b));
+    const by = leftBySide(g, left);
+    for (const s of [0, 1] as const) {
+      expect(by.sides[s]!.before).toBe(sum(g.sides[s].formations.filter((f) => f.arrives === undefined).flatMap((f) => f.elements)));
+      expect(by.sides[s]!.left).toBeLessThanOrEqual(by.sides[s]!.before);
+    }
+    // Someone lost something: it was a battle.
+    expect(by.sides[0]!.left + by.sides[1]!.left).toBeLessThan(by.sides[0]!.before + by.sides[1]!.before);
+    // The same again from the same world: the same.
+    const again = at1938(99, 4320);
+    expect(leftToGame(again.world, () => again.step(1), asked)).toEqual(left);
+    expect(leftToGame(world, () => {}, -1)).toBeNull();
   });
 
   it('what a fought battle cost is told by side and formation: what is left of what there was (ADR-1287)', () => {

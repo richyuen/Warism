@@ -639,3 +639,14 @@ out of the map's picture, and the diorama's camera comes down from high over the
 ADR-1287: a flag drawn in the game, and an identity's, fly in the diorama; back in the game a card tells what
 each side and each formation lost. Left of the list, each to its own change: the game's own outcome beside the
 hand's, sound, the field from the map's cell, sea and landing battles.
+
+## 2026-12-14 · The same battle left to the game, beside the one fought by hand
+
+ADR-1288: while the player fights, the worker plays the battle on in a copy of the world until the formation is
+out of it (30 days at the most), and the diorama's end card and the game's summary say what that would have cost
+each side. About 4 s of the worker for a week's battle. The world's hash is the same after it (unit test and
+browser spec).
+
+The browser spec read the game's hour from the map's last snapshot, which under a loaded suite was hours behind the
+world (red once in the gate, 505 for 510): it now takes the hour of the battle handed over, the world's own, and
+holds the map to it after the result. Gate green.

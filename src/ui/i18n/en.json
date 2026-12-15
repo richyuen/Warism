@@ -1028,6 +1028,8 @@
   "diorama.summary.left": "{left} of {before} left",
   "diorama.summary.destroyed": "destroyed",
   "diorama.summary.retreats": "retreating",
+  "diorama.summary.game": "Left to the game: {lost} of {before} lost, over {days} days",
+  "diorama.summary.gameOn": "Left to the game: {lost} of {before} lost in {days} days, still fighting",
   "title.battle": "Battle",
   "title.battle.about": "One battle, fought by hand: pick the sides, the ground and the forces.",
   "title.battle.west": "You",

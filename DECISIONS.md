@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1288 · 2026-12-14 · accepted · The same battle left to the game is reckoned beside the one fought by hand
+
+- **Context.** The standing rule is that fighting by hand beats leaving a battle to the game, and nothing showed
+  it: the end card told what the hand's battle cost and nothing of what the game's would have.
+- **Decision.**
+  - As the overlay opens, the page asks the worker for the same battle left to the game (`gameBattleLeft`). The
+    worker makes a second sim from what its own was made from, loads the world's save into it, and plays that
+    copy on, an hour at a time, until the formation asked of is in no battle (gone, beaten off, or its enemies
+    are) or 720 hours have passed (`leftToGame`, `LEFT_CAP`, in `src/sim/systems/gameBattle.ts`). It answers with
+    the hours played, whether the battle ended, and what each formation that was in the battle has left: the sum
+    of its elements' strengths, the summary's own measure. The world itself is not touched.
+  - The copy is the world as it is: the player's formations keep the orders they have and are given no more, and
+    everything else in the world goes on around the battle. It is one telling of what would have been, not a bound.
+  - The diorama's end card says it in a line ("Left to the game: Japan would lose … of …, China … of …, over … days"); the game's summary card says it under each side. Reckoned after the result was
+    accepted, it is added to the summary then. Not reckoned in time, or the worker refusing, nothing is said.
+- **What it costs.** On seed 5381's day 21 (formation 386): the save 0.16 s, the second sim 1.3 s, the load
+  1.2 s, 167 hours played 1.6 s; a battle that lasts the 720 hours about 7 s more. The worker answers nothing else
+  meanwhile; the game is held paused under the overlay throughout, and a player who leaves the battle at once
+  waits that long for the game to run again.
+- **Read.** `dioramaHandover.test.ts`: on a copy the world's hash is as it was, every formation of the battle is
+  told, none has more than it had, someone lost, and the same world gives the same answer. `dioramaLink1938.spec.ts`:
+  after the reckoning the battle read again is the battle handed over and the world's hash holds until the result
+  is accepted; the end card and the summary both say "Left to the game". The spec's reading of the panel's
+  strength now waits for the reckoning: read at once, it was the panel's figure of some ticks before the pause,
+  the worker being busy (the first run's red: 12,219 against 10,689).
+
 ## ADR-1287 · 2026-12-14 · accepted · A flag drawn in the game goes to the diorama, and what a battle fought by hand cost is told in the game
 
 - **Context.** ADR-1285 left a flag drawn in the game's editor behind: the diorama flew the scenario's flag of that

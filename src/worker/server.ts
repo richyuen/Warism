@@ -29,8 +29,8 @@ import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
-import { gameBattleOf } from '../sim/systems/gameBattle';
-import { turned, withoutLate, type GameSide } from '../shared/gameBattle';
+import { gameBattleOf, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
+import { turned, withoutLate, type BattleLeft, type GameSide } from '../shared/gameBattle';
 import { foundedFlag } from '../shared/flagPixels';
 import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
@@ -561,6 +561,18 @@ export class SimServer {
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
         break;
       }
+      case 'gameBattleLeft': {
+        // The same battle left to the game (ADR-1288): played on a copy of the world, which this one never sees.
+        const sim = this.requireSim();
+        let left: BattleLeft | null = null;
+        if (this.simInit && Number.isInteger(msg.formation) && gameBattleOf(sim.world, msg.formation, NO_NAMES)) {
+          const copy = new Sim(this.simInit);
+          copy.load(sim.save());
+          left = leftToGame(copy.world, () => copy.step(1), msg.formation);
+        }
+        this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(left)), false);
+        break;
+      }
       case 'warPlace': {
         const { world } = this.requireSim();
         const place = Number.isInteger(msg.war) && Number.isInteger(msg.nation) ? warPlace(world, msg.war, msg.nation) : null;
@@ -676,8 +688,12 @@ export class SimServer {
   }
 
   /** A fresh sim always starts paused; the host unpauses explicitly. */
+  /** What the sim was made from: a copy of its world is made from the same (ADR-1288). */
+  private simInit: SimInit | null = null;
+
   private startSim(init: SimInit, reqId: number): void {
     this.sim = new Sim(init);
+    this.simInit = init;
     this.worldNo++;
     this.newsFrom = -1;
     this.undoHeld = null;

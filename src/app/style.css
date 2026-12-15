@@ -560,6 +560,11 @@ textarea,
   font-weight: 600;
   margin-bottom: 0.2rem;
 }
+.battle-summary-game {
+  margin-bottom: 0.25rem;
+  color: #c9c4b4;
+  font-style: italic;
+}
 .battle-summary-row {
   display: grid;
   grid-template-columns: 1fr auto 5rem;

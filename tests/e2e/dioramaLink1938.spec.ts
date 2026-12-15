@@ -59,7 +59,16 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   const battle = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
   expect(battle.sides[0].formations.map((f) => f.id)).toContain(ID);
   expect(battle.sides[0].formations.concat(battle.sides[1].formations).every((f) => f.arrives === undefined)).toBe(true);
-  const tick = await page.evaluate(() => window.__warsim!.view!.lastTick);
+  // The hour the battle was read at, the world's own: the map's last snapshot may be an hour or more behind it.
+  const tick = battle.tick;
+  // The same battle left to the game is reckoned meanwhile on a copy of the world (ADR-1288; the worker is busy some
+  // seconds). The world itself is as it was: the battle read again is the battle handed over, and its hash holds
+  // until the result is accepted.
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.diorama.value?.game !== undefined), { timeout: 60_000 }).toBe(true);
+  expect(await page.evaluate((id) => window.__warsim!.sim.gameBattle(id), ID)).toEqual(battle);
+  const hash = await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash);
+  await page.evaluate(() => window.__warsim!.hud.refreshFormation());
+  await page.waitForTimeout(500);
   const before = await page.evaluate((id) => window.__warsim!.hud.formationInfo.value!.id === id && window.__warsim!.hud.formationInfo.value!.strength, ID);
 
   // The diorama, in its frame: the game's battle, with nothing that would change it or fight it again.
@@ -84,6 +93,7 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await expect(frame.getByTestId('diorama-back')).toBeVisible({ timeout: 60_000 });
   await expect(overlay).toHaveAttribute('data-done', '');
   expect(await page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1)).toBe(before);
+  expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash)).toBe(hash);
   // It is called by its place in the game, and each side by the game's name of its nation (ADR-1285).
   const handed = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
   expect(handed.place).toBeTruthy();
@@ -109,6 +119,8 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await frame.getByTestId('diorama-retry-yes').click();
   const result = await fight();
   expect(result?.final).toBe(true);
+  // The end card says what the same battle left to the game would have cost (ADR-1288).
+  await expect(frame.locator('#hud .end .lines')).toContainText('Left to the game', { timeout: 60_000 });
   // Accepted: back in the game with it, and the world's own figures are the diorama's.
   await frame.getByTestId('diorama-back').click();
   await expect(overlay).toHaveCount(0);
@@ -117,6 +129,8 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(`Battle of ${handed.place}`);
   await expect(page.getByTestId('battle-summary-side-0').locator('.battle-summary-row')).toHaveCount(handed.sides[0].formations.length);
+  // And the same battle left to the game, reckoned meanwhile on a copy of the world (ADR-1288).
+  await expect(page.getByTestId('battle-summary-game-0')).toContainText('Left to the game', { timeout: 60_000 });
   await page.screenshot({ path: test.info().outputPath('summary.png') });
   await page.getByTestId('battle-summary-close').click();
   await expect(summary).toHaveCount(0);
@@ -128,6 +142,8 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   if (left > 0) await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1), { timeout: 30_000 }).toBe((before as number) - mine.lost);
   expect(result!.formations.some((f) => f.lost > 0)).toBe(true);
   // No hour of the game's passed; the game is the player's again.
+  await expect.poll(() => page.evaluate(() => window.__warsim!.view!.lastTick), { timeout: 15_000 }).toBe(tick);
+  await page.waitForTimeout(1000);
   expect(await page.evaluate(() => window.__warsim!.view!.lastTick)).toBe(tick);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);

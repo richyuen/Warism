@@ -24,6 +24,11 @@ export function BattleSummaryCard({ summary, onGo, onClose }: { summary: BattleS
             <div class="battle-summary-name">
               {displayName(s.name)}: {t('diorama.summary.lostOf', { lost: num(s.before - s.left), before: num(s.before) })}
             </div>
+            {summary.game?.sides[i] ? (
+              <div class="battle-summary-game" data-testid={`battle-summary-game-${i}`}>
+                {t(summary.game.over ? 'diorama.summary.game' : 'diorama.summary.gameOn', { lost: num(summary.game.sides[i].before - summary.game.sides[i].left), before: num(summary.game.sides[i].before), days: Math.max(1, Math.round(summary.game.hours / 24)) })}
+              </div>
+            ) : null}
             {s.formations.map((f) => (
               <button class="battle-summary-row" key={f.id} disabled={i !== 0 || f.left === 0} onClick={() => onGo(f.id)}>
                 <span>{t(`template.${f.template}` as MessageKey)}</span>

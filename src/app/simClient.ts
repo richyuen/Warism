@@ -5,7 +5,7 @@
  * only after main has had a frame to consume the previous one, and the snapshot's buffers
  * are transferred back for reuse.
  */
-import type { GameBattle } from '../shared/gameBattle';
+import type { BattleLeft, GameBattle } from '../shared/gameBattle';
 import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
 import type { Command } from '../shared/commands';
 import type { HistoryRow } from '../shared/history';
@@ -509,6 +509,13 @@ export class SimClient {
     const r = await this.status({ type: 'warBattle', war });
     if (!r.bytes) throw new Error('warBattle reply without bytes');
     return JSON.parse(new TextDecoder().decode(r.bytes)) as WarBattle | null;
+  }
+
+  /** That battle left to the game, played on a copy of the world (ADR-1288; some seconds), or null: it is in none. */
+  async gameBattleLeft(formation: number): Promise<BattleLeft | null> {
+    const r = await this.status({ type: 'gameBattleLeft', formation });
+    if (!r.bytes) throw new Error('gameBattleLeft reply without bytes');
+    return JSON.parse(new TextDecoder().decode(r.bytes)) as BattleLeft | null;
   }
 
   /** The land battle formation `formation` is in, as the battle diorama is given it (ADR-1280), or null: it is in none. */

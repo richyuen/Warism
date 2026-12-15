@@ -283,12 +283,24 @@ const rig = new CameraRig();
 // A battle of the game's is come to from the game's map: the view opens high over the field and the battle waits
 // until the game's page shows this one (ADR-1286).
 let awaited = ofGame;
+/** The same battle left to the game, once the game's page has reckoned it: said on the end card (ADR-1288). */
+let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number }[] } | null = null;
 if (ofGame) {
   rig.fromAbove();
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
-    if (d?.source !== 'warism-game' || d.kind !== 'show' || !awaited) return;
+    if (d?.source !== 'warism-game') return;
+    if (d.kind === 'left') {
+      // The same battle left to the game (ADR-1288): only its shape is taken.
+      const g = (e.data as { game?: { hours?: unknown; over?: unknown; sides?: unknown } }).game;
+      const sides = Array.isArray(g?.sides) ? (g.sides as { before?: unknown; left?: unknown }[]) : [];
+      if (typeof g?.hours === 'number' && sides.length === 2 && sides.every((s) => typeof s.before === 'number' && typeof s.left === 'number')) {
+        leftToGame = { hours: g.hours, over: g.over === true, sides: sides.map((s) => ({ before: s.before as number, left: s.left as number })) };
+      }
+      return;
+    }
+    if (d.kind !== 'show' || !awaited) return;
     awaited = false;
     rig.descend();
   });
@@ -1288,6 +1300,11 @@ function hudState(): HudState {
     // Of forces the game gave: what each of the player's formations lost (the enemy's are in the result all the same).
     for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(templateName(battle.forces![0].find((x) => x.id === f.id)!.template), f.lost, f.men));
     for (const w of resultOf(battle)!.wings) if (w.side === 0 && lines.length < 10) lines.push(TEXT.wingResult(gameText(`template.${battle.air[0].find((x) => x.id === w.id)!.template}`), w.lost, w.aircraft + w.lost, w.brokeOff));;
+    if (leftToGame) {
+      const days = Math.max(1, Math.round(leftToGame.hours / 24));
+      const lost = (i: 0 | 1): number => Math.round(leftToGame!.sides[i]!.before - leftToGame!.sides[i]!.left);
+      lines.push(TEXT.leftToGame(nationName(tags[0]), lost(0), Math.round(leftToGame.sides[0]!.before), nationName(tags[1]), lost(1), Math.round(leftToGame.sides[1]!.before), days, leftToGame.over));
+    }
     over = {
       headline: auto && !game.commanded ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,
       won: (auto && !game.commanded) || winner === 0,

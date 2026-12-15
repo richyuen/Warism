@@ -105,10 +105,33 @@ export function resultCommand(
   };
 }
 
+/**
+ * The battle left to the game (ADR-1288): what each of its formations has left (the sum of its elements'
+ * strengths; 0: gone) once the formation asked of is in no battle, or after `hours` at the most (`over`: false).
+ */
+export interface BattleLeft {
+  hours: number;
+  over: boolean;
+  left: Record<string, number>;
+}
+
+/** `left` by side: what each side had in the battle and has left, by the game's own play of it. */
+export function leftBySide(g: GameBattle, left: BattleLeft): { hours: number; over: boolean; sides: { before: number; left: number }[] } {
+  const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
+  const sides = g.sides.map((s) => {
+    const fs = s.formations.filter((f) => f.arrives === undefined);
+    const before = fs.reduce((n, f) => n + sum(f.elements), 0);
+    return { before, left: Math.min(before, fs.reduce((n, f) => n + Math.min(sum(f.elements), Math.max(0, Number(left.left[f.id]) || 0)), 0)) };
+  });
+  return { hours: left.hours, over: left.over, sides };
+}
+
 /** What a fought battle cost, for the game to tell after it (ADR-1287): by side, and by formation of each. */
 export interface BattleSummary {
   place: string;
   winner: 0 | 1;
+  /** The same battle left to the game, where it was reckoned in time (ADR-1288). */
+  game?: { hours: number; over: boolean; sides: { before: number; left: number }[] };
   sides: { tag: string; name: string; before: number; left: number; formations: { id: number; template: string; before: number; left: number; retreats: boolean }[] }[];
 }
 

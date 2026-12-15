@@ -15,7 +15,7 @@
  *   place and would take it there within `ARRIVE_CAP` hours at its pace over the straight way.
  * Not here: a landing (the game keeps no mark of one once ashore), weather and night (the game has none).
  */
-import type { GameBattle, GameFormation, GameSide, GameWing } from '../../shared/gameBattle';
+import type { BattleLeft, GameBattle, GameFormation, GameSide, GameWing } from '../../shared/gameBattle';
 import { dateOfTick } from '../../shared/calendar';
 import { isLand, Terrain, TERRAIN_IDS } from '../../shared/terrain';
 import { unproject } from '../data/projection';
@@ -47,6 +47,36 @@ export interface BattleNames {
 }
 /** For who needs the battle's members and not their names. */
 export const NO_NAMES: BattleNames = { tagOf: String, templates: [], units: [] };
+
+/** A battle left to the game is played on for this many hours at the most (ADR-1288): 30 days. */
+export const LEFT_CAP = 720;
+
+/**
+ * The battle of formation `id` left to the game (ADR-1288): `world` is a copy of the battle's world, `step` plays
+ * it one hour. Played until `id` is in no battle (gone, beaten off, or its enemies are), or `LEFT_CAP` hours;
+ * then what each formation that was in the battle has left. Null: `id` is in no battle.
+ */
+export function leftToGame(world: World, step: () => void, id: number): BattleLeft | null {
+  const g = gameBattleOf(world, id, NO_NAMES);
+  if (!g) return null;
+  const ids = g.sides.flatMap((s) => s.formations.filter((f) => f.arrives === undefined).map((f) => f.id));
+  let hours = 0;
+  let over = false;
+  while (hours < LEFT_CAP && !over) {
+    step();
+    hours++;
+    over = gameBattleOf(world, id, NO_NAMES) === null;
+  }
+  const index = elementIndex(world);
+  const ec = world.elements.cols;
+  const left: Record<string, number> = {};
+  for (const f of ids) {
+    let n = 0;
+    if (world.formations.has(f)) for (const e of index.get(f) ?? []) n += ec.strength[e]!;
+    left[f] = n;
+  }
+  return { hours, over, left };
+}
 
 /** The battle formation `id` is in, or null: it is in none (not on land, not in contact, at war with no one there). */
 export function gameBattleOf(world: World, id: number, names: BattleNames): GameBattle | null {

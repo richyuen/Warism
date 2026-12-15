@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { BattleSummary } from '../shared/gameBattle';
 import { t } from './i18n';
 
 /**
@@ -21,7 +22,7 @@ const SHOWN_BY = 6000;
  * `arrived`: the game's map has come down to the battle (ADR-1286). The frame loads unseen meanwhile; the overlay
  * is shown, and the frame told so, once the map is there and the frame is ready. `leaving`: it fades out again.
  */
-export function BattleOverlay({ address, done, arrived, leaving, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; onResult: (r: DioramaResult) => void; onClose: () => void }) {
+export function BattleOverlay({ address, done, arrived, leaving, game, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: BattleSummary['game']; onResult: (r: DioramaResult) => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const shown = arrived && ready;
@@ -32,6 +33,10 @@ export function BattleOverlay({ address, done, arrived, leaving, onResult, onClo
   useEffect(() => {
     if (shown) frame.current?.contentWindow?.postMessage({ source: 'warism-game', kind: 'show' }, location.origin);
   }, [shown]);
+  // The same battle left to the game, once reckoned and the frame can hear it (ADR-1288): for its end card.
+  useEffect(() => {
+    if (game && ready) frame.current?.contentWindow?.postMessage({ source: 'warism-game', kind: 'left', game }, location.origin);
+  }, [game, ready]);
   useEffect(() => {
     const heard = (e: MessageEvent): void => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;

@@ -4,7 +4,7 @@
  * and are applied to the sim worker on start. Keyboard: Space toggles pause, `,` / `.` change speed
  * (+/− already zoom the camera).
  */
-import { resultCommand, summaryOf, type BattleSummary, type GameBattle } from '../shared/gameBattle';
+import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle } from '../shared/gameBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
 import { computed, effect, signal } from '@preact/signals';
@@ -236,6 +236,18 @@ export class Hud {
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
     this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, arrived: false, leaving: false };
     // The map comes down to the battle while the diorama loads unseen; the overlay shows once it is there (ADR-1286).
+    // The same battle left to the game, reckoned while the player fights it (ADR-1288): for the end card and the summary.
+    void this.sim.gameBattleLeft(id).then(
+      (left) => {
+        if (!left) return;
+        const game = leftBySide(battle, left);
+        const d = this.diorama.value;
+        if (d && d.battle === battle) this.diorama.value = { ...d, game };
+        // Reckoned after the result was accepted: the summary has it all the same.
+        if (this.summaryOf === battle && this.dioramaSummary.value) this.dioramaSummary.value = { ...this.dioramaSummary.value, game };
+      },
+      () => {},
+    );
     void this.onDive(battle.x + 0.5, battle.y + 0.5).then(() => {
       const d = this.diorama.value;
       if (d && d.battle === battle) this.diorama.value = { ...d, arrived: true };
@@ -243,9 +255,11 @@ export class Hud {
     return true;
   }
   /** The battle being fought in the diorama, over the game's page; `result`: it is over, and who won (0: the player's side). */
-  readonly diorama = signal<{ formation: number; battle: GameBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean } | null>(null);
+  readonly diorama = signal<{ formation: number; battle: GameBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
   /** What the last battle fought by hand cost, told over the map once the player is back, until dismissed (ADR-1287). */
   readonly dioramaSummary = signal<BattleSummary | null>(null);
+  /** The battle that summary is of. */
+  private summaryOf: GameBattle | null = null;
   /** The map's camera down to a place, as close as it goes: done when it is there; main wires it to the map view. */
   onDive: (x: number, y: number) => Promise<void> = () => Promise.resolve();
   /** The map's camera back to where it was before the dive; main wires it to the map view. */
@@ -257,7 +271,8 @@ export class Hud {
     if (!d || d.result) return;
     this.diorama.value = { ...d, result: { winner: result.winner } };
     this.sim.command(resultCommand(d.battle, d.formation, result), true);
-    this.dioramaSummary.value = summaryOf(d.battle, result);
+    this.dioramaSummary.value = { ...summaryOf(d.battle, result), ...(d.game ? { game: d.game } : {}) };
+    this.summaryOf = d.battle;
     // The tick is the same one: the panel's figures are asked for again, after the command.
     this.refreshFormation();
   }
