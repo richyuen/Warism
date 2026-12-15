@@ -456,7 +456,8 @@ function newGame(seed: number, tags: [string, string]): void {
   // A town held: by the player, or against it; more come against it than hold it, and its holder has a reserve.
   const defender = kind === 'defend' ? 0 : kind === 'attack' ? 1 : null;
   // A coast's sea is at the back of the side that lands: in the east when the player holds the town.
-  const country = countryOf(map, seed, defender === 0);
+  // A battle of the game's is fought on its place's own ground: the same there every time (ADR-1290).
+  const country = countryOf(map, handed?.ground?.seed ?? seed, defender === 0, handed?.ground);
   const land = country.land;
   const start = startOf(seed);
   const weather = weatherParam ?? inClimate(weatherOf(seed, start), climateParam ?? country.climate);
@@ -1509,6 +1510,7 @@ async function start(): Promise<void> {
       const { battle } = game;
       return {
         sound: { on: sound.isOn, context: sound.state, made: { ...sound.made } },
+        ground: handed?.ground ?? null,
         seed: game.seed, dice: battle.seed, map: game.map, kind: game.kind, weather: game.weather, night: game.night, start: game.start, clock: TEXT.clock(game.start + onClock(game.stopped ?? battle.hour) * 1000),
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],

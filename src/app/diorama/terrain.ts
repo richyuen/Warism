@@ -24,6 +24,20 @@ export const SET_PIECES: readonly MapKind[] = ['coast'];
 const SET_SEED: Partial<Record<MapKind, number>> = { coast: 8 };
 /** Every kind, the fair ones first. */
 export const ALL_KINDS: readonly MapKind[] = [...MAP_KINDS, ...SET_PIECES];
+/** An edge of the field: the west is side 0's back, the east side 1's, the north and south the flanks. */
+export type Edge = 'west' | 'east' | 'north' | 'south';
+export const EDGES: readonly Edge[] = ['west', 'east', 'north', 'south'];
+/**
+ * What a place of the game's map makes of a kind's field (ADR-1290): the sea along an edge of it (a shore with no
+ * landing: nobody's barges), and woods and hills more than the kind's own, for the country about the place.
+ */
+export interface Ground {
+  shore?: Edge;
+  woods?: number;
+  hills?: number;
+}
+const groundKey = (g: Ground | undefined): string => (g && (g.shore || g.woods || g.hills) ? `:${g.shore ?? ''}:${g.woods ?? 0}:${g.hills ?? 0}` : '');
+
 /** A country's climate: its ground's colours, the snow that lies on it, its weather (`nature.ts`, ADR-1274). */
 export type Climate = 'temperate' | 'dry' | 'cold';
 
@@ -255,8 +269,10 @@ class Layout {
   readonly town: Point;
   readonly deploy: Point = { x: -FIELD_W / 2 + DEPLOY_IN, y: 0 };
 
-  constructor(readonly kind: MapKind, seed: number) {
-    const shape = SHAPES[kind];
+  constructor(readonly kind: MapKind, seed: number, more: Ground = {}) {
+    const own = SHAPES[kind];
+    // The country about the place: more hills, and more woods where the kind has woods of its own to draw.
+    const shape: Shape = more.woods || more.hills ? { ...own, hills: own.hills + (more.hills ?? 0), woods: own.forest ? own.woods : own.woods + (more.woods ?? 0) } : own;
     this.shape = shape;
     // A fair kind's place in its list is in its seed; a set piece's is its own figure, which the list's growing does not move.
     const index = kind in SET_SEED ? SET_SEED[kind]! : MAP_KINDS.indexOf(kind);
@@ -567,10 +583,20 @@ const made = new Map<string, Country>();
 /** Where the shore runs, from the middle, and how far inland the beach is sand. */
 const SHORE_X = -(FIELD_W / 2 - 3.5);
 const BEACH = 4.5;
-/** How far a place is inland of the shore (less than 0: in the sea); `turned`: the sea in the east. */
-export function inland(x: number, z: number, turned = false): number {
-  const sx = turned ? -x : x;
-  const sz = turned ? -z : z;
+const SHORE_Z = -(FIELD_D / 2 - 3.5);
+/**
+ * How far a place is inland of the shore (less than 0: in the sea). `edge`: where the sea is (`true`, as it was
+ * before there were four: the east).
+ */
+export function inland(x: number, z: number, edge: Edge | boolean = false): number {
+  const at = edge === true ? 'east' : edge === false ? 'west' : edge;
+  if (at === 'north' || at === 'south') {
+    const sx = at === 'south' ? -x : x;
+    const sz = at === 'south' ? -z : z;
+    return sz - (SHORE_Z + 0.9 * Math.sin(0.23 * sx) + 0.45 * Math.sin(0.61 * sx + 1.3));
+  }
+  const sx = at === 'east' ? -x : x;
+  const sz = at === 'east' ? -z : z;
   return sx - (SHORE_X + 0.9 * Math.sin(0.23 * sz) + 0.45 * Math.sin(0.61 * sz + 1.3));
 }
 
@@ -578,13 +604,16 @@ export function inland(x: number, z: number, turned = false): number {
  * The country of a kind and a seed: made once, and kept (`fresh`: made anew, and not kept). `turned`: a set piece
  * turned half about, its sea in the east; the fair kinds are the same turned, and take no notice.
  */
-export function makeCountry(kind: MapKind, seed: number, fresh = false, turned = false): Country {
-  const sea = SHAPES[kind].sea;
-  turned = turned && sea;
-  const key = `${kind}:${seed}${turned ? ':turned' : ''}`;
+export function makeCountry(kind: MapKind, seed: number, fresh = false, turned = false, place?: Ground): Country {
+  const landing = SHAPES[kind].sea;
+  turned = turned && landing;
+  // A set piece's sea is its own; another kind's is the place's.
+  const edge: Edge | null = landing ? (turned ? 'east' : 'west') : (place?.shore ?? null);
+  const sea = edge !== null;
+  const key = `${kind}:${seed}${turned ? ':turned' : ''}${landing ? '' : groundKey(place)}`;
   const had = made.get(key);
   if (had && !fresh) return had;
-  const lay = new Layout(kind, seed);
+  const lay = new Layout(kind, seed, landing ? {} : place);
   const ax = axisLines(FIELD_W / 2);
   const az = axisLines(FIELD_D / 2);
   const xs = ax.lines;
@@ -625,7 +654,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false, turned =
     // The sea is let in at one side: the land falls to a beach and under the water, and nothing is painted there.
     for (let n = 0; n < count; n++) {
       const i = n % cols;
-      const d = inland(xs[i]!, zs[(n - i) / cols]!, turned);
+      const d = inland(xs[i]!, zs[(n - i) / cols]!, edge!);
       if (d >= BEACH + 0.5) continue;
       const beach = d >= 0 ? 0.02 + 0.018 * d : Math.max(-0.75, 0.3 * d);
       const w = smoothstep(0.5, BEACH + 0.5, d);
@@ -642,7 +671,7 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false, turned =
       const gx = (ground[j * nx + Math.min(nx - 1, i + 1)]! - ground[j * nx + Math.max(0, i - 1)]!) / (2 * CELL);
       const gz = (ground[Math.min(nz - 1, j + 1) * nx + i]! - ground[Math.max(0, j - 1) * nx + i]!) / (2 * CELL);
       // A beach is open sand.
-      if (sea && inland(xs[ax.far]! + i * CELL, zs[az.far]! + j * CELL, turned) < BEACH) kinds[at] = Terrain.plains;
+      if (sea && inland(xs[ax.far]! + i * CELL, zs[az.far]! + j * CELL, edge!) < BEACH) kinds[at] = Terrain.plains;
       if (Math.hypot(gx, gz) > 0.8 && kinds[at] !== Terrain.urban && h >= 0) kinds[at] = Terrain.mountains;
       if (h > lay.shape.cliff) kinds[at] = Terrain.solid;
       if (h < -0.004) kinds[at] = Terrain.crossing;
@@ -657,6 +686,16 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false, turned =
       for (let i = Math.max(0, Math.floor((b.x - reach - x0) / CELL)); i <= Math.min(nx - 1, Math.ceil((b.x + reach - x0) / CELL)); i++) {
         // A wall and its like turned about: the church's ground is the mill's yard.
         if (within(x0 + i * CELL, z0 + j * CELL, b)) kinds[j * nx + i] = kinds[nx * nz - 1 - (j * nx + i)] = Terrain.solid;
+      }
+    }
+  }
+  if (sea && !landing) {
+    // A place's shore takes the houses that stood where it is: their ground is open sand, or the sea.
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const at = j * nx + i;
+        if (kinds[at] !== Terrain.solid || ground[at]! > lay.shape.cliff || inland(x0 + i * CELL, z0 + j * CELL, edge!) > BEACH) continue;
+        kinds[at] = ground[at]! < -WADE ? Terrain.water : ground[at]! < -0.004 ? Terrain.crossing : Terrain.plains;
       }
     }
   }
@@ -748,11 +787,12 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false, turned =
 
   if (sea) {
     // Nothing stands on the beach or in the water but the barges the landing came in.
-    const dry = (x: number, z: number): boolean => inland(x, z, turned) > BEACH - 1;
+    const dry = (x: number, z: number): boolean => inland(x, z, edge!) > (landing ? BEACH - 1 : BEACH + 1.5);
     for (const list of [trees, solids]) list.splice(0, list.length, ...list.filter((t) => dry(t.x, t.y)) as never[]);
     props.splice(0, props.length, ...props.filter((p) => dry(p.x, p.z)));
     const way = turned ? -1 : 1;
-    for (let k = 0; k < 5; k++) {
+    // A shore nobody landed on has no barges.
+    for (let k = 0; landing && k < 5; k++) {
       const z = (k - 2) * 3.4 + 0.8 * Math.sin(k * 2.1 + lay.base);
       const x = SHORE_X + 0.9 * Math.sin(0.23 * z) + 0.45 * Math.sin(0.61 * z + 1.3) - 0.25;
       props.push({ model: 'barge', x: way * x, y: 0, z: way * z, turn: (turned ? Math.PI : 0) + 0.12 * Math.sin(k * 1.7), scale: 1 });

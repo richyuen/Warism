@@ -214,7 +214,39 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
     sides[s].tag = by[0]![0];
     sides[s].nations = by.map(([tag]) => tag);
   }
+  // The country about the place, and the way the fight runs on the map: side 0's men to side 1's, the short way round.
+  const around: string[] = [];
+  const cx = cell % w;
+  const cy = Math.floor(cell / w);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const y = cy + dy;
+      around.push(y < 0 || y >= h ? 'water' : (TERRAIN_IDS[world.cells.terrain[y * w + ((cx + dx + w) % w)]!] ?? 'plains'));
+    }
+  }
+  const middle = (list: readonly number[]): [number, number] => {
+    let m = 0;
+    let mx = 0;
+    let my = 0;
+    for (const f of list) {
+      let dx = c.x[f]! - px;
+      if (dx > w / 2) dx -= w;
+      else if (dx < -w / 2) dx += w;
+      m += c.strength[f]!;
+      mx += c.strength[f]! * dx;
+      my += c.strength[f]! * (c.y[f]! - py);
+    }
+    return m > 0 ? [mx / m, my / m] : [0, 0];
+  };
+  const m0 = middle(members[0]);
+  const m1 = middle(members[1]);
+  const fx = m1[0] - m0[0];
+  const fy = m1[1] - m0[1];
+  const most = Math.max(Math.abs(fx), Math.abs(fy));
+  // To a thousandth: the same on every machine, and short in the address.
+  const facing: [number, number] = most > 0 ? [Math.round((fx / most) * 1000) / 1000, Math.round((fy / most) * 1000) / 1000] : [0, 0];
   return {
+    ground: cell + 1, around, facing,
     v: 1, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
     x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, units: unitIndex, seed: (world.tick * 7919 + cell) % 1_000_000,
   };

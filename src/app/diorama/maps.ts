@@ -2,7 +2,7 @@
  * The diorama's maps (ADR-1268): a kind of country and a seed make one (`terrain.ts`). Pure: no page, no model.
  */
 import type { Land } from './land';
-import { ALL_KINDS, makeCountry, MAP_KINDS, SET_PIECES, type Country, type MapKind } from './terrain';
+import { ALL_KINDS, makeCountry, MAP_KINDS, SET_PIECES, type Country, type Ground, type MapKind } from './terrain';
 
 /** The fair kinds: the same for both sides; a seed picks among them, and a fair fight is measured on them. */
 export const MAP_NAMES: readonly string[] = MAP_KINDS;
@@ -18,9 +18,9 @@ export const landingOf = (name: string, defender: 0 | 1 | null | undefined): 0 |
   (SET_PIECES as readonly string[]).includes(name) && (defender === 0 || defender === 1) ? (defender === 0 ? 1 : 0) : null;
 
 /** The country of a kind (and a seed: with none, the kind's first); `turned`: a set piece's sea in the east. */
-export function countryOf(name: string, seed = 1, turned = false): Country {
+export function countryOf(name: string, seed = 1, turned = false, ground?: Ground): Country {
   if (!isMap(name)) throw new Error(`no map ${name}`);
-  return makeCountry(name, seed, false, turned);
+  return makeCountry(name, seed, false, turned, ground);
 }
 
 /** The land of a kind of country. */

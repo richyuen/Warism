@@ -109,6 +109,9 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
       return { dice: s.dice, seed: s.seed, map: s.map, title: s.title, balls: s.balls.length };
     });
   const first = await brief();
+  // Fought on its place's own ground (ADR-1290): the cell's, not the hour's.
+  expect(await inner.evaluate(() => (window as unknown as { __diorama: { state(): { ground: { seed: number } | null } } }).__diorama.state().ground?.seed)).toBe(handed.ground);
+  expect(handed.around).toHaveLength(9);
   expect(first.title).toBe(`Battle of ${handed.place}`);
   // Fought again by a press: from its start, on the same ground with the same forces, its dice its own. No key does it.
   await inner.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })));

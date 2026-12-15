@@ -69,6 +69,14 @@ export interface GameBattle {
   place?: string;
   /** The terrain there: an id of `data/terrain.json`. */
   terrain: string;
+  /**
+   * The place itself (ADR-1290): a number of its cell (the same place is fought on the same ground), the terrain
+   * of the nine cells about it (row by row from the north-west, the cell itself the fifth; off the map: water),
+   * and the way from side 0's men to side 1's on the map (east, south; each −1 to 1, both 0 where they stand as one).
+   */
+  ground?: number;
+  around?: string[];
+  facing?: [number, number];
   /** What is built there: a city (urban ground, or a city of size 3 or more within contact of it), else a village. */
   town: 'village' | 'city';
   /** Cold in the far north and south, else the terrain's own. */

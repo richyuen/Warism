@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1290 · 2026-12-14 · accepted · A battle of the game's is fought on its place's own ground
+
+- **Context.** A battle handed over was fought on a field of its terrain's kind drawn by the battle's seed, which
+  is the hour's: the same place was another field an hour later, and Gibraltar had no sea. The user's list: "the
+  field from the map's cell".
+- **What the game has.** A cell's terrain, and its neighbours'. It has no rivers (SPEC §5, "Not modelled"; none in
+  its data), so none is made from the map: a river is still the diorama's own, on its valley kind.
+- **Decision.**
+  - The battle carries its place (`GameBattle.ground`, `around`, `facing`): a number of its cell, the terrain of
+    the nine cells about it, and the way from side 0's men to side 1's on the map.
+  - The field's seed is the cell's: the same place is the same field at every hour and every retry. The battle's
+    dice, day and weather stay the battle's.
+  - The sea: the map is turned until side 0's men are west of side 1's, as the field has them; each of the eight
+    cells about the place lies to an edge of the field, and an edge with two or more of its cells sea (open water
+    or a strait) is a shore. One shore at most: the edge with the most sea, a flank before a side's back where two
+    have as much. `makeCountry` takes it for any kind: the land falls to a beach and under the water along that
+    edge, what stood there is gone, and nobody's barges lie on it. It is not a landing: `coast`, the set piece,
+    is still the landing's alone.
+  - The country about it: each forest cell about the place is a wood more on the field (6 at the most, where the
+    kind draws woods), each two hill or mountain cells a hill more (3 at the most).
+- **Not done.** Rivers (the game has none). The map's heights (the game's page has them, the sim does not). Two
+  shores (a spit, an island): one is made. A shore's field is not fair, and is not among those a fair fight is
+  measured on; no battle of the standalone page has one.
+- **Checks.** `dioramaHandover.test.ts`: every battle of seed 99's day 180 has its cell, its nine terrains and its
+  way; the shore for each way the fight runs; a shore on every kind and edge is sea, then beach, then the kind's
+  own country; a battle on each edge's shore is fought to an end with nobody in the water. Seen in the page: the
+  battle at Gibraltar's cell has the sea along its northern flank.
+
 ## ADR-1289 · 2026-12-14 · accepted · The battle is heard: every sound made in the page
 
 - **Context.** The diorama was silent. The user's list: "sound". The game's own sound (`src/app/sound.ts`) is of

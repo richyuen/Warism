@@ -6,11 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
 import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
 import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
-import { addressOf, battleOfAddress, FIRST_LIGHT, planOf } from '../../src/app/diorama/handover';
+import { addressOf, battleOfAddress, FIRST_LIGHT, groundOf, MORE_HILLS, MORE_WOODS, planOf } from '../../src/app/diorama/handover';
+import { kindAt } from '../../src/app/diorama/land';
+import { EDGES, inland } from '../../src/app/diorama/terrain';
+import { Terrain as FieldTerrain } from '../../src/app/diorama/rules';
+import { TERRAIN_IDS } from '../../src/shared/terrain';
 import { nameNation, nationName } from '../../src/app/diorama/strings';
 import { foundedFlag } from '../../src/shared/flagPixels';
 import { encodeRuns } from '../../src/shared/mapImport';
-import { landOf } from '../../src/app/diorama/maps';
+import { countryOf, landOf, MAP_NAMES } from '../../src/app/diorama/maps';
 import { BATTLE_GROUP, unitRule } from '../../src/app/diorama/rules';
 import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
 import { leftBySide, summaryOf, type GameBattle } from '../../src/shared/gameBattle';
@@ -138,6 +142,138 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     expect(r.formations.map((f) => f.id).sort((x, y) => x - y)).toEqual(g.sides.flatMap((s) => s.formations.map((f) => f.id)).sort((x, y) => x - y));
     for (const f of r.formations) expect(f.lost).toBeLessThanOrEqual(f.men);
   }, 300_000);
+
+  it('a battle has its place: its cell, the country about it, and the way the fight runs on the map (ADR-1290)', () => {
+    const w = world.cells.w;
+    for (const g of battles) {
+      const cell = g.y * w + g.x;
+      expect(g.ground).toBe(cell + 1);
+      expect(g.around).toHaveLength(9);
+      expect(g.around![4]).toBe(g.terrain);
+      for (let k = 0; k < 9; k++) {
+        const y = g.y + Math.floor(k / 3) - 1;
+        const x = (g.x + (k % 3) - 1 + w) % w;
+        if (y >= 0 && y < world.cells.h) expect(g.around![k]).toBe(TERRAIN_IDS[world.cells.terrain[y * w + x]!]);
+      }
+      // The way from side 0's men to side 1's: its longer part is the whole of it, unless they stand as one.
+      const [fx, fy] = g.facing!;
+      expect(Math.max(Math.abs(fx), Math.abs(fy)) === 1 || (fx === 0 && fy === 0)).toBe(true);
+      const c = world.formations.cols;
+      const middle = (side: 0 | 1): number => {
+        const fs = g.sides[side].formations.filter((f) => f.arrives === undefined);
+        const men = fs.reduce((n, f) => n + c.strength[f.id]!, 0);
+        return fs.reduce((n, f) => n + c.strength[f.id]! * c.x[f.id]!, 0) / men;
+      };
+      // No battle of these is across the map's seam: side 1 is east of side 0 where the way says east.
+      if (Math.abs(fx) === 1 && Math.abs(middle(1) - middle(0)) < w / 2) expect(Math.sign(middle(1) - middle(0))).toBe(fx);
+      // The same place is the same ground at another hour, whatever the battle's dice.
+      expect(planOf({ ...g, seed: g.seed + 1, tick: g.tick + 5 }).ground).toEqual(planOf(g).ground);
+      expect(planOf(g).ground!.seed).toBe(cell + 1);
+    }
+  });
+
+  it('the sea about a place is a shore on the field, on the side the map has it; woods and hills about it are more of them (ADR-1290)', () => {
+    const land = (...sea: number[]): string[] => Array.from({ length: 9 }, (_, k) => (sea.includes(k) ? 'water' : 'plains'));
+    // Cells: 0 1 2 / 3 4 5 / 6 7 8, from the north-west. Side 0 west of side 1: the map as it lies.
+    expect(groundOf({ ground: 7, around: land(), facing: [1, 0] })).toEqual({ seed: 7 });
+    expect(groundOf({ ground: 7, around: land(0, 1, 2), facing: [1, 0] })).toEqual({ seed: 7, shore: 'north' });
+    expect(groundOf({ ground: 7, around: land(6, 7, 8), facing: [1, 0] })).toEqual({ seed: 7, shore: 'south' });
+    expect(groundOf({ ground: 7, around: land(0, 3, 6), facing: [1, 0] })).toEqual({ seed: 7, shore: 'west' });
+    expect(groundOf({ ground: 7, around: land(2, 5, 8), facing: [1, 0] })).toEqual({ seed: 7, shore: 'east' });
+    // Side 0 comes from the east: the map's west is behind side 1, and its north is the field's south.
+    expect(groundOf({ ground: 7, around: land(0, 3, 6), facing: [-1, 0] })).toEqual({ seed: 7, shore: 'east' });
+    expect(groundOf({ ground: 7, around: land(0, 1, 2), facing: [-1, 0] })).toEqual({ seed: 7, shore: 'south' });
+    // Side 0 comes from the north: the map's north is at its back, the map's east on its left hand (the field's north).
+    expect(groundOf({ ground: 7, around: land(0, 1, 2), facing: [0, 1] })).toEqual({ seed: 7, shore: 'west' });
+    expect(groundOf({ ground: 7, around: land(2, 5, 8), facing: [0, 1] })).toEqual({ seed: 7, shore: 'north' });
+    // One cell of sea is no shore; a strait is sea; the most sea is the shore, a flank before a back where they tie.
+    expect(groundOf({ ground: 7, around: land(1), facing: [1, 0] })).toEqual({ seed: 7 });
+    expect(groundOf({ ground: 7, around: ['crossing', 'crossing', 'crossing', 'plains', 'plains', 'plains', 'plains', 'plains', 'plains'], facing: [1, 0] })).toEqual({ seed: 7, shore: 'north' });
+    expect(groundOf({ ground: 7, around: land(0, 1, 2, 3), facing: [1, 0] })!.shore).toBe('north');
+    expect(groundOf({ ground: 7, around: land(0, 1, 3, 6), facing: [1, 0] })!.shore).toBe('west');
+    // Standing as one, or no way given: as the map lies.
+    expect(groundOf({ ground: 7, around: land(0, 1, 2), facing: [0, 0] })).toEqual({ seed: 7, shore: 'north' });
+    expect(groundOf({ ground: 7, around: land(0, 1, 2) })).toEqual({ seed: 7, shore: 'north' });
+    // The country about it.
+    const about = ['forest', 'forest', 'hills', 'mountains', 'plains', 'hills', 'plains', 'plains', 'plains'];
+    expect(groundOf({ ground: 7, around: about, facing: [1, 0] })).toEqual({ seed: 7, woods: 2, hills: 2 });
+    expect(groundOf({ ground: 7, around: Array.from({ length: 9 }, () => 'forest'), facing: [1, 0] })!.woods).toBe(MORE_WOODS);
+    expect(groundOf({ ground: 7, around: Array.from({ length: 9 }, () => 'mountains'), facing: [1, 0] })!.hills).toBe(MORE_HILLS);
+    // What is no place is none; a place with nothing told about it is its seed alone.
+    expect(groundOf({})).toBeUndefined();
+    expect(groundOf({ ground: 7, around: ['water'] })).toEqual({ seed: 7 });
+    // A battle of before this has no place, and is planned as it was.
+    const { ground: _g, around: _a, facing: _f, ...old } = battles[0]!;
+    expect(planOf(old as GameBattle).ground).toBeUndefined();
+    expect(battleOfAddress(addressOf(old as GameBattle))).toEqual(old);
+  });
+
+  it('a shore is the sea along that edge of any kind of field, a beach before it, and the rest of the field as it was (ADR-1290)', () => {
+    for (const map of MAP_NAMES) {
+      const plain = countryOf(map, 5).land;
+      for (const edge of EDGES) {
+        const shore = countryOf(map, 5, false, { shore: edge }).land;
+        // Made the same twice, and not the country without a shore.
+        expect(countryOf(map, 5, false, { shore: edge }).land).toBe(shore);
+        expect(shore).not.toBe(plain);
+        let sea = 0;
+        let beach = 0;
+        let sand = 0;
+        let inlandSame = 0;
+        let inlandAll = 0;
+        for (let z = -19.5; z <= 19.5; z += 1) {
+          for (let x = -29.5; x <= 29.5; x += 1) {
+            const d = inland(x, z, edge);
+            const kind = kindAt(shore, x, z);
+            if (d < -1.5) {
+              expect(kind === FieldTerrain.water || kind === FieldTerrain.crossing).toBe(true);
+              sea++;
+            } else if (d > 0.5 && d < 3.5) {
+              // Nothing is built or grown on the beach: sand, but for a pool, a river's mouth, or a ridge that runs into the sea.
+              expect([FieldTerrain.forest, FieldTerrain.urban, FieldTerrain.marsh] as number[]).not.toContain(kind);
+              beach++;
+              if (kind === FieldTerrain.plains) sand++;
+            } else if (d > 6) {
+              inlandAll++;
+              if (kind === kindAt(plain, x, z)) inlandSame++;
+            }
+          }
+        }
+        expect(sea).toBeGreaterThan(20);
+        expect(sand / beach).toBeGreaterThan(0.8);
+        // Past the beach it is the kind's own country (but for what stood on the shore and is gone).
+        expect(inlandSame / inlandAll).toBeGreaterThan(0.97);
+        // Both sides form up on dry ground.
+        for (const p of shore.deploy) expect(kindAt(shore, p.x, p.y) === FieldTerrain.water).toBe(false);
+      }
+    }
+    // More woods about a place are more forest on an open field.
+    const count = (l: ReturnType<typeof landOf>): number => {
+      let n = 0;
+      for (let z = -19.5; z <= 19.5; z += 1) for (let x = -29.5; x <= 29.5; x += 1) if (kindAt(l, x, z) === FieldTerrain.forest) n++;
+      return n;
+    };
+    expect(count(countryOf('ridge', 5, false, { woods: MORE_WOODS }).land)).toBeGreaterThan(count(countryOf('ridge', 5).land));
+  });
+
+  it('a battle on a shore is fought to an end, nobody in the sea (ADR-1290)', () => {
+    const g = battles[battles.length - 1]!;
+    for (const edge of EDGES) {
+      const plan = planOf(g);
+      const field = fieldOf(plan.spec);
+      const land = countryOf(field.map, plan.ground!.seed, false, { shore: edge }).land;
+      const b = newBattle(land, plan.tags as [string, string], BATTLE_GROUP, plan.seed, { forces: plan.forces, air: plan.air, weather: 'clear', ...(field.battle === 'meeting' ? {} : { defender: field.battle === 'defend' ? 0 : 1 }) });
+      b.sides[0].ai = true;
+      for (const e of b.elements) expect(kindAt(land, e.x, e.y)).not.toBe(FieldTerrain.water);
+      while (!b.over && b.hour < 1300) {
+        thinkSide(b, 0);
+        thinkSide(b, 1);
+        stepBattle(b, 1);
+        if (b.hour % 20 === 0) for (const e of b.elements) if (!e.out && !e.fled) expect(kindAt(land, e.x, e.y)).not.toBe(FieldTerrain.water);
+      }
+      expect(b.over).not.toBeNull();
+    }
+  }, 600_000);
 
   it('what the diorama has no ball for is left out and said', () => {
     const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;

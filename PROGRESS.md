@@ -657,3 +657,10 @@ ADR-1289: the diorama's sounds, every one made in the page (shots, bursts, a bal
 a bell, the end's notes, wind and rain), placed by where they are on the screen, paced, as loud as the game's
 settings. A noise longer than its buffer was refused by the browser (found rendering each kind offline; the unit
 test's context now refuses it too). Not listened to by anyone yet.
+
+## 2026-12-14 · A battle's field is its place's
+
+ADR-1290: the game's battle carries its cell, the nine terrains about it and the way the fight runs; the diorama
+makes the same field for the same place, the sea along the edge where the map has it (any kind of country, any of
+four edges), and more woods and hills where the country about it has them. The game has no rivers, so none is
+made from the map.
