@@ -22,11 +22,13 @@ Run 97's three blocking issues, its non-blocking ones and the two leads it read 
 diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `naval` 6 (bar 8), `diplomacyWarDepth` 6
 (bar 7); every other score 8. Blocking first, then the critic again (ADR-1138).
 
-- [ ] R346 **A sea battle cannot be ordered by touch** (R97-B1, blocking; naval, uiUxPolish): on a phone a tap with
+- [x] R346 **A sea battle cannot be ordered by touch** (R97-B1, blocking; naval, uiUxPolish): on a phone a tap with
   ships picked drops the pick and orders nothing; `seaMain.ts` orders only by the right button. A tap with ships
   picked is the order (an enemy ship: at it; water: there), as on the land page, and the hint says so on touch.
   AT: `critic/scripts/c97_seaTouch.mjs 393 852 touch` shows the picked ships aimed at the tapped enemy and under way
   after the tap on water; a case of `dioramaSeaLink1938.spec.ts` or a spec of the sea page by touch, red before.
+  Done 2026-12-15 (ADR-1296): `dioramaSeaTouch.spec.ts` green at 393 x 852 and 852 x 393; the critic's probe at both:
+  32 picked, 32 aimed at the tapped ship, 32 under way after the tap on water; the hint says "Tap ...".
 - [ ] R347 **An accepted battle is fought again in the same hour, without limit, against the men who just retreated**
   (R97-B2, blocking; diplomacyWarDepth): after the accepted first round three more at one tick destroyed the rest of
   a 6,422-man division; the sim holds a retreating formation out of every battle (`combat.ts`), `gameBattleOf` still

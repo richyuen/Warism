@@ -542,7 +542,7 @@ function setHud(): void {
     kinds.set(u, (kinds.get(u) ?? 0) + 1);
   }
   bars.picked.textContent = SEA_TEXT.picked(selected.size, [...kinds].map(([u, n]) => `${n} ${unitName(u)}`).join(', '));
-  bars.hint.textContent = handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? SEA_TEXT.hintAuto : SEA_TEXT.hint;
+  bars.hint.textContent = handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
   if (battle.over !== null && endedFor > END_AFTER && !endShown) showEnd();
 }
 
@@ -649,8 +649,11 @@ interface Press {
   button: number;
   does: 'box' | 'pan' | 'orbit';
   moved: boolean;
+  touch: boolean;
 }
 const presses = new Map<number, Press>();
+/** The page is used by a finger: said by the first touch, and before it by a screen with no fine pointer. */
+let byTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const SLOP = 5;
 function drawBox(p: Press | null): void {
   if (!p) {
@@ -670,8 +673,9 @@ canvas.addEventListener('pointerdown', (ev) => {
     // A pointer the page made itself has nothing to capture.
   }
   const touch = ev.pointerType !== 'mouse';
+  byTouch = touch;
   const does: Press['does'] = touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
-  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, does, moved: false });
+  presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, does, moved: false, touch });
   if (does !== 'box') rig.hold(true);
   if (ev.button === 1) ev.preventDefault();
 });
@@ -689,6 +693,16 @@ canvas.addEventListener('pointermove', (ev) => {
   const dy = ev.clientY - p.y;
   if (!p.moved && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) < SLOP) return;
   p.moved = true;
+  // Two fingers: their spreading is the zoom, as the wheel's.
+  if (presses.size === 2) {
+    const other = [...presses.values()].find((q) => q !== p)!;
+    const was = Math.hypot(p.x - other.x, p.y - other.y);
+    const now = Math.hypot(ev.clientX - other.x, ev.clientY - other.y);
+    if (was > 0 && now > 0) rig.zoom(was / now);
+    p.x = ev.clientX;
+    p.y = ev.clientY;
+    return;
+  }
   p.x = ev.clientX;
   p.y = ev.clientY;
   if (p.does === 'box') drawBox(p);
@@ -703,7 +717,13 @@ const release = (ev: PointerEvent): void => {
   if (!p || ev.type === 'pointercancel' || !view) return;
   if (!p.moved) {
     if (p.button === 2) order(ev.clientX, ev.clientY);
-    else if (p.button === 0 && orders()) {
+    else if (p.touch && orders() && presses.size === 0) {
+      // By a finger (ROADMAP R346): a tap on a ship of one's own picks it (the one picked, tapped again, is let go);
+      // with ships picked, a tap anywhere else is their order, at the enemy ship under it or to the water there.
+      const own = view.pick(rayAt(ev.clientX, ev.clientY), (s) => s.side === 0 && !battle.fleets[s.fleet]!.leaving);
+      if (own !== 0) pick(selected.size === 1 && selected.has(own) ? [] : [own]);
+      else if (selected.size > 0) order(ev.clientX, ev.clientY);
+    } else if (p.button === 0 && orders()) {
       const id = view.pick(rayAt(ev.clientX, ev.clientY), (s) => s.side === 0 && !battle.fleets[s.fleet]!.leaving);
       if (id !== 0) pick([id], ev.shiftKey);
       else if (!ev.shiftKey) pick([]);
