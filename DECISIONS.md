@@ -5,6 +5,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1292 · 2026-12-14 · accepted · A sea battle of the world as data, and its result back
+
+- **Context.** The user's list: "naval and landing battles from the game". The landing is ADR-1291; this is the
+  world's half of the sea battle, as ADR-1279 and ADR-1281 were of the land's. Nothing of the game calls it yet:
+  the diorama's sea and the game's button follow, each a commit of its own.
+- **What the game has.** A record of each sea battle (`World.seaBattles`: its fleets, the ships each came with,
+  the range, the ships lost by side). A ship is an element of strength 1, and `wound` the part of it shot away.
+- **Decision.** No new state.
+  - `gameSeaBattleOf(world, fleet, names)` (`src/sim/systems/gameSeaBattle.ts`) reads the record a fleet is in:
+    the fleets by side (the asker's first), each ship by its element's id with its wound, the ships the fleet came
+    with, how far it is from the nearest enemy, what its nation's and its own orders make of its fire and of the
+    fire on it, the squadrons on its carriers. Reads only: the state's hash is the same after (tested).
+  - The command `seaBattleResult` (`src/sim/seaBattleResult.ts`): by fleet, the ships of each element afloat and
+    what the last has taken, and whether the fleet breaks off. Refused at another tick, of a fleet in no battle,
+    naming a fleet not in that battle or an element not that fleet's. Ships only go down, a wound only up. The
+    ships lost are counted to the record; a fleet that breaks off is sent off as the game sends one
+    (`fleetBreaksOff`, the game's own `breakOff`: `BREAK_HOURS` of retreat, in which `findSeaBattles` leaves it
+    alone), but not one at its own port; the battle's row is told and its record closed (`closeSeaBattle`).
+  - No hour of the game passes, as on land (the user confirmed that rule for the land's battle).
+- **Not done.** No comparison with the battle left to the game (ADR-1288's is the land's). Aircraft from the land
+  that join a sea battle are not handed over, only a carrier's own.
+- **Tested.** `tests/unit/seaBattleResult1938.test.ts`: fleets set down in the open Atlantic as the game's own sea
+  tests set them. The read changes nothing and is the same battle from either side; the four refusals change
+  nothing; a result that gives more than is there leaves what is there; carried out, the sunk are gone, the holed
+  holed, the beaten fleet on its way off, the record closed, the same result again refused, and in the six hours
+  after no battle with that fleet begins again; a fleet with no ship left is gone.
+
 ## ADR-1291 · 2026-12-14 · accepted · A side that fights from a beach has the sea at its back
 
 - **Context.** The user's list: "naval and landing battles from the game". This is the landing; the sea battle is

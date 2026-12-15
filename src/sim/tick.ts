@@ -44,6 +44,7 @@ import { grantTechs, techClosure } from './tech';
 import { placeFleet, placeWing } from './placeForces';
 import { applyTraits } from './traits';
 import { battleResult } from './battleResult';
+import { seaBattleResult } from './seaBattleResult';
 import { godMove } from './godMove';
 import { traitsClash } from '../shared/traits';
 
@@ -245,6 +246,8 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       return godMove(world, cmd.ids, cmd.x, cmd.y, intervene);
     case 'battleResult':
       return battleResult(world, cmd);
+    case 'seaBattleResult':
+      return seaBattleResult(world, cmd);
     case 'godNuke':
       detonate(world, 0, cmd.thermonuclear ? 2 : 1, cmd.x, Math.min(world.cells.h - 0.5, Math.max(0.5, cmd.y)));
       return Refusal.None;

@@ -670,3 +670,9 @@ made from the map.
 ADR-1291: the game's battle says which side fights from a beach (fed over one, not holding, the sea beside it);
 the diorama puts the sea and its barges at that side's back and has it come on. Its org is the game's own. No new
 state. Measured on seed 99's first 1,500 days: 134 of 6,838 battle-days. The sea battle is next.
+
+## 2026-12-14 · A sea battle as data, and its result back
+
+ADR-1292: the world gives a sea battle a fleet is in as data (fleets by side, each ship, carriers' squadrons) and
+takes a result back by the command `seaBattleResult` (ships sunk, ships holed, fleets that break off; the record
+closed). No new state; nothing of the game calls it yet. The diorama's sea is next, then the game's button.

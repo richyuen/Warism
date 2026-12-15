@@ -410,6 +410,17 @@ function side(nation: number, ships: number): number {
   return nation + SIDE_SHIPS * Math.min(ships, SIDE_SHIPS - 1);
 }
 
+/** A sea battle fought elsewhere is over (ADR-1292): its fleets are in no battle, its row is told, its record gone. */
+export function closeSeaBattle(world: World, rec: SeaBattle): void {
+  for (const id of rec.fleets) if (world.formations.has(id)) world.formations.cols.engaged[id] = 0;
+  endBattle(world, rec);
+}
+
+/** A fleet breaks off a battle fought elsewhere (ADR-1292), as one breaks off the game's own (`breakOff`). */
+export function fleetBreaksOff(world: World, id: number): void {
+  breakOff(world, id);
+}
+
 /** A sea battle is over: its row in the log, and its record gone. */
 function endBattle(world: World, rec: SeaBattle): void {
   world.out.emit(world.tick, EventKind.SeaBattle, side(rec.a, rec.lostA), side(rec.b, rec.lostB), rec.x, rec.y);

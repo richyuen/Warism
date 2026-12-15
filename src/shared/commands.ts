@@ -24,6 +24,19 @@ export interface BattleResultCommand {
   wings: { id: number; unit: number; aircraft: number }[];
 }
 
+/**
+ * The result of a sea battle fought by hand in the battle diorama (ADR-1292): of the sea battle fleet `id` was in at
+ * `tick`, by fleet the ships of each element (`e`: its id) afloat and what the last of them has taken, and whether
+ * the fleet breaks off. Refused at another tick, and when it names a fleet that is not in that battle or an element
+ * that is not that fleet's (`sim/seaBattleResult.ts`).
+ */
+export interface SeaBattleResultCommand {
+  kind: 'seaBattleResult';
+  id: number;
+  tick: number;
+  fleets: { id: number; breaks: boolean; ships: { e: number; ships: number; wound: number }[] }[];
+}
+
 /** The most formations, and wings, one battle's result names. */
 export const BATTLE_RESULT_MAX = 4096;
 
@@ -95,6 +108,7 @@ export type Command =
    */
   | { kind: 'godMove'; ids: number[]; x: number; y: number }
   | BattleResultCommand
+  | SeaBattleResultCommand
   | { kind: 'collapseNation'; nation: number }
   /**
    * God Mode territory brush (PLAN 1.15): `nation` controls land cells within r of (x, y); with
@@ -223,6 +237,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   forceBreakthrough: true,
   godMove: true,
   battleResult: true,
+  seaBattleResult: true,
   collapseNation: true,
   paintControl: true,
   leaveTrack: true,
@@ -423,6 +438,15 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
         once(cmd.formations.map((f) => f.id)) &&
         cmd.wings.every((w) => typeof w === 'object' && w !== null && whole(w.id) && whole(w.unit) && typeof w.aircraft === 'number' && w.aircraft >= 0) &&
         once(cmd.wings.map((w) => `${w.id} ${w.unit}`))
+      );
+    }
+    case 'seaBattleResult': {
+      const whole = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
+      const once = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
+      return (
+        whole(cmd.tick) && Array.isArray(cmd.fleets) && cmd.fleets.length >= 1 && cmd.fleets.length <= BATTLE_RESULT_MAX &&
+        cmd.fleets.every((f) => typeof f === 'object' && f !== null && whole(f.id) && typeof f.breaks === 'boolean' && Array.isArray(f.ships) && f.ships.length <= 256 && f.ships.every((s) => typeof s === 'object' && s !== null && whole(s.e) && whole(s.ships) && typeof s.wound === 'number' && s.wound >= 0 && s.wound < 1) && once(f.ships.map((s) => s.e))) &&
+        once(cmd.fleets.map((f) => f.id))
       );
     }
     case 'createAlliance':
