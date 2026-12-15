@@ -54,6 +54,12 @@ are done with these before that run.
 - [ ] R365 **A sea battle both sides break off returns its winner as retreating** (run 98, naval; 33 of 600 AI
   battles, `critic/c98_seaWin.log`): `stepSea`'s rule "Both break off: the field is nobody's", in no ADR. AT: decided
   in an ADR (kept and named on the summary, or the side with more left holds), the summary saying which.
+- [ ] R366 **"Fight this battle" only where the game is fighting** (run 98's objection, taken; ADR-1298, the user's
+  decision): on 97405 the game's hour had 0 men lost either side, and by hand it was a rout. The panel's button and the
+  worker's `gameBattle` only for a battle whose formations lost men in the hour just played (`battleLosses`, either
+  side); the mark kept past the tick and through a save. AT: a case of `battleResult1938.test.ts`, red before: a battle
+  of formations in contact with no loss in the hour is not handed over, and one with losses is, also after a save
+  and load; the link's spec: no button on such a formation; `c98_offerTruth.ts` with the rule, every offer opens.
 - Run 98's lead, read not proven: R347's hour lives in the worker (`server.ts` `fought`), not in the world; a save or
   a reload clears it, and the sim takes a second result at the same tick when nobody retreats. With R364: the AT
   includes a reload.
@@ -66,10 +72,9 @@ Design objections and ideas of the dimensions under their bar (ADR-843): taken, 
 - Run 97's three (retry without limit; a battle of days in two minutes with its losses at once; the sea-meet pause
   on by default): not taken, as Batch 72 says; the user's decisions (ADR-1281, ADR-1283, ADR-1295).
 - The whole front fought by hand in one paused hour, each battle at the diorama's bloodier rate (five in a row on
-  97401): not taken; the user's rule that fighting by hand beats auto-resolve, and R347 already keeps a formation to
-  one battle an hour. Put to the user with this run.
-- A battle offered and fought to a rout that the world's own reckoning would not have fought that day (97405): not
-  taken; the same decision. Put to the user with this run.
+  97401): not taken, the user's decision (ADR-1298): no limit on battles fought by hand in an hour.
+- A battle offered and fought to a rout that the world's own reckoning would not have fought that day (97405): taken,
+  the user's decision (ADR-1298), R366.
 - Total War's queue of a turn's battles, each with auto-resolve beside it: not taken now (a new screen); it would
   answer R364 too. Put to the user with this run.
 - Rule the Waves' sea fight named by its sea or nearest coast: taken, with R352 (the sea summary's title).

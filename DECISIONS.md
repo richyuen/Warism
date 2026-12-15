@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1298 · 2026-12-15 · accepted · "Fight this battle" only where the game is fighting; the whole front by hand stays open
+
+The user's decision, 2026-12-15, on critic run 98's two objections to the battle fought by hand:
+
+- **Taken: a battle is offered by hand only where the game is fighting it.** On 97405 the game's own reckoning of the
+  hour was 0 men lost on either side, yet the panel offered the fight, and by hand Japan lost 6,458 men and China's
+  division was routed: a quiet contact made a decisive battle by the choice to fight it. From now on "Fight this
+  battle" (and the worker's `gameBattle`) is given only for a battle whose formations lost men in the hour just played,
+  as the game counts it (`world.battleLosses` of `combatSystem` and the bombardment, either side). The game keeps those
+  losses only through the hour (`orgLossSystem` clears them), so the mark that a battle took losses must outlive the
+  tick and a save, or the button goes after every load until an hour is played. The sea is not changed: the
+  objection was a land battle's. ROADMAP R366.
+- **Not taken: the whole front fought by hand in one paused hour.** "fighting all battles at once seems fine to me if
+  player really wants to do it by hand. I don't like to limit the player if they want to play a battle, just to
+  pause and unpause to get to next hour." No limit on how many battles are fought by hand in an hour; R347's rule
+  (each formation once in its hour, never the retreating) stays, as the game's own.
+
+----
+
 ## ADR-1297 · 2026-12-15 · accepted · The critic's old probes are not replayed; `critic/scripts` pruned; the critic falls back to Opus
 
 The user's decision, 2026-12-15: "let's get rid of that standing rule for older naval probes and clean them up if

@@ -730,3 +730,8 @@ the rest 8, carried. Plain 1938 at run 97's hashes after 20 years. Its four new 
 decide are R361 to R365 of Batch 73; the objections and ideas are filed there. No exit (ADR-829): `uiUxPolish` and
 `diplomacyWarDepth` are under their bar or blocked in two runs running, not three, and R358 is R346's own claim
 unfinished, not a fix that broke another. The critic ran on Opus 5.5, the session's model.
+
+## 2026-12-15 · "Fight this battle" only where the game is fighting (ADR-1298)
+
+The user's decision on run 98's two objections: a battle is offered by hand only where the game's hour took men from
+it (R366, in Batch 73); fighting a whole front by hand in one paused hour stays allowed.
