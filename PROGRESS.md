@@ -664,3 +664,9 @@ ADR-1290: the game's battle carries its cell, the nine terrains about it and the
 makes the same field for the same place, the sea along the edge where the map has it (any kind of country, any of
 four edges), and more woods and hills where the country about it has them. The game has no rivers, so none is
 made from the map.
+
+## 2026-12-14 · A battle fought from a beach
+
+ADR-1291: the game's battle says which side fights from a beach (fed over one, not holding, the sea beside it);
+the diorama puts the sea and its barges at that side's back and has it come on. Its org is the game's own. No new
+state. Measured on seed 99's first 1,500 days: 134 of 6,838 battle-days. The sea battle is next.

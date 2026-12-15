@@ -35,8 +35,10 @@ export interface Ground {
   shore?: Edge;
   woods?: number;
   hills?: number;
+  /** The shore is one a side landed on: its barges lie there (ADR-1291). */
+  barges?: boolean;
 }
-const groundKey = (g: Ground | undefined): string => (g && (g.shore || g.woods || g.hills) ? `:${g.shore ?? ''}:${g.woods ?? 0}:${g.hills ?? 0}` : '');
+const groundKey = (g: Ground | undefined): string => (g && (g.shore || g.woods || g.hills) ? `:${g.shore ?? ''}${g.barges ? '+' : ''}:${g.woods ?? 0}:${g.hills ?? 0}` : '');
 
 /** A country's climate: its ground's colours, the snow that lies on it, its weather (`nature.ts`, ADR-1274). */
 export type Climate = 'temperate' | 'dry' | 'cold';
@@ -790,12 +792,13 @@ export function makeCountry(kind: MapKind, seed: number, fresh = false, turned =
     const dry = (x: number, z: number): boolean => inland(x, z, edge!) > (landing ? BEACH - 1 : BEACH + 1.5);
     for (const list of [trees, solids]) list.splice(0, list.length, ...list.filter((t) => dry(t.x, t.y)) as never[]);
     props.splice(0, props.length, ...props.filter((p) => dry(p.x, p.z)));
-    const way = turned ? -1 : 1;
-    // A shore nobody landed on has no barges.
-    for (let k = 0; landing && k < 5; k++) {
+    // A shore nobody landed on has no barges; a place's that someone did, on a side's back, has.
+    const landed = landing || (place?.barges === true && (edge === 'west' || edge === 'east'));
+    const way = turned || (!landing && edge === 'east') ? -1 : 1;
+    for (let k = 0; landed && k < 5; k++) {
       const z = (k - 2) * 3.4 + 0.8 * Math.sin(k * 2.1 + lay.base);
       const x = SHORE_X + 0.9 * Math.sin(0.23 * z) + 0.45 * Math.sin(0.61 * z + 1.3) - 0.25;
-      props.push({ model: 'barge', x: way * x, y: 0, z: way * z, turn: (turned ? Math.PI : 0) + 0.12 * Math.sin(k * 1.7), scale: 1 });
+      props.push({ model: 'barge', x: way * x, y: 0, z: way * z, turn: (way < 0 ? Math.PI : 0) + 0.12 * Math.sin(k * 1.7), scale: 1 });
     }
   }
   const land = makeLand({

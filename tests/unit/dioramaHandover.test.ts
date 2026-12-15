@@ -20,7 +20,7 @@ import { fieldOf, isSpecTerrain } from '../../src/app/diorama/spec';
 import { leftBySide, summaryOf, type GameBattle } from '../../src/shared/gameBattle';
 import { TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { Domain } from '../../src/sim/world';
-import { ARRIVE_CAP, gameBattleOf, gameBattles, LEFT_CAP, leftToGame } from '../../src/sim/systems/gameBattle';
+import { ARRIVE_CAP, fromBeach, gameBattleOf, gameBattles, LEFT_CAP, leftToGame } from '../../src/sim/systems/gameBattle';
 import { at1938 } from '../helpers/checkpoint';
 
 const tagOf = (n: number): string => TAGS_1938[n - 1] ?? `N${n}`;
@@ -104,7 +104,7 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
       const plan = planOf(g);
       expect(plan.skipped).toEqual([]);
       expect(plan.forces.map((side) => side.map((f) => f.id))).toEqual(g.sides.map((s) => s.formations.map((f) => f.id)));
-      expect(plan.spec.stance).toBe(g.holder === null ? 'meeting' : g.holder === 0 ? 'defend' : 'attack');
+      expect(plan.spec.stance).toBe(g.holder === null ? (g.landing === undefined ? 'meeting' : g.landing === 0 ? 'attack' : 'defend') : g.holder === 0 ? 'defend' : 'attack');
       const fielded = fieldForces(plan.forces);
       for (const s of [0, 1] as const) {
         expect(fielded.balls[s].length).toBeGreaterThan(0);
@@ -274,6 +274,69 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
       expect(b.over).not.toBeNull();
     }
   }, 600_000);
+
+  it('a side that fights from a beach is told, and has the sea and its barges at its back on the field; its org is the game\'s (ADR-1291)', { timeout: 900_000 }, () => {
+    // No battle of the first world is one: Gibraltar's garrison holds its ground.
+    for (const g of battles) if (g.holder !== null) expect(g.landing === g.holder).toBe(false);
+    // Britain ashore in Spain, October 1938.
+    const later = at1938(99, 6648);
+    const w = later.world;
+    const before = later.hash();
+    const all = gameBattles(w).map((b) => gameBattleOf(w, b.formation, names)).filter((g): g is GameBattle => g !== null);
+    const landings = all.filter((g) => g.landing !== undefined);
+    expect(later.hash()).toBe(before);
+    expect(landings.length).toBeGreaterThan(0);
+    expect(landings.length).toBeLessThan(all.length);
+    const c = w.formations.cols;
+    for (const g of all) {
+      const share = g.sides.map((side) => {
+        const here = side.formations.filter((f) => f.arrives === undefined);
+        const men = here.reduce((n, f) => n + c.strength[f.id]!, 0);
+        return here.filter((f) => fromBeach(w, f.id)).reduce((n, f) => n + c.strength[f.id]!, 0) / men;
+      });
+      if (g.landing === undefined) continue;
+      // It does not hold, most of its men are fed over a beach and the other's are not, and the sea is about the place.
+      expect(g.holder).not.toBe(g.landing);
+      expect(share[g.landing]!).toBeGreaterThan(0.5);
+      expect(share[1 - g.landing]!).toBeLessThanOrEqual(0.5);
+      expect(g.around!.some((t) => t === 'water' || t === 'crossing')).toBe(true);
+      expect(battleOfAddress(addressOf(g))).toEqual(g);
+    }
+    const g = landings[0]!;
+    for (const side of [0, 1] as const) {
+      const from: GameBattle = { ...g, landing: side, holder: null };
+      const plan = planOf(from);
+      expect(plan.ground!.shore).toBe(side === 0 ? 'west' : 'east');
+      expect(plan.ground!.barges).toBe(true);
+      // It comes on; where the other holds, as the game has it.
+      expect(plan.spec.stance).toBe(side === 0 ? 'attack' : 'defend');
+      expect(planOf({ ...from, holder: side === 0 ? 1 : 0 }).spec.stance).toBe(side === 0 ? 'attack' : 'defend');
+      // The org handed is the game's: its landing cut it there already, and the diorama cuts no more.
+      expect(plan.forces[side].map((f) => f.org)).toEqual(g.sides[side].formations.map((f) => f.org));
+      const field = fieldOf(plan.spec);
+      expect(field.map).not.toBe('coast');
+      const country = countryOf(field.map, plan.ground!.seed, false, plan.ground);
+      const barges = country.props.filter((p) => p.model === 'barge');
+      expect(barges.length).toBe(5);
+      for (const p of barges) expect(Math.abs(inland(p.x, p.z, plan.ground!.shore!))).toBeLessThan(2.5);
+      expect(countryOf(field.map, plan.ground!.seed, false, { shore: plan.ground!.shore! }).props.some((p) => p.model === 'barge')).toBe(false);
+      const land = country.land;
+      const b = newBattle(land, plan.tags as [string, string], BATTLE_GROUP, plan.seed, { forces: plan.forces, air: plan.air, weather: 'clear', defender: field.battle === 'defend' ? 0 : 1 });
+      expect(b.landing).toBeNull();
+      b.sides[0].ai = true;
+      for (const e of b.elements) expect(kindAt(land, e.x, e.y)).not.toBe(FieldTerrain.water);
+      while (!b.over && b.hour < 1300) {
+        thinkSide(b, 0);
+        thinkSide(b, 1);
+        stepBattle(b, 1);
+        if (b.hour % 20 === 0) for (const e of b.elements) if (!e.out && !e.fled) expect(kindAt(land, e.x, e.y)).not.toBe(FieldTerrain.water);
+      }
+      expect(b.over).not.toBeNull();
+    }
+    // A battle of before this has no such mark, and is planned as it was.
+    const { landing: _l, ...old } = g;
+    expect(planOf(old as GameBattle).ground!.barges).toBeUndefined();
+  });
 
   it('what the diorama has no ball for is left out and said', () => {
     const g: GameBattle = JSON.parse(JSON.stringify(battles[0]!)) as GameBattle;

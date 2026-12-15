@@ -13,7 +13,10 @@
  * - *The wings.* Those of the two sides whose mission (a strike, a patrol) is aimed within `AIR_NEAR` cells.
  * - *On the march.* A land formation of either side not yet in contact, whose march ends within contact of the
  *   place and would take it there within `ARRIVE_CAP` hours at its pace over the straight way.
- * Not here: a landing (the game keeps no mark of one once ashore), weather and night (the game has none).
+ * - *A landing* (ADR-1291). The game keeps no mark of one once ashore; what it keeps is how each formation is fed. A
+ *   side that does not hold the ground, most of whose men no network of the land feeds and a beach does
+ *   (`fromBeach`), with the sea in a cell about the place that is not beyond the enemy, fights from its beachhead.
+ * Not here: weather and night (the game has none).
  */
 import type { BattleLeft, GameBattle, GameFormation, GameSide, GameWing } from '../../shared/gameBattle';
 import { dateOfTick } from '../../shared/calendar';
@@ -24,6 +27,7 @@ import { cellDist, CONTACT_CELLS, contactsOf, elementIndex } from './elements';
 import { nearestCity } from './majorBattles';
 import { marchKmPerHour } from './movement';
 import { seaKm } from './navalCombat';
+import { blocOf, netFeeds, SUPPLY_REACH } from './supply';
 import { battlesOf } from './warBattle';
 
 /** A wing's mission within this many cells of the battle (at the default map size) is aimed at it. */
@@ -76,6 +80,37 @@ export function leftToGame(world: World, step: () => void, id: number): BattleLe
     left[f] = n;
   }
   return { hours, over, left };
+}
+
+/**
+ * Whether land formation `id` is fed over a beach and by no network of the land (ADR-1291), as `supplySystem` asks
+ * it: no network that feeds its nation on its cell or within the supply's reach of it, and the beach's layer
+ * there. Reads only.
+ */
+export function fromBeach(world: World, id: number): boolean {
+  if (world.supplyBeach.size === 0) return false;
+  const c = world.formations.cols;
+  const { w, h, supply } = world.cells;
+  const nation = c.nation[id]!;
+  const bloc = blocOf(world, nation);
+  const cx = Math.min(w - 1, Math.max(0, Math.floor(c.x[id]!)));
+  const cy = Math.min(h - 1, Math.max(0, Math.floor(c.y[id]!)));
+  const reach = world.atSizeWhole(SUPPLY_REACH);
+  const wrap = world.settings.loopingMap;
+  let beach = false;
+  for (let dy = -reach; dy <= reach; dy++) {
+    const y = cy + dy;
+    if (y < 0 || y >= h) continue;
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = cx + dx;
+      const xw = x < 0 ? (wrap ? x + w : -1) : x >= w ? (wrap ? x - w : -1) : x;
+      if (xw < 0) continue;
+      const at = y * w + xw;
+      if (netFeeds(world, nation, bloc, supply[at]!)) return false;
+      if (netFeeds(world, nation, bloc, world.supplyBeach.at(at))) beach = true;
+    }
+  }
+  return beach;
 }
 
 /** The battle formation `id` is in, or null: it is in none (not on land, not in contact, at war with no one there). */
@@ -245,8 +280,30 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
   const most = Math.max(Math.abs(fx), Math.abs(fy));
   // To a thousandth: the same on every machine, and short in the address.
   const facing: [number, number] = most > 0 ? [Math.round((fx / most) * 1000) / 1000, Math.round((fy / most) * 1000) / 1000] : [0, 0];
+  // From a beach: the side that does not hold, most of its men fed over one. Both so (an island the two landed
+  // on): neither's sea is the field's.
+  const beached = members.map((list) => {
+    let all = 0;
+    let over = 0;
+    for (const f of list) {
+      all += c.strength[f]!;
+      if (fromBeach(world, f)) over += c.strength[f]!;
+    }
+    return all > 0 && 2 * over > all;
+  });
+  let landing: 0 | 1 | undefined = beached[0] === beached[1] ? undefined : beached[0] ? (holder === 0 ? undefined : 0) : holder === 1 ? undefined : 1;
+  // And the sea is there: a cell of it about the place, not beyond the enemy (a beachhead grown inland is a front).
+  if (landing !== undefined) {
+    const way = landing === 0 ? 1 : -1;
+    let sea = false;
+    for (let k = 0; k < 9; k++) {
+      if (around[k] !== 'water' && around[k] !== 'crossing') continue;
+      if (way * (((k % 3) - 1) * fx + (Math.floor(k / 3) - 1) * fy) <= 0) sea = true;
+    }
+    if (!sea) landing = undefined;
+  }
   return {
-    ground: cell + 1, around, facing,
+    ground: cell + 1, around, facing, ...(landing === undefined ? {} : { landing }),
     v: 1, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
     x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, units: unitIndex, seed: (world.tick * 7919 + cell) % 1_000_000,
   };

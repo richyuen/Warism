@@ -48,7 +48,7 @@ for (const { formation } of all.slice(0, top)) {
     const men = f.reduce((sum, x) => sum + x.elements.reduce((m, e) => m + e.strength, 0), 0);
     return `${g.sides[s].nations.join('+')} ${f.filter((x) => !x.arrives).length} formations${f.some((x) => x.arrives) ? ` (+${f.filter((x) => x.arrives).length} on the march)` : ''}, ${men} strong, ${g.sides[s].wings.length} wings`;
   };
-  console.log(`\n${g.date} ${g.hour}h at ${g.x},${g.y} (${g.lat}°): ${g.terrain}, ${g.town}, ${g.climate}; ${g.holder === null ? 'the two met' : `${g.sides[g.holder].tag} holds`}`);
+  console.log(`\n${g.date} ${g.hour}h at ${g.x},${g.y} (${g.lat}°): ${g.terrain}, ${g.town}, ${g.climate}; ${g.holder === null ? 'the two met' : `${g.sides[g.holder].tag} holds`}${g.landing === undefined ? '' : `; ${g.sides[g.landing].tag} fights from a beach`}`);
   console.log(`  ${side(0)}\n  ${side(1)}`);
   console.log(`  a ball for ${fielded.scale} elements: ${fielded.balls[0].length} against ${fielded.balls[1].length}${plan.skipped.length > 0 ? `; left out: ${plan.skipped.join(', ')}` : ''}`);
   console.log(`  /diorama.html${addressOf(g)}`);

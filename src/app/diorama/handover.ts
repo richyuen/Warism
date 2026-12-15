@@ -68,7 +68,7 @@ export const MORE_HILLS = 3;
  * the eight cells about the place then lies to an edge of the field, and an edge most of whose cells are sea is a
  * shore. The woods and the hills about it are so many more on the field. Nothing where the game gave no place.
  */
-export function groundOf(g: Pick<GameBattle, 'ground' | 'around' | 'facing'>): ({ seed: number } & Ground) | undefined {
+export function groundOf(g: Pick<GameBattle, 'ground' | 'around' | 'facing' | 'landing'>): ({ seed: number } & Ground) | undefined {
   if (typeof g.ground !== 'number' || !Number.isFinite(g.ground)) return undefined;
   const out: { seed: number } & Ground = { seed: Math.abs(Math.trunc(g.ground)) };
   const around = g.around;
@@ -103,10 +103,19 @@ export function groundOf(g: Pick<GameBattle, 'ground' | 'around' | 'facing'>): (
   let shore: Edge | undefined;
   for (const e of EDGE_ORDER) if (sea[e] >= SHORE_CELLS && (shore === undefined || sea[e] > sea[shore])) shore = e;
   if (shore) out.shore = shore;
+  // A side that fights from a beach has the sea at its back, whatever the cells about say, and its barges on it (ADR-1291).
+  if (g.landing === 0 || g.landing === 1) {
+    out.shore = g.landing === 0 ? 'west' : 'east';
+    out.barges = true;
+  }
   if (woods > 0) out.woods = Math.min(MORE_WOODS, woods);
   if (hills > 0) out.hills = Math.min(MORE_HILLS, Math.ceil(hills / 2));
   return out;
 }
+
+/** What the player's side does: it holds, it comes on, or the two meet; a side from a beach comes on, where neither holds. */
+const stanceOf = (g: GameBattle): 'meeting' | 'defend' | 'attack' =>
+  g.holder === 0 ? 'defend' : g.holder === 1 ? 'attack' : g.landing === 0 ? 'attack' : g.landing === 1 ? 'defend' : 'meeting';
 
 /** What the diorama fights of a battle the game gave. */
 export function planOf(g: GameBattle): HandedOver {
@@ -129,7 +138,7 @@ export function planOf(g: GameBattle): HandedOver {
     }).map((w) => ({ id: w.id, template: w.template, unit: w.unit, aircraft: w.aircraft, ...(w.mission === 'patrol' ? { cover: true } : {}) })),
   );
   return {
-    spec: { terrain: g.terrain, town: g.town, climate: g.climate, stance: g.holder === null ? 'meeting' : g.holder === 0 ? 'defend' : 'attack' },
+    spec: { terrain: g.terrain, town: g.town, climate: g.climate, stance: stanceOf(g) },
     tags: [g.sides[0].tag, g.sides[1].tag],
     forces: [forces[0]!, forces[1]!],
     air: [air[0]!, air[1]!],

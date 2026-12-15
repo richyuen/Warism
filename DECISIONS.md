@@ -5,6 +5,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1291 · 2026-12-14 · accepted · A side that fights from a beach has the sea at its back
+
+- **Context.** The user's list: "naval and landing battles from the game". This is the landing; the sea battle is
+  the next. The diorama fights a landing on its own page (`coast`, ADR-1275); a battle handed over never was one,
+  because the game keeps no mark of a landing once the formation is ashore (`land()` cuts its org and is done).
+- **What the game has.** How each formation is fed: by a network of the land, or over a beach
+  (`World.supplyBeach`, ADR-630). A formation that came by sea and has not joined its nation's land is fed over
+  the beach, for as long as that is so.
+- **Decision.** No new state.
+  - `GameBattle.landing`: the side that does not hold the ground, most of whose men (by strength) are fed over a
+    beach and by no network within the supply's reach (`fromBeach`, as `supplySystem` asks it), where the other
+    side's are not, and a cell of the nine about the place is sea and not beyond the enemy.
+  - The last condition was added after measuring: without it the mark was on 930 of 6,838 battle-days of seed
+    99's first 1,500 days, most of them Germany's months inland in Britain, a front and no landing. With it, 134
+    (55 places), every one by the water.
+  - On the field: the sea is at that side's back whatever the cells about say (`Ground.shore` west or east), its
+    barges lie on the beach (`Ground.barges`), and where neither side holds, it comes on and the other holds.
+    The field is the place's own kind of country, not the `coast` set piece.
+  - Its org is the game's: the landing cut it to a half there already (`LANDING_ORG`), and has since recovered
+    or not. The diorama's own cut for a landing (`battle.landing`) is not applied to a battle handed over.
+- **Not done.** The hour of the landing itself (a formation aboard is not on land, and in no battle until it is
+  ashore). A garrison fed over a beach that holds its ground is not landing (Gibraltar's).
+- **Checks.** `dioramaHandover.test.ts`: on seed 99 at hour 6,648 (Britain ashore in northern Spain) the mark is
+  on some battles and not all, each with the conditions above, the world's hash as it was; either side's landing
+  puts the sea and five barges at its back, makes it the attacker, leaves its org as handed, and is fought to an
+  end with nobody in the water. Seen in the page: the battle by Burgos, the sea behind Britain's line.
+
 ## ADR-1290 · 2026-12-14 · accepted · A battle of the game's is fought on its place's own ground
 
 - **Context.** A battle handed over was fought on a field of its terrain's kind drawn by the battle's seed, which

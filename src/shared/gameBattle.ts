@@ -77,6 +77,11 @@ export interface GameBattle {
   ground?: number;
   around?: string[];
   facing?: [number, number];
+  /**
+   * The side that fights from a beach (ADR-1291): it does not hold the ground, and most of its men are fed over a
+   * beach and by no network of the land (`supplyBeach`): they came by sea and the sea is at their back.
+   */
+  landing?: 0 | 1;
   /** What is built there: a city (urban ground, or a city of size 3 or more within contact of it), else a village. */
   town: 'village' | 'city';
   /** Cold in the far north and south, else the terrain's own. */
