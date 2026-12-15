@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1297 · 2026-12-15 · accepted · The critic's old probes are not replayed; `critic/scripts` pruned; the critic falls back to Opus
+
+The user's decision, 2026-12-15: "let's get rid of that standing rule for older naval probes and clean them up if
+possible. Also let's switch to Opus if critic runs out of Fable credit".
+
+- **The replay rule goes.** ADR-833's clause that before each critic run "the critic's own probes
+  (`critic/scripts`) are replayed on the code and what they find is fixed first" is withdrawn (PROMPT.md, "Releases"
+  step 2). Naval keeps the rest of ADR-833 (its issues are items until it is at its bar; no ADR-829 exit). Each run
+  still re-runs the last report's named cases itself (CRITIC_PROMPT.md).
+- **`critic/scripts` pruned.** 6,988 of 7,154 files (some 20 MB) taken out of the tree, kept in git's history. Left: 166,
+  3.9 MB — run 96's and run 97's scripts, every script the last report, a job list (`c96_jobsAll.txt`,
+  `c97_jobsAll.txt`) or a file outside `critic/` names, and every file those import or name, closed over until none is
+  missing. `tools/diag/replayCritic.ts` still finds the last job list. PROMPT.md's hard rule allows this pruning
+  from now on: what neither the last report nor its scripts, nor a file outside `critic/`, names.
+- **Opus when the session's model runs out.** The critic runs on the session's model (`model: inherit`); when that
+  model's usage runs out before its report is written, it is spawned again with `model: "opus"`, the run starting
+  over, and the PROGRESS line names the model.
+- **Recorded late.** PROMPT.md's change went out in R347's commit (`7b428305`) by a slip of staging; this ADR is its
+  record.
+
+----
+
 ## ADR-1296 · 2026-12-15 · accepted · A battle fought by hand: once in an hour, never against the retreating; the winner at sea holds the water; orders by a finger
 
 - **Context.** Critic run 97's three blocking issues (R97-B1 to B3; ROADMAP R346 to R348), all in the battle

@@ -713,3 +713,9 @@ A sea battle is ordered by a finger (a tap with ships picked is their order). A 
 once in an hour and never against formations on the retreat; the panel's button goes with it. The fleet that wins
 a sea battle holds the water. Each with a test red before; the critic's three probes rerun on the new build show
 each fixed. Next: the critic again (blocking fixed first, ADR-1138), then R349 on.
+
+## 2026-12-15 · The critic's old probes retired, its scripts pruned, Opus as its fallback (ADR-1297)
+
+The user's decision. ADR-833's replay of the critic's probes before each run is withdrawn; `critic/scripts` keeps the
+166 files the next run can reach (6,988 removed, in git's history); the critic is spawned again on Opus if the
+session's model runs out mid-run. Next: critic run 98 on R346 to R348.
