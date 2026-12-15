@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1299 · 2026-12-15 · accepted · The Found list after critic run 98 queued as Batch 74, after the blocking work
+
+The user's decision, 2026-12-15: "We can queue the found items, but don't work on them as part of blocking issue
+iteration". All three entries of "Found, for the user to pick" (ADR-1191 (2)) become Batch 74, R367 to R369: the cue
+over the Actions tab, the editor's panel over the bottom bar at 734 x 343, and the three unit files red alone on the
+development PC. The batch is placed below Batches 73 and 72 in ROADMAP.md, so "continue" reaches it only when those
+are done; no item of it is taken while a critic run's blocking issues are open (ADR-1138's blocking-first loop goes
+on as it was: R358 to R360, then the critic), and no critic run waits on it, as on the Found list before.
+
+----
+
 ## ADR-1298 · 2026-12-15 · accepted · "Fight this battle" only where the game is fighting; the whole front by hand stays open
 
 The user's decision, 2026-12-15, on critic run 98's two objections to the battle fought by hand:

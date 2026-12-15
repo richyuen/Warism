@@ -66,7 +66,7 @@ are done with these before that run.
 - The sea summary's title "The battle" and a tap on the sea beyond the field that says nothing (run 98, naval): with
   R352 (the title), and R358 (the hint says where the field ends).
 - At 734 x 343 the editor's panel and its import button lie over the bottom bar (run 98, the walk; as run 96): to
-  "Found" (not this cycle's).
+  "Found" (not this cycle's); the user's pick, R368.
 
 Design objections and ideas of the dimensions under their bar (ADR-843): taken, or why not.
 - Run 97's three (retry without limit; a battle of days in two minutes with its losses at once; the sea-meet pause
@@ -153,6 +153,28 @@ Design objections and ideas of the three dimensions under their bar (ADR-843): t
 - Total War's rule (a beaten army that retreats is not attacked again that turn): taken, R347.
 - A sea fight ends on the loser's disengagement only, the winner holds the water: taken, R348.
 - A phone's command card folded behind one button: taken, R349.
+
+## Batch 74 — the Found list: the user's pick of 15 December 2026 (ADR-1299), all of it, after Batches 73 and 72
+
+The three entries of "Found, for the user to pick" after critic run 98, the user's choice: "We can queue the found
+items, but don't work on them as part of blocking issue iteration". Placed below Batches 73 and 72, so the work
+reaches them only when those are done: none is taken while a run's blocking issues are open, and no critic run waits
+on them.
+
+- [ ] R367 **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix
+  put the cue on top): `critic/shots/c96cue_852x393_BRA.png`; on a phone the player cannot press what the cue names
+  until it is closed. AT: at 852 x 393 and 393 x 852 the cue and the Actions tab do not overlap (a spec measuring both
+  boxes, red before), and the tab takes a tap with the cue up.
+- [ ] R368 **At 734 x 343 the editor's panel and its import button lie over the bottom bar's Map, Statistics, History
+  and Relations** (seen at critic runs 96 and 98, the walk; `critic/c98_c96_uiWalk.734_343_touch_a.log`,
+  "editor-btn"). AT: at 734 x 343 and 852 x 393 with the editor open, each of the four buttons is on top at its middle
+  and takes a tap (a spec, red before).
+- [ ] R369 **Three unit files are red alone on the development PC at HEAD's source** (seen at ADR-1265's gate, 12
+  December 2026; `nextVoyageDays1938` red there at its own commit of 10 November): `nextVoyageDays1938` (3 of 4),
+  `landingInvariants1938` (seed 28037, 1 of 28), `snapshot-perf` (over its 90 s); the nightly run is green. BLOCKERS has
+  what was read. AT: what of the machine moves those seeds' worlds traced and fixed so the three are green alone on
+  that PC, or the cause shown to be the machine's and each on `tools/gate/knownRed.json` with its BLOCKERS entry; the
+  timing test's budget set from a measure.
 
 ## Batch 71 — the Found list: the user's pick of 9 December 2026, after Batch 70 (ADR-1240), all of it
 
@@ -257,21 +279,9 @@ release, and its cost as guessed. Not a batch: "continue" takes none and the cri
 put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
-Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240).
+Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
+(ADR-1299).
 
-- **Three unit files are red alone on the development PC at HEAD's source** (seen at ADR-1265's gate, 12 December
-  2026; since: not traced, `nextVoyageDays1938` red there at its own commit of 10 November): `nextVoyageDays1938` (3 of
-  4), `landingInvariants1938` (seed 28037, 1 of 28), `snapshot-perf` (over its 90 s). A player sees nothing; no change of
-  `package.json` or of the sim passes `npm run check` on that PC, while the nightly run is green. Cost guessed: a day
-  for the landing files (what of the machine moves those seeds' worlds), an hour for the timing test's budget.
-  BLOCKERS has what was read.
-- **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix put the
-  cue on top): `critic/shots/c96cue_852x393_BRA.png`. A player on a phone reads the cue and cannot press what it
-  names until it is closed. Cost guessed: an hour (the cue beside or above the tab row).
-- **At 734 x 343 the editor's panel and its import button lie over the bottom bar's Map, Statistics, History and
-  Relations** (seen at critic runs 96 and 98, the walk): `critic/c98_c96_uiWalk.734_343_touch_a.log` ("editor-btn").
-  A player on a phone held sideways cannot reach those four while the editor is open. Cost guessed: an hour (the
-  panel above the bar on a short view).
 
 
 ## Released

@@ -735,3 +735,8 @@ unfinished, not a fix that broke another. The critic ran on Opus 5.5, the sessio
 
 The user's decision on run 98's two objections: a battle is offered by hand only where the game's hour took men from
 it (R366, in Batch 73); fighting a whole front by hand in one paused hour stays allowed.
+
+## 2026-12-15 · The Found list queued as Batch 74 (ADR-1299)
+
+The user's pick: all three Found entries are R367 to R369, in a batch below Batches 73 and 72, so they are taken only
+after the blocking work and the rest of those batches. Next: R358.
