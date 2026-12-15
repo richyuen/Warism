@@ -5,6 +5,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1294 · 2026-12-14 · accepted · A fleet's fight is fought by hand from the game
+
+- **Context.** The last of the user's list: "naval and landing battles from the game". ADR-1292 gave the world's
+  read and command, ADR-1293 the diorama's sea; this joins them to the game's page, as ADR-1281 joined the land's.
+- **Decision.** The land's path, with the sea's data.
+  - "Fight this battle" at the top of a formation's panel is offered to a fleet of the player's in a fight at sea
+    too (it was withheld: "or a fight at sea"). The press pauses the game, asks the worker for the fleet's battle
+    (`gameSeaBattle`: the player's side first, each side with the game's name and flag of it), and opens the
+    overlay on `diorama.html#sea=…`; the map dives to the battle meanwhile (ADR-1286).
+  - The overlay takes a sea result by its shape (`sea: true`, fleets); the game's page makes the command
+    (`seaResultCommand`) and tells what it cost on the land's summary card: a fleet a row, its ships before and
+    left, one that breaks off "retreating". A result of the other kind than the battle handed over is dropped.
+  - Left before its end, nothing comes back and the game fights the battle on, as on land.
+- **Not done.** The same battle left to the game is not reckoned for the sea (ADR-1288 is the land's): the card
+  and the end card say only what the battle fought cost. A sea battle is short in the game's time: at ×5 some 15
+  hours go by about one press (measured in the browser), so the button is there for a few seconds of a running
+  game, and a battle that ends before the press is answered leaves it nothing to open (the game is left as it
+  was). The player who means to fight one pauses on the battle's news row. A pause or a notice of the game's own
+  when a fleet of the player's meets the enemy would mend that, and is not made.
+- **Tested.** `tests/e2e/dioramaSeaLink1938.spec.ts`: a Japanese and a Chinese battle squadron set down 20 km
+  apart; the fleet's panel has the button; the overlay opens on that battle, the player's side first and named;
+  the world's hash holds while it is fought; fought to its end and taken, the summary's ships are the result's,
+  the battle is over in the world and the hash has moved; the game steps on; the page's clock runs of itself once shown. The spec presses with the game paused (the land's
+  presses with it running). The land's spec passes with the
+  overlay carrying either kind. Looked at in the game's page: Japan's battle squadron and carrier group against
+  China's squadron.
+
 ## ADR-1293 · 2026-12-14 · accepted · The diorama's sea: a sea battle fought ship by ship
 
 - **Context.** The user's list: "naval and landing battles from the game". ADR-1292 gave the world's half; this is

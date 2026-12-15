@@ -31,6 +31,8 @@ import { economyBreakdown } from '../sim/systems/economy';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { gameBattleOf, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
 import { turned, withoutLate, type BattleLeft, type GameSide } from '../shared/gameBattle';
+import { gameSeaBattleOf } from '../sim/systems/gameSeaBattle';
+import { seaTurned, type GameSeaSide } from '../shared/gameSeaBattle';
 import { foundedFlag } from '../shared/flagPixels';
 import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
@@ -557,6 +559,32 @@ export class SimServer {
             };
           };
           battle = { ...battle, ...(place ? { place } : {}), sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
+        }
+        this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
+        break;
+      }
+      case 'gameSeaBattle': {
+        // The sea's, as the land's above (ADR-1294): the player's side first, each side named and flagged as the game has it.
+        const sim = this.requireSim();
+        const { world } = sim;
+        const tags = SCENARIO_INFO[sim.scenario].nationTags;
+        const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
+        let battle = Number.isInteger(msg.fleet) ? gameSeaBattleOf(world, msg.fleet, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
+        if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = seaTurned(battle);
+        if (battle) {
+          const dressed = (s: GameSeaSide): GameSeaSide => {
+            const known = tags.indexOf(s.tag);
+            const id = known >= 0 ? known + 1 : Number(s.tag.slice(1));
+            const drawn = world.flags.get(id);
+            const as = world.identities.get(id);
+            return {
+              ...s, name: this.nameOf(id),
+              ...(known >= 0 ? {} : { flag: foundedFlag(id, world.nations.cols.color[id]!) }),
+              ...(drawn ? { pixels: encodeRuns(drawn) } : {}),
+              ...(as !== undefined ? { flies: as } : {}),
+            };
+          };
+          battle = { ...battle, sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
         }
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
         break;

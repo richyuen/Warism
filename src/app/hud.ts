@@ -5,6 +5,7 @@
  * (+/− already zoom the camera).
  */
 import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle } from '../shared/gameBattle';
+import { seaResultCommand, seaSummaryOf, type GameSeaBattle, type SeaResult } from '../shared/gameSeaBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
 import { computed, effect, signal } from '@preact/signals';
@@ -228,6 +229,20 @@ export class Hud {
     // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
     const ran = !this.paused.value;
     if (ran) this.togglePause();
+    // A fleet's fight is the sea's (ADR-1294): the same overlay on the diorama's sea, and no reckoning of it left to the game.
+    if (this.formationInfo.value?.fight?.sea) {
+      const sea = await this.sim.gameSeaBattle(id);
+      if (!sea) {
+        if (ran && this.paused.value) this.togglePause();
+        return false;
+      }
+      this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, arrived: false, leaving: false };
+      void this.onDive(sea.x + 0.5, sea.y + 0.5).then(() => {
+        const d = this.diorama.value;
+        if (d && d.battle === sea) this.diorama.value = { ...d, arrived: true };
+      });
+      return true;
+    }
     const battle = await this.sim.gameBattle(id);
     if (!battle) {
       if (ran && this.paused.value) this.togglePause();
@@ -255,21 +270,34 @@ export class Hud {
     return true;
   }
   /** The battle being fought in the diorama, over the game's page; `result`: it is over, and who won (0: the player's side). */
-  readonly diorama = signal<{ formation: number; battle: GameBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
+  readonly diorama = signal<{ formation: number; battle: GameBattle | GameSeaBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
   /** What the last battle fought by hand cost, told over the map once the player is back, until dismissed (ADR-1287). */
   readonly dioramaSummary = signal<BattleSummary | null>(null);
   /** The battle that summary is of. */
-  private summaryOf: GameBattle | null = null;
+  private summaryOf: GameBattle | GameSeaBattle | null = null;
   /** The map's camera down to a place, as close as it goes: done when it is there; main wires it to the map view. */
   onDive: (x: number, y: number) => Promise<void> = () => Promise.resolve();
   /** The map's camera back to where it was before the dive; main wires it to the map view. */
   onRise: () => void = () => {};
 
   /** The diorama's battle is over: its result to the sim, once, at the tick the battle was read at (the game is held paused). */
-  dioramaResult(result: Parameters<typeof resultCommand>[2] & { winner: 0 | 1 }): void {
+  dioramaResult(result: (Parameters<typeof resultCommand>[2] & { winner: 0 | 1 }) | (SeaResult & { sea: true })): void {
     const d = this.diorama.value;
     if (!d || d.result) return;
+    // A result of the other kind of battle than the one handed over is none.
+    if ('sea' in result !== 'sea' in d.battle) return;
     this.diorama.value = { ...d, result: { winner: result.winner } };
+    if ('sea' in result) {
+      if (!('sea' in d.battle)) return;
+      this.sim.command(seaResultCommand(d.battle, d.formation, result), true);
+      // Told on the land's card: a fleet is its row, its ships what it has left, one that breaks off falls back.
+      const told = seaSummaryOf(d.battle, result);
+      this.dioramaSummary.value = { place: told.place, winner: told.winner, sides: told.sides.map((s) => ({ tag: s.tag, name: s.name, before: s.before, left: s.left, formations: s.fleets.map((f) => ({ id: f.id, template: f.template, before: f.before, left: f.left, retreats: f.breaks })) })) };
+      this.summaryOf = d.battle;
+      this.refreshFormation();
+      return;
+    }
+    if ('sea' in d.battle) return;
     this.sim.command(resultCommand(d.battle, d.formation, result), true);
     this.dioramaSummary.value = { ...summaryOf(d.battle, result), ...(d.game ? { game: d.game } : {}) };
     this.summaryOf = d.battle;

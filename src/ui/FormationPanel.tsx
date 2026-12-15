@@ -45,7 +45,7 @@ export function FormationPanel({
   onNation: (id: number) => void;
   /** To where it fights (PLAN 3.11b): the button stands by the status of a formation in contact. */
   onFight: () => void;
-  /** Its fight in the battle diorama (ADR-1280), or null: not offered (not the player's, or a fight at sea). */
+  /** Its fight in the battle diorama (ADR-1280; a fleet's at sea, ADR-1294), or null: not offered (not the player's). */
   onDiorama?: (() => void) | null;
   onClose: () => void;
   /** What became of the player's last order of it (PLAN 4.9c), or null. */
@@ -94,7 +94,7 @@ export function FormationPanel({
           ×
         </button>
       </div>
-      {info?.fight && !info.fight.sea && onDiorama ? (
+      {info?.fight && onDiorama ? (
         <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
           {'⚔'} {t('formation.toDiorama')}
         </button>

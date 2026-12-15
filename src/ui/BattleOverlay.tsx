@@ -13,6 +13,14 @@ export interface DioramaResult {
   wings: { id: number; unit: string; aircraft: number }[];
 }
 
+/** A sea battle's (ADR-1294): by fleet, each element's ships afloat and what the last has taken, and whether the fleet breaks off. */
+export interface DioramaSeaResult {
+  sea: true;
+  winner: 0 | 1;
+  fleets: { id: number; breaks: boolean; ships: { e: number; ships: number; wound: number }[] }[];
+}
+
+const isSeaResult = (d: Record<string, unknown>): d is Record<string, unknown> & DioramaSeaResult => d['sea'] === true && (d['winner'] === 0 || d['winner'] === 1) && Array.isArray(d['fleets']);
 const isResult = (d: Record<string, unknown>): d is Record<string, unknown> & DioramaResult => (d['winner'] === 0 || d['winner'] === 1) && Array.isArray(d['formations']) && Array.isArray(d['wings']);
 
 /** The overlay is shown this long after it was asked for at the latest, whatever its frame says, in ms. */
@@ -22,7 +30,7 @@ const SHOWN_BY = 6000;
  * `arrived`: the game's map has come down to the battle (ADR-1286). The frame loads unseen meanwhile; the overlay
  * is shown, and the frame told so, once the map is there and the frame is ready. `leaving`: it fades out again.
  */
-export function BattleOverlay({ address, done, arrived, leaving, game, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: BattleSummary['game']; onResult: (r: DioramaResult) => void; onClose: () => void }) {
+export function BattleOverlay({ address, done, arrived, leaving, game, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: BattleSummary['game']; onResult: (r: DioramaResult | DioramaSeaResult) => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const shown = arrived && ready;
@@ -42,7 +50,8 @@ export function BattleOverlay({ address, done, arrived, leaving, game, onResult,
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
       const d = e.data as Record<string, unknown> | null;
       if (typeof d !== 'object' || d === null || d['source'] !== 'warism-diorama') return;
-      if (d['kind'] === 'result' && isResult(d)) onResult({ winner: d.winner, formations: d.formations, wings: d.wings });
+      if (d['kind'] === 'result' && isSeaResult(d)) onResult({ sea: true, winner: d.winner, fleets: d.fleets });
+      else if (d['kind'] === 'result' && isResult(d)) onResult({ winner: d.winner, formations: d.formations, wings: d.wings });
       else if (d['kind'] === 'close') onClose();
       else if (d['kind'] === 'ready') setReady(true);
     };

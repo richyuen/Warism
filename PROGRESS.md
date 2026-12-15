@@ -683,3 +683,10 @@ ADR-1293: `/diorama.html?sea=1` is a sea battle fought ship by ship, by the game
 torpedoes and the destroyers' screen, depth charges, carriers' strikes, fleets that break off. Seven ship models
 with ball crews. It takes a battle of the game's in its address and gives a result the world's command takes;
 the game's button to open it is next.
+
+## 2026-12-14 · A fleet's fight from the game
+
+ADR-1294: a fleet of the player's in a sea battle has "Fight this battle"; the diorama's sea opens over the game
+on that battle, and its result (ships sunk and holed, fleets that break off) goes back by `seaBattleResult`, told
+on the summary card. The user's seven items for the diorama are all in: the zoom, the flags, the summary, the
+comparison with the game, the sound, the place's own field, the landing and the sea battle.

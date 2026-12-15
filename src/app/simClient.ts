@@ -6,6 +6,7 @@
  * are transferred back for reuse.
  */
 import type { BattleLeft, GameBattle } from '../shared/gameBattle';
+import type { GameSeaBattle } from '../shared/gameSeaBattle';
 import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
 import type { Command } from '../shared/commands';
 import type { HistoryRow } from '../shared/history';
@@ -516,6 +517,13 @@ export class SimClient {
     const r = await this.status({ type: 'gameBattleLeft', formation });
     if (!r.bytes) throw new Error('gameBattleLeft reply without bytes');
     return JSON.parse(new TextDecoder().decode(r.bytes)) as BattleLeft | null;
+  }
+
+  /** The sea battle fleet `fleet` is in, as the battle diorama's sea is given it (ADR-1294), or null: it is in none. */
+  async gameSeaBattle(fleet: number): Promise<GameSeaBattle | null> {
+    const r = await this.status({ type: 'gameSeaBattle', fleet });
+    if (!r.bytes) throw new Error('gameSeaBattle reply without bytes');
+    return JSON.parse(new TextDecoder().decode(r.bytes)) as GameSeaBattle | null;
   }
 
   /** The land battle formation `formation` is in, as the battle diorama is given it (ADR-1280), or null: it is in none. */

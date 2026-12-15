@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type {} from '../../src/app/testApi';
+import type { GameBattle } from '../../src/shared/gameBattle';
 
 // ADR-1281: a formation of the player's in a land fight has "Fight this battle" at the top of its panel. The press
 // pauses the game, holds it paused, and opens the battle diorama over the game's page on that battle as the sim has
@@ -56,7 +57,7 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
-  const battle = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
+  const battle = (await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle)) as GameBattle;
   expect(battle.sides[0].formations.map((f) => f.id)).toContain(ID);
   expect(battle.sides[0].formations.concat(battle.sides[1].formations).every((f) => f.arrives === undefined)).toBe(true);
   // The hour the battle was read at, the world's own: the map's last snapshot may be an hour or more behind it.
@@ -100,7 +101,7 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   expect(await page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1)).toBe(before);
   expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash)).toBe(hash);
   // It is called by its place in the game, and each side by the game's name of its nation (ADR-1285).
-  const handed = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
+  const handed = (await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle)) as GameBattle;
   expect(handed.place).toBeTruthy();
   expect(handed.sides.map((s) => typeof s.name)).toEqual(['string', 'string']);
   const brief = (): Promise<{ dice: number; seed: number; map: string; title: string; balls: number }> =>

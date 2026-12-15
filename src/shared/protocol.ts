@@ -102,6 +102,8 @@ export type ToWorker =
   /** The land battle formation `formation` is in, as data for the battle diorama (ADR-1280): a `GameBattle`, or null. The player's side first. */
   | { type: 'gameBattle'; reqId: number; formation: number }
   | { type: 'gameBattleLeft'; reqId: number; formation: number }
+  /** The sea battle fleet `fleet` is in, as data for the battle diorama's sea (ADR-1294): a `GameSeaBattle`, or null. The player's side first. */
+  | { type: 'gameSeaBattle'; reqId: number; fleet: number }
   | { type: 'warPlace'; reqId: number; war: number; nation: number }
   /** PLAN 1.34b: the statistics series as raw f32 bytes (SERIES_STRIDE records: `chartRows`, PLAN 5.11c). */
   | { type: 'stats'; reqId: number }

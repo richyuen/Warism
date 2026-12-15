@@ -190,6 +190,28 @@ describe('a sea battle of the world as data, and its result back in the world (A
     expect(world.formations.has(bb)).toBe(true);
   });
 
+  it('a carrier group sunk whole is gone as the game\'s own battle leaves one, and the world steps on', () => {
+    const { sim, world, bb, g: first } = met();
+    // The battle closed as it stands, a carrier group joins, and the battle found again has it.
+    expect(applyCommand(world, seaResultCommand(first, bb, asIs(first)))).toBe(Refusal.None);
+    const c = world.formations.cols;
+    const cv = fleet(world, ENG, 'carrier_group', c.x[bb]!, c.y[bb]! - 0.05);
+    sim.step(1);
+    const g = gameSeaBattleOf(world, cv, names)!;
+    expect(g).not.toBeNull();
+    const handed = g.sides[0].fleets.find((f) => f.id === cv)!;
+    expect(handed.ships.some((s) => s.unit === 'carrier')).toBe(true);
+    const result = asIs(g, 1);
+    const mine = result.fleets.find((f) => f.id === cv)!;
+    for (const s of mine.ships) s.ships = 0;
+    expect(applyCommand(world, seaResultCommand(g, cv, result))).toBe(Refusal.None);
+    expect(world.formations.has(cv)).toBe(false);
+    expect(world.seaBattles.length).toBe(0);
+    // No wing is left based on a fleet that is no more once the world has stepped.
+    sim.step(3);
+    for (const [wing, base] of world.wingBase) if (base === -cv) expect(world.formations.has(wing), `wing ${wing}`).toBe(false);
+  });
+
   it('a fleet with no ship left is gone, and a side with nothing left has lost the battle whatever the result says', () => {
     const { world, bb, dd, ger, g } = met();
     const result = asIs(g, 0);
