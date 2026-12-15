@@ -35,11 +35,15 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   hands it over. `gameBattleOf` leaves out formations on the retreat and is no battle when a side is then empty.
   AT: a case of `battleResult1938.test.ts`, red before: after a result that sends a side on the retreat, the battle
   read again has none of the retreating, and is null where that empties a side; `c97_fight.mjs` round 2 is refused.
-- [ ] R348 **The fleet that wins a sea battle fought by hand is returned as breaking off** (R97-B3, blocking; naval):
+- [x] R348 **The fleet that wins a sea battle fought by hand is returned as breaking off** (R97-B3, blocking; naval):
   4 of 4; once the last enemy is off the water the winner has "nothing that can hurt the enemy" and is marked
   leaving in the battle's last minute. The battle is called over before that minute's break-off test. AT: a case of
-  `dioramaSea.test.ts`, red before: in six battles fought to an end no fleet of the winner's `breaks`; the summary
-  in `dioramaSeaLink1938.spec.ts` has no "retreating" on the winner's rows.
+  `dioramaSea.test.ts`, red before: in six battles fought to an end no fleet breaks off from a sea the enemy has left
+  (a winner's fleet still goes by the game's two rules while the enemy is there: under half its ships, or hit with no
+  weapon against what is left; ADR-1296); the summary in `dioramaSeaLink1938.spec.ts` has no winner's fleet
+  retreating that has half its ships.
+  Done 2026-12-15 (ADR-1296): the case red before (seed 1, minute 118), green; the critic's `c97_seaMeet 97411`:
+  `breaks` false for Japan's fleet, "Battle squadron 8 of 16 left" with no "retreating".
 - [ ] R349 **The land diorama's panels cover the field on a phone held sideways** (R97-N1; what `uiUxPolish`'s bar
   needs): at 734 x 343 and 852 x 393 the field is a band 50 px high. On a short view the order row and the speed
   row fold behind one button and the two sides and the title are one line. AT: both lines of balls in sight between

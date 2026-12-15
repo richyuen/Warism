@@ -423,8 +423,11 @@ export function stepSea(b: SeaBattle, minutes = 1): void {
       return false;
     });
     // Who breaks off: a fleet under half the ships it came with; one with nothing that can hurt the enemy, once it is hit.
+    // Not in the minute the last of a side went: the battle is over then, and the side left holds the water (with no
+    // enemy afloat nothing "can hurt the enemy", and every battle won was the winner's breaking off; critic run 97).
+    const both = [0, 1].every((side) => b.ships.some((s) => s.side === side && afloat(s)));
     b.fleets.forEach((fleet, k) => {
-      if (fleet.leaving) return;
+      if (fleet.leaving || !both) return;
       const mine = b.ships.filter((s) => s.fleet === k && afloat(s));
       if (mine.length === 0) return;
       if (2 * mine.length < fleet.came || (mine.some((s) => s.hit) && !armed(b, k))) {

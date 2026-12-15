@@ -248,6 +248,9 @@ describe('the diorama\'s sea (ADR-1293)', () => {
         thinkSea(b, 0);
         thinkSea(b, 1);
         stepSea(b, 1);
+        // No fleet breaks off from a sea the enemy has left (ROADMAP R348, critic run 97: with the last enemy ship
+        // gone the winner had "nothing that can hurt the enemy" and was sent home in the battle's last minute).
+        if (b.events.some((ev) => ev.kind === 'breaks')) for (const side of [0, 1]) expect(b.ships.some((s) => s.side === side && afloat(s)), `seed ${seed}, minute ${b.minute}`).toBe(true);
         if (b.minute % 15 === 0) {
           for (const s of b.ships) {
             if (!afloat(s) || b.fleets[s.fleet]!.leaving) continue;
