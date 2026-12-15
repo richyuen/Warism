@@ -1,18 +1,18 @@
 {
- "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8",
+ "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce",
  "mode": "focused",
  "scores": {
   "mapVisuals": 8,
-  "diplomacyWarDepth": 8,
+  "diplomacyWarDepth": 6,
   "emergentDynamics": 8,
   "godMode": 8,
   "editorScenarios": 8,
   "statsHistory": 8,
-  "uiUxPolish": 7,
+  "uiUxPolish": 6,
   "performance": 8,
   "stability": 8,
   "semanticZoom": 8,
-  "naval": 8,
+  "naval": 6,
   "tanks": 8,
   "aircraft": 8,
   "aiNukes": 8
@@ -23,8 +23,8 @@
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "diplomacyWarDepth": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 97,
+   "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce"
   },
   "emergentDynamics": {
    "run": 96,
@@ -43,24 +43,24 @@
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "uiUxPolish": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 97,
+   "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce"
   },
   "performance": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 97,
+   "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce"
   },
   "stability": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 97,
+   "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce"
   },
   "semanticZoom": {
    "run": 96,
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "naval": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 97,
+   "commit": "57359982e67d5cfcb1620296a56a7ac8162624ce"
   },
   "tanks": {
    "run": 96,
@@ -75,6 +75,25 @@
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   }
  },
- "blocking": [],
- "timestamp": "2026-12-09T01:17:41-05:00"
+ "blocking": [
+  {
+   "id": "R97-B1",
+   "title": "A sea battle cannot be ordered by touch: a tap with ships picked drops the pick and orders nothing (naval, uiUxPolish)",
+   "evidence": "critic/c97_seaTouch.393_852_touch.log, critic/c97_seaTouch.852_393_touch.log, critic/c97_seaMeet.97413_393_852_touch_4.log, critic/c97_seaMeet.97417_734_343_touch_4.log, critic/shots/c97seaTouch_393x852_touch_1_afterEnemy.png; src/app/diorama/seaMain.ts orders only on button 2",
+   "fix": "With ships picked a tap is the order (enemy ship: aim; water: sail), as on the land page; a hint on touch says so. Seen fixed when c97_seaTouch.mjs 393 852 touch shows the picked ships aimed at the tapped enemy."
+  },
+  {
+   "id": "R97-B2",
+   "title": "An accepted battle can be fought again in the same hour without limit against the formations that just retreated: after the accepted first round, three more at one tick destroyed the rest of a 6,422-man division (diplomacyWarDepth)",
+   "evidence": "critic/c97_fight.97401_2560_1305_desk_JAP_20.log (rounds 2-4 at tick 481, China 3,635 -> 0, the game's own reckoning 0 lost), critic/c97_fight.97403_393_852_touch_JAP_20.log, critic/c97_abuse_97701.log; src/sim/systems/gameBattle.ts:117 against combat.ts:163",
+   "fix": "gameBattleOf leaves out formations on the retreat and offers no fight when a side is then empty, or one accepted result a battle an hour. Seen fixed when round 2 of AGAIN=4 c97_fight.mjs 97401 2560 1305 desk JAP 20 is not offered."
+  },
+  {
+   "id": "R97-B3",
+   "title": "The fleet that wins a sea battle fought by hand is returned as breaking off and retreats: 4 of 4, the desk among them (naval)",
+   "evidence": "critic/c97_seaMeet.97411_2560_1305_desk_4.log (winner 0, fleets 1468 and 1469 both breaks true; summary \"Won ... Battle squadron 10 of 16 left retreating\"), critic/c97_seaMeet.97413_393_852_touch_4.log, 97415, 97417, critic/shots/c97sea_97411_2560x1305_E_summary.png; src/app/diorama/seaBattle.ts 425-441",
+   "fix": "Call the battle over before that minute's break-off test, or leave the winner out of breaks. Seen fixed when c97_seaMeet.mjs 97411 2560 1305 desk 4 shows breaks false for the winning fleet."
+  }
+ ],
+ "timestamp": "2026-12-15T11:25:47-05:00"
 }

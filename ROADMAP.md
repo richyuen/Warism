@@ -16,6 +16,70 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 72 — critic run 97 (focused, on 57359982): the battle fought by hand
+
+Run 97's three blocking issues, its non-blocking ones and the two leads it read in the source, all in the battle
+diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `naval` 6 (bar 8), `diplomacyWarDepth` 6
+(bar 7); every other score 8. Blocking first, then the critic again (ADR-1138).
+
+- [ ] R346 **A sea battle cannot be ordered by touch** (R97-B1, blocking; naval, uiUxPolish): on a phone a tap with
+  ships picked drops the pick and orders nothing; `seaMain.ts` orders only by the right button. A tap with ships
+  picked is the order (an enemy ship: at it; water: there), as on the land page, and the hint says so on touch.
+  AT: `critic/scripts/c97_seaTouch.mjs 393 852 touch` shows the picked ships aimed at the tapped enemy and under way
+  after the tap on water; a case of `dioramaSeaLink1938.spec.ts` or a spec of the sea page by touch, red before.
+- [ ] R347 **An accepted battle is fought again in the same hour, without limit, against the men who just retreated**
+  (R97-B2, blocking; diplomacyWarDepth): after the accepted first round three more at one tick destroyed the rest of
+  a 6,422-man division; the sim holds a retreating formation out of every battle (`combat.ts`), `gameBattleOf` still
+  hands it over. `gameBattleOf` leaves out formations on the retreat and is no battle when a side is then empty.
+  AT: a case of `battleResult1938.test.ts`, red before: after a result that sends a side on the retreat, the battle
+  read again has none of the retreating, and is null where that empties a side; `c97_fight.mjs` round 2 is refused.
+- [ ] R348 **The fleet that wins a sea battle fought by hand is returned as breaking off** (R97-B3, blocking; naval):
+  4 of 4; once the last enemy is off the water the winner has "nothing that can hurt the enemy" and is marked
+  leaving in the battle's last minute. The battle is called over before that minute's break-off test. AT: a case of
+  `dioramaSea.test.ts`, red before: in six battles fought to an end no fleet of the winner's `breaks`; the summary
+  in `dioramaSeaLink1938.spec.ts` has no "retreating" on the winner's rows.
+- [ ] R349 **The land diorama's panels cover the field on a phone held sideways** (R97-N1; what `uiUxPolish`'s bar
+  needs): at 734 x 343 and 852 x 393 the field is a band 50 px high. On a short view the order row and the speed
+  row fold behind one button and the two sides and the title are one line. AT: both lines of balls in sight between
+  the panels at both sizes (`critic/shots/c97fight_97405_734x343_JAP_C_order.png` taken again), a spec measuring the
+  canvas's clear band.
+- [ ] R350 **The sea-meet notice's buttons are 22 to 24 px high on a phone** (R97-N2): the game's floor is 28. AT: a
+  spec at 393 x 852: each of the notice's three buttons 28 px or more high.
+- [ ] R351 **The played nation's alert lies over the nation-ended screen** at 734 x 343 and 852 x 393, and offers
+  Resume to a nation that is gone (R97-N3; since ADR-1263). AT: `nationEnded1938.spec.ts` at those sizes: no alert
+  over the screen's title or reason.
+- [ ] R352 **One division, three totals on the diorama's end card; "over 1 days"** (R97-N4). AT: the card's lines
+  count the same men (the formations that fought), and a single day reads "1 day"; a case of `dioramaHandover` or
+  the link's spec.
+- [ ] R353 **"Fight this battle" on a battle that ended in that hour is silent** (R97-N5): the press does nothing and
+  the game runs on. It says the battle is over. AT: a case of the link's spec.
+- [ ] R354 **`landingFuzz` 3 of 90 on new seeds** (R97-N6; `slowClick` 2 on 97105, `farPort` 1 on 97109; R96-N6's named
+  setup 30041 still 1 broken). AT: `landingFuzz --seeds 15 --first 97101` 0 broken, or each traced to the checker.
+- [ ] R355 **Random world 97003, day 0, a `lift` break** (R97-N7; on `b433ef42` too): "NED declared on BRA over the sea, 0
+  men to lift for a room of 0"; maybe the checker's first hour. AT: `diploInvariants 97003 random` 0 broken.
+- [ ] R356 **The worker names a battle's units by the 1938 tables for any scenario** (run 97's lead, read not tested;
+  `server.ts` `gameBattle`, `gameSeaBattle`). AT: a battle read in the random world names its own units, or the
+  button is not offered where the tables are not the world's.
+- [ ] R357 **A carrier's squadrons lost in the sea diorama are not in the result the world takes** (run 97's lead,
+  read not tested; ADR-1292's `SeaResult` has ships only). AT: decided in an ADR: aircraft lost come back as the
+  land result's wings do, or the diorama's sea loses none.
+- The sea summary's title is "The battle", no place (run 97, naval): with R352.
+- The sea diorama has no hint of how to order on a phone (run 97, uiUxPolish): with R346.
+- R96-N1's cue, on top since its fix, covers the Actions tab it points to (run 97, uiUxPolish): to "Found" (not
+  this cycle's).
+
+Design objections and ideas of the three dimensions under their bar (ADR-843): taken, or why not.
+- Retry without limit, the result held until accepted (ADR-1283): not taken; the user's decision ("fighting by hand
+  always beats auto-resolve"). Put to the user with this run.
+- A battle of days fought in two minutes with the clock stopped, its losses the whole battle's at once: not taken;
+  the user confirmed that no game time passes and losses are not capped (ADR-1281). Put to the user with this run.
+- The sea-meet pause is on by default (ADR-1295): not taken; the user asked for the pause, and it has a setting.
+  Put to the user with this run.
+- The diorama's look and the game's are two products: not taken; the diorama's look is the user's brief.
+- Total War's rule (a beaten army that retreats is not attacked again that turn): taken, R347.
+- A sea fight ends on the loser's disengagement only, the winner holds the water: taken, R348.
+- A phone's command card folded behind one button: taken, R349.
+
 ## Batch 71 — the Found list: the user's pick of 9 December 2026, after Batch 70 (ADR-1240), all of it
 
 Both entries of "Found, for the user to pick" after Batch 70, the user's choice.
@@ -127,6 +191,9 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240).
   `package.json` or of the sim passes `npm run check` on that PC, while the nightly run is green. Cost guessed: a day
   for the landing files (what of the machine moves those seeds' worlds), an hour for the timing test's budget.
   BLOCKERS has what was read.
+- **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix put the
+  cue on top): `critic/shots/c96cue_852x393_BRA.png`. A player on a phone reads the cue and cannot press what it
+  names until it is closed. Cost guessed: an hour (the cue beside or above the tab row).
 
 
 ## Released

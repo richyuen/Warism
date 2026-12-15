@@ -696,3 +696,13 @@ comparison with the game, the sound, the place's own field, the landing and the 
 ADR-1295: the running game pauses on the hour a fleet of the player's comes into a sea battle (once a day at
 most; a setting, on by default), with a notice that has "Fight this battle". Measured first: a sea battle's
 median is two hours of the game, so the panel's button alone could not be reached in a running game.
+
+## 2026-12-15 · Critic run 97 (focused, on 57359982)
+
+Three blocking issues, all in the battle fought by hand: no order by touch in a sea battle (R346), an accepted
+battle fought again in the same hour against the retreating (R347), the winner of a sea battle sent on the retreat
+(R348). `uiUxPolish` 6, `naval` 6, `diplomacyWarDepth` 6; `performance` and `stability` 8 afresh; the nine others
+8, carried (touched, not tested this run, as the report says). Plain 1938 at run 96's hashes after 20 years. Its
+seven non-blocking issues and two leads are R349 to R357 of Batch 72; the objections and ideas of the three
+dimensions under their bar are filed there, taken or not. The critic's naval probes were not replayed before the
+run (ADR-833's rule; some 7,100 scripts).
