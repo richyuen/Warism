@@ -690,3 +690,9 @@ ADR-1294: a fleet of the player's in a sea battle has "Fight this battle"; the d
 on that battle, and its result (ships sunk and holed, fleets that break off) goes back by `seaBattleResult`, told
 on the summary card. The user's seven items for the diorama are all in: the zoom, the flags, the summary, the
 comparison with the game, the sound, the place's own field, the landing and the sea battle.
+
+## 2026-12-15 · A pause when your fleet meets the enemy
+
+ADR-1295: the running game pauses on the hour a fleet of the player's comes into a sea battle (once a day at
+most; a setting, on by default), with a notice that has "Fight this battle". Measured first: a sea battle's
+median is two hours of the game, so the panel's button alone could not be reached in a running game.

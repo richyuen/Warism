@@ -1,8 +1,9 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { TickerRow } from '../shared/history';
 import type { ShownAlert } from '../shared/nukeAlert';
 import { historyText } from './historyText';
-import { t } from './i18n';
+import { displayName, t } from './i18n';
 
 /**
  * The nuclear alert banners (PLAN 6.6a): one a strike (PLAN 7.109a: of two strikes a day apart only
@@ -12,7 +13,7 @@ import { t } from './i18n';
  * `--alert-bottom`: the panels of the centre stand below it, not under it (PLAN 7.25d: it covered
  * the headers of History and Charts, the critic's run 8).
  */
-export function NukeAlerts({ alerts, onGo, onClose }: { alerts: readonly ShownAlert[]; onGo: (row: TickerRow) => void; onClose: (row: TickerRow) => void }) {
+export function NukeAlerts({ alerts, onGo, onClose, children }: { alerts: readonly ShownAlert[]; onGo: (row: TickerRow) => void; onClose: (row: TickerRow) => void; children?: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -34,6 +35,33 @@ export function NukeAlerts({ alerts, onGo, onClose }: { alerts: readonly ShownAl
       {alerts.map((a) => (
         <NukeAlert key={a.row.i} row={a.row} onGo={() => onGo(a.row)} onClose={() => onClose(a.row)} />
       ))}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A fleet of the player's has met the enemy (ADR-1295): the game paused on that hour, and the battle can be fought
+ * by hand from here, looked at, or left to the game (closing it, or resuming). In the alerts' stack, below them.
+ */
+export function SeaMeetNotice({ enemy, onFight, onGo, onClose }: { enemy: string; onFight: () => void; onGo: () => void; onClose: () => void }) {
+  return (
+    <div class="nuke-alert sea-meet" data-testid="sea-meet" role="alert">
+      <span class="nuke-icon" aria-hidden="true">
+        {'⚓'}
+      </span>
+      <span class="nuke-text" data-testid="sea-meet-text">
+        {t('seaMeet.text', { enemy: displayName(enemy) })}
+      </span>
+      <button type="button" class="god-btn" data-testid="sea-meet-fight" title={t('formation.toDiorama.title')} onClick={onFight}>
+        {'⚔'} {t('formation.toDiorama')}
+      </button>
+      <button type="button" class="god-btn" data-testid="sea-meet-goto" onClick={onGo}>
+        {t('nuke.goTo')}
+      </button>
+      <button type="button" class="nuke-close" data-testid="sea-meet-close" aria-label={t('nuke.close')} onClick={onClose}>
+        {'×'}
+      </button>
     </div>
   );
 }

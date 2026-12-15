@@ -23,7 +23,7 @@ import { Ticker } from '../ui/Ticker';
 import { LandingsBar } from '../ui/LandingsBar';
 import { BattleOverlay } from '../ui/BattleOverlay';
 import { BattleSummaryCard } from '../ui/BattleSummaryCard';
-import { NukeAlerts } from '../ui/NukeAlert';
+import { NukeAlerts, SeaMeetNotice } from '../ui/NukeAlert';
 import { GodToolbar } from '../ui/GodToolbar';
 import { noticeOld, orderNewsBrief, orderNewsText, staleNotice } from '../ui/orderNewsText';
 import { DirectorCaption } from '../ui/DirectorCaption';
@@ -288,8 +288,10 @@ export function App({
         <BattleSummaryCard summary={hud.dioramaSummary.value} onGo={(id) => hud.selectFormation(id)} onClose={() => (hud.dioramaSummary.value = null)} />
       ) : null}
       {hud.diorama.value ? <BattleOverlay address={hud.diorama.value.address} done={hud.diorama.value.result} arrived={hud.diorama.value.arrived} leaving={hud.diorama.value.leaving} {...(hud.diorama.value.game ? { game: hud.diorama.value.game } : {})} onResult={(r) => hud.dioramaResult(r)} onClose={() => hud.closeDiorama()} /> : null}
-      {stats && hud.nukeAlerts.value.length > 0 ? (
-        <NukeAlerts alerts={hud.nukeAlerts.value} onGo={(r) => hud.onShowPlace(r.x, r.y)} onClose={(r) => (hud.nukeAlerts.value = hud.nukeAlerts.value.filter((a) => a.row.i !== r.i))} />
+      {stats && (hud.nukeAlerts.value.length > 0 || (hud.seaMeet.value && !hud.diorama.value)) ? (
+        <NukeAlerts alerts={hud.nukeAlerts.value} onGo={(r) => hud.onShowPlace(r.x, r.y)} onClose={(r) => (hud.nukeAlerts.value = hud.nukeAlerts.value.filter((a) => a.row.i !== r.i))}>
+          {hud.seaMeet.value && !hud.diorama.value ? <SeaMeetNotice enemy={hud.seaMeet.value.enemy} onFight={() => hud.fightSeaMeet()} onGo={() => hud.showSeaMeet()} onClose={() => hud.closeSeaMeet()} /> : null}
+        </NukeAlerts>
       ) : null}
       {stats && hud.playerAlerts.value.length > 0 ? (
         <PlayerAlerts
@@ -352,6 +354,8 @@ export function App({
           onMusicVolume={(v) => settings.setMusicVolume(v)}
           nukePause={settings.nukePause.value}
           onNukePause={(v) => settings.setNukePause(v)}
+          seaPause={settings.seaPause.value}
+          onSeaPause={(v) => settings.setSeaPause(v)}
           unitLook={settings.unitLook.value}
           onUnitLook={(v) => settings.setUnitLook(v)}
           onScreenshot={() => {

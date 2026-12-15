@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1295 · 2026-12-15 · accepted · The game pauses when a fleet of the player's meets the enemy
+
+- **Context.** ADR-1294's own limit: the button to fight a sea battle by hand is there only while the battle is,
+  and the user took up the mending of it ("Yes, start it", of "a pause or a notice when one of your fleets meets
+  the enemy").
+- **Measured.** Seed 99, four years, no player: 99 sea battles, their length a median of 2 hours, nine in ten
+  under 7, the longest 15. At ×5 that is under a second of the page; a notice alone could not be pressed. A fleet
+  of Britain's came newly into a battle in 30 hours of the four years, Italy's in 28, France's in 16, Germany's
+  in 10; with one pause a day at most: 19, 15, 10 and 8.
+- **Decision.** No new state, nothing in the sim.
+  - The worker's running loop (`advance` with `atStrike`, as the nuclear strike's pause, PLAN 7.109a) notes the
+    player's fleets in a sea battle before each tick, and after it pauses the game if one is in a battle it was
+    not in, and no such pause was made in the 24 hours past (`SEA_PAUSE_EVERY`: two fleets that part and touch
+    again, or a beaten fleet at its own port, are found anew). An asked-for step (`sim.step`, the saves, the
+    replay) is not the running loop and is never cut short.
+  - The statistics carry the meeting while the world is at its tick; the page follows the pause and shows a
+    notice in the alerts' stack: "A fleet of yours has met …'s at sea", with "Fight this battle" (the diorama's
+    sea on that battle, `fightInDiorama(fleet, sea)`, which no longer needs the panel's figures first), "Go to"
+    (the fleet's panel and the map there) and a close. Resumed, the notice goes.
+  - A setting, "Pause when a fleet of yours meets the enemy", on by default (kept in the browser as the nuclear
+    strike's is). With no nation played nothing pauses.
+- **Not done.** No such pause for a land battle: those last days and the panel's button is there throughout.
+- **Tested.** `tests/e2e/dioramaSeaLink1938.spec.ts`: Japan played, the two squadrons set down, the game run at
+  Max: it pauses itself within three hours, at the meeting's tick, the notice names China, "Go to" opens the
+  panel with its button, "Fight this battle" opens the overlay and the notice goes; after the result the game
+  runs twenty hours on without pausing again. Every other browser test that plays a nation was run by hand on
+  both projects with the pause on by default.
+
 ## ADR-1294 · 2026-12-14 · accepted · A fleet's fight is fought by hand from the game
 
 - **Context.** The last of the user's list: "naval and landing battles from the game". ADR-1292 gave the world's

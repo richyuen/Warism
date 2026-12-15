@@ -36,6 +36,8 @@ const KEY_MUSIC_VOLUME = 'warsim.musicVolume';
 const KEY_NUKE_PAUSE = 'warsim.nukePause';
 /** '0' when a player's order over the sea goes without an escort (ROADMAP R17d); it has one by default. */
 const KEY_ESCORT = 'warsim.escort';
+/** '0' when a fleet of the player's meeting the enemy does not pause the game (ADR-1295); it does by default. */
+const KEY_SEA_PAUSE = 'warsim.seaPause';
 /** 'balls' or 'classic' (PLAN 7.174, ADR-777); anything else is the default (`DEFAULT_UNIT_LOOK`). */
 export const KEY_UNIT_LOOK = 'warsim.unitLook';
 
@@ -132,6 +134,8 @@ export class Settings {
   readonly nukePause = signal(loadText(KEY_NUKE_PAUSE) !== '0');
   /** A player's order over the sea takes a warfleet to escort its transports (ROADMAP R17d). */
   readonly escort = signal(loadText(KEY_ESCORT) !== '0');
+  /** A fleet of the player's newly in a sea battle pauses the game (ADR-1295). */
+  readonly seaPause = signal(loadText(KEY_SEA_PAUSE) !== '0');
   /** How units are drawn (PLAN 7.174): countryballs or classic. */
   readonly unitLook = signal<UnitLook>(parseUnitLook(loadText(KEY_UNIT_LOOK)));
 
@@ -199,6 +203,11 @@ export class Settings {
   setNukePause(v: boolean): void {
     this.nukePause.value = v;
     store(KEY_NUKE_PAUSE, v ? '1' : '0');
+  }
+
+  setSeaPause(v: boolean): void {
+    this.seaPause.value = v;
+    store(KEY_SEA_PAUSE, v ? '1' : '0');
   }
 
   setEscort(v: boolean): void {

@@ -82,6 +82,7 @@ import {
   type PeaceWhy,
   TRACK_AHEAD,
   VoyageState,
+  type SeaMeet,
 } from '../shared/protocol';
 import { peaceWhy } from '../sim/ai/peaceWhy';
 import { geometryOf, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../shared/scenarios';
@@ -181,6 +182,9 @@ interface UndoWorld {
 
 /** A player's march that has waited before an enemy's cell this many hours is told of (ROADMAP R104b): a day. */
 export const WAIT_TOLD_HOURS = 24;
+
+/** The running game pauses for a fleet of the player's newly in a sea battle at most once in this many hours (ADR-1295): a beaten fleet at its own port, or two that part and touch again, are found anew each time. */
+const SEA_PAUSE_EVERY = 24;
 
 export class SimServer {
   sim: Sim | null = null;
@@ -293,6 +297,10 @@ export class SimServer {
   private newsFrom = -1;
   /** Whether the game pauses at the tick of a nuclear strike (PLAN 7.109a): the host's setting, kept here so the pause is not a statistics message late. */
   private nukePause = false;
+  /** Whether the running game pauses on the tick a fleet of the player's comes into a sea battle (ADR-1295), the host's setting. */
+  private seaPause = false;
+  /** The last such pause: told in the statistics while the world is at its tick; none within `SEA_PAUSE_EVERY` hours after. */
+  private seaMeet: SeaMeet | null = null;
 
   /** What the worker remembered of the world before a load (or an undo): another world now. */
   private loaded(): void {
@@ -660,6 +668,9 @@ export class SimServer {
       case 'nukePause':
         this.nukePause = msg.on;
         break;
+      case 'seaPause':
+        this.seaPause = msg.on;
+        break;
       case 'subscribe':
         this.sub = msg.sub;
         this.forceSend = true;
@@ -976,7 +987,7 @@ export class SimServer {
     this.newsFrom = world.history.length;
     const fronts = playerFronts(world);
     const playerDead = world.settings.player !== 0 && dead.some((d) => d.id === world.settings.player);
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...trackNext(world), ...this.peaceOf(world) }, []);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
   /** `peaceWhy`'s last reading and its key (the world, its day, its edits and the AI switch): asked once a day at most. */
@@ -1748,6 +1759,34 @@ export class SimServer {
     return `=${foundedName(id, origins[id] ?? 0, this.provinceNames, foundedNth(id, origins, this.provinceNames))}`;
   }
 
+  /** The player's fleets in a sea battle now. */
+  private playerAtSea(world: World, player: number): Set<number> {
+    const out = new Set<number>();
+    const c = world.formations.cols;
+    for (const rec of world.seaBattles) for (const f of rec.fleets) if (world.formations.has(f) && c.nation[f] === player) out.add(f);
+    return out;
+  }
+
+  /**
+   * Whether a fleet of the player's is in a sea battle it was not in the tick before (`before`), and none paused the
+   * game in the `SEA_PAUSE_EVERY` hours past: then it is kept as the meeting the statistics tell.
+   */
+  private metAtSea(world: World, player: number, before: ReadonlySet<number>): boolean {
+    if (world.seaBattles.length === 0) return false;
+    const last = this.seaMeet;
+    if (last && world.tick >= last.tick && world.tick - last.tick < SEA_PAUSE_EVERY) return false;
+    const c = world.formations.cols;
+    for (const rec of world.seaBattles) {
+      const mine = rec.fleets.filter((f) => world.formations.has(f) && c.nation[f] === player && !before.has(f)).sort((a, b) => a - b);
+      if (mine.length === 0) continue;
+      const foe = rec.fleets.filter((f) => world.formations.has(f) && world.wars.atWar(player, c.nation[f]!)).sort((a, b) => a - b)[0];
+      if (foe === undefined) continue;
+      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!) };
+      return true;
+    }
+    return false;
+  }
+
   /**
    * Steps `n` ticks; with `atStrike` (the running game), stops after the tick the played nation ended, paused (R336b), and
    * after a tick that logged a nuclear strike (PLAN
@@ -1764,7 +1803,17 @@ export class SimServer {
       const from = sim.world.history.length;
       const player = sim.world.settings.player;
       const alive = player !== 0 && sim.world.nations.cols.living[player] === 1;
+      const inSea = atStrike && this.seaPause && alive ? this.playerAtSea(sim.world, player) : null;
       sim.step(1, (w) => this.drainEvents(w));
+      // A fleet of the player's newly in a sea battle (ADR-1295): the game pauses on that tick, the battle still
+      // to fight (its median is two hours of the game: a pause a statistics message late is after it).
+      if (inSea && this.metAtSea(sim.world, player, inSea)) {
+        this.paused = true;
+        this.statsTick = -1;
+        this.lastStatsMs = -1;
+        this.forceSend = true;
+        return -(i + 1);
+      }
       // The played nation's end (ROADMAP R336b, ADR-1232): the game pauses on its tick, and its screen goes at once
       // (at Max the page's own pause came 6,018 hours late).
       if (atStrike && alive && sim.world.nations.cols.living[player] !== 1) {

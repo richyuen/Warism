@@ -7,6 +7,8 @@ import { NATIONS_1938 } from '../../src/sim/scenario1938';
 // in a land fight has (ADR-1281). The press pauses the game and opens the battle diorama's sea over the game's page
 // on that battle as the sim has it. Fought to its end and taken, its result is in the game: the ships each fleet
 // has left, the battle over.
+// ADR-1295: the running game pauses itself on the hour a fleet of the player's meets the enemy, with a notice that
+// has the same button; the battle is fought from there.
 // A Japanese battle squadron and a Chinese one (at war from the first day of 1938), set down by the
 // editor's command 20 km apart in the open Pacific east of Japan.
 
@@ -24,7 +26,7 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   await page.evaluate(() => {
     window.__warsim!.settings.nukePause.value = false;
   });
-  const fleet = await page.evaluate(
+  const started = await page.evaluate(
     async ({ at, jap, chi }) => {
       const { sim, view, hud } = window.__warsim!;
       const { w, h } = (view as unknown as { geo: { w: number; h: number } }).geo;
@@ -35,39 +37,44 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
       const y = ((top - miller(at.lat)) / (top - bottom)) * h;
       const km = (40075 * Math.cos((at.lat * Math.PI) / 180)) / w;
       const template = (key: string): number => hud.templates.value.findIndex((t) => t.nameKey === key);
-      // After the first hour: the month's start at tick 0 lays up the fleets a nation cannot pay for.
+      // After the first hour: the month's start at tick 0 lays up the fleets a nation cannot pay for. The player is
+      // Japan from an hour before the fleets are there.
       await sim.step(1);
-      const before = new Set(view!.formationIds());
-      sim.command({ kind: 'spawnFleet', nation: jap, x, y, template: template('template.battle_squadron'), free: true });
-      sim.command({ kind: 'spawnFleet', nation: chi, x: x + 20 / km, y, template: template('template.battle_squadron'), free: true });
       sim.command({ kind: 'setPlayer', nation: jap });
       const tick = (await sim.step(1)).tick;
-      await new Promise<void>((done) => {
-        const wait = (): void => (view!.lastTick >= tick ? done() : void setTimeout(wait, 5));
-        wait();
-      });
-      let mine = 0;
-      for (let tries = 0; tries < 400 && mine === 0; tries++) {
-        for (const f of view!.formationIds()) if (!before.has(f) && view!.formationTitle(f)?.nation === jap) mine = f;
-        if (mine === 0) await new Promise((r) => setTimeout(r, 25));
-      }
-      return mine;
+      sim.command({ kind: 'spawnFleet', nation: jap, x, y, template: template('template.battle_squadron'), free: true });
+      sim.command({ kind: 'spawnFleet', nation: chi, x: x + 20 / km, y, template: template('template.battle_squadron'), free: true });
+      return tick;
     },
     { at: AT, jap: JAP, chi: CHI },
   );
-  expect(fleet).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(JAP);
+  // The game runs, at Max: the two fleets meet in its first hours, and it pauses itself on the hour they do
+  // (ADR-1295; a sea battle's median is two hours of the game, over before a press could be made).
+  await page.evaluate(() => {
+    window.__warsim!.hud.setSpeedLevel(8);
+    window.__warsim!.hud.togglePause();
+  });
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.paused.value), { timeout: 60_000 }).toBe(true);
+  const notice = page.getByTestId('sea-meet');
+  await expect(notice).toBeVisible();
+  await expect(page.getByTestId('sea-meet-text')).toContainText('China');
+  const meet = await page.evaluate(() => window.__warsim!.hud.seaMeet.value!);
+  expect(meet.tick - started).toBeLessThanOrEqual(3);
+  expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).tick)).toBe(meet.tick);
+  const fleet = meet.fleet;
   const handedNow = (await page.evaluate((id) => window.__warsim!.sim.gameSeaBattle(id), fleet)) as GameSeaBattle | null;
-  expect(handedNow, 'the two fleets are in a sea battle').not.toBeNull();
-  await page.evaluate((id) => window.__warsim!.hud.selectFormation(id), fleet);
+  expect(handedNow, 'the fleet the notice names is in a sea battle').not.toBeNull();
+  // "Go to" opens the fleet's panel, which has the button too (ADR-1294).
+  await page.getByTestId('sea-meet-goto').click();
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.fight?.sea ?? false), { timeout: 30_000 }).toBe(true);
-  const button = page.getByTestId('formation-diorama');
-  await expect(button).toBeVisible();
-  // Pressed with the game paused, where the land's test presses with it running: a sea battle is a day or so of
-  // the game, a few seconds of its running at ×5 (15 hours went by about one press, measured), and one that ends
-  // first leaves the press nothing to open.
+  await expect(page.getByTestId('formation-diorama')).toBeVisible();
+  // Fought from the notice.
+  const button = page.getByTestId('sea-meet-fight');
   await button.click();
   const overlay = page.getByTestId('battle-overlay');
   await expect(overlay).toBeVisible();
+  await expect(notice).toHaveCount(0);
   await expect(overlay).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
   const battle = (await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle)) as GameSeaBattle;
@@ -120,8 +127,12 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   await expect.poll(() => page.evaluate((id) => window.__warsim!.sim.gameSeaBattle(id), fleet)).toBeNull();
   expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash)).not.toBe(hash);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
-  // The game goes on from there.
-  await page.evaluate(() => window.__warsim!.sim.step(3));
+  // The game goes on from there, and does not pause again for the same fleets (the beaten one is found anew
+  // where it cannot break off; one pause a day at most).
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  await expect.poll(() => page.evaluate(async () => (await window.__warsim!.sim.hash()).tick), { timeout: 60_000 }).toBeGreaterThan(meet.tick + 20);
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
   await page.getByTestId('battle-summary-close').click();
   await expect(summary).toHaveCount(0);
 });

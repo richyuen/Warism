@@ -116,6 +116,8 @@ export type ToWorker =
   | { type: 'pause'; paused: boolean }
   /** Whether the worker pauses itself at the tick of a nuclear strike (PLAN 7.109a: the host's pause came a second late, ~155 game hours at Max). */
   | { type: 'nukePause'; on: boolean }
+  /** Whether the running game pauses on the tick a fleet of the player's comes into a sea battle (ADR-1295). */
+  | { type: 'seaPause'; on: boolean }
   | { type: 'subscribe'; sub: Subscription }
   | { type: 'ack'; seq: number; buffers: ArrayBuffer[] }
   /** Builds the admin-1 province raster at w×h from the map assets under `assetBase`. */
@@ -513,7 +515,7 @@ export type FromWorker =
   /** Nation label curves (PLAN 1.29; LABEL_STRIDE records) and per-label names (i18n key, or '=' + literal). */
   | { type: 'labels'; data: Float64Array; names: string[] }
   /** Per-nation panel data and active wars (PLAN 1.31), at most once a second while ticks advance; the ticker's rows (PLAN 3.12c), the kinds of every major event since the message before (`news`, PLAN 3.12Rh2: the ticker's rows are the last five), and the number of the worker's world, which a new game or a load changes (PLAN 3.12d). */
-  | { type: 'nationStats'; tick: number; nations: NationStat[]; wars: WarStat[]; dead: { id: number; name: string; color: number }[]; lives: NationLife[]; aiEnabled: boolean; nukesEnabled: boolean; rules: WorldRules; player: number; playerAi: number; edits: { undo: number; redo: number }; godUndo?: number; ticker: TickerRow[]; news: number[]; strikes: TickerRow[]; director: TickerRow[]; alerts?: TickerRow[]; /** The played nation's end, while it has ended: its row of the log (R336b, ADR-1232); null where the log has none. */ playerEnd?: TickerRow | null; fronts?: PlayerFront[]; world: number; wings: PlayerWing[]; trackNext?: TrackNext; peace?: PeaceWhy };
+  | { type: 'nationStats'; tick: number; nations: NationStat[]; wars: WarStat[]; dead: { id: number; name: string; color: number }[]; lives: NationLife[]; aiEnabled: boolean; nukesEnabled: boolean; rules: WorldRules; player: number; playerAi: number; edits: { undo: number; redo: number }; godUndo?: number; ticker: TickerRow[]; news: number[]; strikes: TickerRow[]; director: TickerRow[]; alerts?: TickerRow[]; /** The played nation's end, while it has ended: its row of the log (R336b, ADR-1232); null where the log has none. */ playerEnd?: TickerRow | null; fronts?: PlayerFront[]; world: number; wings: PlayerWing[]; trackNext?: TrackNext; peace?: PeaceWhy; /** A fleet of the player's came into a sea battle this tick and the game paused on it (ADR-1295): while the world is at that tick. */ meet?: SeaMeet };
 
 /**
  * Why a realm of a world of few nations at peace declares no war (R216, ADR-1145; `peaceWhy`), by the strategic AI's
@@ -537,6 +539,15 @@ export function peaceHeadline(p: { why: boolean; rows: readonly { reason: PeaceR
  * reason in `rows` (`t`: the rival it names, 0 for none); false when one may yet (its choice made, or a war prepared):
  * at peace for now, no reason given.
  */
+/** A fleet of the player's newly in a sea battle (ADR-1295): the fleet, the tick, where, and the enemy's name (a key, or '=' and a literal). */
+export interface SeaMeet {
+  fleet: number;
+  tick: number;
+  x: number;
+  y: number;
+  enemy: string;
+}
+
 export interface PeaceWhy {
   why: boolean;
   rows: { n: number; reason: PeaceReason; t: number }[];

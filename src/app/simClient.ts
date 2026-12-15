@@ -441,6 +441,11 @@ export class SimClient {
     this.send({ type: 'pause', paused });
   }
 
+  /** Whether the worker pauses itself when a fleet of the player's comes into a sea battle (ADR-1295). */
+  setSeaPause(on: boolean): void {
+    this.send({ type: 'seaPause', on });
+  }
+
   /** Whether the worker pauses itself on a nuclear strike (PLAN 7.109a). */
   setNukePause(on: boolean): void {
     this.send({ type: 'nukePause', on });

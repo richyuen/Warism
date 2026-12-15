@@ -489,6 +489,9 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   // setting asks. The worker pauses itself on the strike's tick (PLAN 7.109a); the host follows.
   let seenStrikes: Heard | null = null;
   effect(() => sim.setNukePause(settings.nukePause.value));
+  // A fleet of the player's newly in a sea battle (ADR-1295): the worker pauses itself on that tick; the host follows, and tells it.
+  effect(() => sim.setSeaPause(settings.seaPause.value));
+  let seenMeet = '';
   sim.onStats((m) => {
     const s = newStrikes(m.strikes, m.world, seenStrikes, m.news);
     const shown = seenStrikes && seenStrikes.world !== m.world ? [] : hud.nukeAlerts.value;
@@ -497,6 +500,13 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     const next = nextAlerts(shown, s.rows, m.tick, performance.now());
     if (next !== hud.nukeAlerts.value) hud.nukeAlerts.value = next;
     if (s.struck && settings.nukePause.value && !hud.paused.value) hud.togglePause();
+    const meet = m.meet ?? null;
+    const key = meet ? `${m.world}:${meet.tick}:${meet.fleet}` : '';
+    if (meet && key !== seenMeet && !hud.paused.value) hud.togglePause();
+    seenMeet = key;
+    // Told while the world is at the meeting's tick and the notice was not closed.
+    hud.seaMeet.value = meet && hud.seaMeetClosed !== key ? meet : null;
+    hud.seaMeetKey = key;
   });
   // F2 saves a screenshot of the map (PLAN 1.39a; AoC uses F11, which browsers keep for fullscreen).
   window.addEventListener('keydown', (e) => {

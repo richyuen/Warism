@@ -22,7 +22,7 @@ import type { MapHover } from '../ui/mapHover';
 import type { CorridorHere } from '../render/fx/corridors';
 import { t } from '../ui/i18n';
 import type { EditorState } from '../shared/editorState';
-import type { EconomyBreakdown, RefusedBase } from '../shared/protocol';
+import type { EconomyBreakdown, RefusedBase, SeaMeet } from '../shared/protocol';
 import { RANK_LISTS, type RankList } from '../shared/ranking';
 import { SEA_PAIR_MARGIN } from './battleView';
 import { EventKind } from '../shared/events';
@@ -222,15 +222,14 @@ export class Hud {
    * result, when the battle is over, goes to the sim as one command; left before its end, nothing comes back and
    * the game decides the battle as it would have. False: the formation is in no land battle.
    */
-  async fightInDiorama(): Promise<boolean> {
-    const id = this.formation.value;
+  async fightInDiorama(id = this.formation.value, atSea = this.formationInfo.value?.fight?.sea === true): Promise<boolean> {
     if (id === 0 || this.diorama.value) return false;
     this.dioramaSummary.value = null;
     // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
     const ran = !this.paused.value;
     if (ran) this.togglePause();
     // A fleet's fight is the sea's (ADR-1294): the same overlay on the diorama's sea, and no reckoning of it left to the game.
-    if (this.formationInfo.value?.fight?.sea) {
+    if (atSea) {
       const sea = await this.sim.gameSeaBattle(id);
       if (!sea) {
         if (ran && this.paused.value) this.togglePause();
@@ -269,6 +268,31 @@ export class Hud {
     });
     return true;
   }
+  /** A fleet of the player's has met the enemy and the game paused on it (ADR-1295): the notice, until closed or the game goes on. */
+  readonly seaMeet = signal<SeaMeet | null>(null);
+  /** The meeting the statistics tell now, and the one whose notice was closed. */
+  seaMeetKey = '';
+  seaMeetClosed = '';
+  closeSeaMeet(): void {
+    this.seaMeetClosed = this.seaMeetKey;
+    this.seaMeet.value = null;
+  }
+  /** The notice's "Fight this battle": the fleet's panel opens and its battle is fought by hand. */
+  fightSeaMeet(): void {
+    const m = this.seaMeet.value;
+    if (!m) return;
+    this.selectFormation(m.fleet);
+    this.closeSeaMeet();
+    void this.fightInDiorama(m.fleet, true);
+  }
+  /** The notice's "Show": the fleet's panel, and the map at the battle. */
+  showSeaMeet(): void {
+    const m = this.seaMeet.value;
+    if (!m) return;
+    this.selectFormation(m.fleet);
+    this.onShowPlace(m.x, m.y);
+  }
+
   /** The battle being fought in the diorama, over the game's page; `result`: it is over, and who won (0: the player's side). */
   readonly diorama = signal<{ formation: number; battle: GameBattle | GameSeaBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
   /** What the last battle fought by hand cost, told over the map once the player is back, until dismissed (ADR-1287). */

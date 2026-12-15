@@ -885,6 +885,8 @@
   "nuke.goTo": "Go to",
   "nuke.close": "Close",
   "settings.nukePause": "Pause on a nuclear strike",
+  "settings.seaPause": "Pause when a fleet of yours meets the enemy",
+  "seaMeet.text": "A fleet of yours has met {enemy}'s at sea. The game is paused.",
   "god.revive": "Revive",
   "god.kill": "Kill",
   "god.killConfirm": "Click again to kill",

@@ -23,6 +23,8 @@ export interface SettingsPanelProps {
   /** The music's volume (ROADMAP R297); 0 is off (R307). */
   musicVolume: number;
   nukePause: boolean;
+  /** A fleet of the player's newly in a sea battle pauses the game (ADR-1295). */
+  seaPause: boolean;
   /** How units are drawn (PLAN 7.174): countryballs or classic. */
   unitLook: UnitLook;
   /** This game's seed, said (R308: a new game is made on the title screen). */
@@ -36,6 +38,7 @@ export interface SettingsPanelProps {
   onBattleSounds: (v: boolean) => void;
   onMusicVolume: (v: number) => void;
   onNukePause: (v: boolean) => void;
+  onSeaPause: (v: boolean) => void;
   onUnitLook: (v: UnitLook) => void;
   onScreenshot: () => void;
   /** Saves the game and leaves for the title screen (PLAN 1.43). */
@@ -48,7 +51,7 @@ export interface SettingsPanelProps {
  * screenshot (also F2), this game's seed, and the way back to the title screen at its foot (R308, the user's: in place of
  * the new game, which the title screen makes). Speed and pause persist on their own (bottom bar).
  */
-export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, soundVolume, cues, uiSounds, battleSounds, musicVolume, nukePause, unitLook, seed, onUiScale, onUnitScale, onVolume, onSoundVolume, onCues, onUiSounds, onBattleSounds, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onMenu, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitScales, volume, volumes, soundVolume, cues, uiSounds, battleSounds, musicVolume, nukePause, seaPause, onSeaPause, unitLook, seed, onUiScale, onUnitScale, onVolume, onSoundVolume, onCues, onUiSounds, onBattleSounds, onMusicVolume, onNukePause, onUnitLook, onScreenshot, onMenu, onClose }: SettingsPanelProps) {
   const pct = (v: number): string => `${Math.round(v * 100)}%`;
   // The main menu asks first (R156, critic runs 75-76: one tap on a phone left the game).
   const [leaving, setLeaving] = useState(false);
@@ -125,6 +128,10 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
       <label class="form-row">
         <span class="form-name">{t('settings.nukePause')}</span>
         <input type="checkbox" data-testid="settings-nuke-pause" checked={nukePause} onChange={(e) => onNukePause((e.currentTarget as HTMLInputElement).checked)} />
+      </label>
+      <label class="form-row">
+        <span class="form-name">{t('settings.seaPause')}</span>
+        <input type="checkbox" data-testid="settings-sea-pause" checked={seaPause} onChange={(e) => onSeaPause((e.currentTarget as HTMLInputElement).checked)} />
       </label>
       <div class="form-row">
         <button type="button" class="god-btn" data-testid="settings-screenshot" onClick={onScreenshot}>
