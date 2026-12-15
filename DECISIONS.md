@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1289 · 2026-12-14 · accepted · The battle is heard: every sound made in the page
+
+- **Context.** The diorama was silent. The user's list: "sound". The game's own sound (`src/app/sound.ts`) is of
+  the map's news and far battles, and is the game's page's.
+- **Decision.**
+  - `src/app/diorama/sound.ts` makes every sound with the Web Audio API, of oscillators and of noise made once in
+    the page: no audio file is loaded, none of anyone else's is used. A rifle, a heavier gun, a field gun, a
+    shell's burst, a shot off armour, a ball knocked out, the wings overhead, a bugle for the reserve, a fall for
+    a side that breaks, a bell for the town, a few notes for the end (won or lost by side 0, the player's), a
+    tick for an order given. A bed of wind by the weather, and of rain in the rain.
+  - Each is heard from where it is in the picture: to the left or the right by its place on the screen, fainter
+    far from the camera (never under 0.3 of its full).
+  - Paced: a kind no closer than its gap (a rifle 45 ms), no more than 18 voices begun in a second, whatever the
+    clock's speed; what tells something (a ball out, the wings, the bugle, the bell, the end) is heard regardless.
+  - The context is made at the first press or key, as a browser requires; a battle of the game's tries when it is
+    shown, the press that opened it being the game's page's. What is asked for before is not heard and not kept.
+  - As loud as the game's settings say (its main volume and its sounds' volume, read where the game keeps them;
+    its battles' sounds switched off is silence), and a "Sound" tick in the diorama's controls, kept by the browser.
+    A page put away (a tab behind another) sounds nothing, the bed neither.
+- **Not done.** The game's music goes on under a battle fought from it and is not changed. No voices, no engines
+  of the tanks, no steps. The balance is by the levels measured in an offline render at the default volume (peaks:
+  a rifle 0.11, a heavier gun 0.17, a field gun 0.36, a burst 0.29, the end's notes 0.19, an order 0.07 of full
+  scale), not by ear: nobody has listened to it yet.
+- **Checks.** `tests/unit/dioramaSound.test.ts` (on the light gate's list): nothing before a press, every kind
+  after it and each voice stopped, silence when off, hidden, at volume 0 and while the context sleeps, the pace,
+  the place heard from, a bed for each weather. `dioramaLink1938.spec.ts`: in the game's overlay the context runs
+  after the press that opened the battle, and shots were made of the fight.
+
 ## ADR-1288 · 2026-12-14 · accepted · The same battle left to the game is reckoned beside the one fought by hand
 
 - **Context.** The standing rule is that fighting by hand beats leaving a battle to the game, and nothing showed

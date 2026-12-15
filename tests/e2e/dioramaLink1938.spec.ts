@@ -48,11 +48,11 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await expect(overlay).toBeVisible();
   // Come to from the map (ADR-1286): the map goes down to the battle while the diorama loads unseen, then it is shown.
   await expect(overlay).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
-  const down = await camera();
-  expect(down.scale).toBeGreaterThan(from.scale);
+  expect((await camera()).scale).toBeGreaterThan(from.scale);
   const at = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
-  expect(Math.abs(down.cx - (at.x + 0.5))).toBeLessThan(1);
-  expect(Math.abs(down.cy - (at.y + 0.5))).toBeLessThan(1);
+  // On a loaded machine the overlay is shown before the map is all the way down: it goes on to the battle's cell.
+  await expect.poll(async () => Math.abs((await camera()).cx - (at.x + 0.5)), { timeout: 15_000 }).toBeLessThan(1);
+  await expect.poll(async () => Math.abs((await camera()).cy - (at.y + 0.5)), { timeout: 15_000 }).toBeLessThan(1);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
@@ -89,6 +89,11 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
       return d.result();
     });
   expect((await fight())?.final).toBe(true);
+  // It was heard (ADR-1289): the press that opened it lets the frame sound, and shots were made of the fight.
+  const sound = await inner.evaluate(() => (window as unknown as { __diorama: { state(): { sound: { on: boolean; context: string; made: Record<string, number> } } } }).__diorama.state().sound);
+  expect(sound.on).toBe(true);
+  expect(sound.context).toBe('running');
+  expect(sound.made.rifle! + sound.made.heavy! + sound.made.gun!).toBeGreaterThan(0);
   // Over, and nothing is in the game yet: the result waits for the player (ADR-1283).
   await expect(frame.getByTestId('diorama-back')).toBeVisible({ timeout: 60_000 });
   await expect(overlay).toHaveAttribute('data-done', '');

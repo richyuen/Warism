@@ -77,6 +77,8 @@ export const TEXT = {
   airStrikes: 'Air strikes on both sides',
   airFight: 'The air forces meet overhead',
   toTitle: 'Main menu',
+  sound: 'Sound',
+  soundTitle: "The battle's sounds; as loud as the game's volume settings",
   acceptResult: 'Accept result',
   resultHeld: 'Nothing is in the game until you accept this result.',
   retry: 'Retry',

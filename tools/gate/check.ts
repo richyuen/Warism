@@ -86,7 +86,7 @@ const isDocument = (file: string): boolean => file.endsWith('.md') || file.start
  * pin of seed 99 cannot be moved by it. Once the game opens the diorama, this goes.
  */
 export const DIORAMA = ['src/app/diorama/', 'tools/diorama/', 'tests/unit/diorama', 'diorama.html'];
-export const DIORAMA_TESTS = ['tests/unit/dioramaAir.test.ts', 'tests/unit/dioramaBattle.test.ts', 'tests/unit/dioramaHandover.test.ts', 'tests/unit/dioramaSetup.test.ts'];
+export const DIORAMA_TESTS = ['tests/unit/dioramaAir.test.ts', 'tests/unit/dioramaBattle.test.ts', 'tests/unit/dioramaHandover.test.ts', 'tests/unit/dioramaSetup.test.ts', 'tests/unit/dioramaSound.test.ts'];
 const isDiorama = (file: string): boolean => DIORAMA.some((p) => file.startsWith(p));
 /** Whether what changed but documents is the diorama's alone. */
 export function dioramaOnly(files: readonly string[]): boolean {

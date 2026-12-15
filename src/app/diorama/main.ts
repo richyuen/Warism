@@ -55,6 +55,7 @@ import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
 import { lookAt, WeatherView } from './weather';
 import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
 
@@ -302,10 +303,31 @@ if (ofGame) {
     }
     if (d.kind !== 'show' || !awaited) return;
     awaited = false;
+    // The press that opened the battle was the game's page's: the browser may let this one sound for it.
+    sound.unlock();
     rig.descend();
   });
 }
 const fx = new Effects();
+/** The battle's sound (ADR-1289): made at the first press; a battle of the game's has had the press that opened it. */
+const storeOrNull = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+const sound = new DioramaSound(() => new AudioContext(), storeOrNull());
+const heardAt = new Vector3();
+/** Where a place of the field is heard from: by where it is in the picture, and how far from the camera. */
+function hear(at: Vector3): Heard {
+  const far = rig.camera.position.distanceTo(at);
+  heardAt.copy(at).project(rig.camera);
+  return hearAt(heardAt.x, far);
+}
+const say = (kind: SoundKind, at?: Vector3, vary = 0): void => void sound.play(kind, at ? hear(at) : HERE, seconds, vary);
+for (const press of ['pointerdown', 'keydown'] as const) window.addEventListener(press, () => sound.unlock(), { capture: true });
+document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 const markers = new Markers();
 const falling = new WeatherView();
 scene.add(fx.group, markers.group, falling.group);
@@ -455,6 +477,7 @@ function newGame(seed: number, tags: [string, string]): void {
   const view = new LandView(country, models, tags[holder], holder);
   view.thin(DETAIL[detail]!.grass);
   dress(weather, hourOfDay, view);
+  sound.setBed(weather, night);
   scene.add(view.group);
   rig.surface = (x, z) => view.surface(x, z);
   // The camera's home: behind the player's line, its army before it.
@@ -603,10 +626,12 @@ function tell(events: readonly BattleEvent[]): void {
       const dir = c.copy(to).sub(from).normalize();
       if (rule.gun) {
         fx.flash(from, dir.setY(0.5).normalize(), 0.3);
+        say('gun', from, ev.shooter);
         fx.shell(from, to.setY(target.root.position.y + 0.05), battle.hour, battle.hour + ev.hours);
       } else {
         const heavy = rule.arm === 'armour';
         fx.flash(from, dir, heavy ? 0.26 : 0.15);
+        say(heavy ? 'heavy' : 'rifle', from, ev.shooter);
         fx.tracer(from, to, battle.hour, battle.hour + ev.hours, heavy);
       }
       action.lerp(to, 0.06);
@@ -614,6 +639,9 @@ function tell(events: readonly BattleEvent[]): void {
       const shooter = balls[ev.shooter]!.element.rule;
       const target = balls[ev.target]!;
       const at = target.centre(a);
+      if (shooter.gun) say('burst', at, ev.target);
+      if (ev.units <= 0) say('ping', at, ev.shooter);
+      if (ev.out) say('out', at);
       if (shooter.gun) fx.burst(b.copy(at).setY(target.root.position.y + 0.1), 0.46);
       else if (shooter.arm === 'armour') fx.burst(at, 0.2);
       else fx.sparks(at, 0xfff2a0, 3, 0.3);
@@ -634,6 +662,7 @@ function tell(events: readonly BattleEvent[]): void {
       }
     } else if (ev.type === 'airfight') {
       // The two sides' wings meet over the middle of the field, higher than a strike flies.
+      say('air');
       flyOver(0, 0, -2, ev.aircraft[0], ev.lost[0], 2.5);
       flyOver(1, 0, 2, ev.aircraft[1], ev.lost[1], 2.5);
       game.banner = TEXT.airFight;
@@ -642,9 +671,12 @@ function tell(events: readonly BattleEvent[]): void {
     } else if (ev.type === 'air') {
       // The wings come over: aircraft across the field over where they aimed, flak at them, the bombs where they fell.
       flyOver(ev.side, ev.x, ev.y, ev.aircraft, ev.lost);
+      say('air');
       for (const h of ev.hits) {
         const target = balls[h.target]!;
         const at = target.centre(a);
+        say('burst', at, h.target);
+        if (h.out) say('out', at);
         fx.burst(b.copy(at).setY(target.root.position.y + 0.1), 0.6);
         target.hit();
         game.lost[h.target] = game.lost[h.target]! + h.men;
@@ -662,18 +694,22 @@ function tell(events: readonly BattleEvent[]): void {
       game.bannerUntil = seconds + 2.6;
       airBannerAt = seconds;
     } else if (ev.type === 'broke') {
+      say('broke');
       game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.broke}`;
       game.bannerUntil = seconds + 3.2;
     } else if (ev.type === 'reserve') {
       muster();
+      say('bugle');
       game.banner = `${nationName(game.tags[ev.side])}: ${TEXT.reserveCame}`;
       game.bannerUntil = seconds + 2.6;
     } else if (ev.type === 'town') {
+      say('town');
       const town = townOf(game.tags[battle.defender ?? 0]);
       game.banner = ev.side === battle.defender ? TEXT.townBack(town) : TEXT.townFell(town);
       game.bannerUntil = seconds + 3.2;
     } else {
       // The end, or a pursuit's: the clock stops, and the outcome is put up.
+      if (ev.type === 'over') say(ev.winner === 0 ? 'won' : 'lost');
       game.ended = 0;
       game.stopped = battle.hour;
       drawn = [];
@@ -799,6 +835,7 @@ function march(x: number, z: number, engage = false): number {
   const pz = MathUtils.clamp(z, -land.d / 2, land.d / 2);
   inHand([...selected]);
   const sent = orderMove(game.battle, [...selected], px, pz, engage);
+  if (sent > 0) say('order');
   fx.mark(a.set(px, game.view.surface(px, pz) + 0.08, pz), engage ? 0xffb347 : 0xfff3a8);
   return sent;
 }
@@ -808,6 +845,7 @@ function marchLine(x0: number, z0: number, x1: number, z1: number, engage = fals
   if (!orders() || selected.size === 0) return 0;
   inHand([...selected]);
   const sent = orderLine(game.battle, [...selected], x0, z0, x1, z1, engage);
+  if (sent > 0) say('order');
   const mx = (x0 + x1) / 2;
   const mz = (z0 + z1) / 2;
   fx.mark(a.set(mx, game.view.surface(mx, mz) + 0.08, mz), engage ? 0xffb347 : 0xfff3a8);
@@ -838,6 +876,7 @@ function attack(id: number): void {
   if (!orders() || selected.size === 0 || !foe || foe.side !== 1 || foe.out || foe.fled) return;
   inHand([...selected]);
   orderAttack(game.battle, [...selected], id);
+  say('order');
   const ball = game.balls[id]!;
   fx.mark(a.copy(ball.root.position).setY(ball.root.position.y + 0.08), 0xff4a3d);
 }
@@ -1379,6 +1418,14 @@ async function start(): Promise<void> {
       release: giveBack,
       pause: () => (paused = !paused),
       speed: (x) => (speed = x),
+      sound: (on) => {
+        sound.setOn(on);
+        try {
+          localStorage.setItem(KEY_ON, on ? '1' : '0');
+        } catch {
+          /* storage unavailable: the switch just does not persist */
+        }
+      },
       auto: (on) => {
         auto = on;
         game.battle.sides[0].ai = on;
@@ -1429,7 +1476,7 @@ async function start(): Promise<void> {
       godSide: (side) => (god.side = side),
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
-    }, ofGame);
+    }, ofGame, sound.isOn);
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);
@@ -1461,6 +1508,7 @@ async function start(): Promise<void> {
     state: () => {
       const { battle } = game;
       return {
+        sound: { on: sound.isOn, context: sound.state, made: { ...sound.made } },
         seed: game.seed, dice: battle.seed, map: game.map, kind: game.kind, weather: game.weather, night: game.night, start: game.start, clock: TEXT.clock(game.start + onClock(game.stopped ?? battle.hour) * 1000),
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],

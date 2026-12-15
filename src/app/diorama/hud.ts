@@ -14,6 +14,8 @@ export interface HudHandlers {
   release(): void;
   pause(): void;
   speed(x: number): void;
+  /** The battle heard or not (ADR-1289). */
+  sound(on: boolean): void;
   auto(on: boolean): void;
   rematch(): void;
   fresh(): void;
@@ -147,7 +149,7 @@ export class Hud {
   private last = '';
 
   /** `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered. */
-  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false) {
+  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false, soundOn = true) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -230,6 +232,14 @@ export class Hud {
       b.addEventListener('click', () => handlers.speed(x));
       this.speedButtons.push(b);
     }
+    const heard = make('label', 'auto', controls);
+    heard.title = TEXT.soundTitle;
+    const heardBox = make('input', '', heard);
+    heardBox.type = 'checkbox';
+    heardBox.checked = soundOn;
+    heardBox.dataset.testid = 'diorama-sound';
+    heardBox.addEventListener('change', () => handlers.sound(heardBox.checked));
+    make('span', '', heard, TEXT.sound);
     const auto = make('label', 'auto', controls);
     auto.title = TEXT.autoTitle;
     this.autoBox = make('input', '', auto);

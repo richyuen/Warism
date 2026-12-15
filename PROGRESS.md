@@ -650,3 +650,10 @@ browser spec).
 The browser spec read the game's hour from the map's last snapshot, which under a loaded suite was hours behind the
 world (red once in the gate, 505 for 510): it now takes the hour of the battle handed over, the world's own, and
 holds the map to it after the result. Gate green.
+
+## 2026-12-14 · The battle is heard
+
+ADR-1289: the diorama's sounds, every one made in the page (shots, bursts, a ball knocked out, the wings, a bugle,
+a bell, the end's notes, wind and rain), placed by where they are on the screen, paced, as loud as the game's
+settings. A noise longer than its buffer was refused by the browser (found rendering each kind offline; the unit
+test's context now refuses it too). Not listened to by anyone yet.
