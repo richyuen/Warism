@@ -36,7 +36,8 @@
  *   port of its nation (the march there or an idle group of its nation with room called there, `callCandidates`,
  *   the later, then the voyage): R39d's rule as a checker, at any distance since R38d's gate went (ROADMAP R41,
  *   ADR-836) (ADR-835: R46-N3's class, a 40-day walk within Honshu to a far port's free group, kept caught once
- *   `stuck` counts the march as ground gained; a landing waiting for a sibling gains ground as the sibling does);
+ *   `stuck` counts the march as ground gained; a landing waiting for a sibling gains ground as the sibling does); its
+ *   land's nearest port as it was before the hour the landing was made in (ROADMAP R359);
  * - `marchOn`: a division of a gathering landing, out of it with no order of the player's that hour and not on the
  *   retreat (a fight's, not the landing's), still marching to that landing's port (ROADMAP R43e; critic run 50, R50-N5: 20845's two told the landing was over walked on
  *   to Hamburg for six days);
@@ -81,6 +82,12 @@ interface Track {
   /** Per division, the hour it entered gathering landings; its longest spell in them, and its longest with no ground. */
   spell: Map<number, number>;
   longest: Map<number, { hours: number; still: number }>;
+  /**
+   * Per division of the pool, its land's nearest port before the hour (`transportsPort`): a landing made in the hour is
+   * judged by the ports of that hour, not by one taken during it (ROADMAP R359: 97109's 365 made its landing at Jiaxing
+   * in the hour Japan took Foochow beside it, and the next hour the landing was Foochow's).
+   */
+  nearBefore: Map<number, number>;
   /** Per division, the landing it was in last hour. */
   landing: Map<number, number>;
   /** The landings of last hour (a landing not among them is new). */
@@ -280,7 +287,7 @@ function check(w: World, n: number, idle: Map<number, number>, track: Track, orp
     // (march, voyage) is over FAR_PORT_DAYS longer than by its land's nearest port (march there or a group's sail
     // there, the later, then the voyage). A landing merged or redirected keeps its port: not made.
     if (!track.seen.has(l) && L.divisions.size === 1) {
-      const nearest = transportsPort(w, id, false);
+      const nearest = track.nearBefore.get(id) ?? transportsPort(w, id, false);
       const rule = w.rules?.templates[c.template[id]!];
       if (nearest >= 0 && nearest !== L.port && rule && rule.speedKmh > 0) {
         const kmh = rule.speedKmh * MARCH_DUTY;
@@ -381,7 +388,7 @@ export function landingBreaks(k: LandingCase): string[] {
   const orphans = new Set<number>();
   const moored = new Set<number>();
   const idle = new Map<number, number>();
-  const track: Track = { best: new Map(), ground: new Map(), spell: new Map(), longest: new Map(), landing: new Map(), seen: new Set(), returnStill: new Map() };
+  const track: Track = { best: new Map(), ground: new Map(), spell: new Map(), longest: new Map(), landing: new Map(), seen: new Set(), returnStill: new Map(), nearBefore: new Map() };
   const was = new Map<number, number>();
   const waitedAt = new Map<number, number>();
   const slow = new SlowClicks((line) => put(line.replace(/ of [\d,]+ .*$/, ''), line));
@@ -413,6 +420,7 @@ export function landingBreaks(k: LandingCase): string[] {
     voyageTold.clear();
     ashore.clear();
     refused.clear();
+    track.nearBefore = new Map(pool.filter((id) => w.formations.has(id) && c.nation[id] === n && !w.offLand(id)).map((id) => [id, transportsPort(w, id, false)]));
     sim.step(1, quiet);
     check(w, n, idle, track, orphans, moored, was, voyageTold, clicked, put, waitedAt);
     slow.hour(w, ashore, refused);

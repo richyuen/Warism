@@ -751,3 +751,10 @@ red at 734 x 343, where a tap on the thin field lands on the hint, so there the 
 `dioramaLink1938.spec.ts`, `dioramaSeaLink1938.spec.ts`, green; the critic's `c98_seaHint.mjs` shows the hint drawn and
 on top at the four phone sizes. Pictures looked at, at 393 x 852 and 734 x 343: at 734 x 343 the field is the thin band
 R349 is for. Next: R359.
+
+## 2026-12-15 · R359: `farPort` judges a landing by the ports of its hour (critic run 98, R98-B2)
+
+Not the sim's: on 97109 the landing was made at Jiaxing in the hour Japan took Foochow beside division 365, and the
+sim moved it to Foochow the next hour. The landing checker took the nearest port after the hour; it now takes it from
+before. `landingInvariants1938.test.ts` (a new case, red before; 29 of 29 green) and `tools/diag/landingInvariants.ts
+97109 3517 120 97109 30,90 1`: 0 broken. No sim input changed. Next: R360.

@@ -35,10 +35,14 @@ are done with these before that run.
   both pages at 393 x 852 and 734 x 343 (box 0 x 0; the land hint of clicks), green there and at 852 x 393 (at 734 x 343
   the first order's part is left out: R349's band is too thin to tap clear of the bars), the desk's hint unchanged; the
   critic's `c98_seaHint.mjs`: `display: block`, on top, at 393 x 852, 393 x 659, 852 x 393 and 734 x 343.
-- [ ] R359 **`farPort` broken on 97109** (R98-B2, blocking; naval; was R354's third case): "t542 farPort: 365 made
+- [x] R359 **`farPort` broken on 97109** (R98-B2, blocking; naval; was R354's third case): "t542 farPort: 365 made
   landing 4 at Jiaxing, 25 days to its water; by Foochow 8" (`critic/c98_li/named_97109.log`). AT: the same setup
   gives 0 `farPort`, or the checker's reckoning is shown wrong and fixed; the case in `landingInvariants1938.test.ts`
   or the fuzz (EACH ITEM: a case the critic found goes into the checker).
+  Done 2026-12-15: the checker's reckoning was wrong. t541's click made the landing at Jiaxing while Foochow, beside 365,
+  was China's; Japan took Foochow in that hour (its controller 69 to 75) and the next hour the landing was Foochow's. The
+  checker read the nearest port after the hour; it now reads it from before the hour the landing was made in. The case
+  in `landingInvariants1938.test.ts` red before, green (29 of 29); the critic's setup, 120 days: 0 broken.
 - [ ] R360 **Random world 97003, day 0, a `lift` break** (R98-B3, blocking; diplomacyWarDepth; was R355): "NED declared
   on BRA over the sea, 0 men to lift for a room of 0" (`critic/c98_diploinv_97003r.log`); maybe the checker's first
   hour, then the fix is the checker's, traced. AT: `diploInvariants 97003 random` 0 broken.

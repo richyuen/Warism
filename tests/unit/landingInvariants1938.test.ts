@@ -160,3 +160,13 @@ describe('a click waits for no group far away, and is judged by its own (ROADMAP
     }, 300_000);
   }
 });
+
+// ROADMAP R359 (critic run 98, R98-B2). 97109, Japan with one group: t541's click of 365 and 367 made landing 4 at Jiaxing,
+// 30 cells north, in the hour Japan took Foochow, the port beside 365; the next hour the landing was Foochow's. The
+// checker read the nearest port after that hour and broke `farPort` ("25 days to its water; by Foochow 8"): a landing
+// is judged by the ports of the hour it was made in.
+describe('`farPort` judges a landing by the ports of the hour it was made in (ROADMAP R359)', () => {
+  it('seed 97109 (Japan, 1 group): 30 days, none broken', () => {
+    expect(landingBreaks({ seed: 97109, setup: 3517, days: 30, orders: 97109, probeDays: [], groups: 1 })).toEqual([]);
+  }, 300_000);
+});
