@@ -16,6 +16,51 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 76 — critic run 100 (focused, on 98ca1c41): the release check
+
+No blocking issue and every score at its bar (`uiUxPolish` 7, up from 6; `diplomacyWarDepth` 8, up from 7; the rest 8):
+the release check (PROMPT.md "Releases"). Its non-blocking issues are fixed before the tag, with no critic run after
+them (ADR-1139).
+
+- [ ] R381 **The game's battle summary prints a division's name over its figures on a phone held sideways** (R100-N1;
+  uiUxPolish): "Squar8,601e infantry division" at 734 x 343 and three rows at 852 x 393 on the retreating rows. AT: at
+  734 x 343 and 852 x 393 no row's name box overlaps its figures' box (a spec), red before.
+- [ ] R382 **One battle, three counts** (R100-N3; uiUxPolish, diplomacyWarDepth): the diorama's end card says "9,014 of
+  15,705 men left", the game's summary card "8,601 of 15,263 left", lost 6,691 against 6,662, the panel "9,014 of
+  20,580". AT: the summary card counts men as the end card does (R352) for a battle fought by hand, or names what it
+  counts; a test, red before.
+- [ ] R383 **"Fight this battle" in a running game races the hour** (R100-N4; diplomacyWarDepth): the press pauses an
+  hour late; if the battle ended in it, "This battle is over" shows for under 1.7 s and the game runs on. AT: a press in
+  a running game whose battle the next hour ends leaves the game paused and the words shown until the panel is next
+  touched, or the press pauses before the hour is stepped (a spec).
+- [ ] R384 **Keys pressed while the diorama loads raise page errors** (R100-N7; stability): H, R, 1, 2, N before the
+  page is ready, or while "New battle" builds the next, throw ("reading 'battle'", "'seed'", "'tags'"). AT: those keys
+  pressed from the first moment raise no page error (a spec, red before).
+- [ ] R385 **The dark cards are see-through** (R100-N2; uiUxPolish): the game's battle summary card and the first-play
+  cue let the panel's figures read through. AT: both opaque enough that no text under them reads (computed
+  background alpha at or above 0.95, a spec).
+- [ ] R386 **The diorama opens on the player's line with the enemy out of view** (R100-N5; uiUxPolish; ADR-1302 "not
+  done"): at every size. AT: `C_order` at 734 x 343 (97405) and on the desk shows both lines: the opening camera frames
+  both sides' units (a unit test of the framing and a spec).
+- [ ] R387 **The sea summary is titled "The battle"** (R100-N6; naval): the world names every sea battle's sea; Batch
+  74 said it was taken with R352, which does not do it. AT: a sea battle fought by hand is titled by its sea where the
+  world names one (a test).
+- [ ] R388 **The diorama drawer's buttons are 27 px high on a short view** (R100-N8; uiUxPolish): 15 of them at 734 x
+  343 and 852 x 393, under the 28-px floor (ADR-1303). AT: no drawer button under 28 px at either size (a spec).
+- [ ] R389 **Upright, the opening frames the player's line wider than the view** (R100-N9; uiUxPolish): land 393 x 852
+  balls from x -18 to 446, sea 393 x 659 ships from -88 to 448. AT: at both sizes every unit of the player's line
+  inside the view at the opening (with R386's framing).
+- Carried, no item: 30041's `slowClick` (the watch list, ADR-1308), the classic Maus at 60 m/px (R96-N4), the walk's
+  small panel controls on phones; the editor's unbounded gold (run 99's objection, "Found" if the user wants it).
+
+Design objections and ideas (every dimension at its bar; ADR-843): taken, or why not.
+- A drawer the next order folds costs two taps per order button; a row of the three or four most used orders in the
+  folded strip: not taken for this release (the strip holds ☰, "?", the pause and the hint's line at 734 px; a design
+  of its own), to "Found" for the user.
+- The battle's camera on the player's line: taken, R386 and R389.
+- Total War's view of both deployments, Company of Heroes' framed first contact: taken as R386's framing.
+- Rule the Waves' sea fight named by its sea: taken, R387.
+
 ## Batch 75 — critic run 99 (focused, on 521f46e9): no blocking issue; `uiUxPolish` under its bar a third run (ADR-1300)
 
 Run 98's three blocking issues are fixed (the critic checked R359's and R360's facts with scripts of its own). No
@@ -487,7 +532,9 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299).
 
-
+- **The diorama's common orders behind the drawer on a phone** (critic run 100, a design objection): every order
+  button costs two taps (☰, then the order), and the next order folds the drawer again. Since this cycle's redesign
+  (ADR-1302). A row of the three or four most used orders in the folded strip; about half a day with its specs.
 
 ## Released
 

@@ -830,3 +830,12 @@ R356: a battle is named by the 1938 tables only where they are the world's, else
 loses no aircraft, as the game's sea battle does not; a carrier sunk takes its squadrons in the world (ADR-1309).
 Batch 74: R367, the first cue at a phone's foot with the nation's panel open, clear of the Actions tab it names; R368,
 the editor's panel ends above the bottom bar on a phone; R369, resolved on 12-14 (ADR-1284), green alone here.
+
+## 2026-12-16 · Critic run 100 (focused, on 98ca1c41): no blocking issue, every score at its bar: the release check
+
+No blocking issue. `uiUxPolish` 7 (up from 6: the field 78 to 89 % of a phone's view, the hint takes no tap, the cards
+inside the window), `diplomacyWarDepth` 8 (up from 7: 0 dead offers of "Fight this battle" in 26,204 on two seeds),
+every other score 8, all scored afresh. Plain 1938's play unchanged for 20 years on 7019 and 32019 (the state hash moved
+by the saved `world.battleLosses` alone); checkers on six new seeds 0; `landingFuzz` 0 of 90; R354's 97105 fixed.
+Nine non-blocking issues, R381 to R389 in Batch 76, fixed before the tag with no critic run after them (ADR-1139);
+one design objection to "Found". The critic ran on Opus 5.5.
