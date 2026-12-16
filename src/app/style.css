@@ -873,6 +873,21 @@ textarea,
      alerts stay above it. */
   z-index: 4;
 }
+/* On a phone with the nation's panel open, at the foot of the view over the bottom bar and the banners: under the
+   clock it lay over the panel's tabs, the Actions it names among them (ROADMAP R367; critic run 97). */
+@media (max-width: 800px), (max-height: 500px) {
+  #ui:has(.nation-panel) > .first-cue {
+    top: auto;
+    bottom: calc(var(--bar-top, 2.8rem) + 0.4rem + var(--banners-h, 2.2rem));
+  }
+}
+/* A short view has height for fewer lines: wider there (a width set: from the middle, its own would stop at half the view's). */
+@media (max-height: 500px) {
+  #ui:has(.nation-panel) > .first-cue {
+    width: min(40rem, calc(100% - 1.5rem));
+    max-width: none;
+  }
+}
 /* The played nation's end (ROADMAP R336b, ADR-1232): in the middle of the view, above the panels, the nation's menu and
    the tooltip; the alerts and the map modes' menu stay above it. */
 #ui > .nation-ended {
@@ -2405,6 +2420,13 @@ textarea,
   min-width: 0;
   max-height: calc(100% - 5rem);
   overflow-y: auto;
+}
+/* Its foot above the bottom bar, whose rows a short view's wrap makes taller than 5 rem (ROADMAP R368; critic runs 96
+   and 98: at 734 × 343 it lay over Map, Statistics, History and Relations). */
+@media (max-width: 800px), (max-height: 500px) {
+  .editor-panel {
+    max-height: calc(100% - 0.9rem - var(--bar-top, 2.8rem));
+  }
 }
 .editor-radius {
   display: inline-flex;

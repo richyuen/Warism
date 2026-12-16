@@ -826,3 +826,7 @@ R376 to R378 (found at the second gate, where every sim-stepping spec ran): thre
 R354: 97105's two `slowClick` breaks were the bound's (a busy group reckoned from where it was, carrying another
 landing); `bestWayHours` counts its landing first; `landingFuzz` 0 of 90 on 97101 and 98101 (ADR-1308). R379 closed
 by a decision (the round is the open formation's). R380: a hero's vehicle answers a click where it is drawn.
+R356: a battle is named by the 1938 tables only where they are the world's, else not offered. R357: the sea diorama
+loses no aircraft, as the game's sea battle does not; a carrier sunk takes its squadrons in the world (ADR-1309).
+Batch 74: R367, the first cue at a phone's foot with the nation's panel open, clear of the Actions tab it names; R368,
+the editor's panel ends above the bottom bar on a phone; R369, resolved on 12-14 (ADR-1284), green alone here.

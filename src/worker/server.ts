@@ -8,7 +8,7 @@
 import { packTimeLapse } from '../shared/timeLapse';
 import { timeLapseOf } from './timeLapse';
 import { LABEL_STRIDE } from '../shared/nationLabels';
-import { ECONOMY_TABLES_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../sim/scenario1938';
+import { ECONOMY_TABLES_1938, RULES_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../sim/scenario1938';
 import { NATIONS_1938H } from '../sim/scenario1938h';
 import { STEERING_KINDS } from '../sim/track';
 import { deriveNationLabels } from './deriveLabels';
@@ -185,6 +185,17 @@ export const WAIT_TOLD_HOURS = 24;
 
 /** The running game pauses for a fleet of the player's newly in a sea battle at most once in this many hours (ADR-1295): a beaten fleet at its own port, or two that part and touch again, are found anew each time. */
 const SEA_PAUSE_EVERY = 24;
+
+/**
+ * The ids a battle handed to the diorama names its templates and units by (ROADMAP R356): the 1938 tables', only where
+ * they are the world's own (every scenario's with rules today: the random world's and the replay's are 1938's). Null:
+ * the world's tables are others, or none (the toy world), and no battle is handed over.
+ */
+export function battleTables(world: World): { templates: readonly string[]; units: readonly string[] } | null {
+  const r = world.rules;
+  if (!r || r.units !== RULES_1938.units || r.templates !== RULES_1938.templates) return null;
+  return { templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 };
+}
 
 export class SimServer {
   sim: Sim | null = null;
@@ -560,7 +571,7 @@ export class SimServer {
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
         // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
         // Only one the game's last hour fought (ADR-1298, R366).
-        const read = Number.isInteger(msg.formation) ? handedBattle(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
+        const read = Number.isInteger(msg.formation) && battleTables(world) ? handedBattle(world, msg.formation, { tagOf, ...battleTables(world)! }) : null;
         let battle = read ? withoutLate(read) : null;
         if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.formations.some((f) => this.fought.ids.has(f.id)))) battle = null;
         // The player fights its own side, whichever formation was asked of.
@@ -592,7 +603,7 @@ export class SimServer {
         const { world } = sim;
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
-        let battle = Number.isInteger(msg.fleet) ? gameSeaBattleOf(world, msg.fleet, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
+        let battle = Number.isInteger(msg.fleet) && battleTables(world) ? gameSeaBattleOf(world, msg.fleet, { tagOf, ...battleTables(world)! }) : null;
         if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.fleets.some((f) => this.fought.ids.has(f.id)))) battle = null;
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = seaTurned(battle);
         if (battle) {
@@ -1423,7 +1434,7 @@ export class SimServer {
       fight,
       // A land formation's: the battle the worker would hand over (R364: 18 of 13,923 offers opened none, an enemy on
       // the retreat being in no battle; R366: only a battle the game's hour fought).
-      byHand: fight !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet || handedBattle(world, id, NO_NAMES) !== null),
+      byHand: fight !== null && battleTables(world) !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet || handedBattle(world, id, NO_NAMES) !== null),
       units: [...units.values()],
       deck: fleet ? this.deckOf(world, id) : null,
       voyage: this.voyageOf(world, id),

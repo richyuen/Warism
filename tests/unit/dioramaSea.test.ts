@@ -180,6 +180,22 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     expect(b.raids.length).toBe(had);
   });
 
+  it('a carrier\'s squadrons lose no aircraft, as in the game\'s sea battle; a carrier sunk takes its squadrons in the world (R357)', () => {
+    const wings = [{ unit: 'naval_bomber', aircraft: 24 }, { unit: 'naval_bomber', aircraft: 16 }];
+    const b = newSeaBattle(plan([fleet(1, ['carrier', 'destroyer'], { wings })], [fleet(11, ['battleship', 'destroyer'])], 38), 5);
+    let struck = 0;
+    for (let k = 0; k < 6 * CARRIER_CYCLE * FIRE_HOUR; k++) {
+      stepSea(b, 1);
+      struck += b.events.filter((ev) => ev.kind === 'strike').length;
+    }
+    expect(struck, 'its squadrons struck').toBeGreaterThan(0);
+    expect(b.fleets[0]!.wings, 'its squadrons as they came').toEqual(wings);
+    // The result is of ships alone (ADR-1292): the world's air system loses the squadrons of a carrier it sank (PLAN 5.8j).
+    if (!b.over) concede(b, 1);
+    const r = seaResultOf(b)!;
+    expect(r.fleets.every((f) => Object.keys(f).sort().join() === 'breaks,id,ships')).toBe(true);
+  });
+
   it('a fleet under half the ships it came with breaks off: it fires no more, makes for its edge, and a holed ship of it is lost or saved whole', () => {
     const b = newSeaBattle(plan([fleet(1, ['destroyer', 'destroyer', 'destroyer', 'destroyer', 'destroyer'], { attack: 0 })], [fleet(11, ['battleship', 'battleship'])], 14), 8);
     let broke = -1;

@@ -17,7 +17,7 @@ import { foughtInHour, gameBattleOf, gameBattles, handedBattle, leftToGame } fro
 import { TEXT } from '../../src/app/diorama/strings';
 import { RETREAT_HOURS } from '../../src/sim/systems/retreat';
 import { applyCommand } from '../../src/sim/tick';
-import { SimServer } from '../../src/worker/server';
+import { battleTables, SimServer } from '../../src/worker/server';
 import { at1938 } from '../helpers/checkpoint';
 import { assets1938 } from '../helpers/earth';
 
@@ -257,5 +257,31 @@ describe('the end card counts the same men on every line (R352)', () => {
     expect(TEXT.leftToGame('Japan', 1, 2, 'China', 3, 4, 1, true)).not.toContain('1 days');
     expect(TEXT.leftToGame('Japan', 1, 2, 'China', 3, 4, 1, false)).toContain('in 1 day and still fighting');
     expect(TEXT.leftToGame('Japan', 1, 2, 'China', 3, 4, 3, true)).toContain('over 3 days');
+  });
+});
+
+describe('a battle is named by the world\'s own tables, or not handed over (R356)', () => {
+  it('the 1938 tables are the random world\'s and the replay\'s; the toy world has none', () => {
+    const random = new Sim({ scenario: 'random', seed: 7, assets: assets1938(SIZE_1938.w), options: { nations: 60 } });
+    expect(battleTables(random.world)).toEqual({ templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 });
+    expect(battleTables(new Sim({ scenario: 'toy', seed: 7 }).world)).toBeNull();
+  });
+
+  it('where the world\'s tables are others, no formation is offered a fight', () => {
+    const at = new Sim({ scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) });
+    at.load(at1938(99, 4320).save());
+    const server = new SimServer(() => {});
+    server.sim = at;
+    const offered = (): number => {
+      let n = 0;
+      at.world.formations.forEach((id) => {
+        if (!at.world.isFleet(id) && server['formationInfo'](id)?.byHand) n++;
+      });
+      return n;
+    };
+    expect(offered(), 'with the 1938 tables').toBeGreaterThan(0);
+    at.world.rules = { ...at.world.rules!, units: [...at.world.rules!.units] };
+    expect(battleTables(at.world)).toBeNull();
+    expect(offered(), 'with tables of its own').toBe(0);
   });
 });

@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1309 · 2026-12-16 · accepted · A battle is handed over only where the 1938 tables are the world's; the sea diorama loses no aircraft (R356, R357)
+- **Decision:**
+  - **The tables (R356):** the worker names a handed battle's templates and units by the 1938 tables only where
+    they are the world's own rules' (`battleTables`); elsewhere no land or sea battle is read and the panel offers
+    none.
+  - **Aircraft at sea (R357):** the diorama's sea battle loses no aircraft, as the game's sea battle loses none; the
+    result stays ships alone (ADR-1292), and a carrier it sinks takes its squadrons with it by the air system's
+    rule (PLAN 5.8j).
+- **Why:** run 97's two leads, read and not tested. Every world with rules is 1938's today, so the names held by
+  chance, not by rule. No fire at aircraft exists in the game's sea battle, so a loss in the diorama's would be a
+  rule of its own (the other choice, returning losses as the land's wings do, needs that rule first).
+- **Consequences:** the two cases in `battleResult1938.test.ts` and one in `dioramaSea.test.ts`.
+
+----
+
 ## ADR-1308 · 2026-12-16 · accepted · A carrying group's way counts its landing first; a hero's vehicle answers clicks where drawn; the click round is the open formation's (R354, R379, R380)
 - **Decision:**
   - **`bestWayHours` (R354):** with no idle group, a busy group carrying a sailing landing's divisions comes to the

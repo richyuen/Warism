@@ -315,12 +315,21 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   97101` and `--first 98101` 0 of 90 each; `landingInvariants1938` and `slowClick1938` 32 of 32; the pin unmoved.
   30041's one, a port kept by a landing whose lead left, stands on the watch list.
 - R355 (random 97003's `lift` break, R97-N7): blocking in run 98, moved to R360.
-- [ ] R356 **The worker names a battle's units by the 1938 tables for any scenario** (run 97's lead, read not tested;
+- [x] R356 **The worker names a battle's units by the 1938 tables for any scenario** (run 97's lead, read not tested;
   `server.ts` `gameBattle`, `gameSeaBattle`). AT: a battle read in the random world names its own units, or the
   button is not offered where the tables are not the world's.
-- [ ] R357 **A carrier's squadrons lost in the sea diorama are not in the result the world takes** (run 97's lead,
+  Done (ADR-1309): read, every world with rules has the 1938 tables (the random world copies `RULES_1938`, the
+  replay's only names more nations; rules are not saved, each scenario sets its own), so the names were right. Now
+  by rule: `battleTables` gives the 1938 ids only where they are the world's own tables, else none, and then no
+  battle is read (land or sea) and the panel offers none. `battleResult1938.test.ts`: the random world's tables are
+  1938's, the toy world's none; with tables of its own a 4320-hour world offers no fight (red without the guard).
+- [x] R357 **A carrier's squadrons lost in the sea diorama are not in the result the world takes** (run 97's lead,
   read not tested; ADR-1292's `SeaResult` has ships only). AT: decided in an ADR: aircraft lost come back as the
   land result's wings do, or the diorama's sea loses none.
+  Done, by a decision (ADR-1309): the diorama's sea loses no aircraft, as the game's own sea battle loses none (no
+  fire at aircraft in either); a carrier the result sinks takes its squadrons with it in the world (the air system's
+  rule, PLAN 5.8j), as after the game's own. `dioramaSea.test.ts`: a carrier's squadrons strike through a battle and
+  are as they came; the result is of ships alone.
 - The sea summary's title is "The battle", no place (run 97, naval): with R352.
 - The sea diorama has no hint of how to order on a phone (run 97, uiUxPolish): with R346.
 - R96-N1's cue, on top since its fix, covers the Actions tab it points to (run 97, uiUxPolish): to "Found" (not
@@ -345,20 +354,32 @@ items, but don't work on them as part of blocking issue iteration". Placed below
 reaches them only when those are done: none is taken while a run's blocking issues are open, and no critic run waits
 on them.
 
-- [ ] R367 **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix
+- [x] R367 **R96-N1's cue covers the Actions tab it tells the player to open** (seen at critic run 97; since R329's fix
   put the cue on top): `critic/shots/c96cue_852x393_BRA.png`; on a phone the player cannot press what the cue names
   until it is closed. AT: at 852 x 393 and 393 x 852 the cue and the Actions tab do not overlap (a spec measuring both
   boxes, red before), and the tab takes a tap with the cue up.
-- [ ] R368 **At 734 x 343 the editor's panel and its import button lie over the bottom bar's Map, Statistics, History
+  Done: on a phone (800 wide or 500 high and under) with the nation's panel open, the cue stands at the foot of the
+  view over the bottom bar and the banners; on a short view it is given a width (from the middle, its own stopped at
+  half the view's: 367 px at 734, four lines). `starts.spec.ts`'s R329 case at 852 x 393, 734 x 343, 393 x 852 and
+  393 x 659: the cue's box and the Actions tab's apart, a tap opens Actions with the cue up; red before at all four
+  (the tab 20 px under the cue's top), 4 of 4 after.
+- [x] R368 **At 734 x 343 the editor's panel and its import button lie over the bottom bar's Map, Statistics, History
   and Relations** (seen at critic runs 96 and 98, the walk; `critic/c98_c96_uiWalk.734_343_touch_a.log`,
   "editor-btn"). AT: at 734 x 343 and 852 x 393 with the editor open, each of the four buttons is on top at its middle
   and takes a tap (a spec, red before).
-- [ ] R369 **Three unit files are red alone on the development PC at HEAD's source** (seen at ADR-1265's gate, 12
+  Done: on a phone the editor's panel ends above the bottom bar (`--bar-top`, the bar's own top), not 5 rem from the
+  foot. `phoneTaps1938.spec.ts`, new, at 734 x 343 and 852 x 393 touch: each of the four on top at its middle and a
+  tap reaches it; red before at 734 x 343 (the scenario's name, its export and the panel over them), 2 of 2 after;
+  `starts`, `editor1938`, `phoneTaps1938` 27 of 27.
+- [x] R369 **Three unit files are red alone on the development PC at HEAD's source** (seen at ADR-1265's gate, 12
   December 2026; `nextVoyageDays1938` red there at its own commit of 10 November): `nextVoyageDays1938` (3 of 4),
   `landingInvariants1938` (seed 28037, 1 of 28), `snapshot-perf` (over its 90 s); the nightly run is green. BLOCKERS has
   what was read. AT: what of the machine moves those seeds' worlds traced and fixed so the three are green alone on
   that PC, or the cause shown to be the machine's and each on `tools/gate/knownRed.json` with its BLOCKERS entry; the
   timing test's budget set from a measure.
+  Done: resolved on 12-14 (ADR-1284, `docs/BLOCKERS_DONE.md`: the perf test's world one ocean until its first sync,
+  the landing helper's shuffle ordered by the engine, Node 26's otherwise; both mended in the tests). Alone here on
+  2026-12-16: `nextVoyageDays1938` 4 of 4, `snapshot-perf` 1 of 1, `landingInvariants1938` with `slowClick1938` 32 of 32.
 
 ## Batch 71 — the Found list: the user's pick of 9 December 2026, after Batch 70 (ADR-1240), all of it
 

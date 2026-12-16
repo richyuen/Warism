@@ -118,6 +118,14 @@ for (const [w, h] of [[852, 393], [734, 343], [393, 852], [393, 659]] as const) 
       });
       await page.screenshot({ path: test.info().outputPath(`cue-${w}x${h}.png`) });
       expect(hidden).toEqual([]);
+      // The Actions tab the cue names is clear of it and on top, and takes a tap with the cue up (ROADMAP R367).
+      const tab = page.getByTestId('tab-actions');
+      const [cb, tb] = [(await cue.boundingBox())!, (await tab.boundingBox())!];
+      const apart = cb.x + cb.width <= tb.x || tb.x + tb.width <= cb.x || cb.y + cb.height <= tb.y || tb.y + tb.height <= cb.y;
+      expect(apart, `the cue ${JSON.stringify(cb)} and the Actions tab ${JSON.stringify(tb)}`).toBe(true);
+      await tab.tap();
+      await expect(tab).toHaveClass(/active/);
+      await expect(cue).toBeVisible();
       await page.getByTestId('first-cue-close').tap();
       await expect(cue).toHaveCount(0);
     });

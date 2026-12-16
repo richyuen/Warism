@@ -104,3 +104,37 @@ for (const [width, height] of SIZES) {
     }
   });
 }
+
+// ROADMAP R368 (critic runs 96 and 98, the walk): at 734 × 343 the editor's panel and its import button lay over the
+// bottom bar's Map, Statistics, History and Relations. With the editor open each is on top at its middle and takes a tap.
+for (const [width, height] of [[734, 343], [852, 393]] as const) {
+  test.describe(`${width} × ${height}, touch, the editor open`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('the bar\'s Map, Statistics, History and Relations are on top and take a tap (R368)', async ({ page }) => {
+      test.setTimeout(120_000);
+      await world(page, width, height, 'scenario=1938&seed=95961');
+      await page.getByTestId('editor-btn').tap();
+      await expect(page.locator('.editor-panel')).toBeVisible();
+      const ids = ['mapmode-btn', 'stats-btn', 'history-btn', 'relations-btn'];
+      const covered = await page.evaluate((ids) => ids.flatMap((id) => {
+        const e = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+        const r = e.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at && e.contains(at) ? [] : [`${id}: ${at?.closest('[data-testid]')?.getAttribute('data-testid') ?? at?.className ?? 'nothing'}`];
+      }), ids);
+      expect(covered).toEqual([]);
+      for (const id of ids) {
+        await page.evaluate((id) => {
+          const w = window as unknown as { tapped: string[] };
+          w.tapped = [];
+          document.querySelector(`[data-testid="${id}"]`)!.addEventListener('click', () => w.tapped.push(id), { once: true });
+        }, id);
+        const r = (await page.getByTestId(id).boundingBox())!;
+        await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+        expect(await page.evaluate(() => (window as unknown as { tapped: string[] }).tapped), `${id} tapped`).toEqual([id]);
+        await page.keyboard.press('Escape');
+        if (!(await page.locator('.editor-panel').isVisible())) await page.getByTestId('editor-btn').tap();
+      }
+    });
+  });
+}
