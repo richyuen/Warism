@@ -71,7 +71,8 @@ game's assets or code.
 10. An item that fails three attempts, or whose run misses its AT's bar, gets a BLOCKERS.md entry
     (the bar, what moved, what is left) and the loop takes the next item. The cause found becomes a
     ROADMAP item of its own (this item's alone, not what is found in passing: 11).
-11. **A flaw found in passing is not an item** (ADR-1191, the user's decision). One that an item of this cycle
+11. **A flaw found in passing is not an item** (ADR-1191, the user's decision; until the next release tag it is, filed
+    in the batch at hand and fixed with it: ADR-1301, the user's decision). One that an item of this cycle
     caused is fixed in the batch, with that item where it can be. Any other, however bad, goes to ROADMAP's "Found,
     for the user to pick": a line or two, what a player sees, since which release, the cost guessed. No
     question and no tracing beyond that. A broken `main` is step 2's.

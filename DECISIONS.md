@@ -5,7 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
-## ADR-1300 · 2026-12-15 · proposed, the user's decision · `uiUxPolish` under its bar three runs running: the diorama on a short phone view
+## ADR-1301 · 2026-12-15 · accepted · To the release: every roadmap item, found issues fixed as they come up
+
+The user's decision, 2026-12-15: "Do the redesign, then all roadmap items (including any found issues as they come up),
+then release."
+- **The order.** ADR-1300's redesign first (R349, R361, R370), then the critic (the run that may be the release check,
+  PROMPT.md "Releases" step 3), then every open item of every batch top-down, then the release (step 3's checks, step
+  4's changelog and tag).
+- **Found issues, this cycle.** Until the release tag, a flaw found in passing is not parked on "Found, for the user to
+  pick" (ADR-1191 (2)): it is filed in the batch at hand, with its box and its AT, and fixed with the rest. After the
+  tag ADR-1191 holds again.
+- **Batch 74** (ADR-1299) is no longer held back: its items are taken in their turn.
+
+----
+
+## ADR-1300 · 2026-12-15 · accepted (option 1, the user's decision) · `uiUxPolish` under its bar three runs running: the diorama on a short phone view
+
+The user's choice, 2026-12-15: "Do the redesign". R349, R361 and R370 are its parts, done first (ADR-1301).
 
 - **Why this is asked (ADR-829's exit).** Critic runs 97, 98 and 99 scored `uiUxPolish` 6 against its bar of 7, and run
   99 has no blocking issue with that score under its bar, so the release check (PROMPT.md "Releases" step 3) cannot

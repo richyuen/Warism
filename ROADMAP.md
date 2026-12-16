@@ -21,15 +21,15 @@ Rules:
 Run 98's three blocking issues are fixed (the critic checked R359's and R360's facts with scripts of its own). No
 blocking issue. `naval` 8 (at its bar, up from 7), `diplomacyWarDepth` 7 (at its bar), `uiUxPolish` 6 (bar 7), every
 other score 8. **The exit (ADR-829)**: `uiUxPolish` is under its bar in a third run running (97, 98, 99), and a run with
-no blocking issue has a score under its bar, so the release check cannot start. ADR-1300 puts the structural options to
-the user; the loop takes no `uiUxPolish` item until the user decides (R349, R361, R370 among them).
+no blocking issue has a score under its bar, so the release check cannot start. ADR-1300 put the structural options to
+the user, who chose the redesign of the diorama's short view (option 1): R349, R361 and R370 first (ADR-1301).
 
 - [ ] R370 **The diorama's hint stands on the player's front line and takes the taps meant for it** (R99-N1;
   uiUxPolish, naval; caused by R358, this cycle's): at 852 x 393 on the land page 13 of the player's 16 balls lie under
   the hint or within 16 px of it, and a tap on each puts the hint away and picks nothing (sea 11 of 12; 393 x 659 land 9
   of 13); the second tap works. The browser moves a tap near the hint onto it. AT: `critic/scripts/c99_hintTap.mjs 852
   393 land` (and sea, at each phone size) with no unit's tap taken by the hint; a case of `dioramaHint.spec.ts`, red
-  before. Held for ADR-1300 (a `uiUxPolish` item).
+  before. A part of ADR-1300's redesign.
 - [ ] R371 **The editor's hint on touch speaks of "the right button"** (R99-N2; editorScenarios): a phone has none,
   and the hint never says two fingers move the map (both gestures work). AT: on a touch page the editor's hint names
   a tap or one finger to paint and two fingers to move; a case of the editor's spec at 393 x 852.

@@ -777,3 +777,8 @@ R370 (the phone hint takes the first tap on the front line, caused by R358), R37
 (ADR-829):** `uiUxPolish` under its bar in a third run running, and no blocking issue with a score under its bar.
 ADR-1300 puts the options to the user (a redesign of the diorama's short view, taking it out of that view for this
 release, or the bar); the loop stops until the user decides. The critic ran on Opus 5.5, the session's model.
+
+## 2026-12-15 · The user's decision: the redesign, every item, then the release (ADR-1300, ADR-1301)
+
+ADR-1300's option 1: the diorama's short view redesigned (R349, R361, R370 first). Then every open item, found issues
+filed and fixed as they come up until the tag (ADR-1301), then the release. Next: R349.
