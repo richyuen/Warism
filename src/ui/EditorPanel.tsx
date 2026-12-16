@@ -4,7 +4,8 @@ import type { EditorState } from '../shared/editorState';
 import type { Refusal } from '../shared/commands';
 import type { NationStat, RefusedBase, TemplateInfo } from '../shared/protocol';
 import { isLand, TERRAIN_IDS } from '../shared/terrain';
-import { t, type MessageKey } from './i18n';
+import { t, touchKey, type MessageKey } from './i18n';
+import { useTouch } from './usePhone';
 import { displayName } from './NationPanel';
 import { FlagEditor } from './FlagEditor';
 import { REFUSAL_KEY } from './GodTab';
@@ -106,6 +107,8 @@ function nationIs(name: string, key: string): boolean {
 }
 
 export function EditorPanel({ state, endsTrack = false, nations, dead, undo, redo, lineStarted, onChange, onUndo, onRedo, onClose, onGold, onAnnex, onImport, flagOf, onFlag, onExportScenario, onImportScenario, scenarioStatus, templates, onWarheads, refusal, refusalBase }: EditorPanelProps) {
+  // A finger's words on a touch screen: tap, one finger to paint, two to move the map (ROADMAP R371).
+  const touch = useTouch();
   const [warheads, setWarheads] = useState('1');
   const [scenarioName, setScenarioName] = useState('');
   const [flagOpen, setFlagOpen] = useState(false);
@@ -240,7 +243,7 @@ export function EditorPanel({ state, endsTrack = false, nations, dead, undo, red
           </select>
         ) : null}
       </div>
-      <div class="god-row">
+      <div class="god-row editor-history">
         <button type="button" class="god-btn" data-testid="editor-undo" disabled={undo === 0} onClick={onUndo}>
           {t('editor.undo', { n: undo })}
         </button>
@@ -407,7 +410,7 @@ export function EditorPanel({ state, endsTrack = false, nations, dead, undo, red
         </div>
       ) : null}
       <div class="panel-note" data-testid="editor-hint">
-        {t(state.tool === 'line' && lineStarted ? 'editor.hint.lineEnd' : (`editor.hint.${state.tool}` as MessageKey))}
+        {t(touchKey(state.tool === 'line' && lineStarted ? 'editor.hint.lineEnd' : (`editor.hint.${state.tool}` as MessageKey), touch))}
       </div>
     </aside>
   );

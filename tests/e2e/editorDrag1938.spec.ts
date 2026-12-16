@@ -180,6 +180,28 @@ test('editor: one finger paints with the brush, two fingers move the map', async
   await expect.poll(() => rasters(page)).toEqual(h1);
 });
 
+test.describe('on a phone held upright', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  // ROADMAP R371 (critic run 99, R99-N2): on touch the editor's hint spoke of "the right button" and never of two
+  // fingers. R372 (R99-N3): its Undo and Redo were 55 x 19 px.
+  test("the editor's hint speaks of a finger, and its Undo and Redo are a finger's size", async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.goto('/?scenario=1938&paused=1&seed=1938');
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+    await page.evaluate(() => window.__warsim!.hud.toggleEditor());
+    const hint = page.getByTestId('editor-hint');
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('one finger');
+    await expect(hint).toContainText('Two fingers move the map');
+    await expect(hint).not.toContainText('right button');
+    await expect(hint).not.toContainText('Click');
+    for (const id of ['editor-undo', 'editor-redo']) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.height, id).toBeGreaterThanOrEqual(28);
+    }
+  });
+});
+
 test('God Mode: the territory brush paints on a left-drag; the right button pans', async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];

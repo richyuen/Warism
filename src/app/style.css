@@ -4375,3 +4375,10 @@ button.unit-icon.on {
   text-align: center;
   text-decoration: none;
 }
+
+/* The editor's Undo and Redo on a phone: the game's floor of 28 px for a finger (ROADMAP R372). */
+@media (max-width: 600px), (max-height: 500px) {
+  .editor-history .god-btn {
+    min-height: 28px;
+  }
+}

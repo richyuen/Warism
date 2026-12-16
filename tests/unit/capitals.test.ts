@@ -3,7 +3,7 @@ import { isMonthStart } from '../../src/shared/calendar';
 import { EventKind } from '../../src/shared/events';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
-import { CAPITAL_SAFE_STEPS, eliminateNation } from '../../src/sim/systems/capitals';
+import { CAPITAL_SAFE_STEPS, eliminateNation, relocateCapital } from '../../src/sim/systems/capitals';
 import { blocOf } from '../../src/sim/systems/supply';
 import { navOf, type World } from '../../src/sim/world';
 import { deadLand } from '../helpers/deadLand';
@@ -376,6 +376,24 @@ describe('occupation and capitals (PLAN 1.15)', () => {
     expect(w.nations.cols.living[FRA]).toBe(1);
     expect(w.cells.owner.reduce((k, c) => k + (c === FRA ? 1 : 0), 0)).toBeGreaterThan(fraCells - 10);
     expect(eventsOf(stepEvents(s, 24), EventKind.CapitalMoved)).toEqual([]);
+  });
+
+  it('a capital that moves is told to the page: the cities change (ROADMAP R372)', () => {
+    // The worker sends the city list again only when `citiesVersion` moves; a moved capital left Berlin's dot gold and
+    // its tooltip "capital" while the seat was Frankfurt.
+    const s = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) });
+    s.world.settings.aiEnabled = false;
+    const w = s.world;
+    const berlin = capitalCity(w, GER);
+    // Berlin given away, as the critic's brush did: its seat goes.
+    const cell = w.cities.cols.cell[berlin]!;
+    w.cells.owner[cell] = POL;
+    w.cells.controller[cell] = POL;
+    w.cities.cols.capitalOf[berlin] = 0;
+    const v = w.citiesVersion;
+    relocateCapital(w, GER);
+    expect(capitalCity(w, GER)).not.toBe(berlin);
+    expect(w.citiesVersion).toBeGreaterThan(v);
   });
 
   it('the winner-takes-all setting is saved', () => {

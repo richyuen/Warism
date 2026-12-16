@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1303 · 2026-12-16 · accepted · A finger's words for the editor and God Mode; a moved capital is a change of the cities (R371, R372)
+
+- **Touch words** (R371): a message may have a `<key>.touch` sibling in `en.json`; `touchKey(key, touch)` picks it
+  where any pointer is coarse (`useTouch`, the cues' rule is a phone's size, but these are about the pointer). Given to
+  the editor's and God Mode's hints: "tap" for "click", "one finger" to paint, "two fingers move the map" for "the right
+  button".
+- **Undo and Redo on a phone** (R372): 28 px high at least, the game's floor for a finger; the rest of the editor's
+  buttons keep their size (the panel already covers 36 to 43 % of a phone's view).
+- **A moved capital moves `world.citiesVersion`** (R372's lead): the worker resends the cities on that version, and
+  `relocateCapital` did not move it. The sim's own caches keyed on it (the air AI's targets, the nuclear AI's industry
+  cells, sea supply's ports) are read again one more time when a capital moves; their answers are the same (the
+  seed-99 pin does not move).
+
+----
+
 ## ADR-1302 · 2026-12-16 · accepted · The diorama on a phone: a folded strip, a drawer, a hint that lets taps through (R349, R361, R370, R374)
 
 ADR-1300's option 1, as built.

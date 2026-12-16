@@ -102,6 +102,12 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   });
 }
 
+/** A message's words for a finger where it has them (`<key>.touch`: tap, one finger, two fingers), else its own. */
+export function touchKey(key: MessageKey, touch: boolean): MessageKey {
+  const k = `${key}.touch`;
+  return touch && k in en ? (k as MessageKey) : key;
+}
+
 /** Display name of an i18n key, or of a '=' + literal name (spawned nations). */
 export function displayName(key: string): string {
   return key.startsWith('=') ? key.slice(1) : t(key as MessageKey);

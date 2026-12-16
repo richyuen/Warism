@@ -793,3 +793,10 @@ summary inside at both sizes (run 99: 556 px in 393); no tap taken by the hint a
 16). Found and fixed with it: upright, the standalone page's panels stood over the player's line (R374).
 `dioramaHint.spec.ts` rewritten for the new layout (33 cases), `dioramaSeaTouch.spec.ts` opens the drawer,
 `dioramaLink1938.spec.ts` measures the summary sideways. Next: R350.
+
+## 2026-12-16 · R371, R372: the editor on a phone (ADR-1303)
+
+The editor's and God Mode's hints speak of a finger on a touch screen (tap; one finger paints, two move the map).
+Undo and Redo are 28 px high on a phone. The critic's lead of a Berlin tooltip saying "capital" after the seat moved
+was true: a relocated capital did not move `world.citiesVersion`, so the page never heard; it does now (a unit test,
+red without it; the seed-99 pin unchanged). Next: R373.

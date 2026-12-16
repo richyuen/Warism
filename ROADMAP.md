@@ -40,13 +40,23 @@ the user, who chose the redesign of the diorama's short view (option 1): R349, R
   the opening (the panels some 45 % of the view). Done with R349: the drawer is a phone's, upright too
   (`(max-height: 460px), (max-width: 560px)`). AT: `dioramaHint.spec.ts` at 393 x 852 and 393 x 659: the field above
   60 % of the view, and a tap on each of the player's units nearest the hint picks it.
-- [ ] R371 **The editor's hint on touch speaks of "the right button"** (R99-N2; editorScenarios): a phone has none,
+- [x] R371 **The editor's hint on touch speaks of "the right button"** (R99-N2; editorScenarios): a phone has none,
   and the hint never says two fingers move the map (both gestures work). AT: on a touch page the editor's hint names
   a tap or one finger to paint and two fingers to move; a case of the editor's spec at 393 x 852.
-- [ ] R372 **The editor's Undo and Redo are 55 x 19 px on a phone** (R99-N3; editorScenarios): the game's floor is 28
+  Done (ADR-1303): every editor and God Mode hint that says "click" or "the right button" has a finger's words
+  (`<key>.touch`: tap, one finger to paint, two fingers to move the map), shown where any pointer is coarse
+  (`useTouch`). `editorDrag1938.spec.ts` "on a phone held upright": the hint names one finger and two fingers, and
+  neither a click nor the right button (red before: the words did not exist).
+- [x] R372 **The editor's Undo and Redo are 55 x 19 px on a phone** (R99-N3; editorScenarios): the game's floor is 28
   px. AT: at 393 x 852 both 28 px or more high (a spec). And the lead, read not proven: a city tooltip over Berlin
   read "capital" after the capital moved to Frankfurt (`critic/shots/c99ed_2560x1305_C_unowned_15d.png`): traced, or
   shown to be a tooltip left open under a still mouse.
+  Done (ADR-1303): on a phone Undo and Redo are 28 px high at least (the same spec: both 28 px or more at 393 x 852).
+  The lead traced, and true: `relocateCapital` moved a nation's seat without moving `world.citiesVersion`, so the worker
+  never sent the city list again and the page kept the old capital's gold dot and "capital" tooltip (a capture's
+  return home did move it). It moves now; `capitals.test.ts` "a capital that moves is told to the page" (red without
+  the change: "expected 0 to be greater than 0"). The seed-99 pin is unchanged (the sim's caches keyed on it give the
+  same answers).
 - [ ] R373 **A quiet second decade on some seeds, and a United States at war at no snapshot in 25 years, hoarding its
   gold** (R99-N4, a lead; emergentDynamics): 0 wars at year 20 on 99601 and 98601; the USA's gold 838k to 873k at year
   25 on an income of 5.7k a month (`critic/c99_diag_*.log`). AT: traced in the strategic AI (what keeps the USA out of

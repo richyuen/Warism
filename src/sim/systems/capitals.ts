@@ -363,6 +363,9 @@ export const CAPITAL_SAFE_STEPS = 20;
  * away, and when rebels take it. A cell of no landmass (0) counts for none.
  */
 export function relocateCapital(world: World, n: number): void {
+  // The city the capital leaves, and the one it goes to, change: the page's dots and tooltips follow (ROADMAP R372; a
+  // city tooltip over Berlin read "capital" when Frankfurt was).
+  world.citiesVersion++;
   const cc = world.cities.cols;
   const nc = world.nations.cols;
   const { owner, controller } = world.cells;

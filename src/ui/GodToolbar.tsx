@@ -1,7 +1,8 @@
 import { SPAWN_NATION_MAX } from '../shared/commands';
 import type { Refusal } from '../shared/commands';
 import { REFUSAL_KEY, type GodToolId as GodTool } from './GodTab';
-import { t, type MessageKey } from './i18n';
+import { t, touchKey, type MessageKey } from './i18n';
+import { useTouch } from './usePhone';
 import { dateOfTick } from '../shared/calendar';
 
 const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move'];
@@ -41,6 +42,7 @@ export interface GodToolbarProps {
  * God tab of its panel.
  */
 export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear, onThermonuclear, nationSelected, troops = 0, refused = 0, endsTrack = false, undoTo, undone = null, startDay = 0, onUndo }: GodToolbarProps) {
+  const touch = useTouch();
   const dateOf = (tick: number): string => {
     const d = dateOfTick(startDay, tick);
     return t('date.format', { day: d.day, month: t(`month.${d.month}` as MessageKey), year: d.year });
@@ -82,7 +84,7 @@ export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear
       ) : null}
       {tool ? (
         <span class="god-tools-hint" data-testid="god-tool-hint">
-          {tool === 'move' ? (troops === 0 ? t('god.hint.moveNone') : t('god.hint.move', { n: troops })) : t(OF_NATION.has(tool) && !nationSelected ? 'god.hint.pickNation' : (`god.hint.${tool}` as MessageKey))}
+          {tool === 'move' ? (troops === 0 ? t(touchKey('god.hint.moveNone', touch)) : t(touchKey('god.hint.move', touch), { n: troops })) : t(touchKey(OF_NATION.has(tool) && !nationSelected ? 'god.hint.pickNation' : (`god.hint.${tool}` as MessageKey), touch))}
         </span>
       ) : null}
       {refused !== 0 ? (
