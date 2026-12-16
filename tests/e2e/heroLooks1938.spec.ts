@@ -709,6 +709,12 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
           }, { id, b: [bx0, by0, bx1, by1] });
           lines.push(`${label} ${look} T1 ${name}: ${under.length} markers under its vehicle`);
           expect(under.filter((u) => u.over).map((u) => u.id), `${name}: markers under its vehicle drawn over it`).toEqual([]);
+          // A click anywhere on the vehicle opens the hero first (ROADMAP R380): what a click reads covers what changed.
+          const hit = await page.evaluate((id) => window.__warsim!.view!.markerRects.find((r) => r.id === id)?.hit ?? null, id);
+          expect(hit, `${name}: its vehicle's click area`).not.toBeNull();
+          const [cx0, cx1] = [d1.box![0] + clip1.x, d1.box![2] + clip1.x];
+          expect(hit!.x, `${name}: its click area from the vehicle's left end`).toBeLessThanOrEqual(cx0 + 2);
+          expect(hit!.x + hit!.w, `${name}: its click area to the vehicle's right end`).toBeGreaterThanOrEqual(cx1 - 2);
         }
       }
     }

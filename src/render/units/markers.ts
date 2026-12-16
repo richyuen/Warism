@@ -144,12 +144,14 @@ export function heroCover(placed: readonly { x: number; y: number; w: number; h:
  * box's members in its order (ADR-1261): a hero drawn on its place over a stack's marker, and a click on it opens the
  * hero, then what is under it.
  */
-export function idsAt(boxes: readonly { x: number; y: number; w: number; h: number; members: readonly number[] }[], sx: number, sy: number): number[] {
+export function idsAt(boxes: readonly { x: number; y: number; w: number; h: number; members: readonly number[]; hit?: { x: number; y: number; w: number; h: number } }[], sx: number, sy: number): number[] {
   const out: number[] = [];
   for (let i = boxes.length - 1; i >= 0; i--) {
-    const r = boxes[i]!;
+    // A hero's vehicle where it is drawn wider than its box (ROADMAP R380).
+    const b = boxes[i]!;
+    const r = b.hit ?? b;
     if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) continue;
-    for (const id of r.members) if (!out.includes(id)) out.push(id);
+    for (const id of b.members) if (!out.includes(id)) out.push(id);
   }
   return out;
 }
@@ -185,6 +187,11 @@ export interface PlacedMarker {
   orderFrom?: [number, number];
   /** A hero's: how much of the other markers it is drawn over, px², by its picture's width where that is wider than its box (ROADMAP R291). */
   covers?: number;
+  /**
+   * A hero's in the ball look: what a click on it reads (`idsAt`), its vehicle's drawn extent where that is wider than
+   * its box or reaches over it (ROADMAP R380: a click on the vehicle beside its box opened the marker under it).
+   */
+  hit?: { x: number; y: number; w: number; h: number };
 }
 
 /**
@@ -594,6 +601,7 @@ export function drawMarkers(
       const py = fy + (stack?.dy ?? 0);
       let heroLine: [number, number] | null = null;
       let heroOver = -1;
+      let heroHit: { x: number; y: number; w: number; h: number } | null = null;
       // A hero's marker on its own place, over the others (ADR-1261, the user's choice: "Keep heroes on their units"). It
       // stepped clear of the markers it covered (ROADMAP R34g, R291), a line to its place, and moved as the zoom went.
       // A click on it opens the hero, and the next what is under it (`idsAt`).
@@ -603,6 +611,10 @@ export function drawMarkers(
         const wide = pictured ? Math.max(BOX_W, heroMarkerWidth(m.heroKind!)) : BOX_W;
         const over = pictured ? heroMarkerAbove(m.heroKind!) : 0;
         heroOver = heroCover(placed, px, py, ms, wide, over);
+        if (pictured) {
+          const [hx, hy, hw, hh] = heroRect(px, py, ms, wide, over);
+          heroHit = { x: hx, y: hy, w: hw, h: hh };
+        }
         // Its order's line from where its marker stands (ROADMAP R290; the user: "the arrow is in the wrong place"), over
         // the others' boxes, which were placed before it, and under its own.
         const line = m.wayShown && boxAlpha > 0.01 ? orderLine(m, geo) : null;
@@ -695,7 +707,7 @@ export function drawMarkers(
       if (back && boxAlpha * part > 0.01) retreats.push({ px, py, x, y, alpha: boxAlpha * part, s: ms });
       const marked = picked !== 0 && members.includes(picked);
       if (marked && boxAlpha * part > 0.01) frames.push({ px, py, x, y, alpha: boxAlpha * part, s: ms });
-      placed.push({ id: m.id, nation: m.nation, retreating: back && boxAlpha * part > 0.01, wx: m.x, wy: m.y, alpha: boxAlpha * part, bar, own: part, scale: morph.scale, x: px - (BOX_W / 2) * ms, y: py - (BOX_H / 2) * ms, w: BOX_W * ms, h: MARKER_H * ms, text, members, share, picked: marked, ...(heroOver >= 0 ? { covers: heroOver } : {}), ...(heroLine ? { orderFrom: heroLine } : m.wayShown && m.target ? { orderFrom: [fx, fy] as [number, number] } : {}) });
+      placed.push({ id: m.id, nation: m.nation, retreating: back && boxAlpha * part > 0.01, wx: m.x, wy: m.y, alpha: boxAlpha * part, bar, own: part, scale: morph.scale, x: px - (BOX_W / 2) * ms, y: py - (BOX_H / 2) * ms, w: BOX_W * ms, h: MARKER_H * ms, text, members, share, picked: marked, ...(heroOver >= 0 ? { covers: heroOver } : {}), ...(heroHit ? { hit: heroHit } : {}), ...(heroLine ? { orderFrom: heroLine } : m.wayShown && m.target ? { orderFrom: [fx, fy] as [number, number] } : {}) });
     }
   }
   // A retreat's badge on the box's top-left corner, above every box (the stack's tag is on the

@@ -823,3 +823,6 @@ R376 to R378 (found at the second gate, where every sim-stepping spec ran): thre
 (ADR-1307), `heroLifts` gone; R351 narrowed so the own end's alert keeps Show on a desk, with no Resume anywhere;
 `phoneTaps1938` checks the year slider only where the yearly starts are built. The time-lapse's 55 fps floor reads
 47.6 to 53.6 here since this morning at old code too: BLOCKERS and `knownRed.json`.
+R354: 97105's two `slowClick` breaks were the bound's (a busy group reckoned from where it was, carrying another
+landing); `bestWayHours` counts its landing first; `landingFuzz` 0 of 90 on 97101 and 98101 (ADR-1308). R379 closed
+by a decision (the round is the open formation's). R380: a hero's vehicle answers a click where it is drawn.

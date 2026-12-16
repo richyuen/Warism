@@ -100,6 +100,20 @@ the user, who chose the redesign of the diorama's short view (option 1): R349, R
   Done: as `directorFights1938` does, the slider is checked when `public/data/scenarios/1938h/start` exists, noted in
   the test's annotations otherwise; 12 of 12. The time-lapse's two plays, red at old code too, are this machine's
   (BLOCKERS, `knownRed.json`).
+- [x] R379 **A second click under a hero can miss what is under it** (found at R376, read in `heroNear1938`): after the
+  first click the camera eases toward the formation it opened (`followPicked`, PLAN 7.183), a few pixels off under a
+  hero, so a second click at the same screen point may fall outside the round ADR-1261 (3) promises. AT: a spec clicks
+  twice at one point with no camera reset and the second opens what is under the hero.
+  Done, by a decision (ADR-1308): the round is the open formation's, not the point's. A click opens a formation and
+  the camera centres it (PLAN 7.183), so "the same point" moves with any formation, a stack's too; a click where the
+  hero is drawn after the follow opens the next under it (`heroNear1938`'s round, which puts the camera where it was
+  before each click, is that click). No code changed.
+- [x] R380 **In the ball look a click on a hero's vehicle outside its marker box opens the marker under it** (found at
+  R376): `idsAt` reads the boxes, and the vehicle's picture is wider than the box. AT: a click on any drawn pixel of a
+  hero's vehicle opens the hero first, or the rule decided in an ADR.
+  Done (ADR-1308): a pictured hero's marker carries `hit`, its vehicle's drawn extent (`heroRect`, the rect its cover is
+  reckoned by), and `idsAt` reads it. `counterHeroPinch.test.ts`, a new case red without it; `heroLooks1938`'s R288c
+  checks the click area spans the vehicle's changed columns; `heroLooks1938`, `heroNear1938`, `heroes1938` 22 of 22.
 - Run 99's other non-blocking issues are items already: R97-N1 is R349 (now 29 % in the game with the hint open, 22 %
   on the land page with it away; 852 x 393 46 %), R98-N1 is R361 (now also at 852 x 393, 99407: 556 px tall in 393),
   R98-N2 is R362 (57 hours under the plate), R98-N4 and R97-N5 are R364 and R353, R99-N3's panel over the bar is R368;
@@ -290,9 +304,16 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   Done: a press that finds no battle leaves "This battle is over" where the button was, for that hour. Since R366 the
   button is offered only for a battle the worker hands over, so this is the press that races the hour.
   `dioramaLink1938.spec.ts`: after the battle's result, a press shows the words and no button.
-- [ ] R354 **`landingFuzz` 3 of 90 on new seeds** (R97-N6; `slowClick` 2 on 97105, `farPort` 1 on 97109; R96-N6's named
+- [x] R354 **`landingFuzz` 3 of 90 on new seeds** (R97-N6; `slowClick` 2 on 97105, `farPort` 1 on 97109; R96-N6's named
   setup 30041 still 1 broken). AT: `landingFuzz --seeds 15 --first 97101` 0 broken, or each traced to the checker.
   Run 98: 0 of 90 on 98101 on; 97105's two `slowClick` and 30041's stand; 97109's `farPort` is R359 (blocking).
+  Done (ADR-1308): at `5353a885` 2 of 90 (97105's two `slowClick`; 97109's `farPort` gone with R359). Traced to the
+  bound: at t118 no group was idle, so `bestWayHours` took the busy group 1144 as if it came straight to the port,
+  though it was carrying 365 to its landing: 5.6 days, against 7.2 from where 1144 landed 365 (t159). 366 was ashore
+  after 14.0 days, within that week. A group carrying a sailing landing's divisions now comes from that landing's
+  water. Both 97105 runs 0 broken (366 still ashore after 14.0 days: no play changed); `landingFuzz --seeds 15 --first
+  97101` and `--first 98101` 0 of 90 each; `landingInvariants1938` and `slowClick1938` 32 of 32; the pin unmoved.
+  30041's one, a port kept by a landing whose lead left, stands on the watch list.
 - R355 (random 97003's `lift` break, R97-N7): blocking in run 98, moved to R360.
 - [ ] R356 **The worker names a battle's units by the 1938 tables for any scenario** (run 97's lead, read not tested;
   `server.ts` `gameBattle`, `gameSeaBattle`). AT: a battle read in the random world names its own units, or the

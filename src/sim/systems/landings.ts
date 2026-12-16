@@ -722,8 +722,14 @@ export function bestWayHours(w: World, id: number, water: number, port = transpo
   const [kx, ky] = [(k % W) + 0.5, Math.floor(k / W) + 0.5];
   let best = Infinity;
   const way = (o: number, busy = false): void => {
-    // Busy: under way, not before its leg's end (26041 t151: 1136 81 hours from the port with 97 left on its leg).
-    const come = Math.max(sailHours(w, o, kx, ky), busy && c.moving[o] === 1 ? sailHoursLeft(w, o) : 0);
+    // Busy: under way, not before its leg's end (26041 t151: 1136 81 hours from the port with 97 left on its leg); one
+    // carrying a landing's divisions lands them first and comes from there (ROADMAP R354: 97105 t118, 366's click
+    // reckoned 5.6 days by 1144 still carrying 365, 7.2 from 1144's landing).
+    const carry = busy && c.moving[o] === 1 ? landingOfFleet(w, o) : undefined;
+    const come =
+      carry?.state === LandingState.sailing
+        ? sailHoursLeft(w, o) + sailHoursFrom(w, o, carry.water, kx, ky)
+        : Math.max(sailHours(w, o, kx, ky), busy && c.moving[o] === 1 ? sailHoursLeft(w, o) : 0);
     if (Number.isFinite(come)) best = Math.min(best, Math.max(march, come) + sailHoursFrom(w, o, k, lx, ly));
   };
   for (const o of callCandidates(w, id, port)) way(o);

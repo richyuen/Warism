@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1308 · 2026-12-16 · accepted · A carrying group's way counts its landing first; a hero's vehicle answers clicks where drawn; the click round is the open formation's (R354, R379, R380)
+- **Decision:**
+  - **`bestWayHours` (R354):** with no idle group, a busy group carrying a sailing landing's divisions comes to the
+    port from that landing's water, after the rest of its voyage, not from where it is. The bound of a click
+    (`Landing.due`) and of the checker's `slowClick` both read it (one rule, ADR of R56a).
+  - **A hero's vehicle (R380):** in the ball look a hero's marker carries the vehicle's drawn extent (`hit`), and a
+    click reads it in place of the box: a click on the vehicle opens the hero first, then what is under it.
+  - **The click round (R379):** kept as it is, the open formation's; the camera's follow of what a click opens moves
+    the point (PLAN 7.183).
+- **Why:** 97105's two `slowClick` breaks were the bound's: 5.6 days from a group still carrying 365, 7.2 from its
+  landing, and 366 ashore in 14.0, within the week. The vehicle drawn up to twice its box's width answered a click
+  only on the box (found at R376).
+- **Consequences:** `landingFuzz` 0 of 90 on 97101 and on 98101; no play changed (the pin, 366's 14.0 days). 30041's
+  break, a different mechanism, stays on the watch list.
+
+----
+
 ## ADR-1307 · 2026-12-16 · accepted · The other hero specs judged by ADR-1261; the nation-ended screen hides an alert's Resume, and the alerts on a phone (R376, R377)
 - **Decision:**
   - **The hero specs:** `heroNear1938`, `heroOrderLine1938` and `heroLooks1938`'s R288c check ADR-1261's rule as

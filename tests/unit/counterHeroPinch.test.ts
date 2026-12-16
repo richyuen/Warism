@@ -126,4 +126,13 @@ describe('idsAt (ADR-1261)', () => {
     expect(idsAt(boxes, 110, 5)).toEqual([7]);
     expect(idsAt(boxes, 300, 5)).toEqual([]);
   });
+  it("a hero's vehicle wider than its box answers where it is drawn, over what is under it (ROADMAP R380)", () => {
+    const under = box(60, 0, [3]);
+    const hero = { ...box(20, 0, [8]), hit: { x: 0, y: -10, w: 90, h: 30 } };
+    // Beside its box, on its vehicle: the hero first, then the marker under it; over the box's top, on its crew's ball.
+    expect(idsAt([under, hero], 70, 5)).toEqual([8, 3]);
+    expect(idsAt([under, hero], 30, -5)).toEqual([8]);
+    // Its box alone, as before: the marker under the vehicle's end only.
+    expect(idsAt([under, { ...box(20, 0, [8]) }], 70, 5)).toEqual([3]);
+  });
 });
