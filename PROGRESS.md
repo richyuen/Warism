@@ -740,3 +740,14 @@ it (R366, in Batch 73); fighting a whole front by hand in one paused hour stays 
 
 The user's pick: all three Found entries are R367 to R369, in a batch below Batches 73 and 72, so they are taken only
 after the blocking work and the rest of those batches. Next: R358.
+
+## 2026-12-15 · R358: the diorama's hint on a phone (critic run 98, R98-B1)
+
+On a short view the hint now stands over the field until the player's first order (a tap on it puts it away, "?"
+brings it back), on the sea page and the land page; the land page's hint speaks of taps on touch. Specs by hand:
+`dioramaHint.spec.ts` (new; red before at 393 x 852 and 734 x 343 on both pages; 852 x 393 too; the first gate run was
+red at 734 x 343, where a tap on the thin field lands on the hint, so there the spec puts it away by a tap on it),
+`dioramaSeaTouch.spec.ts`,
+`dioramaLink1938.spec.ts`, `dioramaSeaLink1938.spec.ts`, green; the critic's `c98_seaHint.mjs` shows the hint drawn and
+on top at the four phone sizes. Pictures looked at, at 393 x 852 and 734 x 343: at 734 x 343 the field is the thin band
+R349 is for. Next: R359.

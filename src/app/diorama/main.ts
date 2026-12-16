@@ -746,7 +746,13 @@ const orders = (): boolean => !game.battle.over || game.battle.pursuit;
 function inHand(ids: readonly number[]): void {
   takeOver(game.battle, ids);
   game.commanded = true;
+  hintOpen = false;
 }
+
+/** On a short view the hint stands over the field until the player's first order (ROADMAP R358); "?" brings it back. */
+let hintOpen = true;
+/** The page is used by a finger: said by the last press, and before any by a screen with no fine pointer. */
+let byTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** The picked balls back to the AI. */
 function giveBack(): void {
@@ -1026,6 +1032,7 @@ canvas.addEventListener('pointerdown', (ev) => {
     // A pointer the page made itself has nothing to capture.
   }
   const touch = ev.pointerType !== 'mouse';
+  byTouch = touch;
   // A mouse: the left button draws a box (with Alt it turns the view, as the middle button does); the right draws the
   // line the picked balls are to form, and with none picked slides the view. A finger slides.
   const at = !touch && ev.button === 2 && orders() && selected.size > 0 ? groundUnder(rayAt(ev.clientX, ev.clientY)) : null;
@@ -1374,7 +1381,22 @@ function hudState(): HudState {
     selected: selected.size,
     doing: doing(),
     canConcede: !battle.over && battle.conceded === null,
-    hint: battle.pursuit ? TEXT.hintPursuit : battle.over ? TEXT.hintOver : drawn.length > 0 ? TEXT.hintLine : god.on ? (god.unit ? TEXT.hintGod(unitName(god.unit), nationName(tags[god.side])) : TEXT.hintGodIdle) : auto && selected.size === 0 ? TEXT.hintAuto : selected.size > 0 ? TEXT.hintOrders : TEXT.hintIdle,
+    hint: battle.pursuit
+      ? TEXT.hintPursuit
+      : battle.over
+        ? TEXT.hintOver
+        : drawn.length > 0
+          ? TEXT.hintLine
+          : god.on
+            ? god.unit
+              ? (byTouch ? TEXT.hintGodTouch : TEXT.hintGod)(unitName(god.unit), nationName(tags[god.side]))
+              : TEXT.hintGodIdle
+            : auto && selected.size === 0
+              ? byTouch ? TEXT.hintAutoTouch : TEXT.hintAuto
+              : selected.size > 0
+                ? byTouch ? TEXT.hintOrdersTouch : TEXT.hintOrders
+                : byTouch ? TEXT.hintIdleTouch : TEXT.hintIdle,
+    hintOpen,
     info,
     banner: seconds < game.bannerUntil ? game.banner : '',
     over,
@@ -1451,6 +1473,7 @@ async function start(): Promise<void> {
         tellGame({ kind: 'close' });
       },
       nations: (west, east) => restart(game.seed, [west, east]),
+      hint: (open) => (hintOpen = open),
       reserve,
       kind: (k) => {
         if (KINDS.includes(k as Kind)) kind = k as Kind;

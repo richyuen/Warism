@@ -384,6 +384,11 @@
         color: var(--gold);
         font-size: 15px;
       }
+      /* The hint's "?" (ROADMAP R358): only on a short view, where the hint is put away. */
+      #hud button.help {
+        display: none;
+        min-width: 32px;
+      }
       #hud select {
         font: inherit;
         font-weight: 700;
@@ -502,7 +507,6 @@
         }
       }
       @media (max-width: 980px) {
-        #hud .hint,
         #hud kbd,
         #hud .map,
         #hud .count {
@@ -533,6 +537,28 @@
         #hud .controls {
           justify-self: start;
           justify-content: flex-start;
+        }
+        /* A short view (ROADMAP R358): the hint stands over the field, above the bars, until the player's first order
+           or a tap on it; "?" brings it back. Over the field, not in the bars: the field is fitted between them. */
+        #hud .hint {
+          display: none;
+        }
+        #hud .hint.open {
+          display: block;
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          bottom: calc(100% + 4px);
+          font-size: 12.5px;
+          line-height: 1.35;
+          background: rgba(16, 24, 48, 0.78);
+          border-radius: 10px;
+          padding: 6px 10px;
+          pointer-events: auto;
+          cursor: pointer;
+        }
+        #hud button.help {
+          display: inline-block;
         }
       }
     </style>

@@ -98,6 +98,13 @@ export const TEXT = {
   hintOrders: 'Right-click: move and attack (Ctrl: march on) · right-drag: draw the line they form · right-click an enemy: attack it · H: hold · U: back to the AI',
   hintLine: 'Draw the line from its left end to its right: they form on it and face away from you as you draw left to right · let go to send them (Ctrl: march on)',
   hintPursuit: 'Run them down before they are off the field: your balls take orders again',
+  // By a finger (ROADMAP R358): a tap picks a ball (twice: all of its kind), a tap on the ground or an enemy is the order.
+  hintIdleTouch: 'Tap a ball to pick it (twice: all of its kind), or a kind below · drag to slide · two fingers to zoom and turn',
+  hintOrdersTouch: 'Tap the ground: move and attack there · tap an enemy: attack it · Hold: stand · Auto: back to the AI',
+  hintAutoTouch: 'Auto-battle: the AI orders each ball until you do. Pick balls and tap the ground or an enemy to take them over',
+  hintGodTouch: (unit: string, nation: string): string => `God Mode: tap the ground to set down ${unit.toLowerCase()} for ${nation} · God to stop`,
+  help: '?',
+  helpTitle: 'How to give orders',
   pursue: 'Run them down',
   letGo: 'Let them go',
   endPursuit: 'Call off',

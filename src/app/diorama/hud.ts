@@ -40,6 +40,8 @@ export interface HudHandlers {
   jump(x: number, z: number): void;
   /** Of a battle the game gave (ADR-1281, ADR-1283): its result accepted, to the game with it. */
   back(): void;
+  /** The hint shown or put away, on a short view (ROADMAP R358). */
+  hint(open: boolean): void;
 }
 
 export interface HudSide {
@@ -72,6 +74,8 @@ export interface HudState {
   /** The battle can be given up. */
   canConcede: boolean;
   hint: string;
+  /** On a short view the hint stands over the field: until the player's first order, or by "?" (ROADMAP R358). */
+  hintOpen: boolean;
   /** What is under the pointer, or ''. */
   info: string;
   banner: string;
@@ -190,7 +194,7 @@ export class Hud {
       this.orders.push(b);
       return b;
     };
-    order(TEXT.all, TEXT.ctrlA, () => handlers.select('all'));
+    order(TEXT.all, TEXT.ctrlA, () => handlers.select('all')).dataset.testid = 'diorama-all';
     for (const k of KINDS) order(unitName(k.unit), k.key, () => handlers.select(k.model));
     order(TEXT.hold, 'H', () => handlers.hold());
     this.release = order(TEXT.release, 'U', () => handlers.release());
@@ -208,6 +212,7 @@ export class Hud {
     this.count = make('span', 'count', orders);
 
     this.hint = make('div', 'hint', bottom);
+    this.hint.addEventListener('click', () => handlers.hint(false));
 
     // God Mode's hand: a side, and the troops to set down for it.
     this.godPanel = make('div', 'panel god hidden', bottom);
@@ -225,6 +230,10 @@ export class Hud {
     }
 
     const controls = make('div', 'panel controls', bottom);
+    this.helpButton = make('button', 'help', controls, TEXT.help);
+    this.helpButton.title = TEXT.helpTitle;
+    this.helpButton.dataset.testid = 'diorama-help';
+    this.helpButton.addEventListener('click', () => handlers.hint(!this.hint.classList.contains('open')));
     this.pauseButton = make('button', 'pause', controls);
     this.pauseButton.addEventListener('click', () => handlers.pause());
     for (const x of SPEEDS) {
@@ -325,6 +334,7 @@ export class Hud {
     if (ofGame) fresh.classList.add('hidden');
   }
   private readonly backButton: HTMLButtonElement;
+  private readonly helpButton: HTMLButtonElement;
 
   set(s: HudState): void {
     // Most frames change nothing that is shown.
@@ -378,6 +388,8 @@ export class Hud {
     this.concede.classList.toggle('hidden', !s.canConcede);
     this.hint.textContent = s.info || s.hint;
     this.hint.classList.toggle('info', s.info !== '');
+    this.hint.classList.toggle('open', s.hintOpen);
+    this.helpButton.classList.toggle('on', s.hintOpen);
     this.banner.textContent = s.banner;
     this.banner.classList.toggle('shown', s.banner !== '');
     this.pauseButton.textContent = s.paused ? '▶' : '❚❚';

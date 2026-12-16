@@ -24,12 +24,17 @@ as blocking (only `slowClick` is exempt). `naval` 7 (bar 8), `uiUxPolish` 6 (bar
 bar, but R98-B3 blocks); every other score 8. Blocking first, then the critic again (ADR-1138); Batch 72's open items
 are done with these before that run.
 
-- [ ] R358 **The sea diorama's touch hint is hidden at every phone size** (R98-B1, blocking; uiUxPolish; R346's
+- [x] R358 **The sea diorama's touch hint is hidden at every phone size** (R98-B1, blocking; uiUxPolish; R346's
   claim): `diorama.html`'s `@media (max-width: 980px) { #hud .hint { display: none } }` hides it at 393 x 852,
   393 x 659, 852 x 393 and 734 x 343. A short view shows the hint in some form (a line under the bar, a first-time
   card, a "?" that opens it), at least while nothing has been ordered; the land page the same. AT:
   `critic/scripts/c98_seaHint.mjs` gives the touch hint a box over 0 and on top at each phone size; a case of
   `dioramaSeaTouch.spec.ts` measuring the drawn hint, red before.
+  Done 2026-12-15: under 980 px the hint stands over the field, above the bars, until the player's first order; a tap on
+  it puts it away, "?" brings it back; the land page's hint speaks of taps on touch. `dioramaHint.spec.ts` red before on
+  both pages at 393 x 852 and 734 x 343 (box 0 x 0; the land hint of clicks), green there and at 852 x 393 (at 734 x 343
+  the first order's part is left out: R349's band is too thin to tap clear of the bars), the desk's hint unchanged; the
+  critic's `c98_seaHint.mjs`: `display: block`, on top, at 393 x 852, 393 x 659, 852 x 393 and 734 x 343.
 - [ ] R359 **`farPort` broken on 97109** (R98-B2, blocking; naval; was R354's third case): "t542 farPort: 365 made
   landing 4 at Jiaxing, 25 days to its water; by Foochow 8" (`critic/c98_li/named_97109.log`). AT: the same setup
   gives 0 `farPort`, or the checker's reckoning is shown wrong and fixed; the case in `landingInvariants1938.test.ts`

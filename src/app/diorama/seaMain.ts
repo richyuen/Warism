@@ -463,6 +463,14 @@ function buildHud(): void {
   const picked = el('div', 'count');
   ordersEl.append(stop, breakOff, sure, picked);
   const controls = el('div', 'panel controls');
+  // On a short view the hint stands over the field until the first order; a tap on it puts it away, "?" brings it
+  // back (ROADMAP R358).
+  hint.addEventListener('click', () => (hintOpen = false));
+  const help = el('button', 'help', SEA_TEXT.help);
+  help.title = SEA_TEXT.helpTitle;
+  help.dataset['testid'] = 'sea-help';
+  help.addEventListener('click', () => (hintOpen = !hintOpen));
+  controls.append(help);
   const pause = el('button', 'pause', '⏸');
   pause.dataset['testid'] = 'sea-pause';
   pause.addEventListener('click', () => (paused = !paused));
@@ -542,6 +550,7 @@ function setHud(): void {
     kinds.set(u, (kinds.get(u) ?? 0) + 1);
   }
   bars.picked.textContent = SEA_TEXT.picked(selected.size, [...kinds].map(([u, n]) => `${n} ${unitName(u)}`).join(', '));
+  bars.hint.classList.toggle('open', hintOpen);
   bars.hint.textContent = handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
   if (battle.over !== null && endedFor > END_AFTER && !endShown) showEnd();
 }
@@ -626,6 +635,7 @@ function order(clientX: number, clientY: number): void {
   const foe = view!.pick(ray, (s) => s.side === 1);
   const ids = [...selected];
   if (foe !== 0) {
+    hintOpen = false;
     orderAttack(battle, ids, foe);
     aimed.clear();
     aimed.add(foe);
@@ -635,6 +645,7 @@ function order(clientX: number, clientY: number): void {
   }
   const at = view!.waterUnder(ray);
   if (!at) return;
+  hintOpen = false;
   orderMove(battle, ids, at.x, at.z);
   aimed.clear();
   fx.mark(at.setY(0.05), 0xffd23e);
@@ -652,6 +663,8 @@ interface Press {
   touch: boolean;
 }
 const presses = new Map<number, Press>();
+/** On a short view the hint stands over the field until the player's first order (ROADMAP R358). */
+let hintOpen = true;
 /** The page is used by a finger: said by the first touch, and before it by a screen with no fine pointer. */
 let byTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const SLOP = 5;
