@@ -5,6 +5,73 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1307 · 2026-12-16 · accepted · The other hero specs judged by ADR-1261; the nation-ended screen hides an alert's Resume, and the alerts on a phone (R376, R377)
+- **Decision:**
+  - **The hero specs:** `heroNear1938`, `heroOrderLine1938` and `heroLooks1938`'s R288c check ADR-1261's rule as
+    `heroes1938` does (ADR-1306). A hero's marker on its place within a stack's offset; a marker under it reached by
+    the click round; its order line from the box's middle; a hero found on the counter it is folded into. The counts
+    of a hero standing clear, above or beside its place go with the steps ADR-1261 removed. `MapView.heroLifts` goes.
+  - **The alerts over the nation-ended screen:** no alert offers Pause or Resume there; on a phone (800 px wide or
+    500 high and under) no alert is shown; on a desk the own end's alert keeps Show, to where its capital was (R323).
+- **Why:** the second gate of R366 ran every spec that steps the sim (the pin moved) and found the three red since
+  `7ebaf6ad`, as `heroes1938` was, and R351's rule (alerts hidden at every size) breaking R323's Show on a desk. R351's
+  complaint was a Resume offered to a nation that is gone, and alerts over the screen's title on a phone; neither holds
+  on a desk without the button.
+- **Consequences:** the four specs green; `nationEnded1938` checks Show on a desk and no Resume at every size.
+
+----
+
+## ADR-1306 · 2026-12-16 · accepted · `heroes1938.spec.ts` judged by ADR-1261's heroes on their places (R375)
+- **Decision:** the spec's checks follow the rule the user chose on 12-12 (ADR-1261, "Keep heroes on their units").
+  - **Finding a hero:** a hero is found on the counter that shows it, its own or the one of its nation it is folded
+    into (`heroes`).
+  - **Its name:** a counter reads its hero's name, with "+n" where others stand under it. A hero folded under another
+    reads as that one's "+n".
+  - **The leap check (R152):** it measures the box's middle from its place, since the left edge moves as a "+1" joins.
+  - **Its size (R42c):** it is compared with the counters of its own kind, as Maus stands under "Bismarck +1", a naval
+    counter. Under 2× is allowed only where the quarter-screen cap holds it. It is read after a frame drawn at the new
+    zoom.
+  - **The screen's edge (R14):** "no counter cut by the screen's edge" goes, with the clamp ADR-1261 removed.
+- **Why:** ADR-1261 was committed with no browser run (its own words), and the gate runs only the specs that change.
+  So `heroes1938` was red, 5 of 11, from `7ebaf6ad` to now (green at its parent `671ec12e`). The checks tested the
+  steps, clamps and lone counters the user chose to remove.
+- **Consequences:** `heroes1938` is 11 of 11, and 22 of 22 twice over at six workers. Its evidence pictures are
+  redrawn.
+
+----
+
+## ADR-1305 · 2026-12-16 · accepted · A sea battle both sides break off is won by the side with more left, which holds the water (R365)
+- **Decision:** when every fleet of both sides has broken off, the side with the larger share of its ships left wins
+  (as before) and holds the water: none of the winner's fleets goes back to the game as breaking off. A winner's fleet
+  that had turned for its edge before the enemy broke off or went down holds too. Every loser's fleet with a ship
+  left breaks off. The summary says which: the winner's "Won", its fleets with no "retreating".
+- **Why:** run 98 (naval): 33 of 600 AI battles ended with both breaking off and returned the winner's fleets as
+  retreating; the rule "the field is nobody's" was in no ADR, and a won battle whose winner retreats tells the player
+  nothing. The other choice (keep it, named on the summary) leaves both sides' fleets running from a battle one won.
+- **Consequences:** `seaResultOf`'s `breaks` is the side alone. `dioramaSea.test.ts`, a new case on four battles, red
+  with the old rule. The world's sea battles (`stepSea` of the sim) are not changed.
+
+----
+
+## ADR-1304 · 2026-12-16 · accepted · "Fight this battle" only for a battle the game's last hour fought, and once (R364, R366)
+- **Decision:** a land battle is handed to the diorama (the panel's button, the worker's `gameBattle` and
+  `gameBattleLeft`, and the result taken back) only by one rule, `handedBattle`. The rule: `gameBattleOf` has a battle;
+  someone is in the fight on each side; and one of its fighters lost men in the hour just played (`foughtInHour`). The
+  hour's losses (`world.battleLosses`) are now kept from one hour's combat to the next, not emptied by `orgLossSystem`,
+  and saved with the world (`world.battleLosses`, a section only while there are some). A result taken removes its
+  fighters' marks, so the same battle is not handed over again that hour, after a save and a load too. Fleets keep the
+  old offer. A formation shelled from the sea counts as fought too (`bombardmentSystem` writes the same losses).
+- **Why:** the user's decision, ADR-1298: fight by hand only where the game is fighting (97405: 0 men lost in the
+  hour, a rout by hand). R364: the panel offered 18 of 13,923 fights that opened none (an enemy on the retreat is in
+  no battle), so the panel now asks the worker's own rule. Run 98's lead: R347's once-an-hour lived in the worker,
+  and a reload cleared it; it is now in the world.
+- **Consequences:** `tools/diag/offerTruth.ts 98901 240 24`: 13,923 shown, 13,862 offered, all opening; 18 with no
+  battle and 43 (0.3 %) live battles hidden because the hour took no men in them; those come back once an hour takes
+  men. The seed-99 pin moves `8d1bdbdc` → `537c93ac` for the saved section alone: the same world with it emptied
+  hashes `8d1bdbdc`, so no outcome moved. Tests: `battleResult1938.test.ts`, three new cases, red without each part.
+
+----
+
 ## ADR-1303 · 2026-12-16 · accepted · A finger's words for the editor and God Mode; a moved capital is a change of the cities (R371, R372)
 
 - **Touch words** (R371): a message may have a `<key>.touch` sibling in `en.json`; `touchKey(key, touch)` picks it

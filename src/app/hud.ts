@@ -224,6 +224,7 @@ export class Hud {
    */
   async fightInDiorama(id = this.formation.value, atSea = this.formationInfo.value?.fight?.sea === true): Promise<boolean> {
     if (id === 0 || this.diorama.value) return false;
+    this.fightOver.value = null;
     // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
     const ran = !this.paused.value;
     if (ran) this.togglePause();
@@ -231,6 +232,7 @@ export class Hud {
     if (atSea) {
       const sea = await this.sim.gameSeaBattle(id);
       if (!sea) {
+        this.fightOver.value = { id, tick: this.tick.value };
         if (ran && this.paused.value) this.togglePause();
         return false;
       }
@@ -244,6 +246,7 @@ export class Hud {
     }
     const battle = await this.sim.gameBattle(id);
     if (!battle) {
+      this.fightOver.value = { id, tick: this.tick.value };
       if (ran && this.paused.value) this.togglePause();
       return false;
     }
@@ -270,6 +273,8 @@ export class Hud {
     });
     return true;
   }
+  /** The formation whose "Fight this battle" found the battle over, and the hour (ROADMAP R353): its panel says so in that hour. */
+  readonly fightOver = signal<{ id: number; tick: number } | null>(null);
   /** A fleet of the player's has met the enemy and the game paused on it (ADR-1295): the notice, until closed or the game goes on. */
   readonly seaMeet = signal<SeaMeet | null>(null);
   /** The meeting the statistics tell now, and the one whose notice was closed. */

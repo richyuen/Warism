@@ -428,6 +428,9 @@ class WorldCore implements Stateful {
       // The air wings' missions (PLAN 5.1e): [id, kind (0 patrol, 1 strike), x, y] each, only while there is one.
       ...(w.wingMission.size === 0 ? [] : [{ name: 'world.wingMission', dtype: 'f64' as const, data: Float64Array.from([...w.wingMission].sort((a, b) => a[0] - b[0]).flatMap(([id, m]) => [id, m.kind === 'strike' ? 1 : m.kind === 'supply' ? 2 : 0, m.x, m.y])) }]),
       // The bombs' damage to industry (PLAN 5.5a): [cell, damage] each, only while there is some.
+      // The losses of the hour's battles (R366): [formation, before, after] each, only while there are some. A battle is
+      // handed to the diorama only where its hour took men, after a load too.
+      ...(w.battleLosses.length === 0 ? [] : [{ name: 'world.battleLosses', dtype: 'f64' as const, data: Float64Array.from(w.battleLosses) }]),
       ...(w.bombDamage.size === 0 ? [] : [{ name: 'world.bombDamage', dtype: 'f64' as const, data: Float64Array.from([...w.bombDamage].sort((a, b) => a[0] - b[0]).flat()) }]),
       // The bombs' damage to ports (PLAN 5.5b): [port, damage] each, only while there is some.
       ...(w.portDamage.size === 0 ? [] : [{ name: 'world.portDamage', dtype: 'f64' as const, data: Float64Array.from([...w.portDamage].sort((a, b) => a[0] - b[0]).flat()) }]),
@@ -561,6 +564,7 @@ class WorldCore implements Stateful {
     w.nextLanding = 1;
     w.escorts = new Map();
     w.wingBase = new Map();
+    w.battleLosses = Array.from((sections.find((s) => s.name === 'world.battleLosses')?.data as Float64Array | undefined) ?? []);
     w.bombDamage = new Map();
     const damage = sections.find((s) => s.name === 'world.bombDamage')?.data as Float64Array | undefined;
     for (let at = 0; damage && at < damage.length; at += 2) w.bombDamage.set(damage[at]!, damage[at + 1]!);
@@ -1168,8 +1172,9 @@ export class World {
   contacts: Map<number, number> | null = null;
   /**
    * What the hour's battles took of each formation that is still there: [formation, its strength
-   * before, after]. Written by `combatSystem`, read by `orgLossSystem` in the same tick (PLAN
-   * 3.5a). Derived, not state.
+   * before, after]. Written by `combatSystem` (emptied as it starts), read by `orgLossSystem` in
+   * the same tick (PLAN 3.5a), and kept until the next: the battles the last hour fought (R366,
+   * `foughtInHour`). Saved with the world for that.
    */
   battleLosses: number[] = [];
   deployed: Map<number, { x: number; y: number; facing: number } | null> | null = null;

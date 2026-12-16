@@ -57,11 +57,49 @@ the user, who chose the redesign of the diorama's short view (option 1): R349, R
   return home did move it). It moves now; `capitals.test.ts` "a capital that moves is told to the page" (red without
   the change: "expected 0 to be greater than 0"). The seed-99 pin is unchanged (the sim's caches keyed on it give the
   same answers).
-- [ ] R373 **A quiet second decade on some seeds, and a United States at war at no snapshot in 25 years, hoarding its
+- [x] R373 **A quiet second decade on some seeds, and a United States at war at no snapshot in 25 years, hoarding its
   gold** (R99-N4, a lead; emergentDynamics): 0 wars at year 20 on 99601 and 98601; the USA's gold 838k to 873k at year
   25 on an income of 5.7k a month (`critic/c99_diag_*.log`). AT: traced in the strategic AI (what keeps the USA out of
   every war, what its gold is for), with a figure from `npm run diag` on the three seeds; a change of rule only by its
   own ADR.
+  Done, traced, no rule changed: the USA is at war, between the snapshots. Over 25 years (`tools/diag/usaWars.ts`,
+  every day's wars) it declared on Canada in years 7 and Mexico in 16 (99601, 214 days at war), on Canada in 5 and 13
+  (99603, 415 days), on Canada in 8, Mexico in 17 and Guatemala in 19 (98601, 265 days); Canada and Mexico its puppets
+  by year 20. Why so seldom: its aggression is 15, the pacifists' floor (`PACIFIST_BELOW`), so its daily draw to
+  declare is `0.25 x 15 / 100` on its turn, and only on a neighbour. Its gold: in peace its army's upkeep is held
+  under `peaceShare(15)`, about 14 % of its income, and no other order spends a treasury in peace (99601: 371k at year
+  10, 873k at 25). The world's wars at a year's start: 0 in 3, 2 and 3 of the 25 years, 7, 9 and 9 at the most; no
+  quiet decade. As SPEC's isolationist trait means; a sink for a peaceful treasury would be a design of its own.
+- [x] R375 **`heroes1938.spec.ts` is red, 5 of 11, at HEAD and since 2026-12-12** (found at R366's gate, ADR-1301):
+  the hero counters: Maus's never drawn at 20,000 m/px, a counter moving 17 px between frames (the bar 12), Yamato's
+  reading "Yamato +1" at T0, counters cut by the screen's edge on a phone. Green at `4fe10d60` (12-09), red at
+  `7ebaf6ad` (12-12) and at HEAD's code without R366. Unseen since: the gate runs only the specs that changed. AT: the
+  commit that turned it red found, the cause fixed or the spec's bar decided in an ADR; the spec green.
+  Done (ADR-1306): `7ebaf6ad` (ADR-1261, the user's "Keep heroes on their units", committed with no browser run) turned
+  it red; its parent `671ec12e` is 11 of 11. The spec now checks ADR-1261's rule: a hero found on the counter that shows
+  it, a fold's "+n", the box's middle from its place, a size against its own kind. 11 of 11, and 22 of 22 twice over
+  at six workers.
+- [x] R376 **Three more hero specs red since ADR-1261** (found at R366's second gate, ADR-1301): `heroNear1938` (4 of
+  4: no hero stood clear of its place, a click under Yamato opened Yamato), `heroOrderLine1938` (2 of 2: no view read
+  the line's pixels) and `heroLooks1938`'s R288c (desk and phone: a counter found by `d.hero`, markers under the
+  Maus's vehicle). Red alike at `0eb094e9`. AT: each spec checks ADR-1261's rule and is green.
+  Done (ADR-1307): `heroNear1938` checks every hero's marker on its place (within a stack's offset, 14 px; 0 px seen)
+  and a full click round at a marker under it (`idsAt`: the hero, then what is under, then the hero); `heroOrderLine1938`
+  reads both views (its skip of a marker on its place went) and the line starts at the box's middle; R288c finds a hero
+  on the counter it is folded into and reads a fold at 3,000 m/px, no marker drawn over a hero's vehicle. Each green,
+  and twice over at four workers. `MapView.heroLifts`, kept for them alone, goes.
+- [x] R377 **R351 hid the played nation's own end alert on a desk** (found at R366's second gate):
+  `newsForPlayer1938`'s R323 case could not press Show over the nation-ended screen. AT: on a desk the own end's alert
+  keeps Show and offers no Resume; on a phone none lies over the screen.
+  Done (ADR-1307): over the nation-ended screen an alert's Pause/Resume is hidden at every size, the alerts themselves on
+  a phone (800 wide or 500 high and under). `nationEnded1938` 8 of 8 (desk: Show visible, no Resume; phone: hidden),
+  `newsForPlayer1938` 5 of 5.
+- [x] R378 **`phoneTaps1938`'s title case needs the replay's yearly starts** (found at R366's second gate): the year
+  slider is drawn only with them (`npm run saves`, gitignored), so the four sizes timed out here. AT: the case checks
+  the slider where the starts are built, the two buttons always.
+  Done: as `directorFights1938` does, the slider is checked when `public/data/scenarios/1938h/start` exists, noted in
+  the test's annotations otherwise; 12 of 12. The time-lapse's two plays, red at old code too, are this machine's
+  (BLOCKERS, `knownRed.json`).
 - Run 99's other non-blocking issues are items already: R97-N1 is R349 (now 29 % in the game with the hint open, 22 %
   on the land page with it away; 852 x 393 46 %), R98-N1 is R361 (now also at 852 x 393, 99407: 556 px tall in 393),
   R98-N2 is R362 (57 hours under the plate), R98-N4 and R97-N5 are R364 and R353, R99-N3's panel over the bar is R368;
@@ -129,26 +167,43 @@ are done with these before that run.
   Done: `openTimeLapse` shows the plate only if the game is still paused once the record has come; a resume meanwhile
   wins, as it closes an open plate (R158). `timeLapse1938.spec.ts` "resumed while the time-lapse loads": running, no
   plate (red without the change: the plate up over a running world).
-- [ ] R363 **One monkey of twelve ended with the game "running" and the tick still for 25 s or more** (R98-N3; not
+- [x] R363 **One monkey of twelve ended with the game "running" and the tick still for 25 s or more** (R98-N3; not
   reproduced; `critic/c98_mky_98803_first.json`, and a second still end under an open time-lapse). AT: traced (worker
   or view) with a test of the cause, or two more runs of 98803 at 2560 x 1305 with the tick moving, the trace in
   BLOCKERS.
-- [ ] R364 **"Fight this battle" is offered where none opens, 18 of 13,923** (R98-N4): an engaged formation whose
+  Done by the AT's second branch: two more runs of 98803 at 2560 x 1305 ended with the tick moving (3,210 to 3,333;
+  10,053 to 10,240), 0 page errors; BLOCKERS has the runs. Not traced: not seen again in seven tries.
+- [x] R364 **"Fight this battle" is offered where none opens, 18 of 13,923** (R98-N4): an engaged formation whose
   only enemy in reach is on the retreat (`critic/c98_offerTruth_98901.log`); R347 said the panel offers no fight it
   would not open. The worker's offer and `gameBattleOf` agree. AT: `c98_offerTruth.ts 98901 240 24` 0 that do not
   open; a case of `battleResult1938.test.ts`.
-- [ ] R365 **A sea battle both sides break off returns its winner as retreating** (run 98, naval; 33 of 600 AI
+  Done (ADR-1304): the panel's offer asks `handedBattle`, the worker's own rule. `tools/diag/offerTruth.ts 98901 240
+  24` (the critic's probe asking the real rule): 13,862 offered, 0 that do not open; the 18 with no battle are not
+  offered. `battleResult1938.test.ts` "fought by hand, ... after a save and a load too": after a reload the worker's
+  panel offers no formation a fight the worker would not hand over; red with the old offer.
+- [x] R365 **A sea battle both sides break off returns its winner as retreating** (run 98, naval; 33 of 600 AI
   battles, `critic/c98_seaWin.log`): `stepSea`'s rule "Both break off: the field is nobody's", in no ADR. AT: decided
   in an ADR (kept and named on the summary, or the side with more left holds), the summary saying which.
-- [ ] R366 **"Fight this battle" only where the game is fighting** (run 98's objection, taken; ADR-1298, the user's
+  Done (ADR-1305): the side with more left holds; none of the winner's fleets is returned as breaking off, so the
+  summary shows "Won" and no "retreating" on its side. `dioramaSea.test.ts` "both sides break off": four battles given
+  up by both in one minute, the winner's fleets not breaking, the loser's with ships left breaking; red with the old
+  rule.
+- [x] R366 **"Fight this battle" only where the game is fighting** (run 98's objection, taken; ADR-1298, the user's
   decision): on 97405 the game's hour had 0 men lost either side, and by hand it was a rout. The panel's button and the
   worker's `gameBattle` only for a battle whose formations lost men in the hour just played (`battleLosses`, either
   side); the mark kept past the tick and through a save. AT: a case of `battleResult1938.test.ts`, red before: a battle
   of formations in contact with no loss in the hour is not handed over, and one with losses is, also after a save
   and load; the link's spec: no button on such a formation; `c98_offerTruth.ts` with the rule, every offer opens.
+  Done (ADR-1304): `handedBattle` needs a loss in the hour just played; the hour's losses kept until the next combat and
+  saved. `battleResult1938.test.ts`: with the losses every battle is handed over after a save and load; with its
+  fighters' losses taken away, a battle in contact is not handed over and its result is refused (red without the
+  rule); a result taken clears its fighters' marks, after a load too (red without it). The link's spec: the worker's
+  panel is checked in the unit case (no formation offered that is not handed over); a paused world with a battle of no
+  loss is not reachable in the browser on demand. `offerTruth.ts` with the rule: every offer opens; 43 live battles of
+  13,923 not offered for an hour of no loss.
 - Run 98's lead, read not proven: R347's hour lives in the worker (`server.ts` `fought`), not in the world; a save or
   a reload clears it, and the sim takes a second result at the same tick when nobody retreats. With R364: the AT
-  includes a reload.
+  includes a reload. Taken (ADR-1304): the mark is the world's, a result clears the hour's marks of its fighters.
 - The sea summary's title "The battle" and a tap on the sea beyond the field that says nothing (run 98, naval): with
   R352 (the title), and R358 (the hint says where the field ends).
 - At 734 x 343 the editor's panel and its import button lie over the bottom bar (run 98, the walk; as run 96): to
@@ -212,16 +267,29 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   camera opens on the player's line at every size, the desk's too (`critic/shots/c99fight_97401_2560x1305_JAP_C_open.png`),
   which this item leaves as it is. `dioramaHint.spec.ts`: the field above 60 % of the view at four phone sizes on both
   pages, the drawer opened by ☰ and folded by an order, the field's fit unchanged by the open drawer.
-- [ ] R350 **The sea-meet notice's buttons are 22 to 24 px high on a phone** (R97-N2): the game's floor is 28. AT: a
+- [x] R350 **The sea-meet notice's buttons are 22 to 24 px high on a phone** (R97-N2): the game's floor is 28. AT: a
   spec at 393 x 852: each of the notice's three buttons 28 px or more high.
-- [ ] R351 **The played nation's alert lies over the nation-ended screen** at 734 x 343 and 852 x 393, and offers
+  Done: on a phone the notice's two buttons are 28 px high at least and its × 28 x 28 (`style.css`).
+  `dioramaSeaLink1938.spec.ts` checks the three at 393 x 852 on the notice the game raised.
+- [x] R351 **The played nation's alert lies over the nation-ended screen** at 734 x 343 and 852 x 393, and offers
   Resume to a nation that is gone (R97-N3; since ADR-1263). AT: `nationEnded1938.spec.ts` at those sizes: no alert
   over the screen's title or reason.
-- [ ] R352 **One division, three totals on the diorama's end card; "over 1 days"** (R97-N4). AT: the card's lines
+  Done: the nation-ended screen hides the player's alerts, as the panels do, so no Resume is offered to a nation that
+  is gone. `nationEnded1938.spec.ts` at 1400 x 800, 393 x 852, 852 x 393 and 734 x 343 (new): with three alerts the
+  alerts are hidden and the title and reason are on top; 8 of 8.
+- [x] R352 **One division, three totals on the diorama's end card; "over 1 days"** (R97-N4). AT: the card's lines
   count the same men (the formations that fought), and a single day reads "1 day"; a case of `dioramaHandover` or
   the link's spec.
-- [ ] R353 **"Fight this battle" on a battle that ended in that hour is silent** (R97-N5): the press does nothing and
+  Done: on a battle of the game's the side line counts its formations' men; the game's reckoning counts men too
+  (`leftToGame`'s `menBefore` and `men`: each element's strength by its unit's men). One day reads "1 day", on the card
+  and on the game's summary. `battleResult1938.test.ts`: the game's men of each formation are the diorama's, and
+  "1 day". `dioramaLink1938.spec.ts`: each side's "of N men" equals the game's line, and the division lines add up to
+  the player's side.
+- [x] R353 **"Fight this battle" on a battle that ended in that hour is silent** (R97-N5): the press does nothing and
   the game runs on. It says the battle is over. AT: a case of the link's spec.
+  Done: a press that finds no battle leaves "This battle is over" where the button was, for that hour. Since R366 the
+  button is offered only for a battle the worker hands over, so this is the press that races the hour.
+  `dioramaLink1938.spec.ts`: after the battle's result, a press shows the words and no button.
 - [ ] R354 **`landingFuzz` 3 of 90 on new seeds** (R97-N6; `slowClick` 2 on 97105, `farPort` 1 on 97109; R96-N6's named
   setup 30041 still 1 broken). AT: `landingFuzz --seeds 15 --first 97101` 0 broken, or each traced to the checker.
   Run 98: 0 of 90 on 98101 on; 97105's two `slowClick` and 30041's stand; 97109's `farPort` is R359 (blocking).

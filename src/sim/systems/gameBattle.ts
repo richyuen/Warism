@@ -64,6 +64,15 @@ export function leftToGame(world: World, step: () => void, id: number): BattleLe
   const g = gameBattleOf(world, id, NO_NAMES);
   if (!g) return null;
   const ids = g.sides.flatMap((s) => s.formations.filter((f) => f.arrives === undefined).map((f) => f.id));
+  // Its men too, each element's strength by its unit's men (R352: the end card counts men, as the diorama does).
+  const units = world.rules!.units;
+  const menOf = (f: number): number => {
+    let n = 0;
+    if (world.formations.has(f)) for (const e of elementIndex(world).get(f) ?? []) n += world.elements.cols.strength[e]! * (units[world.elements.cols.unit[e]!]?.menPerUnit ?? 0);
+    return n;
+  };
+  const menBefore: Record<string, number> = {};
+  for (const f of ids) menBefore[f] = menOf(f);
   let hours = 0;
   let over = false;
   while (hours < LEFT_CAP && !over) {
@@ -74,12 +83,38 @@ export function leftToGame(world: World, step: () => void, id: number): BattleLe
   const index = elementIndex(world);
   const ec = world.elements.cols;
   const left: Record<string, number> = {};
+  const men: Record<string, number> = {};
   for (const f of ids) {
     let n = 0;
     if (world.formations.has(f)) for (const e of index.get(f) ?? []) n += ec.strength[e]!;
     left[f] = n;
+    men[f] = menOf(f);
   }
-  return { hours, over, left };
+  return { hours, over, left, menBefore, men };
+}
+
+/**
+ * Whether the game's last hour fought battle `g` (ADR-1298, ROADMAP R366): one of its formations in the fight lost men
+ * in it (`world.battleLosses`, either side, saved with the world). Formations in contact that lost nothing are no
+ * battle to hand over: fought by hand, a battle the game was not fighting.
+ */
+export function foughtInHour(world: World, g: GameBattle): boolean {
+  const ids = new Set(g.sides.flatMap((s) => s.formations.filter((f) => f.arrives === undefined).map((f) => f.id)));
+  const l = world.battleLosses;
+  for (let i = 0; i < l.length; i += 3) if (ids.has(l[i]!)) return true;
+  return false;
+}
+
+/**
+ * The battle of land formation `id` that the game hands to the diorama, or null: `gameBattleOf`'s, fought in the last
+ * hour (`foughtInHour`), with someone in the fight on each side (those on the march to it are not handed over). The
+ * panel's offer, the worker's handover and the result taken back all ask this (R364: the panel offered 18 of 13,923
+ * fights that opened none).
+ */
+export function handedBattle(world: World, id: number, names: BattleNames): GameBattle | null {
+  const g = gameBattleOf(world, id, names);
+  if (!g || g.sides.some((s) => !s.formations.some((f) => f.arrives === undefined))) return null;
+  return foughtInHour(world, g) ? g : null;
 }
 
 /**

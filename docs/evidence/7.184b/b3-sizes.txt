@@ -1,8 +1,8 @@
-classic T0 5,000 m/px Yamato: 205.0 × 35.0 px against heights 17.5
+classic T0 5,000 m/px Yamato: 237.5 × 35.0 px against heights 17.5
 classic T1 1,000 m/px Yamato: 52.0 × 68.0 px against 26.0 × 34.0
-classic T0 5,000 m/px Maus: 197.5 × 35.0 px against heights 17.5
+classic T0 5,000 m/px Maus: 260.0 × 35.0 px against heights 17.5
 classic T1 1,000 m/px Maus: 52.0 × 68.0 px against 26.0 × 34.0
-balls T0 5,000 m/px Yamato: 205.0 × 35.0 px against heights 17.5
+balls T0 5,000 m/px Yamato: 237.5 × 35.0 px against heights 17.5
 balls T1 1,000 m/px Yamato: 52.0 × 68.0 px against 26.0 × 34.0
-balls T0 5,000 m/px Maus: 197.5 × 35.0 px against heights 17.5
+balls T0 5,000 m/px Maus: 260.0 × 35.0 px against heights 17.5
 balls T1 1,000 m/px Maus: 52.0 × 68.0 px against 26.0 × 34.0

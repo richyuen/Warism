@@ -285,7 +285,7 @@ const rig = new CameraRig();
 // until the game's page shows this one (ADR-1286).
 let awaited = ofGame;
 /** The same battle left to the game, once the game's page has reckoned it: said on the end card (ADR-1288). */
-let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number }[] } | null = null;
+let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] } | null = null;
 if (ofGame) {
   rig.fromAbove();
   window.addEventListener('message', (e: MessageEvent) => {
@@ -295,9 +295,11 @@ if (ofGame) {
     if (d.kind === 'left') {
       // The same battle left to the game (ADR-1288): only its shape is taken.
       const g = (e.data as { game?: { hours?: unknown; over?: unknown; sides?: unknown } }).game;
-      const sides = Array.isArray(g?.sides) ? (g.sides as { before?: unknown; left?: unknown }[]) : [];
+      const sides = Array.isArray(g?.sides) ? (g.sides as { before?: unknown; left?: unknown; menBefore?: unknown; menLeft?: unknown }[]) : [];
       if (typeof g?.hours === 'number' && sides.length === 2 && sides.every((s) => typeof s.before === 'number' && typeof s.left === 'number')) {
-        leftToGame = { hours: g.hours, over: g.over === true, sides: sides.map((s) => ({ before: s.before as number, left: s.left as number })) };
+        // Its men where the game counted them (R352), so the card's lines count the same men.
+        const men = sides.every((s) => typeof s.menBefore === 'number' && typeof s.menLeft === 'number');
+        leftToGame = { hours: g.hours, over: g.over === true, sides: sides.map((s) => ({ before: s.before as number, left: s.left as number, ...(men ? { menBefore: s.menBefore as number, menLeft: s.menLeft as number } : {}) })) };
       }
       return;
     }
@@ -1340,18 +1342,26 @@ function hudState(): HudState {
     const time = TEXT.span(onClock(hour));
     const lines = [reason === 'town' ? TEXT.townLost(loser, townOf(tags[battle.defender ?? 0]), time) : reason === 'retreat' ? TEXT.retreat(loser, time) : TEXT.destroyed(loser, time)];
     // What it cost each side (the result a game that asked for the battle is told: `resultOf`).
-    for (const r of resultOf(battle)!.sides) {
+    // A battle of the game's counts each side's men as its formations have them, the lines below too (R352: the field's
+    // men were a share of them, and a division read three totals).
+    const fought = resultOf(battle)!;
+    fought.sides.forEach((r, side) => {
       const sum = (key: 'fielded' | 'out' | 'fled'): number => r.units.reduce((k, u) => k + u[key], 0);
-      lines.push(TEXT.sideResult(nationName(r.tag), r.men, r.menStart, sum('out'), sum('fled'), sum('fielded')));
-    }
+      const fs = fought.formations.filter((f) => f.side === side);
+      const menStart = battle.forces && fs.length > 0 ? fs.reduce((n, f) => n + f.men, 0) : r.menStart;
+      const men = battle.forces && fs.length > 0 ? menStart - fs.reduce((n, f) => n + f.lost, 0) : r.men;
+      lines.push(TEXT.sideResult(nationName(r.tag), men, menStart, sum('out'), sum('fled'), sum('fielded')));
+    });
     if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
     // Of forces the game gave: what each of the player's formations lost (the enemy's are in the result all the same).
     for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(templateName(battle.forces![0].find((x) => x.id === f.id)!.template), f.lost, f.men));
     for (const w of resultOf(battle)!.wings) if (w.side === 0 && lines.length < 10) lines.push(TEXT.wingResult(gameText(`template.${battle.air[0].find((x) => x.id === w.id)!.template}`), w.lost, w.aircraft + w.lost, w.brokeOff));;
     if (leftToGame) {
       const days = Math.max(1, Math.round(leftToGame.hours / 24));
-      const lost = (i: 0 | 1): number => Math.round(leftToGame!.sides[i]!.before - leftToGame!.sides[i]!.left);
-      lines.push(TEXT.leftToGame(nationName(tags[0]), lost(0), Math.round(leftToGame.sides[0]!.before), nationName(tags[1]), lost(1), Math.round(leftToGame.sides[1]!.before), days, leftToGame.over));
+      // In men where the game counted them (R352), else in its elements' strengths.
+      const before = (i: 0 | 1): number => Math.round(leftToGame!.sides[i]!.menBefore ?? leftToGame!.sides[i]!.before);
+      const lost = (i: 0 | 1): number => before(i) - Math.round(leftToGame!.sides[i]!.menLeft ?? leftToGame!.sides[i]!.left);
+      lines.push(TEXT.leftToGame(nationName(tags[0]), lost(0), before(0), nationName(tags[1]), lost(1), before(1), days, leftToGame.over));
     }
     over = {
       headline: auto && !game.commanded ? TEXT.autoOver(nationName(tags[winner])) : winner === 0 ? TEXT.victory : TEXT.defeat,

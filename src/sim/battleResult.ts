@@ -16,7 +16,7 @@
  */
 import type { BattleResultCommand } from '../shared/commands';
 import { Refusal } from '../shared/commands';
-import { gameBattleOf, NO_NAMES } from './systems/gameBattle';
+import { handedBattle, NO_NAMES } from './systems/gameBattle';
 import { elementIndex, settleFormation } from './systems/elements';
 import { breakOff } from './systems/retreat';
 import type { World } from './world';
@@ -46,7 +46,8 @@ function leave(world: World, fid: number, unit: number, left: number): void {
 
 export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
   if (cmd.tick !== world.tick) return Refusal.NoSuch;
-  const battle = gameBattleOf(world, cmd.id, NO_NAMES);
+  // Only a battle the game's hour fought is handed over, and so taken back (R366).
+  const battle = handedBattle(world, cmd.id, NO_NAMES);
   if (!battle) return Refusal.NoSuch;
   // In the fight now: one on the march to it has not fought in the game's hour.
   const fighting = new Set<number>();
@@ -69,5 +70,16 @@ export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
     leave(world, w.id, w.unit, w.aircraft);
     settleFormation(world, w.id);
   }
+  // Fought by hand, the battle is fought for this hour (R364's lead, R347): its fighters' marks of the hour's losses go,
+  // so it is handed over no more until the game fights it again, after a save and a load too.
+  const l = world.battleLosses;
+  let kept = 0;
+  for (let i = 0; i < l.length; i += 3) {
+    if (fighting.has(l[i]!)) continue;
+    l[kept++] = l[i]!;
+    l[kept++] = l[i + 1]!;
+    l[kept++] = l[i + 2]!;
+  }
+  l.length = kept;
   return Refusal.None;
 }

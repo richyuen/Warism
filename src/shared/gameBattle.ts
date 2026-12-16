@@ -126,15 +126,25 @@ export interface BattleLeft {
   hours: number;
   over: boolean;
   left: Record<string, number>;
+  /** Each formation's men before and left (R352): its elements' strengths by their units' men. */
+  menBefore?: Record<string, number>;
+  men?: Record<string, number>;
 }
 
 /** `left` by side: what each side had in the battle and has left, by the game's own play of it. */
-export function leftBySide(g: GameBattle, left: BattleLeft): { hours: number; over: boolean; sides: { before: number; left: number }[] } {
+export function leftBySide(g: GameBattle, left: BattleLeft): { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] } {
   const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
   const sides = g.sides.map((s) => {
     const fs = s.formations.filter((f) => f.arrives === undefined);
     const before = fs.reduce((n, f) => n + sum(f.elements), 0);
-    return { before, left: Math.min(before, fs.reduce((n, f) => n + Math.min(sum(f.elements), Math.max(0, Number(left.left[f.id]) || 0)), 0)) };
+    const out: { before: number; left: number; menBefore?: number; menLeft?: number } = { before, left: Math.min(before, fs.reduce((n, f) => n + Math.min(sum(f.elements), Math.max(0, Number(left.left[f.id]) || 0)), 0)) };
+    if (left.menBefore && left.men) {
+      const mb = left.menBefore;
+      const ml = left.men;
+      out.menBefore = fs.reduce((n, f) => n + Math.max(0, Number(mb[f.id]) || 0), 0);
+      out.menLeft = Math.min(out.menBefore, fs.reduce((n, f) => n + Math.min(Math.max(0, Number(mb[f.id]) || 0), Math.max(0, Number(ml[f.id]) || 0)), 0));
+    }
+    return out;
   });
   return { hours: left.hours, over: left.over, sides };
 }

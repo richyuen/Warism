@@ -601,26 +601,41 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
 
         // T0: its counter, with its picture and without. The picture is between its flag and its name: the counter is
         // wider by it and as high, and what the two draw apart is the picture (some of its box, not a dot).
-        await lookAt(5000);
+        // The counter that shows it: its own, or the one of its nation it is folded into ("+n", `heroes`), whose lead's
+        // picture it carries (ADR-1261, as heroes1938 since ADR-1306).
         const counter = async (): Promise<{ x: number; y: number; w: number; h: number; text: string; naval: boolean }> => {
           await page.waitForFunction((id) => {
             const v = window.__warsim!.view!;
-            return v.subscription?.tier === 0 && v.markerOpacity < 0.01 && v.counters.drawn.some((d) => d.hero === id && d.alpha > 0.99) && !v.counters.animating(performance.now());
+            return v.subscription?.tier === 0 && v.markerOpacity < 0.01 && v.counters.drawn.some((d) => (d.heroes ?? [d.hero]).includes(id) && d.alpha > 0.99) && !v.counters.animating(performance.now());
           }, id, { timeout: 30_000 });
           await page.waitForTimeout(500);
           return page.evaluate((id) => {
-            const d = window.__warsim!.view!.counters.drawn.find((d) => d.hero === id)!;
+            const d = window.__warsim!.view!.counters.drawn.find((d) => (d.heroes ?? [d.hero]).includes(id))!;
             return { x: d.x, y: d.y, w: d.w, h: d.h, text: d.text, naval: d.naval };
           }, id);
         };
-        await pictures(page, true);
-        const withIt = await counter();
-        const clip0 = { x: Math.max(0, Math.floor(withIt.x) - 6), y: Math.max(0, Math.floor(withIt.y) - 6), width: Math.ceil(withIt.w) + 12, height: Math.ceil(withIt.h) + 12 };
-        const on0 = await page.screenshot({ clip: clip0 });
-        await page.screenshot({ path: path.join(EVIDENCE, `c-${label}-${look}-t0-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`), clip: { x: Math.max(0, clip0.x - 60), y: Math.max(0, clip0.y - 50), width: Math.min(width, clip0.width + 120), height: clip0.height + 100 } });
-        await pictures(page, false);
-        const without = await counter();
-        await pictures(page, true);
+        // At 5,000 m/px; where the counter wider by its picture is over another hero counter of its nation and folds into
+        // it, or takes it in, as it does not without the picture (ADR-1261: Char 2C into "Richelieu +1" on a desk), closer
+        // (3,000 m/px, still T0), where the two stand further apart: the same counter with its picture and without.
+        type Counter = Awaited<ReturnType<typeof counter>>;
+        let withIt: Counter | null = null;
+        let without: Counter | null = null;
+        let on0: Buffer = Buffer.alloc(0);
+        let clip0 = { x: 0, y: 0, width: 0, height: 0 };
+        for (const m of [5000, 3000]) {
+          await lookAt(m);
+          await pictures(page, true);
+          withIt = await counter();
+          clip0 = { x: Math.max(0, Math.floor(withIt.x) - 6), y: Math.max(0, Math.floor(withIt.y) - 6), width: Math.ceil(withIt.w) + 12, height: Math.ceil(withIt.h) + 12 };
+          on0 = await page.screenshot({ clip: clip0 });
+          await page.screenshot({ path: path.join(EVIDENCE, `c-${label}-${look}-t0-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`), clip: { x: Math.max(0, clip0.x - 60), y: Math.max(0, clip0.y - 50), width: Math.min(width, clip0.width + 120), height: clip0.height + 100 } });
+          await pictures(page, false);
+          without = await counter();
+          await pictures(page, true);
+          if (withIt.text === without.text) break;
+          lines.push(`${label} ${look} T0 ${name} at ${m} m/px: "${withIt.text}" with its picture, "${without.text}" without`);
+        }
+        if (!withIt || !without) throw new Error('no counter read');
         expect(withIt.text, `${look} ${name}: its counter reads its name`).toBe(without.text);
         expect(withIt.h, `${look} ${name}: its counter as high as without its picture`).toBeCloseTo(without.h, 3);
         const scale = withIt.h / 14;
@@ -648,7 +663,7 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
         const marker = async (): Promise<{ x: number; y: number; w: number; h: number }> => {
           await page.waitForFunction((id) => {
             const v = window.__warsim!.view!;
-            return v.markerOpacity > 0.99 && v.markerRects.some((r) => r.id === id) && !v.heroLifts.animating();
+            return v.markerOpacity > 0.99 && v.markerRects.some((r) => r.id === id);
           }, id, { timeout: 30_000 });
           await page.waitForTimeout(500);
           return page.evaluate((id) => {
@@ -666,10 +681,9 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
         const m0 = await marker();
         const off1 = await page.screenshot({ clip: clip1 });
         await pictures(page, true);
-        // Its box as large and where it was across; in the ball look it may stand further off, clear of the others by its
-        // vehicle's length (below).
-        expect([m1.x, m1.w, m1.h].map((v) => Math.round(v)), `${look} ${name}: its marker's box with its picture as without`).toEqual([m0.x, m0.w, m0.h].map((v) => Math.round(v)));
-        if (look === 'classic') expect(Math.round(m1.y), `${name}: its marker where it was`).toBe(Math.round(m0.y));
+        // Its box as large and where it was, in both looks: on its place, its picture or none (ADR-1261: no step clear of
+        // the others by its vehicle's length in the ball look).
+        expect([m1.x, m1.y, m1.w, m1.h].map((v) => Math.round(v)), `${look} ${name}: its marker's box with its picture as without`).toEqual([m0.x, m0.y, m0.w, m0.h].map((v) => Math.round(v)));
         const d1 = await shotDiff(page, on1, off1);
         expect(d1.box, `${look} ${name}: its marker with its picture and without, apart`).not.toBeNull();
         const [dw, dh] = [d1.box![2] - d1.box![0], d1.box![3] - d1.box![1]];
@@ -681,11 +695,20 @@ for (const [label, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] 
           expect(d1.box![2] - (m1.x - clip1.x + m1.w), `${name}: the picture's right end in its box`).toBeLessThanOrEqual(2);
         } else {
           expect(dw, `${name}: its vehicle longer than a hero's ball was wide`).toBeGreaterThan(55);
-          // Clear of the others (R34g) by the vehicle's length, not only by its box: no other marker under the columns
-          // that changed, from its box's top to the marker's foot (a marker over it is 2 px from its crew's head).
+          // Over the others (ADR-1261, the user's choice, "Keep heroes on their units"; it stepped clear of them by the
+          // vehicle's length, R34g): every other marker under the columns that changed, from its box's top to the marker's
+          // foot, is drawn before it; but another hero's, drawn over it where it stands lower on the screen (heroes among
+          // themselves back to front by their places).
           const [bx0, by0, bx1, by1] = [d1.box![0] + clip1.x + 2, m1.y + 2, d1.box![2] + clip1.x - 2, m1.y + m1.h - 2];
-          const under = await page.evaluate(({ id, b }) => window.__warsim!.view!.markerRects.filter((r) => r.id !== id && r.alpha > 0.5 && r.x < b[2]! && b[0]! < r.x + r.w && r.y < b[3]! && b[1]! < r.y + r.h).map((r) => r.id), { id, b: [bx0, by0, bx1, by1] });
-          expect(under, `${name}: markers under its vehicle`).toEqual([]);
+          const under = await page.evaluate(({ id, b }) => {
+            const v = window.__warsim!.view!;
+            const rects = v.markerRects;
+            const heroes = v.heroFormations();
+            const at = rects.findIndex((r) => r.id === id);
+            return rects.flatMap((r, i) => (r.id !== id && r.alpha > 0.5 && r.x < b[2]! && b[0]! < r.x + r.w && r.y < b[3]! && b[1]! < r.y + r.h ? [{ id: r.id, over: i > at && !heroes.includes(r.id) }] : []));
+          }, { id, b: [bx0, by0, bx1, by1] });
+          lines.push(`${label} ${look} T1 ${name}: ${under.length} markers under its vehicle`);
+          expect(under.filter((u) => u.over).map((u) => u.id), `${name}: markers under its vehicle drawn over it`).toEqual([]);
         }
       }
     }

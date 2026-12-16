@@ -1502,12 +1502,6 @@ export class MapView {
   markerRects: PlacedMarker[] = [];
   /** The stacks of the T1 markers: which are in one, and the fade of a change (PLAN 2.7s1). */
   readonly markerStacks = new MarkerStacks();
-  /**
-   * Whether a hero's marker is on its way to where it stands: never, since a hero is drawn on its own place (ADR-1261).
-   * Kept for the browser specs that wait on it (heroOrderLine1938, heroLooks1938, heroNear1938) until they are changed
-   * and run on a machine with a browser.
-   */
-  readonly heroLifts = { animating: (): boolean => false };
   markerOpacity = 0;
   /** T0 counters (PLAN 2.2). */
   readonly counters = new CounterLayer();

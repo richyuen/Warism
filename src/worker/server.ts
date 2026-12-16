@@ -29,7 +29,7 @@ import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
-import { gameBattleOf, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
+import { handedBattle, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
 import { turned, withoutLate, type BattleLeft, type GameSide } from '../shared/gameBattle';
 import { gameSeaBattleOf } from '../sim/systems/gameSeaBattle';
 import { seaTurned, type GameSeaSide } from '../shared/gameSeaBattle';
@@ -559,7 +559,8 @@ export class SimServer {
         // A nation founded in the game has no tag of the scenario's: its number stands for one.
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
         // Those on the march to it are not in the game's hour of it, and a battle here takes none of the game's time.
-        const read = Number.isInteger(msg.formation) ? gameBattleOf(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
+        // Only one the game's last hour fought (ADR-1298, R366).
+        const read = Number.isInteger(msg.formation) ? handedBattle(world, msg.formation, { tagOf, templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 }) : null;
         let battle = read ? withoutLate(read) : null;
         if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.formations.some((f) => this.fought.ids.has(f.id)))) battle = null;
         // The player fights its own side, whichever formation was asked of.
@@ -616,7 +617,7 @@ export class SimServer {
         // The same battle left to the game (ADR-1288): played on a copy of the world, which this one never sees.
         const sim = this.requireSim();
         let left: BattleLeft | null = null;
-        if (this.simInit && Number.isInteger(msg.formation) && gameBattleOf(sim.world, msg.formation, NO_NAMES)) {
+        if (this.simInit && Number.isInteger(msg.formation) && handedBattle(sim.world, msg.formation, NO_NAMES)) {
           const copy = new Sim(this.simInit);
           copy.load(sim.save());
           left = leftToGame(copy.world, () => copy.step(1), msg.formation);
@@ -1420,7 +1421,9 @@ export class SimServer {
       retreat: fc.retreat[id]!,
       ...place,
       fight,
-      byHand: fight !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)),
+      // A land formation's: the battle the worker would hand over (R364: 18 of 13,923 offers opened none, an enemy on
+      // the retreat being in no battle; R366: only a battle the game's hour fought).
+      byHand: fight !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet || handedBattle(world, id, NO_NAMES) !== null),
       units: [...units.values()],
       deck: fleet ? this.deckOf(world, id) : null,
       voyage: this.voyageOf(world, id),

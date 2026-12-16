@@ -480,6 +480,7 @@ export function App({
           }}
           onFight={() => hud.toFight()}
           onDiorama={stats && stats.player !== 0 && formationTitle.nation === stats.player ? () => void hud.fightInDiorama() : null}
+          fightOver={hud.fightOver.value?.id === hud.formation.value && hud.fightOver.value.tick === hud.tick.value}
           onClose={() => hud.selectFormation(0)}
           notice={lastOrder ? orderNewsText(lastOrder, formationTitle.name) : null}
           noticeDate={lastOrder ? dateText(dateOfTick(hud.startDay, lastOrder.tick)) : null}

@@ -1,4 +1,13 @@
 {
  "about": "Tests that fail on this machine and not because of the code (ADR-297): a run of npm run check:review is green when every test red twice is listed here. Each entry says why and where BLOCKERS has it. A test leaves the list when it is fixed or passes here; never add a test to make a run green without a BLOCKERS entry for it.",
- "tests": []
+ "tests": [
+  {
+   "id": "tests/e2e/timeLapse1938.spec.ts › the time-lapse, seed 1938",
+   "why": "A frame-rate floor (55 fps playing) that fails alone on code it passed on here the same morning: on 2026-12-16 from 07:00, 47.6-53.6 at HEAD, its parent and 4fe10d60 (12-09), against 58-60 at 01:49 and 04:22 with the same tests; p95 16.8 ms throughout. BLOCKERS: the time-lapse's frame rate, 2026-12-16."
+  },
+  {
+   "id": "tests/e2e/timeLapse1938.spec.ts › the time-lapse, seed 7",
+   "why": "A frame-rate floor (55 fps playing) that fails alone on code it passed on here the same morning: on 2026-12-16 from 07:00, 47.6-53.6 at HEAD, its parent and 4fe10d60 (12-09), against 58-60 at 01:49 and 04:22 with the same tests; p95 16.8 ms throughout. BLOCKERS: the time-lapse's frame rate, 2026-12-16."
+  }
+ ]
 }

@@ -2,6 +2,9 @@ import type { BattleSummary } from '../shared/gameBattle';
 import { displayName, t, type MessageKey } from './i18n';
 
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
+/** The game's line, "1 day" for one (R352). */
+const gameKey = (over: boolean, days: number): MessageKey =>
+  days === 1 ? (over ? 'diorama.summary.gameOneDay' : 'diorama.summary.gameOnOneDay') : over ? 'diorama.summary.game' : 'diorama.summary.gameOn';
 
 /**
  * What a battle fought by hand cost (ADR-1287): shown over the map once the player is back in the game, until
@@ -26,7 +29,7 @@ export function BattleSummaryCard({ summary, onGo, onClose }: { summary: BattleS
             </div>
             {summary.game?.sides[i] ? (
               <div class="battle-summary-game" data-testid={`battle-summary-game-${i}`}>
-                {t(summary.game.over ? 'diorama.summary.game' : 'diorama.summary.gameOn', { lost: num(summary.game.sides[i].before - summary.game.sides[i].left), before: num(summary.game.sides[i].before), days: Math.max(1, Math.round(summary.game.hours / 24)) })}
+                {t(gameKey(summary.game.over, Math.max(1, Math.round(summary.game.hours / 24))), { lost: num(summary.game.sides[i].before - summary.game.sides[i].left), before: num(summary.game.sides[i].before), days: Math.max(1, Math.round(summary.game.hours / 24)) })}
               </div>
             ) : null}
             {s.formations.map((f) => (

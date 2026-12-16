@@ -74,7 +74,8 @@ export function orgLossSystem(world: World): void {
     const id = l[i]!;
     c.org[id] = Math.max(0, c.org[id]! - (ORG_PER_LOSS * (l[i + 1]! - l[i + 2]!)) / l[i + 1]!);
   }
-  l.length = 0;
+  // Kept until the next hour's combat empties it (ROADMAP R366): what the hour just played took is how the game knows
+  // which battles it fought (`foughtInHour`). Nothing between here and that combat reads it.
 }
 
 /** The enemies that may be in the contact of a cell within RETREAT_SNAP of the point a retreat makes for. */

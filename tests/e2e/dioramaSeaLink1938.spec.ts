@@ -59,6 +59,13 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   const notice = page.getByTestId('sea-meet');
   await expect(notice).toBeVisible();
   await expect(page.getByTestId('sea-meet-text')).toContainText('China');
+  // On a phone held upright each of its three buttons is 28 px high or more, the game's floor for a finger (R350).
+  const desk = page.viewportSize()!;
+  await page.setViewportSize({ width: 393, height: 852 });
+  for (const id of ['sea-meet-fight', 'sea-meet-goto', 'sea-meet-close']) {
+    await expect.poll(async () => (await page.getByTestId(id).boundingBox())?.height ?? 0, { message: id }).toBeGreaterThanOrEqual(28);
+  }
+  await page.setViewportSize(desk);
   const meet = await page.evaluate(() => window.__warsim!.hud.seaMeet.value!);
   expect(meet.tick - started).toBeLessThanOrEqual(3);
   expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).tick)).toBe(meet.tick);

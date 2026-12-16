@@ -440,7 +440,8 @@ export function stepSea(b: SeaBattle, minutes = 1): void {
       const winner: SeaSide = left[0] ? 0 : left[1] ? 1 : shareLeft(b, 0) > shareLeft(b, 1) ? 0 : 1;
       end(b, winner);
     } else if ([0, 1].every((side) => b.fleets.every((f) => f.side !== side || f.leaving || !b.ships.some((s) => b.fleets[s.fleet] === f && afloat(s))))) {
-      // Both break off: the field is nobody's, and the battle whose more is left.
+      // Both break off: the side with more of its ships left holds the water and wins (ADR-1305, R365); its fleets are
+      // not sent back as on the retreat (`seaResultOf`).
       end(b, shareLeft(b, 0) > shareLeft(b, 1) ? 0 : 1);
     } else if (b.minute >= LIMIT_MINUTES) end(b, shareLeft(b, 0) >= shareLeft(b, 1) ? 0 : 1);
   }
@@ -490,7 +491,9 @@ export function seaResultOf(b: SeaBattle): { winner: SeaSide; minutes: number; f
       row.wound = Math.max(row.wound, Math.min(0.999, Math.round((1 - s.hp / s.rule.hp) * 1000) / 1000));
     }
     const any = [...by.values()].some((r) => r.ships > 0);
-    return { id: fleet.id, breaks: any && (fleet.leaving || fleet.side !== b.over!.winner), ships: [...by.values()].sort((p, q) => p.e - q.e) };
+    // The winner holds the water (ADR-1305): none of its fleets breaks off, even one that turned for its edge before
+    // the other side broke off too or went down; every loser's fleet with a ship left does.
+    return { id: fleet.id, breaks: any && fleet.side !== b.over!.winner, ships: [...by.values()].sort((p, q) => p.e - q.e) };
   });
   return { winner: b.over.winner, minutes: b.over.minute, fleets };
 }

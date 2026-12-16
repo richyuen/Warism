@@ -5,6 +5,27 @@ resolved is marked **RESOLVED** with the date and fix and moved to `docs/BLOCKER
 
 ## Open
 
+### The time-lapse's frame rate under its floor on this machine from 2026-12-16 07:00, on old code too (2026-12-16)
+- **What was seen:** `timeLapse1938.spec.ts`'s two plays ("the time-lapse, seed 1938" and "seed 7") read 47.6 to 53.6
+  frames a second playing, against a floor of 55; p95 16.8 ms, the floor 25. Run alone at one worker, on R376's tree,
+  at `0eb094e9`, at its parent `e8324974` and at `4fe10d60` (12-09): all red alike. The same machine read 58 to 60
+  with the same tests at 01:49 and 04:22 that day (gate33, gate34). The gate's whole run took 47.5 minutes against
+  about 9 to 18.
+- **What was tried:** the browser pane's open game closed and its preview server stopped (49.2 and 50.8 after); an
+  empty page's frames 60.0; the CPU at 13 % with nothing of ours running; on mains power, the Balanced plan.
+- **Left:** the machine's state, not the code: both on `tools/gate/knownRed.json` until they pass here again, then
+  off the list and this entry resolved. Nothing waits on the user.
+
+### R363: one monkey of twelve ended "running" with the tick still (critic run 98), not seen again (2026-12-16)
+- **What was seen:** critic run 98's first desk monkey on 98803 (2560 x 1305) ended with the game unpaused and the
+  tick still for 25 s or more; its four other tries, and run 99's, ended ticking.
+- **What was run** (the critic's `c99_monkey.mjs 98803 180 2560 1305`, copied to `.cache/probe`, on `0eb094e9`'s
+  build): two more runs. Both ended with the tick moving: 3,210 to 3,333 and 10,053 to 10,240 over the end's 5 s, frames
+  drawn, 0 page errors. The second had one act time out (at 108 s, after a nuke tool, a ticker row and a drag) and went
+  on ticking.
+- **Left:** no cause found; seven tries since have not shown it. A lead for the next critic run's monkeys (a still
+  tick with the bar at "Pause"), not an item. Nothing waits on the user.
+
 ### R81h: the critic's 52.5-55.8 "fps" at 120 m/px is the view's draws, not its frames; the bar read as written missed (2026-11-14)
 - **The bar:** on 7019's year-20 world at Max, the minimum of the critic's samples at 120 m/px at least 57 fps, the
   other zooms kept; or the cause answered with numbers here.

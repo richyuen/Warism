@@ -30,7 +30,7 @@ export const TEXT = {
   failed: 'The diorama could not be set out.',
   battleOf: (town: string): string => `Battle of ${town}`,
   leftToGame: (own: string, ownLost: number, ownBefore: number, enemy: string, enemyLost: number, enemyBefore: number, days: number, over: boolean): string =>
-    `Left to the game: ${own} would lose ${ownLost.toLocaleString('en-US')} of ${ownBefore.toLocaleString('en-US')}, ${enemy} ${enemyLost.toLocaleString('en-US')} of ${enemyBefore.toLocaleString('en-US')}, ${over ? `over ${days} days` : `in ${days} days and still fighting`}`,
+    `Left to the game: ${own} would lose ${ownLost.toLocaleString('en-US')} of ${ownBefore.toLocaleString('en-US')}, ${enemy} ${enemyLost.toLocaleString('en-US')} of ${enemyBefore.toLocaleString('en-US')}, ${over ? `over ${days === 1 ? '1 day' : `${days} days`}` : `in ${days === 1 ? '1 day' : `${days} days`} and still fighting`}`,
   /** The day and the time of day, to the second (`ms`: since 1970, as a date is kept). */
   clock: (ms: number): string => {
     const d = new Date(ms);

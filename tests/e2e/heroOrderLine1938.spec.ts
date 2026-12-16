@@ -6,14 +6,17 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 
 // ROADMAP R290 (the user's report, 4 December 2026: "When I select Maus, and try to move it, the arrow is in the wrong
-// place"). At T1 a hero's marker steps clear of the markers it would cover (R34g), a thin line to its place; its
+// place"). At T1 a hero's marker stepped clear of the markers it would cover (R34g), a thin line to its place; its
 // order's dashed line still began at the formation's place, under those markers: by Berlin, at another division's
-// box three markers below the Maus. Now the line, and the march's arrow, start where the hero's marker stands.
+// box three markers below the Maus. Now the line, and the march's arrow, start where the hero's marker stands: since
+// ADR-1261 (the user's choice, "Keep heroes on their units") that is its place, with its stack's offset (PLAN 2.7s2).
 // Swept: a land hero and a fleet, in both looks (in the balls look a hero's marker is as wide as its vehicle), at the
-// zooms of T1, every frame while the marker goes to its place; a division's line starts at its formation as ever.
+// zooms of T1, every frame after the view moves; a division's line starts at its formation as ever.
 
 const { w: W, h: H } = SIZE_1938;
 const ZOOMS = [400, 700, 1000, 1200, 1500, 1900];
+/** The most a stack's offset moves a box from its formation (STACK_RULE_TIGHT's nudge, 13 of a marker's 34 px), and a pixel. */
+const NUDGE = 13 + 1;
 
 interface Seen {
   /** The marker's box, CSS px, and its formation's place on the screen. */
@@ -76,8 +79,7 @@ const inside = (s: Seen, p: [number, number]): boolean => p[0] >= s.x && p[0] <=
 const off = (s: Seen): number => s.y + (s.w * 17) / 52 - s.fy;
 
 /**
- * Draws until the markers stand still: no hero's marker on its way and `id`'s box where it was, for 300 ms and ten
- * frames. Not `settle` (written while a hero's counter on its way as the counters went at the change to T1 kept the
+ * Draws until the markers stand still: `id`'s box where it was, for 300 ms and ten frames (a stack's offset eases). Not `settle` (written while a hero's counter on its way as the counters went at the change to T1 kept the
  * view animating for ever, mended at R338): this waits on the markers alone.
  */
 async function rest(page: Page, id: number): Promise<void> {
@@ -91,7 +93,7 @@ async function rest(page: Page, id: number): Promise<void> {
       const now = performance.now();
       v.draw(now);
       const y = v.markerRects.find((m) => m.id === id && m.alpha > 0.5)?.y ?? NaN;
-      if (v.heroLifts.animating() || !Object.is(y, was)) [still, since] = [0, now];
+      if (!Object.is(y, was)) [still, since] = [0, now];
       else still++;
       was = y;
       if (now > deadline) throw new Error('the markers did not come to rest in 30 s');
@@ -145,14 +147,14 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
     await page.waitForFunction(() => (window.__warsim!.view?.lastTick ?? 0) >= 2, null, { timeout: 60_000 });
     for (const id of [ids.maus, ids.division, ids.bismarck]) expect(await page.evaluate((id) => window.__warsim!.view!.formationMoving(id), id), `${id} on its way`).toBe(true);
 
-    let [above, below, beside] = [0, 0, 0];
+    let nudged = 0;
     const rows: string[] = [];
     for (const [name, id] of [['Maus', ids.maus], ['Bismarck', ids.bismarck]] as const) {
       // Selected, as the user had it (a fleet's line is drawn with nothing selected too).
       await page.evaluate((id) => void (window.__warsim!.view!.pickedFormation = id), id);
       for (const m of ZOOMS) {
         await lookAt(page, id, m);
-        // Every frame while the marker goes to where it stands clear: the line starts in its box.
+        // Every frame after the view moves: the line starts in its box.
         // (Drawn here 16 ms apart, not by the browser's frames: eight pages at a time those come a few a second.)
         for (let frame = 0; frame < 12; frame++) {
           await page.evaluate(() => new Promise((done) => setTimeout(done, 16)));
@@ -166,25 +168,26 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
         expect(inside(s, s.from!), `${name} at ${m} m/px: its line starts in its marker's box (${JSON.stringify(s)})`).toBe(true);
         // Its march's arrow, where it leads one (a fleet has none): from its marker too.
         if (s.arrow) expect(inside(s, s.arrow), `${name} at ${m} m/px: its arrow starts in its marker's box (${JSON.stringify(s)})`).toBe(true);
-        if (off(s) < -1) above++;
-        if (off(s) > 1) below++;
-        if (Math.abs(s.x + s.w / 2 - s.fx) > 1) beside++;
+        // Its marker on its place (ADR-1261), off it by no more than a stack's offset; its line from the box's middle.
+        const d = Math.hypot(s.x + s.w / 2 - s.fx, off(s));
+        expect(d, `${name} at ${m} m/px: its marker's distance from its place, px (${JSON.stringify(s)})`).toBeLessThanOrEqual(NUDGE);
+        if (d > 1) nudged++;
+        expect(Math.hypot(s.from![0] - (s.x + s.w / 2), s.from![1] - (s.y + (s.w * 17) / 52)), `${name} at ${m} m/px: its line starts at its box's middle (${JSON.stringify(s)})`).toBeLessThan(0.01);
         rows.push(`${look} ${name} ${m} m/px: marker ${off(s).toFixed(0)} px from its place, line from ${s.from![0].toFixed(0)},${s.from![1].toFixed(0)}, box ${s.x.toFixed(0)},${s.y.toFixed(0)} ${s.w.toFixed(0)}x${s.h.toFixed(0)}${s.arrow ? `, arrow from ${s.arrow[0].toFixed(0)},${s.arrow[1].toFixed(0)}` : ''}`);
-        if (Math.abs(off(s)) > 1 && (m === 700 || m === 1500)) await page.screenshot({ path: path.join(out, `${name.toLowerCase()}-${look}-${m}m.png`), clip: { x: 400, y: 100, width: 600, height: 600 } });
+        if (m === 700 || m === 1500) await page.screenshot({ path: path.join(out, `${name.toLowerCase()}-${look}-${m}m.png`), clip: { x: 400, y: 100, width: 600, height: 600 } });
       }
     }
     // What is drawn (the land hero's line is its selection's): pixels of the line's colour about its box that are not
-    // there with it not selected (the numbers of the markers beside it have that colour too). Where the marker stands
-    // 60 px or more from its place, so that a line from the formation is not there (its frame, 6 px about the box,
-    // lies over the line: within 30 px). Read last: a canvas that was read is drawn by the CPU from then on.
+    // there with it not selected (the numbers of the markers beside it have that colour too); its frame, 6 px about the
+    // box, lies over the line: within 30 px. Read in every view: since ADR-1261 the marker stands on its place, so no view
+    // is skipped for a marker within 60 px of it (when it stood clear, a line from the formation could have been read).
+    // Read last: a canvas that was read is drawn by the CPU from then on.
     let lines = 0;
     await page.evaluate((id) => void (window.__warsim!.view!.pickedFormation = id), ids.maus);
     for (const m of [700, 1200]) {
       await lookAt(page, ids.maus, m);
       await rest(page, ids.maus);
       const s = (await seen(page, ids.maus))!;
-      // (Under or over its place, or beside it: ROADMAP R291.)
-      if (Math.hypot(s.x + s.w / 2 - s.fx, off(s)) < 60) continue;
       const drawn = await lineAbout(page, s);
       await page.evaluate(() => void (window.__warsim!.view!.pickedFormation = 0));
       const bare = await lineAbout(page, s);
@@ -196,11 +199,8 @@ for (const [look, seed] of [['classic', 3739], ['balls', 1938]] as const) {
     }
     expect(lines, "views in which the line's pixels were read").toBe(2);
     process.stderr.write(`R290:\n${rows.join('\n')}\n`);
-    // The case is there: a hero's marker stood under its place in some of the views, and over it in others.
-    // Under it in Classic; in the ball look the Maus stands over its place or beside it since ROADMAP R291.
-    expect(above, 'views in which a hero stood clear of its place, over it').toBeGreaterThan(0);
-    if (look === 'classic') expect(below, 'views in which a hero stood clear of its place, under it').toBeGreaterThan(0);
-    expect(beside, 'views in which a hero stood clear of its place, beside it').toBeGreaterThan(0);
+    // (No count of views in which a hero stood clear of its place, over, under or beside it: ADR-1261 took the step away.)
+    process.stderr.write(`R290 ${look}: ${nudged} views of a hero off its place by its stack's offset\n`);
 
     // A division's line starts at its formation, as ever.
     await page.evaluate((id) => void (window.__warsim!.view!.pickedFormation = id), ids.division);

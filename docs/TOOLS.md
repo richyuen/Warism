@@ -12,6 +12,11 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   in the order of their first hours; one listed with no fleet is told "no fleet to see", not failed (R59e).
   Its `sinkings` are ships sunk from the air in an hour with no sea battle, `by` the nation of the carrier whose wings
   sank them, not the nation that lost them (R78c).
+- `npx tsx tools/diag/usaWars.ts <seed> [years=25]`: the United States in plain 1938, the wars it declared or was
+  declared on, its days at war, its gold every five years, and the world's wars at each year's start (R373).
+- `npx tsx tools/diag/offerTruth.ts <seed> [days=365] [every=24]`: every land formation the panel shows a fight for,
+  by what the panel does: offered (and whether its battle opens), or why not: no battle, no one in the fight on a side,
+  no loss in the hour (R364, R366, ADR-1304).
 - `npx tsx tools/diag/landingRows.ts [grid|far|page|all]`: the landings bar's rows against the divisions' panels and
   their order news, hour by hour, on the critic's landing cases (ADR-856, ADR-879).
 - `npx tsx tools/diag/borderLog.ts --seed 99 --years 50`: the borders' record (R143a, ADR-1123): each 1 January's map

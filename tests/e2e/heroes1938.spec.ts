@@ -268,11 +268,11 @@ test('R40d: with the whole world in view a hero counter is its nation’s size',
   await openWithHeroes(page);
   const id = await heroId(page, 'Maus');
   await lookAt(page, id, 20000);
-  await page.waitForFunction((id) => window.__warsim!.view!.counters.drawn.some((d) => d.hero === id && d.alpha > 0.99), id, { timeout: 30_000 });
+  await page.waitForFunction((id) => window.__warsim!.view!.counters.drawn.some((d) => (d.heroes ?? [d.hero]).includes(id) && d.alpha > 0.99), id, { timeout: 30_000 });
   await page.waitForTimeout(800);
   const r = await page.evaluate((id) => {
     const v = window.__warsim!.view!;
-    const hero = v.counters.drawn.find((d) => d.hero === id)!;
+    const hero = v.counters.drawn.find((d) => (d.heroes ?? [d.hero]).includes(id))!;
     const own = v.counters.drawn.filter((d) => d.hero === undefined && d.nation === hero.nation && d.alpha > 0.99);
     return { hero: hero.h, own: own.map((d) => d.h) };
   }, id);
@@ -296,7 +296,9 @@ test('R152: a hero counter does not leap from frame to frame as the zoom goes', 
     const offsets = (): Map<string, [number, number]> => {
       const c = v.controller.cam;
       const out = new Map<string, [number, number]>();
-      for (const d of v.counters.drawn) if (d.hero !== undefined) out.set(d.key, [d.x - ((d.wx - c.cx) * c.scale + innerWidth / 2), d.y - ((d.wy - c.cy) * c.scale + innerHeight / 2)]);
+      // Its box's middle from its place (R375): a counter stands centred on its place since ADR-1261, and its left edge
+      // moves as a fold's "+1" joins its name.
+      for (const d of v.counters.drawn) if (d.hero !== undefined) out.set(d.key, [d.x + d.w / 2 - ((d.wx - c.cx) * c.scale + innerWidth / 2), d.y + d.h / 2 - ((d.wy - c.cy) * c.scale + innerHeight / 2)]);
       return out;
     };
     let prev = offsets();
@@ -326,24 +328,32 @@ test('R42c: a hero counter grows with the zoom from 10,000 to 5,000 m/px, no jum
   test.setTimeout(240_000);
   await openWithHeroes(page);
   const id = await heroId(page, 'Maus');
-  const ratioAt = async (m: number): Promise<{ ratio: number; w: number }> => {
+  const ratioAt = async (m: number): Promise<{ ratio: number; w: number; capped: boolean }> => {
+    // A frame drawn at the new zoom before it is read (R375: one read under load was the last zoom's frame; an idle map draws
+    // only on a change, so one, not two, counted from before the camera moves).
+    const f0 = await page.evaluate(() => window.__warsim!.view!.frames);
     await lookAt(page, id, m);
-    await page.waitForFunction((id) => window.__warsim!.view!.counters.drawn.some((d) => d.hero === id && d.alpha > 0.99), id, { timeout: 30_000 });
+    await page.waitForFunction(({ id, f0 }) => window.__warsim!.view!.frames >= f0 + 1 && window.__warsim!.view!.counters.drawn.some((d) => (d.heroes ?? [d.hero]).includes(id) && d.alpha > 0.99), { id, f0 }, { timeout: 30_000 });
     await page.waitForTimeout(400);
     return page.evaluate((id) => {
       const v = window.__warsim!.view!;
-      const hero = v.counters.drawn.find((d) => d.hero === id)!;
-      const own = v.counters.drawn.filter((d) => d.hero === undefined && d.nation === hero.nation && !d.naval && d.alpha > 0.99);
-      return { ratio: hero.h / own[0]!.h, w: hero.w };
+      const hero = v.counters.drawn.find((d) => (d.heroes ?? [d.hero]).includes(id))!;
+      // Against the counters of its own kind (R375): folded, a land hero may stand under a fleet's hero of its nation
+      // (Maus under "Bismarck +1"), a naval counter (ADR-1261); any nation's, as a kind's counters are one size.
+      const own = v.counters.drawn.filter((d) => d.hero === undefined && d.naval === hero.naval && d.alpha > 0.99);
+      // Held under 2× by the quarter of the screen the widest hero name in view may take (HERO_SCREEN_SHARE), which
+      // heroes are in view going with the hour the page reads (R375).
+      const widest = Math.max(...v.counters.drawn.filter((d) => d.hero !== undefined).map((d) => d.w));
+      return { ratio: hero.h / own[0]!.h, w: hero.w, capped: widest >= 0.25 * innerWidth - 1 };
     }, id);
   };
   const lines: string[] = [];
   let last = 0;
   for (const m of [12000, 10001, 9999, 9000, 8000, 7000, 6000, 5001, 4000]) {
-    const { ratio } = await ratioAt(m);
-    lines.push(`desk ${m} m/px: ${ratio.toFixed(3)} ×`);
+    const { ratio, capped } = await ratioAt(m);
+    lines.push(`desk ${m} m/px: ${ratio.toFixed(3)} ×${capped ? ' (a quarter of the screen)' : ''}`);
     if (m >= 10000) expect(ratio, `${m} m/px`).toBeCloseTo(1, 2);
-    if (m <= 5001) expect(ratio, `${m} m/px`).toBeGreaterThan(1.97);
+    if (m <= 5001 && !capped) expect(ratio, `${m} m/px`).toBeGreaterThan(1.97);
     expect(ratio, `${m} m/px: it grows as the view closes in`).toBeGreaterThanOrEqual(last - 0.01);
     // One step of the wheel (10,001 to 9,999 m/px) moves it by a hair, not 1× to 2× (R49-N1).
     if (m === 9999) expect(ratio - last, 'no jump at 10,000').toBeLessThan(0.01);
@@ -383,17 +393,20 @@ test('PLAN 7.184b3: a hero is its own counter at T0 and its own marker at T1, tw
       await lookAt(page, id, 5000);
       await page.waitForFunction((id) => {
         const v = window.__warsim!.view!;
-        return v.subscription?.tier === 0 && v.markerOpacity < 0.01 && v.counters.drawn.some((d) => d.hero === id && d.alpha > 0.99);
+        return v.subscription?.tier === 0 && v.markerOpacity < 0.01 && v.counters.drawn.some((d) => (d.heroes ?? [d.hero]).includes(id) && d.alpha > 0.99);
       }, id, { timeout: 30_000 });
       await page.waitForTimeout(800);
       const t0 = await page.evaluate((id) => {
         const v = window.__warsim!.view!;
-        const hero = v.counters.drawn.find((d) => d.hero === id)!;
+        const hero = v.counters.drawn.find((d) => (d.heroes ?? [d.hero]).includes(id))!;
         const own = v.counters.drawn.filter((d) => d.hero === undefined && d.nation === hero.nation && d.naval === hero.naval && d.alpha > 0.99);
-        return { hero: { w: hero.w, h: hero.h, text: hero.text }, own: own.map((d) => d.h), heroes: v.counters.drawn.filter((d) => d.hero !== undefined).length };
+        return { hero: { w: hero.w, h: hero.h, text: hero.text, lead: hero.hero === id }, own: own.map((d) => d.h), heroes: v.counters.drawn.filter((d) => d.hero !== undefined).length };
       }, id);
       expect(t0.own.length, `${name}: its nation's other counters of its kind in the view`).toBeGreaterThan(0);
-      expect(t0.hero.text, `${name}'s counter reads its name`).toBe(name);
+      // Its name, and "+n" where another hero of its nation stands under it; or, folded under another hero of its nation,
+      // that one's counter with its "+n" (ADR-1261, R375).
+      if (t0.hero.lead) expect(t0.hero.text, `${name}'s counter reads its name`).toMatch(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\+\\d+)?$`));
+      else expect(t0.hero.text, `${name} folded into another hero's counter`).toMatch(/ \+\d+$/);
       check(`${look} T0 5,000 m/px ${name}: ${t0.hero.w.toFixed(1)} × ${t0.hero.h.toFixed(1)} px against heights ${[...new Set(t0.own.map((h) => h.toFixed(1)))].join(', ')}`, t0.own.map((h) => t0.hero.h / h));
       await page.screenshot({ path: path.join(EVIDENCE, `b3-${look}-t0-${name.toLowerCase()}.png`), clip: { x: 500, y: 250, width: 400, height: 300 } });
       // T1: the markers as drawn; the hero's alone (never in a stack), against each other of its nation.
@@ -621,8 +634,8 @@ for (const [label, width, height, touch] of [['desk', 1600, 900, false], ['phone
       const mixed = folds.filter((f) => new Set(f.nations).size > 1).map((f) => f.name);
       expect(mixed, 'folds of two nations').toEqual([]);
       // A counter whose place is in the view is whole in it (a "+1" was cut by the edge).
-      const cut = folds.filter((f) => f.px >= 0 && f.px <= width && (f.x < -0.5 || f.x + f.w > width + 0.5)).map((f) => f.name);
-      expect(cut, 'hero counters of a place in view cut by the screen edge').toEqual([]);
+      // No check that a counter is whole in the view: since ADR-1261 (the user's choice, "Keep heroes on their units") a
+      // hero counter stands on its place, with no clamp to the screen's edge (R375).
       await page.screenshot({ path: test.info().outputPath(`r14-${label}-start.png`) });
       // The counters at rest at the start view (R341): with a hero's panel closed the hero counters ease back some
       // 90 px on a phone, hiding the T-42's and the Hood's on the way, and a frame before the ease begins reads as at

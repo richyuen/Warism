@@ -95,6 +95,7 @@ for (const size of [
   { width: 1400, height: 800, phone: false },
   { width: 393, height: 852, phone: true },
   { width: 852, height: 393, phone: true },
+  { width: 734, height: 343, phone: true },
 ]) {
   test.describe(`${size.width} × ${size.height}`, () => {
     test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.phone, isMobile: size.phone });
@@ -122,6 +123,19 @@ for (const size of [
       });
       await expect(page.getByTestId('player-alert')).toHaveCount(3);
       for (const c of await choices(page)) expect(c.ok, `${c.tid} on top with three alerts`).toBe(true);
+      // No alert over the screen's title or its reason, and none offering Resume to a nation that is gone (R351); on a
+      // phone none is shown, on a desk they keep their Show (R323).
+      if (size.phone) await expect(page.getByTestId('player-alert').first()).toBeHidden();
+      else await expect(page.getByTestId('player-alert-show').first()).toBeVisible();
+      await expect(page.getByTestId('player-alert-pause').first()).toBeHidden();
+      for (const tid of ['nation-ended-title', 'nation-ended-how']) {
+        const top = await page.getByTestId(tid).evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return at === e || e.contains(at);
+        });
+        expect(top, `${tid} on top with three alerts`).toBe(true);
+      }
       await page.screenshot({ path: test.info().outputPath('ended-three-alerts.png') });
       await page.evaluate((a) => (window.__warsim!.hud.playerAlerts.value = a), one);
       // Settings opened over it: the screen steps aside, Settings' Main menu the top element (the way out to the title).

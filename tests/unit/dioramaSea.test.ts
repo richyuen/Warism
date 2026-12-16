@@ -210,6 +210,31 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     expect(seaResultOf(given)!.fleets.filter((f) => given.fleets.find((x) => x.id === f.id)!.side === 0 && f.ships.some((s) => s.ships > 0)).every((f) => f.breaks)).toBe(true);
   });
 
+  it('both sides break off: the side with more of its ships left holds the water, and none of its fleets retreats (R365, ADR-1305)', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const b = newSeaBattle(seaPlanOf(sampleSea(seed, ['ENG', 'GER'])).plan, seed);
+      // A few minutes of fire, then both give it up in the same minute.
+      for (let k = 0; k < 40 && !b.over; k++) {
+        thinkSea(b, 0);
+        thinkSea(b, 1);
+        stepSea(b, 1);
+      }
+      if (b.over) continue;
+      const share = [shareLeft(b, 0), shareLeft(b, 1)];
+      concede(b, 0);
+      concede(b, 1);
+      stepSea(b, 1);
+      expect(b.over, `seed ${seed}`).not.toBeNull();
+      const winner = share[0]! > share[1]! ? 0 : 1;
+      expect(b.over!.winner).toBe(winner);
+      const r = seaResultOf(b)!;
+      for (const f of r.fleets) {
+        const side = b.fleets.find((x) => x.id === f.id)!.side;
+        expect(f.breaks, `seed ${seed}, fleet ${f.id}`).toBe(side !== winner && f.ships.some((s) => s.ships > 0));
+      }
+    }
+  });
+
   it('an order by hand is the player\'s: the AI leaves that ship alone; a ship is not sent at what it cannot hurt', () => {
     const b = newSeaBattle(seaPlanOf(sampleSea(4, ['ENG', 'GER'])).plan, 4);
     const bb = b.ships.find((s) => s.side === 0 && s.rule.cls === 'bb')!;

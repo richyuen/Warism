@@ -130,6 +130,17 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   expect(result?.final).toBe(true);
   // The end card says what the same battle left to the game would have cost (ADR-1288).
   await expect(frame.locator('#hud .end .lines')).toContainText('Left to the game', { timeout: 60_000 });
+  // Its lines count the same men (R352): each side's "of N men left" is its formations' men, as the game's line has them.
+  const lines = await frame.locator('#hud .end .lines p').allTextContents();
+  const num = (t: string): number => Number(t.replace(/,/g, ''));
+  const sides = lines.map((l) => /^(.+?): [\d,]+ of ([\d,]+) men left/.exec(l)).filter((m) => m !== null);
+  const game = lines.map((l) => /^Left to the game: .+? would lose [\d,]+ of ([\d,]+), .+? [\d,]+ of ([\d,]+), (?:over|in) (\d+ days?)/.exec(l)).find((m) => m !== null);
+  expect(sides.length, lines.join(' | ')).toBe(2);
+  expect(game, lines.join(' | ')).toBeTruthy();
+  expect([num(sides[0]![2]!), num(sides[1]![2]!)], lines.join(' | ')).toEqual([num(game![1]!), num(game![2]!)]);
+  expect(game![3]!, 'one day is "1 day"').not.toBe('1 days');
+  const own = lines.map((l) => /: [\d,]+ of ([\d,]+) men lost$/.exec(l)).filter((m) => m !== null);
+  expect(own.reduce((n, m) => n + num(m[1]!), 0), lines.join(' | ')).toBe(num(sides[0]![2]!));
   // Accepted: back in the game with it, and the world's own figures are the diorama's.
   await frame.getByTestId('diorama-back').click();
   await expect(overlay).toHaveCount(0);
@@ -138,6 +149,9 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   expect((await page.evaluate(async () => (await window.__warsim!.sim.hash()).tick))).toBe(tick);
   for (const f of handed.sides[0].formations) expect(await page.evaluate((id) => window.__warsim!.sim.gameBattle(id), f.id), `formation ${f.id} again`).toBeNull();
   expect(await page.evaluate(() => window.__warsim!.hud.fightInDiorama())).toBe(false);
+  // The press is not silent (R353): where the button was, the panel says the battle is over.
+  await expect(page.getByTestId('formation-diorama-over')).toBeVisible();
+  await expect(page.getByTestId('formation-diorama')).toHaveCount(0);
   // And the panel offers it no more: the formation's own, and another's of that battle.
   await expect(page.getByTestId('formation-panel')).toBeVisible();
   await expect(page.getByTestId('formation-diorama')).toHaveCount(0);

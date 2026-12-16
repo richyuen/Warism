@@ -28,6 +28,7 @@ export function FormationPanel({
   onNation,
   onFight,
   onDiorama = null,
+  fightOver = false,
   onClose,
   notice = null,
   noticeDate = null,
@@ -47,6 +48,8 @@ export function FormationPanel({
   onFight: () => void;
   /** Its fight in the battle diorama (ADR-1280; a fleet's at sea, ADR-1294), or null: not offered (not the player's). */
   onDiorama?: (() => void) | null;
+  /** Its "Fight this battle" found the battle over (ROADMAP R353): said where the button was. */
+  fightOver?: boolean;
   onClose: () => void;
   /** What became of the player's last order of it (PLAN 4.9c), or null. */
   notice?: string | null;
@@ -94,7 +97,11 @@ export function FormationPanel({
           ×
         </button>
       </div>
-      {info?.fight && info.byHand && onDiorama ? (
+      {fightOver && onDiorama ? (
+        <div class="formation-diorama-over" data-testid="formation-diorama-over" role="status">
+          {t('formation.toDiorama.over')}
+        </div>
+      ) : info?.fight && info.byHand && onDiorama ? (
         <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
           {'⚔'} {t('formation.toDiorama')}
         </button>

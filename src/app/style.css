@@ -2704,6 +2704,16 @@ textarea,
 #ui:has(.history-panel, .relations-panel, .settings-panel, .editor-panel) .player-alerts {
   display: none;
 }
+/* Over the nation-ended screen no alert offers Resume to a nation that is gone, and on a phone, where they lay over the
+   screen's title and reason, none is shown; on a desk the own end's alert keeps its Show (ROADMAP R351, R323). */
+#ui:has(.nation-ended) .player-alert [data-testid='player-alert-pause'] {
+  display: none;
+}
+@media (max-width: 800px), (max-height: 500px) {
+  #ui:has(.nation-ended) .player-alerts {
+    display: none;
+  }
+}
 .nuke-alert {
   display: flex;
   align-items: center;
@@ -4376,9 +4386,24 @@ button.unit-icon.on {
   text-decoration: none;
 }
 
-/* The editor's Undo and Redo on a phone: the game's floor of 28 px for a finger (ROADMAP R372). */
+/* The editor's Undo and Redo on a phone, and the sea-meet notice's three buttons: the game's floor of 28 px for a
+   finger (ROADMAP R372, R350). */
 @media (max-width: 600px), (max-height: 500px) {
-  .editor-history .god-btn {
+  .editor-history .god-btn,
+  .sea-meet .god-btn {
     min-height: 28px;
   }
+  .sea-meet .nuke-close {
+    min-width: 28px;
+    min-height: 28px;
+  }
+}
+
+/* Where "Fight this battle" was, when its press found the battle over (ROADMAP R353). */
+.formation-diorama-over {
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--ui-accent);
+  border-radius: 6px;
+  font-size: 0.9em;
 }

@@ -805,3 +805,21 @@ red without it; the seed-99 pin unchanged). Next: R373.
 
 A resume while the time-lapse's record loads wins: the plate does not come up (it came up over a world running 126
 hours in 4 s). A spec, red without the change. Next: R363.
+
+## 2026-12-16 · R373, R363, R364, R366: the USA traced; the monkey's still tick not seen again; "Fight this battle" once, where the game fought (ADR-1304)
+
+R373: the USA is at war between the snapshots (Canada, Mexico, Guatemala; 214 to 415 days in 25 years); aggression 15
+and `peaceShare` keep its gold, as the isolationist trait means; no rule changed (`tools/diag/usaWars.ts`). R363: two
+more monkeys of 98803 at 2560 x 1305 ended ticking, 0 page errors; BLOCKERS keeps the lead. R364, R366: one rule hands a
+land battle to the diorama, `handedBattle` (a battle, someone fighting on each side, a loss in the hour just played);
+the hour's losses kept and saved; a result clears its fighters' marks. Pin `537c93ac` for the saved section alone.
+`tools/diag/offerTruth.ts`: 0 offers that do not open, 43 of 13,923 hidden for an hour of no loss.
+R365: a sea battle both break off is won by the side with more left, which holds the water (ADR-1305).
+R375 (found at this gate): `heroes1938` red 5 of 11 since ADR-1261 (`7ebaf6ad`, run with no browser); the spec now
+checks that rule (ADR-1306). R350: the sea-meet notice's buttons 28 px on a phone. R351: no alert over the
+nation-ended screen. R352: the end card counts the formations' men on every line, and "1 day". R353: a press that
+finds the battle over says so.
+R376 to R378 (found at the second gate, where every sim-stepping spec ran): three more hero specs judged by ADR-1261
+(ADR-1307), `heroLifts` gone; R351 narrowed so the own end's alert keeps Show on a desk, with no Resume anywhere;
+`phoneTaps1938` checks the year slider only where the yearly starts are built. The time-lapse's 55 fps floor reads
+47.6 to 53.6 here since this morning at old code too: BLOCKERS and `knownRed.json`.

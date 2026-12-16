@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
 
@@ -94,7 +95,11 @@ for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
     await page.goto('/');
-    for (const id of ['title-start-year', 'title-mode-replay', 'title-mode-free']) {
+    // The year slider is there only with the replay's yearly starts built (`npm run saves`, gitignored; the Pages build
+    // has them), as directorFights1938's replay cases skip without them.
+    const years = existsSync('public/data/scenarios/1938h/start');
+    if (!years) test.info().annotations.push({ type: 'skip', description: 'title-start-year: the yearly starts, npm run saves' });
+    for (const id of [...(years ? ['title-start-year'] : []), 'title-mode-replay', 'title-mode-free']) {
       expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(28);
     }
   });
