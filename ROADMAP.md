@@ -123,9 +123,12 @@ are done with these before that run.
   303, false); `99407 852 393` 426 x 339, `inside: true` (run 99: 426 x 556, false). The diorama's own end card is
   inside the window on a phone too. `dioramaLink1938.spec.ts` (the summary inside at 734 x 343 and 852 x 393) and
   `dioramaHint.spec.ts` (the end card inside at four phone sizes, both pages).
-- [ ] R362 **The time-lapse plate can stand over a running world** (R98-N2): resumed while the plate loads, the world
+- [x] R362 **The time-lapse plate can stand over a running world** (R98-N2): resumed while the plate loads, the world
   ran 126 hours in 4 s beneath it (`critic/c98_lapseRace.log`; R158's case by another door). AT: a spec: pause toggled
   in the same turn as `openTimeLapse`, the tick does not move while the plate is up.
+  Done: `openTimeLapse` shows the plate only if the game is still paused once the record has come; a resume meanwhile
+  wins, as it closes an open plate (R158). `timeLapse1938.spec.ts` "resumed while the time-lapse loads": running, no
+  plate (red without the change: the plate up over a running world).
 - [ ] R363 **One monkey of twelve ended with the game "running" and the tick still for 25 s or more** (R98-N3; not
   reproduced; `critic/c98_mky_98803_first.json`, and a second still end under an open time-lapse). AT: traced (worker
   or view) with a test of the cause, or two more runs of 98803 at 2560 x 1305 with the tick moving, the trace in

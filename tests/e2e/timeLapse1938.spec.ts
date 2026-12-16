@@ -210,3 +210,26 @@ test('the time-lapse names an owner dead now; Resume closes it', async ({ page }
   await expect(page.getByTestId('time-lapse')).toHaveCount(0);
   expect(await page.evaluate(() => [window.__warsim!.hud.paused.value, window.__warsim!.view!.timeLapseOn])).toEqual([false, false]);
 });
+
+// R362 (critic run 98, R98-N2): resumed in the same turn as the plate was asked for, the world ran on under it (126
+// hours in 4 s): the resume wins, and no plate comes up over a running world.
+test('resumed while the time-lapse loads, no plate stands over the running world', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  await stepTo(page, 24 * 40);
+  await page.evaluate(async () => {
+    const h = window.__warsim!.hud;
+    if (h.paused.value) h.togglePause();
+    const opening = h.openTimeLapse();
+    h.togglePause();
+    await opening;
+  });
+  await page.waitForTimeout(1500);
+  const state = await page.evaluate(() => ({ paused: window.__warsim!.hud.paused.value, plate: window.__warsim!.hud.timeLapse.value !== null }));
+  // Whichever came last: running with no plate, or a plate over a paused world.
+  expect(state.paused || !state.plate, `paused ${state.paused}, plate ${state.plate}`).toBe(true);
+  expect(state).toEqual({ paused: false, plate: false });
+  await expect(page.getByTestId('time-lapse')).toHaveCount(0);
+});

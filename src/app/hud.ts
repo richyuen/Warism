@@ -773,7 +773,11 @@ export class Hud {
   async openTimeLapse(): Promise<void> {
     if (!this.paused.value) this.togglePause();
     if (this.showHistory.value) this.showHistory.value = false;
-    const player = new TimeLapsePlayer(await this.sim.timeLapse());
+    const data = await this.sim.timeLapse();
+    // Resumed while the plate loaded (ROADMAP R362, critic run 98's R98-N2: the world ran 126 hours under it): the
+    // resume wins, as it closes an open plate.
+    if (!this.paused.value) return;
+    const player = new TimeLapsePlayer(data);
     player.seek(player.steps);
     this.timeLapse.value = player;
     this.lapseStep.value = player.step;

@@ -800,3 +800,8 @@ The editor's and God Mode's hints speak of a finger on a touch screen (tap; one 
 Undo and Redo are 28 px high on a phone. The critic's lead of a Berlin tooltip saying "capital" after the seat moved
 was true: a relocated capital did not move `world.citiesVersion`, so the page never heard; it does now (a unit test,
 red without it; the seed-99 pin unchanged). Next: R373.
+
+## 2026-12-16 · R362: no time-lapse plate over a running world
+
+A resume while the time-lapse's record loads wins: the plate does not come up (it came up over a world running 126
+hours in 4 s). A spec, red without the change. Next: R363.
