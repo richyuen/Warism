@@ -25,4 +25,11 @@ describe('the rules of war and peace hold together: the heroes and the random wo
   it('seed 94003, random diplomacy: a border taken in the hour its massing began is no broken rule', () => {
     expect(diploBreaks({ seed: 94003, diplomacy: 'random', days: 52, probeDays: [], perKind: 4 })).toEqual([]);
   }, 300_000);
+
+  // ROADMAP R360 (critic run 98, R98-B3): the war the seed drew for the start, the Netherlands' on Brazil (land neighbours
+  // by Suriname; `randomDiplomacy`, ADR-785), was told in the first hour's events and read as the AI's: `lift` broke
+  // ("0 men to lift for a room of 0"). The start's wars are no war the sim declares in its own hours.
+  it("seed 97003, random diplomacy: the start's wars are no declaration of the AI's", () => {
+    expect(diploBreaks({ seed: 97003, diplomacy: 'random', days: 1, probeDays: [], perKind: 4 })).toEqual([]);
+  }, 300_000);
 });

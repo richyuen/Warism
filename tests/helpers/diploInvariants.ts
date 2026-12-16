@@ -34,7 +34,8 @@ import { realmWars } from './realmWars';
 //           at the end of the hour before, as many free men that may march to its transports as its largest group at a
 //           port holds (`seaLift`; ROADMAP R139). Not a revolt's war (a `PuppetRevolt` of the two in the hour, or the
 //           holder's on a nation a revolt made or revived, `RevoltSpawned`, `NationRevived`): no choice of target
-//           (ROADMAP R145, ADR-1125).
+//           (ROADMAP R145, ADR-1125). Nor, for `pile` and `lift`, a war the game began with (the scenario's or the seed's,
+//           told in the first hour's events; ROADMAP R360).
 //   mass    no massing begins with no man of its nation on its border's lands (`armyLands`, `massPoints`; ROADMAP R217:
 //           89404's nation 2 began nine in ten years on a land none of its men stood on, none ever ready). Asked of the
 //           hour's end and, where that says no, of the day's first hour as it opened, when the strategic AI chose: the one
@@ -188,7 +189,7 @@ export class Breaks {
 }
 
 /** The wars declared in the hour's `events` (`WarDeclared`, attacker and defender) that set over PILE_REALMS realms against the declarer's (R82f). */
-export function pileBreaks(w: World, events: number[]): string[] {
+export function pileBreaks(w: World, events: number[], start: ReadonlySet<number> = new Set()): string[] {
   const out: string[] = [];
   const nc = w.nations.cols;
   const realms = (side: readonly number[]): number => side.filter((x) => nc.overlord[x] === 0).length;
@@ -196,7 +197,7 @@ export function pileBreaks(w: World, events: number[]): string[] {
     if (events[i + 1] !== EventKind.WarDeclared) continue;
     const [a, d] = [events[i + 2]!, events[i + 3]!];
     const war = w.wars.list.find((x) => x.sides[0][0] === a && x.sides[1][0] === d);
-    if (!war) continue;
+    if (!war || start.has(war.id)) continue;
     const [ra, rd] = [realms(war.sides[0]), realms(war.sides[1])];
     if (rd > PILE_REALMS * Math.max(1, ra)) out.push(`pile: ${tag(a)} declared on ${tag(d)}, ${ra} realms against ${rd}`);
   }
@@ -208,9 +209,10 @@ export function pileBreaks(w: World, events: number[]): string[] {
  * (the strategic AI's test: `neighbourMap`, `homeByLand`), between sides that touch nowhere by land where a man of the
  * declaring side stands (`armyLands`, R217), whose declarer had,
  * by `before` (its `seaLift` at the end of the hour before), fewer free men that may march to its transports than its
- * largest group at a port holds (R139). A declarer not in `before` had no transport group at a port then.
+ * largest group at a port holds (R139). A declarer not in `before` had no transport group at a port then. Not one of
+ * `start`, the wars the game began with (ROADMAP R360).
  */
-export function liftBreaks(w: World, events: number[], before: ReadonlyMap<number, { men: number; room: number }>): string[] {
+export function liftBreaks(w: World, events: number[], before: ReadonlyMap<number, { men: number; room: number }>, start: ReadonlySet<number> = new Set()): string[] {
   const out: string[] = [];
   const revolts = new Set<number>();
   for (let i = 0; i < events.length; i += 6) {
@@ -224,7 +226,7 @@ export function liftBreaks(w: World, events: number[], before: ReadonlyMap<numbe
     const [a, d] = [events[i + 2]!, events[i + 3]!];
     if (revolts.has(a * 65536 + d)) continue;
     const war = w.wars.list.find((x) => x.sides[0][0] === a && x.sides[1][0] === d);
-    if (!war || sidesTouch(w, war.sides[0], war.sides[1], armyLands(w, war.sides[0]))) continue;
+    if (!war || start.has(war.id) || sidesTouch(w, war.sides[0], war.sides[1], armyLands(w, war.sides[0]))) continue;
     const home = homeByLand(w, a);
     if (neighbourMap(w).get(a)?.has(d) && (home === null || home.has(d))) continue;
     const l = before.get(a) ?? { men: 0, room: 0 };
@@ -311,15 +313,19 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
   if (s.world.tick % 24 === 0) lifts = liftsOf(s.world);
   let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
+  // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
+  // events, they are no war the sim declares in its own hours (ROADMAP R360: 97003's NED on BRA, "0 men to lift").
+  const start = new Set<number>(s.world.tick === 0 ? s.world.wars.list.map((x) => x.id) : []);
   s.step(ticks, (w) => {
     const where = `${label} day ${Math.floor(w.tick / 24)}`;
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
-    breaks.add(where, pileBreaks(w, w.out.events));
+    const first = w.tick === 1 ? start : undefined;
+    breaks.add(where, pileBreaks(w, w.out.events, first));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
     opening = null;
-    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts));
+    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, first));
     if (w.tick % 24 === 0) {
       breaks.add(where, worldBreaks(w));
       lifts = liftsOf(w);

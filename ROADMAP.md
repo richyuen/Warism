@@ -43,9 +43,13 @@ are done with these before that run.
   was China's; Japan took Foochow in that hour (its controller 69 to 75) and the next hour the landing was Foochow's. The
   checker read the nearest port after the hour; it now reads it from before the hour the landing was made in. The case
   in `landingInvariants1938.test.ts` red before, green (29 of 29); the critic's setup, 120 days: 0 broken.
-- [ ] R360 **Random world 97003, day 0, a `lift` break** (R98-B3, blocking; diplomacyWarDepth; was R355): "NED declared
+- [x] R360 **Random world 97003, day 0, a `lift` break** (R98-B3, blocking; diplomacyWarDepth; was R355): "NED declared
   on BRA over the sea, 0 men to lift for a room of 0" (`critic/c98_diploinv_97003r.log`); maybe the checker's first
   hour, then the fix is the checker's, traced. AT: `diploInvariants 97003 random` 0 broken.
+  Done 2026-12-15: the checker's. The war is one the seed drew for the start (`randomDiplomacy`, ADR-785; the two land
+  neighbours by Suriname), declared before the first hour and told in its events, which `lift` read as the AI's. `pile`
+  and `lift` now leave out the wars the game began with. The case in `diploInvariantsOptions.test.ts` red before (the
+  critic's line), green; the three diplomacy files 9 of 9; `diploInvariants 97003 random 1826`: 0 broken.
 - [ ] R361 **The battle summary card runs off the window at 734 x 343** (R98-N1; part of what `uiUxPolish`'s bar
   needs): 377 x 303 at y 46 in a 343-px window, its columns a word to a line, China's list cut. AT:
   `c98_fight.mjs 97405 734 343 touch JAP 25` `E.summary.inside: true`; a case of the link's spec at 734 x 343.

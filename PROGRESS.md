@@ -758,3 +758,11 @@ Not the sim's: on 97109 the landing was made at Jiaxing in the hour Japan took F
 sim moved it to Foochow the next hour. The landing checker took the nearest port after the hour; it now takes it from
 before. `landingInvariants1938.test.ts` (a new case, red before; 29 of 29 green) and `tools/diag/landingInvariants.ts
 97109 3517 120 97109 30,90 1`: 0 broken. No sim input changed. Next: R360.
+
+## 2026-12-15 · R360: the start's wars are no declaration of the AI's (critic run 98, R98-B3)
+
+Not the sim's: 97003's war of the Netherlands on Brazil is one random diplomacy draws for the start, told in the first
+hour's events; the diplomacy checker's `lift` (and `pile`) read it as the AI's. Both now leave the start's wars out.
+`diploInvariantsOptions.test.ts` (a new case, red before), the three diplomacy files 9 of 9, and
+`diploInvariants 97003 random 1826`: 0 broken. No sim input changed. Run 98's three blocking issues are done: next, the
+critic again (ADR-1138).
