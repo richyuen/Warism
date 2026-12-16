@@ -1,5 +1,5 @@
 {
- "commit": "eb880c97b96603b0efe2e090b59b89074fba299b",
+ "commit": "521f46e97a76121fe6b8f16998201a0c146d1336",
  "mode": "focused",
  "scores": {
   "mapVisuals": 8,
@@ -12,7 +12,7 @@
   "performance": 8,
   "stability": 8,
   "semanticZoom": 8,
-  "naval": 7,
+  "naval": 8,
   "tanks": 8,
   "aircraft": 8,
   "aiNukes": 8
@@ -23,28 +23,28 @@
    "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
   },
   "diplomacyWarDepth": {
-   "run": 98,
-   "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
+   "run": 99,
+   "commit": "521f46e97a76121fe6b8f16998201a0c146d1336"
   },
   "emergentDynamics": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 99,
+   "commit": "521f46e97a76121fe6b8f16998201a0c146d1336"
   },
   "godMode": {
    "run": 98,
    "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
   },
   "editorScenarios": {
-   "run": 96,
-   "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
+   "run": 99,
+   "commit": "521f46e97a76121fe6b8f16998201a0c146d1336"
   },
   "statsHistory": {
    "run": 96,
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   },
   "uiUxPolish": {
-   "run": 98,
-   "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
+   "run": 99,
+   "commit": "521f46e97a76121fe6b8f16998201a0c146d1336"
   },
   "performance": {
    "run": 97,
@@ -59,8 +59,8 @@
    "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
   },
   "naval": {
-   "run": 98,
-   "commit": "eb880c97b96603b0efe2e090b59b89074fba299b"
+   "run": 99,
+   "commit": "521f46e97a76121fe6b8f16998201a0c146d1336"
   },
   "tanks": {
    "run": 96,
@@ -75,25 +75,6 @@
    "commit": "b433ef429bcfc5fa1a0a34069e1dbdb320f5d3f8"
   }
  },
- "blocking": [
-  {
-   "id": "R98-B1",
-   "title": "The sea diorama's touch hint (R346: 'the hint says so on touch') is hidden at every phone size: display none at 393 x 852, 393 x 659, 852 x 393 and 734 x 343 (uiUxPolish)",
-   "evidence": "critic/c98_seaHint.log, critic/shots/c98seaHint_393x852.png, critic/shots/c98seaTouch_393x852_touch_0.png; diorama.html @media (max-width: 980px) hides #hud .hint",
-   "fix": "Show the hint on a short view in some form (a line, a first-time card, a '?' that opens it). Seen fixed when critic/scripts/c98_seaHint.mjs gives the touch hint a box over 0, on top, at each phone size."
-  },
-  {
-   "id": "R98-B2",
-   "title": "farPort broken on landingInvariants 97109 (365 landed at Jiaxing, 25 days to its water; by Foochow 8), on HEAD as on 57359982 (naval)",
-   "evidence": "critic/c98_li/named_97109.log",
-   "fix": "Same setup 0 farPort broken, or the checker's reckoning traced and fixed."
-  },
-  {
-   "id": "R98-B3",
-   "title": "lift broken on diploInvariants random 97003, day 0 (NED declared on BRA over the sea, 0 men to lift for a room of 0) (diplomacyWarDepth)",
-   "evidence": "critic/c98_diploinv_97003r.log",
-   "fix": "diploInvariants 97003 random gives 0 broken."
-  }
- ],
- "timestamp": "2026-12-15T16:35-05:00"
+ "blocking": [],
+ "timestamp": "2026-12-15T23:25-05:00"
 }

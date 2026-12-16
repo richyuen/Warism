@@ -1,263 +1,248 @@
-# Critic report, run 98 (focused): run 97's three blocking issues re-run, on `eb880c97`
+# Critic report, run 99 (focused): run 98's three blocking issues re-run, on `521f46e9`
 
 ## The run
 
 - **Mode: focused** (ADR-1138: every run).
-- **Commit judged:** `eb880c97b96603b0efe2e090b59b89074fba299b` (`critic/c98_commit.txt`), HEAD at the start (15:25, 15 December 2026). `critic/c98_dist` is its build, served on 5298 by
-  `critic/scripts/c98_serve.sh`; every page probe was forced onto the RTX (`critic/scripts/c97_gpu.mjs`, as run 97).
-- **Last report:** run 97, focused, on `57359982`. Three blocking issues (R97-B1 to B3), all in the battle fought by hand; `naval` 6, `diplomacyWarDepth` 6, `uiUxPolish` 6, the rest 8.
-- **The same machine as run 97** (i7-10870H laptop, RTX 3070 Laptop). Run 97's logs of the same probes on `57359982` are still on its disk (`critic/c97_fight.*`, `critic/c97_seaMeet.*`,
-  `critic/c97_seaTouch.*`, `critic/c97_abuse_*`), so every case whose figure moved has its pair from the old commit on this machine without a new worktree.
-- **What changed since run 97:** 5 commits. R346 (a finger orders a sea battle; `seaMain.ts`, `seaStrings.ts`), R347 (a battle fought by hand once an hour and never against the retreating;
-  `gameBattle.ts`, `worker/server.ts` `fought`, `protocol.ts` `byHand`, `FormationPanel.tsx`, `hud.ts`), R348 (no fleet breaks off in the minute the last of a side goes; `seaBattle.ts`), ADR-1297
-  (`critic/scripts` pruned; old probes no longer replayed).
-- **Scored afresh, and why:** `naval`, `diplomacyWarDepth`, `uiUxPolish` (under the bar and blocked in run 97; touched), `stability` (touched: `src/sim/systems`, `src/worker`), `mapVisuals` and
-  `semanticZoom` (the rotation: the two longest without a fresh score, run 96, first in the DIMENSIONS order among those not otherwise due), `godMode` (touched: `hud.ts`).
-- **Touched and due, carried for time (their `fresh` stays run 96):** `emergentDynamics`, `editorScenarios`, `statsHistory`, `tanks`, `aircraft`, `aiNukes` (row 1 by `gameBattle.ts` and
-  `server.ts`; row 3 by `hud.ts`). This is the second run running that carries them; what this run has on them is the every-run checkers, one `diag` world (98601) and the statistics probes
-  (`c94_chartOver` at three sizes), which I do not stamp as a fresh score. `performance` is carried by rule (not in the rotation, not under its bar).
-- **Left out for time:** the bulk landing sets are due (`src/sim/systems/gameBattle.ts` changed, so neither carry applies) and were **run only in part: 16 of 717** (16 of the 396 named
-  `landingInvariants` setups, 0 broken; none of the 153 stuck-return or 168 next-voyage runs). They were stopped by `critic/c98_stop.flag` at 16:04 because at three at a time they would have
-  taken hours and were slowing the mandatory jobs. The replay's yearly starts took 45 minutes to build under the load, so the replay's probes ran late, after 16:15 (below). The run took 15:25 to 16:35.
+- **Commit judged:** `521f46e97a76121fe6b8f16998201a0c146d1336` (`critic/c99_commit.txt`), HEAD at the start (21:52, 15 December 2026). `critic/c99_dist` is its build, served on 5299 by
+  `critic/scripts/c99_serve.sh`; every page probe was forced onto the RTX (`critic/scripts/c97_gpu.mjs`), as runs 97 and 98.
+- **Last report:** run 98, focused, on `eb880c97`. Three blocking issues (R98-B1 the sea diorama's touch hint hidden on a phone, R98-B2 `farPort` on 97109, R98-B3 `lift` on random 97003);
+  `uiUxPolish` 6 (bar 7), `naval` 7 (bar 8), `diplomacyWarDepth` 7, the rest 8.
+- **The same machine as runs 97 and 98** (i7-10870H laptop, RTX 3070 Laptop). Run 98's logs of the same probes on `eb880c97` are still on its disk (`critic/c98_*`), so each moved figure has
+  its pair from the old commit without a new worktree.
+- **What changed since run 98:** 3 code commits. R358 (`diorama.html`, `src/app/diorama/{hud,main,seaMain,seaStrings,strings}.ts`: on a short view the hint stands over the field until the
+  first order; a tap puts it away, "?" brings it back; touch words on the land page), R359 (`tests/helpers/landingInvariants.ts`: `farPort` judges a landing by the ports of the hour it was made
+  in), R360 (`tests/helpers/diploInvariants.ts`: the wars a game begins with are no declaration of the AI's). Two decisions (ADR-1298, ADR-1299). **No file under `src/sim`, `data`,
+  `public/data` or `src/worker` changed** (`git diff --stat eb880c97 HEAD -- src/sim data public/data src/worker` is empty).
+- **Scored afresh, and why:** `uiUxPolish` (blocked and under its bar in run 98; touched by `src/app/diorama/`), `naval` (blocked by R98-B2, under its bar), `diplomacyWarDepth` (blocked by
+  R98-B3), and the rotation: `emergentDynamics` and `editorScenarios` (with `statsHistory`, `tanks`, `aircraft`, `aiNukes` the longest without a fresh score, run 96; the first two in the DIMENSIONS
+  order).
+- **Carried:** `mapVisuals`, `semanticZoom`, `godMode`, `stability` (run 98), `performance` (run 97), `statsHistory`, `tanks`, `aircraft`, `aiNukes` (run 96). The last four were touched by run 98's
+  diff and carried for time there; this run's diff does not touch them and they are not first in the rotation, so they stay carried a third run, their `fresh` at run 96. They are first in next
+  run's rotation (`statsHistory`, `tanks`).
+- **Bulk sets: sim unchanged, carried** (ADR-917). Plainly: what is carried is run 98's figure, **16 of 717** run (0 broken), the rest never run on `eb880c97` or since. The landing checker changed
+  (R359) but only in `farPort`'s reference port; the 90 fuzz runs and four named setups below ran on it.
+- **Not re-run from run 98:** `seaTouch` at 852 x 393, 393 x 659 and 734 x 343, `seaMeet 97415`, `seaWater` at 393 x 659, 393 x 852 and 852 x 393, the replay's probes (God panel on 1944 at 734 x 343, the replay monkey), `c94_chartOver` and `c94_statsPhone`.
+- **The run's span:** 21:52 to 23:25, over the hour (the page watch and the sweep).
+- **Left out for time:** the sweep stopped after year 20 of 25 (five of eight seeds reported year 20) and the page watch after year 10 of 12; the replay's yearly starts were not built (no replay probe this run; `statsHistory` and the replay are carried). No performance figure is judged (the machine carried
+  the checkers, the fuzz and the watch at once).
 
 ## Verdict
 
-**Three blocking issues: one claim that does not hold, and two checker breaks carried from run 97 that CRITIC_PROMPT counts as blocking.** R97-B1, R97-B2 and R97-B3 are fixed, each seen on the case that named it, at the sizes it named, with run 97's log of the same case on
-`57359982` as the pair. But R346 also claims "the hint says so on touch", and on a phone the hint is never shown:
+**No blocking issue. Not releasable: `uiUxPolish` is still under its bar (6 of 7).**
 
-1. **R98-B1: the sea diorama's touch hint is hidden at every phone size.** The words are in the page ("Tap a ship or a class to pick, then tap the sea ...") but `diorama.html`'s
-   `@media (max-width: 980px) { #hud .hint { display: none } }` hides them at 393, 734 and 852 px wide; at 2560 x 1305 the desk's hint shows (`critic/scripts/c98_seaHint.mjs`,
-   `critic/c98_seaHint.log`: `display: none`, box 0 x 0 at all four phone sizes; `critic/shots/c98seaHint_393x852.png`). A player on a phone is told nothing of how to order at sea, which is what
-   run 97 reported and R346 says it fixed.
-2. **R98-B2: `farPort` broken on 97109 (landingInvariants), on HEAD as on `57359982`.** "t542 farPort: 365 made landing 4 at Jiaxing, 25 days to its water; by Foochow 8"
-   (`critic/c98_li/named_97109.log`). Run 97 listed it non-blocking (R97-N6, ROADMAP R354); CRITIC_PROMPT's OUTPUT exempts only `slowClick`: "Every other rule a checker reports broken
-   stays blocking". I found no decision exempting `farPort`.
-3. **R98-B3: `lift` broken on random world 97003, day 0 (diploInvariants), on HEAD as on `57359982` and `b433ef42`.** "NED declared on BRA over the sea, 0 men to lift for a room of 0"
-   (`critic/c98_diploinv_97003r.log`). Run 97 listed it non-blocking (R97-N7, ROADMAP R355); by the same rule it is blocking. ROADMAP's own note says it may be the checker's first hour; if so, the
-   fix is the checker's, traced.
+R98-B1, R98-B2 and R98-B3 are fixed. For B2 and B3 the fix is to the checker, so a checker that now reports 0 proves only that it agrees with itself; I checked the two facts each fix rests on
+with scripts of my own, and both hold (below). R98-B1's hint is drawn at all four phone sizes, on top, put away by a tap and brought back by "?".
 
-Outside the battle fought by hand the build is where run 97 left it: plain 1938 ends at run 97's hashes after 20 years on both seeds, the rule checkers break nothing new on six new seeds, and the page-error
-monkeys met no page error.
+But the hint now stands where the player's front line stands. On the land page at 852 x 393, **13 of the player's 16 balls lie under the hint or within 16 px of it (1 to 5 px measured) at the opening, and a tap on any
+of them is taken by the hint** (the browser moves a tap that lands near an element onto it): the hint goes, nothing is picked; the second tap works. With the hint put away first, 16 of 16 are
+picked. It costs one tap, so it is not blocking; it is the reason the run-98 probe that ordered a ball at 734 x 343 in the game now fails (`selectedAfterPress [0]`, `own: true` on `eb880c97`;
+`[]`, `own: false` on HEAD).
 
-`uiUxPolish` stays under its bar: run 97 named two things its 7 needs, R97-B1 gone and R97-N1 (the land diorama's panels over the field on a phone held sideways). B1 is gone but its hint is not
-seen (R98-B1); N1 stands to the figure (38 % of the view at 734 x 343), and the sea page has the same fault there (32 %).
+`uiUxPolish` stays at 6 because what run 98 said its 7 needs, besides R98-B1, still stands: at 734 x 343 the land diorama's field is 29 % of the view in the game with the hint open (run 98: 38 %), and on the standalone page 22 % with the hint put away (sea 35 %); the summary card runs off the window at 734 x 343 and now also at 852 x 393 on a new seed.
 
-| Dimension | Run 97 | Run 98 | |
+| Dimension | Run 98 | Run 99 | |
 |---|---|---|---|
-| mapVisuals | 8 | 8 | afresh (rotation) |
-| diplomacyWarDepth | 6 | **7** | afresh; R97-B2 fixed; R98-B3 blocks |
-| emergentDynamics | 8 | 8 | carried (touched, for time) |
-| godMode | 8 | 8 | afresh (touched) |
-| editorScenarios | 8 | 8 | carried (touched, for time) |
-| statsHistory | 8 | 8 | carried (touched, for time) |
-| uiUxPolish | 6 | 6 | afresh; blocked by R98-B1; R97-N1 holds it |
-| performance | 8 | 8 | carried |
-| stability | 8 | 8 | afresh |
-| semanticZoom | 8 | 8 | afresh (rotation) |
-| naval | 6 | **7** | afresh; R97-B1, R97-B3 fixed; R98-B2 blocks |
-| tanks | 8 | 8 | carried (touched, for time) |
-| aircraft | 8 | 8 | carried (touched, for time) |
-| aiNukes | 8 | 8 | carried (touched, for time) |
+| mapVisuals | 8 | 8 | carried (run 98) |
+| diplomacyWarDepth | 7 | 7 | afresh; R98-B3 fixed; 18 dead buttons in 13,923 stand |
+| emergentDynamics | 8 | 8 | afresh (rotation) |
+| godMode | 8 | 8 | carried (run 98) |
+| editorScenarios | 8 | 8 | afresh (rotation) |
+| statsHistory | 8 | 8 | carried (run 96) |
+| uiUxPolish | 6 | 6 | afresh; R98-B1 fixed; R97-N1 and R98-N1 hold it |
+| performance | 8 | 8 | carried (run 97) |
+| stability | 8 | 8 | carried (run 98) |
+| semanticZoom | 8 | 8 | carried (run 98) |
+| naval | 7 | **8** | afresh; R98-B2 fixed and the fix's fact shown |
+| tanks | 8 | 8 | carried (run 96) |
+| aircraft | 8 | 8 | carried (run 96) |
+| aiNukes | 8 | 8 | carried (run 96) |
 
 ## Scores
 
-### Naval: **7** (afresh). Run 97: 6. Bar 8.
+### Naval: **8** (afresh). Run 98: 7. Bar 8.
 
-**Why it moved, with the pair.** Run 97 wrote that the bar needs R97-B1 and R97-B3 fixed. Both are, on the same cases and machine:
+**Why it moved.** Run 98: "What the bar (8) needs: `landingInvariants 97109 3517 ...` 0 `farPort` broken, or the break traced to the checker and the checker fixed; and `landingFuzz --seeds 15` on
+new seeds with no rule but `slowClick` broken." Both:
+- **97109: 0 broken** (`critic/c99_li/named_97109.log`; run 98, the same setup on `eb880c97`: `farPort` 1, `critic/c98_li/named_97109.log`).
+- **The fix's fact, shown without the checker's verdict** (`critic/scripts/c99_farPortTrace.ts`, `critic/c99_farPortTrace_97109.log`): through t541 Foochow's port cell is China's (controller
+  69); in the hour to t542 its controller becomes Japan's (75); at t542 landing 4 is made with 365 alone at **Jiaxing**, at t543 its port is **Foochow**. 365's nearest port is Jiaxing through t541 and
+  Foochow from t542. So the landing was made by the ports of its hour and moved to Foochow the hour after, as R359 says. The change is narrow in effect: `nearBefore` differs from the old reckoning only
+  for a division whose nearest port changed hands in that very hour; a port lost in the hour can only make the rule stricter.
+- **`landingFuzz --seeds 15 --first 99101`: 0 of 90 broken** (`critic/c99_landingFuzz.log`; `slowClick` 0 of 90). New seeds, not compared with run 98's 0 of 90.
+- Run 98's named `slowClick` setups break as before (non-blocking by ADR-914, each one run): 97105 both shapes 1 ("t118's click of 366 not ashore after 12.6 days, its best way 5.6"), 30041 1
+  ("t729's click of 366 not ashore after 13.0 days, its best way 5.9") (`critic/c99_li/named_97105_{a,b}.log`, `named_30041_3517_g1_od-.log`).
+- The finger at sea (R97-B1) still does what the mouse does: "All" picks 32, a tap on enemy 36 sets all 32 at it (`critic/c99_seaTouch.393_852_touch.log`); in the game's overlay a tap on an enemy set
+  16 of 16 at it at 393 x 852, 734 x 343, 852 x 393 and on the desk (`critic/c99_sea_97413_393x852.json`, `97417_734x343`, `99415_852x393`, `97411_2560x1305`, `D.aimedAtIt`). The winner holds in
+  97411, 97413, 97417, 99415 (`breaks: false`); 99411 is the both-broke-off case run 98 noted (7 and 7 left, both leaving).
 
-- **R97-B1 fixed.** `c98_seaTouch.mjs 393 852 touch` (`critic/c98_seaTouch.393_852_touch.log`): "All" picks 32; a tap on enemy ship 36 sets all 32 at it (targets `[36]`); a tap on water
-  clears every target and in 20 s all 32 are under way. Run 97, the same probe on `57359982` (`critic/c97_seaTouch.393_852_touch.log`): after the tap on the enemy 0 picked and the AI's 16 targets
-  left as they were. The same at 852 x 393, 393 x 659 and 734 x 343 (`critic/c98_seaTouch.*_touch.log`); inside the game's overlay at 393 x 852, 734 x 343, 852 x 393 and 393 x 659 a tap on an enemy
-  set 16 of 16 at it (`critic/c98_seaMeet.97413_*`, `97417_*`, `98415_*`, `98419_*`, field `D.aimedAtIt`). The touch hint's words are in the page ("Tap a ship or a class to pick, then tap the sea ... two
-  fingers to zoom") but never drawn on a phone (R98-B1, under UI/UX). Water taps near the ships: 40 of 40 sail at 393 x 659, 36 of 40 at 852 x 393, 29 of 40 at 734 x 343
-  (`critic/scripts/c98_seaWater.mjs`, `critic/c98_seaWater.*.log`); the misses lie past the far edge of the sea box, and a right-click with a mouse at the same point of 734 x 343 does nothing
-  either (`critic/c98_seaTouch.734_343_desk.log`), so it is the field's edge, not the finger.
-- **R97-B3 fixed.** `c98_seaMeet.mjs 97411 2560 1305 desk 4`: Japan wins with 10 of 16, fleet 1468 `breaks: false`, the summary "Battle squadron 10 of 16 left" with no "retreating"
-  (`critic/c98_seaMeet.97411_2560_1305_desk_4.log`, `critic/shots/c98sea_97411_2560x1305_E_summary.png`). Run 97 on `57359982`: 1468 and 1469 both `breaks: true`
-  (`critic/c97_seaMeet.97411_2560_1305_desk_4.log`). Seven of seven on HEAD: run 97's four cases (97411 desk, 97413 393 x 852, 97415 852 x 393, 97417 734 x 343) and new seeds 98411 (desk),
-  98415 (852 x 393) and 98419 (393 x 659), where Japan lost and the winner, China's 1469, holds (`breaks: false`).
-  Headless, 600 diorama sea battles fought by both AIs (`critic/scripts/c98_seaWin.ts`, `critic/c98_seaWin.log`): every battle ended by a side sunk or gone left the winner holding (567 of 567);
-  the winner is returned as leaving only where both sides had broken off (33; `seaBattle.ts` `stepSea`'s comment: "Both break off: the field is nobody's, and the battle whose more is left"). That is a rule of the code, not of a decision I found (ADR-1293 says only that a fleet that breaks off is shown "retreating"); it is not R97-B3's path. A non-blocking note: a winner returned as retreating in 33 of 600 AI battles.
+**Against 9:** the sea summary is still titled "The battle", no place; the sea-meet notice's buttons are 121 x 24 on a phone (R97-N2, `A.fight` in the `c99_sea_*` files); at 734 x 343 the sea page's
+canvas is 35 % of the view with the hint away and 28 % with it (`critic/c99_hintCost_sea_734x343.json`), and at 852 x 393 the hint takes the tap on 11 of the 12 ships next to it (uiUxPolish).
 
-**What still stands (non-blocking).**
-- `landingFuzz --seeds 15 --first 98101`: **0 of 90 broken** (`critic/c98_landingFuzz.log`); new seeds, not compared with run 97's 3 of 90.
-- R96-N6's setup (30041/3517, one group): **1 broken**, as in runs 96 and 97 (`critic/c98_li/named_30041_3517_g1_od-.log`). R97-N6's named setups break as on `57359982`: 97105 both setups `slowClick` 1 ("t118's click of 366 ... ashore after 14.0 days, its best way 5.6"), 97109 `farPort` 1 ("365 made landing 4 at Jiaxing, 25 days to its water; by Foochow 8") (`critic/c98_li/named_97105_*.log`, `named_97109.log`).
-- The sea-meet notice's buttons on a phone: 121 x 24, 47 x 22, 15 x 22 at 393 x 852, 734 x 343, 852 x 393, 393 x 659 (R97-N2, `A.fight` in each `c98_seaMeet` log).
-- The sea summary's title is still "The battle", no place (`critic/shots/c98sea_97411_2560x1305_E_summary.png`).
-- The sea page at 734 x 343: the canvas is on top at 32 % of the view (`c98_seaWater.734_343.log` `canvasShare`), the sides' boxes and two button rows over the rest
-  (`critic/shots/c98seaTouch_734x343_touch_2_afterWater.png`); a tap on the water drawn beyond the field does nothing and says nothing.
+### Diplomacy, war, alliances, puppets, revolts: **7** (afresh). Run 98: 7. Bar 7.
 
-7, under the bar of 8: R98-B2, a checker's rule broken (`farPort` on 97109). Also against it: the summary has no place, a sea fight by hand at 734 x 343 is fought through a 45-px band.
+- **R98-B3 fixed:** `diploInvariants 97003 random 1826`: **0 broken** (`critic/c99_diploinv_97003r.log`; run 98: 1, "lift: NED declared on BRA over the sea, 0 men to lift for a room of 0").
+- **The fix's fact, shown** (`critic/scripts/c99_startWars.ts`, `critic/c99_startWars_97003.log`): before any hour is stepped, 97003 (random diplomacy) already has war 3, NED against BRA, COL and ECU,
+  and war 4, GER against AUT and ITA; the first hour's `WarDeclared` rows are those two wars, which were in the world at tick 0, and no other declaration follows in the first day. New seed 99003 the same (AUT on SWI, ECU on COL at tick 0). R360
+  exempts only wars present at tick 0, and only in the first hour (`pileBreaks` and `liftBreaks` at tick 1); a war the AI declares in hour one is still judged. Narrow.
+- **The rule checkers on new seeds, five years each:** `diploInvariants` 99001 (1938), 99003 (random), 99005 (1938, heroes), 99007 (random): **0, 0, 0, 0**; `worldInvariants` 99051, 99053
+  (heroes), 99055 (random world): **0, 0, 0** (`critic/c99_diploinv_*.log`, `critic/c99_wi_*.log`).
+- **R97-B2 stays fixed:** `c98_resultAbuse.ts 97701 730 7 4`: after a result with both sides halved or both retreating the battle is gone (71 of 71, 70 of 70 `second:noBattle`), 0 rules broken
+  (`critic/c99_abuse_97701.log`), as run 98. A battle fought by hand twice at the same tick: no formation in two battles in `AGAIN=2 c99_fight` 97401, 97403, new seed 99401
+  (`critic/c99_fight_*_JAP.json`, `F.rounds`).
+- **R98-N4 stands** (non-blocking): `c98_offerTruth.ts 98901 240 24`: of 13,923 daily cases the panel shows "Fight this battle", 13,905 open a battle and 18 do not (`noContactHeld`), the same 18 as
+  run 98 (`critic/c99_offerTruth_98901.log`). ADR-1298 filed R366 for it.
+- **R97-N5 stands:** `c99_fight 97409 ... NSP 30`: the press on Albacete is taken ("ok") and nothing opens in 180 s; the game runs on (`critic/c99_fight.97409_2560_1305_desk_NSP_30.log`,
+  `critic/shots/c99fight_97409_2560x1305_NSP_error.png`).
 
-**What the bar (8) needs:** `landingInvariants 97109 3517 ...` (the setup of `critic/c98_li/named_97109.log`) 0 `farPort` broken, or the break traced to the checker and the checker fixed; and `landingFuzz --seeds 15` on new seeds with no rule but `slowClick` broken.
+7, not 8: the 18 dead buttons and the silent press, both filed (R366), both met on the page by a player who presses where the game offers.
 
-### Diplomacy, war, alliances, puppets, revolts: **7** (afresh). Run 97: 6. Bar 7.
+### UI/UX and polish: **6** (afresh). Run 98: 6. Bar 7.
 
-**Why it moved, with the pair.** Run 97 wrote that the bar needs R97-B2 fixed. It is:
-- `AGAIN=4 c98_fight.mjs 97401 2560 1305 desk JAP 20` (`critic/c98_fight.97401_2560_1305_desk_JAP_20.log`): the first battle (Yangquan, formations 377 and 443, tick 481) accepted; China's
-  division 3,531 of 6,422 left, retreating. The next battle the world offers at that tick is Taiyuan, another battle; four more rounds at tick 481 fought Taiyuan, Taiyuan (another union),
-  Xiangtai and Handan, and **no formation was in two of them** (5, 8, 6 and 2 formations, no repeat). Run 97 on `57359982` (`critic/c97_fight.97401_2560_1305_desk_JAP_20.log`): rounds 2, 3 and 4 at tick
-  481 were all `[377, 443]`, China's division fought to 0. The same on 97403 at 393 x 852 (rounds of other battles, no repeat), on new seeds 98401 (Kanchanaburi, three more rounds, no repeat) and
-  98407 at 852 x 393.
-- Headless, `c98_resultAbuse.ts 98701 730 7 4` (`critic/c98_abuse_98701.log`): after a result with both sides halved or both retreating the battle is no longer there (55 of 55, 53 of 53
-  `second:noBattle`). On run 97's own seed, `c98_resultAbuse.ts 97701 730 7 4`: no battle 71 of 71 and 70 of 70 (`critic/c98_abuse_97701.log`), where `57359982` took the second result 60 of
-  60 and 59 of 59 (`critic/c97_abuse_97701.log`). 0 rules broken in both.
-- The rule checkers on new seeds: `diploInvariants` 98001 (1938), 98003 (random), 98005 (1938, heroes) five years each, **0 broken**; `worldInvariants` 98051, 98053 (heroes), 98055 (random),
-  0 broken (`critic/c98_diploinv_*.log`, `critic/c98_wi_*.log`).
+**R98-B1 fixed.** `critic/scripts/c98_seaHint.mjs` (run 98's probe, unchanged) on HEAD: the touch hint is `display: block`, on top at its middle, at 393 x 852 (box 377 x 46), 393 x 659,
+852 x 393 and 734 x 343 (649 x 29) (`critic/c99_seaHint.log`; run 98: `display: none`, 0 x 0 at all four). My wider probe `critic/scripts/c99_hint.mjs` (land and sea, the five sizes;
+`critic/c99_hint.log`): on both pages at all four phone sizes the hint is drawn, on top, its words whole (no clipping, its top inside the window), touch words ("Pick balls and tap the ground or an
+enemy to take them over"); a tap on it puts it away, "?" (32 x 30) brings it back, the first order (All, then a tap on open ground) puts it away. On the desk there is no "?" and the hint is the old
+line. In the game at 734 x 343 the hint lies over the side boxes' rows of balls and the top of the field (`critic/shots/c99fight_97405_734x343_JAP_C_open.png`). `critic/shots/c99hint_land_393x852_A.png`, `c99hint_sea_734x343_A.png`.
 
-**What still stands (non-blocking).**
-- **R97-N7 stands, now R98-B3 (blocking by CRITIC_PROMPT's rule):** random 97003, day 0, "lift: NED declared on BRA over the sea, 0 men to lift for a room of 0" (`critic/c98_diploinv_97003r.log`).
-- **New: the panel still offers fights it will not open, rarely.** `critic/scripts/c98_offerTruth.ts 98901 240 24` (`critic/c98_offerTruth_98901.log`): of 13,923 daily cases where the worker's
-  `enemyOf` gives an engaged formation not on the retreat a fight (the panel's button), 13,905 open a battle and **18 do not**: each has no contact held and its only enemy in reach is on the retreat
-  (e.g. hour 2928, ten Soviet divisions against Yugoslav 685, retreat 24). R347's commit says the panel "offers no fight it would not open"; a press there is the silent no-op of R97-N5.
-- R97-N5 itself stands: `c98_fight.mjs 97409 ... NSP 30`, the press on a battle that ended in that hour, nothing opens and nothing is said; the game runs on (`critic/shots/c98fight_97409_2560x1305_NSP_error.png`).
-- **Lead, read not proven:** R347's "once in an hour" lives in the worker's memory (`server.ts` `fought`), not in the world: a save or a reload clears it, and the sim itself takes a second
-  result at the same tick when nobody retreats (`orgZero: again: taken` 54 of 54 in `critic/c98_abuse_98701.log`). My page arm (`c98_fight` part H: save, load, ask again) found nothing offered in
-  six runs, but every first battle there ended with the loser retreating, which R347's other half already excludes, so it does not test the memory. Not a finding.
+**New, non-blocking: the hint stands on the player's front line and takes the taps meant for it.** `critic/scripts/c99_hintTap.mjs` (the player's units on the field, the hint open, one tap each;
+`HINT=closed` the control): land 852 x 393, 13 of 16 balls under the hint or within 16 px of it (1 to 5 px measured), every one of those 13 taps taken by the hint and nothing picked; with the hint away first, 16 of 16
+picked (`critic/c99_hintTap_land_852x393.json`, `_closed.json`; `critic/shots/c99hintTap_land_852x393.png`: the hint across France's front row). Land 393 x 659: 9 of 13 taken (13 of 13 with it
+away); land 393 x 852: 3 of 14; sea 393 x 852: 8 of 12; sea 852 x 393: 11 of the 12 ships next to it (13 of 13 picked with it away). The mechanism (`critic/scripts/c99_hintCost.mjs`,
+`critic/c99_hintCost_land_852x393.json`): a tap 1.3 px below the hint's edge, with the canvas on top at that point, has its `pointerdown`, `pointerup` and `click` on `DIV.hint`; the second tap picks the
+ball and a tap on the ground then orders it (`own: true`). One tap lost, then it works. The same thing broke run 98's own case: `c99_fight.mjs 97405 734 343 touch JAP 25` taps ball 3 at the hint's
+edge and picks nothing (`C.selectedAfterPress []`, `C.afterOrder.own false`; run 98 on `eb880c97`: `[0]`, `own: true`).
 
-7 and not 8: a checker break on a random world's first hour (R98-B3), and 18 dead buttons in 13,923. It is at its bar in quality, but R98-B3 is blocking: fixed when `diploInvariants 97003 random` gives 0 broken.
+**Why it did not move.** Run 98: "What the bar (7) needs: R98-B1, and R97-N1 ... (`C.fieldShare` above 0.6 ...) the same for the sea page (`canvasShare` above 0.6); and the summary card inside the
+window at 734 x 343." R98-B1 is done; the rest is not:
+- **R97-N1 stands.** In the game at 734 x 343, `c99_fight 97405` `C.fieldShare` **0.29** with the hint open (run 98: 0.38 with no hint). On the standalone page (two more control rows than the game's overlay, a 40-point grid against the fight probe's 20), with the hint put away: land 0.22,
+  sea 0.35 (open: 0.21 and 0.28); the in-game figure with the hint put away was not measured, so 0.38 to 0.29 is partly the hint (`critic/c99_hintCost_{land,sea}_734x343.json`, `critic/shots/c99hintCost_land_734x343_closed.png`). At 734 x 343 every one of the player's balls (16) and ships (32)
+  lies under a panel at the opening (`c99_hintTap` `underBar`). 852 x 393: 0.46 land with the hint away. `c99_seaWater.mjs 734 343` `canvasShare` 0.239 (run 98: 0.32), the hint counted.
+- **R98-N1 stands and spreads.** The summary card at 734 x 343: box 179, 46, 377 x 303 in a 343-px window, `inside: false` (`critic/c99_fight_97405_734x343_JAP.json` `E.summary`), as run 98. New seed
+  99407 at **852 x 393**: "Battle of Nanking Won", box 213, 46, 426 x **556** in a 393-px window, `inside: false` (`critic/c99_fight_99407_852x393_CHI.json`,
+  `critic/shots/c99fight_99407_852x393_CHI_E_summary.png`): eleven Chinese divisions listed, the card runs 209 px past the bottom.
+- R97-N2 (the sea notice's 22 to 24 px buttons) stands; R97-N3 stands (`critic/c99_ended.97425_734_343_touch_restart.log`: `nation-ended-how` under `player-alert-show`); R97-N4 stands ("over 1
+  days", three totals; `c99_fight_97405` `D.endCard`); R98-N2 stands: `critic/scripts/c99_lapseRace.mjs` (run 98's, renamed), the time-lapse plate up and the world 57 hours further in 4 s with the bar
+  at "Pause" (`critic/c99_lapseRace.2560_1305.log`, `race`); without the press it holds (`plain`: 0).
+- The editor on a phone (editorScenarios, below): its hint speaks of a right button; at 734 x 343 its panel lies over Statistics, History, Relations and Map.
 
-Why R98-N4 is not blocking when R98-B1 is: R98-B1's claim fails at every phone size on the page; R98-N4 is 18 of 13,923 headless cases (0.13 %), not seen on the page, and the press there opens nothing rather than doing something wrong.
+**What holds.** The desk is as run 98 found it: from the game the field is 94 to 95 % of the view, the summary inside (`c99_fight_97401`, `99401`). Upright on a phone the fight works (`c99_fight 97403`
+393 x 852 and new 99403 393 x 659: `afterOrder.own: true`).
 
-### UI/UX and polish: **6** (afresh). Run 97: 6. Bar 7.
+**What the bar (7) needs:** R97-N1 and R98-N1 as run 98 wrote them: `c99_fight.mjs 97405 734 343 touch JAP 25` `C.fieldShare` above 0.6 with its `C_order` picture showing both lines, and
+`c99_hintCost.mjs 734 343 sea` `shareClosed` above 0.6; `c99_fight.mjs 97405 ...` and `c99_fight.mjs 99407 852 393 touch CHI 20` `E.summary.inside: true`. And the hint off the units:
+`c99_hintTap.mjs 852 393 land` with no unit `under` or `near` (or none of their taps taken), at each phone size.
 
-**Why it did not move.** Run 97: "What the bar (7) needs: R97-B1 gone ... and R97-N1". B1 is gone (above), but the hint that was to go with it is not seen (R98-B1), and N1 stands:
-- **R98-B1 (blocking).** The touch hint is `display: none` at 393 x 852, 393 x 659, 852 x 393 and 734 x 343 (`critic/c98_seaHint.log`); `c98_seaTouch`'s `keysLine` found the words only because
-  it reads the page's text, not what is drawn (`critic/shots/c98seaTouch_393x852_touch_0.png` has no hint on it). The land diorama's hint is hidden by the same rule on a phone (run 97's `hints: []`).
-- **R97-N1 stands (holds the bar).** The land diorama from the game at 734 x 343: the field is 38 % of the view (`critic/c98_fight.97405_734_343_touch_JAP_25.log` `C.fieldShare` 0.38, run 97 the same),
-  `critic/shots/c98fight_97405_734x343_JAP_C_order.png`; at 852 x 393, 0.58 (`critic/c98_fight.98407_852_393_touch_CHI_20.log`). The sea page at 734 x 343 the same, 32 % (above).
-- **New: the battle summary card runs off the window at 734 x 343.** "Battle of Taiyuan Lost": box 179, 46, 377 x 303 in a 343-px window (`E.summary.inside: false`); its columns wrap a word
-  to a line ("Light / infantry / division") and the list of China's divisions is cut at the bottom (`critic/shots/c98fight_97405_734x343_JAP_E_summary.png`).
-- R97-N2 (the notice's 22 to 24 px buttons), R97-N3 (the played nation's alert over the nation-ended screen at 734 x 343: `nation-ended-how` under `player-alert-show`,
-  `critic/c98_ended.97425_734_343_touch_restart.log`), R97-N4 (one division, three totals: "Japan: 4,545 of 7,740 men left", "Square infantry division: 6,505 of 15,705 men lost", summary "lost
-  6,458 of 15,263"; "over 1 days", `c98_fight.97405` `D.endCard`), R97-N5 (silent press): all stand. None was on the batch: ROADMAP R349 to R353 are open.
-- **New: the time-lapse can be left over a running world.** `critic/scripts/c98_lapseRace.mjs`: the plate opened on a running game (`openTimeLapse` pauses, then waits for the worker) and the
-  game resumed during that wait (`hud.togglePause()` called in the same turn as `hud.openTimeLapse()`, not a key press; a player's Space in that window is the same call, untested by real input): the plate is up, the bar says "Pause", and the world ran 126 hours in 4 s beneath the past month's map (`critic/c98_lapseRace.log`, `race`;
-  `critic/shots/c98lapse_race_2560x1305.png`). Without the press it holds (`plain`: 0). This is R158's case by another door.
-- The walk (`c96_uiWalk`) at the five sizes: the same small controls as run 96 (the war row's sides 16 px high, the panels' close crosses 22 px), and at 734 x 343 the editor's panel and its
-  import button lie over the bottom bar's Map, Statistics, History and Relations (`critic/c98_c96_uiWalk.734_343_touch_a.log`, "editor-btn").
+### Editor and scenarios: **8** (afresh, the rotation). Run 96: 8.
 
-**What holds.** The finger at sea now does all the mouse does (Naval), though nothing on the screen says how. On the desk the fight from the game reads as run 97 found it (button first in the panel, 1.1 s to the overlay, field 94 %,
-the summary inside and on top: `critic/shots/c98fight_97401_2560x1305_JAP_E_summary.png`). Upright on a phone the land fight works (`c98_fight.97403` `C.afterOrder.own: true`).
+What I did, by the editor's own controls (`critic/scripts/c99_editor.mjs`, `critic/c99_editor_2560x1305.json`):
+- **Annex** (Germany takes Poland, seed 99901): Poland's 2,222 cells, 49 formations and 421,440 men go to Germany at once (Germany 2,626 to 4,848 cells, 87 to 136 formations), Poland dead; 30 days run
+  without a page error (`critic/shots/c99ed_2560x1305_A_annex_30d.png`). The annex adds no undo step; SPEC 9.5 gives undo to painting only, so that is as specified.
+- **Gold** set to -5,000,000,000 and to 10^15 for Luxembourg: taken as typed; 60 days on, Luxembourg has 10^15 + 27 and the same one formation of 3,000 men; no nation's figures went
+  non-finite (`B.nonFinite: []`). Nothing guards a nonsense figure; nothing breaks either.
+- **Painting a capital away** (`critic/scripts/c99_editCapital.mjs`, `critic/c99_editCapital.json`, seed 99921): Berlin's land painted Unowned with the largest brush (32) by one click: Germany 2,626 to
+  855 cells, Berlin still its capital while paused; three days on the capital is **Frankfurt**. Germany's formations go from 87 to 59 in those three days while its formations that are not wings stay at 59 (land and fleets), so 28 wings went; why (their bases' cells now unowned, SPEC 5.11's bases "held by its cell's controller") I did not trace: a lead. The terrain layer offers land classes only (no water), as SPEC says.
+- **Scenario file**: exported as `c99-edited.warism-scenario` (3.7 MB), loaded into a fresh 1938 world by the editor's input: the scenario hash the same before and after (3096096018, tick 2520),
+  "Loaded "c99 edited"." The same file chosen on the title screen starts in 12.9 s at 16 April 1938 (`critic/c99_os3_c99.log`). Run 10's old file is refused, "made by an older version of Warism, and
+  this one cannot start it" (`critic/c99_os3_c10.log`): it lacks a section other than `nations.traits`, which ADR-885 and SPEC 9.5 refuse by design.
+- **On a phone** (`c99_editor.mjs 393 852 touch`, `734 343 touch`; `critic/scripts/c99_editorPan.mjs`): a tap paints (undo 1) and the Undo button undoes it; one finger dragged paints, two fingers
+  move the map (`critic/c99_editorPan_393x852.json`, `852x393`). The panel covers 36 % of the view at 393 x 852 and 43 % at 734 x 343 (`critic/shots/c99ed_393x852_E_tap.png`).
 
-**What the bar (7) needs:** R98-B1 (above), and R97-N1: at 734 x 343 and 852 x 393 the land diorama's panels folded so that the two lines of balls are in sight at once (`c98_fight.mjs 97405 734 343 touch JAP 25`
-`C.fieldShare` above 0.6, and its `C_order` picture showing both lines), the same for the sea page (`c98_seaWater.mjs 734 343` `canvasShare` above 0.6); and the summary card inside the window at
-734 x 343 (`c98_fight.mjs 97405 ...` `E.summary.inside: true`).
+**Against it (non-blocking):** on touch the editor's hint says "Click or drag on the map to paint. **The right button moves the map.**" A phone has no right button and the hint never says two
+fingers (`c99_editorPan` `hint`): the class of fault R98-B1 was, in the editor, though here both gestures work. At 734 x 343 the editor's panel lies over the bottom bar's Statistics, History,
+Relations and Map buttons (`critic/c99_editor_734x343.json` `E.bottomCovered`: `DIV.panel-sub` on top of each), as run 98's walk found. Undo and Redo are 55 x 19 px on a phone. A lead, not proven: a city tooltip over Berlin read "Berlin · capital" in the 15-day picture while `C.after15.berlin.capitalOf` was 0 (`critic/shots/c99ed_2560x1305_C_unowned_15d.png`), but that tooltip may be one left open under a still mouse.
 
-### Stability: **8** (afresh). Run 97: 8.
+8, not 9: the phone's hint, the panel over the bar at 734 x 343, small undo buttons.
 
-- 20-year hashes of plain 1938: 7019 `404cf8f2`, 32019 `389dee99`, run 97's to the digit, and their 1- and 5-year hashes too (`critic/c98_seed7019_y20.log`, `c98_seed32019_y20.log` against
-  `critic/c97_seed7019_save.log`, `c97_seed32019_save.log`): **plain 1938 unchanged**.
-- Monkeys: 5 at the five sizes (`critic/c98_c85_monkey.*.log`), 4 more on the desk (`critic/c98_mk2_*.log`, with the console's warnings and the page's workers kept), a random world at
-  852 x 393 (`critic/c98_c95_monkeyUrl.98825_150_852_393_touch.log`), the replay of 1944 at 2560 x 1305 (`critic/c98_mk_r44.log`, ticks 53,211 to 56,869): **0 page errors** (the page's `pageerror` listener; a throw inside a worker was never shown to reach it), no page that stopped
-  answering. (The replay's first two tries, `critic/c98_c95_monkeyUrl.98821_*` and `critic/c98_mk_r44_b.log`, ran before the replay's starts and their `years.json` were in the build and are
-  void.) One end froze (below).
-- **New, not reproduced: one frozen end.** The first desk monkey (98803, 2560 x 1305) ended with the game "running" (bar "Pause", Speed x8, `paused: false`) and the tick at 2161 for its last
-  two samples and the 5 s after (25 s and more), frames stopping too; the page answered (`critic/c98_mky_98803_first.json`, `critic/shots/c98mky_98803_first_end.png`). The same seed twice more and
-  three other seeds did not do it (`critic/c98_monkey_98803_again.log`, `critic/c98_mk2_*.log`). A second desk run of 98803 ended with the tick still for 5 s under an open time-lapse with the bar reading "Pause" (`critic/c98_mky_98803_2560x1305.json`),
-  a second still-tick end, cause unknown (the race arm shows the world running under the plate, so the race does not explain it). I cannot tell whether the first was the worker stopping or the view's tick not being read; it stays a non-blocking issue, 1 of 12 monkeys.
-- `worldInvariants` and `diploInvariants` on six new seeds: 0 broken (Diplomacy). `c98_resultAbuse` 98701 and 98705 (sea): 0 rules broken.
-- The lost GL context's recovery (`c95_ctxLost.mjs desk_running`): back at the continue address in 2.75 s, the world 14.8 s later, running, the camera kept (`critic/c98_ctxLost_desk_running.log`).
+### Emergent dynamics: **8** (afresh, the rotation). Run 96: 8.
 
-### Map visuals: **8** (afresh, the rotation). Run 97: 8 (carried from 96).
+- **A new seed watched on the page for ten years** (`critic/scripts/c85_long_watch2.mjs 99945 12 '&heroes=on' _c99` at 2560 x 1305, stopped after year 10 for time; `critic/c85_lw_c99_99945.json`,
+  `critic/shots/c85lw_c99_99945_y01..y10_world.png`): a war in every one of the ten years, and different wars: Germany on Denmark and France on Portugal in 1938, Italy against Iraq and its ten
+  allies in 1940, France taking Cuba's capital in 1941, Italy holding Greenland from 1943, Brazil against Argentina, Germany across Persia to the Gulf by 1945 (`y07`), the Soviet Union shedding
+  a breakaway ("Free Bagmati Zone broke away", 1945), the United States against Canada in 1946, Czechoslovakia against Germany in 1948. nations alive 97 in year 1 falling to 69 by year 10 (conquests and annexations); 0 page errors; no frame gap over 500 ms
+  (longest 350 ms, page loaded by the sweep beside it).
+- **Headless, 25 years** (`npm run diag -- --seed S --at 5,12,20,25`, `critic/c99_diag_99601.log`, `99603`, `98601`): wars at the snapshots 6, 2, 0, 3 (99601); 5, 1, 3, 2 (99603); 7, 4, 0, 0
+  (98601, run 98's lead). **A sweep of 8 new seeds, 25 years** (`critic/scripts/c99_sweep.sh`, `critic/c99_sweep.log`, stopped after year 20 for time): at year 10, 0 to
+  5 wars a seed (one seed, 99702, at 0); at year 20, 1 to 4 in each of the five seeds that reached it, nuclear strikes on two, warheads 116 to 152 in 3 to 6 nations.
+- **Against it (leads, non-blocking):** the world thins in its second decade: two of three diag seeds stand at **0 wars** at year 20 and 98601 again at year 25 (a snapshot, not a year: the sweep's
+  "years with war" was not reached). In all three diag seeds the **United States is at war at no snapshot in 25 years and hoards its gold**: 174k at year 5, 448k at 12, 712k to 720k at 20,
+  838k to 873k at 25, against an income of 5.7k a month (`USA` lines). In two seeds the Soviet Union ends year 25 at 93k and 75k men for 16 % and 12 % of the world's land, exhausted by China
+  (exhaustion 93 and 100).
 
-`c96_zoomTiers` 98301 at 2560 x 1305 and 98303 at 393 x 852 (both looks, seven tiers), 98305 at 852 x 393 (`critic/shots/c96zt_983*`). At 14,000 m/px the world reads at once (names across
-nations, hero tags at their places: `critic/shots/c96zt_98301_2560x1305_balls_14000.png`); at 400 m/px the Soviet-Romanian front is a glowing line with a breakthrough box and its 83 % marker, the
-occupied land banded (`..._balls_400.png`). Against 9: at 400 m/px counters overlap at the front (a "6.6k" over another's figure near Focsani); at 30 m/px labels of neighbouring divisions touch
-("Rifle division 51" and "74"); on a phone at 120 m/px the labels cover most of the view (`critic/shots/c96zt_98303_393x852_balls_120.png`); at 10 m/px classic the line between two divisions runs
-through a division's name (`..._classic_10.png`).
+8, as run 96: the first decade is varied and readable on the page, and the sweep keeps wars going at year 20. Not 9: the quiet second decade on some seeds and a great power that only saves.
 
-### Semantic zoom: **8** (afresh, the rotation). Run 97: 8 (carried from 96).
+### Carried: `mapVisuals` 8, `semanticZoom` 8, `godMode` 8, `stability` 8 (run 98); `performance` 8 (run 97); `statsHistory` 8, `tanks` 8, `aircraft` 8, `aiNukes` 8 (run 96)
 
-The same seven tiers, both looks, three sizes: each tier a step from the last (counters, then balls by element, then figures); `c96_heroShots 96341` and new seed 98341 (every living hero at
-2,500 / 900 / 250 / 60 m/px). Against 9: at 10 m/px classic the soldiers of Japan and China are the same khaki on a khaki field, the sides told only by the tags
-(`critic/shots/c96zt_98303_393x852_classic_10.png`); **R96-N4 stands**, the classic Maus at 60 m/px a 20-px grey shape (`critic/shots/c96hero_96341_2560x1305_classic_templateheromaus_0060.png`).
-
-### God Mode: **8** (afresh, touched). Run 97: 8 (carried from 96).
-
-`c96_setDown` 98331 (2560 x 1305, England at war with Germany) and 98333 (393 x 852, Japan): three divisions set down on the foe's capital at once, over the sea, at a neutral's, undone ("Undone: the
-world as it was on 1 January 1938") and again, by the bar's tool and a real click or tap (`critic/c98_c96_setDown.*.log`, `critic/shots/c96sd_98331_*`); `c95_godToggle 393 659 touch`: every
-God tool 28 px and hit; `c96_feat` 98301 and 98303: the God tab in the nation panel at both sizes (`critic/shots/c96feat_98303_393x852_JAP_B_god_tab-god.png`). The panel on the replay of 1944 at
-734 x 343 (R95-N1's case, `critic/c98_godPanel_rep734.log`): God Mode on, the panel 46 to 229 px with its own scroller (172 px over 1,647 of content after the God tab), scrolled
-(`critic/shots/c95gp_rep_734x343_c.png`). Against 9: at 734 x 343 that is a 172-px window on 1,647 px of tab.
-
-### Carried: `emergentDynamics` 8, `editorScenarios` 8, `statsHistory` 8, `tanks` 8, `aircraft` 8, `aiNukes` 8 (run 96), `performance` 8 (run 97)
-
-Seen in passing, not scored: `diag` 98601 (`critic/c98_diag_98601.log`) has 5 wars in year 3, 2 in year 8 and **1 in year 15** (92, 79, 80 nations): one seed quiet by its fifteenth year, a lead
-for the next fresh `emergentDynamics`; on 98301 Bulgaria took Bucharest in February 1938 and the Soviet
-Union broke into Romania (`critic/shots/c96zt_98301_2560x1305_balls_400.png`). The statistics' chart at 393 x 852 and 734 x 343 sits clear of the ranking (`critic/c98_c94_chartOver.*.log`); at 734 x 343 on the replay the Statistics button opens the ranking and its charts of
-men and casualties (`critic/c98_statsPhone_734_c.log`, `critic/shots/c94sp_734x343_chart_men.png`). An AI
-nuke on Nationalist Spain at Zaragoza in January 1938 shows in a monkey's end text (`critic/c98_mky_98809_2560x1305.json`). The machine was loaded throughout (the 20-year runs ticked at 13.5 ms):
-no performance figure of this run is judged.
+Seen in passing, not scored: the every-run monkeys at the five sizes and a random world met **0 page errors** and no frozen end (`critic/c85_mky_998*`, `critic/c99_c95_monkeyUrl.99825_*`); R98-N3's
+case, the desk monkey 98803 (`critic/scripts/c99_monkey.mjs`, run 98's renamed), ended with the tick moving (3,869 to 3,874 in 5 s, frames drawn; `critic/c99_mky_98803_2560x1305.json`): not
+reproduced again, as in run 98's four other tries. R96-N4 stands (`c96_heroShots 96341`: the classic Maus at 60 m/px a 20-px grey shape, `critic/shots/c96hero_96341_2560x1305_classic_templateheromaus_0060.png`).
 
 ## Every-run jobs
 
-- Rule checkers, new seeds, five years each: `diploInvariants` 98001, 98003r, 98005h: 0, 0, 0; `worldInvariants` 98051, 98053h, 98055w: 0, 0, 0.
-- `landingFuzz --seeds 15 --first 98101` (`critic/c98_landingFuzz.log`, 49 min): **0 of 90 broken** (`slowClick` 0 of 90, under ADR-914's five). Run 97: 3 of 90 on other seeds; new seeds, not compared.
-- Monkeys: above. 20-year hashes: above.
+- 20-year hashes of plain 1938: 7019 **`404cf8f2`**, 32019 **`389dee99`**, run 98's to the digit (`critic/c99_seed7019_y20.log`, `c99_seed32019_y20.log`): plain 1938 unchanged.
+- Rule checkers, new seeds, five years each: `diploInvariants` 99001, 99003r, 99005h, 99007r: 0, 0, 0, 0; `worldInvariants` 99051, 99053h, 99055w: 0, 0, 0.
+- `landingFuzz --seeds 15 --first 99101`: **0 of 90 broken** (`slowClick` 0 of 90).
+- Monkeys: above.
 
 ## Blocking issues
 
-1. **R98-B1 (uiUxPolish; R346's claim): the sea diorama's touch hint is hidden at every phone size.** Evidence: `critic/c98_seaHint.log` (`display: none`, 0 x 0 at 393 x 852, 393 x 659,
-   852 x 393, 734 x 343; shown at 2560 x 1305), `critic/shots/c98seaHint_393x852.png`; cause read, not changed: `diorama.html` `@media (max-width: 980px)` hides `#hud .hint`. Fix: show the
-   hint on a short view in some form (a line under the bar, a first-time card, a "?" that opens it), at least while nothing has been ordered. **Seen fixed when:** `c98_seaHint.mjs` gives the
-   touch hint a box over 0 and on top at each phone size.
-2. **R98-B2 (naval; a checker's rule): `farPort` broken on 97109.** `critic/c98_li/named_97109.log`, "365 made landing 4 at Jiaxing, 25 days to its water; by Foochow 8". Seen fixed when the
-   same setup gives 0 `farPort`, or the checker's reckoning is shown wrong and fixed.
-3. **R98-B3 (diplomacyWarDepth; a checker's rule): `lift` broken on random 97003, day 0.** `critic/c98_diploinv_97003r.log`. Seen fixed when `diploInvariants 97003 random` gives 0 broken.
+None.
 
 ## Non-blocking issues (prioritised)
 
-1. **R97-N1 (uiUxPolish): the land diorama's panels cover the field at 734 x 343 (38 %) and 852 x 393 (58 %); the sea page the same at 734 x 343 (32 %).** Holds `uiUxPolish` under its bar.
-2. **R98-N1 (uiUxPolish): the battle summary card runs off the window at 734 x 343 and wraps its columns a word to a line.** `critic/shots/c98fight_97405_734x343_JAP_E_summary.png`.
-3. **R98-N2 (uiUxPolish, stability): the time-lapse plate can stand over a running world** when the game is resumed while it loads (126 hours in 4 s). `critic/c98_lapseRace.log`.
-4. **R98-N3 (stability): one monkey of twelve ended with the game "running" and the tick still for 25 s or more**, not reproduced. `critic/c98_mky_98803_first.json`.
-5. **R98-N4 (diplomacyWarDepth, uiUxPolish): the panel offers "Fight this battle" where none opens, 18 of 13,923** (an engaged formation whose only enemy in reach retreats). `critic/c98_offerTruth_98901.log`.
-6. **R97-N2 to R97-N5 stand** (the notice's small buttons; the alert over the ended screen; three totals and "over 1 days"; the silent press).
-7. **R96-N6 stands** (30041, 1 `slowClick`: "t729's click of 366 not ashore after 13.0 days, its best way 5.9"); 97105's two `slowClick` (R97-N6). **R96-N4 stands** (the classic Maus).
-8. The sea summary's title "The battle"; a tap on the sea beyond the field silent.
-9. Leads, read not tested: R347's hour lives in the worker, not the world (a save or reload clears it; the sim takes a second result at the same tick when nobody retreats, 54 of 54 headless);
-   run 97's R356 (1938 tables for any scenario) and R357 (a carrier's squadrons lost at sea not in the result) are open in ROADMAP and were not tested.
+1. **R97-N1 (uiUxPolish): the diorama's panels cover the field at 734 x 343** (in the game 29 % with the hint open; standalone 22 % land, 35 % sea with the hint away; every unit under a panel at the opening) and 852 x 393 (standalone land 46 %). Holds
+   `uiUxPolish` under its bar.
+2. **R98-N1 (uiUxPolish): the battle summary card runs off the window** at 734 x 343 (97405) and **at 852 x 393** (99407: 556 px tall in 393). Holds `uiUxPolish` under its bar.
+3. **R99-N1 (uiUxPolish, naval): the diorama's hint stands on the player's front line and takes the taps meant for it** (852 x 393 land: 13 of 16; sea 11 of 12; 393 x 659 land 9 of 13); one tap
+   lost, the second works. `critic/c99_hintTap_*.json`, `critic/c99_hintCost_land_852x393.json`, `critic/shots/c99hintTap_land_852x393.png`. Fix: place the hint where no unit stands at the opening
+   (above the top bar's line, or under the bottom bar), or let a tap that reaches a unit pick it as well as put the hint away.
+4. **R99-N2 (editorScenarios): the editor's hint on touch speaks of "the right button"** and not of two fingers. `critic/c99_editorPan_393x852.json`.
+5. **R98-N2 (uiUxPolish, stability): the time-lapse plate over a running world** (57 hours in 4 s). `critic/c99_lapseRace.2560_1305.log`.
+6. **R98-N4 / R97-N5 (diplomacyWarDepth): 18 dead "Fight this battle" buttons in 13,923; the silent press** (R366 filed).
+7. **R99-N3 (editorScenarios): at 734 x 343 the editor's panel covers Statistics, History, Relations and Map; Undo and Redo 55 x 19 px; and a lead: the Berlin tooltip may say "capital" after the capital moved.**
+8. R97-N2, R97-N3, R97-N4 stand; R96-N4 (the classic Maus); R96-N6 and R97-N6's `slowClick` setups (30041, 97105 two); the sea summary's title "The battle".
+9. R98-N3 (one frozen monkey end in run 98): not reproduced on HEAD; carried as a lead.
+10. **R99-N4 (emergentDynamics, lead): a quiet second decade on some seeds (0 wars at year 20 on 99601 and 98601) and a United States at war at no snapshot in 25 years, its gold 838k to 873k at year 25 on an income of 5.7k.** `critic/c99_diag_*.log`.
 
-## Run 97's cases re-run
+## Run 98's cases re-run
 
-| Case | Run 97 (`57359982`) | Run 98 (`eb880c97`) | |
+| Case | Run 98 (`eb880c97`) | Run 99 (`521f46e9`) | |
 |---|---|---|---|
-| R97-B1 `c97/98_seaTouch 393 852 touch` (and 852 x 393, 393 x 659, 734 x 343) | tap on enemy: 0 picked, nothing aimed | 32 aimed at the tapped ship; water: under way | fixed |
-| R97-B1 in the overlay `seaMeet` 97413, 97417 | picked 16, then 0 | 16 of 16 aimed | fixed |
-| R97-B2 `AGAIN=4 fight 97401 2560 1305 desk JAP 20` | rounds 2-4 `[377, 443]` at tick 481 | no formation in two battles | fixed |
-| R97-B2 `fight 97403 393 852 touch` | two more rounds on the same | other battles, no repeat | fixed |
-| R97-B2 `resultAbuse` (halfBoth / bothRetreat second) | taken 60/60, 59/59 (97701) | no battle 71/71, 70/70 (97701); 55/55, 53/53 (98701) | fixed |
-| R97-B3 `seaMeet 97411 2560 1305 desk 4` | 1468 and 1469 `breaks: true` | 1468 false, 1469 true | fixed |
-| R97-B3 `seaMeet` 97413, 97415, 97417 | winner retreating | winner holds | fixed |
-| R97-N1 `fight 97405 734 343 touch JAP 25` | field 38 % | 38 % | stands |
-| R97-N2 notice buttons on phones | 121 x 24, 47 x 22, 15 x 22 | the same | stands |
-| R97-N3 `ended 97425 734 343 touch restart` | alert over the reason line | the same | stands |
-| R97-N4 end card's three totals | yes | yes | stands |
+| R98-B1 `c98_seaHint.mjs` (four phone sizes) | `display: none`, 0 x 0 | drawn, on top, 377 x 46 / 649 x 29 | fixed |
+| R98-B2 `landingInvariants 97109 3517 120 97109 30,90 1` | `farPort` 1 | 0 broken; the hour's port change shown by `c99_farPortTrace.ts` | fixed |
+| R98-B3 `diploInvariants 97003 random 1826` | 1 broken, day 0 | 0 broken; the war at tick 0 shown by `c99_startWars.ts` | fixed |
+| R97-N1 `fight 97405 734 343 touch JAP 25` | field 0.38, the order taken | field 0.29 (hint open), the tap taken by the hint | stands; worse with the hint |
+| R98-N1 summary at 734 x 343 | `inside: false` | `inside: false`; also 852 x 393 (99407) | stands, spreads |
+| R98-N2 `lapseRace` | 126 h under the plate | 57 h | stands |
+| R98-N3 desk monkey 98803 | one still end of 12 | ticking at the end | not reproduced |
+| R98-N4 `offerTruth 98901 240 24` | 18 of 13,923 | 18 of 13,923 | stands (R366) |
+| R97-N2 sea notice buttons | 121 x 24 | 121 x 24 | stands |
+| R97-N3 `ended 97425 734 343 touch restart` | alert over the reason | the same | stands |
+| R97-N4 end card's totals, "over 1 days" | yes | yes | stands |
 | R97-N5 `fight 97409 ... NSP 30` | silent | silent | stands |
-| R97-N6 `landingFuzz` | 3 of 90 (97101 on) | 0 of 90 (98101 on) | new seeds, not compared |
-| R97-N6 setups 97105 (two), 97109 (farPort now R98-B2) | slowClick 2, farPort 1 | 97105: slowClick 1 and 1 ("t118's click of 366 ... ashore after 14.0 days, its best way 5.6"); 97109: farPort 1, the same line | stands |
-| R97-N7 `diploInvariants 97003 random` | 1 broken, day 0 | 1 broken, the same line | stands, now R98-B3 |
-| R96-N4 `c96_heroShots 96341` Maus classic 60 m/px | grey blob | the same | stands |
-| R96-N6 `landingInvariants 30041 3517 ... 1` | 1 broken | 1 broken | stands |
+| R97-B1 `seaTouch 393 852 touch`; `seaMeet` in the overlay | fixed | fixed (32 at 36; 16 of 16 aimed) | holds |
+| R97-B2 `AGAIN fight 97401`, 97403; `resultAbuse 97701` | no repeat; 71/71, 70/70 | no repeat; 71/71, 70/70 | holds |
+| R97-B3 `seaMeet 97411` | winner holds | winner holds | holds |
+| R97-N6 `landingInvariants 97105` (two shapes) | `slowClick` 1, 1 | 1, 1, the same lines | stands |
+| R96-N6 `landingInvariants 30041 3517 ... 1` | 1 | 1 | stands |
+| R96-N4 `heroShots 96341` classic Maus 60 m/px | grey shape | the same | stands |
+| `landingFuzz --seeds 15` | 0 of 90 (98101 on) | 0 of 90 (99101 on) | new seeds, not compared |
+| `diag 98601` (run 98's lead) | 1 war at year 15 | 0 wars at years 20 and 25 | lead stands |
 | 20-year hashes 7019, 32019 | `404cf8f2`, `389dee99` | the same | plain 1938 unchanged |
-| Bulk sets | due, not run | due, 16 of 717 run (0 broken) | left out in part |
+| Bulk sets | 16 of 717 run | not run | sim unchanged, carried |
 
 ## Design objections (none blocking, no score)
 
-- **Run 97's three stand** (retry without limit; a battle of days fought in two minutes with the world stopped, its losses taken at once; the sea-meet pause on by default). One more case: on 97405 the
-  game's own reckoning of the hour was "0 of 15,263 lost ... 0 of 28,182 lost, over 1 days", and the fight by hand cost Japan 6,458 men; a battle the world would not have fought that day is offered
-  and fought to a rout.
-- **The whole front in one hour.** R347 stops a battle being fought twice, but nothing stops a player fighting every battle of a front by hand in the same paused hour (five in a row on 97401, four on
-  98401), each at the diorama's bloodier rate.
+- **A hint that a tap on the field puts away** (R358): any first tap near it is spent on the hint. A hint that stands aside (a line in the bar, or a card with its own "Got it") would cost no order.
+- Run 98's stand: retry without limit; a battle of days fought in two minutes with the world stopped; a whole front fought by hand in one paused hour (ADR-1298 keeps it).
+- The editor takes a gold of -5 billion or 10^15 without a word.
 
 ## Ideas from other games (not scored)
 
-- **Total War** shows the battles of a turn as a queue the player chooses from, with "auto-resolve" beside each, rather than one battle per formation panel; it would also answer R98-N4.
+- **Total War** puts the battle's hints in a tutorial strip above the unit cards, never over the field; **Company of Heroes** on touch ports shows its first-time hints as cards that pause the game.
 - **Rule the Waves** reports a sea fight under the name of the sea or the nearest coast.
 
 ## Strengths (verified)
 
-- **The three fixes are clean on every probe that found the faults**, at every size that showed them, and the headless arms agree: 600 AI sea battles with no winner sent home by R97-B3's
-  path, and the result-abuse world takes no second result for a battle whose sides fell back (`critic/c98_seaWin.log`, `critic/c98_abuse_98701.log`).
-- **Nothing outside them moved.** Plain 1938 ends at run 97's hashes at 1, 5 and 20 years on two seeds, and six new checker seeds break nothing.
+- **The three fixes hold under facts the checkers do not see.** Foochow changed hands in the very hour landing 4 was made at Jiaxing (`c99_farPortTrace_97109.log`); NED's war on Brazil was in the
+  world before the first hour (`c99_startWars_97003.log`). Neither checker was loosened beyond that.
+- **The editor's scenario file is exact**: a world annexed, enriched and cut by hand, exported, loads with the same hash in another world and from the title screen.

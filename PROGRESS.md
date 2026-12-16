@@ -766,3 +766,14 @@ hour's events; the diplomacy checker's `lift` (and `pile`) read it as the AI's. 
 `diploInvariantsOptions.test.ts` (a new case, red before), the three diplomacy files 9 of 9, and
 `diploInvariants 97003 random 1826`: 0 broken. No sim input changed. Run 98's three blocking issues are done: next, the
 critic again (ADR-1138).
+
+## 2026-12-15 · Critic run 99 (focused, on 521f46e9): no blocking issue; the exit (ADR-1300)
+
+Run 98's three blocking issues fixed (R358 to R360; the critic showed the facts under R359's and R360's checker
+fixes with scripts of its own). No blocking issue. `naval` 8 (up from 7), `diplomacyWarDepth` 7, `emergentDynamics`
+and `editorScenarios` 8 afresh, `uiUxPolish` 6 (bar 7); the rest 8, carried. Plain 1938 at run 98's hashes after 20
+years; checkers on seven new seeds and `landingFuzz` (0 of 90) break nothing; the monkeys met no page error. New:
+R370 (the phone hint takes the first tap on the front line, caused by R358), R371 to R373, in Batch 75. **The exit
+(ADR-829):** `uiUxPolish` under its bar in a third run running, and no blocking issue with a score under its bar.
+ADR-1300 puts the options to the user (a redesign of the diorama's short view, taking it out of that view for this
+release, or the bar); the loop stops until the user decides. The critic ran on Opus 5.5, the session's model.

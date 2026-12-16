@@ -5,6 +5,39 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1300 · 2026-12-15 · proposed, the user's decision · `uiUxPolish` under its bar three runs running: the diorama on a short phone view
+
+- **Why this is asked (ADR-829's exit).** Critic runs 97, 98 and 99 scored `uiUxPolish` 6 against its bar of 7, and run
+  99 has no blocking issue with that score under its bar, so the release check (PROMPT.md "Releases" step 3) cannot
+  start. The loop stops here and takes no `uiUxPolish` item until the user decides.
+- **What holds it.** All in the battle diorama on a phone, mostly held sideways (734 x 343, 852 x 393):
+  - R349 (R97-N1): the bars cover the field. In the game at 734 x 343 the field is 29 % of the view with the hint open
+    (38 % in run 98, before the hint); on the standalone page 22 % (land) and 35 % (sea) with it put away; every unit
+    of the player's lies under a panel at the opening.
+  - R361 (R98-N1): the summary card runs off the window at 734 x 343 and 852 x 393 (556 px tall in 393).
+  - R370 (R99-N1, caused by R358): the hint over the field stands on the player's front line and takes the first tap
+    on 13 of 16 balls at 852 x 393.
+  The critic's bar: the field above 60 % of the view at 734 x 343 on both pages, the summary inside the window at both
+  sizes, and no unit's tap taken by the hint.
+- **The options.**
+  1. **A redesign of the diorama's short view** (recommended). One layout for a view under some 420 px tall: the
+     top bar one line (the two sides and the title), the order and speed rows folded behind one button that opens
+     them as a drawer over the field and closes on the next order, the hint as a line in that drawer or a card with
+     its own "Got it" (not over the field), the summary card a scrolling sheet inside the window. R349, R361 and R370
+     become its three parts, each with the critic's figure as its AT. Cost guessed: a day or two, with specs at the
+     three phone sizes.
+  2. **Take the diorama out of the short view for this release.** Under that height the game does not offer "Fight
+     this battle" (the battle is left to the game, as auto-resolve) and the standalone page asks to turn the phone
+     upright, so `uiUxPolish` is judged without it. Cost: hours; the feature is lost on a phone held sideways.
+  3. **The bar.** `uiUxPolish`'s bar to 6 for this release, or the critic told to judge the diorama's phone layout
+     outside it; the three items stay on the list for the next release. Cost: none now; the release ships with the
+     faults the critic measured.
+- **Not asked:** the other dimensions are at their bars (`naval` 8, `diplomacyWarDepth` 7, the rest 8); run 99's other
+  non-blocking items (R350 to R357, R362 to R366, R371 to R373, Batch 74) are fixed before the release as step 3 says,
+  whichever option is taken.
+
+----
+
 ## ADR-1299 · 2026-12-15 · accepted · The Found list after critic run 98 queued as Batch 74, after the blocking work
 
 The user's decision, 2026-12-15: "We can queue the found items, but don't work on them as part of blocking issue

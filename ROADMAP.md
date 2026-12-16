@@ -16,6 +16,51 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 75 — critic run 99 (focused, on 521f46e9): no blocking issue; `uiUxPolish` under its bar a third run (ADR-1300)
+
+Run 98's three blocking issues are fixed (the critic checked R359's and R360's facts with scripts of its own). No
+blocking issue. `naval` 8 (at its bar, up from 7), `diplomacyWarDepth` 7 (at its bar), `uiUxPolish` 6 (bar 7), every
+other score 8. **The exit (ADR-829)**: `uiUxPolish` is under its bar in a third run running (97, 98, 99), and a run with
+no blocking issue has a score under its bar, so the release check cannot start. ADR-1300 puts the structural options to
+the user; the loop takes no `uiUxPolish` item until the user decides (R349, R361, R370 among them).
+
+- [ ] R370 **The diorama's hint stands on the player's front line and takes the taps meant for it** (R99-N1;
+  uiUxPolish, naval; caused by R358, this cycle's): at 852 x 393 on the land page 13 of the player's 16 balls lie under
+  the hint or within 16 px of it, and a tap on each puts the hint away and picks nothing (sea 11 of 12; 393 x 659 land 9
+  of 13); the second tap works. The browser moves a tap near the hint onto it. AT: `critic/scripts/c99_hintTap.mjs 852
+  393 land` (and sea, at each phone size) with no unit's tap taken by the hint; a case of `dioramaHint.spec.ts`, red
+  before. Held for ADR-1300 (a `uiUxPolish` item).
+- [ ] R371 **The editor's hint on touch speaks of "the right button"** (R99-N2; editorScenarios): a phone has none,
+  and the hint never says two fingers move the map (both gestures work). AT: on a touch page the editor's hint names
+  a tap or one finger to paint and two fingers to move; a case of the editor's spec at 393 x 852.
+- [ ] R372 **The editor's Undo and Redo are 55 x 19 px on a phone** (R99-N3; editorScenarios): the game's floor is 28
+  px. AT: at 393 x 852 both 28 px or more high (a spec). And the lead, read not proven: a city tooltip over Berlin
+  read "capital" after the capital moved to Frankfurt (`critic/shots/c99ed_2560x1305_C_unowned_15d.png`): traced, or
+  shown to be a tooltip left open under a still mouse.
+- [ ] R373 **A quiet second decade on some seeds, and a United States at war at no snapshot in 25 years, hoarding its
+  gold** (R99-N4, a lead; emergentDynamics): 0 wars at year 20 on 99601 and 98601; the USA's gold 838k to 873k at year
+  25 on an income of 5.7k a month (`critic/c99_diag_*.log`). AT: traced in the strategic AI (what keeps the USA out of
+  every war, what its gold is for), with a figure from `npm run diag` on the three seeds; a change of rule only by its
+  own ADR.
+- Run 99's other non-blocking issues are items already: R97-N1 is R349 (now 29 % in the game with the hint open, 22 %
+  on the land page with it away; 852 x 393 46 %), R98-N1 is R361 (now also at 852 x 393, 99407: 556 px tall in 393),
+  R98-N2 is R362 (57 hours under the plate), R98-N4 and R97-N5 are R364 and R353, R99-N3's panel over the bar is R368;
+  R98-N3 was not reproduced (R363). R97-N2 to N4 (R350 to R352) and the sea summary's title (with R352) stand.
+- The editor takes a gold of -5 billion or 10^15 without a word (run 99, a design objection; editorScenarios is at its
+  bar): to "Found" if the user wants it; nothing breaks.
+
+Design objections and ideas of the dimension under its bar (ADR-843): taken, or why not.
+- A hint that a tap on the field puts away costs the first order near it; one that stands aside (a line in the bar,
+  or a card with its own "Got it") costs none: taken with R370, held for ADR-1300.
+- Total War's tutorial strip above the unit cards, never over the field; Company of Heroes' first-time cards on touch
+  that pause the game: options for R370 and for ADR-1300's redesign.
+- Rule the Waves' sea fight named by its sea or nearest coast: taken already (R352).
+- Run 98's (retry without limit; a battle of days in two minutes; a whole front by hand in one hour): not taken, the
+  user's decisions (ADR-1281, ADR-1283, ADR-1298).
+- What `uiUxPolish`'s bar needs: R349 (`c99_fight.mjs 97405 734 343 touch JAP 25` `C.fieldShare` above 0.6, both lines
+  in its `C_order` picture; `c99_hintCost.mjs 734 343 sea` `shareClosed` above 0.6), R361 (the summary inside at 734 x
+  343, 97405, and 852 x 393, 99407) and R370: the one design question of ADR-1300.
+
 ## Batch 73 — critic run 98 (focused, on eb880c97): run 97's fixes re-run
 
 Run 97's three blocking issues are fixed on the cases that found them. Run 98's three blocking issues: R346's touch
