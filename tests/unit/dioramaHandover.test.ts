@@ -141,6 +141,17 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     const r = resultOf(b)!;
     expect(r.formations.map((f) => f.id).sort((x, y) => x - y)).toEqual(g.sides.flatMap((s) => s.formations.map((f) => f.id)).sort((x, y) => x - y));
     for (const f of r.formations) expect(f.lost).toBeLessThanOrEqual(f.men);
+    // The game's summary card counts men as the diorama's end card does (R382, critic run 100: "9,014 of 15,705 men
+    // left" on the end card, "8,601 of 15,263 left" on the card a second later): each side's men and men lost.
+    const told = summaryOf(g, r);
+    expect(told.men).toBe(true);
+    for (const s of [0, 1] as const) {
+      const fs = r.formations.filter((f) => f.side === s && g.sides[s].formations.some((x) => x.id === f.id && x.arrives === undefined));
+      expect(told.sides[s]!.before, `side ${s} before`).toBe(fs.reduce((n, f) => n + f.men, 0));
+      expect(told.sides[s]!.before - told.sides[s]!.left, `side ${s} lost`).toBe(fs.reduce((n, f) => n + (f.arrived ? f.lost : 0), 0));
+    }
+    // Without every formation's men it is the elements' strengths, as before.
+    expect(summaryOf(g, { winner: r.winner, formations: r.formations.map(({ men: _m, lost: _l, ...f }) => f) }).men).toBeUndefined();
   }, 300_000);
 
   it('a battle has its place: its cell, the country about it, and the way the fight runs on the map (ADR-1290)', () => {

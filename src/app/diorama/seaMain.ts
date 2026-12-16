@@ -179,14 +179,15 @@ function newGame(): void {
   view = new SeaView(models, battle);
   view.dress(look, night ? 0.3 : look.sun);
   scene.add(view.group);
-  // The camera's home: the two lines as they open, not the whole of the sea they may come to sail.
+  // The camera's home: the two lines as they open, not the whole of the sea they may come to sail; every ship in view
+  // whatever the view's shape (ROADMAP R389; critic run 100, R100-N9: upright, ships from -88 to 448 in 393 px).
   let across = 0;
   let deep = 0;
   for (const s of battle.ships) {
     across = Math.max(across, Math.abs(s.x));
     deep = Math.max(deep, Math.abs(s.y));
   }
-  rig.frame(SEA_W / 2, SEA_D / 2, 0, 1, Math.max(across * 2.4, deep * 2.7) + 10);
+  rig.frameOn(SEA_W / 2, SEA_D / 2, 0, 1, Math.max(across * 2.4, deep * 2.7) + 10, battle.ships.map((s) => ({ x: s.x, z: s.y })));
   sound.setBed('clear', night);
   buildHud();
 }
@@ -383,7 +384,7 @@ function setAuto(on: boolean): void {
 
 function buildHud(): void {
   hudRoot.textContent = '';
-  const title = handed.place ? SEA_TEXT.battleOff(handed.place) : SEA_TEXT.battleAtSea;
+  const title = handed.place ? SEA_TEXT.battleOff(handed.place, handed.waters) : handed.waters ? SEA_TEXT.battleIn(handed.waters) : SEA_TEXT.battleAtSea;
   document.title = `${title} · ${SEA_TEXT.page}`;
   const top = el('div', 'top');
   const sides: Bars['sides'] = [];
@@ -776,6 +777,8 @@ canvas.addEventListener('wheel', (ev) => {
   rig.zoom(Math.exp(ev.deltaY * 0.0011));
 }, { passive: false });
 window.addEventListener('keydown', (ev) => {
+  // No battle yet while the page loads: a key then is nothing (ROADMAP R384).
+  if (battle === undefined) return;
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
   const key = ev.key.toLowerCase();
   if (key === ' ') {

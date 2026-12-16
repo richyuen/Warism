@@ -9,7 +9,8 @@ import { t } from './i18n';
  */
 export interface DioramaResult {
   winner: 0 | 1;
-  formations: { id: number; elements: { unit: string; strength: number }[]; org: number; retreats: boolean; arrived: boolean }[];
+  /** `men` and `lost`: its men at the start and lost, as the diorama's end card counts them (R382). */
+  formations: { id: number; elements: { unit: string; strength: number }[]; org: number; retreats: boolean; arrived: boolean; men?: number; lost?: number }[];
   wings: { id: number; unit: string; aircraft: number }[];
 }
 

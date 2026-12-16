@@ -5,6 +5,44 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1310 · 2026-12-16 · accepted · The release check's items: one count of a battle, a press that stays paused, the player's line whole at the opening and not both lines, a sea battle named by its sea (R381 to R389)
+- **Decision:**
+  - **One count (R382):** the game's summary card of a battle fought by hand counts men, each formation's men and men
+    lost as the diorama's end card counts them (the result's `men` and `lost`), where the result gives every
+    formation's; its side line says "men". Without them it is the elements' strengths as before; a sea battle's is
+    ships. The game's line beside it is in men where the game counted them (R352).
+  - **The card's rows (R381):** a row's name, then its figures; where a side's column has no room for both on one
+    line the figures go under the name, at the right. The card and the first cue are opaque (R385).
+  - **A press that races the hour (R383):** "Fight this battle" pauses the game; where the battle ended in the hour
+    it raced, the game stays paused and the panel says "This battle is over" until the player resumes.
+  - **Keys before the battle (R384):** the diorama's keys do nothing before its page has a battle.
+  - **The opening (R389):** the diorama opens behind the player's line as before, 22 units off at the nearest, and
+    farther where that keeps every unit of the player's in view between the page's bars (with room for the camera's
+    sway): upright, where the line was wider than the view; on the desk a little (24). On a phone held sideways it
+    is as near as it was. The sea's opening the same, by both fleets' ships, its old distance the nearest.
+  - **Both lines at the opening (R386): not taken.** Framed to keep every unit of both sides in view, the home view
+    stood 73 to 104 units off against 22, the balls four to five times smaller: too small to tap on a phone (a tap
+    picks a ball only where it lands on it; R370's taps missed) and small on the desk. The enemy is seen as the
+    battle opens (the game's descent from above, the page's opening sweep) and on the minimap. A frame of both
+    lines that keeps the balls' size (an opening that shows both deployments before it settles) is left to the user.
+  - **The card and the alerts (found at R387):** where the alerts stand at the top (wider than 600 px), the battle's
+    summary card stands under them (`--alert-bottom`); a sea meeting's notice after the battle lay over its close.
+  - **A sea battle's name (R387):** the worker names it off the city nearest it and on its sea, by the world's name
+    for that sea ("Battle off <city>, Gulf of Thailand"), on the diorama's page and on the game's card alike.
+  - **The drawer's buttons (R388):** 28 px high at least on a short view, the game's floor (ADR-1303).
+- **Why:** critic run 100, the release check: its non-blocking issues, fixed before the tag with no critic run after
+  them (ADR-1139). The summary card summed elements "each in its own measure" beside an end card in men; a player
+  read three totals of one division. A camera that shows only one's own army asks the player to fight an enemy
+  they cannot see (the critic's objection; ADR-1302 had left it open).
+- **Consequences:** R100-N5 stands, as a decision; the critic's "8 needs" for `uiUxPolish` named both lines in
+  `C_order`. A late formation (one on the march to the battle) is not in the card, as the world keeps none of its
+  losses (`resultCommand`), while the end card counts it. Tests: `dioramaHandover.test.ts` (the card's men against
+  the result's), `dioramaLink1938.spec.ts` (the rows, men against the end card, opacity, the press in a running
+  game), `dioramaEarlyKeys.spec.ts`, `dioramaHint.spec.ts` (the player's line whole at the opening at five sizes on both
+  pages, as near as before on a phone held sideways; the drawer's buttons), `dioramaSeaLink1938.spec.ts` (the sea battle's name), `starts.spec.ts` (the cue opaque).
+
+----
+
 ## ADR-1309 · 2026-12-16 · accepted · A battle is handed over only where the 1938 tables are the world's; the sea diorama loses no aircraft (R356, R357)
 - **Decision:**
   - **The tables (R356):** the worker names a handed battle's templates and units by the 1938 tables only where

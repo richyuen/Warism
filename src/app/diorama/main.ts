@@ -112,11 +112,11 @@ const DETAIL: readonly { shadow: number; grass: number; pixels: number }[] = [
 ];
 /** Frames a judgement of the page's pace is made over; a frame slower than `SLOW` seconds draws less, one faster than `FAST` may draw more again. */
 const PACE_FRAMES = 50;
-const SLOW = 1 / 45;
-const FAST = 1 / 80;
-/** The camera's home: this far ahead of the middle of the player's line, seen from this far. */
+/** The camera's home: this far ahead of the middle of the player's line, seen from this far at the nearest. */
 const HOME_AHEAD = 4;
 const HOME_DISTANCE = 22;
+const SLOW = 1 / 45;
+const FAST = 1 / 80;
 /** Keys held slide the view by this much of the distance it is seen from a second, and turn it by this many pixels of a drag. */
 const SLIDE = 0.9;
 const TURN = 260;
@@ -483,10 +483,11 @@ function newGame(seed: number, tags: [string, string]): void {
   sound.setBed(weather, night);
   scene.add(view.group);
   rig.surface = (x, z) => view.surface(x, z);
-  // The camera's home: behind the player's line, its army before it.
+  // The camera's home: behind the player's line, its army before it, and all of it in view, upright too (ROADMAP R389;
+  // critic run 100, R100-N9: balls from x -18 to 446 in 393 px).
   const mine = living(battle, 0);
   const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
-  rig.frame(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE);
+  rig.frameOn(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE, mine.map((e) => ({ x: e.x, z: e.y })));
   game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, hourOfDay, night, ended: -1, stopped: null, letGo: false, commanded: false, banner: '', bannerUntil: 0 };
   if (standIn) {
     game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
@@ -1120,6 +1121,8 @@ const held = new Set<string>();
 const CAMERA_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
 
 window.addEventListener('keydown', (ev) => {
+  // No battle yet while the page loads: a key then is nothing (ROADMAP R384; critic run 100, R100-N7: "reading 'battle'").
+  if (game === undefined) return;
   if (ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLInputElement || ev.altKey) return;
   const key = ev.key.toLowerCase();
   if (ev.ctrlKey || ev.metaKey) {

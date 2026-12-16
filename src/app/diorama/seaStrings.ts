@@ -7,7 +7,9 @@ const ships = (v: number): string => (v === 1 ? '1 ship' : `${n(v)} ships`);
 
 export const SEA_TEXT = {
   page: 'Warism: battle at sea',
-  battleOff: (place: string): string => `Battle off ${place}`,
+  battleOff: (place: string, waters?: string): string => (waters ? `Battle off ${place}, ${waters}` : `Battle off ${place}`),
+  /** A battle the world names by its sea alone (R387). */
+  battleIn: (waters: string): string => `Sea battle: ${waters}`,
   battleAtSea: 'Battle at sea',
   clock: (date: string, minutes: number): string => `${date} · ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`,
   classes: { bb: 'Battleships', cv: 'Carriers', ca: 'Heavy cruisers', cl: 'Light cruisers', dd: 'Destroyers', ss: 'Submarines', tp: 'Transports' } as Readonly<Record<ShipClass, string>>,

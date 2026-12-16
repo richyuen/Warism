@@ -96,6 +96,8 @@ for (const [w, h] of [[852, 393], [734, 343], [393, 852], [393, 659]] as const) 
       await expect(page.getByTestId('nation-panel')).toBeVisible();
       const cue = page.getByTestId('first-cue');
       await expect(cue).toContainText('This nation is yours');
+      // Opaque: the panel's figures do not read through it (ROADMAP R385; critic run 100, R100-N2).
+      expect(await cue.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/);
       const hidden = await page.evaluate(() => {
         const c = document.querySelector('[data-testid="first-cue"]')!;
         const parts = [...c.querySelectorAll('li'), c.querySelector('[data-testid="first-cue-close"]')!];

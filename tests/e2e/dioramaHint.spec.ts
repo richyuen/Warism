@@ -161,6 +161,13 @@ for (const where of PAGES) {
         const camera = await page.evaluate((name) => (window as unknown as Record<string, { state(): { camera: { fit: number } } }>)[name]!.state().camera.fit, where.handle);
         await page.getByTestId(where.fold).tap();
         await expect(page.getByTestId(where.all)).toBeVisible();
+        // Every button of the open drawer and the strip 28 px high at least, the game's floor (ADR-1303; ROADMAP R388,
+        // critic run 100: 27 px on a short view).
+        const low = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#hud button')].filter((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden' && r.height < 27.5;
+        }).map((b) => `${b.dataset['testid'] ?? b.textContent} ${Math.round(b.getBoundingClientRect().height)}`));
+        expect(low).toEqual([]);
         // Over the field: the field is not fitted to the open drawer.
         await page.evaluate(() => window.dispatchEvent(new Event('resize')));
         expect(await page.evaluate((name) => (window as unknown as Record<string, { state(): { camera: { fit: number } } }>)[name]!.state().camera.fit, where.handle)).toBe(camera);
@@ -202,3 +209,31 @@ test.describe('on a desk', () => {
     await expect(page.getByTestId('sea-fold')).toBeHidden();
   });
 });
+
+// ROADMAP R389 (critic run 100, R100-N9): upright, the battle opened on a line of the player's wider than the view (land
+// 393 x 852 balls from x -18 to 446; sea 393 x 659 ships from -88 to 448). The home view keeps every unit of the
+// player's in view (at sea both fleets, as it opened on both), and costs a ball's size no more than it needs: on a
+// phone held sideways the land page's camera is as near as it was (22); on the desk a little farther (24), the line
+// clear of the bars. R386, both lines at the
+// opening, is not taken (ADR-1310): the balls would be four to five times smaller, too small to tap (R370).
+for (const where of PAGES) {
+  for (const size of [...SIZES, { width: 1600, height: 900 }]) {
+    test.describe(`${where.name}, the opening at ${size.width} × ${size.height}`, () => {
+      test.use({ viewport: size, ...(size.width < 1000 ? { hasTouch: true, isMobile: true } : {}) });
+      test("the player's line is in view (R389)", async ({ page }) => {
+        test.setTimeout(300_000);
+        await open(page, where);
+        const out = await page.evaluate((name) => {
+          const d = (window as unknown as Record<string, Seen>)[name]!;
+          const s = d.state();
+          const units = s.ships ? s.ships.filter((q) => !q.out).map((q) => ({ side: q.side, at: d.screenOf(q.id) })) : (s.balls ?? []).filter((b) => b.side === 0 && !b.out && !b.fled).map((b) => ({ side: b.side, at: d.screenOf({ ball: b.id }) }));
+          return { n: units.length, distance: (s as unknown as { camera: { distance: number } }).camera.distance, outside: units.filter((u) => u.at[0] < 0 || u.at[0] > innerWidth || u.at[1] < 0 || u.at[1] > innerHeight).map((u) => `side ${u.side} at ${Math.round(u.at[0])},${Math.round(u.at[1])}`) };
+        }, where.handle);
+        expect(out.n).toBeGreaterThan(0);
+        expect(out.outside).toEqual([]);
+        // A phone held sideways, where the line fitted before and every tap of R370 was measured: as near as it was.
+        if (where.handle === '__diorama' && size.width > size.height && size.width < 1000) expect(out.distance, 'as near as before where the line fits').toBeLessThanOrEqual(22.01);
+      });
+    });
+  }
+}

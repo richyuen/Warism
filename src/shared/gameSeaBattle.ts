@@ -65,6 +65,8 @@ export interface GameSeaBattle {
   lat: number;
   /** The place nearest it, by its name in the game. */
   place?: string;
+  /** The sea it is fought on, by the world's name for it (ROADMAP R387). */
+  waters?: string;
   /** Between the nearest two fleets at war with each other, km. */
   range: number;
   /** Side 0 is the side of the fleet asked for. */
@@ -96,6 +98,8 @@ export function seaResultCommand(g: GameSeaBattle, asked: number, result: SeaRes
 /** What a fought sea battle cost, for the game to tell after it: by side and by fleet, ships before and left. */
 export interface SeaSummary {
   place: string;
+  /** The sea's name, '' with none (R387). */
+  waters: string;
   winner: 0 | 1;
   sides: { tag: string; name: string; before: number; left: number; fleets: { id: number; template: string; before: number; left: number; breaks: boolean }[] }[];
 }
@@ -111,7 +115,7 @@ export function seaSummaryOf(g: GameSeaBattle, result: SeaResult): SeaSummary {
     });
     return { tag: s.tag, name: s.name ?? `nation.${s.tag}`, before: fleets.reduce((n, f) => n + f.before, 0), left: fleets.reduce((n, f) => n + f.left, 0), fleets };
   });
-  return { place: g.place ?? '', winner: result.winner, sides };
+  return { place: g.place ?? '', waters: g.waters ?? '', winner: result.winner, sides };
 }
 
 /** The same battle from the other side: its side 1 first. */

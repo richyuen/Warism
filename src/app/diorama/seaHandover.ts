@@ -19,6 +19,8 @@ export interface SeaHandedOver {
   date: string;
   hour: number;
   place?: string;
+  /** The sea's name (R387). */
+  waters?: string;
   nations: readonly { tag: string; name?: string; flag?: FlagSpec; pixels?: Uint32Array; flies?: string }[];
   skipped: string[];
 }
@@ -61,6 +63,7 @@ export function seaPlanOf(g: GameSeaBattle): SeaHandedOver {
     plan: { tags: [g.sides[0].tag, g.sides[1].tag], fleets: [fleets[0]!, fleets[1]!], range: Math.max(0, num(g.range, 20)) },
     seed: g.seed, date: g.date, hour: g.hour, skipped,
     ...(typeof g.place === 'string' && g.place !== '' ? { place: g.place } : {}),
+    ...(typeof g.waters === 'string' && g.waters !== '' ? { waters: g.waters } : {}),
     nations: g.sides.map((s) => ({ tag: s.tag, ...(typeof s.name === 'string' ? { name: s.name } : {}), ...(Array.isArray(s.flag?.layers) ? { flag: s.flag! } : {}), ...drawn(s.pixels), ...(typeof s.flies === 'string' ? { flies: s.flies } : {}) })),
   };
 }

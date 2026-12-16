@@ -22,34 +22,59 @@ No blocking issue and every score at its bar (`uiUxPolish` 7, up from 6; `diplom
 the release check (PROMPT.md "Releases"). Its non-blocking issues are fixed before the tag, with no critic run after
 them (ADR-1139).
 
-- [ ] R381 **The game's battle summary prints a division's name over its figures on a phone held sideways** (R100-N1;
+- [x] R381 **The game's battle summary prints a division's name over its figures on a phone held sideways** (R100-N1;
   uiUxPolish): "Squar8,601e infantry division" at 734 x 343 and three rows at 852 x 393 on the retreating rows. AT: at
   734 x 343 and 852 x 393 no row's name box overlaps its figures' box (a spec), red before.
-- [ ] R382 **One battle, three counts** (R100-N3; uiUxPolish, diplomacyWarDepth): the diorama's end card says "9,014 of
+  Done (ADR-1310): a row's figures go under its name, at the right, where the side's column has no room for both.
+  `dioramaLink1938.spec.ts` at 734 x 343 and 852 x 393: no figure drawn over a name's text (a Range's rects; red
+  before: "Square infantry division6,092 of 11,755 leftretreating").
+- [x] R382 **One battle, three counts** (R100-N3; uiUxPolish, diplomacyWarDepth): the diorama's end card says "9,014 of
   15,705 men left", the game's summary card "8,601 of 15,263 left", lost 6,691 against 6,662, the panel "9,014 of
   20,580". AT: the summary card counts men as the end card does (R352) for a battle fought by hand, or names what it
   counts; a test, red before.
-- [ ] R383 **"Fight this battle" in a running game races the hour** (R100-N4; diplomacyWarDepth): the press pauses an
+  Done (ADR-1310): the card counts men, each formation's men and men lost as the end card counts them, where the
+  result gives every formation's; the side line says "men". `dioramaHandover.test.ts`: each side's men and men lost
+  equal the result's (red before: no men); `dioramaLink1938.spec.ts`: each side's "lost N of M men" equals the end
+  card's "of M men left" and its men lost.
+- [x] R383 **"Fight this battle" in a running game races the hour** (R100-N4; diplomacyWarDepth): the press pauses an
   hour late; if the battle ended in it, "This battle is over" shows for under 1.7 s and the game runs on. AT: a press in
   a running game whose battle the next hour ends leaves the game paused and the words shown until the panel is next
   touched, or the press pauses before the hour is stepped (a spec).
-- [ ] R384 **Keys pressed while the diorama loads raise page errors** (R100-N7; stability): H, R, 1, 2, N before the
+  Done (ADR-1310): a press that finds no battle leaves the game paused, the words shown until the player resumes.
+  `dioramaLink1938.spec.ts`: a press in a running game on a formation with no battle: paused, the words there after
+  2.5 s, gone at the resume (red before: the game ran on).
+- [x] R384 **Keys pressed while the diorama loads raise page errors** (R100-N7; stability): H, R, 1, 2, N before the
   page is ready, or while "New battle" builds the next, throw ("reading 'battle'", "'seed'", "'tags'"). AT: those keys
   pressed from the first moment raise no page error (a spec, red before).
-- [ ] R385 **The dark cards are see-through** (R100-N2; uiUxPolish): the game's battle summary card and the first-play
+  Done (ADR-1310): no key does anything before the page has a battle. `dioramaEarlyKeys.spec.ts`, both pages: keys
+  pressed from the first moment, no page error, the page starts (red before on the land page: "reading 'battle'").
+- [x] R385 **The dark cards are see-through** (R100-N2; uiUxPolish): the game's battle summary card and the first-play
   cue let the panel's figures read through. AT: both opaque enough that no text under them reads (computed
   background alpha at or above 0.95, a spec).
-- [ ] R386 **The diorama opens on the player's line with the enemy out of view** (R100-N5; uiUxPolish; ADR-1302 "not
+  Done (ADR-1310): both opaque. `dioramaLink1938.spec.ts` and `starts.spec.ts`: an opaque background (red before:
+  "rgba(16, 20, 26, 0.95)").
+- [x] R386 **The diorama opens on the player's line with the enemy out of view** (R100-N5; uiUxPolish; ADR-1302 "not
   done"): at every size. AT: `C_order` at 734 x 343 (97405) and on the desk shows both lines: the opening camera frames
   both sides' units (a unit test of the framing and a spec).
-- [ ] R387 **The sea summary is titled "The battle"** (R100-N6; naval): the world names every sea battle's sea; Batch
+  Done, by a decision (ADR-1310): not taken. A home view that keeps both lines stood 73 to 104 units off against 22,
+  the balls four to five times smaller, and R370's taps missed them; the enemy is seen as the battle opens and on
+  the minimap. An opening that shows both deployments before it settles is left to the user.
+- [x] R387 **The sea summary is titled "The battle"** (R100-N6; naval): the world names every sea battle's sea; Batch
   74 said it was taken with R352, which does not do it. AT: a sea battle fought by hand is titled by its sea where the
   world names one (a test).
-- [ ] R388 **The diorama drawer's buttons are 27 px high on a short view** (R100-N8; uiUxPolish): 15 of them at 734 x
+  Done (ADR-1310): the worker names a sea battle off its nearest city and on its sea; the diorama's title and the
+  game's card "Battle off <city>, <sea>". `dioramaSeaLink1938.spec.ts` checks both. Found with it: a sea meeting's
+  notice lay over the card's close; the card now stands under the alerts where they are at the top.
+- [x] R388 **The diorama drawer's buttons are 27 px high on a short view** (R100-N8; uiUxPolish): 15 of them at 734 x
   343 and 852 x 393, under the 28-px floor (ADR-1303). AT: no drawer button under 28 px at either size (a spec).
-- [ ] R389 **Upright, the opening frames the player's line wider than the view** (R100-N9; uiUxPolish): land 393 x 852
+  Done (ADR-1310): 28 px at least on a short view. `dioramaHint.spec.ts`: no button of the open drawer or the strip
+  under 28 px at 734 x 343 and 852 x 393, both pages (red before: 27 px, fifteen of them).
+- [x] R389 **Upright, the opening frames the player's line wider than the view** (R100-N9; uiUxPolish): land 393 x 852
   balls from x -18 to 446, sea 393 x 659 ships from -88 to 448. AT: at both sizes every unit of the player's line
   inside the view at the opening (with R386's framing).
+  Done (ADR-1310): the home view keeps every unit of the player's in view (at sea both fleets), no nearer than
+  before. `dioramaHint.spec.ts` at 393 x 852, 393 x 659, 852 x 393, 734 x 343 and 1600 x 900, both pages: every such
+  unit inside the view (red before at seven of ten); on a phone held sideways the land camera as near as it was (22).
 - Carried, no item: 30041's `slowClick` (the watch list, ADR-1308), the classic Maus at 60 m/px (R96-N4), the walk's
   small panel controls on phones; the editor's unbounded gold (run 99's objection, "Found" if the user wants it).
 
@@ -57,8 +82,9 @@ Design objections and ideas (every dimension at its bar; ADR-843): taken, or why
 - A drawer the next order folds costs two taps per order button; a row of the three or four most used orders in the
   folded strip: not taken for this release (the strip holds ☰, "?", the pause and the hint's line at 734 px; a design
   of its own), to "Found" for the user.
-- The battle's camera on the player's line: taken, R386 and R389.
-- Total War's view of both deployments, Company of Heroes' framed first contact: taken as R386's framing.
+- The battle's camera on the player's line: R389 taken (the player's line whole); both lines (R386) not, by ADR-1310.
+- Total War's view of both deployments, Company of Heroes' framed first contact: to "Found" for the user (an opening
+  that shows both lines before it settles on the player's, keeping the balls' size).
 - Rule the Waves' sea fight named by its sea: taken, R387.
 
 ## Batch 75 — critic run 99 (focused, on 521f46e9): no blocking issue; `uiUxPolish` under its bar a third run (ADR-1300)
@@ -535,6 +561,10 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
 - **The diorama's common orders behind the drawer on a phone** (critic run 100, a design objection): every order
   button costs two taps (☰, then the order), and the next order folds the drawer again. Since this cycle's redesign
   (ADR-1302). A row of the three or four most used orders in the folded strip; about half a day with its specs.
+- **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310): a
+  home view that keeps both lines makes the balls four to five times smaller. Since the diorama's first release. An
+  opening that holds on both deployments for a few seconds, then settles behind the player's line (Total War); about
+  half a day with its specs.
 
 ## Released
 

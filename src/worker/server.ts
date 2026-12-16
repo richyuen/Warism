@@ -619,7 +619,12 @@ export class SimServer {
               ...(as !== undefined ? { flies: as } : {}),
             };
           };
-          battle = { ...battle, sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
+          // Named as the world names it (ROADMAP R387; critic run 100, R100-N6: "The battle"): the city nearest it, and its sea.
+          const place = this.placeName(world, battle.x, battle.y);
+          const zones = seaOf(world);
+          const zone = zones.zoneOf[Math.floor(battle.y) * world.cells.w + Math.floor(battle.x)] ?? 0;
+          const waters = zone > 0 ? (world.seaSeeds[zones.seed[zone]!]?.name ?? '') : '';
+          battle = { ...battle, ...(place ? { place } : {}), ...(waters ? { waters } : {}), sides: [dressed(battle.sides[0]), dressed(battle.sides[1])] };
         }
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(battle)), false);
         break;

@@ -100,6 +100,10 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   await inner.waitForFunction(() => (window as unknown as { __sea?: Sea }).__sea?.ready === true, null, { timeout: 120_000 });
   const opened = await inner.evaluate(() => (window as unknown as { __sea: Sea }).__sea.state());
   expect(opened.ofGame).toBe(true);
+  // Named as the world names it (ROADMAP R387; critic run 100, R100-N6: "The battle"): off the city nearest it, on its sea.
+  expect(battle.place ?? '', 'the city nearest').not.toBe('');
+  expect(battle.waters ?? '', 'its sea').not.toBe('');
+  expect(opened.title.startsWith(`Battle off ${battle.place}, ${battle.waters}`), opened.title).toBe(true);
   expect(opened.ships.filter((s) => s.side === 0).length).toBe(battle.sides[0].fleets.reduce((n, f) => n + f.ships.length, 0));
   expect(opened.ships.filter((s) => s.side === 1).length).toBe(battle.sides[1].fleets.reduce((n, f) => n + f.ships.length, 0));
   // Shown, its clock runs of itself: the battle is fought whether or not anything steps it.
@@ -124,6 +128,7 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   // What it cost is told over the map: each side's ships, and each fleet of the player's a row.
   const summary = page.getByTestId('battle-summary');
   await expect(summary).toBeVisible();
+  await expect(summary.locator('.battle-summary-head strong')).toHaveText(`Battle off ${battle.place}, ${battle.waters}`);
   const afloat = (side: 0 | 1): number => battle.sides[side].fleets.reduce((n, f) => n + (result!.fleets.find((r) => r.id === f.id)?.ships.filter((s) => s.ships > 0).length ?? 0), 0);
   const told = await page.evaluate(() => window.__warsim!.hud.dioramaSummary.value!);
   expect(told.winner).toBe(result!.winner);

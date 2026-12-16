@@ -163,6 +163,14 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   await expect(page.getByTestId('battle-summary-side-0').locator('.battle-summary-row')).toHaveCount(handed.sides[0].formations.length);
   // And the same battle left to the game, reckoned meanwhile on a copy of the world (ADR-1288).
   await expect(page.getByTestId('battle-summary-game-0')).toContainText('Left to the game', { timeout: 60_000 });
+  // Counted in men, as the diorama's end card (ROADMAP R382), and opaque: nothing under it reads through (R385).
+  await expect(page.getByTestId('battle-summary-side-0').locator('.battle-summary-name')).toContainText(/lost [\d,]+ of [\d,]+ men/);
+  for (const i of [0, 1] as const) {
+    const told = /lost ([\d,]+) of ([\d,]+) men/.exec((await page.getByTestId(`battle-summary-side-${i}`).locator('.battle-summary-name').textContent()) ?? '');
+    const end = /: ([\d,]+) of ([\d,]+) men left/.exec(sides[i]![0]!)!;
+    expect([num(told![2]!), num(told![2]!) - num(told![1]!)], `side ${i}: the card against the end card's "${sides[i]![0]}"`).toEqual([num(end[2]!), num(end[1]!)]);
+  }
+  expect(await summary.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/);
   await page.screenshot({ path: test.info().outputPath('summary.png') });
   // Inside the window on a phone held sideways too (ROADMAP R361): its rows scroll.
   for (const size of [{ width: 734, height: 343 }, { width: 852, height: 393 }]) {
@@ -171,6 +179,19 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
       const r = (await summary.boundingBox())!;
       return r.x >= 0 && r.y >= 0 && r.x + r.width <= size.width && r.y + r.height <= size.height;
     }, { message: `the summary inside ${size.width} x ${size.height}` }).toBe(true);
+    // No row's name printed over its figures (ROADMAP R381; critic run 100, R100-N1: "Squar8,601e infantry division").
+    // Where each span's text is drawn (a Range's rects: a span's own box is cut to its column while its text runs on).
+    const over = await summary.evaluate((el) => [...el.querySelectorAll('.battle-summary-row')].flatMap((row) => {
+      const drawn = (x: Element): DOMRect[] => {
+        const r = document.createRange();
+        r.selectNodeContents(x);
+        return [...r.getClientRects()].filter((q) => q.width > 0);
+      };
+      const [name, ...figs] = [...row.querySelectorAll(':scope > span')].map(drawn);
+      const meets = (a: DOMRect, f: DOMRect): boolean => f.left < a.right - 0.5 && f.right > a.left + 0.5 && f.top < a.bottom - 0.5 && f.bottom > a.top + 0.5;
+      return figs.flat().some((f) => name!.some((a) => meets(a, f))) ? [row.textContent ?? ''] : [];
+    }));
+    expect(over, `rows overprinted at ${size.width} x ${size.height}`).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`summary-${size.width}x${size.height}.png`) });
   }
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -189,4 +210,23 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   expect(await page.evaluate(() => window.__warsim!.view!.lastTick)).toBe(tick);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
+  // A press in a running game that finds its battle gone (ROADMAP R383; critic run 100, R100-N4: the game resumed by
+  // itself and the words were gone in 1.7 s): the game stays paused, and the panel says so until the player resumes.
+  const quiet = await page.evaluate(async (asked) => {
+    const w = window.__warsim!;
+    for (let id = 1; id < 6000; id++) if (id !== asked && w.view!.formationTitle(id)?.nation === w.hud.stats.value!.player && (await w.sim.gameBattle(id)) === null) return id;
+    return 0;
+  }, ID);
+  expect(quiet).toBeGreaterThan(0);
+  await page.evaluate((id) => window.__warsim!.hud.selectFormation(id), quiet);
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.id ?? 0)).toBe(quiet);
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
+  expect(await page.evaluate((id) => window.__warsim!.hud.fightInDiorama(id, false), quiet)).toBe(false);
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  await expect(page.getByTestId('formation-diorama-over')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.getByTestId('formation-diorama-over')).toBeVisible();
+  expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  await page.evaluate(() => window.__warsim!.hud.togglePause());
+  await expect(page.getByTestId('formation-diorama-over')).toHaveCount(0);
 });

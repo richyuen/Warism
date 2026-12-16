@@ -232,8 +232,8 @@ export class Hud {
     if (atSea) {
       const sea = await this.sim.gameSeaBattle(id);
       if (!sea) {
+        // Left paused, saying so (ROADMAP R383): the press is the player's, the battle ended in the hour it raced.
         this.fightOver.value = { id, tick: this.tick.value };
-        if (ran && this.paused.value) this.togglePause();
         return false;
       }
       this.dioramaSummary.value = null;
@@ -246,8 +246,9 @@ export class Hud {
     }
     const battle = await this.sim.gameBattle(id);
     if (!battle) {
+      // Left paused, the panel saying the battle is over until the player resumes (ROADMAP R383; critic run 100,
+      // R100-N4: resumed by itself, the words were gone in 1.7 s).
       this.fightOver.value = { id, tick: this.tick.value };
-      if (ran && this.paused.value) this.togglePause();
       return false;
     }
     // The last battle's card goes when another opens, not at a press that opens none (ROADMAP R347).
@@ -273,7 +274,7 @@ export class Hud {
     });
     return true;
   }
-  /** The formation whose "Fight this battle" found the battle over, and the hour (ROADMAP R353): its panel says so in that hour. */
+  /** The formation whose "Fight this battle" found the battle over, and the hour (ROADMAP R353): its panel says so in that hour, or while the game stays paused (R383). */
   readonly fightOver = signal<{ id: number; tick: number } | null>(null);
   /** A fleet of the player's has met the enemy and the game paused on it (ADR-1295): the notice, until closed or the game goes on. */
   readonly seaMeet = signal<SeaMeet | null>(null);
@@ -323,7 +324,7 @@ export class Hud {
       this.sim.command(seaResultCommand(d.battle, d.formation, result), true);
       // Told on the land's card: a fleet is its row, its ships what it has left, one that breaks off falls back.
       const told = seaSummaryOf(d.battle, result);
-      this.dioramaSummary.value = { place: told.place, winner: told.winner, sides: told.sides.map((s) => ({ tag: s.tag, name: s.name, before: s.before, left: s.left, formations: s.fleets.map((f) => ({ id: f.id, template: f.template, before: f.before, left: f.left, retreats: f.breaks })) })) };
+      this.dioramaSummary.value = { place: told.place, atSea: { waters: told.waters }, winner: told.winner, sides: told.sides.map((s) => ({ tag: s.tag, name: s.name, before: s.before, left: s.left, formations: s.fleets.map((f) => ({ id: f.id, template: f.template, before: f.before, left: f.left, retreats: f.breaks })) })) };
       this.summaryOf = d.battle;
       this.refreshFormation();
       return;
@@ -1072,6 +1073,8 @@ export class Hud {
     // critic run 77: 96 hours in 4 s).
     if (this.paused.value && this.timeLapse.value) this.closeTimeLapse();
     this.paused.value = !this.paused.value;
+    // Resumed: "This battle is over" has been read (ROADMAP R383).
+    if (!this.paused.value) this.fightOver.value = null;
     store(KEY_PAUSED, this.paused.value ? '1' : '0');
     this.sim.setPaused(this.paused.value);
     this.onPaused(this.paused.value);

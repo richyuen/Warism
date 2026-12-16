@@ -41,6 +41,10 @@ const LEAN = 0.3;
 /** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
 const CLEAR = 0.8;
 const EYE = 0.35;
+/** The home view that keeps points in sight: each point this far in from the sides (in the view's -1 to 1) and from the bars; and this much farther, for the sway. */
+const KEEP_EDGE = 0.92;
+const KEEP_MARGIN = 0.04;
+const KEEP_SWAY = 1.04;
 /** The point looked at may leave the field by this much. */
 const PAST = 3;
 
@@ -53,6 +57,10 @@ export class CameraRig {
   private readonly middle = new Vector3(0, EYE, 0);
   /** How far the home view is seen from; 0: from where the whole field fits. */
   private homeDistance = 0;
+  /** What the home view keeps in sight (`frameOn`): both lines as they open; empty: `homeDistance`. */
+  private keep: { x: number; z: number }[] = [];
+  private keepDistance = 0;
+  private keepNearest = 0;
   private halfW = 10;
   private halfD = 7;
   private readonly attend = new Vector3();
@@ -80,6 +88,24 @@ export class CameraRig {
    * seen from, behind the player's line. The camera goes there.
    */
   frame(halfW: number, halfD: number, x: number, z: number, distance: number): void {
+    this.keep = [];
+    this.place(halfW, halfD, x, z, distance);
+  }
+
+  /**
+   * A field, and the camera's home looking at (x, z) from `nearest` off, or farther where that is what keeps every one
+   * of `points` in view between the page's bars at the home bearing and height (ROADMAP R389; critic run 100: upright,
+   * the player's line was wider than the view). Never farther than the whole field.
+   */
+  frameOn(halfW: number, halfD: number, x: number, z: number, nearest: number, points: readonly { x: number; z: number }[]): void {
+    this.keep = points.map((p) => ({ x: p.x, z: p.z }));
+    this.keepNearest = nearest;
+    this.home.set(x, EYE, z);
+    if (this.keep.length > 0) this.keepDistance = this.fitKeep(this.camera.aspect, this.viewport[0], this.viewport[1], this.viewport[2]);
+    this.place(halfW, halfD, x, z, nearest);
+  }
+
+  private place(halfW: number, halfD: number, x: number, z: number, distance: number): void {
     this.halfW = halfW;
     this.halfD = halfD;
     this.home.set(x, EYE, z);
@@ -98,6 +124,7 @@ export class CameraRig {
 
   private viewport: [number, number, number] = [800, 96, 100];
   private homeAt(): number {
+    if (this.keep.length > 0) return Math.min(Math.max(this.keepNearest, this.keepDistance), this.fitDistance);
     return this.homeDistance > 0 ? Math.min(this.homeDistance, this.fitDistance) : this.fitDistance;
   }
 
@@ -113,6 +140,7 @@ export class CameraRig {
     this.homeHeight = this.camera.aspect < UPRIGHT ? UPRIGHT_HEIGHT : HOME_HEIGHT;
     this.viewport = [height, topPx, bottomPx];
     this.fitDistance = this.fit(this.camera.aspect, height, topPx, bottomPx);
+    if (this.keep.length > 0) this.keepDistance = this.fitKeep(this.camera.aspect, height, topPx, bottomPx);
     if (!this.own) this.want.distance = this.homeAt();
     if (!this.own) {
       this.want.bearing = this.homeBearing;
@@ -159,6 +187,39 @@ export class CameraRig {
       else lo = mid;
     }
     return hi;
+  }
+
+  /** The least distance from which every point kept is in view at the home bearing and height, looking at the home. */
+  private fitKeep(aspect: number, heightPx: number, topPx: number, bottomPx: number): number {
+    const p = this.probe;
+    p.aspect = aspect;
+    p.updateProjectionMatrix();
+    const topBar = Math.min(0.3, topPx / Math.max(1, heightPx)) * 2;
+    const bottomBar = Math.min(0.3, bottomPx / Math.max(1, heightPx)) * 2;
+    const at = new Vector3();
+    const target = new Vector3(this.home.x, this.surface(this.home.x, this.home.z) + EYE, this.home.z);
+    // A ball or a ship stands about a unit high and as wide: its foot and its top, and room for the camera's sway.
+    const fits = (d: number): boolean => {
+      this.put(p, { bearing: this.homeBearing, height: this.homeHeight, distance: d, target });
+      p.updateMatrixWorld(true);
+      for (const k of this.keep) {
+        const ground = this.surface(k.x, k.z);
+        for (const y of [ground, ground + 1.2]) {
+          at.set(k.x, y, k.z).project(p);
+          if (at.z > 1 || Math.abs(at.x) > KEEP_EDGE || at.y > 1 - topBar - KEEP_MARGIN || at.y < -1 + bottomBar + KEEP_MARGIN) return false;
+        }
+      }
+      return true;
+    };
+    let lo = 2;
+    let hi = 600;
+    if (!fits(hi)) return hi;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) hi = mid;
+      else lo = mid;
+    }
+    return hi * KEEP_SWAY;
   }
 
   private put(camera: PerspectiveCamera, v: View): void {

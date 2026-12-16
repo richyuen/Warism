@@ -154,26 +154,38 @@ export interface BattleSummary {
   place: string;
   winner: 0 | 1;
   /** The same battle left to the game, where it was reckoned in time (ADR-1288). */
-  game?: { hours: number; over: boolean; sides: { before: number; left: number }[] };
+  game?: { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] };
+  /** A sea battle's (R387): titled off its place and on its sea, `waters` the sea's name ('' with none). */
+  atSea?: { waters: string };
+  /** The sides' and formations' figures are men (R382: as the diorama's end card counts them), else elements' strengths or ships. */
+  men?: boolean;
   sides: { tag: string; name: string; before: number; left: number; formations: { id: number; template: string; before: number; left: number; retreats: boolean }[] }[];
 }
 
-/** The summary of `result` on `g`: elements before and left, of the formations that fought. Those that never came onto the field are as they were. */
+/**
+ * The summary of `result` on `g`: before and left, of the formations that fought. Those that never came onto the field
+ * are as they were. In men where the result has every formation's (`men`, `lost`: the diorama's end card's count, R382),
+ * else in elements' strengths.
+ */
 export function summaryOf(
   g: GameBattle,
-  result: { winner: 0 | 1; formations: readonly { id: number; elements: readonly { unit: string; strength: number }[]; retreats: boolean; arrived: boolean }[] },
+  result: { winner: 0 | 1; formations: readonly { id: number; elements: readonly { unit: string; strength: number }[]; retreats: boolean; arrived: boolean; men?: number; lost?: number }[] },
 ): BattleSummary {
   const sum = (es: readonly { strength: number }[]): number => es.reduce((n, e) => n + e.strength, 0);
+  const count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
   const by = new Map(result.formations.map((f) => [f.id, f]));
+  const fought = g.sides.flatMap((s) => s.formations.filter((f) => f.arrives === undefined));
+  const men = fought.length > 0 && fought.every((f) => count(by.get(f.id)?.men) && count(by.get(f.id)?.lost));
   const sides = g.sides.map((s) => {
     const formations = s.formations.filter((f) => f.arrives === undefined).map((f) => {
       const r = by.get(f.id);
-      const before = sum(f.elements);
-      return { id: f.id, template: f.template, before, left: r?.arrived ? Math.min(before, sum(r.elements)) : before, retreats: r?.arrived === true && r.retreats };
+      const before = men ? Math.round(r!.men!) : sum(f.elements);
+      const left = !r?.arrived ? before : men ? Math.max(0, before - Math.round(r.lost!)) : Math.min(before, sum(r.elements));
+      return { id: f.id, template: f.template, before, left, retreats: r?.arrived === true && r.retreats };
     });
     return { tag: s.tag, name: s.name ?? `nation.${s.tag}`, before: formations.reduce((n, f) => n + f.before, 0), left: formations.reduce((n, f) => n + f.left, 0), formations };
   });
-  return { place: g.place ?? '', winner: result.winner, sides };
+  return { place: g.place ?? '', winner: result.winner, ...(men ? { men: true } : {}), sides };
 }
 
 /** The battle with none on the march to it: as the game's own hour has it. */

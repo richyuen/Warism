@@ -839,3 +839,12 @@ every other score 8, all scored afresh. Plain 1938's play unchanged for 20 years
 by the saved `world.battleLosses` alone); checkers on six new seeds 0; `landingFuzz` 0 of 90; R354's 97105 fixed.
 Nine non-blocking issues, R381 to R389 in Batch 76, fixed before the tag with no critic run after them (ADR-1139);
 one design objection to "Found". The critic ran on Opus 5.5.
+
+## 2026-12-16 · R381 to R389: critic run 100's non-blocking issues (Batch 76, ADR-1310)
+
+The game's battle summary counts men as the diorama's end card does, its rows wrap instead of overprinting, and it and
+the first cue are opaque; a "Fight this battle" press that finds its battle gone leaves the game paused and says so;
+the diorama's keys do nothing before its battle; a sea battle is named off its nearest city and on its sea, and the
+summary stands under the alerts; the drawer's buttons are 28 px; the opening keeps the player's whole line in view.
+R386 (both lines at the opening) not taken: the balls would be four to five times smaller and untappable; to "Found".
+Each red before and green after; `npm run check` green. Next: the release checks (yearly saves, `check:review`, bench).
