@@ -747,6 +747,7 @@ function inHand(ids: readonly number[]): void {
   takeOver(game.battle, ids);
   game.commanded = true;
   hintOpen = false;
+  hud?.fold(true);
 }
 
 /** On a short view the hint stands over the field until the player's first order (ROADMAP R358); "?" brings it back. */
@@ -1414,14 +1415,21 @@ function draw(): void {
   renderer.render(scene, rig.camera);
 }
 
+/** A phone, where the orders and controls fold into a drawer (`diorama.html`'s media rule). */
+const PHONE = '(max-height: 460px), (max-width: 560px)';
+let bottomInset = 0;
+
 function resize(): void {
   const w = canvas.clientWidth || window.innerWidth;
   const h = canvas.clientHeight || window.innerHeight;
   renderer.setSize(w, h, false);
   // What the page's bars cover of the view: the field is fitted between them.
   const top = hudRoot.querySelector('.top')?.getBoundingClientRect();
-  const bottom = hudRoot.querySelector('.bottom')?.getBoundingClientRect();
-  rig.resize(w, h, top && top.height > 0 ? top.bottom + 8 : 0, bottom && bottom.height > 0 ? h - bottom.top + 8 : 0);
+  const bar = hudRoot.querySelector('.bottom');
+  const bottom = bar?.getBoundingClientRect();
+  // A phone's open drawer lies over the field: the field stays fitted to the folded strip (ROADMAP R349).
+  if (!bar?.classList.contains('drawer') || !matchMedia(PHONE).matches) bottomInset = bottom && bottom.height > 0 ? h - bottom.top + 8 : 0;
+  rig.resize(w, h, top && top.height > 0 ? top.bottom + 8 : 0, bottomInset);
   // The haze is the far land's: the field itself stays clear from however far its whole is seen.
 }
 

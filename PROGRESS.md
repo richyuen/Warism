@@ -782,3 +782,14 @@ release, or the bar); the loop stops until the user decides. The critic ran on O
 
 ADR-1300's option 1: the diorama's short view redesigned (R349, R361, R370 first). Then every open item, found issues
 filed and fixed as they come up until the tag (ADR-1301), then the release. Next: R349.
+
+## 2026-12-16 · R349, R361, R370, R374: the diorama on a phone redesigned (ADR-1300's option 1, ADR-1302)
+
+A phone's bottom bar is one strip (☰, "?", the pause, the hint's line); ☰ opens the orders and controls as a drawer
+over the field and the next order folds it; a short view's top bar is one line; the hint lets taps through; the
+game's summary and the diorama's end card stay inside the window. The critic's own probes on this build: the field
+0.88 to 0.89 of the view at 734 x 343 and 852 x 393, in the game and on both pages (run 99: 0.21 to 0.35); the
+summary inside at both sizes (run 99: 556 px in 393); no tap taken by the hint at six sizes and pages (run 99: 13 of
+16). Found and fixed with it: upright, the standalone page's panels stood over the player's line (R374).
+`dioramaHint.spec.ts` rewritten for the new layout (33 cases), `dioramaSeaTouch.spec.ts` opens the drawer,
+`dioramaLink1938.spec.ts` measures the summary sideways. Next: R350.

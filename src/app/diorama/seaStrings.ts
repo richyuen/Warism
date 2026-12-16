@@ -28,6 +28,8 @@ export const SEA_TEXT = {
   hintAutoTouch: 'Auto-battle: the AI orders each ship until you do. Pick ships and tap the sea or an enemy to take them over',
   help: '?',
   helpTitle: 'How to give orders',
+  fold: '☰',
+  foldTitle: 'Orders and controls',
   afloat: (left: number, of: number): string => `${n(left)} of ${ships(of)} afloat`,
   picked: (count: number, what: string): string => (count === 0 ? 'No ship picked' : `${ships(count)} picked: ${what}`),
   sunk: 'Sunk!',

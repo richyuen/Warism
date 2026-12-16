@@ -24,12 +24,22 @@ other score 8. **The exit (ADR-829)**: `uiUxPolish` is under its bar in a third 
 no blocking issue has a score under its bar, so the release check cannot start. ADR-1300 put the structural options to
 the user, who chose the redesign of the diorama's short view (option 1): R349, R361 and R370 first (ADR-1301).
 
-- [ ] R370 **The diorama's hint stands on the player's front line and takes the taps meant for it** (R99-N1;
+- [x] R370 **The diorama's hint stands on the player's front line and takes the taps meant for it** (R99-N1;
   uiUxPolish, naval; caused by R358, this cycle's): at 852 x 393 on the land page 13 of the player's 16 balls lie under
   the hint or within 16 px of it, and a tap on each puts the hint away and picks nothing (sea 11 of 12; 393 x 659 land 9
   of 13); the second tap works. The browser moves a tap near the hint onto it. AT: `critic/scripts/c99_hintTap.mjs 852
   393 land` (and sea, at each phone size) with no unit's tap taken by the hint; a case of `dioramaHint.spec.ts`, red
   before. A part of ADR-1300's redesign.
+  Done (ADR-1302): the hint lets every tap through to the field (`pointer-events: none`), and on a phone it is a line
+  in the folded strip, not over the field. `c99_hintTap.mjs` (critic probes copied to `.cache/probe` (their output kept out of `critic/`) on this build): taken by the hint 0 of 16
+  (land 852 x 393), 0 of 32 (sea 852 x 393), 0 of 13 (land 393 x 659), 0 of 14 (land 393 x 852), 0 of 17 (sea 393 x
+  852), 0 of 16 (land 734 x 343); run 99: 13 of 16, 11 of 12, 9 of 13. `dioramaHint.spec.ts` "a tap on a unit under
+  the hint or next to it picks the unit" at four phone sizes on both pages.
+- [x] R374 **On a phone held upright the standalone page's panels stand over the player's line** (found in R349's
+  work, ADR-1301): at 393 x 852 with Auto-battle off, the player's sixteen balls lie under the orders and controls at
+  the opening (the panels some 45 % of the view). Done with R349: the drawer is a phone's, upright too
+  (`(max-height: 460px), (max-width: 560px)`). AT: `dioramaHint.spec.ts` at 393 x 852 and 393 x 659: the field above
+  60 % of the view, and a tap on each of the player's units nearest the hint picks it.
 - [ ] R371 **The editor's hint on touch speaks of "the right button"** (R99-N2; editorScenarios): a phone has none,
   and the hint never says two fingers move the map (both gestures work). AT: on a touch page the editor's hint names
   a tap or one finger to paint and two fingers to move; a case of the editor's spec at 393 x 852.
@@ -95,9 +105,14 @@ are done with these before that run.
   neighbours by Suriname), declared before the first hour and told in its events, which `lift` read as the AI's. `pile`
   and `lift` now leave out the wars the game began with. The case in `diploInvariantsOptions.test.ts` red before (the
   critic's line), green; the three diplomacy files 9 of 9; `diploInvariants 97003 random 1826`: 0 broken.
-- [ ] R361 **The battle summary card runs off the window at 734 x 343** (R98-N1; part of what `uiUxPolish`'s bar
+- [x] R361 **The battle summary card runs off the window at 734 x 343** (R98-N1; part of what `uiUxPolish`'s bar
   needs): 377 x 303 at y 46 in a 343-px window, its columns a word to a line, China's list cut. AT:
   `c98_fight.mjs 97405 734 343 touch JAP 25` `E.summary.inside: true`; a case of the link's spec at 734 x 343.
+  Done (ADR-1302): the game's summary card is at most the window less 4 rem tall and its rows scroll; its columns no
+  longer give a word a line. `c99_fight.mjs 97405 734 343` `E.summary` 367 x 289 at y 46, `inside: true` (run 99: 377 x
+  303, false); `99407 852 393` 426 x 339, `inside: true` (run 99: 426 x 556, false). The diorama's own end card is
+  inside the window on a phone too. `dioramaLink1938.spec.ts` (the summary inside at 734 x 343 and 852 x 393) and
+  `dioramaHint.spec.ts` (the end card inside at four phone sizes, both pages).
 - [ ] R362 **The time-lapse plate can stand over a running world** (R98-N2): resumed while the plate loads, the world
   ran 126 hours in 4 s beneath it (`critic/c98_lapseRace.log`; R158's case by another door). AT: a spec: pause toggled
   in the same turn as `openTimeLapse`, the tick does not move while the plate is up.
@@ -170,11 +185,20 @@ diorama's link to the game (ADR-1281 to ADR-1295). `uiUxPolish` 6 (bar 7), `nava
   retreating that has half its ships.
   Done 2026-12-15 (ADR-1296): the case red before (seed 1, minute 118), green; the critic's `c97_seaMeet 97411`:
   `breaks` false for Japan's fleet, "Battle squadron 8 of 16 left" with no "retreating".
-- [ ] R349 **The land diorama's panels cover the field on a phone held sideways** (R97-N1; what `uiUxPolish`'s bar
+- [x] R349 **The land diorama's panels cover the field on a phone held sideways** (R97-N1; what `uiUxPolish`'s bar
   needs): at 734 x 343 and 852 x 393 the field is a band 50 px high. On a short view the order row and the speed
   row fold behind one button and the two sides and the title are one line. AT: both lines of balls in sight between
   the panels at both sizes (`critic/shots/c97fight_97405_734x343_JAP_C_order.png` taken again), a spec measuring the
   canvas's clear band.
+  Done (ADR-1300's redesign, ADR-1302): on a view under 460 px tall the top bar is one line; on every phone the orders
+  and controls fold behind one button (☰), a drawer over the field that the next order closes, and the field stays
+  fitted to the folded strip. Field share (critic probes copied to `.cache/probe` (their output kept out of `critic/`) on this build): `c99_hintCost.mjs` 734 x 343 land 0.89, sea
+  0.89, 852 x 393 land 0.89, sea 0.89, the hint open or away (run 99: land 0.21 / 0.22, sea 0.28 / 0.35); in the game
+  `c99_fight.mjs 97405 734 343 touch JAP 25` `C.fieldShare` 0.88 (run 99: 0.29), the order taken (`own: true`), and
+  `99407 852 393 touch CHI 20` 0.89. Both lines are in sight on the standalone page at 734 x 343; in the game the
+  camera opens on the player's line at every size, the desk's too (`critic/shots/c99fight_97401_2560x1305_JAP_C_open.png`),
+  which this item leaves as it is. `dioramaHint.spec.ts`: the field above 60 % of the view at four phone sizes on both
+  pages, the drawer opened by ☰ and folded by an order, the field's fit unchanged by the open drawer.
 - [ ] R350 **The sea-meet notice's buttons are 22 to 24 px high on a phone** (R97-N2): the game's floor is 28. AT: a
   spec at 393 x 852: each of the notice's three buttons 28 px or more high.
 - [ ] R351 **The played nation's alert lies over the nation-ended screen** at 734 x 343 and 852 x 393, and offers

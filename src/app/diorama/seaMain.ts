@@ -463,9 +463,18 @@ function buildHud(): void {
   const picked = el('div', 'count');
   ordersEl.append(stop, breakOff, sure, picked);
   const controls = el('div', 'panel controls');
-  // On a short view the hint stands over the field until the first order; a tap on it puts it away, "?" brings it
-  // back (ROADMAP R358).
-  hint.addEventListener('click', () => (hintOpen = false));
+  // On a phone the hint stands over the field until the first order, letting taps through to the ships under it
+  // (ROADMAP R370); "?" puts it away and brings it back (R358). A short view folds the orders and controls behind
+  // one button, a drawer the next order closes (R349).
+  const fold = el('button', 'fold', SEA_TEXT.fold);
+  fold.title = SEA_TEXT.foldTitle;
+  fold.dataset['testid'] = 'sea-fold';
+  fold.addEventListener('click', () => foldDrawer(bottom.classList.contains('drawer')));
+  controls.append(fold);
+  ordersEl.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest('button');
+    if (b && b !== breakOff) foldDrawer(true);
+  });
   const help = el('button', 'help', SEA_TEXT.help);
   help.title = SEA_TEXT.helpTitle;
   help.dataset['testid'] = 'sea-help';
@@ -601,6 +610,13 @@ function showEnd(): void {
   bars.end.classList.remove('hidden');
 }
 
+/** The short view's drawer of orders and controls: folded (true) or open (ROADMAP R349). */
+function foldDrawer(folded: boolean): void {
+  const bottom = hudRoot.querySelector('.bottom');
+  bottom?.classList.toggle('drawer', !folded);
+  bottom?.querySelector('.fold')?.classList.toggle('on', !folded);
+}
+
 /** The battle's result to the game's page, once. */
 function sendResult(): void {
   const result = seaResultOf(battle);
@@ -636,6 +652,7 @@ function order(clientX: number, clientY: number): void {
   const ids = [...selected];
   if (foe !== 0) {
     hintOpen = false;
+    foldDrawer(true);
     orderAttack(battle, ids, foe);
     aimed.clear();
     aimed.add(foe);
@@ -646,6 +663,7 @@ function order(clientX: number, clientY: number): void {
   const at = view!.waterUnder(ray);
   if (!at) return;
   hintOpen = false;
+  foldDrawer(true);
   orderMove(battle, ids, at.x, at.z);
   aimed.clear();
   fx.mark(at.setY(0.05), 0xffd23e);
@@ -770,13 +788,20 @@ window.addEventListener('keydown', (ev) => {
 window.addEventListener('keyup', (ev) => held.delete(ev.key.toLowerCase()));
 window.addEventListener('blur', () => held.clear());
 
+/** A phone, where the orders and controls fold into a drawer (`diorama.html`'s media rule). */
+const PHONE = '(max-height: 460px), (max-width: 560px)';
+let bottomInset = 0;
+
 function resize(): void {
   const w = canvas.clientWidth || window.innerWidth;
   const h = canvas.clientHeight || window.innerHeight;
   renderer.setSize(w, h, false);
   const top = hudRoot.querySelector('.top')?.getBoundingClientRect();
-  const bottom = hudRoot.querySelector('.bottom')?.getBoundingClientRect();
-  rig.resize(w, h, top && top.height > 0 ? top.bottom + 8 : 0, bottom && bottom.height > 0 ? h - bottom.top + 8 : 0);
+  const bar = hudRoot.querySelector('.bottom');
+  const bottom = bar?.getBoundingClientRect();
+  // A phone's open drawer lies over the field: the field stays fitted to the folded strip (ROADMAP R349).
+  if (!bar?.classList.contains('drawer') || !matchMedia(PHONE).matches) bottomInset = bottom && bottom.height > 0 ? h - bottom.top + 8 : 0;
+  rig.resize(w, h, top && top.height > 0 ? top.bottom + 8 : 0, bottomInset);
 }
 
 async function start(): Promise<void> {

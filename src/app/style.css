@@ -524,8 +524,13 @@ textarea,
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  min-width: 26rem;
-  max-width: min(46rem, calc(100% - 2rem));
+  min-width: min(26rem, calc(100% - 1rem));
+  max-width: min(46rem, calc(100% - 1rem));
+  /* Inside the window however many formations fought (ROADMAP R361): its rows scroll. */
+  max-height: calc(100% - 4rem);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   padding: 0.5rem 0.7rem 0.6rem;
   background: rgba(16, 20, 26, 0.95);
   border: 2px solid #f2c230;
@@ -555,6 +560,8 @@ textarea,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.9rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 .battle-summary-name {
   font-weight: 600;
@@ -567,7 +574,7 @@ textarea,
 }
 .battle-summary-row {
   display: grid;
-  grid-template-columns: 1fr auto 5rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 0.5rem;
   width: 100%;
   padding: 0.12rem 0.2rem;
@@ -576,6 +583,9 @@ textarea,
   color: inherit;
   font: inherit;
   text-align: left;
+}
+.battle-summary-row > span:not(:first-child) {
+  white-space: nowrap;
 }
 .battle-summary-row:not(:disabled) {
   cursor: pointer;

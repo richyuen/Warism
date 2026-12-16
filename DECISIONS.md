@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1302 · 2026-12-16 · accepted · The diorama on a phone: a folded strip, a drawer, a hint that lets taps through (R349, R361, R370, R374)
+
+ADR-1300's option 1, as built.
+- **A phone** (`(max-height: 460px), (max-width: 560px)`, both pages): the bottom bar is one strip: ☰, "?", the pause
+  and the hint's line beside them. ☰ opens the drawer (the orders, the God panel, the controls) over the field; the
+  next order (an order button, a tap that orders units) folds it. The field is fitted to the folded strip and stays so
+  while the drawer is open: a resize then keeps the last fit. On a desk nothing changes.
+- **A short view** (under 460 px tall): the top bar is one line: flags and bars small, the title one line, the pips,
+  the supply notes and the weather word left out (the bar says the strength; the pips are on a desk and upright).
+- **The hint lets every tap through** (`pointer-events: none`): a browser moved a tap near a hint that took taps onto
+  it (R370). It is put away by the first order or by "?", no more by a tap on it.
+- **The cards inside the window**: the game's summary is at most the window less 4 rem tall and its rows scroll; the
+  diorama's end card on a phone at most the window less 16 px either way, smaller, and scrolls.
+- **Not done:** the game's camera still opens on the player's line at every size (the enemy beyond the view at the
+  opening, the desk's as much as a phone's); a framing of both lines is a question of its own, not of the phone's.
+
+----
+
 ## ADR-1301 · 2026-12-15 · accepted · To the release: every roadmap item, found issues fixed as they come up
 
 The user's decision, 2026-12-15: "Do the redesign, then all roadmap items (including any found issues as they come up),

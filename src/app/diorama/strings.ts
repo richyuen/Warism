@@ -105,6 +105,8 @@ export const TEXT = {
   hintGodTouch: (unit: string, nation: string): string => `God Mode: tap the ground to set down ${unit.toLowerCase()} for ${nation} · God to stop`,
   help: '?',
   helpTitle: 'How to give orders',
+  fold: '☰',
+  foldTitle: 'Orders and controls',
   pursue: 'Run them down',
   letGo: 'Let them go',
   endPursuit: 'Call off',

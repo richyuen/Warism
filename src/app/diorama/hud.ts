@@ -190,7 +190,10 @@ export class Hud {
       const b = make('button', '', orders);
       make('span', '', b, label);
       make('kbd', '', b, key);
-      b.addEventListener('click', run);
+      b.addEventListener('click', () => {
+        run();
+        this.fold(true);
+      });
       this.orders.push(b);
       return b;
     };
@@ -211,8 +214,8 @@ export class Hud {
     this.concede.addEventListener('click', () => handlers.concede());
     this.count = make('span', 'count', orders);
 
+    // Over the field on a phone, it lets a tap through to the units under it (ROADMAP R370).
     this.hint = make('div', 'hint', bottom);
-    this.hint.addEventListener('click', () => handlers.hint(false));
 
     // God Mode's hand: a side, and the troops to set down for it.
     this.godPanel = make('div', 'panel god hidden', bottom);
@@ -230,6 +233,12 @@ export class Hud {
     }
 
     const controls = make('div', 'panel controls', bottom);
+    // A short view folds the orders and controls behind this button, a drawer the next order closes (ROADMAP R349).
+    this.bottom = bottom;
+    this.foldButton = make('button', 'fold', controls, TEXT.fold);
+    this.foldButton.title = TEXT.foldTitle;
+    this.foldButton.dataset.testid = 'diorama-fold';
+    this.foldButton.addEventListener('click', () => this.fold(this.bottom.classList.contains('drawer')));
     this.helpButton = make('button', 'help', controls, TEXT.help);
     this.helpButton.title = TEXT.helpTitle;
     this.helpButton.dataset.testid = 'diorama-help';
@@ -335,6 +344,14 @@ export class Hud {
   }
   private readonly backButton: HTMLButtonElement;
   private readonly helpButton: HTMLButtonElement;
+  private readonly foldButton: HTMLButtonElement;
+  private readonly bottom: HTMLElement;
+
+  /** The short view's drawer of orders and controls: folded (true) or open (ROADMAP R349). */
+  fold(folded: boolean): void {
+    this.bottom.classList.toggle('drawer', !folded);
+    this.foldButton.classList.toggle('on', !folded);
+  }
 
   set(s: HudState): void {
     // Most frames change nothing that is shown.

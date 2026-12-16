@@ -30,7 +30,10 @@ for (const size of [{ width: 393, height: 852 }, { width: 852, height: 393 }]) {
         d.step(0.1);
       });
       await expect(page.locator('.hint')).toContainText('tap');
+      // On a phone the orders are in the drawer (ROADMAP R349); "All" folds it again.
+      await page.getByTestId('sea-fold').tap();
       await page.getByTestId('sea-all').tap();
+      await expect(page.getByTestId('sea-all')).toBeHidden();
       const picked = await page.evaluate(() => (window as unknown as { __sea: Sea }).__sea.state().selected.length);
       expect(picked).toBeGreaterThan(8);
       // An enemy battleship with nothing of the page over it.

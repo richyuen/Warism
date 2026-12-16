@@ -150,6 +150,16 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // And the same battle left to the game, reckoned meanwhile on a copy of the world (ADR-1288).
   await expect(page.getByTestId('battle-summary-game-0')).toContainText('Left to the game', { timeout: 60_000 });
   await page.screenshot({ path: test.info().outputPath('summary.png') });
+  // Inside the window on a phone held sideways too (ROADMAP R361): its rows scroll.
+  for (const size of [{ width: 734, height: 343 }, { width: 852, height: 393 }]) {
+    await page.setViewportSize(size);
+    await expect.poll(async () => {
+      const r = (await summary.boundingBox())!;
+      return r.x >= 0 && r.y >= 0 && r.x + r.width <= size.width && r.y + r.height <= size.height;
+    }, { message: `the summary inside ${size.width} x ${size.height}` }).toBe(true);
+    await page.screenshot({ path: test.info().outputPath(`summary-${size.width}x${size.height}.png`) });
+  }
+  await page.setViewportSize({ width: 1600, height: 900 });
   await page.getByTestId('battle-summary-close').click();
   await expect(summary).toHaveCount(0);
   // The map is back up where it was.
