@@ -2,6 +2,28 @@
 
 What each release of Warism brought, for players. Play it at https://richyuen.github.io/Warism/
 
+## release-2026-12-17 — fight the battle yourself
+
+**Battles fought by hand**
+- **"Fight this battle".** When your formation is in a land fight, the battle opens as a cartoon diorama over the game,
+  with the game paused: countryballs on the battle's own ground (its country, its town, its coast, its weather), the
+  formations of both sides at one scale. Order your balls by click, drag a line, or leave the battle to the AI; fight
+  it again as often as you like, then accept the result and the game takes it.
+- **Sea battles too.** Your fleet's fight opens on the water, named after its sea and the nearest city; ships, aircraft
+  and anti-aircraft fire, and the winner holds the water.
+- Riflemen, grenadiers, tanks, guns, anti-aircraft guns, fighters and strikes from the air; a town held to the last
+  ball, a reserve called up, a beaten enemy run down. The battle is heard, and the map zooms in on it.
+- **A battle by itself** from the title screen's "Battle" card.
+- The battle's summary card in the game counts men as the diorama does, and on a phone the diorama is laid out for
+  a thumb: a strip of orders, a drawer for the rest, the opening with your whole line in view.
+
+**Playing**
+- **Heroes stay on their units,** in a pinch and beside a panel; a tap opens what lies under one in turn.
+- **Phones:** smoother pinches (names, counters and flags held under the fingers) and quicker frames; an iPad draws
+  as a phone with a trackpad.
+- **The end of your nation** is a screen: watch on, pick a living nation, restart or go to the main menu.
+- The director's cuts go toward the fights; a tap that the map acted on presses nothing else.
+
 ## release-2026-12-09 — a war you can hear, countryballs on the title, and a front you command
 
 **Sound and music**
