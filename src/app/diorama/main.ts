@@ -58,6 +58,7 @@ import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
 import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
+import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt, WeatherView } from './weather';
 import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
 
@@ -86,7 +87,7 @@ const END_AFTER = 1.8;
  * whether to run the beaten down: at the clock's fourth speed they would be off the field before the choice was read.
  */
 const CHOICE_AFTER = 2;
-/** A press that moves fewer pixels than this is a click. */
+/** A mouse's press that moves fewer pixels than this is a click (a finger's: `TAP_SLOP`). */
 const CLICK_SLOP = 6;
 /** A click this far past the field's edge is still a click on its edge. */
 const EDGE = 1.5;
@@ -404,6 +405,9 @@ let kind: Kind = KINDS.includes(params.get('battle') as Kind) ? (params.get('bat
 let weatherParam: Weather | null = WEATHERS.includes(params.get('weather') as Weather) ? (params.get('weather') as Weather) : null;
 /** A line being drawn for the picked balls: where each would stand. */
 let drawn: Slot[] = [];
+/** A finger's modes (ADR-1319), where a mouse has buttons: its drag draws a box to pick by; its next drag is the picked balls' line. */
+let picking = false;
+let lining = false;
 /** God Mode: on, the side it sets down for, the unit in its hand. */
 const god: { on: boolean; side: 0 | 1; unit: string | null } = { on: params.get('god') === '1', side: 0, unit: null };
 /** Where the fight is: the camera leans to it. */
@@ -518,6 +522,8 @@ function newGame(seed: number, tags: [string, string]): void {
     game.bannerUntil = seconds + 6;
   }
   drawn = [];
+  picking = false;
+  lining = false;
   muster();
   hud?.minimap.set(land);
   action.set(home.x, 0, home.z);
@@ -948,6 +954,13 @@ function point(clientX: number, clientY: number): void {
   canvas.style.cursor = god.on && god.unit ? 'copy' : !orders() ? 'default' : ball ? (ball.element.side === 0 ? 'pointer' : selected.size > 0 ? 'crosshair' : 'default') : 'default';
 }
 
+/** A ball of the player's picked too, or let go of. */
+function toggle(ball: BallView): void {
+  const { id } = ball.element;
+  if (selected.delete(id)) ball.setSelected(false);
+  else select([id], true);
+}
+
 let lastClick = { id: -1, at: 0 };
 
 /** A press of the left button (or a tap) that did not move: a ball of the player's is picked; God Mode sets down what is in its hand. */
@@ -960,14 +973,17 @@ function click(clientX: number, clientY: number, add: boolean, touch: boolean): 
   }
   if (!orders()) return;
   const ball = pickBall(ray);
+  if (touch && picking) {
+    // Select: a tap adds a ball or takes it out, and orders nothing.
+    if (ball?.element.side === 0) toggle(ball);
+    return;
+  }
   if (ball) {
     const e = ball.element;
     if (e.side === 1) attack(e.id);
     else if (lastClick.id === e.id && performance.now() - lastClick.at < 380) selectKind(e.rule.model);
-    else if (add && selected.has(e.id)) {
-      selected.delete(e.id);
-      ball.setSelected(false);
-    } else select([e.id], add);
+    else if (add) toggle(ball);
+    else select([e.id]);
     lastClick = { id: e.id, at: performance.now() };
     return;
   }
@@ -1026,7 +1042,7 @@ interface Press {
   moved: boolean;
 }
 const presses = new Map<number, Press>();
-let pinch = 0;
+const two = new TwoFingers();
 const boxEl = document.getElementById('box');
 
 function drawBox(p: Press | null): void {
@@ -1047,13 +1063,25 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
   const touch = ev.pointerType !== 'mouse';
   byTouch = touch;
+  // The first finger down: one whose lifting the browser never told of is no second finger.
+  if (touch && ev.isPrimary) presses.clear();
   // A mouse: the left button draws a box (with Alt it turns the view, as the middle button does); the right draws the
-  // line the picked balls are to form, and with none picked slides the view. A finger slides.
-  const at = !touch && ev.button === 2 && orders() && selected.size > 0 ? groundUnder(rayAt(ev.clientX, ev.clientY)) : null;
-  const does: Press['does'] = at ? 'line' : touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
+  // line the picked balls are to form, and with none picked slides the view. A finger slides, but under Select draws
+  // the box and under Line the line.
+  const at = (touch ? lining : ev.button === 2) && orders() && selected.size > 0 ? groundUnder(rayAt(ev.clientX, ev.clientY)) : null;
+  const does: Press['does'] = at ? 'line' : touch && picking ? 'box' : touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
   presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, touch, does, from: at ? { x: at.x, z: at.z } : null, moved: false });
-  if (does === 'orbit' || does === 'pan') rig.hold(true);
-  pinch = 0;
+  if (touch && presses.size >= 2) {
+    // Two fingers are the camera's, whatever the first had begun; neither is a tap.
+    for (const p of presses.values()) {
+      p.does = 'pan';
+      p.moved = true;
+    }
+    drawBox(null);
+    drawn = [];
+  }
+  two.reset();
+  if (presses.get(ev.pointerId)!.does === 'orbit' || presses.get(ev.pointerId)!.does === 'pan') rig.hold(true);
   if (ev.button === 1) ev.preventDefault();
 });
 canvas.addEventListener('pointermove', (ev) => {
@@ -1062,18 +1090,24 @@ canvas.addEventListener('pointermove', (ev) => {
     if (ev.pointerType === 'mouse') point(ev.clientX, ev.clientY);
     return;
   }
-  const dx = ev.clientX - p.x;
-  const dy = ev.clientY - p.y;
-  if (!p.moved && Math.hypot(dx, dy) < CLICK_SLOP) return;
-  p.moved = true;
+  let dx = ev.clientX - p.x;
+  let dy = ev.clientY - p.y;
+  if (!p.moved) {
+    if (Math.hypot(dx, dy) < (p.touch ? TAP_SLOP : CLICK_SLOP)) return;
+    p.moved = true;
+    // The view goes with the finger from here, not by a jump.
+    if (p.touch) dx = dy = 0;
+  }
+  const was = { x: p.x, y: p.y };
   p.x = ev.clientX;
   p.y = ev.clientY;
   if (presses.size >= 2) {
     // Two fingers: apart or together for the distance, round each other for the bearing, along for the slide.
     const [p0, p1] = [...presses.values()];
-    const gap = Math.hypot(p0!.x - p1!.x, p0!.y - p1!.y);
-    if (pinch > 0 && gap > 0) rig.zoom(pinch / gap);
-    pinch = gap;
+    if (p !== p0 && p !== p1) return;
+    const by = two.move(p === p0 ? p1! : p0!, was, p);
+    rig.zoom(by.zoom);
+    rig.turn(by.turn);
     rig.pan(dx / 2, dy / 2, canvas.clientHeight);
   } else if (p.does === 'box') {
     drawBox(p);
@@ -1091,7 +1125,7 @@ const release = (ev: PointerEvent): void => {
   const p = presses.get(ev.pointerId);
   presses.delete(ev.pointerId);
   if (presses.size === 0) rig.hold(false);
-  pinch = 0;
+  two.reset();
   drawBox(null);
   const line = drawn;
   drawn = [];
@@ -1100,6 +1134,8 @@ const release = (ev: PointerEvent): void => {
   if (p.does === 'line' && p.moved && p.from) {
     // To the line as it was last shown.
     const to = groundUnder(rayAt(ev.clientX, ev.clientY));
+    // Line is for one line.
+    if (to || line.length > 0) lining = false;
     if (to) marchLine(p.from.x, p.from.z, to.x, to.z, !(ev.ctrlKey || ev.metaKey));
     else if (line.length > 0) {
       inHand(line.map((s) => s.id));
@@ -1109,9 +1145,12 @@ const release = (ev: PointerEvent): void => {
     return;
   }
   if (!p.moved) {
-    if (p.button === 0) click(ev.clientX, ev.clientY, add, p.touch);
+    // A finger's tap is where it came down; under Line it is no order, the line still to be drawn.
+    if (p.touch) {
+      if (!lining) click(p.x0, p.y0, add, true);
+    } else if (p.button === 0) click(ev.clientX, ev.clientY, add, false);
     else if (p.button === 2) order(ev.clientX, ev.clientY, !(ev.ctrlKey || ev.metaKey));
-  } else if (p.does === 'box' && presses.size === 0) selectBox(p.x0, p.y0, ev.clientX, ev.clientY, add);
+  } else if (p.does === 'box' && presses.size === 0) selectBox(p.x0, p.y0, ev.clientX, ev.clientY, add || p.touch);
   point(ev.clientX, ev.clientY);
 };
 canvas.addEventListener('pointerup', release);
@@ -1214,6 +1253,7 @@ function advance(dt: number, forced = false): void {
   markers.update(battle, view, balls, selected, hover, orders(), seconds, drawn);
   const looked = rig.view();
   falling.update(seconds, looked.target, looked.distance, zoom);
+  if (lining && (!orders() || selected.size === 0)) lining = false;
   hud?.set(hudState());
   if (hud && (frames++ & 3) === 0) hud.minimap.draw(battle.elements, selected, battle.town && battle.defender !== null ? { ...battle.town, side: battle.taken ? (battle.defender === 0 ? 1 : 0) : battle.defender } : null, rig.view());
 }
@@ -1409,18 +1449,26 @@ function hudState(): HudState {
       ? TEXT.hintPursuit
       : battle.over
         ? TEXT.hintOver
+        : lining
+          ? TEXT.hintLineTouch
         : drawn.length > 0
           ? TEXT.hintLine
           : god.on
             ? god.unit
               ? (byTouch ? TEXT.hintGodTouch : TEXT.hintGod)(unitName(god.unit), nationName(tags[god.side]))
               : TEXT.hintGodIdle
+            : picking && byTouch
+              ? TEXT.hintPickingTouch
             : auto && selected.size === 0
               ? byTouch ? TEXT.hintAutoTouch : TEXT.hintAuto
               : selected.size > 0
                 ? byTouch ? TEXT.hintOrdersTouch : TEXT.hintOrders
                 : byTouch ? TEXT.hintIdleTouch : TEXT.hintIdle,
-    hintOpen,
+    // A mode says what its drag does, the hint put away or not.
+    hintOpen: hintOpen || (byTouch && (picking || lining)),
+    byTouch,
+    picking,
+    lining,
     info,
     banner: seconds < game.bannerUntil ? game.banner : '',
     over,
@@ -1506,6 +1554,14 @@ async function start(): Promise<void> {
       },
       nations: (west, east) => restart(game.seed, [west, east]),
       hint: (open) => (hintOpen = open),
+      picking: (on) => {
+        picking = on;
+        lining = false;
+      },
+      lining: (on) => {
+        lining = on;
+        picking = false;
+      },
       reserve,
       kind: (k) => {
         if (KINDS.includes(k as Kind)) kind = k as Kind;

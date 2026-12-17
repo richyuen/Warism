@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1319 · 2026-12-17 · accepted (the user's request) · A finger's modes in the diorama are buttons, not a long press (R398)
+
+- **Context:** a finger could slide, pinch, pick one unit and order it. It could not turn the view, pick several units
+  freely or draw a formation's line, and a tap that slid 5 or 6 px was lost. The game's map picks by a long press; the
+  user says that does not work on Safari, which sends no such event and has its own use for a held finger.
+- **Decision:**
+  - **Select** (land and sea), a button over the field by the right thumb, not in the drawer: while it is on one finger
+    draws the box a mouse does, a tap adds a unit or takes it out, and nothing is ordered (a tap that misses a unit would
+    send the army off). What a box picks is added. Two fingers are the camera's whatever the mode.
+  - **Line** (land, with balls picked): the next drag is the line they form, as the mouse's right drag; it is off again
+    after one. A tap under it orders nothing.
+  - A mode on says in the hint's place what its drag does. Both are shown only while the page is used by a finger.
+  - **Two fingers** also turn the view, the ground with them, once they have gone 10 degrees round (a pinch rolls a
+    little); at sea they now slide it too.
+  - **A tap** may slide 14 px (`TAP_SLOP`), and counts where the finger came down. A mouse's click is as it was.
+  - On the page a held finger selects no text and opens no menu (`user-select`, `-webkit-touch-callout`).
+- **Rejected:** a long press timed by the page (Safari's own gestures begin on the same hold, and nothing says it is there);
+  the buttons in the drawer (two taps for each change of mode).
+- **Not checked:** Safari itself; the specs send touch events to Chromium.
+
+----
+
 ## ADR-1318 · 2026-12-17 · accepted (the user's request) · The clouds over a battle's loading are flown through (R397)
 
 - **Context:** ADR-1317's two banks closed from the sides and parted to them: "more like a curtain" (the user).

@@ -42,6 +42,9 @@ export interface HudHandlers {
   back(): void;
   /** The hint shown or put away, on a short view (ROADMAP R358). */
   hint(open: boolean): void;
+  /** A finger's modes (ADR-1319): its drag picks by a box; its next drag draws the picked balls' line. */
+  picking(on: boolean): void;
+  lining(on: boolean): void;
 }
 
 export interface HudSide {
@@ -76,6 +79,10 @@ export interface HudState {
   hint: string;
   /** On a short view the hint stands over the field: until the player's first order, or by "?" (ROADMAP R358). */
   hintOpen: boolean;
+  /** The page is used by a finger: its modes, Select and (with balls picked) Line, are offered. */
+  byTouch: boolean;
+  picking: boolean;
+  lining: boolean;
   /** What is under the pointer, or ''. */
   info: string;
   banner: string;
@@ -217,6 +224,18 @@ export class Hud {
     // Over the field on a phone, it lets a tap through to the units under it (ROADMAP R370).
     this.hint = make('div', 'hint', bottom);
 
+    // A finger's modes, over the field and not in the drawer (ADR-1319).
+    this.hand = make('div', 'hand hidden', bottom);
+    const mode = (text: string, title: string, testid: string, run: (on: boolean) => void): HTMLButtonElement => {
+      const b = make('button', '', this.hand, text);
+      b.title = title;
+      b.dataset.testid = testid;
+      b.addEventListener('click', () => run(!b.classList.contains('on')));
+      return b;
+    };
+    this.lineButton = mode(TEXT.line, TEXT.lineTitle, 'diorama-line', handlers.lining);
+    this.selectButton = mode(TEXT.select, TEXT.selectTitle, 'diorama-select', handlers.picking);
+
     // God Mode's hand: a side, and the troops to set down for it.
     this.godPanel = make('div', 'panel god hidden', bottom);
     for (const s of [0, 1] as const) {
@@ -346,6 +365,9 @@ export class Hud {
   private readonly helpButton: HTMLButtonElement;
   private readonly foldButton: HTMLButtonElement;
   private readonly bottom: HTMLElement;
+  private readonly hand: HTMLElement;
+  private readonly selectButton: HTMLButtonElement;
+  private readonly lineButton: HTMLButtonElement;
 
   /** The short view's drawer of orders and controls: folded (true) or open (ROADMAP R349). */
   fold(folded: boolean): void {
@@ -406,6 +428,12 @@ export class Hud {
     this.hint.textContent = s.info || s.hint;
     this.hint.classList.toggle('info', s.info !== '');
     this.hint.classList.toggle('open', s.hintOpen);
+    this.hand.classList.toggle('hidden', !s.byTouch || s.idle);
+    this.lineButton.classList.toggle('hidden', s.selected === 0);
+    for (const [b, on] of [[this.selectButton, s.picking], [this.lineButton, s.lining]] as const) {
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
     this.helpButton.classList.toggle('on', s.hintOpen);
     this.banner.textContent = s.banner;
     this.banner.classList.toggle('shown', s.banner !== '');

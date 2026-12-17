@@ -43,3 +43,11 @@ The user's of 17 December: R396's clouds looked like a curtain. Now five sheets 
 before a haze that clears first on the way out, the battle seen between them; the other way round on leaving. Recorded and
 looked at on the phone's size and at 1600 x 900. `battleClouds1938.spec.ts` holds that the sheets are painted, with clear
 air, that they come nearer, and that they are gone once the battle is in sight.
+
+## 2026-12-17 · R398: the diorama by a finger: Select, Line, turning, and taps that may wobble (ADR-1319)
+
+The user asked whether touch works in the diorama. Tried with touch events: mostly, but not turning the view, picking
+several units, drawing a line, or a tap with a wobble. All four are in, by buttons and not by a long press, which the
+user rules out for Safari. `src/app/diorama/touch.ts` has the two fingers and the tap's slop for both pages.
+`dioramaTouch.spec.ts` (land and sea, two phones' shapes and a tablet upright, and a desk for what must not change).
+Pictures looked at. Not tried on an iPhone.

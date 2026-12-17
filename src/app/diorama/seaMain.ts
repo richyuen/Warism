@@ -27,6 +27,7 @@ import { SEA_TEXT } from './seaStrings';
 import { SeaView } from './seaView';
 import { DioramaSound, hearAt, HERE, type Heard, KEY_ON, type SoundKind } from './sound';
 import { nameNation, nationName, unitName } from './strings';
+import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt } from './weather';
 
 export interface SeaDebug {
@@ -152,6 +153,8 @@ let resultSent = false;
 let endedFor = -1;
 let endShown = false;
 const selected = new Set<number>();
+/** A finger's mode (ADR-1319): its drag draws a box to pick by, its tap adds a ship or takes it out. */
+let picking = false;
 let hover = 0;
 /** The enemy's ships the picked are ordered at: ringed red. */
 const aimed = new Set<number>();
@@ -180,6 +183,7 @@ function newGame(): void {
   planes = [];
   later = [];
   selected.clear();
+  picking = false;
   aimed.clear();
   hover = 0;
   owed = 0;
@@ -373,6 +377,8 @@ interface Bars {
   speeds: HTMLButtonElement[];
   auto: HTMLInputElement;
   breakOff: HTMLButtonElement;
+  hand: HTMLElement;
+  select: HTMLButtonElement;
   end: HTMLElement;
 }
 let bars: Bars;
@@ -531,11 +537,18 @@ function buildHud(): void {
     home.href = location.pathname;
     controls.append(again, home);
   }
-  bottom.append(hint, ordersEl, controls);
+  // A finger's mode, over the field and not in the drawer (ADR-1319).
+  const hand = el('div', 'hand hidden');
+  const select = el('button', '', SEA_TEXT.select);
+  select.title = SEA_TEXT.selectTitle;
+  select.dataset['testid'] = 'sea-select';
+  select.addEventListener('click', () => (picking = !picking));
+  hand.append(select);
+  bottom.append(hint, hand, ordersEl, controls);
   const end = el('div', 'end hidden');
   end.dataset['testid'] = 'sea-end';
   hudRoot.append(top, bottom, end);
-  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, end };
+  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, end };
   resize();
 }
 
@@ -571,8 +584,12 @@ function setHud(): void {
     kinds.set(u, (kinds.get(u) ?? 0) + 1);
   }
   bars.picked.textContent = SEA_TEXT.picked(selected.size, [...kinds].map(([u, n]) => `${n} ${unitName(u)}`).join(', '));
-  bars.hint.classList.toggle('open', hintOpen);
-  bars.hint.textContent = handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
+  bars.hand.classList.toggle('hidden', !byTouch || !orders());
+  bars.select.classList.toggle('on', picking);
+  bars.select.setAttribute('aria-pressed', String(picking));
+  // The mode says what its drag does, the hint put away or not.
+  bars.hint.classList.toggle('open', hintOpen || (byTouch && picking));
+  bars.hint.textContent = byTouch && picking ? SEA_TEXT.hintPickingTouch : handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
   if (battle.over !== null && endedFor > END_AFTER && !endShown) showEnd();
 }
 
@@ -697,7 +714,9 @@ const presses = new Map<number, Press>();
 let hintOpen = true;
 /** The page is used by a finger: said by the first touch, and before it by a screen with no fine pointer. */
 let byTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** A mouse's press that moves fewer pixels than this is a click (a finger's: `TAP_SLOP`). */
 const SLOP = 5;
+const two = new TwoFingers();
 function drawBox(p: Press | null): void {
   if (!p) {
     boxEl.style.display = 'none';
@@ -717,9 +736,20 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
   const touch = ev.pointerType !== 'mouse';
   byTouch = touch;
-  const does: Press['does'] = touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
+  // The first finger down: one whose lifting the browser never told of is no second finger.
+  if (touch && ev.isPrimary) presses.clear();
+  const does: Press['does'] = touch && picking ? 'box' : touch || ev.button === 2 ? 'pan' : ev.button === 1 || ev.altKey ? 'orbit' : 'box';
   presses.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, button: ev.button, does, moved: false, touch });
-  if (does !== 'box') rig.hold(true);
+  if (touch && presses.size >= 2) {
+    // Two fingers are the camera's, whatever the first had begun; neither is a tap.
+    for (const p of presses.values()) {
+      p.does = 'pan';
+      p.moved = true;
+    }
+    drawBox(null);
+  }
+  two.reset();
+  if (presses.get(ev.pointerId)!.does !== 'box') rig.hold(true);
   if (ev.button === 1) ev.preventDefault();
 });
 canvas.addEventListener('pointermove', (ev) => {
@@ -732,22 +762,27 @@ canvas.addEventListener('pointermove', (ev) => {
     }
     return;
   }
-  const dx = ev.clientX - p.x;
-  const dy = ev.clientY - p.y;
-  if (!p.moved && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) < SLOP) return;
-  p.moved = true;
-  // Two fingers: their spreading is the zoom, as the wheel's.
-  if (presses.size === 2) {
-    const other = [...presses.values()].find((q) => q !== p)!;
-    const was = Math.hypot(p.x - other.x, p.y - other.y);
-    const now = Math.hypot(ev.clientX - other.x, ev.clientY - other.y);
-    if (was > 0 && now > 0) rig.zoom(was / now);
-    p.x = ev.clientX;
-    p.y = ev.clientY;
-    return;
+  let dx = ev.clientX - p.x;
+  let dy = ev.clientY - p.y;
+  if (!p.moved) {
+    if (Math.hypot(dx, dy) < (p.touch ? TAP_SLOP : SLOP)) return;
+    p.moved = true;
+    // The view goes with the finger from here, not by a jump.
+    if (p.touch) dx = dy = 0;
   }
+  const was = { x: p.x, y: p.y };
   p.x = ev.clientX;
   p.y = ev.clientY;
+  if (presses.size >= 2) {
+    // Two fingers: apart or together for the distance, round each other for the bearing, along for the slide.
+    const [p0, p1] = [...presses.values()];
+    if (p !== p0 && p !== p1) return;
+    const by = two.move(p === p0 ? p1! : p0!, was, p);
+    rig.zoom(by.zoom);
+    rig.turn(by.turn);
+    rig.pan(dx / 2, dy / 2, canvas.clientHeight);
+    return;
+  }
   if (p.does === 'box') drawBox(p);
   else if (p.does === 'orbit') rig.orbit(dx, dy);
   else rig.pan(dx, dy, canvas.clientHeight);
@@ -756,6 +791,7 @@ const release = (ev: PointerEvent): void => {
   const p = presses.get(ev.pointerId);
   presses.delete(ev.pointerId);
   if (presses.size === 0) rig.hold(false);
+  two.reset();
   drawBox(null);
   if (!p || ev.type === 'pointercancel' || !view) return;
   if (!p.moved) {
@@ -763,9 +799,12 @@ const release = (ev: PointerEvent): void => {
     else if (p.touch && orders() && presses.size === 0) {
       // By a finger (ROADMAP R346): a tap on a ship of one's own picks it (the one picked, tapped again, is let go);
       // with ships picked, a tap anywhere else is their order, at the enemy ship under it or to the water there.
-      const own = view.pick(rayAt(ev.clientX, ev.clientY), (s) => s.side === 0 && !battle.fleets[s.fleet]!.leaving);
-      if (own !== 0) pick(selected.size === 1 && selected.has(own) ? [] : [own]);
-      else if (selected.size > 0) order(ev.clientX, ev.clientY);
+      // Under Select a tap adds a ship or takes it out, and orders nothing. A tap is where the finger came down.
+      const own = view.pick(rayAt(p.x0, p.y0), (s) => s.side === 0 && !battle.fleets[s.fleet]!.leaving);
+      if (picking) {
+        if (own !== 0) pick(selected.has(own) ? [...selected].filter((id) => id !== own) : [...selected, own]);
+      } else if (own !== 0) pick(selected.size === 1 && selected.has(own) ? [] : [own]);
+      else if (selected.size > 0) order(p.x0, p.y0);
     } else if (p.button === 0 && orders()) {
       const id = view.pick(rayAt(ev.clientX, ev.clientY), (s) => s.side === 0 && !battle.fleets[s.fleet]!.leaving);
       if (id !== 0) pick([id], ev.shiftKey);
@@ -776,7 +815,7 @@ const release = (ev: PointerEvent): void => {
     const nx = (x: number): number => ((x - r.left) / r.width) * 2 - 1;
     const ny = (y: number): number => -(((y - r.top) / r.height) * 2 - 1);
     const live = new Set(mine());
-    pick(view.within(rig.camera, nx(p.x0), ny(p.y0), nx(ev.clientX), ny(ev.clientY), 0).filter((id) => live.has(id)), ev.shiftKey);
+    pick(view.within(rig.camera, nx(p.x0), ny(p.y0), nx(ev.clientX), ny(ev.clientY), 0).filter((id) => live.has(id)), ev.shiftKey || p.touch);
   }
 };
 canvas.addEventListener('pointerup', release);

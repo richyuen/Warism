@@ -18,6 +18,14 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R398 **A finger cannot do in the diorama what a mouse can** (the user: "Do touch controls work for diorama?"; of a long
+  press: "Long press doesn't work on Safari"; then "Yes, build all four and push"). Tried with touch events: a tap that
+  slid 6 px on land or 5 at sea picked nothing, two fingers round each other did not turn the view, several units
+  could not be picked freely, no line could be drawn. AT: at 393 x 852, 852 x 393 and 820 x 1180, on land and at sea: a
+  tap 9 px off picks and does not slide the view; two fingers round by 60 degrees turn it by 40 to 60, a pinch that rolls
+  by 6 does not; Select picks by a box and by taps and orders nothing; on land Line sends the picked to a line drawn, once;
+  neither button at a desk (a spec).
+  Done (ADR-1319): so. `dioramaTouch.spec.ts`, `dioramaTouch.test.ts`. Touch events in Chromium; not tried on an iPhone.
 - [x] R397 **The clouds between the map and a battle look like a curtain** (the user: "Can we make them like a cloud effect
   like flying slowly through real clouds?"). AT: no bank slides in from a side; clouds with clear air between come
   towards the eye and pass it, on the way in, while the battle loads and on the way out; the ground is seen through

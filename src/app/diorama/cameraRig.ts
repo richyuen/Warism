@@ -253,6 +253,13 @@ export class CameraRig {
     this.want.height = MathUtils.clamp(this.want.height + dy * 0.0045, HEIGHT_MIN, HEIGHT_MAX);
   }
 
+  /** Turns it by `angle` radians, the ground clockwise on the page for more than 0 (two fingers: ADR-1319). */
+  turn(angle: number): void {
+    this.own = true;
+    this.opening = false;
+    this.want.bearing += angle;
+  }
+
   /** Slides the point looked at by a drag of `dx`, `dy` pixels over a view `heightPx` high. */
   pan(dx: number, dy: number, heightPx: number): void {
     this.own = true;

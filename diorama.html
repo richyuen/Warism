@@ -22,6 +22,10 @@
         background: #9fd2f3;
         color: var(--ink);
         font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+        /* A finger held on the field is the battle's: no selection, magnifier or menu of the browser's (Safari). */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       /* Left for the game's map (ROADMAP R395): the bars and cards go as the camera goes up. */
       body.leaving > *:not(#scene) {
@@ -358,6 +362,32 @@
         padding: 1px 4px;
         margin-left: 6px;
       }
+      /* A finger's modes (ADR-1319): over the field by the right thumb, above the bars; Line comes over Select, which
+         stays where it is. */
+      #hud .hand {
+        position: absolute;
+        right: 8px;
+        bottom: calc(100% + 6px);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        pointer-events: none;
+      }
+      #hud .hand button {
+        min-height: 40px;
+        min-width: 68px;
+      }
+      /* A finger leaves the hover's colour on what it tapped: on and off must not look alike. */
+      #hud .hand button:hover:not(:disabled) {
+        background: #fff;
+      }
+      #hud .hand button.on:hover:not(:disabled) {
+        background: var(--gold);
+      }
+      #hud button {
+        touch-action: manipulation;
+      }
       #hud .count {
         font-weight: 700;
         font-size: 13px;
@@ -555,7 +585,8 @@
           display: block;
           position: absolute;
           left: 8px;
-          right: 8px;
+          /* Clear of a finger's modes at the right. */
+          right: 92px;
           bottom: calc(100% + 4px);
           font-size: 12.5px;
           line-height: 1.35;
@@ -675,7 +706,8 @@
         #hud .bottom.drawer {
           background: rgba(16, 24, 48, 0.28);
         }
-        #hud .bottom.drawer .hint {
+        #hud .bottom.drawer .hint,
+        #hud .bottom.drawer .hand {
           display: none;
         }
         #hud button.fold.on {
