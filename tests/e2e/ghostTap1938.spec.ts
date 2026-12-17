@@ -6,6 +6,8 @@ import { NATIONS_1938 } from '../../src/sim/scenario1938';
 // that follows the tap is sent to whatever stands at that point by then: the nation panel the tap has just opened. A tap
 // on Germany where its panel puts the "At war with" chip opened France's menu. Here each button the panel puts over the
 // map, at five heights or fewer, is tapped from beneath, on Germany's land: the panel opens, and nothing else happens.
+// R393 (ADR-1314): the panel a tap opens on a phone is folded to its head, so its buttons are the name (which would
+// unfold it) and the close: the click after the tap unfolds nothing, and a tap on the name after it unfolds the panel.
 
 const id = (tag: string): number => NATIONS_1938.findIndex((n) => n.tag === tag) + 1;
 const [GER, POL] = [id('GER'), id('POL')];
@@ -27,9 +29,15 @@ for (const size of [
       }, { g: GER, p: POL });
       const tick = await page.evaluate(async () => (await window.__warsim!.sim.step(1)).tick);
       await page.waitForFunction((t) => (window.__warsim!.hud.stats.value?.tick ?? 0) >= t, tick);
-      // The panel's buttons over the map, Germany's panel open: one a height, five at most, from the top.
-      await page.evaluate((g) => window.__warsim!.view!.select(g), GER);
-      await expect(page.getByTestId('nation-chip').first()).toBeVisible({ timeout: 10_000 });
+      // The panel's buttons over the map, Germany's panel open as a tap on the map opens it (folded, R393): one a
+      // height, five at most, from the top.
+      await page.evaluate((g) => {
+        const w = window.__warsim!;
+        w.hud.mapTap(true);
+        w.view!.select(g);
+        w.hud.mapTap(false);
+      }, GER);
+      await expect(page.getByTestId('nation-panel')).toHaveAttribute('data-compact', '1', { timeout: 10_000 });
       const targets = await page.evaluate(() => {
         const out: { x: number; y: number; what: string }[] = [];
         for (const b of document.querySelectorAll<HTMLElement>('[data-testid="nation-panel"] button')) {
@@ -42,7 +50,6 @@ for (const size of [
         }
         return out.slice(0, 5);
       });
-      const tab0 = (await page.locator('[data-testid="nation-panel"] .tab.active').getAttribute('data-testid')) ?? '';
       const tapped: string[] = [];
       let last: [number, number] | null = null;
       for (const t of targets) {
@@ -85,19 +92,22 @@ for (const size of [
         await page.waitForTimeout(800);
         // Nothing pressed: no menu, the same nation and the same view.
         await expect.soft(page.getByTestId('nation-menu'), `a menu opened by the tap at ${t.what}, y ${Math.round(y)}`).toHaveCount(0);
-        await expect.soft(page.locator('[data-testid="nation-panel"] .tab.active'), `the tab changed by the tap at ${t.what}`).toHaveAttribute('data-testid', tab0);
+        await expect.soft(page.getByTestId('nation-panel'), `the panel unfolded by the tap at ${t.what}`).toHaveAttribute('data-compact', '1');
         await expect.soft(page.getByTestId('nation-panel')).toHaveAttribute('data-nation', String(GER));
         const cam1 = await page.evaluate(() => ({ ...window.__warsim!.view!.controller.cam }));
         expect.soft(cam1, `the view moved by the tap at ${t.what}`).toEqual(cam0);
       }
-      // The chip among them where the panel shows one over the map (the phone upright: R331's case).
+      // The name among them (it stands over the map at the top, both ways up).
       expect(tapped.length).toBeGreaterThan(0);
-      if (size.height > size.width) expect(tapped).toContain('nation-chip');
+      expect(tapped).toContain('nation-name');
       console.log(`${size.width} × ${size.height}: tapped ${tapped.join(', ')}`);
-      // The last point tapped again with the panel closed, and a chip tapped at once after it (no wait): its menu.
+      // The last point tapped again with the panel closed, and the name tapped at once after it (no wait): it unfolds, and
+      // a chip of the whole panel tapped then: its menu.
       await page.evaluate(() => window.__warsim!.view!.select(0));
       await expect(page.getByTestId('nation-panel')).toHaveCount(0);
       await page.touchscreen.tap(last![0], last![1]);
+      await page.getByTestId('nation-name').tap();
+      await expect(page.getByTestId('nation-panel')).not.toHaveAttribute('data-compact', '1', { timeout: 10_000 });
       await page.getByTestId('nation-chip').first().tap();
       await expect(page.getByTestId('nation-menu')).toBeVisible({ timeout: 10_000 });
     });

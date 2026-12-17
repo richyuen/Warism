@@ -35,6 +35,8 @@ export function FormationPanel({
   noticeOld,
   escort = null,
   aiBack = false,
+  compact = false,
+  onExpand,
 }: {
   /** Null while the first answer is on its way. */
   info: FormationDetail | null;
@@ -51,6 +53,13 @@ export function FormationPanel({
   /** Its "Fight this battle" found the battle over (ROADMAP R353): said where the button was. */
   fightOver?: boolean;
   onClose: () => void;
+  /**
+   * Folded to its head (ROADMAP R393, ADR-1314: on a phone, opened by a tap on the map): its flag, its name, "Fight this
+   * battle" as its sword alone, the close; what its last press or order came to under it. A press on its name
+   * (`onExpand`) unfolds it.
+   */
+  compact?: boolean;
+  onExpand?: () => void;
   /** What became of the player's last order of it (PLAN 4.9c), or null. */
   notice?: string | null;
   /**
@@ -86,6 +95,41 @@ export function FormationPanel({
   // At its port, waiting for the rest of its landing (ROADMAP R22c, R33b): how many, and how far the last.
   const waitText = waitOf(voyage);
   const old = notice !== null && noticeOld !== undefined && noticeOld();
+  const byHand = !fightOver && info?.fight && info.byHand && onDiorama ? onDiorama : null;
+  const noticeRow = notice ? (
+    <div class={old ? 'panel-row formation-notice old' : 'panel-row formation-notice'} data-testid="formation-notice" data-old={old ? '1' : '0'} role="status">
+      {noticeDate ? <span class="formation-notice-date">{noticeDate}</span> : null}
+      {noticeDate ? ' ' : null}
+      {notice}
+    </div>
+  ) : null;
+  const overRow =
+    fightOver && onDiorama ? (
+      <div class="formation-diorama-over" data-testid="formation-diorama-over" role="status">
+        {t('formation.toDiorama.over')}
+      </div>
+    ) : null;
+  if (compact)
+    return (
+      <aside class="nation-panel formation-panel compact" data-testid="formation-panel" data-formation={info?.id ?? 0} data-compact="1">
+        <div class="panel-head">
+          {flagUrl ? <img class="panel-flag" data-testid="formation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation?.color ?? 0x777777) }} />}
+          <button type="button" class="panel-name panel-expand" data-testid="formation-name" aria-expanded="false" title={t('panel.expand')} onClick={onExpand}>
+            {name}
+          </button>
+          {byHand ? (
+            <button type="button" class="formation-diorama-icon" data-testid="formation-diorama" aria-label={t('formation.toDiorama')} title={t('formation.toDiorama.title')} onClick={byHand}>
+              {'⚔'}
+            </button>
+          ) : null}
+          <button class="panel-close" data-testid="formation-close" aria-label={t('formation.close')} onClick={onClose}>
+            ×
+          </button>
+        </div>
+        {overRow}
+        {noticeRow}
+      </aside>
+    );
   return (
     <aside class="nation-panel formation-panel" data-testid="formation-panel" data-formation={info?.id ?? 0}>
       <div class="panel-head">
@@ -97,15 +141,12 @@ export function FormationPanel({
           ×
         </button>
       </div>
-      {fightOver && onDiorama ? (
-        <div class="formation-diorama-over" data-testid="formation-diorama-over" role="status">
-          {t('formation.toDiorama.over')}
-        </div>
-      ) : info?.fight && info.byHand && onDiorama ? (
-        <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={onDiorama}>
-          {'⚔'} {t('formation.toDiorama')}
-        </button>
-      ) : null}
+      {overRow ??
+        (byHand ? (
+          <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={byHand}>
+            {'⚔'} {t('formation.toDiorama')}
+          </button>
+        ) : null)}
       <div class="panel-row">
         <span>{t('formation.kind')}</span>
         <span data-testid="formation-kind">{kind}</span>
@@ -165,13 +206,7 @@ export function FormationPanel({
               <input type="checkbox" data-testid="formation-escort" checked={escort.on} onChange={(e) => escort.onChange((e.currentTarget as HTMLInputElement).checked)} />
             </label>
           ) : null}
-          {notice ? (
-            <div class={old ? 'panel-row formation-notice old' : 'panel-row formation-notice'} data-testid="formation-notice" data-old={old ? '1' : '0'} role="status">
-              {noticeDate ? <span class="formation-notice-date">{noticeDate}</span> : null}
-              {noticeDate ? ' ' : null}
-              {notice}
-            </div>
-          ) : null}
+          {noticeRow}
           <div class="panel-sub">{t('formation.elements')}</div>
           <table class="formation-units" data-testid="formation-units">
             <tbody>

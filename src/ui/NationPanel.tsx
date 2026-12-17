@@ -44,6 +44,8 @@ export function NationPanel({
   economy,
   onEconomy,
   onGoTo, onHero,
+  compact = false,
+  onExpand,
 }: {
   /** "Go to country" brought it: on a short phone it leaves a strip of map for the capital (R186, R190). */
   strip?: boolean;
@@ -67,6 +69,12 @@ export function NationPanel({
   onGoTo?: (() => void) | null;
   /** A click on a living hero's row (PLAN 7.184c): its formation opened on the map and followed. */
   onHero?: ((formation: number) => void) | null;
+  /**
+   * Folded to its head (ROADMAP R393, ADR-1314: on a phone, opened by a tap on the map): its flag, its name and the close,
+   * the map left in view. A press on its name (`onExpand`) unfolds it; unfolded, the name goes to the capital (R283).
+   */
+  compact?: boolean;
+  onExpand?: () => void;
 }) {
   const [chosen, setTab] = useState<Tab>('overview');
   // The trait whose words are shown (ROADMAP R34h; critic run 32, R32-N2: on a phone, where nothing hovers, the
@@ -105,6 +113,20 @@ export function NationPanel({
       <span data-testid={testid}>{value}</span>
     </div>
   );
+  if (compact)
+    return (
+      <aside class="nation-panel compact" data-testid="nation-panel" data-nation={nation.id} data-compact="1">
+        <header class="panel-head">
+          {flagUrl ? <img class="panel-flag" data-testid="nation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation.color) }} />}
+          <button type="button" class="panel-name panel-expand" data-testid="nation-name" aria-expanded="false" title={t('panel.expand')} onClick={onExpand}>
+            {displayName(nation.name)}
+          </button>
+          <button class="panel-close" data-testid="nation-close" aria-label={t('panel.close')} onClick={() => onSelect(0)}>
+            ×
+          </button>
+        </header>
+      </aside>
+    );
   return (
     <aside class={strip ? 'nation-panel go-strip' : 'nation-panel'} data-testid="nation-panel" data-nation={nation.id}>
       <header class="panel-head">

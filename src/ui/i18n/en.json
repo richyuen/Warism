@@ -1785,6 +1785,7 @@
   "settings.ce.static": "Static",
   "settings.ce.locked": "Locked",
   "settings.ce.random": "Random",
+  "panel.expand": "Show all",
   "panel.close": "Close",
   "panel.overview": "Overview",
   "panel.economy": "Economy",

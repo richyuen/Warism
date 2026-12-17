@@ -278,6 +278,8 @@ export class MapView {
   /** Selected nation (0 = none; PLAN 1.30) and the hook the app uses to show it. */
   selected = 0;
   onSelect: (id: number) => void = () => {};
+  /** A tap or click on the map begins (true) and ends (false) being handled: the panels it opens are folded on a phone (ROADMAP R393). */
+  onTap: (on: boolean) => void = () => {};
   private readonly map: MapRenderer;
   private readonly proxies: ProxyRenderer;
   /** The trees, rocks and buildings of T2 and T3 (PLAN 2.8c2): drawn over the map, under the units. */
@@ -669,10 +671,15 @@ export class MapView {
         const cell = this.cellAt(sx, sy);
         // A God Mode map tool or a player order consumes the click (PLAN 1.32b/1.33a); otherwise
         // it selects the nation.
-        if (!(this.onPick && cell && this.onPick(cell[0], cell[1], sx, sy, e.shiftKey, e.pointerType === 'touch'))) {
-          // A touch screen's tap on another nation's ground while one is played: its menu, not its panel (ADR-1264).
-          const nation = this.nationAt(sx, sy);
-          if (!this.tapMenu?.(nation, e.clientX, e.clientY)) this.select(nation);
+        this.onTap(true);
+        try {
+          if (!(this.onPick && cell && this.onPick(cell[0], cell[1], sx, sy, e.shiftKey, e.pointerType === 'touch'))) {
+            // A touch screen's tap on another nation's ground while one is played: its menu, not its panel (ADR-1264).
+            const nation = this.nationAt(sx, sy);
+            if (!this.tapMenu?.(nation, e.clientX, e.clientY)) this.select(nation);
+          }
+        } finally {
+          this.onTap(false);
         }
       }
       down = null;

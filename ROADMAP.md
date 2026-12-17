@@ -16,7 +16,23 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
-## Batch 77 — after `release-2026-12-17`: what its release check left
+## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
+
+- [x] R394 **"Fight this battle" brings the map down beside the formation, not onto it** (the user: "it seems to move
+  the camera to the northeast of the formation before zooming in"): the dive went to the battle's cell, the middle of
+  one side's men, 0.1 to 1.5 cells from the formation pressed (seed 5381, day 21, twelve battles, no constant way),
+  and the closest view of a phone is 0.02 cells wide. AT: when the diorama shows, the formation's block inside the
+  view at 393 x 852 and 1600 x 900 (a spec), red before.
+  Done (ADR-1315): the dive goes to the pressed formation's block (`Hud.diveAt`); the battle's cell stays the
+  battle's place. `diveTo1938.spec.ts`: formation 392, 1.3 cells from its battle's cell, at the view's middle at both
+  sizes (red before: 13,390 px left of the view and 20,665 above); `dioramaLink1938`'s camera checked on the block.
+- [x] R393 **On a phone a nation's or a formation's panel takes the screen at the first tap** (the user: "Maybe a small
+  panel at first with just the name + a small fight this battle icon button for formations until you tap the name and
+  it expands to a full panel"). AT: on a phone, upright and on its side, a tap on the map opens the panel folded to a
+  row (its name; a formation's sword where it may be fought by hand); a tap on the name unfolds it; opened from the
+  page, and at a desk, whole (a spec), red before.
+  Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
+  `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
 - [ ] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
   partway against a bar of more than half on a loaded run, 23 to 29 alone; green only alone at `release-2026-12-09`
@@ -49,6 +65,11 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it (41 first-time reds at 8 workers
   in the release's run, green alone). `--force_high_performance_gpu` in `tools/gate/render.ts`, as the bench has; it
   moves what the timing specs read, so a run of the suite to see what turns. A few hours.
+- **`warBannerRows1938`'s phone row case red alone** (found at R393, 17 December): "two wars of one nation read apart"
+  wants Nationalist Spain's two wars on the row at 393 x 852 and finds one (`Nationalist… Italy & 2 | Japan & 2 China
+  & 1`), red alone twice, on the code before R393 too; green in both runs of the release's `check:review`. A player
+  sees nothing wrong unless a nation's second war is missing from the phone's row; the case's world (which wars stand
+  at its hour) to be looked at. An hour or two.
 
 ## Released
 

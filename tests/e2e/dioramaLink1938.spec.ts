@@ -50,10 +50,13 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // Come to from the map (ADR-1286): the map goes down to the battle while the diorama loads unseen, then it is shown.
   await expect(overlay).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
   expect((await camera()).scale).toBeGreaterThan(from.scale);
-  const at = await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle);
-  // On a loaded machine the overlay is shown before the map is all the way down: it goes on to the battle's cell.
-  await expect.poll(async () => Math.abs((await camera()).cx - (at.x + 0.5)), { timeout: 15_000 }).toBeLessThan(1);
-  await expect.poll(async () => Math.abs((await camera()).cy - (at.y + 0.5)), { timeout: 15_000 }).toBeLessThan(1);
+  // Down to the formation pressed, where its panel stands (ROADMAP R394; the battle's cell, the middle of one side's
+  // men, was up to a cell and a half from it). On a loaded machine the overlay is shown before the map is all the way
+  // down: it goes on there.
+  const at = await page.evaluate((id) => { const f = window.__warsim!.hud.formationInfo.value!; return f.id === id ? { x: f.x, y: f.y } : null; }, ID);
+  expect(at, 'the panel still the formation pressed').not.toBeNull();
+  await expect.poll(async () => Math.abs((await camera()).cx - at!.x), { timeout: 15_000 }).toBeLessThan(0.01);
+  await expect.poll(async () => Math.abs((await camera()).cy - at!.y), { timeout: 15_000 }).toBeLessThan(0.01);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
   await page.evaluate(() => window.__warsim!.hud.togglePause());
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);

@@ -139,7 +139,10 @@ test.describe('a corridor tapped on a phone', () => {
       await page.screenshot({ path: test.info().outputPath(`corridor-tap-${Math.round(y)}.png`) });
       expect(seen).toEqual({ on: true, over: [] });
     }
-    // The first under the panel (its bottom), the second below it.
+    // The first where the whole panel stands (its bottom), the second below it. The tap opens it folded to its name on a
+    // phone (R393, ADR-1314), the map left in view: unfolded by its name, it stands as before.
+    await page.getByTestId('nation-name').tap();
+    await expect(page.getByTestId('nation-panel')).not.toHaveAttribute('data-compact', '1');
     const panel = await page.getByTestId('nation-panel').evaluate((e) => e.getBoundingClientRect().bottom);
     expect(ys[0]!).toBeLessThan(panel);
     expect(ys[1]!).toBeGreaterThan(panel);

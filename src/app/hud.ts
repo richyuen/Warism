@@ -135,6 +135,25 @@ export class Hud {
   onMapMode: (mode: MapMode) => void = () => {};
   /** Selected nation id (0 = none; PLAN 1.30), set by map clicks. */
   readonly selected = signal(0);
+  /**
+   * The open panel, a nation's or a formation's, opened by a tap or click on the map (ROADMAP R393, ADR-1314): on a
+   * phone it stands folded to its head, the map left in view, until its name is pressed. Opened from the page (a list,
+   * a chip, "Go to country", a refusal's reason) it is whole.
+   */
+  readonly panelCompact = signal(false);
+  /** True while the map's tap or click is being handled (`MapView.onTap`). */
+  private onMap = false;
+  /** The map's tap or click begins (true) or ends (false): what it opens is folded on a phone (R393). */
+  mapTap(on: boolean): void {
+    this.onMap = on;
+  }
+  /**
+   * A panel opened (`id` its nation's or formation's): folded when the map's tap opened it. A close (0) keeps the fold: a
+   * folded formation's closed shows its nation's folded too, not the whole panel at once.
+   */
+  panelOpened(id: number): void {
+    if (id !== 0) this.panelCompact.value = this.onMap;
+  }
   /** Selects a nation from the UI (panel chips); main wires it to the map view. */
   onSelectNation: (id: number) => void = (id) => (this.selected.value = id);
   /** Brings a place into view at a zoom that shows a battle (PLAN 2.14e); main wires it to the map view. */
@@ -217,6 +236,17 @@ export class Hud {
   }
 
   /**
+   * Where the map comes down to for a battle fought by hand (ROADMAP R394): the formation pressed, where its panel
+   * stands; the battle's own cell only for another's. The battle's cell is the middle of one side's men, up to a cell
+   * and a half from the formation, and the closest view of a phone is 0.02 cells wide: the dive there showed the
+   * map off to one side of the formation the player had pressed.
+   */
+  private diveAt(id: number, x: number, y: number): [number, number] {
+    const f = this.formationInfo.value;
+    return f && f.id === id ? [f.x, f.y] : [x + 0.5, y + 0.5];
+  }
+
+  /**
    * The fight of the formation whose panel is open, fought by hand in the battle diorama (ADR-1281): the game is
    * paused and held so, and the battle as the sim has it now opens over the game's page (`BattleOverlay`). Its
    * result, when the battle is over, goes to the sim as one command; left before its end, nothing comes back and
@@ -238,7 +268,8 @@ export class Hud {
       }
       this.dioramaSummary.value = null;
       this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, arrived: false, leaving: false };
-      void this.onDive(sea.x + 0.5, sea.y + 0.5).then(() => {
+      const [sx, sy] = this.diveAt(id, sea.x, sea.y);
+      void this.onDive(sx, sy).then(() => {
         const d = this.diorama.value;
         if (d && d.battle === sea) this.diorama.value = { ...d, arrived: true };
       });
@@ -268,7 +299,8 @@ export class Hud {
       },
       () => {},
     );
-    void this.onDive(battle.x + 0.5, battle.y + 0.5).then(() => {
+    const [bx, by] = this.diveAt(id, battle.x, battle.y);
+    void this.onDive(bx, by).then(() => {
       const d = this.diorama.value;
       if (d && d.battle === battle) this.diorama.value = { ...d, arrived: true };
     });
@@ -401,6 +433,8 @@ export class Hud {
   /** Opens the panel of formation `id`; 0 closes it. */
   selectFormation(id: number): void {
     if (id === this.formation.value) return;
+    // The panel shown changes: folded when a tap on the map opens it (R393).
+    this.panelOpened(id);
     this.formation.value = id;
     this.formationInfo.value = null;
     this.formationGeneration = undefined;

@@ -493,6 +493,55 @@ textarea,
 .formation-diorama:hover {
   background: #ffd84a;
 }
+/* A panel folded to its head (ROADMAP R393, ADR-1314: on a phone, opened by a tap on the map): where the panel stands,
+   as short as its head; the name unfolds it, marked by its arrow; "Fight this battle" its sword, a thumb's size. */
+.nation-panel.compact {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+.nation-panel.compact > .panel-head {
+  margin-bottom: 0;
+}
+.nation-panel.compact > .formation-diorama-over,
+.nation-panel.compact > .formation-notice {
+  margin-top: 0.3rem;
+}
+.panel-expand {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.panel-expand::after {
+  content: ' \25BE';
+  color: rgba(233, 196, 106, 0.8);
+  font-weight: 400;
+}
+.formation-diorama-icon {
+  flex: none;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0 0.4rem;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1d1a12;
+  background: #f5c518;
+  border: 2px solid #1d1a12;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #1d1a12;
+  cursor: pointer;
+}
+.nation-panel.compact .panel-close {
+  min-width: 32px;
+  min-height: 32px;
+}
 .battle-overlay {
   position: fixed;
   inset: 0;

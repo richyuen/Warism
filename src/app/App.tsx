@@ -487,6 +487,8 @@ export function App({
           // Read in the panel's own drawing, not here: the hour it reads would draw the whole interface again each hour (ADR-1243).
           noticeOld={lastOrder !== undefined ? () => noticeOld(hud.tick.value, lastOrder.tick) : undefined}
           aiBack={hud.formationInfo.value?.aiRun === true && lastOrder?.kind !== 'refused'}
+          compact={phone && hud.panelCompact.value}
+          onExpand={() => (hud.panelCompact.value = false)}
           escort={
             player && formationTitle.nation === player.nation.value && hud.formationInfo.value && hud.templates.value[hud.formationInfo.value.template]?.domain === 0
               ? { on: settings.escort.value, onChange: (on) => settings.setEscort(on) }
@@ -495,6 +497,8 @@ export function App({
         />
       ) : nation && !toolOnMap && !(phone && hud.showRelations.value && hud.relationsOver.value === nation.id) ? (
         <NationPanel
+          compact={phone && hud.panelCompact.value && hud.wentTo.value !== nation.id}
+          onExpand={() => (hud.panelCompact.value = false)}
           strip={hud.wentTo.value === nation.id}
           onGoTo={() => hud.onGoToNation(nation.id)}
           nation={nation}

@@ -84,8 +84,10 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         view.select(0);
         return;
       }
+      hud.panelOpened(id);
       hud.selected.value = id;
     };
+    view.onTap = (on) => hud.mapTap(on);
     hud.onSelectNation = (id) => view.select(id);
     // A nation chosen, even the one selected, brings back the panel Relations hid (R184).
     view.onChoose = () => (hud.relationsOver.value = 0);
