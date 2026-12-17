@@ -5,7 +5,9 @@ import type {} from '../../src/app/testApi';
 // before zooming in"): "Fight this battle" brings the map down to the battle while the diorama loads. It went to the
 // battle's cell, the middle of one side's men, up to 1.5 cells from the formation pressed (seed 5381, day 21); the
 // closest view of a phone is 0.02 cells wide. Now to the formation: when the diorama is shown, the formation's block
-// is inside the view, upright on a phone and at a desk. Formation 392 stands 1.3 cells from its battle's cell.
+// is in the middle of the view, upright on a phone and at a desk. Formation 392 stands 1.3 cells from its battle's cell.
+// ROADMAP R395: the map stops where its balls are as large as the diorama's, not as close as it goes, so the block is
+// looked for at the middle itself: inside the view it would be from farther off too.
 
 const ID = 392;
 
@@ -39,16 +41,11 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
     expect(apart, "the battle's cell apart from the formation (the case)").toBeGreaterThan(0.5);
     await page.getByTestId('formation-diorama').click();
     await expect(page.getByTestId('battle-overlay')).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
-    // The map all the way down (the overlay may show a little before it is, on a loaded machine).
-    await expect.poll(() => page.evaluate(() => window.__warsim!.view!.camera.scale), { timeout: 15_000 }).toBeGreaterThan(1000);
-    await page.waitForTimeout(1500);
     const cam = await page.evaluate(() => ({ ...window.__warsim!.view!.camera }));
     const sx = size.width / 2 + (block.x - cam.cx) * cam.scale;
     const sy = size.height / 2 + (block.y - cam.cy) * cam.scale;
     console.log(`R394 ${size.width}x${size.height}: battle's cell ${apart.toFixed(2)} cells off the block; the block at ${sx.toFixed(0)}, ${sy.toFixed(0)} px of the view, scale ${cam.scale.toFixed(0)}`);
-    expect(sx, "the formation's block inside the view, across").toBeGreaterThanOrEqual(0);
-    expect(sx).toBeLessThanOrEqual(size.width);
-    expect(sy, "the formation's block inside the view, down").toBeGreaterThanOrEqual(0);
-    expect(sy).toBeLessThanOrEqual(size.height);
+    expect(Math.abs(sx - size.width / 2), "the formation's block in the middle of the view, across").toBeLessThanOrEqual(5);
+    expect(Math.abs(sy - size.height / 2), "the formation's block in the middle of the view, down").toBeLessThanOrEqual(5);
   });
 }

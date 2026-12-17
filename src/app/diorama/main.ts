@@ -34,6 +34,7 @@
  * The models are GLBs made in Blender by `tools/diorama/build_assets.py`; the country is made here (`terrain.ts`);
  * the rules are `battle.ts`'s.
  */
+import { handoverOf } from '../../shared/battleHandover';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
 import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, type Models } from './assets';
@@ -284,6 +285,8 @@ const rig = new CameraRig();
 // A battle of the game's is come to from the game's map: the view opens high over the field and the battle waits
 // until the game's page shows this one (ADR-1286).
 let awaited = ofGame;
+/** A rifleman's width in the field's units: what the map's ball is matched to as the diorama takes over (R395). */
+const BALL_UNITS = 0.6;
 /** The same battle left to the game, once the game's page has reckoned it: said on the end card (ADR-1288). */
 let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] } | null = null;
 if (ofGame) {
@@ -303,11 +306,15 @@ if (ofGame) {
       }
       return;
     }
+    if (d.kind === 'rise') {
+      document.body.classList.add('leaving');
+      rig.rise();
+    }
     if (d.kind !== 'show' || !awaited) return;
     awaited = false;
     // The press that opened the battle was the game's page's: the browser may let this one sound for it.
     sound.unlock();
-    rig.descend();
+    rig.descend(handoverOf((e.data as { map?: unknown }).map), BALL_UNITS);
   });
 }
 const fx = new Effects();
@@ -1547,7 +1554,7 @@ async function start(): Promise<void> {
   requestAnimationFrame(frame);
   veil?.remove();
 
-  if (ofGame) tellGame({ kind: 'ready' });
+  if (ofGame) tellGame({ kind: 'ready', ballPx: rig.homeBallPx(BALL_UNITS) });
   window.__diorama = {
     ready: true,
     state: () => {
@@ -1563,6 +1570,7 @@ async function start(): Promise<void> {
           units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading, own: e.own,
         })),
         camera: rig.view(),
+        tookOver: rig.tookOverAt(BALL_UNITS),
         tufts: game.view.tufts,
         detail,
         calls: renderer.info.render.calls,

@@ -15,3 +15,13 @@ from the folded panel a tap opens (its name), `corridorTooltip1938` unfolds the 
 phone specs that use the panels, the four other tap specs and the new ones run by hand: green but
 `warBannerRows1938`'s phone row (red on the code before too; to "Found") and the time-lapse and `nationEnded1938`'s Max
 case, green alone.
+
+## 2026-12-17 · R395: the map hands a battle over to the diorama where a ball is as wide in both (ADR-1316)
+
+The user's of 17 December: the map zoomed until a ball was some 458 px wide, then the diorama opened with one 2 to 4 px
+wide and zoomed in again. Now the map stops, and the diorama opens, where a ball is as wide in both, the enemy on the
+same side, under a wisp of cloud; from closer than the diorama's own view the map goes back out to it once; left, the
+way is gone back. The reckoning of the same battle left to the game starts once the diorama shows: before, it kept the
+map's balls from coming. `battleHandover1938.spec.ts` (three zooms, phone and desk) and `battleHandover.test.ts` new,
+green; `dioramaLink1938`, `dioramaSeaLink1938` (the sizes at sea) and `diveTo1938` (the middle of the view) green. Found
+by the specs on the way: the wisp took every press of the battle (`#ui > *`); they go through it now.

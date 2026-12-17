@@ -18,6 +18,16 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R395 **The map zooms far into the balls, then the diorama opens high up and zooms in again** (the user: "it zooms
+  in really close to the countryball sprites on the main map so they're really big, and then it switches to diorama and
+  goes back to a large height again and zooms in"; and "what happens when the map camera is already zoomed in all the
+  way?"). AT: from the whole world, from a zoom between and from the closest, at 393 x 852 and 1600 x 900: when the
+  diorama takes over, a ball's width in the two views within 15%, the enemy on the same side, the map's elements drawn;
+  after it the diorama goes no farther off; left, the map is where it was (a spec); the sizes at sea too.
+  Done (ADR-1316): the map stops where its ball is as wide as the diorama's, following the player's zoom.
+  `battleHandover1938.spec.ts`, the map's ball and the diorama's: phone 6.6 and 6.6 px from the world, 8.1 and 8.1 from
+  between, 9.4 and 9.2 from the closest (458 px); desk 10.6 and 10.6, 20.3 and 20.3, 32.4 and 32.4; at sea 21.4 and
+  21.4. Before: some 458 px on the map and 2 to 4 px in the diorama, whatever the zoom.
 - [x] R394 **"Fight this battle" brings the map down beside the formation, not onto it** (the user: "it seems to move
   the camera to the northeast of the formation before zooming in"): the dive went to the battle's cell, the middle of
   one side's men, 0.1 to 1.5 cells from the formation pressed (seed 5381, day 21, twelve battles, no constant way),

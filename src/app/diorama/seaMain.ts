@@ -9,6 +9,7 @@
  * A battle of the game's, in the game's own page: it waits until that page shows it, and its result goes back
  * once, when the player takes it.
  */
+import { handoverOf } from '../../shared/battleHandover';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, type Object3D, type Ray, Scene, Vector3, WebGLRenderer } from 'three';
 import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
 import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, type Models } from './assets';
@@ -94,6 +95,8 @@ ENV.sun.value.copy(SUN_FROM);
 const rig = new CameraRig();
 rig.frame(SEA_W / 2, SEA_D / 2, -4, 2, 46);
 let awaited = ofGame;
+/** The width of a ball whose hull is a middling ship's, in the field's units: what the map's is matched to (R395). */
+const SHIP_UNITS = 1.5;
 const fx = new Effects();
 scene.add(fx.group);
 const storeOrNull = (): Storage | null => {
@@ -109,11 +112,16 @@ if (ofGame) {
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
-    if (d?.source !== 'warism-game' || d.kind !== 'show' || !awaited) return;
+    if (d?.source !== 'warism-game') return;
+    if (d.kind === 'rise') {
+      document.body.classList.add('leaving');
+      rig.rise();
+    }
+    if (d.kind !== 'show' || !awaited) return;
     awaited = false;
     // The press that opened the battle was the game's page's: the browser may let this one sound for it.
     sound.unlock();
-    rig.descend();
+    rig.descend(handoverOf((e.data as { map?: unknown }).map), SHIP_UNITS);
   });
 }
 for (const press of ['pointerdown', 'keydown'] as const) window.addEventListener(press, () => sound.unlock(), { capture: true });
@@ -827,13 +835,13 @@ async function start(): Promise<void> {
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);
   veil?.remove();
-  if (ofGame) tellGame({ kind: 'ready' });
+  if (ofGame) tellGame({ kind: 'ready', ballPx: rig.homeBallPx(SHIP_UNITS) });
   window.__sea = {
     ready: true,
     state: () => ({
       sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
       ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, x: s.x, z: s.y, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
-      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), resultSent, endShown,
+      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
       for (let left = s; left > 0; left -= 0.05) advance(Math.min(0.05, left), true);

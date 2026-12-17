@@ -5,6 +5,7 @@
  * (+/− already zoom the camera).
  */
 import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle } from '../shared/gameBattle';
+import type { BattleHandover } from '../shared/battleHandover';
 import { seaResultCommand, seaSummaryOf, type GameSeaBattle, type SeaResult } from '../shared/gameSeaBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
@@ -33,6 +34,8 @@ import { nextPlayerAlerts, type PlayerAlert } from '../shared/playerAlert';
 const ORDER_NEWS_KEPT = 4;
 /** The diorama's overlay fades out over the map this long before it is gone (the style's own time), in ms. */
 const DIORAMA_FADE_MS = 600;
+/** And before that its camera goes up to where it took over from the map (R395), in ms; not where less motion is asked for. */
+const DIORAMA_RISE_MS = 700;
 
 /**
  * The newest ORDER_NEWS_KEPT rows of order news, a loss told of several divisions in one hour (lost at sea, transports
@@ -269,10 +272,7 @@ export class Hud {
       this.dioramaSummary.value = null;
       this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, arrived: false, leaving: false };
       const [sx, sy] = this.diveAt(id, sea.x, sea.y);
-      void this.onDive(sx, sy).then(() => {
-        const d = this.diorama.value;
-        if (d && d.battle === sea) this.diorama.value = { ...d, arrived: true };
-      });
+      void this.onDive(sx, sy, true);
       return true;
     }
     const battle = await this.sim.gameBattle(id);
@@ -287,23 +287,8 @@ export class Hud {
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
     this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, arrived: false, leaving: false };
     // The map comes down to the battle while the diorama loads unseen; the overlay shows once it is there (ADR-1286).
-    // The same battle left to the game, reckoned while the player fights it (ADR-1288): for the end card and the summary.
-    void this.sim.gameBattleLeft(id).then(
-      (left) => {
-        if (!left) return;
-        const game = leftBySide(battle, left);
-        const d = this.diorama.value;
-        if (d && d.battle === battle) this.diorama.value = { ...d, game };
-        // Reckoned after the result was accepted: the summary has it all the same.
-        if (this.summaryOf === battle && this.dioramaSummary.value) this.dioramaSummary.value = { ...this.dioramaSummary.value, game };
-      },
-      () => {},
-    );
     const [bx, by] = this.diveAt(id, battle.x, battle.y);
-    void this.onDive(bx, by).then(() => {
-      const d = this.diorama.value;
-      if (d && d.battle === battle) this.diorama.value = { ...d, arrived: true };
-    });
+    void this.onDive(bx, by, false);
     return true;
   }
   /** The formation whose "Fight this battle" found the battle over, and the hour (ROADMAP R353): its panel says so in that hour, or while the game stays paused (R383). */
@@ -339,8 +324,46 @@ export class Hud {
   readonly dioramaSummary = signal<BattleSummary | null>(null);
   /** The battle that summary is of. */
   private summaryOf: GameBattle | GameSeaBattle | null = null;
-  /** The map's camera down to a place, as close as it goes: done when it is there; main wires it to the map view. */
-  onDive: (x: number, y: number) => Promise<void> = () => Promise.resolve();
+  /** The map's camera to a place, at the zoom where the diorama takes over: done when it is there; main wires it to the map view. */
+  onDive: (x: number, y: number, sea: boolean) => Promise<void> = () => Promise.resolve();
+  /** The diorama is ready, a ball `home` px wide in its own view (null: it did not say): done when the map's camera is there and no closer; main wires it. */
+  onDiveWithin: (home: number | null) => Promise<void> = () => Promise.resolve();
+  /**
+   * The same battle left to the game, reckoned while the player fights it (ADR-1288): for the end card and the summary.
+   * Asked for only once the diorama shows: the worker does nothing else meanwhile, and the map's balls come from it (R395).
+   */
+  private reckonLeft(id: number, battle: GameBattle): void {
+    void this.sim.gameBattleLeft(id).then(
+      (left) => {
+        if (!left) return;
+        const game = leftBySide(battle, left);
+        const d = this.diorama.value;
+        if (d && d.battle === battle) this.diorama.value = { ...d, game };
+        // Reckoned after the result was accepted: the summary has it all the same.
+        if (this.summaryOf === battle && this.dioramaSummary.value) this.dioramaSummary.value = { ...this.dioramaSummary.value, game };
+      },
+      () => {},
+    );
+  }
+  /** The diorama's frame is ready: it shows once the map's camera is where it takes over. */
+  async dioramaReady(home: number | null): Promise<void> {
+    const battle = this.diorama.value?.battle;
+    await this.onDiveWithin(home);
+    const d = this.diorama.value;
+    if (!d || d.battle !== battle || d.leaving) return;
+    this.diorama.value = { ...d, arrived: true };
+    if (!('sea' in battle)) this.reckonLeft(d.formation, battle);
+  }
+  /** The diorama shows now: the map's camera stands, and the width of a ball there, CSS px; main wires it to the map view. */
+  onHandover: () => number = () => 0;
+
+  /** What the diorama opens from (ROADMAP R395): the map's ball as large as it is now, and where the enemy stands from the formation pressed. */
+  dioramaHandover(): BattleHandover {
+    const d = this.diorama.value;
+    const f = this.formationInfo.value;
+    const facing = d && 'facing' in d.battle && d.battle.facing ? d.battle.facing : d && f && f.id === d.formation && f.fight ? ([f.fight.x - f.x, f.fight.y - f.y] as [number, number]) : null;
+    return { ballPx: this.onHandover(), facing };
+  }
   /** The map's camera back to where it was before the dive; main wires it to the map view. */
   onRise: () => void = () => {};
 
@@ -373,12 +396,15 @@ export class Hud {
   closeDiorama(): void {
     const d = this.diorama.value;
     if (!d || d.leaving) return;
-    // It fades out over the map, which goes back up to where it was (ADR-1286).
+    // Its camera goes up to where it took over from the map (R395), then it fades out over the map, which goes back to
+    // where it was (ADR-1286).
     this.diorama.value = { ...d, leaving: true };
-    this.onRise();
     setTimeout(() => {
-      if (this.diorama.value?.battle === d.battle) this.diorama.value = null;
-    }, DIORAMA_FADE_MS);
+      this.onRise();
+      setTimeout(() => {
+        if (this.diorama.value?.battle === d.battle) this.diorama.value = null;
+      }, DIORAMA_FADE_MS);
+    }, !d.arrived || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) ? 0 : DIORAMA_RISE_MS);
   }
 
   /** The formation whose panel is open (0 = none; PLAN 2.14b), set by map clicks, and what the sim says of it. */

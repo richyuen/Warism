@@ -4,6 +4,7 @@
  * adds a slow sway of its own, which stills while a hand is on it. It opens low and far, on the whole valley, and
  * comes in to the field; left to itself it leans toward where the fight is.
  */
+import type { BattleHandover } from '../../shared/battleHandover';
 import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, type Ray } from 'three';
 
 export interface View {
@@ -35,7 +36,10 @@ const RATE_OPENING = 0.95;
 /** From high over the field: how high it looks down from, how far off as a multiple of the fitting distance, and how fast it comes down. */
 const ALOFT_HEIGHT = MathUtils.degToRad(82);
 const ALOFT_DISTANCE = 2.4;
-const RATE_DESCENT = 1.5;
+/** The way down from there, and back up (ROADMAP R395), in seconds: longer the farther it comes and the more it turns. */
+const DESCENT_LEAST = 1.5;
+const DESCENT_MOST = 3.2;
+const RISE_S = 0.75;
 /** How much of the way to the fight the camera leans. */
 const LEAN = 0.3;
 /** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
@@ -77,6 +81,10 @@ export class CameraRig {
   /** It opens from high over the field and waits there until `descend` (ADR-1286). */
   private aloft = false;
   private waits = false;
+  /** A movement of a set time under way: from a view, to the home view or (`to`) a view of its own; `t` seconds of `of` gone. */
+  private moving: { from: View; to: View | null; t: number; of: number } | null = null;
+  /** Where it took over from the map's camera. */
+  private tookOver: View | null = null;
   private seconds = 0;
   private readonly raycaster = new Raycaster();
   private readonly probe = new PerspectiveCamera(FOV, 1, 0.3, 900);
@@ -334,9 +342,44 @@ export class CameraRig {
     this.now.height = ALOFT_HEIGHT;
   }
 
-  /** It comes down to its home view. */
-  descend(): void {
+  /**
+   * It takes over from the game's map and comes down to its home view (ROADMAP R395): from the height where a ball of
+   * `ballUnits` across is as wide on the page as the map's (no closer than home, no farther than where it waited), the
+   * enemy's side of the field where the enemy is on the map, north up. With nothing told it comes from where it waited.
+   */
+  descend(map: BattleHandover | null = null, ballUnits = 1): void {
     this.waits = false;
+    if (map) {
+      const off = (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * map.ballPx);
+      this.now.distance = Math.min(this.fitDistance * ALOFT_DISTANCE, Math.max(this.homeAt(), off));
+      // The field's east is the enemy's side: on the page it points the way the enemy lies on the map.
+      const bearing = map.facing ? Math.atan2(map.facing[1], map.facing[0]) : this.homeBearing;
+      this.now.bearing = this.homeBearing + Math.atan2(Math.sin(bearing - this.homeBearing), Math.cos(bearing - this.homeBearing));
+    }
+    this.tookOver = { ...this.now, target: this.now.target.clone() };
+    const way = Math.abs(Math.log(this.now.distance / this.want.distance)) + 0.4 * Math.abs(this.now.bearing - this.want.bearing);
+    this.moving = { from: { ...this.tookOver, target: this.now.target.clone() }, to: null, t: 0, of: Math.min(DESCENT_MOST, DESCENT_LEAST + 0.7 * way) };
+  }
+
+  /** How wide a ball `ballUnits` across is on the page in the home view, px. */
+  homeBallPx(ballUnits: number): number {
+    return (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * this.homeAt());
+  }
+
+  /** Where it took over from the map: its bearing and how wide a ball `ballUnits` across was there, px (tests). */
+  tookOverAt(ballUnits: number): { bearing: number; ballPx: number } | null {
+    const v = this.tookOver;
+    return v && { bearing: v.bearing, ballPx: (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * v.distance) };
+  }
+
+  /** Back up to where it took over from the map: the battle is left. */
+  rise(): void {
+    if (!this.tookOver) return;
+    const to = this.tookOver;
+    // By the shorter way round.
+    const round = Math.round((this.now.bearing - to.bearing) / (Math.PI * 2)) * Math.PI * 2;
+    this.held = false;
+    this.moving = { from: { ...this.now, target: this.now.target.clone() }, to: { ...to, bearing: to.bearing + round, target: to.target.clone() }, t: 0, of: RISE_S };
   }
 
   update(dt: number): void {
@@ -344,12 +387,32 @@ export class CameraRig {
     if (!this.own) this.want.target.lerpVectors(this.home, this.attend, LEAN);
     // The point looked at lies on the ground.
     this.want.target.y = this.surface(this.want.target.x, this.want.target.z) + EYE;
-    const k = this.waits ? 0 : 1 - Math.exp(-(this.opening ? (this.aloft ? RATE_DESCENT : RATE_OPENING) : RATE) * dt);
-    this.now.bearing += (this.want.bearing - this.now.bearing) * k;
-    this.now.height += (this.want.height - this.now.height) * k;
-    this.now.distance += (this.want.distance - this.now.distance) * k;
-    this.now.target.lerp(this.want.target, k);
-    if (this.opening && Math.abs(this.now.height - this.want.height) < 0.01 && Math.abs(this.now.bearing - this.want.bearing) < 0.01) this.opening = false;
+    // A hand on the camera ends its way down, not its way out.
+    if (this.moving && !this.moving.to && !this.opening) this.moving = null;
+    if (this.moving) {
+      const m = this.moving;
+      m.t = Math.min(m.of, m.t + dt);
+      const to = m.to ?? this.want;
+      const p = m.t / m.of;
+      // It is under way from the first moment, as the map's camera was, and lands softly.
+      const e = 0.3 * p * (2 - p) + 0.7 * p * p * (3 - 2 * p);
+      this.now.bearing = m.from.bearing + (to.bearing - m.from.bearing) * e;
+      this.now.height = m.from.height + (to.height - m.from.height) * e;
+      // Even steps of the size on the page.
+      this.now.distance = m.from.distance * Math.pow(to.distance / m.from.distance, e);
+      this.now.target.lerpVectors(m.from.target, to.target, e);
+      if (p >= 1 && !m.to) {
+        this.moving = null;
+        this.opening = false;
+      }
+    } else {
+      const k = this.waits ? 0 : 1 - Math.exp(-(this.opening ? RATE_OPENING : RATE) * dt);
+      this.now.bearing += (this.want.bearing - this.now.bearing) * k;
+      this.now.height += (this.want.height - this.now.height) * k;
+      this.now.distance += (this.want.distance - this.now.distance) * k;
+      this.now.target.lerp(this.want.target, k);
+    }
+    if (this.opening && !this.waits && !this.moving && Math.abs(this.now.height - this.want.height) < 0.01 && Math.abs(this.now.bearing - this.want.bearing) < 0.01) this.opening = false;
     const still = this.held || !this.floats;
     this.sway += ((still ? 0 : 1) - this.sway) * (1 - Math.exp(-(still ? 8 : 0.8) * dt));
     const t = this.seconds;

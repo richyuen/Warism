@@ -154,9 +154,14 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       hud.director.stop();
       view.showBattle(x, y, span, fight);
     };
-    hud.onDive = (x, y) => {
+    hud.onDive = (x, y, sea) => {
       hud.director.stop();
-      return view.dive(x, y);
+      return view.dive(x, y, sea);
+    };
+    hud.onDiveWithin = (home) => view.diveWithin(home);
+    hud.onHandover = () => {
+      view.stay();
+      return view.ballPx;
     };
     hud.onRise = () => view.rise();
     hud.onShowSeaBattle = (x, y, span) => {

@@ -287,7 +287,7 @@ export function App({
       {hud.dioramaSummary.value && !hud.diorama.value ? (
         <BattleSummaryCard summary={hud.dioramaSummary.value} onGo={(id) => hud.selectFormation(id)} onClose={() => (hud.dioramaSummary.value = null)} />
       ) : null}
-      {hud.diorama.value ? <BattleOverlay address={hud.diorama.value.address} done={hud.diorama.value.result} arrived={hud.diorama.value.arrived} leaving={hud.diorama.value.leaving} {...(hud.diorama.value.game ? { game: hud.diorama.value.game } : {})} onResult={(r) => hud.dioramaResult(r)} onClose={() => hud.closeDiorama()} /> : null}
+      {hud.diorama.value ? <BattleOverlay address={hud.diorama.value.address} done={hud.diorama.value.result} arrived={hud.diorama.value.arrived} leaving={hud.diorama.value.leaving} onReady={(home) => void hud.dioramaReady(home)} handover={() => hud.dioramaHandover()} {...(hud.diorama.value.game ? { game: hud.diorama.value.game } : {})} onResult={(r) => hud.dioramaResult(r)} onClose={() => hud.closeDiorama()} /> : null}
       {stats && (hud.nukeAlerts.value.length > 0 || (hud.seaMeet.value && !hud.diorama.value)) ? (
         <NukeAlerts alerts={hud.nukeAlerts.value} onGo={(r) => hud.onShowPlace(r.x, r.y)} onClose={(r) => (hud.nukeAlerts.value = hud.nukeAlerts.value.filter((a) => a.row.i !== r.i))}>
           {hud.seaMeet.value && !hud.diorama.value ? <SeaMeetNotice enemy={hud.seaMeet.value.enemy} onFight={() => hud.fightSeaMeet()} onGo={() => hud.showSeaMeet()} onClose={() => hud.closeSeaMeet()} /> : null}

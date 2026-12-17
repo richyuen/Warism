@@ -23,6 +23,12 @@
         color: var(--ink);
         font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
       }
+      /* Left for the game's map (ROADMAP R395): the bars and cards go as the camera goes up. */
+      body.leaving > *:not(#scene) {
+        opacity: 0 !important;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+      }
       #scene {
         position: fixed;
         inset: 0;

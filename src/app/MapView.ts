@@ -75,6 +75,8 @@ import { drawEnemyPointers, enemyPointers, POINTER_FONT, type EnemyPointer, type
 import { lightGroundBlend, SEA_COLOR, shipTint, spriteTint, terrainLuma } from '../render/units/tint';
 import { hash2 } from '../render/hash';
 import { CameraController } from './input/CameraController';
+import { handoverBallPx } from '../shared/battleHandover';
+import { BALL_R } from '../render/units/ballShader';
 import type { MapLayers, SimClient } from './simClient';
 import { setSizeScale, sizeScale } from '../render/sizeScale';
 import { loadMapFonts, MAP_FONT, NAME_WEIGHT } from '../render/labels/fonts';
@@ -195,6 +197,11 @@ const LABEL_WIDTHS_MAX = 20_000;
 
 /** A dive to a battle is taken as done after this long at the most, in ms. */
 const DIVE_MS_MOST = 2500;
+/** And its balls are waited for this long at the most, in ms. */
+const DIVE_BALLS_MS = 900;
+/** Waiting for the diorama the map goes on closing in by this factor a second, to this many times the zoom it came to at the most (R395). */
+const DIVE_CREEP = 1.12;
+const DIVE_CREEP_MOST = 1.5;
 
 export class MapView {
   readonly gl: WebGL2RenderingContext;
@@ -1980,25 +1987,67 @@ export class MapView {
   /** Where the camera was before `dive`, for `rise`. */
   private before: Camera | null = null;
 
+  /** A ball's width on the map, CSS px, per px a cell, before any least size. */
+  private get ballCells(): number {
+    return ELEMENT_CELLS * sizeScale * this.unitScale * BALL_R;
+  }
+
+  /** The width of an element's ball at the camera's zoom, CSS px: what the diorama opens at (R395). */
+  get ballPx(): number {
+    return this.ballCells * this.controller.cam.scale;
+  }
+
   /**
-   * Down to a place, as close as the view goes (ADR-1286: a battle fought by hand is come to from the map).
-   * Done when the camera is there, or after `DIVE_MS_MOST` whatever it does.
+   * To a place, at the zoom where the diorama takes a battle fought by hand over (ADR-1286, ROADMAP R395): down to it,
+   * or back out from a closer view (`handoverBallPx`); there the map goes on closing in slowly until the diorama
+   * shows (`stay`). Done when the camera is there, or after `DIVE_MS_MOST` whatever it does.
    */
-  dive(x: number, y: number): Promise<void> {
+  dive(x: number, y: number, sea = false): Promise<void> {
     this.before = { ...this.controller.cam };
-    this.controller.flyTo({ cx: x, cy: y, scale: Infinity });
+    const el = this.canvas;
+    const scale = handoverBallPx(el.clientWidth, el.clientHeight, this.ballPx, sea) / this.ballCells;
+    this.controller.flyTo({ cx: x, cy: y, scale }, { rate: DIVE_CREEP, until: Math.min(scale * DIVE_CREEP_MOST, handoverBallPx(el.clientWidth, el.clientHeight, Infinity, sea) / this.ballCells) });
+    return this.landed();
+  }
+
+  /** The dive is there and the diorama has told how wide a ball is in its own view (`home`): the map goes back out to that where it is closer (R395). */
+  async diveWithin(home: number | null): Promise<void> {
+    await this.landed();
+    // Its balls are drawn, not one figure a formation: the sim sends them once the view is close (the map closes in slowly meanwhile).
+    await this.settled(() => this.elementCount > 0, DIVE_BALLS_MS);
+    if (home === null || home * 1.03 >= this.ballPx) return;
+    this.controller.flyTo({ ...this.controller.cam, scale: home / this.ballCells });
+    await this.landed();
+  }
+
+  /** Done when no flight is under way, or after `DIVE_MS_MOST`. */
+  private landed(): Promise<void> {
     this.dirty = true;
-    const t0 = performance.now();
+    return this.settled(() => !this.controller.flies, DIVE_MS_MOST);
+  }
+
+  /** Done when `is` holds, or after `most` ms, not counting the time the page stands still (the diorama loads in it). */
+  private settled(is: () => boolean, most: number): Promise<void> {
+    let last = performance.now();
+    let flown = 0;
     return new Promise((done) => {
       const wait = setInterval(() => {
-        if (this.controller.animating && performance.now() - t0 < DIVE_MS_MOST) return;
+        const now = performance.now();
+        flown += Math.min(now - last, 100);
+        last = now;
+        if (!is() && flown < most && !document.hidden) return;
         clearInterval(wait);
         done();
       }, 40);
     });
   }
 
-  /** Back up to where the camera was before the dive. */
+  /** The map stands where the diorama takes over: the same view is there to come back to. */
+  stay(): void {
+    this.controller.halt();
+  }
+
+  /** Back to where the camera was before the dive. */
   rise(): void {
     if (!this.before) return;
     this.controller.flyTo(this.before);

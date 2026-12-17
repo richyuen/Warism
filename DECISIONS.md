@@ -5,6 +5,37 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1316 · 2026-12-17 · accepted (the user's request) · The map hands a battle over to the diorama where a ball is as wide in both (R395)
+
+- **Context:** the user, of the dive of ADR-1286: "it zooms in really close to the countryball sprites on the main map
+  so they're really big, and then it switches to diorama and goes back to a large height again and zooms in". The map
+  went to 1 m a pixel, a ball some 450 px wide; the diorama opened 2.4 times as far off as its whole field fits, a ball
+  2 to 4 px wide. The user took the matched heights, and asked "what happens when the map camera is already zoomed in
+  all the way?".
+- **Decision** (changes ADR-1286's dive and opening):
+  - **One measure:** the width of a ball on the screen. `src/shared/battleHandover.ts` says where the map stops: from
+    farther out, at the least of a range (6.6 px on a phone held upright, 10.6 px on a 900 px high desk); inside the
+    range it stays at the player's zoom; closer than the diorama's own view of its field it goes back out to that, once.
+    The diorama tells that view's ball with its `ready` (it goes by the battle's width: 9 px on a phone, 32 px at the
+    desk for the battle measured). A fleet's are twice as large.
+  - **The way down:** the diorama opens at the height that shows a ball as wide as the map's, looking down, the enemy's
+    side of the field where the enemy is on the map (`GameBattle.facing`; at sea the fight's place from the fleet), and
+    comes down and round behind the player's line in 1.5 to 3.2 s. It never goes farther off. A hand on it ends it.
+  - **The map's balls first:** the overlay shows once the sim has sent the elements (at most 0.9 s more), so that balls
+    fade into balls and not a figure a formation. They came late because the same press had the worker reckon "the same
+    battle left to the game" (ADR-1288): that is asked for once the diorama shows.
+  - **Waiting**, the map closes in slowly (12% a second, at most half as close again) and does not stand still. The
+    time the page itself stands still, as the diorama's program loads, is not counted as the flight's.
+  - **The fade:** 0.55 s under a wisp of cloud; the overlay's own growing (1.12 to 1) is gone, it put the sizes apart.
+  - **The way out:** the diorama's bars go, its camera goes up to where it took over (0.75 s), then the map shows and
+    goes back to the player's view.
+  - **Less motion asked for** (`prefers-reduced-motion`): no fade, no wisp and no wait for the way up.
+- **Consequences:** `battleHandover1938.spec.ts` and `battleHandover.test.ts` (new); `dioramaSeaLink1938` checks the
+  sizes at sea; `diveTo1938` looks for the formation at the middle of the view, as the map no longer goes as close as it
+  can. The page still stands still for a moment after the press while the diorama's program loads, as before.
+
+----
+
 ## ADR-1315 · 2026-12-17 · accepted · The dive of "Fight this battle" onto the formation pressed (R394)
 
 - **Context:** the user saw the map go off to one side of their formation as it came down for the battle. Measured on

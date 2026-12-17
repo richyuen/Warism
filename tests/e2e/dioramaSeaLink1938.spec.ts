@@ -100,6 +100,12 @@ test('"Fight this battle" on a fleet: the diorama\'s sea opens on the game\'s ba
   await inner.waitForFunction(() => (window as unknown as { __sea?: Sea }).__sea?.ready === true, null, { timeout: 120_000 });
   const opened = await inner.evaluate(() => (window as unknown as { __sea: Sea }).__sea.state());
   expect(opened.ofGame).toBe(true);
+  // The sea's camera took over from the map's where a ball of each is as wide (ROADMAP R395).
+  const over = await inner.evaluate(() => (window as unknown as { __sea: { state(): { tookOver: { ballPx: number } | null } } }).__sea.state().tookOver);
+  const mapBall = await page.evaluate(() => window.__warsim!.view!.ballPx);
+  console.log(`R395 sea: the map's ball ${mapBall.toFixed(1)} px, the diorama's ${over?.ballPx.toFixed(1)} px`);
+  expect(over, 'taken over from the map').not.toBeNull();
+  expect(Math.abs(Math.log(over!.ballPx / mapBall)), "a ball's width in the two views").toBeLessThan(0.15);
   // Named as the world names it (ROADMAP R387; critic run 100, R100-N6: "The battle"): off the city nearest it, on its sea.
   expect(battle.place ?? '', 'the city nearest').not.toBe('');
   expect(battle.waters ?? '', 'its sea').not.toBe('');
