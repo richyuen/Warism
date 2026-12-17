@@ -36,3 +36,10 @@ closing in under the clouds cost frames nobody saw (gone); the diorama's last pi
 map's height (the frame says when it has drawn). `battleClouds1938.spec.ts` (phone and desk) and a test of the sleeping
 sound context new, green; `battleHandover1938`, `dioramaLink1938`, `dioramaSeaLink1938`, `diveTo1938`, `panelCompact1938`
 green.
+
+## 2026-12-17 · R397: the clouds over a battle's loading are flown through (ADR-1318)
+
+The user's of 17 December: R396's clouds looked like a curtain. Now five sheets of cloud come towards the eye and pass it,
+before a haze that clears first on the way out, the battle seen between them; the other way round on leaving. Recorded and
+looked at on the phone's size and at 1600 x 900. `battleClouds1938.spec.ts` holds that the sheets are painted, with clear
+air, that they come nearer, and that they are gone once the battle is in sight.

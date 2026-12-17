@@ -562,10 +562,11 @@ textarea,
   transition: opacity 0s 0.7s;
 }
 /*
- * The clouds between the map and a battle fought by hand (ROADMAP R396): two banks that close from the sides, wait while
- * the diorama loads, and part from it. Only transforms and opacities move, and they move before the loading begins: the
- * browser carries those on while the page itself is held. The clouds are painted once, in canvases (`cloudBank.ts`): as
- * gradients of the style they were painted again for every frame, 5 a second on the laptop's integrated graphics.
+ * The clouds between the map and a battle fought by hand (ROADMAP R396, R397): the map is flown down from into them, the
+ * diorama loads inside them, and they are flown out of over it. A haze nothing is seen through, and before it sheets of
+ * cloud that come towards the eye and pass it, one after another. Only transforms and opacities move, and they move
+ * before the loading begins: the browser carries those on while the page itself is held. The sheets are painted once, in
+ * canvases (`clouds.ts`): gradients of the style were painted again for every frame, 5 a second on integrated graphics.
  */
 #ui > .battle-clouds {
   pointer-events: none;
@@ -576,64 +577,88 @@ textarea,
   z-index: 1001;
   overflow: hidden;
 }
-.battle-clouds-bank {
-  position: absolute;
-  top: -8%;
-  bottom: -8%;
-  width: 86%;
-  opacity: 0;
-  /* Off to the sides, whole until they are nearly gone. */
-  transition: transform 0.8s cubic-bezier(0.45, 0, 0.75, 0.6), opacity 0.35s 0.45s linear;
+.battle-clouds.gone > * {
+  display: none;
 }
-.battle-clouds-bank.left {
-  left: -14%;
-  transform: translateX(-100%);
-}
-.battle-clouds-bank.right {
-  right: -14%;
-  transform: translateX(100%);
-}
-.battle-clouds-bank > canvas {
+.battle-clouds-haze,
+.battle-clouds-flight {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  will-change: transform;
-  animation: battle-clouds-drift 5s ease-in-out infinite alternate paused;
+  opacity: 0;
+  will-change: opacity, transform;
 }
-.battle-clouds-bank.right > canvas {
-  animation-direction: alternate-reverse;
+.battle-clouds-haze {
+  background: linear-gradient(#c9d8e5, #a3b7ca);
+  transition: opacity 0.5s ease-in-out;
 }
-.battle-clouds.closed > .battle-clouds-bank {
+/* Out of them: the last sheets rush past. */
+.battle-clouds-flight {
+  transform: scale(1);
+}
+.battle-clouds.away > .battle-clouds-flight {
+  transform: scale(2.6);
+  transition: transform 1s cubic-bezier(0.4, 0, 0.9, 0.7), opacity 0.55s 0.45s ease-in;
+}
+.battle-clouds.closed > .battle-clouds-haze {
   opacity: 1;
-  transform: none;
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.25s ease-out;
+  transition: opacity 0.35s 0.1s ease-in;
 }
-.battle-clouds.closed > .battle-clouds-bank > canvas {
+.battle-clouds.closed > .battle-clouds-flight {
+  opacity: 1;
+  transform: scale(1.3);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.25s ease-out;
+}
+/* Square, so that the clouds keep their shape on a phone held upright; as large as the view's longer side. */
+.battle-clouds-flight > canvas {
+  position: absolute;
+  left: calc(50% - 50vmax);
+  top: calc(50% - 50vmax);
+  width: 100vmax;
+  height: 100vmax;
+  opacity: 0.8;
+  will-change: opacity, transform;
+  animation: battle-clouds-pass 7s calc(var(--sheet) * -1.4s) linear infinite paused;
+}
+.battle-clouds.closed > .battle-clouds-flight > canvas,
+.battle-clouds.away > .battle-clouds-flight > canvas {
   animation-play-state: running;
 }
-/* The way out: closed over the battle by the time its overlay goes (0.7 s), then parted from the map. */
-.battle-clouds.out > .battle-clouds-bank {
-  animation: battle-clouds-out-left 1.5s both;
+/* A sheet coming nearer at one speed: its size is one over how far it is. */
+@keyframes battle-clouds-pass {
+  0% { opacity: 0.00; transform: scale(1.000); }
+  10% { opacity: 0.33; transform: scale(1.085); }
+  20% { opacity: 0.67; transform: scale(1.185); }
+  30% { opacity: 1.00; transform: scale(1.305); }
+  40% { opacity: 1.00; transform: scale(1.453); }
+  50% { opacity: 1.00; transform: scale(1.639); }
+  60% { opacity: 1.00; transform: scale(1.880); }
+  70% { opacity: 0.86; transform: scale(2.203); }
+  80% { opacity: 0.57; transform: scale(2.660); }
+  90% { opacity: 0.29; transform: scale(3.356); }
+  100% { opacity: 0.00; transform: scale(4.545); }
 }
-.battle-clouds.out > .battle-clouds-bank.right {
-  animation-name: battle-clouds-out-right;
+/* The way out, going up and back: into them over the battle by the time its overlay goes (0.7 s), then out over the map. */
+.battle-clouds.out > .battle-clouds-haze {
+  animation: battle-clouds-out-haze 1.5s both;
 }
-@keyframes battle-clouds-drift {
-  from { transform: translateX(-4%); }
-  to { transform: translateX(4%); }
+.battle-clouds.out > .battle-clouds-flight {
+  animation: battle-clouds-out-flight 1.5s both;
 }
-@keyframes battle-clouds-out-left {
-  0%, 12% { opacity: 0; transform: translateX(-100%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
-  42%, 52% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6); }
-  99% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(-100%); }
+.battle-clouds.out > .battle-clouds-flight > canvas {
+  animation-play-state: running;
+  animation-direction: reverse;
 }
-@keyframes battle-clouds-out-right {
-  0%, 12% { opacity: 0; transform: translateX(100%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
-  42%, 52% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6); }
-  99% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(100%); }
+@keyframes battle-clouds-out-haze {
+  0%, 18% { opacity: 0; }
+  43%, 52% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes battle-clouds-out-flight {
+  0% { opacity: 0; transform: scale(2.6); }
+  35% { opacity: 1; }
+  45% { transform: scale(1.4); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
 }
 .battle-clouds-note {
   position: absolute;
@@ -643,7 +668,8 @@ textarea,
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  color: #22303d;
+  color: #1b2834;
+  text-shadow: 0 0 0.5rem #fff, 0 0 1rem #fff;
   font-size: 1.25rem;
   font-weight: 700;
   animation: battle-clouds-note 0.3s 0.3s both;
@@ -658,14 +684,14 @@ textarea,
 /* Less motion asked for: the clouds are there and gone, and stand still. */
 @media (prefers-reduced-motion: reduce) {
   .battle-overlay.leaving,
-  .battle-clouds-bank,
-  .battle-clouds.closed > .battle-clouds-bank {
-    transition: none;
+  .battle-clouds > .battle-clouds-haze,
+  .battle-clouds > .battle-clouds-flight {
+    transition: none !important;
+    animation: none !important;
   }
-  .battle-clouds-bank > canvas,
-  .battle-clouds.out > .battle-clouds-bank,
+  .battle-clouds-flight > canvas,
   .battle-clouds-note {
-    animation: none;
+    animation: none !important;
   }
 }
 /* What a battle fought by hand cost (ADR-1287): under the clock, until dismissed. */

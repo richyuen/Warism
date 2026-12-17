@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BattleHandover } from '../shared/battleHandover';
 import type { BattleSummary } from '../shared/gameBattle';
-import { paintCloudBank } from './cloudBank';
+import { CLOUD_SHEETS, paintClouds } from './clouds';
 import { t } from './i18n';
 
 /**
@@ -32,6 +32,8 @@ const SHOWN_BY = 30000;
 const CLOSED_MS = 500;
 /** And they part this long after the frame was told to show at the latest, in ms. */
 const DRAWN_BY = 2000;
+/** They are flown out of by then (the style's 1 s), in ms. */
+const PARTED_MS = 1100;
 
 /**
  * `landed`: the game's map has come down to the battle. Clouds close over it, and only then is the frame loaded
@@ -52,12 +54,8 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
     setReady(true);
     onReady(home);
   };
-  const leftBank = useRef<HTMLCanvasElement>(null);
-  const rightBank = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (leftBank.current) paintCloudBank(leftBank.current, 'left');
-    if (rightBank.current) paintCloudBank(rightBank.current, 'right');
-  }, []);
+  const sheets = useRef<(HTMLCanvasElement | null)[]>([]);
+  useEffect(() => paintClouds(sheets.current), []);
   const [loads, setLoads] = useState(false);
   useEffect(() => {
     if (!landed) return undefined;
@@ -77,6 +75,14 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
     return () => clearTimeout(late);
   }, [shown]);
   const clouds = leaving ? (shown ? 'out' : 'away') : drawn ? 'away' : landed ? 'closed' : 'none';
+  // Flown out of, they are taken away: five sheets over the whole view would go on being moved under the battle.
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    setGone(false);
+    if (clouds !== 'away') return undefined;
+    const past = setTimeout(() => setGone(true), PARTED_MS);
+    return () => clearTimeout(past);
+  }, [clouds]);
   useEffect(() => {
     if (shown) frame.current?.contentWindow?.postMessage({ source: 'warism-game', kind: 'show', map: handover() }, location.origin);
   }, [shown]);
@@ -113,12 +119,12 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
         </div>
         {loads ? <iframe ref={frame} src={address} title={t('formation.toDiorama')} data-testid="battle-overlay-frame" /> : null}
       </div>
-      <div class={`battle-clouds ${clouds}`} data-testid="battle-clouds" data-clouds={clouds}>
-        <div class="battle-clouds-bank left" aria-hidden="true">
-          <canvas ref={leftBank} />
-        </div>
-        <div class="battle-clouds-bank right" aria-hidden="true">
-          <canvas ref={rightBank} />
+      <div class={`battle-clouds ${clouds}${gone && clouds === 'away' ? ' gone' : ''}`} data-testid="battle-clouds" data-clouds={clouds}>
+        <div class="battle-clouds-haze" aria-hidden="true" />
+        <div class="battle-clouds-flight" aria-hidden="true">
+          {Array.from({ length: CLOUD_SHEETS }, (_, k) => (
+            <canvas key={k} ref={(sheet) => void (sheets.current[k] = sheet)} style={{ '--sheet': k }} />
+          ))}
         </div>
         {clouds === 'closed' && !shown ? (
           <div class="battle-clouds-note" role="status">

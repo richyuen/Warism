@@ -58,6 +58,8 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
     });
     await button.click();
     await expect(clouds).toHaveAttribute('data-clouds', 'away', { timeout: 120_000 });
+    // Flown out of, the sheets are taken away: nothing of them is moved under the battle (R397).
+    await expect(clouds.locator('canvas').first()).toBeHidden({ timeout: 5_000 });
     const steps = await page.evaluate(() => (window as unknown as Watched).steps);
     const first = (what: (s: Step) => boolean, name: string): Step => {
       const s = steps.find(what);
@@ -84,8 +86,33 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
     const back = async (): Promise<number> => Math.abs((await page.evaluate(() => window.__warsim!.view!.camera.scale)) / from - 1);
     await expect.poll(back, { timeout: 15_000 }).toBeLessThan(0.01);
 
-    // And the way back from under the clouds, the diorama still loading.
+    // The clouds are flown through (R397): sheets of cloud, painted, each coming nearer. And the way back from under them,
+    // the diorama still loading.
     await button.click();
+    await expect(clouds).toHaveAttribute('data-clouds', 'closed', { timeout: 60_000 });
+    const sheets = await clouds.locator('canvas').evaluateAll(async (all) => {
+      const wide = (): number[] => all.map((c) => c.getBoundingClientRect().width);
+      const before = wide();
+      await new Promise((done) => setTimeout(done, 250));
+      const after = wide();
+      return all.map((c, i) => {
+        const a = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 512, 512).data;
+        let thick = 0;
+        let clear = 0;
+        for (let k = 3; k < a.length; k += 4) {
+          if (a[k]! > 200) thick++;
+          else if (a[k]! < 20) clear++;
+        }
+        return { grew: after[i]! > before[i]!, thick: thick / (512 * 512), clear: clear / (512 * 512) };
+      });
+    });
+    expect(sheets).toHaveLength(5);
+    // One of them may have passed the eye meanwhile, and begun again far off.
+    expect(sheets.filter((s) => s.grew).length, JSON.stringify(sheets)).toBeGreaterThanOrEqual(4);
+    for (const s of sheets) {
+      expect(s.thick, 'cloud').toBeGreaterThan(0.1);
+      expect(s.clear, 'and clear air between').toBeGreaterThan(0.1);
+    }
     await page.getByTestId('battle-preparing-leave').click({ timeout: 60_000 });
     await expect(overlay).toHaveCount(0);
     await expect.poll(back, { timeout: 15_000 }).toBeLessThan(0.01);

@@ -18,6 +18,11 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R397 **The clouds between the map and a battle look like a curtain** (the user: "Can we make them like a cloud effect
+  like flying slowly through real clouds?"). AT: no bank slides in from a side; clouds with clear air between come
+  towards the eye and pass it, on the way in, while the battle loads and on the way out; the ground is seen through
+  their gaps as they clear; 60 frames a second between the loading's stalls (a spec, phone and desk; a recording).
+  Done (ADR-1318): five sheets of cloud before a haze. `battleClouds1938.spec.ts`.
 - [x] R396 **The map freezes for 1 to 4 s after "Fight this battle", and nothing says why** (the user: "what happens during
   the 1-4 seconds? Should we add some kind of indicator/transition?", and of clouds over it: "maybe that would hide the
   sprite/3d model transition too?"). AT: the button says the battle is on its way at once; the map flies first; clouds

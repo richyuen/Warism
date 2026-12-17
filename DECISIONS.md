@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1318 · 2026-12-17 · accepted (the user's request) · The clouds over a battle's loading are flown through (R397)
+
+- **Context:** ADR-1317's two banks closed from the sides and parted to them: "more like a curtain" (the user).
+- **Decision** (changes ADR-1317's look; its order of things stands):
+  - A haze nothing is seen through, and before it five sheets of cloud (`src/ui/clouds.ts`), each growing as one over its
+    distance, thin when far and when past, one after another without end. Leaving the battle they go the other way: the
+    camera rises.
+  - Parting, the haze clears first and the last sheets rush past after it, so the battle is first seen between clouds.
+  - The clouds are billows of folded noise lit from above, painted once a session into three canvases of 512 px (two are
+    used again, mirrored), 64 rows at a time while the map flies: 0.15 s in all on the laptop.
+  - Still only transforms and opacities. 1.1 s after they part the sheets are taken away, so that the battle's frames do
+    not pay for them.
+- **Measured** on the integrated graphics: 60 frames a second under the clouds between the page's stalls, on the phone's size
+  and at 1600 × 900; with the battle in sight too, some 35 at 1600 × 900. The stalls are the loading's, as before;
+  recorded, the screen stood still for 0.5 s at the most in a first battle and a third.
+- **Rejected:** clouds in a shader of their own (the page's thread would have to draw them, and it is held).
+
+----
+
 ## ADR-1317 · 2026-12-17 · accepted (the user's request) · Clouds close over the map while the diorama loads, and hide the change from one to the other (R396)
 
 - **Context:** the diorama's page runs on the game's own thread, so its loading holds the game's page: after the press
