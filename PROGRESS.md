@@ -848,3 +848,10 @@ the diorama's keys do nothing before its battle; a sea battle is named off its n
 summary stands under the alerts; the drawer's buttons are 28 px; the opening keeps the player's whole line in view.
 R386 (both lines at the opening) not taken: the balls would be four to five times smaller and untappable; to "Found".
 Each red before and green after; `npm run check` green. Next: the release checks (yearly saves, `check:review`, bench).
+
+## 2026-12-16 · R390: `check:review` red on a spec of a step ADR-1261 removed (ADR-1311)
+
+The release's `check:review`: every stage green but `heroCountersClose1938` (both cases red twice; the time-lapse red
+in the suite was green alone). A bisect in a scratch worktree, 0741a928 to 901e6e3c: red from 7ebaf6ad (ADR-1261), so
+before this batch. The spec now judges ADR-1261's rule (no counter easing after the panel closes, every hero counter
+drawn), green; `check:review` runs again on the new tree.

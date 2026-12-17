@@ -75,6 +75,12 @@ them (ADR-1139).
   Done (ADR-1310): the home view keeps every unit of the player's in view (at sea both fleets), no nearer than
   before. `dioramaHint.spec.ts` at 393 x 852, 393 x 659, 852 x 393, 734 x 343 and 1600 x 900, both pages: every such
   unit inside the view (red before at seven of ten); on a phone held sideways the land camera as near as it was (22).
+- [x] R390 **`check:review` red: `heroCountersClose1938` waits for an ease back ADR-1261 removed** (the release check's
+  run, PROMPT.md "Releases"): both cases red twice, 2 frames and none easing; red since 7ebaf6ad (a bisect from
+  0741a928), whose ADR-1261 took the hero counters off the panel's side and removed the other specs of the lifts but
+  not this one. AT: the spec judges ADR-1261's rule, green.
+  Done (ADR-1311): closing a hero's panel on a phone, two seconds of frames: none with a counter easing, every hero
+  counter of the start view drawn in each; the case at six frames a second goes with the ease it slowed.
 - Carried, no item: 30041's `slowClick` (the watch list, ADR-1308), the classic Maus at 60 m/px (R96-N4), the walk's
   small panel controls on phones; the editor's unbounded gold (run 99's objection, "Found" if the user wants it).
 

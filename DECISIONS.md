@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1311 · 2026-12-16 · accepted · R345's spec judged by ADR-1261 (R390)
+
+- **Context:** the release's `check:review` was red on `heroCountersClose1938` alone, both cases twice: 2 frames, none
+  easing. A bisect from R345's 0741a928 puts it at 7ebaf6ad: ADR-1261 drew a hero's counter on its place, the page's
+  panels not read for it, and removed the specs of the steps it removed (ADR-1307 the rest), but not this one, whose
+  `eased > 1` waits for the counters to come back from the panel's side.
+- **Decision:** the spec checks ADR-1261's rule over the two seconds after the panel closes: no frame with a counter
+  easing, every hero counter of the start view drawn in each frame and at the end. The case at six frames a second
+  stretched the ease to see its frames and goes with it.
+- **Consequences:** R345's gap (a counter not drawn where it crossed another on the way back) cannot recur while no
+  counter moves; were a step beside a panel to come back, the spec's zero easing frames would fail first.
+
+----
+
 ## ADR-1310 · 2026-12-16 · accepted · The release check's items: one count of a battle, a press that stays paused, the player's line whole at the opening and not both lines, a sea battle named by its sea (R381 to R389)
 - **Decision:**
   - **One count (R382):** the game's summary card of a battle fought by hand counts men, each formation's men and men
