@@ -70,6 +70,11 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   & 1`), red alone twice, on the code before R393 too; green in both runs of the release's `check:review`. A player
   sees nothing wrong unless a nation's second war is missing from the phone's row; the case's world (which wars stand
   at its hour) to be looked at. An hour or two.
+- **A battle fought by hand can come back one man off** (found at R394's gate, 17 December): `dioramaLink1938` once read
+  6,381 men left where the diorama's result said 6,382 (its strength before less the men lost), green alone and in
+  the runs before; the battle is fought live, so its losses differ run to run. A rounding between the diorama's men lost
+  and what the sim takes from the elements; a player would see the summary and the panel a man apart. An hour or two.
+
 
 ## Released
 
