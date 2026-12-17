@@ -855,3 +855,9 @@ The release's `check:review`: every stage green but `heroCountersClose1938` (bot
 in the suite was green alone). A bisect in a scratch worktree, 0741a928 to 901e6e3c: red from 7ebaf6ad (ADR-1261), so
 before this batch. The spec now judges ADR-1261's rule (no counter easing after the panel closes, every hero counter
 drawn), green; `check:review` runs again on the new tree.
+
+## 2026-12-17 · R392: the bench on the high-performance GPU (ADR-1312)
+
+The release's bench failed on the laptop's integrated GPU (T0 42.7 fps, T2 13.9). With `--force_high_performance_gpu`
+it draws on the RTX 3070 Laptop GPU: T0 148.9 fps, T2 68.9 fps, budgets PASS (`docs/bench/G-game.json`). `npm run check`
+green.

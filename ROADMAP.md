@@ -81,6 +81,12 @@ them (ADR-1139).
   not this one. AT: the spec judges ADR-1261's rule, green.
   Done (ADR-1311): closing a hero's panel on a phone, two seconds of frames: none with a counter easing, every hero
   counter of the start view drawn in each; the case at six frames a second goes with the ease it slowed.
+- [x] R392 **The release's bench measured the laptop's integrated GPU** (the release check, `npm run bench -- G
+  --gpu-only`): T0 42.7 fps against 60 and T2 13.9 against 30, `ANGLE (Intel, Intel(R) UHD Graphics)`; this machine
+  is a laptop with an RTX 3070 Laptop GPU beside it, and Chromium draws on the GPU Windows gives it. AT: the bench
+  draws on the discrete GPU where there is one, and its budgets PASS.
+  Done (ADR-1312): `--force_high_performance_gpu` among the bench's GPU flags. On the RTX 3070 Laptop GPU: T0 148.9
+  fps, T2 68.9 fps, PASS.
 - Carried, no item: 30041's `slowClick` (the watch list, ADR-1308), the classic Maus at 60 m/px (R96-N4), the walk's
   small panel controls on phones; the editor's unbounded gold (run 99's objection, "Found" if the user wants it).
 

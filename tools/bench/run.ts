@@ -16,7 +16,8 @@ import { FRAME_CPU_MS, gameBench, HEROES, MUSIC, T0_FPS, T0_GPU_MS, T2_FPS, T2_G
 const root = path.resolve(import.meta.dirname, '../..');
 const outDir = path.join(root, 'docs/bench');
 const PORT = 4174;
-const GPU_ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
+/** On a machine of two GPUs the browser draws on the one Windows gives it, a laptop's integrated one: the bench asks for the high-performance one (ROADMAP R392, ADR-1312). */
+const GPU_ARGS = ['--force_high_performance_gpu', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
 /** Bench G's settings (PLAN 7.1j): this machine's GPU, judged; the software rasteriser beside it with `--software` (ADR-1076). */
 const GAME_SETTINGS: Setting[] = [
   { name: 'gpu', args: GPU_ARGS, judged: true },

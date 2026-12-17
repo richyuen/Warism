@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1312 · 2026-12-17 · accepted · The bench draws on the high-performance GPU (R392)
+
+- **Context:** the release's `npm run bench -- G --gpu-only` failed, T0 42.7 fps and T2 13.9, drawn on `Intel(R) UHD
+  Graphics`: this machine is a laptop whose RTX 3070 Laptop GPU stands beside the integrated one, and Chromium draws on
+  the GPU Windows gives it. The last release was benched on a desktop's RTX 4070 Ti (T0 398.9 fps).
+- **Decision:** `--force_high_performance_gpu` among the bench's GPU flags (`tools/bench/run.ts`): on a machine of two
+  GPUs the bench judges the discrete one, as it did where there was one GPU. On the RTX 3070 Laptop GPU: T0 148.9 fps
+  (budget 60), T2 68.9 fps (budget 30), PASS.
+- **Consequences:** the gate's browser suite (`tools/gate/render.ts`) still draws on the GPU Windows gives it, the
+  integrated one here: its frame-rate specs are measured there. Whether it too asks for the discrete GPU is on the Found
+  list, for the user: it moves what its timing specs read.
+
+----
+
 ## ADR-1311 · 2026-12-16 · accepted · R345's spec judged by ADR-1261 (R390)
 
 - **Context:** the release's `check:review` was red on `heroCountersClose1938` alone, both cases twice: 2 frames, none
