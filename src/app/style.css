@@ -549,52 +549,123 @@ textarea,
   display: flex;
   flex-direction: column;
   background: #10141a;
-  /* Come to from the map (ADR-1286): unseen while the map comes to the battle, then over the map's own picture, its
-     balls as large as the map's (ROADMAP R395: no growing of the page itself, which would put them apart). */
+  /* Unseen until the clouds are closed over the map and the battle is ready under them (ADR-1317); it takes the presses
+     all the same (`#ui > *`): nothing of the game is pressed on the way to a battle. */
   opacity: 0;
-  /* Unseen it takes the presses all the same (`#ui > *`): nothing of the game is pressed on the way to a battle. */
-  transition: opacity 0.55s ease;
 }
 .battle-overlay.shown {
   opacity: 1;
 }
-/* Left: its camera goes up first (0.7 s, DIORAMA_RISE_MS), then it fades. */
+/* Left: its camera goes up and the clouds close over it first (DIORAMA_RISE_MS). */
 .battle-overlay.leaving {
   opacity: 0;
-  transition-delay: 0.7s;
+  transition: opacity 0s 0.7s;
 }
-/* Every press goes through the wisp, over `#ui > *`. */
-#ui > .battle-wisp {
+/*
+ * The clouds between the map and a battle fought by hand (ROADMAP R396): two banks that close from the sides, wait while
+ * the diorama loads, and part from it. Only transforms and opacities move, and they move before the loading begins: the
+ * browser carries those on while the page itself is held. The clouds are painted once, in canvases (`cloudBank.ts`): as
+ * gradients of the style they were painted again for every frame, 5 a second on the laptop's integrated graphics.
+ */
+#ui > .battle-clouds {
   pointer-events: none;
 }
-/* A wisp of cloud while one picture goes into the other, thin enough to see both through. */
-.battle-wisp {
+.battle-clouds {
   position: fixed;
-  inset: -10%;
+  inset: 0;
   z-index: 1001;
+  overflow: hidden;
+}
+.battle-clouds-bank {
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  width: 86%;
   opacity: 0;
-  background:
-    radial-gradient(ellipse 46% 30% at 28% 36%, rgba(244, 240, 228, 0.85), rgba(244, 240, 228, 0) 70%),
-    radial-gradient(ellipse 52% 34% at 72% 58%, rgba(238, 236, 228, 0.8), rgba(238, 236, 228, 0) 70%),
-    radial-gradient(ellipse 60% 26% at 46% 82%, rgba(244, 240, 228, 0.7), rgba(244, 240, 228, 0) 70%),
-    radial-gradient(ellipse 50% 24% at 60% 14%, rgba(238, 236, 228, 0.7), rgba(238, 236, 228, 0) 70%);
-  animation: battle-wisp 1.1s ease-out both;
+  /* Off to the sides, whole until they are nearly gone. */
+  transition: transform 0.8s cubic-bezier(0.45, 0, 0.75, 0.6), opacity 0.35s 0.45s linear;
 }
-.battle-wisp.out {
-  animation-delay: 0.45s;
+.battle-clouds-bank.left {
+  left: -14%;
+  transform: translateX(-100%);
 }
-@keyframes battle-wisp {
-  0% { opacity: 0; transform: scale(1); }
-  30% { opacity: 0.75; }
-  100% { opacity: 0; transform: scale(1.35); }
+.battle-clouds-bank.right {
+  right: -14%;
+  transform: translateX(100%);
 }
+.battle-clouds-bank > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  animation: battle-clouds-drift 5s ease-in-out infinite alternate paused;
+}
+.battle-clouds-bank.right > canvas {
+  animation-direction: alternate-reverse;
+}
+.battle-clouds.closed > .battle-clouds-bank {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.25s ease-out;
+}
+.battle-clouds.closed > .battle-clouds-bank > canvas {
+  animation-play-state: running;
+}
+/* The way out: closed over the battle by the time its overlay goes (0.7 s), then parted from the map. */
+.battle-clouds.out > .battle-clouds-bank {
+  animation: battle-clouds-out-left 1.5s both;
+}
+.battle-clouds.out > .battle-clouds-bank.right {
+  animation-name: battle-clouds-out-right;
+}
+@keyframes battle-clouds-drift {
+  from { transform: translateX(-4%); }
+  to { transform: translateX(4%); }
+}
+@keyframes battle-clouds-out-left {
+  0%, 12% { opacity: 0; transform: translateX(-100%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  42%, 52% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6); }
+  99% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-100%); }
+}
+@keyframes battle-clouds-out-right {
+  0%, 12% { opacity: 0; transform: translateX(100%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  42%, 52% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6); }
+  99% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+.battle-clouds-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  color: #22303d;
+  font-size: 1.25rem;
+  font-weight: 700;
+  animation: battle-clouds-note 0.3s 0.3s both;
+}
+.battle-clouds-note > button {
+  pointer-events: auto;
+}
+@keyframes battle-clouds-note {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Less motion asked for: the clouds are there and gone, and stand still. */
 @media (prefers-reduced-motion: reduce) {
-  .battle-overlay,
-  .battle-overlay.leaving {
+  .battle-overlay.leaving,
+  .battle-clouds-bank,
+  .battle-clouds.closed > .battle-clouds-bank {
     transition: none;
   }
-  .battle-wisp {
-    display: none;
+  .battle-clouds-bank > canvas,
+  .battle-clouds.out > .battle-clouds-bank,
+  .battle-clouds-note {
+    animation: none;
   }
 }
 /* What a battle fought by hand cost (ADR-1287): under the clock, until dismissed. */

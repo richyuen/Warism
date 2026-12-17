@@ -18,6 +18,14 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R396 **The map freezes for 1 to 4 s after "Fight this battle", and nothing says why** (the user: "what happens during
+  the 1-4 seconds? Should we add some kind of indicator/transition?", and of clouds over it: "maybe that would hide the
+  sprite/3d model transition too?"). AT: the button says the battle is on its way at once; the map flies first; clouds
+  close over it with a note and a way back, and only then the diorama loads; it is shown under closed clouds, which part
+  once it has drawn the view it took over from the map; left, the clouds close and part again (a spec, phone and desk).
+  Done (ADR-1317): so; the map's balls are never seen turning into the diorama's. The page is still held while it
+  loads (up to 1.7 s at a time on the laptop's integrated graphics, for a first battle), under the clouds.
+  `battleClouds1938.spec.ts`.
 - [x] R395 **The map zooms far into the balls, then the diorama opens high up and zooms in again** (the user: "it zooms
   in really close to the countryball sprites on the main map so they're really big, and then it switches to diorama and
   goes back to a large height again and zooms in"; and "what happens when the map camera is already zoomed in all the

@@ -61,8 +61,6 @@ export class CameraController {
   private pinch: { dist: number; mid: [number, number] } | null = null;
   /** The flight under way and the seconds of it flown. */
   private flying: { path: Flight; t: number } | null = null;
-  /** After a flight the camera goes on closing in by this factor a second, up to a scale (`flyTo`); null: it stands. */
-  private creep: { rate: number; until: number } | null = null;
   private readonly detach: (() => void)[] = [];
   /** False while something else uses a primary-button drag (the editor's brush and line). */
   leftPans: (e?: PointerEvent) => boolean = () => true;
@@ -140,18 +138,13 @@ export class CameraController {
   set(cam: Camera): void {
     this.unfollow();
     this.flying = null;
-    this.creep = null;
     this.cam = normalize(cam, this.geo, this.viewW, this.viewH);
     this.targetScale = this.cam.scale;
   }
 
-  /**
-   * Flies to `cam`: pan and zoom in one eased movement (`flight`), ending on it exactly. With `creep` it goes on closing
-   * in slowly from there, by `rate` a second up to the scale `until`, till the next move of the camera or `halt`.
-   */
-  flyTo(cam: Camera, creep: { rate: number; until: number } | null = null): void {
+  /** Flies to `cam`: pan and zoom in one eased movement (`flight`), ending on it exactly. */
+  flyTo(cam: Camera): void {
     this.unfollow();
-    this.creep = creep;
     const to = normalize(cam, this.geo, this.viewW, this.viewH);
     this.flying = { path: flight(this.cam, to, this.geo, this.viewW), t: 0 };
     this.targetScale = this.cam.scale;
@@ -163,14 +156,13 @@ export class CameraController {
     this.targetScale = this.cam.scale;
   }
 
-  /** True while a flight is on its way (not the slow closing in after it). */
+  /** True while a flight is on its way. */
   get flies(): boolean {
     return this.flying !== null;
   }
 
   /** Ends a flight where it is: the user has taken the camera. */
   private land(): void {
-    this.creep = null;
     if (!this.flying) return;
     this.flying = null;
     this.targetScale = this.cam.scale;
@@ -196,7 +188,7 @@ export class CameraController {
 
   /** True while an animation or held key still changes the camera. */
   get animating(): boolean {
-    return this.flying !== null || this.creep !== null || this.keys.size > 0 || Math.abs(Math.log(this.targetScale / this.cam.scale)) > 1e-4;
+    return this.flying !== null || this.keys.size > 0 || Math.abs(Math.log(this.targetScale / this.cam.scale)) > 1e-4;
   }
 
   /** Per-frame update: held keys and zoom easing. `dt` in seconds. */
@@ -210,16 +202,6 @@ export class CameraController {
       this.targetScale = this.cam.scale;
       if (part >= 1) this.flying = null;
       return;
-    }
-    if (this.creep) {
-      if (this.keys.size > 0) this.land();
-      else {
-        const scale = Math.min(this.creep.until, this.cam.scale * Math.pow(this.creep.rate, Math.max(0, dt)));
-        if (scale <= this.cam.scale) this.creep = null;
-        else this.cam = normalize({ ...this.cam, scale }, this.geo, this.viewW, this.viewH);
-        this.targetScale = this.cam.scale;
-        return;
-      }
     }
     let dx = 0;
     let dy = 0;

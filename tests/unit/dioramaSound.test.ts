@@ -114,6 +114,27 @@ describe("the diorama's sound", () => {
     expect(none.play('gun')).toBe(false);
   });
 
+  it('made ahead of the battle it sleeps, and wakes at the battle, also when still on its way to sleep (R396)', async () => {
+    for (const settled of [true, false]) {
+      const f = fake();
+      let sleep = (): void => undefined;
+      let made = 0;
+      f.ctx.suspend = () => new Promise<void>((done) => (sleep = () => (f.set('suspended'), done())));
+      const sound = new DioramaSound(() => (made++, f.ctx));
+      sound.prepare();
+      if (settled) {
+        sleep();
+        expect(sound.play('gun')).toBe(false);
+      }
+      sound.unlock();
+      if (!settled) sleep();
+      await new Promise((done) => setTimeout(done, 0));
+      expect(sound.state).toBe('running');
+      expect(sound.play('gun', HERE, 5)).toBe(true);
+      expect(made).toBe(1);
+    }
+  });
+
   it("is as loud as the game's settings say", () => {
     expect(gameVolume(null)).toBeCloseTo(1, 6);
     expect(gameVolume(store({}))).toBeCloseTo(1, 6);

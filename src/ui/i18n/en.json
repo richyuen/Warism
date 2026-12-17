@@ -1025,6 +1025,7 @@
   "formation.toDiorama": "Fight this battle",
   "formation.toDiorama.title": "Click: the game pauses and you fight this battle by hand; its losses and who falls back come back to the game",
   "formation.toDiorama.over": "This battle is over: it ended before it could be fought by hand.",
+  "diorama.preparing": "Preparing the battle…",
   "diorama.leave": "Leave the battle",
   "diorama.leave.title": "Back to the game with no result: the game decides this battle itself",
   "diorama.note": "The game is paused while you fight.",

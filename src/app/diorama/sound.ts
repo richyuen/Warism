@@ -93,6 +93,7 @@ export const soundOn = (store: Kept | null): boolean => kept(store, KEY_ON) !== 
 export type SoundContext = Pick<BaseAudioContext, 'currentTime' | 'destination' | 'sampleRate' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createDynamicsCompressor' | 'createStereoPanner'> & {
   readonly state: AudioContextState;
   resume?: () => Promise<void>;
+  suspend?: () => Promise<void>;
 };
 
 /** The whole of the sound into the compressor at the default volume: several voices sound at once. */
@@ -105,6 +106,8 @@ export class DioramaSound {
   private ctx: SoundContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** Put to sleep as it was made (`prepare`), until `unlock`. */
+  private asleep: Promise<void> | null = null;
   private wind: GainNode | null = null;
   private rain: GainNode | null = null;
   private readonly pace = new Pace();
@@ -130,8 +133,26 @@ export class DioramaSound {
     return this.ctx?.state ?? 'none';
   }
 
+  /** The context made before it is heard, and asleep: the browser's first takes most of a second, and holds the page (ROADMAP R396). */
+  prepare(): void {
+    if (this.ctx !== null) return;
+    this.open();
+    this.asleep = this.ctx === null ? null : ((this.ctx as SoundContext).suspend?.().catch(() => undefined) ?? null);
+  }
+
   /** At a press or a key: the context is made, or woken. */
   unlock(): void {
+    this.open();
+    const wake = (): void => {
+      if (this.ctx !== null && this.ctx.state === 'suspended') void this.ctx.resume?.().catch(() => undefined);
+    };
+    wake();
+    // Still on its way to sleep: woken when it is there.
+    if (this.asleep !== null) void this.asleep.then(wake);
+    this.asleep = null;
+  }
+
+  private open(): void {
     if (this.ctx === null) {
       try {
         this.ctx = this.make();
@@ -140,7 +161,6 @@ export class DioramaSound {
       }
       if (this.ctx !== null) this.build(this.ctx);
     }
-    if (this.ctx !== null && this.ctx.state === 'suspended') void this.ctx.resume?.().catch(() => undefined);
   }
 
   setOn(on: boolean): void {

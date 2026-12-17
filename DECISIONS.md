@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1317 · 2026-12-17 · accepted (the user's request) · Clouds close over the map while the diorama loads, and hide the change from one to the other (R396)
+
+- **Context:** the diorama's page runs on the game's own thread, so its loading holds the game's page: after the press
+  nothing moved for 1 to 4 s, then the map flew. Measured on the laptop's integrated graphics, a first battle: models
+  0.35 s, the field built 0.6 s, the first picture 1.4 s or more, the browser's first audio context 0.75 s just as the
+  battle showed.
+- **Decision** (changes ADR-1316's order, its fade, its wisp and its slow closing in, which are gone):
+  - **The order:** the button says "Preparing the battle…" at the press; the map flies to the handover; two banks of
+    cloud close over it (0.45 s), with the same words and "Leave the battle"; only then is the diorama's frame made. The
+    overlay shows under the closed clouds, and they part when the frame says it has drawn the view it took over, so a
+    ball of the map is never seen turning into one of the diorama. The sizes match as before (R395).
+  - **The way out:** the diorama's camera goes up, the clouds close over it and part from the map.
+  - **The clouds move while the page is held:** only transforms and opacities, under way before the loading begins, which
+    the browser carries on by itself. Each bank is painted once into a small canvas (`src/ui/cloudBank.ts`): as gradients
+    of the style they were painted again for every frame, 5 a second.
+  - **A shorter hold** (`src/app/diorama/warm.ts`): the graphics card's programs are made beside the page's work, and what
+    three asks of each is asked before the first picture, not in the middle of it, where each answer waited for all that
+    picture had sent; the battle's two views are drawn once unseen. The audio context is made under the clouds too, and
+    sleeps until the battle shows (`DioramaSound.prepare`).
+  - **A slow line:** the frame is waited for 30 s, not 6, for there is a way back; a frame that fails says so and is shown
+    with its words.
+  - **Less motion asked for:** the clouds are there and gone, and stand still.
+- **What is left:** on the integrated graphics at 1600 × 900 the page is held up to 1.7 s at a time for a first battle and
+  0.6 to 0.8 s for later ones; recorded, the clouds stood still for up to 0.7 s of a later battle's (the first was not
+  recorded after the last change). The phone's size, on the same machine: no stop of the clouds over 0.3 s.
+- **Rejected:** a spinner over the frozen map (it says wait, and the change from sprites to models stays in sight); the
+  first picture sent to the card in parts (slower, and no smoother).
+
+----
+
 ## ADR-1316 · 2026-12-17 · accepted (the user's request) · The map hands a battle over to the diorama where a ball is as wide in both (R395)
 
 - **Context:** the user, of the dive of ADR-1286: "it zooms in really close to the countryball sprites on the main map

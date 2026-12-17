@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BattleHandover } from '../shared/battleHandover';
 import type { BattleSummary } from '../shared/gameBattle';
+import { paintCloudBank } from './cloudBank';
 import { t } from './i18n';
 
 /**
@@ -25,17 +26,21 @@ export interface DioramaSeaResult {
 const isSeaResult = (d: Record<string, unknown>): d is Record<string, unknown> & DioramaSeaResult => d['sea'] === true && (d['winner'] === 0 || d['winner'] === 1) && Array.isArray(d['fleets']);
 const isResult = (d: Record<string, unknown>): d is Record<string, unknown> & DioramaResult => (d['winner'] === 0 || d['winner'] === 1) && Array.isArray(d['formations']) && Array.isArray(d['wings']);
 
-/** The overlay is shown this long after it was asked for at the latest, whatever its frame says, in ms. */
-const SHOWN_BY = 6000;
+/** The overlay is shown this long after its frame was asked for at the latest, whatever that says, in ms: a slow line loads the models under the clouds, with a way back. */
+const SHOWN_BY = 30000;
+/** The clouds are closed this long after the map has landed (the style's 0.45 s and a frame or two), in ms. */
+const CLOSED_MS = 500;
+/** And they part this long after the frame was told to show at the latest, in ms. */
+const DRAWN_BY = 2000;
 
 /**
- * `arrived`: the game's map has come down to the battle (ADR-1286). The frame loads unseen meanwhile; the overlay
- * is shown, and the frame told so, once the map is there and the frame is ready (`onReady`, with a ball's width in its
- * own view). `handover` is asked then: the size
- * the map's balls have, which the frame's camera opens at (ROADMAP R395), under a wisp of cloud as one picture goes
- * into the other. `leaving`: the frame's camera goes back up there and it fades out again.
+ * `landed`: the game's map has come down to the battle. Clouds close over it, and only then is the frame loaded
+ * (ROADMAP R396): loading holds the whole page, but not a movement of the style's already under way, so the clouds drift
+ * on. `arrived`: the frame is ready (`onReady`, with a ball's width in its own view) and the map no closer than it. The
+ * overlay is shown then, and the frame told so with the size the map's balls have (`handover`, R395), and, its
+ * picture from there drawn, the clouds part. `leaving`: the frame's camera goes back up, the clouds close over it and part from the map.
  */
-export function BattleOverlay({ address, done, arrived, leaving, game, onReady, handover, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; onReady: (home: number | null) => void; handover: () => BattleHandover; game?: BattleSummary['game']; onResult: (r: DioramaResult | DioramaSeaResult) => void; onClose: () => void }) {
+export function BattleOverlay({ address, done, landed, arrived, leaving, game, onReady, handover, onResult, onClose }: { address: string; done: { winner: 0 | 1 } | null; landed: boolean; arrived: boolean; leaving: boolean; onReady: (home: number | null) => void; handover: () => BattleHandover; game?: BattleSummary['game']; onResult: (r: DioramaResult | DioramaSeaResult) => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const shown = arrived && ready;
@@ -47,10 +52,31 @@ export function BattleOverlay({ address, done, arrived, leaving, game, onReady, 
     setReady(true);
     onReady(home);
   };
+  const leftBank = useRef<HTMLCanvasElement>(null);
+  const rightBank = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (leftBank.current) paintCloudBank(leftBank.current, 'left');
+    if (rightBank.current) paintCloudBank(rightBank.current, 'right');
+  }, []);
+  const [loads, setLoads] = useState(false);
+  useEffect(() => {
+    if (!landed) return undefined;
+    const closed = setTimeout(() => setLoads(true), CLOSED_MS);
+    return () => clearTimeout(closed);
+  }, [landed]);
+  useEffect(() => {
+    if (!loads) return undefined;
     const late = setTimeout(() => isReady(null), SHOWN_BY);
     return () => clearTimeout(late);
-  }, []);
+  }, [loads]);
+  // The clouds part once the frame has drawn the view it was told to take: before, its last one showed for a moment.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (!shown) return undefined;
+    const late = setTimeout(() => setDrawn(true), DRAWN_BY);
+    return () => clearTimeout(late);
+  }, [shown]);
+  const clouds = leaving ? (shown ? 'out' : 'away') : drawn ? 'away' : landed ? 'closed' : 'none';
   useEffect(() => {
     if (shown) frame.current?.contentWindow?.postMessage({ source: 'warism-game', kind: 'show', map: handover() }, location.origin);
   }, [shown]);
@@ -69,6 +95,8 @@ export function BattleOverlay({ address, done, arrived, leaving, game, onReady, 
       if (d['kind'] === 'result' && isSeaResult(d)) onResult({ sea: true, winner: d.winner, fleets: d.fleets });
       else if (d['kind'] === 'result' && isResult(d)) onResult({ winner: d.winner, formations: d.formations, wings: d.wings });
       else if (d['kind'] === 'close') onClose();
+      else if (d['kind'] === 'shown') setDrawn(true);
+      else if (d['kind'] === 'failed') isReady(null);
       else if (d['kind'] === 'ready') isReady(typeof d['ballPx'] === 'number' && d['ballPx'] > 0 ? d['ballPx'] : null);
     };
     window.addEventListener('message', heard);
@@ -83,9 +111,24 @@ export function BattleOverlay({ address, done, arrived, leaving, game, onReady, 
             {done ? t('diorama.back') : t('diorama.leave')}
           </button>
         </div>
-        <iframe ref={frame} src={address} title={t('formation.toDiorama')} data-testid="battle-overlay-frame" />
+        {loads ? <iframe ref={frame} src={address} title={t('formation.toDiorama')} data-testid="battle-overlay-frame" /> : null}
       </div>
-      {shown ? <div key={leaving ? 'out' : 'in'} class={leaving ? 'battle-wisp out' : 'battle-wisp'} aria-hidden="true" /> : null}
+      <div class={`battle-clouds ${clouds}`} data-testid="battle-clouds" data-clouds={clouds}>
+        <div class="battle-clouds-bank left" aria-hidden="true">
+          <canvas ref={leftBank} />
+        </div>
+        <div class="battle-clouds-bank right" aria-hidden="true">
+          <canvas ref={rightBank} />
+        </div>
+        {clouds === 'closed' && !shown ? (
+          <div class="battle-clouds-note" role="status">
+            <span data-testid="battle-preparing">{t('diorama.preparing')}</span>
+            <button class="god-btn" data-testid="battle-preparing-leave" title={t('diorama.leave.title')} onClick={onClose}>
+              {t('diorama.leave')}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }

@@ -13,6 +13,7 @@ import { handoverOf } from '../../shared/battleHandover';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, type Object3D, type Ray, Scene, Vector3, WebGLRenderer } from 'three';
 import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
 import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, type Models } from './assets';
+import { warmScene } from './warm';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { stream } from './land';
@@ -122,6 +123,8 @@ if (ofGame) {
     // The press that opened the battle was the game's page's: the browser may let this one sound for it.
     sound.unlock();
     rig.descend(handoverOf((e.data as { map?: unknown }).map), SHIP_UNITS);
+    // Its picture from there drawn, the clouds over it may part (ROADMAP R396).
+    requestAnimationFrame(() => requestAnimationFrame(() => tellGame({ kind: 'shown' })));
   });
 }
 for (const press of ['pointerdown', 'keydown'] as const) window.addEventListener(press, () => sound.unlock(), { capture: true });
@@ -817,12 +820,19 @@ function resize(): void {
 
 async function start(): Promise<void> {
   models = await loadModels();
+  if (ofGame) sound.prepare();
   newGame();
   window.addEventListener('resize', resize);
   if (params.get('still') === '1') {
     rig.floats = false;
     rig.settle();
   }
+  advance(0);
+  const seen = (): void => renderer.render(scene, rig.camera);
+  await warmScene(renderer, scene, rig.camera, () => {
+    seen();
+    rig.atHome(seen);
+  });
   let last = performance.now();
   const frame = (now: number): void => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -872,4 +882,5 @@ async function start(): Promise<void> {
 start().catch((err: unknown) => {
   console.error(err);
   if (veil) veil.textContent = SEA_TEXT.failed;
+  if (ofGame) tellGame({ kind: 'failed' });
 });

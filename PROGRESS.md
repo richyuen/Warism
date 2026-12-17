@@ -25,3 +25,14 @@ way is gone back. The reckoning of the same battle left to the game starts once 
 map's balls from coming. `battleHandover1938.spec.ts` (three zooms, phone and desk) and `battleHandover.test.ts` new,
 green; `dioramaLink1938`, `dioramaSeaLink1938` (the sizes at sea) and `diveTo1938` (the middle of the view) green. Found
 by the specs on the way: the wisp took every press of the battle (`#ui > *`); they go through it now.
+
+## 2026-12-17 · R396: clouds close over the map while the diorama loads, and hide the change (ADR-1317)
+
+The user's of 17 December: the page stood still for 1 to 4 s after the press. Now the button says "Preparing the
+battle…" at once, the map flies, clouds close with the same words and a way back, the diorama loads under them and is
+shown under them, and they part once it has drawn the view it took over. Found by recording the screen: clouds made of
+style gradients ran at 5 frames a second on the integrated graphics (painted once into canvases now: 60); the map's slow
+closing in under the clouds cost frames nobody saw (gone); the diorama's last picture flashed before its first from the
+map's height (the frame says when it has drawn). `battleClouds1938.spec.ts` (phone and desk) and a test of the sleeping
+sound context new, green; `battleHandover1938`, `dioramaLink1938`, `dioramaSeaLink1938`, `diveTo1938`, `panelCompact1938`
+green.

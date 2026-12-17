@@ -43,6 +43,7 @@ import {
   addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
   type Battle, type BattleEvent, type Slot,
 } from './battle';
+import { warmScene } from './warm';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
@@ -315,6 +316,8 @@ if (ofGame) {
     // The press that opened the battle was the game's page's: the browser may let this one sound for it.
     sound.unlock();
     rig.descend(handoverOf((e.data as { map?: unknown }).map), BALL_UNITS);
+    // Its picture from there drawn, the clouds over it may part (ROADMAP R396).
+    requestAnimationFrame(() => requestAnimationFrame(() => tellGame({ kind: 'shown' })));
   });
 }
 const fx = new Effects();
@@ -1455,6 +1458,7 @@ function resize(): void {
 
 async function start(): Promise<void> {
   models = await loadModels();
+  if (ofGame) sound.prepare();
   const tag = (key: string, fallback: string): string => {
     const t = (params.get(key) ?? fallback).toUpperCase();
     return hasFlag(t) ? t : fallback;
@@ -1539,6 +1543,16 @@ async function start(): Promise<void> {
     rig.settle();
   }
 
+  advance(0);
+  const seen = (): void => {
+    game.view.update(seconds, 0, rig.camera);
+    country();
+    draw();
+  };
+  await warmScene(renderer, scene, rig.camera, () => {
+    seen();
+    rig.atHome(seen);
+  });
   let last = performance.now();
   const frame = (now: number): void => {
     const took = Math.max(0, (now - last) / 1000);
@@ -1627,4 +1641,5 @@ async function start(): Promise<void> {
 start().catch((err: unknown) => {
   console.error(err);
   if (veil) veil.textContent = TEXT.failed;
+  if (ofGame) tellGame({ kind: 'failed' });
 });

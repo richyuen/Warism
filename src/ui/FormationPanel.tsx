@@ -28,6 +28,7 @@ export function FormationPanel({
   onNation,
   onFight,
   onDiorama = null,
+  preparing = false,
   fightOver = false,
   onClose,
   notice = null,
@@ -50,6 +51,8 @@ export function FormationPanel({
   onFight: () => void;
   /** Its fight in the battle diorama (ADR-1280; a fleet's at sea, ADR-1294), or null: not offered (not the player's). */
   onDiorama?: (() => void) | null;
+  /** The battle is on its way (ROADMAP R396): the button says so. */
+  preparing?: boolean;
   /** Its "Fight this battle" found the battle over (ROADMAP R353): said where the button was. */
   fightOver?: boolean;
   onClose: () => void;
@@ -118,7 +121,7 @@ export function FormationPanel({
             {name}
           </button>
           {byHand ? (
-            <button type="button" class="formation-diorama-icon" data-testid="formation-diorama" aria-label={t('formation.toDiorama')} title={t('formation.toDiorama.title')} onClick={byHand}>
+            <button type="button" class="formation-diorama-icon" data-testid="formation-diorama" aria-busy={preparing} aria-label={t('formation.toDiorama')} title={t('formation.toDiorama.title')} onClick={byHand}>
               {'⚔'}
             </button>
           ) : null}
@@ -143,8 +146,8 @@ export function FormationPanel({
       </div>
       {overRow ??
         (byHand ? (
-          <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} onClick={byHand}>
-            {'⚔'} {t('formation.toDiorama')}
+          <button class="formation-diorama" data-testid="formation-diorama" title={t('formation.toDiorama.title')} aria-busy={preparing} onClick={byHand}>
+            {'⚔'} {t(preparing ? 'diorama.preparing' : 'formation.toDiorama')}
           </button>
         ) : null)}
       <div class="panel-row">

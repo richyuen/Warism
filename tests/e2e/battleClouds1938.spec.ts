@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+import type {} from '../../src/app/testApi';
+
+// ROADMAP R396 (the user: "what happens during the 1-4 seconds? Should we add some kind of indicator/transition?"). The
+// diorama's loading holds the game's page: after "Fight this battle" the map stood still for seconds, then flew. Now the
+// button says so at once, the map flies first, clouds close over it and only then the diorama loads; it is shown under
+// the closed clouds, which part once it has drawn the view it took over from the map ("maybe that would hide the
+// sprite/3d model transition too?").
+
+const ID = 392;
+type Step = { at: number; clouds: string; frame: boolean; shown: boolean; took: boolean; flies: boolean; button: string; preparing: boolean };
+type Watched = { steps: Step[] };
+
+for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] as const) {
+  test(`clouds close over the map before the diorama loads, and part from it drawn, at ${size.width} × ${size.height}`, async ({ page }) => {
+    test.setTimeout(400_000);
+    await page.setViewportSize(size);
+    await page.goto('/?scenario=1938&paused=1&seed=5381');
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
+    await page.evaluate(async (n) => {
+      const w = window.__warsim!;
+      w.settings.nukePause.value = false;
+      const target = w.view!.lastTick + n;
+      await w.sim.step(n);
+      await new Promise<void>((done) => {
+        const wait = (): void => void (w.view!.lastTick >= target ? done() : setTimeout(wait, 10));
+        wait();
+      });
+    }, 21 * 24);
+    const nation = await page.evaluate((id) => window.__warsim!.view!.formationTitle(id)!.nation, ID);
+    await page.evaluate((n) => window.__warsim!.hud.command({ kind: 'setPlayer', nation: n }), nation);
+    await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(nation);
+    await page.evaluate((id) => window.__warsim!.hud.selectFormation(id), ID);
+    await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.id ?? 0)).toBe(ID);
+    const from = await page.evaluate(() => window.__warsim!.view!.camera.scale);
+    const button = page.getByTestId('formation-diorama');
+    const overlay = page.getByTestId('battle-overlay');
+    const clouds = page.getByTestId('battle-clouds');
+
+    // What stands on the page at every change of it, and between.
+    await page.evaluate(() => {
+      const w = window as unknown as Watched;
+      w.steps = [];
+      const look = (): void => {
+        const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
+        const frame = q('battle-overlay-frame') as HTMLIFrameElement | null;
+        const d = (frame?.contentWindow as unknown as { __diorama?: { state(): { tookOver: unknown } } } | null)?.__diorama;
+        const step: Step = {
+          at: performance.now(), clouds: q('battle-clouds')?.dataset['clouds'] ?? '-', frame: frame !== null, shown: q('battle-overlay')?.dataset['shown'] === '1', took: Boolean(d?.state().tookOver),
+          flies: window.__warsim!.view!.controller.flies, button: q('formation-diorama')?.textContent ?? '', preparing: q('battle-preparing') !== null,
+        };
+        const last = w.steps[w.steps.length - 1];
+        const key = (s: Step): string => JSON.stringify({ ...s, at: 0 });
+        if (!last || key(last) !== key(step)) w.steps.push(step);
+      };
+      new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-clouds', 'data-shown'] });
+      setInterval(look, 30);
+    });
+    await button.click();
+    await expect(clouds).toHaveAttribute('data-clouds', 'away', { timeout: 120_000 });
+    const steps = await page.evaluate(() => (window as unknown as Watched).steps);
+    const first = (what: (s: Step) => boolean, name: string): Step => {
+      const s = steps.find(what);
+      expect(s, name).toBeDefined();
+      return s!;
+    };
+    expect(first((s) => s.clouds === 'none', 'the battle on its way, the map in sight').button).toContain('Preparing the battle');
+    const closed = first((s) => s.clouds === 'closed', 'the clouds closed');
+    expect(closed.flies, 'the map is there before the clouds close').toBe(false);
+    const loads = first((s) => s.frame, 'the diorama loads');
+    expect(loads.clouds, 'it loads under the clouds').toBe('closed');
+    expect(loads.at - closed.at, 'once they have closed (0.45 s of the style)').toBeGreaterThan(440);
+    expect(first((s) => s.preparing, 'the note on the clouds').clouds).toBe('closed');
+    expect(first((s) => s.shown, 'the diorama shown').clouds, 'shown under the clouds').toBe('closed');
+    const parted = first((s) => s.clouds === 'away', 'the clouds part');
+    expect(parted.took, 'from the view it took over from the map').toBe(true);
+    console.log(`R396 ${size.width}x${size.height}: clouds at ${Math.round(closed.at - steps[0]!.at)} ms, the diorama loads at ${Math.round(loads.at - steps[0]!.at)}, they part at ${Math.round(parted.at - steps[0]!.at)}`);
+
+    // The way out: they close over the diorama and part from the map.
+    await page.getByTestId('battle-overlay-leave').click();
+    await expect(clouds).toHaveAttribute('data-clouds', 'out');
+    await expect(button).toContainText('Fight this battle');
+    await expect(overlay).toHaveCount(0);
+    const back = async (): Promise<number> => Math.abs((await page.evaluate(() => window.__warsim!.view!.camera.scale)) / from - 1);
+    await expect.poll(back, { timeout: 15_000 }).toBeLessThan(0.01);
+
+    // And the way back from under the clouds, the diorama still loading.
+    await button.click();
+    await page.getByTestId('battle-preparing-leave').click({ timeout: 60_000 });
+    await expect(overlay).toHaveCount(0);
+    await expect.poll(back, { timeout: 15_000 }).toBeLessThan(0.01);
+    await expect(button).toBeVisible();
+  });
+}

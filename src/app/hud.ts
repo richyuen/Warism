@@ -32,9 +32,9 @@ import { nextPlayerAlerts, type PlayerAlert } from '../shared/playerAlert';
 
 /** Order news kept on the screen at most (PLAN 4.9c), a loss told of several in one hour counted once (`keepOrderNews`). */
 const ORDER_NEWS_KEPT = 4;
-/** The diorama's overlay fades out over the map this long before it is gone (the style's own time), in ms. */
-const DIORAMA_FADE_MS = 600;
-/** And before that its camera goes up to where it took over from the map (R395), in ms; not where less motion is asked for. */
+/** Left, the clouds part from over the map this long before the overlay is gone (the style's own time), in ms. */
+const DIORAMA_FADE_MS = 800;
+/** And before that its camera goes up to where it took over from the map (R395) and the clouds close over it, in ms; not where less motion is asked for. */
 const DIORAMA_RISE_MS = 700;
 
 /**
@@ -270,9 +270,9 @@ export class Hud {
         return false;
       }
       this.dioramaSummary.value = null;
-      this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, arrived: false, leaving: false };
+      this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, landed: false, arrived: false, leaving: false };
       const [sx, sy] = this.diveAt(id, sea.x, sea.y);
-      void this.onDive(sx, sy, true);
+      void this.onDive(sx, sy, true).then(() => this.dioramaLanded(sea));
       return true;
     }
     const battle = await this.sim.gameBattle(id);
@@ -285,10 +285,10 @@ export class Hud {
     // The last battle's card goes when another opens, not at a press that opens none (ROADMAP R347).
     this.dioramaSummary.value = null;
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
-    this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, arrived: false, leaving: false };
-    // The map comes down to the battle while the diorama loads unseen; the overlay shows once it is there (ADR-1286).
+    this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, landed: false, arrived: false, leaving: false };
+    // The map comes down to the battle first; there clouds close over it and the diorama loads under them (ADR-1317).
     const [bx, by] = this.diveAt(id, battle.x, battle.y);
-    void this.onDive(bx, by, false);
+    void this.onDive(bx, by, false).then(() => this.dioramaLanded(battle));
     return true;
   }
   /** The formation whose "Fight this battle" found the battle over, and the hour (ROADMAP R353): its panel says so in that hour, or while the game stays paused (R383). */
@@ -319,7 +319,7 @@ export class Hud {
   }
 
   /** The battle being fought in the diorama, over the game's page; `result`: it is over, and who won (0: the player's side). */
-  readonly diorama = signal<{ formation: number; battle: GameBattle | GameSeaBattle; address: string; result: { winner: 0 | 1 } | null; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
+  readonly diorama = signal<{ formation: number; battle: GameBattle | GameSeaBattle; address: string; result: { winner: 0 | 1 } | null; landed: boolean; arrived: boolean; leaving: boolean; game?: ReturnType<typeof leftBySide> } | null>(null);
   /** What the last battle fought by hand cost, told over the map once the player is back, until dismissed (ADR-1287). */
   readonly dioramaSummary = signal<BattleSummary | null>(null);
   /** The battle that summary is of. */
@@ -344,6 +344,11 @@ export class Hud {
       },
       () => {},
     );
+  }
+  /** The map has come down to the battle: the overlay closes its clouds over it and only then loads the diorama, which holds the page. */
+  private dioramaLanded(battle: GameBattle | GameSeaBattle): void {
+    const d = this.diorama.value;
+    if (d && d.battle === battle && !d.leaving) this.diorama.value = { ...d, landed: true };
   }
   /** The diorama's frame is ready: it shows once the map's camera is where it takes over. */
   async dioramaReady(home: number | null): Promise<void> {
@@ -396,8 +401,8 @@ export class Hud {
   closeDiorama(): void {
     const d = this.diorama.value;
     if (!d || d.leaving) return;
-    // Its camera goes up to where it took over from the map (R395), then it fades out over the map, which goes back to
-    // where it was (ADR-1286).
+    // Its camera goes up to where it took over from the map (R395), then clouds close over it and part from the
+    // map, which goes back to where it was (ADR-1317).
     this.diorama.value = { ...d, leaving: true };
     setTimeout(() => {
       this.onRise();

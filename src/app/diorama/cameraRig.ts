@@ -361,6 +361,15 @@ export class CameraRig {
     this.moving = { from: { ...this.tookOver, target: this.now.target.clone() }, to: null, t: 0, of: Math.min(DESCENT_MOST, DESCENT_LEAST + 0.7 * way) };
   }
 
+  /** `draw` with the camera at its home view, and back: what only that view shows is ready before it is seen (R396). */
+  atHome(draw: () => void): void {
+    this.put(this.camera, { ...this.want, target: this.want.target });
+    this.camera.updateMatrixWorld(true);
+    draw();
+    this.put(this.camera, this.now);
+    this.camera.updateMatrixWorld(true);
+  }
+
   /** How wide a ball `ballUnits` across is on the page in the home view, px. */
   homeBallPx(ballUnits: number): number {
     return (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * this.homeAt());
