@@ -10,12 +10,17 @@
  * fails both times. A file whose worker was lost and a browser test that did not run are red in
  * their run as a failed test is (ROADMAP R230, ADR-1159: `vitestRed`, `playwrightRed`, `again`), and
  * so is the file of an error vitest caught outside the tests (ROADMAP R231, ADR-1160: `errorRed`).
- * Each step's result is written to `.cache/gate/review.json` under the code key
+ * Each step's result is written to `.cache/gate/review.json` under the key of what the step reads
  * as soon as it is done, so a run cut off goes on where it stopped (`npm run check:review` again).
  *
  * The code key (`codeTree`) is the tree a commit of the working tree would have without the
  * documents (Markdown, `docs/`), `critic/` and the list of known reds: a commit that changes only
- * those is proved by the record. The verdict (`judge`) is taken against the list of known reds
+ * those is proved by the record. A step's key (`stepKeys`; ROADMAP R402, ADR-1324) is that tree
+ * without what the step cannot read: the unit tests' has no browser spec, the sweep's neither
+ * those nor the unit tests, a browser spec's neither of the others' tests nor any spec but itself.
+ * A step whose key is that of its last green run is not run again, and says so: a change of one
+ * spec runs the plain stages, the unit tests that read the specs and that spec. A red result is
+ * written and never taken: the step runs again. The verdict (`judge`) is taken against the list of known reds
  * as it is when it is read (`tools/gate/knownRed.json`, the failures of BLOCKERS that are this
  * machine's and not the code's): green when every step is done and every red test is on it.
  */
@@ -53,10 +58,19 @@ export interface Verdict {
   known: string[];
 }
 
+/** The step of the unit tests that read the browser specs (`SPEC_READERS`). */
+export const SPEC_READERS_STEP = 'test:specs';
+/**
+ * The unit tests that read the browser specs from the disk: the gate's own. The unit step's key has no spec in it, so
+ * a change of a spec runs these alone (`gateReview.test.ts` reads every unit test for a mention of the specs' folder
+ * and has it here).
+ */
+export const SPEC_READERS = ['tests/unit/gate.test.ts', 'tests/unit/gateReview.test.ts'];
+
 /** The steps of a run: the plain stages, the unit and sweep tests, the browser suite (on SwiftShader a chunk of specs each), the perf spec. */
 export function reviewSteps(specs: number, gpu = GPU): string[] {
   const e2e = gpu ? ['e2e'] : Array.from({ length: Math.ceil(specs / E2E_CHUNK) }, (_, i) => `e2e:${i + 1}`);
-  return ['typecheck', 'lint', 'build', 'test', 'test:sweep', ...e2e, 'e2e:perf'];
+  return ['typecheck', 'lint', 'build', 'test', SPEC_READERS_STEP, 'test:sweep', ...e2e, 'e2e:perf'];
 }
 
 /** The verdict of `record` against the known reds `known` (ids of tests). */
@@ -191,8 +205,35 @@ const git = (args: string[], env?: NodeJS.ProcessEnv, cwd = ROOT): string | null
   return r.status === 0 && !r.error ? r.stdout.trim() : null;
 };
 
-/** The code key of the working tree of the repository at `root` (see the head of the file), or null when git cannot tell. */
-export function codeTree(root = ROOT): string | null {
+/**
+ * What a step cannot read, as git takes paths, beyond what is out of every key (ROADMAP R402, ADR-1324):
+ * - the unit tests read no browser spec but the gate's own tests, which have a step to themselves (`SPEC_READERS`);
+ * - the sweep's tests import the sim and the helpers, no unit test and no spec;
+ * - a browser spec reads the game as built, the helpers beside it and the unit tests' shared figures
+ *   (`tests/unit/dmath-golden.*`), no test of the others and no spec but itself.
+ */
+export const OUT_OF_STEP = {
+  unit: ['tests/e2e'],
+  sweep: ['tests/e2e', 'tests/unit'],
+  e2e: ['tests/e2e/*.spec.ts', 'tests/unit/*.test.ts', 'tests/sweep'],
+} as const;
+
+/** The keys of what each step reads. */
+export interface Keys {
+  /** The code key: typecheck, lint, build, and the unit tests that read the specs. */
+  full: string;
+  unit: string;
+  sweep: string;
+  /** What every browser spec reads but its own file. */
+  e2e: string;
+  /** A browser spec's: `e2e` and its file's hash. The perf specs are not among them. */
+  specs: Record<string, string>;
+  /** The perf specs' step: `e2e` and their files' hashes. */
+  perf: string;
+}
+
+/** The scratch index of the working tree at `root` without what is out of every key, or null when git cannot tell. */
+function scratchIndex(root: string): { index: string; env: NodeJS.ProcessEnv } | null {
   const dir = path.join(root, '.cache/gate');
   mkdirSync(dir, { recursive: true });
   const index = path.join(dir, 'index-review');
@@ -209,15 +250,82 @@ export function codeTree(root = ROOT): string | null {
   // Out of the key: the documents, the critic's files (tracked ones are in the index copied: PLAN
   // 5.8q) and the list of known reds (`git rm` from the scratch index alone).
   if (git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', '*.md', 'docs', 'critic', KNOWN], env, root) === null) return null;
-  return git(['write-tree'], env, root);
+  return { index, env };
 }
 
-export function readRecord(): ReviewRecord | null {
-  try {
-    return JSON.parse(readFileSync(RECORD, 'utf8')) as ReviewRecord;
-  } catch {
-    return null;
+/** The code key of the working tree of the repository at `root` (see the head of the file), or null when git cannot tell. */
+export function codeTree(root = ROOT): string | null {
+  const at = scratchIndex(root);
+  return at === null ? null : git(['write-tree'], at.env, root);
+}
+
+/** The keys of the steps for the working tree of the repository at `root`, or null when git cannot tell. */
+export function stepKeys(root = ROOT): Keys | null {
+  const at = scratchIndex(root);
+  if (at === null) return null;
+  const full = git(['write-tree'], at.env, root);
+  // The specs' files by their hashes, before any is taken out.
+  const listed = git(['ls-files', '-s', '--', E2E_DIR], at.env, root);
+  if (full === null || listed === null) return null;
+  const without = (paths: readonly string[]): string | null => {
+    const index = `${at.index}-step`;
+    try {
+      copyFileSync(at.index, index);
+      const env = { ...process.env, GIT_INDEX_FILE: index };
+      if (git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...paths], env, root) === null) return null;
+      return git(['write-tree'], env, root);
+    } finally {
+      rmSync(index, { force: true });
+    }
+  };
+  const unit = without(OUT_OF_STEP.unit);
+  const sweep = without(OUT_OF_STEP.sweep);
+  const e2e = without(OUT_OF_STEP.e2e);
+  if (unit === null || sweep === null || e2e === null) return null;
+  const specs: Record<string, string> = {};
+  const perf: string[] = [];
+  for (const line of listed.split('\n')) {
+    // "<mode> <hash> <stage>\t<path>"
+    const m = /^\d+ ([0-9a-f]+) \d+\t(.+)$/.exec(line);
+    if (!m || !/^tests\/e2e\/[^/]+\.spec\.ts$/.test(m[2]!)) continue;
+    if (m[2]!.endsWith('.perf.spec.ts')) perf.push(m[1]!);
+    else specs[m[2]!] = `${e2e}:${m[1]!}`;
   }
+  return { full, unit, sweep, e2e, specs, perf: [e2e, ...perf].join(':') };
+}
+
+/** The key of a step that is no browser spec's: what it reads. The browser suite's steps go by their specs' keys. */
+export function keyOf(step: string, keys: Keys): string {
+  if (step === 'test') return keys.unit;
+  if (step === 'test:sweep') return keys.sweep;
+  if (step === 'e2e:perf') return keys.perf;
+  return keys.full;
+}
+
+/** What was run, by step and by browser spec (its file), each under the key it ran at. */
+export interface Store {
+  v: 2;
+  done: Record<string, StepRecord & { key: string }>;
+}
+
+/** The result of `name` to take in place of a run: one at this key, and green. A red one is never taken (ROADMAP R402). */
+export function kept(store: Store, name: string, key: string): StepRecord | null {
+  const r = store.done[name];
+  return r !== undefined && r.key === key && r.red.length === 0 ? r : null;
+}
+
+/** The browser specs of `specs` to run: those with no green result at their key. */
+export function staleSpecs(store: Store, specs: readonly string[], keys: Keys): string[] {
+  return specs.filter((f) => keys.specs[f] === undefined || kept(store, f, keys.specs[f]) === null);
+}
+
+/** Spec files a run of the browser suite is given by name: a command line is 8,191 characters at most on Windows. */
+export const E2E_NAMED = 60;
+
+export function readStore(): Store {
+  const r = readJson<Partial<Store>>(RECORD);
+  // A record of the old shape (one key for every step) holds nothing to take.
+  return r !== null && r.v === 2 && r.done !== undefined ? { v: 2, done: r.done } : { v: 2, done: {} };
 }
 
 export function knownRed(): string[] {
@@ -401,50 +509,94 @@ export function splitKnown(red: readonly string[], known: readonly string[]): { 
   return { known: red.filter((t) => list.has(t)), unknown: red.filter((t) => !list.has(t)) };
 }
 
-function step(name: string, specs: string[]): string[] {
+/** A step that is no browser suite's: its red ids. */
+function step(name: string): string[] {
   if (['typecheck', 'lint', 'build'].includes(name)) return run(`npm run ${name}`) ? [] : [`stage:${name}`];
-  if (name === 'test' || name === 'test:sweep') {
-    if (name === 'test') return unitRedTwice();
+  if (name === 'test') return unitRedTwice();
+  if (name === SPEC_READERS_STEP) {
+    const first = vitest('', [...SPEC_READERS], name);
+    return first === null ? [`stage:${name}`] : again(first, (f) => vitest('', [f], name));
+  }
+  if (name === 'test:sweep') {
     const config = '--config vitest.sweep.config.ts';
     const first = vitest(config, [], name);
     if (first === null) return [`stage:${name}`];
     return again(first, (f) => vitest(config, [f], name));
   }
-  if (name === 'e2e:perf') {
-    const first = playwright('--project=perf --no-deps', name);
-    return first === null ? ['stage:e2e:perf'] : first;
+  const first = playwright('--project=perf --no-deps', name);
+  return first === null ? ['stage:e2e:perf'] : first;
+}
+
+/** The browser suite for `files` (all of it when `all`): its red ids, a red test run again alone. */
+function browser(name: string, files: readonly string[], all: boolean): string[] {
+  const red: string[] = [];
+  const runs = all ? [[] as string[]] : Array.from({ length: Math.ceil(files.length / E2E_NAMED) }, (_, i) => files.slice(i * E2E_NAMED, (i + 1) * E2E_NAMED));
+  for (const named of runs) {
+    const first = playwright([SUITE, ...named].join(' '), name);
+    red.push(...(first === null ? [`stage:${name}`] : again(first, (f) => playwright(`${SUITE} --workers=1 ${f}`, name))));
   }
-  const i = Number(name.slice(4)) - 1;
-  const chunk = name === 'e2e' ? [] : specs.slice(i * E2E_CHUNK, (i + 1) * E2E_CHUNK);
-  const first = playwright([SUITE, ...chunk].join(' '), name);
-  if (first === null) return [`stage:${name}`];
-  return again(first, (f) => playwright(`${SUITE} --workers=1 ${f}`, name));
+  return [...new Set(red)];
 }
 
 function main(): void {
-  const key = codeTree();
-  if (key === null) {
+  const keys = stepKeys();
+  if (keys === null) {
     console.error('review: git cannot tell the tree');
     process.exitCode = 1;
     return;
   }
   const specs = specFiles();
-  let record = readRecord();
-  if (record === null || record.key !== key) record = { key, steps: reviewSteps(specs.length), done: {} };
+  const store = readStore();
+  const save = (name: string, key: string, red: string[]): void => {
+    store.done[name] = { key, red, at: new Date().toISOString() };
+    mkdirSync(DIR, { recursive: true });
+    writeFileSync(RECORD, JSON.stringify(store, null, 1));
+  };
+  const record: ReviewRecord = { key: keys.full, steps: reviewSteps(specs.length), done: {} };
+  /** The unit step's reds of this run, where it ran: the readers of the specs ran in it. */
+  let unitRan: string[] | null = null;
   for (const name of record.steps) {
-    if (name in record.done) {
-      console.log(`review: ${name} done (${record.done[name]!.at}), red ${record.done[name]!.red.length}`);
+    const suite = name === 'e2e' || /^e2e:\d+$/.test(name);
+    if (!suite) {
+      const key = keyOf(name, keys);
+      const old = kept(store, name, key);
+      if (old !== null) {
+        console.log(`review: ${name} not run: what it reads is as at its green run of ${old.at}`);
+        record.done[name] = old;
+        continue;
+      }
+      const ran: string[] | null = unitRan;
+      const red: string[] = name === SPEC_READERS_STEP && ran !== null ? ran.filter((t) => t.startsWith('stage:') || SPEC_READERS.includes(fileOf(t))) : step(name);
+      const after = stepKeys();
+      if (after === null || keyOf(name, after) !== key) {
+        console.error('review: the code changed during the run; nothing recorded for this step');
+        process.exitCode = 1;
+        return;
+      }
+      if (name === 'test') unitRan = red;
+      save(name, key, red);
+      record.done[name] = store.done[name]!;
       continue;
     }
-    const red = step(name, specs);
-    if (codeTree() !== key) {
+    const i = Number(name.slice(4)) - 1;
+    const mine = name === 'e2e' ? specs : specs.slice(i * E2E_CHUNK, (i + 1) * E2E_CHUNK);
+    const stale = staleSpecs(store, mine, keys);
+    if (stale.length < mine.length) console.log(`review: ${name}: ${mine.length - stale.length} of ${mine.length} spec files not run: each as at its green run`);
+    if (stale.length === 0) {
+      record.done[name] = { red: [], at: new Date().toISOString() };
+      continue;
+    }
+    const red = browser(name, stale, name === 'e2e' && stale.length === specs.length);
+    const after = stepKeys();
+    if (after === null || after.e2e !== keys.e2e) {
       console.error('review: the code changed during the run; nothing recorded for this step');
       process.exitCode = 1;
       return;
     }
+    // A run that failed as a whole has passed no spec. A spec changed during the run is not recorded.
+    const whole = red.some((t) => t.startsWith('stage:'));
+    if (!whole) for (const f of stale) if (keys.specs[f] !== undefined && after.specs[f] === keys.specs[f]) save(f, keys.specs[f], red.filter((t) => fileOf(t) === f));
     record.done[name] = { red, at: new Date().toISOString() };
-    mkdirSync(DIR, { recursive: true });
-    writeFileSync(RECORD, JSON.stringify(record, null, 1));
   }
   const v = judge(record, knownRed());
   for (const t of v.known) console.log(`review: known red: ${t}`);

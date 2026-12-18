@@ -5,6 +5,37 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1324 · 2026-12-17 · accepted · A step of `check:review` is run again only when what it reads changed (R402)
+
+- **Context:** `check:review` kept its results under one key, the whole tree but its documents. At
+  `release-2026-12-17` a change of one browser spec ran every stage again, some three hours (ADR-1313), and the user
+  asked why a test's change reruns what cannot read it.
+- **Decision:** a key a step (`stepKeys`, `tools/gate/review.ts`), the tree without what the step cannot read:
+  - typecheck, lint and build: the whole tree, as before (a minute together).
+  - the unit tests: without `tests/e2e`. The two that read the specs from the disk, the gate's own
+    (`SPEC_READERS`), have a step to themselves at the whole tree's key (`test:specs`); it takes the unit step's
+    result where that ran in the same run.
+  - the sweep: without `tests/e2e` and `tests/unit`.
+  - the browser suite: by spec. A spec's key is the tree without the unit tests, the sweep and every spec file, and
+    its own file's hash; the perf specs' step the same with theirs. The suite runs the specs with no green result at
+    their key, by name (60 to a run: a command line's length), all of them as one run as before.
+  - A result is taken only when it is at the step's key and green. A red one is written, and the step runs again:
+    a run cut off after a red spec runs that spec again, not the suite.
+  - The record's old shape holds nothing to take: the first run after this runs all.
+- **Why these lines:** no unit test but the gate's two names the specs' folder in its code, which a test holds
+  (`gateReview.test.ts` reads each); the sweep's tests import `src/` and `tests/helpers` alone; one spec reads
+  `tests/unit/dmath-golden.*`, which is no test and stays in the specs' key. A helper beside the specs
+  (`tests/e2e/*.ts`) moves every spec. Where a line was in doubt the file stays in the key: a sweep test moves the
+  unit step's.
+- **What it does not do:** a spec green alone at its key is not run again under the load of the whole suite; the
+  release's suite run was what found `maxGlide1938` (R391). A release after a change of source runs all of it, as
+  before. `npm run check:full` keeps no result.
+- **The release's other checks are as they were.** A critic run before every release (ADR-1039, ADR-1138) and the
+  bench after it (ADR-1139) are the user's rules; a release whose game is the last tag's to the byte could go without
+  both, and that is put to the user, not taken.
+
+----
+
 ## ADR-1323 · 2026-12-17 · accepted · The browser suite asks Windows for the high-performance GPU (R401)
 
 - **Context:** on a laptop of two GPUs Windows gives a browser the integrated one. The suite's pages drew on the Intel

@@ -18,6 +18,16 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R402 **`check:review` and the release rerun what a change cannot reach** (the user's questions at
+  `release-2026-12-17`, ADR-1313; taken by the user, ADR-1320): a changed spec reran every stage, some three hours.
+  AT: a stage of `check:review` whose inputs are those of its last green run is not run again and says so; a change
+  of one spec reruns the browser stage for that spec alone; a change of a source file reruns all that read it; a red
+  result is never kept (unit tests of the keys).
+  Done (ADR-1324): each step of `check:review` has the key of what it reads (`stepKeys`), each browser spec its own;
+  a step or a spec green at its key is not run again and the run says so; a red result is written and never taken.
+  One changed spec: typecheck, lint, build, the two unit tests that read the specs (`test:specs`) and that spec.
+  `gateReview.test.ts`: the keys by what moves them in a repository of its own, what is taken, the readers of the
+  specs. The release's critic run and bench are as they were: put to the user.
 - [x] R401 **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312; taken by the user,
   ADR-1320): Chromium takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it. AT: the
   suite's Chromium on the discrete GPU (its renderer string read in a spec); one run of the whole suite at 8 workers,
@@ -93,11 +103,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R402 **`check:review` and the release rerun what a change cannot reach** (the user's questions at
-  `release-2026-12-17`, ADR-1313; taken by the user, ADR-1320): a changed spec reran every stage, some three hours.
-  AT: a stage of `check:review` whose inputs are those of its last green run is not run again and says so; a change
-  of one spec reruns the browser stage for that spec alone; a change of a source file reruns all that read it; a red
-  result is never kept (unit tests of the keys).
 - [ ] R403 **`warBannerRows1938`'s phone row case red alone** (found at R393; taken by the user, ADR-1320): "two wars of
   one nation read apart" finds one war of Nationalist Spain's on the row at 393 x 852. AT: which wars stand at the
   case's hour found; the case green alone five times and in the suite, its assertion not weakened.

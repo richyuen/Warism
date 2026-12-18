@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SUITE } from '../../tools/gate/render';
-import { again, ALONE, codeTree, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
+import { again, ALONE, codeTree, kept, keyOf, SPEC_READERS, staleSpecs, stepKeys, type Keys, type Store, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
 
 // ADR-297 (the user's decision): the phase review's full run is recorded by `npm run check:review`
 // under a code key, and judged against a list of known reds, so that the commit that ticks the
@@ -62,10 +62,10 @@ const record = (done: Record<string, string[]>, steps = ['lint', 'test', 'e2e:1'
 describe('npm run check:review (ADR-297)', () => {
   it('steps: the plain stages, the unit and sweep tests, a step a chunk of specs, the perf spec', () => {
     // On SwiftShader in chunks; on the GPU the browser suite is one step (ADR-1029).
-    expect(reviewSteps(2 * E2E_CHUNK + 1, false)).toEqual(['typecheck', 'lint', 'build', 'test', 'test:sweep', 'e2e:1', 'e2e:2', 'e2e:3', 'e2e:perf']);
+    expect(reviewSteps(2 * E2E_CHUNK + 1, false)).toEqual(['typecheck', 'lint', 'build', 'test', 'test:specs', 'test:sweep', 'e2e:1', 'e2e:2', 'e2e:3', 'e2e:perf']);
     expect(reviewSteps(E2E_CHUNK, false)).toContain('e2e:1');
     expect(reviewSteps(E2E_CHUNK, false)).not.toContain('e2e:2');
-    expect(reviewSteps(2 * E2E_CHUNK + 1, true)).toEqual(['typecheck', 'lint', 'build', 'test', 'test:sweep', 'e2e', 'e2e:perf']);
+    expect(reviewSteps(2 * E2E_CHUNK + 1, true)).toEqual(['typecheck', 'lint', 'build', 'test', 'test:specs', 'test:sweep', 'e2e', 'e2e:perf']);
   });
 
   it('green: every step done and every red test known; a step not done or a red not known is not', () => {
@@ -395,6 +395,122 @@ describe('npm run check:review (ADR-297)', () => {
     // The fixture's runs wrote to their own folder, not the browser suite's `test-results`.
     expect(own).toBe(true);
   }, 300_000);
+
+  // ROADMAP R402 (ADR-1324): a step's key is the tree without what the step cannot read.
+  it('a step\'s key moves with what the step reads: a spec moves its own and the plain stages\', a unit test the unit step\'s, a source file every one', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'review-steps-'));
+    try {
+      const git = (...args: string[]): void => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' });
+        expect(r.status, r.stderr).toBe(0);
+      };
+      const put = (file: string, text: string): void => {
+        mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        writeFileSync(path.join(dir, file), text);
+      };
+      git('init', '-q');
+      put('.gitignore', '.cache/\n');
+      put('src/a.ts', 'export const a = 1;\n');
+      put('tests/unit/a.test.ts', '// one\n');
+      put('tests/unit/dmath-golden.ts', '// figures\n');
+      put('tests/sweep/a.test.ts', '// one\n');
+      put('tests/helpers/h.ts', '// one\n');
+      put('tests/e2e/a.spec.ts', '// one\n');
+      put('tests/e2e/b.spec.ts', '// one\n');
+      put('tests/e2e/p.perf.spec.ts', '// one\n');
+      put('tests/e2e/settle.ts', '// one\n');
+      put('README.md', 'one\n');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'one');
+      const keys = (): Keys => {
+        const k = stepKeys(dir);
+        expect(k).not.toBeNull();
+        return k!;
+      };
+      /** The names of what moved between two sets of keys. */
+      const moved = (a: Keys, b: Keys): string[] =>
+        [
+          ...(['full', 'unit', 'sweep', 'e2e', 'perf'] as const).filter((n) => a[n] !== b[n]),
+          ...[...new Set([...Object.keys(a.specs), ...Object.keys(b.specs)])].filter((f) => a.specs[f] !== b.specs[f]).sort(),
+        ];
+      const one = keys();
+      expect(Object.keys(one.specs).sort()).toEqual(['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts']);
+      expect(one.full).toBe(codeTree(dir));
+      // The same tree, the same keys; a document moves none.
+      put('README.md', 'two\n');
+      expect(moved(one, keys())).toEqual([]);
+      // One spec: itself, and what reads every file (typecheck, lint, the unit tests that read the specs).
+      put('tests/e2e/a.spec.ts', '// two\n');
+      const spec = keys();
+      expect(moved(one, spec)).toEqual(['full', 'tests/e2e/a.spec.ts']);
+      // The perf spec: its step's.
+      put('tests/e2e/p.perf.spec.ts', '// two\n');
+      const perf = keys();
+      expect(moved(spec, perf)).toEqual(['full', 'perf']);
+      // A unit test: the unit step's, no sweep and no spec.
+      put('tests/unit/a.test.ts', '// two\n');
+      const unit = keys();
+      expect(moved(perf, unit)).toEqual(['full', 'unit']);
+      // The figures the unit tests share with a spec: the specs' too.
+      put('tests/unit/dmath-golden.ts', '// two\n');
+      const golden = keys();
+      expect(moved(unit, golden)).toEqual(['full', 'unit', 'e2e', 'perf', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts']);
+      // A sweep test: the sweep's and the unit step's (a unit test may read it), no spec.
+      put('tests/sweep/a.test.ts', '// two\n');
+      const sweep = keys();
+      expect(moved(golden, sweep)).toEqual(['full', 'unit', 'sweep']);
+      // A helper of the specs: every spec, no unit test and no sweep.
+      put('tests/e2e/settle.ts', '// two\n');
+      const helper = keys();
+      expect(moved(sweep, helper)).toEqual(['full', 'e2e', 'perf', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts']);
+      // A source file, and a helper of every test: all of them.
+      const all = ['full', 'unit', 'sweep', 'e2e', 'perf', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts'];
+      put('src/a.ts', 'export const a = 2;\n');
+      const source = keys();
+      expect(moved(helper, source)).toEqual(all);
+      put('tests/helpers/h.ts', '// two\n');
+      expect(moved(source, keys())).toEqual(all);
+      // A new spec has a key; one gone has none.
+      put('tests/e2e/c.spec.ts', '// one\n');
+      rmSync(path.join(dir, 'tests/e2e/b.spec.ts'));
+      expect(Object.keys(keys().specs).sort()).toEqual(['tests/e2e/a.spec.ts', 'tests/e2e/c.spec.ts']);
+      // The step that goes by each key.
+      expect(['typecheck', 'lint', 'build', 'test:specs', 'test', 'test:sweep', 'e2e:perf'].map((s) => keyOf(s, one))).toEqual([one.full, one.full, one.full, one.full, one.unit, one.sweep, one.perf]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it('a result is taken in place of a run at its key and green; a red one never, and a spec with none is run', () => {
+    const store: Store = {
+      v: 2,
+      done: {
+        test: { key: 'u1', red: [], at: 'then' },
+        'test:sweep': { key: 's1', red: ['tests/sweep/a.test.ts › x'], at: 'then' },
+        'tests/e2e/a.spec.ts': { key: 'e1:a1', red: [], at: 'then' },
+        'tests/e2e/b.spec.ts': { key: 'e1:b1', red: ['tests/e2e/b.spec.ts › y'], at: 'then' },
+        'tests/e2e/c.spec.ts': { key: 'e1:c0', red: [], at: 'then' },
+      },
+    };
+    expect(kept(store, 'test', 'u1')).toEqual({ key: 'u1', red: [], at: 'then' });
+    expect(kept(store, 'test', 'u2')).toBeNull();
+    expect(kept(store, 'test:sweep', 's1')).toBeNull();
+    expect(kept(store, 'lint', 'f1')).toBeNull();
+    const keys: Keys = { full: 'f1', unit: 'u1', sweep: 's1', e2e: 'e1', perf: 'e1:p1', specs: { 'tests/e2e/a.spec.ts': 'e1:a1', 'tests/e2e/b.spec.ts': 'e1:b1', 'tests/e2e/c.spec.ts': 'e1:c1', 'tests/e2e/d.spec.ts': 'e1:d1' } };
+    // a: green at its key. b: red. c: changed. d: never run. e: no key (not in the tree).
+    expect(staleSpecs(store, ['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts', 'tests/e2e/d.spec.ts', 'tests/e2e/e.spec.ts'], keys)).toEqual(['tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts', 'tests/e2e/d.spec.ts', 'tests/e2e/e.spec.ts']);
+    // What every spec reads changed: all of them.
+    expect(staleSpecs(store, ['tests/e2e/a.spec.ts'], { ...keys, specs: { 'tests/e2e/a.spec.ts': 'e2:a1' } })).toEqual(['tests/e2e/a.spec.ts']);
+  });
+
+  it('the unit tests that read the browser specs have the step of their own: every unit test that names the specs\' folder in its code', () => {
+    const dir = path.join(ROOT, 'tests/unit');
+    const code = (text: string): string => text.split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+    const readers = readdirSync(dir)
+      .filter((f) => f.endsWith('.ts') && /tests\/e2e|e2e\//.test(code(readFileSync(path.join(dir, f), 'utf8'))))
+      .map((f) => `tests/unit/${f}`);
+    expect(readers.sort()).toEqual([...SPEC_READERS].sort());
+  });
 
   it('the code key of a repository: the same after a commit of the critic\'s files or the documents, tracked or not; another after code (PLAN 5.8q)', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'review-key-'));

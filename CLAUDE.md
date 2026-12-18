@@ -51,7 +51,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     --project=swiftshader`; a perf spec with `--project=perf --no-deps`). The pinned state hash of seed 99 after one year is
     `tests/sweep/baselineHash.test.ts`: a rule change updates the pin and logs it in DECISIONS.
 - `npm run check:full`: every stage, whatever changed. `npm run check:review`: the same as a release
-  check, each stage on its own, a failed test run again alone, resumable.
+  check, each stage on its own, a failed test run again alone, resumable. A stage, or a browser spec, green at
+  the key of what it reads is not run again (ADR-1324).
 - Diagnostic tools (`tools/diag/`: replayCritic, landingFuzz, seaBattles, landingRows, diploInvariants): `docs/TOOLS.md`.
 - `npm run typecheck`: `src/`, `tools/` and `tests/` (a bare `tsc --noEmit -p .` checks nothing).
 - Unit tests make each 1938 world after a file's first from a template, and load pure runs from

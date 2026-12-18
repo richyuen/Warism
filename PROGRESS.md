@@ -79,3 +79,10 @@ GPU (23.6 s; in the suite its world had 28 rows of history of 40 in 90 s: the cl
 measured beyond that they are on both GPUs. Found at this gate: `DIORAMA_TESTS` lacked the unit tests of R398 and
 R400 (`dioramaTouch`, `dioramaResultMen`), which the diorama's own gate therefore did not run and `gate.test.ts`
 would have told at the next gate of code: both named.
+
+## 2026-12-17 · R402: a step of the release's check runs again only when what it reads changed (ADR-1324)
+
+`check:review` keys each step by what it reads and each browser spec by itself; green results at their keys are
+taken, red ones never. `gateReview.test.ts`: three new tests (the keys in a repository of its own, what is taken, the
+unit tests that read the specs), the steps' list with `test:specs`. Not run for real: the first `check:review` under
+the new record runs everything, at the next release. The critic run and the bench of a release are unchanged.
