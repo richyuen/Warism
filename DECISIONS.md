@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1327 · 2026-12-18 · accepted · The specs that judge the clock run after the others, two at a time (R391, and R401's Found entry)
+
+- **Context:** `maxGlide1938` was red in the suite and green alone at two releases; R391 asked for a sample big enough
+  to be green in the suite. R401 found some thirty such tests, on either GPU, and left them on the Found list; the
+  user's order for this batch took "any other found" items.
+- **What was measured:**
+  - The sample is not it. Alone, 156 of 240 frames have the sprites partway (twice, and 23 to 29 of 40 before).
+    Beside `nationEnded1938`, `directorFights1938` and `soundRender` at 8 workers: 156 of 288, 105 of 240, 40 of 240,
+    with 6 to 8 snapshots of new ticks where there are 130 alone. The page's sim has a twentieth of its time, the
+    sprites stand at the end of a step and wait, and the spec says so truthfully. No sample makes that green.
+  - Sixteen spec files held every red seen twice in four runs of the suite. By themselves: 8 of their 71 tests red at
+    4 workers (24 min), none at 2 (32 min).
+  - The other 736 tests at 8 workers without them: 3 red in 52 min, each green alone, against some 35 red in 72 min.
+- **Decision:**
+  - `CLOCK_SPECS` (`tools/gate/render.ts`) names those sixteen; a Playwright project `clock` has them and `chromium`
+    leaves them out. The gate, `check:review` and `npm run e2e` run the others first, then `--project=clock
+    --workers=2`. A red test of either is run again alone as before. A changed clock spec is run in its project.
+  - A spec joins the list when its measure is the clock's and it is red in the suite and green alone, seen twice.
+  - `maxGlide1938` samples 240 frames; its bars are as they were.
+- **Why not fewer workers for all:** the other 736 are green at 8 but for three; at 2 the suite would take hours.
+  **Why not a bar that gives way under load:** that is a test weakened; the measure is right and the load was wrong.
+- **Consequences:** the suite is 84 min in two runs with three files run again alone, where it was 72 min and some
+  thirty-five files run again alone (the release's browser stage took 2 h 11 min). A clock spec named by hand with
+  `--project=chromium` finds no test: `--project=clock` (CLAUDE.md). `gate.test.ts`: the runs, each name a file.
+  R391's AT asked for five runs of the suite; `maxGlide1938` was run five times at 2 workers beside
+  `directorFights1938` (155 to 168 of 240, green), once in the clock project's whole run (green), and with a step at
+  Max given no length (0 of 240, red). ADR-1323's reds of load are these; its Found entry is closed by this.
+
+----
+
 ## ADR-1326 · 2026-12-17 · accepted · A battle from the map is taken over above the middle of the two armies (R404)
 
 - **Context:** critic run 100 (R100-N5): the diorama opens on the player's line with the enemy out of view. ADR-1310

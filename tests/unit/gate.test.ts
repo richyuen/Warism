@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
+import { CLOCK_SPECS, suiteOf } from '../../tools/gate/render';
 import { ALL_STAGES, changedFiles, DIORAMA_TESTS, dioramaOnly, DISK_TESTS, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
@@ -263,7 +264,16 @@ describe('gate plan (ADR-48, ADR-49)', () => {
 
   // A perf spec named alone ran the whole suite: the perf project depends on chromium (PLAN 4.7's tick).
   it('the e2e runs: a perf spec on its project without its dependency, the others on chromium', () => {
-    expect(e2eRuns(['tests/e2e/fire1938.spec.ts'])).toEqual([{ project: 'chromium', args: 'tests/e2e/fire1938.spec.ts --project=chromium --project=swiftshader' }]);
+    expect(e2eRuns(['tests/e2e/camera.spec.ts'])).toEqual([{ project: 'chromium', args: 'tests/e2e/camera.spec.ts --project=chromium --project=swiftshader' }]);
+    // A spec that judges the clock: its own project, two at a time (ROADMAP R391, ADR-1327).
+    expect(e2eRuns(['tests/e2e/fire1938.spec.ts'])).toEqual([{ project: 'clock', args: 'tests/e2e/fire1938.spec.ts --project=clock --workers=2' }]);
+    expect(e2eRuns(['tests/e2e/fire1938.spec.ts', 'tests/e2e/camera.spec.ts', 'tests/e2e/maxGlide1938.spec.ts'])).toEqual([
+      { project: 'chromium', args: 'tests/e2e/camera.spec.ts --project=chromium --project=swiftshader' },
+      { project: 'clock', args: 'tests/e2e/fire1938.spec.ts tests/e2e/maxGlide1938.spec.ts --project=clock --workers=2' },
+    ]);
+    for (const f of CLOCK_SPECS) expect(existsSync(path.resolve(import.meta.dirname, '../..', f)), f).toBe(true);
+    expect(suiteOf('tests/e2e/fire1938.spec.ts')).toBe('--project=clock');
+    expect(suiteOf('tests/e2e/camera.spec.ts')).toBe('--project=chromium --project=swiftshader');
     expect(e2eRuns(['tests/e2e/provinces.perf.spec.ts'])).toEqual([{ project: 'perf', args: 'tests/e2e/provinces.perf.spec.ts --project=perf --no-deps' }]);
     expect(e2eRuns(['tests/e2e/a.spec.ts', 'tests/e2e/b.perf.spec.ts'])).toEqual([
       { project: 'chromium', args: 'tests/e2e/a.spec.ts --project=chromium --project=swiftshader' },
@@ -272,6 +282,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     // In full (ADR-779): chromium and swiftshader (ADR-1029), then perf on its own (a red in chromium left perf not run).
     expect(e2eRuns([])).toEqual([
       { project: 'chromium', args: '--project=chromium --project=swiftshader' },
+      { project: 'clock', args: '--project=clock --workers=2' },
       { project: 'perf', args: '--project=perf --no-deps' },
     ]);
   });

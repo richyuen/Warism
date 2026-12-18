@@ -28,7 +28,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { onPerformanceCores } from './cores';
-import { GPU, SUITE } from './render';
+import { CLOCK, CLOCK_SPECS, GPU, SUITE, suiteOf } from './render';
 import { ERRORS_ENV, type RunError } from './vitestErrors';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -469,7 +469,7 @@ export function unitRedTwice(related?: string[], at: RunAt = {}, alone: readonly
 
 /** A run of the browser suite: a project's specs (its arguments to `npx playwright test`). */
 export interface E2eRun {
-  project: 'chromium' | 'perf';
+  project: 'chromium' | 'clock' | 'perf';
   args: string;
 }
 
@@ -482,7 +482,11 @@ export function e2eRuns(specs: readonly string[]): E2eRun[] {
   const perf = specs.filter((f) => f.endsWith('.perf.spec.ts'));
   const rest = specs.filter((f) => !f.endsWith('.perf.spec.ts'));
   const runs: E2eRun[] = [];
-  if (specs.length === 0 || rest.length > 0) runs.push({ project: 'chromium', args: [...rest, SUITE].join(' ') });
+  // The specs that judge the clock after the others, two at a time (`CLOCK_SPECS`, ADR-1327).
+  const clock = rest.filter((f) => CLOCK_SPECS.includes(f));
+  const others = rest.filter((f) => !CLOCK_SPECS.includes(f));
+  if (specs.length === 0 || others.length > 0) runs.push({ project: 'chromium', args: [...others, SUITE].join(' ') });
+  if (specs.length === 0 || clock.length > 0) runs.push({ project: 'clock', args: [...clock, CLOCK].join(' ') });
   if (specs.length === 0 || perf.length > 0) runs.push({ project: 'perf', args: [...perf, '--project=perf', '--no-deps'].join(' ') });
   return runs;
 }
@@ -498,7 +502,7 @@ export function e2eRedTwice(runs: readonly E2eRun[], at: RunAt = {}): string[] {
     const stage = r.project === 'perf' ? 'e2e:perf' : 'e2e';
     const first = playwright(r.args, stage, at);
     if (first === null) red.push(`stage:${stage}`);
-    else red.push(...(r.project === 'perf' ? first : again(first, (f) => playwright(`${SUITE} --workers=1 ${f}`, stage, at))));
+    else red.push(...(r.project === 'perf' ? first : again(first, (f) => playwright(`${suiteOf(f)} --workers=1 ${f}`, stage, at))));
   }
   return red;
 }
@@ -530,10 +534,13 @@ function step(name: string): string[] {
 /** The browser suite for `files` (all of it when `all`): its red ids, a red test run again alone. */
 function browser(name: string, files: readonly string[], all: boolean): string[] {
   const red: string[] = [];
-  const runs = all ? [[] as string[]] : Array.from({ length: Math.ceil(files.length / E2E_NAMED) }, (_, i) => files.slice(i * E2E_NAMED, (i + 1) * E2E_NAMED));
-  for (const named of runs) {
-    const first = playwright([SUITE, ...named].join(' '), name);
-    red.push(...(first === null ? [`stage:${name}`] : again(first, (f) => playwright(`${SUITE} --workers=1 ${f}`, name))));
+  const named = all ? [[] as string[]] : Array.from({ length: Math.ceil(files.length / E2E_NAMED) }, (_, i) => files.slice(i * E2E_NAMED, (i + 1) * E2E_NAMED));
+  // Each lot as the gate's own stage runs it: the specs that judge the clock after the others, two at a time.
+  for (const lot of named) {
+    for (const r of e2eRuns(lot).filter((x) => x.project !== 'perf')) {
+      const first = playwright(r.args, name);
+      red.push(...(first === null ? [`stage:${name}`] : again(first, (f) => playwright(`${suiteOf(f)} --workers=1 ${f}`, name))));
+    }
   }
   return [...new Set(red)];
 }

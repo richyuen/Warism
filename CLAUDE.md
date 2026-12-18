@@ -42,13 +42,15 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     browser test that did not run are red in their run too (ADR-1159), and so is the file of an error vitest caught
     outside the tests (an unhandled rejection; with no file named, the run: ADR-1160).
   - The browser suite draws on the GPU on Windows at 8 workers (`tools/gate/render.ts`, ADR-1029; the whole
-    suite 1.2 h on 17 December 2026, about 9 min in November; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
+    suite 52 min and the clock's specs 32 on 18 December 2026, about 9 min in November; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
     browser runs to: `tools/gate/cores.ts`, R328, `GATE_PIN=off` for none); `E2E_RENDER=software` keeps
     SwiftShader. A test whose measure is SwiftShader's
     picture is tagged `@swiftshader` (its own project); the perf specs stay on SwiftShader.
   - Run the whole unit suite by hand (`npm test`) when in doubt that the import graph covers a change.
   - Run the specs of what you touch by hand (`npx playwright test <file> --project=chromium
-    --project=swiftshader`; a perf spec with `--project=perf --no-deps`). The pinned state hash of seed 99 after one year is
+    --project=swiftshader`; a perf spec with `--project=perf --no-deps`; one of the specs that judge the clock,
+    `CLOCK_SPECS` in `tools/gate/render.ts`, with `--project=clock`: the gate runs those after the others, two at a
+    time, ADR-1327). The pinned state hash of seed 99 after one year is
     `tests/sweep/baselineHash.test.ts`: a rule change updates the pin and logs it in DECISIONS.
 - `npm run check:full`: every stage, whatever changed. `npm run check:review`: the same as a release
   check, each stage on its own, a failed test run again alone, resumable. A stage, or a browser spec, green at

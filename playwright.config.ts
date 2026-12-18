@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eWorkers, GPU, GPU_ARGS } from './tools/gate/render';
+import { CLOCK_SPECS, e2eWorkers, GPU, GPU_ARGS } from './tools/gate/render';
+
+/** The specs that judge the clock, as globs: a project of their own (`clock`, ADR-1327). */
+const CLOCK_FILES = CLOCK_SPECS.map((f) => `**/${f.split('/').pop()!}`);
 
 // E2E runs against the production build (`vite preview`) so tests see what ships.
 const PORT = 4173;
@@ -38,7 +41,10 @@ export default defineConfig({
   },
   projects: [
     // The pages on the GPU (ADR-1029); SwiftShader where the machine has none.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: GPU ? GPU_ARGS : [] } }, testIgnore: /\.perf\.spec\.ts$/, grepInvert: /@swiftshader/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: GPU ? GPU_ARGS : [] } }, testIgnore: [/\.perf\.spec\.ts$/, ...CLOCK_FILES], grepInvert: /@swiftshader/ },
+    // The specs that judge the clock (`CLOCK_SPECS`): the same pages, run by the gate after the others and two at a
+    // time (`--project=clock --workers=2`), so that eight pages at once do not take the time they measure.
+    { name: 'clock', use: { ...devices['Desktop Chrome'], launchOptions: { args: GPU ? GPU_ARGS : [] } }, testMatch: CLOCK_FILES, grepInvert: /@swiftshader/ },
     // The tests whose measure is SwiftShader's picture (tag `@swiftshader`), on SwiftShader always.
     { name: 'swiftshader', use: { ...devices['Desktop Chrome'] }, testIgnore: /\.perf\.spec\.ts$/, grep: /@swiftshader/ },
     // Timing-budget specs run only after the parallel suite has finished, so SwiftShader pages in

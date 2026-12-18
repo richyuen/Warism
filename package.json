@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:sweep": "vitest run --config vitest.sweep.config.ts",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=chromium --project=swiftshader && playwright test --project=clock --workers=2 && playwright test --project=perf --no-deps",
     "check": "tsx tools/gate/check.ts",
     "check:review": "tsx tools/gate/review.ts",
     "check:full": "npm run typecheck && npm run lint && npm test && npm run test:sweep && npm run build && npm run e2e",

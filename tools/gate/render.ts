@@ -29,5 +29,41 @@ export function e2eWorkers(): number {
   return Math.max(1, Math.min(GPU ? 8 : 4, Math.floor(availableParallelism() / 2)));
 }
 
-/** The projects of the browser suite but perf, as `npx playwright test` takes them. */
+/** The projects of the browser suite but the clock's and perf, as `npx playwright test` takes them. */
 export const SUITE = '--project=chromium --project=swiftshader';
+
+/**
+ * The specs that judge the clock (ROADMAP R391, ADR-1327): a run at Max against the time it took, a stop within the
+ * hour, sound rendered against time, the director's watch. With eight pages and their sims' workers at once the sim of
+ * such a page had a twentieth of its time (`maxGlide1938`: 6 snapshots where there are 130 alone), and some thirty of
+ * their tests were red in every run of the suite and green alone. They are a project of their own (`clock`), run
+ * after the others at `CLOCK_WORKERS`: all 71 tests green at 2 workers in 32 min, 8 red at 4 (18 December 2026).
+ * A spec joins the list when its measure is the clock's and it is red in the suite and green alone; `gate.test.ts`
+ * holds each name to a file.
+ */
+export const CLOCK_SPECS: readonly string[] = [
+  'tests/e2e/battleClouds1938.spec.ts',
+  'tests/e2e/director1938.spec.ts',
+  'tests/e2e/directorFights1938.spec.ts',
+  'tests/e2e/fire1938.spec.ts',
+  'tests/e2e/flash1938.spec.ts',
+  'tests/e2e/invasion1938.spec.ts',
+  'tests/e2e/maxGlide1938.spec.ts',
+  'tests/e2e/nationEnded1938.spec.ts',
+  'tests/e2e/nukeAlertTwo1938.spec.ts',
+  'tests/e2e/seaRow1938.spec.ts',
+  'tests/e2e/settings1938.spec.ts',
+  'tests/e2e/sound1938.spec.ts',
+  'tests/e2e/soundBattle1938.spec.ts',
+  'tests/e2e/soundNews1938.spec.ts',
+  'tests/e2e/soundRender.spec.ts',
+  'tests/e2e/trackView1938h.spec.ts',
+];
+export const CLOCK_WORKERS = 2;
+/** The clock's project, as `npx playwright test` takes it. */
+export const CLOCK = `--project=clock --workers=${CLOCK_WORKERS}`;
+
+/** The projects a spec file's tests are in: for a run of that file. */
+export function suiteOf(file: string): string {
+  return CLOCK_SPECS.includes(file) ? '--project=clock' : SUITE;
+}

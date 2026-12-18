@@ -86,10 +86,10 @@ test('at Max the units glide between snapshots from where they were drawn, and a
           const p = v.tickProgress(performance.now());
           between++;
           if (p > 0 && p < 1) partway++;
-          // Forty frames, and a snapshot whose places an hour before are not where the sprites were drawn (R340: one
+          // 240 frames (40 until R391: 23 to 29 of 40 partway alone, a bar of half; 155 to 168 of 240), and a snapshot whose places an hour before are not where the sprites were drawn (R340: one
           // tick on from a step finished, they are the same, and the measure tells nothing); or 20 s: a headless run
           // without a GPU draws a few frames a second.
-          if ((raf >= 40 && hourOff > 0.02) || performance.now() - t0 > 20_000) done();
+          if ((raf >= 240 && hourOff > 0.02) || performance.now() - t0 > 20_000) done();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);

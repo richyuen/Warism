@@ -18,6 +18,17 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
+  partway against a bar of more than half on a loaded run, 23 to 29 alone; green only alone at `release-2026-12-09`
+  too. AT: the same bar over a sample big enough that the spec is green in five runs of the browser suite at 8
+  workers, and red with the glide taken out (red before kept).
+  Done (ADR-1327), and the Found entry of R401 with it: the sample is 240 frames (155 to 168 partway alone), and it
+  was not the trouble. Beside eight pages the spec's sim had 6 snapshots where it has 130 alone: 105, 156 of 288 and
+  40 of 240 frames partway under load, whatever the sample. The sixteen specs that judge the clock are a project of
+  their own (`clock`), run by the gate after the others at 2 workers: 71 tests, all green, 32 min (8 red at 4
+  workers); the other 736 at 8 workers 3 red in 52 min, each green alone, where the suite had some 35 red in 72.
+  `maxGlide1938` green five times at 2 workers beside `directorFights1938`, and red with a step at Max given no
+  length (0 of 240). The AT's five runs of the whole suite were not made: five runs of its project's conditions.
 - [x] R404 **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310;
   taken by the user, ADR-1320). AT: to be set with ADR-1310 and ADR-1316 read: a battle from the game keeps R395's
   handover (the diorama goes no farther off than the map left it).
@@ -125,10 +136,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
-  partway against a bar of more than half on a loaded run, 23 to 29 alone; green only alone at `release-2026-12-09`
-  too. AT: the same bar over a sample big enough that the spec is green in five runs of the browser suite at 8
-  workers, and red with the glide taken out (red before kept).
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -140,16 +147,13 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
-- **The browser suite at 8 workers has some thirty tests red that are green alone, on either GPU** (found at R401,
-  ADR-1323). Nothing a player sees: the gate's cost. 26 tests were red in a run on each GPU of 17 December and are no
-  drawing: `soundRender` (9 or 10 of its cases), `nationEnded1938` (4 or 5), `directorFights1938` (4 to 6),
-  `soundBattle1938` (2), `nukeAlertTwo1938` (2), `battleClouds1938` (2), `seaRow1938`, `fire1938`, `trackView1938h`,
-  `maxGlide1938` (R391). They measure the clock (a run at Max, a stop within the hour, sound rendered against time)
-  with eight pages and their sims' workers on 8 cores (the cause not measured), and each is run again alone by the
-  gate. The suite itself
-  takes 1.2 h, where `render.ts` still says 8.7 min (13 November). Since before `release-2026-12-17` (41 first-time
-  reds in its check). Cost as guessed: a day, to find whether fewer workers, or those specs in a project of their
-  own run after the others, make the suite both green and shorter; no weakening of a bar.
+- **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
+  player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
+  `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One
+  sighting each: not yet the clock's by the list's rule. Cost as guessed: an hour each to find what they wait on.
+  The gate's own run of the whole suite at R391 had two others red once and green alone: `morphRatio1938` at a
+  ratio of 1.5 (at 8 workers) and `battleClouds1938` at 393 × 852 (a count of elements; in the clock's project at 2
+  workers, and once at 4 workers at R404: its second sighting).
 
 
 ## Released

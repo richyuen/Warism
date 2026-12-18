@@ -99,3 +99,11 @@ The descent takes over above the middle of the two armies where that shows more 
 it is close; no farther off than R395 has it. `battleOpening1938.spec.ts` new (red before: 31 of 35 and 9 of 35 of
 the enemy's at the takeover; now 35 and 30). The page of its own needed nothing: measured, it opens on the whole
 field. Seen by counts of units on the page, not by eye.
+
+## 2026-12-18 · R391: the specs that judge the clock in a project of their own (ADR-1327)
+
+`maxGlide1938`'s sample was not the trouble: beside eight pages its sim has a twentieth of its time. Sixteen spec
+files (`CLOCK_SPECS`) run after the others at 2 workers: 71 tests green in 32 min; the other 736 at 8 workers 3 red
+in 52 min. The gate, `check:review` and `npm run e2e` run the two in turn. The three left are on the Found list.
+The gate's own run of both: 1 red of 736 in 48.8 min (`morphRatio1938`) and 1 of 71 in 32.3 min (`battleClouds1938`
+on a phone, at 2 workers), each green alone; both on the Found list.
