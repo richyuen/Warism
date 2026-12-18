@@ -2,6 +2,24 @@
 
 What each release of Warism brought, for players. Play it at https://richyuen.github.io/Warism/
 
+## release-2026-12-18 — into the battle through the clouds
+
+**Battles fought by hand**
+- **One flight from the map into the battle.** "Fight this battle" comes down onto your formation, clouds close over
+  the map, and the battle opens beneath them with the countryballs as wide as they were on the map; leaving goes back
+  up the same way to where you were. The button says it is preparing the moment you press it.
+- **By touch.** Everything a mouse can do in a battle a finger can: orders by buttons (no long press), one tap for an
+  order on a phone.
+- **A phone's opening.** The battle's cards fold to a line, and a big battle opens with your whole line and the
+  enemy's in view; on a short, wide view the camera first shows the enemy's line where it cannot show both.
+- While a battle is up no key reaches the map behind it; Escape under the clouds leaves the battle.
+- A battle fought by hand no longer comes back one man off.
+
+**Playing**
+- **Phones:** a tap on the map opens a nation's or a formation's panel folded to one row (flag, name, the sword,
+  the close); tap the name for the whole panel. The panels' close buttons and the war row's sides are big enough
+  for a thumb.
+
 ## release-2026-12-17 — fight the battle yourself
 
 **Battles fought by hand**
