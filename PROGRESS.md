@@ -47,3 +47,8 @@ The wound in `GameBattle`, the hero ball's `health` worn a share at a time, the 
 The worker derived labels back to back under load and the page's ack waited behind them: painted land up to 6 s
 late. A hold of twice a derivation's time. `workerLabels.test.ts` 4 passed; the spec's test 16 of 16 at 8 workers
 (5 of 16 red before). `godMove1938` and `touchMenu1938` are red at that load with and without it.
+
+## 2026-12-18 · R416: a hero's health bar in the diorama (ADR-1343)
+
+A gold bar over the hero's bar of order, always shown. `dioramaHero.spec.ts` 9 passed. Found: a hero against a hero
+is over at the first shot, both out at 12 s (hard attack 3000 against one unit).

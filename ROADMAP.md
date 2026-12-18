@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R416 **A hero's health is not shown in the diorama** (R414's not done; the user, 18 December: "let's look at
+  the not done for hero health"): AT: a hero's ball has its health over it from the first, and it is what the
+  battle has left it (a browser test).
+  Done (ADR-1343): a gold bar over its bar of order. `dioramaHero.spec.ts` 9 passed.
 - [x] R415 **`editorDrag1938` red under load** (found at R391 and at the release check; the user, 18 December: "Do
   both first"): AT: the cause found; the spec's brush test green 16 times of 16 at 8 workers; a unit test of the
   cause, red before.
@@ -95,6 +99,12 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   `worldInvariants` files); `aiSweep1` and `aiSweep2` timed out at 900 s in the sweep step, green alone. Browser:
   `editorDrag1938` again (its second sighting), and in the clock's project `nationEnded1938` (the screen 5,981 ms
   after the pause against 1,000). Cost as guessed: an hour to see whether the unit step had the cores to itself.
+
+- **A hero against a hero is over at the first shot** (found at R416; since `release-2026-12-17`, ADR-1279): a
+  hero's hard attack is 3000 and the other is one unit, so a volley is many times its health. A player sees Maus
+  against T28 by hand: both out 12 s in, the first shots crossing. The game's own hour has the same figures. Cost as
+  guessed: half a day, and a choice (a hero's fire at a hero capped at a share of its health a volley, here and in
+  the game).
 
 
 ## Released

@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1343 · 2026-12-18 · accepted (the user: "let's look at the not done for hero health") · A hero's health is a bar of its own over it
+
+- **Context:** ADR-1341 gave a hero's ball its health and showed the player none of it: the one bar over a ball is
+  its order.
+- **Decision:** a hero's ball has a second bar over that one, wider and taller, in the heroes' gold (red at three
+  tenths or less), its fill the hero's health. It is always shown, hurt or not, picked or not, and goes with the
+  ball when it flees or is out. No other ball has one.
+- **Why:** what it loses here it keeps in the game, so it is the one figure of the battle the player has to see at
+  every moment; a second bar says it is another thing than order.
+- **Consequences:** `state().balls[].healthShown` (the fill as last drawn); `dioramaHero.spec.ts`: full at the
+  first, and the fill is the health once hurt. Seen on the page over the Maus. Found and not of this: two heroes
+  that meet knock each other out at the first shot (the found list).
+
+----
+
 ## ADR-1342 · 2026-12-18 · accepted (the user: "Do both first") · The worker holds its labels as long again as they took
 
 - **Context:** `editorDrag1938` ("the brush and the line paint") was red once in three whole-suite runs and green

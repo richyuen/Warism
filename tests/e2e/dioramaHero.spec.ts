@@ -69,3 +69,30 @@ test('a battle with no hero fetches no hero\'s model', async ({ page }) => {
   await page.waitForFunction(() => (window as unknown as { __diorama?: { ready?: boolean } }).__diorama?.ready === true, undefined, { timeout: 120_000 });
   expect(fetched).toEqual([]);
 });
+
+// ROADMAP R416 (the user, 18 December: "let's look at the not done for hero health"): a hero's health was worn in
+// the battle and kept by the game (ADR-1341) and the player was shown none of it. Its own bar is over it, always.
+test('a hero\'s health is over its ball from the first, and is what the battle has left it', async ({ page }) => {
+  test.setTimeout(180_000);
+  interface Hero { unit: string; health?: number; healthShown?: number; out: boolean }
+  interface HeroHook { state(): { balls: Hero[] }; step(n: number): void; pause(on: boolean): void }
+  await page.goto('/diorama.html?seed=7&west=GER&east=FRA&forces=hero_maus:infantry_div%2Binfantry_div&map=meadow&paused=1');
+  await page.waitForFunction(() => (window as unknown as { __diorama?: { ready?: boolean } }).__diorama?.ready === true, undefined, { timeout: 120_000 });
+  const seen = await page.evaluate(() => {
+    const d = (window as unknown as { __diorama: HeroHook }).__diorama;
+    d.pause(true);
+    d.step(0.1);
+    const first = d.state().balls.map((b) => ({ unit: b.unit, health: b.health, shown: b.healthShown }));
+    let hurt: { health: number; shown: number } | null = null;
+    for (let k = 0; k < 4000 && !hurt; k++) {
+      d.step(0.5);
+      const b = d.state().balls.find((x) => x.health !== undefined && x.health < 1 && x.health > 0 && !x.out);
+      if (b) hurt = { health: b.health!, shown: b.healthShown! };
+    }
+    return { first, hurt };
+  });
+  // Whole, its bar full; no other ball has one.
+  expect(seen.first.filter((b) => b.health !== undefined).map((b) => [b.unit, b.health, b.shown]).sort()).toEqual([['hero_maus', 1, 1]]);
+  expect(seen.hurt).not.toBeNull();
+  expect(seen.hurt!.shown).toBeCloseTo(seen.hurt!.health, 6);
+});

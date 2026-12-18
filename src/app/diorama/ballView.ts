@@ -44,6 +44,10 @@ const PICKED = flat(0xfff3a8, 0.95);
 const BAR_BACK = new SpriteMaterial({ color: 0x17171a, depthTest: false, depthWrite: false, fog: false });
 const BAR_W = 0.46;
 const BAR_H = 0.06;
+/** A hero's own health, over its bar of order: wider and taller, in the heroes' gold (ADR-1343). */
+const HERO_BAR_W = 0.7;
+const HERO_BAR_H = 0.09;
+const HERO_GOLD = 0xf6c84c;
 const UP = new Vector3(0, 1, 0);
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -82,6 +86,10 @@ export class BallView {
   private readonly barBack: Sprite;
   private readonly barFill: Sprite;
   private readonly barMaterial = new SpriteMaterial({ color: 0x57d163, depthTest: false, depthWrite: false, fog: false });
+  /** A hero's health bar: its back and its fill; none of any other ball. */
+  private readonly heroBar: { back: Sprite; fill: Sprite; material: SpriteMaterial } | null = null;
+  /** The share of its health bar that is filled as last drawn; -1 where none is drawn. */
+  heroShown = -1;
   private yaw: number;
   private turretYaw = 0;
   private blinkAt: number;
@@ -163,6 +171,17 @@ export class BallView {
     this.barBack.renderOrder = 10;
     this.barFill.renderOrder = 11;
     this.over.add(this.barBack, this.barFill);
+    if (element.health !== undefined) {
+      const material = new SpriteMaterial({ color: HERO_GOLD, depthTest: false, depthWrite: false, fog: false });
+      const back = new Sprite(BAR_BACK);
+      const fill = new Sprite(material);
+      back.scale.set(HERO_BAR_W + 0.04, HERO_BAR_H + 0.04, 1);
+      fill.center.set(0, 0.5);
+      back.renderOrder = 10;
+      fill.renderOrder = 11;
+      this.over.add(back, fill);
+      this.heroBar = { back, fill, material };
+    }
     this.over.visible = false;
 
     this.yaw = Math.PI / 2 - element.heading;
@@ -362,8 +381,11 @@ export class BallView {
       this.plasters[1]!.visible = health < 0.34;
 
       // Its health over its head, once it is hurt or picked.
-      const show = (health < 0.995 || this.selected) && !fleeing;
+      // A hero's own health is always over it: it is the one of its kind, and what it loses here it keeps.
+      const hero = this.heroBar;
+      const show = (health < 0.995 || this.selected || hero !== null) && !fleeing;
       this.over.visible = show;
+      this.heroShown = -1;
       if (show) {
         const right = _right.setFromMatrixColumn(camera.matrixWorld, 0);
         const top = this.root.position.y + (info.top ?? 0.7) + 0.2;
@@ -371,6 +393,14 @@ export class BallView {
         this.barFill.position.copy(this.barBack.position).addScaledVector(right, -BAR_W / 2);
         this.barFill.scale.set(Math.max(0.001, BAR_W * health), BAR_H, 1);
         this.barMaterial.color.setHex(health > 0.6 ? 0x57d163 : health > 0.3 ? 0xf2c230 : 0xef5148);
+        if (hero) {
+          const left = MathUtils.clamp(e.health ?? 0, 0, 1);
+          hero.back.position.set(this.root.position.x, top + BAR_H / 2 + 0.05 + HERO_BAR_H / 2, this.root.position.z);
+          hero.fill.position.copy(hero.back.position).addScaledVector(right, -HERO_BAR_W / 2);
+          hero.fill.scale.set(Math.max(0.001, HERO_BAR_W * left), HERO_BAR_H, 1);
+          hero.material.color.setHex(left > 0.3 ? HERO_GOLD : 0xef5148);
+          this.heroShown = left;
+        }
       }
       if (this.selected) this.picked.scale.setScalar(1 + 0.05 * Math.sin(this.seconds * 6));
     }
@@ -379,6 +409,7 @@ export class BallView {
   dispose(): void {
     this.mixer.stopAllAction();
     this.barMaterial.dispose();
+    this.heroBar?.material.dispose();
     this.root.removeFromParent();
     this.over.removeFromParent();
     this.foot.removeFromParent();
