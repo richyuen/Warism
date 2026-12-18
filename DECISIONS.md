@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1330 · 2026-12-18 · accepted · On a phone the panels' close buttons and the war row's sides are 28 px (R410)
+
+- **Context:** the critic's walk has listed "the panels' × 22 x 22, the war row 16 px high" for five runs, and run 101
+  names them as one of three things that hold `uiUxPolish` at 7. The user: "add it".
+- **Decision:** at 600 px wide or less, or 500 px high or less: every panel's close button (`.panel-close`,
+  `.nuke-close`) is 28 x 28, with 3 px of it outside its box so that no panel's head is taller (the first try made
+  the relations graph 145 px high on a phone on its side, under `relationsTap1938`'s 150); a war banner's sides and
+  the "+N" are 28 px high, the banner 36 from 24; the ticker stands 12 px higher above the row.
+- **The swords are not a target of their own:** their press is the banner's (the war's battle), and the banner is 170
+  px wide or more. Counted as the banner in the spec.
+- **Not taken, and still in the walk's `small` (under 24 px one way):** the ticker's rows (18 high), the panels' tabs
+  (17), "Take control" and "Release control" (19), the ranking's and the legend's toggles (14, 16), the settings',
+  history's and relations' selects (19 to 21), the editor's tools (19), the relations' zoom (27 x 20), the player's
+  label (15). Each is a layout of its own on a phone; put to the user.
+- **Evidence:** `phoneControls1938.spec.ts` (new) at 734 x 343 and 393 x 659: red before (× 21.8 x 21.8, sides 16.4
+  high), every one 28 or more now and its corners its own to tap. By hand after: `phoneLayout1938`, `phoneTaps1938`,
+  `ticker1938`, `warBannerRows1938`, `peaceLine`, `panelCompact1938`, `relationsTap1938`, `touchMenu1938`,
+  `chromeCover1938`, `barNarrow1938`, `landingsBar1938`, `landingsBarPanel1938`, `warToDeath1938`, `nukeAlert1938`,
+  `carrierStrikeRow1938`, `seaClosingRow1938`, `orderRowsBrief1938`: green (125 tests).
+- **Not tested:** the critic's walk itself (its script writes into `critic/`); the other specs that read the war row
+  at a desk's size, which the rule does not reach.
+
+----
+
 ## ADR-1329 · 2026-12-18 · accepted · A dive begun while the map rises is from where the rise was going (R406)
 
 - **Context:** critic run 101 (R101-N2): "Fight this battle" pressed again 300 ms after leaving a battle, and left

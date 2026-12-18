@@ -128,3 +128,9 @@ are no wider (about 8 px; the camera a tenth farther off on the short view): no 
 
 `MapView.dive` took its "before" from a camera in flight. A dive begun during a rise now takes the rise's end.
 `battleAgain1938.spec.ts` new, at a phone on its side and a desk: red before (645 and 674 cells off), to the digit now.
+
+## 2026-12-18 · R410: a phone's panels close by a button 28 px, the war row's sides 28 high (ADR-1330)
+
+The × of six panels was 21.8 x 21.8 and a war banner's sides 16.4 px high. Both 28 now on a phone, the panels' heads
+no taller, the ticker lifted above the taller row. `phoneControls1938.spec.ts` new; seventeen phone specs green by hand
+(125 tests). The walk's other small controls (tabs, selects, the ticker's rows) are listed in ADR-1330, not taken.

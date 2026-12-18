@@ -4630,3 +4630,25 @@ button.unit-icon.on {
   border-radius: 6px;
   font-size: 0.9em;
 }
+/* A finger's least on a phone (ROADMAP R410; critic runs 97 to 101: the panels' × 22 x 22, the war row 16 px high):
+   28 px each way, the diorama's floor (ADR-1303). */
+@media (max-width: 600px), (max-height: 500px) {
+  .panel-close,
+  .nuke-close {
+    min-width: 28px;
+    min-height: 28px;
+    /* The panel's head no taller for it: the relations graph keeps its 150 px on a phone on its side. */
+    margin: -3px;
+  }
+  .war-side,
+  .war-more-btn {
+    min-height: 28px;
+  }
+  .war-more-btn {
+    min-width: 28px;
+  }
+  /* The ticker above the row, taller by that. */
+  #ui:has(.war-banners) .ticker.compact {
+    bottom: calc(var(--bar-top, 2.8rem) + 0.4rem + 2.2rem + 12px);
+  }
+}
