@@ -8,18 +8,21 @@ import type {} from '../../src/app/testApi';
 // takes over looking down on the middle of the two armies where that shows more of them, and looks at its home before
 // it is close. It goes no farther off for it (R395, `battleHandover1938.spec.ts`).
 
-const ID = 392;
+/** The battle of formation 392 on seed 5381 after 21 days (34 against 35); and critic run 101's at 734 × 343: one division against five (seed 97405, 25 days). */
+const OURS = { seed: 5381, days: 21, id: 392, with: '' };
+const LOPSIDED = { seed: 97405, days: 25, id: 377, with: '&heroes=on' };
 type Ball = { id: number; side: number; out: boolean };
 type Hook = { state(): { balls: Ball[]; camera: { distance: number }; tookOver: unknown }; screenOf(w: { ball: number }): [number, number] };
 type Sample = { distance: number; mine: number; enemy: number; ofMine: number; ofEnemy: number };
 type Frame = { __diorama?: Hook; __opening?: Sample[] };
 
-for (const size of [{ width: 1600, height: 900 }, { width: 852, height: 393 }, { width: 393, height: 852 }] as const) {
-  test(`a battle from the map opens on both armies before it settles behind the player's, at ${size.width} × ${size.height}`, async ({ page }) => {
+for (const { battle, ...size } of [{ width: 1600, height: 900, battle: OURS }, { width: 852, height: 393, battle: OURS }, { width: 734, height: 343, battle: OURS }, { width: 734, height: 343, battle: LOPSIDED }, { width: 393, height: 852, battle: OURS }] as const) {
+  const ID = battle.id;
+  test(`a battle from the map opens on both armies before it settles behind the player's, at ${size.width} × ${size.height}${battle === LOPSIDED ? ', one division against five' : ''}`, async ({ page }) => {
     test.setTimeout(400_000);
     await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
     await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto('/?scenario=1938&paused=1&seed=5381');
+    await page.goto(`/?scenario=1938&paused=1&seed=${battle.seed}${battle.with}`);
     await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
     await page.evaluate(async (n) => {
       const w = window.__warsim!;
@@ -30,7 +33,7 @@ for (const size of [{ width: 1600, height: 900 }, { width: 852, height: 393 }, {
         const wait = (): void => void (w.view!.lastTick >= target ? done() : setTimeout(wait, 10));
         wait();
       });
-    }, 21 * 24);
+    }, battle.days * 24);
     const nation = await page.evaluate((id) => window.__warsim!.view!.formationTitle(id)!.nation, ID);
     await page.evaluate((n) => window.__warsim!.hud.command({ kind: 'setPlayer', nation: n }), nation);
     await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(nation);
@@ -86,9 +89,12 @@ for (const size of [{ width: 1600, height: 900 }, { width: 852, height: 393 }, {
         expect(s.enemy, 'the enemy whole as it takes over').toBe(s.ofEnemy);
         expect(s.mine, 'the player\'s whole as it takes over').toBe(s.ofMine);
       }
-    } else if (size.width === 852) {
+    } else if (size.width > size.height) {
       expect(first.enemy, 'most of the enemy as it takes over').toBeGreaterThan(first.ofEnemy * 0.6);
-      expect(first.mine, 'and most of the player\'s').toBeGreaterThan(first.ofMine * 0.6);
+      // One division among five (R409; critic run 101: 7 of 30 of the enemy's at the first frame): from as close as
+      // the map's balls are wide a view 343 px high shows a strip a dozen units deep, and the two lines are farther
+      // apart. It takes over on the enemy's, and the player's is whole where it settles (above).
+      if (battle !== LOPSIDED) expect(first.mine, 'and most of the player\'s').toBeGreaterThan(first.ofMine * 0.6);
     } else expect(last.enemy, 'upright, the home view has the enemy too').toBe(last.ofEnemy);
   });
 }

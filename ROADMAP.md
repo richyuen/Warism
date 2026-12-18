@@ -20,6 +20,13 @@ Rules:
 
 No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none moved). Its non-blocking issues:
 
+- [x] R409 **The takeover at 734 x 343 shows 7 of 30 of the enemy** (run 101's fifth; uiUxPolish; R404 names 852 x
+  393, which has 21 of 24). AT: `battleOpening1938` at 734 x 343 with R404's bar, red before.
+  Done (ADR-1333), in part: it was the battle, not the size. R404's battle at 734 x 343 has 27 of 35 (R404's bar,
+  green before too). The critic's, one division among five: 28 of 30 of the enemy's at the takeover (red before: 15),
+  and none of the player's until it settles (18 of 18): a view 343 px high shows a strip a dozen units deep from the
+  matched height, and no place has both lines. The takeover now tries 81 places and takes the enemy's line where both
+  cannot be seen.
 - [x] R408 **Escape under the clouds closes the panel behind them, and the battle still comes** (R101-N4;
   uiUxPolish). AT: under the clouds Escape leaves the battle as the button does, or does nothing; no key reaches the
   map (a spec, red before).
@@ -60,8 +67,6 @@ No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none m
   (they end 128 px down, from 182). `battleOpeningCards1938.spec.ts`: 35 of 35 of the enemy's clear of the cards at
   393 x 659 and 393 x 852 (red before: 6 and 0). No floor under the ball's width: the camera stands a tenth farther off
   at 393 x 659 (63.8 from 57.2), a ball about 8 px; the whole line in view is the user's rule (ADR-1310).
-- [ ] R409 **The takeover at 734 x 343 shows 7 of 30 of the enemy** (run 101's fifth; uiUxPolish; R404 names 852 x
-  393, which has 21 of 24). AT: `battleOpening1938` at 734 x 343 with R404's bar, red before.
 - Carried, no item: the 1944 replay's monkey stood still at its end once on a loaded machine and ran alone (R101-N5,
   R98-N3's symptom: watched); 30041's `slowClick` (the watch list); the classic Maus at 60 m/px (R96-N4); the walk's
   small panel controls on phones (the panels' × 22 x 22, the war row 16 px: what holds `uiUxPolish` at 7 with R405

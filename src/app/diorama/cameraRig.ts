@@ -43,6 +43,9 @@ const RISE_S = 0.75;
 /** Taking over above the two armies' middle (R404): so much longer on the way down, and looking at its home by this share of it. */
 const OVER_S = 0.7;
 const TARGET_BY = 0.65;
+/** The places tried for the takeover: so many steps each way across the box the two armies stand in. */
+const OVER_GRID = 8;
+const OVER_MOST = 0.6;
 /** How much of the way to the fight the camera leans. */
 const LEAN = 0.3;
 /** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
@@ -407,11 +410,12 @@ export class CameraRig {
    * It takes over from the game's map and comes down to its home view (ROADMAP R395): from the height where a ball of
    * `ballUnits` across is as wide on the page as the map's (no closer than home, no farther than where it waited), the
    * enemy's side of the field where the enemy is on the map, north up. With nothing told it comes from where it waited.
-   * `over`: a place it may look down on as it takes over, the middle of the two armies, where more of `units` are in
-   * view from there than over its home: the enemy's line is seen before it settles behind the player's (ROADMAP
-   * R404). It goes no farther off for it.
+   * `armies`: the two sides' units. It takes over looking down on the place among them from which the most of the
+   * side seen least is in view, where that is more than over its home: the enemy's line is seen before it settles
+   * behind the player's (ROADMAP R404), and one division among five is not left with a third of itself and half of
+   * them (R409; critic run 101). It goes no farther off for it.
    */
-  descend(map: BattleHandover | null = null, ballUnits = 1, over: { x: number; z: number } | null = null, units: readonly { x: number; z: number }[] = []): void {
+  descend(map: BattleHandover | null = null, ballUnits = 1, armies: readonly (readonly { x: number; z: number }[])[] = []): void {
     this.waits = false;
     if (map) {
       const off = (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * map.ballPx);
@@ -421,9 +425,35 @@ export class CameraRig {
       this.now.bearing = this.homeBearing + Math.atan2(Math.sin(bearing - this.homeBearing), Math.cos(bearing - this.homeBearing));
     }
     let longer = 0;
-    if (map && over) {
-      const there = new Vector3(over.x, this.surface(over.x, over.z) + EYE, over.z);
-      if (this.seen({ ...this.now, target: there }, units) > this.seen(this.now, units)) {
+    const sides = armies.filter((a) => a.length > 0);
+    if (map && sides.length > 1) {
+      // Where most of each side can be in view, by the share of the side seen least. Where not (a short view shows a
+      // strip of the field a dozen units deep from as close as the map's balls are wide), by the share of the last
+      // side, the enemy's: the player's own line is where the camera is going. Then by how many units in all.
+      const score = (target: Vector3): number => {
+        const seen = sides.map((a) => this.seen({ ...this.now, target }, a));
+        const shares = seen.map((n, i) => n / sides[i]!.length);
+        const least = Math.min(...shares);
+        return (least > OVER_MOST ? 2000 + least * 1000 : shares[shares.length - 1]! * 1000) + seen.reduce((sum, n) => sum + n, 0);
+      };
+      const all = sides.flat();
+      const lo = { x: Math.min(...all.map((u) => u.x)), z: Math.min(...all.map((u) => u.z)) };
+      const hi = { x: Math.max(...all.map((u) => u.x)), z: Math.max(...all.map((u) => u.z)) };
+      let best = score(this.now.target);
+      let there: Vector3 | null = null;
+      for (let i = 0; i <= OVER_GRID; i++) {
+        for (let j = 0; j <= OVER_GRID; j++) {
+          const x = lo.x + ((hi.x - lo.x) * i) / OVER_GRID;
+          const z = lo.z + ((hi.z - lo.z) * j) / OVER_GRID;
+          const at = new Vector3(x, this.surface(x, z) + EYE, z);
+          const s = score(at);
+          if (s > best) {
+            best = s;
+            there = at;
+          }
+        }
+      }
+      if (there) {
         this.now.target.copy(there);
         longer = OVER_S;
       }

@@ -144,3 +144,10 @@ The words waited for the worker's answer. `hud.fightAsked` is set at the press; 
 
 The keys went on to the map under the clouds: its camera, its mode, the panel behind. The hud's first listener stops
 them while a battle has the page; Escape under the clouds leaves. `battleKeys1938.spec.ts` new (red before).
+
+## 2026-12-18 · R409: the takeover on the enemy's line where a short view cannot show both (ADR-1333)
+
+The critic's 7 of 30 at 734 x 343 was its battle (one division among five), not the size: R404's battle passes there.
+The takeover tries 81 places for the most of the side seen least, and takes the enemy's line where none has most of
+both: 28 of 30 on the critic's battle (15 before), the player's whole when it settles. Both lines at the first frame
+cannot be had there without undoing the matched heights; said in the ADR.

@@ -316,14 +316,9 @@ if (ofGame) {
     awaited = false;
     // The press that opened the battle was the game's page's: the browser may let this one sound for it.
     sound.unlock();
-    // Looking down on the middle of the two armies first: the enemy's line is seen before the camera settles (R404).
+    // Looking down on the two armies first: the enemy's line is seen before the camera settles (R404, R409).
     const all = game.battle.elements.filter((x) => !x.out);
-    const middle = [0, 1].map((side) => {
-      const of = all.filter((x) => x.side === side);
-      return of.length > 0 ? { x: of.reduce((sum, x) => sum + x.x, 0) / of.length, z: of.reduce((sum, x) => sum + x.y, 0) / of.length } : null;
-    });
-    const over = middle[0] && middle[1] ? { x: (middle[0].x + middle[1].x) / 2, z: (middle[0].z + middle[1].z) / 2 } : null;
-    rig.descend(handoverOf((e.data as { map?: unknown }).map), BALL_UNITS, over, all.map((x) => ({ x: x.x, z: x.y })));
+    rig.descend(handoverOf((e.data as { map?: unknown }).map), BALL_UNITS, [0, 1].map((side) => all.filter((x) => x.side === side).map((x) => ({ x: x.x, z: x.y }))));
     // Its picture from there drawn, the clouds over it may part (ROADMAP R396).
     requestAnimationFrame(() => requestAnimationFrame(() => tellGame({ kind: 'shown' })));
   });

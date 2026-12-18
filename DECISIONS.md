@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1333 · 2026-12-18 · accepted · The takeover looks down on the best place among the two armies; on the enemy's line where both cannot be seen (R409)
+
+- **Context:** critic run 101's fifth: at 734 x 343 the takeover showed 7 of 30 of the enemy's, where 852 x 393 had 21
+  of 24. Not the size: R404's own battle (formation 392, 34 against 35) has 23 of 34 and 27 of 35 at 734 x 343, before
+  and after. The critic's battle is one division among five (seed 97405 with heroes, 25 days, formation 377): 6 of 18
+  of the player's and 15 of 30 of the enemy's here. R404 chose between two places, its home and the armies' middle.
+- **What a short view can show:** the takeover is from where a ball is as wide as on the map (R395, the user's), 43
+  units off here, looking down: a view 343 px high shows between its bars a strip of the field about a dozen units
+  deep. These two lines are farther apart than that. No place shows most of both.
+- **Decision:** `descend` takes the two sides' units and tries 81 places across the box they stand in. Where some
+  place has more than six in ten of each side in view: the one with the most of the side seen least. Where none has:
+  the one with the most of the enemy's; the player's own line is where the camera is going, and is whole when it
+  stands (R389). No farther off for it (R395).
+- **Not done:** farther off at the takeover, or a slanted view there, for both lines: either undoes the matched
+  heights the user asked for.
+- **Evidence:** `battleOpening1938.spec.ts` gains 734 x 343 on R404's battle (R404's bar, green before and after:
+  not the finding) and on the critic's: 28 of 30 of the enemy's at the takeover (red before: 15), none of the
+  player's there, 18 of 18 where it settles. For that case alone the bar on the player's line at the first frame is
+  not asked: it cannot be met. The other four cases as they were (the desk whole, 852 x 393 27 of 34 and 28 of 35).
+  `battleOpeningCards1938`, `battleHandover1938`, `dioramaLink1938`, `dioramaSeaLink1938` green.
+- **Seen in passing:** upright (393 x 852) the takeover now has the enemy's line (35 of 35) and not the player's in
+  the spec's band, where it had the reverse; it settles on both as before (R405).
+
+----
+
 ## ADR-1332 · 2026-12-18 · accepted · While a battle has the page no key reaches the map; under the clouds Escape leaves (R408)
 
 - **Context:** critic run 101 (R101-N4): under the clouds Escape closed the formation's panel behind them and the
