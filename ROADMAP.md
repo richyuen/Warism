@@ -22,6 +22,12 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R414 **A land hero goes into a battle by hand whole and comes out whole or gone** (found at R411; the user,
+  18 December: "Do both first"): AT: from a 1938 world, a wounded Maus is handed over with its wound, its ball has
+  that health, it is worn down in the battle a share at a time, and what it took is its wound in the world after;
+  gone, it is lost and comes back.
+  Done (ADR-1341): `wound` on a hero's element in `GameBattle` and in the result, `Element.health` in the diorama.
+  `dioramaHeroes1938.test.ts` 6 passed. Not done: its health shown on its ball.
 - [x] R413b **The other six hero ships**, each its own model and clips as the map draws it: Yamato, Iowa, Sovetsky
   Soyuz, Hood, Richelieu (both turrets forward, of four guns each), Roma. AT: as R413a's, a picture of each.
   Done (ADR-1339): six GLBs with the four clips each; `dioramaHeroSea.spec.ts` runs all seven (8 passed). A picture
@@ -82,12 +88,6 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   `worldInvariants` files); `aiSweep1` and `aiSweep2` timed out at 900 s in the sweep step, green alone. Browser:
   `editorDrag1938` again (its second sighting), and in the clock's project `nationEnded1938` (the screen 5,981 ms
   after the pause against 1,000). Cost as guessed: an hour to see whether the unit step had the cores to itself.
-
-- **A land hero goes into a battle by hand whole and comes out whole or gone** (found at R411; since
-  `release-2026-12-17`, ADR-1279): its health is its one element's wound, which the land's hand-over does not carry
-  (the sea's does). A player sees a Maus at a third of its health fight by hand as a fresh one, and its health
-  unchanged after. Cost as guessed: half a day (the wound in `GameBattle`, the ball's org or hit points from it, the
-  result back).
 
 
 ## Released

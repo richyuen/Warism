@@ -36,3 +36,8 @@ Yamato, Iowa, Sovetsky Soyuz, Hood, Richelieu, Roma built and named in `HERO_SHI
 ## 2026-12-18 · Batch 79's follow-up: the heroes' clips tested by name (ADR-1340)
 
 The hooks report the clip; the specs ask `March`/`Fire` on land and `Fire`/`Hit`/`Sink` at sea (16 passed).
+
+## 2026-12-18 · R414: a land hero's health in a battle by hand (ADR-1341)
+
+The wound in `GameBattle`, the hero ball's `health` worn a share at a time, the wound back in `battleResult`.
+`dioramaHeroes1938.test.ts` 6 passed; the diorama's and the battle result's unit tests 183 passed.

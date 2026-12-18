@@ -6,6 +6,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import heroesJson from '../../data/units/heroes.json' with { type: 'json' };
+import { thinkSide } from '../../src/app/diorama/ai';
+import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
+import { planOf, type HandedOver } from '../../src/app/diorama/handover';
+import { landOf } from '../../src/app/diorama/maps';
+import { BATTLE_GROUP } from '../../src/app/diorama/rules';
+import { fieldOf } from '../../src/app/diorama/spec';
 import { newSeaBattle, seaResultOf, stepSea } from '../../src/app/diorama/seaBattle';
 import { thinkSea } from '../../src/app/diorama/seaAi';
 import { seaPlanOf } from '../../src/app/diorama/seaHandover';
@@ -13,15 +19,18 @@ import { HERO_SHIP_IDS, isShip, LIMIT_MINUTES, shipRule } from '../../src/app/di
 import { unitRule } from '../../src/app/diorama/rules';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
+import { resultCommand, type GameBattle } from '../../src/shared/gameBattle';
 import { seaResultCommand, type GameSeaBattle } from '../../src/shared/gameSeaBattle';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938, TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
+import { elementIndex } from '../../src/sim/systems/elements';
+import { gameBattleOf } from '../../src/sim/systems/gameBattle';
 import { gameSeaBattleOf } from '../../src/sim/systems/gameSeaBattle';
 import { HERO_RETURN_HOURS, heroHealth } from '../../src/sim/systems/heroes';
 import { declareWar } from '../../src/sim/systems/war';
 import { applyCommand } from '../../src/sim/tick';
-import { navOf, type World } from '../../src/sim/world';
+import { Domain, navOf, type World } from '../../src/sim/world';
 import { assets1938 } from '../helpers/earth';
 import { withoutTraits } from '../helpers/sim1938';
 
@@ -137,5 +146,121 @@ describe('the heroes in a battle fought by hand (ROADMAP R411)', () => {
     const h = world.history.rows;
     for (let i = 0; i < h.length; i += 6) if (h[i + 1] === EventKind.HeroLost) told.push([h[i + 2]!, h[i + 3]!]);
     expect(told).toEqual([[GER, bismarck.row]]);
+  });
+});
+
+/**
+ * The Maus beside a Polish division, Germany at war with Poland and the AI off, an hour into their battle; `wound`
+ * is what the Maus has taken as the battle is handed over.
+ */
+function mausMet(wound: number): { sim: Sim; world: World; maus: { f: number; row: number }; el: number; g: GameBattle } {
+  const POL = id('POL');
+  const sim = new Sim({ scenario: '1938', seed: 4302, assets: assets1938(W), options: { heroes: 'on' } });
+  const world = sim.world;
+  world.settings.aiEnabled = false;
+  withoutTraits(world, GER, POL);
+  expect(declareWar(world, GER, POL, true)).not.toBeNull();
+  const maus = heroOf(world, 'hero_maus');
+  const c = world.formations.cols;
+  let foe = 0;
+  for (let f = 1; f < c.nation.length && foe === 0; f++) {
+    if (world.formations.has(f) && c.nation[f] === POL && world.rules!.templates[c.template[f]!]?.domain === Domain.land && TEMPLATES_1938[c.template[f]!]!.id === 'infantry_div') foe = f;
+  }
+  expect(foe, 'a Polish division').toBeGreaterThan(0);
+  c.x[maus.f] = c.x[foe]! + 0.4;
+  c.y[maus.f] = c.y[foe]!;
+  sim.step(1);
+  const el = elementIndex(world).get(maus.f)![0]!;
+  expect(world.elements.cols.strength[el]).toBe(1);
+  world.elements.cols.wound[el] = wound;
+  const g = gameBattleOf(world, maus.f, names)!;
+  expect(g, 'the Maus is in a battle the hour fought').not.toBeNull();
+  return { sim, world, maus, el, g };
+}
+
+/** The battle the page makes of a plan handed over (as `dioramaHandover.test.ts` makes it). */
+function fieldOfPlan(plan: HandedOver): ReturnType<typeof newBattle> {
+  const field = fieldOf(plan.spec);
+  return newBattle(landOf(field.map, plan.seed), plan.tags as [string, string], BATTLE_GROUP, plan.seed, { forces: plan.forces, air: plan.air, weather: 'clear', ...(field.battle === 'meeting' ? {} : { defender: field.battle === 'defend' ? 0 : 1 }) });
+}
+
+describe('a land hero\'s health in a battle fought by hand (ADR-1341)', () => {
+  it('goes into the battle with it: the game hands its wound over and the hero\'s ball has that much health', () => {
+    const { g, maus } = mausMet(0.6);
+    const mine = g.sides[0].formations.find((f) => f.id === maus.f)!;
+    expect(mine.elements).toEqual([{ unit: 'hero_maus', strength: 1, wound: 0.6 }]);
+    // No other formation's elements carry one.
+    for (const side of g.sides) for (const f of side.formations) if (f.id !== maus.f) for (const e of f.elements) expect(e.wound).toBeUndefined();
+    const plan = planOf(JSON.parse(JSON.stringify(g)) as GameBattle);
+    const b = fieldOfPlan(plan);
+    const ball = b.elements.find((e) => e.rule.id === 'hero_maus')!;
+    expect(ball.health).toBeCloseTo(0.4, 6);
+    // Every other ball has none: a tank is knocked out whole on a draw, as before.
+    for (const e of b.elements) if (e !== ball) expect(e.health).toBeUndefined();
+    // A whole one has all of it.
+    const whole = mausMet(0);
+    expect(whole.g.sides[0].formations.find((f) => f.id === whole.maus.f)!.elements).toEqual([{ unit: 'hero_maus', strength: 1 }]);
+    const wp = planOf(whole.g);
+    expect(fieldOfPlan(wp).elements.find((e) => e.rule.id === 'hero_maus')!.health).toBe(1);
+  });
+
+  it('is worn down in the battle a share at a time, and what it took comes back to the game', () => {
+    const { world, g, maus, el } = mausMet(0.2);
+    const plan = planOf(g);
+    const b = fieldOfPlan(plan);
+    const ball = b.elements.find((e) => e.rule.id === 'hero_maus')!;
+    const seen = new Set<number>();
+    for (let k = 0; k < 40000 && !b.over; k++) {
+      thinkSide(b, 0);
+      thinkSide(b, 1);
+      stepBattle(b, 0.05);
+      seen.add(Math.round(ball.health! * 1000));
+    }
+    expect(b.over, 'fought to an end').not.toBeNull();
+    // It took fire and did not go at the first shell: its health passed through more than two values.
+    expect(seen.size).toBeGreaterThan(2);
+    const r = resultOf(b)!;
+    const mine = r.formations.find((f) => f.id === maus.f)!;
+    if (ball.out) {
+      expect(mine.elements).toEqual([{ unit: 'hero_maus', strength: 0 }]);
+    } else {
+      expect(mine.elements).toEqual([{ unit: 'hero_maus', strength: 1, wound: Math.min(0.999, 1 - ball.health!) }]);
+      expect(mine.elements[0]!.wound!).toBeGreaterThan(0.2);
+    }
+    expect(applyCommand(world, resultCommand(g, maus.f, r))).toBe(Refusal.None);
+    if (ball.out) expect(world.heroes.has(maus.f)).toBe(false);
+    else {
+      expect(world.elements.cols.wound[el]).toBeCloseTo(1 - ball.health!, 6);
+      expect(heroHealth(world, maus.f)).toBeCloseTo(ball.health!, 6);
+    }
+  });
+
+  it('the game takes a wound that only goes up, of a hero alone; a hero gone is lost and comes back', () => {
+    const result = (_g: GameBattle, f: number, left: { unit: string; strength: number; wound?: number }[]): Parameters<typeof resultCommand>[2] => ({
+      formations: [{ id: f, elements: left, org: 1, retreats: false, arrived: true }], wings: [],
+    });
+    // Hit to a tenth of its health.
+    const a = mausMet(0.3);
+    expect(applyCommand(a.world, resultCommand(a.g, a.maus.f, result(a.g, a.maus.f, [{ unit: 'hero_maus', strength: 1, wound: 0.9 }])))).toBe(Refusal.None);
+    expect(heroHealth(a.world, a.maus.f)).toBeCloseTo(0.1, 6);
+    // A result that says it took less than it had: it keeps what it had. One past the whole of it is the most a wound is.
+    const b = mausMet(0.3);
+    expect(applyCommand(b.world, resultCommand(b.g, b.maus.f, result(b.g, b.maus.f, [{ unit: 'hero_maus', strength: 1, wound: 0.1 }])))).toBe(Refusal.None);
+    expect(heroHealth(b.world, b.maus.f)).toBeCloseTo(0.7, 6);
+    const c = mausMet(0.3);
+    expect(applyCommand(c.world, resultCommand(c.g, c.maus.f, result(c.g, c.maus.f, [{ unit: 'hero_maus', strength: 1, wound: 7 }])))).toBe(Refusal.None);
+    expect(c.world.elements.cols.wound[c.el]).toBeCloseTo(0.999, 6);
+    // A wound named for a formation that is no hero is not taken.
+    const d = mausMet(0.3);
+    const foe = d.g.sides[1].formations.find((f) => f.arrives === undefined)!;
+    const foeEl = elementIndex(d.world).get(foe.id)![0]!;
+    const before = d.world.elements.cols.wound[foeEl]!;
+    expect(applyCommand(d.world, resultCommand(d.g, d.maus.f, result(d.g, foe.id, foe.elements.map((e) => ({ ...e, wound: 0.5 })))))).toBe(Refusal.None);
+    expect(d.world.elements.cols.wound[foeEl]).toBe(before);
+    // Gone: lost, and back after HERO_RETURN_HOURS.
+    const e = mausMet(0.3);
+    expect(applyCommand(e.world, resultCommand(e.g, e.maus.f, result(e.g, e.maus.f, [{ unit: 'hero_maus', strength: 0 }])))).toBe(Refusal.None);
+    expect(e.world.heroes.has(e.maus.f)).toBe(false);
+    expect(e.world.heroReturn.get(e.maus.row)).toBe(e.world.tick + HERO_RETURN_HOURS);
   });
 });

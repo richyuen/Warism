@@ -19,8 +19,8 @@ export interface BattleResultCommand {
   kind: 'battleResult';
   id: number;
   tick: number;
-  /** `unit`: its index in the world's rules. */
-  formations: { id: number; left: { unit: number; strength: number }[]; org: number; retreats: boolean }[];
+  /** `unit`: its index in the world's rules. `wound`: what a hero left alive has taken in all, 0 to 1 (ADR-1341). */
+  formations: { id: number; left: { unit: number; strength: number; wound?: number }[]; org: number; retreats: boolean }[];
   wings: { id: number; unit: number; aircraft: number }[];
 }
 

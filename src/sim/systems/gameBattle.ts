@@ -230,15 +230,17 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
   const templateOf = (f: number): string => names.templates[c.template[f]!] ?? '';
   const unitIndex: Record<string, number> = {};
   /** A formation's live strength by unit, in the order a unit first has an element. */
-  const unitsOf = (f: number): { unit: string; strength: number }[] => {
-    const out: { unit: string; strength: number }[] = [];
+  const unitsOf = (f: number): { unit: string; strength: number; wound?: number }[] => {
+    const out: { unit: string; strength: number; wound?: number }[] = [];
+    // A hero's health is its one element's wound (`heroHealth`): it goes with it (ADR-1341).
+    const hero = world.heroes.has(f);
     for (const e of index.get(f) ?? []) {
       if (ec.strength[e] === 0) continue;
       const unit = names.units[ec.unit[e]!] ?? `#${ec.unit[e]!}`;
       unitIndex[unit] = ec.unit[e]!;
       const row = out.find((r) => r.unit === unit);
       if (row) row.strength += ec.strength[e]!;
-      else out.push({ unit, strength: ec.strength[e]! });
+      else out.push({ unit, strength: ec.strength[e]!, ...(hero && ec.wound[e]! > 0 ? { wound: ec.wound[e]! } : {}) });
     }
     return out;
   };

@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1341 · 2026-12-18 · accepted (the user: "Do both first") · A land hero's health goes into a battle by hand and comes back
+
+- **Context:** a hero's health is its one element's wound (`heroHealth`). The sea's hand-over carries a ship's
+  wound; the land's carried strength alone, and in the diorama a tank is knocked out whole on a draw. A Maus at a
+  third of its health fought by hand as a fresh one, and came back whole or gone (found at R411).
+- **Decision:**
+  1. **In:** `gameBattleOf` gives a hero's element its `wound` (where it has one; no other formation's). The
+     hero's ball has `health` = 1 − wound; every other ball has none.
+  2. **In the battle:** what reaches a hero wears its health down a share at a time, as the game's wound does, and
+     it is out when none is left. No draw: a hit of 0.3 was a Maus gone three times in ten, and is now three tenths
+     of it. Any other tank is knocked out whole on a draw, as before.
+  3. **Back:** a hero left alive comes back with `wound` = 1 − its health; `battleResult` takes it of a hero alone,
+     only upward (as strength only goes down), 0.999 at the most. Gone, it is lost and comes back after
+     `HERO_RETURN_HOURS`, as before.
+- **Why:** the game's own rule for a hero, so by hand and by the game it is one unit with one health; the sea has
+  it already (ADR-1335).
+- **Consequences:** `dioramaHeroes1938.test.ts`, from a 1938 world with the Maus beside a Polish division: handed
+  over with its wound and fielded at that health; fought, worn down through more than two values and its wound in
+  the world after; the game takes a wound upward only, of a hero only; gone is lost. A sim input changed and the
+  pinned hash of seed 99 did not move (no rule of the game's own hour changed). Not done: the hero's health is not
+  shown on its ball in the diorama. Not checked: in a browser from the game's button.
+
+----
+
 ## ADR-1340 · 2026-12-18 · accepted · The heroes' clips are tested by name, on both pages
 
 - **Context:** ADR-1336 to ADR-1339 tested that a hero is drawn as its own model, marches and aims; no test said

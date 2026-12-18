@@ -17,8 +17,11 @@ export interface GameFormation {
   /** 0 to 1. */
   org: number;
   supply: number;
-  /** By unit of `data/units/land.json`: its live men, guns or vehicles. */
-  elements: { unit: string; strength: number }[];
+  /**
+   * By unit of `data/units/land.json`: its live men, guns or vehicles. `wound`: of a hero's one element, what it has
+   * taken, 0 to 1 (its health is 1 − wound; ADR-1341); none where it has taken nothing.
+   */
+  elements: { unit: string; strength: number; wound?: number }[];
   /** On the march to the battle: the hours until it comes. None: it is in it. */
   arrives?: number;
 }
@@ -105,7 +108,7 @@ export function resultCommand(
   g: GameBattle,
   asked: number,
   result: {
-    formations: readonly { id: number; elements: readonly { unit: string; strength: number }[]; org: number; retreats: boolean; arrived: boolean }[];
+    formations: readonly { id: number; elements: readonly { unit: string; strength: number; wound?: number }[]; org: number; retreats: boolean; arrived: boolean }[];
     wings: readonly { id: number; unit: string; aircraft: number }[];
   },
 ): BattleResultCommand {
@@ -113,7 +116,7 @@ export function resultCommand(
   const late = new Set(g.sides.flatMap((s) => s.formations.filter((f) => f.arrives !== undefined).map((f) => f.id)));
   return {
     kind: 'battleResult', id: asked, tick: g.tick,
-    formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.filter((e) => unit(e.unit) >= 0).map((e) => ({ unit: unit(e.unit), strength: e.strength })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
+    formations: result.formations.filter((f) => f.arrived && !late.has(f.id)).map((f) => ({ id: f.id, left: f.elements.filter((e) => unit(e.unit) >= 0).map((e) => ({ unit: unit(e.unit), strength: e.strength, ...(typeof e.wound === 'number' ? { wound: Math.min(0.999, Math.max(0, e.wound)) } : {}) })), org: Math.min(1, Math.max(0, f.org)), retreats: f.retreats })),
     wings: result.wings.filter((w) => unit(w.unit) >= 0).map((w) => ({ id: w.id, unit: unit(w.unit), aircraft: w.aircraft })),
   };
 }

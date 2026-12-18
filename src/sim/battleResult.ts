@@ -60,6 +60,14 @@ export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
   const c = world.formations.cols;
   for (const f of [...cmd.formations].sort((a, b) => a.id - b.id)) {
     for (const u of f.left) leave(world, f.id, u.unit, u.strength);
+    // A hero left alive keeps what it took (ADR-1341): its wound only goes up, as strength only goes down.
+    if (world.heroes.has(f.id)) {
+      const ec = world.elements.cols;
+      for (const u of f.left) {
+        if (typeof u.wound !== 'number' || !Number.isFinite(u.wound)) continue;
+        for (const e of elementIndex(world).get(f.id) ?? []) if (ec.unit[e] === u.unit && ec.strength[e]! > 0) ec.wound[e] = Math.min(0.999, Math.max(ec.wound[e]!, u.wound));
+      }
+    }
     settleFormation(world, f.id);
     if (!world.formations.has(f.id)) continue;
     c.org[f.id] = Math.min(c.org[f.id]!, Math.max(0, f.org));

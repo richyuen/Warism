@@ -21,8 +21,8 @@ export interface FormationSpec {
   /** 0 to 1, as the game holds them. */
   org: number;
   supply: number;
-  /** By unit of `data/units/land.json`: its live men, guns or vehicles, over all its elements of that unit. */
-  elements: readonly { unit: string; strength: number }[];
+  /** By unit of `data/units/land.json`: its live men, guns or vehicles, over all its elements of that unit; a hero's `wound` (ADR-1341). */
+  elements: readonly { unit: string; strength: number; wound?: number }[];
   /**
    * On the march to the battle (ADR-1278): the hours from its start until it comes onto the field, at its side's
    * edge. None, or 0: it is on the field as the battle opens.
@@ -78,6 +78,8 @@ export interface Fielded {
   org: number;
   /** The hour it comes onto the field: 0, it opens the battle. */
   arrives: number;
+  /** A hero's: what it had taken as the battle was handed over, 0 to 1. */
+  wound?: number;
 }
 export interface Field2 {
   /** The elements a ball stands for. */
@@ -95,7 +97,7 @@ export function fieldForces(forces: readonly [Forces, Forces], cap = MAX_BALLS):
   const totals = forces.map((side) => side.reduce((sum, f) => sum + f.elements.reduce((s, _, k) => s + elementsOf(f, k), 0), 0));
   const scale = Math.max(1, Math.ceil(Math.max(totals[0]!, totals[1]!) / cap));
   const balls = forces.map((side, s) => {
-    const rows = side.flatMap((f) => f.elements.map((e, k) => ({ f, unit: e.unit, exact: elementsOf(f, k) / scale, n: 0 })));
+    const rows = side.flatMap((f) => f.elements.map((e, k) => ({ f, unit: e.unit, wound: e.wound, exact: elementsOf(f, k) / scale, n: 0 })));
     for (const r of rows) r.n = Math.floor(r.exact);
     // A force with anything in it has a ball; what the rounding owes goes to the largest remainders, a unit with no ball first.
     const target = totals[s]! > 0 ? Math.max(1, Math.round(totals[s]! / scale)) : 0;
@@ -106,7 +108,7 @@ export function fieldForces(forces: readonly [Forces, Forces], cap = MAX_BALLS):
       r.n++;
       have++;
     }
-    return rows.flatMap((r) => Array.from({ length: r.n }, (): Fielded => ({ unit: r.unit, formation: r.f.id, org: r.f.org, arrives: r.f.arrives ?? 0 })));
+    return rows.flatMap((r) => Array.from({ length: r.n }, (): Fielded => ({ unit: r.unit, formation: r.f.id, org: r.f.org, arrives: r.f.arrives ?? 0, ...(typeof r.wound === 'number' && r.wound > 0 ? { wound: Math.min(0.999, r.wound) } : {}) })));
   });
   const supply = forces.map((side) => {
     const men = side.reduce((sum, f) => sum + menOf(f), 0);
@@ -119,8 +121,8 @@ export function fieldForces(forces: readonly [Forces, Forces], cap = MAX_BALLS):
 export interface FormationResult {
   id: number;
   side: 0 | 1;
-  /** What it has left, by unit as it was given. */
-  elements: readonly { unit: string; strength: number }[];
+  /** What it has left, by unit as it was given; a hero left alive, with what it has taken in all. */
+  elements: readonly { unit: string; strength: number; wound?: number }[];
   /** Its men at the start and lost. */
   men: number;
   lost: number;
@@ -135,11 +137,16 @@ export interface FormationResult {
  * A formation's result from what became of its balls: `share(unit)` is the share of that unit's strength its
  * balls lost (null: it had no ball of that unit, and loses as the formation's balls did over all).
  */
-export function formationResult(f: FormationSpec, side: 0 | 1, share: (unit: string) => number | null, all: number, sideOrg: number, retreats: boolean, arrived = true): FormationResult {
+export function formationResult(
+  f: FormationSpec, side: 0 | 1, share: (unit: string) => number | null, all: number, sideOrg: number, retreats: boolean, arrived = true,
+  /** What a hero of that unit left alive has taken in all (ADR-1341); none for any other unit. */
+  woundOf: (unit: string) => number | undefined = () => undefined,
+): FormationResult {
   if (!arrived) return { id: f.id, side, elements: f.elements.map((e) => ({ ...e })), men: Math.round(menOf(f)), lost: 0, org: f.org, retreats, arrived };
   const elements = f.elements.map((e) => {
     const gone = Math.round(e.strength * Math.min(1, Math.max(0, share(e.unit) ?? all)));
-    return { unit: e.unit, strength: e.strength - gone };
+    const wound = e.strength - gone > 0 ? woundOf(e.unit) : undefined;
+    return { unit: e.unit, strength: e.strength - gone, ...(wound !== undefined ? { wound } : {}) };
   });
   // The men lost are the men before less the men after, each rounded as the game counts a formation's
   // (`recomputeStrength`): the losses rounded by themselves were a man off it (ROADMAP R400), a unit's men not being whole.

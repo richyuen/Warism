@@ -25,7 +25,7 @@ import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
   AA_FIRE, AA_REACH, AIR_FIGHT_HOURS, AIR_FIRE, AIR_STRIKE, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
-  WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
+  HERO_UNITS, WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
 import { fieldForces, formationResult, type Forces, type FormationResult, type WingResult, type Wings } from './forces';
 
@@ -37,6 +37,11 @@ export interface Element {
   rule: UnitRule;
   /** What is left of its `rule.size` men, guns or tanks. */
   units: number;
+  /**
+   * A hero's alone (ADR-1341): its health, 1 to 0, as the game holds it (1 − its wound). What reaches it wears this
+   * down and it is out when none is left; any other tank is knocked out whole on a draw.
+   */
+  health?: number;
   /** Where it is on the field: x east, y south, the field's middle at 0, 0. */
   x: number;
   y: number;
@@ -183,7 +188,7 @@ export interface Battle {
   /** The steps taken: the order the balls move in turns about on it. */
   steps: number;
   /** The balls still on the march to the battle (`FormationSpec.arrives`), by the hour they come; those of a side whose battle is over do not come. */
-  arrivals: { hour: number; side: SideId; unit: string; formation: number; org: number }[];
+  arrivals: { hour: number; side: SideId; unit: string; formation: number; org: number; wound?: number }[];
   /** Each side's wings: the aircraft each has left, whether it has turned home for good, the times it came over. */
   air: readonly [Wing[], Wing[]];
   /** The side that holds a town against the other (null: a meeting of two like groups), the town, the hours the attacker has stood in it alone, whether it is taken. */
@@ -295,7 +300,7 @@ function fieldBalls(b: Battle, forces: readonly [Forces, Forces], town: Point | 
     const used: Record<string, number> = {};
     for (const ball of fielded.balls[s]) {
       if (ball.arrives > 0) {
-        b.arrivals.push({ hour: ball.arrives, side: s, unit: ball.unit, formation: ball.formation, org: ball.org });
+        b.arrivals.push({ hour: ball.arrives, side: s, unit: ball.unit, formation: ball.formation, org: ball.org, ...(ball.wound ? { wound: ball.wound } : {}) });
         continue;
       }
       const rule = unitRule(ball.unit);
@@ -307,6 +312,7 @@ function fieldBalls(b: Battle, forces: readonly [Forces, Forces], town: Point | 
       const e = addElement(b, s, ball.unit, at.x - ahead * back * RANK_DEPTH, at.y + ahead * (files[n % files.length]! * 1.05 + slide));
       e.formation = ball.formation;
       e.lead = ball.org;
+      if (e.health !== undefined) e.health = 1 - (ball.wound ?? 0);
     }
     b.sides[s].supply = fielded.supply[s];
   }
@@ -321,7 +327,7 @@ export function addElement(b: Battle, side: SideId, unit: string, x: number, y: 
   const p = settle(b, rule, x, y, []);
   const id = b.elements.length;
   const e: Element = {
-    id, side, rule, units: rule.size, x: p.x, y: p.y, path: [], goal: null, chasing: false, march: null, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
+    id, side, rule, units: rule.size, ...(HERO_UNITS.includes(unit) ? { health: 1 } : {}), x: p.x, y: p.y, path: [], goal: null, chasing: false, march: null, left: 0, leftAt: 0, held: 0, squeeze: 0, veer: id % 2 === 0 ? 1 : -1,
     heading: side === 0 ? 0 : Math.PI, face: null, own: false, target: -1, keep: 0, focus: -1,
     // Each on its own beat, so that a line does not fire as one.
     fireAt: b.hour + READY_HOURS + hash01(b.seed, id, 0x51) * VOLLEY_HOURS,
@@ -379,6 +385,7 @@ function comeUp(b: Battle): void {
       const e = addElement(b, side, a.unit, edge, to.y + off);
       e.formation = a.formation;
       e.lead = a.org;
+      if (e.health !== undefined) e.health = 1 - (a.wound ?? 0);
       sendTo(b, e, to.x + (side === 0 ? -1.5 : 1.5), to.y + off);
     });
     b.events.push({ type: 'reserve', side, count: mine.length });
@@ -960,7 +967,12 @@ function strike(b: Battle, s: Shot): void {
 /** What a ball loses to fire that reached it, of its own units: taken from it and from its side. */
 function lose(b: Battle, t: Element, dmg: number, serial: number): { units: number; men: number; out: boolean } {
   let lost = dmg;
-  if (t.rule.arm === 'armour') {
+  if (t.health !== undefined) {
+    // A hero: one great tank that takes it as the game's does, a share of its health at a time.
+    t.health = Math.max(0, t.health - dmg);
+    if (t.health > 0) return { units: 0, men: 0, out: false };
+    lost = t.units;
+  } else if (t.rule.arm === 'armour') {
     // A tank is knocked out or it is not: whole tanks, and one more by a draw on the rest.
     const whole = Math.floor(lost);
     lost = whole + (hash01(b.seed, serial, 0x77) < lost - whole ? 1 : 0);
@@ -1269,7 +1281,11 @@ export function resultOf(b: Battle): BattleResult | null {
       // Still on the march when it ended: nothing of it was in the battle.
       // By its hour, not by its balls: a small one may have no ball of its own.
       const arrived = (f.arrives ?? 0) <= b.over!.hour + 1e-9;
-      return formationResult(f, side, (unit) => lostOf(mine.filter((e) => e.rule.id === unit)), lostOf(mine) ?? sideLoss, b.sides[side].org, winner !== side, arrived);
+      return formationResult(f, side, (unit) => lostOf(mine.filter((e) => e.rule.id === unit)), lostOf(mine) ?? sideLoss, b.sides[side].org, winner !== side, arrived,
+        (unit) => {
+          const hero = mine.find((e) => e.rule.id === unit && e.health !== undefined && !e.out);
+          return hero ? Math.min(0.999, 1 - hero.health!) : undefined;
+        });
     });
   });
   const final = !b.pursuit && living(b, winner === 0 ? 1 : 0).every((e) => e.fled);
