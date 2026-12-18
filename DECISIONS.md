@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1322 · 2026-12-17 · accepted · A formation's men lost by hand are its men before less its men after (R400)
+
+- **Context:** the game counts a formation's men as its elements' strengths by their units' men, rounded
+  (`recomputeStrength`); a unit's men are its manpower over its size, not whole. The diorama's result
+  (`formationResult`) rounded the sum of the men lost: before less after, each rounded, can be a man from it. So the
+  summary said 6,382 left and the panel, after the game took the result, 6,381.
+- **Decision:** `lost` is `round(men before) - round(men after)`, the two figures the game shows. What the game takes
+  (each unit's strength left) is as it was; only the figure told changes, by a man at most.
+- **No sim rule:** `src/app/diorama/forces.ts` is the diorama's; `battleResult` is untouched and seed 99's pin stands.
+- **At sea** the result is whole ships and a share of damage each; no sum is rounded twice.
+
+----
+
 ## ADR-1321 · 2026-12-17 · accepted (the user's request) · A phone's folded strip has the diorama's most given orders (R399)
 
 - **Context:** since ADR-1302 a phone's orders and controls are a drawer behind ☰, which the next order shuts: two taps

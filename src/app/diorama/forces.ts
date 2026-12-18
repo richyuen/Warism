@@ -88,7 +88,7 @@ export interface Field2 {
 }
 
 const elementsOf = (f: FormationSpec, k: number): number => f.elements[k]!.strength / unitRule(f.elements[k]!.unit).size;
-const menOf = (f: FormationSpec): number => f.elements.reduce((sum, e) => sum + e.strength * unitRule(e.unit).menPerUnit, 0);
+const menOf = (f: Pick<FormationSpec, 'elements'>): number => f.elements.reduce((sum, e) => sum + e.strength * unitRule(e.unit).menPerUnit, 0);
 
 /** The balls two forces are fought with. */
 export function fieldForces(forces: readonly [Forces, Forces], cap = MAX_BALLS): Field2 {
@@ -137,13 +137,14 @@ export interface FormationResult {
  */
 export function formationResult(f: FormationSpec, side: 0 | 1, share: (unit: string) => number | null, all: number, sideOrg: number, retreats: boolean, arrived = true): FormationResult {
   if (!arrived) return { id: f.id, side, elements: f.elements.map((e) => ({ ...e })), men: Math.round(menOf(f)), lost: 0, org: f.org, retreats, arrived };
-  let lost = 0;
   const elements = f.elements.map((e) => {
     const gone = Math.round(e.strength * Math.min(1, Math.max(0, share(e.unit) ?? all)));
-    lost += gone * unitRule(e.unit).menPerUnit;
     return { unit: e.unit, strength: e.strength - gone };
   });
-  return { id: f.id, side, elements, men: Math.round(menOf(f)), lost: Math.round(lost), org: f.org * sideOrg, retreats, arrived };
+  // The men lost are the men before less the men after, each rounded as the game counts a formation's
+  // (`recomputeStrength`): the losses rounded by themselves were a man off it (ROADMAP R400), a unit's men not being whole.
+  const men = Math.round(menOf(f));
+  return { id: f.id, side, elements, men, lost: men - Math.round(menOf({ elements })), org: f.org * sideOrg, retreats, arrived };
 }
 
 /** A wing the game would send over the battle: a formation of an air template; here one unit's aircraft of it. */

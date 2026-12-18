@@ -18,6 +18,14 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R400 **A battle fought by hand can come back one man off** (found at R394's gate; taken by the user, ADR-1320):
+  `dioramaLink1938` once read 6,381 men left where the diorama's result said 6,382. AT: over many results, the men
+  the game takes from a formation's elements are the men the diorama's summary says were lost, to the man (a unit
+  test, red before); the sea's hand-back looked at for the same.
+  Done (ADR-1322): the diorama rounded the men lost by themselves; the game rounds a formation's men before and after,
+  and a unit's men are not whole. The summary's loss is now the men before less the men after.
+  `dioramaResultMen.test.ts`: 4,000 results, red before (case 10: 2,108 said, 2,107 taken). At sea ships are counted,
+  whole. No sim rule touched: seed 99's pin stands.
 - [x] R399 **On a phone every order of the diorama's costs two taps** (critic run 100's design objection; the user, of the
   Found list on 17 December: "let's do those two", ADR-1320): ☰, then the order, and the next order folds the drawer
   again. AT: at 393 x 852, 852 x 393 and 734 x 343 the folded strip has All and Hold on land (and the reinforcements,
@@ -75,10 +83,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R400 **A battle fought by hand can come back one man off** (found at R394's gate; taken by the user, ADR-1320):
-  `dioramaLink1938` once read 6,381 men left where the diorama's result said 6,382. AT: over many results, the men
-  the game takes from a formation's elements are the men the diorama's summary says were lost, to the man (a unit
-  test, red before); the sea's hand-back looked at for the same.
 - [ ] R401 **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312; taken by the user,
   ADR-1320): Chromium takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it. AT: the
   suite's Chromium on the discrete GPU (its renderer string read in a spec); one run of the whole suite at 8 workers,

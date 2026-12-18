@@ -61,3 +61,9 @@ line above them there. `dioramaQuick.spec.ts` new, 13 tests green. Run with `dio
 workers, `dioramaHint`'s tap on a unit by the hint was red on land at all four sizes, twice, green alone: logged, the
 opening flight was still under way after its 7 s (a unit 20 px from where it was measured). The spec waits for the view
 to stand now; 72 green together.
+
+## 2026-12-17 · R400: a battle fought by hand comes back to the man (ADR-1322)
+
+The diorama's summary rounded the men lost by themselves, the game rounds a formation's men before and after: a man
+apart where a unit's men are not whole. The summary now says before less after. `dioramaResultMen.test.ts` new (4,000
+results, red before); `dioramaHandover.test.ts` and `dioramaBattle.test.ts` green (110 tests with it).
