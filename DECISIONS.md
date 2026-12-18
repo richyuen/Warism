@@ -14,7 +14,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   derivation **began**; under load a derivation took about 2 s (40 ms free), so one followed the other and the
   snapshot with the stroke's tiles waited behind them. A slow machine has the same: painted land seconds late.
 - **Decision:** after a derivation the worker derives none for twice the time that one took (`labelHoldMs`), beside
-  the 2 s interval. Free, 80 ms: nothing changes. Slow, the labels take a third of the worker at the most.
+  the 2 s interval. Free, 80 ms: nothing changes. Slow, the labels take half of the worker at the most (the hold counts from a derivation's start).
 - **Why:** the labels are the map's lettering and may be late; the map's colours under a brush may not. The
   interval was a rate; it has to be a share when the work outgrows it.
 - **Consequences:** `workerLabels.test.ts`: a derivation of 2.5 s on a mocked clock, twelve paints after it derive
