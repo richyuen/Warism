@@ -16,3 +16,8 @@ Found: a land hero's wound is not carried into or out of a battle by hand.
 `build_assets.py`: the heroes' frame, tracks, guns and clips, and the Maus. The page: a unit's `look`, a hero's model
 fetched for its battle alone, its room 0.78. `dioramaHeroModels.test.ts`, `dioramaHero.spec.ts` green; the opening
 and hand-over specs by hand, 24 passed. A picture sent.
+
+## 2026-12-18 · R412b: the other six land heroes are their own models (ADR-1337)
+
+O-I, T28, T-42, TOG II, Char 2C, P.100 built and named in `HERO_LOOK`; `dioramaHeroModels.test.ts` 9 passed,
+`dioramaHero.spec.ts` 8 passed. A picture sent.

@@ -52,7 +52,9 @@ export const FLIGHT_HOURS_GUN = 1;
 /** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
 export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46, flak: 0.46 } as const;
 /** A hero that has its own model (ADR-1336): the model, and half the room its hull takes. */
-export const HERO_LOOK: Readonly<Record<string, string>> = { hero_maus: 'hero-maus' };
+export const HERO_LOOK: Readonly<Record<string, string>> = {
+  hero_maus: 'hero-maus', hero_o_i: 'hero-o-i', hero_t28: 'hero-t28', hero_t42: 'hero-t42', hero_tog2: 'hero-tog2', hero_char2c: 'hero-char2c', hero_p100: 'hero-p100',
+};
 export const HERO_FOOTPRINT = 0.78;
 
 // The diorama's own, of an attack on a town held (ADR-1269).

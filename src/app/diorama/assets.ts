@@ -57,6 +57,12 @@ export type ModelName = keyof typeof URLS;
 /** The heroes' own models (ADR-1336): each fetched only for a battle that has its hero. */
 const HERO_URLS: Readonly<Record<string, string>> = {
   'hero-maus': new URL('./models/hero-maus.glb', import.meta.url).href,
+  'hero-o-i': new URL('./models/hero-o-i.glb', import.meta.url).href,
+  'hero-t28': new URL('./models/hero-t28.glb', import.meta.url).href,
+  'hero-t42': new URL('./models/hero-t42.glb', import.meta.url).href,
+  'hero-tog2': new URL('./models/hero-tog2.glb', import.meta.url).href,
+  'hero-char2c': new URL('./models/hero-char2c.glb', import.meta.url).href,
+  'hero-p100': new URL('./models/hero-p100.glb', import.meta.url).href,
 };
 export const HERO_MODELS: readonly string[] = Object.keys(HERO_URLS);
 

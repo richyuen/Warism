@@ -1626,6 +1626,223 @@ ASSETS.update({
 })
 
 
+def hero_round_track(p, x, y0, y1, height, w, paint, inset=0.1):
+    """Tracks all the way round a slab side, as a tank of 1918: the band of track, and the side's plate within it."""
+    r = HERO_R
+    half = 0.5 * height
+    p.box("Tread", T(x, 0.5 * (y0 + y1), half) @ S(w, (y1 - y0) - height, height), outline=HERO_LINE, bevel=0.012)
+    for y in (y0 + half, y1 - half):
+        p.cyl("Tread", T(x, y, half) @ R(90, "Y") @ S(half, half, w), outline=HERO_LINE, segs=14, bevel=0.012, segments=1)
+    side = 1 if x > 0 else -1
+    p.box(paint, T(x + side * 0.02, 0.5 * (y0 + y1), half) @ S(w, (y1 - y0) - height * 0.9, height - 2 * inset * r), bevel=0.03 * r)
+
+
+def hero_patches(p, mat, x, spots, thick=0.012):
+    """Patches of another paint on a side at `x`: each (y, z, along, high)."""
+    for y, z, along, high in spots:
+        p.cyl(mat, T(x, y, z) @ R(90, "Y") @ S(0.5 * high, 0.5 * along, thick), segs=10)
+
+
+def hero_o_i(rng):
+    """O-I: a tall hull, a short thick gun in the middle turret, two small turrets on the bow and one astern."""
+    r, o = HERO_R, HERO_LINE
+    paint, shade = "OI", "OIShade"
+    long, wide = 5.3 * r, 2.8 * r
+    deck, roof, ty = 1.55 * r, 2.32 * r, 0.1 * r
+    root, rig, base, lift = hero_frame("HeroOI", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        hero_track(h, side * 1.1 * r, -0.5 * long, 0.5 * long, 0.72 * r, 0.56 * r, wheels=8, wheel=0.2 * r)
+    h.box(paint, T(0, 0, 1.0 * r) @ S(2.3 * r, 0.94 * long, 1.1 * r), outline=o, bevel=0.05 * r)
+    h.box(paint, T(0, -0.5 * long + 0.3 * r, 0.95 * r) @ R(40, "X") @ S(2.2 * r, 0.8 * r, 0.4 * r), outline=o, bevel=0.03 * r)
+    for y in (-1.6 * r, -0.5 * r, 0.6 * r, 1.7 * r):
+        h.box(shade, T(0, y, 1.0 * r) @ S(2.32 * r, 0.03 * r, 1.0 * r))
+    h.build(rig)
+    turret = empty("Turret", rig, at=(0, ty, deck))
+    th = roof - deck
+    t = Part("House")
+    t.cyl(paint, T(0, 0, 0.5 * th) @ S(1.0 * r, 1.0 * r, th), outline=o, segs=20, bevel=0.04 * r, segments=1)
+    t.box(shade, T(0, -0.95 * r, 0.5 * th) @ S(0.9 * r, 0.3 * r, 0.7 * th), outline=o, bevel=0.03 * r)
+    t.cyl(shade, T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    house = t.build(turret)
+    barrel = hero_gun(house, (0, -1.05 * r, 0.5 * th), 1.9 * r, 0.17 * r, sleeve=0.4 * r)
+    sweeps = [
+        (hero_small_turret(rig, "BowL", (0.62 * r, -1.85 * r, deck), 0.4 * r, 0.42 * r, 0.75 * r, 0.06 * r, paint), 28, 0.0),
+        (hero_small_turret(rig, "BowR", (-0.62 * r, -1.85 * r, deck), 0.4 * r, 0.42 * r, 0.75 * r, 0.06 * r, paint), 28, 0.5),
+        (hero_small_turret(rig, "Stern", (0, 2.0 * r, deck), 0.42 * r, 0.42 * r, 0.6 * r, 0.05 * r, paint, face=180), 40, 0.25),
+    ]
+    hero_clips(rig, base, house, barrel, sweeps, recoil=0.26)
+    return hero_info(lift, (wide, long))
+
+
+def hero_t28(rng):
+    """T28: no turret at all, low and long, a rounded cast bow with a very long gun out of it, double tracks under skirts."""
+    r, o = HERO_R, HERO_LINE
+    paint, shade = "T28", "T28Shade"
+    long, wide = 5.4 * r, 3.5 * r
+    roof, at = 1.22 * r, 0.5 * r
+    root, rig, base, lift = hero_frame("HeroT28", roof, at)
+    h = Part("Hull")
+    for side in (1, -1):
+        for x in (0.82 * r, 1.42 * r):
+            hero_track(h, side * x, -0.5 * long + 0.2 * r, 0.5 * long - 0.1 * r, 0.56 * r, 0.5 * r)
+        h.box(paint, T(side * 1.14 * r, 0.1 * r, 0.62 * r) @ S(1.22 * r, long - 0.9 * r, 0.14 * r), outline=o, bevel=0.03 * r)
+        h.box(paint, T(side * 1.72 * r, 0.1 * r, 0.47 * r) @ S(0.06 * r, long - 1.1 * r, 0.42 * r), outline=o * 0.7)
+    h.box(paint, T(0, 0.25 * r, 0.8 * r) @ S(1.9 * r, long - 1.0 * r, 0.84 * r), outline=o, bevel=0.1 * r)
+    # The cast bow: a round nose across the hull.
+    h.cyl(paint, T(0, -0.5 * long + 0.72 * r, 0.8 * r) @ R(90, "Y") @ S(0.42 * r, 0.6 * r, 1.9 * r), outline=o, segs=16, bevel=0.06 * r, segments=1)
+    h.sphere(shade, T(0, -0.5 * long + 0.42 * r, 0.86 * r) @ S(0.42 * r, 0.42 * r, 0.36 * r), outline=o, segs=14, rings=8)
+    h.cyl(shade, T(0, at, roof) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    h.cyl(shade, T(-0.6 * r, 1.7 * r, roof - 0.02) @ S(0.3 * r, 0.3 * r, 0.3 * r), outline=o, segs=12, bevel=0.02 * r, segments=1)
+    h.box(shade, T(0, 0.5 * long - 0.5 * r, roof - 0.03 * r) @ S(1.3 * r, 0.5 * r, 0.04))
+    h.build(rig)
+    barrel = hero_gun(rig, (0, -0.5 * long + 0.3 * r, 0.86 * r), 3.7 * r, 0.115 * r, brake=True, sleeve=0.9 * r)
+    hero_clips(rig, base, None, barrel, recoil=0.42, jolt=0.2)
+    return hero_info(lift, (wide, long))
+
+
+def hero_t42(rng):
+    """T-42: three turrets in a row, the tall one in the middle, the bow's and the stern's small; many small wheels."""
+    r, o = HERO_R, HERO_LINE
+    paint, shade = "T42", "T42Shade"
+    long, wide = 5.8 * r, 2.7 * r
+    deck, roof, ty = 1.15 * r, 2.3 * r, 0.0
+    root, rig, base, lift = hero_frame("HeroT42", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        hero_track(h, side * 1.05 * r, -0.5 * long, 0.5 * long, 0.62 * r, 0.52 * r, wheels=10, wheel=0.13 * r)
+        h.box(paint, T(side * 1.05 * r, 0, 0.7 * r) @ S(0.6 * r, long - 0.5 * r, 0.1 * r), outline=o * 0.7, bevel=0.02 * r)
+    h.box(paint, T(0, 0, 0.8 * r) @ S(1.7 * r, 0.95 * long, 0.7 * r), outline=o, bevel=0.05 * r)
+    h.box(paint, T(0, -0.5 * long + 0.35 * r, 0.8 * r) @ R(38, "X") @ S(1.6 * r, 0.7 * r, 0.3 * r), outline=o, bevel=0.03 * r)
+    # The middle turret's stand: the fighting room rises a step.
+    h.box(paint, T(0, 0, deck + 0.17 * r) @ S(1.9 * r, 2.3 * r, 0.34 * r), outline=o, bevel=0.05 * r)
+    h.build(rig)
+    stand = deck + 0.34 * r
+    turret = empty("Turret", rig, at=(0, ty, stand))
+    th = roof - stand
+    t = Part("House")
+    t.cyl(paint, T(0, 0, 0.5 * th) @ S(0.95 * r, 0.95 * r, th), outline=o, segs=20, bevel=0.04 * r, segments=1)
+    t.box(paint, T(0, 0.75 * r, 0.5 * th) @ S(1.3 * r, 0.8 * r, 0.8 * th), outline=o, bevel=0.05 * r)
+    t.box(shade, T(0, -0.9 * r, 0.5 * th) @ S(0.8 * r, 0.26 * r, 0.6 * th), outline=o, bevel=0.03 * r)
+    for side in (1, -1):
+        t.cyl("Star", T(side * 0.955 * r, 0.1 * r, 0.52 * th) @ R(90, "Y") @ S(0.2 * r, 0.2 * r, 0.012), segs=5)
+    t.cyl(shade, T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    house = t.build(turret)
+    barrel = hero_gun(house, (0, -1.0 * r, 0.5 * th), 2.3 * r, 0.11 * r, sleeve=0.4 * r)
+    sweeps = [
+        (hero_small_turret(rig, "Bow", (0, -1.85 * r, deck), 0.55 * r, 0.5 * r, 0.9 * r, 0.065 * r, paint), 32, 0.0),
+        (hero_small_turret(rig, "Stern", (0, 1.9 * r, deck), 0.55 * r, 0.5 * r, 0.8 * r, 0.065 * r, paint, face=180), 32, 0.4),
+    ]
+    hero_clips(rig, base, house, barrel, sweeps, recoil=0.3)
+    return hero_info(lift, (wide, long))
+
+
+def hero_tog2(rng):
+    """TOG II: very long and narrow, its tracks all the way round a slab side as a tank of 1918, a boxy turret forward."""
+    r, o = HERO_R, HERO_LINE
+    paint, shade = "Tog", "TogShade"
+    long, wide = 6.3 * r, 2.4 * r
+    deck, roof, ty = 1.3 * r, 2.2 * r, -1.0 * r
+    root, rig, base, lift = hero_frame("HeroTog2", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        hero_round_track(h, side * 0.94 * r, -0.5 * long, 0.5 * long, 1.2 * r, 0.52 * r, paint)
+    h.box(paint, T(0, 0, 0.85 * r) @ S(1.5 * r, long - 1.0 * r, 0.9 * r), outline=o, bevel=0.04 * r)
+    h.box(shade, T(0, 1.9 * r, deck + 0.012) @ S(1.1 * r, 1.4 * r, 0.03))
+    h.cyl(shade, T(0.45 * r, 2.4 * r, deck) @ S(0.11 * r, 0.11 * r, 0.5 * r), outline=o * 0.7, segs=8)
+    h.build(rig)
+    turret = empty("Turret", rig, at=(0, ty, deck))
+    th = roof - deck
+    t = Part("House")
+    t.box(paint, T(0, 0.15 * r, 0.5 * th) @ S(1.75 * r, 2.1 * r, th), outline=o, bevel=0.05 * r)
+    t.box(paint, T(0, -1.0 * r, 0.45 * th) @ R(-12, "X") @ S(1.4 * r, 0.4 * r, 0.8 * th), outline=o, bevel=0.04 * r)
+    t.box(shade, T(0, 1.3 * r, 0.55 * th) @ S(1.2 * r, 0.3 * r, 0.5 * th), outline=o, bevel=0.03 * r)
+    t.cyl(shade, T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    house = t.build(turret)
+    barrel = hero_gun(house, (0, -1.15 * r, 0.48 * th), 2.5 * r, 0.1 * r, brake=True, sleeve=0.45 * r)
+    hero_clips(rig, base, house, barrel, recoil=0.32)
+    return hero_info(lift, (wide, long))
+
+
+def hero_char2c(rng):
+    """Char 2C: a land ship of 1921, tracks round its whole side, a turret on the bow and a small one astern, in three colours."""
+    r, o = HERO_R, HERO_LINE
+    paint = "Char"
+    long, wide = 6.4 * r, 2.5 * r
+    deck, roof, ty = 1.6 * r, 2.3 * r, -1.35 * r
+    root, rig, base, lift = hero_frame("HeroChar2c", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        x = side * 0.98 * r
+        hero_round_track(h, x, -0.5 * long, 0.5 * long, 1.45 * r, 0.5 * r, paint, inset=0.13)
+        hero_patches(h, "CharSand", x + side * 0.275 * r, [(-1.6 * r, 0.85 * r, 1.0 * r, 0.5 * r), (0.9 * r, 0.6 * r, 1.2 * r, 0.45 * r), (2.2 * r, 0.9 * r, 0.7 * r, 0.4 * r)])
+        hero_patches(h, "CharBrown", x + side * 0.275 * r, [(-0.3 * r, 0.8 * r, 0.9 * r, 0.45 * r), (-2.4 * r, 0.6 * r, 0.6 * r, 0.35 * r)])
+    h.box(paint, T(0, 0, 1.0 * r) @ S(1.5 * r, long - 1.0 * r, 1.2 * r), outline=o, bevel=0.05 * r)
+    h.box("CharSand", T(0, 0.6 * r, deck + 0.012) @ S(1.1 * r, 1.0 * r, 0.03))
+    h.box("CharBrown", T(0, 1.9 * r, deck + 0.1 * r) @ S(1.2 * r, 0.9 * r, 0.2 * r), outline=o * 0.7, bevel=0.03 * r)
+    h.build(rig)
+    turret = empty("Turret", rig, at=(0, ty, deck))
+    th = roof - deck
+    t = Part("House")
+    t.cyl(paint, T(0, 0, 0.5 * th) @ S(0.92 * r, 0.92 * r, th), outline=o, segs=20, bevel=0.04 * r, segments=1)
+    t.box("CharBrown", T(0, -0.88 * r, 0.5 * th) @ S(0.7 * r, 0.22 * r, 0.6 * th), outline=o, bevel=0.03 * r)
+    t.cyl("CharSand", T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    house = t.build(turret)
+    barrel = hero_gun(house, (0, -0.95 * r, 0.5 * th), 1.5 * r, 0.1 * r, sleeve=0.35 * r)
+    sweeps = [(hero_small_turret(rig, "Stern", (0, 2.45 * r, deck), 0.5 * r, 0.45 * r, 0.55 * r, 0.05 * r, paint, face=180), 45, 0.3)]
+    hero_clips(rig, base, house, barrel, sweeps, recoil=0.22, slow=1.15)
+    return hero_info(lift, (wide, long))
+
+
+def hero_p100(rng):
+    """P.100 Ercole: a riveted hull on four leaf-sprung bogies, a casemate with a turret on it, sand with green."""
+    r, o = HERO_R, HERO_LINE
+    paint, shade = "P100", "P100Shade"
+    long, wide = 5.2 * r, 2.8 * r
+    deck, roof, ty = 1.1 * r, 2.3 * r, 0.25 * r
+    root, rig, base, lift = hero_frame("HeroP100", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        x = side * 1.08 * r
+        hero_track(h, x, -0.5 * long, 0.5 * long, 0.66 * r, 0.52 * r, wheels=8, wheel=0.16 * r)
+        # A leaf spring over each pair of wheels.
+        for k in range(4):
+            y = -0.5 * long + 0.33 * r + (long - 0.66 * r) * (k + 0.5) / 4
+            h.box(shade, T(x + side * 0.29 * r, y, 0.44 * r) @ S(0.05 * r, 0.9 * r, 0.07 * r), outline=0.008)
+        hero_patches(h, "P100Green", side * 0.905 * r, [(-1.2 * r, 0.85 * r, 0.9 * r, 0.3 * r), (1.3 * r, 0.9 * r, 1.1 * r, 0.28 * r)])
+    h.box(paint, T(0, 0, 0.78 * r) @ S(1.8 * r, 0.96 * long, 0.66 * r), outline=o, bevel=0.04 * r)
+    h.box(paint, T(0, -0.5 * long + 0.4 * r, 0.82 * r) @ R(30, "X") @ S(1.7 * r, 0.8 * r, 0.3 * r), outline=o, bevel=0.03 * r)
+    # The casemate, riveted: a row of dots along its top edge.
+    cl, cw, ch = 2.7 * r, 2.2 * r, 0.62 * r
+    h.box(paint, T(0, ty, deck + 0.5 * ch) @ S(cw, cl, ch), outline=o, bevel=0.05 * r)
+    for side in (1, -1):
+        for k in range(7):
+            h.sphere(shade, T(side * (0.5 * cw + 0.004), ty - 0.5 * cl + 0.2 * r + k * (cl - 0.4 * r) / 6, deck + 0.82 * ch) @ S(0.03 * r), segs=6, rings=4)
+        hero_patches(h, "P100Green", side * (0.5 * cw + 0.004), [(ty - 0.4 * r, deck + 0.4 * ch, 0.9 * r, 0.3 * r)])
+    h.build(rig)
+    top = deck + ch
+    turret = empty("Turret", rig, at=(0, ty, top))
+    th = roof - top
+    t = Part("House")
+    t.cyl(paint, T(0, 0, 0.5 * th) @ S(0.9 * r, 0.9 * r, th), outline=o, segs=20, bevel=0.04 * r, segments=1)
+    t.box(shade, T(0, -0.86 * r, 0.5 * th) @ S(0.66 * r, 0.22 * r, 0.66 * th), outline=o, bevel=0.03 * r)
+    t.cyl("P100Green", T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    house = t.build(turret)
+    barrel = hero_gun(house, (0, -0.92 * r, 0.5 * th), 2.7 * r, 0.085 * r, sleeve=0.4 * r)
+    hero_clips(rig, base, house, barrel, recoil=0.3)
+    return hero_info(lift, (wide, long))
+
+
+ASSETS.update({
+    "hero-o-i": hero_o_i,
+    "hero-t28": hero_t28,
+    "hero-t42": hero_t42,
+    "hero-tog2": hero_tog2,
+    "hero-char2c": hero_char2c,
+    "hero-p100": hero_p100,
+})
+
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS

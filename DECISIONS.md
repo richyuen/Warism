@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1337 · 2026-12-18 · accepted · The other six land heroes, each its own model
+
+- **Context:** ADR-1336 made the Maus; R412b asks the other six as the map draws them.
+- **Decision:** each from the same frame, tracks, guns and clips (`build_assets.py`), told apart by its shape:
+  the O-I a tall hull with a short thick gun and three small turrets (two on the bow, one astern); the T28 with no
+  turret at all, four tracks under skirts and a very long gun out of a round cast bow (no `Turret`: the page turns
+  the whole of it to its target, as it turns a gun); the T-42 three turrets in a row, the middle one tall on a step,
+  a red star on it; TOG II long and narrow with its tracks round a slab side and a boxy turret forward; the Char 2C
+  with tracks round its whole side in three colours, its turret on the bow and a small one astern; the P.100 a
+  riveted casemate with a turret on it, on leaf-sprung bogies, sand with green. The small turrets search to and fro
+  at rest and on the march, stand still at a shot, and swing wide in a cheer.
+- **Why:** a hero's shape is what names it; the clips are one family's, so seven heroes are one thing to keep.
+- **Consequences:** six GLBs (243 to 331 kB each, fetched one at a time by need). `dioramaHeroModels.test.ts` and
+  `dioramaHero.spec.ts` run each of the seven (8 passed). A picture to the user. Not checked: each by eye from
+  every side, the clips in motion.
+
+----
+
 ## ADR-1336 · 2026-12-18 · accepted (the user's request) · A hero is drawn as the vehicle it is named for: the Maus first
 
 - **Context:** the user, 18 December: "For both land and sea, give these heroes their own proper models and

@@ -7,7 +7,9 @@ import { expect, test } from '@playwright/test';
 interface Ball { unit: string; look: string; side: number; x: number; out: boolean; fled: boolean; target: number }
 interface Hook { ready?: boolean; state(): { balls: Ball[] }; step(n: number): void; pause(on: boolean): void }
 
-const HEROES = [['hero_maus', 'hero-maus']] as const;
+const HEROES = [
+  ['hero_maus', 'hero-maus'], ['hero_o_i', 'hero-o-i'], ['hero_t28', 'hero-t28'], ['hero_t42', 'hero-t42'], ['hero_tog2', 'hero-tog2'], ['hero_char2c', 'hero-char2c'], ['hero_p100', 'hero-p100'],
+] as const;
 
 for (const [unit, look] of HEROES) {
   test(`${unit} in a battle is drawn as ${look}, fetched for it alone, and fights`, async ({ page }) => {
