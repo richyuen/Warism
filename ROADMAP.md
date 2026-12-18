@@ -22,6 +22,14 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R412a **A land hero is drawn as an ordinary tank**: AT: a unit may name a model of its own, loaded only for a
+  battle that has it; the Maus is its own model (the slab hull behind skirts, the huge turret set back, the long gun
+  and the short one beside it, as the map draws it), with the nation's ball as its crew and clips of its own (Idle,
+  March, Fire, Hit, Die, Cheer), its turret laid on its target; a picture sent to the user; the page's opening and
+  hand-over specs green with heroes on.
+  Done (ADR-1336): `hero-maus.glb` (253 kB, six clips, the turret's piece under `Turret`), `HERO_LOOK`,
+  `loadModels(heroes)`. `dioramaHeroModels.test.ts`; `dioramaHero.spec.ts` (drawn as its own, fetched alone, marches
+  and fires; none fetched without a hero); the opening and hand-over specs 24 passed. Not checked: the clips by eye.
 - [x] R411 **A hero ship is left out of a sea battle fought by hand**: its fleet's battle is fought without it, and a
   fleet of the hero alone cannot be fought at all ("a side has no ship the diorama can sail"). AT: the seven hero
   ships are ships of the diorama's sea with the figures of `data/units/heroes.json`; a battle of the game's with one
@@ -31,11 +39,6 @@ proper models and animations." Today a land hero fights as a tank ball of one on
   Done (ADR-1335): the seven are ships of the sea's rules with their own figures. `dioramaHeroes1938.test.ts`: Hood
   against Bismarck in a 1938 world handed over whole and fought (red before: the throw); Bismarck sunk by hand is
   `HeroLost` and due back, Hood hit keeps it. The land's: its ball and name checked, not its hand-back in a world.
-- [ ] R412a **A land hero is drawn as an ordinary tank**: AT: a unit may name a model of its own, loaded only for a
-  battle that has it; the Maus is its own model (the slab hull behind skirts, the huge turret set back, the long gun
-  and the short one beside it, as the map draws it), with the nation's ball as its crew and clips of its own (Idle,
-  March, Fire, Hit, Die, Cheer), its turret laid on its target; a picture sent to the user; the page's opening and
-  hand-over specs green with heroes on.
 - [ ] R412b **The other six land heroes**, each its own model and clips as the map draws it: O-I (three small turrets
   about the main one), T28 (no turret, four tracks, the gun out of a cast bow), T-42 (three turrets in a row), TOG II
   (tracks round a slab side, a boxy turret forward), Char 2C (tracks round its whole side, a turret on the bow and

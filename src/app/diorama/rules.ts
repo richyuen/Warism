@@ -51,6 +51,9 @@ export const FLIGHT_HOURS_GUN = 1;
 
 /** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
 export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46, flak: 0.46 } as const;
+/** A hero that has its own model (ADR-1336): the model, and half the room its hull takes. */
+export const HERO_LOOK: Readonly<Record<string, string>> = { hero_maus: 'hero-maus' };
+export const HERO_FOOTPRINT = 0.78;
 
 // The diorama's own, of an attack on a town held (ADR-1269).
 /** Fire from higher ground: so much more a unit of height (and less from lower), between these; and so much farther, up to this. */
@@ -195,6 +198,8 @@ export interface UnitRule {
   cls: string;
   arm: Arm;
   model: BallModel;
+  /** The model it is drawn as: its kind's, or a hero's own (ADR-1336). */
+  look: string;
   mobility: Mobility;
   /** Men, guns or tanks in an element, and men to each. */
   size: number;
@@ -267,6 +272,7 @@ export function unitRule(id: string): UnitRule {
     cls: row.class,
     arm,
     model,
+    look: HERO_LOOK[id] ?? model,
     mobility: row.mobility,
     size: row.elementSize,
     menPerUnit: row.cost.manpower / row.elementSize,
@@ -278,7 +284,7 @@ export function unitRule(id: string): UnitRule {
     aa: row.stats.aa,
     range: clamp(1 + row.stats.range_km, RANGE_MIN, RANGE_MAX),
     speed: SPEED_AT_4_KMH * Math.sqrt(row.stats.speed_kmh / 4),
-    radius: FOOTPRINT[model],
+    radius: id in HERO_LOOK ? HERO_FOOTPRINT : FOOTPRINT[model],
     gun,
     terrainAtk: mod('atk'),
     terrainDef: mod('def'),
@@ -398,3 +404,5 @@ export const RESERVE_GROUP: Group = [
 ];
 /** The units God Mode sets down. */
 export const UNITS = ['infantry', 'anti_tank', 'tank_light', 'artillery', 'anti_air'] as const;
+/** The heroes that fight on land (ADR-1279), by their unit's name. */
+export const HERO_UNITS: readonly string[] = (heroesJson.types as unknown as { id: string; domain: string }[]).filter((u) => u.domain === 'land').map((u) => u.id);

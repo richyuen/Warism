@@ -11,7 +11,7 @@
  */
 import templatesJson from '../../../data/templates/land.json' with { type: 'json' };
 import airTemplatesJson from '../../../data/templates/air.json' with { type: 'json' };
-import { airRule, UNITS, unitRule } from './rules';
+import { airRule, HERO_UNITS, UNITS, unitRule } from './rules';
 
 export interface FormationSpec {
   /** The game's id for it: the result is by this. */
@@ -43,8 +43,8 @@ export const TEMPLATE_IDS: readonly string[] = TEMPLATES.map((t) => t.id);
 
 /** A formation of one of the game's land templates, at a share of its full strength. */
 export function formationOf(template: string, id: number, org = 1, supply = 1, strength = 1, arrives = 0): FormationSpec {
-  // A unit by itself is a formation of one element of it (the game has no template with anti-aircraft guns yet).
-  const t = TEMPLATES.find((x) => x.id === template) ?? ((UNITS as readonly string[]).includes(template) ? { id: template, elements: [{ type: template, count: 1 }] } : undefined);
+  // A unit by itself is a formation of one element of it (the game has no template with anti-aircraft guns yet); a hero too, as in the game.
+  const t = TEMPLATES.find((x) => x.id === template) ?? ((UNITS as readonly string[]).includes(template) || HERO_UNITS.includes(template) ? { id: template, elements: [{ type: template, count: 1 }] } : undefined);
   if (!t) throw new Error(`no land template ${template}`);
   const share = Math.min(1, Math.max(0, strength));
   return {

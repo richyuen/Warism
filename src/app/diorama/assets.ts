@@ -54,6 +54,12 @@ const URLS = {
 } as const;
 export type ModelName = keyof typeof URLS;
 
+/** The heroes' own models (ADR-1336): each fetched only for a battle that has its hero. */
+const HERO_URLS: Readonly<Record<string, string>> = {
+  'hero-maus': new URL('./models/hero-maus.glb', import.meta.url).href,
+};
+export const HERO_MODELS: readonly string[] = Object.keys(HERO_URLS);
+
 /** What `manifest.json` tells of a piece. */
 export interface ModelInfo {
   kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery' | 'ship';
@@ -82,6 +88,11 @@ export interface Model {
 }
 
 export type Models = Readonly<Record<ModelName, Model>>;
+
+/** The model named `look`: one of the page's own, or a hero's that was asked for at the load; `fallback` where it was not. */
+export function lookOf(models: Models, look: string, fallback: ModelName): Model {
+  return (models as Readonly<Record<string, Model | undefined>>)[look] ?? models[fallback];
+}
 
 const MANIFEST = manifestJson as unknown as { fps: number; models: Record<string, ModelInfo> };
 
@@ -140,7 +151,7 @@ function country(kind: ModelInfo['kind'], src: MeshStandardMaterial, shaded: boo
 }
 
 /** Gives each mesh of a piece the page's material for it, and says what casts a shadow and what takes one. */
-function dress(name: ModelName, scene: Group, info: ModelInfo): void {
+function dress(name: string, scene: Group, info: ModelInfo): void {
   const cartoon = info.kind === 'ball' || info.kind === 'ship' || name === 'flagpole';
   scene.traverse((o) => {
     if (!isMesh(o)) return;
@@ -161,10 +172,12 @@ function dress(name: ModelName, scene: Group, info: ModelInfo): void {
   });
 }
 
-export async function loadModels(): Promise<Models> {
+/** The page's models, and of the heroes' own those named in `heroes` (others are not fetched). */
+export async function loadModels(heroes: readonly string[] = []): Promise<Models> {
   const loader = new GLTFLoader();
-  const names = Object.keys(URLS) as ModelName[];
-  const loaded = await Promise.all(names.map((n) => loader.loadAsync(URLS[n])));
+  const urls: Readonly<Record<string, string>> = { ...URLS, ...Object.fromEntries(heroes.filter((h) => h in HERO_URLS).map((h) => [h, HERO_URLS[h]!])) };
+  const names = Object.keys(urls) as ModelName[];
+  const loaded = await Promise.all(names.map((n) => loader.loadAsync(urls[n]!)));
   const out = {} as Record<ModelName, Model>;
   names.forEach((name, i) => {
     const gltf = loaded[i]!;

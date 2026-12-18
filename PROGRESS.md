@@ -10,3 +10,9 @@ Batch 79 filed (the user's of 18 December: the heroes in the diorama). R411: `se
 beside `sea.json`. `dioramaHeroes1938.test.ts` (Hood against Bismarck from a 1938 world, the result back: sunk is
 `HeroLost` and due back, hit is kept), red before on "a side has no ship the diorama can sail"; `dioramaSea` green.
 Found: a land hero's wound is not carried into or out of a battle by hand.
+
+## 2026-12-18 · R412a: the Maus is its own model in a battle by hand (ADR-1336)
+
+`build_assets.py`: the heroes' frame, tracks, guns and clips, and the Maus. The page: a unit's `look`, a hero's model
+fetched for its battle alone, its room 0.78. `dioramaHeroModels.test.ts`, `dioramaHero.spec.ts` green; the opening
+and hand-over specs by hand, 24 passed. A picture sent.

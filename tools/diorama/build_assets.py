@@ -28,6 +28,8 @@ Conventions, as the page reads them (`src/app/diorama/assets.ts`):
     piece), `Ball` (the ball on its base) and the props. The page turns `Body` (the flag to the camera),
     `Head` and `Face` (the eyes to the camera, a glance to where it goes) and `Turret` (a tank's gun to its
     target), and shows or hides the brows of an angry ball, the crossed eyes of a dead one and its plasters.
+  - A hero (ADR-1336) is a ball too, its crew's, up through the roof of the vehicle it is named for: the same
+    nodes and clips, its turret's piece `House` under `Turret` (the clips move the one, the page turns the other).
 """
 import base64
 import json
@@ -1461,6 +1463,166 @@ ASSETS.update({
     "carrier": carrier,
     "submarine": submarine,
     "transport": transport,
+})
+
+
+# ---------------------------------------------------------------------------------------------------
+# The heroes (ADR-1336): each the vehicle it is named for, as the map draws it
+# (`src/render/units/heroArt.ts`): our own shapes from the vehicles' well-known outlines, nothing read.
+# ---------------------------------------------------------------------------------------------------
+
+HERO_R = 0.3
+# The roof covers the crew's ball to this far under its middle, in radii: the map's SIDE_CUT.
+HERO_CUT = 0.32
+HERO_LINE = 0.016
+
+PALETTE.update({
+    "Maus": "#b3a06c", "MausShade": "#8f7f55",
+    "OI": "#877b52", "OIShade": "#6b5f3e",
+    "T28": "#5c673f", "T28Shade": "#454e2f",
+    "T42": "#4d6a3a", "T42Shade": "#3a5229", "Star": "#b3382e",
+    "Tog": "#525d3d", "TogShade": "#3e472e",
+    "Char": "#5a6944", "CharSand": "#a08a56", "CharBrown": "#6e4f3a",
+    "P100": "#a1966a", "P100Shade": "#7d744f", "P100Green": "#5e6b4a",
+})
+
+
+def hero_frame(name, roof, at=0.0):
+    """A hero tank's frame: the ball its crew, up through the roof at height `roof`, `at` along the hull (+Y astern)."""
+    r = HERO_R
+    lift = roof - (1 - HERO_CUT) * r
+    root, rig, base, _head = ball(name, r, lift)
+    base.location = Vector((0, at, lift))
+    return root, rig, base, lift
+
+
+def hero_track(p, x, y0, y1, h, w, wheels=0, wheel=0.0, lift=0.0):
+    """A run of track at `x` from y0 (the bow, -Y) to y1: a block with a drum at each end, road wheels on its outside."""
+    side = 1 if x > 0 else -1
+    p.box("Tread", T(x, 0.5 * (y0 + y1), lift + 0.5 * h) @ S(w, (y1 - y0) - h, h), outline=HERO_LINE, bevel=0.012)
+    for y in (y0 + 0.5 * h, y1 - 0.5 * h):
+        p.cyl("Tread", T(x, y, lift + 0.5 * h) @ R(90, "Y") @ S(0.5 * h, 0.5 * h, w), outline=HERO_LINE, segs=12, bevel=0.012, segments=1)
+    for k in range(wheels):
+        y = y0 + 0.5 * h + (y1 - y0 - h) * (k + 0.5) / wheels
+        p.cyl("Steel", T(x + side * (0.5 * w + 0.012), y, lift + wheel + 0.015) @ R(90, "Y") @ S(wheel, wheel, 0.03), outline=0.008, segs=10)
+
+
+def hero_gun(parent, at, length, calibre, brake=False, mat="SteelDark", name="Barrel", muzzle=True, sleeve=0.0):
+    """A gun out along -Y from `at` in its parent: the barrel, a sleeve at its root, a brake at its mouth; `Muzzle` at its mouth."""
+    p = Part(name)
+    p.cyl(mat, T(0, -0.5 * length, 0) @ R(90, "X") @ S(calibre, calibre, length), outline=0.014, segs=10)
+    if sleeve > 0:
+        p.cyl(mat, T(0, -0.5 * sleeve, 0) @ R(90, "X") @ S(1.7 * calibre, 1.7 * calibre, sleeve), outline=0.014, segs=10, bevel=0.01, segments=1)
+    if brake:
+        p.cyl("Steel", T(0, -length + 0.03, 0) @ R(90, "X") @ S(1.6 * calibre, 1.6 * calibre, 0.09), outline=0.014, segs=10, bevel=0.008, segments=1)
+    ob = p.build(parent, at=at)
+    if muzzle:
+        empty("Muzzle", ob, at=(0, -length - 0.03, 0))
+    return ob
+
+
+def hero_small_turret(parent, name, at, radius, height, gun, calibre, paint, face=0):
+    """A small turret of its own (`face`: degrees its gun stands off the bow): a drum and a gun, to sweep in the clips."""
+    p = Part(name)
+    p.cyl(paint, T(0, 0, 0.5 * height) @ S(radius, radius, height), outline=HERO_LINE, segs=14, bevel=0.015, segments=1)
+    p.cyl("SteelDark", T(0, -radius - 0.5 * gun, 0.55 * height) @ R(90, "X") @ S(calibre, calibre, gun), outline=0.01, segs=8)
+    return p.build(parent, at=at, rot=(0, 0, face))
+
+
+def hero_clips(rig, base, house, barrel, sweeps=(), recoil=0.34, jolt=0.14, slow=1.0):
+    """
+    A hero tank's clips, a heavy thing's: it trembles at rest, pitches slowly on the march, its gun runs far back
+    and the whole hull is thrown back when it fires, and when it dies its turret jumps on its ring and comes down
+    askew. `house`: the turret's piece (None: it has none); `sweeps`: (a small turret, degrees, phase), each
+    searching to and fro; a hero with no turret gives its casemate nothing to do but shake.
+    """
+    r = HERO_R
+    look = lambda t, deg, ph, k=1.0: {"rot": (0, 0, k * deg * wave(t, 1, ph))}
+
+    def clip(name, seconds, tracks, swept=1.0):
+        for ob, deg, ph in sweeps:
+            tracks[ob] = (lambda t, deg=deg, ph=ph: look(t, deg, ph, swept))
+        if house is None:
+            tracks = {k: v for k, v in tracks.items() if k is not None}
+        bake(name, seconds, tracks)
+
+    clip("Idle", 1.6 * slow, {
+        rig: lambda t: {"loc": (0, 0, 0.01 * r * wave(t, 8))},
+        base: lambda t: {"scale": squash(0.03 * wave(t)), "loc": (0, 0, 0.012 * r * wave(t, 8, 0.3))},
+        barrel: lambda t: {"rot": (1.2 * wave(t), 0, 0)},
+    })
+    clip("March", 0.9 * slow, {
+        rig: lambda t: {"loc": (0, 0, 0.025 * r * (0.5 + 0.5 * wave(t, 2))), "rot": (1.6 * wave(t), 0.8 * wave(t, 2, 0.1), 0)},
+        base: lambda t: {"scale": squash(0.05 * wave(t, 2, 0.25)), "loc": (0, 0, 0.07 * r * (0.5 + 0.5 * wave(t, 2, 0.2)))},
+        barrel: lambda t: {"rot": (2.4 * wave(t, 1, 0.2), 0, 0)},
+    })
+    clip("Fire", 0.95, {
+        rig: lambda t: {"loc": (0, jolt * r * pulse(t, 0, 0.07, 0.7), 0), "rot": (-4 * pulse(t, 0, 0.1, 0.7) + 1.5 * pulse(t, 0.6, 0.78, 1.0), 0, 0)},
+        base: lambda t: {"scale": squash(0.16 * pulse(t, 0, 0.09, 0.4) - 0.05 * pulse(t, 0.35, 0.5, 0.85)), "loc": (0, 0.08 * r * pulse(t, 0, 0.1, 0.6), 0)},
+        house: lambda t: {"loc": (0, 0.07 * r * pulse(t, 0, 0.07, 0.55), 0), "rot": (-2.5 * pulse(t, 0, 0.09, 0.6), 0, 0)},
+        barrel: lambda t: {"loc": (0, recoil * r * pulse(t, 0, 0.05, 0.75), 0)},
+    }, swept=0.0)
+    clip("Hit", 0.45, {
+        rig: lambda t: {"rot": (0, 3 * shake(t), 0), "loc": (0.02 * r * shake(t), 0, 0)},
+        base: lambda t: {"scale": squash(0.2 * pulse(t, 0, 0.12, 0.6)), "loc": (0.05 * r * shake(t, phase=-0.1), 0, 0)},
+        house: lambda t: {"rot": (0, 2.5 * shake(t, phase=-0.2), 0)},
+        barrel: lambda t: {"rot": (4 * shake(t, phase=-0.15), 0, 0)},
+    }, swept=0.0)
+    clip("Die", 1.5, {
+        rig: lambda t: {"loc": (0, 0, -0.07 * r * ramp(t, 0.3, 0.8)), "rot": (2 * ramp(t, 0.25, 0.8), 5 * ramp(t, 0.25, 0.8), 0)},
+        base: lambda t: {"loc": (0, 0.1 * r * ramp(t, 0.2, 0.7), 0.6 * r * pulse(t, 0, 0.2, 0.5) - 0.2 * r * ramp(t, 0.5, 0.85)), "rot": (-22 * ramp(t, 0.15, 0.7), 0, 0), "scale": squash(0.24 * ramp(t, 0.5, 0.9) - 0.12 * pulse(t, 0, 0.18, 0.45))},
+        house: lambda t: {"loc": (0, 0, 0.5 * r * pulse(t, 0.02, 0.2, 0.5) + 0.04 * r * ramp(t, 0.45, 0.55)), "rot": (-7 * ramp(t, 0.1, 0.5), 6 * ramp(t, 0.1, 0.5), 16 * ramp(t, 0.05, 0.5))},
+        barrel: lambda t: {"rot": (26 * ramp(t, 0.2, 0.65) - 4 * pulse(t, 0.65, 0.76, 0.92), 0, 0)},
+    }, swept=0.0)
+    clip("Cheer", 0.9, {
+        rig: lambda t: {"rot": (2 * wave(t, 2), 0, 0)},
+        base: lambda t: {"loc": (0, 0, 0.5 * r * hop(t, 1)), "scale": squash(0.16 * landing(t, 1) - 0.12 * hop(t, 1))},
+        barrel: lambda t: {"rot": (-9 - 8 * wave(t, 2), 0, 0)},
+    }, swept=2.0)
+
+
+def hero_info(lift, hull):
+    """What the page is told of a hero tank: a ball's figures, its flag over what of the ball stands out of the roof, and its hull's (across, along)."""
+    r = HERO_R
+    return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.0 * r, "flag": [0.3, 1.0], "faceMax": 40, "hull": [round(hull[0], 3), round(hull[1], 3)]}
+
+
+def hero_maus(rng):
+    """Maus: a slab of a hull behind skirts, a huge turret set back, a long gun with a short one beside it."""
+    r = HERO_R
+    o = HERO_LINE
+    paint, shade = "Maus", "MausShade"
+    long, wide = 4.9 * r, 2.9 * r
+    deck, roof, ty = 1.3 * r, 2.32 * r, 0.75 * r
+    root, rig, base, lift = hero_frame("HeroMaus", roof, ty)
+    h = Part("Hull")
+    for side in (1, -1):
+        hero_track(h, side * 1.1 * r, -0.5 * long + 0.04, 0.5 * long - 0.04, 0.6 * r, 0.5 * r)
+        # The skirt: a slab over the track, down to its wheels.
+        h.box(paint, T(side * 1.2 * r, 0, 0.8 * r) @ S(0.5 * r, long, 1.0 * r), outline=o, bevel=0.03 * r)
+        for y in (-1.2 * r, 0.0, 1.2 * r):
+            h.box(shade, T(side * 1.455 * r, y, 0.62 * r) @ S(0.012, 0.03 * r, 0.6 * r))
+    h.box(paint, T(0, 0, 0.9 * r) @ S(2.0 * r, 0.98 * long, 0.8 * r), outline=o, bevel=0.04 * r)
+    h.box(paint, T(0, -0.5 * long + 0.36 * r, 1.0 * r) @ R(32, "X") @ S(1.9 * r, 0.95 * r, 0.36 * r), outline=o, bevel=0.03 * r)
+    h.box(shade, T(0, 0.5 * long - 0.45 * r, deck + 0.012) @ S(1.3 * r, 0.6 * r, 0.03))
+    h.build(rig)
+    turret = empty("Turret", rig, at=(0, ty, deck))
+    th, tw = roof - deck, 2.3 * r
+    t = Part("House")
+    t.cyl(paint, T(0, -0.55 * r, 0.5 * th) @ S(0.5 * tw, 0.42 * tw, th), outline=o, segs=20, bevel=0.03 * r, segments=1)
+    t.box(paint, T(0, 0.45 * r, 0.5 * th) @ S(tw, 2.0 * r, th), outline=o, bevel=0.06 * r)
+    t.box(shade, T(0, -1.42 * r, 0.5 * th) @ S(1.5 * r, 0.24 * r, 0.72 * th), outline=o, bevel=0.03 * r)
+    t.cyl(shade, T(0, 0, th) @ S(0.78 * r, 0.78 * r, 0.05 * r), segs=20)
+    # The short gun beside the long one.
+    t.cyl("SteelDark", T(0.42 * r, -1.5 * r - 0.55 * r, 0.42 * th) @ R(90, "X") @ S(0.085 * r, 0.085 * r, 1.1 * r), outline=0.012, segs=8)
+    house = t.build(turret)
+    barrel = hero_gun(house, (-0.16 * r, -1.5 * r, 0.52 * th), 3.3 * r, 0.125 * r, sleeve=0.5 * r)
+    hero_clips(rig, base, house, barrel)
+    return hero_info(lift, (wide, long))
+
+
+ASSETS.update({
+    "hero-maus": hero_maus,
 })
 
 

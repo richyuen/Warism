@@ -37,7 +37,7 @@
 import { handoverOf } from '../../shared/battleHandover';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
-import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, type Models } from './assets';
+import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, lookOf, type Models } from './assets';
 import { BallView } from './ballView';
 import {
   addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
@@ -56,7 +56,7 @@ import { battleOfAddress, planOf, type HandedOver } from './handover';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
-import { ATTACK_GROUPS, BATTLE_GROUP, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { ATTACK_GROUPS, BATTLE_GROUP, HERO_LOOK, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
 import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
 import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt, WeatherView } from './weather';
@@ -592,7 +592,7 @@ function muster(): void {
   const { battle, balls, view, tags } = game;
   for (let i = balls.length; i < battle.elements.length; i++) {
     const e = battle.elements[i]!;
-    const ball = new BallView(e, models[e.rule.model], tags[e.side], view);
+    const ball = new BallView(e, lookOf(models, e.rule.look, e.rule.model), tags[e.side], view);
     ball.onGone = (at) => fx.puff(at, 0.34, 0xf2efe6, 0.6);
     scene.add(ball.root, ball.over, ball.foot);
     balls.push(ball);
@@ -1507,7 +1507,9 @@ function resize(): void {
 }
 
 async function start(): Promise<void> {
-  models = await loadModels();
+  // A hero's own model is fetched only where the battle has it (ADR-1336).
+  const heroes = new Set((forcesParam ?? []).flatMap((side) => side.flatMap((f) => f.elements.map((e) => HERO_LOOK[e.unit]).filter((look): look is string => look !== undefined))));
+  models = await loadModels([...heroes]);
   if (ofGame) sound.prepare();
   const tag = (key: string, fallback: string): string => {
     const t = (params.get(key) ?? fallback).toUpperCase();
@@ -1646,7 +1648,7 @@ async function start(): Promise<void> {
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
-          id: e.id, side: e.side, unit: e.rule.id, x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
+          id: e.id, side: e.side, unit: e.rule.id, look: lookOf(models, e.rule.look, e.rule.model).name, x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
           units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading, own: e.own,
         })),
         camera: rig.view(),
