@@ -21,3 +21,9 @@ and hand-over specs by hand, 24 passed. A picture sent.
 
 O-I, T28, T-42, TOG II, Char 2C, P.100 built and named in `HERO_LOOK`; `dioramaHeroModels.test.ts` 9 passed,
 `dioramaHero.spec.ts` 8 passed. A picture sent.
+
+## 2026-12-18 · R413a: Bismarck is its own ship in a sea battle, with clips (ADR-1338)
+
+`hero_ship` in the builder (the seven specified, Bismarck built), `ShipRule.model`, `SeaView`'s mixer (`Idle`, `Fire`
+at a salvo, `Hit`, `Sink`), a hero in the page's own sea battle by its address. Unit 28 passed; `dioramaHeroSea.spec.ts`
+2 passed (`Fire` seen, sunk in `Sink`), `dioramaHero.spec.ts` 8 passed.

@@ -9,9 +9,11 @@ import heroesJson from '../../data/units/heroes.json' with { type: 'json' };
 import { formationOf } from '../../src/app/diorama/forces';
 import manifestJson from '../../src/app/diorama/models/manifest.json' with { type: 'json' };
 import { FOOTPRINT, HERO_FOOTPRINT, HERO_LOOK, HERO_UNITS, unitRule } from '../../src/app/diorama/rules';
+import { sampleSea, seaPlanOf } from '../../src/app/diorama/seaHandover';
+import { HERO_SHIP_IDS, HERO_SHIP_LOOK, SHIP_MODEL, shipRule } from '../../src/app/diorama/seaRules';
 
 const MODELS = resolve(import.meta.dirname, '../../src/app/diorama/models');
-const manifest = manifestJson as unknown as { models: Record<string, { kind: string; radius?: number; centre?: number; top?: number; clips: Record<string, number>; hull?: [number, number] }> };
+const manifest = manifestJson as unknown as { models: Record<string, { kind: string; radius?: number; centre?: number; top?: number; clips: Record<string, number>; hull?: [number, number]; length?: number; turrets?: number }> };
 
 /** What a GLB says of itself: its nodes by name (with each one's parent) and its clips. */
 function glbOf(name: string): { parent: Map<string, string>; clips: string[] } {
@@ -71,5 +73,51 @@ describe('the land heroes\' own models (ROADMAP R412)', () => {
     expect(unitRule('tank_light').look).toBe('armour');
     expect(unitRule('tank_light').radius).toBe(FOOTPRINT.armour);
     expect(unitRule('infantry').look).toBe('infantry');
+  });
+});
+
+describe('the hero ships\' own models (ROADMAP R413)', () => {
+  for (const [unit, own] of Object.entries(HERO_SHIP_LOOK)) {
+    it(`${unit} is drawn as ${own.model}: a ship's nodes, and clips as no other ship has`, () => {
+      expect(HERO_SHIP_IDS).toContain(unit);
+      const rule = shipRule(unit);
+      expect(rule.model).toBe(own.model);
+      const info = manifest.models[own.model]!;
+      expect(info, `${own.model} in the manifest`).toBeDefined();
+      expect(info.kind).toBe('ship');
+      // Drawn as long as the rules have it, and longer than a battleship.
+      expect(info.length).toBe(rule.length);
+      expect(rule.length).toBeGreaterThan(shipRule('battleship').length);
+      expect(Object.keys(info.clips).sort()).toEqual(['Fire', 'Hit', 'Idle', 'Sink']);
+      // It goes down in the time the page takes to lower it (`SINKS` of `seaView.ts`).
+      expect(info.clips['Sink']).toBe(5);
+      const glb = glbOf(own.model);
+      expect(glb.clips).toEqual(['Fire', 'Hit', 'Idle', 'Sink']);
+      for (const node of ['Rig', 'Hull', 'Works', 'Crew', 'Finder', 'Pennant']) expect(glb.parent.has(node), `${own.model}.glb has ${node}`).toBe(true);
+      expect(info.turrets).toBeGreaterThanOrEqual(2);
+      for (let k = 1; k <= info.turrets!; k++) {
+        // The page lays a turret on its target; its barrels are the clips' to run back.
+        expect(glb.parent.get(`Turret${k}`)).toBe('Rig');
+        expect(glb.parent.get(`Guns${k}`)).toBe(`Turret${k}`);
+      }
+      expect(glb.parent.has(`Turret${info.turrets! + 1}`)).toBe(false);
+      expect(readFileSync(resolve(MODELS, '../assets.ts'), 'utf8')).toContain(`'${own.model}': new URL('./models/${own.model}.glb', import.meta.url).href`);
+    });
+  }
+
+  it('an ordinary ship is drawn as its class is, with no clip', () => {
+    expect(shipRule('battleship').model).toBe(SHIP_MODEL.bb);
+    expect(manifest.models[SHIP_MODEL.bb]!.clips).toEqual({});
+  });
+
+  it('a battle of the page\'s own takes the hero asked for it, a fleet of the one ship', () => {
+    const plain = sampleSea(7, ['ENG', 'GER']);
+    const g = sampleSea(7, ['ENG', 'GER'], ['hero_hood', 'hero_bismarck']);
+    expect(g.sides[0].fleets.length).toBe(plain.sides[0].fleets.length + 1);
+    expect(g.sides[0].fleets.at(-1)!.ships.map((s) => s.unit)).toEqual(['hero_hood']);
+    expect(g.sides[1].fleets.at(-1)!.ships.map((s) => s.unit)).toEqual(['hero_bismarck']);
+    expect(seaPlanOf(g).skipped).toEqual([]);
+    // What is no hero that sails is not taken.
+    expect(sampleSea(7, ['ENG', 'GER'], ['hero_maus', 'battleship'])).toEqual(plain);
   });
 });

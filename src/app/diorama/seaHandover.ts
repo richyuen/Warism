@@ -11,7 +11,7 @@ import type { GameSeaBattle } from '../../shared/gameSeaBattle';
 import { decodeRunsU32 } from '../../shared/mapImport';
 import { stream } from './land';
 import type { FleetSpec, SeaPlan } from './seaBattle';
-import { isAircraft, isShip } from './seaRules';
+import { HERO_SHIP_IDS, isAircraft, isShip } from './seaRules';
 
 export interface SeaHandedOver {
   plan: SeaPlan;
@@ -99,8 +99,8 @@ const SQUADRONS: Readonly<Record<string, readonly (readonly [string, number])[]>
 };
 export const SQUADRON_IDS: readonly string[] = Object.keys(SQUADRONS);
 
-/** A battle of the page's own, by a seed: each side a battle squadron and two more groups drawn for it. */
-export function sampleSea(seed: number, tags: readonly [string, string]): GameSeaBattle {
+/** A battle of the page's own, by a seed: each side a battle squadron and two more groups drawn for it, and the hero asked for it (a fleet of the one ship, as in the game). */
+export function sampleSea(seed: number, tags: readonly [string, string], heroes: readonly [string, string] = ['', '']): GameSeaBattle {
   const next = stream(seed ^ 0x5ea);
   const more = ['carrier_group', 'cruiser_squadron', 'destroyer_flotilla', 'submarine_flotilla', 'cruiser_squadron', 'destroyer_flotilla'];
   let e = 1;
@@ -109,10 +109,12 @@ export function sampleSea(seed: number, tags: readonly [string, string]): GameSe
     const ships = SQUADRONS[template]!.flatMap(([unit, n]) => Array.from({ length: n }, () => ({ e: e++, unit, ships: 1, wound: 0 })));
     return { id: id++, template, nation, came: ships.length, km: 30, attack: 1, defense: 1, ships, wings: template === 'carrier_group' ? [{ id: id++, unit: 'naval_bomber', aircraft: 24 }, { id: id++, unit: 'naval_bomber', aircraft: 24 }] : [] };
   };
-  const side = (tag: string): GameSeaBattle['sides'][0] => ({
-    tag, nations: [tag],
-    fleets: ['battle_squadron', more[Math.floor(next() * more.length)]!, more[Math.floor(next() * more.length)]!].map((t) => fleet(t, tag)),
-  });
+  const side = (tag: string, k: 0 | 1): GameSeaBattle['sides'][0] => {
+    const fleets = ['battle_squadron', more[Math.floor(next() * more.length)]!, more[Math.floor(next() * more.length)]!].map((t) => fleet(t, tag));
+    const hero = heroes[k];
+    if (HERO_SHIP_IDS.includes(hero)) fleets.push({ id: id++, template: hero, nation: tag, came: 1, km: 30, attack: 1, defense: 1, ships: [{ e: e++, unit: hero, ships: 1, wound: 0 }], wings: [] });
+    return { tag, nations: [tag], fleets };
+  };
   const units: Record<string, number> = {};
-  return { v: 1, sea: true, tick: 0, date: '1938-06-01', hour: 10, x: 0, y: 0, lat: 50, range: 30, sides: [side(tags[0]), side(tags[1])], units, seed };
+  return { v: 1, sea: true, tick: 0, date: '1938-06-01', hour: 10, x: 0, y: 0, lat: 50, range: 30, sides: [side(tags[0], 0), side(tags[1], 1)], units, seed };
 }

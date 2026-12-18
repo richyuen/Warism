@@ -53,9 +53,16 @@ export const SHIP_CLASSES: readonly ShipClass[] = ['bb', 'cv', 'ca', 'cl', 'dd',
 /** The model of each class (`models/manifest.json`; made by `tools/diorama/build_assets.py`). */
 export const SHIP_MODEL = { bb: 'battleship', cv: 'carrier', ca: 'cruiser-heavy', cl: 'cruiser-light', dd: 'destroyer', ss: 'submarine', tp: 'transport' } as const satisfies Record<ShipClass, string>;
 
+/** A hero ship that has its own model (ADR-1338): the model, and how long it is drawn, km. */
+export const HERO_SHIP_LOOK: Readonly<Record<string, { model: string; length: number }>> = {
+  hero_bismarck: { model: 'hero-bismarck', length: 4.1 },
+};
+
 export interface ShipRule {
   id: string;
   cls: ShipClass;
+  /** The model it is drawn as: its class's, or a hero's own (ADR-1338). */
+  model: string;
   hard: number;
   armor: number;
   piercing: number;
@@ -102,6 +109,7 @@ export function shipRule(id: string): ShipRule {
   const rule: ShipRule = {
     id, cls, hard: s.hard, armor: s.armor, piercing: s.piercing, rangeKm: s.range_km, kmh: s.speed_kmh, hp: s.hpPerUnit,
     torpedo: s.torpedo ?? 0, torpedoKm: s.torpedo_km ?? 0, asw: s.asw ?? 0, ...DRAWN[cls],
+    model: HERO_SHIP_LOOK[id]?.model ?? SHIP_MODEL[cls], ...(HERO_SHIP_LOOK[id] ? { length: HERO_SHIP_LOOK[id].length } : {}),
   };
   rules.set(id, rule);
   return rule;

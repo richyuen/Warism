@@ -1277,7 +1277,7 @@ ASSETS.update({
 # ---------------------------------------------------------------------------------------------------
 
 
-def hull(root, length, beam, height, draft, bow=0.34, stern=0.14, deck="Deck", side="ShipGrey", sheer=0.25, stations=14):
+def hull(root, length, beam, height, draft, bow=0.34, stern=0.14, deck="Deck", side="ShipGrey", sheer=0.25, stations=14, step=None):
     """
     A hull, its bow to +X and its waterline at z = 0: the topsides in `side` with a line round them, the bottom
     red, a deck over it. `bow` and `stern`: the shares of its length it narrows over; `sheer`: how much higher
@@ -1292,7 +1292,9 @@ def hull(root, length, beam, height, draft, bow=0.34, stern=0.14, deck="Deck", s
         return 1.0
 
     def rise(t):
-        return height * (1 + sheer * max(0.0, (t - 0.6) / 0.4) ** 2)
+        # `step`: (how far along from the stern, how much lower) a quarterdeck a step down is, eased over a twentieth of the length.
+        low = step[1] * (1 - smooth((t - step[0]) / 0.05)) if step else 0.0
+        return height * (1 + sheer * max(0.0, (t - 0.6) / 0.4) ** 2) - low
 
     ts = [i / (stations - 1) for i in range(stations)]
 
@@ -1841,6 +1843,233 @@ ASSETS.update({
     "hero-char2c": hero_char2c,
     "hero-p100": hero_p100,
 })
+
+
+# ---- the heroes that sail ----
+
+PALETTE.update({
+    "Yamato": "#6c7275", "YamatoUp": "#7d8386",
+    "Iowa": "#415470", "IowaUp": "#8d969b",
+    "Soyuz": "#5d6467", "SoyuzUp": "#70777a",
+    "Bismarck": "#858c8f", "BismarckUp": "#989ea1",
+    "Hood": "#787f84", "HoodUp": "#8b9296",
+    "Richelieu": "#959b9d", "RichelieuUp": "#a8adaf",
+    "Roma": "#a0a5a5", "RomaUp": "#b2b6b5", "RomaStripe": "#c9c4b4",
+    "Pennant": "#b3382e",
+})
+
+HERO_SHIP_R = 0.34
+
+
+def hero_turret(rig, k, x, z, size, barrels, aft, paint, long=1.2):
+    """`Turret<k>`, which the page lays on its target, and in it `Guns<k>`: its barrels, a piece of their own, to run back at a salvo."""
+    p = Part("Turret%d" % k)
+    p.cyl(paint, T(0, 0, -0.1 * size) @ S(0.44 * size, 0.44 * size, 0.2 * size), segs=14)
+    p.box(paint, T(-0.05 * size, 0, 0.28 * size) @ S(1.05 * size, 0.9 * size, 0.56 * size), outline=0.018, bevel=0.14 * size, segments=1)
+    p.box("ShipDark", T(-0.3 * size, 0, 0.58 * size) @ S(0.3 * size, 1.0 * size, 0.08 * size))
+    house = p.build(rig, at=(x, 0, z), rot=(0, 0, 180 if aft else 0))
+    g = Part("Guns%d" % k)
+    for i in range(barrels):
+        y = (i - (barrels - 1) / 2) * (0.74 / max(2, barrels)) * size
+        g.cyl("Funnel", T(0.5 * long * size, y, 0) @ R(90, "Y") @ S(0.058 * size, 0.058 * size, long * size), segs=8)
+        g.cyl("ShipDark", T(0.08 * size, y, 0) @ R(90, "Y") @ S(0.09 * size, 0.09 * size, 0.16 * size), segs=8)
+    guns = g.build(house, at=(0.42 * size, 0, 0.34 * size))
+    return house, guns
+
+
+def hero_stack(p, mat, x, base, tiers):
+    """A tower of tiers, each ('box' | 'drum' | 'cone' | 'deck', along, across, high), one on the last; returns its top."""
+    z = base
+    for kind, along, across, high in tiers:
+        m = T(x, 0, z + 0.5 * high)
+        if kind == "box":
+            p.box(mat, m @ S(along, across, high), outline=0.02, bevel=0.03, segments=1)
+        elif kind == "deck":
+            p.box("ShipDark", m @ S(along, across, high), bevel=0.01, segments=1)
+        elif kind == "cone":
+            p.cyl(mat, m @ S(0.5 * along, 0.5 * across, high), outline=0.02, segs=16, top=1.55)
+        else:
+            p.cyl(mat, m @ S(0.5 * along, 0.5 * across, high), outline=0.02, segs=16, bevel=0.02, segments=1)
+        z += high
+    return z
+
+
+def hero_funnel(p, x, z, r, h, rake=8, cap=False, mat="Funnel"):
+    """A funnel raked astern, with a dark cap on a capped one."""
+    lean = math.tan(math.radians(rake))
+    p.cyl(mat, T(x - 0.5 * lean * h, 0, z + 0.5 * h) @ R(-rake, "Y") @ S(r, 0.78 * r, h), outline=0.016, segs=14, top=0.92)
+    if cap:
+        p.cyl("Funnel", T(x - lean * 0.96 * h, 0, z + 0.96 * h) @ R(-rake, "Y") @ S(1.12 * r, 0.88 * r, 0.1 * h), outline=0.014, segs=14)
+
+
+def hero_ship(name, spec):
+    """
+    A hero ship: its own hull, tower, funnels and guns (ADR-1337), and clips of its own, as no other ship has
+    (the page sways and sinks those): at rest its rangefinder turns and its pennant flies; at a salvo its barrels
+    run back, one turret after another; hit, it shudders; and it goes down its own way.
+    """
+    def make(rng):
+        length, beam, height, draft = spec["length"], spec["beam"], spec["height"], spec["draft"]
+        paint, up = spec["paint"], spec["up"]
+        ball = HERO_SHIP_R
+        root = empty(name)
+        rig = empty("Rig", root)
+        rise = hull(rig, length, beam, height, draft, bow=spec.get("bow", 0.34), stern=spec.get("stern", 0.14), side=paint, sheer=spec.get("sheer", 0.25),
+                    stations=18, step=spec.get("step"), deck=spec.get("deck", "Deck"))
+        p = Part("Works")
+        tx = spec["tower_x"] * length
+        base = rise(spec["tower_x"] + 0.5)
+        # The long house the towers and funnels stand on.
+        hx0, hx1 = spec["house"]
+        p.box(up, T(0.5 * (hx0 + hx1) * length, 0, base + 0.06) @ S((hx1 - hx0) * length, 0.62 * beam, 0.12), outline=0.02, bevel=0.025, segments=1)
+        top = hero_stack(p, up, tx, base + 0.12, spec["tower"])
+        for fx, fr, fh, rake, cap in spec["funnels"]:
+            hero_funnel(p, fx * length, base + 0.12, fr, fh, rake, cap)
+        if "after" in spec:
+            ax, tiers = spec["after"]
+            hero_stack(p, up, ax * length, base + 0.12, tiers)
+        # Secondary guns: small houses along each side.
+        for sx in spec.get("secondaries", ()):
+            for side in (1, -1):
+                p.box(up, T(sx * length, side * 0.33 * beam, base + 0.08) @ S(0.16, 0.13, 0.11), outline=0.012, bevel=0.03, segments=1)
+                p.cyl("Funnel", T(sx * length + 0.1, side * 0.33 * beam, base + 0.1) @ R(90, "Y") @ S(0.014, 0.014, 0.16), segs=6)
+        mx, mh, mrake = spec["mast"]
+        lean = math.tan(math.radians(mrake))
+        p.cyl("ShipDark", T(mx * length - 0.5 * lean * mh, 0, base + 0.12 + 0.5 * mh) @ R(-mrake, "Y") @ S(0.02, 0.02, mh), segs=6)
+        p.box("ShipDark", T(mx * length - lean * 0.75 * mh, 0, base + 0.12 + 0.75 * mh) @ S(0.02, 0.3 * mh, 0.02))
+        if spec.get("tripod"):
+            for dx, dy in ((0.12, 0.09), (0.12, -0.09)):
+                p.cyl("ShipDark", T(mx * length - 0.5 * dx, 0.5 * dy, base + 0.12 + 0.36 * mh) @ R(math.degrees(math.atan2(dx, 0.72 * mh)), "Y") @ R(-math.degrees(math.atan2(dy, 0.72 * mh)), "X") @ S(0.016, 0.016, 0.76 * mh), segs=6)
+            p.cyl(up, T(mx * length - lean * 0.72 * mh, 0, base + 0.12 + 0.72 * mh) @ S(0.1, 0.1, 0.09), outline=0.014, segs=12)
+        for extra in spec.get("extras", ()):
+            extra(p, length, beam, base, rise)
+        p.build(rig, sharp=42)
+        # The pennant at the masthead, and the rangefinder that turns.
+        pen = Part("Pennant")
+        pen.box("Pennant", T(-0.16, 0, 0) @ S(0.32, 0.008, 0.07))
+        pen.box("Pennant", T(-0.36, 0, 0.012) @ R(8, "Y") @ S(0.12, 0.008, 0.04))
+        pennant = pen.build(rig, at=(mx * length - lean * mh, 0, base + 0.12 + 0.98 * mh))
+        rx, rz = spec["finder"]
+        ran = Part("Finder")
+        ran.cyl(up, T(0, 0, 0.04) @ S(0.045, 0.045, 0.08), segs=10)
+        ran.box("ShipDark", T(0, 0, 0.1) @ S(0.07, 0.4, 0.06), outline=0.012, bevel=0.015, segments=1)
+        finder = ran.build(rig, at=(rx * length, 0, base + 0.12 + rz))
+        guns = []
+        for k, (gx, size, barrels, aft, raised) in enumerate(spec["guns"]):
+            _house, g = hero_turret(rig, k + 1, gx * length, rise(gx + 0.5) + (0.5 * size if raised else 0.0) + 0.02, size, barrels, aft, up)
+            guns.append((g, size))
+        node = crew(rig, ball, (tx, 0, top))
+        body = node.children[0]
+
+        bake("Idle", 4.0, {
+            finder: lambda t: {"rot": (0, 0, 360 * t)},
+            pennant: lambda t: {"rot": (0, 3 * wave(t, 4, 0.2), 14 * wave(t, 4))},
+            body: lambda t: {"scale": squash(0.03 * wave(t, 2))},
+        })
+        n = len(guns)
+        fire = {rig: lambda t: {"rot": (2.2 * pulse(t, 0, 0.12, 0.8), 0, 0)}, body: lambda t: {"scale": squash(0.14 * pulse(t, 0, 0.1, 0.45))}}
+        for i, (g, size) in enumerate(guns):
+            a = 0.3 * i / max(1, n)
+            fire[g] = (lambda t, a=a, size=size: {"loc": (-0.3 * size * pulse(t, a, a + 0.05, min(1.0, a + 0.55)), 0, 0), "rot": (0, -5 * pulse(t, a, a + 0.06, min(1.0, a + 0.6)), 0)})
+        bake("Fire", 1.2, fire)
+        bake("Hit", 0.5, {
+            rig: lambda t: {"rot": (4 * shake(t), 1.2 * shake(t, phase=0.2), 0), "loc": (0, 0, -0.02 * pulse(t, 0, 0.15, 0.7))},
+            body: lambda t: {"scale": squash(0.2 * pulse(t, 0, 0.12, 0.6))},
+        })
+        roll, pitch = spec["sinks"]
+        sink = {
+            rig: lambda t: {"rot": (roll * ramp(t, 0.05, 0.8) + 3 * shake(t, 5), pitch * ramp(t, 0.15, 1.0), 0), "loc": (0, 0, 0.1 * pulse(t, 0, 0.2, 0.5))},
+            body: lambda t: {"scale": squash(0.22 * ramp(t, 0.3, 0.8) - 0.1 * pulse(t, 0, 0.12, 0.3))},
+            pennant: lambda t: {"rot": (0, 50 * ramp(t, 0.1, 0.6), 0)},
+        }
+        for i, (g, size) in enumerate(guns):
+            sink[g] = (lambda t, i=i: {"rot": (0, 14 * ramp(t, 0.1 + 0.08 * i, 0.5 + 0.08 * i), 0)})
+        bake("Sink", 5.0, sink)
+        return {"kind": "ship", "length": length, "radius": ball, "centre": top + ball, "top": top + 2 * ball, "flag": [0, 1], "turrets": len(guns)}
+    return make
+
+
+def roma_stripes(p, length, beam, base, rise):
+    """Roma's bow: red and white stripes across the deck."""
+    for k in range(6):
+        x = (0.3 + 0.022 * k) * length
+        p.box("Pennant" if k % 2 == 0 else "RomaStripe", T(x, 0, rise(x / length + 0.5) + 0.006) @ S(0.02 * length, 0.3 * beam * (1 - 0.1 * k), 0.006))
+
+
+def soyuz_star(p, length, beam, base, rise):
+    """Sovetsky Soyuz: a red star on each side of its tower."""
+    for side in (1, -1):
+        p.cyl("Pennant", T(0.1 * length, side * 0.19, base + 0.4) @ R(90, "X") @ S(0.07, 0.07, 0.012), segs=5)
+
+
+def richelieu_mack(p, length, beam, base, rise):
+    """Richelieu: the funnel bent astern out of the after tower."""
+    p.cyl("Funnel", T(-0.2 * length, 0, base + 0.62) @ R(-52, "Y") @ S(0.11, 0.09, 0.42), outline=0.016, segs=14, top=0.9)
+
+
+HERO_SHIPS = {
+    # Yamato: a deck that dips before its turrets and rises to a flared bow, a tall tower, one raked funnel, a raked mast.
+    "hero-yamato": ("HeroYamato", dict(
+        length=4.3, beam=0.82, height=0.25, draft=0.12, bow=0.36, sheer=0.55, paint="Yamato", up="YamatoUp",
+        tower_x=0.04, house=(-0.26, 0.12),
+        tower=[("box", 0.62, 0.44, 0.24), ("deck", 0.7, 0.5, 0.03), ("box", 0.4, 0.36, 0.3), ("deck", 0.5, 0.42, 0.03), ("drum", 0.36, 0.36, 0.26), ("deck", 0.48, 0.48, 0.03)],
+        funnels=[(-0.08, 0.13, 0.5, 24, False)], mast=(-0.15, 0.8, 22), finder=(0.115, 0.36),
+        after=(-0.22, [("box", 0.3, 0.3, 0.26), ("drum", 0.2, 0.2, 0.12)]),
+        secondaries=(-0.02, -0.12, -0.2),
+        guns=[(0.3, 0.44, 3, False, False), (0.18, 0.44, 3, False, True), (-0.34, 0.44, 3, True, False)], sinks=(105, -8))),
+    # Iowa: a long narrow bow with a high sheer, two funnels, the first against the tower; dark blue below, grey above.
+    "hero-iowa": ("HeroIowa", dict(
+        length=4.5, beam=0.7, height=0.24, draft=0.11, bow=0.44, sheer=0.5, paint="Iowa", up="IowaUp",
+        tower_x=0.05, house=(-0.24, 0.12),
+        tower=[("box", 0.56, 0.4, 0.26), ("box", 0.32, 0.3, 0.34), ("deck", 0.42, 0.4, 0.03), ("drum", 0.36, 0.36, 0.12)],
+        funnels=[(0.0, 0.11, 0.52, 4, True), (-0.13, 0.11, 0.46, 4, True)], mast=(-0.19, 0.7, 6), finder=(0.105, 0.3),
+        secondaries=(0.0, -0.08, -0.16),
+        guns=[(0.26, 0.4, 3, False, False), (0.15, 0.4, 3, False, True), (-0.31, 0.4, 3, True, False)], sinks=(-95, 10))),
+    # Sovetsky Soyuz: a flush deck, a tower as a cone with a wide top, two capped funnels close together.
+    "hero-sovetsky-soyuz": ("HeroSovetskySoyuz", dict(
+        length=4.3, beam=0.78, height=0.27, draft=0.12, sheer=0.0, paint="Soyuz", up="SoyuzUp",
+        tower_x=0.06, house=(-0.24, 0.13),
+        tower=[("box", 0.5, 0.42, 0.2), ("cone", 0.24, 0.24, 0.5), ("deck", 0.44, 0.44, 0.03)],
+        funnels=[(-0.05, 0.1, 0.42, 6, True), (-0.12, 0.1, 0.42, 6, True)], mast=(-0.2, 0.7, 4), finder=(-0.26, 0.2),
+        secondaries=(0.0, -0.18),
+        guns=[(0.29, 0.42, 3, False, False), (0.17, 0.42, 3, False, True), (-0.33, 0.42, 3, True, False)], extras=(soyuz_star,), sinks=(100, 6))),
+    # Bismarck: four twin turrets, two and two, one broad capped funnel, a curved bow.
+    "hero-bismarck": ("HeroBismarck", dict(
+        length=4.1, beam=0.8, height=0.25, draft=0.12, bow=0.4, sheer=0.3, paint="Bismarck", up="BismarckUp",
+        tower_x=0.07, house=(-0.2, 0.13),
+        tower=[("box", 0.52, 0.42, 0.26), ("box", 0.3, 0.3, 0.3), ("deck", 0.4, 0.4, 0.03), ("drum", 0.36, 0.36, 0.1)],
+        funnels=[(-0.05, 0.17, 0.44, 3, True)], mast=(-0.14, 0.72, 3), finder=(-0.2, 0.22),
+        secondaries=(0.02, -0.07, -0.16),
+        guns=[(0.31, 0.36, 2, False, False), (0.2, 0.36, 2, False, True), (-0.28, 0.36, 2, True, True), (-0.39, 0.36, 2, True, False)], sinks=(-110, -5))),
+    # Hood: long and low, the quarterdeck a step down, two upright funnels, a tripod mast with a spotting top.
+    "hero-hood": ("HeroHood", dict(
+        length=4.6, beam=0.7, height=0.22, draft=0.11, bow=0.4, sheer=0.3, step=(0.3, 0.07), paint="Hood", up="HoodUp",
+        tower_x=0.09, house=(-0.2, 0.14),
+        tower=[("box", 0.46, 0.38, 0.22), ("drum", 0.36, 0.36, 0.2), ("deck", 0.42, 0.42, 0.03)],
+        funnels=[(-0.01, 0.12, 0.46, 0, False), (-0.11, 0.12, 0.46, 0, False)], mast=(0.045, 0.95, 0), tripod=True, finder=(-0.2, 0.22),
+        secondaries=(0.0, -0.1),
+        guns=[(0.29, 0.36, 2, False, False), (0.19, 0.36, 2, False, True), (-0.27, 0.36, 2, True, True), (-0.37, 0.36, 2, True, False)], sinks=(20, 55))),
+    # Richelieu: both turrets forward, each of four guns, the funnel bent astern out of the after tower.
+    "hero-richelieu": ("HeroRichelieu", dict(
+        length=4.2, beam=0.8, height=0.25, draft=0.12, bow=0.36, sheer=0.3, paint="Richelieu", up="RichelieuUp",
+        tower_x=0.0, house=(-0.3, 0.07),
+        tower=[("box", 0.5, 0.42, 0.26), ("box", 0.3, 0.3, 0.36), ("deck", 0.4, 0.4, 0.03), ("drum", 0.36, 0.36, 0.1)],
+        funnels=[], mast=(-0.17, 0.7, 10), finder=(-0.3, 0.2),
+        after=(-0.15, [("box", 0.34, 0.34, 0.3), ("drum", 0.24, 0.24, 0.16)]),
+        secondaries=(-0.26, -0.34),
+        guns=[(0.26, 0.46, 4, False, False), (0.13, 0.46, 4, False, True)], extras=(richelieu_mack,), sinks=(90, -20))),
+    # Roma: a low stern, the after turret high on its barbette, a round tower of stacked drums, two capped funnels.
+    "hero-roma": ("HeroRoma", dict(
+        length=4.2, beam=0.76, height=0.25, draft=0.12, bow=0.4, sheer=0.25, step=(0.2, 0.08), paint="Roma", up="RomaUp",
+        tower_x=0.07, house=(-0.2, 0.13),
+        tower=[("drum", 0.46, 0.46, 0.2), ("drum", 0.38, 0.38, 0.2), ("drum", 0.3, 0.3, 0.2), ("deck", 0.42, 0.42, 0.03)],
+        funnels=[(-0.03, 0.1, 0.42, 5, True), (-0.12, 0.1, 0.42, 5, True)], mast=(-0.18, 0.66, 4), finder=(-0.22, 0.2),
+        secondaries=(0.02, -0.16),
+        guns=[(0.3, 0.4, 3, False, False), (0.18, 0.4, 3, False, True), (-0.3, 0.4, 3, True, True)], extras=(roma_stripes,), sinks=(-100, 12))),
+}
+# Built so far (ROADMAP R413a): Bismarck.
+HERO_SHIPS_BUILT = ("hero-bismarck",)
+ASSETS.update({key: hero_ship(name, spec) for key, (name, spec) in HERO_SHIPS.items() if key in HERO_SHIPS_BUILT})
 
 
 def reset():

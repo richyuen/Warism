@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1338 · 2026-12-18 · accepted (the user's request) · A hero ship has its own model, and clips as no other ship has: Bismarck first
+
+- **Context:** R411 sails a hero ship as an ordinary battleship. No ship of the diorama has a clip: the page sways
+  it, lays its guns, and heels and lowers it as it sinks. The user asked the heroes their own models and animations,
+  on land and at sea.
+- **Decision:**
+  1. **The model** (`hero_ship` of `build_assets.py`): its own hull (the bow's length, the sheer, a quarterdeck a
+     step down where it has one: `hull`'s new `step`, nothing for the ships there were), a long house, its tower in
+     tiers, its funnels raked and capped as its own are, secondary guns along the sides, a mast (a tripod where it
+     has one), in the map's paint for it; longer than a battleship (4.1 to 4.6 against 3.3), which the sea's rule
+     takes as its length. Bismarck: four twin turrets two and two, one broad capped funnel.
+  2. **What the page still does:** `Turret<k>` is laid on the target and `Crew` turned to the camera, as for any ship.
+  3. **Clips of its own**, under `Rig` and the turrets' barrels (`Guns<k>`, a piece apart from the gun house the
+     page turns): `Idle`, the rangefinder turning and the pennant flying; `Fire`, at each salvo the barrels run back
+     one turret after another and the ship heels from its guns; `Hit`, as a shell lands on it; `Sink`, five seconds,
+     the page's own time to lower it: it rolls over (each hero to its own side and trim), its guns falling.
+     `SeaView.fired`, `struck`; a ship with no clip is moved as ever.
+  4. **Fetched for its battle alone**, as a land hero's (`ShipRule.model`, `HERO_SHIP_LOOK`).
+  5. A battle of the page's own takes a hero a side (`?sea=1&heroes=hero_hood:hero_bismarck`), a fleet of the one
+     ship as in the game; the sea page's hook has the land's `camera`, for pictures.
+- **Why:** the same reason as on land (ADR-1336); a clip for what a ship's parts do, the page for where it is.
+- **Consequences:** `hero-bismarck.glb` (234 kB). `dioramaHeroModels.test.ts` (the ship's nodes and clips, the
+  length drawn is the rule's, the page's own battle with a hero); `dioramaHeroSea.spec.ts` (drawn as its own,
+  fetched for it alone, `Fire` seen, sunk and in `Sink`; a battle with no hero fetches none). Two pictures: afloat,
+  and going down. Not checked: `Hit` in a browser test (it is played on the page's clock, 0.7 s after the salvo).
+
+----
+
 ## ADR-1337 · 2026-12-18 · accepted · The other six land heroes, each its own model
 
 - **Context:** ADR-1336 made the Maus; R412b asks the other six as the map draws them.

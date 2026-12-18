@@ -4,10 +4,10 @@
  * taken over it, and its going down. Reads the battle; changes nothing of it.
  */
 import {
-  BackSide, CircleGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, type PerspectiveCamera, PlaneGeometry, type Ray, RingGeometry, ShaderMaterial, SphereGeometry,
+  AnimationMixer, type AnimationAction, BackSide, CircleGeometry, LoopOnce, LoopRepeat, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, type PerspectiveCamera, PlaneGeometry, type Ray, RingGeometry, ShaderMaterial, SphereGeometry,
   Sprite, SpriteMaterial, UniformsLib, UniformsUtils, Vector3,
 } from 'three';
-import { flagSkin, isMesh, type Models } from './assets';
+import { flagSkin, isMesh, lookOf, type Models } from './assets';
 import { paintSky, skyMaterial } from './nature';
 import { afloat, type SeaBattle, type Ship, shipOf } from './seaBattle';
 import { SEA_D, SEA_W, SHIP_MODEL } from './seaRules';
@@ -77,6 +77,9 @@ interface Seen {
   /** Seconds since it went under; -1: afloat. */
   sunk: number;
   high: number;
+  /** A hero's clips (ADR-1338): none for any other ship, which the page alone moves. */
+  mixer: AnimationMixer | null;
+  actions: Map<string, AnimationAction>;
 }
 
 const RING = new RingGeometry(0.86, 1, 40);
@@ -112,7 +115,7 @@ export class SeaView {
     this.group.add(this.sky, this.water, edge);
     for (const ship of battle.ships) {
       const fleet = battle.fleets[ship.fleet]!;
-      const source = models[SHIP_MODEL[ship.rule.cls]];
+      const source = lookOf(models, ship.rule.model, SHIP_MODEL[ship.rule.cls]);
       const model = source.scene.clone(true);
       const skin = flagSkin(fleet.nation, source.info.flag ?? [0, 1]);
       const turrets: Seen['turrets'] = [];
@@ -141,7 +144,23 @@ export class SeaView {
       fill.renderOrder = 21;
       root.add(ring, halo, wake);
       this.group.add(root, bar, fill);
-      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, sunk: -1, high });
+      // A hero's own clips: at rest it plays Idle, each ship on its own beat; the others are played once, when asked.
+      const actions = new Map<string, AnimationAction>();
+      const mixer = source.clips.length > 0 ? new AnimationMixer(model) : null;
+      if (mixer) {
+        for (const clip of source.clips) {
+          const a = mixer.clipAction(clip);
+          const loops = clip.name === 'Idle';
+          a.setLoop(loops ? LoopRepeat : LoopOnce, loops ? Infinity : 1);
+          a.clampWhenFinished = clip.name === 'Sink';
+          if (loops) {
+            a.time = ((ship.id * 0.618) % 1) * clip.duration;
+            a.play();
+          }
+          actions.set(clip.name, a);
+        }
+      }
+      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, sunk: -1, high, mixer, actions });
     }
   }
 
@@ -159,6 +178,27 @@ export class SeaView {
   /** How high a ship stands: its ball's crown. */
   highOf(id: number): number {
     return this.seen[id - 1]!.high - 0.35;
+  }
+
+  /** Plays a hero's clip once from its start (`Fire` at a salvo, `Hit` as it is struck); nothing for a ship with none. */
+  private once(id: number, name: string): void {
+    const s = this.seen[id - 1];
+    const a = s?.actions.get(name);
+    if (!a || s!.sunk >= 0) return;
+    a.reset().play();
+  }
+  fired(id: number): void {
+    this.once(id, 'Fire');
+  }
+  struck(id: number): void {
+    this.once(id, 'Hit');
+  }
+  /** The clip a ship is in, for the page's hook: '' for a ship with none. */
+  playing(id: number): string {
+    const s = this.seen[id - 1];
+    if (!s?.mixer) return '';
+    for (const name of ['Sink', 'Fire', 'Hit']) if (s.actions.get(name)?.isRunning()) return name;
+    return 'Idle';
   }
 
   /** The ship under a ray: the nearest whose length the ray passes within, by its model's breadth; 0 for none. */
@@ -207,6 +247,7 @@ export class SeaView {
         s.root.visible = s.bar.visible = s.fill.visible = false;
         continue;
       }
+      s.mixer?.update(dt);
       s.x += (ship.x - s.x) * k;
       s.z += (ship.y - s.z) * k;
       let turn = ship.heading - s.yaw;
@@ -215,11 +256,18 @@ export class SeaView {
       s.yaw += turn * k;
       const under = ship.rule.cls === 'ss' ? -0.02 : 0;
       if (ship.out === 'sunk') {
+        // A hero goes down its own way (its `Sink`, as long as the page takes to lower it); another heels and settles by the page's hand.
+        const own = s.actions.get('Sink');
+        if (s.sunk < 0 && own) {
+          for (const [name, a] of s.actions) if (name !== 'Sink') a.stop();
+          own.reset().play();
+        }
         s.sunk = s.sunk < 0 ? 0 : s.sunk + dt;
         const t = Math.min(1, s.sunk / SINKS);
         s.root.position.set(s.x, under - t * t * (s.high + 0.6), s.z);
         s.root.rotation.set(0, -s.yaw, 0);
-        s.model.rotation.set(0.9 * t, 0, 0.35 * t);
+        if (own) s.model.rotation.set(0, 0, 0);
+        else s.model.rotation.set(0.9 * t, 0, 0.35 * t);
         s.ring.visible = s.halo.visible = s.wake.visible = s.bar.visible = s.fill.visible = false;
         s.root.visible = t < 1;
         continue;

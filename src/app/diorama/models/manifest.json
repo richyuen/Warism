@@ -182,6 +182,24 @@
       "radius": 0.3,
       "top": 0.66
     },
+    "hero-bismarck": {
+      "centre": 1.4000000000000001,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.1,
+      "radius": 0.34,
+      "top": 1.7400000000000002,
+      "turrets": 4
+    },
     "hero-char2c": {
       "centre": 0.786,
       "clips": {

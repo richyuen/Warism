@@ -63,6 +63,7 @@ const HERO_URLS: Readonly<Record<string, string>> = {
   'hero-tog2': new URL('./models/hero-tog2.glb', import.meta.url).href,
   'hero-char2c': new URL('./models/hero-char2c.glb', import.meta.url).href,
   'hero-p100': new URL('./models/hero-p100.glb', import.meta.url).href,
+  'hero-bismarck': new URL('./models/hero-bismarck.glb', import.meta.url).href,
 };
 export const HERO_MODELS: readonly string[] = Object.keys(HERO_URLS);
 

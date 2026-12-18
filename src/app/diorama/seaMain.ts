@@ -12,7 +12,7 @@
 import { handoverOf } from '../../shared/battleHandover';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, type Object3D, type Ray, Scene, Vector3, WebGLRenderer } from 'three';
 import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
-import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, type Models } from './assets';
+import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, lookOf, type Models } from './assets';
 import { warmScene } from './warm';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
@@ -22,7 +22,7 @@ import { isNight } from './rules';
 import { thinkSea } from './seaAi';
 import { afloat, concede, newSeaBattle, orderAttack, orderMove, seaResultOf, type SeaBattle, type SeaEvent, type SeaSide, shareLeft, shipOf, stepSea } from './seaBattle';
 import { sampleSea, seaBattleOfAddress, seaPlanOf } from './seaHandover';
-import { SEA_D, SEA_W, SHIP_CLASSES, type ShipClass } from './seaRules';
+import { SEA_D, SEA_W, SHIP_CLASSES, SHIP_MODEL, shipRule, type ShipClass } from './seaRules';
 import { SEA_TEXT } from './seaStrings';
 import { SeaView } from './seaView';
 import { DioramaSound, hearAt, HERE, type Heard, KEY_ON, type SoundKind } from './sound';
@@ -43,6 +43,8 @@ export interface SeaDebug {
   sail(x: number, z: number): number;
   attack(id: number): number;
   concede(): void;
+  /** The camera set where a picture wants it (as the land page's hook). */
+  camera(view: { bearing?: number; height?: number; distance?: number; target?: [number, number, number] }): void;
   result(): unknown;
   /** Where a ship is on the page, in CSS pixels. */
   screenOf(ship: number): [number, number];
@@ -62,7 +64,9 @@ const tagOr = (key: string, fallback: string): string => {
 };
 const seedParam = Number(params.get('seed'));
 let ownSeed = Number.isFinite(seedParam) && params.has('seed') ? Math.abs(Math.trunc(seedParam)) : 7;
-let handed = seaPlanOf(given ?? sampleSea(ownSeed, [tagOr('west', 'ENG'), tagOr('east', 'GER')]));
+/** The heroes the address asks into a battle of the page's own, west and east (`?sea=1&heroes=hero_hood:hero_bismarck`; either may be empty). */
+const heroesParam = ((params.get('heroes') ?? '').split(':').concat(['', '']).slice(0, 2)) as [string, string];
+let handed = seaPlanOf(given ?? sampleSea(ownSeed, [tagOr('west', 'ENG'), tagOr('east', 'GER')], heroesParam));
 for (const n of handed.nations) {
   if (n.flag) bringFlag(n.tag, n.flag);
   if (n.flies) bringIdentity(n.tag, n.flies);
@@ -219,6 +223,7 @@ function tell(events: readonly SeaEvent[]): void {
       const heavy = ev.kind === 'salvo' && ev.heavy;
       if (!ev.hit) b.add(v0.set((chance() - 0.5) * 2.4, 0, (chance() - 0.5) * 2.4));
       if (ev.kind === 'salvo') {
+        seen.fired(ev.from);
         fx.flash(a, v0.copy(b).sub(a).setY(0).normalize(), heavy ? 0.6 : 0.36);
         fx.shell(a, b, now, now + 0.7);
         say(heavy ? 'gun' : 'heavy', a, ev.from % 7);
@@ -228,6 +233,7 @@ function tell(events: readonly SeaEvent[]): void {
         at: now + 0.7,
         run: () => {
           if (ev.hit) {
+            seen.struck(ev.to);
             fx.burst(b, size);
             say('burst', b, ev.to % 5);
           } else fx.puff(b, size, 0xf2fbff, 0.9, new Vector3(0, 1.1, 0), 0.85);
@@ -673,7 +679,7 @@ function restart(seed: number): void {
   if (given) attempt++;
   else {
     ownSeed = seed;
-    handed = seaPlanOf(sampleSea(ownSeed, [battle.tags[0], battle.tags[1]]));
+    handed = seaPlanOf(sampleSea(ownSeed, [battle.tags[0], battle.tags[1]], heroesParam));
   }
   newGame();
 }
@@ -872,7 +878,8 @@ function resize(): void {
 }
 
 async function start(): Promise<void> {
-  models = await loadModels();
+  // A hero's own model is fetched only where the battle has it (ADR-1336, ADR-1338).
+  models = await loadModels([...new Set(handed.plan.fleets.flatMap((side) => side.flatMap((f) => f.ships.map((s) => shipRule(s.unit).model))))]);
   if (ofGame) sound.prepare();
   newGame();
   window.addEventListener('resize', resize);
@@ -903,7 +910,7 @@ async function start(): Promise<void> {
     ready: true,
     state: () => ({
       sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
-      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, x: s.x, z: s.y, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
+      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
       share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
@@ -923,6 +930,11 @@ async function start(): Promise<void> {
       return selected.size;
     },
     concede: () => concede(battle, 0),
+    camera: (v) => {
+      rig.set(v);
+      advance(0);
+      renderer.render(scene, rig.camera);
+    },
     result: () => seaResultOf(battle),
     screenOf: (ship) => {
       const p = view!.at(ship, 0.2).project(rig.camera);
