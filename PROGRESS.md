@@ -51,3 +51,13 @@ several units, drawing a line, or a tap with a wobble. All four are in, by butto
 user rules out for Safari. `src/app/diorama/touch.ts` has the two fingers and the tap's slop for both pages.
 `dioramaTouch.spec.ts` (land and sea, two phones' shapes and a tablet upright, and a desk for what must not change).
 Pictures looked at. Not tried on an iPhone.
+
+## 2026-12-17 · The Found list of 17 December queued in Batch 77 (ADR-1320); R399: a phone's strip has the orders given most (ADR-1321)
+
+The user took all six of the Found list, in an order: R399 to R404, before R391. R399: on a phone All, Hold and the
+reinforcements (land), All and Stop (sea) are in the folded strip, a tap each, the drawer shut. Looked at in the browser
+at 393 x 852 (land and sea) and 852 x 393: beside the buttons the upright hint was a column 100 px wide, so it has the
+line above them there. `dioramaQuick.spec.ts` new, 13 tests green. Run with `dioramaHint` and `dioramaTouch` at 8
+workers, `dioramaHint`'s tap on a unit by the hint was red on land at all four sizes, twice, green alone: logged, the
+opening flight was still under way after its 7 s (a unit 20 px from where it was measured). The spec waits for the view
+to stand now; 72 green together.

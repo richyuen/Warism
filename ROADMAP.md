@@ -18,6 +18,16 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R399 **On a phone every order of the diorama's costs two taps** (critic run 100's design objection; the user, of the
+  Found list on 17 December: "let's do those two", ADR-1320): ☰, then the order, and the next order folds the drawer
+  again. AT: at 393 x 852, 852 x 393 and 734 x 343 the folded strip has All and Hold on land (and the reinforcements,
+  where the player has some), All and Stop at sea; one tap each does it, the drawer shut before and after; every button
+  of the strip whole, apart and 28 px high; the hint 240 px wide at least; the field more than 0.6 of the view; none of
+  it at 820 x 1180 or at a desk (a spec).
+  Done (ADR-1321): so. `dioramaQuick.spec.ts` (13 tests); `dioramaHint.spec.ts` and `dioramaTouch.spec.ts` green with it
+  at 8 workers (72 tests), once the hint spec waited for the opening flight to end and not for 7 s (red under that
+  load: the camera still flying when it tapped).
+
 - [x] R398 **A finger cannot do in the diorama what a mouse can** (the user: "Do touch controls work for diorama?"; of a long
   press: "Long press doesn't work on Safari"; then "Yes, build all four and push"). Tried with touch events: a tap that
   slid 6 px on land or 5 at sea picked nothing, two fingers round each other did not turn the view, several units
@@ -65,6 +75,25 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
+- [ ] R400 **A battle fought by hand can come back one man off** (found at R394's gate; taken by the user, ADR-1320):
+  `dioramaLink1938` once read 6,381 men left where the diorama's result said 6,382. AT: over many results, the men
+  the game takes from a formation's elements are the men the diorama's summary says were lost, to the man (a unit
+  test, red before); the sea's hand-back looked at for the same.
+- [ ] R401 **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312; taken by the user,
+  ADR-1320): Chromium takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it. AT: the
+  suite's Chromium on the discrete GPU (its renderer string read in a spec); one run of the whole suite at 8 workers,
+  what turned named.
+- [ ] R402 **`check:review` and the release rerun what a change cannot reach** (the user's questions at
+  `release-2026-12-17`, ADR-1313; taken by the user, ADR-1320): a changed spec reran every stage, some three hours.
+  AT: a stage of `check:review` whose inputs are those of its last green run is not run again and says so; a change
+  of one spec reruns the browser stage for that spec alone; a change of a source file reruns all that read it; a red
+  result is never kept (unit tests of the keys).
+- [ ] R403 **`warBannerRows1938`'s phone row case red alone** (found at R393; taken by the user, ADR-1320): "two wars of
+  one nation read apart" finds one war of Nationalist Spain's on the row at 393 x 852. AT: which wars stand at the
+  case's hour found; the case green alone five times and in the suite, its assertion not weakened.
+- [ ] R404 **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310;
+  taken by the user, ADR-1320). AT: to be set with ADR-1310 and ADR-1316 read: a battle from the game keeps R395's
+  handover (the diorama goes no farther off than the map left it).
 - [ ] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
   partway against a bar of more than half on a loaded run, 23 to 29 alone; green only alone at `release-2026-12-09`
   too. AT: the same bar over a sample big enough that the spec is green in five runs of the browser suite at 8
@@ -78,33 +107,9 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
-(ADR-1299).
+(ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
-- **The diorama's common orders behind the drawer on a phone** (critic run 100, a design objection): every order
-  button costs two taps (☰, then the order), and the next order folds the drawer again. Since this cycle's redesign
-  (ADR-1302). A row of the three or four most used orders in the folded strip; about half a day with its specs.
-- **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310): a
-  home view that keeps both lines makes the balls four to five times smaller. Since the diorama's first release. An
-  opening that holds on both deployments for a few seconds, then settles behind the player's line (Total War); about
-  half a day with its specs.
-- **`check:review` and the release rerun what a change cannot reach** (the user's questions at `release-2026-12-17`,
-  ADR-1313): a changed spec reran every stage (some three hours: typecheck, lint, build, unit, sweep, browser), and a
-  release whose built game is the last one's would still take a critic run, `check:review` and the bench. A key per
-  step of the files it reads (the browser suite's results per spec), and a release whose build matches the last
-  tag's that skips them; changes rules of the user's (ADR-1039, ADR-1138, ADR-1139). About a day.
-- **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312): on this machine Chromium
-  takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it (41 first-time reds at 8 workers
-  in the release's run, green alone). `--force_high_performance_gpu` in `tools/gate/render.ts`, as the bench has; it
-  moves what the timing specs read, so a run of the suite to see what turns. A few hours.
-- **`warBannerRows1938`'s phone row case red alone** (found at R393, 17 December): "two wars of one nation read apart"
-  wants Nationalist Spain's two wars on the row at 393 x 852 and finds one (`Nationalist… Italy & 2 | Japan & 2 China
-  & 1`), red alone twice, on the code before R393 too; green in both runs of the release's `check:review`. A player
-  sees nothing wrong unless a nation's second war is missing from the phone's row; the case's world (which wars stand
-  at its hour) to be looked at. An hour or two.
-- **A battle fought by hand can come back one man off** (found at R394's gate, 17 December): `dioramaLink1938` once read
-  6,381 men left where the diorama's result said 6,382 (its strength before less the men lost), green alone and in
-  the runs before; the battle is fought live, so its losses differ run to run. A rounding between the diorama's men lost
-  and what the sim takes from the elements; a player would see the summary and the panel a man apart. An hour or two.
+None open: the six of 17 December went into Batch 77 (ADR-1320).
 
 
 ## Released

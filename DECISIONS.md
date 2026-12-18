@@ -5,6 +5,41 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1321 · 2026-12-17 · accepted (the user's request) · A phone's folded strip has the diorama's most given orders (R399)
+
+- **Context:** since ADR-1302 a phone's orders and controls are a drawer behind ☰, which the next order shuts: two taps
+  an order (critic run 100's design objection). ADR-1319 put Select and Line over the field for the same reason.
+- **Decision:**
+  - The folded strip has, after ☰, "?" and the pause: on land **All**, **Hold** and the **reinforcements** (only where the
+    player has some, off until their hour, as the drawer's); at sea **All** and **Stop**. One tap each; the drawer is
+    not opened by them.
+  - They are buttons of their own (`.quick`), drawn only in the folded strip. The drawer is whole as it was, so what
+    shows that it is shut (its "All" hidden) still does.
+  - Upright the hint has the line above the strip's buttons: beside them it was a column 100 px wide.
+  - Shown by the view's size, as the drawer is, not by a finger's use: a narrow window with a mouse pays the two taps
+    too.
+- **Rejected:** the orders in the `.hand` column over the field (five buttons of 40 px on a phone held sideways take
+  the field); Concede and Break off in the strip (a tap by mistake ends the battle); the kinds of unit (a tap on a
+  unit twice picks its kind).
+
+----
+
+## ADR-1320 · 2026-12-17 · accepted (the user's decision) · The Found list of 17 December goes into Batch 77
+
+- **Context:** asked what to do besides the roadmap, the list was put to the user, who took all six: "let's do those
+  two" (the orders on a phone, the one man off), "then gate speed, then smaller map items and any other found or
+  roadmap items, then critic run."
+- **Decision:** R399 to R404 in Batch 77, in the user's order, before R391: the orders on a phone (R399), the one man
+  off (R400), the gate's GPU (R401) and reruns sized to the change (R402), the war banner's phone row (R403), the
+  opening on both deployments (R404). R401 before R391, whose bar is five suite runs: the GPU changes what they
+  measure. The critic runs when the batch has no open item (ADR-1039); the user asked for the run, not a release.
+- **R402 changes rules of the user's** (ADR-1039, ADR-1138, ADR-1139: what a release reruns): by the user's yes to
+  "gate speed"; its ADR names what changes.
+- **R404 stands against ADR-1310 and ADR-1316** (R386 was not taken; a battle from the game goes no farther off than
+  the map left it): read first, and put to the user if the two cannot both hold.
+
+----
+
 ## ADR-1319 · 2026-12-17 · accepted (the user's request) · A finger's modes in the diorama are buttons, not a long press (R398)
 
 - **Context:** a finger could slide, pinch, pick one unit and order it. It could not turn the view, pick several units

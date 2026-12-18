@@ -388,6 +388,10 @@
       #hud button {
         touch-action: manipulation;
       }
+      /* The orders given most, in a phone's folded strip alone (ADR-1321). */
+      #hud .quick {
+        display: none;
+      }
       #hud .count {
         font-weight: 700;
         font-size: 13px;
@@ -694,6 +698,12 @@
           flex: none;
           flex-wrap: nowrap;
         }
+        #hud .bottom:not(.drawer) .quick {
+          display: flex;
+          flex: none;
+          gap: 4px;
+          order: 1;
+        }
         #hud .bottom:not(.drawer) .hint.open {
           position: static;
           order: 2;
@@ -736,6 +746,16 @@
         #hud button.big {
           font-size: 15px;
           padding: 6px 14px;
+        }
+      }
+      /* Upright, the strip's buttons leave the hint no width beside them: it has the line above (ADR-1321). */
+      @media (max-width: 560px) {
+        #hud .bottom:not(.drawer) {
+          flex-wrap: wrap;
+        }
+        #hud .bottom:not(.drawer) .hint.open {
+          order: -1;
+          flex: 1 1 100%;
         }
       }
     </style>

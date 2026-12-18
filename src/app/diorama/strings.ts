@@ -58,7 +58,9 @@ export const TEXT = {
   rematch: 'Rematch',
   newBattle: 'New battle',
   all: 'All',
+  allTitle: 'Pick all your balls',
   hold: 'Hold',
+  holdTitle: 'The picked balls stand where they are',
   release: 'Auto',
   releaseTitle: 'Hand the picked balls back to the AI',
   yours: (k: number, n: number): string => (k === n ? 'your orders' : `${k} on your orders`),
@@ -133,6 +135,8 @@ export const TEXT = {
   ping: 'ping!',
   broke: 'Retreat!',
   reserve: 'Reinforcements',
+  /** On a phone's strip. */
+  reserveShort: 'Reinforce',
   reserveTitle: (seconds: number): string => (seconds > 0 ? `Your reserve can be called in ${span(seconds)}` : 'Call up your reserve: it comes on at your edge of the field'),
   reserveCame: 'Reinforcements!',
   townFell: (town: string): string => `${town} has fallen!`,

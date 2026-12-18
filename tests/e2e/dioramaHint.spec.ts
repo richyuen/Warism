@@ -73,7 +73,19 @@ async function open(page: Page, where: (typeof PAGES)[number], flown = false): P
   // `flown`: the camera's own opening flight, as a player sees it (the critic's probe waits 7 s), not `still`.
   await page.goto(flown ? where.url.replace('&still=1', '') : where.url);
   await page.waitForFunction((name) => (window as unknown as Record<string, Debug | undefined>)[name]?.ready === true, where.handle, { timeout: 120_000 });
-  if (flown) await page.waitForTimeout(7000);
+  if (flown) {
+    await page.waitForTimeout(7000);
+    // The flight closes on its end a frame at a time: on a loaded machine it was still under way after the 7 s, and a
+    // unit was 20 px from where it had been measured when the tap came (seen at R399). Until the view stands.
+    await page.waitForFunction(async (name) => {
+      const d = (window as unknown as Record<string, { state(): { camera: Record<string, number | number[]> } }>)[name]!;
+      const was = JSON.stringify(d.state().camera);
+      for (let n = 0; n < 20; n++) await new Promise((done) => requestAnimationFrame(done));
+      const now = d.state().camera;
+      const then = JSON.parse(was) as typeof now;
+      return Object.keys(now).every((k) => [now[k]!].flat().every((v, i) => Math.abs(v - [then[k]!].flat()[i]!) < 1e-3));
+    }, where.handle, { timeout: 120_000 });
+  }
   await page.evaluate((name) => {
     const d = (window as unknown as Record<string, Debug>)[name]!;
     d.auto?.(false);

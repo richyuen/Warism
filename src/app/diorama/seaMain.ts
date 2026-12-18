@@ -379,6 +379,7 @@ interface Bars {
   breakOff: HTMLButtonElement;
   hand: HTMLElement;
   select: HTMLButtonElement;
+  quick: HTMLButtonElement[];
   end: HTMLElement;
 }
 let bars: Bars;
@@ -455,7 +456,7 @@ function buildHud(): void {
     ordersEl.append(b);
   }
   const stop = el('button', '', SEA_TEXT.stop);
-  stop.addEventListener('click', () => {
+  const halt = (): void => {
     if (!orders()) return;
     for (const id of selected) {
       const s = shipOf(battle, id)!;
@@ -464,7 +465,8 @@ function buildHud(): void {
       s.byHand = true;
     }
     aimed.clear();
-  });
+  };
+  stop.addEventListener('click', halt);
   const breakOff = el('button', '', SEA_TEXT.breakOff);
   breakOff.dataset['testid'] = 'sea-break-off';
   const sure = el('span', 'sure hidden');
@@ -544,11 +546,22 @@ function buildHud(): void {
   select.dataset['testid'] = 'sea-select';
   select.addEventListener('click', () => (picking = !picking));
   hand.append(select);
-  bottom.append(hint, hand, ordersEl, controls);
+  // A phone's folded strip: the orders given most, a tap each with the drawer shut (ADR-1321).
+  const quick = el('div', 'quick');
+  const quickAll = el('button', '', SEA_TEXT.all);
+  quickAll.title = SEA_TEXT.allTitle;
+  quickAll.dataset['testid'] = 'sea-quick-all';
+  quickAll.addEventListener('click', () => void (orders() && pick(mine())));
+  const quickStop = el('button', '', SEA_TEXT.stop);
+  quickStop.title = SEA_TEXT.stopTitle;
+  quickStop.dataset['testid'] = 'sea-quick-stop';
+  quickStop.addEventListener('click', halt);
+  quick.append(quickAll, quickStop);
+  bottom.append(hint, hand, quick, ordersEl, controls);
   const end = el('div', 'end hidden');
   end.dataset['testid'] = 'sea-end';
   hudRoot.append(top, bottom, end);
-  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, end };
+  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end };
   resize();
 }
 
@@ -578,6 +591,7 @@ function setHud(): void {
     b.disabled = n === 0 || !orders();
   }
   bars.breakOff.disabled = !orders() || live.length === 0;
+  for (const b of bars.quick) b.disabled = !orders();
   const kinds = new Map<string, number>();
   for (const id of selected) {
     const u = shipOf(battle, id)!.rule.id;

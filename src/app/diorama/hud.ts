@@ -224,6 +224,19 @@ export class Hud {
     // Over the field on a phone, it lets a tap through to the units under it (ROADMAP R370).
     this.hint = make('div', 'hint', bottom);
 
+    // A phone's folded strip: the orders given most, a tap each with the drawer shut (ADR-1321).
+    const quick = make('div', 'quick', bottom);
+    const fast = (text: string, title: string, testid: string, run: () => void): HTMLButtonElement => {
+      const b = make('button', '', quick, text);
+      b.title = title;
+      b.dataset.testid = testid;
+      b.addEventListener('click', run);
+      return b;
+    };
+    this.orders.push(fast(TEXT.all, TEXT.allTitle, 'diorama-quick-all', () => handlers.select('all')));
+    this.orders.push(fast(TEXT.hold, TEXT.holdTitle, 'diorama-quick-hold', () => handlers.hold()));
+    this.quickReserve = fast('', '', 'diorama-quick-reserve', () => handlers.reserve());
+
     // A finger's modes, over the field and not in the drawer (ADR-1319).
     this.hand = make('div', 'hand hidden', bottom);
     const mode = (text: string, title: string, testid: string, run: (on: boolean) => void): HTMLButtonElement => {
@@ -366,6 +379,7 @@ export class Hud {
   private readonly foldButton: HTMLButtonElement;
   private readonly bottom: HTMLElement;
   private readonly hand: HTMLElement;
+  private readonly quickReserve: HTMLButtonElement;
   private readonly selectButton: HTMLButtonElement;
   private readonly lineButton: HTMLButtonElement;
 
@@ -448,6 +462,10 @@ export class Hud {
     this.release.classList.toggle('hidden', !s.auto);
     this.release.disabled = idle || s.inHand === 0;
     this.reserve.disabled = idle || s.pursuit || !s.reserve || s.reserve.seconds > 0;
+    this.quickReserve.classList.toggle('hidden', s.reserve === null);
+    this.quickReserve.textContent = s.reserve ? `${TEXT.reserveShort} +${s.reserve.count}` : '';
+    this.quickReserve.title = this.reserve.title;
+    this.quickReserve.disabled = this.reserve.disabled;
     this.callOff.classList.toggle('hidden', !s.pursuit);
     this.end.classList.toggle('hidden', s.over === null);
     if (s.over) {
