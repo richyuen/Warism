@@ -107,3 +107,12 @@ files (`CLOCK_SPECS`) run after the others at 2 workers: 71 tests green in 32 mi
 in 52 min. The gate, `check:review` and `npm run e2e` run the two in turn. The three left are on the Found list.
 The gate's own run of both: 1 red of 736 in 48.8 min (`morphRatio1938`) and 1 of 71 in 32.3 min (`battleClouds1938`
 on a phone, at 2 workers), each green alone; both on the Found list.
+
+## 2026-12-18 · Critic run 101 (focused, on 13ca12af): no blocking issue, every score at its bar
+
+No blocking issue. `uiUxPolish` 7, every other score 8, all scored afresh, none moved. Run 100's nine issues fixed or
+decided; R400's one man off 0 of 6; the strip, Select, Line and two-finger turning hold at four phone sizes; checkers
+on six new seeds 0; `landingFuzz` 0 of 90; offers of "Fight this battle" all open (15,779). The sim unchanged since run
+100, the bulk sets carried. Five non-blocking issues filed as R405 to R409 (Batch 78), open; four design objections put
+to the user. Not a release check: the user asked for the run, not a release. The critic ran as the `critic` subagent
+on the session's model.

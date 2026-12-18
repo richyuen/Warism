@@ -16,6 +16,43 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 78 — critic run 101 (focused, on 13ca12af)
+
+No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none moved). Its non-blocking issues:
+
+- [ ] R405 **A big battle from the game opens small on a phone, the enemy under the cards at 393 x 659** (R101-N1;
+  uiUxPolish): with 28 to 36 balls a side the opening stands 30.6 to 76.5 units off against the page's own 22, a ball 9
+  to 10 CSS px wide; at 393 x 659 9 of 36 of the enemy's balls are uncovered when the camera stands (35 of 36 by
+  `battleOpening1938`'s band, which does not count the cards). AT: `critic/scripts/c101_open.mjs 101403 393 659 touch
+  JAP 20`: most of the enemy's balls with the canvas on top at `O.stands` (a floor under the ball's width at the
+  opening, or the side cards folded on a short upright view); a spec that counts a ball under a card as not seen,
+  red before.
+- [ ] R406 **"Fight this battle" pressed again while the map rises leaves the map elsewhere** (R101-N2; uiUxPolish,
+  mapVisuals): at 852 x 393 the camera ends at scale 6.27 where it was at 11.12; `MapView.dive` takes "before" from a
+  camera in flight. AT: pressed, left under the clouds, pressed 300 ms later, left: the map's camera as before the first
+  press, at 852 x 393 and at a desk (a spec, red before).
+- [ ] R407 **In a running game the button says "Preparing the battle…" a third of a second after the press**
+  (R101-N3; uiUxPolish): 36 to 401 ms alone, under 150 ms in a paused game. AT: the words within 150 ms of the press
+  in a running game, before the worker answers (a spec).
+- [ ] R408 **Escape under the clouds closes the panel behind them, and the battle still comes** (R101-N4;
+  uiUxPolish). AT: under the clouds Escape leaves the battle as the button does, or does nothing; no key reaches the
+  map (a spec, red before).
+- [ ] R409 **The takeover at 734 x 343 shows 7 of 30 of the enemy** (run 101's fifth; uiUxPolish; R404 names 852 x
+  393, which has 21 of 24). AT: `battleOpening1938` at 734 x 343 with R404's bar, red before.
+- Carried, no item: the 1944 replay's monkey stood still at its end once on a loaded machine and ran alone (R101-N5,
+  R98-N3's symptom: watched); 30041's `slowClick` (the watch list); the classic Maus at 60 m/px (R96-N4); the walk's
+  small panel controls on phones (the panels' × 22 x 22, the war row 16 px: what holds `uiUxPolish` at 7 with R405
+  and R406).
+
+Design objections and ideas (ADR-843): put to the user, none taken unasked.
+- "The player's line whole" as the opening's rule (ADR-1310) stands a big army far off on a phone: R405's matter; the
+  rule is the user's.
+- A battle fought by hand can destroy what the game would only bruise (a mountain division lost 7,331 of 7,331 by
+  hand against 2,119 left to the game): the card says both; the user's rule is that the hand beats the game.
+- Clouds for 6 to 8 s on a loaded machine: a long look for a first battle.
+- Total War's unit cards (a tap on a card picks the unit however small it is drawn), Company of Heroes' touch target
+  that grows as the view goes out: with R405.
+
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
 - [x] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
