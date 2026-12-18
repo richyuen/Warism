@@ -119,6 +119,14 @@ const EVENT_QUEUE_CAP = 1 << 20;
 /** Hard cap on queued (unsent) fire events in view; beyond it the oldest are dropped and counted. */
 export const FIRE_QUEUE_CAP = 1 << 13;
 const NO_FIRES = new Float64Array(0);
+/**
+ * Max wall-clock ms spent ticking per pump at a fixed speed (ADR-1344): beside seven other workers a tick took 15 ms,
+ * the ticks owed after a slow derivation were stepped in one go (26 to 47 of them, 400 to 750 ms) and the page had a
+ * snapshot every 0.3 to 2.3 s, a set-down first seen 2 to 8 cells from where it stood.
+ */
+export const FIXED_SLICE_MS = 30;
+/** A fixed speed cut short by its slice owes this much of itself at the most: it runs slower, it does not catch up in a rush. */
+export const BEHIND_MS = 250;
 /** Never schedule more than this many ticks in one pump at a fixed speed (avoid spirals). */
 const MAX_TICKS_PER_PUMP = 2000;
 
@@ -992,10 +1000,20 @@ export class SimServer {
     } else {
       this.owed += ((nowMs - this.lastPump) * this.speed) / 1000;
       const n = Math.min(MAX_TICKS_PER_PUMP, Math.floor(this.owed));
-      this.owed -= n;
+      // One at a time, for FIXED_SLICE_MS of wall time at the most (ADR-1344): then the snapshot goes and the page's
+      // messages are read. A machine that cannot keep the speed falls behind it; it does not step in bursts.
+      const start = n > 1 ? clock() : 0;
+      let ran = 0;
+      let stopped = false;
+      while (ran < n) {
+        stopped = this.advance(1, true) < 0;
+        ran++;
+        if (stopped || (ran < n && clock() - start >= FIXED_SLICE_MS)) break;
+      }
       // The ticks a strike stopped short of are owed still, unless it paused the game.
-      const done = n > 0 ? this.advance(n, true) : 0;
-      if (done < 0 && !this.paused) this.owed += n + done;
+      this.owed -= stopped && this.paused ? n : ran;
+      // Cut short by the clock: what is owed is no more than BEHIND_MS of the speed, the rest is let go.
+      if (!stopped && ran < n) this.owed = Math.min(this.owed, Math.max(1, (this.speed * BEHIND_MS) / 1000));
     }
     this.lastPump = nowMs;
     this.maybeSend();

@@ -52,3 +52,10 @@ late. A hold of twice a derivation's time. `workerLabels.test.ts` 4 passed; the 
 
 A gold bar over the hero's bar of order, always shown. `dioramaHero.spec.ts` 9 passed. Found: a hero against a hero
 is over at the first shot, both out at 12 s (hard attack 3000 against one unit).
+
+## 2026-12-18 · R417: `godMove1938` and `touchMenu1938` under load (ADR-1344)
+
+`touchMenu1938`: the test's tap was held up to 490 ms across its round trips, a long press; one call now.
+`godMove1938`: the worker stepped the ticks it owed in bursts of up to 750 ms and the page saw the running game
+every 0.3 to 2.3 s; a fixed speed now ticks for 30 ms a pump and falls behind instead. The spec watches from the
+page. `workerSlice.test.ts` 2 passed; the two specs and `editorDrag1938` 112 of 112 at 8 workers, 8 repeats.

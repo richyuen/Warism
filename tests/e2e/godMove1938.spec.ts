@@ -155,8 +155,22 @@ for (const size of [
       await page.waitForTimeout(1500);
       await page.evaluate((ids) => window.__warsim!.player!.boxSelect(ids, false), two);
       await tool.click();
+      // Set down, they are no longer held by an order (ADR-1216) and Japan's own command marches them off to its
+      // war: beside seven other workers the first look came after they had left (R417, ADR-1344: 14 to 17 cells
+      // off by the poll's end, the set-down itself at Seoul). The page watches from before the click, every frame:
+      // the nearest to Seoul the two have stood together.
+      await page.evaluate(({ ids, cx, cy }) => {
+        const w = window as unknown as { __nearest: number };
+        w.__nearest = 999;
+        const look = (): void => {
+          const at = ids.map((id) => (window.__warsim!.view!.formationPos(id) ?? [-1, -1]).map(Math.floor));
+          if (at.every((c) => c[0] === at[0]![0] && c[1] === at[0]![1])) w.__nearest = Math.min(w.__nearest, ...at.map((c) => Math.max(Math.abs(c[0]! - cx), Math.abs(c[1]! - cy))));
+          requestAnimationFrame(look);
+        };
+        look();
+      }, { ids: two, cx: cellAt(SEOUL)[0], cy: cellAt(SEOUL)[1] });
       await click(SEOUL);
-      await expect.poll(() => farFrom(page, two, SEOUL), { timeout: 15_000 }).toBeLessThanOrEqual(1);
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __nearest: number }).__nearest), { timeout: 15_000 }).toBeLessThanOrEqual(1);
       await page.evaluate(({ x, y }) => window.__warsim!.view!.controller.set({ cx: x, cy: y, scale: 90 }), { x: cellAt(SEOUL)[0] + 0.5, y: cellAt(SEOUL)[1] + 0.5 });
       await page.waitForTimeout(700);
       await page.screenshot({ path: path.resolve('docs/evidence/R289/d-seoul-close-running.png') });

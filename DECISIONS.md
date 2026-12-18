@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1344 · 2026-12-18 · accepted (the user: "let's look at those open items") · A fixed speed ticks by the slice; two specs time their own acts in the page
+
+- **Context:** `godMove1938` (desk) and `touchMenu1938` were red at 8 workers and 6 repeats with ADR-1342's hold and
+  without it. Probed, each has its own cause.
+  1. **`touchMenu1938`:** its tap was a call for the press, a wait of 50 ms in the test, six calls for the moves and
+     one for the lift. Beside seven workers it was held 190 to 490 ms; past the map's 450 ms it is a long press,
+     which opens no menu. The test's, not the game's.
+  2. **`godMove1938`:** the set-down stood the two at Seoul every time. With the game running they are held by no
+     order after it (ADR-1216) and Japan's command marches them to its war, a cell in some 30 hours. The page's
+     frames ran 20 to 50 ms apart and it had a snapshot only every 0.3 to 2.3 s: the worker's labels took 1 s, the
+     26 to 47 ticks owed after them were stepped in one go (400 to 750 ms, a tick 15 ms), and the ack waited
+     behind both. Watched every frame, the two were first seen 2 to 8 cells from Seoul. The game's: on a machine
+     that cannot keep the speed the map moved in jumps.
+- **Decision:**
+  1. At a fixed speed a pump ticks one hour at a time for `FIXED_SLICE_MS` (30 ms) of wall time at the most, then
+     sends and reads its messages, as Max does in its 12 ms. Cut short, it owes `BEHIND_MS` (250 ms) of its speed at
+     the most: the game runs slower than asked, it does not catch up in a rush. A machine that keeps the speed is
+     never cut and steps what it did.
+  2. `touchMenu1938`'s press is one call into the page, its hold timed there.
+  3. `godMove1938`'s look at a set-down in a running game is the page's own, every frame from before the click:
+     the nearest the two stood together to Seoul. What it asks is what it asked: there at once, within a cell.
+- **Why:** the map's picture is what the player steers by; an hour late is better than a second's jump. The two
+  specs measured their own round trips.
+- **Consequences:** `workerSlice.test.ts` (all 256 owed in one pump on a clock that stands; on one where a tick is
+  10 ms, a slice, a snapshot, then no more than a quarter second's ticks: red before, 256 in one go). The three
+  specs at 8 workers, 8 repeats: 112 passed (`godMove1938` 4 of 8 red with the test's change alone). Not checked:
+  the whole browser suite and the clock's specs with the slice; a bench.
+
+----
+
 ## ADR-1343 · 2026-12-18 · accepted (the user: "let's look at the not done for hero health") · A hero's health is a bar of its own over it
 
 - **Context:** ADR-1341 gave a hero's ball its health and showed the player none of it: the one bar over a ball is

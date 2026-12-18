@@ -18,19 +18,23 @@ const GER = NATIONS_1938.findIndex((n) => n.tag === 'GER') + 1;
 const POL = NATIONS_1938.findIndex((n) => n.tag === 'POL') + 1;
 
 /** A finger: down at (x, y), held `ms`, moved to (x2, y2) in steps, lifted. Pointer events as a touch screen sends them. */
+// The press is one call into the page, its hold timed there (R417, ADR-1344): sent as a call for the press, a wait
+// here and a call for the lift, a tap asked for 50 ms was held 190 to 490 ms beside seven other workers, and past
+// the map's 450 ms it was a long press, which opens no menu.
 async function press(page: Page, id: number, x: number, y: number, ms: number, x2 = x, y2 = y): Promise<void> {
-  const send = (type: string, px: number, py: number): Promise<void> =>
-    page.evaluate(
-      ([type, id, px, py]) => {
-        const c = document.querySelector('canvas')!;
-        c.dispatchEvent(new PointerEvent(type as string, { pointerId: id as number, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: px as number, clientY: py as number, bubbles: true }));
-      },
-      [type, id, px, py] as const,
-    );
-  await send('pointerdown', x, y);
-  await page.waitForTimeout(ms);
-  for (let k = 1; k <= 6; k++) await send('pointermove', x + ((x2 - x) * k) / 6, y + ((y2 - y) * k) / 6);
-  await send('pointerup', x2, y2);
+  await page.evaluate(
+    async ([id, x, y, ms, x2, y2]) => {
+      const c = document.querySelector('canvas')!;
+      const send = (type: string, px: number, py: number): void => {
+        c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: px, clientY: py, bubbles: true }));
+      };
+      send('pointerdown', x, y);
+      await new Promise((r) => setTimeout(r, ms));
+      for (let k = 1; k <= 6; k++) send('pointermove', x + ((x2 - x) * k) / 6, y + ((y2 - y) * k) / 6);
+      send('pointerup', x2, y2);
+    },
+    [id, x, y, ms, x2, y2] as const,
+  );
 }
 
 test.use({ hasTouch: true });
