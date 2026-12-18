@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1340 · 2026-12-18 · accepted · The heroes' clips are tested by name, on both pages
+
+- **Context:** ADR-1336 to ADR-1339 tested that a hero is drawn as its own model, marches and aims; no test said
+  which clip ran, and at sea `Hit` was hidden by `playing()` behind a `Fire` still running.
+- **Decision:** each page's hook reports the clip a ball or a ship is in (`BallView.clip`: the one-shot over the
+  loop; `SeaView.playing`: `Sink` once sunk, else the clip last asked once while it runs, else `Idle`). The specs
+  ask `March` and `Fire` of each land hero, `Fire`, `Hit` and `Sink` of each hero ship. The unit test of the 1938
+  world asks that the game's own sea battle names each hero's model, which is what the page fetches.
+- **Why:** a model that falls back to its class's draws with no error (`lookOf`), and a clip that never plays fails
+  nothing: the names are the only witness.
+- **Consequences:** `dioramaHero.spec.ts` and `dioramaHeroSea.spec.ts` 16 passed. Seen by hand: a land hero added
+  to a game battle's own address (`#game=`) is drawn as its model; in a battle T28 `March`, `Idle`, `Fire`, `Hit`,
+  Maus `Die`; Bismarck `Idle`, `Fire`, `Hit`, `Sink`. Not checked: `Cheer`; a hero's hand-over begun from the
+  game's own button in a browser; a phone's frame time with a hero.
+
+----
+
 ## ADR-1339 · 2026-12-18 · accepted · The other six hero ships, each its own model
 
 - **Context:** ADR-1338 made Bismarck and the page's playing of a ship's clips; R413b asks the other six.

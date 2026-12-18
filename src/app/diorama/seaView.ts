@@ -80,6 +80,8 @@ interface Seen {
   /** A hero's clips (ADR-1338): none for any other ship, which the page alone moves. */
   mixer: AnimationMixer | null;
   actions: Map<string, AnimationAction>;
+  /** The clip last asked once. */
+  shot: string;
 }
 
 const RING = new RingGeometry(0.86, 1, 40);
@@ -160,7 +162,7 @@ export class SeaView {
           actions.set(clip.name, a);
         }
       }
-      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, sunk: -1, high, mixer, actions });
+      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, sunk: -1, high, mixer, actions, shot: '' });
     }
   }
 
@@ -186,6 +188,7 @@ export class SeaView {
     const a = s?.actions.get(name);
     if (!a || s!.sunk >= 0) return;
     a.reset().play();
+    s!.shot = name;
   }
   fired(id: number): void {
     this.once(id, 'Fire');
@@ -197,8 +200,8 @@ export class SeaView {
   playing(id: number): string {
     const s = this.seen[id - 1];
     if (!s?.mixer) return '';
-    for (const name of ['Sink', 'Fire', 'Hit']) if (s.actions.get(name)?.isRunning()) return name;
-    return 'Idle';
+    if (s.sunk >= 0 && s.actions.has('Sink')) return 'Sink';
+    return s.actions.get(s.shot)?.isRunning() ? s.shot : 'Idle';
   }
 
   /** The ship under a ray: the nearest whose length the ray passes within, by its model's breadth; 0 for none. */

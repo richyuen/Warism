@@ -243,6 +243,11 @@ export class BallView {
     this.over.visible = false;
   }
 
+  /** The clip it is in, for the page's hook: the one-shot over the loop under it. */
+  get clip(): string {
+    return this.shot ?? this.base;
+  }
+
   private play(name: string): void {
     const a = this.actions.get(name);
     if (!a) return;

@@ -88,6 +88,8 @@ describe('the heroes in a battle fought by hand (ROADMAP R411)', () => {
     expect(g.sides[1].fleets.flatMap((f) => f.ships.map((s) => s.unit))).toEqual(['hero_bismarck']);
     const handed = seaPlanOf(g);
     expect(handed.skipped).toEqual([]);
+    // What the page fetches for the game's battle (`seaMain.ts`): each hero's own model (ADR-1338).
+    expect(handed.plan.fleets.flatMap((side) => side.flatMap((f) => f.ships.map((s) => shipRule(s.unit).model)))).toEqual(['hero-hood', 'hero-bismarck']);
     const b = newSeaBattle(handed.plan, g.seed);
     expect(b.ships.map((s) => s.rule.id).sort()).toEqual(['hero_bismarck', 'hero_hood']);
     for (let k = 0; k < LIMIT_MINUTES + 5 && !b.over; k++) {

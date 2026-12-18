@@ -32,3 +32,7 @@ at a salvo, `Hit`, `Sink`), a hero in the page's own sea battle by its address. 
 
 Yamato, Iowa, Sovetsky Soyuz, Hood, Richelieu, Roma built and named in `HERO_SHIP_LOOK`; unit 31 passed,
 `dioramaHeroSea.spec.ts` 8 passed. Pictures sent. Batch 79's items are all done.
+
+## 2026-12-18 · Batch 79's follow-up: the heroes' clips tested by name (ADR-1340)
+
+The hooks report the clip; the specs ask `March`/`Fire` on land and `Fire`/`Hit`/`Sink` at sea (16 passed).

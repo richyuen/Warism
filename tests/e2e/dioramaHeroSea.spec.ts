@@ -50,6 +50,7 @@ for (const [unit, look, against] of HEROES) {
       return { clips: [...clips], out, after: d.state().ships.find((s) => s.unit === u)!.clip };
     }, unit);
     expect(seen.clips).toContain('Fire');
+    expect(seen.clips).toContain('Hit');
     expect(seen.out).toBe('sunk');
     expect(seen.after).toBe('Sink');
     expect(errors).toEqual([]);
