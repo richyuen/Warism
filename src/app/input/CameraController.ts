@@ -156,6 +156,11 @@ export class CameraController {
     this.targetScale = this.cam.scale;
   }
 
+  /** The flight on its way, to tell it from another (null: none). */
+  get flight(): object | null {
+    return this.flying;
+  }
+
   /** True while a flight is on its way. */
   get flies(): boolean {
     return this.flying !== null;

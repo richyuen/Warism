@@ -151,3 +151,10 @@ The critic's 7 of 30 at 734 x 343 was its battle (one division among five), not 
 The takeover tries 81 places for the most of the side seen least, and takes the enemy's line where none has most of
 both: 28 of 30 on the critic's battle (15 before), the player's whole when it settles. Both lines at the first frame
 cannot be had there without undoing the matched heights; said in the ADR.
+
+## 2026-12-18 · R406 repaired: the kept place is the rise's own flight's (ADR-1334)
+
+ADR-1329's fix trusted the kept place during any flight: "To its fight" then "Fight this battle" sent the map back to
+the last battle's place. Tied to the rise's own flight; `battleAgain1938` has the case (red on the first fix).
+`battleOpeningCards1938` now also runs the critic's own battle at 393 x 659 by a finger: 36 of 36 clear. The other 38
+phone-sized spec files green after R410 (201 tests).

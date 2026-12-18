@@ -62,5 +62,31 @@ for (const size of [{ width: 852, height: 393 }, { width: 1600, height: 900 }] a
     expect(after.cx).toBeCloseTo(before.cx, 2);
     expect(after.cy).toBeCloseTo(before.cy, 2);
     expect(after.scale).toBeCloseTo(before.scale, 2);
+
+    // Another flight is not the rise: the map moved elsewhere and pressed while it flies there, "where it was" is
+    // where it is at the press, not where the last battle's rise went.
+    const elsewhere = { cx: before.cx - 300, cy: before.cy - 100, scale: before.scale * 3 };
+    await page.evaluate((to) => window.__warsim!.view!.controller.flyTo(to), elsewhere);
+    await expect.poll(flies, { timeout: 30_000 }).toBe(false);
+    const pressed = await page.evaluate(async ({ to, id }) => {
+      const w = window.__warsim!;
+      w.view!.controller.flyTo({ cx: to.cx + 40, cy: to.cy, scale: to.scale });
+      const c = w.view!.camera;
+      const at = { cx: c.cx, cy: c.cy, scale: c.scale, flies: w.view!.controller.flies };
+      return { at, pressed: await w.hud.fightInDiorama(id) };
+    }, { to: elsewhere, id: ID });
+    expect(pressed.at.flies).toBe(true);
+    expect(pressed.pressed).toBe(true);
+    await expect(page.getByTestId('battle-clouds')).toHaveAttribute('data-clouds', 'closed', { timeout: 120_000 });
+    await page.evaluate(() => window.__warsim!.hud.closeDiorama());
+    await expect.poll(() => page.evaluate(() => window.__warsim!.hud.diorama.value === null), { timeout: 30_000 }).toBe(true);
+    await expect.poll(flies, { timeout: 30_000 }).toBe(false);
+    const third = await camera();
+    console.log(`R406 ${size.width}x${size.height}: pressed on another flight at ${pressed.at.cx.toFixed(2)}, ${pressed.at.cy.toFixed(2)} at ${pressed.at.scale.toFixed(2)}; after ${third.cx.toFixed(2)}, ${third.cy.toFixed(2)} at ${third.scale.toFixed(2)}`);
+    // Somewhere on that flight's 40 cells (the worker's answer takes a moment of it), and not where the rise went.
+    expect(third.cx).toBeGreaterThanOrEqual(pressed.at.cx - 0.01);
+    expect(third.cx).toBeLessThanOrEqual(pressed.at.cx + 40.01);
+    expect(third.cy).toBeCloseTo(pressed.at.cy, 2);
+    expect(third.scale).toBeCloseTo(pressed.at.scale, 2);
   });
 }

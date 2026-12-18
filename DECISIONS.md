@@ -5,6 +5,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1334 · 2026-12-18 · accepted · R406's remembered place is the rise's own flight's; R405 and R410 checked wider
+
+- **Context:** a review of the batch before the critic run. ADR-1329 (R406) kept where a rise flies to and trusted
+  it at the next dive "while a flight is under way": any flight. After one battle the place stayed kept; "To its
+  fight" (a flight) and then "Fight this battle" while it flew took the last battle's "before", and leaving sent the
+  map there. Caused this cycle, so fixed in the batch.
+- **Decision:** the controller tells its flight apart (`CameraController.flight`); `rise` keeps its own, and a dive
+  takes the kept place only while that same flight is under way.
+- **Evidence:** `battleAgain1938.spec.ts` gains the case: after the first two battles the map is flown elsewhere and
+  lands, a second flight begins, the battle is pressed and left. Red on ADR-1329's code (back at 1024, 512 from 724,
+  412 at both sizes); now where it was at the press.
+- **R405 on the critic's own battle:** `battleOpeningCards1938` gains seed 101403 with heroes, 20 days, formation
+  379, 393 x 659 by a finger (run 101's "what 8 needs" case: 9 of 36): 36 of 36 of the enemy's clear, 33 of 33 of the
+  player's, the camera 67.5 off. The spec logs the line's width and its closest two balls: 3.4 to 9.3 px apart, so a
+  ball drawn wider would cover its neighbour. ADR-1328's "about 8 px" is the critic's measure (8.9 px at 59.9 off)
+  scaled to 63.8 and 67.5 off, not measured here.
+- **R410 on the other phone-sized specs:** the 38 spec files with a phone's view that ADR-1330's seventeen left out:
+  180 tests green at 4 workers, and the four of the clock's 21 green.
+
+----
+
 ## ADR-1333 · 2026-12-18 · accepted · The takeover looks down on the best place among the two armies; on the enemy's line where both cannot be seen (R409)
 
 - **Context:** critic run 101's fifth: at 734 x 343 the takeover showed 7 of 30 of the enemy's, where 852 x 393 had 21
