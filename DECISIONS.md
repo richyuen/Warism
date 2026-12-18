@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1332 · 2026-12-18 · accepted · While a battle has the page no key reaches the map; under the clouds Escape leaves (R408)
+
+- **Context:** critic run 101 (R101-N4): under the clouds Escape closed the formation's panel behind them and the
+  battle still came. Measured here: the arrows and W, D moved the map's camera, the number keys changed its mode.
+- **Decision:** from the press of "Fight this battle" until the battle is left, a `keydown` on the game's window
+  stops at the hud's first listener (in the capture): nothing of the map, the panels, the map modes or the clock
+  hears it. Under the clouds (the diorama not yet shown) Escape is "Leave the battle". Once the diorama is shown the
+  keys are its own frame's, and Escape on the game's window does nothing: a battle is not left by a slip of a key.
+  A key's own doing is not prevented (Enter on the focused "Leave the battle", Tab, the browser's keys).
+- **Also swallowed meanwhile:** F2 (the map's screenshot), Ctrl+A.
+- **Evidence:** `battleKeys1938.spec.ts` (new), the clouds held closed by the test: nine keys held two frames each
+  leave the camera, the map mode, the pause and the speed as they were (red before: the camera 0.08 cells off, the
+  scale 402 to 395, the mode "puppets"); Escape leaves, the panel still open, the map back to the digit; a second
+  Escape then closes the panel. `battleClouds1938`, `battleHandover1938`, `dioramaLink1938`, `dioramaEarlyKeys`,
+  `battleAsked1938`, `battleAgain1938` green after.
+
+----
+
 ## ADR-1331 · 2026-12-18 · accepted · "Fight this battle" says it is preparing at the press (R407)
 
 - **Context:** critic run 101 (R101-N3): in a running game the button read "Preparing the battle…" 36 to 401 ms after

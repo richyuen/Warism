@@ -1159,6 +1159,20 @@ export class Hud {
 
   /** Space = pause, `,` = slower, `.` = faster. Ignored while typing in a form field. */
   installKeys(target: Window): void {
+    // A battle on its way to the diorama, or in it, has the page: no key reaches the map, its panels or the clock
+    // under the clouds (ROADMAP R408; critic run 101, R101-N4: Escape closed the formation's panel behind them and the
+    // battle still came). Under the clouds Escape leaves, as their button does. First, and in the capture: before
+    // every other listener of the window. The key's own doing (a focused button's Enter, Tab) is left alone.
+    target.addEventListener(
+      'keydown',
+      (e) => {
+        const d = this.diorama.value;
+        if (!d && this.fightAsked.value === 0) return;
+        e.stopImmediatePropagation();
+        if (e.key === 'Escape' && d && !d.arrived && !e.repeat) this.closeDiorama();
+      },
+      { capture: true },
+    );
     target.addEventListener('keydown', (e) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;

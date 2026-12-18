@@ -139,3 +139,8 @@ no taller, the ticker lifted above the taller row. `phoneControls1938.spec.ts` n
 
 The words waited for the worker's answer. `hud.fightAsked` is set at the press; a second press meanwhile asks nothing.
 `battleAsked1938.spec.ts` new, the worker's answer held by the test (red before).
+
+## 2026-12-18 · R408: under the clouds no key reaches the map, and Escape leaves the battle (ADR-1332)
+
+The keys went on to the map under the clouds: its camera, its mode, the panel behind. The hud's first listener stops
+them while a battle has the page; Escape under the clouds leaves. `battleKeys1938.spec.ts` new (red before).
