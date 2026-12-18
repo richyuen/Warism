@@ -20,13 +20,18 @@ Rules:
 
 No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none moved). Its non-blocking issues:
 
-- [ ] R405 **A big battle from the game opens small on a phone, the enemy under the cards at 393 x 659** (R101-N1;
+- [x] R405 **A big battle from the game opens small on a phone, the enemy under the cards at 393 x 659** (R101-N1;
   uiUxPolish): with 28 to 36 balls a side the opening stands 30.6 to 76.5 units off against the page's own 22, a ball 9
   to 10 CSS px wide; at 393 x 659 9 of 36 of the enemy's balls are uncovered when the camera stands (35 of 36 by
   `battleOpening1938`'s band, which does not count the cards). AT: `critic/scripts/c101_open.mjs 101403 393 659 touch
   JAP 20`: most of the enemy's balls with the canvas on top at `O.stands` (a floor under the ball's width at the
   opening, or the side cards folded on a short upright view); a spec that counts a ball under a card as not seen,
   red before.
+  Done (ADR-1328): upright, the home view looks ahead of the player's line and from lower down where that shows
+  the enemy's, the field is fitted again once the cards have their pips, and the cards are folded at 560 px or less
+  (they end 128 px down, from 182). `battleOpeningCards1938.spec.ts`: 35 of 35 of the enemy's clear of the cards at
+  393 x 659 and 393 x 852 (red before: 6 and 0). No floor under the ball's width: the camera stands a tenth farther off
+  at 393 x 659 (63.8 from 57.2), a ball about 8 px; the whole line in view is the user's rule (ADR-1310).
 - [ ] R406 **"Fight this battle" pressed again while the map rises leaves the map elsewhere** (R101-N2; uiUxPolish,
   mapVisuals): at 852 x 393 the camera ends at scale 6.27 where it was at 11.12; `MapView.dive` takes "before" from a
   camera in flight. AT: pressed, left under the clouds, pressed 300 ms later, left: the map's camera as before the first

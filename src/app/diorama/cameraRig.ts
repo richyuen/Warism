@@ -52,6 +52,10 @@ const EYE = 0.35;
 const KEEP_EDGE = 0.92;
 const KEEP_MARGIN = 0.04;
 const KEEP_SWAY = 1.04;
+/** Upright, the home view looks at most this far ahead of where it was asked to, a unit at a time, for the enemy's line (R405). */
+const AHEAD_MOST = 24;
+const AHEAD_FARTHER = 1.12;
+const UPRIGHT_HEIGHTS = [38, 34, 30, 26].map((d) => MathUtils.degToRad(d));
 /** The point looked at may leave the field by this much. */
 const PAST = 3;
 
@@ -68,6 +72,9 @@ export class CameraRig {
   private keep: { x: number; z: number }[] = [];
   private keepDistance = 0;
   private keepNearest = 0;
+  /** What the home view shows too where it can (`frameOn`): the enemy's line as it opens; and the home asked for. */
+  private also: { x: number; z: number }[] = [];
+  private readonly asked = new Vector3(0, EYE, 0.6);
   private halfW = 10;
   private halfD = 7;
   private readonly attend = new Vector3();
@@ -108,12 +115,56 @@ export class CameraRig {
    * of `points` in view between the page's bars at the home bearing and height (ROADMAP R389; critic run 100: upright,
    * the player's line was wider than the view). Never farther than the whole field.
    */
-  frameOn(halfW: number, halfD: number, x: number, z: number, nearest: number, points: readonly { x: number; z: number }[]): void {
+  frameOn(halfW: number, halfD: number, x: number, z: number, nearest: number, points: readonly { x: number; z: number }[], also: readonly { x: number; z: number }[] = []): void {
     this.keep = points.map((p) => ({ x: p.x, z: p.z }));
+    this.also = also.map((p) => ({ x: p.x, z: p.z }));
     this.keepNearest = nearest;
-    this.home.set(x, EYE, z);
-    if (this.keep.length > 0) this.keepDistance = this.fitKeep(this.camera.aspect, this.viewport[0], this.viewport[1], this.viewport[2]);
+    this.asked.set(x, EYE, z);
     this.place(halfW, halfD, x, z, nearest);
+    this.lookAhead();
+    this.want.target.copy(this.home);
+    this.attend.copy(this.home);
+    if (this.first) this.now.target.copy(this.home);
+    else {
+      this.want.distance = this.homeAt();
+      this.want.height = this.homeHeight;
+    }
+  }
+
+  /**
+   * Where the home view looks, and from how far, to keep its points in sight. Upright, the line kept fills the
+   * view's width from wherever it is looked at, so the view looks ahead of it, as far as shows the most of `also`
+   * between the page's bars: the enemy's line stood under the title and the sides' cards (ROADMAP R405; critic run
+   * 101, R101-N1: 9 of 36 where a player could see them at 393 x 659).
+   */
+  private lookAhead(): void {
+    this.home.copy(this.asked);
+    if (this.keep.length === 0) return;
+    const [heightPx, topPx, bottomPx] = this.viewport;
+    this.keepDistance = this.fitKeep(this.camera.aspect, heightPx, topPx, bottomPx);
+    if (this.camera.aspect >= UPRIGHT || this.also.length === 0) return;
+    const view = (): View => ({ bearing: this.homeBearing, height: this.homeHeight, distance: this.homeAt(), target: this.home.clone() });
+    const put = (ahead: number): void => void this.home.set(this.asked.x - Math.sin(this.homeBearing) * ahead, EYE, this.asked.z - Math.cos(this.homeBearing) * ahead);
+    // From lower down the two lines are closer on the page: the first height from which the enemy's is whole with the
+    // camera little farther off for it; failing that, the one that shows the most of it.
+    let best = { height: this.homeHeight, ahead: 0, distance: this.keepDistance, seen: -1 };
+    for (const height of UPRIGHT_HEIGHTS) {
+      this.homeHeight = height;
+      put(0);
+      const least = this.fitKeep(this.camera.aspect, heightPx, topPx, bottomPx);
+      for (let ahead = 0; ahead <= AHEAD_MOST; ahead++) {
+        put(ahead);
+        this.keepDistance = ahead === 0 ? least : this.fitKeep(this.camera.aspect, heightPx, topPx, bottomPx);
+        if (this.keepDistance > least * AHEAD_FARTHER) break;
+        const seen = this.seen(view(), this.also);
+        if (seen > best.seen) best = { height, ahead, distance: this.keepDistance, seen };
+        if (seen === this.also.length) break;
+      }
+      if (best.seen === this.also.length) break;
+    }
+    this.homeHeight = best.height;
+    put(best.ahead);
+    this.keepDistance = best.distance;
   }
 
   private place(halfW: number, halfD: number, x: number, z: number, distance: number): void {
@@ -151,7 +202,7 @@ export class CameraRig {
     this.homeHeight = this.camera.aspect < UPRIGHT ? UPRIGHT_HEIGHT : HOME_HEIGHT;
     this.viewport = [height, topPx, bottomPx];
     this.fitDistance = this.fit(this.camera.aspect, height, topPx, bottomPx);
-    if (this.keep.length > 0) this.keepDistance = this.fitKeep(this.camera.aspect, height, topPx, bottomPx);
+    this.lookAhead();
     if (!this.own) this.want.distance = this.homeAt();
     if (!this.own) {
       this.want.bearing = this.homeBearing;

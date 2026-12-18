@@ -758,6 +758,52 @@
           flex: 1 1 100%;
         }
       }
+      /* Upright, the cards are folded: the field under them is the enemy's line (ROADMAP R405; critic run 101). */
+      @media (max-width: 560px) {
+        #hud .top {
+          gap: 4px;
+          padding: 6px 8px;
+        }
+        #hud .middle {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          align-items: baseline;
+          column-gap: 8px;
+          padding: 1px 10px 2px;
+        }
+        #hud .title {
+          flex: 1 1 100%;
+          line-height: 1.15;
+        }
+        #hud .side {
+          padding: 4px 6px;
+          gap: 6px;
+          align-items: flex-start;
+        }
+        #hud .flag {
+          width: 30px;
+          height: 20px;
+          border-width: 2px;
+          border-radius: 5px;
+        }
+        #hud .bar {
+          height: 7px;
+          margin: 3px 0;
+        }
+        #hud .pips {
+          gap: 1px;
+          min-height: 8px;
+        }
+        #hud .pip {
+          width: 7px;
+          height: 7px;
+          border-width: 1px;
+        }
+        #hud .pip.armour {
+          width: 8px;
+        }
+      }
     </style>
   </head>
   <body>

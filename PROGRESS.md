@@ -116,3 +116,10 @@ on six new seeds 0; `landingFuzz` 0 of 90; offers of "Fight this battle" all ope
 100, the bulk sets carried. Five non-blocking issues filed as R405 to R409 (Batch 78), open; four design objections put
 to the user. Not a release check: the user asked for the run, not a release. The critic ran as the `critic` subagent
 on the session's model.
+
+## 2026-12-18 · R405: upright, a big battle opens with the enemy's line clear of the cards (ADR-1328)
+
+The field was fitted before the cards had their pips, and the home view looked at the player's line alone. Upright it
+now looks ahead for the enemy's line, from lower down where that is what fits both, and the cards are folded on a
+phone. `battleOpeningCards1938.spec.ts` new: 35 of 35 clear at 393 x 659 and 393 x 852 (red before: 6 and 0). The balls
+are no wider (about 8 px; the camera a tenth farther off on the short view): no floor, the whole line stays in view.

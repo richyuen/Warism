@@ -508,7 +508,7 @@ function newGame(seed: number, tags: [string, string]): void {
   // critic run 100, R100-N9: balls from x -18 to 446 in 393 px).
   const mine = living(battle, 0);
   const home = { x: mine.reduce((sum, e) => sum + e.x, 0) / mine.length + HOME_AHEAD, z: mine.reduce((sum, e) => sum + e.y, 0) / mine.length };
-  rig.frameOn(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE, mine.map((e) => ({ x: e.x, z: e.y })));
+  rig.frameOn(land.w / 2, land.d / 2, home.x, home.z, HOME_DISTANCE, mine.map((e) => ({ x: e.x, z: e.y })), living(battle, 1).map((e) => ({ x: e.x, z: e.y })));
   game = { seed, tags, map, kind, battle, view, balls: [], title, nextThink: 0, outs: [0, 0], lost: [], lostAt: [], start, weather, hourOfDay, night, ended: -1, stopped: null, letGo: false, commanded: false, banner: '', bannerUntil: 0 };
   if (standIn) {
     game.banner = TEXT.standIn(TEXT.maps[map] ?? map);
@@ -1601,6 +1601,14 @@ async function start(): Promise<void> {
   setDetail(detail);
   resize();
   window.addEventListener('resize', resize);
+  // The sides' cards grow as their pips are drawn, after the first fitting: the field is fitted again under them (R405).
+  const cards = hudRoot.querySelector('.top');
+  if (cards && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      resize();
+      if (params.get('still') === '1') rig.settle();
+    }).observe(cards);
+  }
   if (params.get('still') === '1') {
     rig.floats = false;
     rig.settle();

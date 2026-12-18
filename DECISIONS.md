@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1328 · 2026-12-18 · accepted · Upright, the diorama's home view looks ahead for the enemy's line, and the cards are folded (R405)
+
+- **Context:** critic run 101 (R101-N1): at 393 x 659 a battle of 36 balls a side opened with 9 of 36 of the enemy's
+  balls where a player could see them; the rest under the title and the sides' cards. Measured here on formation 392's
+  battle (34 against 35), a ball counted only where the canvas is on top at its point: 6 of 35 at 393 x 659 and 0 of 35
+  at 393 x 852. `battleOpening1938`'s upright case (R404: "the home view there has both") passed: its band starts 60 px
+  down and the cards ended 182 px down.
+- **Three causes.** (1) The field was fitted once, before the cards had their pips: the rig knew a top bar of 72 px
+  for cards that ended at 182. (2) The home view looked at the player's line and stood off until it fitted the width:
+  the enemy's line lay wherever that left it. (3) The cards themselves took three tenths of a short view.
+- **Decision.**
+  - The field is fitted again whenever the top cards change size (a `ResizeObserver`; a `still` page settles at once).
+  - Upright (`aspect < 0.85`), `frameOn` takes the enemy's line too: the home view looks up to 24 units ahead of where
+    it was asked to, and from 38, 34, 30 or 26 degrees up, the first that has every enemy ball between the bars with the
+    camera at most 1.12 times as far off as the player's line alone needs; failing that, what shows the most of them.
+    Wider views are as they were. The sea is as it was (it keeps every ship already).
+  - At 560 px wide or less the cards are folded: the title over the date and the weather on one line, a flag 30 x 20,
+    pips 7 px. They end 128 px down where they ended 182.
+- **Not done: a floor under the ball's width** (the critic's other fix). The player's whole line in view is the
+  user's rule (ADR-1310), and a line of 17 balls across fills 393 px whatever the camera does; a floor would put its
+  ends off the page. The balls are a little smaller for the enemy's line: the camera stands 63.8 off at 393 x 659 where
+  it stood 57.2, and 77.2 at 393 x 852 where it stood 74.0 (a ball about 8 px wide). Put to the user.
+- **Evidence:** `battleOpeningCards1938.spec.ts` (new): red before at both sizes (6 of 35 and 0 of 35), now 35 of 35
+  of the enemy's and 34 of 34 of the player's clear at both. `battleOpening1938`, `battleHandover1938`,
+  `dioramaTouch`, `dioramaSeaTouch`, `dioramaHint`, `dioramaQuick`, `dioramaLink1938`, `dioramaEarlyKeys` green (the
+  touch spec was red at first: the re-fit moved a `still` page's camera; hence the settle).
+- **Not tested:** the critic's own probe (`c101_open.mjs`: it writes over run 101's evidence); Safari; a real phone.
+
+----
+
 ## ADR-1327 · 2026-12-18 · accepted · The specs that judge the clock run after the others, two at a time (R391, and R401's Found entry)
 
 - **Context:** `maxGlide1938` was red in the suite and green alone at two releases; R391 asked for a sample big enough
