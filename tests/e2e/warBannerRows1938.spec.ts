@@ -404,6 +404,10 @@ test('a phone\'s row: two wars of one nation read apart, the name to its first w
   }, id('NSP'));
   expect(wars.filter(Boolean).length, 'Nationalist Spain in two wars or more').toBeGreaterThanOrEqual(2);
   expect(wars.every(Boolean), 'its wars alone').toBe(true);
+  // The row is drawn from the HUD's figures, which come a second or so after the sim's while the game is paused
+  // (R403: read 400 ms after the step, the row still had Japan's war and one of Spain's, red alone and green under
+  // the suite's load). Until the row has what the sim has: Spain's two and no other's.
+  await expect.poll(() => page.getByTestId('war-name').evaluateAll((names) => names.filter((n) => (n.textContent ?? '').startsWith('Nationalist')).length), { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
   for (const [w, h] of [[393, 852], [393, 659], [734, 343], [393, 852]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(400);

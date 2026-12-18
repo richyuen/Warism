@@ -86,3 +86,9 @@ would have told at the next gate of code: both named.
 taken, red ones never. `gateReview.test.ts`: three new tests (the keys in a repository of its own, what is taken, the
 unit tests that read the specs), the steps' list with `test:specs`. Not run for real: the first `check:review` under
 the new record runs everything, at the next release. The critic run and the bench of a release are unchanged.
+
+## 2026-12-17 · R403: the war banner's phone row case waits for the row (ADR-1325)
+
+The row had the sim's wars 1.3 s after the step, the case read it at 0.4 s. It polls for Spain's two banners now, its
+assertions unchanged. Green alone five times and at 8 workers beside `nationEnded1938` and `directorFights1938`
+(which had 7 reds of load in that run of 30 tests, 4 min: the Found list's reds, reproduced without the whole suite).

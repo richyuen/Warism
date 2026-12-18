@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1325 · 2026-12-17 · accepted · `warBannerRows1938`'s phone row waits for the row, not 400 ms (R403)
+
+- **Context:** the case forces two wars of Nationalist Spain's, makes peace in the others and reads the banner row.
+  Alone it found one war of Spain's on the row, twice; in the suite it was green.
+- **What was found:** at the case's hour the sim has Spain's wars and no other, as the case itself asserts before it
+  reads the row. The row is drawn from the HUD's figures, which with the game paused come about a second after the
+  sim's: logged every 250 ms, the row had "Spain ⚔ Italy | Japan ⚔ China" until 1.1 s and Spain's two from 1.3 s. The
+  case read at 0.4 s. Under the suite's load its own steps took longer than the figures did.
+- **Decision:** the case polls the row until it has two banners of Spain's (20 s at most), then asserts all it did.
+  The code is not changed: figures a second late on a paused game are the HUD's pace, not a flaw of the row.
+- **Consequences:** green alone five times (19 to 26 s) and at 8 workers beside two heavy specs.
+
+----
+
 ## ADR-1324 · 2026-12-17 · accepted · A step of `check:review` is run again only when what it reads changed (R402)
 
 - **Context:** `check:review` kept its results under one key, the whole tree but its documents. At

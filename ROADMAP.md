@@ -18,6 +18,14 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R403 **`warBannerRows1938`'s phone row case red alone** (found at R393; taken by the user, ADR-1320): "two wars of
+  one nation read apart" finds one war of Nationalist Spain's on the row at 393 x 852. AT: which wars stand at the
+  case's hour found; the case green alone five times and in the suite, its assertion not weakened.
+  Done (ADR-1325): the sim had Spain's two wars and no other (the case's own check of it passed); the row, drawn from
+  the HUD's figures, had them 1.3 s after the step with the game paused, and the case read it at 0.4 s: Japan's war
+  still on it and one of Spain's. The case waits for the row to have Spain's two; every assertion as it was. Green
+  alone five times, and at 8 workers beside `nationEnded1938` and `directorFights1938`; the whole suite's run is
+  R391's.
 - [x] R402 **`check:review` and the release rerun what a change cannot reach** (the user's questions at
   `release-2026-12-17`, ADR-1313; taken by the user, ADR-1320): a changed spec reran every stage, some three hours.
   AT: a stage of `check:review` whose inputs are those of its last green run is not run again and says so; a change
@@ -103,9 +111,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R403 **`warBannerRows1938`'s phone row case red alone** (found at R393; taken by the user, ADR-1320): "two wars of
-  one nation read apart" finds one war of Nationalist Spain's on the row at 393 x 852. AT: which wars stand at the
-  case's hour found; the case green alone five times and in the suite, its assertion not weakened.
 - [ ] R404 **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310;
   taken by the user, ADR-1320). AT: to be set with ADR-1310 and ADR-1316 read: a battle from the game keeps R395's
   handover (the diorama goes no farther off than the map left it).
