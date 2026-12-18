@@ -31,6 +31,13 @@ No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none m
   mapVisuals): at 852 x 393 the camera ends at scale 6.27 where it was at 11.12; `MapView.dive` takes "before" from a
   camera in flight. AT: pressed, left under the clouds, pressed 300 ms later, left: the map's camera as before the first
   press, at 852 x 393 and at a desk (a spec, red before).
+- [ ] R410 **The game's panels close by a button 22 x 22 on a phone, and the war row's sides are 16 px high** (run
+  101's "what 8 needs", carried for five runs; the user, 18 December: "add it"; uiUxPolish): the ×, of the nation's,
+  the formation's, the settings', the history's, the editor's and the relations' panels, and the war banner's sides
+  and "+N". AT: on a touch view at 734 x 343 and 393 x 659 every panel's close button and every tappable part of the
+  war row takes a tap over at least 28 x 28 px (a spec, red before); `critic/scripts/c96_uiWalk.mjs` lists no close
+  button in `small`. The walk's other small controls (tabs, selects, the ticker's rows) are listed in the Done line,
+  not taken here.
 - [ ] R407 **In a running game the button says "Preparing the battle…" a third of a second after the press**
   (R101-N3; uiUxPolish): 36 to 401 ms alone, under 150 ms in a paused game. AT: the words within 150 ms of the press
   in a running game, before the worker answers (a spec).
