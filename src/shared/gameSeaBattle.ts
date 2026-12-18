@@ -10,7 +10,7 @@ import type { SeaBattleResultCommand } from './commands';
 export interface GameShip {
   /** The game's id for its element: a result goes back by it. */
   e: number;
-  /** A unit of `data/units/sea.json`. */
+  /** A unit of `data/units/sea.json`, or a hero that sails (`data/units/heroes.json`). */
   unit: string;
   /** The ships of the element afloat (one, as the fleets' templates are made), and the share of one more that is shot away. */
   ships: number;

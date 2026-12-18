@@ -1,10 +1,11 @@
 /**
  * The rules of the diorama's sea (ADR-1293): the game's own figures for its ships, read from its data
- * (`data/units/sea.json`, `data/units/air.json`), the constants of its sea battle (SPEC §6.2,
+ * (`data/units/sea.json`, `data/units/air.json`, and the heroes that sail of `data/units/heroes.json`, ADR-1335), the constants of its sea battle (SPEC §6.2,
  * `src/sim/systems/navalCombat.ts`) restated by name (`src/app` may not import the sim; `dioramaSea.test.ts` holds
  * them equal), and the few of the diorama's own that put a battle of hours and tens of kilometres on a field.
  */
 import airJson from '../../../data/units/air.json' with { type: 'json' };
+import heroesJson from '../../../data/units/heroes.json' with { type: 'json' };
 import seaJson from '../../../data/units/sea.json' with { type: 'json' };
 
 // The sim's, by name.
@@ -85,7 +86,9 @@ interface SeaRow {
   class: string;
   stats: { hard: number; armor: number; piercing: number; range_km: number; speed_kmh: number; hpPerUnit: number; torpedo?: number; torpedo_km?: number; asw?: number };
 }
-const ROWS = seaJson.types as unknown as readonly SeaRow[];
+/** The sea's ships, then the heroes that sail (ADR-1335): a hero ship is a ship of its class with its own figures. */
+export const HERO_SHIP_IDS: readonly string[] = (heroesJson.types as unknown as (SeaRow & { domain: string })[]).filter((u) => u.domain === 'sea').map((u) => u.id);
+const ROWS: readonly SeaRow[] = [...(seaJson.types as unknown as readonly SeaRow[]), ...(heroesJson.types as unknown as readonly SeaRow[]).filter((u) => HERO_SHIP_IDS.includes(u.id))];
 export const SHIP_IDS: readonly string[] = ROWS.map((r) => r.id);
 
 const rules = new Map<string, ShipRule>();
@@ -93,7 +96,7 @@ export function shipRule(id: string): ShipRule {
   const had = rules.get(id);
   if (had) return had;
   const row = ROWS.find((u) => u.id === id);
-  if (!row || !(row.class in DRAWN)) throw new Error(`no ship ${id} in data/units/sea.json`);
+  if (!row || !(row.class in DRAWN)) throw new Error(`no ship ${id} in data/units/sea.json or among the heroes`);
   const cls = row.class as ShipClass;
   const s = row.stats;
   const rule: ShipRule = {

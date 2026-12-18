@@ -3,3 +3,10 @@
 > The log before the last release tag is in `docs/history/`: `PROGRESS-<YYYY-MM>.md` (October) and
 > `PROGRESS-<release tag>.md` from November on (ADR-805, ADR-918). Search them; they are not read. The last
 > entry before this file: `release-2026-12-18`.
+
+## 2026-12-18 · R411: a hero ship sails in a sea battle fought by hand (ADR-1335)
+
+Batch 79 filed (the user's of 18 December: the heroes in the diorama). R411: `seaRules.ts` reads the heroes that sail
+beside `sea.json`. `dioramaHeroes1938.test.ts` (Hood against Bismarck from a 1938 world, the result back: sunk is
+`HeroLost` and due back, hit is kept), red before on "a side has no ship the diorama can sail"; `dioramaSea` green.
+Found: a land hero's wound is not carried into or out of a battle by hand.

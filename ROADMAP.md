@@ -22,12 +22,15 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
-- [ ] R411 **A hero ship is left out of a sea battle fought by hand**: its fleet's battle is fought without it, and a
+- [x] R411 **A hero ship is left out of a sea battle fought by hand**: its fleet's battle is fought without it, and a
   fleet of the hero alone cannot be fought at all ("a side has no ship the diorama can sail"). AT: the seven hero
   ships are ships of the diorama's sea with the figures of `data/units/heroes.json`; a battle of the game's with one
   is handed over with it and nothing skipped, and a hero sunk by hand is lost in the game as one sunk by the game is
   (`HeroLost`, back after `HERO_RETURN_HOURS`), a hero hit keeps what it took (unit tests, red before). A land
   hero's hand-back checked the same way.
+  Done (ADR-1335): the seven are ships of the sea's rules with their own figures. `dioramaHeroes1938.test.ts`: Hood
+  against Bismarck in a 1938 world handed over whole and fought (red before: the throw); Bismarck sunk by hand is
+  `HeroLost` and due back, Hood hit keeps it. The land's: its ball and name checked, not its hand-back in a world.
 - [ ] R412a **A land hero is drawn as an ordinary tank**: AT: a unit may name a model of its own, loaded only for a
   battle that has it; the Maus is its own model (the slab hull behind skirts, the huge turret set back, the long gun
   and the short one beside it, as the map draws it), with the nation's ball as its crew and clips of its own (Idle,
@@ -69,6 +72,12 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   `worldInvariants` files); `aiSweep1` and `aiSweep2` timed out at 900 s in the sweep step, green alone. Browser:
   `editorDrag1938` again (its second sighting), and in the clock's project `nationEnded1938` (the screen 5,981 ms
   after the pause against 1,000). Cost as guessed: an hour to see whether the unit step had the cores to itself.
+
+- **A land hero goes into a battle by hand whole and comes out whole or gone** (found at R411; since
+  `release-2026-12-17`, ADR-1279): its health is its one element's wound, which the land's hand-over does not carry
+  (the sea's does). A player sees a Maus at a third of its health fight by hand as a fresh one, and its health
+  unchanged after. Cost as guessed: half a day (the wound in `GameBattle`, the ball's org or hit points from it, the
+  result back).
 
 
 ## Released

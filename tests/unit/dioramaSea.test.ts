@@ -9,7 +9,7 @@ import { thinkSea } from '../../src/app/diorama/seaAi';
 import { afloat, between, concede, type FleetSpec, newSeaBattle, orderAttack, orderMove, type SeaBattle, type SeaPlan, seaResultOf, shareLeft, stepSea } from '../../src/app/diorama/seaBattle';
 import { sampleSea, seaAddressOf, seaBattleOfAddress, seaPlanOf, SQUADRON_IDS, wantsSea } from '../../src/app/diorama/seaHandover';
 import {
-  APART, ARMOR_PEN, CARRIER_CYCLE, FIRE_HOUR, gunOn, LIMIT_MINUTES, NAVAL_STRIKE_FIRE, OPEN_MAX, OPEN_MIN, SCREEN, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, SHIP_IDS, SHIP_MODEL, shipRule,
+  APART, ARMOR_PEN, CARRIER_CYCLE, FIRE_HOUR, gunOn, LIMIT_MINUTES, NAVAL_STRIKE_FIRE, OPEN_MAX, OPEN_MIN, SCREEN, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, HERO_SHIP_IDS, SHIP_IDS, SHIP_MODEL, shipRule,
   STRIKE_FIRST, STRIKE_FLIGHT, strikeOn, TORPEDO_RELOAD,
 } from '../../src/app/diorama/seaRules';
 import { seaResultCommand, seaSummaryOf, seaTurned } from '../../src/shared/gameSeaBattle';
@@ -40,7 +40,7 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     expect(CARRIER_CYCLE).toBe(SIM_CYCLE);
     expect(NAVAL_STRIKE_FIRE).toBe(SIM_STRIKE);
     const manifest = manifestJson as { models: Record<string, { kind: string; length?: number }> };
-    expect(SHIP_IDS.length).toBe(seaJson.types.length);
+    expect(SHIP_IDS.length).toBe(seaJson.types.length + HERO_SHIP_IDS.length);
     for (const row of seaJson.types) {
       const r = shipRule(row.id);
       expect(r.hard).toBe(row.stats.hard);
