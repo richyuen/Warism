@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1342 · 2026-12-18 · accepted (the user: "Do both first") · The worker holds its labels as long again as they took
+
+- **Context:** `editorDrag1938` ("the brush and the line paint") was red once in three whole-suite runs and green
+  alone. At 8 workers, 16 repeats, 5 of 16 failed: 26 of 31 tiles unpainted when the 15 s poll gave up. Probed: every
+  pointer event and every `editPaint` arrived and the sim painted. The page's `ack` of a snapshot was handled up to
+  6 s late: each handled message derives the labels when the map changed and 2 s have gone since the last
+  derivation **began**; under load a derivation took about 2 s (40 ms free), so one followed the other and the
+  snapshot with the stroke's tiles waited behind them. A slow machine has the same: painted land seconds late.
+- **Decision:** after a derivation the worker derives none for twice the time that one took (`labelHoldMs`), beside
+  the 2 s interval. Free, 80 ms: nothing changes. Slow, the labels take a third of the worker at the most.
+- **Why:** the labels are the map's lettering and may be late; the map's colours under a brush may not. The
+  interval was a rate; it has to be a share when the work outgrows it.
+- **Consequences:** `workerLabels.test.ts`: a derivation of 2.5 s on a mocked clock, twelve paints after it derive
+  none, the ack's snapshot goes out, labels after the hold (red before: a second derivation at once). The spec's
+  test 16 of 16 at 8 workers, 16 repeats. Not fixed, and not of this: `godMove1938` and `touchMenu1938` at the same
+  load fail with the change (7) and without it (13 of 60); they stay on the found list.
+
+----
+
 ## ADR-1341 · 2026-12-18 · accepted (the user: "Do both first") · A land hero's health goes into a battle by hand and comes back
 
 - **Context:** a hero's health is its one element's wound (`heroHealth`). The sea's hand-over carries a ship's

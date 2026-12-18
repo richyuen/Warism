@@ -237,6 +237,13 @@ export class SimServer {
   private provinceNames: string[] | null = null;
   private labelVersion = -1;
   private lastLabelMs = -1;
+  /**
+   * No derivation before this (ADR-1342): as long again after one ended as it took. One that takes longer than
+   * LABEL_INTERVAL_MS (a loaded machine: 2 s where a free one takes 40 ms) was due again at the next message, and a
+   * brush stroke's dozen commands each derived the labels before the worker came to the page's ack, the map's tiles
+   * waiting behind them.
+   */
+  private labelHoldMs = -1;
   private unrestVersion = -1;
   /** The fallout last sent (PLAN 6.3c): its day and how many cells; Infinity after a load, to send it once (R82a). */
   private falloutSent = { day: -1, cells: -1 };
@@ -774,6 +781,7 @@ export class SimServer {
     this.provinceNames = init.assets ? (JSON.parse(new TextDecoder().decode(init.assets.admin1Meta)) as Admin1Meta[]).map(provinceLabel) : null;
     this.labelVersion = -1;
     this.lastLabelMs = -1;
+    this.labelHoldMs = -1;
     this.unrestVersion = -1;
     // Sent once whatever the world holds (R82a, critic run 68's R68-B1): an empty layer too, or the page keeps the last world's.
     this.falloutSent = { day: -1, cells: Infinity };
@@ -1138,8 +1146,9 @@ export class SimServer {
       }
     }
     const changed = world.controlChanges !== this.labelVersion || world.namesVersion !== this.labelNames;
-    if (!changed || (this.lastLabelMs >= 0 && nowMs - this.lastLabelMs < LABEL_INTERVAL_MS)) return;
+    if (!changed || (this.lastLabelMs >= 0 && nowMs - this.lastLabelMs < LABEL_INTERVAL_MS) || nowMs < this.labelHoldMs) return;
     this.lastLabelMs = nowMs;
+    const began = performance.now();
     this.labelVersion = world.controlChanges;
     this.labelNames = world.namesVersion;
     const capitals = new Map<number, number>();
@@ -1153,6 +1162,7 @@ export class SimServer {
     const names: string[] = [];
     for (let i = 0; i < data.length; i += LABEL_STRIDE) names.push(this.nameOf(data[i]!));
     this.post({ type: 'labels', data, names }, [data.buffer]);
+    this.labelHoldMs = nowMs + 2 * (performance.now() - began);
   }
 
   /** Per-nation panel data and active wars (PLAN 1.31); `withDead` adds dead nations (inspect). */

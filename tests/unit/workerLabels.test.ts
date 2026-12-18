@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventKind } from '../../src/shared/events';
 import type { FromWorker } from '../../src/shared/protocol';
 import { foundedName, provinceLabel } from '../../src/shared/nationNames';
@@ -38,6 +38,41 @@ describe('worker derived messages (labels, nation stats)', () => {
     const saved = msgs.findLast((m): m is Extract<FromWorker, { type: 'reply' }> => m.type === 'reply' && m.reqId === 5)!.bytes!;
     server.handle({ type: 'load', reqId: 6, bytes: saved }, 5000);
     expect(labels().length).toBe(3);
+  }, 120_000);
+
+  // ADR-1342 (`editorDrag1938` red twice beside the others at 8 workers): a derivation that takes longer than the
+  // interval is not due again at the next message. The worker is free for as long again as it took, so the page's
+  // ack is handled and the map's tiles go out; before, each command of a brush stroke derived the labels again.
+  it('a derivation slower than its interval leaves the worker as long again before the next', () => {
+    const msgs: FromWorker[] = [];
+    const server = new SimServer((m) => msgs.push(m));
+    const labels = (): number => msgs.filter((m) => m.type === 'labels').length;
+    const GER = TAGS_1938.indexOf('GER') + 1;
+    const paint = (x: number, at: number): void => server.handle({ type: 'cmd', cmd: { kind: 'paintControl', nation: GER, x, y: 230, r: 3 }, now: true }, at);
+    // A clock on which every derivation takes 2.5 s: longer than the interval.
+    let clock = 0;
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 2500));
+    try {
+      server.handle({ type: 'init', reqId: 1, init: { scenario: '1938', seed: 1, assets: assets1938(SIZE_1938.w) } }, 0);
+      expect(labels()).toBe(1);
+      // The init's derivation began at 0 and took 2.5 s: a stroke's commands come in a row after it.
+      for (let k = 0; k < 12; k++) paint(1150 + 4 * k, 3000 + k);
+      // Past the interval since the last began, and yet none: the worker is owed its time.
+      expect(labels()).toBe(1);
+      // The tiles of every command went: one snapshot, the rest owed until its ack.
+      const snaps = msgs.filter((m): m is Extract<FromWorker, { type: 'snapshot' }> => m.type === 'snapshot');
+      const last = snaps.at(-1)!;
+      server.handle({ type: 'ack', seq: last.snap.seq, buffers: last.snap.buffers }, 3100);
+      expect(msgs.filter((m) => m.type === 'snapshot').length).toBe(snaps.length + 1);
+      expect(labels()).toBe(1);
+      // As long again after it ended (5 s from its start), the labels follow once.
+      server.pump(4900, () => 4900);
+      expect(labels()).toBe(1);
+      server.pump(5100, () => 5100);
+      expect(labels()).toBe(2);
+    } finally {
+      spy.mockRestore();
+    }
   }, 120_000);
 
   // PLAN 1.31b: nation stats are throttled to 1 Hz. A step inside the window while paused must

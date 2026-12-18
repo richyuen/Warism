@@ -41,3 +41,9 @@ The hooks report the clip; the specs ask `March`/`Fire` on land and `Fire`/`Hit`
 
 The wound in `GameBattle`, the hero ball's `health` worn a share at a time, the wound back in `battleResult`.
 `dioramaHeroes1938.test.ts` 6 passed; the diorama's and the battle result's unit tests 183 passed.
+
+## 2026-12-18 · R415: the labels' hold; `editorDrag1938` found (ADR-1342)
+
+The worker derived labels back to back under load and the page's ack waited behind them: painted land up to 6 s
+late. A hold of twice a derivation's time. `workerLabels.test.ts` 4 passed; the spec's test 16 of 16 at 8 workers
+(5 of 16 red before). `godMove1938` and `touchMenu1938` are red at that load with and without it.

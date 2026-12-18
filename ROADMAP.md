@@ -22,6 +22,11 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R415 **`editorDrag1938` red under load** (found at R391 and at the release check; the user, 18 December: "Do
+  both first"): AT: the cause found; the spec's brush test green 16 times of 16 at 8 workers; a unit test of the
+  cause, red before.
+  Done (ADR-1342): the worker derived labels one after the other under load and a snapshot's ack waited up to 6 s;
+  it now holds them twice as long as they took. 16 of 16 (5 red before); `workerLabels.test.ts`.
 - [x] R414 **A land hero goes into a battle by hand whole and comes out whole or gone** (found at R411; the user,
   18 December: "Do both first"): AT: from a 1938 world, a wounded Maus is handed over with its wound, its ball has
   that health, it is worn down in the battle a share at a time, and what it took is its wound in the world after;
@@ -78,6 +83,8 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
   `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One
   sighting each: not yet the clock's by the list's rule. Cost as guessed: an hour each to find what they wait on.
+  `editorDrag1938` is found and fixed (R415, ADR-1342: the worker's labels). `godMove1938` (desk) and
+  `touchMenu1938` fail at 8 workers and 6 repeats with that fix and without it (13 of 60): their own causes.
   The gate's own run of the whole suite at R391 had two others red once and green alone: `morphRatio1938` at a
   ratio of 1.5 (at 8 workers) and `battleClouds1938` at 393 × 852 (a count of elements; in the clock's project at 2
   workers, and once at 4 workers at R404: its second sighting).
