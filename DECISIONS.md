@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1326 · 2026-12-17 · accepted · A battle from the map is taken over above the middle of the two armies (R404)
+
+- **Context:** critic run 100 (R100-N5): the diorama opens on the player's line with the enemy out of view. ADR-1310
+  declined a home view of both lines (balls four to five times smaller, too small to tap) and left "an opening that
+  shows both deployments before it settles" to the user, who took it (ADR-1320). ADR-1316 (R395) since made the
+  opening from the map a way down from the map's own height, which may go no farther off.
+- **What was measured first:** the page of its own opens from 0.8 of the distance its whole field fits in: every unit
+  of both sides in view for 1.5 s (a phone sideways) to 3 s (upright, a desk). Nothing to do there. From the map, at
+  the takeover: 31 of the enemy's 35 in view at a desk and none 0.5 s on; 9 of 35 on a phone held sideways; upright
+  none, and all 35 once settled, the home view there being far enough off for both.
+- **Decision** (`CameraRig.descend`, the land battle):
+  - The camera takes over looking down on the middle of the two armies, where more of the battle's units are in view
+    from there than from over its home (counted between the page's bars); else over its home as before (upright).
+  - The distance is R395's: a ball as wide as the map's. It goes no farther off.
+  - The way down is 0.7 s longer then, and what it looks at is its home by 0.65 of the way, before it is close: led
+    the other way (looking at the middle until late) the player's own line left the view in mid flight.
+- **Result:** at 1600 x 900 both armies whole at the takeover and for the first tenth of the way; at 852 x 393 30 of
+  35 and 27 of 34 (the map's ball size leaves no room for both whole); at 393 x 852 as before.
+- **Not done:** the home view at a desk and sideways still shows the player's line alone (ADR-1310's reason stands:
+  the balls' size). The sea's opening is not touched: its home keeps both fleets' ships in view already.
+- **Consequences:** `battleOpening1938.spec.ts` (new; red before at the desk and sideways); `battleHandover1938`,
+  `dioramaLink1938`, `dioramaSeaLink1938`, `dioramaHint`, `diveTo1938` green with it; `battleClouds1938` at
+  393 x 852 red once beside them at 4 workers and green alone, as in every suite run of the day (the Found list).
+
+----
+
 ## ADR-1325 · 2026-12-17 · accepted · `warBannerRows1938`'s phone row waits for the row, not 400 ms (R403)
 
 - **Context:** the case forces two wars of Nationalist Spain's, makes peace in the others and reads the banner row.

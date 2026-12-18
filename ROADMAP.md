@@ -18,6 +18,20 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R404 **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310;
+  taken by the user, ADR-1320). AT: to be set with ADR-1310 and ADR-1316 read: a battle from the game keeps R395's
+  handover (the diorama goes no farther off than the map left it).
+  AT as set: a battle from the map takes over with both armies in view where the takeover is far enough off for both
+  (whole at 1600 x 900, over six in ten of each at 852 x 393), settles with the player's line whole, and is at no
+  frame farther off than where it took over; `battleHandover1938` as it was.
+  Done (ADR-1326): the page of its own already opened on the whole field (16 of 16 of each side for 1.5 to 3 s,
+  measured). From the map the camera took over looking down on the player's line: 31 of the enemy's 35 at a desk's
+  first frame and none half a second on, 9 of 35 on a phone held sideways. It now takes over above the middle of
+  the two armies where more units are in view from there, 0.7 s longer on the way, looking at its home by two thirds
+  of it: 35 of 35 and 34 of 34 at the desk, 30 and 27 sideways. Upright nothing changed: the home view there has
+  both. `battleOpening1938.spec.ts` (red before at the desk and sideways). Not done: the home view itself still has
+  no enemy in it at a desk or sideways (ADR-1310's reason stands), and a phone held sideways has no room for both
+  whole at the map's size.
 - [x] R403 **`warBannerRows1938`'s phone row case red alone** (found at R393; taken by the user, ADR-1320): "two wars of
   one nation read apart" finds one war of Nationalist Spain's on the row at 393 x 852. AT: which wars stand at the
   case's hour found; the case green alone five times and in the suite, its assertion not weakened.
@@ -111,9 +125,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R404 **The diorama opens with the enemy's line out of view** (critic run 100, R100-N5; R386 not taken, ADR-1310;
-  taken by the user, ADR-1320). AT: to be set with ADR-1310 and ADR-1316 read: a battle from the game keeps R395's
-  handover (the diorama goes no farther off than the map left it).
 - [ ] R391 **`maxGlide1938` judges a glide on 40 frames** (the release's `check:review`, ADR-1313): 19 of 40 frames
   partway against a bar of more than half on a loaded run, 23 to 29 alone; green only alone at `release-2026-12-09`
   too. AT: the same bar over a sample big enough that the spec is green in five runs of the browser suite at 8

@@ -40,6 +40,9 @@ const ALOFT_DISTANCE = 2.4;
 const DESCENT_LEAST = 1.5;
 const DESCENT_MOST = 3.2;
 const RISE_S = 0.75;
+/** Taking over above the two armies' middle (R404): so much longer on the way down, and looking at its home by this share of it. */
+const OVER_S = 0.7;
+const TARGET_BY = 0.65;
 /** How much of the way to the fight the camera leans. */
 const LEAN = 0.3;
 /** The camera keeps this far above the ground under it, and the point it looks at this far above the ground there. */
@@ -353,8 +356,11 @@ export class CameraRig {
    * It takes over from the game's map and comes down to its home view (ROADMAP R395): from the height where a ball of
    * `ballUnits` across is as wide on the page as the map's (no closer than home, no farther than where it waited), the
    * enemy's side of the field where the enemy is on the map, north up. With nothing told it comes from where it waited.
+   * `over`: a place it may look down on as it takes over, the middle of the two armies, where more of `units` are in
+   * view from there than over its home: the enemy's line is seen before it settles behind the player's (ROADMAP
+   * R404). It goes no farther off for it.
    */
-  descend(map: BattleHandover | null = null, ballUnits = 1): void {
+  descend(map: BattleHandover | null = null, ballUnits = 1, over: { x: number; z: number } | null = null, units: readonly { x: number; z: number }[] = []): void {
     this.waits = false;
     if (map) {
       const off = (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * map.ballPx);
@@ -363,9 +369,36 @@ export class CameraRig {
       const bearing = map.facing ? Math.atan2(map.facing[1], map.facing[0]) : this.homeBearing;
       this.now.bearing = this.homeBearing + Math.atan2(Math.sin(bearing - this.homeBearing), Math.cos(bearing - this.homeBearing));
     }
+    let longer = 0;
+    if (map && over) {
+      const there = new Vector3(over.x, this.surface(over.x, over.z) + EYE, over.z);
+      if (this.seen({ ...this.now, target: there }, units) > this.seen(this.now, units)) {
+        this.now.target.copy(there);
+        longer = OVER_S;
+      }
+    }
     this.tookOver = { ...this.now, target: this.now.target.clone() };
     const way = Math.abs(Math.log(this.now.distance / this.want.distance)) + 0.4 * Math.abs(this.now.bearing - this.want.bearing);
-    this.moving = { from: { ...this.tookOver, target: this.now.target.clone() }, to: null, t: 0, of: Math.min(DESCENT_MOST, DESCENT_LEAST + 0.7 * way) };
+    this.moving = { from: { ...this.tookOver, target: this.now.target.clone() }, to: null, t: 0, of: Math.min(DESCENT_MOST, DESCENT_LEAST + 0.7 * way) + longer };
+  }
+
+  /** How many of `points` are in sight from a view, between the page's bars. */
+  private seen(view: View, points: readonly { x: number; z: number }[]): number {
+    const p = this.probe;
+    p.aspect = this.camera.aspect;
+    p.updateProjectionMatrix();
+    this.put(p, view);
+    p.updateMatrixWorld(true);
+    const [heightPx, topPx, bottomPx] = this.viewport;
+    const topBar = Math.min(0.3, topPx / Math.max(1, heightPx)) * 2;
+    const bottomBar = Math.min(0.3, bottomPx / Math.max(1, heightPx)) * 2;
+    const at = new Vector3();
+    let n = 0;
+    for (const k of points) {
+      at.set(k.x, this.surface(k.x, k.z) + 0.6, k.z).project(p);
+      if (at.z <= 1 && Math.abs(at.x) <= KEEP_EDGE && at.y <= 1 - topBar && at.y >= -1 + bottomBar) n++;
+    }
+    return n;
   }
 
   /** `draw` with the camera at its home view, and back: what only that view shows is ready before it is seen (R396). */
@@ -416,7 +449,8 @@ export class CameraRig {
       this.now.height = m.from.height + (to.height - m.from.height) * e;
       // Even steps of the size on the page.
       this.now.distance = m.from.distance * Math.pow(to.distance / m.from.distance, e);
-      this.now.target.lerpVectors(m.from.target, to.target, e);
+      // On the way down what it looks at is home before it is close (R404): the player's line stays in view.
+      this.now.target.lerpVectors(m.from.target, to.target, m.to ? e : MathUtils.smoothstep(p, 0, TARGET_BY));
       if (p >= 1 && !m.to) {
         this.moving = null;
         this.opening = false;

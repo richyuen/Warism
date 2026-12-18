@@ -92,3 +92,10 @@ the new record runs everything, at the next release. The critic run and the benc
 The row had the sim's wars 1.3 s after the step, the case read it at 0.4 s. It polls for Spain's two banners now, its
 assertions unchanged. Green alone five times and at 8 workers beside `nationEnded1938` and `directorFights1938`
 (which had 7 reds of load in that run of 30 tests, 4 min: the Found list's reds, reproduced without the whole suite).
+
+## 2026-12-17 · R404: a battle from the map opens on both armies (ADR-1326)
+
+The descent takes over above the middle of the two armies where that shows more units, and looks at its home before
+it is close; no farther off than R395 has it. `battleOpening1938.spec.ts` new (red before: 31 of 35 and 9 of 35 of
+the enemy's at the takeover; now 35 and 30). The page of its own needed nothing: measured, it opens on the whole
+field. Seen by counts of units on the page, not by eye.
