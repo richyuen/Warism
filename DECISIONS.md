@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1329 · 2026-12-18 · accepted · A dive begun while the map rises is from where the rise was going (R406)
+
+- **Context:** critic run 101 (R101-N2): "Fight this battle" pressed again 300 ms after leaving a battle, and left
+  again, left the map elsewhere. `MapView.dive` took "where the camera was" from a camera still flying back.
+- **Decision:** `rise` keeps where it flies to (`risingTo`); a `dive` begun while that flight is under way takes it
+  as its "before". A flight ended, or the camera taken by hand (no flight), and the camera's own place is "before" as
+  it was.
+- **Evidence:** `battleAgain1938.spec.ts` (new), at 852 x 393 and 1600 x 900: the second press is made when the hud
+  has let the battle go and the controller says it flies (a state, not a time: no bar on the clock). Red before: the
+  map at 1669, 411 and a scale of 1.47 from 1024, 512 and 0.35; and at 1698, 406 and 33.94 from 0.79. Now back to the
+  digit at both.
+
+----
+
 ## ADR-1328 · 2026-12-18 · accepted · Upright, the diorama's home view looks ahead for the enemy's line, and the cards are folded (R405)
 
 - **Context:** critic run 101 (R101-N1): at 393 x 659 a battle of 36 balls a side opened with 9 of 36 of the enemy's

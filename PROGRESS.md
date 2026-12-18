@@ -123,3 +123,8 @@ The field was fitted before the cards had their pips, and the home view looked a
 now looks ahead for the enemy's line, from lower down where that is what fits both, and the cards are folded on a
 phone. `battleOpeningCards1938.spec.ts` new: 35 of 35 clear at 393 x 659 and 393 x 852 (red before: 6 and 0). The balls
 are no wider (about 8 px; the camera a tenth farther off on the short view): no floor, the whole line stays in view.
+
+## 2026-12-18 · R406: pressed again while the map rises, the map comes back to where it was (ADR-1329)
+
+`MapView.dive` took its "before" from a camera in flight. A dive begun during a rise now takes the rise's end.
+`battleAgain1938.spec.ts` new, at a phone on its side and a desk: red before (645 and 674 cells off), to the digit now.

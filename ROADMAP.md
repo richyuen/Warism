@@ -20,6 +20,12 @@ Rules:
 
 No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none moved). Its non-blocking issues:
 
+- [x] R406 **"Fight this battle" pressed again while the map rises leaves the map elsewhere** (R101-N2; uiUxPolish,
+  mapVisuals): at 852 x 393 the camera ends at scale 6.27 where it was at 11.12; `MapView.dive` takes "before" from a
+  camera in flight. AT: pressed, left under the clouds, pressed 300 ms later, left: the map's camera as before the first
+  press, at 852 x 393 and at a desk (a spec, red before).
+  Done (ADR-1329): a dive begun while the rise flies takes the rise's end as "where it was".
+  `battleAgain1938.spec.ts` at 852 x 393 and 1600 x 900: back to the digit (red before: 645 and 674 cells off).
 - [x] R405 **A big battle from the game opens small on a phone, the enemy under the cards at 393 x 659** (R101-N1;
   uiUxPolish): with 28 to 36 balls a side the opening stands 30.6 to 76.5 units off against the page's own 22, a ball 9
   to 10 CSS px wide; at 393 x 659 9 of 36 of the enemy's balls are uncovered when the camera stands (35 of 36 by
@@ -32,10 +38,6 @@ No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none m
   (they end 128 px down, from 182). `battleOpeningCards1938.spec.ts`: 35 of 35 of the enemy's clear of the cards at
   393 x 659 and 393 x 852 (red before: 6 and 0). No floor under the ball's width: the camera stands a tenth farther off
   at 393 x 659 (63.8 from 57.2), a ball about 8 px; the whole line in view is the user's rule (ADR-1310).
-- [ ] R406 **"Fight this battle" pressed again while the map rises leaves the map elsewhere** (R101-N2; uiUxPolish,
-  mapVisuals): at 852 x 393 the camera ends at scale 6.27 where it was at 11.12; `MapView.dive` takes "before" from a
-  camera in flight. AT: pressed, left under the clouds, pressed 300 ms later, left: the map's camera as before the first
-  press, at 852 x 393 and at a desk (a spec, red before).
 - [ ] R410 **The game's panels close by a button 22 x 22 on a phone, and the war row's sides are 16 px high** (run
   101's "what 8 needs", carried for five runs; the user, 18 December: "add it"; uiUxPolish): the ×, of the nation's,
   the formation's, the settings', the history's, the editor's and the relations' panels, and the war banner's sides

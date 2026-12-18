@@ -1981,6 +1981,8 @@ export class MapView {
    */
   /** Where the camera was before `dive`, for `rise`. */
   private before: Camera | null = null;
+  /** Where a `rise` is flying back to, while it flies: a dive begun on the way is from there, not from the air (R406). */
+  private risingTo: Camera | null = null;
 
   /** A ball's width on the map, CSS px, per px a cell, before any least size. */
   private get ballCells(): number {
@@ -1997,7 +1999,10 @@ export class MapView {
    * or back out from a closer view (`handoverBallPx`). Done when the camera is there, or after `DIVE_MS_MOST` whatever it does.
    */
   dive(x: number, y: number, sea = false): Promise<void> {
-    this.before = { ...this.controller.cam };
+    // Pressed again while the map still rises from the last battle: "where it was" is where that rise was going
+    // (ROADMAP R406; critic run 101, R101-N2: left at a scale of 6.27 from 11.12).
+    this.before = this.risingTo && this.controller.flies ? this.risingTo : { ...this.controller.cam };
+    this.risingTo = null;
     const el = this.canvas;
     const scale = handoverBallPx(el.clientWidth, el.clientHeight, this.ballPx, sea) / this.ballCells;
     this.controller.flyTo({ cx: x, cy: y, scale });
@@ -2038,6 +2043,7 @@ export class MapView {
   rise(): void {
     if (!this.before) return;
     this.controller.flyTo(this.before);
+    this.risingTo = this.before;
     this.before = null;
     this.dirty = true;
   }
