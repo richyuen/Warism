@@ -15,8 +15,14 @@ import { availableParallelism } from 'node:os';
 
 export const GPU = process.env['E2E_RENDER'] !== 'software' && process.platform === 'win32';
 
-/** Chromium's switches for the GPU (headless Chromium draws on SwiftShader without them). */
-export const GPU_ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'];
+/**
+ * Chromium's switches for the GPU (headless Chromium draws on SwiftShader without them). On a machine of two GPUs, a
+ * laptop, Windows gives the browser the integrated one: the suite asks for the high-performance one, as the bench does
+ * (ROADMAP R401, ADR-1323; `tests/e2e/gateGpu.spec.ts` reads which it got). `E2E_GPU=windows` leaves the choice to
+ * Windows, for a run to compare with.
+ */
+export const HIGH_PERFORMANCE = process.env['E2E_GPU'] !== 'windows';
+export const GPU_ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', ...(HIGH_PERFORMANCE ? ['--force_high_performance_gpu'] : [])];
 
 /** Half the cores: at most 8 on the GPU, at most 4 on SwiftShader (PLAN 1.42f: 4 timed UI specs out on a 4-core machine). */
 export function e2eWorkers(): number {

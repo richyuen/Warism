@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1323 · 2026-12-17 · accepted · The browser suite asks Windows for the high-performance GPU (R401)
+
+- **Context:** on a laptop of two GPUs Windows gives a browser the integrated one. The suite's pages drew on the Intel
+  UHD beside an RTX 3070, and the release's check had 41 first-time reds at 8 workers (ADR-1312, ADR-1313).
+- **Decision:** `--force_high_performance_gpu` joins `GPU_ARGS` (`tools/gate/render.ts`), as the bench has it.
+  `tests/e2e/gateGpu.spec.ts` reads the page's renderer: never the CPU's, and the discrete adapter where Windows lists
+  one. `E2E_GPU=windows` leaves the choice to Windows, for a run to compare with.
+- **What was measured** (the whole suite, 804 tests, 8 workers, 17 December; each run 1.2 h): 38 and 33 red on the
+  discrete GPU, 36 on the integrated one. The reds of drawing (`camera`, `countryballs1938`, `fightCamera1938`,
+  `formationClickPanel1938`, `godMove1938`, `labelFades1938`, `morphRatio1938`, `timeLapse1938`) were in the
+  integrated run and in neither discrete one (one integrated run: two runs alike differed by nine tests, so this
+  is likely and not shown). 26 tests were red on both and are not drawing: sound rendered against the clock, runs at
+  Max, the director's watch. `settings1938`'s low view was red in both discrete runs alone, and is green alone there:
+  its world was 12 rows of history short in 90 s.
+- **Why:** the frame-rate specs should measure the GPU a player's browser would be given when asked, and it costs a
+  switch. It is not what the R392 note hoped: most of the suite's first-time reds are on either GPU, and the suite is
+  no shorter for it. Their cause was not measured; they judge the clock, with eight pages and their sims' workers on
+  eight cores.
+- **Consequences:** the reds of load stay, each run again alone by the gate; they are on ROADMAP's Found list for the
+  user. This processor has cores of one class, so R328's pinning does nothing here. `render.ts`'s 8.7 min of 13
+  November is no longer the suite's time; the comment is left as dated.
+
+----
+
 ## ADR-1322 · 2026-12-17 · accepted · A formation's men lost by hand are its men before less its men after (R400)
 
 - **Context:** the game counts a formation's men as its elements' strengths by their units' men, rounded

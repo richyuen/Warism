@@ -67,3 +67,15 @@ to stand now; 72 green together.
 The diorama's summary rounded the men lost by themselves, the game rounds a formation's men before and after: a man
 apart where a unit's men are not whole. The summary now says before less after. `dioramaResultMen.test.ts` new (4,000
 results, red before); `dioramaHandover.test.ts` and `dioramaBattle.test.ts` green (110 tests with it).
+
+## 2026-12-17 · R401: the browser suite on the discrete GPU (ADR-1323)
+
+`--force_high_performance_gpu` in the suite's switches, `gateGpu.spec.ts` new (the renderer read: the RTX 3070).
+Three runs of the whole suite at 8 workers, 1.2 h each: 38 and 33 red on the discrete GPU, 36 on the integrated one.
+The eight reds of drawing are gone on the discrete GPU; 26 are red on both and are the processor's (sound against the
+clock, runs at Max, the director's watch). Those went to the Found list: the GPU was not the suite's trouble.
+The settings panel's low view, red in both discrete runs and not in the integrated one, is green alone on the discrete
+GPU (23.6 s; in the suite its world had 28 rows of history of 40 in 90 s: the clock's). What made these reds was not
+measured beyond that they are on both GPUs. Found at this gate: `DIORAMA_TESTS` lacked the unit tests of R398 and
+R400 (`dioramaTouch`, `dioramaResultMen`), which the diorama's own gate therefore did not run and `gate.test.ts`
+would have told at the next gate of code: both named.

@@ -18,6 +18,16 @@ Rules:
 
 ## Batch 77 — after `release-2026-12-17`: what its release check left, and the user's two of 17 December
 
+- [x] R401 **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312; taken by the user,
+  ADR-1320): Chromium takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it. AT: the
+  suite's Chromium on the discrete GPU (its renderer string read in a spec); one run of the whole suite at 8 workers,
+  what turned named.
+  Done (ADR-1323): `--force_high_performance_gpu` among the suite's switches; `gateGpu.spec.ts` reads the renderer (the
+  RTX 3070 here, the Intel UHD without the switch). The whole suite at 8 workers, 804 tests, 1.2 h each run: 38 and 33
+  red on the discrete GPU, 36 on the integrated one (`E2E_GPU=windows`). Turned: the reds of drawing (`camera`,
+  `countryballs1938`, `fightCamera1938`, `formationClickPanel1938`, `godMove1938`, `labelFades1938`,
+  `morphRatio1938`, `timeLapse1938`) are in neither run on the discrete GPU. Not turned: 26 tests red on both, none
+  of them the GPU's (the Found list).
 - [x] R400 **A battle fought by hand can come back one man off** (found at R394's gate; taken by the user, ADR-1320):
   `dioramaLink1938` once read 6,381 men left where the diorama's result said 6,382. AT: over many results, the men
   the game takes from a formation's elements are the men the diorama's summary says were lost, to the man (a unit
@@ -83,10 +93,6 @@ Rules:
   Done (ADR-1314): the panel opened by the map's tap is folded on a phone (`Hud.panelCompact`), 50 px high;
   `panelCompact1938.spec.ts` at 390 x 844 and 852 x 393 (red before: no fold) and at 1400 x 800.
 
-- [ ] R401 **The gate's browser suite draws on the laptop's integrated GPU** (found at R392, ADR-1312; taken by the user,
-  ADR-1320): Chromium takes the Intel UHD beside the RTX 3070, so the suite's frame-rate specs measure it. AT: the
-  suite's Chromium on the discrete GPU (its renderer string read in a spec); one run of the whole suite at 8 workers,
-  what turned named.
 - [ ] R402 **`check:review` and the release rerun what a change cannot reach** (the user's questions at
   `release-2026-12-17`, ADR-1313; taken by the user, ADR-1320): a changed spec reran every stage, some three hours.
   AT: a stage of `check:review` whose inputs are those of its last green run is not run again and says so; a change
@@ -113,7 +119,16 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
-None open: the six of 17 December went into Batch 77 (ADR-1320).
+- **The browser suite at 8 workers has some thirty tests red that are green alone, on either GPU** (found at R401,
+  ADR-1323). Nothing a player sees: the gate's cost. 26 tests were red in a run on each GPU of 17 December and are no
+  drawing: `soundRender` (9 or 10 of its cases), `nationEnded1938` (4 or 5), `directorFights1938` (4 to 6),
+  `soundBattle1938` (2), `nukeAlertTwo1938` (2), `battleClouds1938` (2), `seaRow1938`, `fire1938`, `trackView1938h`,
+  `maxGlide1938` (R391). They measure the clock (a run at Max, a stop within the hour, sound rendered against time)
+  with eight pages and their sims' workers on 8 cores (the cause not measured), and each is run again alone by the
+  gate. The suite itself
+  takes 1.2 h, where `render.ts` still says 8.7 min (13 November). Since before `release-2026-12-17` (41 first-time
+  reds in its check). Cost as guessed: a day, to find whether fewer workers, or those specs in a project of their
+  own run after the others, make the suite both green and shorter; no weakening of a bar.
 
 
 ## Released
