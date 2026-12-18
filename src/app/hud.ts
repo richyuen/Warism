@@ -256,8 +256,20 @@ export class Hud {
    * the game decides the battle as it would have. False: the formation is in no land battle.
    */
   async fightInDiorama(id = this.formation.value, atSea = this.formationInfo.value?.fight?.sea === true): Promise<boolean> {
-    if (id === 0 || this.diorama.value) return false;
+    if (id === 0 || this.diorama.value || this.fightAsked.value !== 0) return false;
     this.fightOver.value = null;
+    // The button says so at the press, not when the worker has answered (ROADMAP R407; critic run 101, R101-N3: a
+    // running game's worker is in its hour, and the words came up to 0.4 s late).
+    this.fightAsked.value = id;
+    try {
+      return await this.fightAskedFor(id, atSea);
+    } finally {
+      this.fightAsked.value = 0;
+    }
+  }
+  /** The formation whose "Fight this battle" was pressed and whose battle the worker has not told yet (0: none). */
+  readonly fightAsked = signal(0);
+  private async fightAskedFor(id: number, atSea: boolean): Promise<boolean> {
     // Paused before the battle is read: the result is of the tick it was read at, and is refused at another.
     const ran = !this.paused.value;
     if (ran) this.togglePause();

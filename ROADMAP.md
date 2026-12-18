@@ -20,6 +20,11 @@ Rules:
 
 No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none moved). Its non-blocking issues:
 
+- [x] R407 **In a running game the button says "Preparing the battle…" a third of a second after the press**
+  (R101-N3; uiUxPolish): 36 to 401 ms alone, under 150 ms in a paused game. AT: the words within 150 ms of the press
+  in a running game, before the worker answers (a spec).
+  Done (ADR-1331): the words are the press's (`hud.fightAsked`), not the worker's answer's. `battleAsked1938.spec.ts`
+  holds the worker's answer and reads the button (red before); it judges the order, not 150 ms.
 - [x] R410 **The game's panels close by a button 22 x 22 on a phone, and the war row's sides are 16 px high** (run
   101's "what 8 needs", carried for five runs; the user, 18 December: "add it"; uiUxPolish): the ×, of the nation's,
   the formation's, the settings', the history's, the editor's and the relations' panels, and the war banner's sides
@@ -49,9 +54,6 @@ No blocking issue and every score at its bar (`uiUxPolish` 7, the rest 8; none m
   (they end 128 px down, from 182). `battleOpeningCards1938.spec.ts`: 35 of 35 of the enemy's clear of the cards at
   393 x 659 and 393 x 852 (red before: 6 and 0). No floor under the ball's width: the camera stands a tenth farther off
   at 393 x 659 (63.8 from 57.2), a ball about 8 px; the whole line in view is the user's rule (ADR-1310).
-- [ ] R407 **In a running game the button says "Preparing the battle…" a third of a second after the press**
-  (R101-N3; uiUxPolish): 36 to 401 ms alone, under 150 ms in a paused game. AT: the words within 150 ms of the press
-  in a running game, before the worker answers (a spec).
 - [ ] R408 **Escape under the clouds closes the panel behind them, and the battle still comes** (R101-N4;
   uiUxPolish). AT: under the clouds Escape leaves the battle as the button does, or does nothing; no key reaches the
   map (a spec, red before).

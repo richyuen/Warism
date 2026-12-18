@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1331 · 2026-12-18 · accepted · "Fight this battle" says it is preparing at the press (R407)
+
+- **Context:** critic run 101 (R101-N3): in a running game the button read "Preparing the battle…" 36 to 401 ms after
+  the press: the words waited for `hud.diorama`, which is set when the worker has told the battle, and a running
+  game's worker is in its hour.
+- **Decision:** `hud.fightAsked` holds the formation from the press until the worker has answered; the button's words
+  and `aria-busy` read it too. A second press meanwhile asks nothing (before, two presses inside the worker's answer
+  asked twice).
+- **Evidence:** `battleAsked1938.spec.ts` (new): the worker's answer is held by the test until the button has been
+  read, so no time is judged. Red before ("Fight this battle" while held). `battleClouds1938` green after.
+- **Not measured:** the milliseconds themselves on a running game; the words now come with the next render after
+  the press.
+
+----
+
 ## ADR-1330 · 2026-12-18 · accepted · On a phone the panels' close buttons and the war row's sides are 28 px (R410)
 
 - **Context:** the critic's walk has listed "the panels' × 22 x 22, the war row 16 px high" for five runs, and run 101

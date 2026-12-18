@@ -134,3 +134,8 @@ are no wider (about 8 px; the camera a tenth farther off on the short view): no 
 The × of six panels was 21.8 x 21.8 and a war banner's sides 16.4 px high. Both 28 now on a phone, the panels' heads
 no taller, the ticker lifted above the taller row. `phoneControls1938.spec.ts` new; seventeen phone specs green by hand
 (125 tests). The walk's other small controls (tabs, selects, the ticker's rows) are listed in ADR-1330, not taken.
+
+## 2026-12-18 · R407: "Fight this battle" says it is preparing at the press (ADR-1331)
+
+The words waited for the worker's answer. `hud.fightAsked` is set at the press; a second press meanwhile asks nothing.
+`battleAsked1938.spec.ts` new, the worker's answer held by the test (red before).
