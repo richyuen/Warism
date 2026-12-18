@@ -16,6 +16,35 @@ Rules:
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
+## Batch 79 — after `release-2026-12-18`: the heroes in the battle diorama (the user, 18 December)
+
+The user: "Add sea heroes to the diorama after the release. For both land and sea, give these heroes their own
+proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
+(ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
+
+- [ ] R411 **A hero ship is left out of a sea battle fought by hand**: its fleet's battle is fought without it, and a
+  fleet of the hero alone cannot be fought at all ("a side has no ship the diorama can sail"). AT: the seven hero
+  ships are ships of the diorama's sea with the figures of `data/units/heroes.json`; a battle of the game's with one
+  is handed over with it and nothing skipped, and a hero sunk by hand is lost in the game as one sunk by the game is
+  (`HeroLost`, back after `HERO_RETURN_HOURS`), a hero hit keeps what it took (unit tests, red before). A land
+  hero's hand-back checked the same way.
+- [ ] R412a **A land hero is drawn as an ordinary tank**: AT: a unit may name a model of its own, loaded only for a
+  battle that has it; the Maus is its own model (the slab hull behind skirts, the huge turret set back, the long gun
+  and the short one beside it, as the map draws it), with the nation's ball as its crew and clips of its own (Idle,
+  March, Fire, Hit, Die, Cheer), its turret laid on its target; a picture sent to the user; the page's opening and
+  hand-over specs green with heroes on.
+- [ ] R412b **The other six land heroes**, each its own model and clips as the map draws it: O-I (three small turrets
+  about the main one), T28 (no turret, four tracks, the gun out of a cast bow), T-42 (three turrets in a row), TOG II
+  (tracks round a slab side, a boxy turret forward), Char 2C (tracks round its whole side, a turret on the bow and
+  one astern), P.100 (a casemate with a turret on it). AT: as R412a's, a picture of each.
+- [ ] R413a **A hero ship is drawn as an ordinary battleship** (once R411 sails it): AT: a ship may name a model of its
+  own and play clips (none has any today: the page sways it, lays its guns and sinks it); Bismarck is its own model
+  (four twin turrets two and two, one broad capped funnel, the curved bow) with clips of its own: at rest (its
+  rangefinder turning, its pennant flying), a salvo (the barrels run back), hit, and going down its own way; a
+  picture sent to the user.
+- [ ] R413b **The other six hero ships**, each its own model and clips as the map draws it: Yamato, Iowa, Sovetsky
+  Soyuz, Hood, Richelieu (both turrets forward, of four guns each), Roma. AT: as R413a's, a picture of each.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
