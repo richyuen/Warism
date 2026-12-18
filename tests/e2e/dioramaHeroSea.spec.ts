@@ -8,7 +8,11 @@ interface Ship { unit: string; look: string; clip: string; out: string | null; s
 interface Hook { ready?: boolean; state(): { ships: Ship[]; over: unknown }; step(s: number): void; pause(on: boolean): void }
 
 // Each hero on the west of seed 7 against another on the east, where the west's goes down: its own `Sink` is seen.
-const HEROES = [['hero_bismarck', 'hero-bismarck', 'hero_hood']] as const;
+const HEROES = [
+  ['hero_bismarck', 'hero-bismarck', 'hero_hood'], ['hero_yamato', 'hero-yamato', 'hero_iowa'], ['hero_iowa', 'hero-iowa', 'hero_yamato'],
+  ['hero_sovetsky_soyuz', 'hero-sovetsky-soyuz', 'hero_bismarck'], ['hero_hood', 'hero-hood', 'hero_bismarck'],
+  ['hero_richelieu', 'hero-richelieu', 'hero_roma'], ['hero_roma', 'hero-roma', 'hero_richelieu'],
+] as const;
 
 for (const [unit, look, against] of HEROES) {
   test(`${unit} in a sea battle is drawn as ${look}, fetched for it alone, fires and goes down by its own clips`, async ({ page }) => {

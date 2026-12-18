@@ -56,6 +56,12 @@ export const SHIP_MODEL = { bb: 'battleship', cv: 'carrier', ca: 'cruiser-heavy'
 /** A hero ship that has its own model (ADR-1338): the model, and how long it is drawn, km. */
 export const HERO_SHIP_LOOK: Readonly<Record<string, { model: string; length: number }>> = {
   hero_bismarck: { model: 'hero-bismarck', length: 4.1 },
+  hero_yamato: { model: 'hero-yamato', length: 4.3 },
+  hero_iowa: { model: 'hero-iowa', length: 4.5 },
+  hero_sovetsky_soyuz: { model: 'hero-sovetsky-soyuz', length: 4.3 },
+  hero_hood: { model: 'hero-hood', length: 4.6 },
+  hero_richelieu: { model: 'hero-richelieu', length: 4.2 },
+  hero_roma: { model: 'hero-roma', length: 4.2 },
 };
 
 export interface ShipRule {

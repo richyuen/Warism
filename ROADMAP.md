@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R413b **The other six hero ships**, each its own model and clips as the map draws it: Yamato, Iowa, Sovetsky
+  Soyuz, Hood, Richelieu (both turrets forward, of four guns each), Roma. AT: as R413a's, a picture of each.
+  Done (ADR-1339): six GLBs with the four clips each; `dioramaHeroSea.spec.ts` runs all seven (8 passed). A picture
+  of each sent. Not checked: `Hit` in a browser test, a phone's frame time with a hero.
 - [x] R413a **A hero ship is drawn as an ordinary battleship** (once R411 sails it): AT: a ship may name a model of its
   own and play clips (none has any today: the page sways it, lays its guns and sinks it); Bismarck is its own model
   (four twin turrets two and two, one broad capped funnel, the curved bow) with clips of its own: at rest (its
@@ -53,8 +57,6 @@ proper models and animations." Today a land hero fights as a tank ball of one on
   Done (ADR-1335): the seven are ships of the sea's rules with their own figures. `dioramaHeroes1938.test.ts`: Hood
   against Bismarck in a 1938 world handed over whole and fought (red before: the throw); Bismarck sunk by hand is
   `HeroLost` and due back, Hood hit keeps it. The land's: its ball and name checked, not its hand-back in a world.
-- [ ] R413b **The other six hero ships**, each its own model and clips as the map draws it: Yamato, Iowa, Sovetsky
-  Soyuz, Hood, Richelieu (both turrets forward, of four guns each), Roma. AT: as R413a's, a picture of each.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

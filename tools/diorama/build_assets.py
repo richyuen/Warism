@@ -2067,9 +2067,7 @@ HERO_SHIPS = {
         secondaries=(0.02, -0.16),
         guns=[(0.3, 0.4, 3, False, False), (0.18, 0.4, 3, False, True), (-0.3, 0.4, 3, True, True)], extras=(roma_stripes,), sinks=(-100, 12))),
 }
-# Built so far (ROADMAP R413a): Bismarck.
-HERO_SHIPS_BUILT = ("hero-bismarck",)
-ASSETS.update({key: hero_ship(name, spec) for key, (name, spec) in HERO_SHIPS.items() if key in HERO_SHIPS_BUILT})
+ASSETS.update({key: hero_ship(name, spec) for key, (name, spec) in HERO_SHIPS.items()})
 
 
 def reset():

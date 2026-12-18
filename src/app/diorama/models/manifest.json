@@ -223,6 +223,42 @@
       "radius": 0.3,
       "top": 1.0859999999999999
     },
+    "hero-hood": {
+      "centre": 1.1300000000000001,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.6,
+      "radius": 0.34,
+      "top": 1.4700000000000002,
+      "turrets": 4
+    },
+    "hero-iowa": {
+      "centre": 1.45,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.5,
+      "radius": 0.34,
+      "top": 1.79,
+      "turrets": 3
+    },
     "hero-maus": {
       "centre": 0.792,
       "clips": {
@@ -292,6 +328,60 @@
       "radius": 0.3,
       "top": 1.0859999999999999
     },
+    "hero-richelieu": {
+      "centre": 1.4600000000000002,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.2,
+      "radius": 0.34,
+      "top": 1.8000000000000003,
+      "turrets": 2
+    },
+    "hero-roma": {
+      "centre": 1.34,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.2,
+      "radius": 0.34,
+      "top": 1.6800000000000002,
+      "turrets": 3
+    },
+    "hero-sovetsky-soyuz": {
+      "centre": 1.4600000000000002,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.3,
+      "radius": 0.34,
+      "top": 1.8000000000000003,
+      "turrets": 3
+    },
     "hero-t28": {
       "centre": 0.46199999999999997,
       "clips": {
@@ -360,6 +450,24 @@
       "kind": "ball",
       "radius": 0.3,
       "top": 1.056
+    },
+    "hero-yamato": {
+      "centre": 1.6,
+      "clips": {
+        "Fire": 1.2,
+        "Hit": 0.5,
+        "Idle": 4,
+        "Sink": 5
+      },
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 4.3,
+      "radius": 0.34,
+      "top": 1.94,
+      "turrets": 3
     },
     "house-dark": {
       "clips": {},

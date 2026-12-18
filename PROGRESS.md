@@ -27,3 +27,8 @@ O-I, T28, T-42, TOG II, Char 2C, P.100 built and named in `HERO_LOOK`; `dioramaH
 `hero_ship` in the builder (the seven specified, Bismarck built), `ShipRule.model`, `SeaView`'s mixer (`Idle`, `Fire`
 at a salvo, `Hit`, `Sink`), a hero in the page's own sea battle by its address. Unit 28 passed; `dioramaHeroSea.spec.ts`
 2 passed (`Fire` seen, sunk in `Sink`), `dioramaHero.spec.ts` 8 passed.
+
+## 2026-12-18 · R413b: the other six hero ships are their own models (ADR-1339)
+
+Yamato, Iowa, Sovetsky Soyuz, Hood, Richelieu, Roma built and named in `HERO_SHIP_LOOK`; unit 31 passed,
+`dioramaHeroSea.spec.ts` 8 passed. Pictures sent. Batch 79's items are all done.

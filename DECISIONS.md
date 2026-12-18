@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1339 · 2026-12-18 · accepted · The other six hero ships, each its own model
+
+- **Context:** ADR-1338 made Bismarck and the page's playing of a ship's clips; R413b asks the other six.
+- **Decision:** each from `hero_ship` by its own figures (`HERO_SHIPS` of `build_assets.py`), told apart by its
+  outline: Yamato three triple turrets, a tall pagoda tower and one funnel raked far back; Iowa the longest bow,
+  three triples and two capped funnels; Sovetsky Soyuz three triples, two funnels and a red star on its tower;
+  Hood the longest of all, four twins two and two, two funnels and a quarterdeck a step down; Richelieu both its
+  quadruple turrets forward and its funnel a mack leaning aft; Roma three triples and red and white stripes on its
+  bow. Each rolls to its own side and trim as it sinks.
+- **Why:** as on land (ADR-1337): the outline names the ship, and one family of clips is one thing to keep.
+- **Consequences:** six GLBs (212 to 239 kB, fetched by need). `dioramaHeroModels.test.ts` runs each of the seven;
+  `dioramaHeroSea.spec.ts` runs each (drawn as its own, `Fire` seen, sunk in `Sink`; 8 passed). A picture of each
+  to the user. Not checked: each from every side, `Hit` in a browser test, a phone's frame time with a hero.
+
+----
+
 ## ADR-1338 · 2026-12-18 · accepted (the user's request) · A hero ship has its own model, and clips as no other ship has: Bismarck first
 
 - **Context:** R411 sails a hero ship as an ordinary battleship. No ship of the diorama has a clip: the page sways
