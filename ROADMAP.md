@@ -22,6 +22,9 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R418 **R417's slice dropped hours at a fixed speed** (this cycle's own, found by the clock's specs after the
+  commit): AT: `directorFights1938` steps its 11,000 hours with room; the three load specs green 8 of 8 still.
+  Done (ADR-1345): a slice of 100 ms, nothing owed let go, the next turn at once. 11,470 to 11,515 hours; 112 of 112.
 - [x] R417 **`godMove1938` and `touchMenu1938` red under load** (the found list; the user, 18 December: "let's look
   at those open items"): AT: each one's cause found; both green 8 times of 8 at 8 workers; a unit test of what was
   the game's.

@@ -59,3 +59,9 @@ is over at the first shot, both out at 12 s (hard attack 3000 against one unit).
 `godMove1938`: the worker stepped the ticks it owed in bursts of up to 750 ms and the page saw the running game
 every 0.3 to 2.3 s; a fixed speed now ticks for 30 ms a pump and falls behind instead. The spec watches from the
 page. `workerSlice.test.ts` 2 passed; the two specs and `editorDrag1938` 112 of 112 at 8 workers, 8 repeats.
+
+## 2026-12-18 · R418: the slice lost hours at four days a second (ADR-1345)
+
+The clock's specs with R417's slice: 5 red, `directorFights1938` 10 to 14 % short of its hours. The slice is
+100 ms and nothing owed is dropped: 11,470 to 11,515 hours (11,507 to 11,527 with no slice). The load specs 112 of
+112 still.

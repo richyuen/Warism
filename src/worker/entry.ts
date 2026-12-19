@@ -38,7 +38,7 @@ function turn(): void {
 
 function schedule(): void {
   if (timer !== null || posted || !server.running) return;
-  if (server.speed === 'max' && server.ticking) {
+  if ((server.speed === 'max' || server.behind) && server.ticking) {
     posted = true;
     next.port2.postMessage(0);
     return;

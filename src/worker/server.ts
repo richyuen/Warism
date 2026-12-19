@@ -124,9 +124,7 @@ const NO_FIRES = new Float64Array(0);
  * the ticks owed after a slow derivation were stepped in one go (26 to 47 of them, 400 to 750 ms) and the page had a
  * snapshot every 0.3 to 2.3 s, a set-down first seen 2 to 8 cells from where it stood.
  */
-export const FIXED_SLICE_MS = 30;
-/** A fixed speed cut short by its slice owes this much of itself at the most: it runs slower, it does not catch up in a rush. */
-export const BEHIND_MS = 250;
+export const FIXED_SLICE_MS = 100;
 /** Never schedule more than this many ticks in one pump at a fixed speed (avoid spirals). */
 const MAX_TICKS_PER_PUMP = 2000;
 
@@ -237,6 +235,8 @@ export class SimServer {
   private prevGeneration = new Uint32Array(0);
   /** Fractional ticks owed at fixed speed. */
   private owed = 0;
+  /** A fixed speed's last pump was cut short by its slice (ADR-1344): the host asks for the next turn at once, as at Max. */
+  behind = false;
   private lastPump = -1;
 
   constructor(private readonly post: Post) {}
@@ -993,6 +993,7 @@ export class SimServer {
       return;
     }
     if (this.lastPump < 0) this.lastPump = nowMs;
+    this.behind = false;
     if (this.speed === 'max') {
       const start = clock();
       do if (this.advance(1, true) < 0) break;
@@ -1001,7 +1002,7 @@ export class SimServer {
       this.owed += ((nowMs - this.lastPump) * this.speed) / 1000;
       const n = Math.min(MAX_TICKS_PER_PUMP, Math.floor(this.owed));
       // One at a time, for FIXED_SLICE_MS of wall time at the most (ADR-1344): then the snapshot goes and the page's
-      // messages are read. A machine that cannot keep the speed falls behind it; it does not step in bursts.
+      // messages are read. What a slice leaves is owed still: the hours stepped are what they were, in turns and not in one go.
       const start = n > 1 ? clock() : 0;
       let ran = 0;
       let stopped = false;
@@ -1012,8 +1013,8 @@ export class SimServer {
       }
       // The ticks a strike stopped short of are owed still, unless it paused the game.
       this.owed -= stopped && this.paused ? n : ran;
-      // Cut short by the clock: what is owed is no more than BEHIND_MS of the speed, the rest is let go.
-      if (!stopped && ran < n) this.owed = Math.min(this.owed, Math.max(1, (this.speed * BEHIND_MS) / 1000));
+      // Cut short by the clock, the rest is owed still and stepped in the turns after, each with its snapshot.
+      this.behind = !stopped && ran < n;
     }
     this.lastPump = nowMs;
     this.maybeSend();

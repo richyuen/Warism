@@ -5,6 +5,29 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1345 · 2026-12-18 · accepted · The slice is 100 ms and lets no hour go (amends ADR-1344 (1))
+
+- **Context:** ADR-1344 cut a fixed speed's ticking at 30 ms a pump and let go what was owed past 250 ms of the
+  speed. Its own "not checked", run after: the clock's sixteen specs, 66 passed and 5 red. `directorFights1938` at
+  four days a second stepped 9,864 to 10,442 hours of the 11,000 it asks in two minutes (11,507 to 11,527 with no
+  slice, measured); `director1938` red once beside it. A debt of 2 s: 10,746 to 11,102, three red. A slice of
+  100 ms with it: 11,000 to 11,514, green on its edge. On a free machine in the dev page: ×24, ×48 and ×96 at
+  their speed; ×256 at 106 hours a second against 185 before.
+- **Decision:**
+  1. `FIXED_SLICE_MS` is 100. At 30 ms a world that is behind builds a snapshot a slice, a third of its time.
+  2. Nothing owed is let go (`BEHIND_MS` is gone): what a slice leaves is stepped in the turns after, each with its
+     snapshot. The hours a speed steps are what they were before ADR-1344; only their grouping changed.
+  3. A pump cut short asks for its next turn at once (`SimServer.behind`, as Max does), not after the 4 ms timer.
+- **Why:** the lag was the burst, not the catching up. A game that drops hours to stay smooth is a slower game
+  than the one asked for, and a spec of the clock said so.
+- **Consequences:** `directorFights1938` 11,470 to 11,515 hours, 8 passed with `director1938`; `godMove1938`,
+  `touchMenu1938` and `editorDrag1938` at 8 workers, 8 repeats: 112 of 112. ×256 in the dev page 170 hours a second
+  (185 before, in bursts). `workerSlice.test.ts`: all 256 owed are stepped, a slice and a snapshot a turn.
+  `healthShown` of a hero that is out is -1 (ADR-1343's hook said 1). Not checked: the clock's other fourteen specs
+  at 100 ms (green at 30 ms and 250 ms, the stricter); the whole browser suite, which the release check runs.
+
+----
+
 ## ADR-1344 · 2026-12-18 · accepted (the user: "let's look at those open items") · A fixed speed ticks by the slice; two specs time their own acts in the page
 
 - **Context:** `godMove1938` (desk) and `touchMenu1938` were red at 8 workers and 6 repeats with ADR-1342's hold and

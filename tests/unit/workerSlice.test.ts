@@ -3,11 +3,11 @@
  * tick of the 1938 world took 15 ms; the ticks owed after a slow second were stepped in one go, 26 to 47 of them in
  * 400 to 750 ms, and the page had a snapshot every 0.3 to 2.3 s (`godMove1938`: a set-down first seen 2 to 8 cells
  * from where it stood). A pump ticks for FIXED_SLICE_MS at the most and then sends; what it could not step is owed
- * up to BEHIND_MS of the speed and no more.
+ * still and stepped in the turns after.
  */
 import { describe, expect, it } from 'vitest';
 import type { FromWorker } from '../../src/shared/protocol';
-import { BEHIND_MS, FIXED_SLICE_MS, SimServer } from '../../src/worker/server';
+import { FIXED_SLICE_MS, SimServer } from '../../src/worker/server';
 
 function start(speed: number): { server: SimServer; snapshots: () => number; ack: () => void } {
   const msgs: FromWorker[] = [];
@@ -34,7 +34,7 @@ describe('the worker\'s ticking at a fixed speed, by the clock (ADR-1344)', () =
     expect(server.sim!.tick - from).toBe(256);
   });
 
-  it('a slow machine steps for the slice, sends, and falls behind instead of stepping in a burst', () => {
+  it('a slow machine steps for the slice, sends, and steps the rest in the turns after', () => {
     const { server, snapshots, ack } = start(256);
     server.pump(0, () => 0);
     ack();
@@ -48,17 +48,18 @@ describe('the worker\'s ticking at a fixed speed, by the clock (ADR-1344)', () =
     expect(first, 'ticks of one slice').toBeGreaterThanOrEqual(1);
     expect(first, 'ticks of one slice').toBeLessThanOrEqual(Math.ceil(FIXED_SLICE_MS / 10) + 1);
     expect(snapshots(), 'a snapshot after the slice').toBe(sent + 1);
-    // No time passes: what is still owed is BEHIND_MS of the speed at the most, a slice a pump.
+    // No time passes: what is still owed is stepped in the turns after, a slice and a snapshot each, none let go.
     ack();
-    let pumps = 0;
-    for (let before = -1; server.sim!.tick !== before && pumps < 1000; pumps++) {
-      before = server.sim!.tick;
+    let pumps = 1;
+    for (; server.sim!.tick - from < 256 && pumps < 1000; pumps++) {
+      const before = snapshots();
       server.pump(1000, slow);
+      expect(snapshots(), 'a snapshot a turn').toBe(before + 1);
       ack();
     }
-    const all = server.sim!.tick - from;
-    expect(all, 'no more than it may be behind').toBeLessThanOrEqual(first + Math.ceil((256 * BEHIND_MS) / 1000));
-    expect(all, 'and what it owes is stepped').toBeGreaterThan(first);
-    expect(pumps, 'in slices').toBeGreaterThan(5);
+    expect(server.sim!.tick - from, 'all it owed, and no more').toBe(256);
+    server.pump(1000, slow);
+    expect(server.sim!.tick - from, 'all it owed, and no more').toBe(256);
+    expect(pumps, 'in slices').toBeGreaterThanOrEqual(Math.floor(256 / (Math.ceil(FIXED_SLICE_MS / 10) + 1)));
   });
 });

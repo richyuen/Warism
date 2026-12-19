@@ -1648,7 +1648,7 @@ async function start(): Promise<void> {
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
-          id: e.id, side: e.side, unit: e.rule.id, look: lookOf(models, e.rule.look, e.rule.model).name, clip: game.balls[e.id]!.clip, ...(e.health !== undefined ? { health: e.health, healthShown: game.balls[e.id]!.heroShown } : {}), x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
+          id: e.id, side: e.side, unit: e.rule.id, look: lookOf(models, e.rule.look, e.rule.model).name, clip: game.balls[e.id]!.clip, ...(e.health !== undefined ? { health: e.health, healthShown: e.health > 0 ? game.balls[e.id]!.heroShown : -1 } : {}), x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
           units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading, own: e.own,
         })),
         camera: rig.view(),
