@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
 import { CLOCK_SPECS, suiteOf } from '../../tools/gate/render';
-import { ALL_STAGES, changedFiles, DIORAMA_TESTS, dioramaOnly, DISK_TESTS, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
+import { ALL_STAGES, changedFiles, DIORAMA_TESTS, dioramaOnly, DISK_TESTS, GATE_TEST, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
 // gate has already passed runs nothing. ADR-805: the plan's phase reviews no longer widen it; the
@@ -98,7 +98,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     // What no unit test imports is a file SPEC.md may cite too: a spec, a workflow, a page.
     for (const f of ['tests/e2e/fire1938.spec.ts', '.github/workflows/nightly.yml', 'index.html']) expect(planUnit([f], on), f).toEqual({ mode: 'related', files: [SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     // The test itself changed: once.
-    expect(planUnit([SPEC_TEST, 'SPEC.md'], on).files).toEqual([SPEC_TEST, ...DISK_TESTS]);
+    expect(planUnit([SPEC_TEST, 'SPEC.md'], on).files).toEqual([SPEC_TEST, ...DISK_TESTS, GATE_TEST]);
     // A document removed: its path may be cited. Documents edited or added, pictures and the critic's output: none.
     expect(planUnit(['docs/PARITY.md', 'PROGRESS.md'], (f) => f !== 'docs/PARITY.md').files).toEqual([SPEC_TEST]);
     expect(planUnit(['PROGRESS.md', 'docs/PARITY.md', 'docs/evidence/4.7/a.png', 'critic/x.json'], on).mode).toBe('none');
@@ -149,7 +149,10 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     const on = (): boolean => true;
     // With the test of SPEC.md's references beside them (R233).
     expect(planUnit(['src/render/fx/wrecks.ts', 'PROGRESS.md'], on)).toEqual({ mode: 'related', files: ['src/render/fx/wrecks.ts', SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
-    expect(planUnit(['src/sim/world.ts', 'tests/unit/war.test.ts'], on).files).toEqual(['src/sim/world.ts', 'tests/unit/war.test.ts', SPEC_TEST, ...DISK_TESTS]);
+    expect(planUnit(['src/sim/world.ts', 'tests/unit/war.test.ts'], on).files).toEqual(['src/sim/world.ts', 'tests/unit/war.test.ts', SPEC_TEST, ...DISK_TESTS, GATE_TEST]);
+    // A unit test changed or added runs the gate's own test of its lists of them (R421); a source file alone does not.
+    expect(planUnit(['src/sim/world.ts'], on).files).not.toContain(GATE_TEST);
+    expect(planUnit(['tests/unit/dioramaNew.test.ts'], on).files).toContain(GATE_TEST);
     expect(planUnit(null, on).mode).toBe('full');
     for (const f of ['vitest.config.ts', 'tests/helpers/earth.ts', 'package-lock.json', 'data/scenarios/1938/oob.json', 'public/data/earth/manifest.json', 'tools/headless/assets.ts']) expect(planUnit([f], on).mode, f).toBe('full');
     // A file removed: what imported it is not known any more.
@@ -197,7 +200,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     expect(planUnit([TL, 'SPEC.md', 'PROGRESS.md'], on, readers)).toEqual({ mode: 'related', files: [...readers(), SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     expect(planUnit(['tests/helpers/historyTrack.ts'], on, readers)).toEqual({ mode: 'related', files: ['tests/helpers/historyTrack.ts', SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     // With other code: that code's importers beside them.
-    expect(planUnit([TL, 'src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts'], on, readers).files).toEqual(['src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts', SPEC_TEST, ...DISK_TESTS]);
+    expect(planUnit([TL, 'src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts'], on, readers).files).toEqual(['src/sim/track.ts', 'tests/helpers/historyTrack.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts', SPEC_TEST, ...DISK_TESTS, GATE_TEST]);
     // With anything else of data/ or tests/helpers/, or gone: all of them, as before.
     for (const f of ['data/scenarios/1938h/flags.json', 'data/scenarios/1938/timeline.json', 'tests/helpers/historyTrackWarn.ts', 'tests/helpers/setup.ts', 'vitest.config.ts']) expect(planUnit([TL, f], on, readers).mode, f).toBe('full');
     for (const f of [TL, 'tests/helpers/historyTrack.ts']) expect(planUnit([f], (g) => g !== f, readers).mode, f).toBe('full');
@@ -314,7 +317,7 @@ describe("the gate: the diorama's own files", () => {
     for (const files of [own, [...own, 'PROGRESS.md', 'docs/evidence/diorama/01-deployed.png'], [own[0]!]]) {
       expect(dioramaOnly(files)).toBe(true);
       expect(planGate(files)).toEqual(['typecheck', 'lint', 'test', 'build']);
-      expect(planUnit(files, () => true)).toMatchObject({ mode: 'related', files: DIORAMA_TESTS });
+      expect(planUnit(files, () => true)).toMatchObject({ mode: 'related', files: [...DIORAMA_TESTS, ...(files.some((f) => f.startsWith('tests/unit/')) ? [GATE_TEST] : [])] });
       expect(planE2e(files).mode).toBe('none');
     }
   });

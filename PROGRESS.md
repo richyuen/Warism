@@ -77,3 +77,9 @@ Red 13 of 16 at 8 workers. Left from under the clouds, the diorama's frame went 
 and the map came back when it had done. The frame goes at the press now; the spec's way back is one act in the
 page (the frame gone 50 ms after the press, red before). 16 of 16 at 8 workers and at 4. `morphRatio1938` 64 of 64:
 not found.
+
+## 2026-12-19 · R421: the gate's lists of the diorama's tests; the unit step's reds (ADR-1348)
+
+The whole unit suite at 8 workers, for the found entry: 1,983 s, one test at the 90 s limit (15 at 16 workers,
+1,864 s). The crowd; left. It showed `gate.test.ts` red on `main`: two of the diorama's hero tests on no list. Both
+listed, and a changed unit test now runs `gate.test.ts`. 46 passed with `gateReview.test.ts`.

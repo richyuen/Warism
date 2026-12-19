@@ -5,6 +5,29 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1348 · 2026-12-19 · accepted (the user: "Let's do the found") · A changed unit test runs the gate's test of its lists; the release check's unit reds measured
+
+- **Context:** the found list's entry on the release check of 18 December: fifteen unit tests of ten files timed
+  out together and were green alone; guessed, that the step did not have the cores to itself. Measured: the whole
+  unit suite at 8 workers on this machine (8 cores, 16 threads, 16 GB; no efficiency cores, so nothing to pin).
+  The run also showed `gate.test.ts` red on `main`: `dioramaHeroModels.test.ts` and `dioramaHeroes1938.test.ts`
+  (R412, R414) were on neither of the gate's lists, and no gate had run the test that says so, since no import
+  reaches it from a new test.
+- **Decision:** (1) both are in `DIORAMA_TESTS`, and `dioramaHeroModels.test.ts`, which reads the models as files,
+  in `DISK_TESTS`. (2) `planUnit`: a change of any `tests/unit/*.test.ts` adds `gate.test.ts` (`GATE_TEST`) to the
+  related run, the diorama's own gate too. (3) The unit step's workers stay as they are.
+- **Why:** (3) by the figures. At 16 workers (the release check): 1,864 s, 15 tests red, all at the 90 s limit or
+  their own. At 8: 1,983 s, one at the limit (`dioramaBattle`'s meadow, 90.9 s; 134.7 s at 16) and the two that
+  judge a time (`scenario1938`, `snapshot-perf`), and `gate.test.ts`'s two of (1). On 16 December, at 16: 1,770 s,
+  five files. So it is the crowd, each time: a test of 12 s alone takes 41 to 48 s beside fifteen others. Half the
+  workers costs two minutes and saves most of the second runs (some twenty minutes on 18 December), but the second
+  run alone is what the check already does with them, and its verdict was right each time.
+- **Consequences:** `gate.test.ts` 23 passed, with a case of (2). The found entry is closed but for
+  `nationEnded1938` (the clock's project; one sighting) and the sweep's two at 900 s, neither looked into. Not
+  done: the release check's unit step at 8 workers, which the figures would allow.
+
+----
+
 ## ADR-1347 · 2026-12-19 · accepted (the user: "Let's do the found") · Left from under the clouds, the diorama's frame goes at once
 
 - **Context:** `battleClouds1938` was red twice in the gate's runs (a count of elements at 393 × 852: the overlay

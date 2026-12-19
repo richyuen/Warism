@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R421 **Two of the diorama's unit tests on none of the gate's lists; the release check's unit reds measured**
+  (this batch's own, found by the run for the found list's entry): AT: `gate.test.ts` green; a new unit test runs it.
+  Done (ADR-1348): both on the lists; a changed unit test adds `gate.test.ts` to the run. The unit suite at 8
+  workers: 1,983 s and one test at the limit, against 1,864 s and 15 at 16 workers: the crowd, left as it is.
 - [x] R420 **`battleClouds1938` red under load** (the found list; the user, 18 December: "Let's do the found"): AT:
   its cause found; the spec green 8 times of 8 at 8 workers; a test of what was the game's, red before.
   Done (ADR-1347): left from under the clouds the diorama's frame went on loading and held the page; it goes at the
@@ -118,6 +122,9 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   `worldInvariants` files); `aiSweep1` and `aiSweep2` timed out at 900 s in the sweep step, green alone. Browser:
   `editorDrag1938` again (its second sighting), and in the clock's project `nationEnded1938` (the screen 5,981 ms
   after the pause against 1,000). Cost as guessed: an hour to see whether the unit step had the cores to itself.
+  Measured (R421, ADR-1348): it had; it is the crowd of 16 workers on 8 cores (at 8 workers one test at the limit
+  for 15, the suite two minutes longer), and the run again alone settles them. Left: `nationEnded1938` and the
+  sweep's two, one sighting each.
 
 
 ## Released

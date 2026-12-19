@@ -86,7 +86,7 @@ const isDocument = (file: string): boolean => file.endsWith('.md') || file.start
  * pin of seed 99 cannot be moved by it. Once the game opens the diorama, this goes.
  */
 export const DIORAMA = ['src/app/diorama/', 'tools/diorama/', 'tests/unit/diorama', 'diorama.html'];
-export const DIORAMA_TESTS = ['tests/unit/dioramaAir.test.ts', 'tests/unit/dioramaBattle.test.ts', 'tests/unit/dioramaHandover.test.ts', 'tests/unit/dioramaResultMen.test.ts', 'tests/unit/dioramaSea.test.ts', 'tests/unit/dioramaSetup.test.ts', 'tests/unit/dioramaSound.test.ts', 'tests/unit/dioramaTouch.test.ts'];
+export const DIORAMA_TESTS = ['tests/unit/dioramaAir.test.ts', 'tests/unit/dioramaBattle.test.ts', 'tests/unit/dioramaHandover.test.ts', 'tests/unit/dioramaHeroModels.test.ts', 'tests/unit/dioramaHeroes1938.test.ts', 'tests/unit/dioramaResultMen.test.ts', 'tests/unit/dioramaSea.test.ts', 'tests/unit/dioramaSetup.test.ts', 'tests/unit/dioramaSound.test.ts', 'tests/unit/dioramaTouch.test.ts'];
 const isDiorama = (file: string): boolean => DIORAMA.some((p) => file.startsWith(p));
 /** Whether what changed but documents is the diorama's alone. */
 export function dioramaOnly(files: readonly string[]): boolean {
@@ -114,6 +114,8 @@ const touchesSpec = (file: string, exists: (f: string) => boolean): boolean => f
  * document changed: some seconds, and no list of paths to go stale. `gate.test.ts` reads every unit test for a read
  * of the disk and has each on this list or named with what runs it.
  */
+/** The gate's own test: its lists of the unit tests are whole. */
+export const GATE_TEST = 'tests/unit/gate.test.ts';
 export const DISK_TESTS = [
   'tests/unit/loopBounds.test.ts',
   'tests/unit/capitalLand.test.ts',
@@ -122,6 +124,8 @@ export const DISK_TESTS = [
   'tests/unit/saveFormat.test.ts',
   'tests/unit/landingLegacySave1938.test.ts',
   'tests/unit/data-schemas.test.ts',
+  // The hero models of the diorama, read as files (ROADMAP R421): a model changed beside other code runs it.
+  'tests/unit/dioramaHeroModels.test.ts',
 ];
 
 /**
@@ -203,7 +207,10 @@ export function planUnit(files: readonly string[] | null, exists: (f: string) =>
   if (files === null) return { mode: 'full', files: [], why: 'what changed is not known' };
   const live = files.filter((f) => !ignored(f));
   const changed = live.filter((f) => !isDocument(f));
-  if (dioramaOnly(live)) return { mode: 'related', files: [...DIORAMA_TESTS], why: "the diorama's own files alone changed: its tests (ADR-1268)" };
+  // A unit test added, renamed or changed: the gate's own test of its lists of them (R421; two of the diorama's
+  // were on no list and nothing ran the test that says so).
+  const lists = changed.some((f) => /^tests\/unit\/[^/]+\.test\.ts$/.test(f)) ? [GATE_TEST] : [];
+  if (dioramaOnly(live)) return { mode: 'related', files: [...DIORAMA_TESTS, ...lists], why: "the diorama's own files alone changed: its tests (ADR-1268)" };
   const timeline = changed.includes(TIMELINE);
   const gone = changed.find((f) => (f === TIMELINE || f === HISTORY_TRACK) && !exists(f));
   if (gone !== undefined) return { mode: 'full', files: [], why: `${gone} removed` };
@@ -216,13 +223,13 @@ export function planUnit(files: readonly string[] | null, exists: (f: string) =>
   const disk = changed.length > 0 ? DISK_TESTS : [];
   // The readers of the files changed that a test reads (R343).
   const read = readersOf(live);
-  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), ...read, SPEC_TEST, ...disk])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, SPEC.md's references and the tests that read the disk` };
+  if (timeline) return { mode: 'related', files: [...new Set([...code, ...readers(), ...read, SPEC_TEST, ...disk, ...lists])], why: `the tests that read the replay's timeline (${TIMELINE_LIST}), those that import what else changed, SPEC.md's references and the tests that read the disk` };
   if (code.length === 0) {
     if (!spec && read.length === 0) return { mode: 'none', files: [], why: 'no source or unit test changed' };
     if (!spec) return { mode: 'related', files: [...new Set([...read, ...disk])], why: 'no source or unit test changed: the tests that read the files changed' };
     return { mode: 'related', files: [...new Set([SPEC_TEST, ...read, ...disk])], why: disk.length > 0 ? "no source or unit test changed: SPEC.md's references and the tests that read the disk" : "no source or unit test changed: SPEC.md's references alone" };
   }
-  return { mode: 'related', files: [...new Set([...code, ...read, SPEC_TEST, ...disk])], why: "the tests that import what changed, SPEC.md's references and the tests that read the disk" };
+  return { mode: 'related', files: [...new Set([...code, ...read, SPEC_TEST, ...disk, ...lists])], why: "the tests that import what changed, SPEC.md's references and the tests that read the disk" };
 }
 
 export interface E2ePlan {
