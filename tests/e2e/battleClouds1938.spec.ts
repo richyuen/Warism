@@ -143,3 +143,56 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
     await expect(button).toBeVisible();
   });
 }
+
+// ROADMAP R426 (found at R420): the clouds parted 2 s after the diorama was told to show, drawn or not, and on a slow
+// machine its last view showed for a moment. A diorama that said it was ready is waited for.
+test('the clouds wait for a slow diorama to say it has drawn', async ({ page }) => {
+  test.setTimeout(400_000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/?scenario=1938&paused=1&seed=5381');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 120_000 });
+  await page.evaluate(async (n) => {
+    const w = window.__warsim!;
+    w.settings.nukePause.value = false;
+    const target = w.view!.lastTick + n;
+    await w.sim.step(n);
+    await new Promise<void>((done) => {
+      const wait = (): void => void (w.view!.lastTick >= target ? done() : setTimeout(wait, 10));
+      wait();
+    });
+  }, 21 * 24);
+  const nation = await page.evaluate((id) => window.__warsim!.view!.formationTitle(id)!.nation, ID);
+  await page.evaluate((n) => window.__warsim!.hud.command({ kind: 'setPlayer', nation: n }), nation);
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(nation);
+  await page.evaluate((id) => window.__warsim!.hud.selectFormation(id), ID);
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.formationInfo.value?.id ?? 0)).toBe(ID);
+  // The diorama's word that it has drawn reaches the game 5 s late; when the overlay is shown and the clouds part is kept.
+  const LATE = 5000;
+  await page.evaluate((late) => {
+    const w = window as unknown as { times: { shown: number; said: number; away: number } };
+    w.times = { shown: 0, said: 0, away: 0 };
+    window.addEventListener(
+      'message',
+      (e) => {
+        const d = e.data as { source?: string; kind?: string; held?: boolean } | null;
+        if (d?.source !== 'warism-diorama' || d.kind !== 'shown' || d.held) return;
+        e.stopImmediatePropagation();
+        w.times.said = performance.now();
+        setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: { ...d, held: true }, origin: e.origin, source: e.source })), late);
+      },
+      true,
+    );
+    const look = (): void => {
+      const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
+      if (w.times.shown === 0 && q('battle-overlay')?.dataset['shown'] === '1') w.times.shown = performance.now();
+      if (w.times.away === 0 && w.times.shown > 0 && q('battle-clouds')?.dataset['clouds'] === 'away') w.times.away = performance.now();
+    };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-clouds', 'data-shown'] });
+  }, LATE);
+  await page.getByTestId('formation-diorama').click();
+  await expect(page.getByTestId('battle-clouds')).toHaveAttribute('data-clouds', 'away', { timeout: 120_000 });
+  const times = await page.evaluate(() => (window as unknown as { times: { shown: number; said: number; away: number } }).times);
+  expect(times.said, 'the diorama said it had drawn').toBeGreaterThan(0);
+  // Not at the 2 s of a frame that never answers: at its word, 5 s after it was sent.
+  expect(times.away - times.said, 'the clouds parted at its word').toBeGreaterThanOrEqual(LATE - 50);
+});

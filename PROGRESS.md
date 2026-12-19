@@ -107,3 +107,8 @@ page: the message each hour in a running game, Undo takes it away. `godPancake19
 
 The user saw it change size with the zoom (the ground's 60 km, 26 px at the least). It is 44 px its half at every
 zoom now, as a unit's ball. Unit and browser tests of it.
+
+## 2026-12-19 · R426: the clouds wait for a slow diorama (ADR-1353)
+
+A diorama that said it was ready is waited for 15 s to say it has drawn; the 2 s is for one that never answered. A
+third test in `battleClouds1938` (red before). The found list's `soundUi1938` entry was wrong and is struck.

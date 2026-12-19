@@ -30,8 +30,10 @@ const isResult = (d: Record<string, unknown>): d is Record<string, unknown> & Di
 const SHOWN_BY = 30000;
 /** The clouds are closed this long after the map has landed (the style's 0.45 s and a frame or two), in ms. */
 const CLOSED_MS = 500;
-/** And they part this long after the frame was told to show at the latest, in ms. */
+/** And they part this long after the frame was told to show at the latest, in ms: a frame that never said it was ready. */
 const DRAWN_BY = 2000;
+/** One that said so is alive and will say it has drawn: it is waited for this long, a slow machine's two frames (ROADMAP R426). */
+const DRAWN_LATE = 15000;
 /** They are flown out of by then (the style's 1 s), in ms. */
 const PARTED_MS = 1100;
 
@@ -48,9 +50,11 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
   const shown = arrived && ready;
   // Once: by the frame's own word, or after SHOWN_BY without it.
   const told = useRef(false);
-  const isReady = (home: number | null): void => {
+  const alive = useRef(false);
+  const isReady = (home: number | null, byFrame = false): void => {
     if (told.current) return;
     told.current = true;
+    alive.current = byFrame;
     setReady(true);
     onReady(home);
   };
@@ -71,7 +75,7 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     if (!shown) return undefined;
-    const late = setTimeout(() => setDrawn(true), DRAWN_BY);
+    const late = setTimeout(() => setDrawn(true), alive.current ? DRAWN_LATE : DRAWN_BY);
     return () => clearTimeout(late);
   }, [shown]);
   const clouds = leaving ? (shown ? 'out' : 'away') : drawn ? 'away' : landed ? 'closed' : 'none';
@@ -103,7 +107,7 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
       else if (d['kind'] === 'close') onClose();
       else if (d['kind'] === 'shown') setDrawn(true);
       else if (d['kind'] === 'failed') isReady(null);
-      else if (d['kind'] === 'ready') isReady(typeof d['ballPx'] === 'number' && d['ballPx'] > 0 ? d['ballPx'] : null);
+      else if (d['kind'] === 'ready') isReady(typeof d['ballPx'] === 'number' && d['ballPx'] > 0 ? d['ballPx'] : null, true);
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);

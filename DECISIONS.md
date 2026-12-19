@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1353 · 2026-12-19 · accepted · The clouds wait for a live diorama's word; the `soundUi1938` entry was wrong
+
+- **Context:** the found list (the user, 19 December: "Let's also take up the found items"). The overlay parted its
+  clouds `DRAWN_BY` 2 s after the diorama was told to show, whether it had said it had drawn or not; under load its
+  two frames took longer and its last view showed for a moment (ADR-1347, twice in 16 runs at 8 workers).
+- **Decision:** a diorama that itself said it was ready is alive and will say it has drawn: it is waited for
+  `DRAWN_LATE`, 15 s. `DRAWN_BY`'s 2 s stays for one shown without its word (`SHOWN_BY`'s 30 s, or `failed`).
+- **Why:** the 2 s was for a frame that never answers; one that has answered once only needs its time.
+- **Consequences:** `battleClouds1938.spec.ts`, a third test: the diorama's word held back 5 s, the clouds part at
+  it (red before: at 1,589 ms). The spec 6 times of 6 at 8 workers (18 passed). A diorama alive that then hangs
+  keeps its clouds 15 s, with no way back under them (as before for 2 s).
+  The list's entry on `soundUi1938`'s tap is struck, not done: it was mine and wrong. Its `press` is a click and a
+  wait of 120 ms, the least gap between two interface sounds; held longer under load it only waits longer. No spec
+  but `touchMenu1938` timed a short press from outside the page (`player1938`'s is a long press, 700 ms at the least).
+
+----
+
 ## ADR-1352 · 2026-12-19 · accepted · The pancake is one size on the screen at every zoom (amends ADR-1350)
 
 - **Context:** the user, 19 December: "The pancake seems like it's a different size at different zooms - can we change
