@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1354 · 2026-12-19 · accepted · A tick that stops the game sends its statistics before the labels
+
+- **Context:** the found list's `nationEnded1938` (the screen of the played nation's end 5,981 ms after the pause,
+  1,000 allowed, once in the release check). At 8 workers it is red most times: the screen 1.1 to 1.8 s after the
+  pause at a fixed speed, and "19 to 25 s" at Max.
+- **Found:** two things. (1) The game's: after the tick that stops the run the pump sent the snapshot, derived the
+  labels, then sent the statistics the screen comes with; an annexation's labels took 1.0 to 2.7 s there (timed in
+  the worker), 40 ms on a free machine. (2) The test's: when the snapshot waits on an ack the statistics reach the
+  page first, the screen is there before the pause, the test stopped looking and took the screen's time less a
+  pause of 0: the seconds since the page opened.
+- **Decision:** (1) a pump whose tick stopped the run (the played nation's end, a strike, a battle at sea) calls
+  `maybeStats` before `maybeLabels`. (2) The spec waits for both times and counts a screen there first as 0.
+- **Why:** the screen and a strike's alert are what the player waits for; the labels keep their own pace. The
+  spec's limit stays 1,000 ms.
+- **Consequences:** `workerStopStats1938.test.ts` (red before: the statistics after the labels).
+  `nationEnded1938.spec.ts` 48 of 48 at 8 workers, the screen 0 to 177 ms after the pause (before: 10 of 20 red).
+
+----
+
 ## ADR-1353 · 2026-12-19 · accepted · The clouds wait for a live diorama's word; the `soundUi1938` entry was wrong
 
 - **Context:** the found list (the user, 19 December: "Let's also take up the found items"). The overlay parted its

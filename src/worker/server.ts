@@ -999,9 +999,14 @@ export class SimServer {
     }
     if (this.lastPump < 0) this.lastPump = nowMs;
     this.behind = false;
+    // A tick that stopped the run (the played nation's end, a strike, a battle at sea) has statistics the page waits for.
+    let halted = false;
     if (this.speed === 'max') {
       const start = clock();
-      do if (this.advance(1, true) < 0) break;
+      do if (this.advance(1, true) < 0) {
+        halted = true;
+        break;
+      }
       while (clock() - start < MAX_SLICE_MS);
     } else {
       this.owed += ((nowMs - this.lastPump) * this.speed) / 1000;
@@ -1020,9 +1025,13 @@ export class SimServer {
       this.owed -= stopped && this.paused ? n : ran;
       // Cut short by the clock, the rest is owed still and stepped in the turns after, each with its snapshot.
       this.behind = !stopped && ran < n;
+      halted = stopped;
     }
     this.lastPump = nowMs;
     this.maybeSend();
+    // They go before the labels then (ROADMAP R427): an annexation's labels took 1 to 2 s on a loaded machine, and the
+    // screen of the played nation's end stood that long after the pause.
+    if (halted) this.maybeStats(nowMs);
     this.maybeLabels(nowMs);
     this.maybeStats(nowMs);
   }

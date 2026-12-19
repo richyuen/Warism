@@ -39,13 +39,14 @@ async function endRunning(page: Page, level: number, collapse = false): Promise<
     const read = (): void => {
       if (!w.pausedAt && window.__warsim!.hud.worker.value?.paused) w.pausedAt = performance.now();
       if (!w.screenAt && document.querySelector('[data-testid="nation-ended"]')) w.screenAt = performance.now();
-      if (!w.screenAt) requestAnimationFrame(read);
+      if (!w.screenAt || !w.pausedAt) requestAnimationFrame(read);
     };
     read();
   });
   await page.evaluate(({ g, n, collapse }) => window.__warsim!.sim.command(collapse ? { kind: 'collapseNation', nation: n } : { kind: 'annexNation', annexer: g, target: n }), { g: GER, n: HUN, collapse });
   await expect(page.getByTestId('nation-ended')).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(true);
+  await page.waitForFunction(() => (window as unknown as { pausedAt: number }).pausedAt > 0);
   // The clock stopped: the same tick two seconds on.
   const t0 = await page.evaluate(() => window.__warsim!.hud.stats.value!.tick);
   await page.waitForTimeout(2000);
@@ -54,7 +55,9 @@ async function endRunning(page: Page, level: number, collapse = false): Promise<
   const end = await page.evaluate(() => window.__warsim!.hud.ended.value!.row!.tick);
   const ms = await page.evaluate(() => {
     const w = window as unknown as { pausedAt: number; screenAt: number };
-    return w.screenAt - w.pausedAt;
+    // The screen may be there before the pause is (its statistics go before the snapshot that waits on an ack): none
+    // of the wait then. Read as it was, the screen's time less a pause of 0 was the 20 s since the page opened (R427).
+    return Math.max(0, w.screenAt - w.pausedAt);
   });
   return { hours: t1 - end, ms };
 }

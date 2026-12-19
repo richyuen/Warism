@@ -112,3 +112,9 @@ zoom now, as a unit's ball. Unit and browser tests of it.
 
 A diorama that said it was ready is waited for 15 s to say it has drawn; the 2 s is for one that never answered. A
 third test in `battleClouds1938` (red before). The found list's `soundUi1938` entry was wrong and is struck.
+
+## 2026-12-19 · R427: the end's screen behind the labels (ADR-1354)
+
+`nationEnded1938` red at 8 workers most times. The worker derived an annexation's labels (1 to 2.7 s under load)
+before the statistics the screen comes with: the statistics go first after a tick that stops the game. The spec's
+"20 s" was its own (a screen there before the pause). 48 of 48 after; a unit test red before.
