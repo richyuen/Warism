@@ -5,7 +5,7 @@ import { t, touchKey, type MessageKey } from './i18n';
 import { useTouch } from './usePhone';
 import { dateOfTick } from '../shared/calendar';
 
-const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move'];
+const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move', 'pancake'];
 /** The tools that act for the selected nation. */
 const OF_NATION: ReadonlySet<GodTool> = new Set(['battle', 'brush']);
 

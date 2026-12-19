@@ -77,7 +77,7 @@ const KEY_MAP_MODE = 'warsim.mapMode';
 /** God territory brush radius in cells. */
 const BRUSH_RADIUS = 5;
 
-export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move';
+export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake';
 const KEY_SHOW_STATS = 'warsim.showStats';
 const KEY_NEWS_OPEN = 'warsim.newsOpen';
 /** The economy tab's parts are asked for at most this often while the game runs (PLAN 7.4f34). */
@@ -1105,6 +1105,10 @@ export class Hud {
     } else if (tool === 'nuke') {
       // God Mode's strike (PLAN 6.6a): a bomb at the cell clicked, at once.
       this.command({ kind: 'godNuke', x: x + 0.5, y: y + 0.5, thermonuclear: this.nukeThermonuclear.peek() }, 'act');
+      this.godTool.value = null;
+    } else if (tool === 'pancake') {
+      // God Mode's giant pancake (ROADMAP R423): it comes down at the cell clicked; one at a time, said when refused.
+      this.command({ kind: 'godPancake', x: x + 0.5, y: y + 0.5 }, 'act');
       this.godTool.value = null;
     } else if (tool === 'battle') {
       if (!this.battleStart) {

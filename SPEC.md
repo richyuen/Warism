@@ -2574,7 +2574,8 @@ Actions tab's assist boxes set the mask (`setPlayerAi`).
 God's commands apply at once (`applyNow`), refused like any command (`inRange`, §2.3).
 - **Tools** (`src/ui/GodToolbar.tsx`, a row on the bottom bar): revolt (`spawnRevolt`), nation
   (`spawnNation`, size 1–`SPAWN_NATION_MAX` 24), battle (`forceBreakthrough`, two clicks), brush
-  (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`), set down (`godMove`).
+  (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`), set down (`godMove`),
+  pancake (`godPancake`).
 - **The giant pancake** (ROADMAP R422, ADR-1349; `src/sim/systems/pancake.ts`, `godPancake`): one at a time (`OnePancake`, 35,
   while one is about), nobody's: no war, grievance, taboo or fallout, nothing an AI answers, no draw from the random stream. It
   comes down at the place given and stomps there, then walks by the hour, over land and sea, `PANCAKE_KMH` 10 km, to the cell of
@@ -2584,7 +2585,12 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   `PANCAKE_WALK_HOURS` 48, it crouches (4 h), leaps (8 h) and comes down flat: within `PANCAKE_KM` 60, `FLOP_MEN` 0.9,
   `FLOP_PEOPLE` 0.2, `FLOP_DAMAGE` 0.9. It lies 48 h, sinks 12 h and is gone. History and the ticker tell its coming
   (`PancakeLanded`) and its going with its toll (`PancakeGone`, the men and the people); `PancakeFlopped` is the page's. Saved
-  while one is about (`world.pancake`).
+  while one is about (`world.pancake`). On the map (ROADMAP R423, ADR-1350; `src/render/fx/pancake.ts`, the worker's `pancake`
+  message each hour it is about): drawn on the overlay from paths, over the units and their fire, at every zoom, `PANCAKE_KM`
+  across its half and `PANCAKE_MIN_PX` 26 at the least: a round breakfast face on two legs in red sneakers with a fork while it
+  stands, moved between the hours over the time an hour took, its legs by the km walked; `DROP_MS` 1,400 of the render clock
+  down from the sky when first seen in its first hour; the leap `LEAP_HEIGHT` 4 radii high; flat and sinking, the disc from above.
+  The Pancake tool sets it down at the cell clicked and is put away; a second while one is about says why.
 - **Set down** (ROADMAP R289, ADR-1216; `src/sim/godMove.ts`): the played nation's selected formations (the map's selection, up to
   `GOD_MOVE_MAX` 4,096) stand on the land clicked at once, whatever lies between: no port, transports, landing's coast or way by
   land. Each is off its march, its retreat and its fight, out of its landing (`leaveLanding`) and its transports, its player's order

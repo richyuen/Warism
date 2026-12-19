@@ -82,6 +82,11 @@ export class SimClient {
       for (const l of this.airControlListeners) l(msg.holder, msg.zones);
       return;
     }
+    if (msg.type === 'pancake') {
+      this.pancake = msg.p;
+      for (const l of this.pancakeListeners) l(msg.p);
+      return;
+    }
     if (msg.type === 'ruins') {
       this.ruins = msg.bursts;
       for (const l of this.ruinsListeners) l(msg.bursts);
@@ -209,6 +214,14 @@ export class SimClient {
     this.falloutListeners.add(l);
     if (this.fallout) l(this.fallout.cells, this.fallout.levels);
     return () => this.falloutListeners.delete(l);
+  }
+  /** God Mode's pancake as the worker last told it (ROADMAP R423): a late listener gets it at once. */
+  private pancake: Float32Array | null = null;
+  private readonly pancakeListeners = new Set<(p: Float32Array | null) => void>();
+  onPancake(l: (p: Float32Array | null) => void): () => void {
+    this.pancakeListeners.add(l);
+    if (this.pancake) l(this.pancake);
+    return () => this.pancakeListeners.delete(l);
   }
   /** The last ruins from the worker (PLAN 7.11b): a late listener gets them at once. */
   private ruins: Float32Array | null = null;

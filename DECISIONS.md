@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1350 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · The giant pancake on the map, and its tool
+
+- **Context:** ADR-1349 has the pancake in the sim. This is what a player sees and presses.
+- **Decision:** (1) a ninth God tool, "Pancake": a click sets it down there (`godPancake`), the tool is put away;
+  a second while one is about is refused with why on the bar. (2) The worker tells the page where it stands and
+  its phase each hour it is about, and once that it is gone (`pancake`, kept for a late listener). (3) The map
+  draws it on the 2D overlay from paths (`render/fx/pancake.ts`), after the Cities one: a round pancake with a
+  breakfast for a face (whipped-cream eyes with blueberries, chocolate-chip brows, a strawberry nose, banana
+  cheeks, a rasher of bacon for a smile, butter and syrup on its head), two legs in red sneakers, gloved hands, a
+  fork. Standing, it is over the place it stands on, as the map's balls are; lying, it is the disc from above, of
+  the radius the sim crushed (60 km, 26 px at the least). (4) Between the hours it is moved from where it was
+  drawn to where the sim has it over the time the last hour took (600 ms at the most), its legs by the km walked:
+  paused it stands still, and at any speed its steps fit its way. (5) Its drop from the sky is the page's: 1.4 s of
+  the render clock when it is first seen in its first hour, so it falls in a paused game too; a save loaded later
+  has it standing. (6) The frame at the end of each movement is drawn before the map rests.
+- **Why:** (3) the map is a 2D picture with the units standing on it; three.js stays in the diorama. No model, no
+  picture from anywhere: paths. (5) a God act lands while paused more often than not, and the sim has no hour to
+  give a fall. (6) found by the spec: the map stopped a frame short and it hung 0.04 px off the ground.
+- **Consequences:** `godPancake1938.spec.ts` (the tool and its hint, the pancake where clicked, down from the sky
+  and standing, batter's gold on the overlay at its cheek, the second refused, the walk east, the leap off the
+  ground, flat at the sim's radius, gone with nothing drawn and the toll on the ticker) green on both renderers;
+  `pancakeFx.test.ts` 2; `godTools1938` and `phoneLayout1938` with the ninth button, `godUndo1938`, `godMove1938`:
+  20 passed in all. Pictures in `docs/evidence/R423/`. Seen on the dev page. Not done: a capital's flag stands
+  over it where it lies on one (the flags are a layer above the overlay); no sound of its own beyond the rows'
+  cues; nothing of it in the diorama. Not checked: on a phone by hand; at Max speed.
+
+----
+
 ## ADR-1349 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · God Mode's giant pancake, in the sim
 
 - **Context:** the user's Cities has a giant pancake among its disasters: flipped in from the sky, it walks on two

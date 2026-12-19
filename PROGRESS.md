@@ -90,3 +90,10 @@ listed, and a changed unit test now runs `gate.test.ts`. 46 passed with `gateRev
 the leap and the flop (60 km), and it sinks away; two rows of History. Nobody's, one at a time, saved while about.
 `pancake1938.test.ts` 4 passed; the lists it joined (refusals, history's places, cues, i18n, undo, the save's
 format) 114 passed.
+
+## 2026-12-19 · R423: the giant pancake on the map (ADR-1350)
+
+A ninth God tool sets it down; the map draws it from paths on the overlay: down from the sky, walking on its legs
+between the hours, the leap, flat on what it crushed, gone. The spec found the map resting a frame short of the
+drop's end; the last frame of each movement is drawn now. `godPancake1938.spec.ts` and the God tools' and the
+phone's layout specs 20 passed on both renderers; `pancakeFx.test.ts` 2.

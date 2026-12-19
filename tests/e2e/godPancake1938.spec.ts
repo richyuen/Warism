@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test';
+import path from 'node:path';
+import type {} from '../../src/app/testApi';
+
+// ROADMAP R423 (ADR-1350; the user: "a new feature to main map god mode that spawns a giant pancake, similar to our
+// Cities project"): God Mode's Pancake tool sets the giant pancake down where the map is clicked. It comes down from
+// the sky, walks to the most people near it, leaps and lies flat on them, and sinks away; the ticker tells its coming
+// and its toll. One at a time, said when a second is refused.
+
+type Shown = { x: number; y: number; r: number; lift: number; flat: boolean } | null;
+type View = { pancake: { phase: number; to: [number, number] } | null; pancakeShown: Shown; overlay: HTMLCanvasElement };
+
+test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and is gone, and the ticker tells it', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null && window.__warsim!.sim.mapLayers !== null, null, { timeout: 60_000 });
+  await page.evaluate(() => {
+    window.__warsim!.settings.nukePause.value = false;
+    // West of Berlin, 14 px a cell: the pancake is 43 px across its half.
+    window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: 14 });
+  });
+  const view = <T>(read: (v: View) => T): Promise<T> => page.evaluate(`(${read.toString()})(window.__warsim.view)`) as Promise<T>;
+  const step = (hours: number): Promise<void> =>
+    page.evaluate(async (n) => {
+      const w = window.__warsim!;
+      const target = w.view!.lastTick + n;
+      await w.sim.step(n);
+      await new Promise<void>((done) => {
+        const wait = (): void => void (w.view!.lastTick >= target ? done() : setTimeout(wait, 10));
+        wait();
+      });
+    }, hours);
+
+  // The tool, its hint, the click.
+  await page.getByTestId('god-btn').click();
+  await page.getByTestId('god-tool-pancake').click();
+  await expect(page.getByTestId('god-tool-hint')).toContainText('a giant pancake comes down there');
+  expect(await view((v) => v.pancake)).toBeNull();
+  await page.mouse.click(660, 450);
+  await expect.poll(() => view((v) => v.pancake !== null)).toBe(true);
+  await expect(page.getByTestId('god-tool-pancake')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('ticker')).toContainText('A giant pancake came down from the heavens near');
+  // It comes down from the sky where the map was clicked: off the ground at first, then standing there.
+  const falling = await view((v) => v.pancakeShown);
+  expect(falling).not.toBeNull();
+  expect(Math.abs(falling!.x - 660)).toBeLessThan(10);
+  expect(Math.abs(falling!.y - 450)).toBeLessThan(10);
+  await expect.poll(() => view((v) => v.pancakeShown?.lift ?? -1), { timeout: 10_000 }).toBe(0);
+  const standing = (await view((v) => v.pancakeShown))!;
+  expect(standing.flat).toBe(false);
+  expect(standing.r).toBeCloseTo((60 / 19.56787109375) * 14, 3);
+  // Its face is on the overlay where it stands: batter's gold over its legs, not the map's grey.
+  const gold = (at: { x: number; y: number }): Promise<number[]> =>
+    page.evaluate(({ x, y }) => {
+      const o = (window.__warsim!.view as unknown as View).overlay;
+      const k = o.width / o.clientWidth;
+      return [...o.getContext('2d')!.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data];
+    }, at);
+  const batter = await gold({ x: standing.x - standing.r * 0.75, y: standing.y - standing.r * 1.5 - standing.r * 0.55 });
+  expect(batter[3], `the overlay at its cheek: ${batter.join(',')}`).toBe(255);
+  expect(batter[0]! > 170 && batter[1]! > 110 && batter[2]! < 150, `batter's gold: ${batter.join(',')}`).toBe(true);
+  await page.screenshot({ path: path.resolve('docs/evidence/R423/a-standing.png') });
+
+  // One at a time: a second is refused, with why.
+  await page.getByTestId('god-tool-pancake').click();
+  await page.mouse.click(900, 300);
+  await expect(page.getByTestId('god-tool-refusal')).toContainText('one pancake is about already');
+
+  // It walks east, toward Berlin.
+  await step(6);
+  await expect.poll(() => view((v) => v.pancakeShown?.x ?? 0)).toBeGreaterThan(standing.x + 40);
+  await page.screenshot({ path: path.resolve('docs/evidence/R423/b-walking.png') });
+  // The leap, off the ground, and the flop: flat, the disc of the sim's radius, where it walked to.
+  let hours = 6;
+  while ((await view((v) => v.pancake?.phase)) !== 2 && hours < 60) {
+    await step(1);
+    hours++;
+  }
+  await step(4);
+  await expect.poll(() => view((v) => v.pancakeShown?.lift ?? 0)).toBeGreaterThan(standing.r * 2);
+  await page.screenshot({ path: path.resolve('docs/evidence/R423/c-leaping.png') });
+  await step(5);
+  await expect.poll(() => view((v) => v.pancakeShown?.flat ?? false)).toBe(true);
+  const lying = (await view((v) => v.pancakeShown))!;
+  expect(lying.r).toBeCloseTo(standing.r, 3);
+  const middle = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
+  expect(middle[0]! > 170 && middle[1]! > 110 && middle[2]! < 150, `batter's gold: ${middle.join(',')}`).toBe(true);
+  await page.screenshot({ path: path.resolve('docs/evidence/R423/d-flat.png') });
+
+  // It sinks away: nothing is drawn, and the ticker has its toll.
+  await step(62);
+  await expect.poll(() => view((v) => v.pancake === null && v.pancakeShown === null)).toBe(true);
+  await expect(page.getByTestId('ticker')).toContainText(/The giant pancake near .+ has sunk away: [\d,]+ civilians and [\d,]+ soldiers flattened/);
+  const clear = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
+  expect(clear[0]! > 170 && clear[1]! > 110 && clear[2]! < 150, `no batter left: ${clear.join(',')}`).toBe(false);
+});

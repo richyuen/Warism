@@ -32,6 +32,7 @@ import { figureCells, figureCount, figureOffsets, firingFigure, fitScales, shown
 import { FireFx } from '../render/fx/fire';
 import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
+import { drawPancake, DROP_MS, WALK, type PancakeShown, type PancakeView } from '../render/fx/pancake';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
@@ -771,6 +772,34 @@ export class MapView {
       const count = new Map<number, number>();
       for (let z = 1; z < this.seaHolder.length; z++) if (this.seaHolder[z]! !== 0) count.set(this.seaHolder[z]!, (count.get(this.seaHolder[z]!) ?? 0) + 1);
       this.onSeaHolders([...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id, zones]) => ({ id, zones })));
+      this.dirty = true;
+    });
+    // God Mode's pancake (ROADMAP R423): from where it is drawn now to where the sim has it, over the time an hour takes.
+    sim.onPancake((p) => {
+      const now = performance.now();
+      const was = this.pancake;
+      if (!p) this.pancake = null;
+      else {
+        const at = was ? this.pancakeAt(now) : null;
+        const from: [number, number] = at ? [at.x, at.y] : [p[0]!, p[1]!];
+        // The short way round a looping map.
+        if (this.geo.wrapX && Math.abs(p[0]! - from[0]) > this.geo.w / 2) from[0] += p[0]! > from[0] ? this.geo.w : -this.geo.w;
+        const km = Math.hypot(p[0]! - from[0], p[1]! - from[1]) * this.geo.kmPerCell;
+        this.pancake = {
+          from,
+          to: [p[0]!, p[1]!],
+          start: now,
+          ms: was ? Math.min(600, Math.max(30, now - was.start)) : 0,
+          phase: p[2]!,
+          hours: p[3]!,
+          len: p[4]!,
+          walked: at ? at.walked : 0,
+          km,
+          facing: p[0]! !== from[0] ? Math.sign(p[0]! - from[0]) : (was?.facing ?? 1),
+          // Seen first in the first hour of its walk, it comes down from the sky; seen later (a save loaded), it stands.
+          dropped: was ? was.dropped : p[2]! === WALK && p[3]! <= 1 ? now : -Infinity,
+        };
+      }
       this.dirty = true;
     });
     // A struck city's ruin (PLAN 7.11b).
@@ -2266,6 +2295,7 @@ export class MapView {
     this.drawCloseOrders(cam, now);
     this.drawFormationTags(cam);
     this.drawFx(cam, now);
+    this.drawPancakeFx(cam, now);
   }
 
   /**
@@ -2585,6 +2615,31 @@ export class MapView {
     this.dirty = true;
   }
 
+  /** God Mode's pancake as the page moves it (ROADMAP R423), and what the last frame drew of it (tests). */
+  pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number } | null = null;
+  pancakeShown: PancakeShown | null = null;
+  /** It at `now`: between where it was drawn and where the sim has it, through its phase and its drop. */
+  pancakeAt(now: number): PancakeView | null {
+    const p = this.pancake;
+    if (!p) return null;
+    const f = p.ms > 0 ? Math.min(1, Math.max(0, (now - p.start) / p.ms)) : 1;
+    return {
+      x: p.from[0] + (p.to[0] - p.from[0]) * f,
+      y: p.from[1] + (p.to[1] - p.from[1]) * f,
+      phase: p.phase,
+      t: p.len > 0 ? Math.min(1, (p.hours + f) / p.len) : 1,
+      walked: p.walked + p.km * f,
+      drop: Math.min(1, Math.max(0, (now - p.dropped) / DROP_MS)),
+      facing: p.facing,
+    };
+  }
+  /** The time of the last frame that drew it. */
+  private pancakeDrawn = 0;
+  /** Whether it has moved by itself since the last frame that drew it: between two hours, or coming down. The frame at each one's end is drawn. */
+  private pancakeMoves(): boolean {
+    const p = this.pancake;
+    return p !== null && (this.pancakeDrawn < p.start + p.ms || this.pancakeDrawn < p.dropped + DROP_MS);
+  }
   /** The bursts the sim remembers (PLAN 7.11b), and how many the last frame drew as scorch and as marks (tests). */
   ruins: Ruin[] = [];
   ruinsShown = { scorched: 0, marked: 0 };
@@ -2720,6 +2775,13 @@ export class MapView {
     this.hulls.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity * this.shares.individuals, FIGURE_MIN_PX, this.unitScale);
     const close = { share: figures, minPx: FIGURE_MIN_PX, turret: (id: number, hull: number, t: number) => this.turretAims.angleAt(id, hull, t), hero: (id: number, t: number) => this.heroMuzzle(id, t) };
     this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close);
+  }
+
+  /** God Mode's giant pancake (ROADMAP R423), over the units, their fire and the capitals' flags, at every zoom. */
+  private drawPancakeFx(cam: Camera, now: number): void {
+    const cake = this.pancakeAt(now);
+    this.pancakeDrawn = now;
+    this.pancakeShown = cake ? drawPancake(this.overlay.getContext('2d')!, cake, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
   }
 
   /** The quiet counters' opacity held through a pinch (`drawUnitMarkers`, ADR-1248). */
@@ -3895,7 +3957,7 @@ export class MapView {
     // or units still interpolating toward the latest tick. An idle map costs nothing.
     const c = this.controller.cam;
     const camMoved = c.cx !== this.lastCam.cx || c.cy !== this.lastCam.cy || c.scale !== this.lastCam.scale;
-    const animating = this.flashes.animating(now) || this.unitsAnimating(now) || this.wrecks.animating(now) || this.hulls.animating(now) || (this.unitLook === 'balls' && this.deadBalls.animating(now));
+    const animating = this.pancakeMoves() || this.flashes.animating(now) || this.unitsAnimating(now) || this.wrecks.animating(now) || this.hulls.animating(now) || (this.unitLook === 'balls' && this.deadBalls.animating(now));
     const interpolating = (this.tickMs > 0 && now - this.snapArrival < this.tickMs * 1.5) || animating || this.unitsAnimated;
     const resized = this.resize();
     if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
@@ -3968,6 +4030,7 @@ export class MapView {
         this.drawFormationTags(cam);
         this.drawFx(cam, now);
         this.drawFlags(cam, now);
+        this.drawPancakeFx(cam, now);
       };
       if (perf) perf.time('units', units);
       else units();

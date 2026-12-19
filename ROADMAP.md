@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R423 **The giant pancake on the map, and its God tool** (the user, 18 December, as R422): AT: a ninth tool;
+  a click sets it down, seen coming down, walking, leaping, flat and gone; a second refused with why (a browser test).
+  Done (ADR-1350): the Pancake tool, the worker's `pancake` message, `render/fx/pancake.ts` on the overlay.
+  `godPancake1938.spec.ts` green on both renderers; pictures in `docs/evidence/R423/`.
 - [x] R422 **God Mode's giant pancake, in the sim** (the user, 18 December: "a new feature to main map god mode
   that spawns a giant pancake, similar to our Cities project"): AT: a command sets one down; it walks to the most
   people near it, stomps, leaps, flops and is gone, its toll told; one at a time; saved; nothing of a bomb's.

@@ -28,6 +28,7 @@ import { Lives } from './lives';
 import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
+import { pancakeHours } from '../sim/systems/pancake';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { handedBattle, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
 import { turned, withoutLate, type BattleLeft, type GameSide } from '../shared/gameBattle';
@@ -257,6 +258,8 @@ export class SimServer {
   private falloutSent = { day: -1, cells: -1 };
   /** The ruins last sent (PLAN 7.11b): their day and how many bursts; Infinity after a load, to send them once (R82a). */
   private ruinsSent = { day: -1, count: -1 };
+  /** The tick God Mode's pancake was last sent at (R423); -1: told there is none; -2: nothing told yet. */
+  private pancakeSent = -2;
   /** The sea control last sent (PLAN 4.7a): the zones' object and the holders, as a key. */
   private seaZonesSent: unknown = null;
   private seaHoldersSent = '';
@@ -339,6 +342,7 @@ export class SimServer {
     // Sent once whatever the world holds (R82a, critic run 68's R68-B1): an empty layer too, or the page keeps the last world's.
     this.falloutSent = { day: -1, cells: Infinity };
     this.ruinsSent = { day: -1, count: Infinity };
+    this.pancakeSent = -2;
     this.seaZonesSent = null;
     this.seaHoldersSent = '';
     // The loaded game's holders, at once (PLAN 5.8n); `airShown` outlives it, as `seaShown`.
@@ -794,6 +798,7 @@ export class SimServer {
     // Sent once whatever the world holds (R82a, critic run 68's R68-B1): an empty layer too, or the page keeps the last world's.
     this.falloutSent = { day: -1, cells: Infinity };
     this.ruinsSent = { day: -1, count: Infinity };
+    this.pancakeSent = -2;
     this.seaZonesSent = null;
     this.seaHoldersSent = '';
     this.airZonesSent = null;
@@ -1116,6 +1121,12 @@ export class SimServer {
       const bursts = Float32Array.from(world.nukeBursts.flatMap((b) => [b.x, b.y, (world.tick - b.tick) / 24, b.yieldN]));
       this.ruinsSent = { day: foDay, count: world.nukeBursts.length };
       this.post({ type: 'ruins', bursts }, [bursts.buffer]);
+    }
+    // God Mode's pancake (ROADMAP R423): where it stands and its phase, each hour it is about; once that there is none.
+    const cake = world.pancake;
+    if (cake ? this.pancakeSent !== world.tick : this.pancakeSent !== -1) {
+      this.pancakeSent = cake ? world.tick : -1;
+      this.post({ type: 'pancake', p: cake ? Float32Array.from([cake.x, cake.y, cake.phase, world.tick - cake.since, pancakeHours(cake.phase)]) : null }, []);
     }
     // Province unrest for the revolts map mode (cheap: a byte per province), when it changed.
     if (world.provinces.version !== this.unrestVersion && world.provinces.count > 0) {
