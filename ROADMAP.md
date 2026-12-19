@@ -22,6 +22,13 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R432 **The pancake's reach is a ring on the ground** (the user, 19 December: "The pancake now seems to get
+  smaller as you zoom in - is the area of effect still the same?"; asked whether to draw it: "Draw the ring"): AT: a
+  ring about the pancake at the ground its flop flattens, the sim's 60 km by the km of a cell at its row, growing with
+  the zoom while the figure stays one size; dashed while it is on its feet, whole and filled once it lies there.
+  Done (ADR-1359): `pancakeReachCells` (`src/worker/pancakeReach.ts`) in the pancake's message, `drawPancakeReach`
+  (`src/render/fx/pancake.ts`). `pancake1938.test.ts`, `pancakeFx.test.ts`, `godPancake1938.spec.ts`; the picture in
+  `docs/evidence/R432/`.
 - [x] R431 **God Mode in the game's diorama battles, on land and at sea** (the user, 19 December: "Can we add god
   mode to main game diorama battles?"): AT: with the map's God Mode on, a battle of the game's fought in the diorama
   has the diorama's God Mode: troops set down for either side on land, ships at sea; with it off, none, by button or

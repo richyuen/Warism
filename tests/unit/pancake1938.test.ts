@@ -22,6 +22,7 @@ import { applyCommand } from '../../src/sim/tick';
 import type { World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
 import { historyRows } from '../../src/worker/historyRows';
+import { pancakeReachCells } from '../../src/worker/pancakeReach';
 import { assets1938 } from '../helpers/earth';
 
 // ROADMAP R422 (ADR-1349; the user: "a new feature to main map god mode that spawns a giant pancake, similar to our
@@ -127,6 +128,20 @@ describe("God Mode's giant pancake (ROADMAP R422)", () => {
     expect(w.fallout.size).toBe(0);
     expect(w.nukeGrievance.size).toBe(0);
   }, 240_000);
+
+  it("the ring the page draws is the flop's reach: the sim's km, by the km of a cell at its row (ROADMAP R432)", () => {
+    const { w } = world();
+    for (const y of [berlin[1] + 0.5, H / 2 + 0.5, 140.5]) {
+      const [rx, ry] = pancakeReachCells(w, y);
+      // East by rx cells is the reach; a cell short of it is within, as `crush` has it.
+      expect(seaKm(w, 500.5, y, 500.5 + rx, y)).toBeCloseTo(PANCAKE_KM, 6);
+      expect(seaKm(w, 500.5, y, 500.5 + rx - 0.5, y)).toBeLessThan(PANCAKE_KM);
+      // South by ry: the row's own measure (the rows between are a little other, by under a twentieth).
+      expect(Math.abs(seaKm(w, 500.5, y, 500.5, y + ry) - PANCAKE_KM)).toBeLessThan(PANCAKE_KM / 20);
+    }
+    // Wider in cells toward the pole, where a cell is fewer km across.
+    expect(pancakeReachCells(w, 140.5)[0]).toBeGreaterThan(1.5 * pancakeReachCells(w, H / 2 + 0.5)[0]);
+  });
 
   it('is one at a time: refused while one is about, with why, and taken again once it is gone', () => {
     const { s, w, hour } = world();

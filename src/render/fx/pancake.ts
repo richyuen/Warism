@@ -197,6 +197,47 @@ function arm(ctx: CanvasRenderingContext2D, sx: number, sy: number, hx: number, 
   ctx.fill();
 }
 
+/** What was drawn of the reach, for the tests: its middle and half-widths on the screen (CSS px). */
+export interface ReachShown {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  flat: boolean;
+}
+
+/**
+ * The ground the flop flattens (ROADMAP R432), on the map under the figure, which is one size at every zoom
+ * (ADR-1352) and so does not say: a ring at the sim's reach, dashed while the pancake is on its feet (where it would
+ * come down), whole and filled once it lies there. `reach`: the sim's, in cells east-west and north-south at its row
+ * (a cell is narrower in km toward the poles, so the ring is wider there).
+ */
+export function drawPancakeReach(ctx: CanvasRenderingContext2D, v: PancakeView, reach: { rx: number; ry: number }, cam: Camera, geo: MapGeometry, vw: number, vh: number): ReachShown | null {
+  const [rx, ry] = [reach.rx * cam.scale, reach.ry * cam.scale];
+  const flat = v.phase === FLAT || v.phase === SINK;
+  let shown: ReachShown | null = null;
+  ctx.save();
+  for (const off of wrapOffsets(cam, geo, vw, SEAM_MARGIN)) {
+    const [x, y] = worldToScreen(cam, v.x + off, v.y, vw, vh);
+    if (x < -rx - 4 || x > vw + rx + 4 || y < -ry - 4 || y > vh + ry + 4) continue;
+    shown = { x, y, rx, ry, flat };
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+    ctx.fillStyle = flat ? 'rgba(150, 84, 20, 0.22)' : 'rgba(150, 84, 20, 0.08)';
+    ctx.fill();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255, 244, 214, 0.7)';
+    ctx.stroke();
+    ctx.setLineDash(flat ? [] : [9, 7]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(110, 56, 10, 0.9)';
+    ctx.stroke();
+  }
+  ctx.restore();
+  return shown;
+}
+
 /** Draws the pancake (in the CSS-px transform of `ctx`) wherever the view shows it; returns what the last of them was, null when out of view. */
 export function drawPancake(ctx: CanvasRenderingContext2D, v: PancakeView, cam: Camera, geo: MapGeometry, vw: number, vh: number, now: number): PancakeShown | null {
   const r = PANCAKE_PX;

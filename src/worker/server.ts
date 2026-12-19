@@ -29,6 +29,7 @@ import { WarsFought } from './warsFought';
 import { fileOffsets } from './files';
 import { economyBreakdown } from '../sim/systems/economy';
 import { pancakeHours } from '../sim/systems/pancake';
+import { pancakeReachCells } from './pancakeReach';
 import { largestBattle, warPlace, warsWithBattle } from '../sim/systems/warBattle';
 import { handedBattle, leftToGame, NO_NAMES } from '../sim/systems/gameBattle';
 import { turned, withoutLate, type BattleLeft, type GameSide } from '../shared/gameBattle';
@@ -1135,7 +1136,7 @@ export class SimServer {
     const cake = world.pancake;
     if (cake ? this.pancakeSent !== world.tick : this.pancakeSent !== -1) {
       this.pancakeSent = cake ? world.tick : -1;
-      this.post({ type: 'pancake', p: cake ? Float32Array.from([cake.x, cake.y, cake.phase, world.tick - cake.since, pancakeHours(cake.phase)]) : null }, []);
+      this.post({ type: 'pancake', p: cake ? Float32Array.from([cake.x, cake.y, cake.phase, world.tick - cake.since, pancakeHours(cake.phase), ...pancakeReachCells(world, cake.y)]) : null }, []);
     }
     // Province unrest for the revolts map mode (cheap: a byte per province), when it changed.
     if (world.provinces.version !== this.unrestVersion && world.provinces.count > 0) {

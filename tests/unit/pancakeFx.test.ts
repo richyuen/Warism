@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROUCH, DROP_HEIGHT, FLAT, JUMP, LEAP_HEIGHT, PANCAKE_PX, drawPancake, pancakeLift, SINK, WALK, type PancakeView } from '../../src/render/fx/pancake';
+import { CROUCH, DROP_HEIGHT, FLAT, JUMP, LEAP_HEIGHT, PANCAKE_PX, drawPancake, drawPancakeReach, pancakeLift, SINK, WALK, type PancakeView } from '../../src/render/fx/pancake';
 import { PancakePhase } from '../../src/sim/systems/pancake';
 
 // ROADMAP R423: the pancake's picture has the sim's phases and radius, falls in from the sky and leaps in an arc.
@@ -21,6 +21,29 @@ describe("the giant pancake's picture (ROADMAP R423)", () => {
       return [shown!.r, Math.max(...calls)];
     });
     for (const s of sizes) expect(s).toEqual([PANCAKE_PX, sizes[0]![1]]);
+  });
+
+  it('the ring is drawn at the reach it is given, growing with the zoom, dashed until the pancake lies there (ROADMAP R432)', () => {
+    const reach = { rx: 3.4, ry: 3.1 };
+    const drawn: { rx: number; ry: number }[] = [];
+    const dashes: number[][] = [];
+    const ctx = new Proxy({}, { get: (_, k) => (k === 'ellipse' ? (...a: number[]) => void drawn.push({ rx: a[2]!, ry: a[3]! }) : k === 'setLineDash' ? (d: number[]) => void dashes.push(d) : () => undefined), set: () => true }) as unknown as CanvasRenderingContext2D;
+    for (const scale of [0.5, 3, 14, 200]) {
+      drawn.length = 0;
+      dashes.length = 0;
+      const shown = drawPancakeReach(ctx, at({ x: 100, y: 512 }), reach, { cx: 100, cy: 512, scale }, geo, 800, 600)!;
+      expect([shown.x, shown.y]).toEqual([400, 300]);
+      expect([shown.rx, shown.ry]).toEqual([reach.rx * scale, reach.ry * scale]);
+      expect(drawn).toEqual([{ rx: shown.rx, ry: shown.ry }]);
+      expect(shown.flat).toBe(false);
+      expect(dashes.some((d) => d.length > 0)).toBe(true);
+    }
+    // Lying there: said so, and no dash.
+    dashes.length = 0;
+    expect(drawPancakeReach(ctx, at({ x: 100, y: 512, phase: FLAT }), reach, { cx: 100, cy: 512, scale: 14 }, geo, 800, 600)!.flat).toBe(true);
+    expect(dashes.every((d) => d.length === 0)).toBe(true);
+    // Out of view, nothing.
+    expect(drawPancakeReach(ctx, at({ x: 900, y: 512 }), reach, { cx: 100, cy: 512, scale: 14 }, geo, 800, 600)).toBeNull();
   });
 
   it('comes down from the sky, ever lower, and stands; leaps in an arc and comes down again', () => {

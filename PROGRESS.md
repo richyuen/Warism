@@ -160,3 +160,12 @@ result). `resultOf`'s side-wide loss no longer counts what was set down. Unit: `
 on a unit the panel does not offer, the test's own).
 Not done: a browser test of a handed-over sea battle with God Mode; carriers and transports set down; a kill or a
 heal in the battle; undo.
+
+## 2026-12-19 · R432: the pancake's reach is a ring on the ground (ADR-1359)
+
+`drawPancakeReach` draws the flop's 60 km as an ellipse under the figure, from two numbers the worker adds to the
+pancake's message (the render layer may not read the sim's row scales: the lint said so of the first draft).
+`pancakeFx.test.ts` and `pancake1938.test.ts` 10 passed; `godPancake1938.spec.ts` 1 passed (first red on the test's own
+bound: a cell at Berlin's row is 14.5 km down, the reach 4.1 cells, not "a little over 3").
+Not done: the stomp's 20 km drawn; the ring following the figure's row between two hours of its walk (it has the row
+the sim last told).

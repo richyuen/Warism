@@ -33,7 +33,7 @@ import { FireFx } from '../render/fx/fire';
 import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
 import { drawHalving, HALVING_MS, SNAP_MS, type HalvingShown } from '../render/fx/halving';
-import { drawPancake, DROP_MS, WALK, type PancakeShown, type PancakeView } from '../render/fx/pancake';
+import { drawPancake, drawPancakeReach, DROP_MS, WALK, type PancakeShown, type PancakeView, type ReachShown } from '../render/fx/pancake';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
@@ -794,6 +794,7 @@ export class MapView {
           phase: p[2]!,
           hours: p[3]!,
           len: p[4]!,
+          reach: { rx: p[5]!, ry: p[6]! },
           walked: at ? at.walked : 0,
           km,
           facing: p[0]! !== from[0] ? Math.sign(p[0]! - from[0]) : (was?.facing ?? 1),
@@ -2618,8 +2619,10 @@ export class MapView {
   }
 
   /** God Mode's pancake as the page moves it (ROADMAP R423), and what the last frame drew of it (tests). */
-  pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number } | null = null;
+  pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number; reach: { rx: number; ry: number } } | null = null;
   pancakeShown: PancakeShown | null = null;
+  /** The ring of the ground its flop flattens, as last drawn (ROADMAP R432). */
+  pancakeReachShown: ReachShown | null = null;
   /** It at `now`: between where it was drawn and where the sim has it, through its phase and its drop. */
   pancakeAt(now: number): PancakeView | null {
     const p = this.pancake;
@@ -2813,7 +2816,9 @@ export class MapView {
   private drawPancakeFx(cam: Camera, now: number): void {
     const cake = this.pancakeAt(now);
     this.pancakeDrawn = now;
-    this.pancakeShown = cake ? drawPancake(this.overlay.getContext('2d')!, cake, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
+    const ctx = this.overlay.getContext('2d')!;
+    this.pancakeReachShown = cake ? drawPancakeReach(ctx, cake, this.pancake!.reach, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight) : null;
+    this.pancakeShown = cake ? drawPancake(ctx, cake, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
   }
 
   /** The quiet counters' opacity held through a pinch (`drawUnitMarkers`, ADR-1248). */

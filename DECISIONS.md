@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1359 · 2026-12-19 · accepted · The pancake's reach is a ring on the ground (amends ADR-1352's consequence)
+
+- **Context:** ADR-1352 made the figure one size on the screen and left it written that its picture no longer says
+  how wide the flop reaches. The user: "The pancake now seems to get smaller as you zoom in - is the area of effect
+  still the same?" It is (60 km, `PANCAKE_KM`). Asked whether to draw it: "Draw the ring".
+- **Decision:** under the figure, an ellipse at the flop's reach: `PANCAKE_KM` over the km of a cell at the
+  pancake's row, east-west and north-south (`navOf(world).grid`, what `crush` measures by), so wider in cells toward
+  the poles. The page has no projection (the layers' rule, SPEC §2.1): the worker sends the two with the pancake's
+  message (`pancakeReachCells`, the message's sixth and seventh numbers). Dashed and faintly filled while the pancake
+  walks, crouches and leaps (where it would come down); whole and filled darker once it lies flat and while it sinks.
+  The figure is as it was. The stomp's 20 km under its feet as it walks is not drawn.
+- **Why:** the figure says where it is, the ring what it will flatten; one ring, of the act that matters.
+- **Consequences:** far out the ring is under the figure (narrower than it at scale 2), close in far wider than it.
+  `pancake1938.test.ts`: `rx` cells east is `PANCAKE_KM` by `seaKm` at three rows, `ry` south within a twentieth
+  (`seaKm` takes the row between). `pancakeFx.test.ts`: drawn at the reach given times the zoom, at four zooms.
+  `godPancake1938.spec.ts`: the ring by the reach at scales 2 and 60, wider than the figure at 60, flat when it lies.
+
+----
+
 ## ADR-1358 · 2026-12-19 · accepted · God Mode in the game's diorama battles, on land and at sea (amends ADR-1281, ADR-1269, ADR-1293)
 
 - **Context:** the user: "Can we add god mode to main game diorama battles?" The diorama's God Mode (ADR-1269: a

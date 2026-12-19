@@ -8,7 +8,7 @@ import type {} from '../../src/app/testApi';
 // and its toll. One at a time, said when a second is refused.
 
 type Shown = { x: number; y: number; r: number; lift: number; flat: boolean } | null;
-type View = { pancake: { phase: number; to: [number, number] } | null; pancakeShown: Shown; overlay: HTMLCanvasElement };
+type View = { pancake: { phase: number; to: [number, number]; reach: { rx: number; ry: number } } | null; pancakeShown: Shown; pancakeReachShown: { x: number; y: number; rx: number; ry: number; flat: boolean } | null; overlay: HTMLCanvasElement };
 
 test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and is gone, and the ticker tells it', async ({ page }) => {
   test.setTimeout(240_000);
@@ -51,9 +51,21 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   expect(standing.flat).toBe(false);
   expect(standing.r).toBe(44);
   // One size at every zoom (ROADMAP R425): far out and close in it is as wide on the screen.
+  // The ground its flop flattens is a ring about it (ROADMAP R432), which grows with the map: under the figure far
+  // out, wider than it close in, in the sim's cells at its row (some 4 down at Berlin's, more across).
+  const reach = (await view((v) => v.pancake!.reach))!;
+  expect(reach.ry).toBeGreaterThan(3);
+  expect(reach.ry).toBeLessThan(5);
+  expect(reach.rx).toBeGreaterThan(reach.ry);
   for (const scale of [2, 60]) {
     await page.evaluate((s) => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: s }), scale);
     await expect.poll(() => view((v) => v.pancakeShown?.r ?? 0)).toBe(44);
+    await expect.poll(async () => Math.abs(((await view((v) => v.pancakeReachShown))?.rx ?? 0) - reach.rx * scale)).toBeLessThan(0.01);
+    const ring = (await view((v) => v.pancakeReachShown))!;
+    expect(Math.abs(ring.ry - reach.ry * scale)).toBeLessThan(0.01);
+    expect(ring.flat).toBe(false);
+    expect(ring.rx > 44).toBe(scale === 60);
+    if (scale === 60) await page.screenshot({ path: path.resolve('docs/evidence/R432/a-ring.png') });
   }
   await page.evaluate(() => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: 14 }));
   await expect.poll(async () => Math.abs(((await view((v) => v.pancakeShown))?.x ?? 0) - standing.x)).toBeLessThan(1);
@@ -93,6 +105,7 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   expect(lying.r).toBeCloseTo(standing.r, 3);
   const middle = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
   expect(middle[0]! > 170 && middle[1]! > 110 && middle[2]! < 150, `batter's gold: ${middle.join(',')}`).toBe(true);
+  expect((await view((v) => v.pancakeReachShown))?.flat).toBe(true);
   await page.screenshot({ path: path.resolve('docs/evidence/R423/d-flat.png') });
 
   // It sinks away: nothing is drawn, and the ticker has its toll.
