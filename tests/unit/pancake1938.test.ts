@@ -150,6 +150,19 @@ describe("God Mode's giant pancake (ROADMAP R422)", () => {
     expect(w.pancake!.phase).toBe(PancakePhase.Crouch);
   });
 
+  it('in the toy world too it walks, flops and is gone, and another can be set down (ROADMAP R424)', () => {
+    const s = new Sim({ scenario: 'toy', seed: 7 });
+    expect(applyCommand(s.world, { kind: 'godPancake', x: 5.5, y: 5.5 })).toBe(Refusal.None);
+    const seen = new Set<number>();
+    for (let h = 0; h < LIFE + 2 && s.world.pancake; h++) {
+      seen.add(s.world.pancake.phase);
+      s.step(1);
+    }
+    expect(s.world.pancake).toBeNull();
+    expect(seen.has(PancakePhase.Flat) && seen.has(PancakePhase.Sink)).toBe(true);
+    expect(applyCommand(s.world, { kind: 'godPancake', x: 5.5, y: 5.5 })).toBe(Refusal.None);
+  });
+
   it('is saved with the world: loaded in the middle of its walk, the world goes on as the one that was not saved', () => {
     const a = world(4);
     down(a.s);

@@ -4,6 +4,7 @@
  * real sim uses (RNG streams, dmath, table churn and free lists, commands, cell layers)
  * so invariants I1–I5 can be tested before real systems exist.
  */
+import { pancakeSystem } from './systems/pancake';
 import { cos, sin, TAU } from './core/dmath';
 import { EventKind } from '../shared/events';
 import { SCENARIO_GEOMETRY, SCENARIO_INFO } from '../shared/scenarios';
@@ -139,4 +140,5 @@ const toyCount: System = (world) => {
   world.nations.forEach((id) => (world.nations.cols.cells[id] = counts[id] ?? 0));
 };
 
-export const TOY_SYSTEMS: readonly System[] = [toyMovement, toyReinforce, toyCount];
+// God Mode's pancake walks here too (ROADMAP R424): without its system one set down would stand for ever.
+export const TOY_SYSTEMS: readonly System[] = [toyMovement, toyReinforce, toyCount, pancakeSystem];

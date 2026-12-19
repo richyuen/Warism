@@ -42,8 +42,8 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await expect(page.getByTestId('god-tool-pancake')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('ticker')).toContainText('A giant pancake came down from the heavens near');
   // It comes down from the sky where the map was clicked: off the ground at first, then standing there.
+  await expect.poll(() => view((v) => v.pancakeShown !== null)).toBe(true);
   const falling = await view((v) => v.pancakeShown);
-  expect(falling).not.toBeNull();
   expect(Math.abs(falling!.x - 660)).toBeLessThan(10);
   expect(Math.abs(falling!.y - 450)).toBeLessThan(10);
   await expect.poll(() => view((v) => v.pancakeShown?.lift ?? -1), { timeout: 10_000 }).toBe(0);

@@ -97,3 +97,8 @@ A ninth God tool sets it down; the map draws it from paths on the overlay: down 
 between the hours, the leap, flat on what it crushed, gone. The spec found the map resting a frame short of the
 drop's end; the last frame of each movement is drawn now. `godPancake1938.spec.ts` and the God tools' and the
 phone's layout specs 20 passed on both renderers; `pancakeFx.test.ts` 2.
+
+## 2026-12-19 · R424: the pancake in the toy world (ADR-1351)
+
+The toy world took the command and never stepped it. Its system is in `TOY_SYSTEMS`; a fifth test. On the dev
+page: the message each hour in a running game, Undo takes it away. `godPancake1938` 8 of 8 at 8 workers.

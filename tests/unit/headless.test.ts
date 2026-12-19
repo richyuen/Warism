@@ -45,7 +45,7 @@ describe('headless runner (PLAN 0.20)', () => {
     expect(plain.yearly[0]!.systems).toBeUndefined();
     expect(plain.yearly[0]!.living).toBe(2);
     for (const m of r.yearly) {
-      expect(m.systems!.map((s) => s.name)).toEqual(['toyMovement', 'toyReinforce', 'toyCount']);
+      expect(m.systems!.map((s) => s.name)).toEqual(['toyMovement', 'toyReinforce', 'toyCount', 'pancakeSystem']);
       // Each year's tallies are its own: 1 ms a tick, every call a slow one.
       for (const s of m.systems!) expect(s).toEqual({ name: s.name, ms: 1, max: 1, slow: TICKS_PER_YEAR, slowMs: 1 });
     }

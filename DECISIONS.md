@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1351 · 2026-12-19 · accepted · The toy world steps the pancake too (amends ADR-1349's consequence)
+
+- **Context:** ADR-1349 left it written that the toy world takes `godPancake` and has no system for it: at
+  `/?scenario=toy` a pancake set down stood for ever and every other was refused (`OnePancake`).
+- **Decision:** `pancakeSystem` is the last of `TOY_SYSTEMS`. The random world has the 1938 list already.
+- **Why:** a God tool on the bar must work in every world the bar is on. A world with no pancake is stepped as it
+  was: the system returns at once.
+- **Consequences:** `pancake1938.test.ts`, a fifth: in the toy world it walks, flops, is gone, and another is taken.
+  `headless.test.ts` names the toy's fourth system. Checked after R423 on the dev page, 1938 seed 99: in a running
+  game at a day a second the worker's message came each hour, 72 of them to "gone"; Undo takes it off the map.
+  `godPancake1938` 8 of 8 at 8 workers beside `godMove1938` and `editorDrag1938` (64 passed). The clock's sixteen
+  specs in full, two at a time, the first such run since ADR-1345's slice of 100 ms and ADR-1347: 71 passed in
+  32.6 min, `nationEnded1938` and `battleClouds1938` among them. Not seen: its walk
+  frame by frame in a running game (the pane was hidden and drew 7 frames in 7 s).
+
+----
+
 ## ADR-1350 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · The giant pancake on the map, and its tool
 
 - **Context:** ADR-1349 has the pancake in the sim. This is what a player sees and presses.
