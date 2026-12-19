@@ -2586,8 +2586,8 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   `FLOP_PEOPLE` 0.2, `FLOP_DAMAGE` 0.9. It lies 48 h, sinks 12 h and is gone. History and the ticker tell its coming
   (`PancakeLanded`) and its going with its toll (`PancakeGone`, the men and the people); `PancakeFlopped` is the page's. Saved
   while one is about (`world.pancake`). On the map (ROADMAP R423, ADR-1350; `src/render/fx/pancake.ts`, the worker's `pancake`
-  message each hour it is about): drawn on the overlay from paths, over the units and their fire, at every zoom, `PANCAKE_KM`
-  across its half and `PANCAKE_MIN_PX` 26 at the least: a round breakfast face on two legs in red sneakers with a fork while it
+  message each hour it is about): drawn on the overlay from paths, over the units and their fire, at every zoom one size on the
+  screen, `PANCAKE_PX` 44 its half (ROADMAP R425, ADR-1352): a round breakfast face on two legs in red sneakers with a fork while it
   stands, moved between the hours over the time an hour took, its legs by the km walked; `DROP_MS` 1,400 of the render clock
   down from the sky when first seen in its first hour; the leap `LEAP_HEIGHT` 4 radii high; flat and sinking, the disc from above.
   The Pancake tool sets it down at the cell clicked and is put away; a second while one is about says why.

@@ -17,9 +17,8 @@ export const JUMP = 2;
 export const FLAT = 3;
 export const SINK = 4;
 
-/** Its radius on the ground, km (the sim's `PANCAKE_KM`), and the least it is drawn at, CSS px. */
-export const PANCAKE_DRAW_KM = 60;
-export const PANCAKE_MIN_PX = 26;
+/** Its radius on the screen, CSS px: one size at every zoom, as a unit's ball is (the user, 19 December, ROADMAP R425). */
+export const PANCAKE_PX = 44;
 /** The drop from the sky, ms of the render clock, and the height it comes from and leaps to, in its radii. */
 export const DROP_MS = 1400;
 export const DROP_HEIGHT = 9;
@@ -51,11 +50,6 @@ export interface PancakeShown {
   r: number;
   lift: number;
   flat: boolean;
-}
-
-/** Its radius on the screen, CSS px. */
-export function pancakeRadius(cam: Camera, geo: MapGeometry): number {
-  return Math.max(PANCAKE_MIN_PX, (PANCAKE_DRAW_KM / geo.kmPerCell) * cam.scale);
 }
 
 /** How high its feet are off the ground, in its radii: the drop's fall, the leap's arc. */
@@ -205,7 +199,7 @@ function arm(ctx: CanvasRenderingContext2D, sx: number, sy: number, hx: number, 
 
 /** Draws the pancake (in the CSS-px transform of `ctx`) wherever the view shows it; returns what the last of them was, null when out of view. */
 export function drawPancake(ctx: CanvasRenderingContext2D, v: PancakeView, cam: Camera, geo: MapGeometry, vw: number, vh: number, now: number): PancakeShown | null {
-  const r = pancakeRadius(cam, geo);
+  const r = PANCAKE_PX;
   const lift = pancakeLift(v) * r;
   const flat = v.phase === FLAT || v.phase === SINK;
   let shown: PancakeShown | null = null;

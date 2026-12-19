@@ -49,7 +49,14 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await expect.poll(() => view((v) => v.pancakeShown?.lift ?? -1), { timeout: 10_000 }).toBe(0);
   const standing = (await view((v) => v.pancakeShown))!;
   expect(standing.flat).toBe(false);
-  expect(standing.r).toBeCloseTo((60 / 19.56787109375) * 14, 3);
+  expect(standing.r).toBe(44);
+  // One size at every zoom (ROADMAP R425): far out and close in it is as wide on the screen.
+  for (const scale of [2, 60]) {
+    await page.evaluate((s) => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: s }), scale);
+    await expect.poll(() => view((v) => v.pancakeShown?.r ?? 0)).toBe(44);
+  }
+  await page.evaluate(() => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: 14 }));
+  await expect.poll(async () => Math.abs(((await view((v) => v.pancakeShown))?.x ?? 0) - standing.x)).toBeLessThan(1);
   // Its face is on the overlay where it stands: batter's gold over its legs, not the map's grey.
   const gold = (at: { x: number; y: number }): Promise<number[]> =>
     page.evaluate(({ x, y }) => {

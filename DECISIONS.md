@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1352 · 2026-12-19 · accepted · The pancake is one size on the screen at every zoom (amends ADR-1350)
+
+- **Context:** the user, 19 December: "The pancake seems like it's a different size at different zooms - can we change
+  it so it's a constant size?" ADR-1350 drew it as wide as the ground it flattens (60 km) and never under 26 px: 26 px
+  far out, and past any screen close in, where a cell is up to 20,000 px.
+- **Decision:** `PANCAKE_PX`, 44 CSS px its half, at every zoom, as a unit's ball is one size. `pancakeRadius`,
+  `PANCAKE_DRAW_KM` and `PANCAKE_MIN_PX` go.
+- **Why:** it is a figure on the map as the units are, not ground. 44 is what it was at the zoom its pictures were
+  taken at.
+- **Consequences:** its picture no longer says how wide the flop reaches (60 km in the sim, unchanged): far out it
+  covers more than it flattens, close in less. `pancakeFx.test.ts`: the draw's widest stroke the same at four zooms,
+  in place of the radius's test. `godPancake1938.spec.ts` reads 44 at scales 2, 14 and 60.
+
+----
+
 ## ADR-1351 · 2026-12-19 · accepted · The toy world steps the pancake too (amends ADR-1349's consequence)
 
 - **Context:** ADR-1349 left it written that the toy world takes `godPancake` and has no system for it: at

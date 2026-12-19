@@ -22,6 +22,9 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R425 **The pancake is a different size at different zooms** (the user, 19 December): AT: as wide on the
+  screen far out and close in.
+  Done (ADR-1352): `PANCAKE_PX` 44. `pancakeFx.test.ts` 3 passed; `godPancake1938.spec.ts` at three zooms.
 - [x] R424 **The pancake stood for ever in the toy world** (this batch's own, R422's): AT: set down in the toy
   world it walks, flops and is gone, and another can be set down.
   Done (ADR-1351): `pancakeSystem` in `TOY_SYSTEMS`. `pancake1938.test.ts` 5 passed.

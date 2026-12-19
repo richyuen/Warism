@@ -102,3 +102,8 @@ phone's layout specs 20 passed on both renderers; `pancakeFx.test.ts` 2.
 
 The toy world took the command and never stepped it. Its system is in `TOY_SYSTEMS`; a fifth test. On the dev
 page: the message each hour in a running game, Undo takes it away. `godPancake1938` 8 of 8 at 8 workers.
+
+## 2026-12-19 · R425: the pancake one size at every zoom (ADR-1352)
+
+The user saw it change size with the zoom (the ground's 60 km, 26 px at the least). It is 44 px its half at every
+zoom now, as a unit's ball. Unit and browser tests of it.
