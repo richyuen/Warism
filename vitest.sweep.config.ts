@@ -7,5 +7,8 @@ export default defineConfig({
     include: ['tests/sweep/**/*.test.ts'],
     environment: 'node',
     testTimeout: 900_000,
+    // Eight at a time, the machine's cores (ROADMAP R428, ADR-1355): at the default of 16 the 23 files slowed each
+    // other threefold and the ten-year AI runs (330 s alone) took 834 to 982 s against their 900.
+    maxWorkers: 8,
   },
 });

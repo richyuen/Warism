@@ -118,3 +118,8 @@ third test in `battleClouds1938` (red before). The found list's `soundUi1938` en
 `nationEnded1938` red at 8 workers most times. The worker derived an annexation's labels (1 to 2.7 s under load)
 before the statistics the screen comes with: the statistics go first after a tick that stops the game. The spec's
 "20 s" was its own (a screen there before the pause). 48 of 48 after; a unit test red before.
+
+## 2026-12-19 · R428: the sweep eight at a time (ADR-1355)
+
+The AI runs take 330 s alone and 834 to 982 s beside 22 other files at 16 workers (limit 900). At 8 workers 479 to
+656 s, all green, the step two minutes longer. `maxWorkers: 8` in the sweep's config.

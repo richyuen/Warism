@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1355 · 2026-12-19 · accepted · The sweep's tests run eight at a time
+
+- **Context:** the found list's last of the release check's once-reds: `aiSweep1` and `aiSweep2` timed out at 900 s in
+  the sweep step and were green alone. Measured on this machine (8 cores, 16 threads), nothing else running:
+  the two alone 330 s each; the step at vitest's default workers 2,763 s, the three AI runs 834, 894 and 982 s (one
+  red); at 8 workers 2,884 s, the three 479, 494 and 656 s, all 29 tests green.
+- **Decision:** `maxWorkers: 8` in `vitest.sweep.config.ts`.
+- **Why:** each file is one long run of the sim on one thread; sixteen on eight cores slow each other threefold and
+  put the AI runs at their limit, where a red costs its run again alone (330 s and more). Two minutes on the step
+  (4%) buy 240 s of room. The limit is not raised: it is what says a run has hung. ADR-1348 left the unit suite at
+  16 workers because its reds there are short tests settled in seconds; these are not.
+- **Consequences:** the step's time is its longest files' (the five history tracks, 2,360 to 2,490 s at 8 workers
+  against 2,650 to 2,760), not the AI runs'. On a machine with fewer cores eight is still too many; not measured.
+
+----
+
 ## ADR-1354 · 2026-12-19 · accepted · A tick that stops the game sends its statistics before the labels
 
 - **Context:** the found list's `nationEnded1938` (the screen of the played nation's end 5,981 ms after the pause,
