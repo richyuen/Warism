@@ -414,6 +414,8 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
     [row.x, row.y] = [world.cells.w / 2, world.cells.h / 2];
   }
+  // The world halved (ROADMAP R429): everywhere, so the world's middle too.
+  if (kind === EventKind.WorldHalved) [row.x, row.y] = [world.cells.w / 2, world.cells.h / 2];
   return row;
 }
 

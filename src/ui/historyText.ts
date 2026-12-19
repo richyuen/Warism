@@ -1,5 +1,5 @@
 import { Bond, EventKind } from '../shared/events';
-import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, pancakeToll, seaSide, type HistoryRow, type NukeToll } from '../shared/history';
+import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, halvedToll, pancakeToll, seaSide, type HistoryRow, type NukeToll } from '../shared/history';
 import { PEACE_ORDER } from '../shared/protocol';
 import { displayName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
@@ -52,6 +52,12 @@ export function strikeToll(r: HistoryRow): string {
   const people = count(Math.max(0, dead - r.toll.men));
   const forces = forcesLost(r.toll);
   return forces ? t('history.nukeToll', { people, forces }) : t('history.nukeToll.noForces', { people });
+}
+
+/** What the Halve took, in words (ROADMAP R429). */
+function halvedTollText(b: number): string {
+  const { men, people } = halvedToll(b);
+  return t('history.halvedToll', { people: count(people), men: count(men) });
 }
 
 /** The pancake's toll in words (ROADMAP R422). */
@@ -139,6 +145,8 @@ export function historyText(r: HistoryRow): string {
   const hero = r.kind === EventKind.HeroLost || r.kind === EventKind.HeroReturned ? { near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '' } : {};
   // God Mode's pancake (ROADMAP R422): the city nearest it, and its toll when it is gone.
   const cake = r.kind === EventKind.PancakeLanded || r.kind === EventKind.PancakeGone ? { near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', toll: pancakeTollText(r.b) } : {};
+  // God Mode's Halve (ROADMAP R429): what went.
+  const halved = r.kind === EventKind.WorldHalved ? { toll: halvedTollText(r.b) } : {};
   const decided = r.kind === EventKind.NukeDecided ?{ near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', weighed: t(nukeWeighed(r.b / 1000)) } : {};
   // An event of the historical track: its name (ROADMAP R62j1).
   if (r.kind === EventKind.TrackEvent || r.as === 'track') return trackText(r);
@@ -150,7 +158,7 @@ export function historyText(r: HistoryRow): string {
   const chosen = offshore ? `${key}.offshore` : !r.bn && rb !== 'number' && rb !== 'side' && none in en ? none : key;
   // A name that takes a plural verb (R84j; critic run 69: "Contras was annexed by Nicaragua"): the message's `.plural`.
   const plural = ra === 'nation' && pluralName(r.an) && `${chosen}.plural` in en ? `${chosen}.plural` : chosen;
-  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...cake, ...decided, ...hero, ...means, ...power, ...broke, gold: gold(took) });
+  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, gold: gold(took) });
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 

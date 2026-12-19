@@ -77,7 +77,7 @@ const KEY_MAP_MODE = 'warsim.mapMode';
 /** God territory brush radius in cells. */
 const BRUSH_RADIUS = 5;
 
-export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake';
+export type GodTool = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake' | 'halve';
 const KEY_SHOW_STATS = 'warsim.showStats';
 const KEY_NEWS_OPEN = 'warsim.newsOpen';
 /** The economy tab's parts are asked for at most this often while the game runs (PLAN 7.4f34). */
@@ -1050,6 +1050,26 @@ export class Hud {
       const news: OrderNews = { kind: 'sameLanding', id, nation, reason: ids.length, x, y, tick: this.tick.peek() };
       this.addOrderNews({ ...news, ...(name === undefined ? {} : { name }), seq: this.orderSeq++ });
     });
+  }
+
+  /** Begins the Halve's art on the map (`MapView.startHalving`); returns the ms until its fingers snap (0: no art). Main wires it. */
+  onHalve: (() => number) | null = null;
+  private halving = false;
+  /**
+   * God Mode's Halve (ROADMAP R429): the hand comes up, and at the snap of its fingers the command goes: half of the
+   * world's people and of every formation. The tool is put away; a second press while the hand is up is nothing.
+   */
+  halve(): void {
+    this.godTool.value = null;
+    if (this.halving) return;
+    const go = (): void => {
+      this.halving = false;
+      this.command({ kind: 'godHalve' }, 'act');
+    };
+    const wait = this.onHalve?.() ?? 0;
+    if (wait <= 0) return go();
+    this.halving = true;
+    setTimeout(go, wait);
   }
 
   setGodTool(tool: GodTool | null): void {

@@ -2575,7 +2575,7 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
 - **Tools** (`src/ui/GodToolbar.tsx`, a row on the bottom bar): revolt (`spawnRevolt`), nation
   (`spawnNation`, size 1–`SPAWN_NATION_MAX` 24), battle (`forceBreakthrough`, two clicks), brush
   (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`), set down (`godMove`),
-  pancake (`godPancake`).
+  pancake (`godPancake`), halve (`godHalve`, by its own button, no click of the map).
 - **The giant pancake** (ROADMAP R422, ADR-1349; `src/sim/systems/pancake.ts`, `godPancake`): one at a time (`OnePancake`, 35,
   while one is about), nobody's: no war, grievance, taboo or fallout, nothing an AI answers, no draw from the random stream. It
   comes down at the place given and stomps there, then walks by the hour, over land and sea, `PANCAKE_KMH` 10 km, to the cell of
@@ -2591,6 +2591,12 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   stands, moved between the hours over the time an hour took, its legs by the km walked; `DROP_MS` 1,400 of the render clock
   down from the sky when first seen in its first hour; the leap `LEAP_HEIGHT` 4 radii high; flat and sinking, the disc from above.
   The Pancake tool sets it down at the cell clicked and is put away; a second while one is about says why.
+- **Halve** (ROADMAP R429, ADR-1356; `src/sim/systems/halving.ts`, `godHalve`): the whole world at once: half of the people
+  of every cell, half of every element of every formation (men, ships, aircraft), half of every nation's pool; of an odd
+  number the odd one by a bit mixed from its place, the hour and the world's people (`oddBit`), no draw from the random stream.
+  Nobody's: no war, grievance or taboo, no nation's casualties. One row, `WorldHalved`, with what went (`packHalvedToll`). The
+  Halve tool shows a button of its own; pressed, the page's art plays (`src/render/fx/halving.ts`: a gloved hand that snaps,
+  a flash, a ring, dust; `HALVING_MS` 3,600) and the command goes at the snap (`SNAP_MS` 900), at once for reduced motion.
 - **Set down** (ROADMAP R289, ADR-1216; `src/sim/godMove.ts`): the played nation's selected formations (the map's selection, up to
   `GOD_MOVE_MAX` 4,096) stand on the land clicked at once, whatever lies between: no port, transports, landing's coast or way by
   land. Each is off its march, its retreat and its fight, out of its landing (`leaveLanding`) and its transports, its player's order

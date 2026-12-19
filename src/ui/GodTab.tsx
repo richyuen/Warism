@@ -6,7 +6,7 @@ import { displayName } from './NationPanel';
 import { PlaceSection } from './PlaceSection';
 import { TRAITS, traitsClash } from '../shared/traits';
 
-export type GodToolId = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake';
+export type GodToolId = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake' | 'halve';
 const BUFFS = ['attack', 'defense', 'speed', 'income', 'manpower', 'unrest'] as const;
 /** A granted buff: +25% (unrest: +2.5 a month) for 30 days. */
 const BUFF_MAGNITUDE = 0.25;

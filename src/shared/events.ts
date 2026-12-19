@@ -330,6 +330,8 @@ export const EventKind = {
   PancakeFlopped: 88,
   /** It has sunk away (R422): a = 0, b = its toll, the men and the people (`packPancakeToll`); (x, y) = where it lay. */
   PancakeGone: 89,
+  /** God Mode's Halve (ROADMAP R429, `halving.ts`): a = 0, b = what went, the men and the people (`packHalvedToll`); no place. */
+  WorldHalved: 90,
 } as const;
 
 /** Why a nation joined a war (`WarJoined`'s y). */

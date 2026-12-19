@@ -32,6 +32,8 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   // God Mode's giant pancake (ROADMAP R422): come down, a fall as a capital's; gone, soft as a town's.
   [EventKind.PancakeLanded]: 'capital',
   [EventKind.PancakeGone]: 'town',
+  // God Mode's Halve (ROADMAP R429): half the world gone, a fall as a capital's.
+  [EventKind.WorldHalved]: 'capital',
   // God's Breakthrough at war (ROADMAP R49a): a front broken, the capital's fall.
   [EventKind.GodBreakthrough]: 'capital',
   // A holder's last means of delivery lost (PLAN 7.37b3): a fall, as a capital's.

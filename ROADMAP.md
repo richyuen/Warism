@@ -22,6 +22,15 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R429 **God Mode's Halve: half of the world's people and forces gone at the snap of a hand** (the user, 19
+  December: "add something like an Infinity Gauntlet to God Mode, where you can snap 50% of the people/armies out of
+  existence"; "it should have some kind of art though when it happens, but nothing copyright infringing"): AT: one
+  act halves every cell's people, every element of every formation and every nation's pool; about half of the lone
+  ships go, and of those left about half at the next; no nation's casualties; one row tells it; Undo brings the
+  world back; a picture of its own plays on the map; no nation ends of it in a month.
+  Done (ADR-1356): `godHalve` (`src/sim/systems/halving.ts`), `WorldHalved` 90, the Halve tool with its own
+  button, the gloved hand, flash, ring and dust (`src/render/fx/halving.ts`). `halving1938.test.ts`,
+  `halvingFx.test.ts`, `godHalve1938.spec.ts`; pictures in `docs/evidence/R429/`.
 - [x] R428 **The sweep's ten-year AI runs at their 900 s beside the others** (the found list; the user, 19
   December): AT: measured alone, at the default workers and at 8; the step green with room.
   Done (ADR-1355): `maxWorkers: 8`. 330 s alone; 834 to 982 s at 16 (one red); 479 to 656 s at 8, 29 of 29, the

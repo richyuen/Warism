@@ -130,3 +130,13 @@ The overlay's other specs and those of a strike's or a sea battle's stop (14 fil
 passed. The clock's project two at a time: 70 of 72, `directorFights1938`'s replay from 1941 short of its hours
 twice, green alone straight after: on the found list with `nationEnded1938`'s reds in a crowd of 8.
 `morphRatio1938` 4 of 4 again beside three heavy specs: not reproduced.
+
+## 2026-12-19 · R429: God Mode's Halve (ADR-1356)
+
+`godHalve` halves every cell's people, every element of every formation and every nation's pool at once; the odd one
+by a bit of its place, the hour and the world's people. The Halve tool has its own button; a gloved hand comes up,
+snaps, and goes to dust as the command goes. `halving1938.test.ts` 4 passed (the first run red: two acts in one hour
+spared the same lone ships, the people's count added to the mix), `halvingFx.test.ts` 2, `godHalve1938.spec.ts` 1
+(1,129 million civilians and 5.18 million of the forces gone on 1 January 1938; Undo restores). On the dev page, seed
+99, close in at 400 px a cell: halved, 48 hours stepped, no error in the console, the forces at 0.504 of before.
+Not done: dust off each unit; a sound of its own; the hand in a replay.

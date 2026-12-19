@@ -159,6 +159,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       return view.dive(x, y, sea);
     };
     hud.onDiveWithin = (home) => view.diveWithin(home);
+    // God Mode's Halve (ROADMAP R429): its art, none for one who asked for less motion.
+    hud.onHalve = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : view.startHalving());
     hud.onHandover = () => {
       view.stay();
       return view.ballPx;

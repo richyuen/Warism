@@ -5,7 +5,7 @@ import { t, touchKey, type MessageKey } from './i18n';
 import { useTouch } from './usePhone';
 import { dateOfTick } from '../shared/calendar';
 
-const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move', 'pancake'];
+const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move', 'pancake', 'halve'];
 /** The tools that act for the selected nation. */
 const OF_NATION: ReadonlySet<GodTool> = new Set(['battle', 'brush']);
 
@@ -33,6 +33,8 @@ export interface GodToolbarProps {
   /** The game's first day, for the dates. */
   startDay?: number;
   onUndo?: (tick: number) => void;
+  /** The Halve tool's own button (ROADMAP R429): the act itself, asked for a second time before half the world goes. */
+  onHalve?: () => void;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface GodToolbarProps {
  * shown as soon as God Mode is on, a nation selected or not. A nation's own God powers stay in the
  * God tab of its panel.
  */
-export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear, onThermonuclear, nationSelected, troops = 0, refused = 0, endsTrack = false, undoTo, undone = null, startDay = 0, onUndo }: GodToolbarProps) {
+export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear, onThermonuclear, nationSelected, troops = 0, refused = 0, endsTrack = false, undoTo, undone = null, startDay = 0, onUndo, onHalve }: GodToolbarProps) {
   const touch = useTouch();
   const dateOf = (tick: number): string => {
     const d = dateOfTick(startDay, tick);
@@ -81,6 +83,11 @@ export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear
           <span>{t('god.nationSize', { n: spawnSize })}</span>
           <input type="range" data-testid="god-nation-size" min={1} max={SPAWN_NATION_MAX} step={1} value={spawnSize} onInput={(e) => onSpawnSize(Number((e.currentTarget as HTMLInputElement).value))} />
         </label>
+      ) : null}
+      {tool === 'halve' ? (
+        <button type="button" class="bar-btn god-halve-do" data-testid="god-halve-do" onClick={() => onHalve?.()}>
+          {t('god.halve.do')}
+        </button>
       ) : null}
       {tool ? (
         <span class="god-tools-hint" data-testid="god-tool-hint">

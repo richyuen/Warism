@@ -218,6 +218,7 @@ export function App({
               undone={hud.undone.value}
               startDay={hud.startDay}
               onUndo={(tick: number) => hud.undoGod(tick)}
+              onHalve={() => hud.halve()}
             />
           ) : null
         }

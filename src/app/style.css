@@ -138,6 +138,11 @@ textarea,
   background: #7a2c22;
   border-color: #f2c230;
 }
+.god-tools .god-halve-do {
+  background: #7a2c22;
+  border-color: #f2c230;
+  font-weight: 600;
+}
 .god-tools-pick {
   display: inline-flex;
   align-items: center;

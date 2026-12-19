@@ -5,6 +5,38 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1356 · 2026-12-19 · accepted · God Mode's Halve: half of the world gone at the snap of a hand
+
+- **Context:** the user: "add something like an Infinity Gauntlet to God Mode, where you can snap 50% of the
+  people/armies out of existence", and while it was built: "it should have some kind of art though when it happens,
+  but nothing copyright infringing".
+- **Decision, the sim** (`godHalve`, `src/sim/systems/halving.ts`): the whole world in one act, no place. Half of the
+  people of every cell; half of every element of every formation (men, ships, aircraft; a hero is one of one, so about half of the heroes go, each lost as a hero is in battle, told in a row of its own and back after its wait); half of
+  every nation's pool of men not called up. Of an odd number the odd one goes or stays by a bit mixed from its place
+  (the cell's index, the element's id), the hour and the world's people before the act: no draw from the random
+  stream, about half of the lone ships go, and of those left about half at the next act, the same hour or later (the
+  place and the hour alone spared the same ones twice in one hour: found by the test). A formation of no elements
+  (the toy world's) is halved as one. Nobody's: no war, grievance or taboo, and no nation's casualties (they fell in
+  no battle; `settleFormation` counts them, the act puts the count back). Queued production, gold, industry and
+  warheads are left. One row, `WorldHalved` 90, with no place (History's row has none to go to; the ticker's goes to the world's middle, as the track's end does), with what went (`packHalvedToll`: the people in thousands, a world's
+  being past `packPancakeToll`'s 67 million).
+- **Decision, the page:** a tool of the God bar, Halve, that takes no click of the map: chosen, it shows what it does
+  and a button of its own, "Snap the fingers" (asked twice, as Kill is). Pressed, the art begins and the command goes
+  when the fingers snap (`SNAP_MS` 900), as one God act: Undo brings the world back. For one who asked for less
+  motion the command goes at once with no art.
+- **Decision, the art** (`src/render/fx/halving.ts`): the game's own, from paths: a great white cartoon glove with a
+  red cuff, as the pancake's gloves, comes up over the middle of the map, its middle finger on its thumb, snaps, and
+  goes to dust: a flash, a ring of light, `MOTES` 140 motes rising, `HALVING_MS` 3,600 in all. No glove of metal, no
+  stones, no name of anybody's: the tool is "Halve", the row "Half of the world turned to dust at the snap of a hand".
+- **Why not each formation whole or gone:** half of the men of each is what a half of everybody is; a coin for each
+  formation would empty some fronts and leave others whole.
+- **Consequences:** the armies' upkeep halves with them and the pools refill by the month from half the people. A
+  nation whose last formation was a lone ship may be left with none. The seed-99 pin does not move (no system, nothing
+  without the command). The dust is over the screen, not off each unit; it has the fall of a capital for its sound.
+  A replay or a watched game shows no hand (the page's own press begins it).
+
+----
+
 ## ADR-1355 · 2026-12-19 · accepted · The sweep's tests run eight at a time
 
 - **Context:** the found list's last of the release check's once-reds: `aiSweep1` and `aiSweep2` timed out at 900 s in

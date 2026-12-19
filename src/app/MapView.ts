@@ -32,6 +32,7 @@ import { figureCells, figureCount, figureOffsets, firingFigure, fitScales, shown
 import { FireFx } from '../render/fx/fire';
 import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
+import { drawHalving, HALVING_MS, SNAP_MS, type HalvingShown } from '../render/fx/halving';
 import { drawPancake, DROP_MS, WALK, type PancakeShown, type PancakeView } from '../render/fx/pancake';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
@@ -2296,6 +2297,7 @@ export class MapView {
     this.drawFormationTags(cam);
     this.drawFx(cam, now);
     this.drawPancakeFx(cam, now);
+    this.drawHalvingFx(now);
   }
 
   /**
@@ -2775,6 +2777,36 @@ export class MapView {
     this.hulls.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity * this.shares.individuals, FIGURE_MIN_PX, this.unitScale);
     const close = { share: figures, minPx: FIGURE_MIN_PX, turret: (id: number, hull: number, t: number) => this.turretAims.angleAt(id, hull, t), hero: (id: number, t: number) => this.heroMuzzle(id, t) };
     this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close);
+  }
+
+  /** God Mode's Halve (ROADMAP R429): when its art began on the render clock (-1: none), and what the last frame drew of it (tests). */
+  private halvingStart = -1;
+  halvingShown: HalvingShown | null = null;
+  /** Begins the Halve's art; returns the ms until its fingers snap. */
+  startHalving(): number {
+    this.halvingStart = performance.now();
+    this.dirty = true;
+    return SNAP_MS;
+  }
+  /** Whether the art asks for a frame: while it plays, and once more when its time is up, the frame that wipes it (by the clock, so an art no frame drew to its end, a time-lapse's, does not keep the map drawing). */
+  private halvingMoves(now: number): boolean {
+    if (this.halvingStart < 0) return false;
+    if (now - this.halvingStart >= HALVING_MS) {
+      this.halvingStart = -1;
+      this.halvingShown = null;
+    }
+    return true;
+  }
+
+  /** The hand, the flash and the dust, over everything of the map. */
+  private drawHalvingFx(now: number): void {
+    if (this.halvingStart < 0) return;
+    if (now - this.halvingStart >= HALVING_MS) {
+      this.halvingStart = -1;
+      this.halvingShown = null;
+      return;
+    }
+    this.halvingShown = drawHalving(this.overlay.getContext('2d')!, this.canvas.clientWidth, this.canvas.clientHeight, Math.max(0, now - this.halvingStart));
   }
 
   /** God Mode's giant pancake (ROADMAP R423), over the units, their fire and the capitals' flags, at every zoom. */
@@ -3957,7 +3989,7 @@ export class MapView {
     // or units still interpolating toward the latest tick. An idle map costs nothing.
     const c = this.controller.cam;
     const camMoved = c.cx !== this.lastCam.cx || c.cy !== this.lastCam.cy || c.scale !== this.lastCam.scale;
-    const animating = this.pancakeMoves() || this.flashes.animating(now) || this.unitsAnimating(now) || this.wrecks.animating(now) || this.hulls.animating(now) || (this.unitLook === 'balls' && this.deadBalls.animating(now));
+    const animating = this.halvingMoves(now) || this.pancakeMoves() || this.flashes.animating(now) || this.unitsAnimating(now) || this.wrecks.animating(now) || this.hulls.animating(now) || (this.unitLook === 'balls' && this.deadBalls.animating(now));
     const interpolating = (this.tickMs > 0 && now - this.snapArrival < this.tickMs * 1.5) || animating || this.unitsAnimated;
     const resized = this.resize();
     if (!(resized || this.dirty || camMoved || interpolating || this.drawOwed)) {
@@ -4031,6 +4063,7 @@ export class MapView {
         this.drawFx(cam, now);
         this.drawFlags(cam, now);
         this.drawPancakeFx(cam, now);
+        this.drawHalvingFx(now);
       };
       if (perf) perf.time('units', units);
       else units();

@@ -38,6 +38,14 @@ export function pancakeToll(v: number): { men: number; people: number } {
   return { men: v % PANCAKE_PART, people: Math.floor(v / PANCAKE_PART) };
 }
 
+/** What God Mode's Halve took, in a row (ROADMAP R429): the men of formations and the people in thousands, as men + PANCAKE_PART × thousands. */
+export function packHalvedToll(men: number, thousands: number): number {
+  return Math.min(PANCAKE_PART - 1, Math.max(0, Math.round(men))) + PANCAKE_PART * Math.min(PANCAKE_PART - 1, Math.max(0, Math.round(thousands)));
+}
+export function halvedToll(v: number): { men: number; people: number } {
+  return { men: v % PANCAKE_PART, people: 1000 * Math.floor(v / PANCAKE_PART) };
+}
+
 /** A nuclear strike in a row (PLAN 6.5a): the nation struck (0 none), the yield (1 or 2) and the dead, as nation + SIDE_SHIPS × (yield + NUKE_YIELDS × dead). */
 export const NUKE_YIELDS = 4;
 export function packNukeStrike(nation: number, yieldN: number, dead: number): number {
@@ -114,6 +122,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   // God Mode's giant pancake (ROADMAP R422): come down, and gone with its toll.
   [EventKind.PancakeLanded]: ['number', 'number'],
   [EventKind.PancakeGone]: ['number', 'number'],
+  // God Mode's Halve (ROADMAP R429): what went.
+  [EventKind.WorldHalved]: ['number', 'number'],
   // A holder's last means of delivery lost (PLAN 7.37b3): the enemy that took its airbase, or none.
   [EventKind.NukeMeansLost]: ['nation', 'nation'],
   // A new nuclear power (PLAN 7.37i): its income's rank that day, told in words.
@@ -177,6 +187,7 @@ export const HISTORY_PLACED: ReadonlySet<number> = new Set<number>([
   EventKind.GodBreakthrough,
   EventKind.PancakeLanded,
   EventKind.PancakeGone,
+  EventKind.WorldHalved,
   EventKind.NukeMeansLost,
   EventKind.NuclearPower,
   EventKind.HeroLost,
@@ -300,6 +311,7 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.GodBreakthrough,
   EventKind.PancakeLanded,
   EventKind.PancakeGone,
+  EventKind.WorldHalved,
   // A holder's last means of delivery lost (PLAN 7.37b3).
   EventKind.NukeMeansLost,
   // A new nuclear power (PLAN 7.37i).

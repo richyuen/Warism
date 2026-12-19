@@ -102,6 +102,8 @@ export type Command =
   | { kind: 'godNuke'; x: number; y: number; thermonuclear: boolean }
   /** ROADMAP R422 God Mode: the giant pancake comes down at (x, y) (`pancake.ts`); refused while one is about. */
   | { kind: 'godPancake'; x: number; y: number }
+  /** ROADMAP R429 God Mode's Halve: half of the world's people and of every formation are gone at once (`halving.ts`). */
+  | { kind: 'godHalve' }
   /** PLAN 1.23 God Mode: a custom Major Battle won by `nation`: a corridor from (x, y) to (toX, toY). */
   | { kind: 'forceBreakthrough'; nation: number; x: number; y: number; toX: number; toY: number }
   /**
@@ -237,6 +239,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   launchNuke: true,
   godNuke: true,
   godPancake: true,
+  godHalve: true,
   forceBreakthrough: true,
   godMove: true,
   battleResult: true,
