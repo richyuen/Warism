@@ -152,6 +152,15 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   Measured (R421, ADR-1348): it had; it is the crowd of 16 workers on 8 cores (at 8 workers one test at the limit
   for 15, the suite two minutes longer), and the run again alone settles them. `nationEnded1938` is found and fixed
   (R427, ADR-1354), the sweep's two measured and given room (R428, ADR-1355). Nothing left of this entry.
+- **Two sightings of 19 December, after R428** (nothing a player sees; neither looked into). (1) `directorFights1938`,
+  the replay from 1941 on a desk and a phone, stepped 10,256 and 10,715 hours for the 11,000 asked in the one run of
+  the clock's project two at a time after R427 (70 of 72); 11,507 and 11,510 run again alone straight after, 11,474
+  and 11,475 in the same project's run that morning. No tick of a watched replay stops the run, so R427's order
+  is not on its path; what held the machine then is not known. (2) `nationEnded1938` at 8 workers beside
+  `battleClouds1938`, `morphRatio1938` and `godPancake1938` (a crowd the gate never makes of the clock's specs):
+  3 of 20 red, none R427's measure (no tick in the 3 s after Watch on; the loaded game's test out of its 150 s).
+  R427's 48 of 48 at 8 workers is the spec alone. Cost as guessed: nothing until seen again at the gate's two at a
+  time.
 
 ## Released
 

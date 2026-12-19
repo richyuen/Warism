@@ -123,3 +123,10 @@ before the statistics the screen comes with: the statistics go first after a tic
 
 The AI runs take 330 s alone and 834 to 982 s beside 22 other files at 16 workers (limit 900). At 8 workers 479 to
 656 s, all green, the step two minutes longer. `maxWorkers: 8` in the sweep's config.
+
+## 2026-12-19 · After R428: what was run, and two sightings on the found list
+
+The overlay's other specs and those of a strike's or a sea battle's stop (14 files, chromium and swiftshader): 29
+passed. The clock's project two at a time: 70 of 72, `directorFights1938`'s replay from 1941 short of its hours
+twice, green alone straight after: on the found list with `nationEnded1938`'s reds in a crowd of 8.
+`morphRatio1938` 4 of 4 again beside three heavy specs: not reproduced.
