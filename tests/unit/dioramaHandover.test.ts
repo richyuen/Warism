@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { thinkSide } from '../../src/app/diorama/ai';
-import { newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
+import { addElement, concede, newBattle, resultOf, stepBattle } from '../../src/app/diorama/battle';
 import { fieldForces, MAX_BALLS } from '../../src/app/diorama/forces';
 import { addressOf, battleOfAddress, FIRST_LIGHT, groundOf, MORE_HILLS, MORE_WOODS, planOf } from '../../src/app/diorama/handover';
 import { kindAt } from '../../src/app/diorama/land';
@@ -153,6 +153,33 @@ describe('the game hands the diorama a battle (ADR-1279)', () => {
     // Without every formation's men it is the elements' strengths, as before.
     expect(summaryOf(g, { winner: r.winner, formations: r.formations.map(({ men: _m, lost: _l, ...f }) => f) }).men).toBeUndefined();
   }, 300_000);
+
+  it("God Mode's hand in a battle of the game's (R431): what it sets down is no formation's, and its loss is none of theirs", () => {
+    const g = battles[battles.length - 1]!;
+    const plan = planOf(g);
+    const field = fieldOf(plan.spec);
+    const make = (): ReturnType<typeof newBattle> => newBattle(landOf(field.map, plan.seed), plan.tags as [string, string], BATTLE_GROUP, plan.seed, { forces: plan.forces, air: plan.air, weather: 'clear', ...(field.battle === 'meeting' ? {} : { defender: field.battle === 'defend' ? 0 : 1 }) });
+    // Given up before a shot: no formation lost a man.
+    const plain = make();
+    concede(plain, 1);
+    stepBattle(plain, 1);
+    const before = resultOf(plain)!;
+    expect(before.formations.every((f) => f.lost === 0)).toBe(true);
+    // The same, with a division set down for each side and knocked out: still not a man of any formation's.
+    const b = make();
+    const men = [b.sides[0].men, b.sides[1].men];
+    const set = [addElement(b, 0, 'tank_light', -2, 0), addElement(b, 1, 'infantry', 2, 0)];
+    for (const e of set) expect(e.formation).toBe(-1);
+    expect(b.sides[0].men).toBeGreaterThan(men[0]!);
+    expect(b.sides[1].men).toBeGreaterThan(men[1]!);
+    for (const e of set) e.out = true;
+    concede(b, 1);
+    stepBattle(b, 1);
+    const r = resultOf(b)!;
+    expect(r.formations.map((f) => f.id)).toEqual(before.formations.map((f) => f.id));
+    expect(r.formations.map((f) => f.lost)).toEqual(before.formations.map((f) => f.lost));
+    expect(r.formations.map((f) => f.men)).toEqual(before.formations.map((f) => f.men));
+  });
 
   it('a battle has its place: its cell, the country about it, and the way the fight runs on the map (ADR-1290)', () => {
     const w = world.cells.w;

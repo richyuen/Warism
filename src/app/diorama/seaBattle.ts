@@ -171,6 +171,27 @@ export function newSeaBattle(plan: SeaPlan, seed: number): SeaBattle {
   return b;
 }
 
+/** The id of the fleet God Mode's ships sail in, by side: none of the game's (its ids are 1 and up). */
+export const godFleetId = (side: SeaSide): number => -1 - side;
+
+/**
+ * A ship more for a side, at a place on the field: how God Mode sets one down (ROADMAP R431). It sails in a fleet of
+ * its side's that is no fleet of the game's, whole, and fights as the rest; the result tells nothing of it.
+ */
+export function addShip(b: SeaBattle, side: SeaSide, unit: string, x: number, y: number): Ship {
+  const rule = shipRule(unit);
+  let fleet = b.fleets.findIndex((f) => f.id === godFleetId(side));
+  if (fleet < 0) fleet = b.fleets.push({ id: godFleetId(side), side, template: '', nation: b.tags[side], came: 0, attack: 1, defense: 1, wings: [], leaving: false }) - 1;
+  b.fleets[fleet]!.came++;
+  const id = b.ships.length + 1;
+  const ship: Ship = {
+    id, side, fleet, e: 0, rule, x: Math.min(SEA_W / 2 - 1, Math.max(-SEA_W / 2 + 1, x)), y: Math.min(SEA_D / 2 - 1, Math.max(-SEA_D / 2 + 1, y)), heading: side === 0 ? 0 : Math.PI, speed: 0,
+    hp: rule.hp, goal: null, target: 0, byHand: false, gunAt: b.minute + 1 + (id % SALVO[rule.cls]), torpedoAt: b.minute + 2 + (id % 5), depthAt: b.minute + 1 + (id % DEPTH_EVERY), out: null, outAt: 0, hit: false,
+  };
+  b.ships.push(ship);
+  return ship;
+}
+
 /** Whether a ship has a weapon another can be hit by: a gun or a torpedo for one on the surface, depth charges for a submarine. */
 export const canHurt = (a: ShipRule, o: ShipRule): boolean => (o.cls === 'ss' ? a.asw > 0 : a.hard > 0 || a.torpedo > 0);
 /** How near it closes on a ship to fight it: within its torpedoes of a ship worth one, else within its guns. */
@@ -479,7 +500,9 @@ export function orderAttack(b: SeaBattle, ids: readonly number[], target: number
 /** What the battle left, by fleet and element, for the game (`SeaResult` of `src/shared/gameSeaBattle.ts`). Null: not over. */
 export function seaResultOf(b: SeaBattle): { winner: SeaSide; minutes: number; fleets: { id: number; breaks: boolean; ships: { e: number; ships: number; wound: number }[] }[] } | null {
   if (!b.over) return null;
-  const fleets = b.fleets.map((fleet, k) => {
+  // God Mode's fleets (R431) are none of the game's: left out.
+  const fleets = b.fleets.flatMap((fleet, k) => {
+    if (fleet.id < 0) return [];
     const by = new Map<number, { e: number; ships: number; wound: number }>();
     for (const s of b.ships) {
       if (s.fleet !== k) continue;
@@ -493,7 +516,7 @@ export function seaResultOf(b: SeaBattle): { winner: SeaSide; minutes: number; f
     const any = [...by.values()].some((r) => r.ships > 0);
     // The winner holds the water (ADR-1305): none of its fleets breaks off, even one that turned for its edge before
     // the other side broke off too or went down; every loser's fleet with a ship left does.
-    return { id: fleet.id, breaks: any && fleet.side !== b.over!.winner, ships: [...by.values()].sort((p, q) => p.e - q.e) };
+    return [{ id: fleet.id, breaks: any && fleet.side !== b.over!.winner, ships: [...by.values()].sort((p, q) => p.e - q.e) }];
   });
   return { winner: b.over.winner, minutes: b.over.minute, fleets };
 }

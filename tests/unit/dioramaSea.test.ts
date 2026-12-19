@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import seaJson from '../../data/units/sea.json' with { type: 'json' };
 import manifestJson from '../../src/app/diorama/models/manifest.json' with { type: 'json' };
 import { thinkSea } from '../../src/app/diorama/seaAi';
-import { afloat, between, concede, type FleetSpec, newSeaBattle, orderAttack, orderMove, type SeaBattle, type SeaPlan, seaResultOf, shareLeft, stepSea } from '../../src/app/diorama/seaBattle';
+import { addShip, afloat, between, concede, godFleetId, type FleetSpec, newSeaBattle, orderAttack, orderMove, type SeaBattle, type SeaPlan, seaResultOf, shareLeft, stepSea } from '../../src/app/diorama/seaBattle';
 import { sampleSea, seaAddressOf, seaBattleOfAddress, seaPlanOf, SQUADRON_IDS, wantsSea } from '../../src/app/diorama/seaHandover';
 import {
   APART, ARMOR_PEN, CARRIER_CYCLE, FIRE_HOUR, gunOn, LIMIT_MINUTES, NAVAL_STRIKE_FIRE, OPEN_MAX, OPEN_MIN, SCREEN, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, HERO_SHIP_IDS, SHIP_IDS, SHIP_MODEL, shipRule,
@@ -324,6 +324,32 @@ describe('the diorama\'s sea (ADR-1293)', () => {
       }
     }
   }, 120_000);
+
+  it("God Mode's hand (R431): a ship more for a side, in a fleet that is none of the game's; it fights, and the result is of the game's ships alone", () => {
+    const west = [fleet(1, ['destroyer', 'destroyer'])];
+    const east = [fleet(11, ['cruiser_heavy', 'cruiser_light', 'destroyer', 'destroyer'])];
+    // As the game gave it: the west is outgunned.
+    const plain = newSeaBattle(plan(west, east), 5);
+    run(plain, LIMIT_MINUTES, true);
+    expect(plain.over!.winner).toBe(1);
+    // With two battleships set down for the west, and a destroyer for the east past the field's edge.
+    const b = newSeaBattle(plan(west, east), 5);
+    const n = b.ships.length;
+    const set = [addShip(b, 0, 'battleship', -6, -3), addShip(b, 0, 'battleship', -6, 3), addShip(b, 1, 'destroyer', 500, -500)];
+    expect(b.ships.length).toBe(n + 3);
+    set.forEach((s, k) => expect(s.id).toBe(n + 1 + k));
+    expect(set.map((s) => [s.side, b.fleets[s.fleet]!.id, s.hp === s.rule.hp])).toEqual([[0, godFleetId(0), true], [0, godFleetId(0), true], [1, godFleetId(1), true]]);
+    expect(b.fleets[set[0]!.fleet]!.came).toBe(2);
+    // On the field, wherever it was asked for.
+    expect(Math.abs(set[2]!.x)).toBeLessThanOrEqual(SEA_W / 2);
+    expect(Math.abs(set[2]!.y)).toBeLessThanOrEqual(SEA_D / 2);
+    run(b, LIMIT_MINUTES, true);
+    expect(b.over!.winner).toBe(0);
+    // The result: the game's fleets by their ids, each element once; nothing of God's.
+    const r = seaResultOf(b)!;
+    expect(r.fleets.map((f) => f.id)).toEqual([1, 11]);
+    expect(r.fleets.flatMap((f) => f.ships.map((s) => s.e)).sort((p, q) => p - q)).toEqual([...west, ...east].flatMap((f) => f.ships.map((s) => s.e)).sort((p, q) => p - q));
+  });
 
   it('a battle travels in an address and comes back the same; what the diorama has no ship for is left out and said', () => {
     const g = sampleSea(5, ['ENG', 'JAP']);

@@ -22,6 +22,13 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R431 **God Mode in the game's diorama battles, on land and at sea** (the user, 19 December: "Can we add god
+  mode to main game diorama battles?"): AT: with the map's God Mode on, a battle of the game's fought in the diorama
+  has the diorama's God Mode: troops set down for either side on land, ships at sea; with it off, none, by button or
+  key; what is set down fights and is no formation's or fleet's: the result the game is given is of its own alone.
+  Done (ADR-1358): `?godmode=1` in the battle's address (`src/app/hud.ts`), `godOffered` (`main.ts`, `seaMain.ts`),
+  `addShip` and God's fleets (`seaBattle.ts`), `SeaView.add`, the sea's God panel. `dioramaSea.test.ts`,
+  `dioramaHandover.test.ts`, `dioramaGod1938.spec.ts`; pictures in `docs/evidence/R431/`.
 - [x] R430 **The sea of a battle is a toon sea** (the user, 19 December: "For sea battle, can the water look more
   realistic (like Wind Waker)?"): AT: the water in flat blues of a few tones, white lines of foam that drift and break,
   foam where each hull meets the water, a wake of two arms behind a ship under way; drawn by the shader alone, no

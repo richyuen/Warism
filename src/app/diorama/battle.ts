@@ -1278,7 +1278,8 @@ export function resultOf(b: Battle): BattleResult | null {
     // The share of its strength a set of balls lost: one knocked out is lost whole.
     const lostOf = (balls: readonly Element[]): number | null =>
       balls.length === 0 ? null : balls.reduce((sum, e) => sum + (e.out ? 1 : 1 - e.units / e.rule.size), 0) / balls.length;
-    const sideLoss = lostOf(b.elements.filter((e) => e.side === side)) ?? 0;
+    // Of the game's own: what God Mode set down (of no formation) is not theirs to lose (ROADMAP R431).
+    const sideLoss = lostOf(b.elements.filter((e) => e.side === side && e.formation >= 0)) ?? 0;
     return force.map((f) => {
       const mine = b.elements.filter((e) => e.side === side && e.formation === f.id);
       // Still on the march when it ended: nothing of it was in the battle.

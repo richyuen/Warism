@@ -227,7 +227,7 @@ export class SeaView {
   /** What each ship last fired at: its guns stay on it. */
   private readonly aimedAt = new Map<number, number>();
 
-  constructor(models: Models, battle: SeaBattle) {
+  constructor(private readonly models: Models, battle: SeaBattle) {
     this.water = new Mesh(new PlaneGeometry(1800, 1800), waterMaterial());
     this.water.rotation.x = -Math.PI / 2;
     this.water.receiveShadow = false;
@@ -240,9 +240,14 @@ export class SeaView {
     edge.rotation.x = -Math.PI / 2;
     edge.position.y = 0.01;
     this.group.add(this.sky, this.water, edge);
-    for (const ship of battle.ships) {
+    for (const ship of battle.ships) this.add(battle, ship);
+  }
+
+  /** A ship more to draw: each the battle began with, and one God Mode set down (ROADMAP R431). */
+  add(battle: SeaBattle, ship: Ship): void {
+    {
       const fleet = battle.fleets[ship.fleet]!;
-      const source = lookOf(models, ship.rule.model, SHIP_MODEL[ship.rule.cls]);
+      const source = lookOf(this.models, ship.rule.model, SHIP_MODEL[ship.rule.cls]);
       const model = source.scene.clone(true);
       const skin = flagSkin(fleet.nation, source.info.flag ?? [0, 1]);
       const turrets: Seen['turrets'] = [];

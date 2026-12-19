@@ -150,3 +150,13 @@ straight edges, then bent and broken into strokes). `dioramaSeaWater.spec.ts` an
 The frame 34.7 ms with the old water and the new on the dev page. `tools/diorama/shots.ts --frames` does not time a
 sea battle (it waits for the land's hook).
 Not done: the sea by night looked at; SwiftShader's frame time; waves that lift the ships.
+
+## 2026-12-19 · R431: God Mode in the game's diorama battles (ADR-1358)
+
+The game's "Fight this battle" says in the address whether the map's God Mode is on; the diorama then offers its own:
+troops on land (as it had on its own page), ships at sea (new: `addShip`, a fleet of God's by side, left out of the
+result). `resultOf`'s side-wide loss no longer counts what was set down. Unit: `dioramaSea.test.ts` and
+`dioramaHandover.test.ts`, the two new tests green. Browser: `dioramaGod1938.spec.ts` 3 of 3 (the land test first red
+on a unit the panel does not offer, the test's own).
+Not done: a browser test of a handed-over sea battle with God Mode; carriers and transports set down; a kill or a
+heal in the battle; undo.

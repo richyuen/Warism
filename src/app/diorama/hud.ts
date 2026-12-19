@@ -159,8 +159,11 @@ export class Hud {
   readonly minimap: Minimap;
   private last = '';
 
-  /** `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered. */
-  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false, soundOn = true) {
+  /**
+   * `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered, but God
+   * Mode's hand where `god` says the game's God Mode is on (ROADMAP R431).
+   */
+  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -352,7 +355,7 @@ export class Hud {
       ask(false);
       handlers.rematch();
     });
-    if (ofGame) for (const el of [first, this.picks[1], this.kind, this.map, this.weather, this.godButton, again, home, ...controls.querySelectorAll('.vs')]) el.classList.add('hidden');
+    if (ofGame) for (const el of [first, this.picks[1], this.kind, this.map, this.weather, ...(god ? [] : [this.godButton]), again, home, ...controls.querySelectorAll('.vs')]) el.classList.add('hidden');
 
     this.end = make('div', 'end hidden', root);
     const card = make('div', 'card', this.end);

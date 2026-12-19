@@ -5,6 +5,39 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1358 · 2026-12-19 · accepted · God Mode in the game's diorama battles, on land and at sea (amends ADR-1281, ADR-1269, ADR-1293)
+
+- **Context:** the user: "Can we add god mode to main game diorama battles?" The diorama's God Mode (ADR-1269: a
+  side, a kind of troops, a click of the ground sets them down) was hidden in a battle the game handed over
+  (ADR-1281: "nothing that would change the battle is offered"), its key dead there. The sea (ADR-1293) had none.
+- **Decision:** (1) *When.* The battle's address carries `?godmode=1` when the map's God Mode is on at the press of
+  "Fight this battle" (`src/app/hud.ts`); only then are the diorama's God button and its key G there in a battle of
+  the game's. The page's own battles have it as before. (2) *Land.* As it was: `addElement`, a ball of no formation
+  (`formation` −1), with its men. `resultOf`'s loss of a side as a whole, which a formation with no ball of its own
+  takes, is now of the game's own balls alone. (3) *Sea, new.* `addShip`: a ship, whole, at the place clicked (kept
+  on the field), in a fleet of its side's that is none of the game's (`godFleetId`: −1 west, −2 east; attack and
+  defence 1, no wings; it came with as many as were set down, so it breaks off at half as any fleet does).
+  `seaResultOf` leaves God's fleets out. The kinds: a battleship, a heavy and a light cruiser, a destroyer, a
+  submarine (a carrier has its squadrons from its fleet in the game, a transport nothing to fight with).
+  `SeaView.add` draws it; the page's panels are built again, so the side counts it and its class has a button.
+  The sea's God Mode: a button, key G, a side, a kind, a click or tap of the water; Esc lets the kind go.
+- **Why:** God Mode is the player's leave to change the world; with it on, the battle is theirs to change too, and
+  with it off the battle stays the game's. What is set down is a gift to the battle, not to the world: it wins or
+  loses the fight (and a town with it), the game's formations and fleets come back with what they themselves lost,
+  and nothing set down goes back to the map.
+- **Consequences:** a battle won by what was set down is won in the game (the town, the retreat). It does not end
+  the historical track by itself, as no battle fought by hand does; the map's God Mode being on is no act. No undo
+  in the battle: "Retry" (land) fights it again as the game gave it. `dioramaGod1938.spec.ts`: the game at war,
+  God Mode on, formation 392's battle: the button there, light tanks for Japan and infantry for China each a ball
+  more; God Mode off: no button, G does nothing; the sea's page: a battleship west and a submarine east, each in
+  God's fleet and counted in its side's panel. `dioramaSea.test.ts`: two destroyers against four ships lose; with
+  two battleships set down they win, and the result names fleets 1 and 11 and their elements alone.
+  `dioramaHandover.test.ts`: a ball set down for each side and knocked out, the battle given up: every formation's
+  loss and men as without them. Not covered by a browser test: God Mode in a sea battle the game handed over (the
+  flag is read as on land; the set-down is the page's own, tested); a phone.
+
+----
+
 ## ADR-1357 · 2026-12-19 · accepted · The sea of a battle is a toon sea (amends ADR-1293's water)
 
 - **Context:** the user: "For sea battle, can the water look more realistic (like Wind Waker)?" ADR-1293's water was

@@ -282,7 +282,7 @@ export class Hud {
         return false;
       }
       this.dioramaSummary.value = null;
-      this.diorama.value = { formation: id, battle: sea, address: `diorama.html#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, landed: false, arrived: false, leaving: false };
+      this.diorama.value = { formation: id, battle: sea, address: `diorama.html${this.godMode.value ? '?godmode=1' : ''}#sea=${encodeURIComponent(JSON.stringify(sea))}`, result: null, landed: false, arrived: false, leaving: false };
       const [sx, sy] = this.diveAt(id, sea.x, sea.y);
       void this.onDive(sx, sy, true).then(() => this.dioramaLanded(sea));
       return true;
@@ -297,7 +297,7 @@ export class Hud {
     // The last battle's card goes when another opens, not at a press that opens none (ROADMAP R347).
     this.dioramaSummary.value = null;
     // Beside the game's own page, wherever that is served from; the battle after the `#`, which no server is sent.
-    this.diorama.value = { formation: id, battle, address: `diorama.html#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, landed: false, arrived: false, leaving: false };
+    this.diorama.value = { formation: id, battle, address: `diorama.html${this.godMode.value ? '?godmode=1' : ''}#game=${encodeURIComponent(JSON.stringify(battle))}`, result: null, landed: false, arrived: false, leaving: false };
     // The map comes down to the battle first; there clouds close over it and the diorama loads under them (ADR-1317).
     const [bx, by] = this.diveAt(id, battle.x, battle.y);
     void this.onDive(bx, by, false).then(() => this.dioramaLanded(battle));

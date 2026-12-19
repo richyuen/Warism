@@ -230,6 +230,8 @@ const handed = ((): HandedOver | null => {
  * around this one, of this page's own origin.
  */
 const ofGame = handed !== null && window.parent !== window;
+/** God Mode's hand is offered: in a battle of the page's own, and in the game's when its God Mode is on (`?godmode=1`, ROADMAP R431). */
+const godOffered = !ofGame || params.get('godmode') === '1';
 let resultSent = false;
 /** The times a battle of the game was fought again: each has its own dice, on the same ground (ADR-1285). */
 let attempt = 0;
@@ -1194,7 +1196,7 @@ window.addEventListener('keydown', (ev) => {
   else if (key === 'h') hold();
   else if (key === 'u') giveBack();
   else if (key === 't') reserve();
-  else if (ofGame && (key === 'g' || key === 'r' || key === 'n')) return;
+  else if (ofGame && ((key === 'g' && !godOffered) || key === 'r' || key === 'n')) return;
   else if (key === 'g') god.on = !god.on;
   else if (key === 'escape') {
     if (drawn.length > 0) {
@@ -1592,7 +1594,7 @@ async function start(): Promise<void> {
       godSide: (side) => (god.side = side),
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
-    }, ofGame, sound.isOn);
+    }, ofGame, sound.isOn, godOffered);
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);

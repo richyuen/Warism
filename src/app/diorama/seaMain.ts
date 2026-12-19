@@ -20,7 +20,7 @@ import { stream } from './land';
 import { ENV } from './nature';
 import { isNight } from './rules';
 import { thinkSea } from './seaAi';
-import { afloat, concede, newSeaBattle, orderAttack, orderMove, seaResultOf, type SeaBattle, type SeaEvent, type SeaSide, shareLeft, shipOf, stepSea } from './seaBattle';
+import { addShip, afloat, concede, newSeaBattle, orderAttack, orderMove, seaResultOf, type SeaBattle, type SeaEvent, type SeaSide, shareLeft, shipOf, stepSea } from './seaBattle';
 import { sampleSea, seaBattleOfAddress, seaPlanOf } from './seaHandover';
 import { SEA_D, SEA_W, SHIP_CLASSES, SHIP_MODEL, shipRule, type ShipClass } from './seaRules';
 import { SEA_TEXT } from './seaStrings';
@@ -159,6 +159,12 @@ let endShown = false;
 const selected = new Set<number>();
 /** A finger's mode (ADR-1319): its drag draws a box to pick by, its tap adds a ship or takes it out. */
 let picking = false;
+/** God Mode's hand is offered: in a battle of the page's own, and in the game's when its God Mode is on (`?godmode=1`, ROADMAP R431). */
+const godOffered = !ofGame || params.get('godmode') === '1';
+/** The kinds of ship God Mode sets down: one of each class that fights by itself (a carrier has its wings from its fleet, a transport nothing). */
+const GOD_SHIPS: readonly string[] = ['battleship', 'cruiser_heavy', 'cruiser_light', 'destroyer', 'submarine'];
+/** God Mode: on, the side it sets down for, the kind of ship in its hand. */
+const god: { on: boolean; side: SeaSide; unit: string | null } = { on: false, side: 0, unit: null };
 let hover = 0;
 /** The enemy's ships the picked are ordered at: ringed red. */
 const aimed = new Set<number>();
@@ -387,6 +393,7 @@ interface Bars {
   select: HTMLButtonElement;
   quick: HTMLButtonElement[];
   end: HTMLElement;
+  god: { button: HTMLButtonElement; panel: HTMLElement; sides: HTMLButtonElement[]; units: HTMLButtonElement[] } | null;
 }
 let bars: Bars;
 /** The player's ships that take orders: afloat, their fleet not broken off. */
@@ -545,6 +552,35 @@ function buildHud(): void {
     home.href = location.pathname;
     controls.append(again, home);
   }
+  // God Mode's hand (ROADMAP R431): a side, and the ship to set down for it.
+  let godBars: Bars['god'] = null;
+  const godPanel = el('div', 'panel god hidden');
+  if (godOffered) {
+    const button = el('button', 'god-switch', SEA_TEXT.god);
+    button.title = SEA_TEXT.godTitle;
+    button.dataset['testid'] = 'sea-god';
+    button.addEventListener('click', () => {
+      god.on = !god.on;
+      if (!god.on) god.unit = null;
+    });
+    controls.append(button);
+    godPanel.dataset['testid'] = 'sea-god-panel';
+    const sideButtons = ([0, 1] as const).map((s) => {
+      const b = el('button', 'side-pick', nationName(battle.tags[s]));
+      b.dataset['testid'] = `sea-god-side-${s}`;
+      b.addEventListener('click', () => (god.side = s));
+      return b;
+    });
+    const unitButtons = GOD_SHIPS.map((unit) => {
+      const b = el('button', '', unitName(unit));
+      b.dataset['unit'] = unit;
+      b.dataset['testid'] = `sea-god-${unit}`;
+      b.addEventListener('click', () => (god.unit = god.unit === unit ? null : unit));
+      return b;
+    });
+    godPanel.append(...sideButtons, el('span', 'vs', '+'), ...unitButtons);
+    godBars = { button, panel: godPanel, sides: sideButtons, units: unitButtons };
+  }
   // A finger's mode, over the field and not in the drawer (ADR-1319).
   const hand = el('div', 'hand hidden');
   const select = el('button', '', SEA_TEXT.select);
@@ -563,11 +599,11 @@ function buildHud(): void {
   quickStop.dataset['testid'] = 'sea-quick-stop';
   quickStop.addEventListener('click', halt);
   quick.append(quickAll, quickStop);
-  bottom.append(hint, hand, quick, ordersEl, controls);
+  bottom.append(hint, hand, quick, godPanel, ordersEl, controls);
   const end = el('div', 'end hidden');
   end.dataset['testid'] = 'sea-end';
   hudRoot.append(top, bottom, end);
-  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end };
+  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end, god: godBars };
   resize();
 }
 
@@ -609,7 +645,13 @@ function setHud(): void {
   bars.select.setAttribute('aria-pressed', String(picking));
   // The mode says what its drag does, the hint put away or not.
   bars.hint.classList.toggle('open', hintOpen || (byTouch && picking));
-  bars.hint.textContent = byTouch && picking ? SEA_TEXT.hintPickingTouch : handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
+  if (bars.god) {
+    bars.god.button.classList.toggle('on', god.on);
+    bars.god.panel.classList.toggle('hidden', !god.on);
+    bars.god.sides.forEach((b, k) => b.classList.toggle('on', god.side === k));
+    for (const b of bars.god.units) b.classList.toggle('on', b.dataset['unit'] === god.unit);
+  }
+  bars.hint.textContent = god.on ? (god.unit ? (byTouch ? SEA_TEXT.hintGodTouch : SEA_TEXT.hintGod)(unitName(god.unit), nationName(battle.tags[god.side])) : SEA_TEXT.hintGodIdle) : byTouch && picking ? SEA_TEXT.hintPickingTouch : handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
   if (battle.over !== null && endedFor > END_AFTER && !endShown) showEnd();
 }
 
@@ -691,6 +733,19 @@ function restart(seed: number): void {
 function rayAt(clientX: number, clientY: number): Ray {
   const r = canvas.getBoundingClientRect();
   return rig.ray(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - r.top) / r.height) * 2 - 1));
+}
+
+/** God Mode's hand (ROADMAP R431): the ship in it for its side, on the water under a press. Its id; 0: none set down. */
+function setDown(clientX: number, clientY: number): number {
+  if (!godOffered || !god.on || !god.unit || battle.over !== null || !view) return 0;
+  const at = view.waterUnder(rayAt(clientX, clientY));
+  if (!at) return 0;
+  const ship = addShip(battle, god.side, god.unit, at.x, at.z);
+  view.add(battle, ship);
+  // The side's panel counts it, and its class has a button.
+  buildHud();
+  setHud();
+  return ship.id;
 }
 
 /** The picked ships' order by a press on the sea: at the enemy's ship under it, or to the water there. */
@@ -815,7 +870,8 @@ const release = (ev: PointerEvent): void => {
   drawBox(null);
   if (!p || ev.type === 'pointercancel' || !view) return;
   if (!p.moved) {
-    if (p.button === 2) order(ev.clientX, ev.clientY);
+    if (god.on && god.unit && (p.touch ? presses.size === 0 : p.button === 0)) setDown(p.touch ? p.x0 : ev.clientX, p.touch ? p.y0 : ev.clientY);
+    else if (p.button === 2) order(ev.clientX, ev.clientY);
     else if (p.touch && orders() && presses.size === 0) {
       // By a finger (ROADMAP R346): a tap on a ship of one's own picks it (the one picked, tapped again, is let go);
       // with ships picked, a tap anywhere else is their order, at the enemy ship under it or to the water there.
@@ -854,7 +910,13 @@ window.addEventListener('keydown', (ev) => {
   if (key === ' ') {
     paused = !paused;
     ev.preventDefault();
-  } else if (key === 'escape') pick([]);
+  } else if (key === 'escape') {
+    if (god.unit) god.unit = null;
+    else pick([]);
+  } else if (key === 'g' && godOffered) {
+    god.on = !god.on;
+    if (!god.on) god.unit = null;
+  }
   else if (key === 'home') rig.reset();
   else held.add(key);
 });
