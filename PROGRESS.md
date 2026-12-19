@@ -65,3 +65,8 @@ page. `workerSlice.test.ts` 2 passed; the two specs and `editorDrag1938` 112 of 
 The clock's specs with R417's slice: 5 red, `directorFights1938` 10 to 14 % short of its hours. The slice is
 100 ms and nothing owed is dropped: 11,470 to 11,515 hours (11,507 to 11,527 with no slice). The load specs 112 of
 112 still.
+
+## 2026-12-18 · R419: a hero against a hero (ADR-1346)
+
+A hero's fire at a hero takes 0.05 of its health an hour at the most, in the game and by hand (a volley: 0.15).
+`dioramaHeroes1938.test.ts` 8 passed, the two new ones red before; the other hero tests 30 passed.

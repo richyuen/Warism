@@ -16,10 +16,11 @@ import { newSeaBattle, seaResultOf, stepSea } from '../../src/app/diorama/seaBat
 import { thinkSea } from '../../src/app/diorama/seaAi';
 import { seaPlanOf } from '../../src/app/diorama/seaHandover';
 import { HERO_SHIP_IDS, isShip, LIMIT_MINUTES, shipRule } from '../../src/app/diorama/seaRules';
-import { unitRule } from '../../src/app/diorama/rules';
+import { unitRule, VOLLEY_HOURS } from '../../src/app/diorama/rules';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
-import { resultCommand, type GameBattle } from '../../src/shared/gameBattle';
+import { HERO_DUEL_SHARE, resultCommand, type GameBattle } from '../../src/shared/gameBattle';
+import { parseForces } from '../../src/app/diorama/forces';
 import { seaResultCommand, type GameSeaBattle } from '../../src/shared/gameSeaBattle';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938, TAGS_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../../src/sim/scenario1938';
@@ -262,5 +263,62 @@ describe('a land hero\'s health in a battle fought by hand (ADR-1341)', () => {
     expect(applyCommand(e.world, resultCommand(e.g, e.maus.f, result(e.g, e.maus.f, [{ unit: 'hero_maus', strength: 0 }])))).toBe(Refusal.None);
     expect(e.world.heroes.has(e.maus.f)).toBe(false);
     expect(e.world.heroReturn.get(e.maus.row)).toBe(e.world.tick + HERO_RETURN_HOURS);
+  });
+});
+
+// ROADMAP R419 (found at R416): a hero's hard attack is thousands and the other hero is one unit, so the first
+// volley ended both, 12 s into a battle by hand and in the first hour of the game's.
+describe('a hero against a hero (ADR-1346)', () => {
+  it('by hand: a volley takes HERO_DUEL_SHARE an hour of it at the most, so neither is out at the first shots', () => {
+    const b = newBattle(landOf('meadow', 7), ['GER', 'USA'], BATTLE_GROUP, 7, { forces: [parseForces('hero_maus', 1), parseForces('hero_t28', 101)] });
+    const heroes = b.elements.filter((e) => e.health !== undefined);
+    expect(heroes.map((e) => e.rule.id).sort()).toEqual(['hero_maus', 'hero_t28']);
+    let first = -1;
+    const seen = new Set<number>();
+    for (let k = 0; k < 20_000 && !b.over; k++) {
+      thinkSide(b, 0);
+      thinkSide(b, 1);
+      stepBattle(b, 0.05);
+      for (const e of heroes) {
+        seen.add(Math.round(e.health! * 1000));
+        if (first < 0 && e.health! < 1) {
+          first = b.hour;
+          // The first hit: a volley's cap and no more.
+          expect(e.health!).toBeGreaterThanOrEqual(1 - HERO_DUEL_SHARE * VOLLEY_HOURS - 1e-9);
+        }
+      }
+      // Six volleys' worth of hours after the first hit, both still stand (red before: both out at the first).
+      if (first >= 0 && b.hour < first + 5 * VOLLEY_HOURS) for (const e of heroes) expect(e.out, `${e.rule.id} at ${b.hour}`).toBe(false);
+    }
+    expect(first, 'they met').toBeGreaterThan(0);
+    expect(seen.size, 'worn down by steps').toBeGreaterThan(4);
+  });
+
+  it('in the game: an hour of a hero\'s fire takes HERO_DUEL_SHARE of a hero at the most; any other fire is as it was', () => {
+    const USA = id('USA');
+    const sim = new Sim({ scenario: '1938', seed: 4302, assets: assets1938(W), options: { heroes: 'on' } });
+    const world = sim.world;
+    world.settings.aiEnabled = false;
+    withoutTraits(world, GER, USA);
+    expect(declareWar(world, GER, USA, true)).not.toBeNull();
+    const maus = heroOf(world, 'hero_maus');
+    const t28 = heroOf(world, 'hero_t28');
+    const c = world.formations.cols;
+    c.x[t28.f] = c.x[maus.f]! + 0.4;
+    c.y[t28.f] = c.y[maus.f]!;
+    const ec = world.elements.cols;
+    const el = (f: number): number => elementIndex(world).get(f)![0]!;
+    // The T28 stands in Germany: only it reaches the Maus, and Germany's divisions fire at it beside the Maus.
+    for (let hour = 1; hour <= 6; hour++) {
+      sim.step(1);
+      expect(world.heroes.has(maus.f), `hour ${hour}: the Maus stands`).toBe(true);
+      expect(ec.wound[el(maus.f)]!, `hour ${hour}: the Maus`).toBeLessThanOrEqual(hour * HERO_DUEL_SHARE + 1e-9);
+      // Red before: both gone in the first hour.
+      if (hour === 1) {
+        expect(world.heroes.has(t28.f), 'the T28 stands after the first hour').toBe(true);
+        expect(ec.wound[el(t28.f)]!, 'the Maus fired at it').toBeGreaterThanOrEqual(HERO_DUEL_SHARE - 1e-9);
+        expect(ec.wound[el(t28.f)]!, 'and took a share, with what the divisions added').toBeLessThan(0.5);
+      }
+    }
   });
 });

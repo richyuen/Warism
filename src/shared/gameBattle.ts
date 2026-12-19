@@ -7,6 +7,13 @@
 import type { FlagSpec } from './flags';
 import type { BattleResultCommand } from './commands';
 
+/**
+ * A hero's fire at a hero takes this share of its health an hour at the most (ADR-1346), in the game and in a battle
+ * fought by hand alike: a hero's attack is thousands and the other is one unit, so uncapped the first hour (by hand,
+ * the first shot) ended both.
+ */
+export const HERO_DUEL_SHARE = 0.05;
+
 export interface GameFormation {
   /** The game's id for it. */
   id: number;

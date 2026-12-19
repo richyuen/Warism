@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1346 · 2026-12-18 · accepted (the user: "Let's do the found") · A hero's fire at a hero is capped at a share of its health an hour
+
+- **Context:** a hero's hard attack is 3000 and a hero is one unit of 700 hit points: an hour of one's fire at
+  another is several times its health. By hand, Maus against T28 were both out 12 s in, the first shots crossing;
+  in the game both were gone in their first hour (found at R416).
+- **Decision:** `HERO_DUEL_SHARE` = 0.05 (`src/shared/gameBattle.ts`). In the game's hour a hero element's fire at
+  a hero element is that much of the target's health at the most; in a battle by hand a volley, which is
+  `VOLLEY_HOURS` (3) hours of fire, is three times that at the most. Any other fire at a hero, and a hero's fire at
+  anything else, is as it was.
+- **Why:** the two great tanks meeting is the fight a player brings them together for; twenty hours of it and not
+  one. One figure for both, so by hand and by the game it is the same duel (ADR-1341's rule for its health).
+- **Consequences:** `dioramaHeroes1938.test.ts`: by hand, the first hit takes a volley's cap and neither is out five
+  volleys after it, worn by steps; in the game, with the T28 set beside the Maus, both stand after the first hour
+  and the T28 has taken at least the share and less than half (both red before). The pinned hash of seed 99 has
+  no heroes and did not move. Not checked: in a browser; two heroes alone are still even, so the first to fire or
+  the one with friends beside it wins.
+
+----
+
 ## ADR-1345 · 2026-12-18 · accepted · The slice is 100 ms and lets no hour go (amends ADR-1344 (1))
 
 - **Context:** ADR-1344 cut a fixed speed's ticking at 30 ms a pump and let go what was owed past 250 ms of the

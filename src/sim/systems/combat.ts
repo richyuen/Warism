@@ -34,6 +34,7 @@ import { traitMod } from '../traits';
 import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { hash32, hashToUnit } from '../core/hash';
+import { HERO_DUEL_SHARE } from '../../shared/gameBattle';
 import { TERRAIN_IDS } from '../../shared/terrain';
 import { airOf, ARM_ALL, ARM_ARMOUR, ARM_ARTILLERY, ARM_AT, ARM_INFANTRY, BorderAct, type UnitRule, type World } from '../world';
 import { airSuperiority } from './airSuperiority';
@@ -523,8 +524,10 @@ export function combatSystem(world: World): void {
         const guns = (us.arm & ARM_AT) !== 0 ? atFire : 1;
         // Armour at what has no armour, on open ground, with no AT gun of the target's side in the battle (PLAN 3.4d).
         const open = (us.arm & ARM_ARMOUR) !== 0 && ut.armor === 0 && OPEN[terrain] && (sideArmsOf(tf) & ARM_AT) === 0 ? IN_THE_OPEN : 1;
-        const dmg = (eff(t) * fullness * FIRE_SCALE * atk * shooterFactor * buffAtk * ((us.arm & ARM_ARMOUR) !== 0 ? armourAtk : 1) * lossMult * screen * guns * open) / def / buffDef / ut.hpPerUnit;
+        let dmg = (eff(t) * fullness * FIRE_SCALE * atk * shooterFactor * buffAtk * ((us.arm & ARM_ARMOUR) !== 0 ? armourAtk : 1) * lossMult * screen * guns * open) / def / buffDef / ut.hpPerUnit;
         if (dmg <= 0) continue;
+        // A hero's fire at a hero (ADR-1346): a share of its health an hour at the most.
+        if (dmg > HERO_DUEL_SHARE && world.heroes.size > 0 && world.heroes.has(sf) && world.heroes.has(tf)) dmg = HERO_DUEL_SHARE;
         if (hurt[t] === 0) hit[hits++] = t;
         hurt[t] = hurt[t]! + dmg;
         // The shot's record, for a reader that draws it (`FireLog.wanted`, ROADMAP R227): the two places are its alone.

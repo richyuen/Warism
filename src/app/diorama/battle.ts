@@ -20,6 +20,7 @@
  * a finish, three or four balls of ten out, where a rout after the first two would be over before an order
  * was given.
  */
+import { HERO_DUEL_SHARE } from '../../shared/gameBattle';
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
@@ -949,8 +950,10 @@ function fire(b: Battle, e: Element): void {
   e.keep -= VOLLEY_HOURS;
   e.heading = Math.atan2(t.y - e.y, t.x - e.x);
   e.fireAt = b.hour + VOLLEY_HOURS;
-  const dmg = volley(b, e, t);
+  let dmg = volley(b, e, t);
   if (dmg <= 0) return;
+  // A hero's fire at a hero, as the game's (ADR-1346): a share of its health for each hour of the volley at the most.
+  if (e.health !== undefined && t.health !== undefined) dmg = Math.min(dmg, HERO_DUEL_SHARE * VOLLEY_HOURS);
   const hours = e.rule.gun ? FLIGHT_HOURS_GUN : FLIGHT_HOURS;
   b.shots.push({ at: b.hour + hours, shooter: e.id, target: id, dmg, serial: b.serial++ });
   b.lastFire = b.hour;
