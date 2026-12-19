@@ -83,3 +83,10 @@ not found.
 The whole unit suite at 8 workers, for the found entry: 1,983 s, one test at the 90 s limit (15 at 16 workers,
 1,864 s). The crowd; left. It showed `gate.test.ts` red on `main`: two of the diorama's hero tests on no list. Both
 listed, and a changed unit test now runs `gate.test.ts`. 46 passed with `gateReview.test.ts`.
+
+## 2026-12-19 · R422: the giant pancake, in the sim (ADR-1349)
+
+`godPancake` sets one down; `pancakeSystem` walks it by the hour to the most people within 400 km, stomping, then
+the leap and the flop (60 km), and it sinks away; two rows of History. Nobody's, one at a time, saved while about.
+`pancake1938.test.ts` 4 passed; the lists it joined (refusals, history's places, cues, i18n, undo, the save's
+format) 114 passed.

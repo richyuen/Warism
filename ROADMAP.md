@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R422 **God Mode's giant pancake, in the sim** (the user, 18 December: "a new feature to main map god mode
+  that spawns a giant pancake, similar to our Cities project"): AT: a command sets one down; it walks to the most
+  people near it, stomps, leaps, flops and is gone, its toll told; one at a time; saved; nothing of a bomb's.
+  Done (ADR-1349): `godPancake`, `world.pancake`, `pancakeSystem`. `pancake1938.test.ts` 4 passed.
 - [x] R421 **Two of the diorama's unit tests on none of the gate's lists; the release check's unit reds measured**
   (this batch's own, found by the run for the found list's entry): AT: `gate.test.ts` green; a new unit test runs it.
   Done (ADR-1348): both on the lists; a changed unit test adds `gate.test.ts` to the run. The unit suite at 8

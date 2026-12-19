@@ -33,6 +33,7 @@ import { playerOrderSystem } from './systems/playerOrders';
 import { productionSystem } from './systems/production';
 import { researchSystem } from './systems/research';
 import { nuclearSystem } from './systems/nuclear';
+import { pancakeSystem } from './systems/pancake';
 import { puppetSystem } from './systems/puppets';
 import { collapseSystem } from './systems/revival';
 import { heroSystem } from './systems/heroes';
@@ -72,7 +73,7 @@ export const PURSE_1938: Purse = (w, n) => {
 };
 setPurse(PURSE_1938);
 
-const SYSTEM_NAMES_1938 = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'territory', 'capitals', 'war', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
+const SYSTEM_NAMES_1938 = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'pancake', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'territory', 'capitals', 'war', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
 
 /** A call of a system that takes this long is counted as a slow one (`SystemProfile.slow`). */
 export const SLOW_CALL_MS = 1;
@@ -127,7 +128,7 @@ export class Sim {
         // SPEC §2.5 order: production and economy (3), supply (4), land movement (7),
         // engagement and combat (8), territory (9).
         // AI decides first (SPEC §2.5 step 2), on the state left by the previous tick.
-        this.systems = [buffSystem, strategicAndPeace, operationalAiOf(ECONOMY_TABLES_1938), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, economicAi(ECONOMY_TABLES_1938, BUILD_MIX_1938), economySystem(ECONOMY_TABLES_1938), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, territorySystem, capitalsSystem, warSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
+        this.systems = [buffSystem, strategicAndPeace, operationalAiOf(ECONOMY_TABLES_1938), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, pancakeSystem, economicAi(ECONOMY_TABLES_1938, BUILD_MIX_1938), economySystem(ECONOMY_TABLES_1938), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, territorySystem, capitalsSystem, warSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
         this.systemNames = SYSTEM_NAMES_1938;
         break;
       }

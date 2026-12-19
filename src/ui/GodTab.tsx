@@ -47,6 +47,7 @@ export const REFUSAL_KEY: Record<Exclude<Refusal, 0>, MessageKey> = {
   [Refusal.Beside]: 'refusal.beside',
   [Refusal.TraitsClash]: 'refusal.traitsClash',
   [Refusal.ForeignLand]: 'refusal.foreignLand',
+  [Refusal.OnePancake]: 'refusal.onePancake',
 };
 
 export interface GodTabProps {

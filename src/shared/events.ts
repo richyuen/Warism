@@ -324,6 +324,12 @@ export const EventKind = {
    * the peace line's headline (`peaceHeadline`) is given and differs from the last told since the last war.
    */
   PeaceHeld: 86,
+  /** God Mode's giant pancake has come down (ROADMAP R422, `pancake.ts`): a = b = 0; (x, y) = where. */
+  PancakeLanded: 87,
+  /** It has leapt and come down flat (R422): a = b = 0; (x, y) = where it lies. Not in the log: the page's. */
+  PancakeFlopped: 88,
+  /** It has sunk away (R422): a = 0, b = its toll, the men and the people (`packPancakeToll`); (x, y) = where it lay. */
+  PancakeGone: 89,
 } as const;
 
 /** Why a nation joined a war (`WarJoined`'s y). */

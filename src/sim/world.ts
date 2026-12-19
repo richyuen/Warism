@@ -502,6 +502,8 @@ class WorldCore implements Stateful {
       ...(w.nukeShock.size === 0 ? [] : [{ name: 'world.nukeShock', dtype: 'f64' as const, data: Float64Array.from([...w.nukeShock].sort((a, b) => a[0] - b[0]).flat()) }]),
       // The founded nations barred from a union with their people (PLAN 7.106), by id, only while there is one.
       ...(w.unionBarred.size === 0 ? [] : [{ name: 'world.unionBarred', dtype: 'f64' as const, data: Float64Array.from([...w.unionBarred].sort((a, b) => a - b)) }]),
+      // God Mode's pancake (ROADMAP R422), only while one is about.
+      ...(w.pancake === null ? [] : [{ name: 'world.pancake', dtype: 'f64' as const, data: Float64Array.from(pancakeToSection(w.pancake)) }]),
       // The last days' bursts (PLAN 6.11b): [x, y, tick] each, in the order they burst, only while there is one.
       ...(w.nukeBursts.length === 0 ? [] : [{ name: 'world.nukeBursts', dtype: 'f64' as const, data: Float64Array.from(w.nukeBursts.flatMap((b) => [b.x, b.y, b.tick])) }]),
       // Their classes (PLAN 7.20: 1 fission, 2 thermonuclear), a section of their own: a save without it is of fission bursts.
@@ -710,6 +712,7 @@ class WorldCore implements Stateful {
     const sh = sections.find((s) => s.name === 'world.nukeShock')?.data as Float64Array | undefined;
     for (let at = 0; sh && at + 2 <= sh.length; at += 2) w.nukeShock.set(sh[at]!, sh[at + 1]!);
     w.unionBarred = new Set((sections.find((s) => s.name === 'world.unionBarred')?.data as Float64Array | undefined) ?? []);
+    w.pancake = pancakeFromSection(sections.find((s) => s.name === 'world.pancake')?.data as Float64Array | undefined);
     w.nukeBursts = [];
     const nb = sections.find((s) => s.name === 'world.nukeBursts')?.data as Float64Array | undefined;
     const ny = sections.find((s) => s.name === 'world.nukeBurstYields')?.data as Uint8Array | undefined;
@@ -886,6 +889,7 @@ export function provinceCellsOf(world: World): { start: Int32Array; cells: Int32
  * it) and the ships each side lost; where it began.
  */
 export type { SeaControl } from './systems/seaControl';
+import { pancakeFromSection, pancakeToSection, type Pancake } from './pancakeState';
 import type { SeaControl } from './systems/seaControl';
 
 /**
@@ -1463,6 +1467,8 @@ export class World {
   nukeTaboo = 1;
   /** The bursts of the last RESTRIKE_DAYS, oldest first (PLAN 6.11b, `nuclear.ts`): state, saved while not empty. */
   nukeBursts: { x: number; y: number; tick: number; yieldN: number }[] = [];
+  /** God Mode's giant pancake, while one is about (ROADMAP R422, `pancake.ts`): state, a section of its own saved while there is one. */
+  pancake: Pancake | null = null;
   /**
    * Who struck each nation last and until when it may strike back (PLAN 6.4b): state, saved while not
    * empty. `army` when that burst struck forces (PLAN 7.109b: it killed men and at most ten times as

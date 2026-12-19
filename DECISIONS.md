@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1349 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · God Mode's giant pancake, in the sim
+
+- **Context:** the user's Cities has a giant pancake among its disasters: flipped in from the sky, it walks on two
+  legs stomping what is under them, crouches, leaps, comes down flat on its back, lies there and sinks away; one at
+  a time. Asked for on this game's map, in God Mode. This is its sim; the map's picture and the tool are R423.
+- **Decision:** (1) a command, `godPancake {x, y}`, and one pancake on the world (`world.pancake`), stepped by a
+  system of its own after the nuclear one. (2) Its life is in game hours, 120 in all at the most: five seconds at
+  the default day a second. It walks 10 km an hour for up to 48 to the cell of the most people within 400 km of
+  where it came down, stomps where it stands each hour (20 km: 0.15 of each element, 0.005 of the people), crouches
+  4, leaps 8, flops (60 km: 0.9 of each element, 0.2 of the people, industry out of work by 0.9), lies 48, sinks 12.
+  (3) It walks over sea as over land. (4) It is nobody's: its harm is its own function (`crush`), after the
+  blast's walk of cells and formations, and none of a bomb's consequences. (5) Two rows of History and the ticker:
+  its coming, and its going with its toll. (6) A second while one is about is refused (`OnePancake`).
+- **Why:** (2) the Cities phases are seconds of a city's street; a world's hour is the sim's step, and the life
+  must be seen at the speed the game is played at. (3) a giant that stops at a coast would stand on most drops.
+  (4) `detonate` would break the taboo and have the AIs answer with warheads. The flop is harder on troops than a
+  bomb at its middle and far lighter on people: it is a joke that clears a front, not a city's end.
+- **Consequences:** `pancake1938.test.ts`, 4: the walk at its pace to the cell no other within reach outnumbers,
+  the flop's fifth of the people under it and more than half of each formation there, the toll in the log and in
+  words, nothing of a bomb's; one at a time; where nobody lives; saved in the middle of its walk, the loaded world
+  goes on to the same hash. The pin of seed 99 does not move (no pancake, no section, nothing drawn). The toy world
+  has no system for it: the command is taken there and the pancake stands. Not done here: its picture, the tool.
+
+----
+
 ## ADR-1348 · 2026-12-19 · accepted (the user: "Let's do the found") · A changed unit test runs the gate's test of its lists; the release check's unit reds measured
 
 - **Context:** the found list's entry on the release check of 18 December: fifteen unit tests of ten files timed

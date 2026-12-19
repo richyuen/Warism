@@ -39,6 +39,7 @@ import { FLAG_H, FLAG_W } from '../shared/flagPixels';
 import { Domain, navOf, PlayerOrderKind, type World } from './world';
 import { PLAYER_AI_DEFAULT } from './ai/layers';
 import { PLAYER_MISSION_HOURS } from './systems/playerOrders';
+import { godPancake } from './systems/pancake';
 import { launchNuke, meansHeld, tellMeansLost, WARHEAD_MAX, detonate } from './systems/nuclear';
 import { grantTechs, techClosure } from './tech';
 import { placeFleet, placeWing } from './placeForces';
@@ -248,6 +249,8 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       return battleResult(world, cmd);
     case 'seaBattleResult':
       return seaBattleResult(world, cmd);
+    case 'godPancake':
+      return godPancake(world, cmd.x, cmd.y, intervene);
     case 'godNuke':
       detonate(world, 0, cmd.thermonuclear ? 2 : 1, cmd.x, Math.min(world.cells.h - 0.5, Math.max(0.5, cmd.y)));
       return Refusal.None;

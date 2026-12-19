@@ -159,6 +159,9 @@ describe('sound cues (PLAN 3.12d)', () => {
     // God Mode's acts (PLAN 7.33b): a nation set down as a return, a town its own.
     expect(cueOfKind(EventKind.NationSpawned)).toBe('return');
     for (const k of [EventKind.CitySpawned, EventKind.CityRazed]) expect(cueOfKind(k)).toBe('town');
+    // God Mode's giant pancake (ROADMAP R422).
+    expect(cueOfKind(EventKind.PancakeLanded)).toBe('capital');
+    expect(cueOfKind(EventKind.PancakeGone)).toBe('town');
     // A forced war's bonds broken (PLAN 7.175a): the war's.
     expect(cueOfKind(EventKind.BondsBroken)).toBe('war');
     // A war left, a revolt (PLAN 7.192).

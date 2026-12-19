@@ -55,10 +55,10 @@ describe('headless runner (PLAN 0.20)', () => {
     const sim = new Sim({ scenario: '1938', seed: 1, assets: loadAssets1938(SIZE_1938.w) });
     const p = sim.profile(() => 0);
     sim.step(1);
-    // 23 since PLAN 4.3a (the sea battles, after the land's), 24 since PLAN 4.4a (sea control), 25 since PLAN 4.5a (amphibious), 26 since PLAN 4.5c (bombardment), 27 since PLAN 4.6b (the invasion AI), 28 since PLAN 4.6c (the naval AI), 29 since PLAN 5.1d (the air wings at their bases), 30 since PLAN 5.6 (the air AI), 31 since PLAN 6.1b (the warheads), 32 since ADR-759 (the player's direct orders), 33 since PLAN 7.184a2 (the heroes).
-    expect(p.names).toHaveLength(33);
-    expect(new Set(p.names).size).toBe(33);
-    expect(p.ms).toHaveLength(33);
+    // 23 since PLAN 4.3a (the sea battles, after the land's), 24 since PLAN 4.4a (sea control), 25 since PLAN 4.5a (amphibious), 26 since PLAN 4.5c (bombardment), 27 since PLAN 4.6b (the invasion AI), 28 since PLAN 4.6c (the naval AI), 29 since PLAN 5.1d (the air wings at their bases), 30 since PLAN 5.6 (the air AI), 31 since PLAN 6.1b (the warheads), 32 since ADR-759 (the player's direct orders), 33 since PLAN 7.184a2 (the heroes), 34 since ROADMAP R422 (God Mode's pancake, after the nuclear system).
+    expect(p.names).toHaveLength(34);
+    expect(new Set(p.names).size).toBe(34);
+    expect(p.ms).toHaveLength(34);
     expect(p.names.every((n) => n.length > 0)).toBe(true);
   });
 

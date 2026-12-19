@@ -49,6 +49,9 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.CitySpawned,
   EventKind.CityRazed,
   EventKind.GodBreakthrough,
+  // God Mode's giant pancake (ROADMAP R422).
+  EventKind.PancakeLanded,
+  EventKind.PancakeGone,
   // A holder's last means of delivery lost (PLAN 7.37b3).
   EventKind.NukeMeansLost,
   // A new nuclear power (PLAN 7.37i).

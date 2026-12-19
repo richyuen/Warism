@@ -2575,6 +2575,16 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
 - **Tools** (`src/ui/GodToolbar.tsx`, a row on the bottom bar): revolt (`spawnRevolt`), nation
   (`spawnNation`, size 1–`SPAWN_NATION_MAX` 24), battle (`forceBreakthrough`, two clicks), brush
   (`editPaint`, radius `BRUSH_RADIUS` 5), nuke (`godNuke`), city (`spawnCity`), raze (`removeCity`), set down (`godMove`).
+- **The giant pancake** (ROADMAP R422, ADR-1349; `src/sim/systems/pancake.ts`, `godPancake`): one at a time (`OnePancake`, 35,
+  while one is about), nobody's: no war, grievance, taboo or fallout, nothing an AI answers, no draw from the random stream. It
+  comes down at the place given and stomps there, then walks by the hour, over land and sea, `PANCAKE_KMH` 10 km, to the cell of
+  the most people within `PANCAKE_SEEK_KM` 400 of where it came down (the lowest cell of equals; where nobody lives it stays),
+  stomping where it stands each hour: within `PANCAKE_STOMP_KM` 20 each element loses `STOMP_MEN` 0.15 of itself, each cell
+  `STOMP_PEOPLE` 0.005 of its people, its industry out of work by `STOMP_DAMAGE` 0.2 at the least. There, or after
+  `PANCAKE_WALK_HOURS` 48, it crouches (4 h), leaps (8 h) and comes down flat: within `PANCAKE_KM` 60, `FLOP_MEN` 0.9,
+  `FLOP_PEOPLE` 0.2, `FLOP_DAMAGE` 0.9. It lies 48 h, sinks 12 h and is gone. History and the ticker tell its coming
+  (`PancakeLanded`) and its going with its toll (`PancakeGone`, the men and the people); `PancakeFlopped` is the page's. Saved
+  while one is about (`world.pancake`).
 - **Set down** (ROADMAP R289, ADR-1216; `src/sim/godMove.ts`): the played nation's selected formations (the map's selection, up to
   `GOD_MOVE_MAX` 4,096) stand on the land clicked at once, whatever lies between: no port, transports, landing's coast or way by
   land. Each is off its march, its retreat and its fight, out of its landing (`leaveLanding`) and its transports, its player's order
