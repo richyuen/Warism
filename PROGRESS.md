@@ -70,3 +70,10 @@ The clock's specs with R417's slice: 5 red, `directorFights1938` 10 to 14 % shor
 
 A hero's fire at a hero takes 0.05 of its health an hour at the most, in the game and by hand (a volley: 0.15).
 `dioramaHeroes1938.test.ts` 8 passed, the two new ones red before; the other hero tests 30 passed.
+
+## 2026-12-19 · R420: `battleClouds1938` under load (ADR-1347)
+
+Red 13 of 16 at 8 workers. Left from under the clouds, the diorama's frame went on loading on the game's thread
+and the map came back when it had done. The frame goes at the press now; the spec's way back is one act in the
+page (the frame gone 50 ms after the press, red before). 16 of 16 at 8 workers and at 4. `morphRatio1938` 64 of 64:
+not found.

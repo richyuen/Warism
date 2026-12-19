@@ -79,8 +79,9 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
     console.log(`R396 ${size.width}x${size.height}: clouds at ${Math.round(closed.at - steps[0]!.at)} ms, the diorama loads at ${Math.round(loads.at - steps[0]!.at)}, they part at ${Math.round(parted.at - steps[0]!.at)}`);
 
     // The way out: they close over the diorama and part from the map.
+    // Read from what the page saw of itself: under load the press comes back after the clouds have gone again.
     await page.getByTestId('battle-overlay-leave').click();
-    await expect(clouds).toHaveAttribute('data-clouds', 'out');
+    await expect.poll(() => page.evaluate(() => (window as unknown as Watched).steps.some((s) => s.clouds === 'out')), { timeout: 15_000 }).toBe(true);
     await expect(button).toContainText('Fight this battle');
     await expect(overlay).toHaveCount(0);
     const back = async (): Promise<number> => Math.abs((await page.evaluate(() => window.__warsim!.view!.camera.scale)) / from - 1);
@@ -88,15 +89,28 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
 
     // The clouds are flown through (R397): sheets of cloud, painted, each coming nearer. And the way back from under them,
     // the diorama still loading.
-    await button.click();
-    await expect(clouds).toHaveAttribute('data-clouds', 'closed', { timeout: 60_000 });
-    const sheets = await clouds.locator('canvas').evaluateAll(async (all) => {
+    // All of it in the page, at the page's own changes (ADR-1347): the frame's loading holds the page, and a press
+    // from outside came after it, the diorama shown and the way back from under the clouds gone.
+    const under = page.evaluate(async () => {
+      const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
+      const until = (what: () => boolean): Promise<void> =>
+        new Promise((done) => {
+          if (what()) return done();
+          const seen = new MutationObserver(() => {
+            if (!what()) return;
+            seen.disconnect();
+            done();
+          });
+          seen.observe(document.body, { subtree: true, childList: true, attributes: true });
+        });
+      await until(() => q('battle-preparing-leave') !== null);
+      const all = [...q('battle-clouds')!.querySelectorAll('canvas')];
       const wide = (): number[] => all.map((c) => c.getBoundingClientRect().width);
       const before = wide();
       await new Promise((done) => setTimeout(done, 250));
       const after = wide();
-      return all.map((c, i) => {
-        const a = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 512, 512).data;
+      const sheets = all.map((c, i) => {
+        const a = c.getContext('2d')!.getImageData(0, 0, 512, 512).data;
         let thick = 0;
         let clear = 0;
         for (let k = 3; k < a.length; k += 4) {
@@ -105,7 +119,15 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
         }
         return { grew: after[i]! > before[i]!, thick: thick / (512 * 512), clear: clear / (512 * 512) };
       });
+      // The diorama loads: the way back is pressed as its frame is there.
+      await until(() => q('battle-overlay-frame') !== null);
+      const leave = q('battle-preparing-leave');
+      leave?.click();
+      await new Promise((done) => setTimeout(done, 50));
+      return { sheets, left: leave !== null, frame: q('battle-overlay-frame') !== null };
     });
+    await button.click();
+    const { sheets, left, frame } = await under;
     expect(sheets).toHaveLength(5);
     // One of them may have passed the eye meanwhile, and begun again far off.
     expect(sheets.filter((s) => s.grew).length, JSON.stringify(sheets)).toBeGreaterThanOrEqual(4);
@@ -113,7 +135,9 @@ for (const size of [{ width: 393, height: 852 }, { width: 1600, height: 900 }] a
       expect(s.thick, 'cloud').toBeGreaterThan(0.1);
       expect(s.clear, 'and clear air between').toBeGreaterThan(0.1);
     }
-    await page.getByTestId('battle-preparing-leave').click({ timeout: 60_000 });
+    expect(left, 'the way back stood under the clouds as the diorama began to load').toBe(true);
+    // Left, the frame is taken away at once: loading on, it held the page and the map came back late (ADR-1347).
+    expect(frame, 'the frame goes at the press').toBe(false);
     await expect(overlay).toHaveCount(0);
     await expect.poll(back, { timeout: 15_000 }).toBeLessThan(0.01);
     await expect(button).toBeVisible();

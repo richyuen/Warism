@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1347 · 2026-12-19 · accepted (the user: "Let's do the found") · Left from under the clouds, the diorama's frame goes at once
+
+- **Context:** `battleClouds1938` was red twice in the gate's runs (a count of elements at 393 × 852: the overlay
+  still there 15 s after "Leave the battle"). At 8 workers and 8 repeats it was red 13 of 16, in five ways. The
+  diorama's frame loads on the game's own thread. Left from under the clouds, the frame went on loading until the
+  overlay was taken away, 0.8 s later by a timer of that same thread: the page was held, the map came back as late
+  as the loading took, and to no end, the battle being left.
+- **Decision:** (1) `BattleOverlay` has its frame only while it loads and is not being left unshown
+  (`loads && (shown || !leaving)`): the press takes it away and its loading with it. (2) The spec's way back from
+  under the clouds is one act in the page, at the page's own changes: the sheets measured once the note stands, the
+  press as the frame is there. From outside, a press waited for a still page, which came with the diorama shown
+  and the way back gone. Its first way out reads "out" from what the page's watcher saw, not from the page after
+  the press came back.
+- **Why:** (1) is the player's: on a slow machine "Leave the battle" under the clouds gave the map back only after
+  the models it was leaving had loaded. (2) judges the same things, where they happen.
+- **Consequences:** the spec holds that the frame is gone 50 ms after the press (red before). 16 of 16 at 8
+  workers and at 4 (3 of 16 before at 8). `morphRatio1938`, red once in a run of the suite, was green 64 of 64 at 8
+  workers alone and beside `godMove1938`, `editorDrag1938`, `markers1938` and `fades1938`, 0 pixels differing each
+  time: not found, and it stays on the list. The overlay's other eight specs (`battleAsked1938`,
+  `battleHandover1938`, `battleKeys1938`, `battleOpening1938`, `battleOpeningCards1938`, `dioramaLink1938`,
+  `dioramaSeaLink1938`, `diveTo1938`) 16 passed. Not explained: two of the five ways are in the spec's first pass,
+  which nothing here touches, and were not seen in the 32 runs after: the clouds parted before the frame said it
+  had drawn (twice at 1600 × 900; `DRAWN_BY`'s 2 s at the latest, it seems, which on a machine that slow shows the
+  frame's last view for a moment), and no clouds 60 s after the second press (twice). Not checked: on a phone, by
+  hand.
+
+----
+
 ## ADR-1346 · 2026-12-18 · accepted (the user: "Let's do the found") · A hero's fire at a hero is capped at a share of its health an hour
 
 - **Context:** a hero's hard attack is 3000 and a hero is one unit of 700 hit points: an hour of one's fire at

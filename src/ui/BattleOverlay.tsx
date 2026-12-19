@@ -117,7 +117,8 @@ export function BattleOverlay({ address, done, landed, arrived, leaving, game, o
             {done ? t('diorama.back') : t('diorama.leave')}
           </button>
         </div>
-        {loads ? <iframe ref={frame} src={address} title={t('formation.toDiorama')} data-testid="battle-overlay-frame" /> : null}
+        {/* Left from under the clouds, the frame goes at once: loading on, it held the page the map comes back on (ADR-1347). */}
+        {loads && (shown || !leaving) ? <iframe ref={frame} src={address} title={t('formation.toDiorama')} data-testid="battle-overlay-frame" /> : null}
       </div>
       <div class={`battle-clouds ${clouds}${gone && clouds === 'away' ? ' gone' : ''}`} data-testid="battle-clouds" data-clouds={clouds}>
         <div class="battle-clouds-haze" aria-hidden="true" />

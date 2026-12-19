@@ -22,6 +22,10 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R420 **`battleClouds1938` red under load** (the found list; the user, 18 December: "Let's do the found"): AT:
+  its cause found; the spec green 8 times of 8 at 8 workers; a test of what was the game's, red before.
+  Done (ADR-1347): left from under the clouds the diorama's frame went on loading and held the page; it goes at the
+  press. The spec's way back is one act in the page. 16 of 16 at 8 workers (3 of 16 before).
 - [x] R419 **A hero against a hero is over at the first shot** (found at R416; the user, 18 December: "Let's do the
   found"): AT: by hand neither hero is out at the first shots and each is worn by steps; in the game both stand
   after their first hour.
@@ -102,10 +106,11 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   sighting each: not yet the clock's by the list's rule. Cost as guessed: an hour each to find what they wait on.
   `editorDrag1938` is found and fixed (R415, ADR-1342: the worker's labels). `godMove1938` (desk) and
   `touchMenu1938` fail at 8 workers and 6 repeats with that fix and without it (13 of 60): their own causes.
-  Both found and fixed (R417, ADR-1344). `morphRatio1938` and `battleClouds1938` are as they were.
-  The gate's own run of the whole suite at R391 had two others red once and green alone: `morphRatio1938` at a
-  ratio of 1.5 (at 8 workers) and `battleClouds1938` at 393 × 852 (a count of elements; in the clock's project at 2
-  workers, and once at 4 workers at R404: its second sighting).
+  Both found and fixed (R417, ADR-1344). `battleClouds1938` (a count of elements at 393 × 852, two sightings) is
+  found and fixed (R420, ADR-1347). Left: `morphRatio1938`, red once at a ratio of 1.5 in the gate's run of the whole
+  suite at R391 and never since: 64 of 64 at 8 workers alone and beside four heavy specs, 0 pixels differing each
+  time. Its measure is two pictures drawn in one act of the page, which load cannot part; what was red is not known
+  (the run's report is gone). Cost as guessed: nothing to do until it is seen again with its message.
 
 - **The release check's once-reds of 18 December** (`check:review` on 25b6e34b, green; nothing a player sees). Unit:
   fifteen tests of ten files timed out together at 90 s beside the others and were green alone (`dioramaBattle`,
