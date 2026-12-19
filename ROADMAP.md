@@ -22,6 +22,12 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R430 **The sea of a battle is a toon sea** (the user, 19 December: "For sea battle, can the water look more
+  realistic (like Wind Waker)?"): AT: the water in flat blues of a few tones, white lines of foam that drift and break,
+  foam where each hull meets the water, a wake of two arms behind a ship under way; drawn by the shader alone, no
+  picture read; no shader refused; the frame no longer than before.
+  Done (ADR-1357): `waterMaterial`, `wakeMaterial`, `HULL_FOAM` (`src/app/diorama/seaView.ts`).
+  `dioramaSeaWater.spec.ts`; the picture in `docs/evidence/R430/`.
 - [x] R429 **God Mode's Halve: half of the world's people and forces gone at the snap of a hand** (the user, 19
   December: "add something like an Infinity Gauntlet to God Mode, where you can snap 50% of the people/armies out of
   existence"; "it should have some kind of art though when it happens, but nothing copyright infringing"): AT: one
@@ -170,6 +176,12 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   3 of 20 red, none R427's measure (no tick in the 3 s after Watch on; the loaded game's test out of its 150 s).
   R427's 48 of 48 at 8 workers is the spec alone. Cost as guessed: nothing until seen again at the gate's two at a
   time.
+- **Fourteen unit files red in the gate's crowded run of R429, green alone** (19 December; nothing a player sees;
+  not looked into). The gate's third run on R429 (green): `worldInvariants*` (six files), `peaceWhy`, `efficiency`,
+  `strategicAi`, `dioramaBattle` (10 of 96), `territory`, `workerLabels`, `scenario1938`; fifteen timeouts and three
+  measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
+  also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
+  crowded run's workers were given if it is seen on a quiet machine.
 
 ## Released
 

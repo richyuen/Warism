@@ -1,0 +1,69 @@
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+// ROADMAP R430 (the user, 19 December 2026: "For sea battle, can the water look more realistic (like Wind Waker)?"):
+// a toon sea drawn by the shader alone: flat blues in a few tones, white lines of foam that drift, foam at each hull
+// and a wake of two arms behind a ship under way.
+
+interface Hook { ready?: boolean; step(s: number): void; pause(on: boolean): void }
+
+/** The picture's pixels, counted in the page: its blues by tone, its foam, the rest. */
+async function counted(page: Page, png: Buffer, box: [number, number, number, number]): Promise<{ blue: number; foam: number; tones: number; all: number }> {
+  return page.evaluate(async ([data, [x0, y0, x1, y1]]) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [img.width, img.height];
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    let blue = 0;
+    let foam = 0;
+    const tones = new Map<number, number>();
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, gr, b] = [px[i]!, px[i + 1]!, px[i + 2]!];
+      if (r > 200 && gr > 215 && b > 225) foam++;
+      else if (b > r + 50 && b > gr) {
+        blue++;
+        const tone = Math.round(gr / 12);
+        tones.set(tone, (tones.get(tone) ?? 0) + 1);
+      }
+    }
+    const all = px.length / 4;
+    // A tone: a band of blue that a fiftieth of the water has.
+    return { blue, foam, tones: [...tones.values()].filter((n) => n > all / 50).length, all };
+  }, [png.toString('base64'), box] as const);
+}
+
+test('the sea of a battle is a toon sea: blues in tones, foam in white lines that move, no shader refused', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(m.text().slice(0, 300));
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/diorama.html?sea=1&seed=7&paused=1');
+  await page.waitForFunction(() => (window as unknown as { __sea?: { ready?: boolean } }).__sea?.ready === true, undefined, { timeout: 120_000 });
+  // Under way, so that the wakes are out.
+  await page.evaluate(() => {
+    const d = (window as unknown as { __sea: Hook }).__sea;
+    d.pause(true);
+    d.step(3);
+  });
+  // The water below the fleets and above the bars: no ship's hull, no panel.
+  const box: [number, number, number, number] = [0, 180, 1280, 640];
+  const first = await page.screenshot();
+  const a = await counted(page, first, box);
+  expect(a.blue / a.all, 'blue water').toBeGreaterThan(0.6);
+  expect(a.tones, 'tones of blue').toBeGreaterThanOrEqual(2);
+  expect(a.foam / a.all, 'foam in lines, not a sheet').toBeGreaterThan(0.004);
+  expect(a.foam / a.all, 'foam in lines, not a sheet').toBeLessThan(0.2);
+  await page.screenshot({ path: path.resolve('docs/evidence/R430/a-sea.png') });
+  // The foam moves: seconds on, the picture is another.
+  await page.waitForTimeout(2500);
+  const second = await page.screenshot();
+  expect(second.equals(first), 'the water moves').toBe(false);
+  expect(errors).toEqual([]);
+});

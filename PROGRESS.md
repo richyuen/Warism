@@ -140,3 +140,13 @@ spared the same lone ships, the people's count added to the mix), `halvingFx.tes
 (1,129 million civilians and 5.18 million of the forces gone on 1 January 1938; Undo restores). On the dev page, seed
 99, close in at 400 px a cell: halved, 48 hours stepped, no error in the console, the forces at 0.504 of before.
 Not done: dust off each unit; a sound of its own; the hand in a replay.
+
+## 2026-12-19 · R430: the sea of a battle is a toon sea (ADR-1357)
+
+The water's shader is new: flat blues in tones, drifting lines of foam from a moving cell pattern, shown in short
+strokes; a wake of two arms; foam at each hull. Seen on the dev page at `/diorama.html?sea=1`, far and near; four
+passes (a reserved word in the shader; the lines not shown at the camera's distance, some hundreds of units; a net of
+straight edges, then bent and broken into strokes). `dioramaSeaWater.spec.ts` and `dioramaSeaTouch.spec.ts` 3 passed.
+The frame 34.7 ms with the old water and the new on the dev page. `tools/diorama/shots.ts --frames` does not time a
+sea battle (it waits for the land's hook).
+Not done: the sea by night looked at; SwiftShader's frame time; waves that lift the ships.

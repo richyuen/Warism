@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1357 · 2026-12-19 · accepted · The sea of a battle is a toon sea (amends ADR-1293's water)
+
+- **Context:** the user: "For sea battle, can the water look more realistic (like Wind Waker)?" ADR-1293's water was
+  three bands of blue from a sum of sines and white where the sum was highest. Read as: the look of a drawn sea, flat
+  colour and lines of foam; that game's sea is drawn, not real.
+- **Decision** (`src/app/diorama/seaView.ts`): (1) the water: blues closer to one another, in two or three flat tones
+  that a slow swell moves; over them thin white lines, the edges of a pattern of cells whose middles drift, bent so
+  that none is straight, each shown only where a patch of its own passes: short strokes that come and go, not a net.
+  Two sizes of them, the finer near. A line is a pixel wide at the least and goes out where it would be thinner.
+  (2) A wake: two arms that open behind the ship and a churned streak between, by its pace, in place of a white
+  quad. (3) Foam at the hull: a ragged white rim about each ship afloat, not a submarine's. All three cut by the
+  weather's light as the water is. All of it is arithmetic in the shaders: no picture, palette or shape is taken
+  from any game.
+- **Why:** the style asked for is flat colour and drawn foam. The surface stays flat: the rings, wakes, torpedoes
+  and what picks a place on the water stand on a plane.
+- **Consequences:** `dioramaSeaWater.spec.ts`: the water blue in two tones or more, foam between 0.4 % and 20 % of
+  it, the picture another 2.5 s on, no shader refused. On the dev page the frame is as long with the old water as
+  with the new (both at the pane's 34.7 ms). Not measured: SwiftShader's frame, a phone's. Not looked at: the sea by
+  night.
+
+----
+
 ## ADR-1356 · 2026-12-19 · accepted · God Mode's Halve: half of the world gone at the snap of a hand
 
 - **Context:** the user: "add something like an Infinity Gauntlet to God Mode, where you can snap 50% of the
