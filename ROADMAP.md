@@ -280,8 +280,14 @@ survey found.
   nation looks like. Tried and taken out: the band a shade deeper where the fill is near the ground's colour (it
   did nothing at the thresholds tried, and a measure at a fixed distance from the cells' edge misled, the drawn
   border being up to a third of a cell from it). Not done: a change of Germany's colour, which is the user's call.
-- [ ] R446 **Towns without a name are white dots**: at 16 px a cell Germany has some thirty dots and nine names.
+- [x] R446 **Towns without a name are white dots**: at 16 px a cell Germany has some thirty dots and nine names.
   AT: a dot whose name is not drawn is smaller and fainter than one whose name is, and has its name on hover.
+  Done (ADR-1372): `dotLook` and `UNNAMED_DOT` in `src/render/labels/cityLabels.ts` (0.7 of the radius, 0.55 of the
+  opacity, by as much as the name is out; a capital's dot always whole). The name on hover was there (PLAN 7.4f13,
+  `dotAt`, which keeps the dot's full reach). `tests/unit/dotLook.test.ts`, `tests/e2e/townDots1938.spec.ts` (24
+  dots with their names and 46 without in Germany's view; one without named under the pointer); `mapTooltip1938`,
+  `cityNames1938`, `labelFades1938` passed; picture `docs/evidence/R446/`. Not done: a touch screen has no hover
+  (a tap on a town's dot is the province's, as before).
 - [ ] R447 **A phone's bottom bar is a quarter of the screen**: four rows of buttons, the ticker's two rows and the
   wars' row over it leave the map 55 % of 812 px. AT: on a phone the bar is one row (the clock, God Mode, the map's
   mode, "more"), the rest in a drawer; the map 70 % of the height or more.

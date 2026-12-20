@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1372 · 2026-12-20 · accepted · A town's dot steps back with its name
+
+- **Context:** R446. A town has a dot from farther out than it has a name (`dotMaxMPerPx`, `nameMaxMPerPx`), and
+  a name that finds no clear place is left out: at 16 px a cell Germany was 46 white dots without a name among
+  24 with one, all one size by the town's.
+- **Decision:** a dot is drawn at 0.7 of its radius and 0.55 of its opacity when its name is not drawn, at its own
+  when it is, between by the name's opacity (so it grows as the name fades in). A capital's dot is always whole.
+  What the pointer finds (`dotAt`) is the dot's full radius and four px, as before.
+- **Why:** the dots with names are the ones a reader can use; the others say "towns here" and need no weight.
+- **Consequences:** a town's dot changes size when its name gives way to a counter. The layout's places for names
+  are by the full radius, unchanged.
+
+----
+
 ## ADR-1371 · 2026-12-20 · accepted · The Terrain mode's colours are the cubic spline of sixteen cells
 
 - **Context:** R444. A terrain class is one of twelve by cell; the Terrain mode blended the four nearest cells'

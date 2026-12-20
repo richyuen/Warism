@@ -290,3 +290,12 @@ fills near the ground's colour and a spec of the band's strength either side of 
 the spec read Germany's band at 8 and Poland's at 54 of RGB from their land inside, which was the drawn border
 lying off the cells' edge, not the bands; in the picture both are there.
 Not done: a measure of the band along the drawn border itself.
+
+## 2026-12-20 · R446: a town's dot without its name is smaller and fainter (ADR-1372)
+
+`dotLook` in `cityLabels.ts`, used where the dot is drawn; `drawnR` and `drawnAlpha` on what the layer placed.
+`dotLook.test.ts` and `cities.test.ts` 27 passed; `townDots1938`, `mapTooltip1938`, `cityNames1938`,
+`labelFades1938` 7 passed. The other specs that read the names' canvas (closeZoom, flags, flash, taking, nukeRuins,
+godUndoPicture, canvasOpaque, labels, fades, t0map, political, cityLand, crowd, orderLines, seamNames) 24 passed on
+chromium and swiftshader. Far out, where few towns are named, the unnamed dots are faint and the capitals whole.
+Not done: nothing for touch.

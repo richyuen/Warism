@@ -54,6 +54,9 @@ export interface PlacedLabel {
   /** The same for the name (0 = dot only). */
   nameAlpha: number;
   fontPx: number;
+  /** From the layer: the dot as it was drawn (`dotLook`): its radius, CSS px, and its opacity. */
+  drawnR?: number;
+  drawnAlpha?: number;
   /** Name box (CSS px), when the name is shown or still fading out, and which of the places it is (`NAME_SIDES`). */
   box?: { x: number; y: number; w: number; h: number };
   side?: number;
@@ -146,6 +149,19 @@ export interface LabelState {
    * into the view at its edge) is placed by the zoom, as a pan places it. The frame after the lift asks the zoom again.
    */
   hold?: boolean;
+}
+
+/** The dot of a town whose name is not drawn (ROADMAP R446): its radius and its opacity against a named town's. */
+export const UNNAMED_DOT = { r: 0.7, alpha: 0.55 } as const;
+
+/**
+ * A dot of radius `dotR` as it is drawn with `named` of its name showing (0 none, 1 all of it; a capital's always
+ * 1): its radius and its share of the dot's opacity. Thirty white dots and nine names read as noise; the dots with
+ * no name step back, and each still has its name under the pointer (`dotAt`, which keeps the dot's full reach).
+ */
+export function dotLook(dotR: number, named: number): [number, number] {
+  const k = Math.min(1, Math.max(0, named));
+  return [dotR * (UNNAMED_DOT.r + (1 - UNNAMED_DOT.r) * k), UNNAMED_DOT.alpha + (1 - UNNAMED_DOT.alpha) * k];
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -480,9 +496,13 @@ export class CityLabelLayer {
     for (const p of placed) {
       const c = this.cities[p.index]!;
       if (p.dotAlpha > 0) {
-        ctx.globalAlpha = p.dotAlpha;
+        // A town whose name is not drawn (ROADMAP R446): its dot smaller and fainter, by as much as its name is out.
+        const [r, a] = dotLook(p.dotR, c.capital ? 1 : p.nameAlpha);
+        p.drawnR = r;
+        p.drawnAlpha = p.dotAlpha * a;
+        ctx.globalAlpha = p.drawnAlpha;
         ctx.beginPath();
-        ctx.arc(p.sx, p.sy, p.dotR, 0, Math.PI * 2);
+        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
         ctx.fillStyle = c.capital ? '#f4d35e' : '#f2f2f2';
         ctx.fill();
         ctx.lineWidth = 1;
