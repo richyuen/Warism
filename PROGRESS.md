@@ -176,3 +176,11 @@ the sim last told).
 stretches the disc across to the reach's oval. `pancakeFx.test.ts` 4 passed; `godPancake1938.spec.ts` 1 passed.
 Not done: a size that follows the figure's row between two hours of its walk (as the ring); a limit to its size very
 close in, where it is larger than the window.
+
+## 2026-12-19 · R434: the Halve's snap reads as a snap, and the hand is a knight's gauntlet (ADR-1361)
+
+`src/render/fx/halving.ts` redrawn: `digit` (a finger of lames), the gauntlet's cuff and plates, the pinch held high
+over the hand, the whip to the heel of the hand, `burst` and the bows of sound, a hold before the dust. Looked at as
+a strip of frames on the dev page (the first pinch sat on the palm and hid the thumb's tip: raised).
+`halvingFx.test.ts` 2 passed; `godHalve1938.spec.ts` 1 passed.
+Not done: a sound for it; the word of the sound written out.

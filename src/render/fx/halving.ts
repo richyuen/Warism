@@ -1,11 +1,13 @@
 /**
  * God Mode's Halve on the screen (ROADMAP R429, ADR-1356; the user: "it should have some kind of art though when it
- * happens"): a great white-gloved hand, the map's own cartoon of the pancake's gloves, comes up over the middle of
- * the map with its middle finger on its thumb, snaps, and goes to dust with half of the world: a flash, a ring of
- * light out from the fingers, and motes that rise and fade.
+ * happens"): a great hand in a knight's steel gauntlet comes up over the middle of the map, its thumb and middle
+ * finger coming together, presses them, and snaps: the middle finger whips down onto the heel of the hand, where a
+ * comic's burst and its sound's bows say so, the thumb flies up; it holds there a moment and goes to dust with half
+ * of the world: a flash, a ring of light, and motes that rise and fade (the snap and the gauntlet: ROADMAP R434, the
+ * user: "make the snap so it looks more like a snap", "the glove more like a medieval gauntlet").
  *
- * Its own drawing, from paths alone: no glove of metal, no stones, nothing of anybody else's. On the screen, not the
- * map: the same at every zoom and place. A pure function of the time since it began.
+ * Its own drawing, from paths alone: plain riveted steel plate as a museum's, no gold, no stones, nothing of anybody
+ * else's. On the screen, not the map: the same at every zoom and place. A pure function of the time since it began.
  */
 
 /** The whole of it, ms of the render clock; the snap of the fingers, when the world is halved; the hand's coming. */
@@ -16,12 +18,27 @@ export const RISE_MS = 500;
 export const MOTES = 140;
 const TAU = Math.PI * 2;
 
-/** What was drawn, for the tests: how far through (0 to 1), whether the fingers have snapped, the hand's and the dust's opacity. */
+/** After the snap: the fingers' whip, the hand held as it snapped, its going to dust, the burst where the finger landed. */
+export const WHIP_MS = 60;
+export const HOLD_MS = 450;
+export const FADE_MS = 900;
+export const BURST_MS = 420;
+/** The points of the burst. */
+export const BURST_POINTS = 11;
+
+/**
+ * What was drawn, for the tests: how far through (0 to 1), whether the fingers have snapped, the hand's and the dust's
+ * opacity, how far the thumb and the middle finger are from each other before the snap (1 apart, 0 pressed), how far
+ * the middle finger has come down (0 on the thumb, 1 on the heel of the hand), the burst's opacity.
+ */
 export interface HalvingShown {
   t: number;
   snapped: boolean;
   hand: number;
   dust: number;
+  apart: number;
+  whip: number;
+  burst: number;
 }
 
 /** A number of 0 to 1 from `i` and `k`: the motes' places, the same every time. */
@@ -35,64 +52,170 @@ function rnd(i: number, k: number): number {
 
 const ease = (x: number): number => 1 - (1 - x) * (1 - x);
 
-/** A finger: a thick round-ended line from (x0, y0) to (x1, y1), white with a dark edge. */
-function finger(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number): void {
+const EDGE = '#22262d';
+const STEEL = '#aeb7c1';
+const SHADE = '#7f8994';
+const LIGHT = '#e6ebf0';
+const BRASS = '#c9a24a';
+
+type Pt = [number, number];
+const mix = (p: Pt, q: Pt, k: number): Pt => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+
+/** A finger of plate through `pts` (its root, its joints, its tip), `w` wide: steel with a dark edge, a light down it, a lame across each bone and a rivet at each joint. */
+function digit(ctx: CanvasRenderingContext2D, pts: Pt[], w: number): void {
+  const path = (dx: number): void => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0]![0] + dx, pts[0]![1]);
+    for (const q of pts.slice(1)) ctx.lineTo(q[0] + dx, q[1]);
+    ctx.stroke();
+  };
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#2b2620';
-  ctx.lineWidth = w + Math.max(2, w * 0.14);
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
-  ctx.strokeStyle = '#fbf7ee';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = w + Math.max(2, w * 0.16);
+  path(0);
+  ctx.strokeStyle = STEEL;
   ctx.lineWidth = w;
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
+  path(0);
+  ctx.strokeStyle = LIGHT;
+  ctx.lineWidth = w * 0.2;
+  path(-w * 0.2);
+  // The lames: a seam across the middle of each bone.
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = Math.max(1, w * 0.07);
+  ctx.lineCap = 'butt';
+  for (let i = 1; i < pts.length; i++) {
+    const [p, q] = [pts[i - 1]!, pts[i]!];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    const [nx, ny] = [(-(q[1] - p[1]) / len) * w * 0.5, ((q[0] - p[0]) / len) * w * 0.5];
+    const m = mix(p, q, 0.55);
+    ctx.beginPath();
+    ctx.moveTo(m[0] - nx, m[1] - ny);
+    ctx.lineTo(m[0] + nx, m[1] + ny);
+    ctx.stroke();
+  }
+  ctx.fillStyle = SHADE;
+  for (const q of pts.slice(1, -1)) {
+    ctx.beginPath();
+    ctx.arc(q[0], q[1], w * 0.2, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
-/** The hand about (0, 0), its palm of radius `u`, seen from its back, fingers up: `snap` 0 pinched, 1 snapped. */
-function hand(ctx: CanvasRenderingContext2D, u: number, snap: number): void {
+/** Where on the hand the thumb and the middle finger press, and where the finger lands: the heel of the hand, by the thumb's root (in palms). */
+const PINCH: Pt = [0.1, -1.72];
+const HEEL: Pt = [-0.42, -0.02];
+
+/**
+ * The gauntlet about (0, 0), its hand plate of radius `u`, fingers up: `apart` 1 with the thumb and the middle finger
+ * open, 0 pressed tip to tip; `whip` 0 pressed, 1 snapped (the finger down across the hand on its heel, the thumb up).
+ */
+function hand(ctx: CanvasRenderingContext2D, u: number, apart: number, whip: number): void {
   const edge = Math.max(2, u * 0.07);
-  // The cuff and the wrist.
-  ctx.fillStyle = '#fbf7ee';
-  ctx.strokeStyle = '#2b2620';
+  const at = (p: Pt): Pt => [p[0] * u, p[1] * u];
+  ctx.lineJoin = 'round';
+  // The cuff: a flared bell of plate to the forearm, a ridge down it, a brass rim with rivets, a band at the wrist.
+  ctx.fillStyle = STEEL;
+  ctx.strokeStyle = EDGE;
   ctx.lineWidth = edge;
   ctx.beginPath();
-  ctx.roundRect(-u * 0.62, u * 0.78, u * 1.24, u * 0.62, u * 0.2);
+  ctx.moveTo(-u * 0.6, u * 0.8);
+  ctx.lineTo(u * 0.6, u * 0.8);
+  ctx.lineTo(u * 1.02, u * 2.05);
+  ctx.lineTo(-u * 1.02, u * 2.05);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#c9342b';
+  ctx.fillStyle = LIGHT;
   ctx.beginPath();
-  ctx.roundRect(-u * 0.62, u * 1.12, u * 1.24, u * 0.2, u * 0.08);
+  ctx.moveTo(-u * 0.42, u * 0.9);
+  ctx.lineTo(-u * 0.24, u * 0.9);
+  ctx.lineTo(-u * 0.5, u * 1.84);
+  ctx.lineTo(-u * 0.78, u * 1.84);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = edge * 0.6;
+  ctx.beginPath();
+  ctx.moveTo(0, u * 0.9);
+  ctx.lineTo(0, u * 1.86);
+  ctx.stroke();
+  ctx.fillStyle = BRASS;
+  ctx.lineWidth = edge;
+  ctx.beginPath();
+  ctx.moveTo(-u * 0.95, u * 1.86);
+  ctx.lineTo(u * 0.95, u * 1.86);
+  ctx.lineTo(u * 1.02, u * 2.05);
+  ctx.lineTo(-u * 1.02, u * 2.05);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // The fingers curled into the palm behind: the ring finger and the little one.
-  finger(ctx, u * 0.42, -u * 0.25, u * 0.5, -u * 0.72, u * 0.4);
-  finger(ctx, u * 0.74, -u * 0.05, u * 0.86, -u * 0.42, u * 0.34);
-  // The palm.
-  ctx.fillStyle = '#fbf7ee';
-  ctx.strokeStyle = '#2b2620';
+  ctx.fillStyle = SHADE;
+  ctx.beginPath();
+  ctx.roundRect(-u * 0.66, u * 0.72, u * 1.32, u * 0.24, u * 0.08);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = LIGHT;
+  ctx.lineWidth = edge * 0.5;
+  for (const sx of [-0.45, 0, 0.45]) {
+    ctx.beginPath();
+    ctx.arc(u * sx, u * 0.84, u * 0.05, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // The fingers curled into the palm behind: the ring finger and the little one, bent over at their joints.
+  digit(ctx, [at([0.44, -0.3]), at([0.52, -0.82]), at([0.36, -0.5])], u * 0.36);
+  digit(ctx, [at([0.76, -0.08]), at([0.88, -0.52]), at([0.72, -0.24])], u * 0.3);
+  // The plate over the back of the hand, a seam across it.
+  ctx.fillStyle = STEEL;
+  ctx.strokeStyle = EDGE;
   ctx.lineWidth = edge;
   ctx.beginPath();
   ctx.ellipse(0, u * 0.1, u, u * 0.92, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  // The knuckles on its back: four small bows.
-  ctx.lineWidth = edge * 0.7;
-  for (const sx of [-0.48, -0.16, 0.16, 0.48]) {
+  ctx.strokeStyle = LIGHT;
+  ctx.lineWidth = u * 0.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, u * 0.1, u * 0.78, Math.PI * 1.08, Math.PI * 1.4);
+  ctx.stroke();
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = edge * 0.6;
+  ctx.beginPath();
+  ctx.arc(0, -u * 0.5, u * 1.2, Math.PI * 0.3, Math.PI * 0.7);
+  ctx.stroke();
+  // The knuckle plate's four domes.
+  ctx.fillStyle = LIGHT;
+  for (const sx of [-0.5, -0.17, 0.17, 0.5]) {
     ctx.beginPath();
-    ctx.arc(u * sx, -u * 0.28 + u * 0.1 * Math.abs(sx), u * 0.13, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.arc(u * sx, -u * 0.42 + u * 0.14 * Math.abs(sx), u * 0.15, 0, TAU);
+    ctx.fill();
     ctx.stroke();
   }
-  // The first finger, up; the thumb, across to the middle; the middle finger on the thumb's tip, then down on its root.
-  finger(ctx, -u * 0.52, -u * 0.5, -u * 0.66, -u * 1.5, u * 0.42);
-  const tip: [number, number] = [-u * 0.02 - u * 0.1 * snap, -u * 1.22 + u * 0.16 * snap];
-  finger(ctx, -u * 0.95, -u * 0.1, tip[0], tip[1], u * 0.46);
-  const mx = -u * 0.02 + (-u * 0.62 + u * 0.02) * snap;
-  const my = -u * 1.3 + (-u * 0.3 + u * 1.3) * snap;
-  finger(ctx, u * 0.08, -u * 0.55, mx, my, u * 0.42);
+  // The first finger, up. The thumb: to the pinch, and up past it when the finger is gone from its tip. The middle
+  // finger: hooked over to the thumb's tip, then down across the hand onto its heel.
+  digit(ctx, [at([-0.52, -0.5]), at([-0.78, -1.04]), at([-1.0, -1.6])], u * 0.38);
+  const open = 0.34 * apart;
+  const thumbTip = mix([PINCH[0] - open, PINCH[1] + open * 0.5], [-0.36, -1.78], whip);
+  digit(ctx, [at([-0.9, -0.02]), at(mix([-0.6, -0.96], [-0.7, -0.92], whip)), at(thumbTip)], u * 0.42);
+  const joint = mix([0.6 + open * 0.5, -1.4], [-0.02, -0.86], whip);
+  const tip = mix([PINCH[0] + open, PINCH[1] - open * 0.3], HEEL, whip);
+  digit(ctx, [at([0.14, -0.52]), at(joint), at(tip)], u * 0.38);
+}
+
+/** The burst where the finger landed, about (0, 0): a comic's star of `BURST_POINTS` points, `r` to its points. */
+function burst(ctx: CanvasRenderingContext2D, r: number): void {
+  ctx.beginPath();
+  for (let k = 0; k < BURST_POINTS * 2; k++) {
+    const a = (k / (BURST_POINTS * 2)) * TAU - 0.3;
+    const d = k % 2 === 0 ? r * (0.82 + 0.18 * rnd(k, 9)) : r * 0.46;
+    if (k === 0) ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d);
+    else ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
 
 /**
@@ -105,10 +228,13 @@ export function drawHalving(ctx: CanvasRenderingContext2D, vw: number, vh: numbe
   const u = Math.max(28, Math.min(vw, vh) * 0.11);
   const cx = vw / 2;
   const cy = vh * 0.5 + u * 0.2;
-  // The hand: up from below as it comes, a quick flick at the snap, then to dust over a second.
+  // The hand: up from below as it comes, its thumb and middle finger closing; pressed and trembling; the whip of the
+  // snap; held as it snapped, then to dust.
   const rise = ease(Math.min(1, ms / RISE_MS));
-  const handA = snapped ? Math.max(0, 1 - since / 1100) : rise;
-  const flick = snapped ? Math.min(1, since / 70) : 0;
+  const handA = snapped ? Math.max(0, Math.min(1, 1 - (since - HOLD_MS) / FADE_MS)) : rise;
+  const apart = snapped ? 0 : 1 - ease(Math.min(1, ms / (RISE_MS * 1.2)));
+  const whip = snapped ? Math.min(1, since / WHIP_MS) : 0;
+  const burstA = snapped && since < BURST_MS ? 1 - (since / BURST_MS) * (since / BURST_MS) : 0;
   const dustA = snapped ? Math.max(0, Math.min(1, since / 200) * (1 - since / (HALVING_MS - SNAP_MS))) : 0;
   ctx.save();
   // The dusk that comes over the map with it.
@@ -133,28 +259,48 @@ export function drawHalving(ctx: CanvasRenderingContext2D, vw: number, vh: numbe
   if (handA > 0) {
     ctx.save();
     ctx.globalAlpha = handA;
-    // A wind-up before the snap: it trembles a little, and leans into it.
-    const lean = snapped ? 0 : 0.05 * Math.sin(ms / 38) * Math.min(1, ms / SNAP_MS);
+    // The press before the snap: it trembles ever more, and leans into it; the snap kicks it back.
+    const press = snapped ? 0 : Math.max(0, (ms - RISE_MS) / (SNAP_MS - RISE_MS));
+    const lean = snapped ? 0.16 * Math.exp(-since / 110) : 0.05 * Math.sin(ms / 30) * press - 0.06 * press;
     ctx.translate(cx, cy + (1 - rise) * u * 1.6);
     ctx.rotate(-0.12 + lean);
-    hand(ctx, u, flick);
-    ctx.restore();
-    // The spark at the fingers, for a moment.
-    if (snapped && since < 260) {
-      const s = 1 - since / 260;
-      ctx.strokeStyle = `rgba(255, 244, 200, ${s})`;
-      ctx.lineWidth = Math.max(2, u * 0.08);
+    hand(ctx, u, apart, whip);
+    if (snapped && since < 170) {
+      // The finger's way down, smeared: a bow of light from the thumb's tip to the heel of the hand.
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.6 * (1 - since / 170)})`;
+      ctx.lineWidth = u * 0.34;
       ctx.lineCap = 'round';
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * TAU + 0.2;
-        const r0 = u * (0.35 + 0.5 * (1 - s));
-        const r1 = u * (0.75 + 0.9 * (1 - s));
-        ctx.beginPath();
-        ctx.moveTo(cx - u * 0.15 + Math.cos(a) * r0, cy - u * 1.2 + Math.sin(a) * r0);
-        ctx.lineTo(cx - u * 0.15 + Math.cos(a) * r1, cy - u * 1.2 + Math.sin(a) * r1);
-        ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(PINCH[0] * u, PINCH[1] * u);
+      ctx.quadraticCurveTo(u * 0.5, -u * 0.7, HEEL[0] * u, HEEL[1] * u);
+      ctx.stroke();
+    }
+    if (burstA > 0) {
+      // Where it landed: the burst, growing as it goes, and the sound's bows out from it on either side.
+      const grow = ease(Math.min(1, since / 140));
+      ctx.globalAlpha = burstA;
+      ctx.translate(HEEL[0] * u, HEEL[1] * u);
+      ctx.fillStyle = '#fff1a6';
+      ctx.strokeStyle = EDGE;
+      ctx.lineWidth = Math.max(2, u * 0.06);
+      ctx.lineJoin = 'miter';
+      burst(ctx, u * (0.5 + 0.55 * grow));
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, u * 0.03);
+      burst(ctx, u * (0.24 + 0.24 * grow));
+      ctx.strokeStyle = `rgba(255, 246, 214, 0.95)`;
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        const r = u * (1.25 + 0.42 * k + 0.5 * grow);
+        ctx.lineWidth = Math.max(2, u * (0.1 - 0.02 * k));
+        for (const side of [0, Math.PI]) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, side - 0.34, side + 0.34);
+          ctx.stroke();
+        }
       }
     }
+    ctx.restore();
   }
   if (dustA > 0) {
     // The dust: motes over the whole of the map, half of them off the hand, drifting up and to the east as they fade.
@@ -174,5 +320,5 @@ export function drawHalving(ctx: CanvasRenderingContext2D, vw: number, vh: numbe
     }
   }
   ctx.restore();
-  return { t: ms / HALVING_MS, snapped, hand: handA, dust: dustA };
+  return { t: ms / HALVING_MS, snapped, hand: handA, dust: dustA, apart, whip, burst: burstA };
 }

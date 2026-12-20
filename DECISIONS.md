@@ -5,6 +5,31 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1361 · 2026-12-19 · accepted · The Halve's hand is a steel gauntlet, and its snap is drawn as a comic draws one (amends ADR-1356)
+
+- **Context:** ADR-1356's art was a white cartoon glove seen from its back whose middle finger moved a little way
+  off the thumb's tip in 70 ms as the hand began to fade, and it kept clear of any glove of metal. The user: "I don't
+  think the snap is readable as a snap. Let's make the snap so it looks more like a snap. Also let's make the glove
+  more like a medieval gauntlet".
+- **Decision:** the snap in four beats. Coming up, the thumb and the middle finger close on each other (`apart` 1 to
+  0); they are pressed tip to tip high over the hand, a loop of the two to see, and the hand trembles and leans into
+  it; at `SNAP_MS` the middle finger whips down across the hand onto its heel in `WHIP_MS` (60 ms) and the thumb
+  flies up, with a smear of light along the finger's way, a comic's burst of eleven points where it lands and three
+  bows of sound on either side, and the hand kicks back; it is held whole as it snapped for `HOLD_MS` (450 ms) and
+  only then goes to dust over `FADE_MS`. The hand is a knight's gauntlet: plain steel plate, a flared cuff with a
+  ridge, a brass rim and a riveted wrist band, a plate over the back of the hand, four knuckle domes, fingers of
+  jointed lames with a rivet at each joint. `SNAP_MS`, the time the world is halved at, is as it was.
+- **Why:** a snap is read from the pose before, the pose after and a mark at the place of it, none of which the
+  first drawing had long enough to see. A gauntlet as a museum has them is nobody's: steel, no gold, no stones (the
+  user's "nothing copyright infringing" stands).
+- **Consequences:** `HalvingShown` says `apart`, `whip` and `burst`. `halvingFx.test.ts` is of the new picture (the
+  feature it tests, changed by the user): the fingers ever nearer and pressed for the last third before the snap,
+  the finger down within the whip, the burst's two stars and its bows, the hand whole through the hold, then the
+  dust. `godHalve1938.spec.ts`: steel where the glove's white was, the press, the whip and the burst seen in the
+  game's frames.
+
+----
+
 ## ADR-1360 · 2026-12-19 · accepted · The pancake is as large as its reach, 44 px at the least (amends ADR-1352)
 
 - **Context:** ADR-1352 made the figure 44 px at every zoom and ADR-1359 drew its reach as a ring. The user: "Can we

@@ -7,7 +7,7 @@ import type {} from '../../src/app/testApi';
 // hand comes up over the map and snaps its fingers, half of every nation's men are gone, the ticker tells it, and
 // Undo brings them back.
 
-type Shown = { t: number; snapped: boolean; hand: number; dust: number } | null;
+type Shown = { t: number; snapped: boolean; hand: number; dust: number; apart: number; whip: number; burst: number } | null;
 type View = { halvingShown: Shown; overlay: HTMLCanvasElement };
 
 test('God Mode: the Halve tool asks once more, the hand snaps, half of the forces are gone, and Undo brings them back', async ({ page }) => {
@@ -36,7 +36,7 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
   await page.evaluate(() => {
     const w = window.__warsim!;
     const v = w.view as unknown as View;
-    const seen = { whole: false, palm: [] as number[], menAtSnap: -1, dust: 0, over: false };
+    const seen = { whole: false, palm: [] as number[], menAtSnap: -1, dust: 0, over: false, pressed: false, whipped: false, burst: 0 };
     (window as unknown as { halveSeen: typeof seen }).halveSeen = seen;
     let begun = false;
     const read = (): void => {
@@ -49,6 +49,9 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
           const k = o.width / o.clientWidth;
           seen.palm = [...o.getContext('2d')!.getImageData(Math.round((o.clientWidth / 2) * k), Math.round((o.clientHeight / 2 + 30) * k), 1, 1).data];
         }
+        if (!shown.snapped && shown.apart === 0) seen.pressed = true;
+        if (shown.snapped && shown.whip === 1 && shown.hand === 1) seen.whipped = true;
+        seen.burst = Math.max(seen.burst, shown.burst);
         if (!shown.snapped) seen.menAtSnap = w.hud.stats.value!.nations.reduce((n, s) => n + s.men, 0);
         seen.dust = Math.max(seen.dust, shown.dust);
       } else if (begun) return void (seen.over = true);
@@ -56,18 +59,24 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
     };
     requestAnimationFrame(read);
   });
-  const seen = <T>(read: (s: { whole: boolean; palm: number[]; menAtSnap: number; dust: number; over: boolean }) => T): Promise<T> => page.evaluate(`(${read.toString()})(window.halveSeen)`) as Promise<T>;
+  const seen = <T>(read: (s: { whole: boolean; palm: number[]; menAtSnap: number; dust: number; over: boolean; pressed: boolean; whipped: boolean; burst: number }) => T): Promise<T> => page.evaluate(`(${read.toString()})(window.halveSeen)`) as Promise<T>;
   await page.getByTestId('god-halve-do').click();
   await expect(page.getByTestId('god-tool-halve')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => seen((x) => x.whole)).toBe(true);
   await page.screenshot({ path: path.resolve('docs/evidence/R429/a-hand.png') });
+  await expect.poll(() => seen((x) => x.burst)).toBeGreaterThan(0);
+  await page.screenshot({ path: path.resolve('docs/evidence/R434/b-snap.png') });
   await expect.poll(() => seen((x) => x.dust)).toBeGreaterThan(0.5);
   await page.screenshot({ path: path.resolve('docs/evidence/R429/b-dust.png') });
   // The art ends by itself.
   await expect.poll(() => seen((x) => x.over), { timeout: 15_000 }).toBe(true);
   expect(await view((v) => v.halvingShown)).toBeNull();
   const palm = await seen((x) => x.palm);
-  expect(palm[0]! > 200 && palm[1]! > 200 && palm[2]! > 190, `the glove's white: ${palm.join(',')}`).toBe(true);
+  expect(palm[0]! > 150 && palm[0]! < 200 && palm[2]! > palm[0]! && palm[2]! < 215, `the gauntlet's steel: ${palm.join(',')}`).toBe(true);
+  // The snap read as one (ROADMAP R434): the fingers were pressed tip to tip before it, the middle finger was seen down
+  // on the heel of the hand with the hand still whole, and the burst was seen there.
+  expect(await seen((x) => [x.pressed, x.whipped])).toEqual([true, true]);
+  expect(await seen((x) => x.burst)).toBeGreaterThan(0.3);
   expect(await seen((x) => x.menAtSnap)).toBe(before.men);
 
   // Half of the forces and of the pools, and the ticker's word.
