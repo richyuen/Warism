@@ -340,3 +340,12 @@ Not done: R445 is ticked with its complaint standing for a grey nation; it is in
 `dioramaSetup.test.ts` 4 passed; `titleSeaBattle.spec.ts` passed (Japan against the United States picked, and
 sailing). The form's picture looked at.
 Not done: the fleets cannot be chosen; "New battle" in the battle draws others.
+
+## 2026-12-20 · R450: the sea battles have waves (ADR-1376)
+
+`seaWaves.ts` (new), `seaView.ts` (the net, the tones and crests, the ships' lie, the materials on the water),
+`seaMain.ts` (the marks, a ship's lie in the page's state). `seaWaves.test.ts` 4 and `dioramaSea.test.ts` passed;
+`dioramaSeaWater`, `dioramaSeaTouch`, `dioramaHeroSea`, `dioramaSeaLink1938`, `dioramaBars`, `dioramaGod1938` 19
+passed. 61 frames a second at 1280 × 800 and 390 × 844 (the screen's rate). Pictures looked at from the opening's
+height, close in, and on a phone.
+Not done: from the opening's height the waves are dark strokes more than rows.

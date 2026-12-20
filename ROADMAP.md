@@ -333,10 +333,15 @@ yet (especially on mobile)?"
   choices are there as they were.
   Done (ADR-1375): `SETUP_GROUNDS`, `setupAddress` (`src/shared/battleSetup.ts`), `BattleCard.tsx`.
   `dioramaSetup.test.ts`, `titleSeaBattle.spec.ts`; the picture in `docs/evidence/R449/`.
-- [ ] R450 **The sea battles have waves**: the water is a flat plane with a moving pattern, each ship rocking by a beat
+- [x] R450 **The sea battles have waves**: the water is a flat plane with a moving pattern, each ship rocking by a beat
   of its own. AT: the water rises and falls in rows of waves that run across the field, lit on one side, foam on their
   crests; every ship rides the water under it (its height and its lean are the wave's there), and its ring, wake and
   foam lie on the water, not under it; the battle itself is the same, step for step.
+  Done (ADR-1376): `src/app/diorama/seaWaves.ts` (one height of the water, for the shader and the ships), the water
+  a net fine over the field (`seaView.ts`), ring, halo, wake, hull foam and torpedoes lifted by their materials.
+  `seaWaves.test.ts`; `dioramaSeaWater.spec.ts` (ships at heights 0.2 apart and more, a third leaning, half moved in
+  half a second); the sea's other specs passed; 61 frames a second at 1280 × 800 and on a phone's size. Pictures in
+  `docs/evidence/R450/`. Not done: the waves read best close in; from the opening's height they are dark strokes.
 - [ ] R451 **God Mode by a finger in the dioramas**: it is there (R431), in the ☰ drawer; but upright the drawer covers
   over half the field, hides the hint that says what to do, and at sea shuts at each ship set down, so that a change of
   side or kind opens it again. AT: on a phone, upright and on its side, turning God Mode on shuts the drawer and leaves

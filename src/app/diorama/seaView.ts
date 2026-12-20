@@ -4,13 +4,14 @@
  * taken over it, and its going down. Reads the battle; changes nothing of it.
  */
 import {
-  AnimationMixer, type AnimationAction, BackSide, CircleGeometry, LoopOnce, LoopRepeat, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, type PerspectiveCamera, PlaneGeometry, type Ray, RingGeometry, ShaderMaterial, SphereGeometry,
+  AnimationMixer, type AnimationAction, BackSide, LoopOnce, LoopRepeat, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, type PerspectiveCamera, PlaneGeometry, type Ray, RingGeometry, ShaderMaterial, SphereGeometry,
   Sprite, SpriteMaterial, UniformsLib, UniformsUtils, Vector3,
 } from 'three';
 import { flagSkin, isMesh, lookOf, type Models } from './assets';
-import { paintSky, skyMaterial } from './nature';
+import { ENV, paintSky, skyMaterial } from './nature';
 import { afloat, type SeaBattle, type Ship, shipOf } from './seaBattle';
 import { SEA_D, SEA_W, SHIP_MODEL } from './seaRules';
+import { type Lie, GONE_AT, lieOf, waveAt, WAVES_GLSL, WHOLE_TO } from './seaWaves';
 
 /** The two sides' colours: the page's west and east. */
 export const SIDE_COLOUR = [0x3d8bff, 0xf0483e] as const;
@@ -22,24 +23,30 @@ const linear = (hex: string): Color => new Color(hex);
 /** What the water's light is cut to by the weather: one value, for the water, the wakes and the foam at the hulls. */
 const DIM = { value: 1 };
 const TIME = { value: 0 };
+/** What lies on the water is drawn over it, though its net is not the water's. */
+const ON_WATER = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } as const;
 
 /**
  * The water (ROADMAP R430): a toon sea. Flat blues in two or three tones that the swell moves, and thin white lines
  * of foam that drift and break, as the crests of a drawn sea do: the edges of a moving cell pattern, shown only where
  * a slow patch passes. Drawn by the shader alone: no picture is read. The lines are as wide as a pixel at the least
- * and go out far off, where they would shimmer.
+ * and go out far off, where they would shimmer. The water stands in waves (ROADMAP R450): the tones are a wave's
+ * height and the side of it the sun is on, and its crest breaks white here and there.
  */
 function waterMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     fog: true,
-    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') } }]), uTime: TIME, uDim: DIM },
+    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') } }]), uTime: TIME, uDim: DIM, uSun: ENV.sun },
     vertexShader: /* glsl */ `
 #include <fog_pars_vertex>
+uniform float uTime;
+${WAVES_GLSL}
 varying vec2 vAt;
 varying float vFar;
 void main() {
 	vec4 world = modelMatrix * vec4( position, 1.0 );
 	vAt = world.xz;
+	world.y += waveAt( vAt, uTime );
 	vFar = distance( world.xyz, cameraPosition );
 	vec4 mvPosition = viewMatrix * world;
 	gl_Position = projectionMatrix * mvPosition;
@@ -53,10 +60,11 @@ uniform vec3 uDeep;
 uniform vec3 uMid;
 uniform vec3 uLight;
 uniform vec3 uFoam;
+uniform vec3 uSun;
 varying vec2 vAt;
 varying float vFar;
 #include <fog_pars_fragment>
-vec2 hash2( vec2 p ) {
+${WAVES_GLSL}vec2 hash2( vec2 p ) {
 	p = vec2( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ) );
 	return fract( sin( p ) * 43758.5453 );
 }
@@ -87,6 +95,12 @@ float foam( vec2 x, float t, float wide, float on ) {
 void main() {
 	float t = uTime;
 	float w = 0.6 * swell( vAt * 0.11 + 3.0, t * 0.5 ) + 0.4 * swell( vAt * 0.31, t * 0.8 );
+	// The waves: how high the water stands here, and how far it leans to the sun.
+	float h = waveAt( vAt, t );
+	vec2 lean = vec2( waveAt( vAt + vec2( 0.2, 0.0 ), t ) - h, waveAt( vAt + vec2( 0.0, 0.2 ), t ) - h ) / 0.2;
+	float lit = - dot( lean, normalize( uSun.xz ) );
+	float waves = 1.0 - smoothstep( ${WHOLE_TO.toFixed(1)}, ${GONE_AT.toFixed(1)}, length( vAt ) );
+	w = mix( w, 0.1 * w + 0.5 * h + 2.4 * lit, waves );
 	// The tones: flat, with a soft step between them so that no band crawls.
 	float aw = fwidth( w ) + 0.002;
 	vec3 col = mix( uDeep, uMid, smoothstep( -0.22 - aw, -0.22 + aw, w ) );
@@ -104,9 +118,18 @@ void main() {
 	float onNear = smoothstep( 0.2, 0.4, swell( vAt * 0.8 + 9.0, t * 0.7 ) );
 	float line = foam( ( vAt + 2.0 * bend - drift * 1.7 ) * 0.3 + 5.0, t * 0.3, 0.06, onMid ) * mid;
 	line = max( line, foam( ( vAt + bend + drift ) * 0.8, t * 0.55, 0.07, onNear ) * near );
+	// A crest that breaks: the top of a high wave, ragged, where a patch of wind is.
+	float rag = 0.5 + 0.5 * swell( vAt * 2.1 + 4.0, t * 1.1 );
+	float gust = smoothstep( -0.1, 0.35, swell( vAt * 0.27 + 11.0, t * 0.35 ) );
+	float top = h + 0.1 * rag - 0.62 + 0.1 * gust;
+	float at = fwidth( top ) + 0.004;
+	line = max( line * ( 1.0 - 0.75 * waves ), smoothstep( 0.0, at, top ) * ( 1.0 - smoothstep( 0.05, 0.05 + at, top ) ) * gust * waves * near );
 	col = mix( col, uFoam, 0.85 * line );
 	gl_FragColor = vec4( col * uDim, 1.0 );
 	#include <colorspace_fragment>
+	// The field's edge: the water in it a shade lighter.
+	vec2 inside = step( abs( vAt ), vec2( ${(SEA_W / 2).toFixed(1)}, ${(SEA_D / 2).toFixed(1)} ) );
+	gl_FragColor.rgb += 0.03 * inside.x * inside.y;
 	#include <fog_fragment>
 }
 `,
@@ -118,13 +141,17 @@ function wakeMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    ...ON_WATER,
     side: DoubleSide,
     uniforms: { uTime: TIME, uDim: DIM, uPace: { value: 0 }, uFoam: { value: linear('#f2fbff') } },
     vertexShader: /* glsl */ `
-varying vec2 vUv;
+uniform float uTime;
+${WAVES_GLSL}varying vec2 vUv;
 void main() {
 	vUv = uv;
-	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+	vec4 world = modelMatrix * vec4( position, 1.0 );
+	world.y += waveAt( world.xz, uTime );
+	gl_Position = projectionMatrix * viewMatrix * world;
 }
 `,
     fragmentShader: /* glsl */ `
@@ -154,14 +181,18 @@ void main() {
 const HULL_FOAM = new ShaderMaterial({
   transparent: true,
   depthWrite: false,
+  ...ON_WATER,
   uniforms: { uTime: TIME, uDim: DIM, uFoam: { value: linear('#f2fbff') } },
   vertexShader: /* glsl */ `
-varying vec2 vUv;
+uniform float uTime;
+${WAVES_GLSL}varying vec2 vUv;
 varying float vBeat;
 void main() {
 	vUv = uv;
 	vBeat = modelMatrix[ 3 ].x * 1.7 + modelMatrix[ 3 ].z * 2.3;
-	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+	vec4 world = modelMatrix * vec4( position, 1.0 );
+	world.y += waveAt( world.xz, uTime );
+	gl_Position = projectionMatrix * viewMatrix * world;
 }
 `,
   fragmentShader: /* glsl */ `
@@ -199,6 +230,8 @@ interface Seen {
   x: number;
   z: number;
   yaw: number;
+  /** How it lies on the waves (R450): its middle's height and its lean. */
+  lie: Lie;
   /** Seconds since it went under; -1: afloat. */
   sunk: number;
   high: number;
@@ -211,11 +244,44 @@ interface Seen {
 
 const RING = new RingGeometry(0.86, 1, 40);
 RING.rotateX(-Math.PI / 2);
-const DISC = new CircleGeometry(1, 24);
+// In rings and lengths, to lie on the waves.
+const DISC = new RingGeometry(0, 1, 32, 4);
 DISC.rotateX(-Math.PI / 2);
-const WAKE = new PlaneGeometry(1, 1);
+const WAKE = new PlaneGeometry(1, 1, 14, 4);
 WAKE.rotateX(-Math.PI / 2);
 WAKE.translate(-0.5, 0, 0);
+
+/** The water's net: close over the field, where its waves are, and wider and wider to the horizon. */
+const FINE = 58;
+const FAR = 900;
+const NET = 240;
+const FINE_SHARE = 0.84;
+const WATER = new PlaneGeometry(2, 2, NET, NET);
+WATER.rotateX(-Math.PI / 2);
+{
+  const at = WATER.getAttribute('position');
+  const out = (u: number): number => {
+    const a = Math.abs(u);
+    const past = Math.max(0, (a - FINE_SHARE) / (1 - FINE_SHARE));
+    return Math.sign(u) * ((Math.min(a, FINE_SHARE) / FINE_SHARE) * FINE + (FAR - FINE) * past * past);
+  };
+  for (let i = 0; i < at.count; i++) at.setXYZ(i, out(at.getX(i)), 0, out(at.getZ(i)));
+}
+
+/** A flat colour that lies on the waves: what it paints is lifted, point by point, as the water under it is. */
+function afloatMaterial(colour: number, opacity: number): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: DoubleSide, ...ON_WATER });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms['uTime'] = TIME;
+    shader.vertexShader = `uniform float uTime;\n${WAVES_GLSL}\n${shader.vertexShader.replace('#include <project_vertex>', `
+	vec4 onSea = modelMatrix * vec4( transformed, 1.0 );
+	onSea.y += waveAt( onSea.xz, uTime );
+	vec4 mvPosition = viewMatrix * onSea;
+	gl_Position = projectionMatrix * mvPosition;`)}`;
+  };
+  m.customProgramCacheKey = () => 'afloat';
+  return m;
+}
 
 export class SeaView {
   readonly group = new Group();
@@ -228,18 +294,14 @@ export class SeaView {
   private readonly aimedAt = new Map<number, number>();
 
   constructor(private readonly models: Models, battle: SeaBattle) {
-    this.water = new Mesh(new PlaneGeometry(1800, 1800), waterMaterial());
-    this.water.rotation.x = -Math.PI / 2;
+    this.water = new Mesh(WATER, waterMaterial());
+    this.water.frustumCulled = false;
     this.water.receiveShadow = false;
     this.sky = new Mesh(new SphereGeometry(700, 24, 12), skyMaterial());
     (this.sky.material as ShaderMaterial).side = BackSide;
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -10;
-    // The field's edge: a faint line on the water.
-    const edge = new Mesh(new PlaneGeometry(SEA_W, SEA_D), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, depthWrite: false }));
-    edge.rotation.x = -Math.PI / 2;
-    edge.position.y = 0.01;
-    this.group.add(this.sky, this.water, edge);
+    this.group.add(this.sky, this.water);
     for (const ship of battle.ships) this.add(battle, ship);
   }
 
@@ -260,11 +322,11 @@ export class SeaView {
       const root = new Group();
       root.add(model);
       const half = ship.rule.length / 2;
-      const ring = new Mesh(RING, new MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.95, depthWrite: false }));
+      const ring = new Mesh(RING, afloatMaterial(0xffd23e, 0.95));
       ring.scale.set(half + 0.25, 1, half * 0.5 + 0.25);
       ring.position.y = 0.03;
       ring.visible = false;
-      const halo = new Mesh(DISC, new MeshBasicMaterial({ color: SIDE_COLOUR[ship.side], transparent: true, opacity: 0.3, depthWrite: false }));
+      const halo = new Mesh(DISC, afloatMaterial(SIDE_COLOUR[ship.side], 0.3));
       halo.scale.set(half + 0.12, 1, half * 0.42 + 0.1);
       halo.position.y = 0.02;
       const wake = new Mesh(WAKE, wakeMaterial());
@@ -296,7 +358,7 @@ export class SeaView {
           actions.set(clip.name, a);
         }
       }
-      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, foam, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, sunk: -1, high, mixer, actions, shot: '' });
+      this.seen.push({ ship, root, model, crew, turrets, ring, halo, wake, foam, bar, fill, x: ship.x, z: ship.y, yaw: ship.heading, lie: { y: 0, bow: 0, starboard: 0 }, sunk: -1, high, mixer, actions, shot: '' });
     }
   }
 
@@ -306,10 +368,19 @@ export class SeaView {
     DIM.value = Math.min(1, 0.35 + 0.65 * light);
   }
 
+  /** The water's height at a place, as it is drawn now. */
+  surface(x: number, z: number): number {
+    return waveAt(x, z, TIME.value);
+  }
+  /** How a ship lies on the waves now. */
+  lieOf(id: number): Lie {
+    return this.seen[id - 1]!.lie;
+  }
+
   /** Where a ship is drawn: its middle on the water (`up`: so far above it). */
   at(id: number, up = 0, into = new Vector3()): Vector3 {
     const s = this.seen[id - 1]!;
-    return into.set(s.x, up, s.z);
+    return into.set(s.x, s.lie.y + up, s.z);
   }
   /** How high a ship stands: its ball's crown. */
   highOf(id: number): number {
@@ -344,7 +415,7 @@ export class SeaView {
     let bd = Infinity;
     for (const s of this.seen) {
       if (!afloat(s.ship) || !pass(s.ship)) continue;
-      this.v.set(s.x, s.high * 0.35, s.z);
+      this.v.set(s.x, s.lie.y + s.high * 0.35, s.z);
       const d = ray.distanceToPoint(this.v);
       const reach = Math.max(0.7, s.ship.rule.length * 0.42);
       if (d < reach && d < bd) [best, bd] = [s.ship.id, d];
@@ -355,8 +426,13 @@ export class SeaView {
   /** Where a ray meets the water, or null: it does not, or beyond the field. */
   waterUnder(ray: Ray, past = 2): Vector3 | null {
     if (ray.direction.y >= -1e-4) return null;
-    const t = -ray.origin.y / ray.direction.y;
-    const p = new Vector3().copy(ray.origin).addScaledVector(ray.direction, t);
+    const p = new Vector3();
+    // Flat water first, then the wave's height found there.
+    let y = 0;
+    for (let k = 0; k < 3; k++) {
+      p.copy(ray.origin).addScaledVector(ray.direction, (y - ray.origin.y) / ray.direction.y);
+      y = this.surface(p.x, p.z);
+    }
     if (Math.abs(p.x) > SEA_W / 2 + past || Math.abs(p.z) > SEA_D / 2 + past) return null;
     p.x = Math.max(-SEA_W / 2 + 1, Math.min(SEA_W / 2 - 1, p.x));
     p.z = Math.max(-SEA_D / 2 + 1, Math.min(SEA_D / 2 - 1, p.z));
@@ -368,7 +444,7 @@ export class SeaView {
     const out: number[] = [];
     for (const s of this.seen) {
       if (s.ship.side !== side || !afloat(s.ship)) continue;
-      this.v.set(s.x, 0.2, s.z).project(camera);
+      this.v.set(s.x, s.lie.y + 0.2, s.z).project(camera);
       if (this.v.z < 1 && this.v.x >= Math.min(x0, x1) && this.v.x <= Math.max(x0, x1) && this.v.y >= Math.min(y0, y1) && this.v.y <= Math.max(y0, y1)) out.push(s.ship.id);
     }
     return out;
@@ -391,6 +467,10 @@ export class SeaView {
       while (turn > Math.PI) turn -= 2 * Math.PI;
       while (turn < -Math.PI) turn += 2 * Math.PI;
       s.yaw += turn * k;
+      const lie = lieOf(s.x, s.z, s.yaw, ship.rule.length, seconds);
+      s.lie.y = lie.y;
+      s.lie.bow = lie.bow;
+      s.lie.starboard = lie.starboard;
       const under = ship.rule.cls === 'ss' ? -0.02 : 0;
       if (ship.out === 'sunk') {
         // A hero goes down its own way (its `Sink`, as long as the page takes to lower it); another heels and settles by the page's hand.
@@ -401,7 +481,8 @@ export class SeaView {
         }
         s.sunk = s.sunk < 0 ? 0 : s.sunk + dt;
         const t = Math.min(1, s.sunk / SINKS);
-        s.root.position.set(s.x, under - t * t * (s.high + 0.6), s.z);
+        s.model.position.y = 0;
+        s.root.position.set(s.x, lie.y + under - t * t * (s.high + 0.6), s.z);
         s.root.rotation.set(0, -s.yaw, 0);
         if (own) s.model.rotation.set(0, 0, 0);
         else s.model.rotation.set(0.9 * t, 0, 0.35 * t);
@@ -410,9 +491,11 @@ export class SeaView {
         continue;
       }
       const sway = ship.id * 1.7;
-      s.root.position.set(s.x, under + 0.025 * Math.sin(seconds * 1.3 + sway), s.z);
+      // The hull rides the water; what lies on the water about it is lifted by its own material.
+      s.root.position.set(s.x, 0, s.z);
+      s.model.position.y = lie.y + under;
       s.root.rotation.set(0, -s.yaw, 0);
-      s.model.rotation.set(0.035 * Math.sin(seconds * 1.1 + sway), 0, 0.02 * Math.sin(seconds * 0.9 + sway * 0.7));
+      s.model.rotation.set(0.025 * Math.sin(seconds * 1.1 + sway) - 0.8 * lie.starboard, 0, 0.8 * lie.bow);
       // The ball looks at whoever looks at it.
       if (s.crew) s.crew.rotation.y = Math.atan2(camera.position.x - s.x, camera.position.z - s.z) + s.yaw;
       // Its guns on its target, or fore and aft.
@@ -440,7 +523,7 @@ export class SeaView {
         // As wide on the page from wherever it is seen, but no wider than its ship from afar: a line of destroyers' bars is not one bar.
         const wide = Math.min(0.045 * far, Math.max(ship.rule.length * 0.75, 0.016 * far));
         const high = 0.007 * far;
-        s.bar.position.set(s.x, s.high, s.z);
+        s.bar.position.set(s.x, lie.y + s.high, s.z);
         s.fill.position.copy(s.bar.position);
         s.bar.scale.set(wide + high * 0.5, high * 1.5, 1);
         const f = Math.max(0.02, share);
@@ -455,7 +538,7 @@ export class SeaView {
       live.add(t.id);
       let m = this.torpedoes.get(t.id);
       if (!m) {
-        m = new Mesh(WAKE, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide }));
+        m = new Mesh(WAKE, afloatMaterial(0xffffff, 0.8));
         m.position.set(t.x, 0.03, t.y);
         this.torpedoes.set(t.id, m);
         this.group.add(m);

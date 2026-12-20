@@ -67,3 +67,39 @@ test('the sea of a battle is a toon sea: blues in tones, foam in white lines tha
   expect(second.equals(first), 'the water moves').toBe(false);
   expect(errors).toEqual([]);
 });
+
+// ROADMAP R450 (the user, 20 December 2026: "Can we also add waves to the sea battles?"): the water stands in waves,
+// and every ship rides the water under it, rising, falling and leaning as it does.
+test('the sea has waves: each ship rides them, its middle and lean the water\'s, and they run on', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(m.text().slice(0, 300));
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/diorama.html?sea=1&seed=7&paused=1');
+  await page.waitForFunction(() => (window as unknown as { __sea?: { ready?: boolean } }).__sea?.ready === true, undefined, { timeout: 120_000 });
+  type Lie = { y: number; bow: number; starboard: number };
+  const lies = (): Promise<Lie[]> => page.evaluate(() => {
+    const d = (window as unknown as { __sea: Hook & { state(): { ships: { lie: Lie }[] } } }).__sea;
+    d.pause(true);
+    d.step(0.5);
+    return d.state().ships.map((s) => s.lie);
+  });
+  const a = await lies();
+  const b = await lies();
+  const spread = (xs: number[]): number => Math.max(...xs) - Math.min(...xs);
+  expect(spread(a.map((l) => l.y)), 'ships at different heights').toBeGreaterThan(0.2);
+  expect(a.filter((l) => Math.abs(l.bow) > 0.02 || Math.abs(l.starboard) > 0.02).length, 'ships that lean').toBeGreaterThan(a.length / 3);
+  expect(a.filter((l, k) => Math.abs(l.y - b[k]!.y) > 0.01).length, 'half a second on, ships have risen or fallen').toBeGreaterThan(a.length / 2);
+  // Close in on the player's line: the waves' rows and the ships on them.
+  await page.evaluate(() => {
+    const d = (window as unknown as { __sea: { camera(v: object): void; state(): { ships: { side: number; unit: string; x: number; z: number }[] } } }).__sea;
+    const s = d.state().ships.find((x) => x.side === 0 && x.unit === 'battleship')!;
+    d.camera({ distance: 0.2, height: 0.35, bearing: -0.5, target: [s.x, 0, s.z] });
+  });
+  await page.screenshot({ path: path.resolve('docs/evidence/R450/near.png') });
+  expect(errors).toEqual([]);
+});
+

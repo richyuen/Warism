@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1376 · 2026-12-20 · accepted · The diorama's sea stands in waves that the ships ride
+
+- **Context:** R450. The water was a flat plane with tones that moved; each ship rocked on a beat of its own.
+- **Decision:** three rows of waves before one wind, the crest sharper than the trough (e^(sin−1)), bent a little and
+  coming in sets; written once in `seaWaves.ts` and given to the shader as text from the same figures. The water is a
+  net of 240 × 240, fine over the field and coarse to the horizon, where the waves are gone. A ship's height and its
+  lean are the water's under its bow, stern and sides; what lies on the water (its ring, halo, wake and foam,
+  torpedoes) is lifted point by point by its material. The tones are a wave's height and the side the sun is on.
+- **Why:** the height in the vertex alone, no sideways push: one function then answers "how high is the water here"
+  for the ships, the clicks and the marks. The battle knows nothing of it.
+- **Consequences:** a click on the sea finds the water's height there; the shells' marks are on the waves.
+
+----
+
 ## ADR-1375 · 2026-12-20 · accepted · The open sea is a ground of the title's Battle form
 
 - **Context:** R449. The diorama's sea battle (ADR-1293) was reached from a land battle's own controls alone.

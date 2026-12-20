@@ -766,7 +766,7 @@ function order(clientX: number, clientY: number): void {
     orderAttack(battle, ids, foe);
     aimed.clear();
     aimed.add(foe);
-    fx.mark(view!.at(foe, 0.05), 0xff5a4a);
+    fx.mark(view!.at(foe, 0.2), 0xff5a4a);
     say('order');
     return;
   }
@@ -776,7 +776,7 @@ function order(clientX: number, clientY: number): void {
   foldDrawer(true);
   orderMove(battle, ids, at.x, at.z);
   aimed.clear();
-  fx.mark(at.setY(0.05), 0xffd23e);
+  fx.mark(at.setY(view!.surface(at.x, at.z) + 0.2), 0xffd23e);
   say('order');
 }
 
@@ -978,7 +978,7 @@ async function start(): Promise<void> {
     ready: true,
     state: () => ({
       sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
-      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
+      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, lie: view ? { ...view.lieOf(s.id) } : null, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
       share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
