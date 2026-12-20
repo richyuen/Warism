@@ -567,6 +567,8 @@ function buildHud(): void {
     button.addEventListener('click', () => {
       god.on = !god.on;
       if (!god.on) god.unit = null;
+      // A phone's drawer covers the sea its hand is for: the choices stand over the folded strip (ROADMAP R451).
+      foldDrawer(true);
     });
     controls.append(button);
     godPanel.dataset['testid'] = 'sea-god-panel';
@@ -583,7 +585,14 @@ function buildHud(): void {
       b.addEventListener('click', () => (god.unit = god.unit === unit ? null : unit));
       return b;
     });
-    godPanel.append(...sideButtons, el('span', 'vs', '+'), ...unitButtons);
+    const off = el('button', 'god-off', SEA_TEXT.godOff);
+    off.title = SEA_TEXT.godOffTitle;
+    off.dataset['testid'] = 'sea-god-off';
+    off.addEventListener('click', () => {
+      god.on = false;
+      god.unit = null;
+    });
+    godPanel.append(...sideButtons, el('span', 'vs', '+'), ...unitButtons, off);
     godBars = { button, panel: godPanel, sides: sideButtons, units: unitButtons };
   }
   // A finger's mode, over the field and not in the drawer (ADR-1319).
@@ -650,7 +659,7 @@ function setHud(): void {
   bars.select.classList.toggle('on', picking);
   bars.select.setAttribute('aria-pressed', String(picking));
   // The mode says what its drag does, the hint put away or not.
-  bars.hint.classList.toggle('open', hintOpen || (byTouch && picking));
+  bars.hint.classList.toggle('open', hintOpen || (byTouch && (picking || god.on)));
   if (bars.god) {
     bars.god.button.classList.toggle('on', god.on);
     bars.god.panel.classList.toggle('hidden', !god.on);

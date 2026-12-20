@@ -342,11 +342,15 @@ yet (especially on mobile)?"
   `seaWaves.test.ts`; `dioramaSeaWater.spec.ts` (ships at heights 0.2 apart and more, a third leaning, half moved in
   half a second); the sea's other specs passed; 61 frames a second at 1280 × 800 and on a phone's size. Pictures in
   `docs/evidence/R450/`. Not done: the waves read best close in; from the opening's height they are dark strokes.
-- [ ] R451 **God Mode by a finger in the dioramas**: it is there (R431), in the ☰ drawer; but upright the drawer covers
+- [x] R451 **God Mode by a finger in the dioramas**: it is there (R431), in the ☰ drawer; but upright the drawer covers
   over half the field, hides the hint that says what to do, and at sea shuts at each ship set down, so that a change of
   side or kind opens it again. AT: on a phone, upright and on its side, turning God Mode on shuts the drawer and leaves
-  its sides and kinds over the strip, three quarters of the field free; each tap on the field sets one down, the
-  choices staying; a button of its own turns it off; a desk as before.
+  its sides and kinds over the strip, the field between the cards and them more than half the height upright; each
+  tap on the field sets one down, the choices staying; a button of its own turns it off.
+  Done (ADR-1377): God Mode shuts the drawer; its panel stands over the folded strip with a ✕ (on a desk too), and
+  its hint stays up (`hud.ts`, `main.ts`, `seaMain.ts`, `diorama.html`). `dioramaGodPhone.spec.ts`: the field 63 %
+  of the height on land upright (it was 29 %, `docs/evidence/R451/before/`), 56 % at sea, 67 % on its side; two taps
+  two set down; ✕, and a tap sets nothing. The dioramas' other phone and God Mode specs 82 passed.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

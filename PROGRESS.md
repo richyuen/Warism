@@ -349,3 +349,12 @@ Not done: the fleets cannot be chosen; "New battle" in the battle draws others.
 passed. 61 frames a second at 1280 × 800 and 390 × 844 (the screen's rate). Pictures looked at from the opening's
 height, close in, and on a phone.
 Not done: from the opening's height the waves are dark strokes more than rows.
+
+## 2026-12-20 · R451: God Mode by a finger in the dioramas (ADR-1377)
+
+The user asked whether God Mode was in the diorama, "especially on mobile": it was (R431), in the ☰ drawer. A test
+of it by a finger at 390 × 844 found a tap on the field landing on the drawer, which covered all but 29 % of the
+land's height. Now: `hud.ts`, `main.ts`, `seaMain.ts`, `strings.ts`, `seaStrings.ts`, `diorama.html`.
+`dioramaGodPhone.spec.ts` (new, land and sea, upright and on its side) passed; `dioramaHint`, `dioramaQuick`,
+`dioramaTouch`, `dioramaBars`, `dioramaGod1938`, `dioramaSeaTouch`, `dioramaEarlyKeys` 82 passed. Pictures looked at.
+Not done: the land's panel is two rows upright; the Select button stays over the field beside it.

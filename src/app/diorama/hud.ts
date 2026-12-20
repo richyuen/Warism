@@ -266,6 +266,10 @@ export class Hud {
       b.addEventListener('click', () => handlers.godUnit(b.classList.contains('on') ? null : unit));
       this.godUnits.push(b);
     }
+    const off = make('button', 'god-off', this.godPanel, TEXT.godOff);
+    off.title = TEXT.godOffTitle;
+    off.dataset.testid = 'diorama-god-off';
+    off.addEventListener('click', () => handlers.god(false));
 
     const controls = make('div', 'panel controls', bottom);
     // A short view folds the orders and controls behind this button, a drawer the next order closes (ROADMAP R349).
@@ -329,7 +333,11 @@ export class Hud {
     this.weather = choice(TEXT.weathers, handlers.weather);
     this.godButton = make('button', 'god-switch', controls, TEXT.god);
     this.godButton.title = TEXT.godTitle;
-    this.godButton.addEventListener('click', () => handlers.god(!this.godButton.classList.contains('on')));
+    this.godButton.addEventListener('click', () => {
+      handlers.god(!this.godButton.classList.contains('on'));
+      // A phone's drawer covers the field its hand is for: the choices stand over the folded strip (ROADMAP R451).
+      this.fold(true);
+    });
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
     // The page's other battle, the sea's (ADR-1293): not from a battle of the game's.

@@ -1469,7 +1469,7 @@ function hudState(): HudState {
                 ? byTouch ? TEXT.hintOrdersTouch : TEXT.hintOrders
                 : byTouch ? TEXT.hintIdleTouch : TEXT.hintIdle,
     // A mode says what its drag does, the hint put away or not.
-    hintOpen: hintOpen || (byTouch && (picking || lining)),
+    hintOpen: hintOpen || (byTouch && (picking || lining || god.on)),
     byTouch,
     picking,
     lining,

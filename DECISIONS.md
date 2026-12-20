@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1377 · 2026-12-20 · accepted · God Mode's choices stand over a phone's folded strip, not in its drawer
+
+- **Context:** R451. On a phone the dioramas' God Mode (R431) was in the ☰ drawer, which covers the field upright
+  (land: 29 % of the height left), so a tap meant for the field could land on the drawer; at sea the drawer shut at
+  each ship set down.
+- **Decision:** turning God Mode on shuts the drawer. Its sides and kinds stand over the folded strip, smaller, and
+  are not in the drawer; the hint saying what a tap does stays up while it is on; a ✕ at the panel's end turns it off,
+  on a desk as well.
+- **Why:** God Mode is many taps in a row on the field; its choices must stay at hand and the field open.
+- **Consequences:** the hint's "God to stop" is "✕ to stop" on both pages.
+
+----
+
 ## ADR-1376 · 2026-12-20 · accepted · The diorama's sea stands in waves that the ships ride
 
 - **Context:** R450. The water was a flat plane with tones that moved; each ship rocked on a beat of its own.
