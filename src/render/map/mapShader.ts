@@ -112,13 +112,47 @@ float maskBitAt(ivec2 p) {
   return float((b >> uint(x & 7)) & 1u);
 }
 
-// The fine mask at local (cells from the centre cell), 0..1: its four pixels round the place, blended.
-float maskBilinear(vec2 local) {
+// What the four pixels round a place say surely, kept (ROADMAP R438): with their blend \`bil\` 0.84 or more the field
+// is over a half whatever \`f\` (\`SURE_LAND\` is 0.85: where a formation, a town and a tree stand is drawn as land), and
+// with it 0.16 or less under a half. Between, \`f\` as it is.
+float sureClamp(float f, float bil) {
+  return clamp(f, (bil - 0.84) * 3.0 + 0.5, (bil - 0.16) * 3.0 + 0.5);
+}
+
+// The fine mask at local (cells from the centre cell), 0..1, the coast at a half (ROADMAP R438). The four pixels
+// round the place blended in straight lines put the coast along chamfered steps a mask pixel long, which close in
+// read as a staircase. Here the sixteen about the place are weighed by the cubic B-spline, whose half is a curve
+// that runs straight through a staircase of single steps; along a straight shore it is where the blend's was, the
+// pixels' edge. The cubic alone would drown a lone pixel of land (0.44 at its middle) and fill a lone pixel of
+// water: \`sureClamp\` keeps the middle of each, and \`bil\` is given back for who moves the field further.
+float maskSpline(vec2 local, out float bil) {
   vec2 m = local * float(uMaskPerCell) - 0.5;
   vec2 fm = floor(m);
   vec2 t = m - fm;
   ivec2 p = uCenterCell * uMaskPerCell + ivec2(fm);
-  return mix(mix(maskBitAt(p), maskBitAt(p + ivec2(1, 0)), t.x), mix(maskBitAt(p + ivec2(0, 1)), maskBitAt(p + ivec2(1, 1)), t.x), t.y);
+  float b[16];
+  float any = 0.0;
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+    float v = maskBitAt(p + ivec2(i - 1, j - 1));
+    b[j * 4 + i] = v;
+    any += v;
+  }
+  bil = any >= 16.0 ? 1.0 : 0.0;
+  if (any <= 0.0 || any >= 16.0) return bil;
+  vec2 t2 = t * t;
+  vec2 t3 = t2 * t;
+  vec2 c0 = (1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0;
+  vec2 c1 = (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0;
+  vec2 c2 = (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0;
+  vec2 c3 = t3 / 6.0;
+  float cubic = 0.0;
+  for (int j = 0; j < 4; j++) {
+    float row = c0.x * b[j * 4] + c1.x * b[j * 4 + 1] + c2.x * b[j * 4 + 2] + c3.x * b[j * 4 + 3];
+    cubic += (j == 0 ? c0.y : j == 1 ? c1.y : j == 2 ? c2.y : c3.y) * row;
+  }
+  // The four round the place, blended: where they say land or water surely, so does this.
+  bil = mix(mix(b[5], b[6], t.x), mix(b[9], b[10], t.x), t.y);
+  return sureClamp(cubic, bil);
 }
 
 #ifdef GROUND
@@ -210,7 +244,8 @@ vec3 groundOctave(int k, vec2 local) {
 // them by the ground's noise. Where the four agree it is 0 or 1 and nothing moves it: the drawn
 // coast never leaves the squares between a land pixel's middle and a water pixel's.
 float maskField(vec2 local, float pxPerCell) {
-  float f = maskBilinear(local);
+  float bil;
+  float f = maskSpline(local, bil);
   if (f <= 0.0 || f >= 1.0) return f;
   // A shore, not a ruler's edge: octaves from a mask pixel's width down to 4 px on screen.
   float n = 0.0;
@@ -223,7 +258,7 @@ float maskField(vec2 local, float pxPerCell) {
     amp *= 0.6;
   }
   if (sum > 0.0) f += ${SHORE_NOISE.toFixed(3)} * clamp(n / (0.7 * sum), -1.0, 1.0) * 4.0 * f * (1.0 - f);
-  return f;
+  return sureClamp(f, bil);
 }
 #endif
 
@@ -355,7 +390,8 @@ void main() {
 #ifdef GROUND
     if (cov > 0.0 && cov < 1.0) fine = maskField(local, uScale / uDpr);
 #else
-    if (cov > 0.0 && cov < 1.0) fine = maskBilinear(local);
+    float bilFine;
+    if (cov > 0.0 && cov < 1.0) fine = maskSpline(local, bilFine);
 #endif
     fineShare = share;
   }

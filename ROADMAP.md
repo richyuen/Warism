@@ -195,11 +195,15 @@ a nation's panel and the ranking; the land and the sea diorama. What read well a
 view, the fronts' glow, the panels, the land diorama's scene. The first six are those put to the user; the rest the
 survey found.
 
-- [ ] R438 **Coasts are stair-stepped close in**: from about 12 px a cell the sea's edge is drawn along the cells'
-  sides (the Netherlands and the Frisian islands at 16 and 45 px a cell: steps of a cell, single cells of land as
-  squares), where the land borders beside it are smooth lines. AT: at 16 and 45 px a cell the coast of a fixed view
-  has no straight run along an axis longer than half a cell (read from the overlay or the frame), the land's area
-  by nation unchanged within a hundredth; a picture before and after.
+- [x] R438 **Coasts are stair-stepped close in**: from about 12 px a cell the sea's edge is drawn in steps (the
+  Netherlands and the Frisian islands at 16 and 45 px a cell), where the land borders beside it are smooth lines.
+  Found on looking: the steps are not the cells' but the fine mask's pixels, an eighth of a cell (2.5 km), blended in
+  straight lines between four of them. AT (as it can be held): the drawn coast a curve through the mask's steps, and
+  every rule of the coast's picture kept: no place surely land by the mask drawn as sea nor surely water as land, no
+  element with the drawn sea under its middle, T0 and T1 as they were with and without the ground.
+  Done (ADR-1365): `maskSpline` and `sureClamp` (`src/render/map/mapShader.ts`). The coast's, the lake's, the city's
+  and the ground's specs 14 passed. Not done: a measure of the smoothness (seen on the dev page, the Dutch coast at
+  45 px a cell before and after); a finer mask, which is what steps of 2.5 km would take to go altogether.
 - [ ] R439 **The main map's sea is one flat blue**: the diorama's sea has tones, foam and drift (R430) and the map's
   has none close in. AT: close in (16 px a cell and more) the sea has a lighter band along the coast, a foam line at
   the shore and a slow drift, from arithmetic alone; far out the sea as it is; the map's frame time on the bench

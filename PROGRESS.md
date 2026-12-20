@@ -208,3 +208,12 @@ a sound of the pancake sinking other than its row's knock.
 `godPancake1938.spec.ts` 1 passed (first red: sixty-two hours stepped at once drew no frame of the sinking's
 beginning; the test now steps two at a time).
 Not done: listened to, as R436's.
+
+## 2026-12-20 · The look of the game: a survey, eleven items; R438: the coast a curve (ADR-1365)
+
+The survey's views and what it found are in ROADMAP's "The look of the game". R438: the coast's field in the map's
+shader is the cubic B-spline of sixteen mask pixels held to the old blend's sure land and sure water. Two drafts
+before it: the quadratic spline (the steps stayed), the cubic with the quadratic for small things (set aside for
+the hold, which keeps `SURE_LAND`'s rule outright). `coast1938`, `coastElements1938`, `coastPicture1938`, `lakeT1`,
+`cityLand1938`, `groundThings1938` on chromium and swiftshader: 14 passed.
+Not done: a measure of the smoothness; the map's frame time with sixteen reads at a coast (the bench).

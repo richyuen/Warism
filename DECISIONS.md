@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1365 · 2026-12-20 · accepted · The drawn coast is the mask's cubic spline, held to what the mask says surely (amends PLAN 2.9b's blend)
+
+- **Context:** the coast of T2 and T3 (and of T1 from where a mask pixel is a screen pixel) was the half of the four
+  mask pixels round a place blended in straight lines (PLAN 2.9b, ADR-79), moved by the shore's noise. Close in, at
+  six screen pixels to a mask pixel, that is a staircase of chamfered steps (the survey of 20 December, R438). The
+  rule the blend stood for: a place the mask says is surely land (`SURE_LAND`, the blend 0.85 or more: where a
+  formation, an element, a town and a tree stand) is drawn as land.
+- **Decision:** the field is the cubic B-spline of the sixteen mask pixels about a place (`maskSpline`), whose half
+  runs as a curve through a staircase; along a straight shore it is the pixels' edge, as before. It is then held
+  between two lines of the old blend (`sureClamp`): with the blend 0.84 or more the field is over a half, with it
+  0.16 or less under a half, whatever the spline or the noise say; the noise is added before the hold. So the drawn
+  coast may leave the old one only where the four pixels differ and neither side is sure, a third of a pixel at
+  most. The quadratic spline alone (tried first) left the steps; the cubic alone drowned a lone pixel of land.
+- **Why:** the picture may round what the mask steps, and may not move what the sim stands things on.
+- **Consequences:** sixteen reads of the mask in a pixel of the coast where there were four (the mask is read only
+  where the coverage is between 0 and 1). A lone land pixel is a dot a third of a pixel across (it was a diamond a
+  pixel across); `addIslet`'s islets are 52 pixels and as they were. `shared/landMask.ts` still says the drawn
+  coast is the four pixels' blend: its `maskField` is the sim's and the tests' field, unchanged, and what it says of
+  the picture holds as a bound. Steps of 2.5 km remain a wobble in the line: a finer mask would take them away.
+
+----
+
 ## ADR-1364 · 2026-12-20 · accepted · The pancake's stomp and its sinking are heard (adds to ADR-1363)
 
 - **Context:** ADR-1363 gave the pancake a footfall, a spring and a flop, and left the stomp (the 20 km under its
