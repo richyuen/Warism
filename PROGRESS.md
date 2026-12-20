@@ -276,3 +276,9 @@ Not done: a judgement of whether 76 counters are too many.
 `GodToolbar.tsx`, `style.css`, two strings in `en.json`. `godMarks1938.spec.ts` (desk, phone) passed; `godTools1938`,
 `godUndo1938`, `phoneTaps1938` passed. Looked at on both: `docs/evidence/R443/god-tools-desk.png`, `-phone.png`.
 Not done: the bar on a phone is a row taller for the groups (R447 is the bar's item).
+
+## 2026-12-20 · R444: the Terrain mode is the spline of sixteen cells, no squares (ADR-1371)
+
+One block of the map's shader. `terrainSmooth1938.spec.ts` passed; `terrain.spec`, `mapModes1938`, `coast1938`,
+`fields1938` passed on chromium and swiftshader. Seen: `docs/evidence/R444/terrain-5px.png` against `before-`.
+Not done: a measure that tells the creases from the borders' lines (the spec's bound is between the two counts).

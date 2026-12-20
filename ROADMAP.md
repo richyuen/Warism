@@ -261,9 +261,14 @@ survey found.
   button and its group, in the view); `godTools1938`, `godUndo1938`, `phoneTaps1938` 17 passed; pictures
   `docs/evidence/R443/`. Not done: the marks at 14 px are plain strokes, not pictures (the fist and the cloud
   are read with their names beside them).
-- [ ] R444 **The Terrain mode is squares**: at 5 px a cell its colours are the cells', blocky where every other mode
+- [x] R444 **The Terrain mode is squares**: at 5 px a cell its colours are the cells', blocky where every other mode
   is smooth. AT: the Terrain mode's colours blended between cells as the political colours are, a picture before
   and after.
+  Done (ADR-1371): the Terrain mode's colour is the sixteen cells' about a place by the cubic B-spline the borders
+  use (`src/render/map/mapShader.ts`); it was the four nearest blended in straight lines.
+  `tests/e2e/terrainSmooth1938.spec.ts` (pixels on a crease 2.14 % of the view, the borders' lines; 3.11 % before);
+  pictures before and after in `docs/evidence/R444/`. Not done: the ground's cast of T2 and T3 keeps the four
+  cells' blend (it is under the ground's noise there, and its pictures are held by other specs).
 - [ ] R445 **Whose land it is fades unevenly close in**: at 40 px a cell Czechoslovakia is a blue wash and Germany
   (a grey nation) is hardly tinted, so the border line alone says whose the left side is. AT: at 40 px a cell every
   nation's land is told from its neighbour's by more than the line: a band of its colour inside its border, as wide

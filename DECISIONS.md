@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1371 · 2026-12-20 · accepted · The Terrain mode's colours are the cubic spline of sixteen cells
+
+- **Context:** R444. A terrain class is one of twelve by cell; the Terrain mode blended the four nearest cells'
+  colours in straight lines, which is continuous and creased along the lines through the cells' middles: a wood of
+  a few cells read as a stack of squares at 5 px a cell.
+- **Decision:** the colour is the sixteen cells' about the place weighed by the cubic B-spline (the weights of the
+  borders' fields and the hillshade's heights), in the Terrain mode alone.
+- **Why:** no crease, at sixteen reads of a texture in one mode's pixels.
+- **Consequences:** a cell of one class among others is a soft spot of 0.44 of its colour at its middle, not a
+  square of all of it: the mode says what the land is like thereabouts, and the cell under the pointer is still
+  told by the tooltip. The ground's cast at T2 and T3 is the four cells' blend as before.
+
+----
+
 ## ADR-1370 · 2026-12-20 · accepted · God Mode's tools: a mark each, in two groups and undo
 
 - **Context:** R443. Ten buttons of one shape and colour in the order they were built (Revolt, Spawn nation,

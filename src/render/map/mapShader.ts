@@ -526,12 +526,21 @@ void main() {
     // The land faded, the sea told.
     col = mix(fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid), vec3(0.78, 0.78, 0.75), ${SEA_LAND_FADE.toFixed(3)});
   } else if (uMode == 1) {
-    // Terrain mode: bilinear blend of the four nearest cells' terrain colours.
+    // Terrain mode (ROADMAP R444): the colours of the sixteen cells about the place by the cubic B-spline the
+    // borders use. The four nearest blended in straight lines creased along the lines through the cells' middles,
+    // and a wood of a few cells was a stack of squares.
     vec2 tq = cellPos - 0.5;
-    ivec2 t0 = ivec2(floor(tq));
+    ivec2 t0 = ivec2(floor(tq)) - 1;
     vec2 tf = tq - floor(tq);
-    col = mix(mix(terrainCol(terrainAt(t0)), terrainCol(terrainAt(t0 + ivec2(1, 0))), tf.x),
-              mix(terrainCol(terrainAt(t0 + ivec2(0, 1))), terrainCol(terrainAt(t0 + ivec2(1, 1))), tf.x), tf.y);
+    vec2 tf2 = tf * tf;
+    vec2 tf3 = tf2 * tf;
+    vec2 tm = 1.0 - tf;
+    vec4 wx = vec4(tm.x * tm.x * tm.x, 3.0 * tf3.x - 6.0 * tf2.x + 4.0, -3.0 * tf3.x + 3.0 * tf2.x + 3.0 * tf.x + 1.0, tf3.x) / 6.0;
+    vec4 wy = vec4(tm.y * tm.y * tm.y, 3.0 * tf3.y - 6.0 * tf2.y + 4.0, -3.0 * tf3.y + 3.0 * tf2.y + 3.0 * tf.y + 1.0, tf3.y) / 6.0;
+    col = vec3(0.0);
+    for (int j = 0; j < 4; j++) {
+      for (int i = 0; i < 4; i++) col += terrainCol(terrainAt(t0 + ivec2(i, j))) * (wx[i] * wy[j]);
+    }
   } else if (uMode == 2) {
     uint pid = provinceAt(ivec2(floor(cellPos)));
     float u = texelFetch(uUnrest, ivec2(int(pid % 128u), int(pid / 128u)), 0).r;
