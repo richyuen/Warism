@@ -312,3 +312,11 @@ The gate's whole browser suite then found three more: `phoneControls1938` and `d
 first; `armourT21938`, red since R440b and not run by its gate, counted the fields as unlike the ground (infantry
 23.6 px² an element, 11.1 without them): it measures with the fields off.
 Not done: God Mode's tools on a phone; a before picture (the old bar is in `docs/evidence/R443/god-tools-phone.png`).
+
+## 2026-12-20 · R448: the dioramas' controls in one order, the hint on a plate (ADR-1374)
+
+`seaMain.ts` (the controls' order, a Main menu link), `seaStrings.ts`, `diorama.html` (the hint's plate).
+`dioramaBars.spec.ts` 3 passed; `dioramaHint`, `dioramaQuick`, `dioramaTouch`, `dioramaGod1938`,
+`dioramaSeaLink1938` 76 passed. The sea's opening and its haze were the survey's mistake: a frame of the sweep
+held in a pane that did not draw (`docs/evidence/R448/before-sea-1s.png` against `-6s.png`).
+Not done: the diorama on a phone was not looked at again for the plate beyond what `dioramaHint` holds.

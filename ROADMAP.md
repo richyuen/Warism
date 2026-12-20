@@ -303,11 +303,19 @@ survey found.
   Not done: with God Mode on the tools' rows stand on the bar as before (five rows upright), so the 70 % is with
   God Mode off; on the replay the date and the track's next event are a second row of the bar; Diplomacy is a tap
   further on a phone upright (the user's to judge: it could take God's place in the row).
-- [ ] R448 **The two dioramas' bars differ, and the sea opens far off**: the land's controls fill two rows from the
+- [x] R448 **The two dioramas' bars differ, and the sea opens far off**: the land's controls fill two rows from the
   left, the sea's hang to the right in another order; the hint is bare white text on the scene; the sea's horizon
   is a white band a quarter of the picture high and its ships open small in the middle of it. AT: one order and
   alignment of the controls on both pages; the hint on a plate as the buttons are; the sea's fleets at its opening
   as wide on the screen as the land's line is (ADR-1310's rule), the horizon's haze a tenth of the height or less.
+  Found on measuring: the sea's far, low view with the white band was the first frame of its opening sweep, held
+  still in a browser pane that was not shown. In a browser that draws, the sweep is over in six seconds and the
+  sea is seen from 31° up: no horizon in the view, the player's fleet 36 % of 1400 px (a land line 29 %). The
+  bars' alignment was one rule already (orders left, controls right); the land's controls are many and fill it.
+  Done (ADR-1374): the sea's controls in the land's order (God Mode, New battle, Land battle, and Main menu, which
+  the sea's page lacked); the hint on a dark plate on both pages. `tests/e2e/dioramaBars.spec.ts` (the order, the
+  plate, a press on it the field's; the sea's opening held); the diorama's other specs 76 passed; pictures
+  `docs/evidence/R448/`. Not done: the first second of the sweep still shows the haze at the view's top.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

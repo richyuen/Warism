@@ -416,9 +416,15 @@
         font-weight: 700;
         font-size: 13.5px;
         color: #fff;
-        text-shadow:
-          0 1px 0 var(--ink),
-          0 0 6px rgba(10, 20, 40, 0.7);
+        /* On a plate (ROADMAP R448): white on snow, on foam and on a pale sky was not read. Dark, so that the gold
+           of a word of news reads on it too; it takes no press (the field under it does). */
+        padding: 4px 12px;
+        background: rgba(22, 30, 48, 0.78);
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+      }
+      #hud .hint:empty {
+        display: none;
       }
       #hud .hint.info {
         color: var(--gold);

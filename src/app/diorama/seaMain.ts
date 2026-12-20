@@ -544,13 +544,18 @@ function buildHud(): void {
     }
   }, 'sea-sound');
   const autoEl = check(SEA_TEXT.auto, auto, SEA_TEXT.autoTitle, setAuto, 'sea-auto');
+  // The page's own battle: another, the land's, the title. After God Mode, the land page's order (ROADMAP R448).
+  const leave: HTMLElement[] = [];
   if (!ofGame) {
     const again = el('button', '', SEA_TEXT.again);
     again.dataset['testid'] = 'sea-again';
     again.addEventListener('click', () => restart(ownSeed + 1));
     const home = el('a', 'home', SEA_TEXT.menu);
     home.href = location.pathname;
-    controls.append(again, home);
+    const title = el('a', 'home', SEA_TEXT.title);
+    title.href = './';
+    title.dataset['testid'] = 'sea-title';
+    leave.push(again, home, title);
   }
   // God Mode's hand (ROADMAP R431): a side, and the ship to set down for it.
   let godBars: Bars['god'] = null;
@@ -599,6 +604,7 @@ function buildHud(): void {
   quickStop.dataset['testid'] = 'sea-quick-stop';
   quickStop.addEventListener('click', halt);
   quick.append(quickAll, quickStop);
+  controls.append(...leave);
   bottom.append(hint, hand, quick, godPanel, ordersEl, controls);
   const end = el('div', 'end hidden');
   end.dataset['testid'] = 'sea-end';

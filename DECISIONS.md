@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1374 · 2026-12-20 · accepted · The dioramas' controls in one order; the hint on a dark plate
+
+- **Context:** R448. The sea's controls ended "New battle, Land battle, God Mode" and had no way to the title;
+  the land's end "God Mode, New battle, Sea battle, Main menu". The hint was white text with a shadow, over snow,
+  foam and sky.
+- **Decision:** both pages: the clock, Sound, Auto-battle, (the land's choices), God Mode, New battle, the other
+  battle, Main menu. The hint stands on a plate of the ink's colour at 0.78, edged as the panels are; it takes no
+  press, as before (R370), and an empty hint has no plate.
+- **Why:** a dark plate and not the panels' paper: the hint's word of news is gold, which paper does not show, and
+  a paper plate across the field's middle would be the largest thing on it.
+- **Consequences:** none for the sea's opening, which was measured and held (the player's fleet 36 % of the
+  width, no horizon in the view once the sweep is done).
+
+----
+
 ## ADR-1373 · 2026-12-20 · accepted · A phone upright: the bar is one row, the rest in More's drawer
 
 - **Context:** R447. PLAN 7.169 (critic runs 19 to 21) made the phone's bar wrap onto rows so that no button was

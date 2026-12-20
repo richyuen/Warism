@@ -26,6 +26,7 @@ export const SEA_TEXT = {
   autoTitle: 'The AI orders each ship until you do',
   again: 'New battle',
   menu: 'Land battle',
+  title: 'Main menu',
   hint: 'Pick ships (click, or drag a box) and right-click: the sea to sail there, an enemy ship to go at it · WASD or right-drag to slide · Q E to turn · wheel to zoom',
   hintAuto: 'Auto-battle: the AI orders each ship until you do. Pick ships and right-click to take them over',
   hintTouch: 'Tap a ship or a class to pick, then tap the sea to sail there or an enemy ship to go at it · Select: pick several · drag to slide · two fingers to zoom and turn',
