@@ -270,3 +270,9 @@ No code of the game changed. `tests/e2e/crowd1938.spec.ts` (chromium and swiftsh
 5 px a cell, at the start and after 504 hours. A first run read three pairs over one another by up to 72 %: each
 had one counter at 0.96 of its own opacity, a frame into its fold; the spec waits until no counter is on its way.
 Not done: a judgement of whether 76 counters are too many.
+
+## 2026-12-20 · R443: God Mode's tools have a mark each and stand in groups (ADR-1370)
+
+`GodToolbar.tsx`, `style.css`, two strings in `en.json`. `godMarks1938.spec.ts` (desk, phone) passed; `godTools1938`,
+`godUndo1938`, `phoneTaps1938` passed. Looked at on both: `docs/evidence/R443/god-tools-desk.png`, `-phone.png`.
+Not done: the bar on a phone is a row taller for the groups (R447 is the bar's item).

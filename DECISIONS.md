@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1370 · 2026-12-20 · accepted · God Mode's tools: a mark each, in two groups and undo
+
+- **Context:** R443. Ten buttons of one shape and colour in the order they were built (Revolt, Spawn nation,
+  Breakthrough, Territory, Nuke, Found city, Raze city, Set down, Pancake, Halve).
+- **Decision:** two groups, a line between them on a desk: what remakes the map and its armies (Spawn nation,
+  Territory, Found city, Set down, Breakthrough), then the disasters (Revolt, Nuke, Raze city, Pancake, Halve),
+  whose buttons have a red edge; Undo, when there is one, is a group of its own after them. Each button has a mark
+  before its name: one SVG path of lines and arcs on 16 × 16, drawn in the file, in the button's ink.
+- **Why:** a group says what kind of thing a click does before its name is read, and the disasters are the ones
+  not to click by mistake.
+- **Consequences:** the tools' order changed (their test ids and names did not). On a phone a group wraps onto
+  rows of its own, without the line.
+
+----
+
 ## ADR-1369 · 2026-12-20 · accepted · A nation's name is faint, letter by letter, under what stands on it
 
 - **Context:** R441. A nation's name is laid along its land's spine, and the land's armies stand on the same land:

@@ -254,8 +254,13 @@ survey found.
   them (three pairs, gone when the fold is over), and a name's padding, not its letters, under a counter's edge.
   Nothing built; the spec stays as the measure. Not done: fewer counters in the view (76 is many; folding more
   would hide which armies stand where, and is the user's call).
-- [ ] R443 **God Mode's tools are ten alike buttons in a row**: AT: each tool has a small drawn mark of its own, and
+- [x] R443 **God Mode's tools are ten alike buttons in a row**: AT: each tool has a small drawn mark of its own, and
   the row is in groups (the map's, the disasters, undo), on a desk and on a phone.
+  Done (ADR-1370): `MARKS` and `TOOL_GROUPS` in `src/ui/GodToolbar.tsx`, `.god-group` and `.god-mark` in
+  `src/app/style.css`. `tests/e2e/godMarks1938.spec.ts` (desk and phone: ten marks, no two alike, each in its
+  button and its group, in the view); `godTools1938`, `godUndo1938`, `phoneTaps1938` 17 passed; pictures
+  `docs/evidence/R443/`. Not done: the marks at 14 px are plain strokes, not pictures (the fist and the cloud
+  are read with their names beside them).
 - [ ] R444 **The Terrain mode is squares**: at 5 px a cell its colours are the cells', blocky where every other mode
   is smooth. AT: the Terrain mode's colours blended between cells as the political colours are, a picture before
   and after.

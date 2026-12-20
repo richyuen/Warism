@@ -858,6 +858,8 @@
   "god.buff.manpower": "Manpower",
   "god.buff.unrest": "Unrest",
   "god.tools": "Map tools",
+  "god.group.map": "The map and its armies",
+  "god.group.disasters": "Disasters",
   "god.undo": "Undo last act",
   "god.undoTitle": "Take back the last God Mode act: the world as it was on {date}, before it",
   "god.undone": "Undone: the world as it was on {date}",

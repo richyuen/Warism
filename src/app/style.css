@@ -134,6 +134,27 @@ textarea,
   color: #f2c230;
   font-weight: 600;
 }
+/* The tools in groups (ROADMAP R443): each a run of buttons, a line between two; a group wraps whole where it can. */
+.god-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2rem 0.3rem;
+}
+.god-group + .god-group {
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(214, 178, 94, 0.45);
+}
+.god-group-disasters .bar-btn:not(.active) {
+  border-color: rgba(200, 96, 72, 0.7);
+}
+.god-mark {
+  flex: none;
+  vertical-align: -2px;
+  margin-right: 0.25rem;
+  opacity: 0.9;
+}
 .god-tools .bar-btn.active {
   background: #7a2c22;
   border-color: #f2c230;
@@ -4329,6 +4350,11 @@ button.unit-icon.on {
   .bottombar,
   .god-tools {
     row-gap: 1px;
+  }
+  /* A group on a row of its own has no line before it (ROADMAP R443): the disasters' red edge tells them. */
+  .god-group + .god-group {
+    padding-left: 0;
+    border-left: 0;
   }
   .bottombar .bar-btn,
   .god-tools-pick select {

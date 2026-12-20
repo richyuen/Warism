@@ -5,7 +5,41 @@ import { t, touchKey, type MessageKey } from './i18n';
 import { useTouch } from './usePhone';
 import { dateOfTick } from '../shared/calendar';
 
-const TOOLS: readonly GodTool[] = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move', 'pancake', 'halve'];
+/**
+ * The tools in their groups (ROADMAP R443): what remakes the map and its armies, then the disasters. Undo is a
+ * group of its own after them.
+ */
+export const TOOL_GROUPS: readonly { id: 'map' | 'disasters'; tools: readonly GodTool[] }[] = [
+  { id: 'map', tools: ['nation', 'brush', 'city', 'move', 'battle'] },
+  { id: 'disasters', tools: ['revolt', 'nuke', 'raze', 'pancake', 'halve'] },
+];
+
+/**
+ * Each tool's mark (ROADMAP R443): a few strokes on a 16 × 16 field, in the button's own ink. Drawn here, of lines
+ * and arcs: a flag, a brush, a house, an arrow down onto the ground, two arrows meeting; a raised fist, a mushroom
+ * cloud, a house broken, a stack of pancakes, a disc cut in half.
+ */
+const MARKS: Record<GodTool, string> = {
+  nation: 'M4 14V2M4 3h8l-2 2.5 2 2.5H4',
+  brush: 'M10 2l4 4-6 6-4-4zM4 8l-2 6 6-2',
+  city: 'M2 14V8l6-5 6 5v6zM6.5 14v-4h3v4',
+  move: 'M8 2v8M4.5 6.5L8 10l3.5-3.5M2 14h12',
+  battle: 'M2 8h4M3.8 5.8L6 8 3.8 10.2M14 8h-4M12.2 5.8L10 8l2.2 2.2M8 3v10',
+  revolt: 'M5 14V9l-1-1V6h1V4.5h2V4h2v.5h2V6h1v3l-1 1v4z',
+  nuke: 'M3 6a5 3 0 0110 0c0 1.6-2 2-3.5 2v3l1.5 3h-6l1.5-3V8C5 8 3 7.600 3 6z',
+  raze: 'M2 14V8l4-3.500 2 2.500 2-4 4 5v6M2 14h12M7 14l1-3-1.500-2',
+  pancake: 'M2 5.5a6 2 0 0112 0a6 2 0 01-12 0zM2 5.5v2.500a6 2 0 0012 0V5.5M2 8v2.500a6 2 0 0012 0V8',
+  halve: 'M8 2a6 6 0 000 12zM10.5 2.600v1.500M12.800 4.500l-1 1M14 8h-1.500M12.800 11.500l-1-1M10.500 13.400v-1.500',
+};
+
+/** A tool's mark, for its button. */
+function Mark({ tool }: { tool: GodTool }) {
+  return (
+    <svg class="god-mark" data-testid={`god-mark-${tool}`} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d={MARKS[tool]} />
+    </svg>
+  );
+}
 /** The tools that act for the selected nation. */
 const OF_NATION: ReadonlySet<GodTool> = new Set(['battle', 'brush']);
 
@@ -57,15 +91,25 @@ export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear
           {t('track.anyGodActWars')}
         </span>
       ) : null}
-      {TOOLS.map((k) => (
-        <button key={k} type="button" class={tool === k ? 'bar-btn active' : 'bar-btn'} data-testid={`god-tool-${k}`} aria-pressed={tool === k} onClick={() => onTool(k)}>
-          {t(`god.tool.${k}` as MessageKey)}
-        </button>
+      {TOOL_GROUPS.map((g) => (
+        <span key={g.id} class={`god-group god-group-${g.id}`} data-testid={`god-group-${g.id}`} role="group" aria-label={t(`god.group.${g.id}` as MessageKey)}>
+          {g.tools.map((k) => (
+            <button key={k} type="button" class={tool === k ? 'bar-btn active' : 'bar-btn'} data-testid={`god-tool-${k}`} aria-pressed={tool === k} onClick={() => onTool(k)}>
+              <Mark tool={k} />
+              {t(`god.tool.${k}` as MessageKey)}
+            </button>
+          ))}
+        </span>
       ))}
       {undoTo !== undefined && onUndo ? (
-        <button type="button" class="bar-btn" data-testid="god-undo" title={t('god.undoTitle', { date: dateOf(undoTo) })} onClick={() => onUndo(undoTo)}>
-          {t('god.undo')}
-        </button>
+        <span class="god-group god-group-undo" data-testid="god-group-undo">
+          <button type="button" class="bar-btn" data-testid="god-undo" title={t('god.undoTitle', { date: dateOf(undoTo) })} onClick={() => onUndo(undoTo)}>
+            <svg class="god-mark" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7h7a3.500 3.500 0 010 7H6M3 7l3.500-3.500M3 7l3.500 3.500" />
+            </svg>
+            {t('god.undo')}
+          </button>
+        </span>
       ) : null}
       {undone !== null && undoTo === undefined ? (
         <span class="god-tools-hint" data-testid="god-undone" role="status">
