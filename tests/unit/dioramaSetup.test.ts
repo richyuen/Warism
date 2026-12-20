@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { hasFlag } from '../../src/app/diorama/assets';
 import { fieldForces, parseForces, parseWings } from '../../src/app/diorama/forces';
+import { wantsSea } from '../../src/app/diorama/seaHandover';
 import { isMap } from '../../src/app/diorama/maps';
 import { TEXT } from '../../src/app/diorama/strings';
-import { SETUP_AIR, SETUP_DEFAULT, SETUP_FIELDS, SETUP_FORCES, SETUP_KINDS, SETUP_NATIONS, SETUP_WEATHERS, setupAddress } from '../../src/shared/battleSetup';
+import { SETUP_AIR, SETUP_DEFAULT, SETUP_FIELDS, SETUP_FORCES, SETUP_GROUNDS, SETUP_KINDS, SETUP_NATIONS, SETUP_WEATHERS, setupAddress } from '../../src/shared/battleSetup';
 import en from '../../src/ui/i18n/en.json' with { type: 'json' };
 
 describe('the main menu sets up a battle of the diorama\'s (ADR-1282)', () => {
@@ -46,5 +47,13 @@ describe('the main menu sets up a battle of the diorama\'s (ADR-1282)', () => {
     expect(setupAddress(SETUP_DEFAULT)).toBe('diorama.html?west=FRA&east=GER&map=meadow&battle=meeting&forces=infantry_div*2%2Bpanzer_div%3Ainfantry_div*2%2Bpanzer_div'.replaceAll('*', '*'));
     const q = new URLSearchParams(setupAddress({ west: 'JAP', east: 'CHI', field: 'coast', kind: 'attack', weather: 'rain', forces: 'group', air: 'yours' }).split('?')[1]);
     expect(Object.fromEntries(q)).toEqual({ west: 'JAP', east: 'CHI', map: 'coast', battle: 'attack', weather: 'rain', air: 'close_support_group+fighter_group:' });
+  });
+
+  it('offers the open sea beside the land\'s fields, whose address is the sea\'s page with the two sides alone (R449)', () => {
+    expect(SETUP_GROUNDS).toEqual([...SETUP_FIELDS, 'sea']);
+    expect(text['title.battle.field.sea']).toBeTruthy();
+    const address = setupAddress({ ...SETUP_DEFAULT, west: 'ENG', field: 'sea', weather: 'fog', air: 'both' });
+    expect(address).toBe('diorama.html?sea=1&west=ENG&east=GER');
+    expect(wantsSea('', address.split('?')[1]!)).toBe(true);
   });
 });

@@ -6,6 +6,8 @@
  */
 export const SETUP_NATIONS = ['FRA', 'GER', 'ENG', 'SOV', 'USA', 'ITA', 'JAP', 'POL', 'CHI', 'TUR', 'BRA', 'CAN', 'AST', 'SWE', 'FIN', 'BEL', 'ROM', 'HUN', 'YUG', 'GRE'] as const;
 export const SETUP_FIELDS = ['meadow', 'ridge', 'forest', 'pass', 'city', 'desert', 'tundra', 'marsh', 'coast'] as const;
+/** The ground offered: the land's fields, and the open sea (ROADMAP R449): the diorama's sea battle, whose fleets, hour and weather are its own. */
+export const SETUP_GROUNDS = [...SETUP_FIELDS, 'sea'] as const;
 export const SETUP_KINDS = ['meeting', 'defend', 'attack'] as const;
 /** '': by the day and the seed. */
 export const SETUP_WEATHERS = ['', 'clear', 'fog', 'rain', 'heat', 'snow'] as const;
@@ -28,7 +30,7 @@ export const SETUP_AIR = {
 export interface BattleSetup {
   west: string;
   east: string;
-  field: (typeof SETUP_FIELDS)[number];
+  field: (typeof SETUP_GROUNDS)[number];
   kind: (typeof SETUP_KINDS)[number];
   weather: (typeof SETUP_WEATHERS)[number];
   forces: keyof typeof SETUP_FORCES;
@@ -37,8 +39,9 @@ export interface BattleSetup {
 
 export const SETUP_DEFAULT: BattleSetup = { west: 'FRA', east: 'GER', field: 'meadow', kind: 'meeting', weather: '', forces: 'combined', air: 'none' };
 
-/** The diorama's page on that battle, beside the game's own page: the player orders every ball. */
+/** The diorama's page on that battle, beside the game's own page: the player orders every ball, or every ship. */
 export function setupAddress(s: BattleSetup): string {
+  if (s.field === 'sea') return `diorama.html?${new URLSearchParams({ sea: '1', west: s.west, east: s.east }).toString()}`;
   const q = new URLSearchParams({ west: s.west, east: s.east, map: s.field, battle: s.kind });
   if (s.weather) q.set('weather', s.weather);
   const forces = SETUP_FORCES[s.forces];

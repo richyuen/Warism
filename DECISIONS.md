@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1375 · 2026-12-20 · accepted · The open sea is a ground of the title's Battle form
+
+- **Context:** R449. The diorama's sea battle (ADR-1293) was reached from a land battle's own controls alone.
+- **Decision:** "Open sea (fleets)" is the last of the form's grounds. With it the form asks for the two sides alone and
+  says what fleets they have; the kind of battle, the weather, the forces and the aircraft are put away, and kept for a
+  return to land.
+- **Why:** a ground and not a second form: the sides are the same choice, and the title has no room for another card.
+- **Consequences:** every nation offered may sail, Hungary too. The fleets are the sea page's own (`sampleSea`).
+
+----
+
 ## ADR-1374 · 2026-12-20 · accepted · The dioramas' controls in one order; the hint on a dark plate
 
 - **Context:** R448. The sea's controls ended "New battle, Land battle, God Mode" and had no way to the title;

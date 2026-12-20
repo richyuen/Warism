@@ -322,6 +322,27 @@ survey found.
   plate, a press on it the field's; the sea's opening held); the diorama's other specs 76 passed; pictures
   `docs/evidence/R448/`. Not done: the first second of the sweep still shows the haze at the view's top.
 
+### The sea from the title, its waves, and God Mode by a finger (the user, 20 December)
+
+The user: "How do you do a sea battle from main menu?" (by a land battle's own link alone); told so and offered the
+sea on the title: "Yes let's do it. Can we also add waves to the sea battles? And is God Mode available on diorama
+yet (especially on mobile)?"
+
+- [x] R449 **A sea battle from the main menu**: AT: the title's Battle form offers the open sea as its ground; with it
+  the two sides alone are asked for, and "To battle" opens the sea battle of those two; back on land the other
+  choices are there as they were.
+  Done (ADR-1375): `SETUP_GROUNDS`, `setupAddress` (`src/shared/battleSetup.ts`), `BattleCard.tsx`.
+  `dioramaSetup.test.ts`, `titleSeaBattle.spec.ts`; the picture in `docs/evidence/R449/`.
+- [ ] R450 **The sea battles have waves**: the water is a flat plane with a moving pattern, each ship rocking by a beat
+  of its own. AT: the water rises and falls in rows of waves that run across the field, lit on one side, foam on their
+  crests; every ship rides the water under it (its height and its lean are the wave's there), and its ring, wake and
+  foam lie on the water, not under it; the battle itself is the same, step for step.
+- [ ] R451 **God Mode by a finger in the dioramas**: it is there (R431), in the ☰ drawer; but upright the drawer covers
+  over half the field, hides the hint that says what to do, and at sea shuts at each ship set down, so that a change of
+  side or kind opens it again. AT: on a phone, upright and on its side, turning God Mode on shuts the drawer and leaves
+  its sides and kinds over the strip, three quarters of the field free; each tap on the field sets one down, the
+  choices staying; a button of its own turns it off; a desk as before.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

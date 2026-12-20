@@ -1077,6 +1077,8 @@
   "title.battle.field.tundra": "Tundra",
   "title.battle.field.marsh": "Marsh",
   "title.battle.field.coast": "Coast (a landing)",
+  "title.battle.field.sea": "Open sea (fleets)",
+  "title.battle.sea": "Each side has a battle squadron and two more groups of ships. New battle, in the battle, draws others.",
   "title.battle.kind.meeting": "The two meet",
   "title.battle.kind.defend": "You hold the town",
   "title.battle.kind.attack": "You attack the town",

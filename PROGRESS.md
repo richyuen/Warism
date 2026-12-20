@@ -333,3 +333,10 @@ Not done: the diorama on a phone was not looked at again for the plate beyond wh
   phone upright and on its side. Every spec that opens the diorama, `trackView1938h`, and the phone bar's: 160
   passed on chromium and swiftshader.
 Not done: R445 is ticked with its complaint standing for a grey nation; it is in the list for the user.
+
+## 2026-12-20 · R449: a sea battle from the main menu (ADR-1375)
+
+`SETUP_GROUNDS` and the sea's address (`battleSetup.ts`), the form (`BattleCard.tsx`), two strings.
+`dioramaSetup.test.ts` 4 passed; `titleSeaBattle.spec.ts` passed (Japan against the United States picked, and
+sailing). The form's picture looked at.
+Not done: the fleets cannot be chosen; "New battle" in the battle draws others.
