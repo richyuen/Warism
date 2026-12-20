@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1360 · 2026-12-19 · accepted · The pancake is as large as its reach, 44 px at the least (amends ADR-1352)
+
+- **Context:** ADR-1352 made the figure 44 px at every zoom and ADR-1359 drew its reach as a ring. The user: "Can we
+  make the pancake the size of its AOE when possible but stop making it smaller beyond its current size?"
+- **Decision:** the figure's radius on the screen is the reach at the view's zoom, `PANCAKE_PX` at the least
+  (`pancakeRadii`: across and down, each the larger of the two). Standing it is a round face of the radius the reach
+  has from north to south; lying it is stretched across to the reach's own oval, so it lies on exactly the ground it
+  flattened. The fall, the leap, the legs and the dust are in its radii as before, so they grow with it. The ring of
+  ADR-1359 stays: under a standing figure it is still where the flop would come down.
+- **Why:** close in the picture can say what it flattens by its own size, as the user's Cities has it; far out a
+  figure of its true size would be a dot, which ADR-1352 was for.
+- **Consequences:** at Berlin's row the reach passes 44 px at about scale 10.7; the size is continuous there. Very
+  close in (scale 60 and more) the figure is larger than the window and its leap goes off the top of it.
+  `pancakeFx.test.ts`'s test of "one size at every zoom" is now of this rule (the feature it tested, changed by the
+  user): one size and one picture where the reach is under 44 px, the reach above, the oval when it lies.
+  `godPancake1938.spec.ts`: the reach's size at scales 14 and 60, 44 px at scale 2, the reach's when it lies.
+
+----
+
 ## ADR-1359 · 2026-12-19 · accepted · The pancake's reach is a ring on the ground (amends ADR-1352's consequence)
 
 - **Context:** ADR-1352 made the figure one size on the screen and left it written that its picture no longer says

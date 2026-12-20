@@ -169,3 +169,10 @@ pancake's message (the render layer may not read the sim's row scales: the lint 
 bound: a cell at Berlin's row is 14.5 km down, the reach 4.1 cells, not "a little over 3").
 Not done: the stomp's 20 km drawn; the ring following the figure's row between two hours of its walk (it has the row
 the sim last told).
+
+## 2026-12-19 · R433: the pancake is as large as its reach, 44 px at the least (ADR-1360)
+
+`pancakeRadii` gives the figure's radii from the reach and the zoom; `drawPancake` takes the reach and, lying,
+stretches the disc across to the reach's oval. `pancakeFx.test.ts` 4 passed; `godPancake1938.spec.ts` 1 passed.
+Not done: a size that follows the figure's row between two hours of its walk (as the ring); a limit to its size very
+close in, where it is larger than the window.

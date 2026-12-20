@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROUCH, DROP_HEIGHT, FLAT, JUMP, LEAP_HEIGHT, PANCAKE_PX, drawPancake, drawPancakeReach, pancakeLift, SINK, WALK, type PancakeView } from '../../src/render/fx/pancake';
+import { CROUCH, DROP_HEIGHT, FLAT, JUMP, LEAP_HEIGHT, PANCAKE_PX, drawPancake, drawPancakeReach, pancakeLift, pancakeRadii, SINK, WALK, type PancakeView } from '../../src/render/fx/pancake';
 import { PancakePhase } from '../../src/sim/systems/pancake';
 
 // ROADMAP R423: the pancake's picture has the sim's phases and radius, falls in from the sky and leaps in an arc.
@@ -12,15 +12,35 @@ describe("the giant pancake's picture (ROADMAP R423)", () => {
     expect([WALK, CROUCH, JUMP, FLAT, SINK]).toEqual([PancakePhase.Walk, PancakePhase.Crouch, PancakePhase.Jump, PancakePhase.Flat, PancakePhase.Sink]);
   });
 
-  it('is drawn one size at every zoom (ROADMAP R425)', () => {
+  it('is drawn one size far out (ROADMAP R425) and as large as its reach close in (ROADMAP R433)', () => {
+    const reach = { rx: 3.4, ry: 3.1 };
     const calls: number[] = [];
-    const ctx = new Proxy({}, { get: (_, k) => (k === 'ellipse' || k === 'arc' ? (...a: number[]) => void calls.push(k === 'arc' ? a[2]! : Math.max(a[2]!, a[3]!)) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
-    const sizes = [0.5, 3, 14, 200].map((scale) => {
+    const scales: number[][] = [];
+    const ctx = new Proxy({}, { get: (_, k) => (k === 'ellipse' || k === 'arc' ? (...a: number[]) => void calls.push(k === 'arc' ? a[2]! : Math.max(a[2]!, a[3]!)) : k === 'scale' ? (...a: number[]) => void scales.push(a) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+    const sizes = [0.5, 3, 14, 20, 200].map((scale) => {
       calls.length = 0;
-      const shown = drawPancake(ctx, at({ x: 100, y: 100 }), { cx: 100, cy: 100, scale }, geo, 800, 600, 0);
+      const shown = drawPancake(ctx, at({ x: 100, y: 100 }), reach, { cx: 100, cy: 100, scale }, geo, 800, 600, 0);
       return [shown!.r, Math.max(...calls)];
     });
-    for (const s of sizes) expect(s).toEqual([PANCAKE_PX, sizes[0]![1]]);
+    // Far out (the reach under 44 px): its least size, the same picture at each zoom.
+    for (const s of sizes.slice(0, 3)) expect(s).toEqual([PANCAKE_PX, sizes[0]![1]]);
+    // Close in: the reach from north to south, and the picture larger by as much.
+    expect(sizes[3]![0]).toBeCloseTo(3.1 * 20, 9);
+    expect(sizes[4]![0]).toBeCloseTo(3.1 * 200, 9);
+    expect(sizes[3]![1]! / sizes[0]![1]!).toBeCloseTo((3.1 * 20) / PANCAKE_PX, 9);
+    // Never smaller than its least size, across or down; the size changes without a jump where the reach passes it.
+    expect(pancakeRadii(reach, 0.01)).toEqual([PANCAKE_PX, PANCAKE_PX]);
+    expect(pancakeRadii(reach, PANCAKE_PX / 3.1)[1]).toBeCloseTo(PANCAKE_PX, 9);
+    expect(pancakeRadii(reach, 100)).toEqual([340, 310]);
+    // Lying there it is the reach's own oval: as wide as the ring, the disc stretched across by as much.
+    scales.length = 0;
+    const lying = drawPancake(ctx, at({ x: 100, y: 100, phase: FLAT, t: 0.5 }), reach, { cx: 100, cy: 100, scale: 100 }, geo, 800, 600, 0)!;
+    expect(lying.r).toBeCloseTo(310, 9);
+    expect(scales[0]![0]).toBeCloseTo(3.4 / 3.1, 9);
+    expect(scales[0]![1]).toBe(1);
+    scales.length = 0;
+    drawPancake(ctx, at({ x: 100, y: 100, phase: FLAT, t: 0.5 }), reach, { cx: 100, cy: 100, scale: 2 }, geo, 800, 600, 0);
+    expect(scales[0]).toEqual([1, 1]);
   });
 
   it('the ring is drawn at the reach it is given, growing with the zoom, dashed until the pancake lies there (ROADMAP R432)', () => {

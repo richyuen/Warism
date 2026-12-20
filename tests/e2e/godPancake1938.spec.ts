@@ -49,23 +49,25 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await expect.poll(() => view((v) => v.pancakeShown?.lift ?? -1), { timeout: 10_000 }).toBe(0);
   const standing = (await view((v) => v.pancakeShown))!;
   expect(standing.flat).toBe(false);
-  expect(standing.r).toBe(44);
-  // One size at every zoom (ROADMAP R425): far out and close in it is as wide on the screen.
+  // Far out it is one size on the screen (ROADMAP R425), 44 px; close in it is as large as the ground it flattens
+  // (ROADMAP R433), as here at the map's 14.
   // The ground its flop flattens is a ring about it (ROADMAP R432), which grows with the map: under the figure far
   // out, wider than it close in, in the sim's cells at its row (some 4 down at Berlin's, more across).
   const reach = (await view((v) => v.pancake!.reach))!;
   expect(reach.ry).toBeGreaterThan(3);
   expect(reach.ry).toBeLessThan(5);
   expect(reach.rx).toBeGreaterThan(reach.ry);
+  expect(standing.r).toBeCloseTo(reach.ry * 14, 6);
+  expect(standing.r).toBeGreaterThan(44);
   for (const scale of [2, 60]) {
     await page.evaluate((s) => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: s }), scale);
-    await expect.poll(() => view((v) => v.pancakeShown?.r ?? 0)).toBe(44);
+    await expect.poll(async () => Math.abs(((await view((v) => v.pancakeShown))?.r ?? 0) - Math.max(44, reach.ry * scale))).toBeLessThan(0.01);
     await expect.poll(async () => Math.abs(((await view((v) => v.pancakeReachShown))?.rx ?? 0) - reach.rx * scale)).toBeLessThan(0.01);
     const ring = (await view((v) => v.pancakeReachShown))!;
     expect(Math.abs(ring.ry - reach.ry * scale)).toBeLessThan(0.01);
     expect(ring.flat).toBe(false);
     expect(ring.rx > 44).toBe(scale === 60);
-    if (scale === 60) await page.screenshot({ path: path.resolve('docs/evidence/R432/a-ring.png') });
+    await page.screenshot({ path: path.resolve(scale === 60 ? 'docs/evidence/R433/b-close.png' : 'docs/evidence/R433/a-far.png') });
   }
   await page.evaluate(() => window.__warsim!.view!.controller.set({ cx: 1098, cy: 268, scale: 14 }));
   await expect.poll(async () => Math.abs(((await view((v) => v.pancakeShown))?.x ?? 0) - standing.x)).toBeLessThan(1);
@@ -102,7 +104,7 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await step(5);
   await expect.poll(() => view((v) => v.pancakeShown?.flat ?? false)).toBe(true);
   const lying = (await view((v) => v.pancakeShown))!;
-  expect(lying.r).toBeCloseTo(standing.r, 3);
+  expect(lying.r).toBeCloseTo((await view((v) => v.pancake!.reach.ry)) * 14, 6);
   const middle = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
   expect(middle[0]! > 170 && middle[1]! > 110 && middle[2]! < 150, `batter's gold: ${middle.join(',')}`).toBe(true);
   expect((await view((v) => v.pancakeReachShown))?.flat).toBe(true);

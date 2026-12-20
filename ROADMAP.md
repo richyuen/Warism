@@ -22,6 +22,13 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R433 **The pancake is as large as the ground it flattens, and never smaller than it was** (the user, 19
+  December: "Can we make the pancake the size of its AOE when possible but stop making it smaller beyond its current
+  size?"): AT: close in, where the flop's reach is wider on the screen than the figure's 44 px, the figure is as
+  large as the reach (standing, as tall as the reach from north to south; lying, the reach's own oval); far out it
+  is 44 px as before, at every zoom; no jump where the one passes the other.
+  Done (ADR-1360): `pancakeRadii`, `drawPancake` takes the reach (`src/render/fx/pancake.ts`). `pancakeFx.test.ts`,
+  `godPancake1938.spec.ts`; the pictures in `docs/evidence/R433/`.
 - [x] R432 **The pancake's reach is a ring on the ground** (the user, 19 December: "The pancake now seems to get
   smaller as you zoom in - is the area of effect still the same?"; asked whether to draw it: "Draw the ring"): AT: a
   ring about the pancake at the ground its flop flattens, the sim's 60 km by the km of a cell at its row, growing with

@@ -2818,7 +2818,7 @@ export class MapView {
     this.pancakeDrawn = now;
     const ctx = this.overlay.getContext('2d')!;
     this.pancakeReachShown = cake ? drawPancakeReach(ctx, cake, this.pancake!.reach, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight) : null;
-    this.pancakeShown = cake ? drawPancake(ctx, cake, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
+    this.pancakeShown = cake ? drawPancake(ctx, cake, this.pancake!.reach, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
   }
 
   /** The quiet counters' opacity held through a pinch (`drawUnitMarkers`, ADR-1248). */
