@@ -185,6 +185,55 @@ proper models and animations." Today a land hero fights as a tank ball of one on
   against Bismarck in a 1938 world handed over whole and fought (red before: the throw); Bismarck sunk by hand is
   `HeroLost` and due back, Hood hit keeps it. The land's: its ball and name checked, not its hand-back in a world.
 
+### The look of the game (the user, 20 December)
+
+The user: "Are there any visual improvements we can make to the game?"; of six put to them: "These all sound good,
+let's add to roadmap, but let's do a full visual survey too", then "Please add to the roadmap and work on them as
+necessary". The survey (20 December, the dev page at 1024 × 768 and a phone's 375 × 812, seed 1938): the title; the
+1938 map at 1.4, 5, 16, 45, 50 and 160 px a cell, at peace and three weeks in; the Terrain, Wars and Income modes;
+a nation's panel and the ranking; the land and the sea diorama. What read well and is left: the title, the world
+view, the fronts' glow, the panels, the land diorama's scene. The first six are those put to the user; the rest the
+survey found.
+
+- [ ] R438 **Coasts are stair-stepped close in**: from about 12 px a cell the sea's edge is drawn along the cells'
+  sides (the Netherlands and the Frisian islands at 16 and 45 px a cell: steps of a cell, single cells of land as
+  squares), where the land borders beside it are smooth lines. AT: at 16 and 45 px a cell the coast of a fixed view
+  has no straight run along an axis longer than half a cell (read from the overlay or the frame), the land's area
+  by nation unchanged within a hundredth; a picture before and after.
+- [ ] R439 **The main map's sea is one flat blue**: the diorama's sea has tones, foam and drift (R430) and the map's
+  has none close in. AT: close in (16 px a cell and more) the sea has a lighter band along the coast, a foam line at
+  the shore and a slow drift, from arithmetic alone; far out the sea as it is; the map's frame time on the bench
+  within its budget (`npm run bench -- G`).
+- [ ] R440 **The ground close in is bare**: at 50 and 160 px a cell the land is a green wash with dark specks; no
+  relief, no rivers, no roads, and a capital is a dozen specks of houses. In parts: R440a relief shading from the
+  heights the map has; R440b fields and a town's footprint by its people; R440c roads between neighbouring towns,
+  drawn, of no effect on the game. AT each: a picture at 50 and 160 px a cell before and after; the bench's budget.
+- [ ] R441 **Nation names run under counters and figures**: "GERMANY" through Berlin's counters at 5 and 16 px a
+  cell, and through the pancake. AT: where a name's letters lie under a counter, a flag or a God figure, the name
+  is faded there or moved, so that no counter's number has a letter behind it in the fixed views of the survey.
+- [ ] R442 **Counters crowd at mid zoom**: at 5 px a cell western Europe is some forty counters, several over one
+  another and over the capitals' names. AT: in that view no two counters overlap by more than a quarter of one, and
+  no capital's name is under one; what is merged says how many (as the "+3" does).
+- [ ] R443 **God Mode's tools are ten alike buttons in a row**: AT: each tool has a small drawn mark of its own, and
+  the row is in groups (the map's, the disasters, undo), on a desk and on a phone.
+- [ ] R444 **The Terrain mode is squares**: at 5 px a cell its colours are the cells', blocky where every other mode
+  is smooth. AT: the Terrain mode's colours blended between cells as the political colours are, a picture before
+  and after.
+- [ ] R445 **Whose land it is fades unevenly close in**: at 40 px a cell Czechoslovakia is a blue wash and Germany
+  (a grey nation) is hardly tinted, so the border line alone says whose the left side is. AT: at 40 px a cell every
+  nation's land is told from its neighbour's by more than the line: a band of its colour inside its border, as wide
+  on a grey nation as on a blue one.
+- [ ] R446 **Towns without a name are white dots**: at 16 px a cell Germany has some thirty dots and nine names.
+  AT: a dot whose name is not drawn is smaller and fainter than one whose name is, and has its name on hover.
+- [ ] R447 **A phone's bottom bar is a quarter of the screen**: four rows of buttons, the ticker's two rows and the
+  wars' row over it leave the map 55 % of 812 px. AT: on a phone the bar is one row (the clock, God Mode, the map's
+  mode, "more"), the rest in a drawer; the map 70 % of the height or more.
+- [ ] R448 **The two dioramas' bars differ, and the sea opens far off**: the land's controls fill two rows from the
+  left, the sea's hang to the right in another order; the hint is bare white text on the scene; the sea's horizon
+  is a white band a quarter of the picture high and its ships open small in the middle of it. AT: one order and
+  alignment of the controls on both pages; the hint on a plate as the buttons are; the sea's fleets at its opening
+  as wide on the screen as the land's line is (ADR-1310's rule), the horizon's haze a tenth of the height or less.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
