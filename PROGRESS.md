@@ -184,3 +184,10 @@ over the hand, the whip to the heel of the hand, `burst` and the bows of sound, 
 a strip of frames on the dev page (the first pinch sat on the palm and hid the thumb's tip: raised).
 `halvingFx.test.ts` 2 passed; `godHalve1938.spec.ts` 1 passed.
 Not done: a sound for it; the word of the sound written out.
+
+## 2026-12-19 · R435: the Halve's hand is a fist seen from its palm, its thumb short and at its side (ADR-1362)
+
+`hand` redrawn after the user could not tell the thumb: the thumb behind the hand's edge, three fingers folded on
+the palm, the middle finger to the thumb's tip and then down the palm. Looked at as frames on the dev page, three
+drafts. `halvingFx.test.ts` 2 passed; `godHalve1938.spec.ts` 1 passed.
+Not done: a test that measures the thumb against the finger (the picture says only what it counted).

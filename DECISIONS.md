@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1362 · 2026-12-19 · accepted · The Halve's hand is seen from its palm: a fist, a short thumb at its side (amends ADR-1361)
+
+- **Context:** ADR-1361's hand was the back of a hand with fingers drawn in front of it: the first finger stood up
+  at the left and read as a thumb, the thumb ran from the hand's far side to a pinch high over it and was the
+  longest thing on it, and the fingers' round roots lay on the plate like fingertips. The user: "I still don't get
+  it - is the thumb the leftmost finger? why is the thumb so long?"
+- **Decision:** the hand is seen from its palm, so that fingers in front of it are where fingers are. The thumb is
+  drawn first, rooted behind the hand's edge at its side, and is short (its seen length about two thirds of the
+  middle finger's). The first, ring and little fingers are folded down with their tips on the palm. The middle
+  finger alone is long: over to the thumb's tip beside the hand before the snap; down the palm onto the heel of the
+  hand at it, the thumb sprung out to the side. The knuckle domes of the hand's back are gone. The beats, the burst
+  and the times are ADR-1361's.
+- **Why:** one long finger and one short thumb that meet, on a fist, is the least there is to read; a finger that
+  stands by itself beside them is read as one of the two.
+- **Consequences:** the tests of ADR-1361 stand as they are (they count the picture's parts against the pressed
+  hand's own, and read the press, the whip and the burst).
+
+----
+
 ## ADR-1361 · 2026-12-19 · accepted · The Halve's hand is a steel gauntlet, and its snap is drawn as a comic draws one (amends ADR-1356)
 
 - **Context:** ADR-1356's art was a white cartoon glove seen from its back whose middle finger moved a little way

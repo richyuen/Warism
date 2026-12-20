@@ -104,11 +104,11 @@ function digit(ctx: CanvasRenderingContext2D, pts: Pt[], w: number): void {
 }
 
 /** Where on the hand the thumb and the middle finger press, and where the finger lands: the heel of the hand, by the thumb's root (in palms). */
-const PINCH: Pt = [0.1, -1.72];
-const HEEL: Pt = [-0.42, -0.02];
+const PINCH: Pt = [-1.1, -1.02];
+const HEEL: Pt = [-0.46, 0.2];
 
 /**
- * The gauntlet about (0, 0), its hand plate of radius `u`, fingers up: `apart` 1 with the thumb and the middle finger
+ * The gauntlet about (0, 0), its hand of radius `u`, seen from its palm (ROADMAP R435), a fist with the thumb at its side: `apart` 1 with the thumb and the middle finger
  * open, 0 pressed tip to tip; `whip` 0 pressed, 1 snapped (the finger down across the hand on its heel, the thumb up).
  */
 function hand(ctx: CanvasRenderingContext2D, u: number, apart: number, whip: number): void {
@@ -163,10 +163,12 @@ function hand(ctx: CanvasRenderingContext2D, u: number, apart: number, whip: num
     ctx.fill();
     ctx.stroke();
   }
-  // The fingers curled into the palm behind: the ring finger and the little one, bent over at their joints.
-  digit(ctx, [at([0.44, -0.3]), at([0.52, -0.82]), at([0.36, -0.5])], u * 0.36);
-  digit(ctx, [at([0.76, -0.08]), at([0.88, -0.52]), at([0.72, -0.24])], u * 0.3);
-  // The plate over the back of the hand, a seam across it.
+  // The thumb, behind the hand's edge where it is rooted, at the hand's side: short, to the pinch beside the hand,
+  // and sprung out from it when the finger is gone from its tip.
+  const open = 0.34 * apart;
+  const thumbTip = mix([PINCH[0] - open * 0.5, PINCH[1] + open * 0.6], [-1.56, -0.7], whip);
+  digit(ctx, [at([-0.7, 0.2]), at(mix([-1.26, -0.36], [-1.32, -0.2], whip)), at(thumbTip)], u * 0.46);
+  // The plate of the hand, seen from the palm, a crease across it.
   ctx.fillStyle = STEEL;
   ctx.strokeStyle = EDGE;
   ctx.lineWidth = edge;
@@ -178,30 +180,21 @@ function hand(ctx: CanvasRenderingContext2D, u: number, apart: number, whip: num
   ctx.lineWidth = u * 0.1;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(0, u * 0.1, u * 0.78, Math.PI * 1.08, Math.PI * 1.4);
+  ctx.arc(0, u * 0.1, u * 0.78, Math.PI * 0.6, Math.PI * 0.95);
   ctx.stroke();
   ctx.strokeStyle = EDGE;
   ctx.lineWidth = edge * 0.6;
   ctx.beginPath();
   ctx.arc(0, -u * 0.5, u * 1.2, Math.PI * 0.3, Math.PI * 0.7);
   ctx.stroke();
-  // The knuckle plate's four domes.
-  ctx.fillStyle = LIGHT;
-  for (const sx of [-0.5, -0.17, 0.17, 0.5]) {
-    ctx.beginPath();
-    ctx.arc(u * sx, -u * 0.42 + u * 0.14 * Math.abs(sx), u * 0.15, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-  }
-  // The first finger, up. The thumb: to the pinch, and up past it when the finger is gone from its tip. The middle
-  // finger: hooked over to the thumb's tip, then down across the hand onto its heel.
-  digit(ctx, [at([-0.52, -0.5]), at([-0.78, -1.04]), at([-1.0, -1.6])], u * 0.38);
-  const open = 0.34 * apart;
-  const thumbTip = mix([PINCH[0] - open, PINCH[1] + open * 0.5], [-0.36, -1.78], whip);
-  digit(ctx, [at([-0.9, -0.02]), at(mix([-0.6, -0.96], [-0.7, -0.92], whip)), at(thumbTip)], u * 0.42);
-  const joint = mix([0.6 + open * 0.5, -1.4], [-0.02, -0.86], whip);
-  const tip = mix([PINCH[0] + open, PINCH[1] - open * 0.3], HEEL, whip);
-  digit(ctx, [at([0.14, -0.52]), at(joint), at(tip)], u * 0.38);
+  // The fingers folded down onto the palm: the first, the ring finger and the little one, their tips on it.
+  digit(ctx, [at([-0.52, -0.62]), at([-0.56, -1.0]), at([-0.5, -0.34])], u * 0.36);
+  digit(ctx, [at([0.22, -0.7]), at([0.24, -1.08]), at([0.2, -0.4])], u * 0.36);
+  digit(ctx, [at([0.58, -0.56]), at([0.62, -0.9]), at([0.56, -0.3])], u * 0.3);
+  // The middle finger: long, over to the thumb's tip, then down across the palm onto the heel of the hand.
+  const joint = mix([-0.44 + open * 0.3, -1.64], [-0.2, -1.04], whip);
+  const tip = mix([PINCH[0] + open * 0.8, PINCH[1] - open * 0.5], HEEL, whip);
+  digit(ctx, [at([-0.15, -0.66]), at(joint), at(tip)], u * 0.38);
 }
 
 /** The burst where the finger landed, about (0, 0): a comic's star of `BURST_POINTS` points, `r` to its points. */
@@ -272,7 +265,7 @@ export function drawHalving(ctx: CanvasRenderingContext2D, vw: number, vh: numbe
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(PINCH[0] * u, PINCH[1] * u);
-      ctx.quadraticCurveTo(u * 0.5, -u * 0.7, HEEL[0] * u, HEEL[1] * u);
+      ctx.quadraticCurveTo(-u * 0.2, -u * 0.6, HEEL[0] * u, HEEL[1] * u);
       ctx.stroke();
     }
     if (burstA > 0) {

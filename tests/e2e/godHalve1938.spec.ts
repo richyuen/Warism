@@ -65,7 +65,7 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
   await expect.poll(() => seen((x) => x.whole)).toBe(true);
   await page.screenshot({ path: path.resolve('docs/evidence/R429/a-hand.png') });
   await expect.poll(() => seen((x) => x.burst)).toBeGreaterThan(0);
-  await page.screenshot({ path: path.resolve('docs/evidence/R434/b-snap.png') });
+  await page.screenshot({ path: path.resolve('docs/evidence/R435/a-snap.png') });
   await expect.poll(() => seen((x) => x.dust)).toBeGreaterThan(0.5);
   await page.screenshot({ path: path.resolve('docs/evidence/R429/b-dust.png') });
   // The art ends by itself.

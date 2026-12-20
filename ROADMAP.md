@@ -22,6 +22,13 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R435 **The Halve's hand is a fist seen from its palm, its thumb short and at its side** (the user, 19
+  December, of R434's hand: "I still don't get it - is the thumb the leftmost finger? why is the thumb so long?"):
+  AT: the thumb is rooted behind the hand's edge at its side and is shorter than the middle finger by a third at the
+  least; the first, ring and little fingers are folded onto the palm; the middle finger alone reaches over to the
+  thumb's tip beside the hand, and at the snap lies down the palm while the thumb springs out.
+  Done (ADR-1362): `hand` (`src/render/fx/halving.ts`). `halvingFx.test.ts`, `godHalve1938.spec.ts`; the picture in
+  `docs/evidence/R435/`.
 - [x] R434 **The Halve's snap reads as a snap, and the hand is a knight's gauntlet** (the user, 19 December: "I
   don't think the snap is readable as a snap. Let's make the snap so it looks more like a snap. Also let's make the
   glove more like a medieval gauntlet"): AT: the thumb and the middle finger come together as the hand comes up and
