@@ -35,8 +35,9 @@ from AoC are tagged **[AoC-DEVIATION]**.
   coast may leave the old one only where the four pixels differ and neither side is sure, a third of a pixel at
   most. The quadratic spline alone (tried first) left the steps; the cubic alone drowned a lone pixel of land.
 - **Why:** the picture may round what the mask steps, and may not move what the sim stands things on.
-- **Consequences:** sixteen reads of the mask in a pixel of the coast where there were four (the mask is read only
-  where the coverage is between 0 and 1). A lone land pixel is a dot a third of a pixel across (it was a diamond a
+- **Consequences:** sixteen reads of the mask where the four pixels round a place differ, four where they agree
+  (the hold puts the field within 0.02 of theirs there, so it is taken as theirs), as before; the mask is read only
+  where the coverage is between 0 and 1. A lone land pixel is a dot a third of a pixel across (it was a diamond a
   pixel across); `addIslet`'s islets are 52 pixels and as they were. `shared/landMask.ts` still says the drawn
   coast is the four pixels' blend: its `maskField` is the sim's and the tests' field, unchanged, and what it says of
   the picture holds as a bound. Steps of 2.5 km remain a wobble in the line: a finer mask would take them away.

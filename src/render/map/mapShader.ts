@@ -134,15 +134,20 @@ float maskSpline(vec2 local, out float bil) {
   vec2 fm = floor(m);
   vec2 t = m - fm;
   ivec2 p = uCenterCell * uMaskPerCell + ivec2(fm);
+  // The four round the place first: where they agree the field is theirs (\`sureClamp\` holds it within 0.02 of
+  // it whatever the rest say), and most pixels of a coast's cell are done with four reads of the sixteen.
   float b[16];
-  float any = 0.0;
+  b[5] = maskBitAt(p);
+  b[6] = maskBitAt(p + ivec2(1, 0));
+  b[9] = maskBitAt(p + ivec2(0, 1));
+  b[10] = maskBitAt(p + ivec2(1, 1));
+  float four = b[5] + b[6] + b[9] + b[10];
+  bil = four >= 4.0 ? 1.0 : 0.0;
+  if (four <= 0.0 || four >= 4.0) return bil;
   for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
-    float v = maskBitAt(p + ivec2(i - 1, j - 1));
-    b[j * 4 + i] = v;
-    any += v;
+    if ((i == 1 || i == 2) && (j == 1 || j == 2)) continue;
+    b[j * 4 + i] = maskBitAt(p + ivec2(i - 1, j - 1));
   }
-  bil = any >= 16.0 ? 1.0 : 0.0;
-  if (any <= 0.0 || any >= 16.0) return bil;
   vec2 t2 = t * t;
   vec2 t3 = t2 * t;
   vec2 c0 = (1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0;

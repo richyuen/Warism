@@ -224,3 +224,17 @@ Ten lines of the map's shader in the ground's pass. Seen on the dev page (the Du
 coast's, lake's and city's specs 9 passed on chromium; `npm run bench -- G`: T0 144.4 fps (budget 60), T2 67.8
 (budget 30), both PASS.
 Not done: the wide shallows and the drift (ROADMAP R439 says why).
+
+## 2026-12-20 · R438, R439: a spec of the coast's curve and the shore's foam; four reads where the four agree
+
+Neither item had a test that went red without it. `tests/e2e/shore1938.spec.ts`: without the ground at 700 m/px the
+picture's water is the spline's field under a half at every pixel judged (70,362; 337 where the four pixels' blend
+says otherwise); at 150 m/px 7,331 pixels of foam, all within a mask pixel of land, none in the Terrain mode.
+Pictures: `docs/evidence/R438/a-shore-150m.png`, `b-shore-400m.png`. `maskSpline` reads the four pixels round a
+place first and is done where they agree.
+A correction of the entry above: "both PASS" was the bench's frame rates. Its SPEC lines were over before and are
+after (the GPU's frame at T2 2.597 ms on 17 December, 2.602 now, the budget 2; the draw's CPU 11.1 and 11.2 ms, the
+budget 6), and the bench's T2 view is inland China: it does not measure a coast. Forty draws of the Aegean at 45 px
+a cell on the dev page took the same time with sixteen reads and with four (20.1 ms a draw, the overlay's included).
+`seaDepth1938` and the coast's specs 10 passed; `provinces.perf` passed (it does not judge the shader).
+Not done: a GPU time of a view full of coast.
