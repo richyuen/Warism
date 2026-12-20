@@ -263,3 +263,10 @@ Not done: the bench's draw time with roads; a look at them on a phone and in the
 `fades1938`, `cityNames1938`, `flags1938` passed; `labelFades1938` red once (a letter went faint in one frame under
 a flag fading in), green with the cover's opacity counted.
 Not done: the Halve's hand and the T2 tags as covers; a frame's time with some hundred counters in view.
+
+## 2026-12-20 · R442: the counters at mid zoom, measured: no two overlap, no city name under one
+
+No code of the game changed. `tests/e2e/crowd1938.spec.ts` (chromium and swiftshader passed): western Europe at
+5 px a cell, at the start and after 504 hours. A first run read three pairs over one another by up to 72 %: each
+had one counter at 0.96 of its own opacity, a frame into its fold; the spec waits until no counter is on its way.
+Not done: a judgement of whether 76 counters are too many.

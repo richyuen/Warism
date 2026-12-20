@@ -245,9 +245,15 @@ survey found.
   (2), `tests/e2e/nameCovers1938.spec.ts` (17,715 and 13,976 pixels of names fainter at 5 and 16 px a cell, none
   stronger); pictures `docs/evidence/R441/`. Not done: a faint letter is still behind the number, not gone; the
   Halve's hand (it covers the whole view for three seconds); the formations' tags of T2.
-- [ ] R442 **Counters crowd at mid zoom**: at 5 px a cell western Europe is some forty counters, several over one
+- [x] R442 **Counters crowd at mid zoom**: at 5 px a cell western Europe is some forty counters, several over one
   another and over the capitals' names. AT: in that view no two counters overlap by more than a quarter of one, and
   no capital's name is under one; what is merged says how many (as the "+3" does).
+  Found on measuring: it holds already (PLAN 1.45b's fold, `nameObstacles`). `tests/e2e/crowd1938.spec.ts`: 76
+  counters in the view at the start and 74 three weeks in, no two touching, no city name's letters under one. What
+  the survey saw as counters over one another were counters a frame into folding together after the game moved
+  them (three pairs, gone when the fold is over), and a name's padding, not its letters, under a counter's edge.
+  Nothing built; the spec stays as the measure. Not done: fewer counters in the view (76 is many; folding more
+  would hide which armies stand where, and is the user's call).
 - [ ] R443 **God Mode's tools are ten alike buttons in a row**: AT: each tool has a small drawn mark of its own, and
   the row is in groups (the map's, the disasters, undo), on a desk and on a phone.
 - [ ] R444 **The Terrain mode is squares**: at 5 px a cell its colours are the cells', blocky where every other mode
