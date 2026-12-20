@@ -87,6 +87,30 @@ for (const [W, H] of [[375, 812], [390, 844]] as const) {
   });
 }
 
+test('on the replay the bar upright is its row and the track’s next event, a line under it; the date in More', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/?scenario=1938h&paused=1');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  const line = page.getByTestId('bottombar').getByTestId('track-next');
+  await expect(line).toBeVisible();
+  await expect(page.getByTestId('date-label')).toHaveCount(0);
+  const r = await page.evaluate(() => {
+    const bar = document.querySelector('[data-testid=bottombar]')!.getBoundingClientRect();
+    const e = document.querySelector<HTMLElement>('[data-testid=track-next]')!;
+    const b = e.getBoundingClientRect();
+    return { bar: bar.height, whole: e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight, px: parseFloat(getComputedStyle(e).fontSize), inBar: b.left >= bar.left && b.right <= bar.right && b.bottom <= bar.bottom + 0.5, under: b.top > document.querySelector('[data-testid=more-btn]')!.getBoundingClientRect().bottom - 1 };
+  });
+  console.log(`the replay at 375 × 812: the bar ${r.bar.toFixed(0)} px high`);
+  // A row of buttons was 29 px more (the date over the line, 78 px in all).
+  expect(r.bar).toBeLessThan(60);
+  expect(r).toMatchObject({ whole: true, inBar: true, under: true });
+  expect(r.px).toBeGreaterThanOrEqual(11);
+  await page.getByTestId('more-btn').tap();
+  await expect(page.getByTestId('bar-drawer').getByTestId('date-label')).toBeVisible();
+  await expect(page.getByTestId('bar-drawer').getByTestId('track-next')).toHaveCount(0);
+});
+
 test('a phone on its side and a desk have no More: the bar’s buttons are all in it', async ({ page }) => {
   test.setTimeout(120_000);
   for (const [W, H] of [[844, 390], [1400, 800]] as const) {

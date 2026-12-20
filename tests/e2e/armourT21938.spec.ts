@@ -49,9 +49,22 @@ test('T2: a panzer division is a larger patch than an infantry division, element
     const v = window.__warsim!.view!;
     const canvas = document.querySelector('canvas')!;
     const gl = canvas.getContext('webgl2')!;
-    // The ground plain: its fields (ROADMAP R440b) are unlike its mean colour too, and are not what is counted.
-    v.fields = false;
-    v.draw(performance.now());
+    // The ground alone first, nothing standing on it: what an element covers is what differs from it. (It was what
+    // differs from the box's edge, its mean colour: the fields of ROADMAP R440b differ from that too.)
+    const read = (): Uint8Array => {
+      const all = new Uint8Array(4 * canvas.width * canvas.height);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, all);
+      return all;
+    };
+    const now = performance.now();
+    v.instances = false;
+    v.sprites = false;
+    v.draw(now);
+    const bare = read();
+    v.instances = true;
+    v.sprites = true;
+    v.draw(now);
+    const full = read();
     const dpr = canvas.width / canvas.clientWidth;
     const cam = v.controller.cam;
     const [vw, vh] = [canvas.clientWidth, canvas.clientHeight];
@@ -62,17 +75,12 @@ test('T2: a panzer division is a larger patch than an infantry division, element
       const sx = (x / n - cam.cx) * cam.scale + vw / 2;
       const sy = (y / n - cam.cy) * cam.scale + vh / 2;
       const side = Math.round(2 * R * dpr);
-      const px = new Uint8Array(4 * side * side);
-      gl.readPixels(Math.round((sx - R) * dpr), canvas.height - Math.round((sy + R) * dpr), side, side, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      // The ground: the box's edge, its mean colour.
-      const g = [0, 0, 0];
-      let e = 0;
-      for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) if (i === 0 || j === 0 || i === side - 1 || j === side - 1) {
-        for (let c = 0; c < 3; c++) g[c] = g[c]! + px[(j * side + i) * 4 + c]!;
-        e++;
-      }
+      const [x0, y0] = [Math.round((sx - R) * dpr), canvas.height - Math.round((sy + R) * dpr)];
       let unlike = 0;
-      for (let k = 0; k < side * side; k++) if (Math.hypot(px[k * 4]! - g[0]! / e, px[k * 4 + 1]! - g[1]! / e, px[k * 4 + 2]! - g[2]! / e) > 40) unlike++;
+      for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+        const k = ((y0 + j) * canvas.width + x0 + i) * 4;
+        if (Math.hypot(full[k]! - bare[k]!, full[k + 1]! - bare[k + 1]!, full[k + 2]! - bare[k + 2]!) > 40) unlike++;
+      }
       return { f, elements: n, perElement: unlike / (dpr * dpr) / n, kind: v.formationTitle(f)?.kind ?? '' };
     });
   }, ids);

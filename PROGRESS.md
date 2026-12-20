@@ -320,3 +320,16 @@ Not done: God Mode's tools on a phone; a before picture (the old bar is in `docs
 `dioramaSeaLink1938` 76 passed. The sea's opening and its haze were the survey's mistake: a frame of the sweep
 held in a pane that did not draw (`docs/evidence/R448/before-sea-1s.png` against `-6s.png`).
 Not done: the diorama on a phone was not looked at again for the plate beyond what `dioramaHint` holds.
+
+## 2026-12-20 · R445 to R448, looked at again: the replay's bar, the armour spec, the Czech border, the phones' hint
+
+- R447: on the replay upright the date is in More and the track's next event is a line under the bar's row
+  (`BottomBar.tsx`, `style.css`): the bar 52 px, was 78; a test of it in `phoneBarRow1938`. The map 69 % there
+  with a ticker of two wrapped rows.
+- `armourT21938` (R440b's): it no longer turns the fields off. What an element covers is what differs from the
+  same frame drawn with nothing standing on the ground: 25.7 px² an element against 11.8, the fields on.
+- R445: the German-Czech border at 500 and 150 m/px, pictures added: Germany's band is not seen; ROADMAP says so.
+- R448: an empty hint has no plate on a phone either (`!important` over `.hint.open`); pictures of both pages on a
+  phone upright and on its side. Every spec that opens the diorama, `trackView1938h`, and the phone bar's: 160
+  passed on chromium and swiftshader.
+Not done: R445 is ticked with its complaint standing for a grey nation; it is in the list for the user.

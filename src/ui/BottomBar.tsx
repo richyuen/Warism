@@ -119,17 +119,20 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
     </button>
     </>
   );
+  const trackEl = trackNext ? (
+    <span class="bar-track" data-testid="track-next" title={trackLine(trackNext)}>
+      {phone ? trackLineShort(trackNext) : trackLine(trackNext)}
+    </span>
+  ) : null;
+  // Upright the date is in More's drawer (the top bar has it too) and the track's next event is a line of the bar's
+  // own under its row (ROADMAP R447): the date over it there was a second row of buttons' height.
   const dateEl = (
-    <span class={trackNext ? 'bar-date bar-reserve has-track' : 'bar-date bar-reserve'} data-testid="date-label" data-reserve={widestDates(date.year)}>
+    <span class={trackNext && !upright ? 'bar-date bar-reserve has-track' : 'bar-date bar-reserve'} data-testid="date-label" data-reserve={widestDates(date.year)}>
       <span>
         {t('date.format', { day: date.day, month: t(`month.${date.month}` as MessageKey), year: date.year })}
         {paused ? <span class="bar-paused"> · {t('bar.paused')}</span> : null}
       </span>
-      {trackNext ? (
-        <span class="bar-track" data-testid="track-next" title={trackLine(trackNext)}>
-          {phone ? trackLineShort(trackNext) : trackLine(trackNext)}
-        </span>
-      ) : null}
+      {upright ? null : trackEl}
     </span>
   );
   const diplomacyBtn = diplomacy ? (
@@ -204,12 +207,12 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
         <MoreDrawer lit={(diplomacy?.on ?? false) || (director?.on ?? false) || !!showHistory || !!showRelations || !!showEditor || !!showSettings}>
           {diplomacyBtn}
           {rest}
-          {trackNext ? null : dateEl}
+          {dateEl}
         </MoreDrawer>
       ) : (
         rest
       )}
-      {(upright ? trackNext : phone) ? dateEl : null}
+      {upright ? trackEl : phone ? dateEl : null}
       {upright ? null : settingsBtn}
     </footer>
     </>

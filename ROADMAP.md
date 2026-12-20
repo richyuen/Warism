@@ -279,7 +279,11 @@ survey found.
   the colour: Germany's grey on the ground's green is a quieter cast than a pink or a blue, which is what a grey
   nation looks like. Tried and taken out: the band a shade deeper where the fill is near the ground's colour (it
   did nothing at the thresholds tried, and a measure at a fixed distance from the cells' edge misled, the drawn
-  border being up to a third of a cell from it). Not done: a change of Germany's colour, which is the user's call.
+  border being up to a third of a cell from it). Looked at again at the border the item named
+  (`docs/evidence/R445/GER-CZS-500m.png`, `-150m.png`): Czechoslovakia's band is plain; Germany's grey cast on
+  green ground cannot be made out, and its side is told by not being blue. So the item's complaint stands for a
+  grey nation, and "as wide on a grey nation" is not met to the eye. Not done: a band a grey nation shows (a
+  change of Germany's colour, or a cast that is not its fill), which is the user's call.
 - [x] R446 **Towns without a name are white dots**: at 16 px a cell Germany has some thirty dots and nine names.
   AT: a dot whose name is not drawn is smaller and fainter than one whose name is, and has its name on hover.
   Done (ADR-1372): `dotLook` and `UNNAMED_DOT` in `src/render/labels/cityLabels.ts` (0.7 of the radius, 0.55 of the
@@ -301,8 +305,9 @@ survey found.
   rows. `tests/e2e/phoneBarRow1938.spec.ts`; `tests/e2e/more.ts` (`openMore`) in the fourteen specs that reach
   those buttons at a phone's width, every assertion kept; pictures `docs/evidence/R447/`.
   Not done: with God Mode on the tools' rows stand on the bar as before (five rows upright), so the 70 % is with
-  God Mode off; on the replay the date and the track's next event are a second row of the bar; Diplomacy is a tap
-  further on a phone upright (the user's to judge: it could take God's place in the row).
+  God Mode off; Diplomacy is a tap further on a phone upright (the user's to judge: it could take God's place in
+  the row). On the replay the track's next event is a line under the bar's row (the bar 52 px; it was 78 with the
+  date over the line) and the map has 69 % where the ticker's two rows each wrap, under the 70.
 - [x] R448 **The two dioramas' bars differ, and the sea opens far off**: the land's controls fill two rows from the
   left, the sea's hang to the right in another order; the hint is bare white text on the scene; the sea's horizon
   is a white band a quarter of the picture high and its ships open small in the middle of it. AT: one order and

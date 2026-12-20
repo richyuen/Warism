@@ -423,8 +423,9 @@
         border: 2px solid var(--ink);
         border-radius: 12px;
       }
+      /* Over the phone's `.hint.open` rules too, which come after and say `block`. */
       #hud .hint:empty {
-        display: none;
+        display: none !important;
       }
       #hud .hint.info {
         color: var(--gold);

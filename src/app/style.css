@@ -3285,6 +3285,17 @@ input[type='range'] {
 .formation-unit-count {
   color: var(--ui-muted);
 }
+/* Upright the track's next event is a line of the bar's own under its one row (ROADMAP R447): the bar's width, one
+   line where the note has the room and two where not. */
+@media (max-width: 600px) {
+  .bottombar > .bar-track {
+    flex-basis: 100%;
+    width: 100%;
+    height: auto;
+    max-height: 2.4em;
+    line-height: 1.2;
+  }
+}
 /* More's drawer on a phone upright (ROADMAP R447, ADR-1373): the bar's other buttons on a plate on the bar's top. */
 .bar-drawer {
   position: fixed;
