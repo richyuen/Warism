@@ -600,13 +600,46 @@ function defaultSpriteCanvas(w: number, h: number): SpriteCanvas | null {
   return null;
 }
 
+/** A box of the view something stands in over the names (a counter, a flag, a God figure), CSS px. */
+export interface NameCover {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** How much of it is there, 0..1 (one that fades in or out); none given: all of it. A letter gives way by as much. */
+  alpha?: number;
+}
+
+/** How much of a letter that lies wholly under a cover is left (ROADMAP R441). */
+export const COVERED_ALPHA = 0.18;
+
+/**
+ * How much of a letter at (`x`, `y`) of a name `fontPx` high is drawn with `covers` over the names (ROADMAP R441):
+ * 1 clear of them all, `COVERED_ALPHA` with half its box or more under one, between by the share under the one
+ * that hides most of it. The box is the letter's upright one (0.8 of its height wide): a name's bend is slight.
+ */
+export function coverAlpha(x: number, y: number, fontPx: number, covers: readonly NameCover[]): number {
+  const hw = fontPx * 0.4;
+  const hh = fontPx * 0.5;
+  let most = 0;
+  for (const c of covers) {
+    const ox = Math.min(x + hw, c.x + c.w) - Math.max(x - hw, c.x);
+    if (ox <= 0) continue;
+    const oy = Math.min(y + hh, c.y + c.h) - Math.max(y - hh, c.y);
+    if (oy <= 0) continue;
+    most = Math.max(most, ((ox * oy) / (4 * hw * hh)) * (c.alpha ?? 1));
+  }
+  return 1 - (1 - COVERED_ALPHA) * Math.min(1, most * 2);
+}
+
 /**
  * Draws placed labels at their opacity, each in its nation's ink (`colourOf` none: the plain ink).
+ * A letter under one of `covers` is drawn faint (`coverAlpha`).
  * With `sprites`, each glyph as its bitmap of the ladder size (PLAN 7.4f29); without, or where no
  * canvas can be made, as text.
  */
-export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined = () => undefined, sprites?: GlyphSprites, held?: Map<number, number>): void {
-  if (sprites && drawAsSprites(ctx, labels, font, colourOf, sprites, held)) return;
+export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined = () => undefined, sprites?: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): void {
+  if (sprites && drawAsSprites(ctx, labels, font, colourOf, sprites, held, covers)) return;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -626,6 +659,7 @@ export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly
     ctx.fillStyle = ink.fill;
     for (const g of l.glyphs) {
       ctx.save();
+      if (covers.length > 0) ctx.globalAlpha = l.alpha * coverAlpha(g.x, g.y, l.fontPx, covers);
       ctx.translate(g.x, g.y);
       ctx.rotate(g.angle);
       ctx.scale(k, k);
@@ -662,7 +696,7 @@ const HOLD_SPAN = 2;
  * The labels drawn as glyph bitmaps; false (nothing drawn) where no bitmap can be made. With `held` (a pinch under way:
  * the ladder size of each nation's name by its id), the sizes are held as `heldLadderPx` says and kept there.
  */
-function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined, sprites: GlyphSprites, held?: Map<number, number>): boolean {
+function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined, sprites: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): boolean {
   const t = ctx.getTransform();
   // Device px a CSS px, to a hundredth: the bitmaps are drawn 1 : 1 at the ladder size.
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
@@ -671,11 +705,11 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
   if (sprites.drawn?.labels !== labels || sprites.drawn.font !== font || sprites.drawn.scale !== scale) sprites.drawn = { labels, font, colourOf, scale };
   // Every glyph got first, then every piece drawn (ADR-1260): a glyph added to a page between pieces drawn from it had the
   // browser send the page to the GPU again for the next piece, once a glyph; got first, once a frame.
-  const pieces: { l: PlacedNationLabel; g: PlacedNationLabel['glyphs'][number]; s: Sprite; ks: number }[] = [];
+  const pieces: { l: PlacedNationLabel; g: PlacedNationLabel['glyphs'][number]; s: Sprite; ks: number; a: number }[] = [];
   const drawPieces = (): void => {
     ctx.save();
-    for (const { l, g, s, ks } of pieces) {
-      ctx.globalAlpha = l.alpha;
+    for (const { l, g, s, ks, a } of pieces) {
+      ctx.globalAlpha = l.alpha * a;
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.angle);
@@ -703,7 +737,7 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
       const s = sprites.get(g.ch, size, font, ink, scale);
       if (!s) return false;
       // As large as the label: the bitmap's own size (a stand-in's another than the one asked for) scaled to it.
-      pieces.push({ l, g, s, ks: s.size === size ? k : l.fontPx / s.size });
+      pieces.push({ l, g, s, ks: s.size === size ? k : l.fontPx / s.size, a: covers.length > 0 ? coverAlpha(g.x, g.y, l.fontPx, covers) : 1 });
     }
     }
   } finally {

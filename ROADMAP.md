@@ -236,9 +236,15 @@ survey found.
     (16 roads in Berlin's view at 400 m/px, none at 1000, the world's hash as it was); pictures
     `docs/evidence/R440/roads-berlin-*.png`. Not done: a road round a bay (one that would cross water is left
     out); roads by a town's size (all one width); the bench's draw time with them.
-- [ ] R441 **Nation names run under counters and figures**: "GERMANY" through Berlin's counters at 5 and 16 px a
+- [x] R441 **Nation names run under counters and figures**: "GERMANY" through Berlin's counters at 5 and 16 px a
   cell, and through the pancake. AT: where a name's letters lie under a counter, a flag or a God figure, the name
   is faded there or moved, so that no counter's number has a letter behind it in the fixed views of the survey.
+  Done (ADR-1369): a letter with half its box or more under a counter, a T1 marker, a capital's flag or the pancake
+  is drawn at 0.18 of the name's opacity, less of it under by the share (`coverAlpha`, `NameCover` in
+  `src/render/labels/nationLabels.ts`; `MapView.nationCovers`, `view.nameCovers`). `tests/unit/nameCovers.test.ts`
+  (2), `tests/e2e/nameCovers1938.spec.ts` (17,715 and 13,976 pixels of names fainter at 5 and 16 px a cell, none
+  stronger); pictures `docs/evidence/R441/`. Not done: a faint letter is still behind the number, not gone; the
+  Halve's hand (it covers the whole view for three seconds); the formations' tags of T2.
 - [ ] R442 **Counters crowd at mid zoom**: at 5 px a cell western Europe is some forty counters, several over one
   another and over the capitals' names. AT: in that view no two counters overlap by more than a quarter of one, and
   no capital's name is under one; what is merged says how many (as the "+3" does).

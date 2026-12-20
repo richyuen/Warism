@@ -255,3 +255,11 @@ Not done: a town's footprint; finer fields close in; the bench (its T2 view is a
 relative neighbourhood graph within 5 cells (2,049 roads, Berlin one), within 8 (4,080), the Gabriel graph within
 12 (7,625, Berlin to Stettin, Magdeburg, Cottbus and south). `roads.test.ts` 5 passed; `roads1938.spec.ts` passed.
 Not done: the bench's draw time with roads; a look at them on a phone and in the other modes.
+
+## 2026-12-20 · R441: a nation's name is faint under counters, flags and the pancake (ADR-1369)
+
+`coverAlpha` and the `covers` of `drawNationLabels` (both paths: text and glyph bitmaps), `MapView.nationCovers`.
+`nameCovers.test.ts` 2 and `nationLabelLayout.test.ts` 29 passed; `nameCovers1938.spec.ts` passed; `labels1938`,
+`fades1938`, `cityNames1938`, `flags1938` passed; `labelFades1938` red once (a letter went faint in one frame under
+a flag fading in), green with the cover's opacity counted.
+Not done: the Halve's hand and the T2 tags as covers; a frame's time with some hundred counters in view.

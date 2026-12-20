@@ -56,7 +56,7 @@ const FLAG_CLEAR_PX = 3;
 const FLAG_MOVE_MS = 150;
 /** Further than this above its usual place a flag no longer reads as its capital's: it is left out. */
 const FLAG_MAX_RISE = 40;
-import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, PHONE_GLYPHS_A_FRAME, type Measure, type PlacedNationLabel } from '../render/labels/nationLabels';
+import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { modeColor, type MapMode, type Relation } from '../shared/mapModes';
@@ -2539,6 +2539,27 @@ export class MapView {
    * and the capital flags where they stand, with their frames. So the names are laid out after
    * both. They have a canvas of their own: when they are drawn does not change what is above what.
    */
+  /** Whether a nation's name is drawn faint under a counter, a flag or a God figure (ROADMAP R441); off: as it was (tests compare). */
+  nameCovers = true;
+
+  /**
+   * What stands over the nations' names (ROADMAP R441): the counters and the T1 markers that are shown, the capitals'
+   * flags, and God Mode's pancake, as the last frame drew them (they are laid out after the names of this one).
+   */
+  private nationCovers(): NameCover[] {
+    const out: NameCover[] = [];
+    if (this.handover.near !== true) {
+      for (const b of this.counters.boxes) if (b.own >= 0.5) out.push(b);
+      for (const b of this.quietCounters.boxes) if (b.own >= 0.5 && b.alpha >= 0.5) out.push(b);
+    } else if (this.tactical.near !== true) {
+      for (const m of this.markerRects) if (m.own >= 0.5) out.push(m);
+    }
+    for (const f of this.flagRects) out.push(f);
+    const cake = this.pancakeShown;
+    if (cake) out.push({ x: cake.x - cake.r, y: cake.y - cake.r - cake.lift, w: 2 * cake.r, h: 2 * cake.r + cake.lift });
+    return out;
+  }
+
   private nameObstacles(cam: Camera): NameObstacle[] {
     const out: NameObstacle[] = [];
     // Which unit layer the names keep clear of: the one that is shown or coming in, from the
@@ -4237,7 +4258,7 @@ export class MapView {
       if (arrows) this.drawArrows(ctx, cam, now);
       else this.moveArrows = [];
       // Not on a time-lapse's map (ROADMAP R143b): the names are laid out on the borders of now.
-      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.ownColor.get(id), this.glyphSprites, this.heldNameSizes);
+      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.ownColor.get(id), this.glyphSprites, this.heldNameSizes, this.nameCovers ? this.nationCovers() : []);
     });
   }
 

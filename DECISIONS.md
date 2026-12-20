@@ -5,6 +5,23 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1369 · 2026-12-20 · accepted · A nation's name is faint, letter by letter, under what stands on it
+
+- **Context:** R441. A nation's name is laid along its land's spine, and the land's armies stand on the same land:
+  "GERMANY" ran through Berlin's counters, a white letter round each number. City names keep clear of counters by
+  moving (`nameObstacles`); a nation's name has one place worth having.
+- **Decision:** the name stays where it is, and each letter is drawn by how much of its upright box lies under the
+  cover that hides most of it: whole when clear, 0.18 of the name's opacity with half or more under, between by
+  the share. Covers: the counters or T1 markers that are shown, the capitals' flags, God Mode's pancake, as the
+  last frame laid them out, each by its own opacity (a flag that fades in takes the letter with it: with the
+  covers whole at once `labelFades1938` saw the letter pop). Per letter and by a share, so a counter that moves a pixel changes a letter a little.
+- **Why:** moving a name off its land loses what it says; hiding the whole name where one counter stands loses it
+  at every front. A letter is the least that can give way.
+- **Consequences:** a name with every letter under a counter is a ghost (a small nation with one army on it), and
+  is read from its counters' flags. The covers are a frame old: a counter that jumps has its letter a frame late.
+
+----
+
 ## ADR-1368 · 2026-12-20 · accepted · Roads are the picture's: the Gabriel graph of the towns, over land
 
 - **Context:** R440c. The sim has no roads (a march goes cell by cell by the terrain), and the user's item says
