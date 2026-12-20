@@ -217,10 +217,20 @@ survey found.
   rates pass (T0 144 fps, T2 68); its view has no coast in it, so it says nothing of the shore's cost. Not done, and why: a wide band of shallows (water the
   mask says surely is the sea's colour by its depth, which the coast's spec holds, and the sea is already lighter
   over the shelves, PLAN 4.7f); a drift (the map is drawn when something changes, not every frame).
-- [ ] R440 **The ground close in is bare**: at 50 and 160 px a cell the land is a green wash with dark specks; no
-  relief, no rivers, no roads, and a capital is a dozen specks of houses. In parts: R440a relief shading from the
-  heights the map has; R440b fields and a town's footprint by its people; R440c roads between neighbouring towns,
-  drawn, of no effect on the game. AT each: a picture at 50 and 160 px a cell before and after; the bench's budget.
+- R440 **The ground close in is bare**: at 50 and 160 px a cell the land is a green wash with dark specks; no
+  relief, no rivers, no roads, and a capital is a dozen specks of houses. In parts, each with a picture at 50 and
+  160 px a cell before and after:
+  - [x] R440a relief shading from the heights the map has. Found on looking: it is there (PLAN 2.8a, `hillshade1938`),
+    and the Alps at 160 px a cell are lit slopes and rock; the survey's views were of plains, which have no relief
+    to shade. Nothing built.
+  - [x] R440b fields and a town's footprint by its people. Done in part (ADR-1367): from 50 px a cell the plains and
+    the grassland of the political map are a patchwork of fields (`fieldAt` in `src/render/map/mapShader.ts`,
+    `view.fields`), four crops in strips with a hedge's line between; `tests/e2e/fields1938.spec.ts` (the plain
+    changed, by a cast's worth, as light as it was; the Alps, 800 m/px and the Terrain mode not at all); pictures
+    before and after in `docs/evidence/R440/`. The ground's, relief's and coast's specs 17 passed. Not done: a
+    town's footprint (its buildings already stand by its size, `scatter.ts`; a ground of its own under them needs
+    the towns in the shader); fields finer than 2 km close in (at 30 m/px a field is 100 px and more).
+  - [ ] R440c roads between neighbouring towns, drawn, of no effect on the game.
 - [ ] R441 **Nation names run under counters and figures**: "GERMANY" through Berlin's counters at 5 and 16 px a
   cell, and through the pancake. AT: where a name's letters lie under a counter, a flag or a God figure, the name
   is faded there or moved, so that no counter's number has a letter behind it in the fixed views of the survey.

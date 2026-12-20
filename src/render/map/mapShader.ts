@@ -14,10 +14,20 @@
  */
 
 import { SHORE_NOISE } from '../../shared/landMask';
+import { Terrain } from '../../shared/terrain';
 
 /** The shore's wash and foam at their fullest, shares of the mix (ROADMAP R439). */
 export const SHORE_WASH = 0.6;
 export const SHORE_FOAM = 0.7;
+
+/**
+ * The fields of the plains (ROADMAP R440b): blocks to a cell's side (6.7 km each on the 1938 map, one to three strips);
+ * from how many CSS px to a cell they come in, and are there in full; how dark a hedge's line is.
+ */
+export const FIELD_BLOCKS = 3;
+export const FIELDS_FROM_PX = 50;
+export const FIELDS_FULL_PX = 120;
+export const FIELD_HEDGE = 0.12;
 import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, FALLOUT_COLOR, FALLOUT_FADE, FALLOUT_TINT, SEA_HELD_TINT, SEA_LAND_FADE } from '../../shared/mapModes';
 
 const AIR_CONTESTED_RGB = [16, 8, 0].map((s) => (((AIR_CONTESTED_COLOR >> s) & 255) / 255).toFixed(3)).join(', ');
@@ -75,6 +85,7 @@ uniform float uCellM;      // metres to a cell
 uniform float uRelief;     // how much steeper than it is the ground is shaded
 uniform vec3 uGround[12];  // the ground of each terrain class: (bump, grain, shade) (PLAN 2.8b, ground.ts)
 uniform float uBump;       // the slope the small relief of mountains is shaded with
+uniform float uFields;     // 1: the plains close in are fields (ROADMAP R440b); 0: the ground without them
 #endif
 uniform highp usampler2DArray uMask;  // the fine land mask, eight of its pixels to a texel, the lowest bit first (PLAN 2.9b)
 uniform int uHasMask;
@@ -246,6 +257,40 @@ vec3 groundOctave(int k, vec2 local) {
   float kxy = va - vb - vc + vd;
   vec2 slope = ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) + du * (u.yx * kxy + vec2(vb, vc) - va);
   return vec3(slope, va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * kxy);
+}
+
+// The fields of the plains (ROADMAP R440b). The land is in blocks, ${FIELD_BLOCKS} to a cell's side, their lines bent by
+// the ground's broadest noise; a block is one to three strips, across or down, by its hash, and a strip is a field.
+// Named by integers and hashed as the lattice is (\`latticeGrad\`). x: the field's crop, 0..1; y: its own shade,
+// -1..1; z: how far its nearest edge is, CSS px.
+vec3 fieldAt(vec2 local, float pxPerCell) {
+  const int F = ${FIELD_BLOCKS};
+  vec2 p = local * float(F) + 0.45 * vec2(groundOctave(1, local).z, groundOctave(1, local + vec2(0.37, 0.61)).z);
+  vec2 ip = floor(p);
+  vec2 fp = p - ip;
+  ivec2 id = uCenterCell * F + ivec2(ip) + ivec2(0, 1 << 20);
+  if (uWrapX == 1) {
+    int period = uMapSize.x * F;
+    id.x = (id.x + 4 * period) % period;
+  } else {
+    id.x += 1 << 20;
+  }
+  vec2 h = latticeGrad(id, 21);
+  float n = 1.0 + floor((h.y * 0.5 + 0.5) * 2.999);
+  bool across = h.x > 0.0;
+  float s = (across ? fp.x : fp.y) * n;
+  float si = floor(s);
+  float sf = s - si;
+  vec2 hs = latticeGrad(id * 7 + ivec2(int(si), 3), 22);
+  float along = across ? fp.y : fp.x;
+  float d = min(min(sf, 1.0 - sf) / n, min(along, 1.0 - along)) * pxPerCell / float(F);
+  return vec3(hs.x * 0.5 + 0.5, hs.y, d);
+}
+
+// How much of a cell is farmed: the plains, and the grassland less.
+float farmOf(ivec2 c) {
+  uint t = terrainAt(c);
+  return t == ${Terrain.Plains}u ? 1.0 : t == ${Terrain.Grassland}u ? 0.6 : 0.0;
 }
 
 // How much land there is at local (cells from the centre cell) by the fine mask, 0..1, the
@@ -542,6 +587,22 @@ void main() {
       fillShare = max(fillShare, mix(${OCCUPIED_GAP_CAST.toFixed(3)}, ${OCCUPIED_BAND_CAST.toFixed(3)}, band));
     }
     col = mix(col, mix(terr, col, fillShare), uDetail);
+    // Fields (ROADMAP R440b): from where a strip is some px wide, on the plains; four crops (the ground's green,
+    // corn, a darker green, ploughed earth), each field a little of its own shade, a hedge's dark line between two.
+    float fieldShare = uFields * uDetail * smoothstep(${FIELDS_FROM_PX.toFixed(1)}, ${FIELDS_FULL_PX.toFixed(1)}, uScale / uDpr);
+    if (fieldShare > 0.0) {
+      float farm = mix(mix(farmOf(t0), farmOf(t0 + ivec2(1, 0)), tf.x), mix(farmOf(t0 + ivec2(0, 1)), farmOf(t0 + ivec2(1, 1)), tf.x), tf.y);
+      farm = smoothstep(0.35, 0.75, farm) * fieldShare;
+      if (farm > 0.0) {
+        vec3 fd = fieldAt(local, uScale / uDpr);
+        vec3 crop = fd.x < 0.34 ? col * (1.0 + 0.06 * fd.y)
+          : fd.x < 0.6 ? mix(col, vec3(0.86, 0.80, 0.50), 0.24 + 0.08 * fd.y)
+          : fd.x < 0.82 ? mix(col, vec3(0.36, 0.47, 0.25), 0.26 + 0.08 * fd.y)
+          : mix(col, vec3(0.52, 0.41, 0.29), 0.22 + 0.06 * fd.y);
+        crop *= 1.0 - ${FIELD_HEDGE.toFixed(2)} * (1.0 - smoothstep(0.4, 1.4, fd.z));
+        col = mix(col, crop, farm);
+      }
+    }
     // The border as it was (ROADMAP R107): where the holder's own land ends and what it occupies begins, a dashed
     // dark line. Not at a front (the two strongest ids are then two holders, and the front has its own line).
     float ow = fwidth(oshare);

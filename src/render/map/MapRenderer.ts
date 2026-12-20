@@ -76,6 +76,8 @@ export class MapRenderer {
   farShades = true;
   /** Whether the ground's relief is drawn where the zoom shows it (off: the map of T0 and T1 at every zoom). */
   relief = true;
+  /** Whether the plains close in are drawn as fields (ROADMAP R440b). Off: the ground as it was (tests compare the two). */
+  fields = true;
   private readonly ground = groundUniform();
   /**
    * The fine land mask (PLAN 2.9b): eight of its pixels to a texel, in bands of rows, a layer of
@@ -404,6 +406,7 @@ export class MapRenderer {
       uRelief: this.opts.reliefScale,
       uGround: this.ground,
       uBump: this.opts.bumpSlope,
+      uFields: this.fields ? 1 : 0,
       uMask: this.maskTex,
       uHasMask: this.hasMask ? 1 : 0,
       uMaskSize: this.maskSize,

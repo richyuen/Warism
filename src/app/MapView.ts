@@ -2621,6 +2621,15 @@ export class MapView {
     this.dirty = true;
   }
 
+  /** The fields of the plains close in (ROADMAP R440b). Off: the ground without them (tests compare the two). */
+  get fields(): boolean {
+    return this.map.fields;
+  }
+  set fields(on: boolean) {
+    this.map.fields = on;
+    this.dirty = true;
+  }
+
   /** God Mode's pancake as the page moves it (ROADMAP R423), and what the last frame drew of it (tests). */
   pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number; reach: { rx: number; ry: number }; /** How many of its hours crushed men or people (ROADMAP R437). */ crushed: number } | null = null;
   pancakeShown: PancakeShown | null = null;

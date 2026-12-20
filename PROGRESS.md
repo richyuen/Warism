@@ -238,3 +238,13 @@ budget 6), and the bench's T2 view is inland China: it does not measure a coast.
 a cell on the dev page took the same time with sixteen reads and with four (20.1 ms a draw, the overlay's included).
 `seaDepth1938` and the coast's specs 10 passed; `provinces.perf` passed (it does not judge the shader).
 Not done: a GPU time of a view full of coast.
+
+## 2026-12-20 · R440a, R440b: the relief was there; the plains close in are fields (ADR-1367)
+
+R440a: the hillshade of PLAN 2.8a is in the picture (the Alps at 160 px a cell); nothing built. R440b: `fieldAt`,
+`farmOf` and the fields' cast in the map's shader, `MapRenderer.fields` / `view.fields`. A first draft of blocks an
+eighth of a cell with two to four strips was a basket weave at 125 m/px and 7 % darker; blocks of a third, one to
+three strips, a fainter hedge. `fields1938`: the Hungarian plain at 125 and 30 m/px 99.6 % changed, by 28 of 765 on
+the mean, its light 0.97 and 0.98 of what it was; the Alps 0.0 %. `ground1938`, `groundColour1938`, `hillshade1938`,
+`occupiedGround1938`, `groundThings1938`, `coastPicture1938`, `legendOccupied1938`: 17 passed.
+Not done: a town's footprint; finer fields close in; the bench (its T2 view is a Chinese plateau, not plains).

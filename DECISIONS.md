@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1367 · 2026-12-20 · accepted · The plains close in are fields, drawn in the ground's pass
+
+- **Context:** R440b. Close in a plain was one green wash with a tree here and there; the map's ground has the
+  terrain's class by cell and a noise, nothing of what people made of the land.
+- **Decision:** in the political mode, on cells of plains (and grassland, by 0.6), from 50 CSS px a cell (in full
+  from 120): the land is in blocks of a third of a cell, their lines bent by the ground's broadest noise, each one
+  to three strips across or down by its hash; a strip is a field of one of four crops (the ground's own green,
+  corn, a darker green, ploughed earth: casts of a quarter on the ground's colour), a hedge's line of 0.12 between
+  two. Blocks are named by integers and hashed as the noise's lattice is, so a field is the same at every zoom and
+  after a reload, and the seam has no line. `view.fields` turns them off (the tests' comparison).
+- **Why:** it says "farmland" at a glance and costs two octaves of noise and two hashes a pixel of plain; nothing
+  of the game reads it.
+- **Consequences:** fields 2 to 7 km wide, several times a real one, so that one is some px at 400 m/px; at 30 m/px
+  a field is a broad flat patch. The same fields the world over (a Chinese plain as a Hungarian one). The other
+  modes, the mountains, forests, deserts and the far map are as they were.
+
+----
+
 ## ADR-1366 · 2026-12-20 · accepted · The map's shore: a wash and a line of foam, within a mask pixel of the land
 
 - **Context:** R439 asked for the map's sea close in what the diorama's has: a lighter band at the coast, foam, a
