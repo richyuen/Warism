@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1366 · 2026-12-20 · accepted · The map's shore: a wash and a line of foam, within a mask pixel of the land
+
+- **Context:** R439 asked for the map's sea close in what the diorama's has: a lighter band at the coast, foam, a
+  drift. The map's sea at T2 and T3 is already its colour by its depth (PLAN 4.7f), and the coast's spec holds every
+  place the mask says surely water (the nine pixels about it water) to that colour.
+- **Decision:** in the ground's pass, in the political mode, where the coast's field is over nought (which
+  `sureClamp` allows only within a mask pixel of land): the water pales to a wash toward the land, and a line of
+  foam lies where the field nears a half, broken by two octaves of the ground's noise. Nothing else of the sea
+  changes. No drift: the map draws a frame when something changed, and a sea that moved would draw sixty a second on
+  a paused map.
+- **Why:** the shoreline is what was missing close in; the rest of the sea already says its depth.
+- **Consequences:** the shore's band is as wide as a mask pixel on the screen (6 px at 45 px a cell, 2 at 16). The
+  other modes' seas are as they were.
+
+----
+
 ## ADR-1365 · 2026-12-20 · accepted · The drawn coast is the mask's cubic spline, held to what the mask says surely (amends PLAN 2.9b's blend)
 
 - **Context:** the coast of T2 and T3 (and of T1 from where a mask pixel is a screen pixel) was the half of the four

@@ -217,3 +217,10 @@ before it: the quadratic spline (the steps stayed), the cubic with the quadratic
 the hold, which keeps `SURE_LAND`'s rule outright). `coast1938`, `coastElements1938`, `coastPicture1938`, `lakeT1`,
 `cityLand1938`, `groundThings1938` on chromium and swiftshader: 14 passed.
 Not done: a measure of the smoothness; the map's frame time with sixteen reads at a coast (the bench).
+
+## 2026-12-20 · R439: the map's shore has a wash and a line of foam (ADR-1366)
+
+Ten lines of the map's shader in the ground's pass. Seen on the dev page (the Dutch coast at 60 px a cell). The
+coast's, lake's and city's specs 9 passed on chromium; `npm run bench -- G`: T0 144.4 fps (budget 60), T2 67.8
+(budget 30), both PASS.
+Not done: the wide shallows and the drift (ROADMAP R439 says why).

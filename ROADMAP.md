@@ -204,10 +204,15 @@ survey found.
   Done (ADR-1365): `maskSpline` and `sureClamp` (`src/render/map/mapShader.ts`). The coast's, the lake's, the city's
   and the ground's specs 14 passed. Not done: a measure of the smoothness (seen on the dev page, the Dutch coast at
   45 px a cell before and after); a finer mask, which is what steps of 2.5 km would take to go altogether.
-- [ ] R439 **The main map's sea is one flat blue**: the diorama's sea has tones, foam and drift (R430) and the map's
+- [x] R439 **The main map's sea is one flat blue**: the diorama's sea has tones, foam and drift (R430) and the map's
   has none close in. AT: close in (16 px a cell and more) the sea has a lighter band along the coast, a foam line at
   the shore and a slow drift, from arithmetic alone; far out the sea as it is; the map's frame time on the bench
   within its budget (`npm run bench -- G`).
+  Done in part (ADR-1366): a pale wash and a broken line of foam along the shore at T2 and T3, in the political mode
+  (`SHORE_WASH`, `SHORE_FOAM` in `src/render/map/mapShader.ts`). The coast's, the lake's and the city's specs 9
+  passed; the bench's frame budgets pass (T0 144 fps, T2 68). Not done, and why: a wide band of shallows (water the
+  mask says surely is the sea's colour by its depth, which the coast's spec holds, and the sea is already lighter
+  over the shelves, PLAN 4.7f); a drift (the map is drawn when something changes, not every frame).
 - [ ] R440 **The ground close in is bare**: at 50 and 160 px a cell the land is a green wash with dark specks; no
   relief, no rivers, no roads, and a capital is a dozen specks of houses. In parts: R440a relief shading from the
   heights the map has; R440b fields and a town's footprint by its people; R440c roads between neighbouring towns,

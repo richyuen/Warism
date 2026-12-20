@@ -14,6 +14,10 @@
  */
 
 import { SHORE_NOISE } from '../../shared/landMask';
+
+/** The shore's wash and foam at their fullest, shares of the mix (ROADMAP R439). */
+export const SHORE_WASH = 0.6;
+export const SHORE_FOAM = 0.7;
 import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, FALLOUT_COLOR, FALLOUT_FADE, FALLOUT_TINT, SEA_HELD_TINT, SEA_LAND_FADE } from '../../shared/mapModes';
 
 const AIR_CONTESTED_RGB = [16, 8, 0].map((s) => (((AIR_CONTESTED_COLOR >> s) & 255) / 255).toFixed(3)).join(', ');
@@ -457,6 +461,16 @@ void main() {
 #ifdef GROUND
     // The sea floor at T2 and T3 (PLAN 4.7f): shallows lighter, the deep darker, by the ground's share.
     col *= mix(1.0, seaShadeAt(cellPos), uDetail);
+    // The shore (ROADMAP R439): against the land the water pales to a wash, and a broken line of foam lies on the
+    // beach. By the coast's own field, which is over nought only within a mask pixel of land (\`sureClamp\`): water
+    // the mask says surely is the sea's colour, as it was. In the political mode alone: a mode's sea tells something.
+    if (uMode == 0 && fineShare > 0.0 && fine > 0.02) {
+      float wash = smoothstep(0.02, 0.42, fine);
+      col = mix(col, col * 1.25 + vec3(0.05, 0.12, 0.13), ${SHORE_WASH.toFixed(3)} * wash * uDetail);
+      float broken = smoothstep(-0.15, 0.2, groundOctave(4, local).z + 0.5 * groundOctave(6, local).z);
+      float foam = smoothstep(0.3, 0.44, fine) * broken;
+      col = mix(col, vec3(0.86, 0.93, 0.96), ${SHORE_FOAM.toFixed(3)} * foam * uDetail);
+    }
 #endif
   } else if (uMode == 3) {
     // The land faded, the sea told.
