@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import type {} from '../../src/app/testApi';
 import { FormationFlag } from '../../src/shared/protocol';
+import { openMore } from './more';
 
 // ROADMAP R339 (measured at R312): watched, a cut of the director seldom had a fight in view. The measure (ADR-1236):
 // Watch mode at four days a second (speed level 6) for two minutes of the page's clock, in a window 1400 px wide and
@@ -112,7 +113,10 @@ for (const start of STARTS) {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.goto(start.url);
       await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
+      await openMore(page);
       await expect(page.getByTestId('director-btn')).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
+      // More's drawer shut again (upright, ROADMAP R447): the watch below presses nothing.
+      if ((await page.getByTestId('bar-drawer').count()) > 0) await page.getByTestId('more-btn').click();
       const r = await watch(page);
       const share = r.anywhere > 0 ? r.inView / r.anywhere : 1;
       process.stderr.write(

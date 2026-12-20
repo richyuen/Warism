@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // PLAN 7.4f2 (the critic's N8, again in the report of 2026-10-07): at a phone's width (390 × 844)
 // the panels lay on each other and the bottom bar ran off the view. The top bar, the ranking and
@@ -55,6 +56,8 @@ test('a phone\'s width: the top bar, the ranking and a nation\'s panel apart and
   // The bottom bar in view, and each of its buttons inside it once scrolled to.
   const bar = (await box(page, 'bottombar'))!;
   expect(inside(bar, W, H), 'the bar in view').toBe(true);
+  // Upright the bar's other buttons are in More's drawer, which is as wide as the bar (ROADMAP R447, ADR-1373).
+  await openMore(page);
   for (const id of ['pause-btn', 'speed-down', 'speed-up', 'mapmode-btn', 'stats-btn', 'history-btn', 'settings-btn', 'editor-btn', 'god-btn', 'date-label']) {
     await page.getByTestId(id).scrollIntoViewIfNeeded();
     const b = (await box(page, id))!;
@@ -104,6 +107,7 @@ test('the game is not text a touch selects; a text field still is', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?scenario=1938&paused=1&seed=1938');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0, null, { timeout: 60_000 });
+  await openMore(page);
   const got = await page.evaluate(() => {
     const css = (el: Element, p: string): string => getComputedStyle(el).getPropertyValue(p);
     const select = (el: Node): boolean => !el.dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }));
@@ -235,9 +239,11 @@ test.describe('the news at a phone\'s width', () => {
       expect(await page.locator('[data-testid="map-legend"] .legend-row').count()).toBeGreaterThan(0);
       expect(inside((await box(page, 'map-legend'))!, W, H), 'the opened legend in view').toBe(true);
       // R86d (critic run 71, R71-N4): History's rows, not the banners over them.
+      await openMore(page);
       await page.getByTestId('history-btn').tap();
       await expect(page.getByTestId('history-panel')).toBeVisible();
       await expect(page.getByTestId('war-banners')).toBeHidden();
+      await openMore(page);
       await page.getByTestId('history-btn').tap();
       await expect(page.getByTestId('war-banners')).toBeVisible();
     });
@@ -261,15 +267,19 @@ test.describe('the ranking at a phone\'s width', () => {
         // its own; and closed again by the same button.
         await expect(page.getByTestId('ranking-toggle')).toHaveCount(0);
         await expect(page.getByTestId('stats-ranking')).toHaveCount(0);
+        await openMore(page);
         await expect(page.getByTestId('stats-btn')).toHaveAttribute('aria-pressed', 'false');
+        await openMore(page);
         await page.getByTestId('stats-btn').click();
         await expect(rows).toHaveCount(15);
         await expect(page.getByTestId('ranking-toggle')).toHaveCount(0);
+        await openMore(page);
         await expect(page.getByTestId('stats-btn')).toHaveAttribute('aria-pressed', 'true');
         // Kept as the player left it: open after a reload, closed after closing it and a reload.
         await page.reload();
         await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
         await expect(rows).toHaveCount(15);
+        await openMore(page);
         await page.getByTestId('stats-btn').click();
         await expect(page.getByTestId('stats-ranking')).toHaveCount(0);
         await page.reload();
@@ -311,6 +321,8 @@ test.describe('a phone, by touch', () => {
       await page.goto('/?scenario=1938&paused=1&seed=1938');
       await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
       await page.getByTestId('god-btn').tap();
+      // Upright the tabs past the map's are in More's drawer (ROADMAP R447, ADR-1373): opened, each is whole, in view and tapped.
+      await openMore(page);
       const tools = ['revolt', 'nation', 'battle', 'brush', 'nuke', 'city', 'raze', 'move', 'pancake', 'halve'].map((k) => `god-tool-${k}`);
       const tabs = ['pause-btn', 'speed-down', 'speed-up', 'god-btn', 'mapmode-btn', 'stats-btn', 'history-btn', 'editor-btn', 'settings-btn'];
       const look = () => page.evaluate((ids) => {
@@ -335,8 +347,10 @@ test.describe('a phone, by touch', () => {
       // Statistics shows the ranking or hides it.
       const ranking = page.getByTestId('stats-ranking');
       const shown = await ranking.count();
+      await openMore(page);
       await page.getByTestId('stats-btn').tap();
       await expect(ranking).toHaveCount(1 - shown);
+      await openMore(page);
       await page.getByTestId('stats-btn').tap();
       await expect(ranking).toHaveCount(shown);
       // A tap on each other tab opens what it names, and again closes it.
@@ -346,8 +360,10 @@ test.describe('a phone, by touch', () => {
         ['editor-btn', 'editor-panel'],
         ['settings-btn', 'settings-menu'],
       ] as const) {
+        if ((await page.getByTestId(id).count()) === 0) await openMore(page);
         await page.getByTestId(id).tap();
         await expect(page.getByTestId(opens), id).toBeVisible();
+        if ((await page.getByTestId(id).count()) === 0) await openMore(page);
         await page.getByTestId(id).tap();
         await expect(page.getByTestId(opens), id).toHaveCount(0);
       }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { filterHistory, NO_FILTER, WAR_KINDS } from '../../src/shared/history';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R53f (critic run 54's idea from Europa Universalis' message log): History's "My wars only", offered while a
 // nation is played, keeps the war rows naming it. Germany played, at war with Poland, two months on.
@@ -23,6 +24,7 @@ for (const [name, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] a
     await page.evaluate(({ g, p }) => window.__warsim!.sim.command({ kind: 'declareWar', attacker: g, defender: p }), { g: GER, p: POL });
     await page.evaluate(() => window.__warsim!.sim.step(24 * 60));
     // Not played: no box.
+    await openMore(page);
     await page.getByTestId('history-btn').click();
     await expect(page.getByTestId('history-panel')).toBeVisible();
     await expect(page.getByTestId('history-mine')).toHaveCount(0);
@@ -36,6 +38,7 @@ for (const [name, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] a
     const mine = filterHistory(rows, { ...NO_FILTER, mine: GER }, startDay);
     expect(mine.length, "Germany's war rows").toBeGreaterThan(0);
     expect(mine.length, 'fewer than all').toBeLessThan(rows.length);
+    await openMore(page);
     await page.getByTestId('history-btn').click();
     const box = page.getByTestId('history-mine');
     await expect(box).toBeVisible();

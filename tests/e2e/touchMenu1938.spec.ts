@@ -4,6 +4,7 @@ import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // PLAN 7.171 AT (critic runs 20–21, `c20_pt_touch.json`: on a touch screen there was no way to the
 // nation menu, so no war could be declared by touch), as PLAN 7.175d changed it (the user's
@@ -81,20 +82,26 @@ test('Diplomacy then a tap on Poland opens its menu and declares war; a long pre
   await expect(menu).toHaveCount(0);
 
   // Diplomacy, then Cancel: off, and a tap on Poland is a tap as before (with formations selected, their order): no menu.
+  // Upright the toggle is in More's drawer (ROADMAP R447, ADR-1373), which a press on the map or the bar shuts.
   const toggle = page.getByTestId('diplomacy-btn');
+  await openMore(page);
   await toggle.tap();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('cancel-btn').tap();
+  await openMore(page);
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await press(page, 15, pol[0], pol[1], 50);
   await expect(menu).toHaveCount(0);
 
   // Diplomacy, then a tap on Poland's land: Poland's menu, the toggle off.
+  await openMore(page);
   await toggle.tap();
+  await expect(page.getByTestId('more-btn')).toHaveAttribute('data-lit', '1');
   await press(page, 16, pol[0], pol[1], 50);
   await expect(menu).toBeVisible();
   await expect(page.getByTestId('nation-menu-name')).toHaveText('Poland');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  // The toggle off: More, lit while Diplomacy was on, is not (a press on More would shut the menu).
+  await expect(page.getByTestId('more-btn')).toHaveAttribute('data-lit', '0');
   const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/7.175') : info.outputPath();
   mkdirSync(out, { recursive: true });
   await page.screenshot({ path: path.join(out, 'touch-menu-poland.png') });
@@ -125,7 +132,7 @@ test("a nation's menu closes on a press anywhere outside it, not inside", async 
   await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x!, clientY: y! })), [box.x + 4, box.y + 4]);
   await expect(menu).toBeVisible();
   // Outside, on the page's chrome (the bottom bar), not the map: closed.
-  const bar = (await page.getByTestId('history-btn').boundingBox())!;
+  const bar = (await page.getByTestId('mapmode-btn').boundingBox())!;
   await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x!, clientY: y! })), [bar.x + bar.width / 2, bar.y + bar.height / 2]);
   await expect(menu).toHaveCount(0);
 });
@@ -188,6 +195,7 @@ for (const [name, points, shown] of [
     await page.evaluate((n) => window.__warsim!.view!.select(n), GER);
     await page.getByTestId('take-control').click();
     await expect(page.getByTestId('nation-panel')).toBeVisible();
+    await openMore(page);
     await expect(page.getByTestId('diplomacy-btn')).toHaveCount(shown ? 1 : 0);
     await context.close();
   });
@@ -202,6 +210,7 @@ test('a desk with a mouse: no Diplomacy toggle (its right click opens the menu)'
   await page.evaluate((n) => window.__warsim!.view!.select(n), GER);
   await page.getByTestId('take-control').click();
   await expect(page.getByTestId('nation-panel')).toBeVisible();
+  await openMore(page);
   await expect(page.getByTestId('diplomacy-btn')).toHaveCount(0);
   await context.close();
 });

@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1373 · 2026-12-20 · accepted · A phone upright: the bar is one row, the rest in More's drawer
+
+- **Context:** R447. PLAN 7.169 (critic runs 19 to 21) made the phone's bar wrap onto rows so that no button was
+  off the view with no sign of it; with the director, Relations and Diplomacy since, that was four rows at 375 px
+  wide, 125 px, and the map had 63 % of the height.
+- **Decision:** at 600 px wide or less (`UPRIGHT_QUERY`; a phone on its side has the width, and keeps its bar)
+  the bar is one row: Cancel as a cross when there is one, Pause, the speed as "×5", "God", "Map", "More". More
+  opens a drawer on the bar's top with Diplomacy, the director, Statistics, History, Relations, the Editor,
+  Settings and the date. The drawer is drawn in the UI layer as the map's menu is (PLAN 7.159), so the bar is no
+  taller and nothing that stands on the bar moves. It stays open while its buttons are tapped; More again, Escape
+  or a press elsewhere shuts it. More is lit while anything in the drawer is on (not Statistics: the ranking is in
+  view, folded). On the replay the date and the track's next event stay in the bar, a second row.
+- **Why:** the map is what a phone has least of. A button named More is the sign the critic's runs asked for.
+- **Consequences:** PLAN 7.169's AT is restated for a phone upright: every tab is whole, in view, the top thing at
+  its middle and tapped open and shut, with More opened first for those in the drawer; nothing scrolls. R273's 28
+  px holds in the bar and the drawer's buttons are 32. `speed-label` reads "×5" and `god-btn` "God" there, with
+  their whole names for a reader. Diplomacy, the only way to a nation's menu by touch, is two taps upright.
+
+----
+
 ## ADR-1372 · 2026-12-20 · accepted · A town's dot steps back with its name
 
 - **Context:** R446. A town has a dot from farther out than it has a name (`dotMaxMPerPx`, `nameMaxMPerPx`), and

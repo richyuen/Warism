@@ -6,6 +6,7 @@ import { speedPitch } from '../../src/shared/sound';
 import { DEFAULT_SPEED_LEVEL, SPEED_LEVELS } from '../../src/shared/speed';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R292b AT: the interface answers. A press of a control of the bar is one click; a formation selected is the
 // select; an order sent is the order; a refusal told (God Mode's Breakthrough for a nation at peace, PLAN 7.165) is
@@ -293,6 +294,7 @@ for (const [w, h] of [
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/?scenario=1938&paused=1&seed=2203');
     await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+    await openMore(page);
     await page.getByTestId('settings-btn').click();
     const panel = page.getByTestId('settings-panel');
     const boxes = [];

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 // ROADMAP R410 (critic runs 97 to 101, the walk's `small`: "the panels' × 22 x 22, the war row 16 px high"; what held
 // `uiUxPolish` at 7). On a phone every panel's close button and every part of the war row that takes a tap is at
@@ -66,6 +67,7 @@ for (const size of [{ width: 734, height: 343 }, { width: 393, height: 659 }] as
 
       // The four panels of the bar.
       for (const panel of ['history', 'relations', 'settings', 'editor']) {
+        await openMore(page);
         await page.getByTestId(`${panel}-btn`).tap();
         await expect(page.getByTestId(`${panel}-close`)).toBeVisible();
         await check(`[data-testid="${panel}-close"]`);

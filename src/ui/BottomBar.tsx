@@ -5,7 +5,7 @@ import type { SimDate } from '../shared/calendar';
 import { MAP_MODES, type MapMode } from '../shared/mapModes';
 import { SPEED_LEVELS } from '../shared/speed';
 import { t, type MessageKey } from './i18n';
-import { usePhone } from './usePhone';
+import { usePhone, useUpright } from './usePhone';
 
 export interface BottomBarProps {
   date: SimDate;
@@ -60,8 +60,8 @@ function widestDates(year: number): string {
 }
 
 /** Every speed's label, a line each: the room the speed's label keeps (ADR-763). */
-function speedLabels(): string {
-  return SPEED_LEVELS.map((l, i) => (l === 'max' ? t('bar.speedMax') : t('bar.speed', { n: i + 1 }))).join('\n');
+function speedLabels(short = false): string {
+  return SPEED_LEVELS.map((l, i) => (l === 'max' ? t(short ? 'bar.speedMaxShort' : 'bar.speedMax') : t(short ? 'bar.speedShort' : 'bar.speed', { n: i + 1 }))).join('\n');
 }
 
 /**
@@ -73,6 +73,8 @@ function speedLabels(): string {
 export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, onSpeed, mapMode, onMapMode, showStats, onToggleStats, godMode, onToggleGod, showHistory, onToggleHistory, showRelations, onToggleRelations, showEditor, onToggleEditor, showSettings, onToggleSettings, godTools, onCancel, diplomacy, director }: BottomBarProps) {
   const isMax = SPEED_LEVELS[speedLevel] === 'max';
   const phone = usePhone();
+  // A phone upright (ROADMAP R447, ADR-1373): one row, the clock, God Mode, the map and More; the rest in More's drawer.
+  const upright = useUpright();
   // How far the bar's top is from the view's bottom, for what stands above it (PLAN 7.4f25): the
   // bar wraps onto rows where it is narrow.
   const bar = useRef<HTMLElement>(null);
@@ -101,8 +103,8 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
     <button type="button" class="bar-btn" data-testid="speed-down" data-own-sound aria-label={t('bar.speedDown')} disabled={speedLevel === 0} onClick={() => onSpeed(speedLevel - 1)}>
       −
     </button>
-    <span class="bar-speed bar-reserve" data-testid="speed-label" data-level={speedLevel} data-reserve={speedLabels()}>
-      {isMax ? t('bar.speedMax') : t('bar.speed', { n: speedLevel + 1 })}
+    <span class="bar-speed bar-reserve" data-testid="speed-label" data-level={speedLevel} data-reserve={speedLabels(upright)} title={isMax ? t('bar.speedMax') : t('bar.speed', { n: speedLevel + 1 })}>
+      {isMax ? t(upright ? 'bar.speedMaxShort' : 'bar.speedMax') : t(upright ? 'bar.speedShort' : 'bar.speed', { n: speedLevel + 1 })}
     </span>
     <button
       type="button"
@@ -130,33 +132,19 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
       ) : null}
     </span>
   );
-  return (
+  const diplomacyBtn = diplomacy ? (
+    <button type="button" class={diplomacy.on ? 'bar-btn bar-diplomacy active' : 'bar-btn bar-diplomacy'} data-testid="diplomacy-btn" aria-pressed={diplomacy.on} title={t('bar.diplomacyHint')} onClick={diplomacy.onToggle}>
+      {t('bar.diplomacy')}
+    </button>
+  ) : null;
+  const settingsBtn = onToggleSettings ? (
+    <button type="button" class="bar-btn" data-testid="settings-btn" aria-pressed={showSettings} onClick={onToggleSettings}>
+      {t('bar.settings')}
+    </button>
+  ) : null;
+  // What a phone upright keeps in More's drawer: the director, Statistics, History, Relations, the Editor, Settings.
+  const rest = (
     <>
-      {phone ? null : (
-        <div class="topclock" data-testid="topclock">
-          {speed}
-          {dateEl}
-        </div>
-      )}
-    <footer class={godTools ? 'bottombar with-god' : 'bottombar'} data-testid="bottombar" ref={bar}>
-      {godTools}
-      {onCancel ? (
-        <button type="button" class="bar-btn bar-cancel" data-testid="cancel-btn" title={t('bar.cancelHint')} onClick={onCancel}>
-          {t('bar.cancel')}
-        </button>
-      ) : null}
-      {diplomacy ? (
-        <button type="button" class={diplomacy.on ? 'bar-btn bar-diplomacy active' : 'bar-btn bar-diplomacy'} data-testid="diplomacy-btn" aria-pressed={diplomacy.on} title={t('bar.diplomacyHint')} onClick={diplomacy.onToggle}>
-          {t('bar.diplomacy')}
-        </button>
-      ) : null}
-      {phone ? speed : null}
-      {onToggleGod ? (
-        <button type="button" class={godMode ? 'bar-btn bar-god active' : 'bar-btn bar-god'} data-testid="god-btn" aria-pressed={godMode} onClick={onToggleGod}>
-          {t('bar.god')}
-        </button>
-      ) : null}
-      <MapModeMenu mode={mapMode} onMode={onMapMode} />
       {director ? (
         // An icon, named for a reader and in its title: the bars' cover at 1600 x 900 is held (chromeCover1938, ADR-1086).
         <button type="button" class={director.on ? 'bar-btn bar-director active' : 'bar-btn bar-director'} data-testid="director-btn" aria-pressed={director.on} aria-label={t('bar.director')} title={`${t('bar.director')}: ${t('bar.directorHint')}`} onClick={director.onToggle}>
@@ -186,12 +174,43 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
           {t('bar.editor')}
         </button>
       ) : null}
-      {phone ? dateEl : null}
-      {onToggleSettings ? (
-        <button type="button" class="bar-btn" data-testid="settings-btn" aria-pressed={showSettings} onClick={onToggleSettings}>
-          {t('bar.settings')}
+      {upright ? settingsBtn : null}
+    </>
+  );
+  return (
+    <>
+      {phone ? null : (
+        <div class="topclock" data-testid="topclock">
+          {speed}
+          {dateEl}
+        </div>
+      )}
+    <footer class={godTools ? 'bottombar with-god' : 'bottombar'} data-testid="bottombar" ref={bar}>
+      {godTools}
+      {onCancel ? (
+        <button type="button" class="bar-btn bar-cancel" data-testid="cancel-btn" title={t('bar.cancelHint')} aria-label={t('bar.cancel')} onClick={onCancel}>
+          {upright ? '✕' : t('bar.cancel')}
         </button>
       ) : null}
+      {upright ? null : diplomacyBtn}
+      {phone ? speed : null}
+      {onToggleGod ? (
+        <button type="button" class={godMode ? 'bar-btn bar-god active' : 'bar-btn bar-god'} data-testid="god-btn" aria-pressed={godMode} aria-label={t('bar.god')} onClick={onToggleGod}>
+          {upright ? t('bar.godShort') : t('bar.god')}
+        </button>
+      ) : null}
+      <MapModeMenu mode={mapMode} onMode={onMapMode} short={upright} />
+      {upright ? (
+        <MoreDrawer lit={(diplomacy?.on ?? false) || (director?.on ?? false) || !!showHistory || !!showRelations || !!showEditor || !!showSettings}>
+          {diplomacyBtn}
+          {rest}
+          {trackNext ? null : dateEl}
+        </MoreDrawer>
+      ) : (
+        rest
+      )}
+      {(upright ? trackNext : phone) ? dateEl : null}
+      {upright ? null : settingsBtn}
     </footer>
     </>
   );
@@ -223,7 +242,7 @@ const modeKey = (i: number): string | null => (i < 10 ? String((i + 1) % 10) : n
  * phone the bar scrolls sideways, and a list inside it was cut off by it, no option in reach. It
  * stands above the button, kept inside the view; a scroll of the bar or a resize closes it.
  */
-function MapModeMenu({ mode, onMode }: { mode: MapMode; onMode: (mode: MapMode) => void }) {
+function MapModeMenu({ mode, onMode, short = false }: { mode: MapMode; onMode: (mode: MapMode) => void; short?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -272,8 +291,8 @@ function MapModeMenu({ mode, onMode }: { mode: MapMode; onMode: (mode: MapMode) 
   const host = typeof document === 'undefined' ? null : (document.getElementById('ui') ?? document.body);
   return (
     <span class="mapmode-wrap" ref={root}>
-      <button ref={btn} type="button" class="bar-btn" data-testid="mapmode-btn" data-mode={mode} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {t('bar.mapMode', { mode: t(`mapMode.${mode}` as MessageKey) })}
+      <button ref={btn} type="button" class="bar-btn" data-testid="mapmode-btn" data-mode={mode} aria-haspopup="menu" aria-expanded={open} aria-label={t('bar.mapMode', { mode: t(`mapMode.${mode}` as MessageKey) })} onClick={() => setOpen(!open)}>
+        {short ? t('bar.mapShort') : t('bar.mapMode', { mode: t(`mapMode.${mode}` as MessageKey) })}
       </button>
       {open && host
         ? createPortal(
@@ -301,5 +320,69 @@ function MapModeMenu({ mode, onMode }: { mode: MapMode; onMode: (mode: MapMode) 
           )
         : null}
     </span>
+  );
+}
+
+/**
+ * More (ROADMAP R447, ADR-1373): on a phone upright the bar's other buttons, in a drawer above it. Drawn in the UI
+ * layer as the map's menu is (PLAN 7.159), so the bar is no taller for it and what stands on the bar does not move.
+ * It stays open while its buttons are tapped (a panel opened from it is closed by the same button); More again,
+ * Escape or a press anywhere else closes it. More is lit while anything in the drawer is on.
+ */
+function MoreDrawer({ lit, children }: { lit: boolean; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent): void => {
+      const at = e.target as Node;
+      if (!btn.current?.contains(at) && !drawer.current?.contains(at)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [open]);
+  // On the bar's top, across the view: the bar's top moves with God Mode's tools and a second row.
+  useLayoutEffect(() => {
+    const b = btn.current;
+    const d = drawer.current;
+    if (!open || !b || !d) return;
+    const put = (): void => {
+      const bar = b.closest('.bottombar') ?? b;
+      d.style.bottom = `${window.innerHeight - bar.getBoundingClientRect().top + 4}px`;
+    };
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(b.closest('.bottombar') ?? b);
+    window.addEventListener('resize', put);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', put);
+    };
+  }, [open]);
+  const host = typeof document === 'undefined' ? null : (document.getElementById('ui') ?? document.body);
+  return (
+    <>
+      <button ref={btn} type="button" class={lit || open ? 'bar-btn bar-more active' : 'bar-btn bar-more'} data-testid="more-btn" data-lit={lit ? '1' : '0'} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t('bar.more')}
+      </button>
+      {open && host
+        ? createPortal(
+            <div class="bar-drawer" role="group" aria-label={t('bar.more')} data-testid="bar-drawer" ref={drawer}>
+              {children}
+            </div>,
+            host,
+          )
+        : null}
+    </>
   );
 }

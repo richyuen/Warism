@@ -49,6 +49,8 @@ test('T2: a panzer division is a larger patch than an infantry division, element
     const v = window.__warsim!.view!;
     const canvas = document.querySelector('canvas')!;
     const gl = canvas.getContext('webgl2')!;
+    // The ground plain: its fields (ROADMAP R440b) are unlike its mean colour too, and are not what is counted.
+    v.fields = false;
     v.draw(performance.now());
     const dpr = canvas.width / canvas.clientWidth;
     const cam = v.controller.cam;

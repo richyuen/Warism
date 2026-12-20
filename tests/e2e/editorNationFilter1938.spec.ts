@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R53j (critic run 54, carried: "the editor's nation list is still one flat list of 100+ names",
 // `c54_g_editor.mjs 24121`): a typed filter narrows it. Typed, the list holds the nations whose names hold the text
@@ -21,6 +22,7 @@ for (const [name, width, height] of [['desk', 1400, 800], ['phone', 390, 844]] a
     await page.waitForFunction(() => window.__warsim?.hud.stats.value !== null && window.__warsim?.hud.stats.value !== undefined, null, { timeout: 60_000 });
     const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R53j') : info.outputPath();
     mkdirSync(out, { recursive: true });
+    await openMore(page);
     await page.getByTestId('editor-btn').click();
     // Every nation, living and gone, and "Unowned" first.
     const all = await options(page, 'editor-nation');

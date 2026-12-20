@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R11 (critic run 29: `mapVisuals` and `uiUxPolish` 6, bar 7): what the heroes and the
 // relations graph read. A hurt hero's formation panel, T1 marker and T2 tag read its health, not its
@@ -127,6 +128,7 @@ test('ROADMAP R11: the relations graph names a war line\'s side, and zooms on a 
   // alone names fewer zoomed (4113's day 120: 18, then 22).
   await ready(page, '/?scenario=1938&paused=1&seed=4113');
   await step(page, 24 * 120);
+  await openMore(page);
   await page.getByTestId('relations-btn').click();
   const panel = page.getByTestId('relations-panel');
   await expect(panel).toBeVisible();
@@ -211,6 +213,7 @@ test('ROADMAP R12: a sea hero sunk by God, and back 60 days on: told in the tick
   await expect(back).toContainText('Bismarck is back with Germany near');
   await page.screenshot({ path: path.join(out, 'r12-ticker-back.png') });
   // History: both rows, and the kind among its filters.
+  await openMore(page);
   await page.getByTestId('history-btn').click();
   const kinds = await page.getByTestId('history-kind').locator('option').allTextContents();
   expect(kinds).toEqual(expect.arrayContaining(['Hero lost', 'Hero back']));

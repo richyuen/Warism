@@ -8,6 +8,12 @@ import { useEffect, useState } from 'preact/hooks';
 export const PHONE_QUERY = '(max-width: 600px), (max-height: 500px)';
 
 /**
+ * A phone upright (ROADMAP R447, ADR-1373): its width alone. There the bottom bar is one row and the rest of it is in
+ * the More drawer; on its side the bar has the width for all of it. The style sheet's `(max-width: 600px)` blocks.
+ */
+export const UPRIGHT_QUERY = '(max-width: 600px)';
+
+/**
  * A desk's view too narrow for the legend opened beside the war row (R200, critic run 86, R86-N2: at 680 to 760 px the
  * sea-control legend took 315 px of 700 and no war was shown): there the legend is folded to its title until clicked, at
  * the top left as a phone's (R203, ADR-1140 (b)). The style sheet's `(max-width: 800px)` blocks, which this must match.
@@ -54,6 +60,11 @@ export function useTouch(): boolean {
 /** Whether the view is a phone's, kept as it changes (a rotation, a resize). */
 export function usePhone(): boolean {
   return useMedia(PHONE_QUERY);
+}
+
+/** Whether the view is a phone's upright, kept as it changes. */
+export function useUpright(): boolean {
+  return useMedia(UPRIGHT_QUERY);
 }
 
 /** Whether a media query matches, kept as it changes. */

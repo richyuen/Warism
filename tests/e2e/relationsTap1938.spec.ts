@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 // ROADMAP R34f (critic run 30, R30-N3, carried to run 50): on a phone, the first tap on a nation in the relations
 // graph after a one-finger drag selected nothing. Seed 4111 (the critic's), a year on, the graph zoomed 3.4×: a
@@ -31,6 +32,7 @@ test('a phone: the first tap after a drag, and after a pinch, selects the nation
   // before them is laid out on the start's ties and then moved on to the year's from those places: another layout,
   // in which the pinch below leaves no nation clear of the edge to tap. Under the suite's load three runs in five.
   await page.waitForFunction(() => (window.__warsim!.hud.stats.value?.tick ?? 0) >= 24 * 365, null, { timeout: 60_000 });
+  await openMore(page);
   const btn = page.getByTestId('relations-btn');
   await btn.scrollIntoViewIfNeeded();
   await btn.tap();
@@ -86,6 +88,7 @@ test('a pinch after a finger whose lifting the graph never had still zooms', asy
   test.setTimeout(120_000);
   await page.goto('/?scenario=1938&paused=1&seed=4111');
   await page.waitForFunction(() => window.__warsim?.hud.stats.value !== null && window.__warsim?.hud.stats.value !== undefined, null, { timeout: 60_000 });
+  await openMore(page);
   const btn = page.getByTestId('relations-btn');
   await btn.scrollIntoViewIfNeeded();
   await btn.tap();

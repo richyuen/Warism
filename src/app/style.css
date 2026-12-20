@@ -3285,6 +3285,33 @@ input[type='range'] {
 .formation-unit-count {
   color: var(--ui-muted);
 }
+/* More's drawer on a phone upright (ROADMAP R447, ADR-1373): the bar's other buttons on a plate on the bar's top. */
+.bar-drawer {
+  position: fixed;
+  z-index: 8;
+  left: 0.5rem;
+  right: 0.5rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  color: var(--ui-text);
+  user-select: none;
+  background: var(--frame-bg);
+  border: 1px solid var(--frame-trim);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--frame-edge), 0 2px 0 rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.bar-drawer .bar-btn {
+  min-height: 32px;
+}
+.bar-drawer .bar-date {
+  flex-basis: 100%;
+  text-align: center;
+}
 /* Small plates: the ticker's rows, the war banners, the menus, the tooltip, the nuclear alert. */
 .ticker-row,
 .war-banner,

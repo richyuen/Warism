@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R81e (critic run 67: "the relations graph labels few of its nodes; a truce is told only in its footer",
 // 39939 a year on, the graph on Germany): at a desk (1600 × 900) and on a phone (390 × 844), the whole graph and the
@@ -59,6 +60,7 @@ for (const seed of [39939, 39941, 39943])
       // the picture, and a graph opened ahead of them is laid out on the start's ties and moved on to the year's,
       // another layout. Which of the two was judged here was a race.
       await page.waitForFunction(() => (window.__warsim!.hud.stats.value?.tick ?? 0) >= 24 * 365, null, { timeout: 60_000 });
+      await openMore(page);
       const btn = page.getByTestId('relations-btn');
       await btn.scrollIntoViewIfNeeded();
       await btn.click();

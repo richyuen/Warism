@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 // ROADMAP R34a (critic run 37, R37-N4, carried to run 50: "Albania Manchuku", "U…d Kingdom", and on a phone not
 // readable at all): the relations graph a year into run 50's worlds (20887 at a desk, 20889 on a phone), whole and
@@ -43,6 +44,7 @@ for (const [name, seed, width, height] of [['desk', 20887, 1600, 900], ['phone',
     await page.waitForFunction(() => (window.__warsim!.hud.stats.value?.tick ?? 0) >= 24 * 365, null, { timeout: 60_000 });
     const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R34') : info.outputPath();
     mkdirSync(out, { recursive: true });
+    await openMore(page);
     const btn = page.getByTestId('relations-btn');
     await btn.scrollIntoViewIfNeeded();
     await btn.click();

@@ -299,3 +299,16 @@ Not done: a measure of the band along the drawn border itself.
 godUndoPicture, canvasOpaque, labels, fades, t0map, political, cityLand, crowd, orderLines, seamNames) 24 passed on
 chromium and swiftshader. Far out, where few towns are named, the unnamed dots are faint and the capitals whole.
 Not done: nothing for touch.
+
+## 2026-12-20 · R447: a phone upright has a bar of one row and a More drawer (ADR-1373)
+
+`BottomBar.tsx` (`MoreDrawer`), `usePhone.ts` (`useUpright`), `.bar-drawer` in `style.css`, five strings.
+`phoneBarRow1938.spec.ts` passed (the bar 38 px; the map 74.0 % and 75.0 % of the height; it was 125 px and 63 %).
+The 37 specs that use the bar at a phone's size were run on chromium: 21 tests of 14 files failed for a button now
+in the drawer; each opens More first (`tests/e2e/more.ts`) and passes, no assertion dropped. `touchMenu1938` reads
+More's light for "the toggle is off" where opening More would shut the nation's menu, and takes the map's button
+for "the page's chrome"; `chromeCover1938`'s phone test looks for the date and five tabs in the drawer upright.
+The gate's whole browser suite then found three more: `phoneControls1938` and `directorFights1938` (phone) open More
+first; `armourT21938`, red since R440b and not run by its gate, counted the fields as unlike the ground (infantry
+23.6 px² an element, 11.1 without them): it measures with the fields off.
+Not done: God Mode's tools on a phone; a before picture (the old bar is in `docs/evidence/R443/god-tools-phone.png`).

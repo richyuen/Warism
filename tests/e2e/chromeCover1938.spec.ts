@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 // ROADMAP R94a (ADR-1084): how much of the map the panels cover. Open from the start the ranking was 8 % of a
 // 1600 × 900 view, the panels 13.3 % together (17.6 % with a year and a half of news and wars). The ranking is closed
@@ -51,6 +52,7 @@ for (const [W, H, bar] of [[1600, 900, 6], [1920, 1080, 5], [1280, 800, 8]] as c
     expect(start.by['bottombar'], 'the bar is there').toBeGreaterThan(1);
     expect(start.share, 'the panels at the start').toBeLessThanOrEqual(bar);
     // Asked for: the ranking is the largest of the panels, and the measure sees it.
+    await openMore(page);
     await page.getByTestId('stats-btn').click();
     await expect(page.getByTestId('rank-row')).toHaveCount(15);
     const open = await cover(page);
@@ -99,6 +101,7 @@ for (const [W, H] of [[1600, 900], [1920, 1080], [1280, 800], [1024, 600]] as co
     await page.getByTestId('speed-up').click();
     await page.getByTestId('pause-btn').click();
     await expect(page.getByTestId('pause-btn')).toHaveAttribute('aria-pressed', 'false');
+    await openMore(page);
     await expect.poll(() => page.getByTestId('date-label').textContent(), { timeout: 30_000 }).not.toBe(date);
     await page.getByTestId('pause-btn').click();
     await expect(page.getByTestId('pause-btn')).toHaveAttribute('aria-pressed', 'true');
@@ -108,13 +111,17 @@ for (const [W, H] of [[1600, 900], [1920, 1080], [1280, 800], [1024, 600]] as co
   });
 }
 
-test('on a phone pause, the speed and the date are in the bar as they were; no clock', async ({ page }) => {
+test('on a phone pause and the speed are in the bar as they were, the date and the rest in it or in More (R447); no clock', async ({ page }) => {
   test.setTimeout(120_000);
   for (const [W, H] of [[390, 844], [844, 390]] as const) {
     await page.setViewportSize({ width: W, height: H });
     await page.goto('/?scenario=1938&paused=1&seed=1938');
     await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
     await expect(page.getByTestId('topclock'), `${W} × ${H}`).toHaveCount(0);
-    for (const id of [...CLOCK, ...BAR]) await expect(page.getByTestId('bottombar').getByTestId(id), `${W} × ${H}: ${id} in the bar`).toHaveCount(1);
+    // Upright the bar is one row (ROADMAP R447, ADR-1373): the date and the bar's other buttons are in More's drawer.
+    const inMore: readonly string[] = W <= 600 ? ['date-label', 'stats-btn', 'history-btn', 'relations-btn', 'editor-btn', 'settings-btn'] : [];
+    for (const id of [...CLOCK, ...BAR].filter((x) => !inMore.includes(x))) await expect(page.getByTestId('bottombar').getByTestId(id), `${W} × ${H}: ${id} in the bar`).toHaveCount(1);
+    await openMore(page);
+    for (const id of inMore) await expect(page.getByTestId('bar-drawer').getByTestId(id), `${W} × ${H}: ${id} in More`).toHaveCount(1);
   }
 });

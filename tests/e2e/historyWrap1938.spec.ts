@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 // ROADMAP R34c (critic run 32, R32-N3, carried to run 50: "...Soviet Union lost 42 aircraft, / Iraq 18", the
 // second line under the dates): a History row's text wraps in its own column. Seed 20429 (run 50's) eighteen months
@@ -18,6 +19,7 @@ for (const [name, width, height] of [['desk', 1600, 900], ['phone', 390, 844]] a
     await page.waitForFunction(() => (window.__warsim!.view?.lastTick ?? 0) >= 24 * 547, null, { timeout: 240_000 });
     const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R34') : info.outputPath();
     mkdirSync(out, { recursive: true });
+    await openMore(page);
     const btn = page.getByTestId('history-btn');
     await btn.scrollIntoViewIfNeeded();
     await btn.click();

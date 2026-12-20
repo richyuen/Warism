@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { openMore } from './more';
 
 // ROADMAP R1b, ADR-806: the relations graph on the 1938 world. It opens from the bottom bar, draws
 // the start's ties (wars, alliances, guarantees, puppets), a kind switched off hides its lines and
@@ -25,6 +26,7 @@ test('the relations graph: the start\'s ties, a kind switched off, a line read, 
   const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R1') : info.outputPath();
   mkdirSync(out, { recursive: true });
 
+  await openMore(page);
   await page.getByTestId('relations-btn').click();
   const panel = page.getByTestId('relations-panel');
   await expect(panel).toBeVisible();
@@ -88,6 +90,7 @@ test('the relations graph: the start\'s ties, a kind switched off, a line read, 
   // Closing: the button and Escape.
   await page.getByTestId('relations-close').click();
   await expect(panel).toHaveCount(0);
+  await openMore(page);
   await page.getByTestId('relations-btn').click();
   await expect(panel).toBeVisible();
   await page.keyboard.press('Escape');
@@ -101,6 +104,7 @@ test('the relations graph on a phone: the button in reach, the panel inside the 
   await page.waitForFunction(() => window.__warsim?.hud.stats.value !== null && window.__warsim?.hud.stats.value !== undefined, null, { timeout: 60_000 });
   const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/R1') : info.outputPath();
   mkdirSync(out, { recursive: true });
+  await openMore(page);
   const btn = page.getByTestId('relations-btn');
   await btn.scrollIntoViewIfNeeded();
   await btn.click();

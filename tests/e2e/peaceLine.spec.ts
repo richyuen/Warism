@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { openMore } from './more';
 
 const en = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../../src/ui/i18n/en.json'), 'utf8')) as Record<string, string>;
 
@@ -84,6 +85,7 @@ for (const [w, h] of SIZES) {
     await open(page, 89403, w, h);
     await page.evaluate(() => window.__warsim!.sim.step(24 * 30));
     await page.waitForFunction(() => (window.__warsim!.hud.stats.value?.tick ?? 0) >= 24 * 30, null, { timeout: 60_000 });
+    await openMore(page);
     const btn = page.getByTestId('history-btn');
     await btn.scrollIntoViewIfNeeded();
     await btn.click();

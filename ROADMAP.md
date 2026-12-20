@@ -288,9 +288,21 @@ survey found.
   dots with their names and 46 without in Germany's view; one without named under the pointer); `mapTooltip1938`,
   `cityNames1938`, `labelFades1938` passed; picture `docs/evidence/R446/`. Not done: a touch screen has no hover
   (a tap on a town's dot is the province's, as before).
-- [ ] R447 **A phone's bottom bar is a quarter of the screen**: four rows of buttons, the ticker's two rows and the
+- [x] R447 **A phone's bottom bar is a quarter of the screen**: four rows of buttons, the ticker's two rows and the
   wars' row over it leave the map 55 % of 812 px. AT: on a phone the bar is one row (the clock, God Mode, the map's
   mode, "more"), the rest in a drawer; the map 70 % of the height or more.
+  Measured first: at 375 × 812 the bar was four rows, 125 px, and the map had 63 % of the height between the top's
+  plates and the news (the survey's 55 % was by eye); on its side the bar was one row and the date's.
+  Done (ADR-1373), a phone upright alone (`UPRIGHT_QUERY`, 600 px wide or less): the bar is one row, 38 px:
+  Cancel (a cross) when there is something to cancel, Pause, the speed ("×5"), God, Map, More. More's drawer, on
+  the bar's top in the UI layer, holds Diplomacy, the director, Statistics, History, Relations, the Editor,
+  Settings and the date; it moves nothing, stays open while its buttons are tapped, and More is lit while
+  anything in it is on. The map has 74.0 % of the height at 375 × 812 and 75.0 % at 390 × 844, the ticker at two
+  rows. `tests/e2e/phoneBarRow1938.spec.ts`; `tests/e2e/more.ts` (`openMore`) in the fourteen specs that reach
+  those buttons at a phone's width, every assertion kept; pictures `docs/evidence/R447/`.
+  Not done: with God Mode on the tools' rows stand on the bar as before (five rows upright), so the 70 % is with
+  God Mode off; on the replay the date and the track's next event are a second row of the bar; Diplomacy is a tap
+  further on a phone upright (the user's to judge: it could take God's place in the row).
 - [ ] R448 **The two dioramas' bars differ, and the sea opens far off**: the land's controls fill two rows from the
   left, the sea's hang to the right in another order; the hint is bare white text on the scene; the sea's horizon
   is a white band a quarter of the picture high and its ships open small in the middle of it. AT: one order and
