@@ -1,0 +1,117 @@
+/**
+ * Roads between neighbouring towns (ROADMAP R440c, ADR-1368): drawn close in, of no effect on the game. The sim
+ * has no roads; these are the picture's, made on the page from the towns' places and the coast.
+ *
+ * **Which towns a road joins:** two towns within `ROAD_REACH` cells with no third in the circle between them (the
+ * Gabriel graph: a town's roads go to its neighbours and not past them, and no two roads cross), where the straight line between them is over land.
+ *
+ * **Its line** is bent a little to one side by a hash of its two towns, the same at every zoom and after a reload.
+ */
+import { worldToScreen, type Camera } from '../camera';
+
+/** How far apart two towns a road joins may be, cells. */
+export const ROAD_REACH = 12;
+/** How far a road's middle is bent from the straight line, of its length, at the most. */
+export const ROAD_BEND = 0.12;
+/** Floats to a road: its ends (the second's x unfolded from the first's), and its bend (-1..1). */
+export const ROAD_FLOATS = 5;
+
+/**
+ * The roads of `towns` on a map `w` cells wide, as `ROAD_FLOATS` numbers each. `land(x, y)`: whether a place (x
+ * folded onto the map) is land; a road is looked at every eighth of a cell.
+ */
+export function roadNet(towns: readonly { x: number; y: number }[], w: number, wrapX: boolean, land: (x: number, y: number) => boolean): Float32Array {
+  const byCell = new Map<number, number[]>();
+  const key = (cx: number, cy: number): number => cy * 65536 + cx;
+  towns.forEach((t, i) => {
+    const k = key(Math.floor(t.x), Math.floor(t.y));
+    const at = byCell.get(k);
+    if (at) at.push(i);
+    else byCell.set(k, [i]);
+  });
+  /** j's x as seen from i: the short way round on a looping map. */
+  const dxOf = (i: number, j: number): number => {
+    let dx = towns[j]!.x - towns[i]!.x;
+    if (wrapX) dx -= Math.round(dx / w) * w;
+    return dx;
+  };
+  const out: number[] = [];
+  const near: number[] = [];
+  for (let i = 0; i < towns.length; i++) {
+    const a = towns[i]!;
+    near.length = 0;
+    for (let cy = Math.floor(a.y) - ROAD_REACH; cy <= Math.floor(a.y) + ROAD_REACH; cy++) {
+      for (let cx = Math.floor(a.x) - ROAD_REACH; cx <= Math.floor(a.x) + ROAD_REACH; cx++) {
+        const at = byCell.get(key(wrapX ? ((cx % w) + w) % w : cx, cy));
+        if (!at) continue;
+        for (const j of at) if (j !== i && Math.hypot(dxOf(i, j), towns[j]!.y - a.y) <= ROAD_REACH) near.push(j);
+      }
+    }
+    for (const j of near) {
+      // Each road once, from its lower town.
+      if (j < i) continue;
+      const dx = dxOf(i, j);
+      const dy = towns[j]!.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d === 0) continue;
+      let between = false;
+      for (const k of near) {
+        if (k === j) continue;
+        const dik = Math.hypot(dxOf(i, k), towns[k]!.y - a.y);
+        const djk = Math.hypot(dxOf(j, k), towns[k]!.y - towns[j]!.y);
+        if (dik * dik + djk * djk < d * d) {
+          between = true;
+          break;
+        }
+      }
+      if (between) continue;
+      const steps = Math.ceil(d * 8);
+      let dry = true;
+      for (let s = 0; s <= steps && dry; s++) {
+        const x = a.x + (dx * s) / steps;
+        dry = land(wrapX ? ((x % w) + w) % w : x, a.y + (dy * s) / steps);
+      }
+      if (!dry) continue;
+      // A hash of the two towns, whole numbers: the same bend in every engine.
+      let h = Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(j + 1, 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      h ^= h >>> 12;
+      out.push(a.x, a.y, a.x + dx, a.y + dy, (h >>> 0) / 0x80000000 - 1);
+    }
+  }
+  return Float32Array.from(out);
+}
+
+/**
+ * Draws the roads in the view (in the CSS-px transform of `ctx`), each copy of the world in `offs`, at `share`
+ * of their full strength (the ground's share: they come in with it); how many were drawn.
+ */
+export function drawRoads(ctx: CanvasRenderingContext2D, roads: Float32Array, cam: Camera, vw: number, vh: number, share: number, offs: readonly number[]): number {
+  if (share <= 0 || roads.length === 0) return 0;
+  const path = new Path2D();
+  let n = 0;
+  const pad = 8;
+  for (const off of offs) {
+    for (let i = 0; i < roads.length; i += ROAD_FLOATS) {
+      const [x0, y0] = worldToScreen(cam, roads[i]! + off, roads[i + 1]!, vw, vh);
+      const [x1, y1] = worldToScreen(cam, roads[i + 2]! + off, roads[i + 3]!, vw, vh);
+      if (Math.max(x0, x1) < -pad || Math.min(x0, x1) > vw + pad || Math.max(y0, y1) < -pad || Math.min(y0, y1) > vh + pad) continue;
+      const bend = roads[i + 4]! * ROAD_BEND;
+      path.moveTo(x0, y0);
+      path.quadraticCurveTo((x0 + x1) / 2 - (y1 - y0) * bend, (y0 + y1) / 2 + (x1 - x0) * bend, x1, y1);
+      n++;
+    }
+  }
+  if (n === 0) return 0;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = share;
+  ctx.strokeStyle = 'rgba(58, 48, 34, 0.6)';
+  ctx.lineWidth = 3.4;
+  ctx.stroke(path);
+  ctx.strokeStyle = 'rgba(219, 203, 160, 0.92)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke(path);
+  ctx.restore();
+  return n;
+}

@@ -248,3 +248,10 @@ three strips, a fainter hedge. `fields1938`: the Hungarian plain at 125 and 30 m
 the mean, its light 0.97 and 0.98 of what it was; the Alps 0.0 %. `ground1938`, `groundColour1938`, `hillshade1938`,
 `occupiedGround1938`, `groundThings1938`, `coastPicture1938`, `legendOccupied1938`: 17 passed.
 Not done: a town's footprint; finer fields close in; the bench (its T2 view is a Chinese plateau, not plains).
+
+## 2026-12-20 · R440c: roads between neighbouring towns, the picture's alone (ADR-1368)
+
+`src/render/fx/roads.ts`, wired in `MapView.placeCities` and `drawCityLayer`. Three nets looked at near Berlin: the
+relative neighbourhood graph within 5 cells (2,049 roads, Berlin one), within 8 (4,080), the Gabriel graph within
+12 (7,625, Berlin to Stettin, Magdeburg, Cottbus and south). `roads.test.ts` 5 passed; `roads1938.spec.ts` passed.
+Not done: the bench's draw time with roads; a look at them on a phone and in the other modes.

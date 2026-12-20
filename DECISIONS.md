@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1368 · 2026-12-20 · accepted · Roads are the picture's: the Gabriel graph of the towns, over land
+
+- **Context:** R440c. The sim has no roads (a march goes cell by cell by the terrain), and the user's item says
+  drawn, of no effect on the game.
+- **Decision:** the page makes a net once the coast has come (`roadNet`, render): two towns within 12 cells are
+  joined where no third town is in the circle between them (the Gabriel graph: neighbours, never past one, no two
+  crossing) and the straight line between them, looked at every eighth of a cell, is land by the fine mask. Each
+  is drawn as a curve bent to one side by a hash of its two towns, a pale line with a dark casing, on the canvas
+  of the names under everything else there, by the ground's share (none beyond 750 m/px). `view.roads` turns them
+  off (tests).
+- **Why:** the towns' places are all the map knows of where people go; a rule with no number to tune but the reach
+  gives every town a road and no tangle. Tried first: the relative neighbourhood graph within 5 and 8 cells, which
+  left Berlin with one road.
+- **Consequences:** nothing of the world reads them: no march is faster on one, and a road crosses a front as if
+  it were not there. 157 ms to make the net for 5,774 towns in node, once. A town on an island or behind a bay has
+  none. Roads in every mode that has the ground.
+
+----
+
 ## ADR-1367 · 2026-12-20 · accepted · The plains close in are fields, drawn in the ground's pass
 
 - **Context:** R440b. Close in a plain was one green wash with a tree here and there; the map's ground has the
