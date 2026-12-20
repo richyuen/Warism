@@ -261,6 +261,8 @@ export class SimServer {
   private ruinsSent = { day: -1, count: -1 };
   /** The tick God Mode's pancake was last sent at (R423); -1: told there is none; -2: nothing told yet. */
   private pancakeSent = -2;
+  /** Its toll when it was last sent (R437): what it has crushed since is the hour's, and says whether its foot came down on anything. */
+  private pancakeToll = 0;
   /** The sea control last sent (PLAN 4.7a): the zones' object and the holders, as a key. */
   private seaZonesSent: unknown = null;
   private seaHoldersSent = '';
@@ -1136,7 +1138,10 @@ export class SimServer {
     const cake = world.pancake;
     if (cake ? this.pancakeSent !== world.tick : this.pancakeSent !== -1) {
       this.pancakeSent = cake ? world.tick : -1;
-      this.post({ type: 'pancake', p: cake ? Float32Array.from([cake.x, cake.y, cake.phase, world.tick - cake.since, pancakeHours(cake.phase), ...pancakeReachCells(world, cake.y)]) : null }, []);
+      const toll = cake ? cake.men + cake.people : 0;
+      const crushed = toll > this.pancakeToll ? 1 : 0;
+      this.pancakeToll = toll;
+      this.post({ type: 'pancake', p: cake ? Float32Array.from([cake.x, cake.y, cake.phase, world.tick - cake.since, pancakeHours(cake.phase), ...pancakeReachCells(world, cake.y), crushed]) : null }, []);
     }
     // Province unrest for the revolts map mode (cheap: a byte per province), when it changed.
     if (world.provinces.version !== this.unrestVersion && world.provinces.count > 0) {

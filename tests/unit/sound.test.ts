@@ -990,7 +990,7 @@ describe('sound cues (PLAN 3.12d)', () => {
     for (const a of ACT_SOUNDS) {
       expect(ACT_NOTES[a].length, a).toBeGreaterThanOrEqual(3);
       for (const n of ACT_NOTES[a]) {
-        expect(n.at + n.dur, a).toBeLessThanOrEqual(0.65);
+        expect(n.at + n.dur, a).toBeLessThanOrEqual(a === 'sink' ? 1.2 : 0.65);
         expect(n.gain, a).toBeGreaterThan(0);
         expect(n.gain, a).toBeLessThanOrEqual(1);
       }
@@ -1044,6 +1044,27 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.act('snap');
     sound.muted = false;
     expect(sound.actAsked.length).toBe(5);
+    // A stomp (R437) is a step and more: its thud lower and longer, a crunch and cracks over it; it waits for a stomp
+    // alone, and a step waits for it.
+    const low = (a: 'step' | 'stomp'): number => Math.min(...ACT_NOTES[a].filter((n) => n.wave === 'sine').map((n) => n.to ?? n.hz));
+    expect(low('stomp')).toBeLessThan(low('step'));
+    expect(ACT_NOTES.stomp.filter((n) => n.wave === 'noise' && n.filter === 'highpass' && n.dur <= 0.015).length).toBe(3);
+    expect(Math.max(...ACT_NOTES.stomp.map((n) => n.at + n.dur))).toBeGreaterThan(Math.max(...ACT_NOTES.step.map((n) => n.at + n.dur)));
+    t = 10;
+    sound.act('step');
+    sound.act('stomp');
+    sound.act('stomp');
+    t = 10 + STEP_GAP / 2;
+    sound.act('step');
+    sound.act('stomp');
+    t = 10 + STEP_GAP * 1.01;
+    sound.act('stomp');
+    sound.act('step');
+    expect(sound.actAsked.slice(5)).toEqual(['step', 'stomp', 'stomp']);
+    // The sinking: the longest, falling, with bubbles that rise.
+    expect(Math.max(...ACT_NOTES.sink.map((n) => n.at + n.dur))).toBeGreaterThan(1);
+    expect(ACT_NOTES.sink[0]!.to!).toBeLessThan(ACT_NOTES.sink[0]!.hz / 3);
+    expect(ACT_NOTES.sink.filter((n) => n.dur <= 0.1 && (n.to ?? 0) > n.hz * 1.8).length).toBe(4);
     // Before the first press: asked for, not sounded.
     const quiet = new Sound(() => fakeContext().ctx, PLAIN, () => 0);
     quiet.act('flop');

@@ -200,3 +200,11 @@ Not done: a test that measures the thumb against the finger (the picture says on
 Not done: listened to (no run here plays sound to an ear: the notes are written to what a snap, a footfall and a
 slap are made of, and their levels are not measured against the cues'); a stomp's own sound where the walk crushes;
 a sound of the pancake sinking other than its row's knock.
+
+## 2026-12-20 · R437: the pancake's stomps and its sinking are heard (ADR-1364)
+
+`ACT_NOTES.stomp` and `.sink`; the worker's pancake message has an eighth number, whether the hour crushed;
+`pancakeSounds` asks for the stomp and the sink. `sound.test.ts` and `pancake1938.test.ts` 42 passed;
+`godPancake1938.spec.ts` 1 passed (first red: sixty-two hours stepped at once drew no frame of the sinking's
+beginning; the test now steps two at a time).
+Not done: listened to, as R436's.

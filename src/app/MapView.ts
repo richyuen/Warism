@@ -33,7 +33,7 @@ import { FireFx } from '../render/fx/fire';
 import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
 import { drawHalving, HALVING_MS, SNAP_MS, type HalvingShown } from '../render/fx/halving';
-import { drawPancake, drawPancakeReach, DROP_MS, FLAT, JUMP, STRIDE_KM, WALK, type PancakeShown, type PancakeView, type ReachShown } from '../render/fx/pancake';
+import { drawPancake, drawPancakeReach, DROP_MS, FLAT, JUMP, SINK, STRIDE_KM, WALK, type PancakeShown, type PancakeView, type ReachShown } from '../render/fx/pancake';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
@@ -797,6 +797,7 @@ export class MapView {
           hours: p[3]!,
           len: p[4]!,
           reach: { rx: p[5]!, ry: p[6]! },
+          crushed: (was?.crushed ?? 0) + (p[7]! > 0 ? 1 : 0),
           walked: at ? at.walked : 0,
           km,
           facing: p[0]! !== from[0] ? Math.sign(p[0]! - from[0]) : (was?.facing ?? 1),
@@ -2621,7 +2622,7 @@ export class MapView {
   }
 
   /** God Mode's pancake as the page moves it (ROADMAP R423), and what the last frame drew of it (tests). */
-  pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number; reach: { rx: number; ry: number } } | null = null;
+  pancake: { from: [number, number]; to: [number, number]; start: number; ms: number; phase: number; hours: number; len: number; walked: number; km: number; facing: number; dropped: number; reach: { rx: number; ry: number }; /** How many of its hours crushed men or people (ROADMAP R437). */ crushed: number } | null = null;
   pancakeShown: PancakeShown | null = null;
   /** The ring of the ground its flop flattens, as last drawn (ROADMAP R432). */
   pancakeReachShown: ReachShown | null = null;
@@ -2641,22 +2642,25 @@ export class MapView {
     };
   }
   /** What the last frame had of it, for its sounds: its phase, the strides it had walked, whether it was down from the sky (null: none, or a new one). */
-  private pancakeWas: { phase: number; strides: number; down: boolean } | null = null;
+  private pancakeWas: { phase: number; strides: number; down: boolean; crushed: number } | null = null;
   /**
    * Its sounds, at the frame that draws the thing (ROADMAP R436): a footfall as it comes down from the sky and at each
-   * stride of its walk, its spring as the leap begins, the flop as it lies flat. Only what is in view is heard, and
+   * stride of its walk, a stomp where its foot came down on men or people (ROADMAP R437: instead of that frame's
+   * footfall), its spring as the leap begins, the flop as it lies flat, its sinking as that begins. Only what is in view is heard, and
    * what it did while out of view is not made up for.
    */
   private pancakeSounds(cake: PancakeView | null): void {
     if (!cake) return void (this.pancakeWas = null);
-    const is = { phase: cake.phase, strides: Math.floor(cake.walked / STRIDE_KM), down: cake.drop >= 1 };
+    const is = { phase: cake.phase, strides: Math.floor(cake.walked / STRIDE_KM), down: cake.drop >= 1, crushed: this.pancake?.crushed ?? 0 };
     const was = this.pancakeWas;
     this.pancakeWas = is;
     if (!was || !this.pancakeShown || !this.onAct) return;
     if (is.phase !== was.phase) {
       if (is.phase === JUMP) this.onAct('leap');
       else if (is.phase === FLAT) this.onAct('flop');
-    } else if (is.down && !was.down) this.onAct('step');
+      else if (is.phase === SINK) this.onAct('sink');
+    } else if (is.phase === WALK && is.down && is.crushed !== was.crushed) this.onAct('stomp');
+    else if (is.down && !was.down) this.onAct('step');
     else if (is.phase === WALK && is.down && is.strides !== was.strides) this.onAct('step');
   }
   /** The time of the last frame that drew it. */

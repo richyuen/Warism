@@ -5,6 +5,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1364 · 2026-12-20 · accepted · The pancake's stomp and its sinking are heard (adds to ADR-1363)
+
+- **Context:** ADR-1363 gave the pancake a footfall, a spring and a flop, and left the stomp (the 20 km under its
+  feet crushed each hour of its walk) and its sinking with no sound but the row's knock when it is gone. The user:
+  "Add sounds for the stomps and the pancake sinking".
+- **Decision:** `stomp`: a step and more, a lower and longer thud, a crunch of grit and three small cracks. Heard
+  where the foot came down on something: the worker adds to the pancake's message whether its toll (men and people)
+  rose since it was last told, an eighth number, since the page cannot know what was under it; the map asks for the
+  stomp at the frame that first draws such an hour of its walk, in place of that frame's footfall. A stomp waits
+  `STEP_GAP` for a stomp alone and a step for either. `sink`: a second of low slurp falling, the mud's hiss and four
+  rising bubbles, asked for at the frame its phase turns to sinking, once. Both with ADR-1363's rules (the news's
+  channel, "Event sounds", in view only).
+- **Why:** a stomp on empty sea or desert is a footfall; the crunch is for what was there. The toll as a number
+  would lose its small steps in a 32-bit float past sixteen million, so the worker says the one bit.
+- **Consequences:** the flop's own crushing is the flop's sound (the stomp is of the walk alone). A game stepped many
+  hours between two frames (the browser test's sixty-two at once) draws no frame of the sinking's beginning and so
+  sounds none: the test steps two hours at a time. `sound.test.ts`: the stomp against the step, the gaps, the sink's
+  shape. `godPancake1938.spec.ts`: a stomp before the leap, one sink after the flop.
+
+----
+
 ## ADR-1363 · 2026-12-19 · accepted · God's acts are heard as the map draws them: the snap, and the pancake's step, leap and flop
 
 - **Context:** the Halve and the pancake had the news's cues alone, at their events' rows (a capital's drum as the

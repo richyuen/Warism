@@ -22,6 +22,12 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R437 **The pancake's stomps and its sinking are heard** (the user, 19 December: "Add sounds for the stomps
+  and the pancake sinking"): AT: where a foot of the walking pancake comes down on men or people a stomp is heard, a
+  heavier thud than a step's with a crunch, in place of that frame's footfall; as it begins to sink away its sinking
+  is heard, once; each made in code, with the settings of R436's sounds.
+  Done (ADR-1364): `ACT_NOTES.stomp`, `ACT_NOTES.sink` (`src/shared/sound.ts`); the pancake's message says whether
+  the hour crushed (`src/worker/server.ts`). `sound.test.ts`, `godPancake1938.spec.ts`.
 - [x] R436 **The snap and the pancake have sounds of their own** (the user, 19 December: "does pancake and snap
   have sound effects?"; told they had the news's cues alone: "Add the sounds"): AT: the Halve's fingers are heard to
   snap at the frame that draws the snap, once; the pancake is heard to set foot as it comes down and at each stride

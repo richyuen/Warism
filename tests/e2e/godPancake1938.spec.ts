@@ -112,6 +112,9 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   expect(heard.filter((s) => s === 'flop')).toEqual(['flop']);
   expect(heard.indexOf('leap')).toBeLessThan(heard.indexOf('flop'));
   expect(heard[heard.length - 1]).toBe('flop');
+  // Where its feet came down on men or people a stomp was heard (ROADMAP R437): it walked through Germany's army.
+  expect(heard.filter((s) => s === 'stomp').length).toBeGreaterThanOrEqual(1);
+  expect(heard.indexOf('stomp')).toBeLessThan(heard.indexOf('leap'));
   const lying = (await view((v) => v.pancakeShown))!;
   expect(lying.r).toBeCloseTo((await view((v) => v.pancake!.reach.ry)) * 14, 6);
   const middle = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
@@ -120,8 +123,13 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await page.screenshot({ path: path.resolve('docs/evidence/R423/d-flat.png') });
 
   // It sinks away: nothing is drawn, and the ticker has its toll.
-  await step(62);
+  // A few hours at a time, so that frames are drawn of its lying and of its sinking.
+  for (let h = 0; h < 62; h += 2) await step(2);
   await expect.poll(() => view((v) => v.pancake === null && v.pancakeShown === null)).toBe(true);
+  // Its sinking was heard as it began (ROADMAP R437), once, after the flop.
+  const after = await page.evaluate(() => [...window.__warsim!.sound.actAsked]);
+  expect(after.filter((s) => s === 'sink')).toEqual(['sink']);
+  expect(after.lastIndexOf('flop')).toBeLessThan(after.indexOf('sink'));
   await expect(page.getByTestId('ticker')).toContainText(/The giant pancake near .+ has sunk away: [\d,]+ civilians and [\d,]+ soldiers flattened/);
   const clear = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });
   expect(clear[0]! > 170 && clear[1]! > 110 && clear[2]! < 150, `no batter left: ${clear.join(',')}`).toBe(false);

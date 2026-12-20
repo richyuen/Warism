@@ -509,7 +509,7 @@ export type FromWorker =
   | { type: 'fallout'; cells: Uint32Array; levels: Uint8Array }
   /** The bursts the sim remembers (PLAN 7.11b), [x, y, days since, class (PLAN 7.20: 1 fission, 2 thermonuclear)] each: a struck city's ruin. */
   | { type: 'ruins'; bursts: Float32Array }
-  /** God Mode's pancake as it stands this hour (ROADMAP R423): [x, y, phase, hours into it, the phase's hours, the cells its flop reaches east-west and north-south at its row (ROADMAP R432)]; null: gone, or none. */
+  /** God Mode's pancake as it stands this hour (ROADMAP R423): [x, y, phase, hours into it, the phase's hours, the cells its flop reaches east-west and north-south at its row (ROADMAP R432), 1 when it crushed men or people since it was last told (ROADMAP R437)]; null: gone, or none. */
   | { type: 'pancake'; p: Float32Array | null }
   /** Sea control for its map mode (PLAN 4.7a): the holder of each zone (index 0 unused), and the zone of each cell when the zones are new to the client; sent when either changes. */
   | { type: 'airControl'; holder: Uint16Array; zones?: Uint16Array }

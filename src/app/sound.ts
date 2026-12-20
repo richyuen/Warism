@@ -870,17 +870,20 @@ export class Sound {
   readonly actAsked: ActSound[] = [];
   actSounded = 0;
   private lastStepAt = -Infinity;
+  private lastStompAt = -Infinity;
   /**
    * A sound of one of God's acts at the frame the map draws it (R436): the Halve's snap, the pancake's step, leap and
-   * flop. On the news's channel and with its setting; not the news's: neither `asked` nor `sounded` counts it, no pace
+   * flop, its stomp and its sinking (R437). On the news's channel and with its setting; not the news's: neither `asked` nor `sounded` counts it, no pace
    * holds it, and nothing dips under it. A footfall only `STEP_GAP` after the last. None from a hidden page.
    */
   act(s: ActSound): void {
     if (this.effectsOff || !this.cuesOn || this.hidden) return;
-    if (s === 'step') {
+    if (s === 'step' || s === 'stomp') {
+      // A stomp waits for a stomp, a step for either (R437).
       const now = this.clock();
-      if (now - this.lastStepAt < STEP_GAP) return;
-      this.lastStepAt = now;
+      if (now - (s === 'stomp' ? this.lastStompAt : Math.max(this.lastStepAt, this.lastStompAt)) < STEP_GAP) return;
+      if (s === 'stomp') this.lastStompAt = now;
+      else this.lastStepAt = now;
     }
     this.actAsked.push(s);
     if (this.actAsked.length > ASKED_KEPT) this.actAsked.shift();
