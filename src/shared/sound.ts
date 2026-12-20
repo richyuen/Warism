@@ -531,6 +531,52 @@ export function uiSounds(s: UiSound, now: number, last: UiSound | null, lastAt: 
 }
 
 /**
+ * The sounds of God's acts as the map draws them (ROADMAP R436; the user: "Add the sounds"): heard at the frame the
+ * picture does the thing, not at the event's row (whose cue is the news's, as before). On the news's channel, with the
+ * settings' "Event sounds".
+ * - snap: the Halve's fingers. A snap is the middle finger's pad struck on the heel of the hand: a crack a few
+ *   milliseconds long, a short hollow pop about 1.2 kHz with the cupped hand's ring over it; and, the hand being of
+ *   steel, a small clink of plate;
+ * - step: a footfall of the giant pancake: a soft heavy thud and the squeak of a sneaker's sole;
+ * - leap: its spring off the ground: a cartoon's rising whoop;
+ * - flop: it lands flat: a wet slap of batter, a wide splat of noise falling to the bass, and the ground's thump.
+ */
+export const ACT_SOUNDS = ['snap', 'flop', 'leap', 'step'] as const;
+export type ActSound = (typeof ACT_SOUNDS)[number];
+export const ACT_NOTES: Readonly<Record<ActSound, readonly Note[]>> = {
+  snap: [
+    { wave: 'noise', hz: 3200, at: 0, dur: 0.012, gain: 1, filter: 'highpass', attack: 0.0005 },
+    { wave: 'noise', hz: 1900, at: 0, dur: 0.045, gain: 0.9, filter: 'bandpass', q: 2.5, attack: 0.0008 },
+    { wave: 'triangle', hz: 1250, to: 900, at: 0, dur: 0.05, gain: 0.55, attack: 0.0008 },
+    { wave: 'sine', hz: 2500, to: 2100, at: 0, dur: 0.03, gain: 0.25, attack: 0.0008 },
+    { wave: 'sine', hz: 4300, at: 0.004, dur: 0.11, gain: 0.12, attack: 0.001 },
+    { wave: 'sine', hz: 6150, at: 0.004, dur: 0.06, gain: 0.06, attack: 0.001 },
+  ],
+  flop: [
+    { wave: 'noise', hz: 2600, at: 0, dur: 0.03, gain: 0.9, filter: 'highpass', attack: 0.0008 },
+    { wave: 'noise', hz: 1500, to: 140, at: 0, dur: 0.5, gain: 1, attack: 0.002 },
+    { wave: 'noise', hz: 700, to: 300, at: 0.02, dur: 0.3, gain: 0.6, filter: 'bandpass', q: 0.8, attack: 0.01 },
+    { wave: 'sine', hz: 120, to: 42, at: 0, dur: 0.6, gain: 0.9, attack: 0.003 },
+    { wave: 'triangle', hz: 330, to: 170, at: 0, dur: 0.22, gain: 0.45, attack: 0.003 },
+  ],
+  leap: [
+    { wave: 'sine', hz: 190, to: 620, at: 0, dur: 0.3, gain: 0.4, attack: 0.02 },
+    { wave: 'triangle', hz: 380, to: 1240, at: 0, dur: 0.3, gain: 0.16, attack: 0.02 },
+    { wave: 'noise', hz: 900, to: 2600, at: 0.02, dur: 0.26, gain: 0.14, filter: 'bandpass', q: 1.2, attack: 0.08 },
+  ],
+  step: [
+    { wave: 'sine', hz: 150, to: 60, at: 0, dur: 0.16, gain: 0.6, attack: 0.003 },
+    { wave: 'noise', hz: 600, to: 160, at: 0, dur: 0.1, gain: 0.45, attack: 0.002 },
+    { wave: 'triangle', hz: 360, to: 260, at: 0, dur: 0.07, gain: 0.3, attack: 0.002 },
+    { wave: 'sine', hz: 1500, to: 2100, at: 0.03, dur: 0.05, gain: 0.07, attack: 0.008 },
+  ],
+};
+/** Each one's share of the room: the snap rings in it as in a hall, the flop carries, the steps are near. */
+export const ACT_WET: Readonly<Record<ActSound, number>> = { snap: 0.45, flop: 0.4, leap: 0.15, step: 0.12 };
+/** A footfall is heard this long after the last at the soonest, seconds: at speed the pancake's legs go faster than feet sound. */
+export const STEP_GAP = 0.22;
+
+/**
  * The battles in view (ROADMAP R292c): a shot of each weapon the view draws (`Weapon`, by its index) and the air war's
  * marks (a dogfight, bombs, flak), as the map shows them, heard as it shows them: panned by where on the screen,
  * louder as the camera comes down, a capped number at once. Under them a rumble whose loudness follows the fire.

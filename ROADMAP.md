@@ -22,6 +22,13 @@ The user: "Add sea heroes to the diorama after the release. For both land and se
 proper models and animations." Today a land hero fights as a tank ball of one on the ordinary tank's model
 (ADR-1279) and a hero ship is left out of a sea battle fought by hand (`isShip` reads `data/units/sea.json` alone).
 
+- [x] R436 **The snap and the pancake have sounds of their own** (the user, 19 December: "does pancake and snap
+  have sound effects?"; told they had the news's cues alone: "Add the sounds"): AT: the Halve's fingers are heard to
+  snap at the frame that draws the snap, once; the pancake is heard to set foot as it comes down and at each stride
+  of its walk, to spring as its leap begins and to flop as it lies flat; each sound its own, made in code; with the
+  settings' "Event sounds", none muted or from a hidden page; the news's cues at their rows as before.
+  Done (ADR-1363): `ACT_NOTES` (`src/shared/sound.ts`), `Sound.act`, `MapView.onAct`. `sound.test.ts`,
+  `godHalve1938.spec.ts`, `godPancake1938.spec.ts`.
 - [x] R435 **The Halve's hand is a fist seen from its palm, its thumb short and at its side** (the user, 19
   December, of R434's hand: "I still don't get it - is the thumb the leftmost finger? why is the thumb so long?"):
   AT: the thumb is rooted behind the hand's edge at its side and is shorter than the middle finger by a third at the

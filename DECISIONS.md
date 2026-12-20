@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1363 · 2026-12-19 · accepted · God's acts are heard as the map draws them: the snap, and the pancake's step, leap and flop
+
+- **Context:** the Halve and the pancake had the news's cues alone, at their events' rows (a capital's drum as the
+  pancake comes down and as the world is halved, a town's knock as the pancake sinks): nothing at the snap of the
+  fingers, nothing as the pancake walks, leaps or lands. The user: "does pancake and snap have sound effects?", then
+  "Add the sounds".
+- **Decision:** a family of sounds of their own, `ACT_SOUNDS`, made in code as every sound is (no file): `snap` (a
+  crack of a few milliseconds, a hollow pop about 1.2 kHz and the hand's ring, and a small clink of plate, all over
+  in an eighth of a second), `step` (a soft thud and a sole's squeak), `leap` (a rising whoop), `flop` (a wet slap, a
+  splat falling to the bass, the ground's thump). The map asks for them at the frame that draws the thing
+  (`MapView.onAct`): the snap at the first frame with the fingers snapped; a step as the pancake comes down from the
+  sky and at each stride of its walk (the legs' own, `STRIDE_KM`), the leap and the flop as its phase turns. Only a
+  pancake in view is heard. `Sound.act` plays them on the news's channel with the settings' "Event sounds", through
+  the room; they are not the news (no pace, no count, no dip of the music or the battles), and a footfall comes no
+  sooner than `STEP_GAP` (0.22 s) after the last, since at speed the legs go faster than feet sound.
+- **Why:** a sound belongs to the frame of what it is the sound of; the event's row comes at another time (the
+  Halve's command goes at the snap and its row after it; the pancake's rows are its coming and its going).
+- **Consequences:** the news's cues of the same acts stay: the snap is followed by the drum of the world halved.
+  With reduced motion the Halve has no art and so no snap. Levels are as written, not measured against the cues.
+  `sound.test.ts`: the snap's shape, each sound its own, the gap, the settings. `godHalve1938.spec.ts`: one snap
+  asked for, none before. `godPancake1938.spec.ts`: steps, one leap, one flop, in that order.
+
+----
+
 ## ADR-1362 · 2026-12-19 · accepted · The Halve's hand is seen from its palm: a fist, a short thumb at its side (amends ADR-1361)
 
 - **Context:** ADR-1361's hand was the back of a hand with fingers drawn in front of it: the first finger stood up

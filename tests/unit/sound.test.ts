@@ -4,6 +4,7 @@ import { VOLUMES } from '../../src/app/settings';
 import { BATTLE_DUCK, CLIP_KNEE, CLIP_TOP, MASTER, NOISE_SECONDS, softClip, Sound, type SoundContext } from '../../src/app/sound';
 import { EventKind } from '../../src/shared/events';
 import { ALERT_KINDS, REPORT_KINDS, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
+import { ACT_NOTES, ACT_SOUNDS, ACT_WET, STEP_GAP } from '../../src/shared/sound';
 import {
   BATTLE_CLOSE_GAIN,
   BATTLE_CLOSE_M,
@@ -981,6 +982,73 @@ describe('sound cues (PLAN 3.12d)', () => {
     sound.muted = true;
     sound.ui('click');
     expect(sound.uiAsked.length).toBe(3);
+  });
+
+  // ROADMAP R436 (the user: "Add the sounds"): God's acts had the news's cues alone, at their rows. The Halve's snap and
+  // the pancake's step, leap and flop are sounds of their own, at the frame the map draws them.
+  it("the sounds of God's acts: a snap that is a crack and a pop, short; each its own; on the news's channel, never the news; a footfall no sooner than its gap (R436)", () => {
+    for (const a of ACT_SOUNDS) {
+      expect(ACT_NOTES[a].length, a).toBeGreaterThanOrEqual(3);
+      for (const n of ACT_NOTES[a]) {
+        expect(n.at + n.dur, a).toBeLessThanOrEqual(0.65);
+        expect(n.gain, a).toBeGreaterThan(0);
+        expect(n.gain, a).toBeLessThanOrEqual(1);
+      }
+      expect(ACT_WET[a], a).toBeGreaterThan(0);
+    }
+    expect(new Set(ACT_SOUNDS.map((a) => JSON.stringify(ACT_NOTES[a]))).size).toBe(ACT_SOUNDS.length);
+    // A snap: every note struck within a millisecond and from its first 4 ms; its crack over in 15 ms; its body a pop
+    // between 1 and 2.5 kHz; all of it over in an eighth of a second, and nothing of it under 800 Hz.
+    const snap = ACT_NOTES.snap;
+    for (const n of snap) {
+      expect(n.attack).toBeLessThanOrEqual(0.001);
+      expect(n.at).toBeLessThanOrEqual(0.004);
+      expect(Math.min(n.hz, n.to ?? n.hz)).toBeGreaterThanOrEqual(800);
+    }
+    expect(snap.some((n) => n.wave === 'noise' && n.filter === 'highpass' && n.dur <= 0.015)).toBe(true);
+    expect(snap.some((n) => n.wave !== 'noise' && n.hz >= 1000 && n.hz <= 2500 && n.dur <= 0.06)).toBe(true);
+    expect(Math.max(...snap.map((n) => n.at + n.dur))).toBeLessThanOrEqual(0.125);
+    // The flop is the longest and has the ground's thump; the leap rises; a step is a thud shorter than the gap.
+    expect(ACT_NOTES.flop.some((n) => n.wave === 'sine' && (n.to ?? n.hz) < 60)).toBe(true);
+    expect(ACT_NOTES.leap.every((n) => (n.to ?? n.hz) > n.hz)).toBe(true);
+    expect(Math.max(...ACT_NOTES.step.map((n) => n.at + n.dur))).toBeLessThanOrEqual(STEP_GAP);
+
+    let t = 0;
+    const { ctx, made } = fakeContext();
+    const sound = new Sound(() => ctx, PLAIN, () => t);
+    sound.unlock();
+    sound.act('snap');
+    expect(made.oscillators.length).toBe(ACT_NOTES.snap.length);
+    sound.act('step');
+    t = STEP_GAP / 2;
+    sound.act('step');
+    sound.act('leap');
+    t = STEP_GAP * 1.01;
+    sound.act('step');
+    sound.act('flop');
+    expect(sound.actAsked).toEqual(['snap', 'step', 'leap', 'step', 'flop']);
+    expect(sound.actSounded).toBe(5);
+    expect(made.oscillators.length).toBe(ACT_NOTES.snap.length + 2 * ACT_NOTES.step.length + ACT_NOTES.leap.length + ACT_NOTES.flop.length);
+    // Not the news's, nor the interface's.
+    expect(sound.asked).toEqual([]);
+    expect(sound.sounded).toBe(0);
+    expect(sound.uiAsked).toEqual([]);
+    // With the event sounds off, the sounds' volume 0, or muted: nothing.
+    sound.cuesOn = false;
+    sound.act('snap');
+    sound.cuesOn = true;
+    sound.soundVolume = 0;
+    sound.act('snap');
+    sound.soundVolume = 1;
+    sound.muted = true;
+    sound.act('snap');
+    sound.muted = false;
+    expect(sound.actAsked.length).toBe(5);
+    // Before the first press: asked for, not sounded.
+    const quiet = new Sound(() => fakeContext().ctx, PLAIN, () => 0);
+    quiet.act('flop');
+    expect(quiet.actAsked).toEqual(['flop']);
+    expect(quiet.actSounded).toBe(0);
   });
 
   // ROADMAP R321a (ADR-1225 (10)): the clock's own sounds. Pause and the speed changed, by key as by button, with no

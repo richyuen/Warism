@@ -103,6 +103,15 @@ test('God Mode: the Pancake tool sets a giant pancake down; it walks, flops and 
   await page.screenshot({ path: path.resolve('docs/evidence/R423/c-leaping.png') });
   await step(5);
   await expect.poll(() => view((v) => v.pancakeShown?.flat ?? false)).toBe(true);
+  // Its sounds, at the frames that drew them (ROADMAP R436): a footfall as it came down and as it walked, the spring
+  // of its leap, then the flop, the last of them.
+  const heard = await page.evaluate(() => [...window.__warsim!.sound.actAsked]);
+  expect(heard[0]).toBe('step');
+  expect(heard.filter((s) => s === 'step').length).toBeGreaterThanOrEqual(2);
+  expect(heard.filter((s) => s === 'leap')).toEqual(['leap']);
+  expect(heard.filter((s) => s === 'flop')).toEqual(['flop']);
+  expect(heard.indexOf('leap')).toBeLessThan(heard.indexOf('flop'));
+  expect(heard[heard.length - 1]).toBe('flop');
   const lying = (await view((v) => v.pancakeShown))!;
   expect(lying.r).toBeCloseTo((await view((v) => v.pancake!.reach.ry)) * 14, 6);
   const middle = await gold({ x: lying.x - lying.r * 0.75, y: lying.y + lying.r * 0.4 });

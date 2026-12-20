@@ -62,6 +62,7 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
   const seen = <T>(read: (s: { whole: boolean; palm: number[]; menAtSnap: number; dust: number; over: boolean; pressed: boolean; whipped: boolean; burst: number }) => T): Promise<T> => page.evaluate(`(${read.toString()})(window.halveSeen)`) as Promise<T>;
   await page.getByTestId('god-halve-do').click();
   await expect(page.getByTestId('god-tool-halve')).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => [...window.__warsim!.sound.actAsked])).toEqual([]);
   await expect.poll(() => seen((x) => x.whole)).toBe(true);
   await page.screenshot({ path: path.resolve('docs/evidence/R429/a-hand.png') });
   await expect.poll(() => seen((x) => x.burst)).toBeGreaterThan(0);
@@ -77,6 +78,8 @@ test('God Mode: the Halve tool asks once more, the hand snaps, half of the force
   // on the heel of the hand with the hand still whole, and the burst was seen there.
   expect(await seen((x) => [x.pressed, x.whipped])).toEqual([true, true]);
   expect(await seen((x) => x.burst)).toBeGreaterThan(0.3);
+  // And heard as one (ROADMAP R436): the snap's own sound, once, at the frame that drew it.
+  expect(await page.evaluate(() => [...window.__warsim!.sound.actAsked])).toEqual(['snap']);
   expect(await seen((x) => x.menAtSnap)).toBe(before.men);
 
   // Half of the forces and of the pools, and the ticker's word.

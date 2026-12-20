@@ -12,6 +12,8 @@
  */
 import { hash2 } from '../render/hash';
 import {
+  ACT_NOTES,
+  ACT_WET,
   ATTACK,
   BATTLE_NOTES,
   BATTLE_SOUNDS,
@@ -41,11 +43,13 @@ import {
   pickVoices,
   rumbleOf,
   SOFT_CUES,
+  STEP_GAP,
   UI_NOTES,
   uiSounds,
   variationOf,
   VOLUME_DEFAULT,
   volumeGain,
+  type ActSound,
   type BattleHeard,
   type BattleSound,
   type CallPace,
@@ -860,6 +864,35 @@ export class Sound {
 
   play(cue: Cue): void {
     this.tell(false, cue);
+  }
+
+  /** The sounds of God's acts asked for, the newest last, and how many reached the context (R436). */
+  readonly actAsked: ActSound[] = [];
+  actSounded = 0;
+  private lastStepAt = -Infinity;
+  /**
+   * A sound of one of God's acts at the frame the map draws it (R436): the Halve's snap, the pancake's step, leap and
+   * flop. On the news's channel and with its setting; not the news's: neither `asked` nor `sounded` counts it, no pace
+   * holds it, and nothing dips under it. A footfall only `STEP_GAP` after the last. None from a hidden page.
+   */
+  act(s: ActSound): void {
+    if (this.effectsOff || !this.cuesOn || this.hidden) return;
+    if (s === 'step') {
+      const now = this.clock();
+      if (now - this.lastStepAt < STEP_GAP) return;
+      this.lastStepAt = now;
+    }
+    this.actAsked.push(s);
+    if (this.actAsked.length > ASKED_KEPT) this.actAsked.shift();
+    const bus = this.bus;
+    if (!bus || bus.ctx.state !== 'running') return;
+    playNotes(bus, ACT_NOTES[s], bus.ctx.currentTime + 0.005, bus.cues, ACT_WET[s]);
+    this.actSounded++;
+  }
+
+  /** One of them rendered offline (tests, R436). */
+  renderAct(s: ActSound, volume = 1): Promise<Rendered> {
+    return renderOffline(ACT_NOTES[s], ACT_WET[s], 44100, 1, 0, true, volume);
   }
 
   /**

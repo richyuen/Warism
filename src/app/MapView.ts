@@ -8,7 +8,7 @@ import { CityLabelLayer, NAME_CLEAR_PX, type LabelMemory, type NameObstacle } fr
 import { LABEL_STRIDE } from '../shared/nationLabels';
 import { FlagStore } from './flagStore';
 import type { LandingMark } from '../shared/protocol';
-import type { BattleHeard, BattleVoice } from '../shared/sound';
+import type { ActSound, BattleHeard, BattleVoice } from '../shared/sound';
 import { drawCorridors, type CorridorMark } from '../render/fx/corridors';
 import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
@@ -33,7 +33,7 @@ import { FireFx } from '../render/fx/fire';
 import { HullFx } from '../render/fx/hulls';
 import { WreckFx } from '../render/fx/wrecks';
 import { drawHalving, HALVING_MS, SNAP_MS, type HalvingShown } from '../render/fx/halving';
-import { drawPancake, drawPancakeReach, DROP_MS, WALK, type PancakeShown, type PancakeView, type ReachShown } from '../render/fx/pancake';
+import { drawPancake, drawPancakeReach, DROP_MS, FLAT, JUMP, STRIDE_KM, WALK, type PancakeShown, type PancakeView, type ReachShown } from '../render/fx/pancake';
 import { drawRuins, type Ruin } from '../render/fx/ruins';
 import { FADE_MS, progress, running, smooth, SwitchBank, TimedSwitch, ZOOM_HYSTERESIS } from '../render/timing';
 import { DIRECTOR_VIEW_MAX_KM, DIRECTOR_VIEW_MAX_M_PX, type Fight } from './director';
@@ -316,6 +316,8 @@ export class MapView {
   onContextLost: (() => void) | null = null;
   /** The battles in view a snapshot brings, for the sound (ROADMAP R292c); null: none listens. */
   onBattle: ((b: BattleHeard) => void) | null = null;
+  /** A sound of one of God's acts, at the frame that draws it (ROADMAP R436): the Halve's snap, the pancake's step, leap and flop. */
+  onAct: ((s: ActSound) => void) | null = null;
   /** The WebGL context was lost: the map is not drawn again in this page. */
   contextLost = false;
   /** No mouse to hover with: a phone's or a tablet's screen (ADR-1152). */
@@ -2638,6 +2640,25 @@ export class MapView {
       facing: p.facing,
     };
   }
+  /** What the last frame had of it, for its sounds: its phase, the strides it had walked, whether it was down from the sky (null: none, or a new one). */
+  private pancakeWas: { phase: number; strides: number; down: boolean } | null = null;
+  /**
+   * Its sounds, at the frame that draws the thing (ROADMAP R436): a footfall as it comes down from the sky and at each
+   * stride of its walk, its spring as the leap begins, the flop as it lies flat. Only what is in view is heard, and
+   * what it did while out of view is not made up for.
+   */
+  private pancakeSounds(cake: PancakeView | null): void {
+    if (!cake) return void (this.pancakeWas = null);
+    const is = { phase: cake.phase, strides: Math.floor(cake.walked / STRIDE_KM), down: cake.drop >= 1 };
+    const was = this.pancakeWas;
+    this.pancakeWas = is;
+    if (!was || !this.pancakeShown || !this.onAct) return;
+    if (is.phase !== was.phase) {
+      if (is.phase === JUMP) this.onAct('leap');
+      else if (is.phase === FLAT) this.onAct('flop');
+    } else if (is.down && !was.down) this.onAct('step');
+    else if (is.phase === WALK && is.down && is.strides !== was.strides) this.onAct('step');
+  }
   /** The time of the last frame that drew it. */
   private pancakeDrawn = 0;
   /** Whether it has moved by itself since the last frame that drew it: between two hours, or coming down. The frame at each one's end is drawn. */
@@ -2788,6 +2809,7 @@ export class MapView {
   /** Begins the Halve's art; returns the ms until its fingers snap. */
   startHalving(): number {
     this.halvingStart = performance.now();
+    this.halvingHeard = false;
     this.dirty = true;
     return SNAP_MS;
   }
@@ -2810,7 +2832,13 @@ export class MapView {
       return;
     }
     this.halvingShown = drawHalving(this.overlay.getContext('2d')!, this.canvas.clientWidth, this.canvas.clientHeight, Math.max(0, now - this.halvingStart));
+    // The snap is heard at the frame that draws it (ROADMAP R436), once.
+    if (this.halvingShown?.snapped && !this.halvingHeard) {
+      this.halvingHeard = true;
+      this.onAct?.('snap');
+    }
   }
+  private halvingHeard = false;
 
   /** God Mode's giant pancake (ROADMAP R423), over the units, their fire and the capitals' flags, at every zoom. */
   private drawPancakeFx(cam: Camera, now: number): void {
@@ -2819,6 +2847,7 @@ export class MapView {
     const ctx = this.overlay.getContext('2d')!;
     this.pancakeReachShown = cake ? drawPancakeReach(ctx, cake, this.pancake!.reach, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight) : null;
     this.pancakeShown = cake ? drawPancake(ctx, cake, this.pancake!.reach, cam, this.geo, this.canvas.clientWidth, this.canvas.clientHeight, now) : null;
+    this.pancakeSounds(cake);
   }
 
   /** The quiet counters' opacity held through a pinch (`drawUnitMarkers`, ADR-1248). */

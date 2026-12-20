@@ -191,3 +191,12 @@ Not done: a sound for it; the word of the sound written out.
 the palm, the middle finger to the thumb's tip and then down the palm. Looked at as frames on the dev page, three
 drafts. `halvingFx.test.ts` 2 passed; `godHalve1938.spec.ts` 1 passed.
 Not done: a test that measures the thumb against the finger (the picture says only what it counted).
+
+## 2026-12-19 · R436: the snap and the pancake have sounds of their own (ADR-1363)
+
+`ACT_NOTES` (snap, flop, leap, step), `Sound.act`, and `MapView` asking for each at the frame that draws it
+(`drawHalvingFx`, `pancakeSounds`). `sound.test.ts` 36 passed; `godHalve1938.spec.ts` and `godPancake1938.spec.ts`
+2 passed.
+Not done: listened to (no run here plays sound to an ear: the notes are written to what a snap, a footfall and a
+slap are made of, and their levels are not measured against the cues'); a stomp's own sound where the walk crushes;
+a sound of the pancake sinking other than its row's knock.
