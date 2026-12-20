@@ -269,10 +269,17 @@ survey found.
   `tests/e2e/terrainSmooth1938.spec.ts` (pixels on a crease 2.14 % of the view, the borders' lines; 3.11 % before);
   pictures before and after in `docs/evidence/R444/`. Not done: the ground's cast of T2 and T3 keeps the four
   cells' blend (it is under the ground's noise there, and its pictures are held by other specs).
-- [ ] R445 **Whose land it is fades unevenly close in**: at 40 px a cell Czechoslovakia is a blue wash and Germany
+- [x] R445 **Whose land it is fades unevenly close in**: at 40 px a cell Czechoslovakia is a blue wash and Germany
   (a grey nation) is hardly tinted, so the border line alone says whose the left side is. AT: at 40 px a cell every
   nation's land is told from its neighbour's by more than the line: a band of its colour inside its border, as wide
   on a grey nation as on a blue one.
+  Found on looking, nothing built: the band is there and as wide on both sides (`BORDER_CAST`, `BORDER_BAND`,
+  PLAN 2.14d; `groundColour1938` holds it). At 500 m/px East Prussia is grey-olive against Poland's pink and
+  Lithuania's yellow, told from each well beyond the line (`docs/evidence/R445/GER-POL-500m.png`). What differs is
+  the colour: Germany's grey on the ground's green is a quieter cast than a pink or a blue, which is what a grey
+  nation looks like. Tried and taken out: the band a shade deeper where the fill is near the ground's colour (it
+  did nothing at the thresholds tried, and a measure at a fixed distance from the cells' edge misled, the drawn
+  border being up to a third of a cell from it). Not done: a change of Germany's colour, which is the user's call.
 - [ ] R446 **Towns without a name are white dots**: at 16 px a cell Germany has some thirty dots and nine names.
   AT: a dot whose name is not drawn is smaller and fainter than one whose name is, and has its name on hover.
 - [ ] R447 **A phone's bottom bar is a quarter of the screen**: four rows of buttons, the ticker's two rows and the

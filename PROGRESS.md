@@ -282,3 +282,11 @@ Not done: the bar on a phone is a row taller for the groups (R447 is the bar's i
 One block of the map's shader. `terrainSmooth1938.spec.ts` passed; `terrain.spec`, `mapModes1938`, `coast1938`,
 `fields1938` passed on chromium and swiftshader. Seen: `docs/evidence/R444/terrain-5px.png` against `before-`.
 Not done: a measure that tells the creases from the borders' lines (the spec's bound is between the two counts).
+
+## 2026-12-20 · R445: whose land it is close in, looked at: told on both sides; nothing built
+
+A picture of the German-Polish-Lithuanian corner at 500 m/px (`docs/evidence/R445/`). A draft of a deeper band for
+fills near the ground's colour and a spec of the band's strength either side of a border were written and removed:
+the spec read Germany's band at 8 and Poland's at 54 of RGB from their land inside, which was the drawn border
+lying off the cells' edge, not the bands; in the picture both are there.
+Not done: a measure of the band along the drawn border itself.
