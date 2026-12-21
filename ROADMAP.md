@@ -361,7 +361,15 @@ yet (especially on mobile)?"
   the eye, the sun's glitter; the net of foam lines only close in, whitecaps narrow. `seaWaves.test.ts` 5;
   `dioramaSeaWater`, `dioramaSeaTouch`, `dioramaHeroSea`, `dioramaGodPhone` 16 passed; 61 frames a second at
   1280 × 800 and 390 × 844. Pictures in `docs/evidence/R452/`. Not done: on a phone the camera stands farther
-  off and the scene's haze pales the rows.
+  off and the scene's haze pales the rows (R453).
+- [x] R453 **The haze on a phone's sea** (the user: "Fix the haze on the phone view too"): a phone's opening, upright,
+  stands 130 units off where a desk's stands 79, and the haze, of one thickness however far the camera is, lay over
+  its field half as thick again: the water grey, the rows faint. AT: a phone's opening sees the field as clear and
+  as blue as a desk's; the far sea still hazes into the sky.
+  Done (ADR-1379): the sea's haze thins as the camera stands farther than a desk's opening (`seaMain.ts`), as the
+  land's does (`hazeAtField`). `dioramaSeaWater.spec.ts`: haze × distance on the phone no more than the desk's, its
+  water's blue at least 0.85 of the desk's (0.75 before, failing); the sea's other specs 10 passed. Pictures in
+  `docs/evidence/R453/`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

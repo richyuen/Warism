@@ -367,3 +367,11 @@ horizon, the sky by Schlick, the sun's glitter, the foam net close in only, narr
 passed. 61 frames a second at 1280 × 800 and 390 × 844. Pictures from the opening and close in, desk and phone,
 looked at.
 Not done: on a phone the camera stands farther off and the scene's haze pales the rows.
+
+## 2026-12-20 · R453: the haze on a phone's sea (ADR-1379)
+
+`seaMain.ts`: the haze thins as the camera stands farther than a desk's opening; its density in the page's state.
+`dioramaSeaWater.spec.ts` gains a test (it failed with the haze as it was: the phone's blue 0.39 to the desk's
+0.51); `dioramaSeaWater`, `dioramaSeaTouch`, `dioramaGodPhone`, `dioramaSeaLink1938` 10 passed. The phone's
+picture looked at.
+Not done: nothing known.

@@ -103,3 +103,41 @@ test('the sea has waves: each ship rides them, its middle and lean the water\'s,
   expect(errors).toEqual([]);
 });
 
+
+// R453 (the user, 20 December 2026: "Fix the haze on the phone view too"): a phone's opening stands farther off
+// than a desk's, and the haze lay over its field twice as thick; it is the far sea's, and the field as clear.
+test('the haze is the far sea\'s: a phone\'s opening sees the field as clear and blue as a desk\'s', async ({ page }) => {
+  test.setTimeout(240_000);
+  const seen: { size: string; far: number; haze: number; blue: number }[] = [];
+  for (const [w, h] of [[1280, 800], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/diorama.html?sea=1&seed=7&still=1');
+    await page.waitForFunction(() => (window as unknown as { __sea?: { ready?: boolean } }).__sea?.ready === true, undefined, { timeout: 120_000 });
+    const s = await page.evaluate(() => (window as unknown as { __sea: { state(): { camera: { distance: number }; haze: number } } }).__sea.state());
+    // The water between the fleets: how far its blue stands from grey, on the mean.
+    const box = w > h ? [300, 350, 980, 470] : [20, 390, 370, 465];
+    const png = await page.screenshot();
+    const blue = await page.evaluate(async ([data, [x0, y0, x1, y1]]) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [img.width, img.height];
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(x0!, y0!, x1! - x0!, y1! - y0!).data;
+      let [sum, n] = [0, 0];
+      for (let i = 0; i < px.length; i += 4) {
+        const [r, b] = [px[i]!, px[i + 2]!];
+        if (b > r) [sum, n] = [sum + (b - r) / b, n + 1];
+      }
+      return sum / Math.max(1, n);
+    }, [png.toString('base64'), box] as const);
+    await page.screenshot({ path: path.resolve(`docs/evidence/R453/${w}-home.png`) });
+    seen.push({ size: `${w}×${h}`, far: s.camera.distance, haze: s.haze, blue });
+  }
+  const [desk, phone] = [seen[0]!, seen[1]!];
+  expect(phone.far, 'the phone\'s opening stands farther off').toBeGreaterThan(desk.far * 1.3);
+  expect(phone.haze * phone.far, `the haze over the field no thicker on the phone: ${JSON.stringify(seen)}`).toBeLessThan(desk.haze * desk.far * 1.05);
+  expect(phone.blue, `the phone's field as blue as the desk's: ${JSON.stringify(seen)}`).toBeGreaterThan(desk.blue * 0.85);
+});

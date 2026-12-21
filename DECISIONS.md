@@ -5,6 +5,18 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1379 · 2026-12-20 · accepted · The sea's haze thins as the camera stands farther off
+
+- **Context:** R453. The sea's haze was of one density however far the camera stood; a phone's opening, upright,
+  stands 130 units from the battle where a desk's stands 79, so its field lay under a haze half as thick again.
+- **Decision:** the density is the clear day's (`look.haze` × 0.55) out to 80 units from what is looked at, and that
+  times 80 ÷ the distance beyond: the haze over the field is never thicker than at a desk's opening.
+- **Why:** the haze is for the far sea and the horizon, not the battle; the land's diorama does the same
+  (`hazeAtField`, ADR-1270).
+- **Consequences:** drawn far out, the sea hazes later; the horizon still fades into the sky.
+
+----
+
 ## ADR-1378 · 2026-12-20 · accepted · The sea's light is a sea's: the rows' slope to the horizon, the sky and the sun in it
 
 - **Context:** R452. From the opening's height R450's waves read as dark strokes: the light was stepped into two or

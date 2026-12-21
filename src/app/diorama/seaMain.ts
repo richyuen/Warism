@@ -87,7 +87,15 @@ const hourOfDay = handed.hour;
 const night = isNight(hourOfDay);
 const look = lookAt('clear', hourOfDay);
 scene.background = new Color(look.horizon);
-scene.fog = new FogExp2(new Color(look.horizon), look.haze * 0.55);
+const haze = new FogExp2(new Color(look.horizon), look.haze * 0.55);
+scene.fog = haze;
+/**
+ * The haze is the far sea's (R453): what is looked at stays as clear from however far it is seen. Its thickness is
+ * the clear day's out to the distance a desk's opening stands at, and thinner beyond, by as much as the camera is
+ * farther; a phone's opening, upright, stands some half as far again.
+ */
+const HAZE_CLEAR_TO = 80;
+const hazeFor = (distance: number): number => look.haze * 0.55 * Math.min(1, HAZE_CLEAR_TO / Math.max(1, distance));
 // The land's light: a warm sun low at the viewer's left, and the sky's own.
 const SUN_BEARING = MathUtils.degToRad(238);
 const SUN_HEIGHT = MathUtils.degToRad(34);
@@ -329,6 +337,7 @@ function steer(dt: number): void {
 
 function advance(dt: number, forced = false): void {
   seconds += dt;
+  haze.density = hazeFor(rig.view().distance);
   const running = forced || (!paused && !awaited);
   if (running && !battle.over) stepSim(dt * speed * MINUTES_PER_SECOND);
   if (endedFor >= 0) endedFor += dt;
@@ -988,7 +997,7 @@ async function start(): Promise<void> {
     state: () => ({
       sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
       ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, lie: view ? { ...view.lieOf(s.id) } : null, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
-      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
+      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), haze: haze.density, tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
       for (let left = s; left > 0; left -= 0.05) advance(Math.min(0.05, left), true);
