@@ -375,3 +375,20 @@ Not done: on a phone the camera stands farther off and the scene's haze pales th
 0.51); `dioramaSeaWater`, `dioramaSeaTouch`, `dioramaGodPhone`, `dioramaSeaLink1938` 10 passed. The phone's
 picture looked at.
 Not done: nothing known.
+
+## 2026-12-21 · R454: the table's surfaces (ADR-1381)
+
+`style.css`: ADR-762's plate block replaced by the war-room table's (ADR-1380): cream cards with a 2 px ink edge drawn
+inside the old 5 px frame, cream tabs, gold for what is chosen, the clock and the toolbar a dark rail, khaki felt on the
+title, the title's nation picks as tabs. `--ui-accent` split: gold a fill, `--ui-accent-ink` for text. The plates left
+over on their own dark ground (first cue, a nation's end, the battle's summary, landings, the player's alert, the news's
+toggle, the world being built) are cards; the relations graph a paper sheet (`RelationsPanel.tsx`: its leader lines and
+truces darker); the ranking's names ink on a paper halo; a battle's banner on red-washed paper, a quiet war's on grey.
+`warRoomContrast1938.spec.ts` (new): every visible text on the title, the map and each panel at 1280 × 800 and 390 ×
+844, 4.5:1 (3:1 large); on the old theme it found the title's and the bars' text at 1.1 to 3.3:1. The whole browser
+suite on chromium and swiftshader: 787 passed, 8 failed; of those `corridorTooltip1938` (a swatch's corner, put back),
+`starts` (the first cue a pixel taller, its border width put back) and `toBattle1938` (a battle's banner red, kept by
+tinting the paper) were the reskin's and are fixed; `toBattle1938`'s lit swords and `warBannerRows1938`'s opaque
+ranking re-pinned to the new colours (ADR-1381); `dioramaHint`, `landingWait1938` and `morphRatio1938` passed run again
+alone. The 8 and the contrast spec then 80 passed. Pictures of the title and every panel, desk and phone, looked at.
+Not done: the map's own counters and labels (R456, R457), the type (R455).

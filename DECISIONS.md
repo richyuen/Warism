@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1381 · 2026-12-21 · accepted · The table's surfaces: how the cards are drawn, the rail's inks, what text is weighed
+
+- **Context:** R454 puts ADR-1380's surfaces on every panel without moving a box.
+- **Decision:**
+  - A panel keeps ADR-762's 5 px transparent border; its 2 px ink edge is an `outline` drawn inside it
+    (`outline-offset: -2px`) and the card's paper fills the border box. A tab's 2 px is a 1 px border and a 1 px ring
+    inside it. No width, padding or border width changes.
+  - `--ui-accent` is gold, a fill only; text that was gold is `--ui-accent-ink` (`#7d5800`, 5.6:1 on the card). Tabs,
+    fields and gold buttons take `--ink`, never `--ui-text`, so a ground may set its own text colour.
+  - The clock and the toolbar are the rail (`#3a3226`): they set `--ui-text` to paper and their own muted, gold, red and
+    green inks for words on the rail; More's drawer inside the bar sets the card's back.
+  - The ranking's bars keep each nation's colour; the name and the figure on them are ink on a paper halo, read on the
+    bar and on the card past its end.
+  - The plates that stood on their own dark ground (the first cue, a nation's end, the battle's summary, a landing, the
+    player's alert, the world being built, the news's toggle, the relations graph) are cards or a sheet too. The
+    director's caption keeps the film's dark band: it is the camera's, not the table's.
+  - `warRoomContrast1938.spec.ts` weighs every visible piece of text on the title, the map and each panel at 1280 × 800
+    and 390 × 844 against its ground: 4.5:1, 3:1 for large text. The ground is the nearest opaque fill or gradient;
+    text on a halo of a pixel or more is weighed against the halo too; lettering painted by its background or outlined
+    in ink (the title's name, a logo) is not weighed.
+- **Why:** the user's look with no layout spec moved; a token that is a fill and a text colour at once cannot be gold
+  and readable both.
+- **Consequences:** a new colour for text goes through the tokens, and the contrast spec finds one that does not.
+
+----
+
 ## ADR-1380 · 2026-12-21 · accepted · The war-room table: one look for the map, the dioramas and the title (supersedes ADR-762)
 
 - **Context:** the user, of mockups on a Design canvas private to them: the game in the diorama's look, at today's

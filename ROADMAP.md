@@ -382,11 +382,14 @@ fighting. Every box keeps today's size and place (the canvas's same-size boards)
 for what lies on the table (notes, tokens, cards, stamps), never for what is pressed (rails, tabs, the clock); each
 tilt fixed by the thing's id, so that a redraw does not move it.
 
-- [ ] R454 **The table's surfaces**: the game's panels are dark riveted plates with brass. AT: every panel of the game
+- [x] R454 **The table's surfaces**: the game's panels are dark riveted plates with brass. AT: every panel of the game
   and the title is a cream card with a dark ink edge and a hard short shadow; the toolbar and the clock's controls are
   cream tabs on a dark rail, the active one gold; the ground behind the title is khaki felt; text on cards is 4.5:1 at
   the least; no box moves or grows (the specs that measure them pass unchanged); the pictures of every panel looked at
   on a desk and a phone.
+  Done 2026-12-21 (ADR-1381): `style.css`'s frame block rewritten to ADR-1380's tokens, the clock and the toolbar the
+  rail, the dark plates left over cards; `warRoomContrast1938.spec.ts` weighs every piece of text; the browser suite
+  ran whole; pictures in `docs/evidence/R454/`.
 - [ ] R455 **The table's type**: one family for the game, the title and the dioramas, its condensed capitals for names,
   dates and headings (Barlow and Barlow Condensed, SIL Open Font License, `@fontsource/barlow` and
   `@fontsource/barlow-condensed` as Lato is now, bundled, no request to another host). AT: the fonts load from the

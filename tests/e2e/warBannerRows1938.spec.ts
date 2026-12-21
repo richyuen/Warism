@@ -37,8 +37,9 @@ for (const [w, h] of [[1400, 800], [1920, 1080]] as const) {
     await page.getByTestId('war-more').click();
     await expect(page.getByTestId('war-banner')).toHaveCount(MAX_BANNERS);
     expect(await rowsOf(), 'rows of banners, opened').toBeLessThanOrEqual(2);
-    const bg = await page.getByTestId('stats-ranking').evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(bg, 'the ranking\'s fill opaque').toContain('rgb(52, 58, 69)');
+    // The ranking's card is opaque paper (ADR-1381; before, the plates' opaque gradient).
+    const bg = await page.getByTestId('stats-ranking').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg, 'the ranking\'s fill opaque').toBe('rgb(246, 239, 218)');
   });
 }
 

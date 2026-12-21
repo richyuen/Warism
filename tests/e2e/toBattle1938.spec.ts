@@ -103,7 +103,8 @@ test('a click on a war\'s banner brings its largest battle into view', async ({ 
   await expect(quiet).toHaveAttribute('title', /No battle now/);
   await expect(banner).toHaveAttribute('title', /to its largest battle/);
   const swords = (b: typeof banner): Promise<{ color: string; opacity: string }> => b.locator('.war-swords').evaluate((e) => ({ color: getComputedStyle(e).color, opacity: getComputedStyle(e).opacity }));
-  expect(await swords(banner)).toEqual({ color: 'rgb(233, 196, 106)', opacity: '1' });
+  // Lit in the cards' dark gold, the gold that reads on paper (ADR-1381; before, the plates' light gold).
+  expect(await swords(banner)).toEqual({ color: 'rgb(125, 88, 0)', opacity: '1' });
   expect(Number((await swords(quiet)).opacity)).toBeLessThan(0.5);
   // PLAN 7.4f35: and the field: a battle's red, a quiet war's grey.
   const field = (b: typeof banner): Promise<number[]> => b.evaluate((e) => getComputedStyle(e).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map(Number));

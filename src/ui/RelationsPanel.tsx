@@ -14,7 +14,7 @@ const H_WIDE = 440;
 const H_TALL = 900;
 
 /** Each kind's colour; a war's two sides apart. */
-export const EDGE_COLOR: Record<EdgeKind, string> = { war: '#c0392b', alliance: '#2e9e5b', guarantee: '#3498db', puppet: '#9b59b6', truce: '#b4b4ac' };
+export const EDGE_COLOR: Record<EdgeKind, string> = { war: '#c0392b', alliance: '#2e9e5b', guarantee: '#3498db', puppet: '#9b59b6', truce: '#8f8a7e' };
 const DEFENDER_COLOR = '#e67e22';
 
 export interface RelationsPanelProps {
@@ -448,7 +448,7 @@ export function RelationsPanel({ nations, wars, selected, onSelect, flagUrlOf, o
             const rim = (node ? nodeRadius(node.weight) : 8) + 1;
             return (
               <g key={key}>
-                {l.far ? <line class="relations-leader" x1={p.x + ((lx - p.x) / d) * rim} y1={p.y + ((ly - p.y) / d) * rim} x2={lx} y2={ly} stroke="rgba(220, 220, 210, 0.55)" stroke-width={k} /> : null}
+                {l.far ? <line class="relations-leader" x1={p.x + ((lx - p.x) / d) * rim} y1={p.y + ((ly - p.y) / d) * rim} x2={lx} y2={ly} stroke="rgba(46, 44, 40, 0.45)" stroke-width={k} /> : null}
                 <text class="relations-label" data-testid={`relations-label-${key}`} x={l.x} y={l.y} text-anchor={l.anchor}>
                   {name(idOf(key))}
                 </text>
