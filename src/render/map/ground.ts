@@ -5,6 +5,7 @@
  * Berlin was Germany's grey.
  */
 import { Terrain } from '../../shared/terrain';
+import { PRINTED_DEEP } from '../../shared/printedSea';
 
 export interface Ground {
   /** How high its small relief stands in the shading: 1 for mountains. */
@@ -106,10 +107,12 @@ export const OLD_BORDER_DASH_PX = 9;
 /**
  * The sea at T2 and T3 by its depth (PLAN 4.7f): the elevation's sea floor (to 10 m) lightens
  * the sea's colour over shallows and darkens it over the deep, by the log of the depth up to
- * SEA_DEPTH_FULL metres; at T0 and T1 the sea is one colour (the ground's share is 0).
+ * SEA_DEPTH_FULL metres; at T0 and T1 the sea is one colour (the ground's share is 0). On the printed sea (R456,
+ * ADR-1383) the ocean's basins are the printed colour itself and the shelves lighter, as a printed map's shallows
+ * are; on the navy it was 1.32 to 0.72 (a light sea multiplied by 1.32 went white).
  */
-export const SEA_SHALLOW = 1.32;
-export const SEA_DEEP = 0.72;
+export const SEA_SHALLOW = 1.16;
+export const SEA_DEEP = PRINTED_DEEP;
 export const SEA_DEPTH_FULL = 6000;
 /** The depth, m, at which the log ramp has gone a fifth of the way: shelves read, ocean basins are even. */
 export const SEA_DEPTH_KNEE = 60;
@@ -169,8 +172,9 @@ export function warTable(pairs: ArrayLike<number>): Uint8Array {
  * lookup a pixel: the pass of T0 and T1 has no loop over the heights (it cost half as much again
  * when it had, PLAN 2.8a).
  */
-export const FAR_SEA_SHALLOW = 1.2;
-export const FAR_SEA_DEEP = 0.8;
+/** (On the printed sea, R456: 1.2 and 0.8 on the navy.) */
+export const FAR_SEA_SHALLOW = 1.14;
+export const FAR_SEA_DEEP = 0.97;
 export const FAR_RELIEF = 0.12;
 export const FAR_EDGE = 0.84;
 export const FAR_EDGE_BAND = 1;

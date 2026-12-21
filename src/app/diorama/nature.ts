@@ -16,6 +16,13 @@ import {
   BackSide, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshLambertMaterial, RepeatWrapping, RGBAFormat, ShaderMaterial, UnsignedByteType,
   Vector2, Vector3, Vector4, type IUniform, type Material, type Texture,
 } from 'three';
+import { PRINTED_DEEP, PRINTED_SEA } from '../../shared/printedSea';
+
+/** The map's open sea as a CSS colour (sRGB): `PRINTED_SEA` at its basins' shade. */
+export function printedOpen(): string {
+  const ch = (k: number): number => Math.round(((PRINTED_SEA >> k) & 255) * PRINTED_DEEP);
+  return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
+}
 import { stream } from './land';
 
 /** Balls the trees open before at once: the nearest the eye, however many a battle has. */
@@ -80,6 +87,12 @@ const far = (): Vector4[] => Array.from({ length: WINDOWS }, () => new Vector4(1
 /** What every material of the country reads: one of each, shared. */
 export const ENV = {
   time: { value: 0 },
+  /**
+   * How much the water is the map's printed sea (R456, ADR-1383): 1 where the camera took over from the map and under
+   * the clouds of the hand-over, 0 at the battle, between on the way down: the zoom from the map changes no colour.
+   */
+  print: { value: 0 },
+  printed: { value: ((c: Color): Vector3 => new Vector3(c.r, c.g, c.b))(new Color(printedOpen())) },
   noise: { value: noiseTexture() as Texture },
   /** The way the wind blows, on the ground. */
   wind: { value: new Vector2(0.86, 0.5) },
@@ -597,6 +610,8 @@ export function underClouds<M extends Material>(material: M, key: string): M {
 }
 
 const WATER_PARS = /* glsl */ `
+uniform float uPrint;
+uniform vec3 uPrinted;
 uniform sampler2D uHeights;
 uniform vec2 uLandMin;
 uniform vec2 uLandSize;
@@ -623,6 +638,8 @@ const WATER_COLOUR = /* glsl */ `
 	float broken = smoothstep( 0.6, 0.78, r2 + 0.25 * r1 ) * ( 1.0 - smoothstep( 0.05, 0.16, depth ) );
 	float foam = clamp( max( edge, broken ), 0.0, 1.0 );
 	col = mix( col, uFoam, foam * 0.85 );
+	// The map's printed sea, as much as the camera is still the map's (R456).
+	col = mix( col, uPrinted, uPrint );
 	diffuseColor.rgb = col;
 	diffuseColor.a = max( mix( 0.55, 0.9, smoothstep( 0.03, 0.4, depth ) ), foam * 0.9 ) * smoothstep( -0.012, 0.004, depth );
 }
@@ -635,6 +652,8 @@ export function waterMaterial(): MeshLambertMaterial {
     fragmentPars: WATER_PARS,
     colour: WATER_COLOUR,
     uniforms: {
+      uPrint: ENV.print,
+      uPrinted: ENV.printed,
       uHeights: ENV.heights,
       uLandMin: ENV.landMin,
       uLandSize: ENV.landSize,

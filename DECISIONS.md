@@ -5,6 +5,57 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1383 · 2026-12-21 · accepted · The printed map: a blue-grey sea, ink coasts and borders, the sheet on the felt
+
+- **Context:** R456, ADR-1380's map. The map's sea was navy (`0x1d3557`), its coasts the land's colour darkened, its
+  borders a dark line of the coast's width; the dioramas' water a deep blue under a pale haze.
+- **Decision:**
+  - The sea is the printed blue-grey `PRINTED_SEA` (`#b2c7c5`, `src/shared/printedSea.ts`), palette entry 0. Its relief
+    is kept and set about the light colour: at T2 and T3 the ocean's basins `SEA_DEEP` = `PRINTED_DEEP` 0.96 of it and
+    the shelves `SEA_SHALLOW` 1.16 (1.32 to 0.72 on the navy: 1.32 of a light colour is white); at T0 and T1 the far
+    shades 1.14 to 0.97 (1.2 to 0.8). The shore's wash a pale blue-grey, its foam near white.
+  - Every coast an ink line (`--ink`, `MAP_INK_RGB`) on the land's side, a pixel deep at the least at every zoom. At
+    the far zooms (under 3 device px to a cell) the coast's distance is read from the four pixels about each one as
+    well as from the screen's derivative, which is taken over squares of four pixels and missed a coast between two
+    squares: one coast pixel in three had no ink at the world's zoom. A nation's border a finer ink line, 0.6 of the
+    coast's width and 0.38 device px at the least.
+  - The sea-control, air and fallout modes fade the land toward the paper (`FADED_LAND`, `#ede6cf`), not the grey of
+    0.78 (`0xc7c7bf`), which is the printed sea's own lightness; the air mode's sea is the sea's.
+  - A ship of a hue near the sea's is made darker, to `SHIP_SEA_DARK` 0.42 within 25° of it (on the navy it was made
+    lighter, to 0.6): a light hull of the sea's hue is lost on the light sea.
+  - The sheet on the felt: a frame over the map's edges (`.map-sheet`, `MapView`), felt 6 px, then the paper margin
+    `#efe6cf` and its edge (3 px of felt and 2 of paper on a phone). It draws over the map and under the cards, takes no
+    press, and the map keeps its size. R214's sea past the map's top and bottom is unchanged: the sheet is the view's,
+    as on the mockup (`docs/design/war-room/game-desk.png`).
+  - The dioramas: their water is the map's open sea (`PRINTED_SEA` × `PRINTED_DEEP`) by the camera's `mapShare`, 1
+    while it waits under the clouds, where it took over from the map and while the clouds part (1.1 s, the overlay's
+    `PARTED_MS`), falling to 0 by the end of its way down, rising again on its way back up; eased, so that a hand on the camera, which ends the way down, makes
+    no jump. The sea diorama's haze and sky ground by the same share (its pale haze lightened the printed water by 19).
+    Come down, the water is its own blues and waves (R430, R452, R453).
+  - The page's ground, the title's previews' ground and the benches' sea the printed sea's or the felt.
+- **Re-pinned:**
+  - `coast1938.spec.ts`, `coastPicture1938.spec.ts`: the sea `[0x1d, 0x35, 0x57]` → `PRINTED_SEA`; the off-map rows
+    "blue by 20 over its red" → the printed sea, flat or at the deep's shade, within 8.
+  - `seaControl1938.spec.ts`, `fallout1938.spec.ts`: the faded land toward `FADED_LAND`, not `0xc7c7bf`;
+    `airControl1938.spec.ts`: its land `FADED_LAND` (`0xccccc2`), its sea the sea's (faded 0.45 toward `0xc7c7bf`).
+  - `shore1938.spec.ts`: the sea `PRINTED_SEA`; foam lighter than any of the sea (r > 228, g > 236, b > 232; on the
+    navy "light and bluer than any land", which the printed shelves are). `title.spec.ts`: the previews' sea.
+  - `scenarioPreview.test.ts`: the previews on the printed sea, the coast 90 % ink and a border 65 % (a border 80 % of a
+    near black, a coast 0.75 of the land); the three previews made again (`npm run data -- --previews`).
+  - `seaDepth1938.spec.ts`: the bank against the ocean as a step of CIE L*, 4.7 at T0 and T1 and 6.8 at T2: the steps
+    the ratios of luma 1.25 and 1.4 asked of the navy sea (a ratio of luma on a light colour asks several times the
+    step of lightness). Measured: 10 and 13.
+  - `seaShade.test.ts`: an ocean basin 0.95 to 1 of the sea's colour (under 0.8 on the navy); `tint.test.ts`: the
+    sea's hue 174 (215), and the ships' rule turned about.
+- **Why:** one printed sheet for the map and the dioramas; a light sea lets the ink of the coasts read, as a printed
+  campaign map's does.
+- **Consequences:** `printedSea1938.spec.ts`: the coasts at the world's zoom inked (over 9 in 10, at 1 and 3 device px
+  to a CSS px), the open Pacific within 12 of the printed sea, the sheet's felt and margin, and the map's sea and the
+  sea diorama's within 18 a channel as it opens, its water its own once down. Of the nations Austria (`#d4d4d4`) is the
+  nearest the sea (ΔE 9.9), and has no coast; `recolour1938h.ts` keeps new colours clear of the printed sea.
+
+----
+
 ## ADR-1382 · 2026-12-21 · accepted · The table's type: Barlow and Barlow Condensed (supersedes ADR-444's Lato)
 
 - **Context:** R455, ADR-1380's type. The user gave leave to add the packages ("Yes, install them").

@@ -17,7 +17,7 @@ canvas.width = Math.round(canvas.clientWidth * dpr);
 canvas.height = Math.round(canvas.clientHeight * dpr);
 const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true })!;
 const map = new MapRenderer(gl, W, H, { wrapX: true });
-map.setColor(0, 0x1d3557);
+map.setColor(0, 0xb2c7c5);
 
 const sim = new SimClient();
 const result = await sim.buildProvinces(W, H, true);

@@ -17,7 +17,7 @@ import { warmScene } from './warm';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { stream } from './land';
-import { ENV } from './nature';
+import { ENV, printedOpen } from './nature';
 import { isNight } from './rules';
 import { thinkSea } from './seaAi';
 import { addShip, afloat, concede, newSeaBattle, orderAttack, orderMove, seaResultOf, type SeaBattle, type SeaEvent, type SeaSide, shareLeft, shipOf, stepSea } from './seaBattle';
@@ -89,6 +89,9 @@ const look = lookAt('clear', hourOfDay);
 scene.background = new Color(look.horizon);
 const haze = new FogExp2(new Color(look.horizon), look.haze * 0.55);
 scene.fog = haze;
+/** The horizon's own colour, and the map's open sea: the haze is the one as much as the water is the map's (R456). */
+const HORIZON = new Color(look.horizon);
+const PRINTED = new Color(printedOpen());
 /**
  * The haze is the far sea's (R453): what is looked at stays as clear from however far it is seen. Its thickness is
  * the clear day's out to the distance a desk's opening stands at, and thinner beyond, by as much as the camera is
@@ -123,6 +126,8 @@ const storeOrNull = (): Storage | null => {
 const sound = new DioramaSound(() => new AudioContext(), storeOrNull());
 if (ofGame) {
   rig.fromAbove();
+  // Under the clouds its water is the map's printed sea (R456).
+  ENV.print.value = 1;
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
@@ -372,6 +377,10 @@ function advance(dt: number, forced = false): void {
   }
   if (n > 0) rig.watch(v0.multiplyScalar(1 / n));
   rig.update(dt);
+  // The water the map's printed sea as much as the camera is still the map's, eased: a hand on the camera ends the way down (R456).
+  ENV.print.value += (rig.mapShare() - ENV.print.value) * (1 - Math.exp(-6 * dt));
+  haze.color.copy(HORIZON).lerp(PRINTED, ENV.print.value);
+  (scene.background as Color).copy(haze.color);
   view!.update(battle, dt, seconds, rig.camera, selected, hover, aimed);
   fx.update(dt, now);
   setHud();
@@ -997,7 +1006,7 @@ async function start(): Promise<void> {
     state: () => ({
       sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
       ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, lie: view ? { ...view.lieOf(s.id) } : null, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
-      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), haze: haze.density, tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
+      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), haze: haze.density, print: ENV.print.value, tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
       for (let left = s; left > 0; left -= 0.05) advance(Math.min(0.05, left), true);

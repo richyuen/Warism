@@ -8,6 +8,7 @@
 // Usage: npx tsx tools/diag/recolour1938h.ts <pairs.json> [out.json]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deltaE, parseHex, rgbToLab } from '../../src/shared/color';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
 import { NATIONS_1938H } from '../../src/sim/scenario1938h';
 
@@ -16,8 +17,8 @@ const LOW = 15;
 const MARGIN = 3;
 /** From every other nation's colour, neighbour or not. */
 const OWN_DE = 3;
-/** Colours a nation keeps clear of: the water (palette 0), the sea's tint and unowned land. */
-const AVOID = [0x1d3557, 0x2a4a6e, 0x9e9e94];
+/** Colours a nation keeps clear of: the water (palette 0, the printed sea since R456), the sea's tint and unowned land. */
+const AVOID = [PRINTED_SEA, 0x2a4a6e, 0x9e9e94];
 
 const [pairsFile, outFile] = process.argv.slice(2) as [string, string | undefined];
 const sets = JSON.parse(readFileSync(pairsFile, 'utf8')) as { at: string; pairs: [string, string][] }[];

@@ -28,6 +28,8 @@ export const FIELD_BLOCKS = 3;
 export const FIELDS_FROM_PX = 50;
 export const FIELDS_FULL_PX = 120;
 export const FIELD_HEDGE = 0.12;
+import { MAP_INK_RGB } from '../../shared/printedSea';
+import { FADED_LAND as FADED_LAND_HEX } from '../../shared/mapModes';
 import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, FALLOUT_COLOR, FALLOUT_FADE, FALLOUT_TINT, SEA_HELD_TINT, SEA_LAND_FADE } from '../../shared/mapModes';
 
 const AIR_CONTESTED_RGB = [16, 8, 0].map((s) => (((AIR_CONTESTED_COLOR >> s) & 255) / 255).toFixed(3)).join(', ');
@@ -423,6 +425,16 @@ void main() {
   vec2 luv = vec2(fract(cellPos.x / float(uMapSize.x)), cellPos.y / float(uMapSize.y));
   float cov = texture(uLand, luv).r;
   float covW = max(fwidth(cov), 1e-6);
+  // How far the coverage's coast is, device px (R456). By the screen's derivative, which is taken over a square of four
+  // pixels: a coast between two squares is not in it, and at the far zooms (a cell a pixel or less) one coast pixel in
+  // three printed no ink. There the four pixels about this one are read: where one is sea, the coast is between.
+  float coastPx = (cov - 0.5) / covW;
+  vec2 luvX = dFdx(luv);
+  vec2 luvY = dFdy(luv);
+  if (cov > 0.5 && uScale < 3.0 * uDpr) {
+    float n = min(min(textureLod(uLand, luv + luvX, 0.0).r, textureLod(uLand, luv - luvX, 0.0).r), min(textureLod(uLand, luv + luvY, 0.0).r, textureLod(uLand, luv - luvY, 0.0).r));
+    if (n <= 0.5) coastPx = min(coastPx, (cov - 0.5) / max(cov - n, 1e-6));
+  }
   // The coast of T2 and T3 is the fine mask's (PLAN 2.9b, ADR-79), the mask the sim stands its
   // formations on; the coverage is a quarter as fine. The two coasts cross-fade by the
   // handover's share, as every tier change does: a place that is sea by the one and land by
@@ -476,11 +488,14 @@ void main() {
   vec3 seaFill = pal(0u) * mix(1.0, mix(${FAR_SEA_SHALLOW.toFixed(3)}, ${FAR_SEA_DEEP.toFixed(3)}, shade.g), far);
 
   vec3 col;
+  // What a mode fades the land toward: the table's paper (R456, ADR-1383; a grey of 0.78 until then, which is the
+  // printed sea's own lightness).
+  const vec3 FADED_LAND = vec3(${[16, 8, 0].map((k) => (((FADED_LAND_HEX >> k) & 255) / 255).toFixed(4)).join(', ')});
   if (uMode == 5) {
     // Fallout (PLAN 6.3c): the political colours faded, and over them the fallout's colour by its
     // level's square root (light fallout, the plume's wide fringe, still seen), at sea too (a plume
     // falls where the wind takes it).
-    col = water ? pal(0u) : mix(fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid), vec3(0.78, 0.78, 0.75), ${FALLOUT_FADE.toFixed(3)});
+    col = water ? pal(0u) : mix(fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid), FADED_LAND, ${FALLOUT_FADE.toFixed(3)});
     ivec2 fc = wrapCell(ivec2(floor(cellPos)));
     float fo = uFalloutSize.x > 1 && inMap(fc) ? texelFetch(uFallout, fc, 0).r : 0.0;
     col = mix(col, vec3(${FALLOUT_RGB}), ${FALLOUT_TINT.toFixed(3)} * sqrt(fo));
@@ -489,7 +504,8 @@ void main() {
     // striped the other way. On a ground of no nation's colour (PLAN 5.10, the critic's R5-B1:
     // over the political colours faded, a nation's air over its own land was its colour on its
     // colour, Germany's grey on grey): the land a light neutral, the sea faded.
-    col = water ? mix(pal(0u), vec3(0.78, 0.78, 0.75), 0.45) : vec3(0.80, 0.80, 0.76);
+    // (On the printed sea, R456, the land a paper and the sea its own: the grey it was is the printed sea's lightness.)
+    col = water ? pal(0u) : FADED_LAND;
     ivec2 ac = wrapCell(ivec2(floor(cellPos)));
     uint azone = inMap(ac) ? texelFetch(uAirZone, ac, 0).r : 0u;
     uint aholder = azone == 0u ? 0u : texelFetch(uAirHolder, ivec2(int(azone % 128u), int(azone / 128u)), 0).r;
@@ -516,15 +532,16 @@ void main() {
     // the mask says surely is the sea's colour, as it was. In the political mode alone: a mode's sea tells something.
     if (uMode == 0 && fineShare > 0.0 && fine > 0.02) {
       float wash = smoothstep(0.02, 0.42, fine);
-      col = mix(col, col * 1.25 + vec3(0.05, 0.12, 0.13), ${SHORE_WASH.toFixed(3)} * wash * uDetail);
+      // (On the printed sea, R456: a pale wash of its own colour; the navy's lighter colour by 1.25 went white on it.)
+      col = mix(col, vec3(0.86, 0.92, 0.90), ${SHORE_WASH.toFixed(3)} * wash * uDetail);
       float broken = smoothstep(-0.15, 0.2, groundOctave(4, local).z + 0.5 * groundOctave(6, local).z);
       float foam = smoothstep(0.3, 0.44, fine) * broken;
-      col = mix(col, vec3(0.86, 0.93, 0.96), ${SHORE_FOAM.toFixed(3)} * foam * uDetail);
+      col = mix(col, vec3(0.97, 0.98, 0.97), ${SHORE_FOAM.toFixed(3)} * foam * uDetail);
     }
 #endif
   } else if (uMode == 3) {
     // The land faded, the sea told.
-    col = mix(fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid), vec3(0.78, 0.78, 0.75), ${SEA_LAND_FADE.toFixed(3)});
+    col = mix(fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid), FADED_LAND, ${SEA_LAND_FADE.toFixed(3)});
   } else if (uMode == 1) {
     // Terrain mode (ROADMAP R444): the colours of the sixteen cells about the place by the cubic B-spline the
     // borders use. The four nearest blended in straight lines creased along the lines through the cells' middles,
@@ -688,7 +705,9 @@ void main() {
 #endif
 
   float d = acc[bi] - second;
-  float halfW = 0.5 * uBorderPx * uDpr;
+  // The coast's half width: a pixel wide at the least, whatever the zoom and the screen (R456).
+  float halfW = max(0.5 * uBorderPx * uDpr, 0.5);
+  const vec3 INK = vec3(${MAP_INK_RGB.map((c) => c.toFixed(4)).join(', ')});
   float fade = smoothstep(0.35, 1.5, uScale / uDpr); // borders fade below ~1.5 px per cell
   bool cellCoast = best == 0u || secondId == 0u;
   // Borders between the two strongest ids (land–land only when the fine coast is drawn), constant
@@ -712,9 +731,11 @@ void main() {
       }
     }
     float pxDist = d * uScale / max(length(gd), 1e-6);
-    float a = (1.0 - smoothstep(halfW - 0.5, halfW + 0.5, pxDist)) * fade;
-    vec3 lineCol = cellCoast ? col * 0.8 : mix(col, vec3(0.06, 0.06, 0.08), 0.8);
-    col = mix(col, lineCol, a * (cellCoast ? 0.55 : 1.0));
+    // The printed map (R456, ADR-1383): a nation's border a fine ink line, finer than the coast's; a coast of the
+    // cells' rule (a world with no land mask) the coast's ink line.
+    float lineW = cellCoast ? halfW : max(0.38 * uDpr, halfW * 0.6);
+    float a = (1.0 - smoothstep(lineW - 0.5, lineW + 0.5, pxDist)) * fade;
+    col = mix(col, INK, a * (cellCoast ? 0.9 : 0.8));
     if (front) {
       // From the outside in (ROADMAP R99): the glow, the dark casing, the orange band, the core near white.
       float g = exp(-pxDist * pxDist / (glowW * glowW * 0.3));
@@ -730,9 +751,12 @@ void main() {
   // Fine coast line on the land side.
   if (uHasLand == 1 && !water) {
     // Each coast has its line, by its share; then the pixel is land by as much as the two say.
-    float a = coarseLand ? (1.0 - smoothstep(halfW - 0.5, halfW + 0.5, (cov - 0.5) / covW)) * (1.0 - fineShare) : 0.0;
-    if (fineLand) a += (1.0 - smoothstep(halfW - 0.5, halfW + 0.5, (fine - 0.5) / fineW)) * fineShare;
-    col = mix(col, col * 0.62, a * 0.8);
+    // The coast's ink a whole pixel deep at the least (R456): a line of the border's width fell between two pixels at
+    // the farthest zoom and printed faint.
+    float cw = max(halfW, 1.0);
+    float a = coarseLand ? (1.0 - smoothstep(cw - 0.5, cw + 0.5, coastPx)) * (1.0 - fineShare) : 0.0;
+    if (fineLand) a += (1.0 - smoothstep(cw - 0.5, cw + 0.5, (fine - 0.5) / fineW)) * fineShare;
+    col = mix(col, INK, min(1.0, a) * 0.9);
     if (fineShare > 0.0) col = mix(uMode == 0 ? seaFill : pal(0u), col, landShare);
   }
   outColor = vec4(col, 1.0);

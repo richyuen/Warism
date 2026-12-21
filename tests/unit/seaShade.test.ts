@@ -14,8 +14,10 @@ describe('the sea by its depth (PLAN 4.7f)', () => {
       expect(seaShade(d)).toBeLessThanOrEqual(last);
       last = seaShade(d);
     }
-    // A shelf (40 m) reads lighter than the sea's colour, an ocean basin (4,000 m) darker.
+    // A shelf (40 m) reads lighter than the sea's colour; an ocean basin (4,000 m) is the printed sea's colour itself,
+    // a little darker (R456, ADR-1383: on the navy it was under 0.8 of it).
     expect(seaShade(40)).toBeGreaterThan(1.1);
-    expect(seaShade(4000)).toBeLessThan(0.8);
+    expect(seaShade(4000)).toBeLessThan(1);
+    expect(seaShade(4000)).toBeGreaterThan(0.95);
   });
 });

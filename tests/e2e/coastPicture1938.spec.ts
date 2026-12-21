@@ -6,9 +6,10 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { lookAt, measureGround, open1938 } from './mapView';
 import { SEA_DEEP, SEA_SHALLOW } from '../../src/render/map/ground';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
 
 /** The sea's colour in the palette, 0xRRGGBB: at T0 and T1 the sea's, at T2 and T3 the ramp's base (PLAN 4.7f). */
-const SEA_BASE = 0x1d3557;
+const SEA_BASE = PRINTED_SEA; // the printed sea (R456, ADR-1383; the navy 0x1d3557 until then)
 
 // PLAN 2.9b2 (ADR-79): at T2 and T3 the coast is drawn from the fine land mask, the mask the
 // sim stands its formations on (PLAN 2.9a, 2.9b1). Until this task every coast was the coverage,

@@ -35,7 +35,7 @@ const ON_WATER = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUn
 function waterMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     fog: true,
-    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') }, uSky: { value: linear('#a9d3f3') }, uGlow: { value: linear('#33a9c9') } }]), uTime: TIME, uDim: DIM, uSun: ENV.sun },
+    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') }, uSky: { value: linear('#a9d3f3') }, uGlow: { value: linear('#33a9c9') } }]), uTime: TIME, uDim: DIM, uSun: ENV.sun, uPrint: ENV.print, uPrinted: ENV.printed },
     vertexShader: /* glsl */ `
 #include <fog_pars_vertex>
 uniform float uTime;
@@ -57,6 +57,8 @@ void main() {
     fragmentShader: /* glsl */ `
 uniform float uTime;
 uniform float uDim;
+uniform float uPrint;
+uniform vec3 uPrinted;
 uniform vec3 uDeep;
 uniform vec3 uMid;
 uniform vec3 uLight;
@@ -129,6 +131,8 @@ void main() {
 	float cap = smoothstep( 0.0, at, top ) * ( 1.0 - smoothstep( 0.03, 0.03 + at, top ) ) * gust;
 	line = max( line, cap * clamp( 0.05 / at, 0.0, 1.0 ) );
 	col = mix( col, uFoam, 0.85 * line );
+	// The map's printed sea, as much as the camera is still the map's (R456): its rows of waves kept, faint.
+	col = mix( col, uPrinted * ( 0.93 + 0.14 * clamp( 0.28 + 1.7 * lit, 0.0, 1.0 ) ), uPrint );
 	gl_FragColor = vec4( col * uDim, 1.0 );
 	#include <colorspace_fragment>
 	// The field's edge: the water in it a shade lighter.

@@ -406,3 +406,24 @@ subtitle found 4 cut. The whole browser suite on chromium and swiftshader: 786 p
 one frame-timed fade but `relationsNamed1938` (the measure above, fixed); run again at 3 workers, 47 passed. Pictures of
 the title, the map, a nation and both dioramas, desk and phone, looked at.
 Not done: the printed map (R456), the counters as tokens (R457).
+
+## 2026-12-21 · R456: the printed map (ADR-1383)
+
+`printedSea.ts` (new): the printed sea `#b2c7c5`, the open sea's shade, the ink. `mapShader.ts`: the sea's relief set
+about the light colour (`ground.ts`), the coasts an ink line a pixel deep at the least (at the far zooms read from the
+four pixels about each one: the screen's derivative missed one coast in three), the borders a finer ink line, the
+shore's wash and foam for a light sea, the modes' faded land the paper (`FADED_LAND`). `tint.ts`: a ship of the sea's
+hue darker, not lighter. `MapView`/`style.css`: the sheet's felt and paper margin over the map's edges; the page, the
+previews' ground and the benches the new colours. The dioramas: the water the map's open sea by the camera's
+`mapShare` while it is the map's and the clouds part, the sea's haze with it (`nature.ts`, `seaView.ts`,
+`cameraRig.ts`). `preview.ts` and the three previews made again. `printedSea1938.spec.ts` (new): coasts at the world's
+zoom inked, 4,405 of 4,512 at 1 device px to a CSS px and 18,049 of 18,091 at 3 (3,227 and 14,880 before the four
+pixels were read); the open Pacific 174, 194, 192; the hand-over's map sea 171, 191, 189 and the diorama's 174, 194,
+192, printed by 1.00 as it opens. Re-pinned with the ADR: `coast1938`, `coastPicture1938`, `seaControl1938`,
+`fallout1938`, `airControl1938`, `shore1938`, `title`, `seaDepth1938` (the bank's step in L*, measured 10 and 13
+against bars of 4.7 and 6.8), `seaShade`, `tint`, `scenarioPreview`. `npm run bench -- G`: T0 155.0 fps (budget 60), T2
+66.7 (30). The whole browser suite on chromium and swiftshader: 790 passed, 10 failed: the 7 pins above and the
+hand-over held too short under load (fixed: the printed sea while the clouds part), `battleOpening1938`, `godUi1938`
+and `music1938` load timeouts; the 10 run again, 47 passed. Pictures of the world, Europe, a coast at 150 m/px and
+the sea-control, terrain and air modes, desk and phone, looked at.
+Not done: the land diorama's haze is its own (its water is printed by the same share); the counters as tokens (R457).

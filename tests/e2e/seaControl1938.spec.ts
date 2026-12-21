@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import { mix, SEA_HELD_TINT, SEA_LAND_FADE } from '../../src/shared/mapModes';
+import { FADED_LAND, mix, SEA_HELD_TINT, SEA_LAND_FADE } from '../../src/shared/mapModes';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 
@@ -60,10 +60,10 @@ test('the sea-control mode tints the zones held with their holders\' colours: Sc
   const seaHex = (sea[0]! << 16) | (sea[1]! << 8) | sea[2]!;
   expect(dist(held, rgb(mix(seaHex, british, SEA_HELD_TINT))), `Scapa Flow's zone ${held}`).toBeLessThan(30);
   expect(dist(open, sea), `the South Pacific ${open}`).toBeLessThan(12);
-  // The land faded towards grey.
+  // The land faded towards the paper (R456, ADR-1383: towards grey, 0xc7c7bf, until then).
   const faded = await pixelAt(page, 10.5, 51);
   const germanyHex = (germany[0]! << 16) | (germany[1]! << 8) | germany[2]!;
-  expect(dist(faded, rgb(mix(germanyHex, 0xc7c7bf, SEA_LAND_FADE))), `central Germany ${faded} from ${germany}`).toBeLessThan(30);
+  expect(dist(faded, rgb(mix(germanyHex, FADED_LAND, SEA_LAND_FADE))), `central Germany ${faded} from ${germany}`).toBeLessThan(30);
   // The North Sea and the Atlantic about Britain, for the eye.
   const [cx, cy] = cellOf(-2, 55, W, H);
   await page.evaluate(({ cx, cy }) => window.__warsim!.view!.controller.set({ cx, cy, scale: 2 }), { cx, cy });

@@ -719,6 +719,11 @@ export class MapView {
     this.overlay = document.createElement('canvas');
     this.overlay.className = 'map-labels map-nations';
     canvas.insertAdjacentElement('afterend', this.overlay);
+    // The world's sheet lies on the table's felt with a paper margin (R456, ADR-1383): a frame over the map's edges,
+    // drawn over every layer of the map and under the game's cards; the map keeps its size and takes no click from it.
+    const sheet = document.createElement('div');
+    sheet.className = 'map-sheet';
+    this.overlay.insertAdjacentElement('afterend', sheet);
     // City dots and names (PLAN 1.5; review after 1.29: they had only been wired into the bench
     // view), on a canvas under the overlay. The nation names are drawn on it too, under them
     // (PLAN 2.7t).

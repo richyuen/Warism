@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
 import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { lookAt, open1938 } from './mapView';
@@ -14,7 +15,8 @@ import { lookAt, open1938 } from './mapView';
 // is the spline's field at a half or under, at a pixel's middle, and the field is worked out here from the mask's bits.
 
 const { w: W, h: H } = SIZE_1938;
-const SEA = [0x1d, 0x35, 0x57] as const;
+// The printed sea (R456, ADR-1383; the navy [0x1d, 0x35, 0x57] until then).
+const SEA = [(PRINTED_SEA >> 16) & 255, (PRINTED_SEA >> 8) & 255, PRINTED_SEA & 255] as const;
 
 interface Curve {
   /** Pixels whose field is clear of a half by 0.03, in the cells of a coast; those the picture draws as the field says. */
@@ -80,7 +82,10 @@ function curve(page: Page): Promise<Curve> {
   }, { W, H, SEA });
 }
 
-/** Pixels of the picture as light as foam and bluer than any land, with the ground and without what stands on it. */
+/**
+ * Pixels of the picture as light as foam, lighter than any of the sea, with the ground and without what stands on it. (On
+ * the navy sea, R439: light and bluer than any land; the printed sea's shelves are that, R456, ADR-1383.)
+ */
 function foam(page: Page): Promise<{ foam: number; far: number }> {
   return page.evaluate(({ W, H }) => {
     const v = window.__warsim!.view!;
@@ -101,7 +106,7 @@ function foam(page: Page): Promise<{ foam: number; far: number }> {
     for (let py = 0; py < c.height; py++) {
       for (let pxl = 0; pxl < c.width; pxl++) {
         const i = ((c.height - 1 - py) * c.width + pxl) * 4;
-        if (!(px[i + 2]! > 150 && px[i + 2]! > px[i]! + 20 && px[i + 1]! > 130)) continue;
+        if (!(px[i]! > 228 && px[i + 1]! > 236 && px[i + 2]! > 232)) continue;
         out.foam++;
         // Foam lies within a mask pixel of land: one of the nine about its place is land.
         const mx = Math.floor(((cam.cx + ((pxl + 0.5) / dpr - c.clientWidth / 2) / cam.scale) * m.w) / W);

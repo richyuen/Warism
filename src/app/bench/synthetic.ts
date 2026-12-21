@@ -151,7 +151,7 @@ export function makeSyntheticWorld(w: number, h: number, nations: number, seed =
     }
   }
 
-  const colors: number[] = [0x1d3557];
+  const colors: number[] = [0xb2c7c5];
   for (let n = 1; n <= seeds.length; n++) {
     const hue = (n * 0.618033988749895) % 1;
     colors.push(hslToRgb(hue, 0.45 + 0.25 * ((n * 7) % 3) / 2, 0.42 + 0.18 * ((n * 5) % 4) / 3));

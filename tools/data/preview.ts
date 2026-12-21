@@ -12,18 +12,20 @@ import { NATIONS_1938, politicalMapInput1938, SIZE_1938 } from '../../src/sim/sc
 import type { World } from '../../src/sim/world';
 import { loadAssets1938 } from '../headless/assets';
 import { decodePng, encodePng } from './png';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
 
 export const PREVIEW_W = 1024;
 export const PREVIEW_H = 512;
 /** The sea and the unowned land of the game's map (src/app/MapView.ts, src/render/map/mapShader.ts). */
-export const SEA_RGB = [0x1d, 0x35, 0x57] as const;
+export const SEA_RGB = [(PRINTED_SEA >> 16) & 255, (PRINTED_SEA >> 8) & 255, PRINTED_SEA & 255] as const;
 export const UNOWNED_RGB = [158, 158, 148] as const;
-const BORDER_RGB = [15, 15, 20] as const;
+/** The ink of the coasts and the borders (the printed map, R456, ADR-1383). */
+const INK_RGB = [0x2e, 0x2c, 0x28] as const;
 
 /**
  * A political map as RGB bytes (w·h·3): every land cell in the colour of the nation that holds it
- * (`colors[id]` = 0xRRGGBB), a dark line where the holder changes to the east or south, a darker
- * coast; x wraps.
+ * (`colors[id]` = 0xRRGGBB), an ink line where the holder changes to the east or south and on the
+ * coast, on the printed sea (R456); x wraps.
  */
 export function politicalPreviewRgb(w: number, h: number, holder: Uint16Array, terrain: Uint8Array, colors: readonly number[]): Uint8Array {
   const rgb = new Uint8Array(w * h * 3);
@@ -40,8 +42,8 @@ export function politicalPreviewRgb(w: number, h: number, holder: Uint16Array, t
         const south = i + w;
         const border = (land(x + 1, y) && holder[east] !== id) || (land(x, y + 1) && holder[south] !== id);
         const coast = !land(x - 1, y) || !land(x + 1, y) || !land(x, y - 1) || !land(x, y + 1);
-        if (border) c = c.map((v, k) => Math.round(v * 0.2 + BORDER_RGB[k]! * 0.8));
-        else if (coast) c = c.map((v) => Math.round(v * 0.75));
+        if (coast) c = c.map((v, k) => Math.round(v * 0.1 + INK_RGB[k]! * 0.9));
+        else if (border) c = c.map((v, k) => Math.round(v * 0.35 + INK_RGB[k]! * 0.65));
       }
       rgb.set(c, i * 3);
     }

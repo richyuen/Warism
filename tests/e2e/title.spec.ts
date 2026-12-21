@@ -12,6 +12,9 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { assets1938 } from '../helpers/earth';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
+
+const SEA_RGB = [(PRINTED_SEA >> 16) & 255, (PRINTED_SEA >> 8) & 255, PRINTED_SEA & 255];
 
 // PLAN 1.43a AT (critic B5): `/` shows the title screen and no world; choosing 1938 starts it on
 // 1 January 1938 with the chosen seed and options; the settings panel leads back, saving the game;
@@ -87,7 +90,7 @@ test('/ opens the title screen and no world', async ({ page }, info) => {
     ctx.drawImage(img, 0, 0);
     return at.map(([x, y]) => Array.from(ctx.getImageData(x!, y!, 1, 1).data.subarray(0, 3)));
   }, cells);
-  places.forEach((p, i) => expect(seen[i], p.tag || 'sea').toEqual(p.tag ? rgbOf(NATIONS_1938.find((n) => n.tag === p.tag)!.color) : [0x1d, 0x35, 0x57]));
+  places.forEach((p, i) => expect(seen[i], p.tag || 'sea').toEqual(p.tag ? rgbOf(NATIONS_1938.find((n) => n.tag === p.tag)!.color) : SEA_RGB)); // the printed sea (R456; the navy until then)
   await expect(page.getByTestId('title-nations')).toHaveText(String(SCENARIO_INFO['1938'].nations));
   await expect(page.getByTestId('title-map')).toHaveText('Earth · 2048 × 1024');
   // It is drawn at a size worth looking at, and Start is on the screen without scrolling.
@@ -425,7 +428,7 @@ test('the title screen starts a random world with the chosen number of nations, 
     // Colours that fill some land (a border and a coast are shades of them, on few cells).
     return { large: [...count.values()].filter((n) => n >= 60).length, sea: [d[at]!, d[at + 1]!, d[at + 2]!] };
   }, cellOf(-40, 30, 1024, 512).map(Math.floor));
-  expect(picture.sea).toEqual([0x1d, 0x35, 0x57]);
+  expect(picture.sea).toEqual(SEA_RGB); // the printed sea (R456, ADR-1383; the navy [0x1d, 0x35, 0x57] until then)
   expect(picture.large).toBeGreaterThan(SCENARIO_INFO.random.nations * 0.8);
 
   // The field: the number of a game that asks for none; Start only for a whole number in the range.

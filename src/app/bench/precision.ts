@@ -26,7 +26,7 @@ const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer
 const owner = new Uint16Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) owner[y * W + x] = x < 2042 ? 1 : 2;
 const map = new MapRenderer(gl, W, H, { wrapX: true });
-map.setColor(0, 0x1d3557);
+map.setColor(0, 0xb2c7c5);
 map.setColor(1, 0x6a994e);
 map.setColor(2, 0xbc6c25);
 map.setGrid(owner, owner);

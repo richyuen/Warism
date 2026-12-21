@@ -1,3 +1,5 @@
+import { PRINTED_SEA } from '../../shared/printedSea';
+
 /** The least lightness of a sprite's tint (HSL, 0–1) for a colour of full saturation. */
 export const SPRITE_LIGHT = 0.42;
 /**
@@ -98,20 +100,20 @@ export function spriteTint(own: number, lightGround = false): number {
   return (to(r1) << 16) | (to(g1) << 8) | to(b1);
 }
 
-/** The sea's colour on the map (palette entry 0). */
-export const SEA_COLOR = 0x1d3557;
-/** The sea's hue, degrees (HSL): 215. */
+/** The sea's colour on the map (palette entry 0): the printed sea (R456). */
+export const SEA_COLOR = PRINTED_SEA;
+/** The sea's hue, degrees (HSL): 174. */
 export const SEA_HUE = hueOf(SEA_COLOR);
 /**
- * The least lightness of a ship's tint whose hue is the sea's (PLAN 7.41b, ADR-602): at 20 m/px a
- * ship is some 20 px long, its middle its grey marks and its hull's fill mixed, and a blue hull of
- * SPRITE_LIGHT mixed with them is the shelf sea's colour (France's battleship 13 from it, summed
- * RGB, the bar 40).
+ * The most lightness of a ship's tint whose hue is the sea's (PLAN 7.41b, ADR-602; turned about on the printed sea,
+ * R456, ADR-1383). On the navy sea a blue hull of SPRITE_LIGHT mixed with its grey marks was the shelf sea's colour
+ * (France's battleship 13 from it, summed RGB, the bar 40), and such a hull was made lighter, to 0.6. The printed sea
+ * is light (its lightness 0.74): a hull of its hue is told from it by being darker, at most this.
  */
-export const SHIP_SEA_LIGHT = 0.6;
-/** Within this many degrees of the sea's hue a ship's least lightness is SHIP_SEA_LIGHT… */
+export const SHIP_SEA_DARK = 0.42;
+/** Within this many degrees of the sea's hue a ship's most lightness is SHIP_SEA_DARK… */
 export const SEA_HUE_NEAR = 25;
-/** …and from there it falls to SPRITE_LIGHT's at this many. */
+/** …and from there it rises to no bound at this many. */
 export const SEA_HUE_FAR = 50;
 
 /** The hue of a colour (0xRRGGBB), degrees, HSL; 0 for a grey. */
@@ -126,7 +128,7 @@ export function hueOf(c: number): number {
 
 /**
  * The colour of a nation's ships (PLAN 7.41b): its sprites' (`spriteTint`), and one of a hue near
- * the sea's made lighter, to SHIP_SEA_LIGHT within SEA_HUE_NEAR of it, its hue and saturation
+ * the sea's made darker, to SHIP_SEA_DARK within SEA_HUE_NEAR of it, its hue and saturation
  * kept. A grey is told from the sea by its hue already.
  */
 export function shipTint(own: number): number {
@@ -141,8 +143,8 @@ export function shipTint(own: number): number {
   if (s < GREY_SATURATION) return t;
   const off = Math.abs(((hueOf(t) - SEA_HUE + 540) % 360) - 180);
   const near = Math.min(1, Math.max(0, (SEA_HUE_FAR - off) / (SEA_HUE_FAR - SEA_HUE_NEAR)));
-  const least = SPRITE_LIGHT + (SHIP_SEA_LIGHT - SPRITE_LIGHT) * near;
-  return light >= least ? t : withLight(t, least);
+  const most = 1 + (SHIP_SEA_DARK - 1) * near;
+  return light <= most ? t : withLight(t, most);
 }
 
 /** Colour `c` (0xRRGGBB) at lightness `l` (HSL), its hue and saturation kept. */

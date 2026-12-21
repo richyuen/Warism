@@ -39,6 +39,8 @@ const ALOFT_DISTANCE = 2.4;
 /** The way down from there, and back up (ROADMAP R395), in seconds: longer the farther it comes and the more it turns. */
 const DESCENT_LEAST = 1.5;
 const DESCENT_MOST = 3.2;
+/** How long the clouds over the hand-over take to part, s (`PARTED_MS` of the game's overlay): the water is the map's until then (R456). */
+const CLOUDS_PART_S = 1.1;
 const RISE_S = 0.75;
 /** Taking over above the two armies' middle (R404): so much longer on the way down, and looking at its home by this share of it. */
 const OVER_S = 0.7;
@@ -500,6 +502,18 @@ export class CameraRig {
   tookOverAt(ballUnits: number): { bearing: number; ballPx: number } | null {
     const v = this.tookOver;
     return v && { bearing: v.bearing, ballPx: (ballUnits * this.viewport[0]) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2) * v.distance) };
+  }
+
+  /**
+   * How much the camera is still the map's (R456): 1 while it waits aloft for the map, where it took over and while
+   * the clouds over it part (`CLOUDS_PART_S`), then falling to 0 by the end of its way down to the battle; rising again
+   * on its way back up. The water is the map's printed sea by it.
+   */
+  mapShare(): number {
+    if (this.waits) return 1;
+    const m = this.moving;
+    if (!m) return 0;
+    return m.to ? m.t / m.of : 1 - MathUtils.smoothstep(m.t, CLOUDS_PART_S, Math.max(CLOUDS_PART_S + 0.8, m.of));
   }
 
   /** Back up to where it took over from the map: the battle is left. */

@@ -15,6 +15,11 @@ export const INCOME_LOW = 0xf4f1d6;
 export const INCOME_HIGH = 0x16703a;
 /** Sea control (PLAN 4.7a): how much of its holder's colour a zone held takes over the sea's, and how far the land fades towards grey. */
 export const SEA_HELD_TINT = 0.5;
+/**
+ * What the sea-control, air and fallout modes fade the land toward: the table's paper (R456, ADR-1383; a grey of
+ * 0.78, `0xc7c7bf`, until then, which is the printed sea's own lightness).
+ */
+export const FADED_LAND = 0xede6cf;
 export const SEA_LAND_FADE = 0.65;
 /** Air superiority (PLAN 5.7c): how much of its holder's colour an air zone held takes, and the stripes of one contested. */
 export const AIR_HELD_TINT = 0.55;

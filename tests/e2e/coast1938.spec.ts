@@ -7,13 +7,15 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { assets1938, earthAsset } from '../helpers/earth';
-import { SEA_DEEP, SEA_SHALLOW } from '../../src/render/map/ground';
+import { FAR_SEA_DEEP, SEA_DEEP, SEA_SHALLOW } from '../../src/render/map/ground';
+import { PRINTED_SEA } from '../../src/shared/printedSea';
 
 // PLAN 1.28b: the coastline comes from the fine land mask (16384 × 8192 → 4096 × 2048 coverage),
 // not the 2048 × 1024 cell grid; and the terrain map mode. Where mask and cells disagree, the
 // pixel follows the mask.
 
 const { w: W, h: H } = SIZE_1938;
+const SEA = [(PRINTED_SEA >> 16) & 255, (PRINTED_SEA >> 8) & 255, PRINTED_SEA & 255];
 const dist = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 
 async function pixelAt(page: Page, x: number, y: number, scale: number): Promise<number[]> {
@@ -60,7 +62,7 @@ test('the fine land mask draws the coast; terrain mode shows terrain', async ({ 
   // Flat fills (ROADMAP R91): this test tells water and land by their one colour; the shades of T0 and T1 have farShade.test.ts and seaDepth1938.
   await page.evaluate(() => void (window.__warsim!.view!.farShades = false));
   await page.waitForFunction(() => window.__warsim!.view!.hasFineCoast, null, { timeout: 60_000 });
-  const sea = [0x1d, 0x35, 0x57];
+  const sea = SEA; // the printed sea (R456, ADR-1383; the navy [0x1d, 0x35, 0x57] until then)
   // At T1 beyond the ground's band, where the sea is one colour: 800 m/px (40 px to a cell, 489
   // m/px, until PLAN 7.34a, ADR-532: there the ground's share is now 0.47, and the sea's shade by
   // its depth lightens the shallows, [33, 61, 100] by every coast).
@@ -126,7 +128,9 @@ test('off-map rows above and below the map render as sea, without stripes', asyn
   for (const pixels of bands.rows) {
     const sea = pixels[0]!;
     for (const p of pixels) expect(Math.hypot(p[0]! - sea[0]!, p[1]! - sea[1]!, p[2]! - sea[2]!), `${p} vs ${sea}`).toBeLessThan(6);
-    expect(sea[2]!).toBeGreaterThan(sea[0]! + 20); // blue sea, not grey land
+    // The printed sea, flat or at the deep's shade (R214), not grey land (R456, ADR-1383: on the navy, blue by 20 over
+    // its red).
+    expect(Math.min(dist(sea, SEA), dist(sea, SEA.map((c) => c * FAR_SEA_DEEP))), `${sea}: the printed sea`).toBeLessThan(8);
   }
 });
 
@@ -144,7 +148,7 @@ test('an atoll smaller than a pixel of the mask is land in the picture, zoomed o
   await page.goto('/?scenario=1938&paused=1&seed=1938');
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.view!.lastTick === 0, null, { timeout: 60_000 });
   await page.waitForFunction(() => window.__warsim!.view!.hasFineCoast && window.__warsim!.view!.coast !== null, null, { timeout: 60_000 });
-  const sea = [0x1d, 0x35, 0x57];
+  const sea = SEA; // the printed sea (R456, ADR-1383; the navy [0x1d, 0x35, 0x57] until then)
   for (const [name, cx, cy] of atolls) {
     // 40 px to a cell: the coverage's coast (T1). 400 and 1,600: the mask's (T2, T3).
     for (const scale of [40, 400, 1600]) expect(dist(await pixelAt(page, cx + 0.5, cy + 0.5, scale), sea), `${name} at ${scale} px to a cell`).toBeGreaterThan(40);

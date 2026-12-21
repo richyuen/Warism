@@ -13,6 +13,18 @@ import { lookAt, open1938 } from './mapView';
 
 const { w: W, h: H } = SIZE_1938;
 const lum = (c: number[]): number => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+/** CIE L* of a grey of luma `y` (sRGB, 0–255). */
+const lightness = (y: number): number => {
+  const c = y / 255;
+  const lin = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return lin > 0.008856 ? 116 * Math.cbrt(lin) - 16 : 903.3 * lin;
+};
+/**
+ * How much lighter the bank is than the ocean, CIE L*. On the navy sea the bars were ratios of luma, 1.25 for the far
+ * shades and 1.4 at T2, which there were 4.7 and 6.8 of L*; on the printed sea (R456, ADR-1383), light, a ratio of luma
+ * asks several times the step of lightness it asked of the navy, so the bars are those steps of L*.
+ */
+const stepOf = (bank: number[], ocean: number[]): number => lightness(lum(bank)) - lightness(lum(ocean));
 
 /** The map's colour at the middle of the view, on (lon, lat) at `m` m/px. */
 async function middle(page: Page, lon: number, lat: number, m: number): Promise<number[]> {
@@ -53,13 +65,13 @@ test('the sea by its depth: the Dogger Bank light, the South Pacific dark, at T2
   for (const [name, p] of [['T1', far], ['8000 m/px', world]] as const) {
     expect(lum(p[0]!) / lum(t1[0]!), `${name}: the bank lighter`).toBeGreaterThan(farAt(60) * 0.97);
     expect(lum(p[1]!) / lum(t1[1]!), `${name}: the ocean darker`).toBeLessThan(farAt(3000) * 1.03);
-    expect(lum(p[0]!) / lum(p[1]!), `${name}: the bank against the ocean`).toBeGreaterThan(1.25);
+    expect(stepOf(p[0]!, p[1]!), `${name}: the bank against the ocean`).toBeGreaterThan(4.7);
   }
   // At T2 the bank lighter than the sea's colour, the ocean darker: as the ramp has it for a
   // depth of 15 to 40 m and of 4,000 m and more (within the light of the hillshade: none at sea).
   expect(lum(t2[0]!) / lum(t1[0]!)).toBeGreaterThan(seaShade(60) * 0.95);
   expect(lum(t2[1]!) / lum(t1[1]!)).toBeLessThan(seaShade(3000) * 1.05);
-  expect(lum(t2[0]!) / lum(t2[1]!)).toBeGreaterThan(1.4);
+  expect(stepOf(t2[0]!, t2[1]!), 'T2: the bank against the ocean').toBeGreaterThan(6.8);
   // For the eye: the coast of the Netherlands and the shelf, and the Strait of Messina's deep.
   const [nx, ny] = cellOf(4.2, 53.2, W, H);
   await lookAt(page, nx, ny, 150);

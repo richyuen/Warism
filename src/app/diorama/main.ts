@@ -295,6 +295,8 @@ const BALL_UNITS = 0.6;
 let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] } | null = null;
 if (ofGame) {
   rig.fromAbove();
+  // Under the clouds its water is the map's printed sea (R456).
+  ENV.print.value = 1;
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
@@ -1243,6 +1245,8 @@ function advance(dt: number, forced = false): void {
   steer(dt);
   rig.watch(action);
   rig.update(dt);
+  // The water the map's printed sea as much as the camera is still the map's, eased: a hand on the camera ends the way down (R456).
+  ENV.print.value += (rig.mapShare() - ENV.print.value) * (1 - Math.exp(-6 * dt));
   const winner = battle.over?.winner;
   const zoom = canvas.clientHeight / 2 / Math.tan(MathUtils.degToRad(rig.camera.fov / 2));
   for (const ball of balls) {

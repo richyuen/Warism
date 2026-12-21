@@ -398,12 +398,13 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   them too. Needs the user's leave to fetch the packages.
   Done 2026-12-21 (ADR-1382): the user's leave given; Barlow for the game and the dioramas, the condensed capitals for
   the map's names and the headings; `warRoomType1938.spec.ts`; pictures in `docs/evidence/R455/`.
-- [ ] R456 **The printed map**: the sea is navy. AT: the map's sea is a printed blue-grey with its relief kept, every
+- [x] R456 **The printed map**: the sea is navy. AT: the map's sea is a printed blue-grey with its relief kept, every
   coast an ink line a pixel wide at the least at any zoom, a nation's border a finer ink line, the world's sheet lies
   on the felt with a paper margin; the dioramas' sea at its far reach and under the clouds of the hand-over is the
   map's printed sea, so that the zoom changes no colour (the specs that read the sea's pixels re-pinned by an ADR);
   political, terrain and the other map modes each looked at; the hand-over to a diorama (R395) still matches its ball
   widths; frame times within today's budgets (`npm run bench -- G`).
+  Done 2026-12-21 (ADR-1383): `printedSea1938.spec.ts`; pictures in `docs/evidence/R456/`.
 - [ ] R457 **Counters as tokens**: the army counters are dark labels. AT: each is a cream token with its nation's
   colour as a strip and its number in ink, tilted between −3° and 3° by its formation's id, the same tilt on every frame;
   a counter's place and its click are as today.

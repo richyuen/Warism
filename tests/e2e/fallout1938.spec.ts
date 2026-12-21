@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import { FALLOUT_COLOR, FALLOUT_FADE, mix } from '../../src/shared/mapModes';
+import { FADED_LAND, FALLOUT_COLOR, FALLOUT_FADE, mix } from '../../src/shared/mapModes';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 
@@ -14,7 +14,7 @@ const { w: W, h: H } = SIZE_1938;
 const id = (t: string): number => NATIONS_1938.findIndex((n) => n.tag === t) + 1;
 const rgb = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 const dist = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-const FADE = 0xc7c7bf; // vec3(0.78, 0.78, 0.75)
+const FADE = FADED_LAND; // the paper (R456, ADR-1383; the grey 0xc7c7bf until then)
 
 async function pixelAt(page: Page, x: number, y: number, scale = 3): Promise<number[]> {
   return page.evaluate(

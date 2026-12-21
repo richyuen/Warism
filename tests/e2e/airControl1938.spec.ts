@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
-import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, mix } from '../../src/shared/mapModes';
+import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, FADED_LAND, mix } from '../../src/shared/mapModes';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 
@@ -20,8 +20,9 @@ const id = (t: string): number => NATIONS_1938.findIndex((n) => n.tag === t) + 1
 const rgb = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 const dist = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 const hexOf = (p: number[]): number => (p[0]! << 16) | (p[1]! << 8) | p[2]!;
-const FADE = 0xc7c7bf; // vec3(0.78, 0.78, 0.75)
-const GROUND = 0xccccc2; // vec3(0.80, 0.80, 0.76): the land of the mode
+// The printed map (R456, ADR-1383): the land of the mode the paper (a grey, 0xccccc2, until then), and the sea the
+// printed sea's own (faded 0.45 toward the grey 0xc7c7bf until then).
+const GROUND = FADED_LAND;
 
 async function pixelAt(page: Page, x: number, y: number, scale = 3): Promise<number[]> {
   return (await rowAt(page, x, y, scale, 1))[0]!;
@@ -91,7 +92,7 @@ test('the air-superiority mode: the zones flown over by their holders\' colours 
   expect(Math.min(...ground.map((p) => dist(p, rgb(GROUND)))), 'land no one holds the air of: the ground').toBeLessThan(20);
   expect(dist(rgb(mix(GROUND, german, AIR_HELD_TINT)), rgb(GROUND)), 'held and not, apart').toBeGreaterThan(40);
   // Where no one flies, the sea faded.
-  expect(dist(await pixelAt(page, ocean[0], ocean[1]), rgb(mix(hexOf(sea), FADE, 0.45))), 'the sea faded').toBeLessThan(12);
+  expect(dist(await pixelAt(page, ocean[0], ocean[1]), rgb(hexOf(sea))), 'the sea, the sea\'s').toBeLessThan(12);
   // The legend: who holds the air, and the zone under the cursor named with its holder.
   await expect(page.getByTestId('air-holder').filter({ hasText: 'Germany' })).toHaveCount(1);
   await page.evaluate(([x, y]) => window.__warsim!.view!.hoverAir(x, y), at(held!.cell));

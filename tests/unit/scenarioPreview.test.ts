@@ -87,7 +87,7 @@ describe('scenario previews (PLAN 1.43c)', () => {
     expect(Buffer.from(previewRandom(assets1938(SIZE_1938.w), PREVIEW_RANDOM_SEED + 1)).equals(Buffer.from(rgb))).toBe(false);
   });
 
-  it('draws nations in their colours, a border where the holder changes and a darker coast', () => {
+  it('draws nations in their colours on the printed sea, an ink border where the holder changes and an ink coast', () => {
     // 5 × 4: a row of sea, then land held by nation 1 (two cells), nation 2 (two cells) and nobody.
     const W = 5;
     const H = 4;
@@ -97,20 +97,26 @@ describe('scenario previews (PLAN 1.43c)', () => {
     for (let y = 1; y < H; y++) holder.set([1, 1, 2, 2, 0], y * W);
     const rgb = politicalPreviewRgb(W, H, holder, terrain, [0, 0xff0000, 0x00ff00]);
     const at = (x: number, y: number): number[] => Array.from(rgb.subarray((y * W + x) * 3, (y * W + x) * 3 + 3));
+    // The printed map (R456, ADR-1383): the sea the printed sea; the coast and the borders the table's ink, the coast
+    // 90 % of it, a border 65 % (on the navy, a border 80 % of a near black and a coast 0.75 of the land).
+    const ink = [0x2e, 0x2c, 0x28];
+    const border = (c: readonly number[]): number[] => c.map((v, k) => Math.round(v * 0.35 + ink[k]! * 0.65));
+    const coast = (c: readonly number[]): number[] => c.map((v, k) => Math.round(v * 0.1 + ink[k]! * 0.9));
     expect(at(0, 0)).toEqual([...SEA_RGB]);
+    expect(SEA_RGB).toEqual([0xb2, 0xc7, 0xc5]);
     // An inner row (no sea next to it): plain colours, and a border on the western side of each change.
     expect(at(0, 2)).toEqual([255, 0, 0]);
-    expect(at(1, 2)).toEqual([63, 12, 16]); // nation 1 beside nation 2: 20% red + 80% border
+    expect(at(1, 2)).toEqual(border([255, 0, 0])); // nation 1 beside nation 2
     expect(at(2, 2)).toEqual([0, 255, 0]);
-    expect(at(3, 2)).toEqual([12, 63, 16]); // nation 2 beside unowned land
+    expect(at(3, 2)).toEqual(border([0, 255, 0])); // nation 2 beside unowned land
     // x wraps: the unowned cell has nation 1 to its east.
-    expect(at(4, 2)).toEqual(UNOWNED_RGB.map((v, k) => Math.round(v * 0.2 + [15, 15, 20][k]! * 0.8)));
-    // The row below the sea is coast: darker where there is no border. So is the last row: beyond
-    // the map's edge is sea, as on the game's map.
-    expect(at(0, 1)).toEqual([191, 0, 0]);
-    expect(at(2, 1)).toEqual([0, 191, 0]);
-    expect(at(1, 1)).toEqual([63, 12, 16]);
-    expect(at(0, 3)).toEqual([191, 0, 0]);
+    expect(at(4, 2)).toEqual(border(UNOWNED_RGB));
+    // The row below the sea is coast, a border or not. So is the last row: beyond the map's edge is sea, as on the
+    // game's map.
+    expect(at(0, 1)).toEqual(coast([255, 0, 0]));
+    expect(at(2, 1)).toEqual(coast([0, 255, 0]));
+    expect(at(1, 1)).toEqual(coast([255, 0, 0]));
+    expect(at(0, 3)).toEqual(coast([255, 0, 0]));
   });
 
   it('the PNG codec round-trips its own images and refuses others', () => {
