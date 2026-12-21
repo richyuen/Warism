@@ -50,6 +50,36 @@ export const COUNTER_CORNER = 3;
  */
 export const COUNTER_STRIPE = 3;
 
+/** The most a counter's token is turned on the table, degrees either way (ROADMAP R457, ADR-1384). */
+export const COUNTER_TILT_DEG = 3;
+
+/**
+ * How a counter's token is turned, radians, from its key (its nation and its cell of the grid, ROADMAP R457): between
+ * −COUNTER_TILT_DEG and COUNTER_TILT_DEG, the same on every frame for the same counter, as a token laid by hand.
+ */
+export function counterTilt(key: string): number {
+  // FNV-1a over the key's characters.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
+  return ((((h >>> 0) % 1201) / 600 - 1) * COUNTER_TILT_DEG * Math.PI) / 180;
+}
+
+/**
+ * The tokens' colours (ROADMAP R457, ADR-1384; the war-room table, ADR-1380): an army's a cream card, a navy's a pale
+ * sea-blue one, each with an ink edge and ink figures, and a hard shadow under it on the map. Until R457 a dark plate
+ * with gold figures.
+ */
+export const TOKEN = {
+  army: '#f6efda',
+  navy: '#cfe2ee',
+  edge: 'rgba(46, 44, 40, 0.85)',
+  shadow: 'rgba(30, 28, 24, 0.45)',
+  ink: '#2e2c28',
+  navyInk: '#1f3d5c',
+  hull: '#2f5f8a',
+  others: '#6b5a3a',
+} as const;
+
 export function counterNation(nation: number, fleet: boolean): number {
   return fleet ? nation + NAVAL : nation;
 }
@@ -676,7 +706,7 @@ export class CounterLayer {
         if (sx - (w / 2) * size > vw || sy - (h / 2) * size > vh || sx + (w / 2) * size < 0 || sy + (h / 2) * size < 0) continue;
         box ??= [sx + (x - sx) * size, sy + (y - sy) * size];
         this.boxes.push({ x: sx + (x - sx) * size, y: sy + (y - sy) * size, w: w * size, h: h * size, alpha: a, own: it.alpha });
-        this.paint(ctx, sx, sy, x, y, w, h, size, a, naval, nation, text, it.others, widthOf, colorOf, flagOf, balls);
+        this.paint(ctx, sx, sy, x, y, w, h, size, a, naval, nation, text, it.others, widthOf, colorOf, flagOf, balls, undefined, counterTilt(it.key));
       }
       if (box) this.drawn.push({ key: it.key, nation, naval, wx: it.x, wy: it.y, alpha: a, strength: it.strength, text, others: it.others, folded: it.folded, x: box[0], y: box[1], w: w * size, h: h * size });
     }
@@ -817,6 +847,8 @@ export class CounterLayer {
     balls: boolean,
     /** A hero's vehicle (ROADMAP R288c): its picture before the text. */
     kind?: number,
+    /** How the token is turned about its middle, radians (`counterTilt`). */
+    tilt = 0,
   ): void {
     // The band of the nation's colour (ROADMAP R112): not in the ball look, whose ball is over the box's end.
     const stripe = balls ? 0 : COUNTER_STRIPE;
@@ -827,15 +859,27 @@ export class CounterLayer {
       ctx.scale(size, size);
       ctx.translate(-sx, -sy);
     }
-    // A navy's counter (PLAN 4.10a): a sea-blue box and frame with a hull under its strength.
-    // A plate with round corners (ROADMAP R93); square where the canvas has no `roundRect`.
+    if (tilt !== 0) {
+      // Laid on the table by hand (ROADMAP R457): turned about its middle; its place and its box as they were.
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate(tilt);
+      ctx.translate(-(x + w / 2), -(y + h / 2));
+    }
+    // A navy's counter (PLAN 4.10a): a sea-blue card with a hull under its strength.
+    // A card with round corners (ROADMAP R93); square where the canvas has no `roundRect`. Its shadow first, a hard one
+    // (a blur a counter costs a frame).
     const round = typeof ctx.roundRect === 'function';
-    ctx.fillStyle = naval ? 'rgba(14, 38, 72, 0.9)' : 'rgba(16, 18, 24, 0.85)';
-    if (round) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, COUNTER_CORNER);
-      ctx.fill();
-    } else ctx.fillRect(x, y, w, h);
+    const card = (dx: number, dy: number): void => {
+      if (round) {
+        ctx.beginPath();
+        ctx.roundRect(x + dx, y + dy, w, h, COUNTER_CORNER);
+        ctx.fill();
+      } else ctx.fillRect(x + dx, y + dy, w, h);
+    };
+    ctx.fillStyle = TOKEN.shadow;
+    card(0.5, 1.5);
+    ctx.fillStyle = naval ? TOKEN.navy : TOKEN.army;
+    card(0, 0);
     const flag = flagOf(nation);
     if (!balls) {
       ctx.fillStyle = colorOf(nation);
@@ -846,7 +890,12 @@ export class CounterLayer {
       } else ctx.fillRect(x + 1, y + 1, 12 + stripe, h - 2);
       if (flag) ctx.drawImage(flag, x + 2 + stripe, y + 3, 10, 8);
     }
-    ctx.strokeStyle = naval ? '#8ec5ff' : 'rgba(0, 0, 0, 0.9)';
+    // In the ball look, the nation's colour a strip along the card's foot (the ball is over the end the band is at).
+    if (balls) {
+      ctx.fillStyle = colorOf(nation);
+      ctx.fillRect(x + 2, y + h - 3, w - 4, 2);
+    }
+    ctx.strokeStyle = TOKEN.edge;
     ctx.lineWidth = 1;
     if (round) {
       ctx.beginPath();
@@ -856,7 +905,7 @@ export class CounterLayer {
     // In the ball look the chip is a countryball over the box's left end (a fleet's hull is the box's own).
     if (balls) drawBall2dCached(ctx, this.ballCache, x + 7, y + h / 2, COUNTER_BALL_R, { flag, tint: colorOf(nation), look: 1, prop: 'none' });
     if (naval) {
-      ctx.fillStyle = '#8ec5ff';
+      ctx.fillStyle = TOKEN.hull;
       ctx.beginPath();
       ctx.moveTo(x + 14 + stripe, y + h - 4);
       ctx.lineTo(x + w - 2, y + h - 4);
@@ -869,10 +918,10 @@ export class CounterLayer {
     // What the box is wider by than its text needs is the picture's (`heroIconSpan`).
     const span = kind !== undefined && kind >= 0 ? Math.max(0, w - (widthOf(text) + 18 + COUNTER_STRIPE)) : 0;
     if (span > HERO_ICON_GAP && typeof document !== 'undefined') paintHeroIcon(ctx, kind!, x + 15 + stripe, y + (naval ? 1.5 : 2), span - HERO_ICON_GAP, naval ? HERO_ICON_NAVAL_H : HERO_ICON_H);
-    ctx.fillStyle = naval ? '#d6ecff' : '#ffe28a';
+    ctx.fillStyle = naval ? TOKEN.navyInk : TOKEN.ink;
     ctx.fillText(text, x + 15 + stripe + span, y + h / 2 + (naval ? -0.5 : 0.5));
     if (others > 0) {
-      ctx.fillStyle = '#b4bdcb';
+      ctx.fillStyle = TOKEN.others;
       ctx.fillText(`+${others}`, x + 15 + stripe + span + widthOf(text) + BADGE_GAP, y + h / 2 + 0.5);
     }
     ctx.restore();

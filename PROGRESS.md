@@ -427,3 +427,16 @@ hand-over held too short under load (fixed: the printed sea while the clouds par
 and `music1938` load timeouts; the 10 run again, 47 passed. Pictures of the world, Europe, a coast at 150 m/px and
 the sea-control, terrain and air modes, desk and phone, looked at.
 Not done: the land diorama's haze is its own (its water is printed by the same share); the counters as tokens (R457).
+
+## 2026-12-21 · R457: counters as tokens (ADR-1384)
+
+`counters.ts`: a counter is a card (`TOKEN`), an army's cream, a navy's pale sea-blue, with an ink edge, ink figures
+and a hard shadow; its nation's colour a band under the flag, in the ball look a strip along the foot; turned about
+its middle by `counterTilt(key)`, −3° to 3°. Its place, its click box and its fold are as they were; a hero's card is
+not turned. `tokens1938.spec.ts` (new): 57 tokens in each look, each a light card with ink figures, the same pixels a
+frame later; `counters.test.ts`: the turn's range and spread. The whole browser suite: 797 passed, 5 failed.
+`navalCounter1938` was this item's (a navy's card 21 more blue than red, the bar 25): the card made bluer
+(`#cfe2ee`), the bar as it was. `enemyClickPanel1938`, `followPicked1938` and `godUi1938` green when run again.
+`dioramaTouch` red again: its camera was measured from before its lean to the fight had run out (0.70 on land upright);
+it waits for that now, its bar as it was. Pictures of Europe and East Asia, both looks, desk and phone, looked at.
+Not done: the markers of T1 keep their dark plates (a found item).

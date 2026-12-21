@@ -554,3 +554,18 @@ describe('counters either side of the seam (PLAN 7.4f43)', () => {
     expect(new CounterLayer().fold(items, 8, 0, boxOf).filter((d) => !d.folded)).toHaveLength(2);
   });
 });
+
+// ROADMAP R457 (ADR-1384): a counter is a token laid on the table by hand, turned by its key.
+describe('a counter token is turned by its key', () => {
+  it('between −3° and 3°, the same for the same key, and not one turn for all', async () => {
+    const { counterTilt, COUNTER_TILT_DEG } = await import('../../src/render/units/counters');
+    const keys = Array.from({ length: 400 }, (_, i) => `${(i % 37) + 1}:${i * 7}:${i * 3}:${i % 5}`);
+    const tilts = keys.map(counterTilt);
+    for (const t of tilts) expect(Math.abs(t)).toBeLessThanOrEqual((COUNTER_TILT_DEG * Math.PI) / 180 + 1e-12);
+    expect(keys.map(counterTilt)).toEqual(tilts);
+    const deg = tilts.map((t) => (t * 180) / Math.PI);
+    expect(Math.min(...deg)).toBeLessThan(-2);
+    expect(Math.max(...deg)).toBeGreaterThan(2);
+    expect(new Set(deg.map((d) => Math.round(d))).size).toBeGreaterThanOrEqual(6);
+  });
+});

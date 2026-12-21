@@ -405,9 +405,10 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   political, terrain and the other map modes each looked at; the hand-over to a diorama (R395) still matches its ball
   widths; frame times within today's budgets (`npm run bench -- G`).
   Done 2026-12-21 (ADR-1383): `printedSea1938.spec.ts`; pictures in `docs/evidence/R456/`.
-- [ ] R457 **Counters as tokens**: the army counters are dark labels. AT: each is a cream token with its nation's
+- [x] R457 **Counters as tokens**: the army counters are dark labels. AT: each is a cream token with its nation's
   colour as a strip and its number in ink, tilted between −3° and 3° by its formation's id, the same tilt on every frame;
   a counter's place and its click are as today.
+  Done 2026-12-21 (ADR-1384): `tokens1938.spec.ts`; pictures in `docs/evidence/R457/`.
 - [ ] R458 **Things on the table tilt**: AT: the nation panel is a dossier folder with a tab (its traits as stamps),
   each event of the news a note pinned to the table at its own small tilt, the newer over the older, the war cards
   and the map key tilted a degree or so; a card arrives tilted further and settles, and stands straight under the
@@ -432,6 +433,10 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
+- **The formations' markers at T1 keep their dark number plates** (found at R457, ADR-1384): from 2,000 m/px in, a
+  formation's box has its strength on a dark plate with light figures (`markers.ts`), while the counters of T0 are
+  cream tokens since R457; a player zooming in sees the table's look give way to the old one. Since R456's release
+  (the war-room table). Cost as guessed: an hour, the plate and its bar in the tokens' colours and their specs.
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
   `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One

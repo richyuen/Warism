@@ -56,6 +56,9 @@ async function open(page: Page, where: (typeof PAGES)[number]): Promise<CDPSessi
     d.auto?.(false);
     d.pause(true);
   }, where.handle);
+  // Its lean to where the fight is run out (0.70 on land upright, still after some 120 frames; R457): what a finger
+  // moved is measured from there.
+  await rest(page);
   return page.context().newCDPSession(page);
 }
 

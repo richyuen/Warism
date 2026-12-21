@@ -5,6 +5,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1384 · 2026-12-21 · accepted · Counters as tokens on the table
+
+- **Context:** R457, ADR-1380's counters. The counters of T0 were dark plates with gold figures (ADR-1083, R93), a
+  navy's a dark blue one with a pale hull.
+- **Decision:**
+  - Each counter is a card (`TOKEN` in `counters.ts`): an army's cream `#f6efda`, a navy's pale sea-blue `#cfe2ee`, an
+    ink edge, its figures in ink (`#2e2c28`; a navy's `#1f3d5c`, its hull `#2f5f8a`), "+n" in the muted ink. Under it
+    a hard shadow, the card again a px and a half down (a blur on each counter would cost frames).
+  - Its nation's colour a strip: in the classic look the band under its flag at the left end, as before (R112); in
+    the ball look, whose ball is over that end, a strip of 2 px along the card's foot.
+  - Turned about its middle by `counterTilt(key)`, a hash of the counter's key (its nation and its cell of the grid),
+    between −3° and 3°: the same on every frame for the same counter; a counter that splits or merges is another and
+    may lie otherwise. Its place, its box for a click and its fold are as they were: the turn is drawn, not laid out.
+  - A hero's counter is the same card, not turned (its picture is cached square).
+- **Why:** the counters as the tokens a war room moves on its map.
+- **Consequences:** `tokens1938.spec.ts`: in both looks, every token's right half a light card with ink figures, and
+  the same pixels a frame later; `counters.test.ts`: the turn's range and spread. The markers of T1 keep their dark
+  plates: a found item.
+
+---
+
 ## ADR-1383 · 2026-12-21 · accepted · The printed map: a blue-grey sea, ink coasts and borders, the sheet on the felt
 
 - **Context:** R456, ADR-1380's map. The map's sea was navy (`0x1d3557`), its coasts the land's colour darkened, its
@@ -54,7 +75,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   sea diorama's within 18 a channel as it opens, its water its own once down. Of the nations Austria (`#d4d4d4`) is the
   nearest the sea (ΔE 9.9), and has no coast; `recolour1938h.ts` keeps new colours clear of the printed sea.
 
-----
+---
 
 ## ADR-1382 · 2026-12-21 · accepted · The table's type: Barlow and Barlow Condensed (supersedes ADR-444's Lato)
 
@@ -80,7 +101,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   weight too: the relations graph measured its labels at the canvas's 400 while they drew at 500, and two of seed
   39939's overlapped (`RelationsPanel.tsx` now reads the body's weight).
 
-----
+---
 
 ## ADR-1381 · 2026-12-21 · accepted · The table's surfaces: how the cards are drawn, the rail's inks, what text is weighed
 
@@ -106,7 +127,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   and readable both.
 - **Consequences:** a new colour for text goes through the tokens, and the contrast spec finds one that does not.
 
-----
+---
 
 ## ADR-1380 · 2026-12-21 · accepted · The war-room table: one look for the map, the dioramas and the title (supersedes ADR-762)
 
@@ -130,7 +151,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** ADR-762's gunmetal plates, rivets and brass go. Tokens that were both a fill and a text colour
   (`--ui-accent`) are split. The specs that read the panels' or the sea's colours are re-pinned to the new look.
 
-----
+---
 
 ## ADR-1379 · 2026-12-20 · accepted · The sea's haze thins as the camera stands farther off
 
@@ -142,7 +163,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (`hazeAtField`, ADR-1270).
 - **Consequences:** drawn far out, the sea hazes later; the horizon still fades into the sky.
 
-----
+---
 
 ## ADR-1378 · 2026-12-20 · accepted · The sea's light is a sea's: the rows' slope to the horizon, the sky and the sun in it
 
@@ -157,7 +178,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Why:** a row reads from far by the light on its two faces, not by lines; the user allowed less stylized water.
 - **Consequences:** the sea is no longer a toon sea in tones; the ships and their marks stay drawn as they were.
 
-----
+---
 
 ## ADR-1377 · 2026-12-20 · accepted · God Mode's choices stand over a phone's folded strip, not in its drawer
 
@@ -170,7 +191,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Why:** God Mode is many taps in a row on the field; its choices must stay at hand and the field open.
 - **Consequences:** the hint's "God to stop" is "✕ to stop" on both pages.
 
-----
+---
 
 ## ADR-1376 · 2026-12-20 · accepted · The diorama's sea stands in waves that the ships ride
 
@@ -184,7 +205,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   for the ships, the clicks and the marks. The battle knows nothing of it.
 - **Consequences:** a click on the sea finds the water's height there; the shells' marks are on the waves.
 
-----
+---
 
 ## ADR-1375 · 2026-12-20 · accepted · The open sea is a ground of the title's Battle form
 
@@ -195,7 +216,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Why:** a ground and not a second form: the sides are the same choice, and the title has no room for another card.
 - **Consequences:** every nation offered may sail, Hungary too. The fleets are the sea page's own (`sampleSea`).
 
-----
+---
 
 ## ADR-1374 · 2026-12-20 · accepted · The dioramas' controls in one order; the hint on a dark plate
 
@@ -210,7 +231,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** none for the sea's opening, which was measured and held (the player's fleet 36 % of the
   width, no horizon in the view once the sweep is done).
 
-----
+---
 
 ## ADR-1373 · 2026-12-20 · accepted · A phone upright: the bar is one row, the rest in More's drawer
 
@@ -230,7 +251,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   px holds in the bar and the drawer's buttons are 32. `speed-label` reads "×5" and `god-btn` "God" there, with
   their whole names for a reader. Diplomacy, the only way to a nation's menu by touch, is two taps upright.
 
-----
+---
 
 ## ADR-1372 · 2026-12-20 · accepted · A town's dot steps back with its name
 
@@ -244,7 +265,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** a town's dot changes size when its name gives way to a counter. The layout's places for names
   are by the full radius, unchanged.
 
-----
+---
 
 ## ADR-1371 · 2026-12-20 · accepted · The Terrain mode's colours are the cubic spline of sixteen cells
 
@@ -258,7 +279,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   square of all of it: the mode says what the land is like thereabouts, and the cell under the pointer is still
   told by the tooltip. The ground's cast at T2 and T3 is the four cells' blend as before.
 
-----
+---
 
 ## ADR-1370 · 2026-12-20 · accepted · God Mode's tools: a mark each, in two groups and undo
 
@@ -273,7 +294,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** the tools' order changed (their test ids and names did not). On a phone a group wraps onto
   rows of its own, without the line.
 
-----
+---
 
 ## ADR-1369 · 2026-12-20 · accepted · A nation's name is faint, letter by letter, under what stands on it
 
@@ -290,7 +311,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** a name with every letter under a counter is a ghost (a small nation with one army on it), and
   is read from its counters' flags. The covers are a frame old: a counter that jumps has its letter a frame late.
 
-----
+---
 
 ## ADR-1368 · 2026-12-20 · accepted · Roads are the picture's: the Gabriel graph of the towns, over land
 
@@ -309,7 +330,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   it were not there. 157 ms to make the net for 5,774 towns in node, once. A town on an island or behind a bay has
   none. Roads in every mode that has the ground.
 
-----
+---
 
 ## ADR-1367 · 2026-12-20 · accepted · The plains close in are fields, drawn in the ground's pass
 
@@ -327,7 +348,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   a field is a broad flat patch. The same fields the world over (a Chinese plain as a Hungarian one). The other
   modes, the mountains, forests, deserts and the far map are as they were.
 
-----
+---
 
 ## ADR-1366 · 2026-12-20 · accepted · The map's shore: a wash and a line of foam, within a mask pixel of the land
 
@@ -343,7 +364,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** the shore's band is as wide as a mask pixel on the screen (6 px at 45 px a cell, 2 at 16). The
   other modes' seas are as they were.
 
-----
+---
 
 ## ADR-1365 · 2026-12-20 · accepted · The drawn coast is the mask's cubic spline, held to what the mask says surely (amends PLAN 2.9b's blend)
 
@@ -366,7 +387,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   coast is the four pixels' blend: its `maskField` is the sim's and the tests' field, unchanged, and what it says of
   the picture holds as a bound. Steps of 2.5 km remain a wobble in the line: a finer mask would take them away.
 
-----
+---
 
 ## ADR-1364 · 2026-12-20 · accepted · The pancake's stomp and its sinking are heard (adds to ADR-1363)
 
@@ -387,7 +408,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   sounds none: the test steps two hours at a time. `sound.test.ts`: the stomp against the step, the gaps, the sink's
   shape. `godPancake1938.spec.ts`: a stomp before the leap, one sink after the flop.
 
-----
+---
 
 ## ADR-1363 · 2026-12-19 · accepted · God's acts are heard as the map draws them: the snap, and the pancake's step, leap and flop
 
@@ -411,7 +432,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   `sound.test.ts`: the snap's shape, each sound its own, the gap, the settings. `godHalve1938.spec.ts`: one snap
   asked for, none before. `godPancake1938.spec.ts`: steps, one leap, one flop, in that order.
 
-----
+---
 
 ## ADR-1362 · 2026-12-19 · accepted · The Halve's hand is seen from its palm: a fist, a short thumb at its side (amends ADR-1361)
 
@@ -430,7 +451,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** the tests of ADR-1361 stand as they are (they count the picture's parts against the pressed
   hand's own, and read the press, the whip and the burst).
 
-----
+---
 
 ## ADR-1361 · 2026-12-19 · accepted · The Halve's hand is a steel gauntlet, and its snap is drawn as a comic draws one (amends ADR-1356)
 
@@ -455,7 +476,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   dust. `godHalve1938.spec.ts`: steel where the glove's white was, the press, the whip and the burst seen in the
   game's frames.
 
-----
+---
 
 ## ADR-1360 · 2026-12-19 · accepted · The pancake is as large as its reach, 44 px at the least (amends ADR-1352)
 
@@ -474,7 +495,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   user): one size and one picture where the reach is under 44 px, the reach above, the oval when it lies.
   `godPancake1938.spec.ts`: the reach's size at scales 14 and 60, 44 px at scale 2, the reach's when it lies.
 
-----
+---
 
 ## ADR-1359 · 2026-12-19 · accepted · The pancake's reach is a ring on the ground (amends ADR-1352's consequence)
 
@@ -493,7 +514,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   (`seaKm` takes the row between). `pancakeFx.test.ts`: drawn at the reach given times the zoom, at four zooms.
   `godPancake1938.spec.ts`: the ring by the reach at scales 2 and 60, wider than the figure at 60, flat when it lies.
 
-----
+---
 
 ## ADR-1358 · 2026-12-19 · accepted · God Mode in the game's diorama battles, on land and at sea (amends ADR-1281, ADR-1269, ADR-1293)
 
@@ -526,7 +547,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   loss and men as without them. Not covered by a browser test: God Mode in a sea battle the game handed over (the
   flag is read as on land; the set-down is the page's own, tested); a phone.
 
-----
+---
 
 ## ADR-1357 · 2026-12-19 · accepted · The sea of a battle is a toon sea (amends ADR-1293's water)
 
@@ -548,7 +569,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   with the new (both at the pane's 34.7 ms). Not measured: SwiftShader's frame, a phone's. Not looked at: the sea by
   night.
 
-----
+---
 
 ## ADR-1356 · 2026-12-19 · accepted · God Mode's Halve: half of the world gone at the snap of a hand
 
@@ -580,7 +601,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   without the command). The dust is over the screen, not off each unit; it has the fall of a capital for its sound.
   A replay or a watched game shows no hand (the page's own press begins it).
 
-----
+---
 
 ## ADR-1355 · 2026-12-19 · accepted · The sweep's tests run eight at a time
 
@@ -596,7 +617,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** the step's time is its longest files' (the five history tracks, 2,360 to 2,490 s at 8 workers
   against 2,650 to 2,760), not the AI runs'. On a machine with fewer cores eight is still too many; not measured.
 
-----
+---
 
 ## ADR-1354 · 2026-12-19 · accepted · A tick that stops the game sends its statistics before the labels
 
@@ -615,7 +636,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Consequences:** `workerStopStats1938.test.ts` (red before: the statistics after the labels).
   `nationEnded1938.spec.ts` 48 of 48 at 8 workers, the screen 0 to 177 ms after the pause (before: 10 of 20 red).
 
-----
+---
 
 ## ADR-1353 · 2026-12-19 · accepted · The clouds wait for a live diorama's word; the `soundUi1938` entry was wrong
 
@@ -632,7 +653,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   wait of 120 ms, the least gap between two interface sounds; held longer under load it only waits longer. No spec
   but `touchMenu1938` timed a short press from outside the page (`player1938`'s is a long press, 700 ms at the least).
 
-----
+---
 
 ## ADR-1352 · 2026-12-19 · accepted · The pancake is one size on the screen at every zoom (amends ADR-1350)
 
@@ -647,7 +668,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   covers more than it flattens, close in less. `pancakeFx.test.ts`: the draw's widest stroke the same at four zooms,
   in place of the radius's test. `godPancake1938.spec.ts` reads 44 at scales 2, 14 and 60.
 
-----
+---
 
 ## ADR-1351 · 2026-12-19 · accepted · The toy world steps the pancake too (amends ADR-1349's consequence)
 
@@ -664,7 +685,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   32.6 min, `nationEnded1938` and `battleClouds1938` among them. Not seen: its walk
   frame by frame in a running game (the pane was hidden and drew 7 frames in 7 s).
 
-----
+---
 
 ## ADR-1350 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · The giant pancake on the map, and its tool
 
@@ -692,7 +713,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   over it where it lies on one (the flags are a layer above the overlay); no sound of its own beyond the rows'
   cues; nothing of it in the diorama. Not checked: on a phone by hand; at Max speed.
 
-----
+---
 
 ## ADR-1349 · 2026-12-19 · accepted (the user: "a new feature to main map god mode that spawns a giant pancake, similar to our Cities project") · God Mode's giant pancake, in the sim
 
@@ -717,7 +738,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   goes on to the same hash. The pin of seed 99 does not move (no pancake, no section, nothing drawn). The toy world
   has no system for it: the command is taken there and the pancake stands. Not done here: its picture, the tool.
 
-----
+---
 
 ## ADR-1348 · 2026-12-19 · accepted (the user: "Let's do the found") · A changed unit test runs the gate's test of its lists; the release check's unit reds measured
 
@@ -740,7 +761,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   `nationEnded1938` (the clock's project; one sighting) and the sweep's two at 900 s, neither looked into. Not
   done: the release check's unit step at 8 workers, which the figures would allow.
 
-----
+---
 
 ## ADR-1347 · 2026-12-19 · accepted (the user: "Let's do the found") · Left from under the clouds, the diorama's frame goes at once
 
@@ -768,7 +789,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   frame's last view for a moment), and no clouds 60 s after the second press (twice). Not checked: on a phone, by
   hand.
 
-----
+---
 
 ## ADR-1346 · 2026-12-18 · accepted (the user: "Let's do the found") · A hero's fire at a hero is capped at a share of its health an hour
 
@@ -787,7 +808,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   no heroes and did not move. Not checked: in a browser; two heroes alone are still even, so the first to fire or
   the one with friends beside it wins.
 
-----
+---
 
 ## ADR-1345 · 2026-12-18 · accepted · The slice is 100 ms and lets no hour go (amends ADR-1344 (1))
 
@@ -810,7 +831,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   `healthShown` of a hero that is out is -1 (ADR-1343's hook said 1). Not checked: the clock's other fourteen specs
   at 100 ms (green at 30 ms and 250 ms, the stricter); the whole browser suite, which the release check runs.
 
-----
+---
 
 ## ADR-1344 · 2026-12-18 · accepted (the user: "let's look at those open items") · A fixed speed ticks by the slice; two specs time their own acts in the page
 
@@ -840,7 +861,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   specs at 8 workers, 8 repeats: 112 passed (`godMove1938` 4 of 8 red with the test's change alone). Not checked:
   the whole browser suite and the clock's specs with the slice; a bench.
 
-----
+---
 
 ## ADR-1343 · 2026-12-18 · accepted (the user: "let's look at the not done for hero health") · A hero's health is a bar of its own over it
 
@@ -855,7 +876,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   first, and the fill is the health once hurt. Seen on the page over the Maus. Found and not of this: two heroes
   that meet knock each other out at the first shot (the found list).
 
-----
+---
 
 ## ADR-1342 · 2026-12-18 · accepted (the user: "Do both first") · The worker holds its labels as long again as they took
 
@@ -874,7 +895,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   test 16 of 16 at 8 workers, 16 repeats. Not fixed, and not of this: `godMove1938` and `touchMenu1938` at the same
   load fail with the change (7) and without it (13 of 60); they stay on the found list.
 
-----
+---
 
 ## ADR-1341 · 2026-12-18 · accepted (the user: "Do both first") · A land hero's health goes into a battle by hand and comes back
 
@@ -898,7 +919,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   pinned hash of seed 99 did not move (no rule of the game's own hour changed). Not done: the hero's health is not
   shown on its ball in the diorama. Not checked: in a browser from the game's button.
 
-----
+---
 
 ## ADR-1340 · 2026-12-18 · accepted · The heroes' clips are tested by name, on both pages
 
@@ -915,7 +936,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   Maus `Die`; Bismarck `Idle`, `Fire`, `Hit`, `Sink`. Not checked: `Cheer`; a hero's hand-over begun from the
   game's own button in a browser; a phone's frame time with a hero.
 
-----
+---
 
 ## ADR-1339 · 2026-12-18 · accepted · The other six hero ships, each its own model
 
@@ -931,7 +952,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   `dioramaHeroSea.spec.ts` runs each (drawn as its own, `Fire` seen, sunk in `Sink`; 8 passed). A picture of each
   to the user. Not checked: each from every side, `Hit` in a browser test, a phone's frame time with a hero.
 
-----
+---
 
 ## ADR-1338 · 2026-12-18 · accepted (the user's request) · A hero ship has its own model, and clips as no other ship has: Bismarck first
 
@@ -959,7 +980,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   fetched for it alone, `Fire` seen, sunk and in `Sink`; a battle with no hero fetches none). Two pictures: afloat,
   and going down. Not checked: `Hit` in a browser test (it is played on the page's clock, 0.7 s after the salvo).
 
-----
+---
 
 ## ADR-1337 · 2026-12-18 · accepted · The other six land heroes, each its own model
 
@@ -977,7 +998,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   `dioramaHero.spec.ts` run each of the seven (8 passed). A picture to the user. Not checked: each by eye from
   every side, the clips in motion.
 
-----
+---
 
 ## ADR-1336 · 2026-12-18 · accepted (the user's request) · A hero is drawn as the vehicle it is named for: the Maus first
 
@@ -1011,7 +1032,7 @@ from AoC are tagged **[AoC-DEVIATION]**.
   A picture to the user. Not checked: the clips by eye in a running battle (the page plays them by the names it
   plays a tank's), a phone's frame time with a hero on the field.
 
-----
+---
 
 ## ADR-1335 · 2026-12-18 · accepted (the user's request) · A hero ship is a ship of the diorama's sea
 
@@ -1034,4 +1055,4 @@ from AoC are tagged **[AoC-DEVIATION]**.
   panel in a browser. A land hero's wound is not handed over or back (ADR-1279: a ball of one, whole or gone): on
   the Found list.
 
-----
+---
