@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1378 · 2026-12-20 · accepted · The sea's light is a sea's: the rows' slope to the horizon, the sky and the sun in it
+
+- **Context:** R452. From the opening's height R450's waves read as dark strokes: the light was stepped into two or
+  three flat tones, and a net of white foam lines (R430) over the whole sea was the strongest thing in it; past the
+  field the water was flat.
+- **Decision:** the water's light is the slope of the rows (`waveLight`, written from the same figures as
+  `waveAt`, out to the horizon, with two short ripples that no ship rides), a little steepened: the body darker on
+  the side from the sun and green-blue at a high crest, the sky's colour as the water turns from the eye (Schlick),
+  the sun's glitter. A wave whose length is under some five pixels is left out. The foam net stays only close in;
+  whitecaps are a narrow band, at least a pixel wide. The ships' heights are R450's: the far rows are light alone.
+- **Why:** a row reads from far by the light on its two faces, not by lines; the user allowed less stylized water.
+- **Consequences:** the sea is no longer a toon sea in tones; the ships and their marks stay drawn as they were.
+
+----
+
 ## ADR-1377 · 2026-12-20 · accepted · God Mode's choices stand over a phone's folded strip, not in its drawer
 
 - **Context:** R451. On a phone the dioramas' God Mode (R431) was in the ☰ drawer, which covers the field upright

@@ -358,3 +358,12 @@ land's height. Now: `hud.ts`, `main.ts`, `seaMain.ts`, `strings.ts`, `seaStrings
 `dioramaGodPhone.spec.ts` (new, land and sea, upright and on its side) passed; `dioramaHint`, `dioramaQuick`,
 `dioramaTouch`, `dioramaBars`, `dioramaGod1938`, `dioramaSeaTouch`, `dioramaEarlyKeys` 82 passed. Pictures looked at.
 Not done: the land's panel is two rows upright; the Select button stays over the field beside it.
+
+## 2026-12-20 · R452: the waves read from the opening's height (ADR-1378)
+
+`seaWaves.ts` (`RIPPLES`, `waveLight` for the shader), `seaView.ts` (the water's light: the rows' slope to the
+horizon, the sky by Schlick, the sun's glitter, the foam net close in only, narrower whitecaps). `seaWaves.test.ts`
+5 and `dioramaSea.test.ts` passed; `dioramaSeaWater`, `dioramaSeaTouch`, `dioramaHeroSea`, `dioramaGodPhone` 16
+passed. 61 frames a second at 1280 × 800 and 390 × 844. Pictures from the opening and close in, desk and phone,
+looked at.
+Not done: on a phone the camera stands farther off and the scene's haze pales the rows.

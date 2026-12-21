@@ -351,6 +351,17 @@ yet (especially on mobile)?"
   its hint stays up (`hud.ts`, `main.ts`, `seaMain.ts`, `diorama.html`). `dioramaGodPhone.spec.ts`: the field 63 %
   of the height on land upright (it was 29 %, `docs/evidence/R451/before/`), 56 % at sea, 67 % on its side; two taps
   two set down; ✕, and a tap sets nothing. The dioramas' other phone and God Mode specs 82 passed.
+- [x] R452 **The waves read from the opening's height** (the user: "Make the waves readable from the opening view
+  too - if they need to be more realistic/less stylized, that's fine."): from there R450's waves were dark strokes in
+  a net of white lines. AT: at the opening, on a desk and a phone, the sea shows rows of waves running to the
+  horizon, lit on the sun's side; no shimmer far off; the ships ride as before; 60 frames a second.
+  Done (ADR-1378): the water's light is a sea's, not tones in steps (`seaView.ts`): the rows' slope, from
+  `waveLight` (`seaWaves.ts`), out to the horizon with short ripples on them, each wave left out where a pixel is too
+  wide for it; the body darker away from the sun, green-blue at a thin crest, the sky in it as the water turns from
+  the eye, the sun's glitter; the net of foam lines only close in, whitecaps narrow. `seaWaves.test.ts` 5;
+  `dioramaSeaWater`, `dioramaSeaTouch`, `dioramaHeroSea`, `dioramaGodPhone` 16 passed; 61 frames a second at
+  1280 × 800 and 390 × 844. Pictures in `docs/evidence/R452/`. Not done: on a phone the camera stands farther
+  off and the scene's haze pales the rows.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

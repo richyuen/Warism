@@ -20,6 +20,11 @@ export const WAVES: readonly Wave[] = [
   { toward: 0.75, length: 7, height: 0.24, pace: 1.6 },
   { toward: 2.1, length: 4.1, height: 0.1, pace: 1.2 },
 ];
+/** Short ripples on the rows, drawn in the water's light alone (R452): no ship rides them. */
+export const RIPPLES: readonly Wave[] = [
+  { toward: 1.05, length: 2.3, height: 0.05, pace: 0.9 },
+  { toward: 1.9, length: 1.45, height: 0.03, pace: 0.7 },
+];
 /** They are whole over the field and gone this far from its middle: beyond, the drawn sea is flat. */
 export const WHOLE_TO = SEA_W / 2 + 10;
 export const GONE_AT = 170;
@@ -74,5 +79,29 @@ ${WAVES.map((w) => {
 }).join('\n')}
 	float sets = 0.72 + 0.28 * sin( at.x * 0.061 - t * 0.21 + 1.7 * sin( at.y * 0.047 + t * 0.05 ) );
 	return h * sets * ( 1.0 - smoothstep( ${f(WHOLE_TO)}, ${f(GONE_AT)}, length( at ) ) );
+}
+// The same rows out to the horizon, for the light alone (R452): the height and its slope east and south, and the
+// short ripples that ride on them. A wave too short for the pixel it falls in is left out, so that none shimmers.
+vec3 waveLight( vec2 at, float t, float px ) {
+	vec3 o = vec3( 0.0 );
+	float p, e, d, fade;
+${[...WAVES.map((w) => ({ ...w, ripple: false })), ...RIPPLES.map((w) => ({ ...w, ripple: true }))]
+  .map((w) => {
+    const [c, s] = [Math.cos(w.toward), Math.sin(w.toward)];
+    const k = (2 * Math.PI) / w.length;
+    const a = w.height / (1 - LOW);
+    const bendOn = w.ripple ? '' : ` + waveBend( ${f(c)} * at.y - ${f(s)} * at.x, t )`;
+    const bendBy = w.ripple ? '0.0' : `0.052 * cos( ( ${f(c)} * at.y - ${f(s)} * at.x ) * 0.13 + t * 0.11 ) + 0.074 * cos( ( ${f(c)} * at.y - ${f(s)} * at.x ) * 0.37 - t * 0.17 )`;
+    return `	fade = ${f(a)} * ( 1.0 - smoothstep( ${f(w.length * 0.09)}, ${f(w.length * 0.22)}, px ) );
+	p = ${f(k)} * ( ${f(c)} * at.x + ${f(s)} * at.y - ${f(w.pace)} * t )${bendOn};
+	e = exp( sin( p ) );
+	d = e * cos( p ) * fade;
+	o.x += fade * ( e - 1.0 - ${f(MEAN)} );
+	e = ${bendBy};
+	o.yz += d * vec2( ${f(k * c)} - ${f(s)} * e, ${f(k * s)} + ${f(c)} * e );`;
+  })
+  .join('\n')}
+	float sets = 0.72 + 0.28 * sin( at.x * 0.061 - t * 0.21 + 1.7 * sin( at.y * 0.047 + t * 0.05 ) );
+	return o * sets;
 }
 `;

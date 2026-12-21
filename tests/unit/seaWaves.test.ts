@@ -2,7 +2,7 @@
  * The diorama's waves (ROADMAP R450): one height of the water for the shader and for the ships that ride it.
  */
 import { describe, expect, it } from 'vitest';
-import { GONE_AT, lieOf, waveAt, WAVES, WAVES_GLSL } from '../../src/app/diorama/seaWaves';
+import { GONE_AT, lieOf, RIPPLES, waveAt, WAVES, WAVES_GLSL } from '../../src/app/diorama/seaWaves';
 
 describe('the waves of the diorama\'s sea', () => {
   it('rise and fall about the flat water, within their heights, and run on with time', () => {
@@ -45,5 +45,16 @@ describe('the waves of the diorama\'s sea', () => {
     expect(WAVES_GLSL).toContain('float waveAt( vec2 at, float t )');
     for (const w of WAVES) expect(WAVES_GLSL).toContain(((2 * Math.PI) / w.length).toFixed(6));
     expect(WAVES_GLSL).toContain(GONE_AT.toFixed(6));
+  });
+
+  it('the light carries the same rows to the horizon, and the ripples on them, each gone where a pixel is too wide for it (R452)', () => {
+    const light = WAVES_GLSL.slice(WAVES_GLSL.indexOf('vec3 waveLight( vec2 at, float t, float px )'));
+    expect(light.length, 'the light of the waves is given').toBeLessThan(WAVES_GLSL.length);
+    expect(light, 'out to the horizon: no fall with distance').not.toContain('length( at )');
+    for (const w of [...WAVES, ...RIPPLES]) {
+      expect(light).toContain(((2 * Math.PI) / w.length).toFixed(6));
+      expect(light, 'gone where too short for the pixel').toContain(`smoothstep( ${(w.length * 0.09).toFixed(6)}, ${(w.length * 0.22).toFixed(6)}, px )`);
+    }
+    expect(Math.max(...RIPPLES.map((r) => r.length)), 'the ripples are shorter than any row a ship rides').toBeLessThan(Math.min(...WAVES.map((w) => w.length)));
   });
 });

@@ -11,7 +11,7 @@ import { flagSkin, isMesh, lookOf, type Models } from './assets';
 import { ENV, paintSky, skyMaterial } from './nature';
 import { afloat, type SeaBattle, type Ship, shipOf } from './seaBattle';
 import { SEA_D, SEA_W, SHIP_MODEL } from './seaRules';
-import { type Lie, GONE_AT, lieOf, waveAt, WAVES_GLSL, WHOLE_TO } from './seaWaves';
+import { type Lie, lieOf, waveAt, WAVES_GLSL } from './seaWaves';
 
 /** The two sides' colours: the page's west and east. */
 export const SIDE_COLOUR = [0x3d8bff, 0xf0483e] as const;
@@ -27,26 +27,27 @@ const TIME = { value: 0 };
 const ON_WATER = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } as const;
 
 /**
- * The water (ROADMAP R430): a toon sea. Flat blues in two or three tones that the swell moves, and thin white lines
- * of foam that drift and break, as the crests of a drawn sea do: the edges of a moving cell pattern, shown only where
- * a slow patch passes. Drawn by the shader alone: no picture is read. The lines are as wide as a pixel at the least
- * and go out far off, where they would shimmer. The water stands in waves (ROADMAP R450): the tones are a wave's
- * height and the side of it the sun is on, and its crest breaks white here and there.
+ * The water (ROADMAP R430, R450, R452): a sea in rows of waves before one wind, drawn by the shader alone: no
+ * picture is read. Its light is the rows' slope out to the horizon (`waveLight`), darker on the side from the sun,
+ * green-blue at a thin crest, the sky in it as it turns from the eye and the sun's glitter; a crest breaks white here
+ * and there, and close in short strokes of foam drift on the higher water.
  */
 function waterMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     fog: true,
-    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') } }]), uTime: TIME, uDim: DIM, uSun: ENV.sun },
+    uniforms: { ...UniformsUtils.merge([UniformsLib.fog, { uDeep: { value: linear('#1563b0') }, uMid: { value: linear('#1f7ccc') }, uLight: { value: linear('#3d98de') }, uFoam: { value: linear('#f2fbff') }, uSky: { value: linear('#a9d3f3') }, uGlow: { value: linear('#33a9c9') } }]), uTime: TIME, uDim: DIM, uSun: ENV.sun },
     vertexShader: /* glsl */ `
 #include <fog_pars_vertex>
 uniform float uTime;
 ${WAVES_GLSL}
 varying vec2 vAt;
 varying float vFar;
+varying vec3 vWorld;
 void main() {
 	vec4 world = modelMatrix * vec4( position, 1.0 );
 	vAt = world.xz;
 	world.y += waveAt( vAt, uTime );
+	vWorld = world.xyz;
 	vFar = distance( world.xyz, cameraPosition );
 	vec4 mvPosition = viewMatrix * world;
 	gl_Position = projectionMatrix * mvPosition;
@@ -61,8 +62,11 @@ uniform vec3 uMid;
 uniform vec3 uLight;
 uniform vec3 uFoam;
 uniform vec3 uSun;
+uniform vec3 uSky;
+uniform vec3 uGlow;
 varying vec2 vAt;
 varying float vFar;
+varying vec3 vWorld;
 #include <fog_pars_fragment>
 ${WAVES_GLSL}vec2 hash2( vec2 p ) {
 	p = vec2( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ) );
@@ -94,36 +98,36 @@ float foam( vec2 x, float t, float wide, float on ) {
 }
 void main() {
 	float t = uTime;
-	float w = 0.6 * swell( vAt * 0.11 + 3.0, t * 0.5 ) + 0.4 * swell( vAt * 0.31, t * 0.8 );
-	// The waves: how high the water stands here, and how far it leans to the sun.
-	float h = waveAt( vAt, t );
-	vec2 lean = vec2( waveAt( vAt + vec2( 0.2, 0.0 ), t ) - h, waveAt( vAt + vec2( 0.0, 0.2 ), t ) - h ) / 0.2;
-	float lit = - dot( lean, normalize( uSun.xz ) );
-	float waves = 1.0 - smoothstep( ${WHOLE_TO.toFixed(1)}, ${GONE_AT.toFixed(1)}, length( vAt ) );
-	w = mix( w, 0.1 * w + 0.5 * h + 2.4 * lit, waves );
-	// The tones: flat, with a soft step between them so that no band crawls.
-	float aw = fwidth( w ) + 0.002;
-	vec3 col = mix( uDeep, uMid, smoothstep( -0.22 - aw, -0.22 + aw, w ) );
-	col = mix( col, uLight, smoothstep( 0.4 - aw, 0.4 + aw, w ) );
-	// The foam: the swell carries the pattern a little, and each line shows where the water is high.
+	// The waves (R452): their height and slope here, out to the horizon, as the light falls on them. The slope is
+	// a little steeper than the water's own, so that a row reads from the far camera.
+	vec2 fw = fwidth( vAt );
+	vec3 sea = waveLight( vAt, t, max( fw.x, fw.y ) );
+	float h = sea.x;
+	vec3 n = normalize( vec3( -1.5 * sea.yz, 1.0 ).xzy );
+	vec3 toSun = normalize( uSun );
+	vec3 toEye = normalize( cameraPosition - vWorld );
+	// The body of the water: darker on the side away from the sun, lighter on the side toward it, and green-blue
+	// where a crest is thin enough for the light to come through.
+	float lit = - dot( sea.yz, normalize( uSun.xz ) );
+	vec3 col = mix( uDeep, uLight, clamp( 0.28 + 1.7 * lit, 0.0, 1.0 ) );
+	col = mix( col, uGlow, 0.35 * smoothstep( 0.15, 0.75, h ) * clamp( 0.6 - 2.0 * lit, 0.0, 1.0 ) );
+	// The sky in it, more as the water turns from the eye, and the sun's glitter.
+	float fres = 0.04 + 0.96 * pow( 1.0 - clamp( dot( n, toEye ), 0.0, 1.0 ), 5.0 );
+	col = mix( col, uSky, clamp( 0.9 * fres, 0.0, 0.36 ) );
+	col += uFoam * 1.4 * pow( max( dot( reflect( - toEye, n ), toSun ), 0.0 ), 420.0 );
+	// The foam close in: short white strokes on the higher water, where a quick patch passes.
+	float near = 1.0 - smoothstep( 160.0, 320.0, vFar );
 	vec2 drift = vec2( 0.35, 0.12 ) * t;
-	// Bent, so that no edge is straight: a wide bend and a quick one.
 	vec2 bend = 0.5 * vec2( sin( vAt.y * 0.23 + t * 0.4 ), sin( vAt.x * 0.19 - t * 0.3 ) ) + 0.55 * vec2( sin( vAt.y * 1.1 + t * 0.6 + 2.0 * sin( vAt.x * 0.4 ) ), sin( vAt.x * 0.95 - t * 0.5 + 2.0 * sin( vAt.y * 0.45 ) ) );
-	// Short strokes, not a net: each edge shows only where a quick patch of its own passes, on the higher water.
-	// (The camera stands far off and looks through a long lens: the battle is some hundreds of units from it.)
-	float near = 1.0 - smoothstep( 450.0, 900.0, vFar );
-	float mid = 1.0 - smoothstep( 1300.0, 2400.0, vFar );
-	float high = smoothstep( -0.3, 0.1, w );
-	float onMid = smoothstep( 0.12, 0.3, swell( vAt * 0.33 + 2.0, t * 0.45 ) ) * high;
-	float onNear = smoothstep( 0.2, 0.4, swell( vAt * 0.8 + 9.0, t * 0.7 ) );
-	float line = foam( ( vAt + 2.0 * bend - drift * 1.7 ) * 0.3 + 5.0, t * 0.3, 0.06, onMid ) * mid;
-	line = max( line, foam( ( vAt + bend + drift ) * 0.8, t * 0.55, 0.07, onNear ) * near );
-	// A crest that breaks: the top of a high wave, ragged, where a patch of wind is.
+	float onNear = smoothstep( 0.2, 0.4, swell( vAt * 0.8 + 9.0, t * 0.7 ) ) * smoothstep( -0.1, 0.4, h );
+	float line = 0.45 * foam( ( vAt + bend + drift ) * 0.8, t * 0.55, 0.07, onNear ) * near;
+	// A crest that breaks: the top of a high wave, ragged, where a patch of wind is; at least a pixel wide.
 	float rag = 0.5 + 0.5 * swell( vAt * 2.1 + 4.0, t * 1.1 );
 	float gust = smoothstep( -0.1, 0.35, swell( vAt * 0.27 + 11.0, t * 0.35 ) );
-	float top = h + 0.1 * rag - 0.62 + 0.1 * gust;
+	float top = h + 0.1 * rag - 0.6 + 0.1 * gust;
 	float at = fwidth( top ) + 0.004;
-	line = max( line * ( 1.0 - 0.75 * waves ), smoothstep( 0.0, at, top ) * ( 1.0 - smoothstep( 0.05, 0.05 + at, top ) ) * gust * waves * near );
+	float cap = smoothstep( 0.0, at, top ) * ( 1.0 - smoothstep( 0.03, 0.03 + at, top ) ) * gust;
+	line = max( line, cap * clamp( 0.05 / at, 0.0, 1.0 ) );
 	col = mix( col, uFoam, 0.85 * line );
 	gl_FragColor = vec4( col * uDim, 1.0 );
 	#include <colorspace_fragment>
