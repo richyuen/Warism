@@ -5,6 +5,30 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1380 · 2026-12-21 · accepted · The war-room table: one look for the map, the dioramas and the title (supersedes ADR-762)
+
+- **Context:** the user, of mockups on a Design canvas private to them: the game in the diorama's look, at today's
+  sizes, on khaki, then a look for the map and the diorama both; the war-room table picked and its tilts liked ("Yes
+  all this seems good. Let's do it."). The mockups' pictures: `docs/design/war-room/` (`game-desk.png`,
+  `game-phone.png`, `battle.png`; the same-size boards; the title's four grounds).
+- **Decision:** the map is a printed campaign map on khaki felt; a diorama is that table seen close, its field a board
+  in a wooden frame. Every box keeps today's size and place; only its surface changes (ROADMAP R454–R461).
+  - Ground: felt `#8f9b63`, darker to `#76824f` at its edge. Paper: cards `#f6efda`, tabs and sheets `#fbf6e8`,
+    a folder `#e6cc8f`, a note `#f4e38c`, the map's margin `#efe6cf`. Ink `#2e2c28`, muted ink `#6b5a3a` (4.5:1 on
+    the cards), stamp red `#9b2c22`. A rail `#3a3226`. Active: gold `#e8b931`, a fill only, never text on paper.
+    Sides: blue `#3a6fc4`, red `#c8402f`. The printed sea `rgb(178,199,197)` with its relief.
+  - A card: a 2 px ink edge, 6 px corners, a hard 3 px shadow of ink at 55 %; the 5 px of ADR-762's frame are kept
+    in all (edge and padding), so no box moves. A tab: 2 px ink edge, 5 px corners, on a rail or a card.
+  - Type: Barlow, its condensed capitals for names, dates and headings (R455).
+  - A tilt only for what lies on the table (notes, tokens, cards, stamps), from −3° to 3°, fixed by the thing's id;
+    never for what is pressed (rails, tabs, the clock).
+- **Why:** one idea that explains both views: the diorama is the table leaned over. Cream cards with ink read over a
+  busy map, and khaki is the table itself.
+- **Consequences:** ADR-762's gunmetal plates, rivets and brass go. Tokens that were both a fill and a text colour
+  (`--ui-accent`) are split. The specs that read the panels' or the sea's colours are re-pinned to the new look.
+
+----
+
 ## ADR-1379 · 2026-12-20 · accepted · The sea's haze thins as the camera stands farther off
 
 - **Context:** R453. The sea's haze was of one density however far the camera stood; a phone's opening, upright,

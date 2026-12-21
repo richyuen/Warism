@@ -371,6 +371,51 @@ yet (especially on mobile)?"
   water's blue at least 0.85 of the desk's (0.75 before, failing); the sea's other specs 10 passed. Pictures in
   `docs/evidence/R453/`.
 
+### The war-room table: one look for the map and the diorama (the user, 20–21 December)
+
+The user, of the mockups (the Design canvas "Warism UI in the diorama style", private to them): "what if we change the
+UI style to the diorama UI style", then "keep the current dimensions as much as possible", a khaki ground ("Agree with
+khaki, but maybe we need a new style across both map and diorama"), the war-room table picked ("Mock it up"), the
+tilted news liked ("anything else we can have tilted?"), and of all of it: "Yes all this seems good. Let's do it."
+The idea: the map is a printed campaign map on a khaki felt table, the diorama that table seen close, its miniatures
+fighting. Every box keeps today's size and place (the canvas's same-size boards); only its surface changes. A tilt is
+for what lies on the table (notes, tokens, cards, stamps), never for what is pressed (rails, tabs, the clock); each
+tilt fixed by the thing's id, so that a redraw does not move it.
+
+- [ ] R454 **The table's surfaces**: the game's panels are dark riveted plates with brass. AT: every panel of the game
+  and the title is a cream card with a dark ink edge and a hard short shadow; the toolbar and the clock's controls are
+  cream tabs on a dark rail, the active one gold; the ground behind the title is khaki felt; text on cards is 4.5:1 at
+  the least; no box moves or grows (the specs that measure them pass unchanged); the pictures of every panel looked at
+  on a desk and a phone.
+- [ ] R455 **The table's type**: one family for the game, the title and the dioramas, its condensed capitals for names,
+  dates and headings (Barlow and Barlow Condensed, SIL Open Font License, `@fontsource/barlow` and
+  `@fontsource/barlow-condensed` as Lato is now, bundled, no request to another host). AT: the fonts load from the
+  build; the map's nation names are the condensed capitals (`src/render/labels/fonts.ts`), its numbers Barlow; no label
+  of the game's own strings is cut at today's widths (a spec reads each panel's text for overflow); the dioramas use
+  them too. Needs the user's leave to fetch the packages.
+- [ ] R456 **The printed map**: the sea is navy. AT: the map's sea is a printed blue-grey with its relief kept, every
+  coast an ink line a pixel wide at the least at any zoom, a nation's border a finer ink line, the world's sheet lies
+  on the felt with a paper margin; the dioramas' sea at its far reach and under the clouds of the hand-over is the
+  map's printed sea, so that the zoom changes no colour (the specs that read the sea's pixels re-pinned by an ADR);
+  political, terrain and the other map modes each looked at; the hand-over to a diorama (R395) still matches its ball
+  widths; frame times within today's budgets (`npm run bench -- G`).
+- [ ] R457 **Counters as tokens**: the army counters are dark labels. AT: each is a cream token with its nation's
+  colour as a strip and its number in ink, tilted between −3° and 3° by its formation's id, the same tilt on every frame;
+  a counter's place and its click are as today.
+- [ ] R458 **Things on the table tilt**: AT: the nation panel is a dossier folder with a tab (its traits as stamps),
+  each event of the news a note pinned to the table at its own small tilt, the newer over the older, the war cards
+  and the map key tilted a degree or so; a card arrives tilted further and settles, and stands straight under the
+  pointer; the rails, tabs and clock stay straight; reduced motion: no settling.
+- [ ] R459 **The diorama on the table**: AT: land and sea, the field is a board in a wooden frame on the same felt,
+  where now its edge fades to sky; its side cards, title card, hint and rails are the game's cards, tabs and notes;
+  its minimap a paper sketch; the zoom from the map still hands over at matched ball widths, and the clouds still hide
+  the change.
+- [ ] R460 **A battle's end is a stamp**: AT: at a diorama battle's end, and at a war's end on the map, VICTORY,
+  DEFEAT or the like is stamped at a tilt with a short thud (drawn and sounded from primitives); reduced motion: no
+  slam, the stamp is there.
+- [ ] R461 **A photograph in the dossier**: AT: the dossier holds its nation's countryball in a small photograph,
+  clipped at a tilt, drawn from the game's own ball (no picture of a real person).
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
