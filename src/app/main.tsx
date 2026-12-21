@@ -16,9 +16,13 @@ import { applyUiScale } from './settings';
 import { titleBallUrl } from './titleBalls';
 import { startTitleMusic } from './titleMusic';
 import { installTitleApi } from './testApi';
-import '@fontsource/lato/400.css';
-import '@fontsource/lato/700.css';
-import '@fontsource/lato/900.css';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow/900.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
 import './style.css';
 
 const canvas = document.getElementById('map');

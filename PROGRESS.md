@@ -392,3 +392,17 @@ tinting the paper) were the reskin's and are fixed; `toBattle1938`'s lit swords 
 ranking re-pinned to the new colours (ADR-1381); `dioramaHint`, `landingWait1938` and `morphRatio1938` passed run again
 alone. The 8 and the contrast spec then 80 passed. Pictures of the title and every panel, desk and phone, looked at.
 Not done: the map's own counters and labels (R456, R457), the type (R455).
+
+## 2026-12-21 · R455: the table's type (ADR-1382)
+
+`@fontsource/barlow` and `@fontsource/barlow-condensed` in (the user's leave), `@fontsource/lato` out. `fonts.ts`:
+Barlow for the cities and the numbers, Barlow Condensed's ExtraBold for the nations' names (`NAME_FONT`, `MapView.ts`);
+`main.tsx` imports the faces; `style.css`: the body Barlow at 500, the headings, dates and the title in the condensed
+face, the small headings in spaced capitals; the dioramas Barlow (`diorama/fonts.css`, linked from `diorama.html`; the
+floating numbers of `fx.ts` condensed). `RelationsPanel.tsx` measures its labels at the body's weight (at the canvas's
+400 two labels of seed 39939 overlapped). `warRoomType1938.spec.ts` (new): fonts from the page's own host alone, the
+faces loaded, no label cut on the title, the map, any tab or panel, desk and phone; a copy that squeezed the title's
+subtitle found 4 cut. The whole browser suite on chromium and swiftshader: 786 passed, 11 failed, all load timeouts and
+one frame-timed fade but `relationsNamed1938` (the measure above, fixed); run again at 3 workers, 47 passed. Pictures of
+the title, the map, a nation and both dioramas, desk and phone, looked at.
+Not done: the printed map (R456), the counters as tokens (R457).

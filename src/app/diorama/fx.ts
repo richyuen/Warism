@@ -29,7 +29,7 @@ function textMap(text: string, colour: string): { map: CanvasTexture; aspect: nu
   const key = `${colour}|${text}`;
   const had = texts.get(key);
   if (had) return had;
-  const font = '900 56px "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+  const font = '800 56px "Barlow Condensed", Barlow, "Segoe UI", system-ui, sans-serif';
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d')!;
   g.font = font;

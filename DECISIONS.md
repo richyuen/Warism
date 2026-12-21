@@ -5,6 +5,32 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1382 · 2026-12-21 · accepted · The table's type: Barlow and Barlow Condensed (supersedes ADR-444's Lato)
+
+- **Context:** R455, ADR-1380's type. The user gave leave to add the packages ("Yes, install them").
+- **Decision:**
+  - `@fontsource/barlow` 5.3.1 and `@fontsource/barlow-condensed` (SIL OFL 1.1), bundled as Lato was: the faces come
+    from the build, no other host. `@fontsource/lato` goes.
+  - The game reads in Barlow, its Medium (500) for running text (Barlow's Regular is lighter than Lato's), Bold and
+    Black as before. Titles, a group's head, the clock and the dates are Barlow Condensed; the headings of the bars,
+    the ranking, the legend and the title's cards in its spaced capitals.
+  - The map: the nations' names in Barlow Condensed ExtraBold (800) capitals (`NAME_FONT`, `NAME_WEIGHT`); the
+    cities and the counters' and markers' numbers Barlow Bold (`MAP_FONT`, `UNIT_FONT`). The names' size rule is as it
+    was: a condensed name is narrower at the same size, so it stands within its land more easily.
+  - The dioramas load the same faces (`src/app/diorama/fonts.css`, linked from `diorama.html`), their floating words
+    in the condensed face.
+  - `warRoomType1938.spec.ts`: the faces load, from the page's host alone; no label of the game's own is clipped by
+    its box on the title, the map or any panel, at 1280 × 800 and 390 × 844. A name of the world's (a nation, a war, a
+    unit) that is shortened with an ellipsis by design is not the game's own and is not weighed.
+- **Why:** one printed-map voice for the map, the panels and the dioramas; the condensed capitals fit names and dates
+  in today's widths.
+- **Consequences:** a new label is held to its box by the spec; a canvas that draws text names `MAP_FONT` or
+  `NAME_FONT`, never a face of its own. A canvas that measures the page's text for a layout measures it at the page's
+  weight too: the relations graph measured its labels at the canvas's 400 while they drew at 500, and two of seed
+  39939's overlapped (`RelationsPanel.tsx` now reads the body's weight).
+
+----
+
 ## ADR-1381 · 2026-12-21 · accepted · The table's surfaces: how the cards are drawn, the rail's inks, what text is weighed
 
 - **Context:** R454 puts ADR-1380's surfaces on every panel without moving a box.

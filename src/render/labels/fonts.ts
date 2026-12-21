@@ -1,11 +1,15 @@
 /**
- * The map's font (PLAN 7.4e, ADR-444): Lato (SIL OFL 1.1, `@fontsource/lato`, bundled), as AoC's
- * names and panels have it. Before it has loaded, and where it cannot, the system's sans-serif.
+ * The map's fonts (the war-room table's type, ROADMAP R455, ADR-1382; before, Lato, ADR-444): Barlow for the cities and
+ * the numbers, Barlow Condensed's capitals for the nations' names, as a printed campaign map letters them (SIL OFL 1.1,
+ * `@fontsource/barlow` and `@fontsource/barlow-condensed`, bundled). Before they have loaded, and where they cannot,
+ * the system's sans-serif.
  */
-export const MAP_FONT = 'Lato, system-ui, "Segoe UI", Roboto, sans-serif';
+export const MAP_FONT = 'Barlow, system-ui, "Segoe UI", Roboto, sans-serif';
+/** The nations' names: the condensed face. */
+export const NAME_FONT = '"Barlow Condensed", Barlow, system-ui, "Segoe UI", Roboto, sans-serif';
 
-/** The weight of the nation names: Lato's Black, AoC's heavy names. */
-export const NAME_WEIGHT = 900;
+/** The weight of the nation names: Barlow Condensed's ExtraBold. */
+export const NAME_WEIGHT = 800;
 /** The weight of the city names. */
 export const CITY_WEIGHT = 700;
 
@@ -16,7 +20,7 @@ export const CITY_WEIGHT = 700;
 export function loadMapFonts(): Promise<void> {
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!fonts?.load) return Promise.resolve();
-  return Promise.all([fonts.load(`${NAME_WEIGHT} 32px Lato`), fonts.load(`${CITY_WEIGHT} 12px Lato`)]).then(
+  return Promise.all([fonts.load(`${NAME_WEIGHT} 32px "Barlow Condensed"`), fonts.load(`${CITY_WEIGHT} 12px Barlow`)]).then(
     () => undefined,
     () => undefined,
   );
@@ -24,7 +28,7 @@ export function loadMapFonts(): Promise<void> {
 
 /**
  * The face of the numbers on the counters and the markers (ROADMAP R95, ADR-1087, the user's choice): the game's
- * own, Lato's Bold, so that a number is as wide on every machine. It was the system's (Segoe UI here, another
+ * own, Barlow's Bold (Lato's until R455), so that a number is as wide on every machine. It was the system's (Segoe UI here, another
  * elsewhere), and the plates were laid out by this machine's.
  */
 export const UNIT_FONT = MAP_FONT;

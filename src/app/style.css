@@ -5,7 +5,7 @@ body {
   overflow: hidden;
   background: #1b2a3a;
   color: #e8e8e8;
-  font-family: Lato, system-ui, sans-serif;
+  font-family: Barlow, system-ui, sans-serif;
   /* A game, not a page (the user's report: on mobile Safari a touch-drag selected the whole game).
      Safari reads only the prefixed property; the callout is iOS's long-press menu. */
   -webkit-user-select: none;
@@ -379,7 +379,7 @@ textarea,
   border-radius: 8px;
   background: rgba(20, 24, 34, 0.86);
   color: #e8e4d8;
-  font: 12px Lato, system-ui, 'Segoe UI', sans-serif;
+  font: 12px Barlow, system-ui, 'Segoe UI', sans-serif;
   pointer-events: none;
 }
 .legend-title {
@@ -3094,6 +3094,41 @@ body {
   --ui-danger: #9b2c22;
   --ui-ok: #2f6b2f;
   --ui-hover: rgba(46, 44, 40, 0.08);
+}
+/* The table's type (R455, ADR-1382): Barlow for what is read, Barlow Condensed for what names and dates (the titles, a
+   group's head, the clock, the news's and the history's dates), its headings in spaced capitals. */
+.topbar-title,
+.panel-name,
+.ranking-head,
+.title-sub,
+.legend-title,
+.panel-sub,
+.bar-date,
+.ticker-date,
+.history-date,
+.chart-hover-date,
+.god-tools-name,
+.nation-ended-title,
+.landing-title,
+.title-name,
+.title-tagline,
+.start-btn {
+  font-family: 'Barlow Condensed', Barlow, system-ui, sans-serif;
+}
+/* Barlow's Regular is lighter than Lato's was: what is read is its Medium. */
+body {
+  font-weight: 500;
+}
+.rank-bar {
+  font-weight: 700;
+}
+.topbar-title,
+.ranking-head,
+.title-sub,
+.legend-title,
+.god-tools-name {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 /* What is pressed is a cream tab: a 1 px border and a 1 px ring inside it, the 2 px of ink without a pixel more. */
 .bar-btn,

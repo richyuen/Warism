@@ -80,7 +80,9 @@ function textPx(text: string): number {
   if (w !== undefined) return w;
   if (!measurer && typeof document !== 'undefined') {
     measurer = document.createElement('canvas').getContext('2d');
-    if (measurer) measurer.font = `${LABEL_PX}px ${getComputedStyle(document.body).fontFamily}`;
+    // In the labels' own weight too: the body's (500 since R455), not the canvas's 400.
+    const body = getComputedStyle(document.body);
+    if (measurer) measurer.font = `${body.fontWeight} ${LABEL_PX}px ${body.fontFamily}`;
   }
   w = measurer ? measurer.measureText(text).width : text.length * LABEL_PX * 0.6;
   widths.set(text, w);

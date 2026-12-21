@@ -82,7 +82,7 @@ import { handoverBallPx } from '../shared/battleHandover';
 import { BALL_R } from '../render/units/ballShader';
 import type { MapLayers, SimClient } from './simClient';
 import { setSizeScale, sizeScale } from '../render/sizeScale';
-import { loadMapFonts, MAP_FONT, NAME_WEIGHT } from '../render/labels/fonts';
+import { loadMapFonts, NAME_FONT, NAME_WEIGHT } from '../render/labels/fonts';
 import type { MapHover } from '../ui/mapHover';
 import { drawsAsPhone } from '../ui/usePhone';
 
@@ -192,7 +192,7 @@ export const PHONE_FRAME_MS = 30;
 /** While fingers pinch, the view's box goes to the worker at most this often (ADR-1244; 100 ms otherwise). */
 export const PINCH_SUB_MS = 300;
 /** Label typeface (system UI stack: every script renders). */
-const LABEL_FONT = MAP_FONT;
+const LABEL_FONT = NAME_FONT;
 /** The nation names are measured at this size and scaled (a width is linear in the size). */
 const LABEL_MEASURE_PX = 100;
 /** Widths kept at most (the names and their glyphs, in every language shown): beyond it they are measured again. */

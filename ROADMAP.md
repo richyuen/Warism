@@ -390,12 +390,14 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   Done 2026-12-21 (ADR-1381): `style.css`'s frame block rewritten to ADR-1380's tokens, the clock and the toolbar the
   rail, the dark plates left over cards; `warRoomContrast1938.spec.ts` weighs every piece of text; the browser suite
   ran whole; pictures in `docs/evidence/R454/`.
-- [ ] R455 **The table's type**: one family for the game, the title and the dioramas, its condensed capitals for names,
+- [x] R455 **The table's type**: one family for the game, the title and the dioramas, its condensed capitals for names,
   dates and headings (Barlow and Barlow Condensed, SIL Open Font License, `@fontsource/barlow` and
   `@fontsource/barlow-condensed` as Lato is now, bundled, no request to another host). AT: the fonts load from the
   build; the map's nation names are the condensed capitals (`src/render/labels/fonts.ts`), its numbers Barlow; no label
   of the game's own strings is cut at today's widths (a spec reads each panel's text for overflow); the dioramas use
   them too. Needs the user's leave to fetch the packages.
+  Done 2026-12-21 (ADR-1382): the user's leave given; Barlow for the game and the dioramas, the condensed capitals for
+  the map's names and the headings; `warRoomType1938.spec.ts`; pictures in `docs/evidence/R455/`.
 - [ ] R456 **The printed map**: the sea is navy. AT: the map's sea is a printed blue-grey with its relief kept, every
   coast an ink line a pixel wide at the least at any zoom, a nation's border a finer ink line, the world's sheet lies
   on the felt with a paper margin; the dioramas' sea at its far reach and under the clouds of the hand-over is the

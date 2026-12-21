@@ -21,7 +21,8 @@
         overflow: hidden;
         background: #9fd2f3;
         color: var(--ink);
-        font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+        /* The war-room table's type (R455, ADR-1382), the game's. */
+        font-family: Barlow, 'Segoe UI', system-ui, sans-serif;
         /* A finger held on the field is the battle's: no selection, magnifier or menu of the browser's (Safari). */
         user-select: none;
         -webkit-user-select: none;
@@ -839,6 +840,7 @@
     <div id="box"></div>
     <div id="hud"></div>
     <div id="veil">Setting out the field…</div>
+    <link rel="stylesheet" href="/src/app/diorama/fonts.css" />
     <script type="module" src="/src/app/diorama/boot.ts"></script>
   </body>
 </html>
