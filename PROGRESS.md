@@ -522,3 +522,9 @@ bit. `deriveLabels.ts`: a line that strays is cut to its own land (`kept`), and 
 the right line and letters so tall that two stood on Sweden on a phone; hence the room. `nameOnLand1938.spec.ts` (new),
 three tests in `nationLabels.test.ts`. The seven specs that read the names: green. Pictures looked at.
 Not done: Iran after its partition and the names of 1991 are judged by the measure, not by pictures.
+
+## 2026-12-22 · R466: the tags over formations are cards (ADR-1392)
+
+`tags.ts` (`drawTags`), `MapView.ts` (a tag knows a fleet's). `tagCards1938.spec.ts` (new: a harbour and a front at 220
+and 60 m/px, desk and phone, both looks). The eighteen specs that read the tags: 53 passed. Pictures looked at.
+Not done: none.

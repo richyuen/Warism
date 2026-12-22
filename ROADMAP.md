@@ -443,6 +443,10 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   Sweden. AT: Norway's letters on Norway or its shore and Sweden's on Sweden, desk and phone; no name with more than 0.15 of
   its line on another nation's land; the names that did not stray where they were.
   Done 2026-12-22 (ADR-1391): `nameOnLand1938.spec.ts`, `nationLabels.test.ts`; pictures in `docs/evidence/R465/`.
+- [x] R466 **The tags over formations are cards** (the user, 22 December: "Yes"; found at R464): AT: under 300 m/px a tag is
+  the tokens' cream, a fleet's sea-blue, with its strength, name and bar in ink and reading; the picked one told apart; its
+  place, size and click as today.
+  Done 2026-12-22 (ADR-1392): `tagCards1938.spec.ts`; pictures in `docs/evidence/R466/`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -491,9 +495,6 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
   also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
   crowded run's workers were given if it is seen on a quiet machine.
-- **The tags over formations close in are still dark** (found at R464, ADR-1390; since R457, the war-room table): under
-  300 m/px a formation's name and strength are on a near-black tag with gold figures (`src/render/units/tags.ts`), where
-  every other label of a unit is now a cream card. Cost as guessed: as R464, half a day with its specs.
 
 ## Released
 

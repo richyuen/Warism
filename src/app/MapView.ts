@@ -3306,6 +3306,7 @@ export class MapView {
         name: this.formationName(id, this.formTemplate[i]!),
         engaged: (this.formFlags[i]! & FormationFlag.engaged) !== 0,
         picked: id === this.picked,
+        naval: this.templates[this.formTemplate[i]!]?.domain === 1,
         // Its men of its template's (ROADMAP R114); a hero's tag reads its health.
         ...(this.formHealth[i] !== undefined && this.formHealth[i] !== NO_HEALTH ? { share: this.formHealth[i]! / 100 } : (this.templates[this.formTemplate[i]!]?.men ?? 0) > 0 ? { share: this.formStrength[i]! / this.templates[this.formTemplate[i]!]!.men } : {}),
         x0: b[0],

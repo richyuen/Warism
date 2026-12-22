@@ -29,6 +29,7 @@
  * layout and the drawing take each tag's own height.
  */
 import { PICKED_EDGE } from './markers';
+import { CARD_BAR, TOKEN } from './tokenColours';
 
 /** A formation with something in the view: the box of its elements, CSS px. */
 export interface TagInput {
@@ -39,6 +40,8 @@ export interface TagInput {
   text: string;
   name: string;
   engaged: boolean;
+  /** A fleet: its card is the navy's (ROADMAP R466). */
+  naval?: boolean;
   /** The formation whose panel is open (PLAN 2.14f3). */
   picked?: boolean;
   /** One line, flag and strength, no name (R81i): a formation not in contact at a battle. */
@@ -60,6 +63,7 @@ export interface PlacedTag {
   text: string;
   name: string;
   engaged: boolean;
+  naval?: boolean;
   picked: boolean;
   /** One line, no name (R81i). */
   short?: boolean;
@@ -83,8 +87,10 @@ export interface PlacedTag {
 export const BATTLE_TAG_M = 250;
 export const TAG_FLAG_W = 15;
 export const TAG_FLAG_H = 10;
-/** The flag's frame on a tag: light on the dark ground, so a flag's dark stripe at its edge is seen as the flag's. */
-export const TAG_FLAG_EDGE = 'rgba(196, 202, 210, 0.95)';
+/** The flag's frame on a tag: ink, so a white stripe at a flag's edge is the flag's and not the card's (ROADMAP R466; light on the dark ground before). */
+export const TAG_FLAG_EDGE = 'rgba(46, 44, 40, 0.6)';
+/** The paper of the picked formation's tag (ROADMAP R466): lit, a white one. */
+const TAG_LIT = '#ffffff';
 export const TAG_PAD = 3;
 /** A short tag's padding above and below its line, px (R81i): one line in a chip, the flag's 12 px frame in its 16. */
 export const TAG_SHORT_PAD_Y = 2;
@@ -291,7 +297,7 @@ export function layoutTags(items: readonly TagInput[], measure: (text: string, f
         // Nor one that a tag placed before it is nearer to this block's middle than (PLAN
         // 4.2b1): it would have a line (ADR-188) where a place by the block has none.
         if (pass === 0 && tagNearer(tx, ty, far(box, tx, ty))) continue;
-        const tag: PlacedTag = { ...(it.share !== undefined ? { share: it.share } : {}), id: it.id, nation: it.nation, strength: it.strength, text: it.text, name: it.name, engaged: it.engaged, picked: it.picked === true, short, ...box, gap, line: gap > TAG_LINE_FROM, tx, ty, flag: false };
+        const tag: PlacedTag = { ...(it.share !== undefined ? { share: it.share } : {}), ...(it.naval ? { naval: true } : {}), id: it.id, nation: it.nation, strength: it.strength, text: it.text, name: it.name, engaged: it.engaged, picked: it.picked === true, short, ...box, gap, line: gap > TAG_LINE_FROM, tx, ty, flag: false };
         const j = placed.push(tag) - 1;
         const was = byOwn.get(it.id);
         if (!was || gap < was.gap) byOwn.set(it.id, tag);
@@ -351,13 +357,15 @@ export function drawTags(ctx: CanvasRenderingContext2D, tags: PlacedTag[], alpha
       ctx.roundRect(t.x - TAG_PICKED_REACH + 1, t.y - TAG_PICKED_REACH + 1, t.w + 2 * TAG_PICKED_REACH - 2, t.h + 2 * TAG_PICKED_REACH - 2, 3 * scale + 2);
       ctx.stroke();
     }
-    ctx.fillStyle = t.picked ? 'rgba(24, 42, 58, 0.94)' : 'rgba(14, 17, 22, 0.78)';
+    // A card of the tokens' (ROADMAP R466, ADR-1392; a dark plate with gold figures before), a fleet's the navy's.
+    const ink = t.naval ? TOKEN.navyInk : TOKEN.ink;
+    ctx.fillStyle = t.picked ? TAG_LIT : t.naval ? TOKEN.navy : TOKEN.army;
     ctx.beginPath();
     ctx.roundRect(t.x, t.y, t.w, t.h, 3 * scale);
     ctx.fill();
     // In contact: the red edge the T1 marker has.
     ctx.lineWidth = t.engaged ? 1.5 : 1;
-    ctx.strokeStyle = t.engaged ? '#ff4d3d' : 'rgba(255, 255, 255, 0.28)';
+    ctx.strokeStyle = t.engaged ? '#ff4d3d' : TOKEN.edge;
     ctx.stroke();
     ctx.fillStyle = hex(t.nation);
     ctx.fillRect(t.x, t.y + 3 * scale, 2 * scale, t.h - 6 * scale);
@@ -367,30 +375,29 @@ export function drawTags(ctx: CanvasRenderingContext2D, tags: PlacedTag[], alpha
     const flag = flagOf(t.nation);
     if (flag) {
       ctx.drawImage(flag, fx, fy, TAG_FLAG_W * scale, TAG_FLAG_H * scale);
-      // A light edge (ROADMAP R81d, critic run 67): a dark band at the flag's edge is part of the flag, not the tag's dark
-      // ground (Germany's black third read as a thin band over Poland's white and red).
+      // An edge of its own (ROADMAP R81d, critic run 67): a band at the flag's edge is part of the flag, not the tag's ground.
       ctx.strokeStyle = TAG_FLAG_EDGE;
       ctx.lineWidth = 1;
       ctx.strokeRect(fx - 0.5, fy - 0.5, TAG_FLAG_W * scale + 1, TAG_FLAG_H * scale + 1);
     }
     t.flag = flag !== null;
     ctx.font = TAG_STRENGTH_FONT(scale);
-    ctx.fillStyle = '#ffe28a';
+    ctx.fillStyle = ink;
     ctx.fillText(t.text, fx + TAG_FLAG_W * scale + pad, t.y + py + lineH / 2 + 0.5);
-    // Its men of its full strength, a bar along the tag's foot (ROADMAP R114): green, yellow under a half, red under
+    // Its men of its full strength, a bar along the tag's foot (ROADMAP R114): green, amber under a half, red under
     // a quarter, as the T1 marker's. Which of two tags in a fight is the worse off is read without the numbers.
     if (t.share !== undefined) {
       const bw = t.w - 6 * scale;
       const by = t.y + t.h - TAG_BAR_PX * scale - 1;
       const f = Math.min(1, Math.max(0, t.share));
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillStyle = CARD_BAR.track;
       ctx.fillRect(t.x + 3 * scale, by, bw, TAG_BAR_PX * scale);
-      ctx.fillStyle = f > 0.5 ? '#8bd17c' : f > 0.25 ? '#f1c40f' : '#e74c3c';
+      ctx.fillStyle = f > 0.5 ? CARD_BAR.well : f > 0.25 ? CARD_BAR.half : CARD_BAR.low;
       ctx.fillRect(t.x + 3 * scale, by, bw * f, TAG_BAR_PX * scale);
     }
     if (t.short) continue;
     ctx.font = TAG_NAME_FONT(scale);
-    ctx.fillStyle = '#eef0f3';
+    ctx.fillStyle = ink;
     ctx.fillText(t.name, t.x + pad + 1, t.y + pad + lineH * 1.5 + 0.5);
   }
   ctx.restore();

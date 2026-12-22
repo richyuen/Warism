@@ -5,6 +5,22 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1392 · 2026-12-22 · accepted (the user: "Yes", to the tags' cream look) · The tags over formations are cards too
+
+- **Context:** ADR-1390 left the tags of T2 and T3 dark with gold figures: the last label of a unit that was.
+- **Decision:**
+  - A tag is a card of the tokens' (`TOKEN`): cream, a fleet's sea-blue, with an ink edge, its strength and its name in ink
+    and the bar in `CARD_BAR`'s colours. The red edge of one in contact, the strip of its nation's colour, the line to
+    its elements, its size and its place are as they were.
+  - The card is solid; the dark plate let a fifth of the ground through.
+  - The picked formation's is white, in the frame it had. It was a lighter dark.
+  - The flag's frame is ink where it was light (ADR of R81d): a white stripe at a flag's edge is now what would be lost.
+- **Why:** as ADR-1390: a zoom step should not change what a unit's label is made of.
+- **Consequences:** `tagCards1938.spec.ts` (new) reads every tag in view from the canvas; bars from 0.33 of full strength up
+  were among them.
+
+---
+
 ## ADR-1391 · 2026-12-22 · accepted (the user: "Norway looks drawn on the wrong place?") · A nation's name keeps to its own land
 
 - **Context:** "NORWAY" lay across Sweden. Since ADR-1082 a name is turned at most 30 degrees, on one line through the
