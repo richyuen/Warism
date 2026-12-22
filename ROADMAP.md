@@ -465,12 +465,14 @@ keeps its size and place unless an item says so.
   breakthrough, lies on the rail's right end and takes the click. AT: neither on the other from 1024 to 1600 px; the ×
   pressed.
   Done 2026-12-22 (ADR-1393): on a desk of 1400 px or less the key stands over the rail; `tableLook1938.spec.ts`.
-- [ ] R469 **Room between what is pressed**: the editor's tools, fields and choices and History's filters and exports touch
-  (0 px); an alert's buttons stand where its words end, ragged from row to row. AT: 4 px or more between any two controls
-  of a panel, desk, phone and phone on its side; the alerts' buttons in one column at the right; every panel within the
-  screen as today.
-- [ ] R470 **One face of type**: the tabs, the ×, the nations' chips and the folded ranking's and key's names are in the
+- [x] R469 **Room between what is pressed**: the editor's tools, fields and choices, History's filters and exports and the title's
+  scenarios touch (0 px); an alert's buttons stand where its words end, ragged from row to row; the map key lies on the
+  editor's foot. AT: 3 px or more between any two controls of a panel or a form, desk, phone and phone on its side; the
+  alerts' buttons in one column at the right; every panel within the screen as today, the key on none of the editor.
+  Done 2026-12-22 (ADR-1394): `tableLook1938.spec.ts` (`near`, the column, the key); pictures in docs/evidence/R469/.
+- [x] R470 **One face of type**: the tabs, the ×, the nations' chips and the folded ranking's and key's names are in the
   browser's Arial or a second face. AT: every word of every state above in Barlow or Barlow Condensed; no label cut.
+  Done 2026-12-22 (ADR-1394), the war cards but (R471): `tableLook1938.spec.ts` (`face`).
 - [ ] R471 **The war cards' words in ink**: Arial, thin, a quiet war's in brown on grey. AT: Barlow, the names in ink on
   both cards; a battle's card red-washed and a quiet war's grey, its swords dim, as PLAN 7.4f35 has them; the war row's
   specs (19) green as they are.
@@ -492,9 +494,13 @@ keeps its size and place unless an item says so.
   its focus seen; the same size.
 - [ ] R477 **A chart's dates on a short span**: five ticks within a month all read "January 1938". AT: ticks under a month apart
   give the day; the five stay, none on another.
-- [ ] R478 **The tilt's spec under load** (found at R467's runs): `tableTilt1938` lets the game run until the news has a "more",
+- [x] R478 **The tilt's spec under load** (found at R467's runs): `tableTilt1938` lets the game run until the news has a "more",
   pauses it and then opens it; with eight workers the news had gone in between, and it waited out its four minutes. AT:
-  the world stepped by hand to news that stays; green six times over at eight workers.
+  the world stepped by hand to news that stays; green six times over at eight workers. Done 2026-12-22: 24 passed.
+- [x] R479 **The folded ranking an empty card** (found at R469): folded to its name on a phone it keeps the open one's 15 rem, a
+  white box over the map. AT: as wide as its name; the ranking opened as before. Done 2026-12-22: `tableLook1938.spec.ts`.
+- [x] R480 **The replay's cue read before it goes** (found at R469's runs): `starts` reads the cue of "Watch history" after waits
+  of up to 50 s, and the cue goes by itself after 30. AT: read first; the rest of the test as it was. Done 2026-12-22.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

@@ -2630,7 +2630,7 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   and recalls it on the undo's reply, which names the act (`SimStatus.act`), on the list then and the next one.
 
 ### 9.5 Editor
-`src/sim/editor.ts`, `src/ui/EditorPanel.tsx`; docked right.
+`src/sim/editor.ts`, `src/ui/EditorPanel.tsx`; docked right, the map's key at the top left meanwhile (R469 [ADR-1394]).
 - **Paint** (`editPaint`, `editUndo`, `editRedo`): the nation (owner and controller; dead nations and
   Unowned too) or terrain (land classes; the terrain map mode on), by brush (radius up to `MAX_PAINT_R`
   32), line or bucket, masked by terrain or nation; land to land only. Undo is state (`edits`, saved):

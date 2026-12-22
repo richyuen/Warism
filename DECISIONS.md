@@ -5,6 +5,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1394 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · Room between what is pressed, and one face of type
+
+- **Context:** History's filters and the editor's rows were written as God Mode's rows (`god-row`), whose layout held in God Mode's
+  tab alone: there each button stood on the next, 0 px apart, each row on the one below. A button takes the browser's own
+  face, Arial, unless a rule gives it another: the tabs, the ×, the nations' chips, the lists and the fields had it.
+- **Decision:**
+  - A row of controls is laid alike in every panel, 5 px between two controls; a panel's own rule for a row is over it (`:where`),
+    so Relations' filters, laid for a phone on its side, are as they were.
+  - History's two lists share a row. On a phone on its side the filters are two rows for three, and the list is longer.
+  - An alert's words take the room there is, so the buttons of every row stand in one column at its right.
+  - With the editor open the map key stands at the top left, a narrow desk's place for it (ADR-1140 (b)), and gives way to a
+    nation's panel there: the foot of a tall editor lay on it. Beside the editor it stood where one paints.
+  - Every word is in Barlow or its condensed. The × is a third larger in it, as large to the eye as Arial's was.
+  - The folded ranking is as wide as its name (R479).
+- **Why:** two buttons that touch read as one, and are pressed for one another; a second face says two things were made at
+  two times.
+- **Consequences:** History's and the editor's rows are 8 px apart where they touched; both panels keep within the screen.
+  `tableLook1938.spec.ts` measures both of every state (`near`, `face`). The war cards keep Arial until R471.
+
+---
+
 ## ADR-1393 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · What R454 did not open is dressed as the table
 
 - **Context:** ADR-1381 rewrote the plates' block of the style and swept the panels a click opens. What needs a game to run,

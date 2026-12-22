@@ -57,12 +57,13 @@ test('Watch runs the replay with the director on, whatever the last game was lef
   await page.getByTestId('start-watch-year').selectOption('1938');
   await Promise.all([page.waitForURL(/scenario=1938h/), page.getByTestId('start-watch-go').click()]);
   await ready(page);
+  // First: the cue goes by itself after 30 s, which the waits below may take under load (R480).
+  await expect(page.getByTestId('first-cue')).toContainText('camera follows the wars');
+  await page.getByTestId('first-cue-close').click();
   await expect(page.getByTestId('director-btn')).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
   const t0 = await page.evaluate(() => window.__warsim!.hud.tick.value);
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.tick.value), { timeout: 30_000 }).toBeGreaterThan(t0 + 24);
   expect(await page.evaluate(() => window.__warsim!.hud.paused.value)).toBe(false);
-  await expect(page.getByTestId('first-cue')).toContainText('camera follows the wars');
-  await page.getByTestId('first-cue-close').click();
   // Once.
   await page.goto('/');
   await page.getByTestId('start-watch-year').selectOption('1938');

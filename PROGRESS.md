@@ -549,3 +549,19 @@ dioramaSeaLink, diveTo. The two, `godUi1938`'s "Revive after a Kill" (two years 
 nationEnded and settings, 16 passed.
 Not done: the title's navy picture of 1940 is this checkout's stale file (`npm run saves` makes it anew); the
 deployed one is right.
+
+## 2026-12-22 · R469, R470, R478, R479, R480: room between what is pressed, one face of type (ADR-1394)
+
+`style.css`: the rows of History and the editor laid as God Mode's, the alerts' buttons in one column, the map key at the top
+left while the editor is open, Barlow for what had the browser's Arial, the folded ranking as wide as its name.
+`tableLook1938.spec.ts` asks two things more of every state: `near` (two controls of a card under 3 px apart; 12 of its 16
+tests red before) and `face` (a word in another face; 15 red before), and has the column, the folded ranking and the key.
+`tableTilt1938` steps the world by hand to its news (R478); `starts` reads the replay's cue before it goes (R480).
+By hand, in four runs. The first, 60 files at 8 workers, 279 passed and 5 failed: the rule was too wide. It took 8 px from
+Relations' graph on a phone on its side (three tests of `relationsTap1938`) and left History there no event to press
+(`historyPlace1938`); a panel's own rule for a row is over it now, and History's two lists share a row. The fifth is R480.
+The second, 14 files on that build: 70 passed. The third, 27 files with the key beside the editor: 137 passed, 1 failed
+(`editor1938`: it stood where the test paints); hence the top left. The last, on the code committed, the 11 files that open
+the editor: 47 passed. The tilt's six times over: 24 passed. The clock's settings, nukeAlertTwo and nationEnded: 13 passed.
+Pictures looked at.
+Not done: none.

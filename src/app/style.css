@@ -1449,7 +1449,11 @@ textarea,
   color: #e8dcb5;
   overflow-wrap: anywhere;
 }
-.god-tab .god-row {
+/* A row of controls: God Mode's tab, and History's and the editor's panels (R469: theirs had no rule, each button on the
+   next and each row on the one below). A panel's rule for a row of its own is over it: Relations' filters are laid for a
+   phone on its side. */
+.god-tab .god-row,
+:where(.history-panel) .god-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1665,6 +1669,11 @@ textarea,
   margin-top: 0.8rem;
   padding-top: 0.6rem;
   border-top: 1px dashed rgba(107, 90, 58, 0.55);
+}
+/* The two lists share a row (R469): each on its own, a phone on its side had three rows of filters and no event to press. */
+.history-filters select {
+  flex: 1 1 8.5rem;
+  min-width: 0;
 }
 .history-filters input {
   width: 5.5rem;
@@ -1926,6 +1935,8 @@ textarea,
   color: var(--ui-accent-ink);
 }
 .title-list ul {
+  display: grid;
+  gap: 0.35rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2670,12 +2681,27 @@ textarea,
   max-height: calc(100% - 5rem);
   overflow-y: auto;
 }
+/* The map key at the top left while the editor is open, whose foot lay on it (R469): a narrow desk's place for it (R203),
+   clear of the map's middle, where one paints; it gives way to a nation's panel there, as that one does. */
+#ui:has(.editor-panel) .map-legend:not(.foldable) {
+  top: 3.4rem;
+  left: 0.5rem;
+  right: auto;
+  bottom: auto;
+}
+#ui:has(.editor-panel):has(.nation-panel) .map-legend:not(.foldable) {
+  display: none;
+}
 /* Its foot above the bottom bar, whose rows a short view's wrap makes taller than 5 rem (ROADMAP R368; critic runs 96
    and 98: at 734 × 343 it lay over Map, Statistics, History and Relations). */
 @media (max-width: 800px), (max-height: 500px) {
   .editor-panel {
     max-height: calc(100% - 0.9rem - var(--bar-top, 2.8rem));
   }
+}
+/* A group's head nearer its own rows than the row above it (R469). */
+.editor-panel .panel-sub {
+  margin-top: 0.5rem;
 }
 .editor-radius {
   display: inline-flex;
@@ -2971,7 +2997,10 @@ textarea,
   flex: 0 0 auto;
   min-height: 28px;
 }
+/* The words take the room, so that the buttons of every row stand in one column at its right end (R469). */
 .player-alert-text {
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 700;
 }
 .player-alert[data-kind-name='PeaceSigned'],
@@ -3011,6 +3040,8 @@ textarea,
   line-height: 1;
 }
 .nuke-text {
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 600;
 }
 .nuke-close {
@@ -3130,6 +3161,7 @@ body {
 .legend-title,
 .panel-sub,
 .bar-date,
+.topbar-date,
 .ticker-date,
 .history-date,
 .chart-hover-date,
@@ -3140,6 +3172,16 @@ body {
 .title-tagline,
 .start-btn {
   font-family: 'Barlow Condensed', Barlow, system-ui, sans-serif;
+}
+/* A button's face is the browser's own (Arial) where no rule gives it one (R470); its line as high as it was. */
+.panel-tabs .tab,
+.panel-close,
+.nuke-close,
+.nation-chip,
+.war-more-btn {
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1.15;
 }
 /* Barlow's Regular is lighter than Lato's was: what is read is its Medium. */
 body {
@@ -3243,6 +3285,7 @@ body {
 .god-tab select,
 #ui input:not([type='checkbox']):not([type='color']):not([type='file']):not([type='range']),
 #ui select {
+  font-family: inherit;
   color: var(--ink);
   background: var(--ui-well);
   border: 1px solid var(--frame-edge);
@@ -3303,8 +3346,11 @@ input[type='range'] {
 .nuke-close {
   width: 1.6rem;
   height: 1.6rem;
+  padding: 0;
   border-radius: 5px;
   color: var(--ui-text);
+  /* Barlow's × is a third smaller than Arial's was (R470). */
+  font-size: 1.5rem;
   line-height: 1;
 }
 .panel-close:hover,
@@ -3348,7 +3394,8 @@ input[type='range'] {
   color: var(--ui-accent-ink);
 }
 .rank-value,
-.bar-date {
+.bar-date,
+.topbar-date {
   font-weight: 700;
 }
 .panel-warn,
@@ -4101,8 +4148,9 @@ button.unit-icon.on {
     display: none;
   }
   /* The ranking folded to its title too (ADR-760), top right: it took a third of the view. */
+  /* As wide as its name (R479; its open 15 rem lay on the map, empty). */
   .stats-ranking.folded {
-    width: auto;
+    min-width: 0;
     padding: 4px 8px;
   }
   .stats-ranking.folded .ranking-head {
@@ -4114,7 +4162,9 @@ button.unit-icon.on {
     border: 0;
     color: inherit;
     font: inherit;
-    font-weight: 700;
+    /* A browser sets a button's words small and close again: as the open head's (R470). */
+    text-transform: inherit;
+    letter-spacing: inherit;
     cursor: pointer;
   }
 }
@@ -4233,8 +4283,9 @@ button.unit-icon.on {
   background: none;
   border: 0;
   color: inherit;
-  font: inherit;
-  font-weight: 600;
+  /* Its letters the open key's (`.legend-title`, R470). */
+  font-size: inherit;
+  line-height: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -5104,6 +5155,9 @@ input.time-lapse-slider[type='range'] {
   .player-alert:has(.stamp) .player-alert-text {
     flex: 1 1 calc(100% - 7.5rem);
     min-width: 0;
+  }
+  .player-alert:has(.stamp) [data-testid='player-alert-show'] {
+    margin-left: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

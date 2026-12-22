@@ -21,10 +21,12 @@ async function open(page: Page, w: number, h: number): Promise<void> {
 test('the dossier, the notes, the war cards and the key are tilted, straight under the mouse; rails and tabs are not', async ({ page }) => {
   test.setTimeout(240_000);
   await open(page, 1280, 800);
-  // The news of some weeks.
-  await page.evaluate(() => document.querySelector<HTMLElement>('[data-testid=pause-btn]')!.click());
-  await expect(page.getByTestId('ticker-more')).toBeVisible({ timeout: 120_000 });
-  await page.evaluate(() => document.querySelector<HTMLElement>('[data-testid=pause-btn]')!.click());
+  // The news of some weeks, the world stepped by hand to three events of it: they stay. Left to run until the news had "more",
+  // that could be a carrier's strike, over by the time it was opened (R478: under load the click waited for ever).
+  for (let day = 0; day < 90 && (await page.evaluate(() => window.__warsim!.hud.stats.value!.ticker.length)) < 3; day++) {
+    const tick = await page.evaluate(async () => (await window.__warsim!.sim.step(24)).tick);
+    await page.waitForFunction((t) => window.__warsim!.hud.stats.value!.tick >= t - 24, tick);
+  }
   await page.getByTestId('ticker-more').click();
   await page.mouse.move(700, 300);
   await page.waitForTimeout(800);

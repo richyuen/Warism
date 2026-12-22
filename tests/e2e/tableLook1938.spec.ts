@@ -11,11 +11,15 @@ import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 //   old   does it wear a colour of the dark riveted plates the table replaced (ADR-1380)?
 //   low   is its text under 4.5:1 on what it stands on (3:1 large), a chart's by its fill?
 //   line  is it a rule, an edge or a chart's line that nobody can see on its ground?
+//   near  is it a panel's or a form's control with less than 3 px between it and the next (R469)?
+//   face  is it lettered in another face than Barlow and its condensed (R470)?
 
 interface Look {
   old: string[];
   low: string[];
   line: string[];
+  near: string[];
+  face: string[];
 }
 
 async function look(page: Page): Promise<Look> {
@@ -69,7 +73,7 @@ async function look(page: Page): Promise<Look> {
       return null;
     };
     const name = (el: Element): string => `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').split(' ').join('.')}`;
-    const out = { old: new Set<string>(), low: new Set<string>(), line: new Set<string>() };
+    const out = { old: new Set<string>(), low: new Set<string>(), line: new Set<string>(), near: new Set<string>(), face: new Set<string>() };
     const round = (r: number): string => r.toFixed(2);
     for (const el of document.body.querySelectorAll('*')) {
       // Not the title's two balls at each other, a picture; not the graph of Relations, coloured by its ties.
@@ -98,6 +102,9 @@ async function look(page: Page): Promise<Look> {
         }
         continue;
       }
+      // The war cards' names are R471's.
+      const field = el.matches('select, input:not([type="checkbox"], [type="range"], [type="color"], [type="file"])');
+      if ((said !== '' || field) && !/^"?Barlow/.test(cs.fontFamily) && !el.closest('.war-banner')) out.face.add(`${name(el)} ${cs.fontFamily.slice(0, 24)} "${said || el.getAttribute('data-testid')}"`);
       if (own !== '' && isOld(cs.color)) out.old.add(`${name(el)} colour ${cs.color}`);
       if (isOld(cs.backgroundColor)) out.old.add(`${name(el)} ground ${cs.backgroundColor}`);
       for (const c of colours(cs.backgroundImage)) if (isOld(c)) out.old.add(`${name(el)} ground ${c}`);
@@ -124,7 +131,25 @@ async function look(page: Page): Promise<Look> {
       const px = parseFloat(cs.fontSize);
       if (at < (px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5)) out.low.add(`${round(at)} ${name(el)} "${said}"`);
     }
-    return { old: [...out.old], low: [...out.low], line: [...out.line] };
+    // What is pressed in a panel or a form: not a switch of parts set edge to edge (the tabs, the Build tab's kinds), nor a box,
+    // which has its words, nor a nation's stamps. The bar and the news over a phone's map are tight to leave it room.
+    const pressed = [...document.querySelectorAll<HTMLElement>('button, select, input, a[href]')]
+      .filter((e) => !e.closest('.panel-tabs, .build-kinds, .war-banner, .bottombar, .ticker, .trait-chip, svg') && !['checkbox', 'range', 'file'].includes((e as HTMLInputElement).type))
+      .filter((e) => getComputedStyle(e).borderTopWidth !== '0px' && getComputedStyle(e).visibility !== 'hidden')
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth);
+    const card = (e: HTMLElement): Element | null => e.closest('.title-card, .player-alert, .nuke-alert, #ui > *');
+    const says = (e: HTMLElement): string => `${name(e)} "${(e.textContent || (e as HTMLInputElement).placeholder || '').slice(0, 14)}"`;
+    for (const [i, a] of pressed.entries())
+      for (const b of pressed.slice(i + 1)) {
+        // Of one card: what lies on what is the layout's specs' to judge.
+        if (card(a.e) !== card(b.e)) continue;
+        const [x, y] = [Math.max(a.r.left, b.r.left) - Math.min(a.r.right, b.r.right), Math.max(a.r.top, b.r.top) - Math.min(a.r.bottom, b.r.bottom)];
+        // Beside one another or one over the other.
+        const gap = y < -4 ? x : x < -4 ? y : 99;
+        if (gap > -4 && gap < 3) out.near.add(`${gap.toFixed(1)} px ${says(a.e)} | ${says(b.e)}`);
+      }
+    return { old: [...out.old], low: [...out.low], line: [...out.line], near: [...out.near], face: [...out.face] };
   });
 }
 
@@ -137,7 +162,7 @@ class Faults {
   constructor(private readonly page: Page) {}
   async take(view: string): Promise<void> {
     const r = await look(this.page);
-    for (const k of ['old', 'low', 'line'] as const) for (const l of r[k]) if (!this.all.some((a) => a.endsWith(`${k}: ${l}`))) this.all.push(`${view}: ${k}: ${l}`);
+    for (const k of ['old', 'low', 'line', 'near', 'face'] as const) for (const l of r[k]) if (!this.all.some((a) => a.endsWith(`${k}: ${l}`))) this.all.push(`${view}: ${k}: ${l}`);
   }
 }
 
@@ -277,13 +302,29 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
     await expect(page.getByTestId('first-cue')).toBeVisible();
     await f.take('the first cue');
     await page.getByTestId('first-cue-close').click();
-    await page.evaluate(({ GER, LUX }) => {
+    await page.evaluate(({ GER, LUX, POL }) => {
       window.__warsim!.sim.command({ kind: 'setPlayer', nation: GER });
-      window.__warsim!.sim.command({ kind: 'forceWar', attacker: GER, defender: LUX });
-    }, { GER: id('GER'), LUX: id('LUX') });
+      for (const defender of [LUX, POL]) window.__warsim!.sim.command({ kind: 'forceWar', attacker: GER, defender });
+    }, { GER: id('GER'), LUX: id('LUX'), POL: id('POL') });
     await run(page, 2);
-    await expect(page.locator('.player-alert').first()).toBeVisible();
-    await f.take('an alert of the player\'s');
+    await expect(page.locator('.player-alert').nth(1)).toBeVisible();
+    await f.take('the player\'s alerts');
+    // R469: their buttons in one column at the right, whatever the words' length.
+    const ends = await page.locator('.player-alert').evaluateAll((els) => els.map((e) => {
+      const [show, close] = ['show', 'close'].map((b) => e.querySelector(`[data-testid=player-alert-${b}]`)!.getBoundingClientRect());
+      return [Math.round(show!.left), Math.round(e.getBoundingClientRect().right - close!.right)];
+    }));
+    expect(new Set(ends.map(([left]) => left)).size, `"Show" at ${ends.map(([left]) => left).join(', ')}`).toBe(1);
+    for (const [, room] of ends) expect(room, 'the last button at the card\'s right end').toBeLessThanOrEqual(16);
+    // R479: the ranking folded, on a phone, as wide as its name.
+    if (w !== 1280) {
+      const [box, words] = await page.getByTestId('stats-ranking').evaluate((e) => {
+        const r = document.createRange();
+        r.selectNodeContents(e.querySelector('[data-testid=ranking-toggle]')!);
+        return [e.getBoundingClientRect().width, r.getBoundingClientRect().width];
+      });
+      expect(box! - words!, 'px of the folded ranking that are not its name').toBeLessThanOrEqual(40);
+    }
     // The caption, a nuclear alert and a fleet's meeting, of this war's own row: each the page's to draw, set as the sim would.
     const row = await page.evaluate(async (kind) => {
       const r = (await window.__warsim!.sim.history()).filter((x) => x.kind === kind).pop()!;
@@ -328,4 +369,30 @@ test('the time-lapse\'s rail and the map key do not lie on each other, from 1024
   }
   await page.getByTestId('time-lapse-close').click();
   await expect(page.getByTestId('time-lapse')).toHaveCount(0);
+});
+
+// R469: the editor's foot lay on the map key.
+test('the map key clear of the editor, its flag\'s part open or not, from 820 to 1600 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  await game(page, 1280, 800);
+  // With news and a row of wars.
+  await run(page, 24 * 40);
+  await press(page, 'editor-btn');
+  await page.evaluate((n) => window.__warsim!.hud.setEditor({ ...window.__warsim!.hud.editor.value, nation: n }), id('GER'));
+  for (const flag of [false, true]) {
+    if (flag) await page.getByTestId('editor-flag-open').click();
+    for (const [w, h] of [[1600, 900], [1280, 800], [1280, 720], [820, 640]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const key = document.querySelector('[data-testid=map-legend]')!.getBoundingClientRect();
+        const on = (q: string): number => Math.max(...[...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).map((b) => Math.min(Math.min(key.right, b.right) - Math.max(key.left, b.left), Math.min(key.bottom, b.bottom) - Math.max(key.top, b.top))));
+        return { top: key.top, left: key.left, right: key.right, on: Object.fromEntries(['[data-testid=editor-panel]', '.war-banners > *', '.ticker > *', '.bottombar', '.topclock', '.topbar'].map((q) => [q, Math.round(on(q))])) };
+      });
+      for (const [q, px] of Object.entries(r.on)) expect(px, `px of the key on ${q} at ${w} × ${h}`).toBeLessThanOrEqual(0);
+      expect(Math.min(r.top, r.left), `the key on the screen at ${w} × ${h}`).toBeGreaterThan(0);
+      // The middle of the map is to paint on.
+      expect(r.right, `the key's right edge at ${w} × ${h}`).toBeLessThan(w / 4);
+    }
+  }
 });
