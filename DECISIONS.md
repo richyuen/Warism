@@ -5,6 +5,35 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1396 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · A name in the ink of the land it is on, neutral land unprinted
+
+- **Context:** a nation's name took its ink from its nation's own colour in every map mode. The air's mode prints all land as
+  bare paper and the sea's and the fallout's fade it, so most names there were white on cream. In the modes of sides
+  (Alliances, Wars, Diplomacy, Puppets) land of no side was the grey from before the war-room table.
+- **Decision:**
+  - Land of no side is the map's own paper (`PAPER_LAND`, `#ede6cf`), which the air's mode and the faded land have had: what is
+    printed in a colour is what the mode is about.
+  - In a mode that prints other colours than the nations' own, a name is lettered for the land under it (`landInk`): the map's
+    ink with a paper rim over a luminance of 0.24 (`LIGHT_LAND`), white with a rim of that ink under it, both solid. The two read
+    alike there. By the mode, not by the nation: names on one colour are in one ink, whatever colours their nations have
+    elsewhere. Two inks for every land, so no letter is drawn anew as incomes move the Income map's greens.
+  - On the nations' own colours (Political; Diplomacy with none picked) a name is as it was: white capitals, the user's
+    choice (ADR-1073).
+  - The tags over formations and the enemy pointers are in Barlow, the counters' face, for the system's; a counter's number stands
+    3 px clear of its ball, in the room the card kept for the flag look's band.
+- **Why:** a printed campaign map letters in ink on bare paper and leaves the neutrals bare.
+- **Consequences:** in those modes the least contrast of a name with its land is 3.65 by the colours (every nation in every mode,
+  `nameInkModes.test.ts`) and 3.63 as drawn (`nameInk1938.spec.ts`, from the letters and the land on the page). On the nations'
+  own colours it is 1.89 as drawn, as it was (white on Tibet's lilac). The frame times are as they were: the two builds alternated on
+  the fast cores, the Income map with the game running 111 and 114 fps before, 112 and 117 after, no letter drawn anew; the
+  political map (bench G) 102 to 120 far out and 51 to 64 close in before, 105 to 107 and 55 to 59 after (budgets 60 and 30).
+  Two tests' measures moved with the picture. `coast1938`'s "an atoll is land" asked for 40 from the sea's colour, a figure
+  of the navy sea: Japan's cream is 33 from the printed one and that sea's own shallows are up to 47. It asks for 24 and for the
+  ink of a coast, which open sea has none of (R482). `tokens1938` measures a token's card right of its ball and over its
+  strip, not its right half.
+
+---
+
 ## ADR-1395 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · The war cards in ink
 
 - **Context:** the war row's cards kept the type they had as buttons, Arial in its regular weight, and a quiet war's names were

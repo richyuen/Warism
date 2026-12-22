@@ -810,7 +810,7 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   guarantees, 2 wars in 1938) or random diplomacy (`randomDiplomacy`, the same shapes made by the
   seed).
 - Commands: create, join, leave, `proposeAlliance`, `setUnity`, `setLoyalty`. The alliance map mode
-  gives members their leader's colour, others grey.
+  gives members their leader's colour, others the map's paper.
 
 **Puppets** [ADR-31] (`src/sim/systems/puppets.ts`, monthly). Tiers: satellite under
 `SATELLITE_BELOW` (30) ≤ puppet < `VASSAL_FROM` (70) ≤ vassal. In order:
@@ -2075,10 +2075,13 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   nation's size than `HERO_SCREEN_SHARE` (a quarter) of the screen (the widest name's). It stands on its place whatever
   is there (ADR-1261): under a panel, at the screen's edge, over another hero's; one over its nation's hero counter is
   folded into it ("Char 2C +2"), and a click where hero counters lie over each other opens each in turn (`idsAt`). Balls: the
-  flag chip a ball of `COUNTER_BALL_R` (8 px) over the box's left end.
+  flag chip a ball of `COUNTER_BALL_R` (8 px) over the box's left end, the number `COUNTER_STRIPE` (3 px) clear of it (R472).
 - **A nation's name** (ROADMAP R92a, ADR-1081; `nameInk`): white letters with an edge of a deep shade of the land's
   colour (`NAME_SHADE` 0.3); over a light land (`LIGHT_NATION`, a luminance over 0.45) letters of that shade with
-  a white edge. Every name of 1938 has a contrast of 2 or more against its land.
+  a white edge. Every name of 1938 has a contrast of 2 or more against its land. Where a map mode prints the land in
+  other colours than its nations' own (`ownColours` is false: all but the political map, and Diplomacy's with no nation
+  selected), a name is lettered for the land it is on (`landInk`, ROADMAP R473, ADR-1396) in one of two inks, both solid: the map's
+  ink with a rim of paper over a luminance of `LIGHT_LAND` (0.24), white with a rim of that ink under it, 3:1 or more on every land.
   Its baseline (`deriveLabels.ts`, R92b, ADR-1082) is turned at most `MAX_TILT` (30 degrees) from level: a land with
   a steeper long axis has its name across it at 30 degrees, unless that is under `STEEP_KEEP` (0.4) of the name
   along its axis; it bows at most `MAX_BEND` (0.15) of its length. A baseline with more than `MAX_STRAY` (0.15) of it on
@@ -2114,7 +2117,7 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
 - **T1 markers** (`src/render/units/markers.ts`, from `T1_MAX_M` to `T1_MIN_M`): a box with the NATO
   symbol, under it on a card of 34 px in the tokens' colours (`tokenColours.ts`, ROADMAP R464, ADR-1390: cream with ink
   figures, a fleet's sea-blue; a stack's tag and a retreat's badge too) a strength bar (its men of its full strength;
-  green, amber under a half, red under a quarter: `CARD_BAR`) and its men in Lato's Bold of 11 px (ROADMAP R95, ADR-1087, the user's decision: no pips; a
+  green, amber under a half, red under a quarter: `CARD_BAR`) and its men in Barlow's Bold of 11 px (ROADMAP R95, ADR-1087, the user's decision: no pips; a
   marker is 34 by 34 px; `UNIT_FONT`, the counters' numbers too),
   order arrows (a fleet's along its turning points; from the formation's place, and a hero's, with its march's arrow,
   from its marker where that stands clear of the markers it would cover: ROADMAP R290, ADR-1217), crossed swords while
@@ -2153,7 +2156,7 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   ship's hull `SHIP_ELEMENT_MIN_HULL_PX` (13); small sprites swap to one mark between `SMALL_FULL_PX`
   (5.5) and `SMALL_NONE_PX` (8). A formation on the march is drawn at `SPRITE_ALPHA_MIN` (0.45) to 1. Tags
   (flag, strength, name; `src/render/units/tags.ts`; cards of the tokens' colours, a fleet's sea-blue, the picked one
-  white: ROADMAP R466, ADR-1392) stand clear of others' elements within `TAG_FAR`
+  white: ROADMAP R466, ADR-1392; in the counters' face, as the pointers: R472) stand clear of others' elements within `TAG_FAR`
   (120 px), `TAG_TRIES` (5) rings of places tried (above, below, left, right; the first `TAG_CORNER_RINGS`, 1, the
   block's four corners too: R101, ADR-1092). At a battle (`BATTLE_TAG_M`, 250 m/px, and nearer, a formation in contact
   in view; ADR-1037) a tag of a formation not in contact is one line, flag and strength (`TAG_SHORT_PAD_Y` 2 px above
@@ -2363,7 +2366,8 @@ builds).
 - **Map modes** (`MAP_MODES`, `src/shared/mapModes.ts`; palette swaps, each with its legend): political,
   alliances, puppets (lightened `PUPPET_LIGHTEN`), terrain, wars, diplomacy, income, revolts (unrest),
   sea control (`SEA_HOLDERS_SHOWN` 8 in the legend), air control (held at `AIR_HELD`, contested striped),
-  fallout.
+  fallout. Land of no side (in no alliance or bloc, at peace, neutral), and all land under the air's zones, is the map's
+  bare paper (`PAPER_LAND`, ROADMAP R473, ADR-1396).
 - **Nation panel** (`src/ui/NationPanel.tsx`): opens on a map click, figures from `nationStats` at most
   every `STATS_INTERVAL_MS` (1 s). Take or Release control. *Overview:* traits (each its description on hover), heroes, land and its share, army,
   warheads and nuclear restraint, air war, efficiency, alliance, overlord, puppets, guarantees, enemies.

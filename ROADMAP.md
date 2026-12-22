@@ -477,12 +477,15 @@ keeps its size and place unless an item says so.
   both cards; a battle's card red-washed and a quiet war's grey, its swords dim, as PLAN 7.4f35 has them; the score in the
   colour of who is ahead; the cards as high as they were; the war row's specs green.
   Done 2026-12-22 (ADR-1395): `warBannerRows1938.spec.ts`, `toBattle1938.spec.ts`; pictures in docs/evidence/R471/.
-- [ ] R472 **The map's small lettering**: the tags over formations and the enemy pointers are in the system's face; a
+- [x] R472 **The map's small lettering**: the tags over formations and the enemy pointers are in the system's face; a
   counter's first digit touches its ball. AT: both in Barlow, loaded before they are measured; 2 px or more between a
   counter's ball and its number, its box as today.
-- [ ] R473 **A name in the ink of the land it is on, and neutral land unprinted**: a name's ink is chosen by the nation's
-  own colour, so in the air mode white names lie on cream; neutral land is the old grey. AT: in every mode each name is
-  3:1 or more on the land as that mode prints it; land of no side in the modes of sides is the map's paper.
+  Done 2026-12-22 (ADR-1396): `counterBall.test.ts`; pictures in docs/evidence/R472/.
+- [x] R473 **A name in the ink of the land it is on, and neutral land unprinted**: a name's ink is chosen by the nation's
+  own colour, so in the air mode white names lie on cream; neutral land is the old grey. AT: in every mode that prints other
+  colours than the nations' own each name is 3:1 or more on the land as printed, and names on one colour are in one ink; on
+  their own colours names as they were (ADR-1073); land of no side in the modes of sides is the map's paper.
+  Done 2026-12-22 (ADR-1396): `nameInkModes.test.ts`, `nameInk1938.spec.ts`; pictures in docs/evidence/R473/.
 - [ ] R474 **The title's cards full**: two of the three starts are half empty at 1280, the battle's Forces are cut
   ("…and an ar"), the pictures reach 2 px out of their cards, a ball's hat is cut. AT: none of these, desk and phone; no
   card taller.
@@ -502,10 +505,14 @@ keeps its size and place unless an item says so.
   white box over the map. AT: as wide as its name; the ranking opened as before. Done 2026-12-22: `tableLook1938.spec.ts`.
 - [x] R480 **The replay's cue read before it goes** (found at R469's runs): `starts` reads the cue of "Watch history" after waits
   of up to 50 s, and the cue goes by itself after 30. AT: read first; the rest of the test as it was. Done 2026-12-22.
-
 - [x] R481 **A swatch's edge cut on a phone** (found at R471): the closed war row clips each side at its box, and the ink edge
   about its swatch was cut off at the left. AT: whole on both phone sizes, the cards as wide. Done 2026-12-22:
   `warBannerRows1938.spec.ts`.
+- [x] R482 **The atolls' test on the printed sea** (found at R472's runs; red on the commit before too): `coast1938` asks each
+  atoll's land to be 40 from the sea's colour, a figure of the navy sea; Japan's cream is 33 from the printed one once the
+  land's shades are in (43 before), plain to the eye with the ink of its coast. AT: at the far zoom twice as far from the sea's
+  colour as the sea itself varies (12), with the ink of a coast about it, both red on open sea; the near zooms as they
+  were. Done 2026-12-22: `coast1938.spec.ts`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

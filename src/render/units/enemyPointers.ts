@@ -14,6 +14,7 @@
  * bar, a panel) it slides along that edge to the nearest place clear of the boxes. Two pointers
  * nearer than POINTER_GAP px: the farther enemy's is left out. Pure.
  */
+import { UNIT_FONT } from '../labels/fonts';
 
 /** A formation of the view in contact, with the enemy it is in contact with (CSS px of the frame; the enemy's x the copy nearest the camera). */
 export interface PointerSource {
@@ -159,8 +160,8 @@ export function enemyPointers(
   return out;
 }
 
-/** The label's font (the tags' name face, PLAN 2.14a). */
-export const POINTER_FONT = (s: number): string => `600 ${Math.round(10 * s)}px system-ui, sans-serif`;
+/** The label's font (the tags' face, PLAN 2.14a, in Bold). */
+export const POINTER_FONT = (s: number): string => `700 ${Math.round(10 * s)}px ${UNIT_FONT}`;
 
 /**
  * Draws `pointers` at `alpha`: each an arrow in its enemy's colour with a dark rim, its tip at the

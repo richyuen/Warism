@@ -56,10 +56,10 @@ const FLAG_CLEAR_PX = 3;
 const FLAG_MOVE_MS = 150;
 /** Further than this above its usual place a flag no longer reads as its capital's: it is left out. */
 const FLAG_MAX_RISE = 40;
-import { drawNationLabels, fadeNationLabels, GlyphSprites, layoutNationLabels, movedNationLabels, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
+import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNationLabels, movedNationLabels, type NameInk, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
-import { modeColor, type MapMode, type Relation } from '../shared/mapModes';
+import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, VOYAGE_STRIDE, type Snapshot } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt } from '../render/map/ground';
@@ -214,6 +214,8 @@ export class MapView {
   /** True once the worker's fine coast and terrain layers arrived (PLAN 1.28b). */
   hasFineCoast = false;
   private readonly ownColor = new Map<number, number>();
+  /** A name's ink in a map mode that prints the land in other colours than its nations' own (R473). */
+  private readonly nameInks = new Map<number, NameInk>();
   /** The nations founded in the game (PLAN 2.15c): their flags are made, not the scenario's. */
   private readonly founded = new Set<number>();
   private readonly allianceLeader = new Map<number, number>();
@@ -1251,6 +1253,8 @@ export class MapView {
     let maxIncome = 0;
     for (const v of this.income.values()) maxIncome = Math.max(maxIncome, v);
     const sel = this.selected;
+    const ownInk = ownColours(this.mapMode, sel !== 0);
+    this.nameInks.clear();
     for (const [id, own] of this.ownColor) {
       const n = {
         own,
@@ -1261,7 +1265,9 @@ export class MapView {
         relation: this.relationTo(sel, id),
         incomeT: maxIncome > 0 ? Math.log1p(Math.max(0, this.income.get(id) ?? 0)) / Math.log1p(maxIncome) : 0,
       };
-      this.map.setColor(id, modeColor(this.mapMode, n));
+      const colour = modeColor(this.mapMode, n);
+      this.map.setColor(id, colour);
+      if (!ownInk) this.nameInks.set(id, landInk(landColor(this.mapMode, colour)));
     }
   }
 
@@ -4264,7 +4270,7 @@ export class MapView {
       if (arrows) this.drawArrows(ctx, cam, now);
       else this.moveArrows = [];
       // Not on a time-lapse's map (ROADMAP R143b): the names are laid out on the borders of now.
-      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.ownColor.get(id), this.glyphSprites, this.heldNameSizes, this.nameCovers ? this.nationCovers() : []);
+      if (!this.lapse) drawNationLabels(ctx, this.nationLabels, LABEL_FONT, (id) => this.nameInks.get(id) ?? this.ownColor.get(id), this.glyphSprites, this.heldNameSizes, this.nameCovers ? this.nationCovers() : []);
     });
   }
 

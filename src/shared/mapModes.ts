@@ -2,15 +2,20 @@
 export const MAP_MODES = ['political', 'alliances', 'puppets', 'terrain', 'wars', 'diplomacy', 'income', 'revolts', 'seaControl', 'airControl', 'fallout'] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
-/** Nations outside any alliance (alliance mode) or puppet bloc (puppet mode), 0xRRGGBB. */
-export const NON_ALIGNED_COLOR = 0xb4b4ac;
+/**
+ * Land of no side in the modes of sides (no alliance, no bloc, at peace, neutral), 0xRRGGBB: unprinted, the map's own
+ * paper (R473; a grey, `0xb4b4ac`, until then).
+ */
+export const PAPER_LAND = 0xede6cf;
+/** Nations outside any alliance (alliance mode) or puppet bloc (puppet mode). */
+export const NON_ALIGNED_COLOR = PAPER_LAND;
 export const WAR_COLOR = 0xc0392b;
-export const PEACE_COLOR = 0xb4b4ac;
+export const PEACE_COLOR = PAPER_LAND;
 export const SELF_COLOR = 0xf1c40f;
 export const ALLY_COLOR = 0x2e9e5b;
 export const ENEMY_COLOR = 0xc0392b;
 export const SUBJECT_COLOR = 0x8fd19e;
-export const NEUTRAL_COLOR = 0xb4b4ac;
+export const NEUTRAL_COLOR = PAPER_LAND;
 export const INCOME_LOW = 0xf4f1d6;
 export const INCOME_HIGH = 0x16703a;
 /** Sea control (PLAN 4.7a): how much of its holder's colour a zone held takes over the sea's, and how far the land fades towards grey. */
@@ -19,7 +24,7 @@ export const SEA_HELD_TINT = 0.5;
  * What the sea-control, air and fallout modes fade the land toward: the table's paper (R456, ADR-1383; a grey of
  * 0.78, `0xc7c7bf`, until then, which is the printed sea's own lightness).
  */
-export const FADED_LAND = 0xede6cf;
+export const FADED_LAND = PAPER_LAND;
 export const SEA_LAND_FADE = 0.65;
 /** Air superiority (PLAN 5.7c): how much of its holder's colour an air zone held takes, and the stripes of one contested. */
 export const AIR_HELD_TINT = 0.55;
@@ -63,11 +68,11 @@ export function mix(a: number, b: number, t: number): number {
 const RELATION_COLOR: Record<Exclude<Relation, 'none'>, number> = { self: SELF_COLOR, ally: ALLY_COLOR, enemy: ENEMY_COLOR, subject: SUBJECT_COLOR, neutral: NEUTRAL_COLOR };
 
 /**
- * The colour a nation takes in `mode`. Alliances: the leader's colour, else grey. Puppets: an
+ * The colour a nation takes in `mode`. Alliances: the leader's colour, else paper. Puppets: an
  * overlord with puppets keeps its colour, a puppet shows its overlord's colour lightened by
- * PUPPET_LIGHTEN, everyone else grey. Wars: red at war, grey at peace. Diplomacy: relative to
+ * PUPPET_LIGHTEN, everyone else paper. Wars: red at war, paper at peace. Diplomacy: relative to
  * the selected nation (self yellow, allies green, enemies red, overlord/puppets light green,
- * others grey; own colours when nothing is selected). Income: a ramp from pale to deep green.
+ * others paper; own colours when nothing is selected). Income: a ramp from pale to deep green.
  * Terrain and revolts modes do not use the palette (the shader colours terrain / province unrest).
  * The sea-control mode (PLAN 4.7a) keeps the nations' colours: the shader fades the land and tints
  * each sea zone held with its holder's; the air-superiority mode (PLAN 5.7c) the same over the air
@@ -89,6 +94,23 @@ export function modeColor(mode: MapMode, n: NationColors): number {
       return mix(INCOME_LOW, INCOME_HIGH, Math.max(0, Math.min(1, n.incomeT ?? 0)));
     default:
       return n.own;
+  }
+}
+
+/** Is every nation's land in its own colour: the political map, and Diplomacy's with no nation selected (R473)? */
+export const ownColours = (mode: MapMode, selected: boolean): boolean => mode === 'political' || (mode === 'diplomacy' && !selected);
+
+/** A nation's land as the map prints it: its colour in `mode` (`modeColor`), faded to the paper where the shader fades it (R473). */
+export function landColor(mode: MapMode, colour: number): number {
+  switch (mode) {
+    case 'seaControl':
+      return mix(colour, FADED_LAND, SEA_LAND_FADE);
+    case 'fallout':
+      return mix(colour, FADED_LAND, FALLOUT_FADE);
+    case 'airControl':
+      return FADED_LAND;
+    default:
+      return colour;
   }
 }
 

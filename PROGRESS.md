@@ -580,3 +580,23 @@ the card was being laid down, a px under the bar before and a px over it with th
 as it was, and with the two new checks beside it green six times over at 8 workers. The clock's director and settings, 5 passed. Pictures of won, lost, even and quiet wars looked
 at, desk and both phone sizes.
 Not done: none.
+
+## 2026-12-22 · R472, R473, R482: the map's lettering, names in the ink of their land, neutral land unprinted (ADR-1396)
+
+`mapModes.ts`: land of no side is the map's paper; `ownColours` and `landColor` say what a mode prints a nation's land in.
+`nationLabels.ts`, `MapView.ts`: where that is not the nation's own colour its name is lettered for the land (`landInk`), in one of
+two inks. `tags.ts`, `enemyPointers.ts`, `fonts.ts`: Barlow. `counters.ts`: the number 3 px clear of the ball.
+`counterBall.test.ts` and `nameInkModes.test.ts` are new. `nameInk1938.spec.ts` reads every mode's names off the page at 1280 and 390:
+three times over, each figure the same; with the ink's line taken out it is red (Syria's name 1.01 against its land in Alliances,
+two inks on one colour). `tokens1938` measures a token right of its ball and over the strip at its foot, not its right half,
+which a number moved 3 px fills more.
+By hand: 40 files on names, tags, counters and map modes, 74 tests: 70 passed and 4 failed. Two were the new spec reading the wrong
+canvas, one is `tokens1938` above, one `coast1938`'s atolls, red on the commit before as well (R482): it asks for the ink of a
+coast now, none on open sea and 135 px or more about each atoll. The 40 again on the final code: 74 passed.
+Frame times: as they were. The two builds alternated on the fast cores, before and after: the Income map far out with the game
+running, 111 and 114 fps, 112 and 117; bench G (the political map) far out 102 to 120, 105 to 107, close in 51 to 64, 55 to 59.
+No letter is drawn anew in a minute of the Income map on a phone's size.
+Pictures of all eleven modes, tags, counters and pointers looked at, on a desk, a phone and a phone on its side.
+The gate took 87 minutes: 14 unit files, 39 tests, were red beside the others, each by its time limit or a time it measures
+(a dev server, a browser and two servers of mine left open had the memory down to 0.3 GB), and green run alone.
+Not done: none.

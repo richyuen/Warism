@@ -274,6 +274,28 @@ export function nameInk(rgb: number): NameInk {
   return luminance(rgb) > LIGHT_NATION ? { fill: css(deep, NAME_ALPHA), edge: css(white, 0.6) } : { fill: css(white, NAME_ALPHA), edge: css(deep, 0.8) };
 }
 
+/** Over this luminance a land takes the map's dark ink, under it white: there the two read alike, and neither is under 3:1 on any land of any mode (R473). */
+export const LIGHT_LAND = 0.24;
+/**
+ * The printed map's lettering: its ink with a rim of its paper, and white with a rim of its ink. Solid: what a letter lets
+ * through is its own rim. The two for every land, so that a letter is drawn once a size whatever the land: with a rim of its
+ * land's shade (`nameInk`) each name was drawn anew as incomes moved its land's green.
+ */
+export const PRINT_INK: NameInk = { fill: 'rgba(46, 44, 40, 1)', edge: 'rgba(255, 253, 246, 0.7)' };
+export const PRINT_WHITE: NameInk = { fill: 'rgba(255, 255, 255, 1)', edge: 'rgba(46, 44, 40, 0.8)' };
+
+/**
+ * A name's ink in a map mode that prints the land in other colours than its nations' own (0xRRGGBB, the land's; ROADMAP
+ * R473): the map's ink on a light land, white on a dark one, so that the names on one colour are in one ink. By
+ * its nation's own colour (`nameInk`) the names were white on the paper of the air's and the sea's modes.
+ */
+export function landInk(land: number): NameInk {
+  return luminance(land) > LIGHT_LAND ? PRINT_INK : PRINT_WHITE;
+}
+/** What a name's ink is told by: its nation's colour, or an ink of its own; undefined: the plain one. */
+export type InkOf = (id: number) => number | NameInk | undefined;
+const inkOf = (c: number | NameInk | undefined): NameInk => (c === undefined ? PLAIN_INK : typeof c === 'number' ? nameInk(c) : c);
+
 /** The canvas the glyphs are drawn into once, and its 2D context. */
 export interface SpriteCanvas {
   canvas: CanvasImageSource;
@@ -366,7 +388,7 @@ export class GlyphSprites {
   madeAhead = 0;
   restarts = 0;
   /** The names last drawn (`drawAsSprites`), whose glyphs at the next sizes `ahead` makes. */
-  drawn: { labels: readonly PlacedNationLabel[]; font: string; colourOf: (id: number) => number | undefined; scale: number } | null = null;
+  drawn: { labels: readonly PlacedNationLabel[]; font: string; colourOf: InkOf; scale: number } | null = null;
   /** The glyphs to make ahead for `drawn`, and how far `ahead` has gone through them. */
   private wish: { ch: string; size: number; font: string; ink: NameInk; scale: number }[] = [];
   private wishFor: string | null = null;
@@ -457,7 +479,11 @@ export class GlyphSprites {
     // The names and their sizes: a new layout of the same names at the same sizes (a pan, a running game's frames) asks
     // for the same glyphs, and the list is not made again.
     let sig = `${d.font}|${d.scale}`;
-    for (const l of d.labels) if (l.alpha > 0) sig += `|${l.id}:${ladderPx(l.fontPx)}`;
+    for (const l of d.labels) {
+      if (l.alpha <= 0) continue;
+      const ink = inkOf(d.colourOf(l.id));
+      sig += `|${l.id}:${ladderPx(l.fontPx)}${ink.fill}${ink.edge}`;
+    }
     if (this.wishFor !== sig) {
       this.wishFor = sig;
       this.wishAt = 0;
@@ -468,8 +494,7 @@ export class GlyphSprites {
           if (l.alpha <= 0) continue;
           const size = ladderStepPx(l.fontPx, steps);
           if (size > ladderPx(MAX_PX) || size < ladderPx(MIN_PX / ZOOM_HYSTERESIS)) continue;
-          const rgb = d.colourOf(l.id);
-          const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);
+          const ink = inkOf(d.colourOf(l.id));
           for (const g of l.glyphs) {
             const key = `${g.ch}|${size}|${ink.fill}|${ink.edge}|${d.scale}|${d.font}`;
             if (seen.has(key)) continue;
@@ -638,7 +663,7 @@ export function coverAlpha(x: number, y: number, fontPx: number, covers: readonl
  * With `sprites`, each glyph as its bitmap of the ladder size (PLAN 7.4f29); without, or where no
  * canvas can be made, as text.
  */
-export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined = () => undefined, sprites?: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): void {
+export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: InkOf = () => undefined, sprites?: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): void {
   if (sprites && drawAsSprites(ctx, labels, font, colourOf, sprites, held, covers)) return;
   ctx.save();
   ctx.textAlign = 'center';
@@ -653,8 +678,7 @@ export function drawNationLabels(ctx: CanvasRenderingContext2D, labels: readonly
     const k = l.fontPx / size;
     ctx.font = `${NAME_WEIGHT} ${size}px ${font}`;
     ctx.lineWidth = Math.max(1.5, l.fontPx * EDGE) / k;
-    const rgb = colourOf(l.id);
-    const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);
+    const ink = inkOf(colourOf(l.id));
     ctx.strokeStyle = ink.edge;
     ctx.fillStyle = ink.fill;
     for (const g of l.glyphs) {
@@ -696,7 +720,7 @@ const HOLD_SPAN = 2;
  * The labels drawn as glyph bitmaps; false (nothing drawn) where no bitmap can be made. With `held` (a pinch under way:
  * the ladder size of each nation's name by its id), the sizes are held as `heldLadderPx` says and kept there.
  */
-function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: (id: number) => number | undefined, sprites: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): boolean {
+function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNationLabel[], font: string, colourOf: InkOf, sprites: GlyphSprites, held?: Map<number, number>, covers: readonly NameCover[] = []): boolean {
   const t = ctx.getTransform();
   // Device px a CSS px, to a hundredth: the bitmaps are drawn 1 : 1 at the ladder size.
   const scale = Math.round(Math.hypot(t.a, t.b) * 100) / 100 || 1;
@@ -728,8 +752,7 @@ function drawAsSprites(ctx: CanvasRenderingContext2D, labels: readonly PlacedNat
     const size = held ? heldLadderPx(l.fontPx, held.get(l.id)) : ladderPx(l.fontPx);
     held?.set(l.id, size);
     const k = l.fontPx / size;
-    const rgb = colourOf(l.id);
-    const ink = rgb === undefined ? PLAIN_INK : nameInk(rgb);
+    const ink = inkOf(colourOf(l.id));
     // A letter wholly off the canvas is not drawn (ADR-1250): in a pinch in, most of a name grown past the view's edges.
     const reach = l.fontPx * 1.5;
     for (const g of l.glyphs) {

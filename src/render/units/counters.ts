@@ -833,8 +833,9 @@ export class CounterLayer {
     /** How the token is turned about its middle, radians (`counterTilt`). */
     tilt = 0,
   ): void {
-    // The band of the nation's colour (ROADMAP R112): not in the ball look, whose ball is over the box's end.
-    const stripe = balls ? 0 : COUNTER_STRIPE;
+    // The band of the nation's colour (ROADMAP R112), and in the ball look, whose ball is over the box's end, its width
+    // left between the ball and the number (R472: the number began at the ball's rim, the width spare at the other end).
+    const stripe = COUNTER_STRIPE;
     ctx.save();
     ctx.globalAlpha = a;
     if (size !== 1) {

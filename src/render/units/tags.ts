@@ -28,6 +28,7 @@
  * The view makes short the tags of formations not in contact at 250 m/px and nearer while one in contact is in view; the
  * layout and the drawing take each tag's own height.
  */
+import { TAG_WEIGHT, UNIT_FONT } from '../labels/fonts';
 import { PICKED_EDGE } from './markers';
 import { CARD_BAR, TOKEN } from './tokenColours';
 
@@ -116,8 +117,9 @@ export const TAG_LINE_FROM = TAG_GAP + 1;
  * another tag is nearer to the block's middle, ADR-188).
  */
 export const TAG_FAR = 120;
-export const TAG_STRENGTH_FONT = (s: number): string => `700 ${Math.round(10 * s)}px system-ui, sans-serif`;
-export const TAG_NAME_FONT = (s: number): string => `500 ${Math.round(9 * s)}px system-ui, sans-serif`;
+/** The tags' lettering, the game's own face as the counters' (R472; the system's until then). */
+export const TAG_STRENGTH_FONT = (s: number): string => `700 ${Math.round(10 * s)}px ${UNIT_FONT}`;
+export const TAG_NAME_FONT = (s: number): string => `${TAG_WEIGHT} ${Math.round(9 * s)}px ${UNIT_FONT}`;
 
 /** A box of the page above the map that no tag stands under, CSS px of the view. */
 export interface TagObstacle {

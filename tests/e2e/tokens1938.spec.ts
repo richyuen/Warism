@@ -37,8 +37,10 @@ for (const look of ['classic', 'balls'] as const) {
         const ink: number[] = [];
         const pixels: string[] = [];
         for (const d of drawn) {
-          // The token's right half: its figures and its card, not its flag or ball.
-          const [x0, y0, w, h] = [Math.round((d.x + d.w / 2) * k), Math.round((d.y + 2) * k), Math.round((d.w / 2 - 2) * k), Math.round((d.h - 4) * k)];
+          // The token right of its flag or ball and over the strip at a ball's token's foot: its figures and its card, wherever the
+          // figures begin (R472: its right half until then, of which a number 3 px clear of the ball fills more).
+          const chip = (17 * d.h) / 14;
+          const [x0, y0, w, h] = [Math.round((d.x + chip) * k), Math.round((d.y + 2) * k), Math.round((d.w - chip - 2) * k), Math.round(((d.h * 9) / 14) * k)];
           const px = g.getImageData(x0, y0, w, h).data;
           let [n, light, dark] = [0, 0, 0];
           for (let i = 0; i < px.length; i += 4) {
@@ -55,7 +57,7 @@ for (const look of ['classic', 'balls'] as const) {
         return { boxes: drawn.length, cream, ink, pixels };
       });
     const a = await read();
-    console.log(`R457 ${look}: ${a.boxes} tokens; cream share of their right halves ${Math.min(...a.cream).toFixed(2)} at the least, ink pixels ${Math.min(...a.ink)} at the least`);
+    console.log(`R457 ${look}: ${a.boxes} tokens; cream share beside their flags ${Math.min(...a.cream).toFixed(2)} at the least, ink pixels ${Math.min(...a.ink)} at the least`);
     expect(a.boxes, 'tokens in the view').toBeGreaterThan(20);
     for (let i = 0; i < a.boxes; i++) {
       expect(a.cream[i], `token ${i}: a light card`).toBeGreaterThan(0.35);

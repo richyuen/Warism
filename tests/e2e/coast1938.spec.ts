@@ -34,6 +34,25 @@ async function pixelAt(page: Page, x: number, y: number, scale: number): Promise
   );
 }
 
+/** How many pixels within `n` of the middle of the view, at (x, y), are the ink of a coast. */
+async function inkAbout(page: Page, x: number, y: number, scale: number, n: number): Promise<number> {
+  return page.evaluate(
+    ({ x, y, scale, n }) => {
+      const v = window.__warsim!.view!;
+      v.controller.set({ cx: x, cy: y, scale });
+      v.draw();
+      const c = document.getElementById('map') as HTMLCanvasElement;
+      const gl = c.getContext('webgl2')!;
+      const p = new Uint8Array(4 * (2 * n + 1) ** 2);
+      gl.readPixels(Math.floor(c.width / 2) - n, Math.floor(c.height / 2) - n, 2 * n + 1, 2 * n + 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
+      let ink = 0;
+      for (let i = 0; i < p.length; i += 4) if (Math.max(p[i]!, p[i + 1]!, p[i + 2]!) < 110) ink++;
+      return ink;
+    },
+    { x, y, scale, n },
+  );
+}
+
 test('the fine land mask draws the coast; terrain mode shows terrain', async ({ page }, info) => {
   test.setTimeout(150_000);
   const node = new Sim({ scenario: '1938', seed: 1938, assets: assets1938(W) });
@@ -149,9 +168,21 @@ test('an atoll smaller than a pixel of the mask is land in the picture, zoomed o
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.view!.lastTick === 0, null, { timeout: 60_000 });
   await page.waitForFunction(() => window.__warsim!.view!.hasFineCoast && window.__warsim!.view!.coast !== null, null, { timeout: 60_000 });
   const sea = SEA; // the printed sea (R456, ADR-1383; the navy [0x1d, 0x35, 0x57] until then)
+  // The measure itself: on open sea the sea's colour, and no ink.
+  for (const [x, y] of [[120, 700], [330, 640], [1500, 760]] as const) {
+    expect(dist(await pixelAt(page, x + 0.5, y + 0.5, 40), sea), `the open sea at ${x}, ${y}`).toBeLessThan(24);
+    expect(await inkAbout(page, x + 0.5, y + 0.5, 40, 32), `ink on the open sea at ${x}, ${y}`).toBe(0);
+  }
   for (const [name, cx, cy] of atolls) {
-    // 40 px to a cell: the coverage's coast (T1). 400 and 1,600: the mask's (T2, T3).
-    for (const scale of [40, 400, 1600]) expect(dist(await pixelAt(page, cx + 0.5, cy + 0.5, scale), sea), `${name} at ${scale} px to a cell`).toBeGreaterThan(40);
+    // 40 px to a cell: the coverage's coast (T1): another colour than the sea, twice as far from it as the sea itself varies,
+    // and the ink of a coast about it. (R482: "over 40 from the sea", as on the navy: Japan's cream is 33 from the printed sea
+    // once the land's shades are in, 43 before, and the printed sea's own shallows are up to 47.)
+    expect(dist(await pixelAt(page, cx + 0.5, cy + 0.5, 40), sea), `${name} at 40 px to a cell`).toBeGreaterThan(24);
+    const ink = await inkAbout(page, cx + 0.5, cy + 0.5, 40, 32);
+    console.log(`${name}: ${ink} px of its coast's ink at 40 px to a cell`);
+    expect(ink, `the ink of ${name}'s coast`).toBeGreaterThan(40);
+    // 400 and 1,600: the mask's (T2, T3), the ground's colours.
+    for (const scale of [400, 1600]) expect(dist(await pixelAt(page, cx + 0.5, cy + 0.5, scale), sea), `${name} at ${scale} px to a cell`).toBeGreaterThan(40);
     // And the sea is still there: two cells to the west (at T2 the sea's colour by its depth, PLAN 4.7f).
     const west = await pixelAt(page, cx - 1.5, cy + 0.5, 400);
     const k = Math.min(SEA_SHALLOW, Math.max(SEA_DEEP, (west[0]! + west[1]! + west[2]!) / (sea[0]! + sea[1]! + sea[2]!)));

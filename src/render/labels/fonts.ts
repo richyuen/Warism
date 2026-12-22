@@ -12,15 +12,17 @@ export const NAME_FONT = '"Barlow Condensed", Barlow, system-ui, "Segoe UI", Rob
 export const NAME_WEIGHT = 800;
 /** The weight of the city names. */
 export const CITY_WEIGHT = 700;
+/** The weight of a formation's name on its tag, under its men in the cities' weight (R472). */
+export const TAG_WEIGHT = 500;
 
 /**
  * Loads the faces the canvases draw with: a canvas asks for no font of its own, and text drawn and
- * measured before the face is there is the fallback's. Resolves when both are in (or failed).
+ * measured before the face is there is the fallback's. Resolves when all are in (or failed).
  */
 export function loadMapFonts(): Promise<void> {
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!fonts?.load) return Promise.resolve();
-  return Promise.all([fonts.load(`${NAME_WEIGHT} 32px "Barlow Condensed"`), fonts.load(`${CITY_WEIGHT} 12px Barlow`)]).then(
+  return Promise.all([fonts.load(`${NAME_WEIGHT} 32px "Barlow Condensed"`), fonts.load(`${CITY_WEIGHT} 12px Barlow`), fonts.load(`${TAG_WEIGHT} 12px Barlow`)]).then(
     () => undefined,
     () => undefined,
   );
