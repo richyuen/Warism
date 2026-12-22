@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1395 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · The war cards in ink
+
+- **Context:** the war row's cards kept the type they had as buttons, Arial in its regular weight, and a quiet war's names were
+  brown on grey. The mockup the user accepted has the names in ink and the score in red.
+- **Decision:**
+  - Barlow, the names in its Bold and in ink on both cards. The grounds are lighter, a battle's still red-washed and a quiet
+    war's grey, its swords dim (PLAN 7.4f35).
+  - The score is in the colour of who is ahead, as the bar under it has them: the attackers' red, the defenders' blue
+    (`#2a4f94`, 6:1 on either ground), muted at 0. The mockup's red one is a war its attackers lead.
+  - A line is 16 px, what the swords' and the skull's own face made it: the cards are as high as they were. Barlow's are 3 to 7 px
+    narrower, so a phone's row drops an ally count ("& 2") less often.
+  - The row is measured again when a face comes in after it.
+- **Why:** who fights whom is what the row is read for; a red "-11" would say the attackers are ahead.
+- **Consequences:** `warBannerRows1938.spec.ts` has the scores by their sign, the row laid again and a phone's swatches whole
+  (R481), `toBattle1938.spec.ts` the names' ink on both cards.
+
+---
+
 ## ADR-1394 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · Room between what is pressed, and one face of type
 
 - **Context:** History's filters and the editor's rows were written as God Mode's rows (`god-row`), whose layout held in God Mode's

@@ -472,10 +472,11 @@ keeps its size and place unless an item says so.
   Done 2026-12-22 (ADR-1394): `tableLook1938.spec.ts` (`near`, the column, the key); pictures in docs/evidence/R469/.
 - [x] R470 **One face of type**: the tabs, the ×, the nations' chips and the folded ranking's and key's names are in the
   browser's Arial or a second face. AT: every word of every state above in Barlow or Barlow Condensed; no label cut.
-  Done 2026-12-22 (ADR-1394), the war cards but (R471): `tableLook1938.spec.ts` (`face`).
-- [ ] R471 **The war cards' words in ink**: Arial, thin, a quiet war's in brown on grey. AT: Barlow, the names in ink on
-  both cards; a battle's card red-washed and a quiet war's grey, its swords dim, as PLAN 7.4f35 has them; the war row's
-  specs (19) green as they are.
+  Done 2026-12-22 (ADR-1394), the war cards with R471: `tableLook1938.spec.ts` (`face`).
+- [x] R471 **The war cards' words in ink**: Arial, thin, a quiet war's in brown on grey. AT: Barlow, the names in ink on
+  both cards; a battle's card red-washed and a quiet war's grey, its swords dim, as PLAN 7.4f35 has them; the score in the
+  colour of who is ahead; the cards as high as they were; the war row's specs green.
+  Done 2026-12-22 (ADR-1395): `warBannerRows1938.spec.ts`, `toBattle1938.spec.ts`; pictures in docs/evidence/R471/.
 - [ ] R472 **The map's small lettering**: the tags over formations and the enemy pointers are in the system's face; a
   counter's first digit touches its ball. AT: both in Barlow, loaded before they are measured; 2 px or more between a
   counter's ball and its number, its box as today.
@@ -501,6 +502,10 @@ keeps its size and place unless an item says so.
   white box over the map. AT: as wide as its name; the ranking opened as before. Done 2026-12-22: `tableLook1938.spec.ts`.
 - [x] R480 **The replay's cue read before it goes** (found at R469's runs): `starts` reads the cue of "Watch history" after waits
   of up to 50 s, and the cue goes by itself after 30. AT: read first; the rest of the test as it was. Done 2026-12-22.
+
+- [x] R481 **A swatch's edge cut on a phone** (found at R471): the closed war row clips each side at its box, and the ink edge
+  about its swatch was cut off at the left. AT: whole on both phone sizes, the cards as wide. Done 2026-12-22:
+  `warBannerRows1938.spec.ts`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

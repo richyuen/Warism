@@ -1257,9 +1257,8 @@ textarea,
   border: 1px solid rgba(231, 111, 81, 0.7);
   border-radius: 0.3rem;
   color: #f1e6d2;
-  /* The type it had as a button (R277): the row's widths are measured for it. */
-  font-family: Arial, sans-serif;
-  line-height: normal;
+  /* The table's face (R471; Arial until then), a line of 16 px, as the swords' and the skull's own face had made it. */
+  line-height: 1.33;
   text-align: center;
   font-size: 0.75rem;
   cursor: pointer;
@@ -1287,12 +1286,20 @@ textarea,
   color: inherit;
   cursor: pointer;
 }
+/* Its swatch's edge within it (R471): a phone's row clips a side at its box, and the swatch's left edge was cut off. */
+.war-side {
+  padding-left: 2px;
+  margin-left: -2px;
+}
 .war-side:hover .war-name {
   text-decoration: underline;
 }
 /* A side's name on one line, cut short past 11 rem; its allies' count whole beside it (R168, critic run 79: the random
    world's names wrapped mid-phrase, "Orientale & / 1 ⚔ Diffa & / 2"). */
 .war-name {
+  /* The names in ink, on a quiet war's card too (R471): who fights whom is what the row says. */
+  color: var(--ui-text);
+  font-weight: 700;
   min-width: 0;
   max-width: 11rem;
   overflow: hidden;
@@ -1349,11 +1356,19 @@ textarea,
   height: 5px;
   background: var(--paper);
 }
+/* The score in the colour of who is ahead, as the bar under it has them (R471): the attackers' red, the defenders' blue. */
 .war-score-n {
   margin-left: auto;
   padding-left: 0.3rem;
   color: var(--ui-muted);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.war-score-n[data-ahead='attackers'] {
+  color: var(--ui-danger);
+}
+.war-score-n[data-ahead='defenders'] {
+  color: #2a4f94;
 }
 /* One row until "+N" opens the rest (ROADMAP R110). */
 .war-banners:not(.opened) {
@@ -3512,7 +3527,7 @@ input[type='range'] {
 /* A war's banner: a card, a battle's on a red-washed paper with a red edge to its left, a quiet war's on grey paper
    (PLAN 7.4f35: a battle's red, a quiet war's grey). */
 .war-banner {
-  background: #f4d3c8;
+  background: #f7dbce;
   border-color: var(--frame-edge);
   border-left: 4px solid #c8402f;
   color: var(--ui-text);
@@ -3521,7 +3536,7 @@ input[type='range'] {
   filter: brightness(0.97);
 }
 .war-quiet {
-  background: #e2e0da;
+  background: #efede6;
   border-left-color: var(--ui-muted);
   color: var(--ui-muted);
 }

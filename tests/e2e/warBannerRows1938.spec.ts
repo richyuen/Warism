@@ -72,7 +72,8 @@ test('a banner\'s sides each on one line, a long name cut short with its count w
         const name = e.querySelector<HTMLElement>('[data-testid=war-name]')!;
         const allies = e.querySelector<HTMLElement>('[data-testid=war-allies]');
         const lh = parseFloat(getComputedStyle(name).lineHeight) || parseFloat(getComputedStyle(name).fontSize) * 1.3;
-        return { text: name.textContent, h: name.getBoundingClientRect().height, lh, allies: allies ? { h: allies.getBoundingClientRect().height, w: allies.scrollWidth, cw: allies.clientWidth } : null };
+        // As laid out: a card lies turned (ADR-1385), further while it is laid down, and a turned name is half a line higher.
+        return { text: name.textContent, h: name.offsetHeight, lh, allies: allies ? { h: allies.offsetHeight, w: allies.scrollWidth, cw: allies.clientWidth } : null };
       }),
     );
     expect(sides.some((s) => s.allies !== null), 'a side with allies').toBe(true);
@@ -129,6 +130,15 @@ test('390 × 844: on the closed row a short name whole, a long one five letters,
   await expect(page.getByTestId('war-name').filter({ hasText: 'Chukotka' })).toHaveCount(1, { timeout: 20_000 });
   judge(await look());
   await page.screenshot({ path: test.info().outputPath('r174-phone-row.png') });
+  // R471: laid again when the names' face comes in after them; measured in the system's, a name kept that face's width.
+  const long = page.getByTestId('war-name').filter({ hasText: 'Chukotka' });
+  const width = await long.evaluate((e) => (e as HTMLElement).style.width);
+  expect(width, 'a long name has a width set').toMatch(/px$/);
+  await long.evaluate((e) => {
+    (e as HTMLElement).style.width = '9px';
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+  });
+  await expect.poll(() => long.evaluate((e) => (e as HTMLElement).style.width)).toBe(width);
 });
 
 // R178 (critic run 81, R81-N1: R174 kept short names whole by squeezing the swatches to 0 px at 360 px, and at 320 px the
@@ -865,5 +875,47 @@ test('a desk\'s war row keeps its side when a war on it gives its place to anoth
       expect(nudged.banners, `${at}: nudged, the banners as shown`).toBe(r.banners);
       expect(Math.abs(nudged.off - r.off), `${at}: nudged, where it stood`).toBeLessThanOrEqual(2);
     }
+  }
+});
+
+// R471: a card's score is in the colour its bar has for who is ahead, the attackers' red or the defenders' blue, muted at 0.
+// R481: a phone's closed row clips a side at its box, and the edge about its swatch was cut at the left.
+test('the score in the colour of who is ahead; on a phone no swatch cut at its side\'s edge', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  // Estonia loses to the Soviet Union, Spain's Nationalists gain, Brazil and Mexico have a sea between them.
+  await page.evaluate(async ({ est, sov, bra, mex }) => {
+    const { sim } = window.__warsim!;
+    sim.command({ kind: 'declareWar', attacker: est, defender: sov });
+    sim.command({ kind: 'declareWar', attacker: bra, defender: mex });
+    await sim.step(24 * 12);
+  }, { est: id('EST'), sov: id('SOV'), bra: id('BRA'), mex: id('MEX') });
+  await page.getByTestId('war-more').click();
+  const INK = { '+': 'rgb(155, 44, 34)', '-': 'rgb(42, 79, 148)', '0': 'rgb(107, 90, 58)' } as const;
+  const scores = (): Promise<[string, string][]> => page.getByTestId('war-score-n').evaluateAll((els) => els.map((e) => [e.textContent!, getComputedStyle(e).color]));
+  const signs = (all: [string, string][]): string => [...new Set(all.map(([n]) => n[0]!))].sort().join('');
+  await expect.poll(async () => signs(await scores()), { message: 'a war won, a war lost and one even', timeout: 20_000 }).toBe('+-0');
+  for (const [n, ink] of await scores()) expect(ink, `the score ${n}`).toBe(INK[n[0] as keyof typeof INK]);
+  await page.getByTestId('war-banners').screenshot({ path: test.info().outputPath('scores.png') });
+  await page.getByTestId('war-more').click();
+  for (const [w, h] of [[390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    const room = await page.getByTestId('war-banners').evaluate((row) => {
+      // Laid flat, as `WarBanners` measures it: a card lies turned.
+      row.classList.add('war-flat');
+      const out = [...row.querySelectorAll<HTMLElement>('.war-side')].map((side) => {
+        const [a, b] = [side.getBoundingClientRect(), side.querySelector('.chip-swatch')!.getBoundingClientRect()];
+        return { clips: getComputedStyle(side).overflowX === 'hidden', left: b.left - a.left, top: Math.min(b.top - a.top, a.bottom - b.bottom) };
+      });
+      row.classList.remove('war-flat');
+      return out;
+    });
+    expect(room.length, `sides at ${w} × ${h}`).toBeGreaterThanOrEqual(2);
+    // The edge is 1.5 px about the swatch.
+    for (const r of room) if (r.clips) expect(Math.min(r.left, r.top), `room for a swatch's edge at ${w} × ${h}`).toBeGreaterThanOrEqual(1.5);
+    expect(room.some((r) => r.clips), `a side clipped at ${w} × ${h}`).toBe(true);
   }
 });

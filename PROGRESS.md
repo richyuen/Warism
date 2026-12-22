@@ -565,3 +565,18 @@ The second, 14 files on that build: 70 passed. The third, 27 files with the key 
 the editor: 47 passed. The tilt's six times over: 24 passed. The clock's settings, nukeAlertTwo and nationEnded: 13 passed.
 Pictures looked at.
 Not done: none.
+
+## 2026-12-22 · R471, R481: the war cards in ink (ADR-1395)
+
+`style.css`, `WarBanners.tsx`: Barlow for the cards' Arial, the names in Bold and in ink on a quiet war's card too, lighter
+grounds, the score in the attackers' red or the defenders' blue. A line of 16 px keeps the cards' heights: 31 px on a desk and
+36 on a phone, closed, before and after; a card is 3 to 7 px narrower, and in one of the two worlds looked at a row of 390 px
+keeps a "& 2" it had dropped. The row is laid again when a face comes in after it. A phone's swatches have their left edge (R481).
+`warBannerRows1938` has three checks more (scores by sign with a war won, lost and even; a spoiled width laid again; the
+swatches' edges), `toBattle1938` the ink on both cards, `tableLook1938` no longer leaves the cards out of its face check.
+By hand: the 21 files that touch the row, 135 passed (a line of 15 px then); with the line of 16 px and the new checks the
+10 that measure it, 74 passed. The gate then found one more: a name's height was read off its turned card (ADR-1385), mostly while
+the card was being laid down, a px under the bar before and a px over it with this line; it is read as laid out now, the bar
+as it was, and with the two new checks beside it green six times over at 8 workers. The clock's director and settings, 5 passed. Pictures of won, lost, even and quiet wars looked
+at, desk and both phone sizes.
+Not done: none.

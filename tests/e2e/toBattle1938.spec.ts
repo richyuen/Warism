@@ -106,6 +106,9 @@ test('a click on a war\'s banner brings its largest battle into view', async ({ 
   // Lit in the cards' dark gold, the gold that reads on paper (ADR-1381; before, the plates' light gold).
   expect(await swords(banner)).toEqual({ color: 'rgb(125, 88, 0)', opacity: '1' });
   expect(Number((await swords(quiet)).opacity)).toBeLessThan(0.5);
+  // R471: who fights whom in ink on both cards; a quiet war's names were brown on grey.
+  const inks = (b: typeof banner): Promise<string[]> => b.locator('.war-name').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+  expect([...(await inks(banner)), ...(await inks(quiet))]).toEqual(Array(4).fill('rgb(46, 44, 40)'));
   // PLAN 7.4f35: and the field: a battle's red, a quiet war's grey.
   const field = (b: typeof banner): Promise<number[]> => b.evaluate((e) => getComputedStyle(e).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map(Number));
   const [r, g] = await field(banner);

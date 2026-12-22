@@ -242,6 +242,17 @@ export function WarBanners({ wars, byId, onSelect, onWar, phone = false, player 
     window.addEventListener('resize', again);
     return () => window.removeEventListener('resize', again);
   }, []);
+  // So does the face of its names, come after they were measured in the system's (R471).
+  useEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined;
+    const again = (): void => {
+      ellipses.clear();
+      setFit(DESK_BANNERS);
+      relay((n) => n + 1);
+    };
+    fonts?.addEventListener?.('loadingdone', again);
+    return () => fonts?.removeEventListener?.('loadingdone', again);
+  }, []);
   const rowWidth = useRef(0);
   // A window that turns a phone's or a desk's: its banners counted again (R189, critic run 83, R83-B1: counted down on the
   // way, while still a desk's, the phone's row kept 1 banner where 2 fit; its observer saw the width it had last seen).
@@ -447,7 +458,7 @@ ${t(w.battle ? 'wars.toBattle' : 'wars.noBattle')}${deathLine(w)}`}
               {'⚔'}
             </button>
             {side(w.id, w.defenders)}
-            <span class="war-score-n" data-testid="war-score-n">{Math.round(w.score) > 0 ? `+${Math.round(w.score)}` : String(Math.round(w.score))}</span>
+            <span class="war-score-n" data-testid="war-score-n" data-ahead={Math.round(w.score) > 0 ? 'attackers' : Math.round(w.score) < 0 ? 'defenders' : undefined}>{Math.round(w.score) > 0 ? `+${Math.round(w.score)}` : String(Math.round(w.score))}</span>
             {/* A war to the death marked where a phone sees it, not in the title alone (R156, critic run 76). */}
             {w.toDeath[0] || w.toDeath[1] ? (
               <span class="war-death" data-testid="war-death" aria-label={deathLine(w).trim()}>

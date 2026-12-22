@@ -102,9 +102,8 @@ async function look(page: Page): Promise<Look> {
         }
         continue;
       }
-      // The war cards' names are R471's.
       const field = el.matches('select, input:not([type="checkbox"], [type="range"], [type="color"], [type="file"])');
-      if ((said !== '' || field) && !/^"?Barlow/.test(cs.fontFamily) && !el.closest('.war-banner')) out.face.add(`${name(el)} ${cs.fontFamily.slice(0, 24)} "${said || el.getAttribute('data-testid')}"`);
+      if ((said !== '' || field) && !/^"?Barlow/.test(cs.fontFamily)) out.face.add(`${name(el)} ${cs.fontFamily.slice(0, 24)} "${said || el.getAttribute('data-testid')}"`);
       if (own !== '' && isOld(cs.color)) out.old.add(`${name(el)} colour ${cs.color}`);
       if (isOld(cs.backgroundColor)) out.old.add(`${name(el)} ground ${cs.backgroundColor}`);
       for (const c of colours(cs.backgroundImage)) if (isOld(c)) out.old.add(`${name(el)} ground ${c}`);
