@@ -470,3 +470,15 @@ where the felt and not the field lies under the hint: the spec takes the felt to
 map's ball and the diorama's 6.6 and 6.6 px, 10.6 and 10.6, at sea 21.2 and 21.2; the sea's colour as it takes over 171,
 191, 189 on the map and 174, 194, 192. Pictures of both pages at the three sizes and from a low camera, looked at.
 Not done: a camera leant low sees sky inside the frame, as it did in the window; the end card's stamp (R460).
+
+## 2026-12-21 · R460: a battle's end and a war's end are stamped (ADR-1387)
+
+`diorama.html`, `diorama/stamp.ts`: the end card's word a rubber stamp brought down with a thud, land and sea.
+`ui/Stamp.tsx`: the same on the played nation's alert of its war's end (VICTORY, DEFEAT, PEACE, WAR OVER) and FALLEN on
+the card of its nation's end. `shared/warStamp.ts`, `World.peaces`, `alertRows`: the outcome by the peace the sim signed;
+read from the page's last statistics at first, it called Germany's victory over Luxembourg a peace, and
+`stamps1938.spec.ts` found it. `sound.ts`: the thud. `stamps1938.spec.ts` (new: a war won, lost, a nation fallen, reduced
+motion, both dioramas), `warStamp.test.ts` (new). The specs that share these cards: 66 passed, 1 failed,
+`battleAgain1938` at 852 × 393, which has under a second to see the map rise; run again alone three times over, 6 passed.
+Pictures of each, desk and phone, looked at.
+Not done: a war of others has no stamp (no alert tells it); the photograph in the dossier (R461).

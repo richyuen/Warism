@@ -26,6 +26,7 @@ import { sampleSea, seaBattleOfAddress, seaPlanOf } from './seaHandover';
 import { SEA_D, SEA_W, SHIP_CLASSES, SHIP_MODEL, shipRule, type ShipClass } from './seaRules';
 import { SEA_TEXT } from './seaStrings';
 import { SeaView } from './seaView';
+import { stampLands } from './stamp';
 import { DioramaSound, hearAt, HERE, type Heard, KEY_ON, type SoundKind } from './sound';
 import { nameNation, nationName, unitName } from './strings';
 import { TAP_SLOP, TwoFingers } from './touch';
@@ -736,6 +737,7 @@ function showEnd(): void {
   bars.end.textContent = '';
   bars.end.append(card);
   bars.end.classList.remove('hidden');
+  stampLands(() => say('stamp'));
 }
 
 /** The short view's drawer of orders and controls: folded (true) or open (ROADMAP R349). */

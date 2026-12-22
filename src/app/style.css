@@ -5041,3 +5041,69 @@ button.unit-icon.on {
     transition: none;
   }
 }
+
+/* A rubber stamp (ROADMAP R460, ADR-1387, `Stamp.tsx`): how a war of the player's ended, on the news of it, and FALLEN on the
+   card of its nation's end; brought down at a tilt, its landing at `STAMP_MS`. */
+.stamp {
+  flex: 0 0 auto;
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 3px double currentColor;
+  border-radius: 4px;
+  color: var(--ui-danger);
+  font: 800 1.15rem / 1.15 'Barlow Condensed', Barlow, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -7deg;
+  pointer-events: none;
+}
+.stamp-victory {
+  color: var(--ui-ok);
+}
+.stamp-peace,
+.stamp-over {
+  color: #2f4f86;
+}
+.stamp-new {
+  animation: stamp-slam 0.32s 0.14s cubic-bezier(0.4, 0, 0.9, 0.6) both;
+}
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    scale: 2.8;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  88% {
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.nation-ended .stamp {
+  float: right;
+  margin: -0.2rem 0.2rem 0.3rem 0.8rem;
+  font-size: 1.7rem;
+}
+/* A war lost has not the peace's green edge. */
+.player-alert:has(.stamp-defeat) {
+  border-color: #c8402f;
+}
+/* A phone's news of it: the stamp and the words, the buttons a line under them. */
+@media (max-width: 800px) {
+  .player-alert:has(.stamp) {
+    flex-wrap: wrap;
+  }
+  .player-alert:has(.stamp) .player-alert-text {
+    flex: 1 1 calc(100% - 7.5rem);
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-new {
+    animation: none;
+  }
+}

@@ -40,6 +40,8 @@ import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
 import { TEMPLATES_1938 } from '../sim/scenario1938';
+import { WHITE_PEACE } from '../sim/systems/war';
+import { warStamp } from '../shared/warStamp';
 
 /** More than any nation id: a tick and a nation as one key. */
 const NATION_KEY = 65536;
@@ -485,7 +487,11 @@ export function alertRows(world: World, from: number, player: number, nationName
     // of a nation's end its own, not that of one it annexed (R323).
     if (rows[i + 1] === EventKind.WarJoined || END_KINDS.has(rows[i + 1]!) ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
   }
-  return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
+  return at.slice(-DIRECTOR_ROWS).map((i) => {
+    const row = tickerRowAt(world, i, nation, cityName, defName);
+    const stamp = warStamp(row, world.peaces, player, WHITE_PEACE);
+    return stamp ? { ...row, stamp } : row;
+  });
 }
 
 /**

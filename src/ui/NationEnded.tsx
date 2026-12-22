@@ -1,18 +1,20 @@
 import { useState } from 'preact/hooks';
 import { t } from './i18n';
+import { Stamp } from './Stamp';
 
 /**
  * The played nation's end (ROADMAP R336b, ADR-1232, the user's decision): the game paused, a screen says how it ended
  * and offers to watch on or to play a nation alive; and (ADR-1263, the user's request of 12 December 2026) to start this
  * game again from its start as the same nation, or to leave for the title screen. No ×: the choices are its ways out.
  */
-export function NationEnded({ name, how, nations, endsTrack, onWatch, onPlay, onRestart, onMenu }: { name: string; how: string | null; nations: readonly { id: number; name: string }[]; endsTrack: boolean; onWatch: () => void; onPlay: (id: number) => void; onRestart: () => void; onMenu: () => void }) {
+export function NationEnded({ name, how, nations, endsTrack, of, onStamp, onWatch, onPlay, onRestart, onMenu }: { name: string; how: string | null; nations: readonly { id: number; name: string }[]; endsTrack: boolean; of: string; onStamp: () => void; onWatch: () => void; onPlay: (id: number) => void; onRestart: () => void; onMenu: () => void }) {
   const [picked, setPicked] = useState(0);
   return (
     <div class="nation-ended" data-testid="nation-ended" role="dialog" aria-labelledby="nation-ended-title">
       <h2 id="nation-ended-title" class="nation-ended-title" data-testid="nation-ended-title">
         {t('ended.title', { name })}
       </h2>
+      <Stamp kind="fallen" of={of} onLand={onStamp} />
       <p class="nation-ended-how" data-testid="nation-ended-how">
         {how ?? t('ended.unknown')}
       </p>

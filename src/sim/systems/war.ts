@@ -78,6 +78,8 @@ import { kmPerCell } from '../data/projection';
 import { blocsOf, strengths } from '../ai/strategic';
 
 export const WHITE_PEACE = 10;
+/** The last peaces kept for the page's stamps (`World.peaces`): more than are signed between two of its messages. */
+const PEACES_KEPT = 64;
 export const PUPPET_SCORE = 90;
 export const EXHAUSTED = 80;
 export const CRUSHED = 90;
@@ -812,6 +814,8 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   const wl = W[0]!;
   const ll = L[0]!;
   const nc = world.nations.cols;
+  world.peaces.push({ tick: world.tick, a: wl, b: ll, lead: s, won: [...W], lost: [...L] });
+  if (world.peaces.length > PEACES_KEPT) world.peaces.shift();
   world.wars.end(war);
   // The peace before its terms (PLAN 3.12Rg2): the log read "annexed", "destroyed" and then a
   // peace with the dead.

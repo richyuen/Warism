@@ -40,6 +40,8 @@ export interface HudHandlers {
   jump(x: number, z: number): void;
   /** Of a battle the game gave (ADR-1281, ADR-1283): its result accepted, to the game with it. */
   back(): void;
+  /** The end card came: its stamp is on its way down (R460). */
+  ended(): void;
   /** The hint shown or put away, on a short view (ROADMAP R358). */
   hint(open: boolean): void;
   /** A finger's modes (ADR-1319): its drag picks by a box; its next drag draws the picked balls' line. */
@@ -163,7 +165,7 @@ export class Hud {
    * `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered, but God
    * Mode's hand where `god` says the game's God Mode is on (ROADMAP R431).
    */
-  constructor(root: HTMLElement, handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame) {
+  constructor(root: HTMLElement, private readonly handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -478,6 +480,7 @@ export class Hud {
     this.quickReserve.title = this.reserve.title;
     this.quickReserve.disabled = this.reserve.disabled;
     this.callOff.classList.toggle('hidden', !s.pursuit);
+    if (s.over && this.end.classList.contains('hidden')) this.handlers.ended();
     this.end.classList.toggle('hidden', s.over === null);
     if (s.over) {
       this.endHead.textContent = s.over.headline;

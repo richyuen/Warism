@@ -578,18 +578,44 @@
         animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
       }
       #hud .card h1 {
-        margin: 0 0 6px;
-        font-weight: 900;
-        font-size: 60px;
-        -webkit-text-stroke: 3px var(--ink);
-        paint-order: stroke fill;
-        text-shadow: 0 5px 0 var(--ink);
+        /* A rubber stamp (ROADMAP R460), brought down after the card is there; it lands at `STAMP_MS`. */
+        display: inline-block;
+        margin: 4px 0 12px;
+        padding: 2px 20px 4px;
+        border: 7px double currentColor;
+        border-radius: 7px;
+        font: 800 60px / 1.05 'Barlow Condensed', Barlow, sans-serif;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        rotate: -4deg;
+        animation: slam 0.34s 0.34s cubic-bezier(0.4, 0, 0.9, 0.6) both;
       }
       #hud .card h1.won {
-        color: var(--gold);
+        color: #2f6b2f;
       }
       #hud .card h1.lost {
-        color: #ef5148;
+        color: #a83224;
+      }
+      @keyframes slam {
+        0% {
+          opacity: 0;
+          scale: 2.6;
+        }
+        50% {
+          opacity: 0.9;
+        }
+        88% {
+          scale: 0.95;
+        }
+        100% {
+          scale: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #hud .card,
+        #hud .card h1 {
+          animation: none;
+        }
       }
       #hud .card p {
         margin: 4px 0;
@@ -868,8 +894,9 @@
         }
         #hud .card h1 {
           font-size: 34px;
-          -webkit-text-stroke: 2px var(--ink);
-          text-shadow: 0 3px 0 var(--ink);
+          border-width: 5px;
+          padding: 1px 14px 2px;
+          margin: 4px 0 8px;
         }
         #hud .card p {
           font-size: 13.5px;

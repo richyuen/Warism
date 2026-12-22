@@ -34,6 +34,7 @@ import type { Track } from './track';
 import { Wars } from './wars';
 import { PLAYER_AI_DEFAULT } from './ai/layers';
 import { LandCounts } from './landCounts';
+import type { PeaceTold } from '../shared/warStamp';
 import { borderChanged, scanBorder } from './border';
 import type { TechMask, TechRule } from './tech';
 import { cellInland, landPoint, landWay, maskField, maskSure, waterPoint, type LandMask } from '../shared/landMask';
@@ -1479,6 +1480,8 @@ export class World {
   nukeAnswers = new Set<number>();
   /** War exhaustion a nation struck carries, decaying (PLAN 6.5a): state, saved while not empty. */
   nukeShock = new Map<number, number>();
+  /** The last peaces signed, for the stamp on the player's news of one (ROADMAP R460): told, never read by the sim; not saved, not hashed. */
+  readonly peaces: PeaceTold[] = [];
   /**
    * The founded nations that do not join their people's nation (PLAN 7.106, `kinUnion`): those
    * founded on their people's own land against it, and God Mode's set down. State, saved while not

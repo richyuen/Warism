@@ -545,7 +545,7 @@ export function uiSounds(s: UiSound, now: number, last: UiSound | null, lastAt: 
  * - sink (R437): it sinks away into the ground: a long low slurp falling, the mud's hiss closing over it, and four
  *   bubbles rising, each a blip that glides up.
  */
-export const ACT_SOUNDS = ['snap', 'flop', 'sink', 'stomp', 'leap', 'step'] as const;
+export const ACT_SOUNDS = ['snap', 'flop', 'sink', 'stomp', 'leap', 'step', 'stamp'] as const;
 export type ActSound = (typeof ACT_SOUNDS)[number];
 export const ACT_NOTES: Readonly<Record<ActSound, readonly Note[]>> = {
   snap: [
@@ -592,9 +592,16 @@ export const ACT_NOTES: Readonly<Record<ActSound, readonly Note[]>> = {
     { wave: 'triangle', hz: 360, to: 260, at: 0, dur: 0.07, gain: 0.3, attack: 0.002 },
     { wave: 'sine', hz: 1500, to: 2100, at: 0.03, dur: 0.05, gain: 0.07, attack: 0.008 },
   ],
+  // A rubber stamp brought down on a table (R460): the wood under it, the slap of the rubber, the pad's click after.
+  stamp: [
+    { wave: 'sine', hz: 112, to: 46, at: 0, dur: 0.2, gain: 0.8, attack: 0.002 },
+    { wave: 'triangle', hz: 240, to: 130, at: 0, dur: 0.07, gain: 0.4, attack: 0.001 },
+    { wave: 'noise', hz: 1000, to: 180, at: 0, dur: 0.11, gain: 0.7, attack: 0.001 },
+    { wave: 'noise', hz: 1700, at: 0.004, dur: 0.03, gain: 0.35, filter: 'bandpass', q: 1.2, attack: 0.001 },
+  ],
 };
 /** Each one's share of the room: the snap rings in it as in a hall, the flop carries, the steps are near. */
-export const ACT_WET: Readonly<Record<ActSound, number>> = { snap: 0.45, flop: 0.4, sink: 0.3, stomp: 0.25, leap: 0.15, step: 0.12 };
+export const ACT_WET: Readonly<Record<ActSound, number>> = { snap: 0.45, flop: 0.4, sink: 0.3, stomp: 0.25, leap: 0.15, step: 0.12, stamp: 0.18 };
 /** A footfall, a step or a stomp, is heard this long after the last at the soonest, seconds: at speed the pancake's legs go faster than feet sound. A stomp after a step is not held: it is the louder. */
 export const STEP_GAP = 0.22;
 

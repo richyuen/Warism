@@ -6,6 +6,7 @@
  */
 import { dateOfTick } from './calendar';
 import { EventKind } from './events';
+import type { WarStamp } from './warStamp';
 
 /** 'town': a city founded or razed (PLAN 7.33b), named as the log keeps it, not as the city table has it now. */
 export type HistoryRole = 'nation' | 'alliance' | 'battle' | 'city' | 'number' | 'side' | 'strike' | 'town' | 'hero';
@@ -359,6 +360,8 @@ export interface TickerRow extends HistoryRow {
   i: number;
   x: number;
   y: number;
+  /** An alert of the end of a war of the player's: what is stamped on it (ROADMAP R460). */
+  stamp?: WarStamp;
 }
 
 export interface HistoryFilter {

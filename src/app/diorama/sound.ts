@@ -11,17 +11,17 @@
 import { volumeGain, VOLUME_DEFAULT } from '../../shared/sound';
 import type { Weather } from './rules';
 
-export type SoundKind = 'rifle' | 'heavy' | 'gun' | 'burst' | 'ping' | 'out' | 'air' | 'bugle' | 'broke' | 'town' | 'won' | 'lost' | 'order';
-export const SOUND_KINDS: readonly SoundKind[] = ['rifle', 'heavy', 'gun', 'burst', 'ping', 'out', 'air', 'bugle', 'broke', 'town', 'won', 'lost', 'order'];
+export type SoundKind = 'rifle' | 'heavy' | 'gun' | 'burst' | 'ping' | 'out' | 'air' | 'bugle' | 'broke' | 'town' | 'won' | 'lost' | 'order' | 'stamp';
+export const SOUND_KINDS: readonly SoundKind[] = ['rifle', 'heavy', 'gun', 'burst', 'ping', 'out', 'air', 'bugle', 'broke', 'town', 'won', 'lost', 'order', 'stamp'];
 
 /** The least seconds between two of a kind: a volley of forty rifles is a rattle, not forty clicks at once. */
 export const GAP: Readonly<Record<SoundKind, number>> = {
-  rifle: 0.045, heavy: 0.07, gun: 0.12, burst: 0.1, ping: 0.15, out: 0.2, air: 1.5, bugle: 1, broke: 1, town: 1, won: 1, lost: 1, order: 0.06,
+  rifle: 0.045, heavy: 0.07, gun: 0.12, burst: 0.1, ping: 0.15, out: 0.2, air: 1.5, bugle: 1, broke: 1, town: 1, won: 1, lost: 1, order: 0.06, stamp: 0.5,
 };
 /** The most voices begun in any second, whatever their kinds: the clock at its fourth speed asks for four times as many. */
 export const VOICES_A_SECOND = 18;
 /** The kinds that are heard whatever else sounds: there is one of each, and it tells something. */
-const TELLS: ReadonlySet<SoundKind> = new Set(['out', 'air', 'bugle', 'broke', 'town', 'won', 'lost']);
+const TELLS: ReadonlySet<SoundKind> = new Set(['out', 'air', 'bugle', 'broke', 'town', 'won', 'lost', 'stamp']);
 
 /** Which of the sounds asked for are made: each kind no closer than its gap, and no more than the second's share. */
 export class Pace {
@@ -116,7 +116,7 @@ export class DioramaSound {
   private on: boolean;
   private hidden = false;
   /** The sounds made, by kind (tests, and the page's debug state). */
-  readonly made: Record<SoundKind, number> = { rifle: 0, heavy: 0, gun: 0, burst: 0, ping: 0, out: 0, air: 0, bugle: 0, broke: 0, town: 0, won: 0, lost: 0, order: 0 };
+  readonly made: Record<SoundKind, number> = { rifle: 0, heavy: 0, gun: 0, burst: 0, ping: 0, out: 0, air: 0, bugle: 0, broke: 0, town: 0, won: 0, lost: 0, order: 0, stamp: 0 };
 
   constructor(
     private readonly make: () => SoundContext | null,
@@ -333,6 +333,12 @@ export class DioramaSound {
         break;
       case 'order':
         tone('sine', 880, 990, t, 0.05, 0.2, 0.002);
+        break;
+      case 'stamp':
+        // A rubber stamp brought down on the table: the wood, the slap of the rubber.
+        tone('sine', 112, 46, t, 0.22, 0.8, 0.002);
+        tone('triangle', 240, 130, t, 0.07, 0.35, 0.002);
+        hiss('lowpass', 1000, 180, t, 0.12, 0.6);
         break;
     }
     return true;

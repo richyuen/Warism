@@ -463,6 +463,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   }, { capture: true });
   // Pause and the speed heard (R321a), by key as by button: the game paused or going on, whoever paused it (a strike's
   // pause, the time-lapse opening), and the speed's tick at the pitch of the level it was set to.
+  hud.onStamp = () => sound.act('stamp');
   hud.onPaused = (paused) => sound.ui(paused ? 'pause' : 'go');
   hud.onSpeedLevel = (level) => sound.ui('speed', speedPitch(level));
   sim.onCommands((cmds) => {

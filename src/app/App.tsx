@@ -297,6 +297,8 @@ export function App({
       {stats && hud.playerAlerts.value.length > 0 ? (
         <PlayerAlerts
           alerts={hud.playerAlerts.value}
+          world={stats.world}
+          onStamp={() => hud.onStamp?.()}
           paused={hud.paused.value}
           onShow={(r) => hud.showAlert(r)}
           onPause={() => hud.togglePause()}
@@ -310,6 +312,8 @@ export function App({
           nations={stats.nations.map((n) => ({ id: n.id, name: displayName(n.name) })).sort((a, b) => a.name.localeCompare(b.name))}
           // Any nation alive, as Take control; on the replay's track a pick ends its wars as Take control says (R336b).
           endsTrack={stats.trackNext !== undefined}
+          of={hud.ended.value.key}
+          onStamp={() => hud.onStamp?.()}
           onWatch={() => {
             // As the title's Watch history (R278): no nation played, the director on, the game running.
             hud.endChosen();

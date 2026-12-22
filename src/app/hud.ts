@@ -635,6 +635,8 @@ export class Hud {
   /** The speed was set to another level, the game was paused or went on (R321a: main wires them to the interface's sounds). */
   onSpeedLevel: (level: number) => void = () => {};
   onPaused: (paused: boolean) => void = () => {};
+  /** A stamp landed on a card (R460): its thud. */
+  onStamp: (() => void) | null = null;
 
   setSpeedLevel(level: number): void {
     const l = clampSpeedLevel(level);

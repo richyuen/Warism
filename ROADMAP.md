@@ -419,9 +419,10 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   its minimap a paper sketch; the zoom from the map still hands over at matched ball widths, and the clouds still hide
   the change.
   Done 2026-12-21 (ADR-1386): `dioramaBoard.spec.ts`; pictures in `docs/evidence/R459/`.
-- [ ] R460 **A battle's end is a stamp**: AT: at a diorama battle's end, and at a war's end on the map, VICTORY,
+- [x] R460 **A battle's end is a stamp**: AT: at a diorama battle's end, and at a war's end on the map, VICTORY,
   DEFEAT or the like is stamped at a tilt with a short thud (drawn and sounded from primitives); reduced motion: no
   slam, the stamp is there.
+  Done 2026-12-21 (ADR-1387): `stamps1938.spec.ts`; pictures in `docs/evidence/R460/`.
 - [ ] R461 **A photograph in the dossier**: AT: the dossier holds its nation's countryball in a small photograph,
   clipped at a tilt, drawn from the game's own ball (no picture of a real person).
 

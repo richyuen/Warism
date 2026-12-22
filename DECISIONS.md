@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1387 · 2026-12-21 · accepted · A battle's end and a war's end are stamped
+
+- **Context:** R460, ADR-1380's stamps. A diorama's end was a word in gold or red; a war's end was a line of the news.
+- **Decision:**
+  - The end card's word is a rubber stamp (a double border and condensed capitals, turned 4°), green for a battle won, red
+    for one lost, brought down 0.34 s after the card and landing with a thud at 0.64 s; land and sea.
+  - On the map, the alert that tells the played nation its war is over has a stamp, turned 7°: VICTORY, DEFEAT, PEACE where
+    the peace gives every place back (under the sim's `WHITE_PEACE`), or WAR OVER where none was signed. The card of the
+    nation's end has FALLEN. A war of others, which no alert tells, has none.
+  - The outcome is the sim's: it keeps the last 64 peaces it signed with their lead and both sides (`World.peaces`), which
+    it never reads and which is neither saved nor hashed, and the worker stamps the player's alert by them. Read from the
+    page's last statistics instead, a week's war was a day or two behind: Germany's victory over Luxembourg was a "peace".
+  - A stamp comes down once: shown again (the settings closed), it is there. With reduced motion it is there at once and
+    the thud with it. The thud is a sound of its own (`stamp` in `ACT_NOTES` and in the diorama's), made of two falling
+    tones and a slap of noise; on the map it is on the news's channel, with its setting.
+- **Why:** an end should be felt, and the played nation's news said only "made peace with", whoever had won.
+- **Consequences:** `stamps1938.spec.ts`, `warStamp.test.ts` (new). The pinned hash of seed 99 is as it was.
+
+---
+
 ## ADR-1386 · 2026-12-21 · accepted · The diorama is a board on the war-room table
 
 - **Context:** R459, ADR-1380's third mockup. The dioramas' picture filled the window, its cards and bars over it in a

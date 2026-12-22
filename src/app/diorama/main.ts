@@ -58,6 +58,7 @@ import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
 import { ATTACK_GROUPS, BATTLE_GROUP, HERO_LOOK, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { stampLands } from './stamp';
 import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
 import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt, WeatherView } from './weather';
@@ -1601,6 +1602,7 @@ async function start(): Promise<void> {
       godSide: (side) => (god.side = side),
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
+      ended: () => stampLands(() => say('stamp')),
     }, ofGame, sound.isOn, godOffered);
   }
   hud?.minimap.set(game.battle.land);
