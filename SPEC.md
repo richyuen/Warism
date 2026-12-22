@@ -2081,7 +2081,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   a white edge. Every name of 1938 has a contrast of 2 or more against its land.
   Its baseline (`deriveLabels.ts`, R92b, ADR-1082) is turned at most `MAX_TILT` (30 degrees) from level: a land with
   a steeper long axis has its name across it at 30 degrees, unless that is under `STEEP_KEEP` (0.4) of the name
-  along its axis; it bows at most `MAX_BEND` (0.15) of its length.
+  along its axis; it bows at most `MAX_BEND` (0.15) of its length. A baseline with more than `MAX_STRAY` (0.15) of it on
+  another nation's land is cut to its longest stretch that is not before the two are weighed, and a name so changed is
+  slid sideways to where there is most room, its letters no taller than that (`kept`, `roomed`; ROADMAP R465, ADR-1391).
 - **The shades of T0 and T1** (ROADMAP R91, ADR-1080; `ground.ts`, `mapShader.ts`): in the political modes the sea
   by its depth (`FAR_SEA_SHALLOW` 1.2 to `FAR_SEA_DEEP` 0.8 of its colour), the land by its relief lit from the
   north-west (`FAR_RELIEF` 0.12 either way) and a fill darker toward its border and coast (`FAR_EDGE` 0.84), by

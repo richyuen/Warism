@@ -10,6 +10,8 @@
  * controlled cells, so the worker recomputes at most every few seconds.
  */
 
+import { bezierAt } from '../shared/nationLabels';
+
 export const MIN_CELLS = 24;
 
 /**
@@ -23,6 +25,21 @@ export const MAX_TILT = (30 * Math.PI) / 180;
 export const STEEP_KEEP = 0.4;
 export const MAX_BEND = 0.15;
 
+/**
+ * How much of a baseline may lie on another nation's land (ROADMAP R465, ADR-1391; the user: "Norway looks drawn on the
+ * wrong place?"). One line through the middle of a land that bends about its neighbour leaves it: at MAX_TILT Norway's
+ * went over Sweden for 0.71 of its length and came back in the far north. A baseline over MAX_STRAY is cut to its
+ * longest stretch on no other nation's land before the two ways of laying it are weighed.
+ */
+export const MAX_STRAY = 0.15;
+const STRAY_STEPS = 64;
+/** Half a capital's height for a cell of a label's half-thickness (its font is twice that, a capital 0.7 of the font). */
+const CAP_HALF = 0.7;
+
+/** Whose the land at a point is: the named nation's, no one's (the sea), another's. */
+type Whose = (x: number, y: number) => number;
+const [SEA, OWN, FOREIGN] = [0, 1, 2];
+
 export function deriveNationLabels(controller: Uint16Array, w: number, h: number, wrapX: boolean, capitals: ReadonlyMap<number, number> = new Map()): Float64Array {
   const n = w * h;
   const comp = new Int32Array(n).fill(-1);
@@ -31,7 +48,7 @@ export function deriveNationLabels(controller: Uint16Array, w: number, h: number
   const best = new Map<number, { start: number; size: number }>();
   /** The cells of each component. */
   const sizes: number[] = [];
-  // A cell is put on it once, when it is given its component: no array is made for a cell (ROADMAP R464).
+  // A cell is put on it once, when it is given its component: no array is made for a cell (ROADMAP R462).
   const stack = new Int32Array(n);
   for (let s = 0; s < n; s++) {
     const id = controller[s]!;
@@ -107,14 +124,21 @@ export function deriveNationLabels(controller: Uint16Array, w: number, h: number
   }
   const out: number[] = [];
   for (const id of [...bestComp.keys()].sort((a, b) => a - b)) {
-    const label = labelOf(xs.get(id)!, ys.get(id)!);
+    const at: Whose = (x, y) => {
+      const cx = Math.floor(x);
+      const cy = Math.floor(y);
+      if (cy < 0 || cy >= h || (!wrapX && (cx < 0 || cx >= w))) return SEA;
+      const c = controller[cy * w + (((cx % w) + w) % w)]!;
+      return c === id ? OWN : c === 0 ? SEA : FOREIGN;
+    };
+    const label = labelOf(xs.get(id)!, ys.get(id)!, at);
     if (label) out.push(id, ...label, xs.get(id)!.length);
   }
   return Float64Array.from(out);
 }
 
 /** [x0, y0, cx, cy, x2, y2, length, thickness] for a cell set, or null when degenerate. */
-function labelOf(xs: Float64Array, ys: Float64Array): number[] | null {
+function labelOf(xs: Float64Array, ys: Float64Array, at: Whose): number[] | null {
   const m = xs.length;
   let mx = 0;
   let my = 0;
@@ -138,12 +162,71 @@ function labelOf(xs: Float64Array, ys: Float64Array): number[] | null {
   let theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
   if (Math.cos(theta) < 0) theta += Math.PI;
   theta = Math.atan2(Math.sin(theta), Math.cos(theta));
-  const along = fit(xs, ys, mx, my, theta, false);
-  if (Math.abs(theta) <= MAX_TILT) return along;
+  const axis = fit(xs, ys, mx, my, theta, false);
+  const along = kept(axis, at);
+  if (Math.abs(theta) <= MAX_TILT) return along === axis ? along : roomed(along, at);
   // Steeper than a name is turned: across the land at MAX_TILT, through its middle.
-  const level = fit(xs, ys, mx, my, Math.sign(theta) * MAX_TILT, true);
-  if (!along) return level;
-  return level && level[6]! >= STEEP_KEEP * along[6]! ? level : along;
+  const across = fit(xs, ys, mx, my, Math.sign(theta) * MAX_TILT, true);
+  const level = kept(across, at);
+  const pick = (one: number[] | null, other: number[] | null): number[] | null => (one && (!other || one[6]! >= STEEP_KEEP * other[6]!) ? one : other);
+  const best = pick(level, along);
+  // The line it would have had if none was cut: the name is as it always was.
+  return best === pick(across, axis) ? best : roomed(best, at);
+}
+
+/** `label`, or where more than MAX_STRAY of its baseline is on another nation's land its longest stretch that is not. */
+function kept(label: number[] | null, at: Whose): number[] | null {
+  if (!label) return null;
+  const [x0, y0, cx, cy, x2, y2, length, thickness] = label as [number, number, number, number, number, number, number, number];
+  let stray = 0;
+  let from = 0;
+  let [a, b] = [0, 0];
+  for (let i = 0; i < STRAY_STEPS; i++) {
+    if (at(...bezierAt(x0, y0, cx, cy, x2, y2, (i + 0.5) / STRAY_STEPS)) === FOREIGN) {
+      stray++;
+      from = i + 1;
+    } else if (i + 1 - from > b - a) [a, b] = [from, i + 1];
+  }
+  if (stray <= MAX_STRAY * STRAY_STEPS || b === a) return label;
+  // The same curve from `t0` to `t1`: its ends, and the control point where their tangents meet.
+  const [t0, t1] = [a / STRAY_STEPS, b / STRAY_STEPS];
+  const p0 = bezierAt(x0, y0, cx, cy, x2, y2, t0);
+  const p2 = bezierAt(x0, y0, cx, cy, x2, y2, t1);
+  const on = (p: number, c: number, q: number): number => (1 - t0) * (1 - t1) * p + (t0 + t1 - 2 * t0 * t1) * c + t0 * t1 * q;
+  return [p0[0], p0[1], on(x0, cx, x2), on(y0, cy, y2), p2[0], p2[1], length * (t1 - t0), thickness];
+}
+
+/**
+ * A name that had to be moved off its neighbour, given the room there is beside it: its line slid sideways, by whole
+ * cells, to where the nearest of another nation's land is furthest from it, on its own land for three quarters of its
+ * way, and its letters no taller than reach that land. The sea is room.
+ */
+function roomed(label: number[] | null, at: Whose): number[] | null {
+  if (!label) return null;
+  const [x0, y0, cx, cy, x2, y2, length, thickness] = label as [number, number, number, number, number, number, number, number];
+  const chord = Math.max(1e-9, Math.hypot(x2 - x0, y2 - y0));
+  const [vx, vy] = [-(y2 - y0) / chord, (x2 - x0) / chord];
+  const most = CAP_HALF * thickness;
+  const N = 32;
+  let best = { off: 0, room: -1 };
+  // From where it is outward, so that of two as good the nearer is kept.
+  for (let k = 0; k <= 2 * Math.ceil(most); k++) {
+    const off = k % 2 ? (k + 1) / 2 : -k / 2;
+    let room = most;
+    let own = 0;
+    for (let i = 0; i <= N; i++) {
+      const [bx, by] = bezierAt(x0, y0, cx, cy, x2, y2, i / N);
+      const [px, py] = [bx + off * vx, by + off * vy];
+      if (at(px, py) === OWN) own++;
+      // Not at its ends: a cut line begins and ends at a border, and the letters stand within it.
+      if (i < N / 8 || i > (7 * N) / 8) continue;
+      for (let d = 0; d < room; d += 0.5) if (at(px + d * vx, py + d * vy) === FOREIGN || at(px - d * vx, py - d * vy) === FOREIGN) room = d;
+    }
+    if (own >= 0.75 * (N + 1) && room > best.room) best = { off, room };
+  }
+  if (best.room <= 0) return label;
+  const [dx, dy] = [best.off * vx, best.off * vy];
+  return [x0 + dx, y0 + dy, cx + dx, cy + dy, x2 + dx, y2 + dy, length, best.room / CAP_HALF];
 }
 
 /**

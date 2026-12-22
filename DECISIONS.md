@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1391 · 2026-12-22 · accepted (the user: "Norway looks drawn on the wrong place?") · A nation's name keeps to its own land
+
+- **Context:** "NORWAY" lay across Sweden. Since ADR-1082 a name is turned at most 30 degrees, on one line through the
+  middle of its land. Norway bends about Sweden: that line ran 0.71 of its length over Sweden and Finland and came back
+  in the far north, so it was long enough to be kept over the line along the land. Nothing asked whose land it lay on.
+  The same in kind: Iran after its partition (0.46), Afghanistan (0.41) and others of 1991, Indochina (0.17).
+- **Decision:**
+  - A line with more than `MAX_STRAY` (0.15) of it on another nation's land is cut to its longest stretch that is not. The
+    two ways of laying a name are weighed after that, by the old rule. Norway's goes along the land, at 42 degrees.
+  - A name this changes is then given the room there is: its line slides sideways to where the neighbour's land is
+    furthest, on its own land for three quarters of its way, and its letters are no taller than reach that land. The sea
+    is room: Norway's N stands on the shore.
+- **Why:** the 30 degrees were asked for so that names read upright; a name on the wrong country reads as that country's.
+  Cutting every line would have moved names that nobody missed.
+- **Consequences:** of 83 to 140 names on each of six yearly starts the ones that strayed move (none in 1941, one or two
+  in most years, seven in 1991) and the others are the same to the bit. The cost is as it was (some 90 ms). Norway's
+  letters are smaller than they were. `nameOnLand1938.spec.ts` (new), `nationLabels.test.ts`.
+
+---
+
 ## ADR-1390 · 2026-12-22 · accepted (the user: "Fix all three") · The T1 markers' plates are the tokens' cards
 
 - **Context:** ADR-1384 made the counters of T0 cream tokens with ink figures. One step in, a formation's strength was

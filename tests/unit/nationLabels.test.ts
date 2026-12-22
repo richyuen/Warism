@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_STRIDE, LabelField } from '../../src/shared/nationLabels';
-import { deriveNationLabels, MAX_BEND, MAX_TILT, STEEP_KEEP } from '../../src/worker/deriveLabels';
+import { bezierAt, LABEL_STRIDE, LabelField } from '../../src/shared/nationLabels';
+import { deriveNationLabels, MAX_BEND, MAX_STRAY, MAX_TILT, STEEP_KEEP } from '../../src/worker/deriveLabels';
 import { movedNationLabels } from '../../src/render/labels/nationLabels';
 
 // PLAN 1.29: label curves derived from control (worker side, pure).
@@ -121,6 +121,54 @@ describe("a name's turn and bow (R92b)", () => {
     // A straight slab does not bow.
     const flat = deriveNationLabels(slab(100, 50, 60, 16, 10), W, H, false);
     expect(Math.hypot(field(flat, 1, 'cx') - (field(flat, 1, 'x0') + field(flat, 1, 'x2')) / 2, field(flat, 1, 'cy') - (field(flat, 1, 'y0') + field(flat, 1, 'y2')) / 2)).toBeLessThan(1);
+  });
+});
+
+// ROADMAP R465 (ADR-1391; the user: "Norway looks drawn on the wrong place?"): the one line at MAX_TILT through the
+// middle of a land that bends about its neighbour lay on the neighbour.
+describe('a name keeps to its own land (R465)', () => {
+  /** The share of nation `id`'s baseline that is on another nation's land. */
+  const stray = (g: Uint16Array, d: Float64Array, id: number): number => {
+    const [x0, y0, cx, cy, x2, y2] = (['x0', 'y0', 'cx', 'cy', 'x2', 'y2'] as const).map((f) => field(d, id, f)) as [number, number, number, number, number, number];
+    let n = 0;
+    for (let i = 0; i <= 100; i++) {
+      const [x, y] = bezierAt(x0, y0, cx, cy, x2, y2, i / 100);
+      const c = g[Math.floor(y) * W + Math.floor(x)]!;
+      if (c !== 0 && c !== id) n++;
+    }
+    return n / 101;
+  };
+
+  it('a land bent about its neighbour (Norway about Sweden) is named along itself, not over the neighbour', () => {
+    // Nation 1: a broad foot at the lower left, a narrow strip up at 50 degrees, a head to the right at the top. 2: what it bends about.
+    const g = grid((x, y) => {
+      const foot = x >= 40 && x < 62 && y >= 68 && y < 92;
+      const strip = y >= 14 && y < 70 && Math.abs(x - (58 + (70 - y) * 0.84)) < 5;
+      const head = x >= 100 && x < 135 && y >= 8 && y < 18;
+      return foot || strip || head ? 1 : x >= 50 && x < 140 && y >= 18 ? 2 : 0;
+    });
+    const d = deriveNationLabels(g, W, H, false);
+    expect(stray(g, d, 1)).toBeLessThanOrEqual(MAX_STRAY);
+    expect(field(d, 1, 'length')).toBeGreaterThan(30);
+    expect(field(d, 1, 'x2')).toBeGreaterThan(field(d, 1, 'x0'));
+  });
+
+  it('a line that leaves the land and comes back is cut to its longest stretch on it, on the same curve', () => {
+    // A level band with a neighbour's land across it, joined above it: the axis runs over the neighbour.
+    const g = grid((x, y) => (x >= 20 && x < 150 && y >= 40 && y < 60 ? (x >= 60 && x < 95 && y >= 43 ? 2 : 1) : 0));
+    const d = deriveNationLabels(g, W, H, false);
+    expect(stray(g, d, 1)).toBe(0);
+    expect(field(d, 1, 'x0')).toBeGreaterThanOrEqual(94);
+    expect(field(d, 1, 'x2')).toBeLessThan(150);
+  });
+
+  it('a name with no more than MAX_STRAY of it on another is where it was', () => {
+    const alone = grid((x, y) => (x >= 20 && x < 120 && y >= 40 && y < 60 ? 1 : 0));
+    const nicked = alone.slice();
+    for (let y = 45; y < 55; y++) for (let x = 66; x < 74; x++) nicked[y * W + x] = 2;
+    const [a, b] = [deriveNationLabels(alone, W, H, false), deriveNationLabels(nicked, W, H, false)];
+    expect(field(b, 1, 'length')).toBeCloseTo(field(a, 1, 'length'), -1);
+    expect(stray(nicked, b, 1)).toBeGreaterThan(0);
   });
 });
 

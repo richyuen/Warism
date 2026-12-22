@@ -513,3 +513,12 @@ card no other marker touches is read from the canvas), `tokenColours.test.ts` (n
 retreat's « too thin on cream: drawn as strokes. Pictures looked at. The seventeen specs that read the markers: 56 passed.
 Not done: no formation under half strength was in view, so the bar's amber and red are judged by their contrast alone;
 the tags at T2 and T3 stay dark (found list).
+
+## 2026-12-22 · R465: Norway's name on Norway (ADR-1391)
+
+The user sent a picture of "NORWAY" across Sweden. Since R92b (ADR-1082), not R462: that one's names are the same to the
+bit. `deriveLabels.ts`: a line that strays is cut to its own land (`kept`), and the name given the room there is
+(`roomed`). Measured on six yearly starts against the code before: only the names that strayed move. The first try had
+the right line and letters so tall that two stood on Sweden on a phone; hence the room. `nameOnLand1938.spec.ts` (new),
+three tests in `nationLabels.test.ts`. The seven specs that read the names: green. Pictures looked at.
+Not done: Iran after its partition and the names of 1991 are judged by the measure, not by pictures.

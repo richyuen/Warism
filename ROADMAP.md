@@ -439,6 +439,10 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   plate with light figures. AT: the plate, its bar, a stack's tag and a retreat's badge in the tokens' cream and ink;
   the number and the bar read on it; a marker's size, place and click as today; the morph into T2 without a jump.
   Done 2026-12-22 (ADR-1390): `markerCards1938.spec.ts`, `tokenColours.test.ts`; pictures in `docs/evidence/R464/`.
+- [x] R465 **Norway's name on Norway** (the user, 22 December: "Norway looks drawn on the wrong place?"): "NORWAY" lies across
+  Sweden. AT: Norway's letters on Norway or its shore and Sweden's on Sweden, desk and phone; no name with more than 0.15 of
+  its line on another nation's land; the names that did not stray where they were.
+  Done 2026-12-22 (ADR-1391): `nameOnLand1938.spec.ts`, `nationLabels.test.ts`; pictures in `docs/evidence/R465/`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
