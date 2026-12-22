@@ -2110,8 +2110,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   `FLASH_ALPHA` (0.32) fading over `FLASH_MS` (900 ms of the player's time), on the names' canvas under the names;
   the newest `FLASH_MAX_CELLS` (3,000).
 - **T1 markers** (`src/render/units/markers.ts`, from `T1_MAX_M` to `T1_MIN_M`): a box with the NATO
-  symbol, under it on a plate of 34 px a strength bar (its men of its full strength; green, yellow under a half,
-  red under a quarter) and its men in Lato's Bold of 11 px (ROADMAP R95, ADR-1087, the user's decision: no pips; a
+  symbol, under it on a card of 34 px in the tokens' colours (`tokenColours.ts`, ROADMAP R464, ADR-1390: cream with ink
+  figures, a fleet's sea-blue; a stack's tag and a retreat's badge too) a strength bar (its men of its full strength;
+  green, amber under a half, red under a quarter: `CARD_BAR`) and its men in Lato's Bold of 11 px (ROADMAP R95, ADR-1087, the user's decision: no pips; a
   marker is 34 by 34 px; `UNIT_FONT`, the counters' numbers too),
   order arrows (a fleet's along its turning points; from the formation's place, and a hero's, with its march's arrow,
   from its marker where that stands clear of the markers it would cover: ROADMAP R290, ADR-1217), crossed swords while

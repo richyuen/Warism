@@ -433,10 +433,12 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   10,516 of its 11,000 hours, on the code before R454 as after. AT: what an hour costs measured by part; the replay from
   1941 at four days a second green two at a time, desk and phone, with the bar as it is.
   Done 2026-12-22 (ADR-1389): 11,471 and 11,521 hours.
-- [ ] R463 **"1 formations"**: AT: the nation panel's Army row of a nation with one formation reads "1 formation".
-- [ ] R464 **The markers' plates in the tokens' colours**: from 300 to 2,000 m/px a formation's strength is on a dark
+- [x] R463 **"1 formations"**: AT: the nation panel's Army row of a nation with one formation reads "1 formation".
+  Done 2026-12-22: `nationPanel1938.spec.ts` (Luxembourg).
+- [x] R464 **The markers' plates in the tokens' colours**: from 300 to 2,000 m/px a formation's strength is on a dark
   plate with light figures. AT: the plate, its bar, a stack's tag and a retreat's badge in the tokens' cream and ink;
   the number and the bar read on it; a marker's size, place and click as today; the morph into T2 without a jump.
+  Done 2026-12-22 (ADR-1390): `markerCards1938.spec.ts`, `tokenColours.test.ts`; pictures in `docs/evidence/R464/`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -485,6 +487,9 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
   also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
   crowded run's workers were given if it is seen on a quiet machine.
+- **The tags over formations close in are still dark** (found at R464, ADR-1390; since R457, the war-room table): under
+  300 m/px a formation's name and strength are on a near-black tag with gold figures (`src/render/units/tags.ts`), where
+  every other label of a unit is now a cream card. Cost as guessed: as R464, half a day with its specs.
 
 ## Released
 

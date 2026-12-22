@@ -108,3 +108,13 @@ test('the economy tab shows the month in parts, and they add up to its income an
   await expect(page.getByTestId('nation-name')).toContainText('China');
   await expect.poll(async () => Math.abs((await read('ownLand')) + (await read('occupiedLand')) + (await read('bonuses')) - int(await page.getByTestId('stat-income').textContent()))).toBeLessThanOrEqual(3);
 });
+
+// ROADMAP R463: Luxembourg's Army row said "1 formations".
+test('the Army row of a nation with one formation says "1 formation"', async ({ page }) => {
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+  for (const [tag, words] of [['LUX', / · 1 formation$/], ['GER', / · \d+ formations$/]] as const) {
+    await page.evaluate((n) => window.__warsim!.hud.onSelectNation(n), NATIONS_1938.findIndex((n) => n.tag === tag) + 1);
+    await expect(page.getByTestId('stat-army')).toHaveText(words);
+  }
+});

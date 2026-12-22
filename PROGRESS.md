@@ -503,3 +503,13 @@ worker's air map and its nation names written without a map lookup or an array a
 yearly starts, a third of the time. `directorFights1938`'s replay from 1941 two at a time: green (11,471 and 11,521
 hours); the old code run after it, red (10,321 and 10,362).
 Not done: snapshots are now the largest cost beside the sim (1.0 to 1.3 ms an hour), not looked into.
+
+## 2026-12-22 · R463 and R464: "1 formation", and the markers' cards (ADR-1390)
+
+R463: `panel.armyOf.one` in `en.json`, chosen in `NationPanel.tsx`. R464: `tokenColours.ts` (new, `TOKEN` moved from
+`counters.ts`), `markers.ts`: the plate, the stack's tag and the retreat's badge as cards, a fleet's sea-blue. The two go
+in one commit, on one gate. `markerCards1938.spec.ts` (new: desk and phone, both looks, and a front with a retreat; every
+card no other marker touches is read from the canvas), `tokenColours.test.ts` (new). The first run of it found the
+retreat's « too thin on cream: drawn as strokes. Pictures looked at. The seventeen specs that read the markers: 56 passed.
+Not done: no formation under half strength was in view, so the bar's amber and red are judged by their contrast alone;
+the tags at T2 and T3 stay dark (found list).

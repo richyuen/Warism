@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1390 · 2026-12-22 · accepted (the user: "Fix all three") · The T1 markers' plates are the tokens' cards
+
+- **Context:** ADR-1384 made the counters of T0 cream tokens with ink figures. One step in, a formation's strength was
+  still on a near-black plate with gold figures, and so were a stack's "×n" and a retreat's badge.
+- **Decision:**
+  - The three are small cards: an ink edge of a px within the old plate's own rectangle, cream in it, ink figures. A
+    fleet's are the navy token's sea-blue. The colours are in one file for both, `tokenColours.ts`.
+  - The bar's colours are darker (`CARD_BAR`), as light green and yellow do not read on cream: each 3 to 1 or more on both
+    cards; the figures 7 to 1 or more.
+  - The retreat's « is two strokes of 1.6 px in a burnt orange. The font's, light on dark before, was a pale smudge on
+    a light card.
+  - A number too long for the card (a stack's "123.4k") is set a little narrower, within the edge.
+  - No tilt and no shadow: markers stand close, and one turned would lean on its neighbour.
+- **Why:** one zoom step should not change what a unit's label is made of.
+- **Consequences:** a marker's size, place, stacking and click are as they were. The box over the card keeps its dark
+  outline. The tags over formations at T2 and T3 (`tags.ts`) are still dark with gold figures: in ROADMAP's found list.
+  `markerCards1938.spec.ts`, `tokenColours.test.ts` (new).
+
+---
+
 ## ADR-1389 · 2026-12-22 · accepted (the user: "Fix all three") · The worker's labels and its air map cost a third of what they did
 
 - **Context:** `directorFights1938`'s replay from 1941, two at a time, stepped 9,865 to 10,516 of the 11,000 hours it asks,

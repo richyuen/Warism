@@ -18,10 +18,8 @@ import type { StackedMarker } from './markerStacks';
 import { drawBall2d, type Prop2d } from './ball2d';
 import { UNIT_FONT } from '../labels/fonts';
 import { HERO_SCALE } from './ballShader';
+import { CARD_BAR, CARD_RETREAT, TOKEN } from './tokenColours';
 import { heroSideBounds, paintHeroIcon, SIDE_BALL_R, SIDE_CUT, sideAnchor } from './heroArt';
-
-/** The ink of a retreat's badge on a T1 marker (PLAN 7.4g2). */
-export const RETREAT_INK = '#f4a261';
 
 export interface MarkerInput {
   id: number;
@@ -124,6 +122,14 @@ export function markerMorph(p: number): { elements: number; morph: MarkerMorph }
   const q = Math.max(0, Math.min(1, p / first));
   const late = Math.max(0, Math.min(1, (p - first) / (1 - first)));
   return { elements: smooth(q), morph: { box: 1 - smooth(q), scale: 1 - MARKER_SHRINK * q, bar: 1 - smooth(late) } };
+}
+
+/** A small card of the tokens' (ROADMAP R464): an ink edge one px wide within its own box, the paper in it. */
+function card(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, naval = false): void {
+  ctx.fillStyle = TOKEN.edge;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = naval ? TOKEN.navy : TOKEN.army;
+  ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 }
 
 /** The box of a hero's marker of size `ms` about (cx, cy), `wide` and with `above` over its top (both before `ms`): x, y, w, h. */
@@ -578,7 +584,7 @@ export function drawMarkers(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   // Each with the size its marker is drawn at (a hero's is larger: PLAN 7.184b3).
-  const tags: { px: number; py: number; x: number; y: number; text: string; alpha: number; of: number; s: number }[] = [];
+  const tags: { px: number; py: number; x: number; y: number; text: string; naval: boolean | undefined; alpha: number; of: number; s: number }[] = [];
   /**
    * The boxes that stand for a formation on the retreat (PLAN 7.4g2): a badge on the corner, drawn
    * with the tags. Of a stack, when any of its formations is (a retreat begins where its stack
@@ -641,7 +647,7 @@ export function drawMarkers(
         ctx.scale(ms, ms);
         ctx.translate(-px, -py);
       }
-      // The strength bar and the number under the box, on their dark plate. They have an opacity of
+      // The strength bar and the number under the box, on their card (ROADMAP R464; a dark plate before). They have an opacity of
       // their own: on the way to T2 they stay while the box goes (PLAN 2.7c). A stack's number is
       // its men together, its bar its lead's; its tag says how many it stands for.
       const text = m.health !== undefined ? `${Math.round(m.health * 100)}%` : strengthText(stack?.strength ?? m.strength);
@@ -653,20 +659,20 @@ export function drawMarkers(
       const share = m.health ?? (m.full > 0 ? Math.max(0, Math.min(1, m.strength / m.full)) : 1);
       if (bar > 0.01) {
         ctx.globalAlpha = bar;
-        ctx.fillStyle = 'rgba(16, 18, 24, 0.82)';
         const plateX = x - (PLATE_W - BOX_W) / 2;
-        ctx.fillRect(plateX, y + BOX_H, PLATE_W, BAR_ROW_H + NUMBER_H);
+        card(ctx, plateX, y + BOX_H, PLATE_W, BAR_ROW_H + NUMBER_H, m.naval);
         // How many formations it stands for: a tag, drawn after all the boxes (below).
-        if (members.length > 1) tags.push({ px, py, x, y, text: `×${members.length}`, alpha: bar, of: placed.length, s: ms });
+        if (members.length > 1) tags.push({ px, py, x, y, text: `×${members.length}`, naval: m.naval, alpha: bar, of: placed.length, s: ms });
         // The strength bar, the plate's width.
         const f = share;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.fillStyle = CARD_BAR.track;
         ctx.fillRect(plateX + 1, y + BOX_H + 1, PLATE_W - 2, 2);
-        ctx.fillStyle = f > 0.5 ? '#8bd17c' : f > 0.25 ? '#f1c40f' : '#e74c3c';
+        ctx.fillStyle = f > 0.5 ? CARD_BAR.well : f > 0.25 ? CARD_BAR.half : CARD_BAR.low;
         ctx.fillRect(plateX + 1, y + BOX_H + 1, Math.round((PLATE_W - 2) * f), 2);
-        ctx.fillStyle = '#ffe28a';
+        ctx.fillStyle = m.naval ? TOKEN.navyInk : TOKEN.ink;
         ctx.font = `700 ${NUMBER_PX}px ${UNIT_FONT}`;
-        ctx.fillText(text, x + BOX_W / 2, y + BOX_H + BAR_ROW_H + 1);
+        // Within the card's edge: a long one (a stack's "123.4k") a little narrower.
+        ctx.fillText(text, x + BOX_W / 2, y + BOX_H + BAR_ROW_H + 1, PLATE_W - 3);
         ctx.font = `700 9px ${UNIT_FONT}`;
       }
       // The box, about its centre: at rest as it always was, on the way to T2 smaller and fainter.
@@ -711,7 +717,7 @@ export function drawMarkers(
     }
   }
   // A retreat's badge on the box's top-left corner, above every box (the stack's tag is on the
-  // right): a dark square with an orange « (PLAN 7.4g2).
+  // right): a cream square with a burnt orange « (PLAN 7.4g2, ROADMAP R464).
   for (const r of retreats) {
     ctx.save();
     if (r.s !== 1) {
@@ -720,15 +726,17 @@ export function drawMarkers(
       ctx.translate(-r.px, -r.py);
     }
     ctx.globalAlpha = r.alpha;
-    ctx.fillStyle = 'rgba(16, 18, 24, 0.92)';
-    ctx.fillRect(r.x - 4, r.y - 6, 11, 11);
-    ctx.strokeStyle = RETREAT_INK;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(r.x - 3.5, r.y - 5.5, 10, 10);
-    ctx.fillStyle = RETREAT_INK;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('«', r.x + 1.5, r.y - 0.5);
+    card(ctx, r.x - 4, r.y - 6, 11, 11);
+    // Two strokes and not the font's «, whose lines are under a px wide: on a light card they were a pale smudge.
+    ctx.strokeStyle = CARD_RETREAT;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (const cx of [r.x - 1.5, r.x + 2]) {
+      ctx.moveTo(cx + 2.5, r.y - 3.5);
+      ctx.lineTo(cx, r.y - 0.5);
+      ctx.lineTo(cx + 2.5, r.y + 2.5);
+    }
+    ctx.stroke();
     ctx.restore();
   }
   // The tags of the stacks, above every box: a neighbour's box must not hide how many a marker
@@ -746,12 +754,8 @@ export function drawMarkers(
     const tx = t.x + BOX_W - tw + 4;
     const ty = t.y - 6;
     placed[t.of]!.tag = { x: t.px + (tx - t.px) * t.s, y: t.py + (ty - t.py) * t.s, w: tw * t.s, h: 11 * t.s };
-    ctx.fillStyle = 'rgba(16, 18, 24, 0.92)';
-    ctx.fillRect(tx, ty, tw, 11);
-    ctx.strokeStyle = 'rgba(255, 226, 138, 0.9)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(tx + 0.5, ty + 0.5, tw - 1, 10);
-    ctx.fillStyle = '#ffe28a';
+    card(ctx, tx, ty, tw, 11, t.naval);
+    ctx.fillStyle = t.naval ? TOKEN.navyInk : TOKEN.ink;
     ctx.fillText(t.text, tx + tw / 2, ty + 1.5);
     ctx.restore();
   }

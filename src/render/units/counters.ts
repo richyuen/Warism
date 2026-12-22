@@ -18,6 +18,7 @@ import { Ball2dCache, counterPhases, drawBall2dCached } from './ball2d';
 import { HERO_SCALE } from './ballShader';
 import { heroIconWidth, paintHeroIcon } from './heroArt';
 import { strengthText } from './markers';
+import { TOKEN } from './tokenColours';
 import { worldToScreen, itemOffsets, type Camera, type MapGeometry } from '../camera';
 
 export interface CounterSource {
@@ -61,22 +62,6 @@ export const COUNTER_TILT_DEG = 3;
 export function counterTilt(key: string): number {
   return (tiltDeg(key, COUNTER_TILT_DEG) * Math.PI) / 180;
 }
-
-/**
- * The tokens' colours (ROADMAP R457, ADR-1384; the war-room table, ADR-1380): an army's a cream card, a navy's a pale
- * sea-blue one, each with an ink edge and ink figures, and a hard shadow under it on the map. Until R457 a dark plate
- * with gold figures.
- */
-export const TOKEN = {
-  army: '#f6efda',
-  navy: '#cfe2ee',
-  edge: 'rgba(46, 44, 40, 0.85)',
-  shadow: 'rgba(30, 28, 24, 0.45)',
-  ink: '#2e2c28',
-  navyInk: '#1f3d5c',
-  hull: '#2f5f8a',
-  others: '#6b5a3a',
-} as const;
 
 export function counterNation(nation: number, fleet: boolean): number {
   return fleet ? nation + NAVAL : nation;
