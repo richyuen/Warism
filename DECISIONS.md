@@ -5,6 +5,33 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1386 · 2026-12-21 · accepted · The diorama is a board on the war-room table
+
+- **Context:** R459, ADR-1380's third mockup. The dioramas' picture filled the window, its cards and bars over it in a
+  style of their own.
+- **Decision:**
+  - The canvas stays the window's size, so its camera, the fitting of the field between the bars and the ball widths of
+    the hand-over (R395) are untouched. It is clipped (`clip-path`) to a board between the cards and the rails, in a
+    wooden frame, the felt about it the page's own ground (`board.ts`; the edges are CSS variables kept as the bars and
+    the window change). What is clipped away takes no press: no order goes to a place that is not seen.
+  - The frame begins under the card that ends first, and the taller cards lie over its edge, as things laid on it. A
+    phone has 3 px of felt and 4 px of wood, a desk 12 and 8. A phone's open drawer lies over the board, which stays.
+  - No frame while the camera is the map's (`mapShare` over 0.6: under the clouds and as they part), and none as the
+    battle is left for the map: the picture is the whole window's, and the board closes on it in 0.6 s (at once with
+    reduced motion).
+  - The cards cream, with the condensed capitals, the sides' turned 0.8° (straight on a phone); the rails dark with
+    cream tabs, gold when chosen; the hint a yellow note with a pin (it was a dark plate, R448), straight and unpinned
+    in a phone's strip; the minimap a sketch on a sheet of paper: pale washes, an ink line round waters, towns and
+    walls, a pencil's trees, peaks, slopes and reeds, the balls in the sides' printed colours. The minimap is not turned:
+    a press on it is a place.
+- **Why:** the battle is fought on the table the map lies on.
+- **Consequences:** `dioramaBoard.spec.ts` and `dioramaBoard.test.ts` (new); `printedSea1938.spec.ts` reads that the
+  picture is whole as the diorama takes over and framed after. `dioramaTouch.spec.ts`: a mode's button that is off is
+  the table's cream, `rgb(251, 246, 232)`, where it was white. `dioramaHint.spec.ts`: under the hint of a phone's
+  strip is the felt (the page's body), where the field ran on under the bars; a control there fails as before. A camera leant low still sees its sky, inside the frame.
+
+---
+
 ## ADR-1385 · 2026-12-21 · accepted · What lies on the table is tilted; the nation's panel is a dossier
 
 - **Context:** R458, ADR-1380's tilts. R457 turned the counters by a hash of their key.

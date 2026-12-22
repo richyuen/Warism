@@ -167,11 +167,16 @@ test('the zoom into a sea battle changes no colour: the diorama opens on the map
   const diorama = await page.screenshot();
   const inner = page.frames().find((f) => f.url().includes('diorama.html'))!;
   const opened = await inner.evaluate(() => (window as unknown as { __sea: { state(): { print: number } } }).__sea.state().print);
+  // The board's frame is not there yet (R459): the picture is the whole window's, as the map's is.
+  const clip = await inner.evaluate(() => getComputedStyle(document.querySelector('#scene')!).clipPath);
   const dioSea = await Promise.all(boxes.map((b) => median(page, diorama, b)));
   console.log(`R456 hand-over: the map's sea ${JSON.stringify(mapSea)}, the diorama's ${JSON.stringify(dioSea)}, printed by ${opened.toFixed(2)}`);
   expect(opened, 'the diorama\'s water the printed sea as it opens').toBeGreaterThan(0.85);
+  expect(clip, 'no frame while the camera is the map\'s').toMatch(/^inset\(0(px)?\)$/);
   for (let b = 0; b < boxes.length; b++)
     for (let k = 0; k < 3; k++) expect(Math.abs(dioSea[b]![k]! - mapSea[b]![k]!), `box ${b}, channel ${k}: the map's sea and the diorama's`).toBeLessThanOrEqual(18);
   // Come down to the battle, the water is its own.
   await expect.poll(() => inner.evaluate(() => (window as unknown as { __sea: { state(): { print: number } } }).__sea.state().print), { timeout: 30_000 }).toBeLessThan(0.05);
+  await expect(inner.locator('#frame')).toHaveCSS('opacity', '1');
+  await expect.poll(() => inner.evaluate(() => parseFloat(/inset\(([\d.]+)px/.exec(getComputedStyle(document.querySelector('#scene')!).clipPath)?.[1] ?? '0'))).toBeGreaterThan(20);
 });

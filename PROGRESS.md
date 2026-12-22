@@ -457,3 +457,16 @@ rest. Two specs count the war row's rows by layout, three widths are measured fl
 passed, 5 failed (`battleOpening1938`, `flagGone1938`, `morphRatio1938` twice, `music1938`), under load: their four
 files run again alone, 24 passed. Pictures of the map with a nation open and with the news, desk and phone, looked at.
 Not done: the diorama's page (R459).
+
+## 2026-12-21 · R459: the diorama on the table (ADR-1386)
+
+`board.ts` (new): the picture clipped to a board in a wooden frame between the cards and the rails, on felt, the canvas
+still the window's size; no frame while the camera is the map's or the battle is left. `diorama.html`: the cards cream
+with the condensed capitals, the sides' tilted 0.8°, dark rails with cream tabs, the hint a pinned yellow note; land and
+sea share it. `minimap.ts`: a sketch on paper. `dioramaBoard.spec.ts` (new: both pages at 1280, 390 and 844 wide, the
+bars moved, a drawer, the sketch), `dioramaBoard.test.ts` (new).
+Every spec that opens a diorama, 137 tests: 133 passed, 4 failed, all `dioramaHint.spec.ts` on a phone held sideways,
+where the felt and not the field lies under the hint: the spec takes the felt too, and is green. The hand-over: the
+map's ball and the diorama's 6.6 and 6.6 px, 10.6 and 10.6, at sea 21.2 and 21.2; the sea's colour as it takes over 171,
+191, 189 on the map and 174, 194, 192. Pictures of both pages at the three sizes and from a low camera, looked at.
+Not done: a camera leant low sees sky inside the frame, as it did in the window; the end card's stamp (R460).

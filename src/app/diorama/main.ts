@@ -44,6 +44,7 @@ import {
   type Battle, type BattleEvent, type Slot,
 } from './battle';
 import { warmScene } from './warm';
+import { boardAloft, layBoard } from './board';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
@@ -295,8 +296,9 @@ const BALL_UNITS = 0.6;
 let leftToGame: { hours: number; over: boolean; sides: { before: number; left: number; menBefore?: number; menLeft?: number }[] } | null = null;
 if (ofGame) {
   rig.fromAbove();
-  // Under the clouds its water is the map's printed sea (R456).
+  // Under the clouds its water is the map's printed sea (R456), and there is no frame yet (R459).
   ENV.print.value = 1;
+  boardAloft(1);
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
@@ -1246,6 +1248,7 @@ function advance(dt: number, forced = false): void {
   rig.watch(action);
   rig.update(dt);
   // The water the map's printed sea as much as the camera is still the map's, eased: a hand on the camera ends the way down (R456).
+  boardAloft(rig.mapShare());
   ENV.print.value += (rig.mapShare() - ENV.print.value) * (1 - Math.exp(-6 * dt));
   const winner = battle.over?.winner;
   const zoom = canvas.clientHeight / 2 / Math.tan(MathUtils.degToRad(rig.camera.fov / 2));
@@ -1602,6 +1605,7 @@ async function start(): Promise<void> {
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);
+  if (withHud) layBoard(hudRoot);
   resize();
   window.addEventListener('resize', resize);
   // The sides' cards grow as their pips are drawn, after the first fitting: the field is fitted again under them (R405).

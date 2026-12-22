@@ -8,18 +8,26 @@
     <!-- The battle diorama (ADR-1265): a Three.js prototype of a battle, beside the game. -->
     <style>
       :root {
-        --ink: #1b1b1f;
-        --paper: #fff7e3;
-        --gold: #ffd23e;
-        --west: #3d8bff;
-        --east: #f0483e;
+        /* The war-room table's (ADR-1380), the game's own (`src/app/style.css`). */
+        --ink: #2e2c28;
+        --muted: #6b5a3a;
+        --felt: #8f9b63;
+        --felt-edge: #76824f;
+        --paper: #f6efda;
+        --paper-hi: #fbf6e8;
+        --note: #f4e38c;
+        --rail: #3a3226;
+        --gold: #e8b931;
+        --west: #3a6fc4;
+        --east: #c8402f;
+        --lift: 0 3px 0 rgba(46, 44, 40, 0.55);
       }
       html,
       body {
         margin: 0;
         height: 100%;
         overflow: hidden;
-        background: #9fd2f3;
+        background: radial-gradient(ellipse at 50% 45%, var(--felt), var(--felt-edge)) fixed;
         color: var(--ink);
         /* The war-room table's type (R455, ADR-1382), the game's. */
         font-family: Barlow, 'Segoe UI', system-ui, sans-serif;
@@ -43,6 +51,48 @@
         touch-action: none;
         cursor: default;
       }
+      /* The field is a board in a wooden frame on the felt (ROADMAP R459, `board.ts`): the picture is the window's size,
+         and past the frame it is clipped away, for the eye and for a press. No frame while the camera is the map's. */
+      #scene,
+      #shade {
+        clip-path: inset(var(--board-top, 0) var(--board-side, 0) var(--board-bottom, 0) var(--board-side, 0));
+        transition: clip-path 0.6s ease;
+      }
+      body.aloft #scene,
+      body.aloft #shade,
+      body.leaving #scene {
+        clip-path: inset(0);
+      }
+      #frame {
+        position: fixed;
+        display: none;
+        inset: calc(var(--board-top) - var(--wood)) calc(var(--board-side) - var(--wood)) calc(var(--board-bottom) - var(--wood));
+        box-sizing: border-box;
+        border: var(--wood) solid;
+        border-color: #83593a #74492c #6a4127 #7b5233;
+        border-radius: 5px;
+        /* The ink about the wood, inside and out, and the frame's shadow on the felt. */
+        box-shadow:
+          0 0 0 2px var(--ink),
+          0 5px 0 1px rgba(46, 44, 40, 0.5),
+          inset 0 0 0 1px rgba(46, 44, 40, 0.7),
+          inset 0 3px 6px rgba(20, 24, 10, 0.35);
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+      }
+      body.framed #frame {
+        display: block;
+      }
+      body.aloft #frame {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #scene,
+        #shade,
+        #frame {
+          transition: none;
+        }
+      }
       #shade {
         position: fixed;
         inset: 0;
@@ -54,11 +104,11 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: #9fd2f3;
-        color: #fff;
-        font-weight: 800;
-        font-size: 20px;
-        text-shadow: 0 2px 0 var(--ink);
+        background: radial-gradient(ellipse at 50% 45%, var(--felt), var(--felt-edge));
+        color: var(--ink);
+        font: 700 22px 'Barlow Condensed', Barlow, sans-serif;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
       }
       #hud {
         position: fixed;
@@ -78,10 +128,21 @@
       #hud .middle,
       #hud .panel {
         background: var(--paper);
-        border: 3px solid var(--ink);
-        border-radius: 14px;
-        box-shadow: 0 4px 0 var(--ink);
+        border: 2px solid var(--ink);
+        border-radius: 6px;
+        box-shadow: var(--lift);
         pointer-events: auto;
+      }
+      /* The rails: dark, straight, their tabs cream. */
+      #hud .panel {
+        background: var(--rail);
+        color: var(--paper);
+      }
+      #hud .side.west {
+        rotate: -0.8deg;
+      }
+      #hud .side.east {
+        rotate: 0.8deg;
       }
       #hud .side {
         display: flex;
@@ -95,10 +156,10 @@
         text-align: right;
       }
       #hud .flag {
-        width: 72px;
-        height: 48px;
-        border: 3px solid var(--ink);
-        border-radius: 7px;
+        width: 66px;
+        height: 44px;
+        border: 2px solid var(--ink);
+        border-radius: 2px;
         flex: none;
       }
       #hud .who {
@@ -106,9 +167,9 @@
         min-width: 0;
       }
       #hud .name {
-        font-weight: 800;
-        font-size: 18px;
-        line-height: 1.1;
+        font: 700 20px / 1.1 'Barlow Condensed', Barlow, sans-serif;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -116,8 +177,8 @@
       #hud .bar {
         height: 10px;
         margin: 5px 0;
-        border: 2px solid var(--ink);
-        border-radius: 7px;
+        border: 1.5px solid var(--ink);
+        border-radius: 2px;
         background: #d9d1bd;
         overflow: hidden;
         display: flex;
@@ -128,14 +189,14 @@
       #hud .bar i {
         display: block;
         height: 100%;
-        background: #57d163;
+        background: #5f9a4a;
         transition: width 0.3s;
       }
       #hud .bar i.worn {
-        background: #f2c230;
+        background: var(--gold);
       }
       #hud .bar i.spent {
-        background: #ef5148;
+        background: var(--east);
       }
       #hud .pips {
         display: flex;
@@ -175,9 +236,11 @@
         top: calc(var(--top, 106px) + 12px);
         width: 180px;
         height: 120px;
-        border: 3px solid var(--ink);
-        border-radius: 10px;
-        box-shadow: 0 4px 0 var(--ink);
+        /* A sketch on a sheet of paper, its margin about it. */
+        border: 7px solid var(--paper-hi);
+        border-radius: 2px;
+        outline: 2px solid var(--ink);
+        box-shadow: 0 5px 0 2px rgba(46, 44, 40, 0.5);
         pointer-events: auto;
         cursor: crosshair;
         touch-action: none;
@@ -185,11 +248,7 @@
       #hud .god {
         grid-area: god;
         justify-self: end;
-        background: #f6e3a1;
-      }
-      #hud button.god-switch.on,
-      #hud .god button.on {
-        background: linear-gradient(#f3d77a, #c9a23f);
+        border-color: var(--gold);
       }
       #box {
         position: fixed;
@@ -228,12 +287,11 @@
       #hud .middle {
         padding: 7px 22px 8px;
         text-align: center;
-        transform: rotate(-1deg);
       }
       #hud .title {
-        font-weight: 900;
-        font-size: 22px;
-        letter-spacing: 0.01em;
+        font: 800 23px / 1.15 'Barlow Condensed', Barlow, sans-serif;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
         white-space: nowrap;
       }
       #hud .clock {
@@ -249,22 +307,22 @@
         letter-spacing: 0.06em;
         text-transform: uppercase;
         cursor: help;
-        color: #b9892c;
+        color: #86600f;
       }
       #hud .weather.night {
-        color: #5a6fb0;
+        color: #44579a;
       }
       #hud .weather.fog {
-        color: #7d8a92;
+        color: #59656c;
       }
       #hud .weather.rain {
-        color: #3f6f9c;
+        color: #2f5c88;
       }
       #hud .weather.heat {
-        color: #d2541d;
+        color: #ad3f0e;
       }
       #hud .weather.snow {
-        color: #5b93b8;
+        color: #366a8d;
       }
       #hud button.pursue {
         background: #c8402f;
@@ -276,9 +334,10 @@
         right: 0;
         top: 19%;
         text-align: center;
-        font-weight: 900;
-        font-size: 46px;
-        color: var(--gold);
+        font: 800 50px / 1.1 'Barlow Condensed', Barlow, sans-serif;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #ffd23e;
         -webkit-text-stroke: 2.5px var(--ink);
         paint-order: stroke fill;
         text-shadow: 0 5px 0 var(--ink);
@@ -327,23 +386,23 @@
       }
       #hud button {
         font: inherit;
-        font-weight: 800;
+        font-weight: 700;
         font-size: 14px;
         color: var(--ink);
-        background: #fff;
-        border: 2.5px solid var(--ink);
-        border-radius: 10px;
-        box-shadow: 0 3px 0 var(--ink);
+        background: var(--paper-hi);
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        box-shadow: 0 2px 0 rgba(20, 18, 14, 0.6);
         padding: 5px 10px;
         cursor: pointer;
         pointer-events: auto;
       }
       #hud button:hover:not(:disabled) {
-        background: #fff3bf;
+        background: #fdeeb4;
       }
       #hud button:active:not(:disabled) {
         transform: translateY(2px);
-        box-shadow: 0 1px 0 var(--ink);
+        box-shadow: none;
       }
       #hud button.on {
         background: var(--gold);
@@ -357,9 +416,9 @@
       }
       #hud kbd {
         font: 700 11px ui-monospace, Consolas, monospace;
-        color: #fff;
-        background: var(--ink);
-        border-radius: 4px;
+        color: var(--muted);
+        background: #e9dfc2;
+        border-radius: 3px;
         padding: 1px 4px;
         margin-left: 6px;
       }
@@ -381,7 +440,7 @@
       }
       /* A finger leaves the hover's colour on what it tapped: on and off must not look alike. */
       #hud .hand button:hover:not(:disabled) {
-        background: #fff;
+        background: var(--paper-hi);
       }
       #hud .hand button.on:hover:not(:disabled) {
         background: var(--gold);
@@ -406,8 +465,15 @@
         font-weight: 800;
       }
       #hud a.home {
-        font-weight: 800;
+        font-weight: 700;
+        font-size: 14px;
         color: var(--ink);
+        background: var(--paper-hi);
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        box-shadow: 0 2px 0 rgba(20, 18, 14, 0.6);
+        padding: 5px 10px;
+        text-decoration: none;
         pointer-events: auto;
       }
       #hud .hint {
@@ -416,20 +482,34 @@
         text-align: center;
         font-weight: 700;
         font-size: 13.5px;
-        color: #fff;
-        /* On a plate (ROADMAP R448): white on snow, on foam and on a pale sky was not read. Dark, so that the gold
-           of a word of news reads on it too; it takes no press (the field under it does). */
-        padding: 4px 12px;
-        background: rgba(22, 30, 48, 0.78);
-        border: 2px solid var(--ink);
-        border-radius: 12px;
+        /* A note pinned to the board (ROADMAP R459), where it was a dark plate (R448): read on snow, foam and grass; it
+           takes no press (the field under it does). */
+        position: relative;
+        color: var(--ink);
+        padding: 6px 18px;
+        background: var(--note);
+        border: 1px solid rgba(46, 44, 40, 0.45);
+        border-radius: 2px;
+        box-shadow: 0 3px 6px rgba(20, 24, 10, 0.4);
+        rotate: -0.6deg;
+      }
+      #hud .hint::after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        left: calc(50% - 5px);
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ef8a7c, #c8402f 55%, #7d2018);
+        box-shadow: 0 1px 1px rgba(20, 24, 10, 0.5);
       }
       /* Over the phone's `.hint.open` rules too, which come after and say `block`. */
       #hud .hint:empty {
         display: none !important;
       }
       #hud .hint.info {
-        color: var(--gold);
+        color: #7d2018;
         font-size: 15px;
       }
       /* The hint's "?" (ROADMAP R358): only on a phone, where the hint is put away. The drawer's button (R349): only on
@@ -444,9 +524,9 @@
         font-weight: 700;
         font-size: 13px;
         color: var(--ink);
-        background: #fff;
-        border: 2.5px solid var(--ink);
-        border-radius: 10px;
+        background: var(--paper-hi);
+        border: 2px solid var(--ink);
+        border-radius: 5px;
         padding: 5px 4px;
         max-width: 132px;
         pointer-events: auto;
@@ -460,6 +540,17 @@
         cursor: pointer;
         margin: 0 4px;
       }
+      #hud .controls label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      #hud input[type='checkbox'] {
+        accent-color: var(--gold);
+      }
       #hud .vs {
         font-weight: 800;
         font-size: 12px;
@@ -470,7 +561,7 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: rgba(16, 24, 48, 0.32);
+        background: rgba(46, 44, 40, 0.4);
         pointer-events: auto;
       }
       #hud .end.hidden {
@@ -478,9 +569,9 @@
       }
       #hud .card {
         background: var(--paper);
-        border: 4px solid var(--ink);
-        border-radius: 22px;
-        box-shadow: 0 8px 0 var(--ink);
+        border: 2px solid var(--ink);
+        border-radius: 6px;
+        box-shadow: 0 6px 0 rgba(46, 44, 40, 0.55);
         padding: 18px 40px 26px;
         text-align: center;
         transform: rotate(-1.5deg);
@@ -550,6 +641,13 @@
           width: 10px;
         }
       }
+      /* Two cards half a phone wide lie straight. */
+      @media (max-width: 560px), (max-height: 460px) {
+        #hud .side.west,
+        #hud .side.east {
+          rotate: none;
+        }
+      }
       @media (max-width: 1500px) {
         #hud .bottom {
           grid-template-columns: 1fr;
@@ -602,8 +700,7 @@
           bottom: calc(100% + 4px);
           font-size: 12.5px;
           line-height: 1.35;
-          background: rgba(16, 24, 48, 0.78);
-          border-radius: 10px;
+          rotate: none;
           padding: 6px 10px;
           /* A tap goes through it to the field (ROADMAP R370): a browser moved a tap near a hint that took taps onto
              it, and the player's front line stands under it. */
@@ -630,7 +727,7 @@
           transform: none;
           padding: 2px 10px 3px;
           border-width: 2px;
-          box-shadow: 0 2px 0 var(--ink);
+          box-shadow: 0 2px 0 rgba(46, 44, 40, 0.55);
         }
         #hud .title {
           font-size: 13px;
@@ -651,7 +748,7 @@
           gap: 6px;
           padding: 3px 6px;
           border-width: 2px;
-          box-shadow: 0 2px 0 var(--ink);
+          box-shadow: 0 2px 0 rgba(46, 44, 40, 0.55);
         }
         #hud .flag {
           width: 30px;
@@ -675,7 +772,7 @@
           padding: 4px 6px;
           gap: 4px;
           border-width: 2px;
-          box-shadow: 0 2px 0 var(--ink);
+          box-shadow: 0 2px 0 rgba(46, 44, 40, 0.55);
         }
         #hud button {
           font-size: 12.5px;
@@ -710,15 +807,25 @@
           flex: none;
           gap: 4px;
           order: 1;
+          padding: 4px 6px;
+          background: var(--rail);
+          border: 2px solid var(--ink);
+          border-radius: 6px;
+          box-shadow: 0 2px 0 rgba(46, 44, 40, 0.55);
         }
         #hud .bottom:not(.drawer) .hint.open {
           position: static;
+          rotate: none;
           order: 2;
           flex: 1 1 0;
           min-width: 0;
           font-size: 11.5px;
           line-height: 1.3;
           padding: 4px 8px;
+        }
+        /* Beside the strip's buttons, or a line over them: no room for a pin. */
+        #hud .hint::after {
+          display: none;
         }
         /* God Mode's sides and kinds (ROADMAP R451): over the folded strip, not in the drawer, which covers the field. */
         #hud .bottom.drawer .god {
@@ -742,7 +849,7 @@
           display: none;
         }
         #hud .bottom.drawer {
-          background: rgba(16, 24, 48, 0.28);
+          background: rgba(46, 44, 40, 0.35);
         }
         #hud .bottom.drawer .hint,
         #hud .bottom.drawer .hand {
@@ -837,6 +944,7 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="shade"></div>
+    <div id="frame"></div>
     <div id="box"></div>
     <div id="hud"></div>
     <div id="veil">Setting out the field…</div>

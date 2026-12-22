@@ -25,8 +25,9 @@ async function drawn(page: Page): Promise<{ w: number; h: number; onTop: boolean
     const hint = document.querySelector<HTMLElement>('#hud .hint')!;
     const r = hint.getBoundingClientRect();
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    // The hint lets taps through (R370): what is under its middle is itself or the field, never another control.
-    return { w: r.width, h: r.height, onTop: at !== null && (at === hint || hint.contains(at) || at.id === 'scene'), text: hint.textContent ?? '' };
+    // The hint lets taps through (R370): what is under its middle is itself, the field, or beside a phone's
+    // strip the felt the board lies on (R459: the page's own ground), never another control.
+    return { w: r.width, h: r.height, onTop: at !== null && (at === hint || hint.contains(at) || at.id === 'scene' || at === document.body), text: hint.textContent ?? '' };
   });
 }
 

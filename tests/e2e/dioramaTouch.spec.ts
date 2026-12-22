@@ -154,7 +154,7 @@ for (const where of PAGES) {
         await button.tap();
         await expect(button).toHaveAttribute('aria-pressed', 'false');
         // Seen to be off: the finger leaves no hover's colour on it.
-        await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(button).toHaveCSS('background-color', 'rgb(251, 246, 232)');
       });
     });
   }

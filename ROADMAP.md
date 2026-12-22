@@ -414,10 +414,11 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   and the map key tilted a degree or so; a card arrives tilted further and settles, and stands straight under the
   pointer; the rails, tabs and clock stay straight; reduced motion: no settling.
   Done 2026-12-21 (ADR-1385): `tableTilt1938.spec.ts`; pictures in `docs/evidence/R458/`.
-- [ ] R459 **The diorama on the table**: AT: land and sea, the field is a board in a wooden frame on the same felt,
+- [x] R459 **The diorama on the table**: AT: land and sea, the field is a board in a wooden frame on the same felt,
   where now its edge fades to sky; its side cards, title card, hint and rails are the game's cards, tabs and notes;
   its minimap a paper sketch; the zoom from the map still hands over at matched ball widths, and the clouds still hide
   the change.
+  Done 2026-12-21 (ADR-1386): `dioramaBoard.spec.ts`; pictures in `docs/evidence/R459/`.
 - [ ] R460 **A battle's end is a stamp**: AT: at a diorama battle's end, and at a war's end on the map, VICTORY,
   DEFEAT or the like is stamped at a tilt with a short thud (drawn and sounded from primitives); reduced motion: no
   slam, the stamp is there.

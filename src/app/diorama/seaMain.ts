@@ -14,6 +14,7 @@ import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, type Obje
 import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
 import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, lookOf, type Models } from './assets';
 import { warmScene } from './warm';
+import { boardAloft, layBoard } from './board';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
 import { stream } from './land';
@@ -126,8 +127,9 @@ const storeOrNull = (): Storage | null => {
 const sound = new DioramaSound(() => new AudioContext(), storeOrNull());
 if (ofGame) {
   rig.fromAbove();
-  // Under the clouds its water is the map's printed sea (R456).
+  // Under the clouds its water is the map's printed sea (R456), and there is no frame yet (R459).
   ENV.print.value = 1;
+  boardAloft(1);
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data as { source?: unknown; kind?: unknown } | null;
@@ -378,6 +380,7 @@ function advance(dt: number, forced = false): void {
   if (n > 0) rig.watch(v0.multiplyScalar(1 / n));
   rig.update(dt);
   // The water the map's printed sea as much as the camera is still the map's, eased: a hand on the camera ends the way down (R456).
+  boardAloft(rig.mapShare());
   ENV.print.value += (rig.mapShare() - ENV.print.value) * (1 - Math.exp(-6 * dt));
   haze.color.copy(HORIZON).lerp(PRINTED, ENV.print.value);
   (scene.background as Color).copy(haze.color);
@@ -637,6 +640,7 @@ function buildHud(): void {
   end.dataset['testid'] = 'sea-end';
   hudRoot.append(top, bottom, end);
   bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end, god: godBars };
+  layBoard(hudRoot);
   resize();
 }
 
