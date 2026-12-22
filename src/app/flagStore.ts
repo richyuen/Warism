@@ -11,6 +11,7 @@ import flags1938h from '../../data/scenarios/1938h/flags.json' with { type: 'jso
 import type { FlagPresets, FlagSpec } from '../shared/flags';
 import { FLAG_H, FLAG_W, foundedFlag, specToPixels } from '../shared/flagPixels';
 import { decodeRunsU32 } from '../shared/mapImport';
+import { drawBall2d } from '../render/units/ball2d';
 
 // 1938's flags and the historical track's (R62i4: its own nations' and the identities it gives), by tag.
 const SPECS = { ...flagsJson.flags, ...flags1938h.flags } as unknown as Record<string, FlagSpec>;
@@ -18,6 +19,8 @@ const PRESETS = presetsJson.presets as unknown as FlagPresets;
 /** What a cached flag was made from: a painted flag, the scenario's, or (0 and up) a colour. */
 const CUSTOM = -1;
 const SCENARIO = -2;
+/** The side of a photograph's ball, px: shown at half and less (R461). */
+const PHOTO_PX = 128;
 /** The colour of a nation the view has no row of yet. */
 const UNKNOWN = 0x888888;
 
@@ -45,6 +48,7 @@ export class FlagStore {
   private madeFrom = new Map<number, number>();
   private canvases = new Map<number, HTMLCanvasElement>();
   private urls = new Map<number, string>();
+  private photos = new Map<number, string>();
   /** Bumped when custom flags change (UI re-renders). */
   version = 0;
 
@@ -70,6 +74,7 @@ export class FlagStore {
     this.madeFrom.clear();
     this.canvases.clear();
     this.urls.clear();
+    this.photos.clear();
     this.version++;
   }
 
@@ -89,6 +94,7 @@ export class FlagStore {
       this.madeFrom.set(id, from);
       this.canvases.delete(id);
       this.urls.delete(id);
+      this.photos.delete(id);
     }
     return px;
   }
@@ -101,6 +107,24 @@ export class FlagStore {
       this.canvases.set(id, c);
     }
     return c;
+  }
+
+  /**
+   * The nation's countryball as it sits for its photograph (ROADMAP R461, ADR-1388): the ball the map draws
+   * (`drawBall2d`), of the flag it flies now, on nothing, `PHOTO_PX` square.
+   */
+  photoOf(id: number): string {
+    const flag = this.canvasOf(id);
+    let u = this.photos.get(id);
+    if (!u) {
+      const c = document.createElement('canvas');
+      c.width = c.height = PHOTO_PX;
+      const [r, g, b] = flag.getContext('2d')!.getImageData(0, 0, 1, 1).data;
+      drawBall2d(c.getContext('2d')!, PHOTO_PX / 2, PHOTO_PX / 2, PHOTO_PX * 0.44, { flag, tint: `rgb(${r}, ${g}, ${b})`, look: -1, prop: 'none' });
+      u = c.toDataURL();
+      this.photos.set(id, u);
+    }
+    return u;
   }
 
   urlOf(id: number): string {

@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1388 · 2026-12-21 · accepted · A photograph in the dossier
+
+- **Context:** R461, the last of ADR-1380's table: the nation panel is a folder's sheet with a flag, stamps and numbers.
+- **Decision:**
+  - A 52 px print with a white border and a paper clip, floated right of the traits, the land and the share, turned up to
+    5° by the nation's own tilt. The Army row, whose numbers are the longest, starts under it.
+  - What it shows is the nation's countryball by `drawBall2d`, the map's own drawing, with no hat or weapon, of the flag it
+    flies now (`FlagStore.photoOf`, made when first asked for and again when the flag changes). No picture of a person, and
+    nothing loaded.
+  - It is a decoration: hidden from a screen reader, and it takes no press.
+- **Why:** the folder reads as one kept on somebody. In the header it would have taken the name's width on a phone.
+- **Consequences:** the overview is up to one row taller for a nation with one line of traits. `dossierPhoto1938.spec.ts` (new).
+
+---
+
 ## ADR-1387 · 2026-12-21 · accepted · A battle's end and a war's end are stamped
 
 - **Context:** R460, ADR-1380's stamps. A diorama's end was a word in gold or red; a war's end was a line of the news.

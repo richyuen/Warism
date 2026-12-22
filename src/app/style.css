@@ -5107,3 +5107,38 @@ button.unit-icon.on {
     animation: none;
   }
 }
+
+/* The photograph in a nation's dossier (ROADMAP R461, ADR-1388): its countryball on an old print's grey-brown ground, a white
+   border, a paper clip over its top, at a tilt of the nation's own. Its traits, its land and its share lie beside it. */
+.dossier-photo {
+  position: relative;
+  float: right;
+  width: 52px;
+  height: 52px;
+  margin: 0.45rem 0.35rem 0.3rem 0.6rem;
+  border: 5px solid #fffdf6;
+  border-bottom-width: 11px;
+  background: radial-gradient(ellipse at 50% 35%, #d9ccb0, #a8987a);
+  outline: 1px solid rgba(46, 44, 40, 0.45);
+  box-shadow: 1px 3px 4px rgba(46, 44, 40, 0.4);
+  rotate: var(--tilt, 0deg);
+}
+.dossier-photo img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  filter: sepia(0.22);
+}
+.dossier-clip {
+  position: absolute;
+  top: -14px;
+  left: 6px;
+  fill: none;
+  stroke: #6f7276;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0.5px 1px 0 rgba(46, 44, 40, 0.35));
+}
+.panel-row:has(> [data-testid='stat-army']) {
+  clear: right;
+}

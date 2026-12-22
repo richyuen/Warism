@@ -513,6 +513,7 @@ export function App({
           onEconomy={(n) => hud.watchEconomy(n)}
           techs={hud.techs.value}
           flagUrl={view && flagVersion >= 0 ? view.flags.urlOf(nation.id) : null}
+          photoUrl={view && flagVersion >= 0 ? view.flags.photoOf(nation.id) : null}
           onSelect={(id) => hud.onSelectNation(id)}
           onChip={player ? (id, x, y) => player.openChipMenu(id, x, y) : null}
           // A hero's row (PLAN 7.184c): its panel opened and the camera on it, following it (PLAN 7.183).

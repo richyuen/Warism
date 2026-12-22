@@ -482,3 +482,16 @@ motion, both dioramas), `warStamp.test.ts` (new). The specs that share these car
 `battleAgain1938` at 852 × 393, which has under a second to see the map rise; run again alone three times over, 6 passed.
 Pictures of each, desk and phone, looked at.
 Not done: a war of others has no stamp (no alert tells it); the photograph in the dossier (R461).
+
+## 2026-12-22 · R461: a photograph in the dossier (ADR-1388)
+
+`FlagStore.photoOf`: the nation's countryball by the map's own drawing. `NationPanel`, `style.css`: a small print of it
+with a white border and a paper clip, at a tilt, beside the traits and the land. `dossierPhoto1938.spec.ts` (new: four
+nations at three sizes, over none of the panel's words). Pictures of four looked at.
+The whole browser suite, for R460 and R461: 819 passed, 7 failed; those seven files run again at 3 workers, 28 passed. The
+clock's project: 66 passed, 6 failed. Of the six, `soundRender` was green in its file's second run. `directorFights1938`
+(four) and `trackView1938h` ("at Max") were red again in it: the code before R454 was run by turns with this tree. One
+at a time, seed 99 on a desk and "at Max" are green here (11,494 and 11,518 hours). Two at a time, seed 99 and "at Max"
+are green on both, and the replay from 1941 is short of its hours on both alike, desk and phone: not this cycle's, and
+in ROADMAP's found list with its numbers. Batch R454 to R461, the war-room table, is done.
+Not done: `directorFights1938`'s replay from 1941 stays red two at a time; "1 formations" (found list).

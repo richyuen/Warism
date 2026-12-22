@@ -423,8 +423,9 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   DEFEAT or the like is stamped at a tilt with a short thud (drawn and sounded from primitives); reduced motion: no
   slam, the stamp is there.
   Done 2026-12-21 (ADR-1387): `stamps1938.spec.ts`; pictures in `docs/evidence/R460/`.
-- [ ] R461 **A photograph in the dossier**: AT: the dossier holds its nation's countryball in a small photograph,
+- [x] R461 **A photograph in the dossier**: AT: the dossier holds its nation's countryball in a small photograph,
   clipped at a tilt, drawn from the game's own ball (no picture of a real person).
+  Done 2026-12-21 (ADR-1388): `dossierPhoto1938.spec.ts`; pictures in `docs/evidence/R461/`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -436,6 +437,8 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
+- **"1 formations"** (found at R461, ADR-1388): the nation panel's Army row of a nation with one formation (Luxembourg,
+  Tibet) reads "3,000 · 1 formations": `panel.armyOf` has no singular. Cost as guessed: minutes.
 - **The formations' markers at T1 keep their dark number plates** (found at R457, ADR-1384): from 2,000 m/px in, a
   formation's box has its strength on a dark plate with light figures (`markers.ts`), while the counters of T0 are
   cream tokens since R457; a player zooming in sees the table's look give way to the old one. Since R456's release
@@ -470,6 +473,10 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   3 of 20 red, none R427's measure (no tick in the 3 s after Watch on; the loaded game's test out of its 150 s).
   R427's 48 of 48 at 8 workers is the spec alone. Cost as guessed: nothing until seen again at the gate's two at a
   time.
+  (1) seen again on 21 and 22 December and compared: two at a time, the replay from 1941 steps 9,865 to 10,270 hours on
+  the code before R454 and 9,913 to 10,516 on R461's, two runs each by turns, desk and phone all red. So it is not the
+  war-room table; the 1941 replay with a neighbour is short of 11,000 on this machine now. Cost as guessed: an hour or
+  two, what a replay's hour of 1941 costs with a neighbour, or that spec run alone.
 - **Fourteen unit files red in the gate's crowded run of R429, green alone** (19 December; nothing a player sees;
   not looked into). The gate's third run on R429 (green): `worldInvariants*` (six files), `peaceWhy`, `efficiency`,
   `strategicAi`, `dioramaBattle` (10 of 96), `territory`, `workerLabels`, `scenario1938`; fifteen timeouts and three

@@ -16,6 +16,8 @@ const signed = (v: number): string => (v >= 0 ? '+' : '−') + num(Math.abs(v));
 
 /** The most a trait's stamp is turned in the dossier, degrees either way (ROADMAP R458, ADR-1385). */
 const STAMP_TILT = 2.5;
+/** The most its photograph is turned (R461), degrees. */
+const PHOTO_TILT = 5;
 
 type Tab = 'overview' | 'economy' | 'actions' | 'build' | 'god';
 
@@ -45,6 +47,7 @@ export function NationPanel({
   control,
   actions,
   flagUrl,
+  photoUrl,
   economy,
   onEconomy,
   onGoTo, onHero,
@@ -66,6 +69,8 @@ export function NationPanel({
   actions?: Omit<ActionsTabProps, 'nation'> | null;
   /** The nation's flag as an image URL (PLAN 1.37b). */
   flagUrl?: string | null;
+  /** Its countryball as an image, for the photograph in its dossier (ROADMAP R461). */
+  photoUrl?: string | null;
   /** Its month in parts (PLAN 7.4f34), asked for by `onEconomy(nation)` while the economy tab is open (0: closed). */
   economy?: EconomyBreakdown | null;
   onEconomy?: (nation: number) => void;
@@ -221,6 +226,15 @@ export function NationPanel({
                 );
               })}
             </div>
+          ) : null}
+          {photoUrl ? (
+            // Its photograph (ROADMAP R461), clipped to the sheet beside its traits and its land.
+            <span class="dossier-photo" data-testid="dossier-photo" style={tiltStyle(`photo-${nation.id}`, PHOTO_TILT)} aria-hidden="true">
+              <img src={photoUrl} alt="" width={52} height={52} />
+              <svg class="dossier-clip" viewBox="0 0 12 30" width="12" height="30">
+                <path d="M3 9 V23 a3 3 0 0 0 6 0 V6 a4 4 0 0 0 -8 0 V22" />
+              </svg>
+            </span>
           ) : null}
           {nation.traits !== 0 ? (
             // Its traits (ROADMAP R16), each with what it does on hover, and below them on a tap (R34h).
