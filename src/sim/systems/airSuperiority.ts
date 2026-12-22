@@ -109,10 +109,21 @@ export function airHolders(world: World, count: number): Uint16Array {
   const zoneOf = airOf(world).zoneOf;
   const controller = world.cells.controller;
   const held = new Map<number, Set<number>>();
-  for (const z of world.airPower.keys()) held.set(z, new Set());
+  // Which zones are flown in, and the controller last put down in each: most cells are like the one before, and a map
+  // asked at each of them took 40 ms a day of the game, a fifth of the replay of 1941's worker (ROADMAP R464).
+  const flownIn = new Uint8Array(65536);
+  const last = new Uint16Array(65536);
+  for (const z of world.airPower.keys()) {
+    held.set(z, new Set());
+    flownIn[z] = 1;
+  }
   for (let c = 0; c < zoneOf.length; c++) {
-    const set = held.get(zoneOf[c]!);
-    if (set && controller[c] !== 0) set.add(controller[c]!);
+    const z = zoneOf[c]!;
+    if (flownIn[z] === 0) continue;
+    const by = controller[c]!;
+    if (by === 0 || last[z] === by) continue;
+    last[z] = by;
+    held.get(z)!.add(by);
   }
   for (const [z, byNation] of world.airPower) {
     if (z <= 0 || z > count) continue;

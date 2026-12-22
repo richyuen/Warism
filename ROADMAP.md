@@ -427,6 +427,17 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   clipped at a tilt, drawn from the game's own ball (no picture of a real person).
   Done 2026-12-21 (ADR-1388): `dossierPhoto1938.spec.ts`; pictures in `docs/evidence/R461/`.
 
+## Batch 81: three found items (22 December 2026; the user: "Fix all three")
+
+- [x] R462 **The replay from 1941 keeps its speed beside a neighbour**: `directorFights1938` two at a time steps 9,865 to
+  10,516 of its 11,000 hours, on the code before R454 as after. AT: what an hour costs measured by part; the replay from
+  1941 at four days a second green two at a time, desk and phone, with the bar as it is.
+  Done 2026-12-22 (ADR-1389): 11,471 and 11,521 hours.
+- [ ] R463 **"1 formations"**: AT: the nation panel's Army row of a nation with one formation reads "1 formation".
+- [ ] R464 **The markers' plates in the tokens' colours**: from 300 to 2,000 m/px a formation's strength is on a dark
+  plate with light figures. AT: the plate, its bar, a stack's tag and a retreat's badge in the tokens' cream and ink;
+  the number and the bar read on it; a marker's size, place and click as today; the morph into T2 without a jump.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
@@ -437,12 +448,6 @@ Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten 
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
 
-- **"1 formations"** (found at R461, ADR-1388): the nation panel's Army row of a nation with one formation (Luxembourg,
-  Tibet) reads "3,000 · 1 formations": `panel.armyOf` has no singular. Cost as guessed: minutes.
-- **The formations' markers at T1 keep their dark number plates** (found at R457, ADR-1384): from 2,000 m/px in, a
-  formation's box has its strength on a dark plate with light figures (`markers.ts`), while the counters of T0 are
-  cream tokens since R457; a player zooming in sees the table's look give way to the old one. Since R456's release
-  (the war-room table). Cost as guessed: an hour, the plate and its bar in the tokens' colours and their specs.
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
   `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One
@@ -473,10 +478,7 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   3 of 20 red, none R427's measure (no tick in the 3 s after Watch on; the loaded game's test out of its 150 s).
   R427's 48 of 48 at 8 workers is the spec alone. Cost as guessed: nothing until seen again at the gate's two at a
   time.
-  (1) seen again on 21 and 22 December and compared: two at a time, the replay from 1941 steps 9,865 to 10,270 hours on
-  the code before R454 and 9,913 to 10,516 on R461's, two runs each by turns, desk and phone all red. So it is not the
-  war-room table; the 1941 replay with a neighbour is short of 11,000 on this machine now. Cost as guessed: an hour or
-  two, what a replay's hour of 1941 costs with a neighbour, or that spec run alone.
+  (1) seen again on 21 December, found and fixed (R462, ADR-1389): the worker's own work, on no path of a tick.
 - **Fourteen unit files red in the gate's crowded run of R429, green alone** (19 December; nothing a player sees;
   not looked into). The gate's third run on R429 (green): `worldInvariants*` (six files), `peaceWhy`, `efficiency`,
   `strategicAi`, `dioramaBattle` (10 of 96), `territory`, `workerLabels`, `scenario1938`; fifteen timeouts and three

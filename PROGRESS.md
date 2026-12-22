@@ -495,3 +495,11 @@ at a time, seed 99 on a desk and "at Max" are green here (11,494 and 11,518 hour
 are green on both, and the replay from 1941 is short of its hours on both alike, desk and phone: not this cycle's, and
 in ROADMAP's found list with its numbers. Batch R454 to R461, the war-room table, is done.
 Not done: `directorFights1938`'s replay from 1941 stays red two at a time; "1 formations" (found list).
+
+## 2026-12-22 · R462: the replay from 1941 keeps its speed beside a neighbour (ADR-1389)
+
+The user: "Fix all three" (the found list's three after R461). `airSuperiority.ts` (`airHolders`), `deriveLabels.ts`: the
+worker's air map and its nation names written without a map lookup or an array a cell; the same to the bit on eleven
+yearly starts, a third of the time. `directorFights1938`'s replay from 1941 two at a time: green (11,471 and 11,521
+hours); the old code run after it, red (10,321 and 10,362).
+Not done: snapshots are now the largest cost beside the sim (1.0 to 1.3 ms an hour), not looked into.

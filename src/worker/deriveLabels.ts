@@ -7,7 +7,7 @@
  * and 90% of it give three mid-line points, and the quadratic Bézier through them (control
  * c = 2·p1 − (p0 + p2)/2) is the label's baseline. Half-thickness = 1.2 × the perpendicular
  * standard deviation. Components under MIN_CELLS get no label. Cost: one flood over all
- * controlled cells (~40 ms at M), so the worker recomputes at most every few seconds.
+ * controlled cells, so the worker recomputes at most every few seconds.
  */
 
 export const MIN_CELLS = 24;
@@ -29,63 +29,81 @@ export function deriveNationLabels(controller: Uint16Array, w: number, h: number
   const ux = new Float64Array(n); // unwrapped x of each cell in its component
   // Per nation, the largest component: [nation] → {start, size}.
   const best = new Map<number, { start: number; size: number }>();
-  const stack: number[] = [];
-  let next = 0;
+  /** The cells of each component. */
+  const sizes: number[] = [];
+  // A cell is put on it once, when it is given its component: no array is made for a cell (ROADMAP R464).
+  const stack = new Int32Array(n);
   for (let s = 0; s < n; s++) {
     const id = controller[s]!;
     if (id === 0 || comp[s] !== -1) continue;
+    const mine = sizes.length;
     let size = 0;
-    comp[s] = next;
+    let top = 0;
+    comp[s] = mine;
     ux[s] = s % w;
-    stack.push(s);
-    while (stack.length) {
-      const c = stack.pop()!;
+    stack[top++] = s;
+    while (top > 0) {
+      const c = stack[--top]!;
       size++;
       const x = c % w;
-      const y = (c - x) / w;
-      const nb: [number, number][] = [];
-      if (y > 0) nb.push([c - w, ux[c]!]);
-      if (y < h - 1) nb.push([c + w, ux[c]!]);
-      if (x > 0) nb.push([c - 1, ux[c]! - 1]);
-      else if (wrapX) nb.push([c + w - 1, ux[c]! - 1]);
-      if (x < w - 1) nb.push([c + 1, ux[c]! + 1]);
-      else if (wrapX) nb.push([c - w + 1, ux[c]! + 1]);
-      for (const [m, mx] of nb) {
-        if (comp[m] !== -1 || controller[m] !== id) continue;
-        comp[m] = next;
-        ux[m] = mx;
-        stack.push(m);
+      const at = ux[c]!;
+      // Above, below, to the left and to the right, over the date line where the map goes round.
+      let m = c - w;
+      if (m >= 0 && comp[m] === -1 && controller[m] === id) {
+        comp[m] = mine;
+        ux[m] = at;
+        stack[top++] = m;
+      }
+      m = c + w;
+      if (m < n && comp[m] === -1 && controller[m] === id) {
+        comp[m] = mine;
+        ux[m] = at;
+        stack[top++] = m;
+      }
+      m = x > 0 ? c - 1 : wrapX ? c + w - 1 : -1;
+      if (m >= 0 && comp[m] === -1 && controller[m] === id) {
+        comp[m] = mine;
+        ux[m] = at - 1;
+        stack[top++] = m;
+      }
+      m = x < w - 1 ? c + 1 : wrapX ? c - w + 1 : -1;
+      if (m >= 0 && comp[m] === -1 && controller[m] === id) {
+        comp[m] = mine;
+        ux[m] = at + 1;
+        stack[top++] = m;
       }
     }
+    sizes.push(size);
     const b = best.get(id);
     if (!b || size > b.size) best.set(id, { start: s, size });
-    next++;
   }
   // The labelled component: the one holding the capital when it is big enough (France's name
   // belongs on France, not on Algeria), else the largest.
-  const sizeOf = new Map<number, number>();
-  for (let c = 0; c < n; c++) if (comp[c]! >= 0) sizeOf.set(comp[c]!, (sizeOf.get(comp[c]!) ?? 0) + 1);
   const bestComp = new Map<number, number>();
+  /** Of each component: which of the labelled ones it is, or -1. */
+  const slot = new Int32Array(sizes.length).fill(-1);
+  const xs = new Map<number, Float64Array>();
+  const ys = new Map<number, Float64Array>();
+  const cols: { x: Float64Array; y: Float64Array; n: number }[] = [];
   for (const [id, { start, size }] of best) {
     const cap = capitals.get(id);
     const capComp = cap !== undefined && controller[cap] === id ? comp[cap]! : -1;
-    if (capComp >= 0 && (sizeOf.get(capComp) ?? 0) >= MIN_CELLS) bestComp.set(id, capComp);
-    else if (size >= MIN_CELLS) bestComp.set(id, comp[start]!);
+    const of = capComp >= 0 && sizes[capComp]! >= MIN_CELLS ? capComp : size >= MIN_CELLS ? comp[start]! : -1;
+    if (of < 0) continue;
+    bestComp.set(id, of);
+    slot[of] = cols.length;
+    const col = { x: new Float64Array(sizes[of]!), y: new Float64Array(sizes[of]!), n: 0 };
+    cols.push(col);
+    xs.set(id, col.x);
+    ys.set(id, col.y);
   }
   // One pass: gather each nation's cells in its labelled component.
-  const xs = new Map<number, number[]>();
-  const ys = new Map<number, number[]>();
   for (let c = 0; c < n; c++) {
-    const id = controller[c]!;
-    if (id === 0 || bestComp.get(id) !== comp[c]) continue;
-    let ax = xs.get(id);
-    let ay = ys.get(id);
-    if (!ax || !ay) {
-      xs.set(id, (ax = []));
-      ys.set(id, (ay = []));
-    }
-    ax.push(ux[c]! + 0.5);
-    ay.push(Math.floor(c / w) + 0.5);
+    const of = comp[c]!;
+    if (of < 0 || slot[of]! < 0) continue;
+    const col = cols[slot[of]!]!;
+    col.x[col.n] = ux[c]! + 0.5;
+    col.y[col.n++] = Math.floor(c / w) + 0.5;
   }
   const out: number[] = [];
   for (const id of [...bestComp.keys()].sort((a, b) => a - b)) {
@@ -96,7 +114,7 @@ export function deriveNationLabels(controller: Uint16Array, w: number, h: number
 }
 
 /** [x0, y0, cx, cy, x2, y2, length, thickness] for a cell set, or null when degenerate. */
-function labelOf(xs: number[], ys: number[]): number[] | null {
+function labelOf(xs: Float64Array, ys: Float64Array): number[] | null {
   const m = xs.length;
   let mx = 0;
   let my = 0;
@@ -133,7 +151,7 @@ function labelOf(xs: number[], ys: number[]): number[] | null {
  * name's reach is the land's along that line, not the whole land's shadow on it: only the cells within a strip
  * about the line count for its ends and its mid-line.
  */
-function fit(xs: number[], ys: number[], mx: number, my: number, theta: number, strip: boolean): number[] | null {
+function fit(xs: Float64Array, ys: Float64Array, mx: number, my: number, theta: number, strip: boolean): number[] | null {
   const m = xs.length;
   const ux = Math.cos(theta);
   const uy = Math.sin(theta);
@@ -152,13 +170,17 @@ function fit(xs: number[], ys: number[], mx: number, my: number, theta: number, 
   const spread = Math.sqrt(s2 / m);
   // The strip: half the land's spread across the line either side of it, two cells at least.
   const half = strip ? Math.max(2, 0.5 * spread) : Infinity;
-  const keep: number[] = [];
-  for (let i = 0; i < m; i++) if (Math.abs(sAll[i]!) <= half) keep.push(i);
-  if (keep.length < 3) return null;
-  const t = Float64Array.from(keep, (i) => tAll[i]!);
-  const s = Float64Array.from(keep, (i) => sAll[i]!);
-  const k = keep.length;
-  const sorted = Float64Array.from(t).sort();
+  // Those kept moved to the front, in their order.
+  let k = 0;
+  for (let i = 0; i < m; i++) {
+    if (Math.abs(sAll[i]!) > half) continue;
+    tAll[k] = tAll[i]!;
+    sAll[k++] = sAll[i]!;
+  }
+  if (k < 3) return null;
+  const t = tAll.subarray(0, k);
+  const s = sAll.subarray(0, k);
+  const sorted = t.slice().sort();
   const lo = sorted[Math.floor(0.05 * (k - 1))]!;
   const hi = sorted[Math.floor(0.95 * (k - 1))]!;
   const L = hi - lo;

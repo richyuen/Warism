@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1389 · 2026-12-22 · accepted (the user: "Fix all three") · The worker's labels and its air map cost a third of what they did
+
+- **Context:** `directorFights1938`'s replay from 1941, two at a time, stepped 9,865 to 10,516 of the 11,000 hours it asks,
+  before the war-room table and after it alike; alone it had 11,478. The worker lets no hour go (ADR-1345), so it had not
+  the time. Measured in Node on that world (`SimServer`, four days a second, the page's turns): 7.5 ms an hour of the
+  10.4 there are, and of those only 3 to 3.6 the sim's. A fifth of all was `airHolders`, who holds each air zone for one
+  map mode, twice a day whether looked at or not: a `Map` asked at each cell of the world. A seventh was the nations' names
+  (`deriveNationLabels`), every 2 s: an array of arrays made for each cell of the flood.
+- **Decision:** both are the same functions written without that. `airHolders` keeps a flag for each zone flown in and the
+  controller last seen there, and asks the map only where that changes. The flood has one typed stack and looks at its four
+  neighbours in the old order; the cells of a name go in typed arrays of their component's size.
+- **Why:** nothing is told later or left out, so there is nothing to weigh. To send the air only while its mode is on was
+  the other way: a message and a state more, for the 7 ms a call that are left.
+- **Consequences:** the eleven yearly starts tried from 1939 to 1991, 30 hours on: names and holders the same to the bit;
+  names 280 to 315 ms before, 73 to 82 now; holders 18 to 23 ms, 6 to 8. The worker's hour is 6.0 ms, over a longer stretch
+  of the war. `directorFights1938` from 1941, two at a time, in turn: old 4 of 4 red, new 11,471 and 11,521, old again
+  10,321 and 10,362. No bar moved. The sim reads neither, and the pinned hash is as it was.
+
+---
+
 ## ADR-1388 · 2026-12-21 · accepted · A photograph in the dossier
 
 - **Context:** R461, the last of ADR-1380's table: the nation panel is a folder's sheet with a flag, stamps and numbers.
