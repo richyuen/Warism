@@ -5,6 +5,29 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1393 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · What R454 did not open is dressed as the table
+
+- **Context:** ADR-1381 rewrote the plates' block of the style and swept the panels a click opens. What needs a game to run,
+  a nation to be played or a second click was not swept, and its base rules, some after the block, kept the plates' colours:
+  the charts (labels 1.06:1 on cream), the time-lapse, the director's caption, a nation's menu, the Build tab's kinds, the
+  title's Advanced form.
+- **Decision:**
+  - Each is mended at its own rule, not by another override below it.
+  - What holds controls that run something is a rail, as the clock and the toolbar are: the time-lapse and the strip over a
+    battle fought by hand. What says something is paper: the director's caption is a slip with its date in red, as a
+    note's of the news.
+  - Gold stays a fill alone. "Playing Germany" and the title's year are the dark gold.
+  - A panel's groups are headed alike: Settings' were in gold, the others' in the muted ink.
+  - With a time-lapse open on a desk of 1400 px or less the map key stands over its rail: it lay on the ×.
+- **Why:** a state nobody sweeps is where an old rule stays. The spec asks every state the same questions, the plates'
+  own colours among them, so that one left over is found by its colour and not by eye.
+  - A sign may be dim to say something: a quiet war's swords (PLAN 2.14f5b3, under half as strong) are the one thing the
+    spec leaves out of its 4.5:1.
+- **Consequences:** the map key moves while a time-lapse is open; on a phone the time-lapse's slider gives a few px to Play,
+  whole again; the caption is within 1 px of its size. Every other box as it was. `tableLook1938.spec.ts` (new).
+
+---
+
 ## ADR-1392 · 2026-12-22 · accepted (the user: "Yes", to the tags' cream look) · The tags over formations are cards too
 
 - **Context:** ADR-1390 left the tags of T2 and T3 dark with gold figures: the last label of a unit that was.

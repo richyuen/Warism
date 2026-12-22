@@ -528,3 +528,24 @@ Not done: Iran after its partition and the names of 1991 are judged by the measu
 `tags.ts` (`drawTags`), `MapView.ts` (a tag knows a fleet's). `tagCards1938.spec.ts` (new: a harbour and a front at 220
 and 60 m/px, desk and phone, both looks). The eighteen specs that read the tags: 53 passed. Pictures looked at.
 Not done: none.
+
+## 2026-12-22 · R467 and R468: what was left of the dark plates (ADR-1393)
+
+The user: "Let's do a visual polish pass keeping the idea of the new design style (i.e., cream-colored war plans)". Batch 82
+from a survey of every surface at three sizes, looked at and measured. `style.css`: the charts, the time-lapse, the
+director's caption, a nation's menu, the Build tab's kinds, the gold words on cream, a file's button, "Fight this battle",
+some rules and edges, each at its own rule. `StatsRanking.tsx`: a bar's empty part is the card. The two go in one commit, on
+one gate: the time-lapse's covered × was found by the spec's own click. `tableLook1938.spec.ts` (new, red in all fifteen
+of its states' tests on the code before).
+Specs by hand, those that open what the change touches. 24 at 8 workers, 115 passed: tableLook, warRoomContrast,
+warRoomType, charts, nukeStats, timeLapse, newsForPlayer, bondsMenu, forceWar, frontMenu, ghostTap, nationPanel, touchMenu,
+playerActions, buildTab, buildArmour, buildFleet, airOrders, reviewBatch, landingsBar, landingsBarPanel, replayYear1938h,
+chromeCover, godPanelMore. 36 more, 190 passed and 2 timed out: tableLook again, toBattle, warBannerRows, ranking,
+rankingFlags, rankingNames, rankingRows, tableTilt, stamps, nukeAlert, phoneTaps, phoneLayout, phoneBarRow, peaceLine, tags,
+soundUi, historyPlace, heroes, godUi, godMarks, editorForces, title, starts, scenarioUpgrade, scenario1938h, relationsTap,
+randomWorld, battleAsked, battleHandover, battleKeys, battleOpening, battleOpeningCards, dioramaGod, dioramaLink,
+dioramaSeaLink, diveTo. The two, `godUi1938`'s "Revive after a Kill" (two years of ticks in 300 s) and `tableTilt1938`'s first
+(the news's "more" gone between its two clicks: R478), are green by themselves. The clock's: battleClouds, director,
+nationEnded and settings, 16 passed.
+Not done: the title's navy picture of 1940 is this checkout's stale file (`npm run saves` makes it anew); the
+deployed one is right.

@@ -448,6 +448,54 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   place, size and click as today.
   Done 2026-12-22 (ADR-1392): `tagCards1938.spec.ts`; pictures in `docs/evidence/R466/`.
 
+## Batch 82: the war-room table polished (22 December 2026; the user: "Let's do a visual polish pass keeping the idea of the new design style (i.e., cream-colored war plans)")
+
+Every surface was opened at 1280 × 800, 390 × 844 and 844 × 390 and measured: its text on its ground, a chart's by its fill, its
+rules and edges, the colours of the old plates, its typeface, what is pressed without a gap. The look stays: every box
+keeps its size and place unless an item says so.
+
+- [x] R467 **What was left of the dark plates**: the charts' axes, dates and grid are pale on cream (1.06:1), the
+  time-lapse's words ink on near-black, "Playing Germany" and the title's year gold on cream (1.6:1), a neutral's
+  standing in its menu 1.65:1, the Build tab's kinds in a dark well, the director's caption a dark glass. AT: in every
+  state of `tableLook1938.spec.ts` (a nation played, its menu on a neutral, an ally and an enemy, the charts with
+  points, the time-lapse, the caption, the alerts, the editor's flag, the title's Advanced form; three screens) no
+  element wears a colour of the old plates, no text is under 4.5:1 (3:1 large), no rule or line is unseen on its ground.
+  Done 2026-12-22 (ADR-1393): `tableLook1938.spec.ts` (new; red in all fifteen before); pictures in `docs/evidence/R467/`.
+- [x] R468 **The time-lapse's close under the map key** (found at R467): at 1280 px the key, with its line on a
+  breakthrough, lies on the rail's right end and takes the click. AT: neither on the other from 1024 to 1600 px; the ×
+  pressed.
+  Done 2026-12-22 (ADR-1393): on a desk of 1400 px or less the key stands over the rail; `tableLook1938.spec.ts`.
+- [ ] R469 **Room between what is pressed**: the editor's tools, fields and choices and History's filters and exports touch
+  (0 px); an alert's buttons stand where its words end, ragged from row to row. AT: 4 px or more between any two controls
+  of a panel, desk, phone and phone on its side; the alerts' buttons in one column at the right; every panel within the
+  screen as today.
+- [ ] R470 **One face of type**: the tabs, the ×, the nations' chips and the folded ranking's and key's names are in the
+  browser's Arial or a second face. AT: every word of every state above in Barlow or Barlow Condensed; no label cut.
+- [ ] R471 **The war cards' words in ink**: Arial, thin, a quiet war's in brown on grey. AT: Barlow, the names in ink on
+  both cards; a battle's card red-washed and a quiet war's grey, its swords dim, as PLAN 7.4f35 has them; the war row's
+  specs (19) green as they are.
+- [ ] R472 **The map's small lettering**: the tags over formations and the enemy pointers are in the system's face; a
+  counter's first digit touches its ball. AT: both in Barlow, loaded before they are measured; 2 px or more between a
+  counter's ball and its number, its box as today.
+- [ ] R473 **A name in the ink of the land it is on, and neutral land unprinted**: a name's ink is chosen by the nation's
+  own colour, so in the air mode white names lie on cream; neutral land is the old grey. AT: in every mode each name is
+  3:1 or more on the land as that mode prints it; land of no side in the modes of sides is the map's paper.
+- [ ] R474 **The title's cards full**: two of the three starts are half empty at 1280, the battle's Forces are cut
+  ("…and an ar"), the pictures reach 2 px out of their cards, a ball's hat is cut. AT: none of these, desk and phone; no
+  card taller.
+- [ ] R475 **What the accepted mockup has and the game has not** (`docs/design/war-room/game-desk.png`, `game-phone.png`): the
+  dossier's name is no larger than its rows, its × a bare sign, "Take control" as plain as any button, its sheet without
+  the ink line; the desk's key has no "Map key"; the speed is a word in gold on the rail. AT: each as on the mockup, desk
+  and phone; no panel taller and no control moved.
+- [ ] R476 **The forms' own parts**: selects, boxes and sliders are the browser's, blue and grey on cream. AT: every one of the
+  title, the panels, the editor and Settings drawn in ink, paper and gold, its state read by shape as well as colour,
+  its focus seen; the same size.
+- [ ] R477 **A chart's dates on a short span**: five ticks within a month all read "January 1938". AT: ticks under a month apart
+  give the day; the five stay, none on another.
+- [ ] R478 **The tilt's spec under load** (found at R467's runs): `tableTilt1938` lets the game run until the news has a "more",
+  pauses it and then opens it; with eight workers the news had gone in between, and it waited out its four minutes. AT:
+  the world stepped by hand to news that stays; green six times over at eight workers.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

@@ -1,0 +1,331 @@
+import { expect, test, type Page } from '@playwright/test';
+import type {} from '../../src/app/testApi';
+import { EventKind } from '../../src/shared/events';
+import { cellOf } from '../../src/sim/data/terrain';
+import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+
+// ROADMAP R467 (the polish of the war-room table): what the sweeps of R454 (`warRoomContrast1938`) did not open. The game
+// and the title are brought to the states they missed (a nation played, its menu on others, charts with points, the
+// time-lapse, the director's caption, the alerts, the editor's flag, the title's Advanced form), and in each of them every
+// element seen is asked the same things:
+//   old   does it wear a colour of the dark riveted plates the table replaced (ADR-1380)?
+//   low   is its text under 4.5:1 on what it stands on (3:1 large), a chart's by its fill?
+//   line  is it a rule, an edge or a chart's line that nobody can see on its ground?
+
+interface Look {
+  old: string[];
+  low: string[];
+  line: string[];
+}
+
+async function look(page: Page): Promise<Look> {
+  await page.waitForTimeout(350);
+  return page.evaluate(() => {
+    type C = [number, number, number, number];
+    const parse = (c: string): C | null => {
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (m) {
+        const p = m[1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+        return [p[0]!, p[1]!, p[2]!, p.length > 3 ? p[3]! : 1];
+      }
+      const s = c.match(/color\(srgb ([^)]+)\)/);
+      if (!s) return null;
+      const p = s[1]!.split(/[\s/]+/).filter(Boolean).map(Number);
+      return [p[0]! * 255, p[1]! * 255, p[2]! * 255, p.length > 3 ? p[3]! : 1];
+    };
+    // The plates' gunmetal, brass and parchment inks, and their veils of white and black.
+    const OLD = new Set(['214,178,94', '20,24,32', '20,24,34', '12,16,22', '16,20,26', '255,243,196', '255,243,214', '241,230,210', '242,193,78', '242,194,48', '255,122,107', '244,213,141', '232,230,223', '200,191,174', '217,192,138', '217,196,138', '180,189,203', '243,227,181', '246,234,210', '201,196,180', '143,214,148', '240,138,122', '245,197,24', '29,26,18']);
+    const isOld = (c: string): boolean => {
+      const p = parse(c);
+      if (!p || p[3] === 0) return false;
+      const k = p.slice(0, 3).map(Math.round).join(',');
+      return OLD.has(k) || (k === '255,255,255' && p[3] < 0.6) || (k === '0,0,0' && p[3] > 0.2 && p[3] < 0.6);
+    };
+    const lum = (c: readonly number[]): number => {
+      const f = (v: number): number => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!);
+    };
+    const over = (f: C, b: readonly number[], o = 1): C => [0, 1, 2].map((k) => f[k]! * f[3] * o + b[k]! * (1 - f[3] * o)).concat(1) as C;
+    const ratio = (a: readonly number[], b: readonly number[]): number => {
+      const [x, y] = [lum(a), lum(b)];
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    };
+    const colours = (img: string): string[] => [...img.matchAll(/rgba?\([^)]+\)/g)].map((m) => m[0]);
+    /** What a thing stands on: the fills of it and of its parents laid one on another, down to the first opaque one. */
+    const ground = (e: Element | null): C | null => {
+      const veils: C[] = [];
+      const laid = (b: C): C => veils.reverse().reduce((g, v) => over(v, g), b);
+      for (let el = e; el; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        const stops = colours(cs.backgroundImage).map((c) => parse(c)!).filter((c) => c[3] > 0.5);
+        if (stops.length > 0) return laid([0, 1, 2].map((k) => stops.reduce((s, c) => s + c[k]!, 0) / stops.length).concat(1) as C);
+        const b = parse(cs.backgroundColor);
+        if (b && b[3] > 0.97) return laid(b);
+        if (b && b[3] > 0) veils.push(b);
+      }
+      return null;
+    };
+    const name = (el: Element): string => `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').split(' ').join('.')}`;
+    const out = { old: new Set<string>(), low: new Set<string>(), line: new Set<string>() };
+    const round = (r: number): string => r.toFixed(2);
+    for (const el of document.body.querySelectorAll('*')) {
+      // Not the title's two balls at each other, a picture; not the graph of Relations, coloured by its ties.
+      if (['SCRIPT', 'STYLE', 'CANVAS', 'OPTION', 'OPTGROUP'].includes(el.tagName) || el.closest('.title-battle, .relations-panel svg, .unit-icon svg')) continue;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if ((r.width < 1 && r.height < 1) || cs.visibility === 'hidden' || cs.display === 'none' || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+      const said = /[^\s·•−+▾▸…|/:,.()-]/.test(own) ? own.slice(0, 24) : '';
+      let o = 1;
+      for (let a: Element | null = el; a; a = a.parentElement) o *= Number(getComputedStyle(a).opacity);
+      if (o < 0.05) continue;
+      if (el instanceof SVGElement) {
+        const svg = el.closest('svg')!;
+        const g = ground(svg);
+        if (!g || svg.closest('button')) continue;
+        if (said !== '') {
+          const f = parse(cs.fill);
+          if (isOld(cs.fill)) out.old.add(`${name(el)} fill ${cs.fill}`);
+          if (f && ratio(over(f, g, o), g) < 4.5) out.low.add(`${round(ratio(over(f, g, o), g))} ${name(el)} "${said}"`);
+        }
+        if (['line', 'path', 'polyline'].includes(el.tagName.toLowerCase()) && cs.stroke !== 'none') {
+          const s = parse(cs.stroke);
+          if (isOld(cs.stroke)) out.old.add(`${name(el)} stroke ${cs.stroke}`);
+          if (s && ratio(over(s, g, o), g) < 1.2) out.line.add(`${round(ratio(over(s, g, o), g))} ${name(el)} stroke ${cs.stroke}`);
+        }
+        continue;
+      }
+      if (own !== '' && isOld(cs.color)) out.old.add(`${name(el)} colour ${cs.color}`);
+      if (isOld(cs.backgroundColor)) out.old.add(`${name(el)} ground ${cs.backgroundColor}`);
+      for (const c of colours(cs.backgroundImage)) if (isOld(c)) out.old.add(`${name(el)} ground ${c}`);
+      const [within, about] = [ground(el), ground(el.parentElement)];
+      for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+        if (parseFloat(cs.getPropertyValue(`border-${side}-width`)) === 0 || cs.getPropertyValue(`border-${side}-style`) === 'none') continue;
+        const c = cs.getPropertyValue(`border-${side}-color`);
+        const p = parse(c);
+        if (isOld(c)) out.old.add(`${name(el)} ${side} edge ${c}`);
+        if (!p || p[3] === 0) continue;
+        const seen = [within, about].filter((g): g is C => g !== null).map((g) => ratio(over(p, g, o), g));
+        if (seen.length > 0 && Math.max(...seen) < 1.12) out.line.add(`${round(Math.max(...seen))} ${name(el)} ${side} edge ${c}`);
+      }
+      // Lettering outlined in ink (the title's name) is read by its outline. A quiet war's swords are dim to say that there is
+      // no battle to go to (`toBattle1938.spec.ts` holds them under half as strong).
+      if (said === '' || el.closest('[disabled], [aria-disabled="true"], .war-quiet .war-swords') || parseFloat(cs.getPropertyValue('-webkit-text-stroke-width')) >= 1) continue;
+      const f = parse(cs.color);
+      if (!within || !f || f[3] === 0) continue;
+      const ink = over(f, within, o);
+      // A halo round the letters is what they stand on.
+      const halo = /(rgba?\([^)]+\))\s+-?[\d.]+px\s+-?[\d.]+px\s+([\d.]+)px/.exec(cs.textShadow);
+      const h = halo && Number(halo[2]) >= 1 ? parse(halo[1]!) : null;
+      const at = Math.max(ratio(ink, within), h && h[3] > 0.85 ? ratio(ink, h) : 0);
+      const px = parseFloat(cs.fontSize);
+      if (at < (px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5)) out.low.add(`${round(at)} ${name(el)} "${said}"`);
+    }
+    return { old: [...out.old], low: [...out.low], line: [...out.line] };
+  });
+}
+
+const id = (tag: string): number => NATIONS_1938.findIndex((n) => n.tag === tag) + 1;
+const { w: W, h: H } = SIZE_1938;
+
+/** Each state's findings, one list. */
+class Faults {
+  readonly all: string[] = [];
+  constructor(private readonly page: Page) {}
+  async take(view: string): Promise<void> {
+    const r = await look(this.page);
+    for (const k of ['old', 'low', 'line'] as const) for (const l of r[k]) if (!this.all.some((a) => a.endsWith(`${k}: ${l}`))) this.all.push(`${view}: ${k}: ${l}`);
+  }
+}
+
+async function game(page: Page, w: number, h: number): Promise<void> {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto('/?scenario=1938&paused=1&seed=1938');
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
+}
+/** Runs the world on, and waits for the page to have it. */
+async function run(page: Page, hours: number): Promise<void> {
+  const tick = await page.evaluate(async (hours) => (await window.__warsim!.sim.step(hours)).tick, hours);
+  await page.waitForFunction((t) => (window.__warsim!.hud.stats.value?.tick ?? 0) >= t - 24, tick, { timeout: 60_000 });
+}
+async function press(page: Page, testid: string): Promise<void> {
+  const b = page.getByTestId(testid).first();
+  if (!(await b.isVisible()) && (await page.getByTestId('more-btn').isVisible())) await page.getByTestId('more-btn').click();
+  await b.click();
+}
+
+for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
+  test(`${w} × ${h}: the title, its starts and its Advanced form, dressed as the table`, async ({ page }) => {
+    const f = new Faults(page);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await page.waitForTimeout(1500);
+    await f.take('title');
+    await page.getByTestId('title-advanced').click();
+    for (const mode of ['title-mode-free', 'title-mode-replay']) {
+      await page.getByTestId(mode).click();
+      await page.getByTestId(mode).scrollIntoViewIfNeeded();
+      await f.take(mode);
+    }
+    // The year over the slider's thumb, on a small screen under the fold.
+    await page.locator('.title-year-thumb').scrollIntoViewIfNeeded();
+    await f.take('the year');
+    expect(f.all).toEqual([]);
+  });
+
+  test(`${w} × ${h}: a nation played, its tabs and its menu on the others, dressed as the table`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const f = new Faults(page);
+    await game(page, w, h);
+    await page.waitForFunction(() => window.__warsim!.sim.mapLayers !== null, null, { timeout: 60_000 });
+    await page.evaluate(({ GER, LUX }) => {
+      window.__warsim!.sim.command({ kind: 'setPlayer', nation: GER });
+      window.__warsim!.sim.command({ kind: 'forceWar', attacker: GER, defender: LUX });
+    }, { GER: id('GER'), LUX: id('LUX') });
+    await run(page, 1);
+    await page.evaluate((n) => window.__warsim!.hud.onSelectNation(n), id('GER'));
+    const panel = page.getByTestId('nation-panel');
+    await expect(panel).toBeVisible();
+    const tabs = await panel.locator('.panel-tabs .tab').all();
+    expect(tabs.length, 'the played nation\'s tabs').toBeGreaterThanOrEqual(4);
+    for (const tab of tabs) {
+      await tab.click();
+      await f.take(`played: ${(await tab.textContent())?.trim()}`);
+    }
+    await page.getByTestId('nation-close').click();
+    // The menu on a neutral, an ally and an enemy.
+    for (const [who, tag, lon, lat, standing] of [['Poland', 'POL', 21, 52, 'neutral'], ['Italy', 'ITA', 11.2, 43.8, 'allied'], ['Luxembourg', 'LUX', 6.1, 49.75, 'war']] as const) {
+      const [cx, cy] = cellOf(lon, lat, W, H);
+      await page.evaluate(({ cx, cy }) => window.__warsim!.view!.controller.set({ cx, cy, scale: 12 }), { cx, cy });
+      await page.waitForTimeout(400);
+      // Its ground nearest the middle, clear of what the page has over the map.
+      const at = await page.evaluate((n) => {
+        const v = window.__warsim!.view!;
+        for (let r = 0; r < 170; r += 6)
+          for (let k = 0; k < 16; k++) {
+            const [x, y] = [Math.round(innerWidth / 2 + r * Math.cos((k * Math.PI) / 8)), Math.round(innerHeight / 2 + r * Math.sin((k * Math.PI) / 8))];
+            if (v.nationAt(x, y) === n && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return [x, y] as const;
+          }
+        return null;
+      }, id(tag));
+      expect(at, `${who}'s ground on the screen`).not.toBeNull();
+      await page.mouse.click(at![0], at![1], { button: 'right' });
+      await expect(page.getByTestId('nation-menu'), who).toBeVisible();
+      await expect(page.locator(`.nation-menu-standing.standing-${standing}`), `${who} is ${standing}`).toBeVisible();
+      await f.take(`menu: ${who}`);
+      await page.keyboard.press('Escape');
+    }
+    expect(f.all).toEqual([]);
+  });
+
+  test(`${w} × ${h}: History, the time-lapse and the charts, dressed as the table`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const f = new Faults(page);
+    await game(page, w, h);
+    // Three samples of the charts, each a month's.
+    await run(page, 24 * 95);
+    await press(page, 'history-btn');
+    await expect(page.getByTestId('history-row').first()).toBeVisible();
+    await f.take('History');
+    await page.getByTestId('history-timelapse').click();
+    await expect(page.getByTestId('time-lapse')).toBeVisible();
+    await page.evaluate(() => window.__warsim!.hud.seekTimeLapse(2));
+    await f.take('the time-lapse');
+    await page.getByTestId('time-lapse-close').click();
+    await page.evaluate(() => (window.__warsim!.hud.showCharts.value = true));
+    await expect(page.getByTestId('chart-svg')).toBeVisible();
+    const box = (await page.getByTestId('chart-svg').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+    await expect(page.getByTestId('chart-hover')).toBeVisible();
+    await f.take('the charts');
+    expect(f.all).toEqual([]);
+  });
+
+  test(`${w} × ${h}: Relations, Settings, the editor and God Mode, dressed as the table`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const f = new Faults(page);
+    await game(page, w, h);
+    for (const panel of ['relations', 'settings', 'editor']) {
+      await press(page, `${panel}-btn`);
+      await expect(page.getByTestId(`${panel}-panel`)).toBeVisible();
+      if (panel === 'editor') {
+        await page.evaluate((n) => (window.__warsim!.hud.editor.value = { ...window.__warsim!.hud.editor.value, nation: n }), id('GER'));
+        await page.getByTestId('editor-flag-open').click();
+        await expect(page.getByTestId('flag-editor')).toBeVisible();
+      }
+      // Its head, then its foot.
+      await f.take(panel);
+      await page.getByTestId(`${panel}-panel`).evaluate((el) => (el.scrollTop = 1e5));
+      await f.take(`${panel}, its foot`);
+      await press(page, `${panel}-btn`);
+    }
+    await press(page, 'god-btn');
+    await page.evaluate((n) => window.__warsim!.hud.onSelectNation(n), id('POL'));
+    await page.getByTestId('tab-god').click();
+    await f.take('God Mode');
+    expect(f.all).toEqual([]);
+  });
+
+  test(`${w} × ${h}: what comes over the map by itself, dressed as the table`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const f = new Faults(page);
+    await page.addInitScript(() => sessionStorage.setItem('warsim.cueAsked', 'play'));
+    await game(page, w, h);
+    await expect(page.getByTestId('first-cue')).toBeVisible();
+    await f.take('the first cue');
+    await page.getByTestId('first-cue-close').click();
+    await page.evaluate(({ GER, LUX }) => {
+      window.__warsim!.sim.command({ kind: 'setPlayer', nation: GER });
+      window.__warsim!.sim.command({ kind: 'forceWar', attacker: GER, defender: LUX });
+    }, { GER: id('GER'), LUX: id('LUX') });
+    await run(page, 2);
+    await expect(page.locator('.player-alert').first()).toBeVisible();
+    await f.take('an alert of the player\'s');
+    // The caption, a nuclear alert and a fleet's meeting, of this war's own row: each the page's to draw, set as the sim would.
+    const row = await page.evaluate(async (kind) => {
+      const r = (await window.__warsim!.sim.history()).filter((x) => x.kind === kind).pop()!;
+      const hud = window.__warsim!.hud;
+      hud.playerAlerts.value = [];
+      hud.nukeAlerts.value = [{ row: { ...r, i: 1, x: 1000, y: 300 }, at: performance.now() }];
+      hud.seaMeet.value = { fleet: 1, tick: hud.tick.value, x: 1000, y: 300, enemy: 'France' };
+      return { ...r, i: 1, x: 1000, y: 300 };
+    }, EventKind.WarDeclared);
+    await expect(page.getByTestId('nuke-alert')).toBeVisible();
+    await expect(page.getByTestId('sea-meet')).toBeVisible();
+    await f.take('the alerts');
+    await page.evaluate((row) => {
+      const hud = window.__warsim!.hud;
+      hud.nukeAlerts.value = [];
+      hud.seaMeet.value = null;
+      hud.director.caption.value = row;
+    }, row);
+    await expect(page.getByTestId('director-caption')).toBeVisible();
+    await f.take('the director\'s caption');
+    expect(f.all).toEqual([]);
+  });
+}
+
+// R468: at 1280 the map key, grown by its line on breakthroughs, lay over the time-lapse's right end: its close took no click.
+test('the time-lapse\'s rail and the map key do not lie on each other, from 1024 to 1600 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  await game(page, 1280, 800);
+  await run(page, 24 * 40);
+  // The key at its widest: a breakthrough's line in it.
+  await page.evaluate(() => (window.__warsim!.hud.corridors.value = new Float32Array([1000, 300, 1010, 300, 1, 1, 1, 1])));
+  await expect(page.getByTestId('legend-corridor')).toBeVisible();
+  await page.evaluate(() => window.__warsim!.hud.toggleHistory());
+  await page.getByTestId('history-timelapse').click();
+  for (const [w, h] of [[1600, 900], [1400, 800], [1280, 720], [1100, 700], [1024, 600]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    const [a, b] = await page.evaluate(() => ['time-lapse', 'map-legend'].map((t) => document.querySelector(`[data-testid=${t}]`)!.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })));
+    const [x, y] = [Math.min(a!.r, b!.r) - Math.max(a!.l, b!.l), Math.min(a!.b, b!.b) - Math.max(a!.t, b!.t)];
+    expect(Math.min(x, y), `px of one on the other at ${w} × ${h}`).toBeLessThanOrEqual(0);
+    expect(b!.t, `the key on the screen at ${w} × ${h}`).toBeGreaterThan(0);
+  }
+  await page.getByTestId('time-lapse-close').click();
+  await expect(page.getByTestId('time-lapse')).toHaveCount(0);
+});
