@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
-import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { cellOf } from '../../src/sim/data/terrain';
+import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 
 // ROADMAP R454 (the war-room table, ADR-1380): every panel's text reads on its card, 4.5:1 at the least (3:1 for large
 // text, as WCAG has it), on a desk and a phone. Each view is opened and every visible piece of text in it is weighed
@@ -143,3 +144,38 @@ for (const [w, h] of [[1280, 800], [390, 844]] as const) {
     expect(once, `text under 4.5:1 (3:1 large): ${JSON.stringify(once.slice(0, 80))}`).toEqual([]);
   });
 }
+
+// R458: what the sweep above did not open. The tooltip's names and the menu's title were the dark cards' pale words on
+// paper from R454 on, and a phone's Diplomacy, lit, pale on its cream tab.
+test('the tooltip, a nation\'s menu and the lit Diplomacy button read on their cards', async ({ page }) => {
+  test.setTimeout(180_000);
+  await game(page, 1280, 800);
+  await page.waitForFunction(() => window.__warsim!.sim.mapLayers !== null, null, { timeout: 60_000 });
+  const [x, y] = cellOf(12.9, 51.75, SIZE_1938.w, SIZE_1938.h);
+  await page.evaluate(({ x, y }) => window.__warsim!.view!.controller.set({ cx: x, cy: y, scale: 6 }), { x, y });
+  await page.waitForTimeout(500);
+  await page.mouse.move(640, 400);
+  await expect(page.getByTestId('map-tooltip')).toHaveText('Germany');
+  const tip = await sweep(page, 'tooltip', '[data-testid=map-tooltip]');
+  expect(tip.seen).toBeGreaterThan(0);
+  expect(tip.bad).toEqual([]);
+  await page.mouse.click(640, 400, { button: 'right' });
+  await expect(page.getByTestId('nation-menu')).toBeVisible();
+  const menu = await sweep(page, 'menu', '[data-testid=nation-menu]');
+  expect(menu.seen).toBeGreaterThan(1);
+  expect(menu.bad).toEqual([]);
+  await page.keyboard.press('Escape');
+  // The lit button's own rule, on a button of its class (it stands on a touch screen alone).
+  const lit = await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.className = 'bar-btn bar-diplomacy active';
+    b.id = 'lit-diplomacy';
+    b.textContent = 'Diplomacy';
+    document.querySelector('.bottombar')!.append(b);
+    return true;
+  });
+  expect(lit).toBe(true);
+  const button = await sweep(page, 'diplomacy', '#lit-diplomacy');
+  expect(button.seen).toBe(1);
+  expect(button.bad).toEqual([]);
+});

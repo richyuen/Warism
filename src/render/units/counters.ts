@@ -11,6 +11,7 @@
  * the end they are replaced by the target level, already at the same positions. No counter
  * appears or disappears anywhere except under a counter in the same place.
  */
+import { tiltDeg } from '../../shared/tilt';
 import { UNIT_FONT } from '../labels/fonts';
 import { progress, running } from '../timing';
 import { Ball2dCache, counterPhases, drawBall2dCached } from './ball2d';
@@ -58,10 +59,7 @@ export const COUNTER_TILT_DEG = 3;
  * −COUNTER_TILT_DEG and COUNTER_TILT_DEG, the same on every frame for the same counter, as a token laid by hand.
  */
 export function counterTilt(key: string): number {
-  // FNV-1a over the key's characters.
-  let h = 0x811c9dc5;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
-  return ((((h >>> 0) % 1201) / 600 - 1) * COUNTER_TILT_DEG * Math.PI) / 180;
+  return (tiltDeg(key, COUNTER_TILT_DEG) * Math.PI) / 180;
 }
 
 /**

@@ -1808,6 +1808,7 @@
   "settings.ce.random": "Random",
   "panel.expand": "Show all",
   "panel.close": "Close",
+  "panel.dossier": "Dossier · {name}",
   "panel.overview": "Overview",
   "panel.economy": "Economy",
   "panel.land": "Owned land (km²)",

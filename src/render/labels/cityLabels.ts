@@ -491,13 +491,16 @@ export class CityLabelLayer {
       const p = at.get(g.key)!;
       placed.push({ index: g.index, key: g.key, sx: p.sx, sy: p.sy, dotR: 0, dotAlpha: 0, nameAlpha: g.from * (1 - smooth(progress(now, g.start, FADE_MS))), fontPx: p.fontPx, box: { x: p.sx + g.dx, y: p.sy + g.dy, w: g.w, h: g.h }, ghost: true });
     }
+    // How much of a name still shows at a place it has left: with what shows at its new one, the dot's (R446, `dotLook`).
+    const leaving = new Map<number, number>();
+    for (const p of placed) if (p.ghost) leaving.set(p.key, (leaving.get(p.key) ?? 0) + p.nameAlpha);
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     for (const p of placed) {
       const c = this.cities[p.index]!;
       if (p.dotAlpha > 0) {
         // A town whose name is not drawn (ROADMAP R446): its dot smaller and fainter, by as much as its name is out.
-        const [r, a] = dotLook(p.dotR, c.capital ? 1 : p.nameAlpha);
+        const [r, a] = dotLook(p.dotR, c.capital ? 1 : Math.min(1, p.nameAlpha + (leaving.get(p.key) ?? 0)));
         p.drawnR = r;
         p.drawnAlpha = p.dotAlpha * a;
         ctx.globalAlpha = p.drawnAlpha;

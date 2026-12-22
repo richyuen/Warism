@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { peaceHeadline, type NationStat, type PeaceWhy, type WarStat } from '../shared/protocol';
 import { bannerOrder, heldRow, rowStand, type Held, type RowStand } from './bannerOrder';
+import { tiltStyle } from '../shared/tilt';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 
@@ -133,6 +134,8 @@ function freeBand(row: HTMLElement): Band | null {
   const even = Math.max(0, 2 * Math.min(cx - left, right - cx) - 2 * gap);
   return { mid: (left + right) / 2 - page.left, width: Math.max(0, right - left - 2 * gap), centre: cx - page.left, even };
 }
+/** The most a war's card is turned on the table, degrees either way (ROADMAP R458, ADR-1385). */
+const WAR_TILT = 0.8;
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
 /**
@@ -260,9 +263,7 @@ export function WarBanners({ wars, byId, onSelect, onWar, phone = false, player 
     return () => ro.disconnect();
   }, [phone]);
   const shown = opened ? MAX_BANNERS : Math.min(phone ? PHONE_BANNERS : DESK_BANNERS, fit);
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (!el) return;
+  const layRow = (el: HTMLElement): void => {
     // What `sizeRow` set is a phone's closed row's alone: opened or on a desk it goes (R189, R83-B1: back on a desk
     // "Nationalist Sp…" kept the phone's width with room to spare).
     el.style.maxWidth = '';
@@ -342,6 +343,14 @@ export function WarBanners({ wars, byId, onSelect, onWar, phone = false, player 
     }
     if (el.scrollWidth > el.clientWidth) setFit(shown - 1);
     else steady();
+  };
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    // Its cards flat while the row is measured (ROADMAP R458): turned, their corners count as past its width.
+    el.classList.add('war-flat');
+    layRow(el);
+    el.classList.remove('war-flat');
   });
   if (wars.length === 0) return peace ? <PeaceLine peace={peace} byId={byId} /> : null;
   const side = (war: number, ids: number[]) => {
@@ -423,7 +432,7 @@ export function WarBanners({ wars, byId, onSelect, onWar, phone = false, player 
   return (
     <div ref={root} class={opened ? 'war-banners opened' : 'war-banners'} data-testid="war-banners">
       {newest.map((w) => (
-        <div key={w.id} role="group" class={w.battle ? 'war-banner' : 'war-banner war-quiet'} data-testid="war-banner" data-war={w.id} data-battle={w.battle ? '1' : '0'} data-death={w.toDeath[0] || w.toDeath[1] ? '1' : '0'} title={`${t('wars.who', { a: sideName(w.attackers), d: sideName(w.defenders) })}
+        <div key={w.id} role="group" class={w.battle ? 'war-banner' : 'war-banner war-quiet'} data-testid="war-banner" style={tiltStyle(`war-${w.id}`, WAR_TILT)} data-war={w.id} data-battle={w.battle ? '1' : '0'} data-death={w.toDeath[0] || w.toDeath[1] ? '1' : '0'} title={`${t('wars.who', { a: sideName(w.attackers), d: sideName(w.defenders) })}
 ${t(w.score > 0 ? 'wars.scoreAttackers' : w.score < 0 ? 'wars.scoreDefenders' : 'wars.scoreEven', { n: Math.abs(Math.round(w.score)) })}
 ${t(w.battle ? 'wars.toBattle' : 'wars.noBattle')}${deathLine(w)}`}
           onClick={() => {

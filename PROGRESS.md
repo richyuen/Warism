@@ -440,3 +440,20 @@ frame later; `counters.test.ts`: the turn's range and spread. The whole browser 
 `dioramaTouch` red again: its camera was measured from before its lean to the fight had run out (0.70 on land upright);
 it waits for that now, its bar as it was. Pictures of Europe and East Asia, both looks, desk and phone, looked at.
 Not done: the markers of T1 keep their dark plates (a found item).
+
+## 2026-12-21 · R458: things on the table tilt (ADR-1385)
+
+`shared/tilt.ts` (new): a thing's tilt from its key, the counters' too. The nation panel is a folder with a tab
+("Dossier · Italy") and its traits stamps; the news's rows are pinned notes, each at a tilt of its own to 1.2°; the war
+cards to 0.8°, the map key 1°, the panel 0.4°. One that comes is laid down turned further and settles; under the mouse
+or with the keyboard in it, it stands straight; reduced motion has none of the settling, and a phone's panel and folded
+key lie straight. Also this cycle's own faults: pale text on the cream tooltip and nation menu, and the Diplomacy button
+when open (R454). `tableTilt1938.spec.ts` (new), a test more in `warRoomContrast1938.spec.ts`.
+The whole browser suite, first run: 789 passed, 18 failed. Real, and fixed: the war row dropped a war, a turned card
+counting past its box in `scrollWidth` (the row is measured with its cards flat, `war-flat`); the panel's right side lay
+2 px over the History panel (it turns the other way); a town's dot shrank in one frame when its name changed sides
+(R446's fault, `cityLabels.ts`, with a unit test). `landingsBarPanel1938` pressed a panel still settling: it waits for
+rest. Two specs count the war row's rows by layout, three widths are measured flat; no bar moved. Second run: 802
+passed, 5 failed (`battleOpening1938`, `flagGone1938`, `morphRatio1938` twice, `music1938`), under load: their four
+files run again alone, 24 passed. Pictures of the map with a nation open and with the news, desk and phone, looked at.
+Not done: the diorama's page (R459).

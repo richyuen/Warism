@@ -1,11 +1,14 @@
 import { useState } from 'preact/hooks';
 import { dateOfTick } from '../shared/calendar';
 import { kindName, type TickerRow } from '../shared/history';
+import { tiltStyle } from '../shared/tilt';
 import { t, type MessageKey } from './i18n';
 import { historyText } from './historyText';
 import { mergeSeaRows } from './seaRows';
 
 const TICKER_SHORT = 2;
+/** The most a note of the news is turned on the table, degrees either way (ROADMAP R458, ADR-1385). */
+const NOTE_TILT = 1.2;
 
 /**
  * The ticker (PLAN 3.12c): the major events (war, peace, a capital taken, a nation's death or
@@ -97,7 +100,7 @@ export function Ticker({
         {evs.map((r) => {
           return (
             <li key={r.i}>
-              <button type="button" class="ticker-row" data-testid="ticker-row" data-kind={r.kind} data-kind-name={kindName(r.kind)} title={t('ticker.toPlace')} onClick={() => onPlace(r.x, r.y)}>
+              <button type="button" class="ticker-row" data-testid="ticker-row" style={tiltStyle(`event-${r.i}`, NOTE_TILT)} data-kind={r.kind} data-kind-name={kindName(r.kind)} title={t('ticker.toPlace')} onClick={() => onPlace(r.x, r.y)}>
                 <span class="ticker-line">
                   <span class="ticker-date">{dateOf(r.tick)}</span> {historyText(r)}
                 </span>
@@ -107,7 +110,7 @@ export function Ticker({
         })}
         {ss.map((b) => (
           <li key={`sea-${b.key}`}>
-            <button type="button" class="ticker-row sea-battle" data-testid={b.kind === 'raid' ? 'carrier-raid-row' : 'sea-battle-row'} data-sea={b.kind} title={t(b.kind === 'strike' ? 'ticker.toCarrierStrike' : b.kind === 'raid' ? 'ticker.toCarrierRaid' : b.kind === 'closing' ? 'ticker.toSeaClosing' : 'ticker.toSeaBattle')} onClick={() => onSea(b.key)}>
+            <button type="button" class="ticker-row sea-battle" style={tiltStyle(`sea-${b.key}`, NOTE_TILT)} data-testid={b.kind === 'raid' ? 'carrier-raid-row' : 'sea-battle-row'} data-sea={b.kind} title={t(b.kind === 'strike' ? 'ticker.toCarrierStrike' : b.kind === 'raid' ? 'ticker.toCarrierRaid' : b.kind === 'closing' ? 'ticker.toSeaClosing' : 'ticker.toSeaBattle')} onClick={() => onSea(b.key)}>
               <span class="ticker-line">
                 {'⚓'} {b.text}
                 {b.count > 1 ? <span class="ticker-count"> {t('ticker.times', { n: b.count })}</span> : null}
@@ -124,6 +127,7 @@ export function Ticker({
                 type="button"
                 class={open ? 'ticker-row order-news open' : 'ticker-row order-news'}
                 data-testid="order-news"
+                style={tiltStyle(`order-${o.seq}`, NOTE_TILT)}
                 data-order={o.kind}
                 aria-expanded={brief && compact ? open : undefined}
                 title={brief ? `${o.text}

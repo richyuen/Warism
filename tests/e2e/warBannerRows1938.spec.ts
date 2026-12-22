@@ -28,7 +28,8 @@ for (const [w, h] of [[1400, 800], [1920, 1080]] as const) {
     await page.evaluate(() => window.__warsim!.sim.step(1));
     const wars = await page.evaluate(async () => (await window.__warsim!.sim.inspect()).wars.length);
     expect(wars, 'more wars than banners').toBeGreaterThan(MAX_BANNERS);
-    const rowsOf = (): Promise<number> => page.getByTestId('war-banner').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    // By where each is laid out: turned on the table (ADR-1385), two cards of a row have their highest corners a px apart.
+    const rowsOf = (): Promise<number> => page.getByTestId('war-banner').evaluateAll((els) => new Set(els.map((e) => (e as HTMLElement).offsetTop)).size);
     // One row until "+N" opens the rest (ROADMAP R110): the newest wars.
     await expect(page.getByTestId('war-banner')).toHaveCount(DESK_BANNERS);
     await expect(page.getByTestId('war-more')).toContainText(`+${wars - DESK_BANNERS}`);
@@ -551,7 +552,11 @@ test('a narrow desk folds the legend and shows a war in every map mode', async (
       const over = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
       const items = [...row.children].map((c) => c.getBoundingClientRect());
       const others = [...row.parentElement!.children].filter((c) => c !== row).map((c) => c.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
-      return { banners: row.querySelectorAll('[data-testid=war-banner]').length, inside: row.scrollWidth <= row.clientWidth, over: items.filter((i) => others.some((o) => over(i, o))).length };
+      // Its cards flat, as `WarBanners` measures them: a turned card's corner counts in `scrollWidth` (ADR-1385).
+      row.classList.add('war-flat');
+      const inside = row.scrollWidth <= row.clientWidth;
+      row.classList.remove('war-flat');
+      return { banners: row.querySelectorAll('[data-testid=war-banner]').length, inside, over: items.filter((i) => others.some((o) => over(i, o))).length };
     });
   for (const [w, h] of [[700, 800], [680, 800], [760, 800], [1280, 720], [390, 844], [700, 800]] as const) {
     await page.setViewportSize({ width: w, height: h });
@@ -599,7 +604,11 @@ test('a wide desk keeps the war row on the bar\'s centre in every map mode', asy
     page.getByTestId('war-banners').evaluate((row) => {
       const r = row.getBoundingClientRect();
       const ui = row.parentElement!.getBoundingClientRect();
-      return { banners: row.querySelectorAll('[data-testid=war-banner]').length, off: r.left + r.width / 2 - (ui.left + ui.width / 2), inside: row.scrollWidth <= row.clientWidth };
+      // Its cards flat, as `WarBanners` measures them: a turned card's corner counts in `scrollWidth` (ADR-1385).
+      row.classList.add('war-flat');
+      const inside = row.scrollWidth <= row.clientWidth;
+      row.classList.remove('war-flat');
+      return { banners: row.querySelectorAll('[data-testid=war-banner]').length, off: r.left + r.width / 2 - (ui.left + ui.width / 2), inside };
     });
   for (const [w, h] of [[1600, 900], [700, 800], [1920, 1080], [390, 844], [1600, 900]] as const) {
     await page.setViewportSize({ width: w, height: h });
@@ -761,7 +770,11 @@ test('a desk\'s war row keeps its side when a war on it gives its place to anoth
       const r = row.getBoundingClientRect();
       const ui = row.parentElement!.getBoundingClientRect();
       const banners = [...row.querySelectorAll('[data-testid=war-banner]')];
-      return { banners: banners.length, wars: banners.map((b) => Number(b.getAttribute('data-war'))), off: r.left + r.width / 2 - (ui.left + ui.width / 2), inside: row.scrollWidth <= row.clientWidth };
+      // Its cards flat, as `WarBanners` measures them: a turned card's corner counts in `scrollWidth` (ADR-1385).
+      row.classList.add('war-flat');
+      const inside = row.scrollWidth <= row.clientWidth;
+      row.classList.remove('war-flat');
+      return { banners: banners.length, wars: banners.map((b) => Number(b.getAttribute('data-war'))), off: r.left + r.width / 2 - (ui.left + ui.width / 2), inside };
     });
   // Japan and China, Germany and Poland, the Spanish war (long names) on the row; Turkey and Iran behind "+1".
   await war('GER', 'POL');

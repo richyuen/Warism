@@ -33,7 +33,8 @@ test('a war banner says who fights whom and how it stands; the legend says what 
   expect(title).toContain('(attacking) against Poland');
   expect(title).toMatch(/War score (even|\d+ to the (attackers|defenders))/);
   await expect(first.getByTestId('war-score-n')).toHaveText(/^[+-]?\d+$/);
-  const tops = await page.getByTestId('war-banner').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+  // By where each is laid out: the cards are turned on the table (ADR-1385).
+  const tops = await page.getByTestId('war-banner').evaluateAll((els) => [...new Set(els.map((e) => (e as HTMLElement).offsetTop))]);
   expect(tops, 'one row of banners').toHaveLength(1);
   // The units' signs behind the legend's "?" (R111): not there until asked, so the legend covers no more of the map.
   await expect(page.getByTestId('legend-units')).toHaveCount(0);

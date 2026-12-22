@@ -405,6 +405,28 @@ describe('a new list of cities (ROADMAP R84i)', () => {
     expect(side()).toBe(held);
   });
 
+  // ROADMAP R458 (found by labelFades1938): the dot is smaller and fainter by as much as its name is out (R446); a name
+  // that took another place comes in there from nothing, and its dot shrank in one frame, though the name still showed.
+  it("a name that takes another place leaves its town's dot as it was", () => {
+    const geo = { w: 100, h: 50, kmPerCell: 1, wrapX: false };
+    const layer = new CityLabelLayer(stubCanvas(1000, 500), geo);
+    layer.setCities([{ name: 'Radom', x: 50, y: 25, size: 5, capital: false }]);
+    const cam = { cx: 50, cy: 25, scale: 10 };
+    const dot = (): number[] => layer.lastPlaced.filter((p) => !p.ghost).flatMap((p) => [p.drawnR!, p.drawnAlpha!]);
+    let now = 1000;
+    for (let k = 0; k < 20; k++) layer.draw(cam, 1, (now += 50));
+    const [r, alpha] = dot();
+    expect(alpha).toBe(1);
+    let ghosts = 0;
+    for (let k = 0; k < 30; k++) {
+      layer.draw(cam, 1, (now += 16), [{ x: 506, y: 240, w: 26, h: 29, clear: 2 }]);
+      ghosts += layer.lastPlaced.filter((p) => p.ghost).length;
+      expect(dot()[0]).toBeCloseTo(r!, 6);
+      expect(dot()[1]).toBeCloseTo(1, 6);
+    }
+    expect(ghosts, 'the name went out where it stood').toBeGreaterThan(5);
+  });
+
   it("an Undo's recall puts the names back where they stood as the act began, the city razed and back", () => {
     const geo = { w: 100, h: 50, kmPerCell: 1, wrapX: false };
     const layer = new CityLabelLayer(stubCanvas(1000, 500), geo);

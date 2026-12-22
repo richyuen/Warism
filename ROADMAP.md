@@ -409,10 +409,11 @@ tilt fixed by the thing's id, so that a redraw does not move it.
   colour as a strip and its number in ink, tilted between −3° and 3° by its formation's id, the same tilt on every frame;
   a counter's place and its click are as today.
   Done 2026-12-21 (ADR-1384): `tokens1938.spec.ts`; pictures in `docs/evidence/R457/`.
-- [ ] R458 **Things on the table tilt**: AT: the nation panel is a dossier folder with a tab (its traits as stamps),
+- [x] R458 **Things on the table tilt**: AT: the nation panel is a dossier folder with a tab (its traits as stamps),
   each event of the news a note pinned to the table at its own small tilt, the newer over the older, the war cards
   and the map key tilted a degree or so; a card arrives tilted further and settles, and stands straight under the
   pointer; the rails, tabs and clock stay straight; reduced motion: no settling.
+  Done 2026-12-21 (ADR-1385): `tableTilt1938.spec.ts`; pictures in `docs/evidence/R458/`.
 - [ ] R459 **The diorama on the table**: AT: land and sea, the field is a board in a wooden frame on the same felt,
   where now its edge fades to sky; its side cards, title card, hint and rails are the game's cards, tabs and notes;
   its minimap a paper sketch; the zoom from the map still hands over at matched ball widths, and the clouds still hide

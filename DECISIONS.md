@@ -5,6 +5,36 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1385 · 2026-12-21 · accepted · What lies on the table is tilted; the nation's panel is a dossier
+
+- **Context:** R458, ADR-1380's tilts. R457 turned the counters by a hash of their key.
+- **Decision:**
+  - One hash for every tilt (`src/shared/tilt.ts`: `tiltDeg(key, most)`), so a thing lies the same way each time it is
+    seen. In the page the `rotate` property turns what is drawn and moves no box of the layout: a note of the news up to
+    1.2° either way by its event, a war's card up to 0.8°, a trait's stamp up to 2.5°, the map key 1°, the nation's
+    panel 0.4° about its top left corner, its foot to the page's edge, so that its right side stays off its neighbours.
+  - Straight under a mouse (`hover: hover` alone) and with the keyboard in it. A card that comes is laid down turned
+    3° further (the panel 1.4°) and settles in 0.35 s; with reduced motion nothing moves. The rails, the tabs and the
+    clock are never turned; on a phone the panel and its foldable key are straight and do not settle, a note 0.7 of its
+    turn.
+  - The nation's panel is a folder: its frame the folder's card, a tab over its head with its name (drawn from an
+    attribute: the page's text has the name once), its traits red stamps. A formation's panel, the same class, has the
+    folder and no tab. A note of the news has a red pin.
+  - The war row is measured with its cards flat (`war-flat`): a turned card's corner counts in the row's `scrollWidth`,
+    and the row took itself for too wide and dropped a war. No transition on a war's card, which each measuring would
+    start.
+- **Also:** three texts pale on the cream cards since R454 (the map's tooltip, its nation's line, the head of a nation's
+  menu) are ink, and the phone's lit Diplomacy button is gold as the other chosen ones. A town's dot no longer shrinks
+  and dims in one frame as its name takes another side of it (R446's fault): it follows the name going out as well as
+  the one coming in.
+- **Why:** things put down by hand lie a little askew; what is pressed must not.
+- **Consequences:** `tableTilt1938.spec.ts` (new); `warRoomContrast1938.spec.ts` reads the tooltip, the menu and the lit
+  button; `cities.test.ts`: the dot while its name moves. Two specs count the war row's rows by where its cards are laid
+  out, and three checks of its width lay them flat first; `landingsBarPanel1938` waits for the panel to settle before
+  its click (Playwright, trying again on a moving button, scrolled the panel's head away). No bar was changed.
+
+---
+
 ## ADR-1384 · 2026-12-21 · accepted · Counters as tokens on the table
 
 - **Context:** R457, ADR-1380's counters. The counters of T0 were dark plates with gold figures (ADR-1083, R93), a

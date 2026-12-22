@@ -3186,6 +3186,7 @@ body {
 /* The chosen one is gold: a tab, the God Mode toggle, the director's switch while on (ADR-1259), the touch screen's way out. */
 .panel-tabs .tab.active,
 .bar-god.active,
+.bar-diplomacy.active,
 .bar-director.active,
 .bar-cancel,
 .start-btn {
@@ -4261,15 +4262,11 @@ button.unit-icon.on {
 }
 .map-tooltip-name {
   font-weight: 700;
-  color: #f6ead2;
 }
 .map-tooltip-note {
   color: var(--ui-accent-ink);
   /* A note wraps within the tooltip's width (ROADMAP R38c; critic run 46, R46-N2: cut on a phone). */
   white-space: normal;
-}
-.map-tooltip-nation {
-  color: #f6ead2;
 }
 /* The AI assist's boxes at the top of the Actions tab (ADR-759). */
 .act-front {
@@ -4338,7 +4335,6 @@ button.unit-icon.on {
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  color: #f6ead2;
 }
 .nation-menu-flag {
   width: 21px;
@@ -4896,5 +4892,152 @@ button.unit-icon.on {
   /* The ticker above the row, taller by that. */
   #ui:has(.war-banners) .ticker.compact {
     bottom: calc(var(--bar-top, 2.8rem) + 0.4rem + 2.2rem + 12px);
+  }
+}
+
+/* What lies on the table (ROADMAP R458, ADR-1385): the dossier, the news's notes, the war cards and the map key lie each
+   at a tilt of its own (`--tilt`, src/shared/tilt.ts), and stand straight under a mouse or with the keyboard in them. One
+   that comes is laid down turned further, and settles. The rails, the tabs and the clock stay straight, and so does a
+   panel across a phone. `rotate` turns what is drawn: no box in the layout moves. */
+.nation-panel {
+  /* Turned about its corner by the top bar, its foot to the page's edge: its right side stays off what is beside it. */
+  --tilt: 0.4deg;
+  --laid: 1.4deg;
+  transform-origin: 0 0;
+}
+.map-legend {
+  --tilt: 1deg;
+}
+.ticker-row,
+.war-banner,
+.nation-panel,
+.dossier-tab,
+.map-legend {
+  rotate: var(--tilt, 0deg);
+  transition: rotate 0.15s ease-out;
+  animation: laid-down 0.35s ease-out;
+}
+@keyframes laid-down {
+  from {
+    rotate: calc((var(--tilt, 0deg) + var(--laid, 3deg)) * var(--lie, 1));
+    translate: 0 -5px;
+  }
+}
+/* The war row measured (`WarBanners`): a turned card reaches past its box, and that counts in the row's `scrollWidth`, so
+   its cards lie flat (`--lie` 0) while it is. No transition on them: each measuring would start one. The arrival's
+   animation runs on through it. */
+.war-banner {
+  rotate: calc(var(--tilt, 0deg) * var(--lie, 1));
+  transition: none;
+}
+.war-flat {
+  --lie: 0;
+}
+@media (hover: hover) {
+  .ticker-row:hover,
+  .war-banner:hover,
+  .nation-panel:hover,
+  .dossier-tab:has(+ .nation-panel:hover),
+  .map-legend:hover {
+    rotate: 0deg;
+  }
+}
+.ticker-row:focus-visible,
+.war-banner:focus-within,
+.nation-panel:has(:focus-visible),
+.dossier-tab:has(+ .nation-panel :focus-visible) {
+  rotate: 0deg;
+}
+/* The panel is a folder: its frame the folder's card, its sheet within. */
+.nation-panel {
+  background:
+    linear-gradient(var(--paper-hi), var(--paper-hi)) padding-box,
+    var(--folder) border-box;
+}
+.dossier-tab {
+  --tilt: 0.4deg;
+  --laid: 1.4deg;
+  position: absolute;
+  /* On the panel's head, its foot under the panel's edge; turned about the panel's own corner. */
+  top: calc(3.4rem - 0.9rem);
+  left: 0.5rem;
+  height: calc(0.9rem + 4px);
+  max-width: 13rem;
+  box-sizing: border-box;
+  padding: 0 0.6rem;
+  overflow: hidden;
+  background: var(--folder);
+  border: 2px solid var(--frame-edge);
+  border-radius: 5px 8px 0 0;
+  color: var(--ink);
+  font: 700 0.62rem / calc(0.9rem - 2px) 'Barlow Condensed', Barlow, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform-origin: 0 0.9rem;
+}
+.dossier-tab::before {
+  content: attr(data-label);
+}
+/* A nation's traits are stamps on its sheet. */
+.trait-chip {
+  rotate: var(--tilt, 0deg);
+  background: none;
+  border: 1px solid var(--ui-danger);
+  border-radius: 2px;
+  color: var(--ui-danger);
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.trait-chip.open {
+  border-color: var(--ui-danger);
+  background: rgba(155, 44, 34, 0.14);
+}
+/* The pin of a note of the news, at its right end, where a line of it seldom reaches. */
+.ticker-row {
+  position: relative;
+}
+.ticker-row::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 0.5rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ef8a7c, #c8402f 55%, #7d2018);
+  box-shadow: 0 1px 1px rgba(20, 24, 10, 0.5);
+  pointer-events: none;
+}
+@media (max-width: 600px), (max-height: 500px) {
+  /* A note as wide as the phone, its ends as far off as on a desk. */
+  .ticker-row {
+    rotate: calc(var(--tilt, 0deg) * 0.7);
+  }
+  /* Across a phone the panel and the folded key are pressed more than read: straight, and the folder's tab has no room. */
+  .nation-panel,
+  .map-legend.foldable {
+    --tilt: 0deg;
+    --laid: 0deg;
+  }
+  .nation-panel {
+    animation: none;
+  }
+  .dossier-tab {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-row,
+  .war-banner,
+  .nation-panel,
+  .dossier-tab,
+  .map-legend {
+    animation: none;
+    transition: none;
   }
 }

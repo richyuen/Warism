@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { tiltStyle } from '../shared/tilt';
 import { traitsOf } from '../shared/traits';
 import type { EconomyBreakdown } from '../shared/protocol';
 import type { NationStat, TechInfo } from '../shared/protocol';
@@ -12,6 +13,9 @@ export { displayName };
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 const num = (v: number): string => Math.round(v).toLocaleString('en-US');
 const signed = (v: number): string => (v >= 0 ? '+' : '−') + num(Math.abs(v));
+
+/** The most a trait's stamp is turned in the dossier, degrees either way (ROADMAP R458, ADR-1385). */
+const STAMP_TILT = 2.5;
 
 type Tab = 'overview' | 'economy' | 'actions' | 'build' | 'god';
 
@@ -128,6 +132,9 @@ export function NationPanel({
       </aside>
     );
   return (
+    <>
+      {/* The folder's tab (ROADMAP R458): its words from the sheet (`attr`), the name being the panel's own below it. */}
+      <div class="dossier-tab" data-testid="dossier-tab" data-label={t('panel.dossier', { name: displayName(nation.name) })} aria-hidden="true" />
     <aside class={strip ? 'nation-panel go-strip' : 'nation-panel'} data-testid="nation-panel" data-nation={nation.id}>
       <header class="panel-head">
         {flagUrl ? <img class="panel-flag" data-testid="nation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation.color) }} />}
@@ -227,6 +234,7 @@ export function NationPanel({
                     class={open ? 'trait-chip open' : 'trait-chip'}
                     data-testid="trait-chip"
                     data-trait={tr.id}
+                    style={tiltStyle(`trait-${tr.id}`, STAMP_TILT)}
                     title={t(tr.descKey as MessageKey)}
                     aria-expanded={open}
                     onClick={() => setTraitOpen(open ? null : { nation: nation.id, id: tr.id })}
@@ -363,5 +371,6 @@ export function NationPanel({
         </section>
       )}
     </aside>
+    </>
   );
 }

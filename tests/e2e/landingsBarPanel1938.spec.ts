@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
 
@@ -10,6 +10,14 @@ import { NATIONS_1938 } from '../../src/sim/scenario1938';
 const ENG = NATIONS_1938.findIndex((n) => n.tag === 'ENG') + 1;
 const GER = NATIONS_1938.findIndex((n) => n.tag === 'GER') + 1;
 
+/** The panel come to rest (ADR-1385: it settles as it comes). A click tried on it before then is tried again by Playwright
+    with the button scrolled to the view's foot, and that took the panel's head and its × out of the view. */
+async function laidDown(page: Page): Promise<void> {
+  const panel = page.getByTestId('nation-panel');
+  await expect(panel).toBeVisible();
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+}
+
 for (const [width, height] of [[667, 375], [844, 390], [932, 430], [1024, 500]] as const) {
   test(`${width} × ${height}: a landing's bar beside the nation panel, its × in reach`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -19,6 +27,7 @@ for (const [width, height] of [[667, 375], [844, 390], [932, 430], [1024, 500]] 
     await page.evaluate(({ a, d }) => window.__warsim!.hud.command({ kind: 'declareWar', attacker: a, defender: d }), { a: ENG, d: GER });
     await page.evaluate(() => window.__warsim!.sim.step(1));
     await page.evaluate((n) => window.__warsim!.view!.select(n), ENG);
+    await laidDown(page);
     await page.getByTestId('take-control').click();
     await page.getByTestId('release-control').waitFor();
     // The four nearest Portsmouth, over the sea to Bremerhaven.
@@ -58,6 +67,7 @@ for (const width of [601, 640, 700, 800] as const) {
     await page.evaluate(({ a, d }) => window.__warsim!.hud.command({ kind: 'declareWar', attacker: a, defender: d }), { a: ENG, d: GER });
     await page.evaluate(() => window.__warsim!.sim.step(1));
     await page.evaluate((n) => window.__warsim!.view!.select(n), ENG);
+    await laidDown(page);
     await page.getByTestId('take-control').click();
     await page.getByTestId('release-control').waitFor();
     await page.evaluate((n) => {
@@ -110,6 +120,7 @@ test('1280 × 800: the landings\' bar on the page\'s middle beside the nation pa
   await page.evaluate(({ a, d }) => window.__warsim!.hud.command({ kind: 'declareWar', attacker: a, defender: d }), { a: ENG, d: GER });
   await page.evaluate(() => window.__warsim!.sim.step(1));
   await page.evaluate((n) => window.__warsim!.view!.select(n), ENG);
+  await laidDown(page);
   await page.getByTestId('take-control').click();
   await page.getByTestId('release-control').waitFor();
   await page.evaluate((n) => {
@@ -141,6 +152,7 @@ test('a phone\'s landings\' bar and its legend: the title in reach, one of the t
   await page.evaluate(({ a, d }) => window.__warsim!.hud.command({ kind: 'declareWar', attacker: a, defender: d }), { a: ENG, d: GER });
   await page.evaluate(() => window.__warsim!.sim.step(1));
   await page.evaluate((n) => window.__warsim!.view!.select(n), ENG);
+  await laidDown(page);
   await page.getByTestId('take-control').click();
   await page.getByTestId('release-control').waitFor();
   await page.evaluate((n) => {
