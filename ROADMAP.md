@@ -575,6 +575,33 @@ The last two of "Found, for the user to pick", met in Batch 82, and one of a tes
   box is larger); 7.80 at rest, on this build as on the one before. AT: the measure waits for the cards, the bar as it is.
   Done 2026-12-22 (ADR-1399): `chromeCover1938.spec.ts`, 7.80 in twelve of twelve.
 
+## Batch 84: critic run 102 (focused, on 51bf97b4)
+
+One blocking issue; every score at its bar (`performance` 7 from 8, `uiUxPolish` 7, the rest 8). The run is for the release the user
+asked for on 23 December 2026 ("let's do a release"). Blocking first, then its non-blocking issues, then the critic again.
+
+- [ ] R496 **A phone's More button is not lit while something in its drawer is on** (R102-B1, blocking; uiUxPolish). ADR-1373 says it is;
+  R447 set the class and no rule was ever written for it (`git log -S`: none was taken out, so no fix broke another). AT:
+  `critic/scripts/c102_lit.mjs 393 659`: the three lit rows' `pixels` other than the control's; a spec that reads the look, red before.
+- [ ] R497 **The map stands still for 0.2 s each time a capital moves** (R102-N4; performance): the roads of R440c are made again whole
+  at every message of the cities. AT: a capital moved or restored makes no net again; a town added, moved or taken away does (a unit
+  or browser test, red before); `c102_hitch.mjs 7019` at Max: no long run under `placeCities`.
+- [ ] R498 **On a desk, 40 to 55 frames a second from 5,000 to 600 m/px, where `13ca12af` has 60** (R102-N5; performance). AT: the
+  critic's case (`FRESH=1100.2311,267.4273 ZOOMS=5000,3000,600 LV=3 SECS=5 c102_hitch.mjs 99`, 2560 x 1305, the RTX): 58 or more at each.
+- [ ] R499 **A lone hero's battle leaves an empty field** (R102-N2; uiUxPolish, tanks): the auto-battle drives the unit off and by 15 s
+  none of the player's is in view. AT: `c102_heroFight.mjs 101421 393 852 touch GER 50` and at the desk: the player's in view, or a mark
+  at the view's edge that says where; a spec, red before.
+- [ ] R500 **The end of a battle from the game names Rematch and New battle, which it has not** (R102-N3; uiUxPolish). AT: the hint names
+  the buttons that are there, on land and at sea (a spec, red before).
+- Carried, no item: the small balls of a big battle's opening on an upright phone (the whole line in view is the user's rule, ADR-1310); a
+  phone on its side keeps its two rows of bar (ADR-1373); 30041's `slowClick` (the watch list); the classic Maus at 60 m/px (R96-N4);
+  the panels' small controls on phones; "god-tools not closed by its own button".
+
+Design objections and ideas (ADR-843): put to the user, none taken unasked.
+- A battle by hand destroys what the game would only bruise (the user's rule is that the hand beats the game); the settled view
+  without the enemy (ADR-1310); the pancake and the Halve are one tap (Undo takes them back).
+- Total War's mark for a unit out of view: with R499. Hearts of Iron's edge on a folded menu: with R496.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

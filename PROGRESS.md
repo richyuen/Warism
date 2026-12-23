@@ -688,3 +688,10 @@ nine of mine (the stand-ins for the sim in `hudRefusal` and `hudDeadSelection` h
 laptop at 2.5 GHz with every thread busy; stopped there. The function is the page's now, the simulation's files are as they
 were, and the second was green in 5 minutes: 196 unit tests, the 35 of the four specs changed or new.
 Not done: none.
+
+## 2026-12-23 · Critic run 102 (focused, on 51bf97b4): one blocking issue, every score at its bar
+
+`performance` 7 (from 8), `uiUxPolish` 7, every other score 8, all scored afresh. Blocking: R102-B1, a phone's More button is not lit
+(R447's class with no rule; never drawn, so no regression of another item and no exit by ADR-829). Four more filed with it as R496 to
+R500 (Batch 84). The 20-year hashes are run 101's; checkers on six new seeds 0; `landingFuzz` 0 of 90; 377 of the 717 bulk runs, the
+rest not run for time. The critic ran as the `critic` subagent on the session's model (Opus 5.6).

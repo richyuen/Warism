@@ -1,80 +1,87 @@
 {
- "commit": "13ca12af539892e2a4b7655b18b5d262a4529442",
- "mode": "focused",
- "scores": {
-  "mapVisuals": 8,
-  "diplomacyWarDepth": 8,
-  "emergentDynamics": 8,
-  "godMode": 8,
-  "editorScenarios": 8,
-  "statsHistory": 8,
-  "uiUxPolish": 7,
-  "performance": 8,
-  "stability": 8,
-  "semanticZoom": 8,
-  "naval": 8,
-  "tanks": 8,
-  "aircraft": 8,
-  "aiNukes": 8
- },
- "fresh": {
-  "mapVisuals": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
+  "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0",
+  "mode": "focused",
+  "scores": {
+    "mapVisuals": 8,
+    "diplomacyWarDepth": 8,
+    "emergentDynamics": 8,
+    "godMode": 8,
+    "editorScenarios": 8,
+    "statsHistory": 8,
+    "uiUxPolish": 7,
+    "performance": 7,
+    "stability": 8,
+    "semanticZoom": 8,
+    "naval": 8,
+    "tanks": 8,
+    "aircraft": 8,
+    "aiNukes": 8
   },
-  "diplomacyWarDepth": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
+  "fresh": {
+    "mapVisuals": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "diplomacyWarDepth": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "emergentDynamics": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "godMode": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "editorScenarios": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "statsHistory": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "uiUxPolish": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "performance": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "stability": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "semanticZoom": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "naval": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "tanks": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "aircraft": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    },
+    "aiNukes": {
+      "run": 102,
+      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+    }
   },
-  "emergentDynamics": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "godMode": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "editorScenarios": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "statsHistory": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "uiUxPolish": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "performance": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "stability": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "semanticZoom": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "naval": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "tanks": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "aircraft": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  },
-  "aiNukes": {
-   "run": 101,
-   "commit": "13ca12af539892e2a4b7655b18b5d262a4529442"
-  }
- },
- "blocking": [],
- "timestamp": "2026-12-18T06:49:17-05:00"
+  "blocking": [
+    {
+      "id": "R102-B1",
+      "title": "A phone's More button is not lit while something in its drawer is on, as ADR-1373 and R447 claim",
+      "evidence": "critic/c102_lit_393x659.json (critic/scripts/c102_lit.mjs 393 659): the shut More button with Diplomacy, the director or the Editor on has the same pixels as the control with nothing on; class active and data-lit are set (src/ui/BottomBar.tsx:404), no rule in src/app/style.css reads them; critic/shots/c102lit_393x659_diplomacy-btn.png",
+      "fix": "A rule for .bar-more.active beside .bar-god.active in src/app/style.css, and a spec that compares the look of the button, not its class."
+    }
+  ],
+  "timestamp": "2026-12-23T09:28:24-05:00"
 }
