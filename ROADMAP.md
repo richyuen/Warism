@@ -554,6 +554,27 @@ keeps its size and place unless an item says so.
   as an alert with a stamp has them; on its side clear of the folded map key at its widest.
   Done 2026-12-22 (ADR-1398): `tableLook1938.spec.ts`; pictures in docs/evidence/R492/.
 
+## Batch 83: two older flaws (22 December 2026; the user: "Fix the two older flaws")
+
+The last two of "Found, for the user to pick", met in Batch 82, and one of a test's own (R495), met in their runs.
+
+- [x] R493 **The Terrain mode's key names the grounds**: it says "Terrain types" and stops, where every other mode's lists its colours;
+  since the first release. AT: each ground the map has, by name, beside the colour the map prints it in; a ground painted in the
+  editor comes to it; no taller than Diplomacy's key, whole and clear of what stands beside it on a desk, a narrow desk and both
+  ways of a phone.
+  Done 2026-12-22 (ADR-1399): `terrainKey1938.spec.ts`, `grounds.test.ts`; pictures in docs/evidence/R493/.
+- [x] R494 **The clock clear of what stands beside it**: the open editor covers the date's end and "Paused" (112 px of 136 at 1024) in a
+  window under 1,304 px, and in a wider one on the replay, whose clock names its next event, or with a larger interface; since the
+  clock came to the top's middle, `release-2026-11-17`. The same cause: the ranking on its end in a narrow window (12 px at 820; 106
+  on the replay at 1366 and 130 %) and the name plate while a nation of a long name is played (30 px at 1024). AT: the three clear
+  of the clock from 620 to 1920 px, at 100 and 130 %, in a game and on the replay; each at the top as before where there is room; the
+  ranking, now lower, not on the map key in any mode (the seas' key lay on it before: 71 px at 1366 × 650).
+  Done 2026-12-22 (ADR-1399): `clockRoom1938.spec.ts`; pictures in docs/evidence/R494/.
+- [x] R495 **The panels' cover measured at rest** (found at R494's runs; nothing a player sees): `chromeCover1938` at 1280 × 800 now and
+  then reads 8.1 to 8.4 % of a bar of 8, for it measures the war's cards while they come to lie (ADR-1385's turn: a turned card's
+  box is larger); 7.80 at rest, on this build as on the one before. AT: the measure waits for the cards, the bar as it is.
+  Done 2026-12-22 (ADR-1399): `chromeCover1938.spec.ts`, 7.80 in twelve of twelve.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
@@ -562,7 +583,8 @@ put to the user with the message after a critic run, and again at the stop after
 answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
-(ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320).
+(ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320); the two of the polish pass into
+Batch 83 (ADR-1399).
 
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
@@ -601,16 +623,6 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
   also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
   crowded run's workers were given if it is seen on a quiet machine.
-- **The Terrain map mode's key explains no colour** (found in the polish pass of Batch 82; since the first release): it says
-  "Terrain types" and stops, where every other mode lists its colours. A player sees ten grounds in as many tones and is not
-  told which is which. Not mended in the pass, for it is content, not finish: ten rows more would make it the tallest key
-  there is, over the map's corner. Cost as guessed: an hour (the terrains' names are the game's already, `terrain.plains` and
-  on, and their colours are sent to the page, `terrainColors`; two columns, a phone's key).
-- **The open editor over the clock's date** (found at the last look of the same pass; no less in `release-2026-12-18`; since the
-  clock came to the top's middle, `release-2026-11-17`): in a window under about 1250 px, or a wider one with a larger interface,
-  the editor covers the date's end and "Paused" (26 px of 136 at 1200, 112 at 1024; "Paused" cut at 1600 and 130 %). The panels
-  of the middle stand under the clock. Cost as guessed: an hour (the editor under it where the two would meet; what it loses in
-  height it scrolls).
 
 ## Released
 

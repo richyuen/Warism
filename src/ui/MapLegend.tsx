@@ -1,5 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { legendFor, type MapMode } from '../shared/mapModes';
+import type { Ground } from './grounds';
 import { t, type MessageKey } from './i18n';
 import { zonesOf } from './legendText';
 
@@ -27,6 +28,7 @@ export function MapLegend({
   phone = false,
   fold = false,
   corridors = false,
+  grounds = [],
 }: {
   mode: MapMode;
   /** The ground of T2 and T3 shown (PLAN 7.4f3): occupied land is a tint in the occupier's colour, not hatched. */
@@ -44,14 +46,38 @@ export function MapLegend({
   fold?: boolean;
   /** A breakthrough corridor in force somewhere (ROADMAP R286): its line, on every mode. */
   corridors?: boolean;
+  /** The map's grounds and their colours (ROADMAP R493): the terrain mode's rows; none for a world with no terrain layer, whose key has a note. */
+  grounds?: Ground[];
 }) {
   const folds = phone || fold;
   const [open, setOpen] = useState(false);
   // What the units' signs say (ROADMAP R111): behind a "?" in the title, so the legend covers no more of the map until asked.
   const [signs, setSigns] = useState(false);
+  // How high it is, for the ranking over it on a desk (ROADMAP R494): each mode's rows are its own.
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const put = (): void => root.style.setProperty('--key-h', `${el.offsetHeight}px`);
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--key-h');
+    };
+  }, []);
   const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+  const listed = mode === 'terrain' && grounds.length > 0;
+  const rows = (listed ? grounds : legendFor(mode)).map(([color, key]) => (
+    <div class="legend-row" key={key}>
+      {color !== null ? <span class="legend-swatch" style={{ background: hex(color) }} /> : null}
+      <span>{t((key === 'legend.occupied' && groundShown ? 'legend.occupiedTint' : key) as MessageKey)}</span>
+    </div>
+  ));
   return (
-    <aside class={folds ? 'map-legend foldable' : 'map-legend'} data-testid="map-legend" data-mode={mode} data-open={folds ? String(open) : undefined}>
+    <aside ref={box} class={folds ? 'map-legend foldable' : 'map-legend'} data-testid="map-legend" data-mode={mode} data-open={folds ? String(open) : undefined}>
       {folds ? (
         <button type="button" class="legend-title legend-toggle" data-testid="legend-toggle" aria-expanded={open} title={t(open ? 'legend.fold' : 'legend.unfold')} onClick={() => setOpen(!open)}>
           {open ? '▾' : '▸'} {t(`mapMode.${mode}` as MessageKey)}
@@ -67,12 +93,7 @@ export function MapLegend({
       {folds && !open ? null : (
         <>
       {mode === 'diplomacy' && selected ? <div class="legend-selected">{selected}</div> : null}
-      {legendFor(mode).map(([color, key]) => (
-        <div class="legend-row" key={key}>
-          {color !== null ? <span class="legend-swatch" style={{ background: hex(color) }} /> : null}
-          <span>{t((key === 'legend.occupied' && groundShown ? 'legend.occupiedTint' : key) as MessageKey)}</span>
-        </div>
-      ))}
+      {listed ? <div class="legend-grounds">{rows}</div> : rows}
       {corridors ? (
         <div class="legend-row" data-testid="legend-corridor" title={t('legend.corridorHint')}>
           <span class="legend-swatch legend-corridor" />

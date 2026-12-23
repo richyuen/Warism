@@ -8,9 +8,14 @@ import { openMore } from './more';
 
 const PANELS = ['topbar', 'topclock', 'bottombar', 'map-legend', 'war-banners', 'ticker', 'stats-ranking'] as const;
 
-/** The share of the view under the panels' painted boxes (each panel and what it holds), counted on a grid of 4 px, and each panel's own. */
+/**
+ * The share of the view under the panels' painted boxes (each panel and what it holds), counted on a grid of 4 px, and each panel's own.
+ * At rest (R495): a card comes to lie with a turn (ADR-1385), and a turned card's box is larger, the war row's by a third.
+ */
 function cover(page: Page): Promise<{ share: number; by: Record<string, number> }> {
-  return page.evaluate((PANELS) => {
+  return page.evaluate(async (PANELS) => {
+    const coming = PANELS.flatMap((id) => [...document.querySelectorAll(`[data-testid="${id}"]`)]).flatMap((e) => e.getAnimations({ subtree: true }));
+    await Promise.all(coming.filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined)));
     const [W, H] = [innerWidth, innerHeight];
     const gw = Math.ceil(W / 4);
     const gh = Math.ceil(H / 4);

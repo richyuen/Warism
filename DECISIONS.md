@@ -5,6 +5,43 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1399 · 2026-12-22 · accepted (the user: "Fix the two older flaws") · The Terrain key lists the map's own grounds; what stands beside the clock keeps clear of it
+
+- **Context:** the Terrain mode's key said "Terrain types" and no more. The table has ten land classes, and 1938's map has nine
+  of them: no cell is Urban (`terrain-golden.json`), whose grey is near the mountains'. The clock came to the top's middle
+  (ADR-1086) and nothing beside it was told how wide it is: 25.5 rem in a game, 26.8 on the replay and 39.3 on it from 1280 px,
+  its next event under the date. The editor, docked at the right in 28 rem, lay on it wherever the window was under 81.5 rem,
+  95.3 on the replay; the ranking and a played nation's name plate the same in narrower ones.
+- **Decision:**
+  - The key names each land class the map has a cell of (`groundsOf`, `Hud.grounds`), in the colours the worker sends the page,
+    which are those the map is printed with: the two cannot part. One painted in the editor comes to it, and goes with its
+    last cell. Not all ten at once: with a colour on the key that is nowhere on the map, the mountains read as towns. The sea
+    and a strait are printed as the sea in every mode and have no row. A world with no terrain layer (the toy world) keeps the
+    note. It is the page's (`src/ui/grounds.ts`), not `shared/terrain.ts`'s or `mapModes.ts`'s, which the simulation reads.
+  - Its rows are in two columns, in one where the key is held narrower than two (a narrow desk's beside a landing).
+  - The clock tells its width (`--clock-w`, `BottomBar.tsx`), and `--room` is what that leaves at each side. What is docked at
+    the top right is at the top where the room holds it, else under the clock's line with the middle's panels (3.4 rem). The
+    editor may reach no lower for that: what no longer fits it scrolls. The ranking keeps the top where the room holds 17.9
+    rem, its list as the game starts; a longer name is cut to the room there, as at 20 rem elsewhere.
+  - On a desk the ranking ends above the map key, whose height the key tells (`--key-h`, `MapLegend.tsx`), and scrolls, as it
+    does over a phone's bar (R188). Lower by the clock's line it came down on the key in a low window, and so did the longer
+    Terrain key; the seas' key lay on it before. Not the key moved to the left, as beside the editor (R469): there it gives
+    way to a nation's panel, and one may want all three.
+  - The name plate ends before the clock. The tagline goes whole where it has no room, as on a phone; a played nation's name
+    is cut short, as there.
+  - The clock itself neither moves nor narrows for them: its buttons stay where they are (R62j1).
+- **Why:** a key that names no colour is no key; the date and "Paused" are what a player looks up for, and the editor is where
+  one paints with the game paused.
+- **Consequences:** at 1280 × 800 the open editor is 46 px lower. No other box of nine surfaces moved there, at 1920 × 1080 or
+  on a phone either way (the two builds compared), and nothing lies deeper on anything than before in 429 states of each world.
+  The ranking's fifteen rows are whole from 1280 × 720 at 100 % but over the seas' key; at 1366 × 650 that leaves it eleven, the
+  rest scrolled. The scroll bar takes 10 px: at 1024 px wide the longest name is cut while it is there. An act in the editor
+  that ends the replay narrows the clock: in a window of 1,323 to 1,543 px the editor goes up to the top with it. The grounds
+  are counted when the map comes and after a change of terrain, 2 to 4 ms. `terrainKey1938.spec.ts` and `clockRoom1938.spec.ts`
+  hold it. `chromeCover1938` measures the panels once the cards lie still (R495); its bars are as they were.
+
+---
+
 ## ADR-1398 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · The dossier's head, the forms' own parts, the chart at its size
 
 - **Context:** the mockup the user accepted (`docs/design/war-room/game-desk.png`, `game-phone.png`) gives the dossier a head, its tabs

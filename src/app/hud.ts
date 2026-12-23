@@ -11,6 +11,7 @@ import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
 import { computed, effect, signal } from '@preact/signals';
 import { dateOfTick } from '../shared/calendar';
+import { groundsOf, type Ground } from '../ui/grounds';
 import { shownEvent } from './trackShown';
 import { MAP_MODES, type MapMode } from '../shared/mapModes';
 import { clampSpeedLevel, DEFAULT_SPEED_LEVEL, speedOfLevel } from '../shared/speed';
@@ -119,6 +120,8 @@ export class Hud {
   readonly hover = signal<MapHover | null>(null);
   /** The breakthrough corridors in force (`Snapshot.corridors`, CORRIDOR_STRIDE each; ROADMAP R286): the legend's line. */
   readonly corridors = signal<Float32Array>(new Float32Array(0));
+  /** The land classes the map has, each in the colour the map prints it in (ROADMAP R493): the Terrain mode's key. */
+  readonly grounds = signal<Ground[]>([]);
   /** Those under the cursor, one a nation (ROADMAP R286): the tooltip's line. */
   readonly hoverCorridors = signal<CorridorHere[]>([]);
   /** The hovered cell an order of the selected land formations would reach over the sea (ROADMAP R17c), -1 for none. */
@@ -598,7 +601,9 @@ export class Hud {
     sim.onMapLayers((m) => {
       this.templates.value = m.templates;
       this.techs.value = m.techs;
+      this.setGrounds(m.terrain.data, m.terrainColors);
     });
+    sim.onTerrain((data) => this.setGrounds(data, sim.mapLayers?.terrainColors ?? []));
     this.newsOpen.value = load(KEY_NEWS_OPEN) === '1';
     const shown = load(KEY_SHOW_STATS);
     this.showStats.value = shown === '1' ? true : shown === '0' ? false : null;
@@ -616,6 +621,12 @@ export class Hud {
       this.refreshEconomy();
       this.worker.value = { speed: s.speed, paused: s.paused };
     });
+  }
+
+  /** The key's grounds from a terrain layer, the map's first or one the editor changed; as it was if it has the same classes. */
+  private setGrounds(cells: Uint8Array, colors: readonly number[]): void {
+    const rows = groundsOf(cells, colors);
+    if (String(rows) !== String(this.grounds.peek())) this.grounds.value = rows;
   }
 
   /** The date shown, by the day (`day`): its hour is 0. A reader of the hour reads `tick`. */

@@ -90,6 +90,31 @@ textarea,
 .topclock > * {
   flex-shrink: 0;
 }
+/* What stands beside the clock keeps clear of it (ROADMAP R494, ADR-1399). `--room` is the room at each side of it, a gap at
+   both ends; its width as it is (`--clock-w`, BottomBar.tsx). What is docked at the top right stands under the clock's
+   line, as the middle's panels do, where it is wider than that (`--dock-w`): `--under` is nought or the 2.9 rem down. */
+@media (min-width: 601px) and (min-height: 501px) {
+  #ui {
+    --room: calc(50vw - var(--clock-w, 26rem) / 2 - 1rem);
+  }
+  .stats-ranking,
+  .editor-panel {
+    --under: clamp(0rem, calc((var(--dock-w) - var(--room)) * 999), 2.9rem);
+  }
+  /* The name plate ends before it: the tagline goes, whole, and a played nation's name is cut short. */
+  .topbar {
+    box-sizing: border-box;
+    max-width: var(--room);
+  }
+  .topbar-title {
+    flex: none;
+  }
+  .topbar-tagline {
+    max-width: clamp(0rem, calc((var(--room) - 13.2rem) * 999), 12rem);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 
 /* Bottom bar (PLAN 1.8): date, pause, speed. */
 .bottombar {
@@ -396,11 +421,14 @@ textarea,
   }
 }
 
-/* Map legend (PLAN 1.30), bottom right above the bar. */
+/* Map legend (PLAN 1.30), bottom right above the bar: `--key-foot` up, which the ranking over it reads too (R494). */
+#ui {
+  --key-foot: max(64px, calc(var(--bar-top, 0px) + 0.5rem));
+}
 .map-legend {
   position: fixed;
   right: 12px;
-  bottom: max(64px, calc(var(--bar-top, 0px) + 0.5rem));
+  bottom: var(--key-foot);
   min-width: 160px;
   padding: 8px 10px;
   border-radius: 8px;
@@ -429,6 +457,17 @@ textarea,
   height: 12px;
   border-radius: 2px;
   border: 1px solid rgba(0, 0, 0, 0.4);
+}
+/* The grounds of the Terrain mode's key in two columns (ROADMAP R493): one under the other its nine rows made it the
+   tallest key but the seas'. In one where a key is held narrower than two (a narrow desk's beside the landings). Below the
+   title's "?", which floats: beside its foot the list was too narrow for two. */
+.legend-grounds {
+  clear: right;
+  columns: 2 70px;
+  column-gap: 12px;
+}
+.legend-grounds .legend-row {
+  break-inside: avoid;
 }
 
 /* Nation panel (PLAN 1.31a), left below the top bar. */
@@ -906,18 +945,30 @@ textarea,
 /* Statistics ranking (PLAN 1.31b), top right. */
 .stats-ranking {
   position: absolute;
-  top: 0.5rem;
+  top: calc(0.5rem + var(--under, 0rem));
   right: 0.5rem;
   /* As wide as its longest row, between 15rem and 20rem (R34b; the critic: "French Equatorial…", "Anglo-Egyptian
      S…" cut in every desk shot); a name longer still is cut, whole in its title and the panel a tap opens. */
   width: max-content;
   min-width: 15rem;
-  max-width: min(20rem, calc(100vw - 1rem));
+  /* Beside the clock no wider than the room there, less its padding and border (1.3 rem). Where that room is under 17.9 rem,
+     the width of the list as the game starts, it stands under the clock's line at its own width (R494). */
+  --dock-w: 17.9rem;
+  max-width: min(20rem, calc(100vw - 1rem), calc(var(--room, 200vw) - 1.3rem + var(--under, 0rem) * 99));
   padding: 0.4rem 0.6rem;
   background: rgba(20, 24, 32, 0.88);
   border: 1px solid rgba(214, 178, 94, 0.55);
   border-radius: 0.4rem;
   font-size: 0.8rem;
+}
+/* On a desk whose map key is under it, its foot half a rem above the key as high as that is (`--key-h`, MapLegend.tsx), its rows
+   scrolled: under the clock's line it came down on the key in a low window, and the seas' key had reached it before (R494).
+   0.8 rem and 2 px are its padding and border. */
+@media (min-width: 801px) and (min-height: 501px) {
+  .stats-ranking {
+    max-height: calc(100% - 1.8rem - 2px - var(--under, 0rem) - var(--key-foot) - var(--key-h, 0px));
+    overflow-y: auto;
+  }
 }
 .ranking-head {
   display: flex;
@@ -2716,11 +2767,14 @@ textarea,
   /* Docked right (in place of the ranking) so the map centre stays free to edit (PLAN 1.37b). */
   left: auto;
   right: 0.5rem;
-  top: 0.5rem;
+  /* Under the clock's line where the two would meet (R494; `--dock-w` is its 26 rem with its padding and border). It reaches
+     no lower for that: what no longer fits it scrolls. */
+  --dock-w: 27.6rem;
+  top: calc(0.5rem + var(--under, 0rem));
   transform: none;
   width: 26rem;
   min-width: 0;
-  max-height: calc(100% - 5rem);
+  max-height: calc(100% - 5rem - var(--under, 0rem));
   overflow-y: auto;
 }
 /* The map key at the top left while the editor is open, whose foot lay on it (R469): a narrow desk's place for it (R203),
@@ -2738,7 +2792,7 @@ textarea,
    and 98: at 734 × 343 it lay over Map, Statistics, History and Relations). */
 @media (max-width: 800px), (max-height: 500px) {
   .editor-panel {
-    max-height: calc(100% - 0.9rem - var(--bar-top, 2.8rem));
+    max-height: calc(100% - 0.9rem - var(--under, 0rem) - var(--bar-top, 2.8rem));
   }
 }
 /* A group's head nearer its own rows than the row above it (R469). */
@@ -5031,8 +5085,8 @@ button.unit-icon.on {
 }
 /* On a desk too narrow for both, the map key stands over the rail: it lay on its close, and took the click (R468). */
 @media (min-width: 801px) and (max-width: 1400px) and (min-height: 501px) {
-  #ui:has(.time-lapse) .map-legend {
-    bottom: calc(var(--bar-top, 2.8rem) + 3.7rem);
+  #ui:has(.time-lapse) {
+    --key-foot: calc(var(--bar-top, 2.8rem) + 3.7rem);
   }
 }
 

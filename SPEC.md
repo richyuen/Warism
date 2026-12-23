@@ -2059,7 +2059,9 @@ The renderer draws the snapshot the worker sends (§2.2); nothing it draws is si
 Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e specs `classic`).
 - **The clock** (ROADMAP R94c, ADR-1086; `BottomBar.tsx`): on a desk Pause, the speed and the date are a plate at
   the top's middle (`topclock`), the bar keeping the rest in the user's order (ADR-763); on a phone they are in
-  the bar.
+  the bar. What stands beside it keeps clear of it by its width (`--clock-w`, R494 [ADR-1399]): the editor and the ranking,
+  docked at the top right, go under its line (3.4 rem) where the room beside it does not hold them; the name plate ends
+  before it, its tagline gone or a played nation's name cut short.
 - **The news on a desk** (ROADMAP R94b, ADR-1085): the latest event and the first sea battle until the row above
   them ("N more") opens the rest; kept as the player left it (`warsim.newsOpen`). The player's orders' news is not
   folded; a phone's rows and the rows beside a panel are as they were.
@@ -2369,7 +2371,8 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   ADR-1233).
 - **Map modes** (`MAP_MODES`, `src/shared/mapModes.ts`; palette swaps, each with its legend, headed "Map key · Political" on a
   desk and with the mode's name alone where it folds, R475 [ADR-1398]): political,
-  alliances, puppets (lightened `PUPPET_LIGHTEN`), terrain, wars, diplomacy, income, revolts (unrest),
+  alliances, puppets (lightened `PUPPET_LIGHTEN`), terrain (its legend each land class the map has a cell of, in the colour
+  it is printed in: `Hud.grounds`, R493 [ADR-1399]), wars, diplomacy, income, revolts (unrest),
   sea control (`SEA_HOLDERS_SHOWN` 8 in the legend), air control (held at `AIR_HELD`, contested striped),
   fallout. Land of no side (in no alliance or bloc, at peace, neutral), and all land under the air's zones, is the map's
   bare paper (`PAPER_LAND`, ROADMAP R473, ADR-1396).
@@ -2391,7 +2394,9 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   load.
 - **Ranking** (`src/ui/StatsRanking.tsx`): the top `ROWS` (15) of a list, flag and bar: now (land, army,
   income, treasury, manpower, wars, puppets, aircraft, warheads) or lifetime (age, wars, revolts, the dead
-  marked †); hidden while the editor is open; Charts opens the statistics chart. Its land is land held, km²
+  marked †); hidden while the editor is open; Charts opens the statistics chart. As wide as its longest row, 15 to 20 rem, and
+  beside the clock no wider than the room there; on a desk its foot is above the map key (`--key-h`, `--key-foot`), its rows
+  scrolled (R494 [ADR-1399]). Its land is land held, km²
   by the cells' controller (`heldAreas`, R78e); shares and the sweep count land owned (ADR-52). A nuclear
   strike's row names the nearest city of the struck land's holder within 12 cells, else the nearest of any.
 - **War banners** (`src/ui/WarBanners.tsx`): at most `MAX_BANNERS` (6, `PHONE_BANNERS` 2 on a phone) and
@@ -2640,7 +2645,8 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
   and recalls it on the undo's reply, which names the act (`SimStatus.act`), on the list then and the next one.
 
 ### 9.5 Editor
-`src/sim/editor.ts`, `src/ui/EditorPanel.tsx`; docked right, the map's key at the top left meanwhile (R469 [ADR-1394]).
+`src/sim/editor.ts`, `src/ui/EditorPanel.tsx`; docked right, under the clock's line where the room beside the clock does not hold it
+(R494 [ADR-1399]), the map's key at the top left meanwhile (R469 [ADR-1394]).
 - **Paint** (`editPaint`, `editUndo`, `editRedo`): the nation (owner and controller; dead nations and
   Unowned too) or terrain (land classes; the terrain map mode on), by brush (radius up to `MAX_PAINT_R`
   32), line or bucket, masked by terrain or nation; land to land only. Undo is state (`edits`, saved):

@@ -93,6 +93,22 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
       root.style.removeProperty('--bar-top');
     };
   }, []);
+  // How wide the clock is, for what stands beside it at the top (ROADMAP R494): it is wider while the replay names its next
+  // event under the date.
+  const clock = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = clock.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const put = (): void => root.style.setProperty('--clock-w', `${Math.ceil(el.getBoundingClientRect().width)}px`);
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--clock-w');
+    };
+  }, [phone]);
   // The clock (ROADMAP R94c, ADR-1086): pause, the speed and the date. On a desk a plate of their own at the top's
   // middle; on a phone in the bar, in the user's order (ADR-763), where every button is in reach (PLAN 7.169).
   const speed = (
@@ -183,7 +199,7 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
   return (
     <>
       {phone ? null : (
-        <div class="topclock" data-testid="topclock">
+        <div class="topclock" data-testid="topclock" ref={clock}>
           {speed}
           {dateEl}
         </div>

@@ -435,16 +435,20 @@ test('the time-lapse\'s rail and the map key do not lie on each other, from 1024
   await expect(page.getByTestId('time-lapse')).toHaveCount(0);
 });
 
-// R469: the editor's foot lay on the map key.
-test('the map key clear of the editor, its flag\'s part open or not, from 820 to 1600 px', async ({ page }) => {
+// R469: the editor's foot lay on the map key. R493: its terrain layer brings the Terrain mode's key, a row a ground.
+test('the map key clear of the editor, its flag\'s part open or not, and with its terrain layer, from 820 to 1600 px', async ({ page }) => {
   test.setTimeout(120_000);
   await game(page, 1280, 800);
   // With news and a row of wars.
   await run(page, 24 * 40);
   await press(page, 'editor-btn');
   await page.evaluate((n) => window.__warsim!.hud.setEditor({ ...window.__warsim!.hud.editor.value, nation: n }), id('GER'));
-  for (const flag of [false, true]) {
-    if (flag) await page.getByTestId('editor-flag-open').click();
+  for (const part of ['shut', 'flag', 'terrain'] as const) {
+    if (part === 'flag') await page.getByTestId('editor-flag-open').click();
+    if (part === 'terrain') {
+      await page.getByTestId('editor-layer').selectOption('terrain');
+      await expect(page.locator('.legend-grounds .legend-row')).toHaveCount(9);
+    }
     for (const [w, h] of [[1600, 900], [1280, 800], [1280, 720], [820, 640]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(300);

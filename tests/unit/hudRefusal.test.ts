@@ -14,6 +14,7 @@ function hudOnStub(): { hud: Hud; refuse: (reason: number) => void; sent: Comman
   const sim = {
     onStats: on,
     onMapLayers: on,
+    onTerrain: on,
     onLoad: on,
     onSnapshotReceived: on,
     onOrderNews: on,

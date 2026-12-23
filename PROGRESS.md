@@ -663,3 +663,28 @@ and the table's type and contrast: 114 passed.
 The gate took 8 minutes: 478 unit tests, and the 91 of the six specs changed or new, none red.
 Not done: the Terrain mode's key lists no colour, and the open editor covers the clock's date in a narrow window (both older than the
 pass; ROADMAP, "Found, for the user to pick").
+
+## 2026-12-22 · R493 to R495: the Terrain key names its colours, the clock clear of what stands beside it (ADR-1399)
+
+The user: "Fix the two older flaws", the two the polish pass left on the list. Batch 83.
+R493: `groundsOf` (`src/ui/grounds.ts`), `Hud.grounds`, `MapLegend.tsx`, two columns in `style.css`: nine grounds of the ten on
+1938's map, Urban as soon as one is painted. R494: `--clock-w` (`BottomBar.tsx`) and `--room` (`style.css`): the editor and the
+ranking under the clock's line where the room beside it does not hold them, the name plate ending before it. The ranking and the
+plate were not in the entry: found by measuring all that stands at the top at 60 sizes in a game and on the replay, the same cause.
+Lower, the ranking came down on the map key in a low window (36 px at 1366 × 768 and 130 % on the replay): the review's catch. It
+ends above the key now (`--key-h`, `MapLegend.tsx`), which the seas' key had reached before (71 px at 1366 × 650).
+R495: `chromeCover1938` at 1280 × 800, red in the runs below at 8.10 % of 8, met the war's cards still coming to lie; the measure
+waits for them, and the build before reads the same (8.42 at its first look, 7.80 from the third).
+`terrainKey1938.spec.ts` (7: the colours read off the map's own pixels, five cells a ground) and `clockRoom1938.spec.ts` (2: nine
+widths by two interface sizes, and the ranking over four keys in five low windows) are new; `tableLook1938` looks at the editor beside
+the Terrain key too. Eleven mends taken out one or two at a time, each red for its own reason.
+By hand, every spec that opens the editor, the key, the ranking or the plate: 54 files, 272 tests, 271 passed, the one
+R495's; the clock's `settings1938`, `trackView1938h` and `nationEnded1938`, 16 passed. After the ranking's foot, the 38 that
+read the ranking or the key again: 200 passed, and the clock's three: 16.
+Pictures looked at, before and after, at the sizes in docs/evidence/R493/ and R494/. What lies on what compared in the two builds, 429
+states in each world: nothing deeper than before. No box of ten surfaces at four sizes moved but the open editor's, at 1280 × 800.
+The gate twice. The first, with `groundsOf` still in `shared/terrain.ts`, which the simulation reads, ran 2,757 unit tests, 46 red:
+nine of mine (the stand-ins for the sim in `hudRefusal` and `hudDeadSelection` had no `onTerrain`), the others limits of time, the
+laptop at 2.5 GHz with every thread busy; stopped there. The function is the page's now, the simulation's files are as they
+were, and the second was green in 5 minutes: 196 unit tests, the 35 of the four specs changed or new.
+Not done: none.

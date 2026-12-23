@@ -17,6 +17,7 @@ function hudOnStub(): { hud: Hud; stats: (living: number[], dead: number[]) => v
       return () => undefined;
     },
     onMapLayers: on,
+    onTerrain: on,
     onLoad: on,
     onSnapshotReceived: on,
     onOrderNews: on,

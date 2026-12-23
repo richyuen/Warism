@@ -662,6 +662,7 @@ export function App({
       <MapLegend
         mode={hud.mapMode.value}
         corridors={hud.corridors.value.length > 0}
+        grounds={hud.grounds.value}
         phone={phone}
         fold={narrowDesk}
         groundShown={hud.groundShown.value}
