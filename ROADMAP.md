@@ -623,6 +623,9 @@ Batch 83 (ADR-1399).
   measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
   also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
   crowded run's workers were given if it is seen on a quiet machine.
+  Seen again on 22 December with nothing beside the gate (its first run on R493, stopped before the reds ran alone): fifteen
+  files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
+  measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
 
 ## Released
 
