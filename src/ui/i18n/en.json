@@ -797,6 +797,7 @@
   "peace.row.aiOff": "{name}'s AI is off: its wars are for you to declare.",
   "peace.open": "Why the peace holds",
   "peace.close": "Hide why",
+  "legend.key": "Map key · {mode}",
   "legend.fold": "Fold the legend",
   "legend.unfold": "Show the legend",
   "bar.god": "God Mode",

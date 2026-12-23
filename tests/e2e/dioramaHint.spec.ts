@@ -121,13 +121,17 @@ for (const where of PAGES) {
         if (await page.getByTestId(where.fold).isVisible()) await page.getByTestId(where.fold).tap();
         await page.getByTestId(where.all).tap();
         const again = await openGround(page, where.handle);
+        const help = page.getByTestId(where.help);
+        await expect(help, 'the "?" lit while the hint stands').toHaveClass(/\bon\b/);
         await page.touchscreen.tap(again.x, again.y);
         await expect(page.locator('#hud .hint')).toBeHidden();
-        // "?" brings it back and puts it away.
-        await page.getByTestId(where.help).tap();
+        await expect(help, 'the "?" plain, the hint put away').not.toHaveClass(/\bon\b/);
+        // "?" brings it back and puts it away, and is lit by it (R491: the sea's was not).
+        await help.tap();
         await expect(page.locator('#hud .hint')).toBeVisible();
         expect((await drawn(page)).onTop).toBe(true);
-        await page.getByTestId(where.help).tap();
+        await expect(help).toHaveClass(/\bon\b/);
+        await help.tap();
         await expect(page.locator('#hud .hint')).toBeHidden();
       });
 

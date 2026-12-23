@@ -33,13 +33,13 @@ test('the AI decides on a nuclear strike: France, fighting to the death with the
   const out = process.env['EVIDENCE'] ? path.resolve(import.meta.dirname, '../../docs/evidence/6.7') : info.outputPath();
   mkdirSync(out, { recursive: true });
 
-  // Every command the page sends from here, recorded.
+  // Every command the page sends from here, recorded (not as `sent`: that is the client's own count, R486).
   await page.evaluate(() => {
-    const sim = window.__warsim!.sim as unknown as { command: (c: { kind: string }, now?: boolean) => void; sent?: string[] };
+    const sim = window.__warsim!.sim as unknown as { command: (c: { kind: string }, now?: boolean) => void; recorded?: string[] };
     const send = sim.command.bind(sim);
-    sim.sent = [];
+    sim.recorded = [];
     sim.command = (c, now) => {
-      sim.sent!.push(c.kind);
+      sim.recorded!.push(c.kind);
       send(c, now);
     };
   });
@@ -73,7 +73,7 @@ test('the AI decides on a nuclear strike: France, fighting to the death with the
   expect(struck[0]!.a).toBe(FRA);
   expect(nukeStrike(struck[0]!.b).nation).toBe(GER);
   expect(struck[0]!.tick).toBeGreaterThanOrEqual(decided[0]!.tick);
-  const sent = await page.evaluate(() => (window.__warsim!.sim as unknown as { sent: string[] }).sent);
+  const sent = await page.evaluate(() => (window.__warsim!.sim as unknown as { recorded: string[] }).recorded);
   expect(sent).not.toContain('launchNuke');
   expect(sent).not.toContain('godNuke');
   process.stderr.write(`decided ${JSON.stringify(decided[0])}; struck ${JSON.stringify(struck[0])}; commands ${sent.join(', ')}\n`);

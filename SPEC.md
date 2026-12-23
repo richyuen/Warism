@@ -2262,7 +2262,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
 
 Preact panels over the map (`src/ui/`), wired by `src/app/` (`game.tsx`, `hud.ts`, `App.tsx`). Every
 string is `t()`'s (`src/ui/i18n/`); the release offers English alone (`qps`, a pseudo-locale, in dev
-builds).
+builds). Lists, boxes, sliders and swatches are drawn by the game's sheet (`src/app/style.css`), not by the browser; the words of a
+list or a field are as large as their row's, in the ordinary weight; the keyboard's focus is an ink line, a paper one on a rail
+(R476, R490 [ADR-1398]).
 
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
@@ -2365,13 +2367,15 @@ builds).
   the map acts on is the map's alone: the click the browser sends after it, landing on anything but the map (the
   panel the tap opened), is dropped; a new press ends that, and `GHOST_CLICK_MS` 700 and 12 px bound it (R335,
   ADR-1233).
-- **Map modes** (`MAP_MODES`, `src/shared/mapModes.ts`; palette swaps, each with its legend): political,
+- **Map modes** (`MAP_MODES`, `src/shared/mapModes.ts`; palette swaps, each with its legend, headed "Map key · Political" on a
+  desk and with the mode's name alone where it folds, R475 [ADR-1398]): political,
   alliances, puppets (lightened `PUPPET_LIGHTEN`), terrain, wars, diplomacy, income, revolts (unrest),
   sea control (`SEA_HOLDERS_SHOWN` 8 in the legend), air control (held at `AIR_HELD`, contested striped),
   fallout. Land of no side (in no alliance or bloc, at peace, neutral), and all land under the air's zones, is the map's
   bare paper (`PAPER_LAND`, ROADMAP R473, ADR-1396).
 - **Nation panel** (`src/ui/NationPanel.tsx`): opens on a map click, figures from `nationStats` at most
-  every `STATS_INTERVAL_MS` (1 s). Take or Release control. *Overview:* traits (each its description on hover), heroes, land and its share, army,
+  every `STATS_INTERVAL_MS` (1 s). The nation's name heads it in capitals, on one line whatever its length (the longer the smaller,
+  R475 [ADR-1398]). Take or Release control. *Overview:* traits (each its description on hover), heroes, land and its share, army,
   warheads and nuclear restraint, air war, efficiency, alliance, overlord, puppets, guarantees, enemies.
   *Economy:* income, expenses, balance, gold, manpower, bankruptcy, the month in parts, research. *Actions*
   for the played nation; *God* with God Mode on. A nation chip opens the nation menu.
@@ -2667,7 +2671,9 @@ God's commands apply at once (`applyNow`), refused like any command (`inRange`, 
 
 ### 9.6 Statistics and history
 - **Statistics** (`src/sim/stats.ts`, last in the tick): monthly a row for each living nation (`stats.km2`:
-  land, income, gold, men, casualties; `stats.air`, `stats.nuke`); the chart (`src/ui/StatsChart.tsx`)
+  land, income, gold, men, casualties; `stats.air`, `stats.nuke`); the chart (`src/ui/StatsChart.tsx`), drawn at the size it
+  is shown, its words larger with the interface's size, five dates under it (three where it is under `NARROW` wide, 440 px at 100 %), with
+  the day when they are under a month apart (R477, R484 [ADR-1398]),
   draws a series for the top five and the selected nation (`src/shared/statSeries.ts`: land, income, gold,
   men, casualties, aircraft, aircraft lost, warheads, nuclear dead, fallout).
 - **History** (`src/sim/history.ts`, `HISTORY_STRIDE` 6 a row; kinds in `src/shared/history.ts`): recorded

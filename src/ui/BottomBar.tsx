@@ -212,8 +212,18 @@ export function BottomBar({ date, trackNext, speedLevel, paused, onTogglePause, 
       ) : (
         rest
       )}
-      {upright ? trackEl : phone ? dateEl : null}
-      {upright ? null : settingsBtn}
+      {upright ? (
+        trackEl
+      ) : phone ? (
+        // On its side the date and Settings go to the bar's second row together (R483): alone on it, Settings stood there or
+        // not by how long the map mode's name was.
+        <span class="bar-tail">
+          {dateEl}
+          {settingsBtn}
+        </span>
+      ) : (
+        settingsBtn
+      )}
     </footer>
     </>
   );

@@ -58,7 +58,7 @@ export function MapLegend({
         </button>
       ) : (
         <div class="legend-title">
-          {t(`mapMode.${mode}` as MessageKey)}
+          {t('legend.key', { mode: t(`mapMode.${mode}` as MessageKey) })}
           <button type="button" class="legend-signs" data-testid="legend-signs" aria-expanded={signs} title={t('legend.signs')} onClick={() => setSigns(!signs)}>
             ?
           </button>

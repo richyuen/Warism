@@ -8,11 +8,14 @@ import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 // and the title are brought to the states they missed (a nation played, its menu on others, charts with points, the
 // time-lapse, the director's caption, the alerts, the editor's flag, the title's Advanced form), and in each of them every
 // element seen is asked the same things:
-//   old   does it wear a colour of the dark riveted plates the table replaced (ADR-1380)?
+//   old   does it wear a colour of the dark riveted plates the table replaced (ADR-1380), its scroll bar with it (R487)?
 //   low   is its text under 4.5:1 on what it stands on (3:1 large), a chart's by its fill?
 //   line  is it a rule, an edge or a chart's line that nobody can see on its ground?
-//   near  is it a panel's or a form's control with less than 3 px between it and the next (R469)?
+//   near  is it a panel's or a form's control with less than 3 px between it and the next (R469), or a group's name with less
+//         between it and the row before it (R485)?
 //   face  is it lettered in another face than Barlow and its condensed (R470)?
+//   form  is it a list, a box, a slider or a colour's swatch as the browser draws it, blue and grey (R476), or a list, a field or
+//         a file's button whose words are not as large as its row's (R488, R490)?
 
 interface Look {
   old: string[];
@@ -20,6 +23,7 @@ interface Look {
   line: string[];
   near: string[];
   face: string[];
+  form: string[];
 }
 
 async function look(page: Page): Promise<Look> {
@@ -73,7 +77,7 @@ async function look(page: Page): Promise<Look> {
       return null;
     };
     const name = (el: Element): string => `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').split(' ').join('.')}`;
-    const out = { old: new Set<string>(), low: new Set<string>(), line: new Set<string>(), near: new Set<string>(), face: new Set<string>() };
+    const out = { old: new Set<string>(), low: new Set<string>(), line: new Set<string>(), near: new Set<string>(), face: new Set<string>(), form: new Set<string>() };
     const round = (r: number): string => r.toFixed(2);
     for (const el of document.body.querySelectorAll('*')) {
       // Not the title's two balls at each other, a picture; not the graph of Relations, coloured by its ties.
@@ -104,6 +108,13 @@ async function look(page: Page): Promise<Look> {
       }
       const field = el.matches('select, input:not([type="checkbox"], [type="range"], [type="color"], [type="file"])');
       if ((said !== '' || field) && !/^"?Barlow/.test(cs.fontFamily)) out.face.add(`${name(el)} ${cs.fontFamily.slice(0, 24)} "${said || el.getAttribute('data-testid')}"`);
+      if (el.matches('select, input:is([type="checkbox"], [type="range"], [type="color"])') && cs.appearance !== 'none') out.form.add(`${name(el)} "${el.getAttribute('data-testid')}"`);
+      if (el.matches('select, input:not([type="checkbox"], [type="range"], [type="color"])')) {
+        const words = parseFloat((el as HTMLInputElement).type === 'file' ? getComputedStyle(el, '::file-selector-button').fontSize : cs.fontSize);
+        const row = parseFloat(getComputedStyle(el.parentElement!).fontSize);
+        if (Math.abs(words - row) > 0.1) out.form.add(`${name(el)} "${el.getAttribute('data-testid')}" in ${words} px, its row in ${row}`);
+      }
+      if (/auto|scroll/.test(cs.overflowY)) for (const c of colours(cs.getPropertyValue('scrollbar-color'))) if (isOld(c)) out.old.add(`${name(el)} scroll bar ${c}`);
       if (own !== '' && isOld(cs.color)) out.old.add(`${name(el)} colour ${cs.color}`);
       if (isOld(cs.backgroundColor)) out.old.add(`${name(el)} ground ${cs.backgroundColor}`);
       for (const c of colours(cs.backgroundImage)) if (isOld(c)) out.old.add(`${name(el)} ground ${c}`);
@@ -130,12 +141,17 @@ async function look(page: Page): Promise<Look> {
       const px = parseFloat(cs.fontSize);
       if (at < (px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5)) out.low.add(`${round(at)} ${name(el)} "${said}"`);
     }
-    // What is pressed in a panel or a form: not a switch of parts set edge to edge (the tabs, the Build tab's kinds), nor a box,
+    // What is pressed in a panel or a form: not a switch of parts set edge to edge (the Build tab's kinds), nor a box,
     // which has its words, nor a nation's stamps. The bar and the news over a phone's map are tight to leave it room.
     const pressed = [...document.querySelectorAll<HTMLElement>('button, select, input, a[href]')]
-      .filter((e) => !e.closest('.panel-tabs, .build-kinds, .war-banner, .bottombar, .ticker, .trait-chip, svg') && !['checkbox', 'range', 'file'].includes((e as HTMLInputElement).type))
+      .filter((e) => !e.closest('.build-kinds, .war-banner, .bottombar, .ticker, .trait-chip, svg') && !['checkbox', 'range', 'file'].includes((e as HTMLInputElement).type))
       .filter((e) => getComputedStyle(e).borderTopWidth !== '0px' && getComputedStyle(e).visibility !== 'hidden')
-      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .map((e) => {
+        // As drawn: a phone's × has a finger's room about its tab of paper, a border with no colour and no paper under it.
+        const [r, cs] = [e.getBoundingClientRect(), getComputedStyle(e)];
+        const b = cs.backgroundClip === 'padding-box' && /, 0\)$/.test(cs.borderTopColor) ? parseFloat(cs.borderTopWidth) : 0;
+        return { e, r: new DOMRect(r.x + b, r.y + b, Math.max(0, r.width - 2 * b), Math.max(0, r.height - 2 * b)) };
+      })
       .filter(({ r }) => r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth);
     const card = (e: HTMLElement): Element | null => e.closest('.title-card, .player-alert, .nuke-alert, #ui > *');
     const says = (e: HTMLElement): string => `${name(e)} "${(e.textContent || (e as HTMLInputElement).placeholder || '').slice(0, 14)}"`;
@@ -148,7 +164,14 @@ async function look(page: Page): Promise<Look> {
         const gap = y < -4 ? x : x < -4 ? y : 99;
         if (gap > -4 && gap < 3) out.near.add(`${gap.toFixed(1)} px ${says(a.e)} | ${says(b.e)}`);
       }
-    return { old: [...out.old], low: [...out.low], line: [...out.line], near: [...out.near], face: [...out.face] };
+    // As laid out: a dossier lies turned.
+    for (const e of document.querySelectorAll<HTMLElement>('.panel-sub')) {
+      const before = e.previousElementSibling as HTMLElement | null;
+      if (!before || before.offsetHeight === 0 || e.offsetHeight === 0) continue;
+      const gap = e.offsetTop - before.offsetTop - before.offsetHeight;
+      if (gap > -4 && gap < 3) out.near.add(`${gap} px over ${name(e)} "${e.textContent!.trim().slice(0, 24)}"`);
+    }
+    return { old: [...out.old], low: [...out.low], line: [...out.line], near: [...out.near], face: [...out.face], form: [...out.form] };
   });
 }
 
@@ -161,7 +184,7 @@ class Faults {
   constructor(private readonly page: Page) {}
   async take(view: string): Promise<void> {
     const r = await look(this.page);
-    for (const k of ['old', 'low', 'line', 'near', 'face'] as const) for (const l of r[k]) if (!this.all.some((a) => a.endsWith(`${k}: ${l}`))) this.all.push(`${view}: ${k}: ${l}`);
+    for (const k of ['old', 'low', 'line', 'near', 'face', 'form'] as const) for (const l of r[k]) if (!this.all.some((a) => a.endsWith(`${k}: ${l}`))) this.all.push(`${view}: ${k}: ${l}`);
   }
 }
 
@@ -217,6 +240,8 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
     expect(tabs.length, 'the played nation\'s tabs').toBeGreaterThanOrEqual(4);
     for (const tab of tabs) {
       await tab.click();
+      // The month in parts is asked for when the tab is opened.
+      if ((await tab.getAttribute('data-testid')) === 'tab-economy') await expect(page.getByTestId('panel-month')).toBeVisible();
       await f.take(`played: ${(await tab.textContent())?.trim()}`);
     }
     await page.getByTestId('nation-close').click();
@@ -272,9 +297,15 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
     test.setTimeout(120_000);
     const f = new Faults(page);
     await game(page, w, h);
-    for (const panel of ['relations', 'settings', 'editor']) {
+    // R487: Settings kept room for its scroll bar, and its × stood 10 px further in than the others'.
+    const corners: number[][] = [];
+    for (const panel of ['history', 'relations', 'settings', 'editor']) {
       await press(page, `${panel}-btn`);
       await expect(page.getByTestId(`${panel}-panel`)).toBeVisible();
+      corners.push(await page.getByTestId(`${panel}-panel`).evaluate((e) => {
+        const [a, x] = [e, e.querySelector('.panel-close')!].map((el) => el.getBoundingClientRect());
+        return [a!.right - x!.right, x!.top - a!.top];
+      }));
       if (panel === 'editor') {
         await page.evaluate((n) => (window.__warsim!.hud.editor.value = { ...window.__warsim!.hud.editor.value, nation: n }), id('GER'));
         await page.getByTestId('editor-flag-open').click();
@@ -286,7 +317,18 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
       await f.take(`${panel}, its foot`);
       await press(page, `${panel}-btn`);
     }
+    for (const k of [0, 1]) {
+      const at = corners.map((c) => c[k]!);
+      expect(Math.max(...at) - Math.min(...at), `px between the panels' × from their ${k ? 'top' : 'right'}: ${at.map((v) => v.toFixed(1)).join(', ')}`).toBeLessThan(0.6);
+    }
     await press(page, 'god-btn');
+    await page.getByTestId('god-tool-nuke').click();
+    await expect(page.getByTestId('god-nuke-size')).toBeVisible();
+    await f.take('God Mode, a bomb in hand');
+    // R490: the bomb's list as high as the tools beside it, 28 px on a phone: R273's rule had missed it, and it was 20.
+    const [pick, tool] = await page.evaluate(() => ['god-nuke-size', 'god-tool-nuke'].map((id) => document.querySelector(`[data-testid=${id}]`)!.getBoundingClientRect().height));
+    expect(Math.abs(pick! - tool!), `the bomb's list ${pick} px high, the tool ${tool}`).toBeLessThan(0.6);
+    await page.getByTestId('god-tool-nuke').click();
     await page.evaluate((n) => window.__warsim!.hud.onSelectNation(n), id('POL'));
     await page.getByTestId('tab-god').click();
     await f.take('God Mode');
@@ -330,12 +372,35 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
       const hud = window.__warsim!.hud;
       hud.playerAlerts.value = [];
       hud.nukeAlerts.value = [{ row: { ...r, i: 1, x: 1000, y: 300 }, at: performance.now() }];
-      hud.seaMeet.value = { fleet: 1, tick: hud.tick.value, x: 1000, y: 300, enemy: 'France' };
+      hud.seaMeet.value = { fleet: 1, tick: hud.tick.value, x: 1000, y: 300, enemy: 'nation.FRA' };
       return { ...r, i: 1, x: 1000, y: 300 };
     }, EventKind.WarDeclared);
     await expect(page.getByTestId('nuke-alert')).toBeVisible();
     await expect(page.getByTestId('sea-meet')).toBeVisible();
     await f.take('the alerts');
+    // R492: the fleet's notice said in two lines. Beside its three buttons its words had five on an upright phone, where the
+    // buttons are under them now, and three to eight on a phone on its side, where it is clear of the map key at its widest (by
+    // itself: under another alert it is lower than the key).
+    await page.evaluate(() => {
+      const hud = window.__warsim!.hud;
+      hud.nukeAlerts.value = [];
+      hud.setMapMode('airControl');
+    });
+    for (const [nw, nh] of w === 844 ? ([[667, 375], [734, 343], [w, h]] as const) : ([[w, h]] as const)) {
+      await page.setViewportSize({ width: nw, height: nh });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const [card, words, fight, key] = ['sea-meet', 'sea-meet-text', 'sea-meet-fight', 'map-legend'].map((id) => document.querySelector(`[data-testid=${id}]`)!.getBoundingClientRect());
+            const lines = Math.round(words!.height / (1.2 * parseFloat(getComputedStyle(document.querySelector('[data-testid=sea-meet-text]')!).fontSize)));
+            const clear = card!.left >= key!.right || card!.top >= key!.bottom || card!.bottom <= key!.top;
+            return `${lines <= 2 ? 'two lines or one' : `${lines} lines`}, its buttons ${fight!.top >= words!.bottom ? 'under' : 'beside'} its words, ${clear ? 'clear of' : 'over'} the key`;
+          }),
+          { message: `the fleet's notice at ${nw} × ${nh}` },
+        )
+        .toBe(`two lines or one, its buttons ${w === 390 ? 'under' : 'beside'} its words, clear of the key`);
+    }
+    await page.evaluate(() => window.__warsim!.hud.setMapMode('political'));
     await page.evaluate((row) => {
       const hud = window.__warsim!.hud;
       hud.nukeAlerts.value = [];
@@ -394,4 +459,70 @@ test('the map key clear of the editor, its flag\'s part open or not, from 820 to
       expect(r.right, `the key's right edge at ${w} × ${h}`).toBeLessThan(w / 4);
     }
   }
+});
+
+// R476: a control's state is told by its shape as well as by its colour, and what the keyboard is on is seen, on cream and on the
+// rails (a bar's button had an ink line on dark wood, the title's "Choose a file" the old plates' pale gold).
+test('1280 × 800: a box ticked by its tick, and the line about what the keyboard is on 3:1 or more on its ground', async ({ page }) => {
+  test.setTimeout(120_000);
+  const faults: string[] = [];
+  let read = 0;
+  const walk = async (view: string): Promise<void> => {
+    // The keyboard was the last thing used: what is focused from here on shows it.
+    await page.keyboard.press('Shift');
+    const r = await page.evaluate(() => {
+      const lum = (c: string): number => {
+        const [r, g, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const wrong: string[] = [];
+      let n = 0;
+      for (const e of document.querySelectorAll<HTMLElement>('button, select, input, a[href]')) {
+        const box = e.getBoundingClientRect();
+        if (box.width === 0 || e.matches(':disabled') || getComputedStyle(e).visibility === 'hidden') continue;
+        e.focus({ preventScroll: true });
+        if (document.activeElement !== e) continue;
+        n++;
+        // A file's field lies unseen within its button, which has the line.
+        const shown = e.closest<HTMLElement>('.title-file-btn') ?? e;
+        const cs = getComputedStyle(shown);
+        let at = shown.parentElement;
+        while (at && !/^rgb\(/.test(getComputedStyle(at).backgroundColor)) at = at.parentElement;
+        const ground = getComputedStyle(at ?? document.body).backgroundColor;
+        const [a, b] = [lum(cs.outlineColor), lum(ground)];
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (cs.outlineStyle !== 'solid' || parseFloat(cs.outlineWidth) < 2 || ratio < 3) wrong.push(`${e.dataset['testid'] ?? e.className}: ${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor} on ${ground}, ${ratio.toFixed(2)}`);
+      }
+      (document.activeElement as HTMLElement | null)?.blur();
+      return { wrong, n };
+    });
+    read += r.n;
+    faults.push(...r.wrong.map((w) => `${view}: ${w}`));
+  };
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.getByTestId('start-cards')).toBeVisible();
+  await walk('the title');
+  await page.getByTestId('title-advanced').click();
+  await expect(page.getByTestId('settings-new-game')).toBeVisible();
+  await walk('Advanced');
+  await game(page, 1280, 800);
+  await press(page, 'settings-btn');
+  await expect(page.getByTestId('settings-panel')).toBeVisible();
+  await walk('Settings');
+  const tick = (): Promise<string> => page.getByTestId('settings-cues').evaluate((e) => getComputedStyle(e).backgroundImage);
+  const was = await page.getByTestId('settings-cues').isChecked();
+  const first = await tick();
+  await page.getByTestId('settings-cues').click();
+  const second = await tick();
+  expect([was ? first : second, was ? second : first], 'a tick in the ticked box, none in the other').toEqual([expect.stringContaining('svg'), 'none']);
+  await press(page, 'editor-btn');
+  await expect(page.getByTestId('editor-panel')).toBeVisible();
+  await walk('the editor');
+  await press(page, 'editor-btn');
+  await page.evaluate(() => window.__warsim!.hud.onSelectNation(1));
+  await expect(page.getByTestId('take-control')).toBeVisible();
+  await walk('a nation');
+  expect(read, 'controls read').toBeGreaterThan(100);
+  expect([...new Set(faults)]).toEqual([]);
 });

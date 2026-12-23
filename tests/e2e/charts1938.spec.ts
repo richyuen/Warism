@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
@@ -106,3 +106,69 @@ test('charts: owned land named apart from land held; France and the United State
   // The legend's swatches in the lines' colours.
   for (const [n, c] of [[FRA, f], [USA, u]] as const) await expect(page.locator(`[data-testid=chart-legend][data-nation="${n}"]`)).toHaveAttribute('data-colour', c!);
 });
+
+// ROADMAP R477, R484: over a short span the dates say the day (five in January all read "January 1938"), and the figures and dates
+// are as large on a phone as on a desk (one drawing scaled to every screen had them 6 px high there, 5 on its side), and larger
+// with a larger interface, as they were.
+interface Word {
+  s: string;
+  px: number;
+  l: number;
+  r: number;
+}
+/** The chart's figures and dates as shown: how large, and where in the chart each begins and ends. */
+const wordsOf = (page: Page): Promise<{ wide: number; x: Word[]; y: Word[] }> =>
+  page.getByTestId('chart-svg').evaluate((svg) => {
+    const r = svg.getBoundingClientRect();
+    const scale = r.width / (svg as SVGSVGElement).viewBox.baseVal.width;
+    const of = (id: string) =>
+      [...svg.querySelectorAll(`[data-testid=${id}] text`)].map((e) => {
+        const q = e.getBoundingClientRect();
+        return { s: e.textContent!.trim(), px: parseFloat(getComputedStyle(e).fontSize) * scale, l: q.left - r.left, r: q.right - r.left };
+      });
+    return { wide: r.width, x: of('chart-xtick'), y: of('chart-ytick') };
+  });
+
+for (const [w, h, dates] of [[1280, 800, 5], [390, 844, 3], [844, 390, 3]] as const) {
+  test(`${w} × ${h}: the chart's figures and its ${dates} dates at a size that reads, each date its own and clear of the next`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/?scenario=1938&paused=1&seed=1938');
+    await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 60_000 });
+    await page.evaluate(() => (window.__warsim!.hud.showCharts.value = true));
+    const reads = async (where: string, least: number, dates: number): Promise<void> => {
+      const seen = await wordsOf(page);
+      const says = `${where}: ${seen.x.map((q) => q.s).join(' | ')}`;
+      expect(seen.x, says).toHaveLength(dates);
+      expect(seen.y, says).toHaveLength(5);
+      expect(Math.min(...[...seen.x, ...seen.y].map((q) => q.px)), `${says}: px as shown`).toBeGreaterThanOrEqual(least);
+      expect(new Set(seen.x.map((q) => q.s)).size, says).toBe(dates);
+      for (const [i, q] of seen.x.slice(1).entries()) expect(q.l - seen.x[i]!.r, `${says}: before "${q.s}"`).toBeGreaterThan(6);
+      for (const q of [...seen.x, ...seen.y]) {
+        expect(q.l, `"${q.s}" within the chart`).toBeGreaterThanOrEqual(-0.5);
+        expect(q.r, `"${q.s}" within the chart`).toBeLessThanOrEqual(seen.wide + 0.5);
+      }
+    };
+    let at = 0;
+    // Two samples a month apart, three, and six, whose dates are over a month apart and say the month alone.
+    for (const [days, samples] of [[32, 2], [62, 3], [152, 6]] as const) {
+      await page.evaluate((n) => window.__warsim!.sim.step(n), 24 * (days - at));
+      at = days;
+      await expect(page.getByTestId('chart-line').first()).toHaveAttribute('data-points', String(samples), { timeout: 20_000 });
+      await reads(`day ${days}`, 10, dates);
+      expect(/^\d/.test((await wordsOf(page)).x[0]!.s), `day ${days}: the day in its dates`).toBe(samples < 6);
+    }
+    if (w < 1280) return;
+    // The interface at 130 %: its words are larger by as much, on a panel no wider at 1400 px (three dates) and wider at 1600 (five).
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.getByTestId('settings-btn').click();
+    await page.getByTestId('settings-ui-scale').selectOption('1.3');
+    await page.evaluate(() => window.__warsim!.hud.toggleCharts());
+    await expect(page.getByTestId('chart-line').first()).toHaveAttribute('data-points', '6', { timeout: 20_000 });
+    for (const [wide, n] of [[1400, 3], [1600, 5]] as const) {
+      await page.setViewportSize({ width: wide, height: 900 });
+      await expect(page.getByTestId('chart-xtick'), `${wide} px at 130 %`).toHaveCount(n);
+      await reads(`${wide} px at 130 %`, 14, n);
+    }
+  });
+}

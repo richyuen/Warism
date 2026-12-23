@@ -122,13 +122,16 @@ export function NationPanel({
       <span data-testid={testid}>{value}</span>
     </div>
   );
+  // How large its name is lettered, so that it stays on its line (R475): the head has room for 15 letters at its largest.
+  const nationName = displayName(nation.name);
+  const long = [15, 22, 32].filter((n) => nationName.length > n).length || undefined;
   if (compact)
     return (
       <aside class="nation-panel compact" data-testid="nation-panel" data-nation={nation.id} data-compact="1">
         <header class="panel-head">
           {flagUrl ? <img class="panel-flag" data-testid="nation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation.color) }} />}
-          <button type="button" class="panel-name panel-expand" data-testid="nation-name" aria-expanded="false" title={t('panel.expand')} onClick={onExpand}>
-            {displayName(nation.name)}
+          <button type="button" class="panel-name dossier-name panel-expand" data-testid="nation-name" data-long={long} aria-expanded="false" title={t('panel.expand')} onClick={onExpand}>
+            {nationName}
           </button>
           <button class="panel-close" data-testid="nation-close" aria-label={t('panel.close')} onClick={() => onSelect(0)}>
             ×
@@ -139,17 +142,17 @@ export function NationPanel({
   return (
     <>
       {/* The folder's tab (ROADMAP R458): its words from the sheet (`attr`), the name being the panel's own below it. */}
-      <div class="dossier-tab" data-testid="dossier-tab" data-label={t('panel.dossier', { name: displayName(nation.name) })} aria-hidden="true" />
+      <div class="dossier-tab" data-testid="dossier-tab" data-label={t('panel.dossier', { name: nationName })} aria-hidden="true" />
     <aside class={strip ? 'nation-panel go-strip' : 'nation-panel'} data-testid="nation-panel" data-nation={nation.id}>
       <header class="panel-head">
         {flagUrl ? <img class="panel-flag" data-testid="nation-flag" src={flagUrl} alt="" width={36} height={24} /> : <span class="panel-swatch" style={{ background: hex(nation.color) }} />}
         {onGoTo ? (
-          <button type="button" class="panel-name panel-goto" data-testid="nation-name" title={t('panel.goToCapital')} onClick={onGoTo}>
-            {displayName(nation.name)}
+          <button type="button" class="panel-name dossier-name panel-goto" data-testid="nation-name" data-long={long} title={t('panel.goToCapital')} onClick={onGoTo}>
+            {nationName}
           </button>
         ) : (
-          <span class="panel-name" data-testid="nation-name">
-            {displayName(nation.name)}
+          <span class="panel-name dossier-name" data-testid="nation-name" data-long={long}>
+            {nationName}
           </span>
         )}
         <button class="panel-close" data-testid="nation-close" aria-label={t('panel.close')} onClick={() => onSelect(0)}>
@@ -163,7 +166,7 @@ export function NationPanel({
           </button>
         ) : (
           <>
-            <button type="button" class="god-btn panel-control" data-testid="take-control" title={control.endsTrack ? t('track.endsItWars') : undefined} onClick={control.onTake}>
+            <button type="button" class="god-btn panel-control panel-take" data-testid="take-control" title={control.endsTrack ? t('track.endsItWars') : undefined} onClick={control.onTake}>
               {t('player.take')}
             </button>
             {control.endsTrack ? (
@@ -361,7 +364,7 @@ export function NationPanel({
                   ['fallout', -1],
                 ] as const
               ).map(([k, sign]) => (Math.round(economy[k]) !== 0 || k === 'ownLand' ? <div key={k}>{row(`panel.econ.${k}` as MessageKey, sign < 0 ? signed(-economy[k]) : k === 'bonuses' ? signed(economy[k]) : num(economy[k]), `econ-${k}`)}</div> : null))}
-              <div class="panel-sub">{t('panel.spentOn')}</div>
+              <div class="panel-sub panel-sub-inner">{t('panel.spentOn')}</div>
               {(['army', 'navy', 'air', 'admin', 'warheads'] as const).map((k) => (Math.round(economy[k]) !== 0 || k === 'army' ? <div key={k}>{row(`panel.econ.${k}` as MessageKey, num(economy[k]), `econ-${k}`)}</div> : null))}
             </div>
           ) : null}

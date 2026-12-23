@@ -431,9 +431,9 @@ export function App({
           refreshKey={stats.tick}
           nations={[...stats.nations.map((n) => ({ id: n.id, name: n.name, color: n.color })), ...stats.dead]}
           selected={hud.selected.value}
-          labelOf={(tk) => {
+          labelOf={(tk, day) => {
             const d = dateOfTick(hud.startDay, tk);
-            return t('chart.monthYear', { month: t(`month.${d.month}` as MessageKey), year: d.year });
+            return day ? dateText(d) : t('chart.monthYear', { month: t(`month.${d.month}` as MessageKey), year: d.year });
           }}
           onClose={() => hud.toggleCharts()}
         />

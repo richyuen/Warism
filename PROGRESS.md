@@ -615,3 +615,51 @@ browsers in 11.8 minutes (four of them `dossierHead1938`'s, which comes with tha
 The gate took 53 minutes: 10 unit files, 15 of 2,438 tests, were red beside the others, each by its time limit or a time it
 measures, and green run alone.
 No tick or frame time changes: one number more in a message sent once a second. Not done: none.
+
+## 2026-12-22 · R474 to R477, R483 to R485, R487 to R492: the title's cards, the dossier's head, the forms' own parts, the chart at its size, the last look's six (ADR-1398)
+
+`style.css`, `NationPanel.tsx`: the name heads its dossier in four sizes by its length (`data-long`); the × and each tab are tabs
+of paper; "Take control" and the speed are gold; a group's name inside a block stands off the rows before it (R485).
+`MapLegend.tsx`: "Map key · Political" on a desk. `BottomBar.tsx`: the date and Settings in one part of the bar on a phone on its side.
+`StatsChart.tsx`: drawn at the width it is shown and laid out by its words, which grow with the interface's size; the day in its dates
+where they are under a month apart. Lists, boxes, sliders and swatches are drawn by the sheet. The keyboard's line was ink on
+the rails too, 1.10 against the wood: it is paper there now. The title: the side starts' maps whole, a phone's low ones cut about
+Berlin and Tokyo (72 px high, they showed 31° north to 2° south on its side), the battle's forces in two columns.
+`titleCards.spec.ts` and `dossierHead1938.spec.ts` are new (every living nation's name and the five longest that come later, on one
+line and clear of the ×; the date and Settings on one row in eleven map modes at three sizes). `charts1938` measures the chart's words
+on three screens and at 130 % on two. `tableLook1938` asks `form` of every state, has the tabs and the groups' names in `near`,
+and walks the keyboard over 100 controls and more: red with 1.10 with the old rule put back.
+By hand. The whole browser suite, 881 tests at 8 workers in 65 minutes, on the build before the last four changes to `src/`: 870
+passed, 11 red. Seven were the new tests' own (a year of ticks in 120 s, now five months; no time limit of their own). One was
+this batch's: a phone's × stood a px under the other buttons of a news card (`stamps1938`); it is lower on the dossier alone now.
+Two ran out of time while the memory was down to 0.8 GB, `countryballs1938`'s march and `music1938`'s settings from before R307:
+both green again beside others. `contextLost1938`'s first was a race of the game's own, mended before this (R486).
+The four changes after it: that ×, the title's low pictures, the Economy tab's group, the chart laid out by its words. On
+them the new and changed specs, those of the eleven, and nationPanel, research, title and starts: 92 tests, 90 passed. The two
+were `contextLost1938` again and the chart at 130 %, whose dates would have met: three of them now, and `charts1938` 5 passed.
+Then nukeAlert, nukeStats, phoneTaps, phoneLayout, playerAlert, seaMeet, tableTilt and tableLook1938, 52 passed.
+The clock's 72 in 34 minutes, 71 passed: `directorFights1938`'s replay from 1941 stepped 10,895 hours of the 11,000 asked; by itself
+both of 1941 passed, 11,469 and 11,476 (seen on 19 December too, ROADMAP, "Found"). The groups' check is red with R485 taken out.
+Each control's box on nine surfaces and three screens, this build beside the one before: ADR-1398 says what moved. Pictures looked at.
+
+The last look, 165 pictures of every surface, map mode and zoom at the three sizes, found six more (R487 to R492). `style.css`:
+Settings' own gold scroll bar and the room it kept are gone; the words of lists, fields and file buttons are their row's size, every
+list in Settings' box, the bomb's on God Mode's bar a finger's 28 px on a phone (20 till now: R273's rule named it wrongly); the
+fleet's notice has its buttons under its words on an upright phone, and on one on its side the alerts have what the folded map key
+leaves them. `strings.ts` (`dayOf`), `seaStrings.ts`: the sea battle's date as the land's; `seaMain.ts`: its "?" lit while the
+hint stands.
+`tableLook1938` asks each list, field and file's button for its row's size (it found the charts' list, which nobody had seen), the
+scroll bars for the plates' gold, four panels' × for one distance from the corner, the bomb's list for its tools' height and the
+fleet's notice for two lines, clear of the key on three phones on their sides; `dioramaHint` asks for the "?" on both battle
+pages: each red with its mend taken out. `dioramaSea.test.ts` asks for the two dates.
+By hand. `tableLook1938`, `dioramaHint`, `dioramaSeaLink1938` and the editor's and the maps' seven: 76 passed. 43 specs of the
+panels, the phone, the title and the battle pages: 234 tests, 231 passed. The three were `relationsTap1938`'s: under a list a px higher
+the graph had 149 px of its 150 (R185) at 667 × 375. That list has less room there now. Then the 21 specs with a list, an alert or
+a phone's bar in them, 91 tests, 90 passed, and the clock's settings, nationEnded, nukeAlertTwo and seaRow, 16 passed.
+The one red was `nukeDemo1938`, and R486's doing, on `main` since f6c83418: the test kept the commands it records as the client's
+`sent`, which R486 made the client's own count. The game was right. The test's list has a name of its own; no other spec writes
+on the client. Last, on the code as committed, `tableLook1938` and the specs of God Mode, the alerts, the phone's bar and panels
+and the table's type and contrast: 114 passed.
+The gate took 8 minutes: 478 unit tests, and the 91 of the six specs changed or new, none red.
+Not done: the Terrain mode's key lists no colour, and the open editor covers the clock's date in a narrow window (both older than the
+pass; ROADMAP, "Found, for the user to pick").

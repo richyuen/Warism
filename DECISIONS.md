@@ -5,6 +5,50 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1398 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · The dossier's head, the forms' own parts, the chart at its size
+
+- **Context:** the mockup the user accepted (`docs/design/war-room/game-desk.png`, `game-phone.png`) gives the dossier a head, its tabs
+  one by one, the speed on a gold chip and a key that says it is one. The game had the name no larger than its rows, a bare × and
+  the tabs as one control in parts. Lists, boxes, sliders and swatches were drawn by the browser: its arrow, its grey edges, its
+  blue round the focus. The chart was one drawing scaled to its panel: on a phone its figures and dates were 6 px high, on its
+  side 5.
+- **Decision:**
+  - The nation's name heads its dossier in the heads' capitals, 20 px on a desk to 15 letters, in three steps smaller for longer
+    names, so that every name in the game stays on one line. The × and each tab are tabs of paper, the open tab in ink; a phone's ×
+    is drawn within the finger's 28 px, clear of the sheet's edge. "Take control" is gold, being what a nation's dossier is opened
+    for; "Release control" is plain. The sheet has its ink line.
+  - The speed is ink on a gold chip. Gold stays a fill (ADR-1381); the clock and the bar stay on their dark rail (ADR-1380).
+  - The desk's key is headed "Map key · Political". A phone's folded key keeps the mode's name alone: its row has no room for more.
+  - A list's arrow, a box and its tick, a slider and a colour's swatch are drawn in ink, paper and gold, as large as the browser's
+    were. The keyboard's focus is an ink line (a paper one on a rail), text picked in a field is on gold.
+  - The words of a list, a field and a file's button are as large as their row's, whatever the interface's size (R488, R490): the
+    browser's own 13.3 px stood over a phone's words and under a large interface's. A list in a panel's head is not bold with it:
+    it shows a value. Every list has the room about its words that Settings' and God Mode's had; the others had the browser's.
+    Relations' has less on a phone on its side, where the graph's 150 px (R185) come first. The bomb's, on God Mode's bar, is as
+    high as the tools beside it, a finger's 28 px on a phone (R273's rule had missed it: 20).
+  - On an upright phone the fleet's notice has its words over its three buttons (R492), as an alert with a stamp has. On a phone on
+    its side the alerts have what the folded map key leaves them, no longer half the view, and stand in the middle where the key
+    lets them. Two lines on every phone, for three to eight.
+  - The chart is drawn as large as it is shown, its words 11 px on every screen and larger with the interface's size; where it is
+    under forty of them wide (440 px) it has three dates for five (PLAN 7.4f12's five on a desk). Dates under a month apart
+    say the day.
+  - The two starts beside "Play a nation" show the world whole in room they had blank. On a phone the pictures, 72 px high, are cut
+    about Berlin and Tokyo, not about the tropics. The battle's forces have two columns.
+  - On a phone on its side the date and Settings go to the bar's second row together, in the order ADR-763 gave them (R483).
+- **Why:** the first thing read in a dossier is whose it is; a control the browser draws says two hands made the page; a chart whose
+  dates cannot be read says nothing of when.
+- **Consequences:** every control and panel of the game is where it was and as large to a px on the three screens (each box of nine
+  surfaces compared between the two builds) but for what is said here and this: Settings is 4 px shorter, its lists 0.7 px each, and what
+  stands at its right edge is 10 px further out (R487); the × of a phone's dossier is a px lower; the Economy tab's rows under
+  its second group are 5 px lower (R485); the title's cards are 1 to 5 px shorter; the lists and fields of the editor, History,
+  Relations and the ranking are 3 to 4 px higher on a desk and within a px on a phone, and with them the editor is 18 to 20 px
+  taller on a desk and 2 to 3 on a phone, History and Relations 4 and 1, the ranking 1 (R490); God Mode's bar is 8 px higher on an
+  upright phone while a bomb is in hand; the fleet's notice is 15 px shorter on an upright phone, and on one on its side as much
+  wider as makes it 17 px shorter at 844 × 390 and 102 at 667 × 375 (R492). `dossierHead1938.spec.ts`, `titleCards.spec.ts`, `charts1938.spec.ts` and
+  `tableLook1938.spec.ts` (`form`, the box's tick, the keyboard's line on cream and on a rail) hold it.
+
+---
+
 ## ADR-1397 · 2026-12-22 · accepted · The page's word on who is played stands until the worker has heard it
 
 - **Context:** a taking is shown at once and sent to the worker, and the page follows the sim from its statistics, the sim being the

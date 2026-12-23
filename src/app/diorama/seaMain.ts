@@ -405,6 +405,7 @@ interface Bars {
   sides: { bar: HTMLElement; pips: HTMLElement[]; note: HTMLElement }[];
   clock: HTMLElement;
   hint: HTMLElement;
+  help: HTMLButtonElement;
   picked: HTMLElement;
   classes: Map<ShipClass, HTMLButtonElement>;
   pause: HTMLButtonElement;
@@ -640,7 +641,7 @@ function buildHud(): void {
   const end = el('div', 'end hidden');
   end.dataset['testid'] = 'sea-end';
   hudRoot.append(top, bottom, end);
-  bars = { sides, clock: clockEl, hint, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end, god: godBars };
+  bars = { sides, clock: clockEl, hint, help, picked, classes, pause, speeds, auto: autoEl, breakOff, hand, select, quick: [quickAll, quickStop], end, god: godBars };
   layBoard(hudRoot);
   resize();
 }
@@ -681,8 +682,10 @@ function setHud(): void {
   bars.hand.classList.toggle('hidden', !byTouch || !orders());
   bars.select.classList.toggle('on', picking);
   bars.select.setAttribute('aria-pressed', String(picking));
-  // The mode says what its drag does, the hint put away or not.
-  bars.hint.classList.toggle('open', hintOpen || (byTouch && (picking || god.on)));
+  // The mode says what its drag does, the hint put away or not; the "?" is lit while it stands, as the land's is (R491).
+  const open = hintOpen || (byTouch && (picking || god.on));
+  bars.hint.classList.toggle('open', open);
+  bars.help.classList.toggle('on', open);
   if (bars.god) {
     bars.god.button.classList.toggle('on', god.on);
     bars.god.panel.classList.toggle('hidden', !god.on);

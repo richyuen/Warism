@@ -21,6 +21,11 @@ export const nationName = (tag: string): string => NAMED.get(tag) ?? GAME[`natio
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: number): string => String(n).padStart(2, '0');
+/** The day of `ms` (since 1970, as a date is kept), as both battles' cards write it. */
+export const dayOf = (ms: number): string => {
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
 /** A length of the clock's time, in words. */
 const span = (seconds: number): string => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${two(seconds % 60)} s`);
 
@@ -31,10 +36,10 @@ export const TEXT = {
   battleOf: (town: string): string => `Battle of ${town}`,
   leftToGame: (own: string, ownLost: number, ownBefore: number, enemy: string, enemyLost: number, enemyBefore: number, days: number, over: boolean): string =>
     `Left to the game: ${own} would lose ${ownLost.toLocaleString('en-US')} of ${ownBefore.toLocaleString('en-US')}, ${enemy} ${enemyLost.toLocaleString('en-US')} of ${enemyBefore.toLocaleString('en-US')}, ${over ? `over ${days === 1 ? '1 day' : `${days} days`}` : `in ${days === 1 ? '1 day' : `${days} days`} and still fighting`}`,
-  /** The day and the time of day, to the second (`ms`: since 1970, as a date is kept). */
+  /** The day and the time of day, to the second. */
   clock: (ms: number): string => {
     const d = new Date(ms);
-    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`;
+    return `${dayOf(ms)} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`;
   },
   weathers: { clear: 'Clear', fog: 'Fog', rain: 'Rain', heat: 'Heat', snow: 'Snow' } as Readonly<Record<string, string>>,
   weatherTitles: {

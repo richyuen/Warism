@@ -1,5 +1,5 @@
 /** The words of the diorama's sea (ADR-1293): the page's own, in English alone, as `strings.ts`. */
-import { unitName } from './strings';
+import { dayOf, unitName } from './strings';
 import type { ShipClass } from './seaRules';
 
 const n = (v: number): string => v.toLocaleString('en-US');
@@ -11,7 +11,8 @@ export const SEA_TEXT = {
   /** A battle the world names by its sea alone (R387). */
   battleIn: (waters: string): string => `Sea battle: ${waters}`,
   battleAtSea: 'Battle at sea',
-  clock: (date: string, minutes: number): string => `${date} · ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`,
+  /** The day (`date`: year, month and day in figures) and how long it has been fought (R489: the land's card says "15 Nov 1938"). */
+  clock: (date: string, minutes: number): string => `${dayOf(Date.parse(date))} · ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`,
   classes: { bb: 'Battleships', cv: 'Carriers', ca: 'Heavy cruisers', cl: 'Light cruisers', dd: 'Destroyers', ss: 'Submarines', tp: 'Transports' } as Readonly<Record<ShipClass, string>>,
   all: 'All',
   allTitle: 'Pick all your ships',

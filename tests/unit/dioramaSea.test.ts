@@ -12,6 +12,8 @@ import {
   APART, ARMOR_PEN, CARRIER_CYCLE, FIRE_HOUR, gunOn, LIMIT_MINUTES, NAVAL_STRIKE_FIRE, OPEN_MAX, OPEN_MIN, SCREEN, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, HERO_SHIP_IDS, SHIP_IDS, SHIP_MODEL, shipRule,
   STRIKE_FIRST, STRIKE_FLIGHT, strikeOn, TORPEDO_RELOAD,
 } from '../../src/app/diorama/seaRules';
+import { SEA_TEXT } from '../../src/app/diorama/seaStrings';
+import { TEXT } from '../../src/app/diorama/strings';
 import { seaResultCommand, seaSummaryOf, seaTurned } from '../../src/shared/gameSeaBattle';
 import { finiteCommand, inRange } from '../../src/shared/commands';
 import { NAVAL_STRIKE_FIRE as SIM_STRIKE } from '../../src/sim/systems/airCombat';
@@ -349,6 +351,12 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     const r = seaResultOf(b)!;
     expect(r.fleets.map((f) => f.id)).toEqual([1, 11]);
     expect(r.fleets.flatMap((f) => f.ships.map((s) => s.e)).sort((p, q) => p - q)).toEqual([...west, ...east].flatMap((f) => f.ships.map((s) => s.e)).sort((p, q) => p - q));
+  });
+
+  it('its card writes the day as the land battle\'s does, and how long it has been fought (R489)', () => {
+    expect(TEXT.clock(Date.UTC(1938, 10, 5, 12))).toBe('5 Nov 1938 · 12:00:00');
+    expect(SEA_TEXT.clock('1938-11-05', 2)).toBe('5 Nov 1938 · 0 h 02 min');
+    expect(SEA_TEXT.clock('1944-10-24', 125)).toBe('24 Oct 1944 · 2 h 05 min');
   });
 
   it('a battle travels in an address and comes back the same; what the diorama has no ship for is left out and said', () => {

@@ -486,18 +486,23 @@ keeps its size and place unless an item says so.
   colours than the nations' own each name is 3:1 or more on the land as printed, and names on one colour are in one ink; on
   their own colours names as they were (ADR-1073); land of no side in the modes of sides is the map's paper.
   Done 2026-12-22 (ADR-1396): `nameInkModes.test.ts`, `nameInk1938.spec.ts`; pictures in docs/evidence/R473/.
-- [ ] R474 **The title's cards full**: two of the three starts are half empty at 1280, the battle's Forces are cut
-  ("…and an ar"), the pictures reach 2 px out of their cards, a ball's hat is cut. AT: none of these, desk and phone; no
-  card taller.
-- [ ] R475 **What the accepted mockup has and the game has not** (`docs/design/war-room/game-desk.png`, `game-phone.png`): the
-  dossier's name is no larger than its rows, its × a bare sign, "Take control" as plain as any button, its sheet without
-  the ink line; the desk's key has no "Map key"; the speed is a word in gold on the rail. AT: each as on the mockup, desk
-  and phone; no panel taller and no control moved.
-- [ ] R476 **The forms' own parts**: selects, boxes and sliders are the browser's, blue and grey on cream. AT: every one of the
+- [x] R474 **The title's cards full**: two of the three starts are half empty at 1280, the battle's Forces are cut
+  ("…and an ar"), the pictures reach 2 px out of their cards, a ball's hat is cut; a phone's low pictures show the tropics, Berlin
+  cut off. AT: none of these, desk and phone; no card taller.
+  Done 2026-12-22 (ADR-1398): `titleCards.spec.ts`; pictures in docs/evidence/R474/.
+- [x] R475 **What the accepted mockup has and the game has not** (`docs/design/war-room/game-desk.png`, `game-phone.png`): the
+  dossier's name is no larger than its rows, its × a bare sign, "Take control" as plain as any button, its tabs one control in
+  parts, its sheet without the ink line; the desk's key has no "Map key"; the speed is a word in gold on the rail. AT: each
+  as on the mockup, desk and phone; every nation's name on one line and clear of the ×; no panel taller and no control moved.
+  Done 2026-12-22 (ADR-1398): `dossierHead1938.spec.ts`; pictures in docs/evidence/R475/.
+- [x] R476 **The forms' own parts**: selects, boxes and sliders are the browser's: its arrow, its grey edges and tracks, its blue
+  round what the keyboard is on and behind what is picked. AT: every one of the
   title, the panels, the editor and Settings drawn in ink, paper and gold, its state read by shape as well as colour,
   its focus seen; the same size.
-- [ ] R477 **A chart's dates on a short span**: five ticks within a month all read "January 1938". AT: ticks under a month apart
+  Done 2026-12-22 (ADR-1398): `tableLook1938.spec.ts` (`form`); pictures in docs/evidence/R476/.
+- [x] R477 **A chart's dates on a short span**: five ticks within a month all read "January 1938". AT: ticks under a month apart
   give the day; the five stay, none on another.
+  Done 2026-12-22 (ADR-1398): `charts1938.spec.ts`; under 440 px of width the five are three (R484).
 - [x] R478 **The tilt's spec under load** (found at R467's runs): `tableTilt1938` lets the game run until the news has a "more",
   pauses it and then opens it; with eight workers the news had gone in between, and it waited out its four minutes. AT:
   the world stepped by hand to news that stays; green six times over at eight workers. Done 2026-12-22: 24 passed.
@@ -513,12 +518,41 @@ keeps its size and place unless an item says so.
   land's shades are in (43 before), plain to the eye with the ink of its coast. AT: at the far zoom twice as far from the sea's
   colour as the sea itself varies (12), with the ink of a coast about it, both red on open sea; the near zooms as they
   were. Done 2026-12-22: `coast1938.spec.ts`.
+- [x] R483 **Settings alone on a phone's second row** (found at R475): on a phone on its side the bar breaks by the length of the
+  map mode's name, so Settings stands alone under the row in one mode, and with the date in another. AT: the two on one row
+  in every mode, their order kept, the bar no higher in one mode than in another.
+  Done 2026-12-22: `dossierHead1938.spec.ts`.
+- [x] R484 **The chart's words on a phone** (found at R477): the chart is one drawing of 520 units scaled to its panel, so its figures
+  and dates are 6 px high on a phone and 5 on its side. AT: 10 px or more as shown on the three screens, no date on
+  another, each its own; the chart as large as today.
+  Done 2026-12-22 (ADR-1398): `charts1938.spec.ts`; pictures in docs/evidence/R484/.
+- [x] R485 **A group's name on the row before it** (found at the last look): the Economy tab's "Expenses a month, on" stands against
+  the row over it, where every other group has its room. AT: no group's name with less than 3 px over it, any panel or tab.
+  Done 2026-12-22 (the rule of ADR-768's): `tableLook1938.spec.ts` (`near`).
 - [x] R486 **A nation just taken let go again for a moment** (found at the whole suite's run: `contextLost1938`'s first, red 6 to 9 of
   24 at six browsers, 0 of 24 on `release-2026-12-18`): the page says who is played at once; statistics the worker had built before
   it heard came after, up to 0.8 s on a loaded machine, said no one, and what was selected since was dropped. The race is older
   than this cycle (a scratch spec that waits for it: red 1 of 12 on the release, 5 of 12 on f99c137e) and became common in it.
   AT: statistics from before the taking or the release change nothing, those after it have the last word; `contextLost1938`'s first
   green 24 of 24 at six browsers. Done 2026-12-22 (ADR-1397): `playerTaken1938.test.ts`, `contextLost1938.spec.ts`.
+- [x] R487 **Settings' scroll bar and its corner** (found, as the five after it, at the last look over every surface): its bar is the
+  dark plates' gold still, and the room kept for it puts its × 10 px further in than the other panels'. AT: the table's own bar
+  (ADR-764); the × of History, Relations, Settings and the editor as far from their corners, on the three screens.
+  Done 2026-12-22: `tableLook1938.spec.ts`.
+- [x] R488 **A file's button in small print**: "Choose File" and its words are 0.85 of those beside them, 9 px on a phone. AT: as large as
+  the words of their row, each on its row. Done 2026-12-22 (ADR-1398): `tableLook1938.spec.ts` (`form`).
+- [x] R489 **The sea battle's date**: its card says "1938-06-01" where the land battle's says "15 Nov 1938". AT: the two alike.
+  Done 2026-12-22: `dioramaSea.test.ts`.
+- [x] R490 **Lists and fields in their row's words**: those of the editor, History, Relations, the ranking, the charts and the bomb's
+  size on God Mode's bar are in the browser's 13.3 px whatever the interface's size, over the 10.9 px about them on a phone and
+  under the 14.7 of a large one. AT: each in its row's size, its box that of Settings' and God Mode's.
+  Done 2026-12-22 (ADR-1398): `tableLook1938.spec.ts` (`form`); pictures in docs/evidence/R490/.
+- [x] R491 **The sea battle's "?" lit**: on a phone the land battle's is gold while its hint stands, the sea's never. AT: both.
+  Done 2026-12-22: `dioramaHint.spec.ts`.
+- [x] R492 **The fleet's notice on a phone**: its words have 105 px beside its three buttons and run to five lines, on its side to
+  three at 844 × 390 and eight at 667 × 375. AT: two lines on every phone, the card no taller; upright the words over the buttons,
+  as an alert with a stamp has them; on its side clear of the folded map key at its widest.
+  Done 2026-12-22 (ADR-1398): `tableLook1938.spec.ts`; pictures in docs/evidence/R492/.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -567,6 +601,16 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
   measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
   also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
   crowded run's workers were given if it is seen on a quiet machine.
+- **The Terrain map mode's key explains no colour** (found in the polish pass of Batch 82; since the first release): it says
+  "Terrain types" and stops, where every other mode lists its colours. A player sees ten grounds in as many tones and is not
+  told which is which. Not mended in the pass, for it is content, not finish: ten rows more would make it the tallest key
+  there is, over the map's corner. Cost as guessed: an hour (the terrains' names are the game's already, `terrain.plains` and
+  on, and their colours are sent to the page, `terrainColors`; two columns, a phone's key).
+- **The open editor over the clock's date** (found at the last look of the same pass; no less in `release-2026-12-18`; since the
+  clock came to the top's middle, `release-2026-11-17`): in a window under about 1250 px, or a wider one with a larger interface,
+  the editor covers the date's end and "Paused" (26 px of 136 at 1200, 112 at 1024; "Paused" cut at 1600 and 130 %). The panels
+  of the middle stand under the clock. Cost as guessed: an hour (the editor under it where the two would meet; what it loses in
+  height it scrolls).
 
 ## Released
 
