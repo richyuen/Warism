@@ -611,6 +611,27 @@ Design objections and ideas (ADR-843): put to the user, none taken unasked.
   without the enemy (ADR-1310); the pancake and the Halve are one tap (Undo takes them back).
 - Total War's mark for a unit out of view: with R499. Hearts of Iron's edge on a folded menu: with R496.
 
+## Batch 85: critic run 103 (focused, on 7e61c2a1), before the release
+
+No blocking issue and every score at its bar: the run is the release check (PROMPT.md, RELEASES 3). Its non-blocking issues, with no
+critic run after them.
+
+- [ ] R501 **Small controls on phones** (uiUxPolish, seven runs): the war chip's swords 8 x 19 px, the editor's tools, Take control and
+  Release control 19 high, History's and Settings' fields 19 to 21, the map mode's rows 20. AT: `c96_uiWalk.mjs 393 659 touch a` and
+  `734 343 touch a`: nothing that is pressed under 24 px high in `small`; a spec, red before; nothing clipped or outside.
+- [ ] R502 **A battle by hand can stand still for good and nothing says so** (R103-N2; uiUxPolish, tanks). AT: a battle in which no one
+  marches and next to nothing is lost for some minutes of its clock says so and names Auto and End battle, and on a phone the fold shows
+  them; a battle that goes on never says it (a spec and a unit test, red before).
+- [ ] R503 **"Germany made peace with Luxembourg" under VICTORY, over "Luxembourg was annexed by Germany"** (R103-N4; diplomacyWarDepth).
+  AT: the card of a war of the player's that ended in an annexation says who annexed whom (a test, red before); other peaces as they are.
+- [ ] R504 **A stop of some 0.2 s now and then at Max, none of it the page's own code** (R103-N1; performance). AT: a browser's trace of
+  `c102_hitch.mjs` on 7019's save at Max that names what holds the frame; mended if it is the game's, else the finding written here.
+- Carried, no item: coasts in steps at 600 m/px and lakes on a phone (R103-N3): the mask's own 2.5 km (ADR-1365; a finer mask is the
+  user's to pick, Found list); 52 to 54 frames a second under the wheel; and those carried from run 102 (Batch 84), but the small controls.
+
+Design objections and ideas (ADR-843): run 102's three, put to the user again, none taken unasked. Company of Heroes' stalemate: with R502.
+Civilization's annexation as one event: with R503.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
@@ -669,6 +690,9 @@ Batch 83 (ADR-1399).
 - **`battleAgain1938` red once at 6 workers beside 75 specs** (23 December, R496 to R500's runs; nothing a player sees): at 1600 x 900
   its second press came after the map had risen, which is what the test needs and not what it judges; 8 of 8 at 2 workers.
   Cost as guessed: half an hour, the press timed in the page.
+- **Coasts drawn in small steps close in** (critic run 103, R103-N3; since the coasts were drawn from the fine mask, before this cycle):
+  at 600 m/px on a desk some four pixels a step, beside borders that are curves. The line is as smooth as a mask of 2.5 km lets it be
+  (R438, ADR-1365). Cost as guessed: a day, for a finer mask: the map's data, its download and what the sim stands on it.
 
 ## Released
 

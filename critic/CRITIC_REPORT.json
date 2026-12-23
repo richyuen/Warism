@@ -1,5 +1,5 @@
 {
-  "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0",
+  "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc",
   "mode": "focused",
   "scores": {
     "mapVisuals": 8,
@@ -9,7 +9,7 @@
     "editorScenarios": 8,
     "statsHistory": 8,
     "uiUxPolish": 7,
-    "performance": 7,
+    "performance": 8,
     "stability": 8,
     "semanticZoom": 8,
     "naval": 8,
@@ -19,44 +19,44 @@
   },
   "fresh": {
     "mapVisuals": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "diplomacyWarDepth": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "emergentDynamics": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "godMode": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "editorScenarios": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "statsHistory": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "uiUxPolish": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "performance": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "stability": {
       "run": 102,
       "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
     },
     "semanticZoom": {
-      "run": 102,
-      "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
+      "run": 103,
+      "commit": "7e61c2a1064f96c6bf2d138fe544eff54d9550bc"
     },
     "naval": {
       "run": 102,
@@ -75,13 +75,6 @@
       "commit": "51bf97b4b4ad9827705762bcdf04272dbc1c7ee0"
     }
   },
-  "blocking": [
-    {
-      "id": "R102-B1",
-      "title": "A phone's More button is not lit while something in its drawer is on, as ADR-1373 and R447 claim",
-      "evidence": "critic/c102_lit_393x659.json (critic/scripts/c102_lit.mjs 393 659): the shut More button with Diplomacy, the director or the Editor on has the same pixels as the control with nothing on; class active and data-lit are set (src/ui/BottomBar.tsx:404), no rule in src/app/style.css reads them; critic/shots/c102lit_393x659_diplomacy-btn.png",
-      "fix": "A rule for .bar-more.active beside .bar-god.active in src/app/style.css, and a spec that compares the look of the button, not its class."
-    }
-  ],
-  "timestamp": "2026-12-23T09:28:24-05:00"
+  "blocking": [],
+  "timestamp": "2026-12-23T12:46:44-05:00"
 }
