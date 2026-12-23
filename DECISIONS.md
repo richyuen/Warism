@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1400 · 2026-12-23 · accepted · Critic run 102's five: More lit, the roads' net kept, counters as pictures, a camera that goes after its unit
+
+- **Context:** R496 to R500, for the release the user asked for. Batch 84.
+- **Decision:**
+  - **More (R496)** is in the gold of the bar's other switches while it is open or something in its drawer is on (ADR-1373's own words, never drawn).
+  - **The roads' net (R497)** is made again only for a town that came, went or moved, or another coast. ADR-1368's "once" holds now: the
+    worker sends the cities again for a capital too.
+  - **Counters are pictures (R498),** every one, as the heroes' were (ADR-789): painted once at the device's scale, turn and all, and
+    copied. A strength that changes is another picture; past 600, those no counter of the frame has are let go.
+  - **A road is a path of its own (R498).** All of them in one path, stroked twice, was the frame's dearest act at 600 m/px.
+  - **The diorama's camera (R499),** left to itself while the auto-battle leads, goes after the player's units once none of them is in its
+    home view, looking at the one nearest their middle, and goes home when that view has them all. A camera moved by hand stays where it was put;
+    while units are picked it holds where it is.
+- **Why:** a mark at the view's edge (Total War's) says where they went and leaves the field as empty; the critic named both. For the
+  counters, a turn in fewer steps was the other way; a picture is one copy whatever the turn.
+- **Consequences:** ADR-1310's opening is as it was: the follow begins only when the last unit has left the view. Sea battles are not
+  followed: none was seen to leave an empty sea.
+
+---
+
 ## ADR-1399 · 2026-12-22 · accepted (the user: "Fix the two older flaws") · The Terrain key lists the map's own grounds; what stands beside the clock keeps clear of it
 
 - **Context:** the Terrain mode's key said "Terrain types" and no more. The table has ten land classes, and 1938's map has nine

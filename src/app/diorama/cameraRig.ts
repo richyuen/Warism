@@ -83,6 +83,9 @@ export class CameraRig {
   private halfW = 10;
   private halfD = 7;
   private readonly attend = new Vector3();
+  /** The units it goes after when they leave its view (`follow`), and the one it is looking at. */
+  private led: readonly { x: number; z: number }[] | null = null;
+  private after: Vector3 | null = null;
   private fitDistance = 20;
   private homeBearing = 0;
   private homeHeight = HOME_HEIGHT;
@@ -178,6 +181,7 @@ export class CameraRig {
     this.home.set(x, EYE, z);
     this.homeDistance = distance;
     this.own = false;
+    this.after = null;
     this.want.target.copy(this.home);
     this.attend.copy(this.home);
     if (this.first) this.now.target.copy(this.home);
@@ -364,6 +368,7 @@ export class CameraRig {
   /** Back to where it began, the fight in view. */
   reset(): void {
     this.own = false;
+    this.after = null;
     // By the shorter way round.
     this.want.bearing = this.homeBearing + Math.round((this.now.bearing - this.homeBearing) / (Math.PI * 2)) * Math.PI * 2;
     this.want.height = this.homeHeight;
@@ -396,6 +401,36 @@ export class CameraRig {
   /** Where the fight is: left to itself the camera leans that way. */
   watch(point: Vector3): void {
     this.attend.copy(point);
+  }
+
+  /**
+   * The units an auto-battle leads for the player, or null (some picked, or the player's own orders: where it looks after
+   * them it stays, for a pick must not swing the view off the unit picked). Left to itself the camera goes
+   * after them when the last of them has left its view, and home again once that view has them all (ROADMAP R499;
+   * critic run 102: a hero alone was driven off and left an empty field).
+   */
+  follow(units: readonly { x: number; z: number }[] | null): void {
+    this.led = units;
+  }
+
+  /** Where the camera left to itself looks: by its home, leaning to the fight, or after the units that left that view. */
+  private lookAt(): void {
+    this.want.target.lerpVectors(this.home, this.attend, LEAN);
+    const units = this.led;
+    // Held, or none left: it stays where they were.
+    if (units && units.length > 0) {
+      const inView = this.seen(this.want, units);
+      if (this.after ? inView === units.length : inView > 0) this.after = null;
+      else {
+        // The one nearest their middle, so that it is one of them that is looked at.
+        const mx = units.reduce((sum, u) => sum + u.x, 0) / units.length;
+        const mz = units.reduce((sum, u) => sum + u.z, 0) / units.length;
+        const far = (u: { x: number; z: number }): number => Math.hypot(u.x - mx, u.z - mz);
+        const u = units.reduce((best, v) => (far(v) < far(best) ? v : best));
+        this.after = (this.after ?? new Vector3()).set(u.x, EYE, u.z);
+      }
+    }
+    if (this.after) this.want.target.copy(this.after);
   }
 
   /**
@@ -528,7 +563,7 @@ export class CameraRig {
 
   update(dt: number): void {
     this.seconds += dt;
-    if (!this.own) this.want.target.lerpVectors(this.home, this.attend, LEAN);
+    if (!this.own) this.lookAt();
     // The point looked at lies on the ground.
     this.want.target.y = this.surface(this.want.target.x, this.want.target.z) + EYE;
     // A hand on the camera ends its way down, not its way out.

@@ -695,3 +695,21 @@ Not done: none.
 (R447's class with no rule; never drawn, so no regression of another item and no exit by ADR-829). Four more filed with it as R496 to
 R500 (Batch 84). The 20-year hashes are run 101's; checkers on six new seeds 0; `landingFuzz` 0 of 90; 377 of the 717 bulk runs, the
 rest not run for time. The critic ran as the `critic` subagent on the session's model (Opus 5.6).
+
+## 2026-12-23 · R496 to R500: critic run 102's five, the blocking one first (ADR-1400)
+
+More (R496) lit in gold; the roads' net (R497) kept while the towns stay; counters as pictures and a path a road (R498); the diorama's
+camera after the player's last unit (R499); the end's hint by the buttons there are (R500).
+R498's causes by builds of eight commits between `13ca12af` and HEAD, read at 2560 x 1305 on the RTX: 3,000 m/px 60 at 47760e1e and 43 to 47
+at 08439328 (R457, the turned counters); 600 m/px 60 at 19a0e1dd and 48 to 50 at 2a9842e6 (R440c, the roads), 60 with them off.
+The critic's own command now: 60.4 at 5,000, 3,000 and 600 m/px, twice. `c102_hitch` on 7019's save at Max: no frame over 70 ms, where 7 were.
+Each mend taken out, its test red: `phoneBarRow1938`, `roads1938`, `counterPictures1938` (new), `dioramaLink1938`, `dioramaFollow` (new;
+upright: at the desk the unit stays in the page either way, under the title before and in the middle now).
+The review caught two: a pick swung the camera home off the unit it had gone after (it holds now), and a counter painted before its
+typeface came kept the fallback's letters (painted again now). Both have tests.
+A page lost in the critic's hero probe on the new build was the time limit set on the run: the camera now keeps the Maus where the
+probe can order it away, and that battle, which never ends, takes 190 s. The same order on both builds with no limit, twice each: 6,000
+steps, no page lost, the same memory.
+By hand, 75 specs of the counters, the heroes, the battles, the phone and the roads: 320 tests, 319 passed; the one, `battleAgain1938`, a
+press late on the loaded machine, 8 of 8 alone (Found list). The gate green.
+Not done: none.

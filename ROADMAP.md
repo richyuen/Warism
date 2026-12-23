@@ -580,19 +580,28 @@ The last two of "Found, for the user to pick", met in Batch 82, and one of a tes
 One blocking issue; every score at its bar (`performance` 7 from 8, `uiUxPolish` 7, the rest 8). The run is for the release the user
 asked for on 23 December 2026 ("let's do a release"). Blocking first, then its non-blocking issues, then the critic again.
 
-- [ ] R496 **A phone's More button is not lit while something in its drawer is on** (R102-B1, blocking; uiUxPolish). ADR-1373 says it is;
+- [x] R496 **A phone's More button is not lit while something in its drawer is on** (R102-B1, blocking; uiUxPolish). ADR-1373 says it is;
   R447 set the class and no rule was ever written for it (`git log -S`: none was taken out, so no fix broke another). AT:
   `critic/scripts/c102_lit.mjs 393 659`: the three lit rows' `pixels` other than the control's; a spec that reads the look, red before.
-- [ ] R497 **The map stands still for 0.2 s each time a capital moves** (R102-N4; performance): the roads of R440c are made again whole
+  Done (ADR-1400): the gold of the bar's other switches; `phoneBarRow1938` reads the look (red before). `c102_lit.mjs`: the lit rows' `pixels` are
+  others than the control's.
+- [x] R497 **The map stands still for 0.2 s each time a capital moves** (R102-N4; performance): the roads of R440c are made again whole
   at every message of the cities. AT: a capital moved or restored makes no net again; a town added, moved or taken away does (a unit
   or browser test, red before); `c102_hitch.mjs 7019` at Max: no long run under `placeCities`.
-- [ ] R498 **On a desk, 40 to 55 frames a second from 5,000 to 600 m/px, where `13ca12af` has 60** (R102-N5; performance). AT: the
+  Done (ADR-1400): the net is kept while the towns and the coast are the same (`RoadNet`); `roads.test.ts`, and `roads1938` with a capital moved
+  in the game (red before). `c102_hitch.mjs` on 7019's save at Max: no frame over 70 ms at 14,000 and 600 m/px (7 at each).
+- [x] R498 **On a desk, 40 to 55 frames a second from 5,000 to 600 m/px, where `13ca12af` has 60** (R102-N5; performance). AT: the
   critic's case (`FRESH=1100.2311,267.4273 ZOOMS=5000,3000,600 LV=3 SECS=5 c102_hitch.mjs 99`, 2560 x 1305, the RTX): 58 or more at each.
-- [ ] R499 **A lone hero's battle leaves an empty field** (R102-N2; uiUxPolish, tanks): the auto-battle drives the unit off and by 15 s
+  Done (ADR-1400): two causes, found by builds between the two: R457's turned counters (3,000 m/px) and R440c's roads (600). 60.1 at
+  5,000, 3,000 and 600 (40 to 55 before). `counterPictures1938` (red before). 1,200 m/px is `13ca12af`'s own 45: on the Found list.
+- [x] R499 **A lone hero's battle leaves an empty field** (R102-N2; uiUxPolish, tanks): the auto-battle drives the unit off and by 15 s
   none of the player's is in view. AT: `c102_heroFight.mjs 101421 393 852 touch GER 50` and at the desk: the player's in view, or a mark
   at the view's edge that says where; a spec, red before.
-- [ ] R500 **The end of a battle from the game names Rematch and New battle, which it has not** (R102-N3; uiUxPolish). AT: the hint names
+  Done (ADR-1400): the camera left to itself goes after the last of them (`CameraRig.follow`); `dioramaFollow` (red before upright). In the
+  critic's battle at 393 x 852 the Maus is in view throughout, where it left it after some 13 s.
+- [x] R500 **The end of a battle from the game names Rematch and New battle, which it has not** (R102-N3; uiUxPolish). AT: the hint names
   the buttons that are there, on land and at sea (a spec, red before).
+  Done: the hint names Accept result and Retry; `dioramaLink1938` (red before). At sea the hint names no button of the end.
 - Carried, no item: the small balls of a big battle's opening on an upright phone (the whole line in view is the user's rule, ADR-1310); a
   phone on its side keeps its two rows of bar (ADR-1373); 30041's `slowClick` (the watch list); the classic Maus at 60 m/px (R96-N4);
   the panels' small controls on phones; "god-tools not closed by its own button".
@@ -653,6 +662,13 @@ Batch 83 (ADR-1399).
   Seen again on 22 December with nothing beside the gate (its first run on R493, stopped before the reds ran alone): fifteen
   files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
   measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
+
+- **On a desk the map at 1,200 m/px draws at some 45 frames a second** (found at R498, critic run 102 before it; at
+  `release-2026-12-18` too): 2560 x 1305 on the RTX, a new 1938 at speed 3; 60 at 3,000 and at 600. What a player sees:
+  a little less smooth there. Not looked into. Cost as guessed: an hour or two, by the way R498 went.
+- **`battleAgain1938` red once at 6 workers beside 75 specs** (23 December, R496 to R500's runs; nothing a player sees): at 1600 x 900
+  its second press came after the map had risen, which is what the test needs and not what it judges; 8 of 8 at 2 workers.
+  Cost as guessed: half an hour, the press timed in the page.
 
 ## Released
 

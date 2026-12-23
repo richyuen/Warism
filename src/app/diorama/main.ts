@@ -1247,6 +1247,7 @@ function advance(dt: number, forced = false): void {
 
   steer(dt);
   rig.watch(action);
+  if (!battle.over) rig.follow(auto && selected.size === 0 ? living(battle, 0).map((e) => ({ x: e.x, z: e.y })) : null);
   rig.update(dt);
   // The water the map's printed sea as much as the camera is still the map's, eased: a hand on the camera ends the way down (R456).
   boardAloft(rig.mapShare());
@@ -1460,7 +1461,7 @@ function hudState(): HudState {
     hint: battle.pursuit
       ? TEXT.hintPursuit
       : battle.over
-        ? TEXT.hintOver
+        ? ofGame ? TEXT.hintOverGame : TEXT.hintOver
         : lining
           ? TEXT.hintLineTouch
         : drawn.length > 0

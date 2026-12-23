@@ -132,6 +132,8 @@ export const TEXT = {
   godOffTitle: 'God Mode off',
   hintGodIdle: 'God Mode: choose a side and a kind of troops to set down',
   hintOver: 'The battle is over: Rematch for the same ground, New battle for another',
+  /** A battle from the game has neither (ROADMAP R500). */
+  hintOverGame: 'The battle is over: Accept result puts it in the game, Retry fights it again',
   victory: 'Victory!',
   defeat: 'Defeat',
   autoOver: (name: string): string => `${name} holds the field`,

@@ -83,13 +83,36 @@ export function roadNet(towns: readonly { x: number; y: number }[], w: number, w
 }
 
 /**
+ * The net of the towns as they stand, kept until a town comes, goes or moves, or the coast is another (ROADMAP R497): a
+ * capital that moves sends the cities again and changes no road, and the net of the Earth's 5,758 towns takes 0.2 s.
+ */
+export class RoadNet {
+  roads: Float32Array = new Float32Array(0);
+  /** How many times the net was made (tests). */
+  made = 0;
+  private places: Float64Array | null = null;
+  private coast: unknown = null;
+
+  /** The roads of `towns` over `coast`, whose land `land` reads. */
+  of(towns: readonly { x: number; y: number }[], w: number, wrapX: boolean, coast: object, land: (x: number, y: number) => boolean): Float32Array {
+    const kept = this.places;
+    if (kept && this.coast === coast && kept.length === towns.length * 2 && towns.every((t, i) => t.x === kept[2 * i] && t.y === kept[2 * i + 1])) return this.roads;
+    this.places = Float64Array.from(towns.flatMap((t) => [t.x, t.y]));
+    this.coast = coast;
+    this.made++;
+    return (this.roads = roadNet(towns, w, wrapX, land));
+  }
+}
+
+/**
  * Draws the roads in the view (in the CSS-px transform of `ctx`), each copy of the world in `offs`, at `share`
  * of their full strength (the ground's share: they come in with it); how many were drawn.
  */
 export function drawRoads(ctx: CanvasRenderingContext2D, roads: Float32Array, cam: Camera, vw: number, vh: number, share: number, offs: readonly number[]): number {
   if (share <= 0 || roads.length === 0) return 0;
-  const path = new Path2D();
-  let n = 0;
+  // A path a road: all of them in one path was drawn by the processor and sent over anew each frame, 48 frames a
+  // second of 60 at 600 m/px on a large desk (ROADMAP R498).
+  const paths: Path2D[] = [];
   const pad = 8;
   for (const off of offs) {
     for (let i = 0; i < roads.length; i += ROAD_FLOATS) {
@@ -97,21 +120,22 @@ export function drawRoads(ctx: CanvasRenderingContext2D, roads: Float32Array, ca
       const [x1, y1] = worldToScreen(cam, roads[i + 2]! + off, roads[i + 3]!, vw, vh);
       if (Math.max(x0, x1) < -pad || Math.min(x0, x1) > vw + pad || Math.max(y0, y1) < -pad || Math.min(y0, y1) > vh + pad) continue;
       const bend = roads[i + 4]! * ROAD_BEND;
+      const path = new Path2D();
       path.moveTo(x0, y0);
       path.quadraticCurveTo((x0 + x1) / 2 - (y1 - y0) * bend, (y0 + y1) / 2 + (x1 - x0) * bend, x1, y1);
-      n++;
+      paths.push(path);
     }
   }
-  if (n === 0) return 0;
+  if (paths.length === 0) return 0;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.globalAlpha = share;
   ctx.strokeStyle = 'rgba(58, 48, 34, 0.6)';
   ctx.lineWidth = 3.4;
-  ctx.stroke(path);
+  for (const path of paths) ctx.stroke(path);
   ctx.strokeStyle = 'rgba(219, 203, 160, 0.92)';
   ctx.lineWidth = 1.8;
-  ctx.stroke(path);
+  for (const path of paths) ctx.stroke(path);
   ctx.restore();
-  return n;
+  return paths.length;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROAD_FLOATS, ROAD_REACH, roadNet } from '../../src/render/fx/roads';
+import { ROAD_FLOATS, ROAD_REACH, RoadNet, roadNet } from '../../src/render/fx/roads';
 
 // ROADMAP R440c (ADR-1368): the picture's roads between neighbouring towns.
 
@@ -43,5 +43,26 @@ describe('the roads between towns (R440c)', () => {
     expect([...roadNet(towns, 100, false, all)]).toEqual([...a]);
     expect(a.length / ROAD_FLOATS).toBeGreaterThan(40);
     expect(roadNet([{ x: 5, y: 5 }], 100, false, all).length).toBe(0);
+  });
+});
+
+describe('the net kept (ROADMAP R497)', () => {
+  const towns = [{ x: 10, y: 10 }, { x: 12, y: 10 }, { x: 14, y: 10 }];
+  const coast = {};
+  it('is not made again for the same towns sent anew, as a capital that moves sends them', () => {
+    const net = new RoadNet();
+    const first = net.of(towns, 100, false, coast, all);
+    expect(net.of(towns.map((t) => ({ ...t })), 100, false, coast, all)).toBe(first);
+    expect(net.made).toBe(1);
+  });
+  it('is made again for a town moved, added or gone, and for another coast', () => {
+    const net = new RoadNet();
+    net.of(towns, 100, false, coast, all);
+    const moved = [towns[0]!, { x: 12, y: 11 }, towns[2]!];
+    expect(net.of(moved, 100, false, coast, all)).toEqual(roadNet(moved, 100, false, all));
+    expect(net.of([...moved, { x: 16, y: 10 }], 100, false, coast, all).length).toBeGreaterThan(net.of(moved, 100, false, coast, all).length);
+    expect(net.made).toBe(4);
+    expect(net.of(moved, 100, false, {}, () => false).length).toBe(0);
+    expect(net.made).toBe(5);
   });
 });

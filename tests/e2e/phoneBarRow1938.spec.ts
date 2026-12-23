@@ -70,6 +70,12 @@ for (const [W, H] of [[375, 812], [390, 844]] as const) {
 
     // A panel opened from the drawer lights More, and More stays lit with the drawer shut; the same button closes it.
     await expect(page.getByTestId('more-btn')).toHaveAttribute('data-lit', '0');
+    // Its look, not its class alone (ROADMAP R496; critic run 102: the class had no rule): shut with nothing on, then lit.
+    const face = (id = 'more-btn'): Promise<string[]> => page.getByTestId(id).evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage, c.color, c.boxShadow, c.fontWeight]; });
+    await page.getByTestId('more-btn').tap();
+    await expect(page.getByTestId('bar-drawer')).toHaveCount(0);
+    const plain = await face();
+    await page.getByTestId('more-btn').tap();
     await page.getByTestId('history-btn').tap();
     await expect(page.getByTestId('history-panel')).toBeVisible();
     await expect(page.getByTestId('more-btn')).toHaveAttribute('data-lit', '1');
@@ -77,6 +83,12 @@ for (const [W, H] of [[375, 812], [390, 844]] as const) {
     await expect(page.getByTestId('bar-drawer')).toHaveCount(0);
     await expect(page.getByTestId('more-btn')).toHaveAttribute('data-lit', '1');
     await expect(page.getByTestId('more-btn')).toHaveClass(/active/);
+    const lit = await face();
+    expect(lit, 'More lit is seen to be').not.toEqual(plain);
+    await page.getByTestId('god-btn').tap();
+    // Its shadow aside: the button just tapped has a hover's.
+    expect((await face('god-btn')).slice(0, 3), 'in the gold of what is on').toEqual(lit.slice(0, 3));
+    await page.getByTestId('god-btn').tap();
     await page.getByTestId('more-btn').tap();
     await page.getByTestId('history-btn').tap();
     await expect(page.getByTestId('history-panel')).toHaveCount(0);

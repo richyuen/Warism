@@ -36,6 +36,8 @@ export interface CounterSource {
 export const NAVAL = 1 << 16;
 
 /** A counter's nation as a source gives it: `nation` + NAVAL for a fleet. */
+/** Pictures of counters kept before those out of use are let go (`dropPictures`): some screens' worth. */
+const PICTURES_KEPT = 600;
 /** The radius of a counter's ball in the ball look, CSS px (before the unit size; PLAN 7.174f). */
 export const COUNTER_BALL_R = 8;
 /**
@@ -443,10 +445,15 @@ export class CounterLayer {
     return this.ballCache.made;
   }
   /**
-   * The heroes' counters as pictures (PLAN 7.184b3), each drawn once at its device scale and copied: painted
-   * anew each frame, the 14 boxes at twice the size cost bench G's T0 5 % of its frames (ADR-789).
+   * The counters as pictures, each drawn once at its device scale and copied. The heroes' first (PLAN 7.184b3): painted
+   * anew each frame, the 14 boxes at twice the size cost bench G's T0 5 % of its frames (ADR-789). All of them since
+   * they are turned (ROADMAP R498): letters and round corners at an angle, painted anew, cost a large desk 15 of 60
+   * frames a second at 3,000 m/px. `frame`: the last that drew it.
    */
-  private readonly heroPictures = new Map<string, { flag: CanvasImageSource | null; canvas: HTMLCanvasElement; pad: number }>();
+  private readonly pictures = new Map<string, { flag: CanvasImageSource | null; canvas: HTMLCanvasElement; frame: number }>();
+  private frame = 0;
+  /** How many pictures were made (tests). */
+  picturesMade = 0;
   private hold = new Set<string>();
   /** The last frame's folds (kept through a pinch: `heldFolds`, ADR-1247). */
   private lastFolds = new Map<string, Fold>();
@@ -656,6 +663,7 @@ export class CounterLayer {
   ): void {
     this.drawn = [];
     this.boxes = [];
+    this.frame++;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.font = `700 10px ${UNIT_FONT}`;
@@ -689,7 +697,11 @@ export class CounterLayer {
         if (sx - (w / 2) * size > vw || sy - (h / 2) * size > vh || sx + (w / 2) * size < 0 || sy + (h / 2) * size < 0) continue;
         box ??= [sx + (x - sx) * size, sy + (y - sy) * size];
         this.boxes.push({ x: sx + (x - sx) * size, y: sy + (y - sy) * size, w: w * size, h: h * size, alpha: a, own: it.alpha });
-        this.paint(ctx, sx, sy, x, y, w, h, size, a, naval, nation, text, it.others, widthOf, colorOf, flagOf, balls, undefined, counterTilt(it.key));
+        const tilt = counterTilt(it.key);
+        const key = `${it.key}|${it.nation}|${text}|${it.others}|${colorOf(nation)}|${balls ? 1 : 0}`;
+        // The turn lifts an end of the widest box by some 3 px, over the shadow's 1.5.
+        if (!this.fromPicture(ctx, key, flagOf(nation), sx + (x - sx) * size, sy + (y - sy) * size, w, h, size, a, 5, (g) => this.paint(g, 0, 0, 0, 0, w, h, 1, 1, naval, nation, text, it.others, widthOf, colorOf, flagOf, balls, undefined, tilt)))
+          this.paint(ctx, sx, sy, x, y, w, h, size, a, naval, nation, text, it.others, widthOf, colorOf, flagOf, balls, undefined, tilt);
       }
       if (box) this.drawn.push({ key: it.key, nation, naval, wx: it.x, wy: it.y, alpha: a, strength: it.strength, text, others: it.others, folded: it.folded, x: box[0], y: box[1], w: w * size, h: h * size });
     }
@@ -758,10 +770,11 @@ export class CounterLayer {
       // No counters drawn: the next grouped anew.
       this.heroGroups = [];
     }
+    this.dropPictures();
     ctx.restore();
   }
 
-  /** A hero's counter, its box's corner at (bx, by) CSS px and `size`, from its picture (`heroPictures`). */
+  /** A hero's counter, its box's corner at (bx, by) CSS px and `size`, from its picture (`pictures`). */
   private paintHero(
     ctx: CanvasRenderingContext2D,
     bx: number,
@@ -776,19 +789,24 @@ export class CounterLayer {
     flagOf: (nation: number) => CanvasImageSource | null,
     balls: boolean,
   ): void {
+    const key = `${hero.id}|${hero.kind ?? -1}|${hero.name}|${hero.naval ? 1 : 0}|${colorOf(hero.nation)}|${balls ? 1 : 0}`;
+    if (this.fromPicture(ctx, key, flagOf(hero.nation), bx, by, w, h, size, alpha, 3, (g) => this.paint(g, 0, 0, 0, 0, w, h, 1, 1, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind))) return;
+    this.paint(ctx, bx, by, bx, by, w, h, size, alpha, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind);
+  }
+
+  /**
+   * A counter copied from its picture, its box's corner at (bx, by) CSS px and `size`; `paint` makes the picture when there is
+   * none of `key`, at the corner (0, 0), with `pad` px about the box for what overhangs it. False where no picture can
+   * stand for it (no page, or a canvas turned or stretched): the caller paints it.
+   */
+  private fromPicture(ctx: CanvasRenderingContext2D, key: string, flag: CanvasImageSource | null, bx: number, by: number, w: number, h: number, size: number, alpha: number, pad: number, paint: (g: CanvasRenderingContext2D) => void): boolean {
+    if (typeof document === 'undefined') return false;
     const m = ctx.getTransform();
-    const flag = flagOf(hero.nation);
-    const tint = colorOf(hero.nation);
-    if (typeof document === 'undefined' || m.b !== 0 || m.c !== 0 || m.a <= 0 || m.a !== m.d) {
-      this.paint(ctx, bx, by, bx, by, w, h, size, alpha, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind);
-      return;
-    }
+    if (m.b !== 0 || m.c !== 0 || m.a <= 0 || m.a !== m.d) return false;
     const k = m.a * size;
-    const key = `${hero.id}|${hero.kind ?? -1}|${hero.name}|${hero.naval ? 1 : 0}|${tint}|${balls ? 1 : 0}|${k}`;
-    let pic = this.heroPictures.get(key);
+    const id = `${key}|${k}`;
+    let pic = this.pictures.get(id);
     if (!pic || pic.flag !== flag) {
-      // The ball overhangs the box's left end by a px or two (COUNTER_BALL_R about its chip).
-      const pad = 3;
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil((w + 2 * pad) * k);
       canvas.height = Math.ceil((h + 2 * pad) * k);
@@ -798,15 +816,28 @@ export class CounterLayer {
       g.font = ctx.font;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      this.paint(g, 0, 0, 0, 0, w, h, 1, 1, hero.naval, hero.nation, hero.name, 0, widthOf, colorOf, flagOf, balls, hero.kind);
-      if (this.heroPictures.size > 256) this.heroPictures.clear();
-      this.heroPictures.set(key, (pic = { flag, canvas, pad }));
+      paint(g);
+      this.pictures.set(id, (pic = { flag, canvas, frame: 0 }));
+      this.picturesMade++;
     }
+    pic.frame = this.frame;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(pic.canvas, Math.round(m.a * bx + m.e - pic.pad * k), Math.round(m.d * by + m.f - pic.pad * k));
+    ctx.drawImage(pic.canvas, Math.round(m.a * bx + m.e - pad * k), Math.round(m.d * by + m.f - pad * k));
     ctx.restore();
+    return true;
+  }
+
+  /** The numbers' face has come: what was painted with the fallback goes. */
+  fontLoaded(): void {
+    this.pictures.clear();
+  }
+
+  /** Lets go of the pictures no counter of this frame has, once there are many (a strength that changed leaves its old one). */
+  private dropPictures(): void {
+    if (this.pictures.size <= PICTURES_KEPT) return;
+    for (const [id, pic] of this.pictures) if (pic.frame !== this.frame) this.pictures.delete(id);
   }
 
   /** One counter's box, about (sx, sy) at `size`: its flag chip (or ball), frame, a navy's hull, its text and "+n". */

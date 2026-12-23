@@ -66,7 +66,7 @@ import { groundShareAt } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
 import { MapRenderer } from '../render/map/MapRenderer';
 import { coastBit, coastMask, nearestSure, type CoastMask } from '../shared/landMask';
-import { drawRoads, roadNet, ROAD_FLOATS } from '../render/fx/roads';
+import { drawRoads, RoadNet, ROAD_FLOATS } from '../render/fx/roads';
 import { cityIndex, groundCap, scatter, SCATTER_STRIDE, type Scatter, type ScatterWorld } from '../render/map/scatter';
 import { ATLAS_FRAMES, drawUnitAtlas, shipHullShare } from '../render/units/atlas';
 import { marchFraction, PROXY_STRIDE, ProxyRenderer } from '../render/units/ProxyRenderer';
@@ -247,13 +247,17 @@ export class MapView {
     return this.coast !== null && coastBit(this.coast, px, py);
   }
   private cities: MapLayers['cities'] = [];
-  /** The roads between neighbouring towns (ROADMAP R440c, `roadNet`), drawn with the ground; the picture's alone. */
-  private roadNet: Float32Array = new Float32Array(0);
+  /** The roads between neighbouring towns (ROADMAP R440c, `RoadNet`), drawn with the ground; the picture's alone. */
+  private readonly roadNet = new RoadNet();
   /** Whether they are drawn (tests compare), how many there are, and how many the last frame drew. */
   roads = true;
   roadsDrawn = 0;
   get roadCount(): number {
-    return this.roadNet.length / ROAD_FLOATS;
+    return this.roadNet.roads.length / ROAD_FLOATS;
+  }
+  /** How many times their net was made (tests; ROADMAP R497). */
+  get roadNetsMade(): number {
+    return this.roadNet.made;
   }
   /** The city labels as each recent God Mode act began, by its number (R84i): what its Undo puts back. */
   private readonly labelMemories = new Map<number, LabelMemory>();
@@ -272,7 +276,7 @@ export class MapView {
     }) : this.cities;
     this.cityLabels.setCities(placed);
     // The roads between them (ROADMAP R440c): once the coast has come, which says where a road would cross water.
-    this.roadNet = c ? roadNet(placed, this.geo.w, this.geo.wrapX, (x, y) => coastBit(c, Math.floor(x * c.k), Math.floor(y * c.k))) : new Float32Array(0);
+    if (c) this.roadNet.of(placed, this.geo.w, this.geo.wrapX, c, (x, y) => coastBit(c, Math.floor(x * c.k), Math.floor(y * c.k)));
     if (this.scatterWorld) this.scatterWorld.cities = cityIndex(placed, this.geo.w, this.geo.h, this.geo.kmPerCell, this.geo.wrapX);
     this.scatterKey = '';
   }
@@ -737,6 +741,8 @@ export class MapView {
     void loadMapFonts().then(() => {
       this.labelWidths.clear();
       this.cityLabels.fontLoaded();
+      this.counters.fontLoaded();
+      this.quietCounters.fontLoaded();
       this.dirty = true;
     });
     sim.onLabels((m) => {
@@ -4261,7 +4267,7 @@ export class MapView {
     // A pinch's names keep their places (ADR-1249): nothing to keep clear of, nor to gather.
     this.cityLabels.draw(cam, dpr, now, this.cityLabels.hold ? [] : this.nameObstacles(cam), (ctx) => {
       // The roads (ROADMAP R440c), with the ground and under everything else of the overlay.
-      this.roadsDrawn = this.roads && this.map.groundOn ? drawRoads(ctx, this.roadNet, cam, this.canvas.clientWidth, this.canvas.clientHeight, this.groundShare, itemOffsets(cam, this.geo, this.canvas.clientWidth)) : 0;
+      this.roadsDrawn = this.roads && this.map.groundOn ? drawRoads(ctx, this.roadNet.roads, cam, this.canvas.clientWidth, this.canvas.clientHeight, this.groundShare, itemOffsets(cam, this.geo, this.canvas.clientWidth)) : 0;
       // The flashes of land that changed hands (ROADMAP R90b), then the marches' arrows (R89c): under the nations'
       // names and the cities'.
       // The glow of ground being taken (ROADMAP R105), under the flashes.

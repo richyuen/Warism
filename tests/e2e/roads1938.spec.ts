@@ -62,3 +62,31 @@ test('roads between towns are drawn with the ground, and not far out; they chang
   expect(far.drawn, 'none at 1000 m/px').toBe(0);
   expect(await page.evaluate(() => window.__warsim!.sim.hash()), 'the world is as it was').toEqual(hash);
 });
+
+test('a capital that moves makes no road anew; a town that is gone does (ROADMAP R497)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open1938(page);
+  await page.waitForFunction(() => window.__warsim!.view!.coast !== null && window.__warsim!.view!.roadCount > 0, null, { timeout: 60_000 });
+  // The cities as the page is sent them, counted.
+  const r = await page.evaluate(async ([bx, by]) => {
+    const { sim, view, hud } = window.__warsim!;
+    let sent = 0;
+    sim.onCities(() => sent++);
+    const heard = async (n: number): Promise<void> => {
+      for (let k = 0; k < 400 && sent < n; k++) await new Promise((d) => setTimeout(d, 25));
+    };
+    const made = view!.roadNetsMade;
+    const capital = view!.cityNear(bx!, by!, 3);
+    const cities = sim.mapLayers!.cities;
+    const at = cities.find((c) => c.id === capital)!;
+    const other = cities.filter((c) => !c.capital && Math.hypot(c.x - at.x, c.y - at.y) < 8)[0]!;
+    const owner = hud.stats.value!.nations.find((n) => n.name === 'nation.GER')!.id;
+    hud.command({ kind: 'setCapital', nation: owner, city: other.id });
+    await heard(1);
+    const afterCapital = { sent, made: view!.roadNetsMade - made };
+    hud.command({ kind: 'removeCity', city: other.id });
+    await heard(2);
+    return { afterCapital, afterGone: { sent, made: view!.roadNetsMade - made } };
+  }, [BX, BY]);
+  expect(r).toEqual({ afterCapital: { sent: 1, made: 0 }, afterGone: { sent: 2, made: 1 } });
+});

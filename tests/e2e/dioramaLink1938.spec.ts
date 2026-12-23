@@ -101,6 +101,13 @@ test('"Fight this battle": the game waits paused under the diorama, and the batt
   // Over, and nothing is in the game yet: the result waits for the player (ADR-1283).
   await expect(frame.getByTestId('diorama-back')).toBeVisible({ timeout: 60_000 });
   await expect(overlay).toHaveAttribute('data-done', '');
+  // What the hint names is there to press (ROADMAP R500; critic run 102: it named Rematch and New battle).
+  const hint = (await inner.evaluate(() => document.querySelector('#hud .hint')?.textContent)) ?? '';
+  for (const name of ['Accept result', 'Retry']) {
+    expect(hint).toContain(name);
+    await expect(frame.locator('.buttons').getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  expect(hint).not.toMatch(/Rematch|New battle/);
   expect(await page.evaluate(() => window.__warsim!.hud.formationInfo.value?.strength ?? -1)).toBe(before);
   expect(await page.evaluate(async () => (await window.__warsim!.sim.hash()).hash)).toBe(hash);
   // It is called by its place in the game, and each side by the game's name of its nation (ADR-1285).

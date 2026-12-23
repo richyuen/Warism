@@ -1476,6 +1476,7 @@ textarea,
 /* The phone's Diplomacy toggle (PLAN 7.175d), lit while on; the director's switch too (ADR-1259). */
 .bar-diplomacy.active,
 .bar-director.active,
+.bar-more.active,
 .bar-god.active {
   background: rgba(233, 196, 106, 0.35);
   color: #fff3c4;
@@ -3318,11 +3319,13 @@ body {
   filter: brightness(0.92);
   box-shadow: inset 0 0 0 1px var(--frame-edge);
 }
-/* The chosen one is gold: a tab, the God Mode toggle, the director's switch while on (ADR-1259), the touch screen's way out. */
+/* The chosen one is gold: a tab, the God Mode toggle, the director's switch while on (ADR-1259), a phone's More while
+   something in its drawer is on (ADR-1373), the touch screen's way out. */
 .panel-tabs .tab.active,
 .bar-god.active,
 .bar-diplomacy.active,
 .bar-director.active,
+.bar-more.active,
 .bar-cancel,
 .start-btn {
   color: var(--ink);
