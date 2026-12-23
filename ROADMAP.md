@@ -513,6 +513,12 @@ keeps its size and place unless an item says so.
   land's shades are in (43 before), plain to the eye with the ink of its coast. AT: at the far zoom twice as far from the sea's
   colour as the sea itself varies (12), with the ink of a coast about it, both red on open sea; the near zooms as they
   were. Done 2026-12-22: `coast1938.spec.ts`.
+- [x] R486 **A nation just taken let go again for a moment** (found at the whole suite's run: `contextLost1938`'s first, red 6 to 9 of
+  24 at six browsers, 0 of 24 on `release-2026-12-18`): the page says who is played at once; statistics the worker had built before
+  it heard came after, up to 0.8 s on a loaded machine, said no one, and what was selected since was dropped. The race is older
+  than this cycle (a scratch spec that waits for it: red 1 of 12 on the release, 5 of 12 on f99c137e) and became common in it.
+  AT: statistics from before the taking or the release change nothing, those after it have the last word; `contextLost1938`'s first
+  green 24 of 24 at six browsers. Done 2026-12-22 (ADR-1397): `playerTaken1938.test.ts`, `contextLost1938.spec.ts`.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

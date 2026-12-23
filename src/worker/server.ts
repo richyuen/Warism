@@ -510,6 +510,7 @@ export class SimServer {
         this.reply(msg.reqId);
         break;
       case 'cmd': {
+        this.heard++;
         this.beforeAct(msg.act, msg.now);
         const cmd = msg.cmd;
         const took = this.take(cmd);
@@ -540,6 +541,7 @@ export class SimServer {
       case 'cmds': {
         // One click's commands (ROADMAP R29a; critic run 40, R40-B2): all taken, then applied
         // together, so the sim judges them as one hour's orders, not one division at a time.
+        this.heard++;
         let any = false;
         if (this.sim) this.beforeAct(msg.act, msg.now);
         if (this.sim) this.noteCancels(this.sim.world, msg.cmds);
@@ -1064,9 +1066,11 @@ export class SimServer {
     this.newsFrom = world.history.length;
     const fronts = playerFronts(world);
     const playerDead = world.settings.player !== 0 && dead.some((d) => d.id === world.settings.player);
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
+  /** The messages of commands heard, for the statistics (R486). */
+  private heard = 0;
   /** `peaceWhy`'s last reading and its key (the world, its day, its edits and the AI switch): asked once a day at most. */
   private peaceKey = '';
   private peaceRead: PeaceWhy | null = null;

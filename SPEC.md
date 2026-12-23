@@ -181,9 +181,11 @@ Worker → main:
   real-geography init (PLAN 1.28b): the fine land coverage, the terrain layer, city dots and
   names, the province raster (revolts mode, picking) and the buildable templates (PLAN 1.33b).
 - `provinceStats {unrest}`: per-province unrest bytes when `Provinces.version` changes (1.30b).
-- `nationStats {tick, nations, wars, dead, aiEnabled}`: panel, ranking, banner and God/player
+- `nationStats {tick, nations, wars, dead, aiEnabled, player, heard}`: panel, ranking, banner and God/player
   data (PLAN 1.31–1.33), at most 1 Hz while ticks advance, at once after a `now` command. While
-  paused the worker keeps pumping (without ticking) until owed derived messages are sent.
+  paused the worker keeps pumping (without ticking) until owed derived messages are sent. `heard` counts the messages
+  of commands the worker had heard when it built them: the page passes over statistics from before it took or released
+  a nation (R486 [ADR-1397]), which would let the nation go again for a moment, and what was selected since with it.
 - `labels {data, names}`: nation label curves (PLAN 1.29), after init or load and when control
   changed, at most every 2 s of wall time.
 

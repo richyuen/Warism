@@ -390,11 +390,15 @@ export class SimClient {
     return () => this.refusedListeners.delete(l);
   }
 
+  /** The messages of commands that have gone out: the statistics say how many of them the worker had heard (`nationStats.heard`, R486). */
+  sent = 0;
+
   /** Queues `cmd`; with `now` it is applied at once (between ticks; God Mode UI). `act`: a God Mode act's, undoable (R81b). */
   command(cmd: Command, now = false, act?: number): void {
     this.actBegun(act);
     for (const l of this.commandListeners) l([cmd]);
     this.send({ type: 'cmd', cmd, ...(now ? { now } : {}), ...(act !== undefined ? { act } : {}) });
+    this.sent++;
   }
 
   /** One click's commands, applied together (ROADMAP R29a: the sim judges them as one hour's orders). */
@@ -407,6 +411,7 @@ export class SimClient {
     this.actBegun(act);
     for (const l of this.commandListeners) l(cmds);
     this.send({ type: 'cmds', cmds, ...(now ? { now } : {}), ...(act !== undefined ? { act } : {}) });
+    this.sent++;
   }
 
   /** Undoes the last God Mode act (ROADMAP R81b): the world as it was before it, loaded as a `load` is. */

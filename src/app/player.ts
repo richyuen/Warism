@@ -91,6 +91,8 @@ export class PlayerControl {
   /** Whether an order over the sea asks for an escort (ROADMAP R17d): the setting's, set by the page. */
   escort: () => boolean = () => true;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The commands sent when the page last said who is played (`take`, `release`). */
+  private saidAt = 0;
 
   constructor(
     private readonly hud: Hud,
@@ -98,6 +100,8 @@ export class PlayerControl {
   ) {
     // The sim is the truth (a load may change the player): follow it from the stats.
     hud.sim.onStats((m) => {
+      // Built before the worker heard of it, they would undo a taking for a moment, and what was selected since with it (R486).
+      if (m.heard < this.saidAt) return;
       if (m.player !== this.nation.value) {
         this.nation.value = m.player;
         this.closeMenu();
@@ -194,6 +198,7 @@ export class PlayerControl {
     if (this.nation.value === id) return;
     this.closeMenu();
     this.hud.command({ kind: 'setPlayer', nation: id });
+    this.saidAt = this.hud.sim.sent;
     this.nation.value = id;
     this.clearSelection();
   }
@@ -202,6 +207,7 @@ export class PlayerControl {
     if (this.nation.value === 0) return;
     this.closeMenu();
     this.hud.command({ kind: 'setPlayer', nation: 0 });
+    this.saidAt = this.hud.sim.sent;
     this.nation.value = 0;
     this.clearSelection();
   }

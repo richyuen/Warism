@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1397 · 2026-12-22 · accepted · The page's word on who is played stands until the worker has heard it
+
+- **Context:** a taking is shown at once and sent to the worker, and the page follows the sim from its statistics, the sim being the
+  truth (a load may change the player). Statistics built before the command was heard were taken for the truth as well. On a loaded
+  machine they came up to 0.8 s after the taking and said that no one was played: the page let the nation go until the next, and
+  what had been selected in between was dropped for good. `contextLost1938`'s first was red with it at six browsers, 6 of 24 on
+  7ba1b7d5 and 9 of 24 on 16a7625f, 0 of 24 on `release-2026-12-18`. The race is older: a scratch spec that waits for such a
+  message, 12 runs a commit, was red 1 on that release, 2 on e52467f3, 0 on bf9dd0ae, 1 on ba4fc89a, 2 on 0b68e873, 5 on
+  f99c137e. It became common in this cycle, and no one commit is to blame.
+- **Decision:** the statistics say how many messages of commands the worker had heard when it built them (`nationStats.heard`), the
+  client counts those that have gone out (`SimClient.sent`), and the page passes over the player of statistics from before its
+  own last word (`PlayerControl.take`, `release`). The rest of them is read as before.
+- **Why:** a count and not a wait: the worker is as late as the machine makes it. Not the tick: of two statistics of one tick, the
+  game paused, the first was the old one. The sim keeps the last word: a taking it refuses is let go with its answer, and a
+  loaded world's player is followed.
+- **Consequences:** `playerTaken1938.test.ts` puts the page's client and the worker's server together with the post between them held
+  back: red with the guard taken out, or any of the four counts. `contextLost1938`'s first is green 24 of 24 at six browsers.
+
+---
+
 ## ADR-1396 · 2026-12-22 · accepted (the user: "a visual polish pass keeping the idea of the new design style") · A name in the ink of the land it is on, neutral land unprinted
 
 - **Context:** a nation's name took its ink from its nation's own colour in every map mode. The air's mode prints all land as

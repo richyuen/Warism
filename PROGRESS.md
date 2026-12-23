@@ -600,3 +600,18 @@ Pictures of all eleven modes, tags, counters and pointers looked at, on a desk, 
 The gate took 87 minutes: 14 unit files, 39 tests, were red beside the others, each by its time limit or a time it measures
 (a dev server, a browser and two servers of mine left open had the memory down to 0.3 GB), and green run alone.
 Not done: none.
+
+## 2026-12-22 · R486: a nation just taken stays taken (ADR-1397)
+
+The whole browser suite, run for the polish pass's last batch, had `contextLost1938`'s first red: "Playing Germany · 0 selected". Alone
+it is green. It is not the lost picture's doing: the page let a nation just taken go when statistics from before the taking came
+late. `nationStats.heard` (`server.ts`), `SimClient.sent` and `player.ts` mend it; ADR-1397 has the runs by commit and why a count.
+`playerTaken1938.test.ts` is new: the page's client and the worker's server with the post between them held back.
+A scratch spec that waits for such a message: green 18 of 18, 13 of them with one. `contextLost1938`'s first: 24 of 24 at
+six browsers, on the code as committed.
+By hand, on the tree with the next entry's batch in it: the 46 specs that take or release a nation, all green, 188 tests at seven
+browsers in 11.8 minutes (four of them `dossierHead1938`'s, which comes with that batch), and `invasion1938` and `trackView1938h`,
+6 tests, with the clock's project.
+The gate took 53 minutes: 10 unit files, 15 of 2,438 tests, were red beside the others, each by its time limit or a time it
+measures, and green run alone.
+No tick or frame time changes: one number more in a message sent once a second. Not done: none.
