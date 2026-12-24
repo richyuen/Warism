@@ -84,6 +84,31 @@ describe('what the worker tells (R280, R281)', () => {
     for (const n of called) expect(peace(n), String(n)).toBe(1);
   });
 
+  // ROADMAP R503 (critic run 103, R103-N4): "Germany made peace with Luxembourg" under VICTORY, over the ticker's "Luxembourg
+  // was annexed by Germany".
+  it('a war that ends with the loser annexed by the winner: one alert, the annexation, with the peace\'s stamp', () => {
+    const s = new Sim({ scenario: 'toy', seed: 1 });
+    const w = s.world;
+    const [A, B, C, D] = [1, 2, w.nations.create(), w.nations.create()];
+    const said = (n: number): unknown[] => alertRows(w, 0, n, name).map((r) => [r.tick, historyText(r), r.stamp]);
+    w.tick = 30;
+    const h = w.history;
+    h.record(10, EventKind.WarDeclared, A, C, NaN, NaN);
+    h.record(10, EventKind.WarJoined, D, A, NaN, NaN);
+    h.record(20, EventKind.PeaceSigned, A, C, NaN, NaN);
+    h.record(20, EventKind.NationAnnexed, C, A, NaN, NaN);
+    h.record(20, EventKind.NationEliminated, C, 0, NaN, NaN);
+    w.peaces.push({ tick: 20, a: A, b: C, lead: 90, won: [A, D], lost: [C] });
+    expect(said(A).at(-1)).toEqual([20, 'N3 was annexed by n1', 'victory']);
+    expect(said(D).at(-1), 'an ally of the winner').toEqual([20, 'N3 was annexed by n1', 'victory']);
+    expect(said(C).filter((r) => (r as unknown[])[0] === 20), 'the loser: its end, once').toEqual([[20, 'N3 was annexed by n1', 'defeat']]);
+    // Annexed by another than the peace's winner (God Mode), and a peace with no annexation: as they were.
+    h.record(25, EventKind.PeaceSigned, B, D, NaN, NaN);
+    h.record(25, EventKind.NationAnnexed, D, A, NaN, NaN);
+    w.peaces.push({ tick: 25, a: B, b: D, lead: 90, won: [B], lost: [D] });
+    expect(said(B)).toEqual([[25, 'N2 made peace with n4', 'victory']]);
+  });
+
   // ROADMAP R323: the played nation's own end. Before, it had the peace's or the capital's alert and of the end itself the
   // ticker's row as any nation's.
   it('the played nation annexed, collapsed or destroyed: one alert of its own, with its words and a place; none of the end of another', () => {

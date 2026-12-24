@@ -616,21 +616,43 @@ Design objections and ideas (ADR-843): put to the user, none taken unasked.
 No blocking issue and every score at its bar: the run is the release check (PROMPT.md, RELEASES 3). Its non-blocking issues, with no
 critic run after them.
 
-- [ ] R501 **Small controls on phones** (uiUxPolish, seven runs): the war chip's swords 8 x 19 px, the editor's tools, Take control and
+- [x] R501 **Small controls on phones** (uiUxPolish, seven runs): the war chip's swords 8 x 19 px, the editor's tools, Take control and
   Release control 19 high, History's and Settings' fields 19 to 21, the map mode's rows 20. AT: `c96_uiWalk.mjs 393 659 touch a` and
   `734 343 touch a`: nothing that is pressed under 24 px high in `small`; a spec, red before; nothing clipped or outside.
-- [ ] R502 **A battle by hand can stand still for good and nothing says so** (R103-N2; uiUxPolish, tanks). AT: a battle in which no one
+  Done (ADR-1401): 28 px, as the panels' x, 24 on its side (the swords 14 wide at 365 px or less: ADR-1401); the cards, the rows and the wars' names as they were; the map modes in two columns on a phone on
+  its side. The nation's name, its stamps, the nation played, the air wings' and the Build tab's kinds too. `phoneSmall1938` (red before) opens
+  each: nothing under 24 px at its two sizes.
+- [x] R502 **A battle by hand can stand still for good and nothing says so** (R103-N2; uiUxPolish, tanks). AT: a battle in which no one
   marches and next to nothing is lost for some minutes of its clock says so and names Auto and End battle, and on a phone the fold shows
   them; a battle that goes on never says it (a spec and a unit test, red before).
-- [ ] R503 **"Germany made peace with Luxembourg" under VICTORY, over "Luxembourg was annexed by Germany"** (R103-N4; diplomacyWarDepth).
+  Done (ADR-1401): two minutes of the clock in which no ball and no 4 % of a side is lost, and on while that holds (`standstill.ts`): the hint says so, and a phone's strip
+  has Auto and End battle. `dioramaStandstill` (unit and browser).
+- [x] R503 **"Germany made peace with Luxembourg" under VICTORY, over "Luxembourg was annexed by Germany"** (R103-N4; diplomacyWarDepth).
   AT: the card of a war of the player's that ended in an annexation says who annexed whom (a test, red before); other peaces as they are.
-- [ ] R504 **A stop of some 0.2 s now and then at Max, none of it the page's own code** (R103-N1; performance). AT: a browser's trace of
+  Done (ADR-1401): the alert is the annexation, stamped as the peace was, by the ticker's own rule; the loser's end is that one alert.
+  `playerAlert.test.ts` (red before).
+- [x] R504 **A stop of some 0.2 s now and then at Max, none of it the page's own code** (R103-N1; performance). AT: a browser's trace of
   `c102_hitch.mjs` on 7019's save at Max that names what holds the frame; mended if it is the game's, else the finding written here.
+  Done (ADR-1401): the autosave, compressed in one go on the page's thread once a minute. In pieces of 64 KB: the longest frame of a save of
+  7019's 20-year world 21 to 25 ms, where it was 147 to 182 (six saves, twice, each build). One stop of 138 ms left in 72 s of trace, in the
+  GPU process as it drew a canvas: seen once, not looked into.
 - Carried, no item: coasts in steps at 600 m/px and lakes on a phone (R103-N3): the mask's own 2.5 km (ADR-1365; a finer mask is the
   user's to pick, Found list); 52 to 54 frames a second under the wheel; and those carried from run 102 (Batch 84), but the small controls.
 
 Design objections and ideas (ADR-843): run 102's three, put to the user again, none taken unasked. Company of Heroes' stalemate: with R502.
 Civilization's annexation as one event: with R503.
+
+## Batch 86: the release check's hours (23 December 2026; the user, asked whether to do the two after the release: "Yes, after the release")
+
+After the release of batches 79 to 85, not before it. The check of 23 December took 5 h 10 min: units 35 min, the sweep tests 48, the browser
+suite 78, the clock's 38, and the files with a red run again alone some 1 h 45.
+
+- [ ] R505 **A red is run again alone, not its whole file** (`tools/gate/`). One red of `soundRender` had its 28 tests run again, 32 min. AT: a red
+  test's second run is that test (and what its file needs before it), in units and in the browser; a lost worker, a test that did not run and
+  an error outside the tests are red as now (ADR-1159, ADR-1160); a fixture for each; no test runs less often in its first run.
+- [ ] R506 **Why the browser suite takes 78 min** (some 9 in November, 52 on 18 December). AT: measured, each share by itself: the tests added,
+  the cores Windows gives (`cores.ts`, R328), what else the machine runs, the pages' own start; the largest mended if it is ours, else written
+  here. No test dropped and none weakened.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -686,7 +708,8 @@ Batch 83 (ADR-1399).
 
 - **On a desk the map at 1,200 m/px draws at some 45 frames a second** (found at R498, critic run 102 before it; at
   `release-2026-12-18` too): 2560 x 1305 on the RTX, a new 1938 at speed 3; 60 at 3,000 and at 600. What a player sees:
-  a little less smooth there. Not looked into. Cost as guessed: an hour or two, by the way R498 went.
+  a little less smooth there. Critic run 103 read 60 there, come to it from farther
+  out; opened at it, 44 and 45 on 23 December. Not looked into. Cost as guessed: an hour or two, by the way R498 went.
 - **`battleAgain1938` red once at 6 workers beside 75 specs** (23 December, R496 to R500's runs; nothing a player sees): at 1600 x 900
   its second press came after the map had risen, which is what the test needs and not what it judges; 8 of 8 at 2 workers.
   Cost as guessed: half an hour, the press timed in the page.

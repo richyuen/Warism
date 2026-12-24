@@ -259,6 +259,14 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
 /** The kinds whose b is the nation the event happened to (the one a war was declared on, the loser of a peace, the one a bond took out of its war). */
 const PLACE_OF_B: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.BondsBroken, EventKind.GuaranteeLapsed]);
 
+/** The row of the hour of row `i` that is the annexation of `dead` by `by`, on either side of it in the log; -1: none. */
+function annexedThen(rows: ArrayLike<number>, i: number, dead: number, by: number): number {
+  const is = (j: number): boolean => rows[j + 1] === EventKind.NationAnnexed && rows[j + 2] === dead && rows[j + 3] === by;
+  for (let j = i - HISTORY_STRIDE; j >= 0 && rows[j] === rows[i]; j -= HISTORY_STRIDE) if (is(j)) return j;
+  for (let j = i + HISTORY_STRIDE; j < rows.length && rows[j] === rows[i]; j += HISTORY_STRIDE) if (is(j)) return j;
+  return -1;
+}
+
 /**
  * The ticker's rows (PLAN 3.12c): the last `TICKER_ROWS` major events of the last `TICKER_HOURS`,
  * oldest first, read from the end of the log. A row whose event has no place has a capital as it
@@ -273,13 +281,6 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
   const rows = world.history.rows;
   const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
   const out: TickerRow[] = [];
-  /** Whether a row of the hour of row `i` is the annexation of `dead` by `by`. */
-  const annexedThen = (i: number, dead: number, by: number): boolean => {
-    const is = (j: number): boolean => rows[j + 1] === EventKind.NationAnnexed && rows[j + 2] === dead && rows[j + 3] === by;
-    for (let j = i - HISTORY_STRIDE; j >= 0 && rows[j] === rows[i]; j -= HISTORY_STRIDE) if (is(j)) return true;
-    for (let j = i + HISTORY_STRIDE; j < rows.length && rows[j] === rows[i]; j += HISTORY_STRIDE) if (is(j)) return true;
-    return false;
-  };
   /** tick * 256 + kind of the one-an-hour rows taken (PLAN 5.11a). */
   const taken = new Set<number>();
   // The tallies, kept for a ticker with no headline (R280).
@@ -302,7 +303,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
       for (let j = i - HISTORY_STRIDE; j >= 0 && rows[j] === tick && !told; j -= HISTORY_STRIDE) told = (rows[j + 1] === EventKind.NationCollapsed || rows[j + 1] === EventKind.NationAnnexed) && rows[j + 2] === a;
       if (told) continue;
     }
-    if (kind === EventKind.PeaceSigned && annexedThen(i, b, a)) continue;
+    if (kind === EventKind.PeaceSigned && annexedThen(rows, i, b, a) >= 0) continue;
     // A revolt is a war of independence: the holder's war on the rebels, declared in the hour they
     // rose, is told as the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on Free Saxony").
     const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
@@ -487,9 +488,16 @@ export function alertRows(world: World, from: number, player: number, nationName
     // of a nation's end its own, not that of one it annexed (R323).
     if (rows[i + 1] === EventKind.WarJoined || END_KINDS.has(rows[i + 1]!) ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
   }
-  return at.slice(-DIRECTOR_ROWS).map((i) => {
-    const row = tickerRowAt(world, i, nation, cityName, defName);
-    const stamp = warStamp(row, world.peaces, player, WHITE_PEACE);
+  // A peace whose winner annexed its loser is told as the annexation, as in the ticker (R503), under the peace's stamp;
+  // the loser's own end, an alert of its own, is that one row.
+  const annexed = new Map(at.flatMap((i): [number, number][] => {
+    const j = rows[i + 1] === EventKind.PeaceSigned ? annexedThen(rows, i, rows[i + 3]!, rows[i + 2]!) : -1;
+    return j >= 0 ? [[i, j]] : [];
+  }));
+  const own = new Set(annexed.values());
+  return at.filter((i) => !own.has(i)).slice(-DIRECTOR_ROWS).map((i) => {
+    const row = tickerRowAt(world, annexed.get(i) ?? i, nation, cityName, defName);
+    const stamp = warStamp(annexed.has(i) ? { tick: rows[i]!, kind: rows[i + 1]!, a: rows[i + 2]!, b: rows[i + 3]! } : row, world.peaces, player, WHITE_PEACE);
     return stamp ? { ...row, stamp } : row;
   });
 }

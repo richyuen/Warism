@@ -720,3 +720,15 @@ Not done: none.
 Run 102's five are met. The run is the release check. Four of its non-blocking issues filed as R501 to R504 (Batch 85), done before the
 release with no critic run after them; the coasts' steps are the mask's (Found list). The 20-year hashes are run 102's; checkers 0;
 `landingFuzz` 0 of 90. The critic ran as the `critic` subagent on the session's model (Opus 5.6), 1.5 h.
+
+## 2026-12-23 · R501 to R504: critic run 103's non-blocking issues, before the release (ADR-1401)
+
+Phones' controls 28 px (R501), a battle by hand that stands still says so (R502), an annexation is one alert (R503), the autosave compressed in
+pieces (R504: the 0.2 s stop at Max, named by a browser's trace, "CompressionStream Deflate" on the page's thread for 173 ms).
+The critic's walks at 393 x 659 and 734 x 343: no error, nothing clipped or outside.
+The review before the commit found: the standstill's notice went and came again as a slow loss added up past 4 % (the critic's own battle), two
+tests that could not fail, and small buttons I had taken for words (the nation's name, its stamps, the nation played). Mended, with tests.
+`phoneSmall1938` and the alert's test red with the mends taken out; the saves timed on both builds.
+The first release check was red: the bigger buttons took what other items keep for the panel under God Mode, the relations graph, the first
+cue, the caption, the landings' bar and the Actions tab on a phone (12 tests in 8 specs; the charts' one tried on the old sheet: green), and the gate's list lacked
+the new diorama test. On its side a phone's are 24 px, the rows as high as they were; no test was changed for it.

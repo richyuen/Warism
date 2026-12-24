@@ -6,7 +6,7 @@
  * Continue (PLAN 1.43b).
  */
 import type { GameOptions } from '../shared/gameOptions';
-import { packSave, unpackSave } from '../shared/saveCodec';
+import { packSaveInPieces, unpackSave } from '../shared/saveCodec';
 import { sameStateFormat, STATE_FORMAT } from '../shared/saveFormat';
 import type { ScenarioId } from '../shared/protocol';
 import { getRecord, putRecord } from './saveDb';
@@ -37,8 +37,14 @@ export function readAutosave(): Promise<SaveRecord | undefined> {
   return getRecord<SaveRecord>(SLOT);
 }
 
+/** Until the next frame has had its turn; null on a page nobody sees, which may be on its way out: its save is made at once. */
+const rest = (): Promise<void> | null => (document.visibilityState === 'hidden' ? null : new Promise((done) => setTimeout(done, 8)));
+
 export class Autosave {
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** The saves begun, and the last of them written: one overtaken by a later one is not put over it. */
+  private begun = 0;
+  private written = 0;
   /** Last successful autosave (for tests and the UI). */
   last: { tick: number; bytes: number } | null = null;
 
@@ -51,8 +57,11 @@ export class Autosave {
 
   /** Saves now; resolves with the record's tick. */
   async saveNow(): Promise<number> {
+    const n = ++this.begun;
     const { bytes: raw, status } = await this.sim.saveWithStatus();
-    const bytes = await packSave(raw);
+    const bytes = await packSaveInPieces(raw, rest);
+    if (n < this.written) return status.tick;
+    this.written = n;
     const rec: SaveRecord = { slot: SLOT, scenario: this.scenario, tick: status.tick, format: STATE_FORMAT, savedAt: Date.now(), bytes, ...this.setup() };
     await putRecord(rec);
     this.last = { tick: status.tick, bytes: bytes.length };

@@ -76,6 +76,8 @@ export interface HudState {
   selected: number;
   /** What the picked are about, in words ('' with none picked). */
   doing: string;
+  /** The battle stands still: a phone's folded strip has the ways out of it (ROADMAP R502). */
+  still: boolean;
   /** The battle can be given up. */
   canConcede: boolean;
   hint: string;
@@ -242,6 +244,12 @@ export class Hud {
     this.orders.push(fast(TEXT.hold, TEXT.holdTitle, 'diorama-quick-hold', () => handlers.hold()));
     this.quickReserve = fast('', '', 'diorama-quick-reserve', () => handlers.reserve());
 
+    // Out of a battle that stands still, on the strip while it does (ROADMAP R502): in the drawer they were behind the fold.
+    this.stillButtons = [
+      fast(TEXT.release, TEXT.stillAutoTitle, 'diorama-still-auto', () => handlers.auto(true)),
+      fast(TEXT.concede, TEXT.concedeTitle, 'diorama-still-end', () => handlers.concede()),
+    ];
+
     // A finger's modes, over the field and not in the drawer (ADR-1319).
     this.hand = make('div', 'hand hidden', bottom);
     const mode = (text: string, title: string, testid: string, run: (on: boolean) => void): HTMLButtonElement => {
@@ -393,6 +401,7 @@ export class Hud {
   private readonly bottom: HTMLElement;
   private readonly hand: HTMLElement;
   private readonly quickReserve: HTMLButtonElement;
+  private readonly stillButtons: readonly HTMLButtonElement[];
   private readonly selectButton: HTMLButtonElement;
   private readonly lineButton: HTMLButtonElement;
 
@@ -479,6 +488,7 @@ export class Hud {
     this.quickReserve.textContent = s.reserve ? `${TEXT.reserveShort} +${s.reserve.count}` : '';
     this.quickReserve.title = this.reserve.title;
     this.quickReserve.disabled = this.reserve.disabled;
+    for (const b of this.stillButtons) b.classList.toggle('hidden', !s.still || !s.canConcede);
     this.callOff.classList.toggle('hidden', !s.pursuit);
     if (s.over && this.end.classList.contains('hidden')) this.handlers.ended();
     this.end.classList.toggle('hidden', s.over === null);

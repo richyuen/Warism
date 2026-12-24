@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1401 · 2026-12-23 · accepted · Critic run 103's four: a finger's size, a battle that stands still, an annexation told once, the autosave in pieces (R501 to R504)
+
+- **Context:** run 103 cleared the release; these are its non-blocking issues, done with no critic run after them (ADR-1139).
+- **Decision:**
+  - What is pressed in the panels and on the map's edge on a phone is 28 px (ADR-1330's floor), taken from the space about it where a row or a
+    card would have grown. On a phone on its side 24 px, where a row's height is the panel's or the graph's (28 took what R185, R272 and R329 keep);
+    a war's swords 14 px wide on a phone of 365 px or less, the room between the names. There the map modes stand in two columns: eleven rows of 28 are higher than it is.
+  - A battle in the player's hand stands still when for 180 of the rules' hours (two minutes of the clock) no ball is lost and neither side is 4 %
+    the weaker, and goes on so while each two minutes after are the same: a slow bleed does not add up to a fight. The hint says so once, and names Auto and End battle; a phone's folded strip has both while it lasts. An order begins the
+    count again. Not said between the AIs, whose battles the rules end (`LIMIT_HOURS`). It ends nothing itself.
+  - A peace whose winner annexed its loser is one alert, the annexation, with the peace's stamp, as the ticker has had it since ADR-215.
+  - The autosave is compressed 64 KB at a time, 4 ms at most before the next frame has its turn (`packSaveInPieces`); on a hidden page in one go,
+    since it may be closing. A save overtaken by a later one is not written over it.
+- **Why:** by what is lost and not by who moves: tried by movement first, and in half the fields tried the AI's infantry milled about before a tank it
+  could not hurt and the battle was never said to stand still. The stop at Max was in no profile because the browser compresses in its own
+  code; a trace of the threads named it. A worker for it would have had to outlive a page that closes.
+- **Consequences:** a save takes 0.6 s where it took 0.4, none of it in one piece. The sim is untouched: no pin moves.
+
+---
+
 ## ADR-1400 · 2026-12-23 · accepted · Critic run 102's five: More lit, the roads' net kept, counters as pictures, a camera that goes after its unit
 
 - **Context:** R496 to R500, for the release the user asked for. Batch 84.

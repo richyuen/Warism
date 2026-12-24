@@ -4156,6 +4156,10 @@ button.unit-icon.on {
   background: var(--paper);
   border-color: var(--ui-ok);
 }
+/* A war won by annexing the loser is told as the annexation (R503). */
+.player-alert:has(.stamp-victory) {
+  border-color: var(--ui-ok);
+}
 /* The rim is 4 px wider than the 1 px border it replaced (the legend had none): each panel's
    padding gives that room back, and its outer box is what the layout reserved (PLAN 3.12Rh). */
 .topbar {
@@ -5219,6 +5223,75 @@ button.unit-icon.on {
   .war-more-btn {
     min-width: 28px;
   }
+  /* And what is pressed in the panels and on the map's edge (R501; critic runs 97 to 103: 13 to 21 px high). */
+  .war-swords,
+  #ui .god-btn,
+  #ui :is(.history-panel, .relations-panel, .settings-panel, .editor-panel) :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), .bar-btn),
+  .history-go,
+  .nation-panel :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])),
+  .act-front-name,
+  .act-wing .act-wing-name,
+  [data-testid^='build-kind-'],
+  .act-wing [data-testid$='-icon'],
+  .mapmode-opt,
+  .legend-toggle,
+  .ranking-toggle,
+  .nation-panel .tab,
+  .hero-row,
+  .nation-chip,
+  .ticker-row {
+    min-height: var(--tap, 28px);
+  }
+  #ui :is(.history-panel, .relations-panel, .settings-panel, .editor-panel) :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])) {
+    box-sizing: border-box;
+  }
+  .relations-panel .bar-btn {
+    min-width: 28px;
+  }
+  /* Taller for the finger alone: the card, the row and the names beside them as they were. */
+  .legend-toggle,
+  .ranking-toggle {
+    margin-block: -6px;
+  }
+  /* Over the folded title's own margin; opened, its 4 px to the rows kept. */
+  .map-legend.foldable[data-open='false'] .legend-toggle {
+    margin-block: -6px;
+  }
+  .map-legend.foldable[data-open='true'] .legend-toggle {
+    margin-block: -6px -2px;
+  }
+  .history-list button.history-go {
+    margin-block: -3px;
+  }
+  .act-front-name,
+  .act-wing .act-wing-name {
+    align-items: center;
+    margin-block: -4px;
+  }
+  .act-wing [data-testid$='-icon'] {
+    min-width: 28px;
+  }
+  .panel-name.panel-goto,
+  .topbar-playing {
+    min-height: 28px;
+    margin-block: -6px;
+  }
+  /* A stamp of its own size, drawn within the finger's. */
+  .panel-traits .trait-chip,
+  .panel-traits .trait-chip.open {
+    box-sizing: border-box;
+    min-height: 28px;
+    margin-block: -5px;
+    border: solid transparent;
+    border-width: 6px 0;
+    border-radius: 6px;
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 1px var(--ui-danger);
+  }
+  .war-swords {
+    min-width: 28px;
+    margin: -5px -10px;
+  }
   /* The ticker above the row, taller by that. */
   #ui:has(.war-banners) .ticker.compact {
     bottom: calc(var(--bar-top, 2.8rem) + 0.4rem + 2.2rem + 12px);
@@ -5478,4 +5551,37 @@ button.unit-icon.on {
 }
 .panel-row:has(> [data-testid='stat-army']) {
   clear: right;
+}
+/* On the narrowest phones the swords no wider than the room between the names (R501): over them they took their taps. */
+@media (max-width: 365px) {
+  .war-swords {
+    min-width: 14px;
+    margin-inline: -3px;
+  }
+}
+/* The map modes in two columns on a phone on its side (R501): eleven rows of a finger's height are higher than it is. */
+@media (max-height: 500px) {
+  /* 24 px on a phone on its side, where every row's height is the panel's or the graph's, and the rows no higher than they were. */
+  #ui {
+    --tap: 24px;
+  }
+  /* The title scrolls: its buttons as they were. */
+  #ui .title-screen {
+    --tap: 28px;
+  }
+  #ui .nation-panel .act-wing .god-btn {
+    margin-block: -5px 0;
+  }
+  #ui .nation-panel > .panel-control {
+    margin-block: -1.3px 3.1px;
+  }
+  #ui .relations-filters select {
+    margin-block: -2px;
+  }
+  .mapmode-menu {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(6, auto);
+    column-gap: 6px;
+  }
 }

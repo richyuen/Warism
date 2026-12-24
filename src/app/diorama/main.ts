@@ -40,7 +40,7 @@ import { thinkSide } from './ai';
 import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, lookOf, type Models } from './assets';
 import { BallView } from './ballView';
 import {
-  addElement, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
+  addElement, aiAlone, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
   type Battle, type BattleEvent, type Slot,
 } from './battle';
 import { warmScene } from './warm';
@@ -62,6 +62,7 @@ import { stampLands } from './stamp';
 import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
 import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt, WeatherView } from './weather';
+import { Standstill } from './standstill';
 import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
 
 /**
@@ -610,6 +611,9 @@ function muster(): void {
 
 function restart(seed = game.seed, tags: [string, string] = game.tags): void {
   newGame(seed, tags);
+  standstill.reset();
+  if (still) hintOpen = false;
+  still = false;
   const q = new URLSearchParams(location.search);
   q.set('seed', String(seed));
   q.set('battle', kind);
@@ -774,12 +778,16 @@ const orders = (): boolean => !game.battle.over || game.battle.pursuit;
 function inHand(ids: readonly number[]): void {
   takeOver(game.battle, ids);
   game.commanded = true;
+  standstill.reset();
   hintOpen = false;
   hud?.fold(true);
 }
 
 /** On a short view the hint stands over the field until the player's first order (ROADMAP R358); "?" brings it back. */
 let hintOpen = true;
+/** The battle stands still, and whether it did a frame ago: the hint says so as it begins, and "?" puts it away (ROADMAP R502). */
+const standstill = new Standstill();
+let still = false;
 /** The page is used by a finger: said by the last press, and before any by a screen with no fine pointer. */
 let byTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -1242,6 +1250,12 @@ function advance(dt: number, forced = false): void {
   const { battle, balls, view } = game;
   const running = (forced || (!paused && !awaited)) && !choosing();
   if (running) stepSim(dt * speed * HOURS_PER_SECOND);
+  if (running) {
+    // Between the AIs alone the rules end it (`LIMIT_HOURS`): said where the player has a hand in it.
+    const now = standstill.watch(battle) && !aiAlone(battle, 0);
+    if (now !== still) hintOpen = now;
+    still = now;
+  }
   if (game.ended >= 0) game.ended += dt;
   figures();
 
@@ -1457,6 +1471,7 @@ function hudState(): HudState {
     sides: [side(0), side(1)],
     selected: selected.size,
     doing: doing(),
+    still,
     canConcede: !battle.over && battle.conceded === null,
     hint: battle.pursuit
       ? TEXT.hintPursuit
@@ -1470,6 +1485,8 @@ function hudState(): HudState {
             ? god.unit
               ? (byTouch ? TEXT.hintGodTouch : TEXT.hintGod)(unitName(god.unit), nationName(tags[god.side]))
               : TEXT.hintGodIdle
+            : still
+              ? byTouch ? TEXT.hintStillTouch : auto ? TEXT.hintStill : TEXT.hintStillOff
             : picking && byTouch
               ? TEXT.hintPickingTouch
             : auto && selected.size === 0

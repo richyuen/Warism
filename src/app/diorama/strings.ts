@@ -68,6 +68,7 @@ export const TEXT = {
   holdTitle: 'The picked balls stand where they are',
   release: 'Auto',
   releaseTitle: 'Hand the picked balls back to the AI',
+  stillAutoTitle: 'The AI takes all your balls and fights on',
   yours: (k: number, n: number): string => (k === n ? 'your orders' : `${k} on your orders`),
   none: 'No ball selected',
   selected: (n: number): string => (n === 1 ? '1 ball selected' : `${n} balls selected`),
@@ -131,6 +132,10 @@ export const TEXT = {
   godOff: '✕',
   godOffTitle: 'God Mode off',
   hintGodIdle: 'God Mode: choose a side and a kind of troops to set down',
+  /** The battle stands still (ROADMAP R502): the ways out, by the buttons there are. */
+  hintStill: 'Nobody is gaining ground: pick your balls and press Auto for the AI to fight on, or End battle to give it up',
+  hintStillOff: 'Nobody is gaining ground: tick Auto-battle for the AI to fight on, or End battle to give it up',
+  hintStillTouch: 'Nobody is gaining ground: Auto lets the AI fight on, End battle gives it up',
   hintOver: 'The battle is over: Rematch for the same ground, New battle for another',
   /** A battle from the game has neither (ROADMAP R500). */
   hintOverGame: 'The battle is over: Accept result puts it in the game, Retry fights it again',
