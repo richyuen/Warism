@@ -2,6 +2,36 @@
 
 What each release of Warism brought, for players. Play it at https://richyuen.github.io/Warism/
 
+## release-2026-12-23 — the war-room table
+
+**A new look**
+- **The game is a printed map on a war-room table.** Cream paper cards with ink edges, a blue-grey sea, ink coasts and
+  borders, formations as tokens, news on pinned notes; a nation's panel is a dossier with its photograph, and the way a
+  war or a battle ended is stamped on it. The title and the battles share the look.
+- **The map:** rounder coasts with a wash and foam, fields on the plains close in, roads that join the towns over land,
+  softer ground in the Terrain mode and a key that names its colours. A nation's name keeps to its own land and stands
+  back behind what is on it.
+
+**Battles fought by hand**
+- **Heroes are themselves:** the Maus, the Bismarck and the others, on land and at sea, each has a model of its own, with
+  its health on a bar; damage goes into the battle and comes back out of it.
+- **The sea** has waves that the ships ride, and a sea battle can be begun from the title.
+- **God Mode** works in the battles opened from your game.
+- A battle that has come to a standstill says so, and names Auto and End battle.
+
+**God Mode**
+- **The giant pancake:** set it down and it stomps across the map.
+- **Halve:** half of the world gone at the snap of a hand.
+- Its tools have a mark each, in two groups, with undo.
+
+**Phones**
+- The bar is one row upright, the rest behind More; what you press in the panels is big enough for a finger.
+
+**Smoother**
+- The autosave no longer stops the picture once a minute at the highest speeds, and naming the map takes a third of the
+  work it did.
+- A war won by annexing a country says so.
+
 ## release-2026-12-18 — into the battle through the clouds
 
 **Battles fought by hand**
