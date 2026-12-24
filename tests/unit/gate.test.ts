@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { e2eRuns, splitKnown } from '../../tools/gate/review';
-import { CLOCK_SPECS, suiteOf } from '../../tools/gate/render';
+import { CLOCK_SPECS, e2eWorkers, suiteOf } from '../../tools/gate/render';
 import { ALL_STAGES, changedFiles, DIORAMA_TESTS, dioramaOnly, DISK_TESTS, GATE_TEST, READ_BY, documentsSince, gatedTrees, historySpecs, PIN_TEST, planE2e, planGate, planSweep, planUnit, runsTheSim, SPEC_TEST, timelineTests, worktreeTree } from '../../tools/gate/check';
 
 // ADR-48, ADR-49: the gate is sized to what changed since HEAD. ADR-55: a clean tree that the
@@ -338,5 +338,12 @@ describe("the gate: the diorama's own files", () => {
   it("its tests are every unit test named for it", () => {
     const onDisk = readdirSync(path.join(import.meta.dirname)).filter((f) => f.startsWith('diorama') && f.endsWith('.test.ts')).map((f) => `tests/unit/${f}`);
     expect([...DIORAMA_TESTS].sort()).toEqual(onDisk.sort());
+  });
+});
+
+describe("the browser suite's workers (ROADMAP R506)", () => {
+  it('three to eight processors on the GPU, at most 8; half of them on SwiftShader, at most 4', () => {
+    expect([1, 4, 8, 16, 24, 64].map((n) => e2eWorkers(n, true))).toEqual([1, 1, 3, 6, 8, 8]);
+    expect([1, 4, 8, 16].map((n) => e2eWorkers(n, false))).toEqual([1, 2, 4, 4]);
   });
 });

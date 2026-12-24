@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1403 · 2026-12-24 · accepted · The browser suite at three workers to eight processors, a failed test's trace without its film (R506)
+- **Decision.** On the GPU the suite runs floor(3/8 of the logical processors) pages at once, at most 8: 6 on 16 threads, 8 on 24 as
+  before. A failed test keeps its trace (actions, page snapshots, network, sources) but not the film of the page; a picture of the page as
+  it failed is kept instead. SwiftShader's rule (half, at most 4) and the clock's two workers stay.
+- **Why.** Eight pages filled a 16-thread machine and waited on each other. Old, new, new, old on the same 64 tests: 324, 292, 305,
+  308 s, the tests' own time 2,186 s to 1,601. Ten workers, in one run: no better in all, two tests red.
+- **Consequences.** A small gain in time (5 % there; 20 % in one run earlier that day; none seen in the whole suite, 1.1 h before and
+  after, on different days). What it does buy is room: a test is nearer its time alone, so further from its timeout. A red that
+  needs the film is run by hand with `--trace=retain-on-failure`. Why the suite is so much slower than in November is the machine, and
+  the tests added since.
+
 ## ADR-1402 · 2026-12-24 · accepted · A red test is run again, not its whole file (R505)
 - **Decision.** The second run of a red browser test is that test alone. Of a red unit or sweep test it is the tests of its
   file up to the last red one. A file red as a whole (lost, not loaded, an error outside its tests) runs in full, as before, and

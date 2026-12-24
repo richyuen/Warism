@@ -24,9 +24,13 @@ export const GPU = process.env['E2E_RENDER'] !== 'software' && process.platform 
 export const HIGH_PERFORMANCE = process.env['E2E_GPU'] !== 'windows';
 export const GPU_ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', ...(HIGH_PERFORMANCE ? ['--force_high_performance_gpu'] : [])];
 
-/** Half the cores: at most 8 on the GPU, at most 4 on SwiftShader (PLAN 1.42f: 4 timed UI specs out on a 4-core machine). */
-export function e2eWorkers(): number {
-  return Math.max(1, Math.min(GPU ? 8 : 4, Math.floor(availableParallelism() / 2)));
+/**
+ * The browser suite's workers for `threads` logical processors. On the GPU three to eight processors, at most 8 (ROADMAP R506,
+ * ADR-1403): on 16 of them, 6 pages at once do as much in all as 8, each test a quarter quicker, and 10 do less. On
+ * SwiftShader half of them, at most 4 (PLAN 1.42f: 4 timed UI specs out on a 4-core machine).
+ */
+export function e2eWorkers(threads = availableParallelism(), gpu = GPU): number {
+  return Math.max(1, gpu ? Math.min(8, Math.floor((threads * 3) / 8)) : Math.min(4, Math.floor(threads / 2)));
 }
 
 /** The projects of the browser suite but the clock's and perf, as `npx playwright test` takes them. */

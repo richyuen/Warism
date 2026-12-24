@@ -26,9 +26,16 @@ suite 78, the clock's 38, and the files with a red run again alone some 1 h 45.
   an error outside the tests are red as now (ADR-1159, ADR-1160); a fixture for each; no test runs less often in its first run.
   Done (ADR-1402): a browser test runs again by itself, a unit or sweep test with those before it in its file. Fixtures: two in
   `gateReview.test.ts`, those of R230 and R231 green unchanged; all 977 browser tests found by their names, each once.
-- [ ] R506 **Why the browser suite takes 78 min** (some 9 in November, 52 on 18 December). AT: measured, each share by itself: the tests added,
+- [x] R506 **Why the browser suite takes 78 min** (some 9 in November, 52 on 18 December). AT: measured, each share by itself: the tests added,
   the cores Windows gives (`cores.ts`, R328), what else the machine runs, the pages' own start; the largest mended if it is ours, else written
   here. No test dropped and none weakened.
+  Done (ADR-1403). The machine is the largest share and not ours: the repo moved on 12 December from a 24-thread desktop to a 16-thread
+  laptop; a test took some 12 s of a worker there (672 tests, 17 min, 9 December) and 34 s here (736, 52 min, 18 December). The tests added:
+  736 to 905 since, 52 min to 66 at the same 35 s a test. `cores.ts`: nothing, this processor has one class of core. Other programs: 1.5 to 4
+  of 16 threads in readings after a run (a browser most of it, the virus scanner up to 0.8), not measured during one. The pages' start: 0.7 to 1.1 s a page,
+  3.9 s the first of the 1938 world. Ours: 8 pages at once and a film of every test; now 6 and none. Old, new, new, old on 64 tests:
+  324, 292, 305, 308 s, 5 % less, the tests' own time 27 % less; on 65 others earlier that day 308 and 321 s to 250. The whole suite shows
+  none of it: 1.1 h before and after, one run each (905 of 905 green at first, 903 before).
 
 ## Found, for the user to pick (ADR-1191 (2))
 
@@ -73,7 +80,7 @@ Batch 83 (ADR-1399).
   time.
   (1) seen again on 21 December, found and fixed (R462, ADR-1389): the worker's own work, on no path of a tick.
   Seen again on 23 December in both release checks (10,231 and 10,734 hours of the 11,000 in the first), green alone each time: not
-  looked into, R506 comes near it. `godUndoPicture1938` red once in the second, green alone.
+  looked into, R506 comes near it (done: it found the crowd and the machine, nothing of these two tests). `godUndoPicture1938` red once in the second, green alone.
 - **Fourteen unit files red in the gate's crowded run of R429, green alone** (19 December; nothing a player sees;
   not looked into). The gate's third run on R429 (green): `worldInvariants*` (six files), `peaceWhy`, `efficiency`,
   `strategicAi`, `dioramaBattle` (10 of 96), `territory`, `workerLabels`, `scenario1938`; fifteen timeouts and three

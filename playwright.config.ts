@@ -37,7 +37,10 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     storageState: CLASSIC_PIN,
-    trace: 'retain-on-failure',
+    // A failed test's trace, without the film of the page: filmed, a fixed 65 tests took 308 and 321 s where they take 254
+    // (ROADMAP R506, ADR-1403). A picture of the page as the test failed stands in for it.
+    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true },
+    screenshot: 'only-on-failure',
   },
   projects: [
     // The pages on the GPU (ADR-1029); SwiftShader where the machine has none.

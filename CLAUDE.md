@@ -41,8 +41,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     `tools/gate/knownRed.json` (machine-only reds, each with a BLOCKERS entry). A unit file whose worker was lost and a
     browser test that did not run are red in their run too (ADR-1159), and so is the file of an error vitest caught
     outside the tests (an unhandled rejection; with no file named, the run: ADR-1160).
-  - The browser suite draws on the GPU on Windows at 8 workers (`tools/gate/render.ts`, ADR-1029; the whole
-    suite 52 min and the clock's specs 32 on 18 December 2026, about 9 min in November; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
+  - The browser suite draws on the GPU on Windows, three workers to eight processors, at most 8 (`tools/gate/render.ts`, ADR-1029, ADR-1403; on
+    the 16-thread laptop of December 2026 the whole suite 1.1 h and the clock's specs 40 min; about 9 min in November on a 24-thread desktop; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
     browser runs to: `tools/gate/cores.ts`, R328, `GATE_PIN=off` for none); `E2E_RENDER=software` keeps
     SwiftShader. A test whose measure is SwiftShader's
     picture is tagged `@swiftshader` (its own project); the perf specs stay on SwiftShader.
