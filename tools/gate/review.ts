@@ -6,8 +6,8 @@
  * Each step runs whatever the one before it did: a red stage does not stop the run. The browser
  * suite runs as one step on the GPU (ADR-1029: 9 minutes), in chunks of `E2E_CHUNK` spec files on
  * SwiftShader (about 40 minutes a chunk), and the perf spec on its own project. A unit,
- * sweep or browser test that fails is run again alone (its file, one worker) once; red is what
- * fails both times. A file whose worker was lost and a browser test that did not run are red in
+ * sweep or browser test that fails is run again alone once (ROADMAP R505: a browser test by itself, one worker; a
+ * unit or sweep test with those before it in its file, `unitPick`); red is what fails both times. A file whose worker was lost and a browser test that did not run are red in
  * their run as a failed test is (ROADMAP R230, ADR-1159: `vitestRed`, `playwrightRed`, `again`), and
  * so is the file of an error vitest caught outside the tests (ROADMAP R231, ADR-1160: `errorRed`).
  * Each step's result is written to `.cache/gate/review.json` under the key of what the step reads
@@ -197,6 +197,84 @@ export function runRed(red: string[], ok: boolean, stage: string): string[] {
   return ok || red.length > 0 ? red : [`stage:${stage}`];
 }
 
+/** What a run of tests told: its red ids, and its tests that ran, passed or failed, in their files' order. */
+export interface Ran {
+  red: string[];
+  ran: string[];
+}
+
+/** The tests of a vitest JSON report that ran, in their files' order: `<file> › <full name>`. */
+export function vitestRan(report: Parameters<typeof vitestRed>[0]): string[] {
+  return (report.testResults ?? []).flatMap((f) => {
+    const file = path.relative(ROOT, f.name).split(path.sep).join('/');
+    return (f.assertionResults ?? []).filter((a) => a.status === 'passed' || a.status === 'failed').map((a) => `${file} › ${a.fullName}`);
+  });
+}
+
+/** The tests of a Playwright JSON report that ran in a project at least: the ids as `playwrightRed` makes them. */
+export function playwrightRan(report: { suites?: PwSuite[] }, dir = E2E_DIR): string[] {
+  const out: string[] = [];
+  const walk = (s: PwSuite, titles: string[]): void => {
+    for (const spec of s.specs ?? []) if ((spec.tests ?? []).some((t) => t.status !== 'skipped')) out.push(`${dir}/${spec.file} › ${[...titles, spec.title].join(' › ')}`);
+    for (const c of s.suites ?? []) walk(c, [...titles, c.title]);
+  };
+  for (const f of report.suites ?? []) walk(f, []);
+  return out;
+}
+
+/** A command line is 32,767 characters at most on Windows: a pattern of names over this is not made. */
+const PATTERN_MOST = 24_000;
+
+/** What a second run of a unit file runs: its tests' ids, and their names as vitest's `--testNamePattern` takes them. */
+export interface UnitPick {
+  tests: string[];
+  names: string;
+}
+
+/**
+ * What a second run of the red tests `mine` of a file runs
+ * (ROADMAP R505): the tests of the first run up to the last red one (`ran`, in the file's order), or null for the
+ * whole file: nothing comes after it, the first run does not know it, or the names are too long for a command line.
+ *
+ * Those before it are run too: a file's tests are one worker's, in their order, and a fifth of the unit files keep
+ * something between them. (vitest matches a group's name and its test's with ` > ` between them, and reports them with a
+ * space.) By itself a test could miss what one before it makes, or pass where one before it spoils it.
+ */
+export function unitPick(mine: readonly string[], ran: readonly string[]): UnitPick | null {
+  const file = fileOf(mine[0]!);
+  const tests = ran.filter((t) => fileOf(t) === file);
+  if (mine.some((t) => !tests.includes(t))) return null;
+  const last = Math.max(...mine.map((t) => tests.lastIndexOf(t)));
+  if (last === tests.length - 1) return null;
+  const picked = tests.slice(0, last + 1);
+  const names = picked.map((t) => t.slice(file.length + 3).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replaceAll(' ', '(?: >)? '));
+  const pattern = `^(?:${[...new Set(names)].join('|')})$`;
+  return pattern.length > PATTERN_MOST ? null : { tests: picked, names: pattern };
+}
+
+/**
+ * The lines of Playwright's `--test-list` for the red tests `mine`, from the specs' folder `dir` (ROADMAP R505). Each by
+ * itself: the suite is `fullyParallel`, so a browser test may stand on none before it (`gateReview.test.ts` holds the
+ * specs to it).
+ */
+export function browserPick(mine: readonly string[], dir = E2E_DIR): string {
+  return mine.map((t) => t.slice(dir.length + 1)).join('\n') + '\n';
+}
+
+/**
+ * A second run of a file's red tests: of the pick alone where there is one, and of the whole file where there is none, or
+ * where a test it was to run (`picked`: the red ones and any before them) did not (a name the runner reads another way:
+ * a run of nothing passes, and one without the test that spoils the red one clears it).
+ */
+export function second(picked: readonly string[], pick: (() => Ran | null) | null, whole: () => Ran | null): string[] | null {
+  if (pick === null) return whole()?.red ?? null;
+  const r = pick();
+  if (r === null) return null;
+  // A run red as a whole, or the file in it, has answered: it clears nothing (`again`).
+  const answered = r.red.some((t) => t.startsWith('stage:') || t.endsWith(` › ${FILE_RED}`)) || picked.every((t) => r.ran.includes(t) || r.red.includes(t));
+  return answered ? r.red : (whole()?.red ?? null);
+}
+
 /** The file of a test id. */
 const fileOf = (id: string): string => id.split(' › ')[0]!;
 
@@ -365,6 +443,19 @@ function run(command: string, env?: NodeJS.ProcessEnv, quiet = false): boolean {
   return spawnSync(command, { cwd: ROOT, stdio: quiet ? 'ignore' : 'inherit', shell: true, env: { ...process.env, ...env } }).status === 0;
 }
 
+/** vitest's own program, for a run given names of tests: they go to it as they are, through no shell. */
+const VITEST = 'node_modules/vitest/vitest.mjs';
+
+/**
+ * `command` (`npx vitest …`: words with no space in them) with `names` for its `--testNamePattern`: a test's name holds what a shell reads as its
+ * own (quotes, `%`, `|`), so it goes through none.
+ */
+function runNamed(command: string, names: string, env: NodeJS.ProcessEnv, quiet = false): boolean {
+  if (!quiet) console.log(`review: ${command} --testNamePattern=${names.length > 300 ? `${names.slice(0, 300)}…` : names}`);
+  const args = command.trim().split(/\s+/).slice(2);
+  return spawnSync(process.execPath, [VITEST, ...args, `--testNamePattern=${names}`], { cwd: ROOT, stdio: quiet ? 'ignore' : 'inherit', env: { ...process.env, ...env } }).status === 0;
+}
+
 function readJson<T>(file: string): T | null {
   try {
     return JSON.parse(readFileSync(file, 'utf8')) as T;
@@ -386,9 +477,10 @@ export function vitestCommand(verb: string, config: string, out: string, files: 
 
 /**
  * A vitest run (`config` '' for the unit tests) of `files` (all when empty): its red ids, the tests' and those of the
- * errors outside them, or null when it wrote no report, or none of its errors.
+ * errors outside them, or null when it wrote no report, or none of its errors. `names`: the tests of it to run
+ * (`unitPick`), all when null.
  */
-function vitest(config: string, files: string[], stage: string, verb = 'run', at: RunAt = {}): string[] | null {
+function vitest(config: string, files: string[], stage: string, verb = 'run', at: RunAt = {}, names: string | null = null): Ran | null {
   const out = at.out ?? path.join(DIR, 'vitest.json');
   // The errors' file is named for each run, beside its report: a run inside another (a fixture's, from a test of the
   // gate's own run) must not write to the file of the one about it.
@@ -396,28 +488,51 @@ function vitest(config: string, files: string[], stage: string, verb = 'run', at
   mkdirSync(path.dirname(out), { recursive: true });
   rmSync(out, { force: true });
   rmSync(errors, { force: true });
-  const ok = run(vitestCommand(verb, at.config === undefined ? config : `${config} ${at.config}`.trim(), out, files), { [ERRORS_ENV]: errors }, at.quiet);
+  const command = vitestCommand(verb, at.config === undefined ? config : `${config} ${at.config}`.trim(), out, files);
+  const ok = names === null ? run(command, { [ERRORS_ENV]: errors }, at.quiet) : runNamed(command, names, { [ERRORS_ENV]: errors }, at.quiet);
   const r = readJson<Parameters<typeof vitestRed>[0]>(out);
   const e = readJson<RunError[]>(errors);
   // A lost file is told twice, by the report's shape and by the pool's error: one id.
-  return r === null || e === null ? null : runRed([...new Set([...vitestRed(r), ...errorRed(e, stage)])], ok, stage);
+  return r === null || e === null ? null : { red: runRed([...new Set([...vitestRed(r), ...errorRed(e, stage)])], ok, stage), ran: vitestRan(r) };
 }
 
-/** A Playwright run: its red ids, or null when it wrote no report. */
-function playwright(args: string, stage: string, at: RunAt = {}): string[] | null {
+/** `again` for vitest: each file of `first`'s reds by its red tests and those before them, or whole (`second`). */
+function vitestAgain(first: Ran, config: string, stage: string, at: RunAt = {}): string[] {
+  return again(first.red, (f, mine) => {
+    const pick = mine === null ? null : unitPick(mine, first.ran);
+    return second(pick?.tests ?? [], pick === null ? null : () => vitest(config, [f], stage, 'run', at, pick.names), () => vitest(config, [f], stage, 'run', at));
+  });
+}
+
+/** A Playwright run: its red ids and the tests that ran, or null when it wrote no report. */
+function playwright(args: string, stage: string, at: RunAt = {}): Ran | null {
   const out = at.out ?? path.join(DIR, 'playwright.json');
   mkdirSync(path.dirname(out), { recursive: true });
   rmSync(out, { force: true });
   // On the performance cores where the machine has both kinds (R328, `cores.ts`); the command is the same.
   const ok = onPerformanceCores(() => run(`npx playwright test ${at.config === undefined ? '' : `${at.config} `}${args} --reporter=line,json`, { PLAYWRIGHT_JSON_OUTPUT_NAME: out }, at.quiet));
   const r = readJson<Parameters<typeof playwrightRed>[0]>(out);
-  return r === null ? null : runRed(playwrightRed(r, at.dir), ok, stage);
+  return r === null ? null : { red: runRed(playwrightRed(r, at.dir), ok, stage), ran: playwrightRan(r, at.dir) };
+}
+
+/** `again` for the browser: each file of `first`'s reds by its red tests alone, or whole (`second`), one worker. */
+function playwrightAgain(first: Ran, stage: string, at: RunAt = {}): string[] {
+  return again(first.red, (f, mine) => {
+    const args = `${suiteOf(f)} --workers=1 ${f}`;
+    const list = path.join(path.dirname(at.out ?? path.join(DIR, 'x')), 'again.txt');
+    const pick = mine === null ? null : (): Ran | null => {
+      writeFileSync(list, browserPick(mine, at.dir));
+      return playwright(`${args} --test-list=${path.relative(ROOT, list).split(path.sep).join('/')}`, stage, at);
+    };
+    return second(mine ?? [], pick, () => playwright(args, stage, at));
+  });
 }
 
 /**
- * Red twice: the ids of `first` still red when each of their files is run again alone.
+ * Red twice: the ids of `first` still red when run again alone, a file's at a time: `rerun` is given the file and its
+ * red tests, or null for all of the file, where it is red as a whole (ROADMAP R505).
  *
- * A test red in the first run is red when its file's run alone fails it again (ADR-423). Two cases have no such
+ * A test red in the first run is red when the run alone fails it again (ADR-423). Two cases have no such
  * second answer (ROADMAP R230, ADR-1159):
  * - A file red as a whole in the first run (`FILE_RED`: it failed to load, a hook threw, its worker was lost) had no
  *   run of its tests to hold the second against. Alone all of it is to pass: whatever its run alone names red is red.
@@ -427,17 +542,17 @@ function playwright(args: string, stage: string, at: RunAt = {}): string[] | nul
  *   did not load, or it left an error outside its tests, which the run alone told as its own failure until the gate
  *   read such errors by their file. A test that passed beside that has not cleared its red.
  */
-export function again(first: string[], rerun: (file: string) => string[] | null): string[] {
+export function again(first: string[], rerun: (file: string, mine: string[] | null) => string[] | null): string[] {
   // A run's own failure is no file's to run again: red as it stands.
   const red: string[] = first.filter((t) => t.startsWith('stage:'));
   for (const file of [...new Set(first.filter((t) => !t.startsWith('stage:')).map(fileOf))]) {
     const mine = first.filter((t) => fileOf(t) === file);
     const whole = `${file} › ${FILE_RED}`;
-    const second = rerun(file);
-    if (second === null || second.some((t) => t.startsWith('stage:'))) red.push(...mine);
-    else if (mine.includes(whole)) red.push(...second);
-    else if (second.includes(whole)) red.push(...mine);
-    else red.push(...mine.filter((t) => second.includes(t)));
+    const twice = rerun(file, mine.includes(whole) ? null : mine);
+    if (twice === null || twice.some((t) => t.startsWith('stage:'))) red.push(...mine);
+    else if (mine.includes(whole)) red.push(...twice);
+    else if (twice.includes(whole)) red.push(...mine);
+    else red.push(...mine.filter((t) => twice.includes(t)));
   }
   return red;
 }
@@ -449,22 +564,22 @@ const ALONE_CONFIG = '--config tools/gate/alone.config.ts';
 
 /**
  * The unit tests in full, or with `related` those whose imports reach these files (`vitest
- * related`), a test red in that run run again alone (its file): the ids red both times. The
+ * related`), a test red in that run run again alone (`vitestAgain`): the ids red both times. The
  * ordinary gate's unit stage (ADR-423, ADR-427), as this run's. `at`: for a test of the stage.
  * `alone` (`ALONE`): left out of that run and run after it, once, its red as it stands (ROADMAP R264): of a related
  * run, where the imports reach it.
  */
 export function unitRedTwice(related?: string[], at: RunAt = {}, alone: readonly string[] = [], aloneConfig = ALONE_CONFIG): string[] {
   const out = alone.map((f) => `--exclude ${f}`).join(' ');
-  const run = (config: string, where: RunAt): string[] | null =>
+  const run = (config: string, where: RunAt): Ran | null =>
     related ? vitest(`--passWithNoTests ${config}`.trim(), related, 'test', 'related --run', where) : vitest(config, [], 'test', 'run', where);
   const first = run(out, at);
-  const red = first === null ? ['stage:test'] : again(first, (f) => vitest('', [f], 'test', 'run', at));
+  const red = first === null ? ['stage:test'] : vitestAgain(first, '', 'test', at);
   if (alone.length === 0) return red;
   // Its own config takes the place of the repository's, and of a fixture's.
   const { config: _, ...where } = at;
   const last = run(aloneConfig, where);
-  return [...red, ...(last ?? ['stage:test']).filter((t) => !red.includes(t))];
+  return [...red, ...(last?.red ?? ['stage:test']).filter((t) => !red.includes(t))];
 }
 
 /** A run of the browser suite: a project's specs (its arguments to `npx playwright test`). */
@@ -493,7 +608,7 @@ export function e2eRuns(specs: readonly string[]): E2eRun[] {
 
 /**
  * The ordinary gate's e2e stage (ADR-779, the user's decision), as this run judges a chunk: each
- * run, a chromium test red in it run again alone (its file, one worker); the ids red both times. A
+ * run, a chromium test red in it run again alone (`playwrightAgain`); the ids red both times. A
  * perf test is red once (its timings are the test), as `e2e:perf` here. `at`: for a test of the stage.
  */
 export function e2eRedTwice(runs: readonly E2eRun[], at: RunAt = {}): string[] {
@@ -502,7 +617,7 @@ export function e2eRedTwice(runs: readonly E2eRun[], at: RunAt = {}): string[] {
     const stage = r.project === 'perf' ? 'e2e:perf' : 'e2e';
     const first = playwright(r.args, stage, at);
     if (first === null) red.push(`stage:${stage}`);
-    else red.push(...(r.project === 'perf' ? first : again(first, (f) => playwright(`${suiteOf(f)} --workers=1 ${f}`, stage, at))));
+    else red.push(...(r.project === 'perf' ? first.red : playwrightAgain(first, stage, at)));
   }
   return red;
 }
@@ -519,16 +634,16 @@ function step(name: string): string[] {
   if (name === 'test') return unitRedTwice();
   if (name === SPEC_READERS_STEP) {
     const first = vitest('', [...SPEC_READERS], name);
-    return first === null ? [`stage:${name}`] : again(first, (f) => vitest('', [f], name));
+    return first === null ? [`stage:${name}`] : vitestAgain(first, '', name);
   }
   if (name === 'test:sweep') {
     const config = '--config vitest.sweep.config.ts';
     const first = vitest(config, [], name);
     if (first === null) return [`stage:${name}`];
-    return again(first, (f) => vitest(config, [f], name));
+    return vitestAgain(first, config, name);
   }
   const first = playwright('--project=perf --no-deps', name);
-  return first === null ? ['stage:e2e:perf'] : first;
+  return first === null ? ['stage:e2e:perf'] : first.red;
 }
 
 /** The browser suite for `files` (all of it when `all`): its red ids, a red test run again alone. */
@@ -539,7 +654,7 @@ function browser(name: string, files: readonly string[], all: boolean): string[]
   for (const lot of named) {
     for (const r of e2eRuns(lot).filter((x) => x.project !== 'perf')) {
       const first = playwright(r.args, name);
-      red.push(...(first === null ? [`stage:${name}`] : again(first, (f) => playwright(`${suiteOf(f)} --workers=1 ${f}`, name))));
+      red.push(...(first === null ? [`stage:${name}`] : playwrightAgain(first, name)));
     }
   }
   return [...new Set(red)];

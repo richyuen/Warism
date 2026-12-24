@@ -37,7 +37,7 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     `tools/gate/timelineTests.json`, `historyTrack.ts` its importers) and `specRefs.test.ts`, build, the e2e specs that
     changed (all when a helper or the config changed; when the pin of seed 99 moved, those that step
     the sim, ADR-825, ADR-1029), and the
-    pinned hash of seed 99 when a sim input changed. A test red in a run is run again alone; red twice fails, unless it is on
+    pinned hash of seed 99 when a sim input changed. A test red in a run is run again alone (a browser test by itself, a unit test with those before it in its file, R505); red twice fails, unless it is on
     `tools/gate/knownRed.json` (machine-only reds, each with a BLOCKERS entry). A unit file whose worker was lost and a
     browser test that did not run are red in their run too (ADR-1159), and so is the file of an error vitest caught
     outside the tests (an unhandled rejection; with no file named, the run: ADR-1160).

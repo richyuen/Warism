@@ -21,9 +21,11 @@ Rules:
 After the release of batches 79 to 85, not before it. The check of 23 December took 5 h 10 min: units 35 min, the sweep tests 48, the browser
 suite 78, the clock's 38, and the files with a red run again alone some 1 h 45.
 
-- [ ] R505 **A red is run again alone, not its whole file** (`tools/gate/`). One red of `soundRender` had its 28 tests run again, 32 min. AT: a red
+- [x] R505 **A red is run again alone, not its whole file** (`tools/gate/`). One red of `soundRender` had its 28 tests run again, 32 min. AT: a red
   test's second run is that test (and what its file needs before it), in units and in the browser; a lost worker, a test that did not run and
   an error outside the tests are red as now (ADR-1159, ADR-1160); a fixture for each; no test runs less often in its first run.
+  Done (ADR-1402): a browser test runs again by itself, a unit or sweep test with those before it in its file. Fixtures: two in
+  `gateReview.test.ts`, those of R230 and R231 green unchanged; all 977 browser tests found by their names, each once.
 - [ ] R506 **Why the browser suite takes 78 min** (some 9 in November, 52 on 18 December). AT: measured, each share by itself: the tests added,
   the cores Windows gives (`cores.ts`, R328), what else the machine runs, the pages' own start; the largest mended if it is ours, else written
   here. No test dropped and none weakened.

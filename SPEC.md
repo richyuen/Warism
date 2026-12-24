@@ -2775,7 +2775,8 @@ changed since HEAD [ADR-48, ADR-55]:
   reads SPEC.md and the working tree from the disk, where no import reaches: it joins the unit stage
   whenever a change can break a line [ADR-1161]: SPEC.md itself, anything that is not a document, a
   document that is gone. It holds SPEC.md against the working tree, a file added to git or not.
-- A test red in a run is run again alone; red twice fails, unless it is on
+- A test red in a run is run again alone: a browser test by itself, a unit or sweep test with those
+  before it in its file, a file red as a whole in full [ADR-1402]; red twice fails, unless it is on
   `tools/gate/knownRed.json`: a failure of this machine, not of the code, each with why and its
   BLOCKERS entry. A test leaves the list when it passes here [ADR-297, ADR-779].
 - What did not run is red in its run as a failed test is [ADR-1159]: a unit file whose worker was lost

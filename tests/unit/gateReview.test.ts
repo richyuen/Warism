@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SUITE } from '../../tools/gate/render';
-import { again, ALONE, codeTree, kept, keyOf, SPEC_READERS, staleSpecs, stepKeys, type Keys, type Store, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
+import { again, ALONE, browserPick, codeTree, kept, keyOf, SPEC_READERS, staleSpecs, stepKeys, type Keys, type Store, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, second, unitPick, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
 
 // ADR-297 (the user's decision): the phase review's full run is recorded by `npm run check:review`
 // under a code key, and judged against a list of known reds, so that the commit that ticks the
@@ -209,6 +209,95 @@ describe('npm run check:review (ADR-297)', () => {
     // The ids of a run of another folder's specs (a fixture's).
     expect(playwrightRed({ suites: [{ title: 'a.spec.ts', specs: [{ title: 't', ok: false, file: 'a.spec.ts' }] }], errors: [{ location: { file: 'b.spec.ts' } }] }, '.cache/x/e2e')).toEqual(['.cache/x/e2e/a.spec.ts › t', `.cache/x/e2e/b.spec.ts › ${FILE_RED}`]);
   });
+
+  // ROADMAP R505: one red of `soundRender` had its 28 tests run again, 32 minutes.
+  it('what a second run is given: a unit test with those before it, a browser test by itself, all of the file where that cannot be told (R505)', () => {
+    const f = 'tests/unit/a.test.ts';
+    const ran = ['one', 'two (2.5 | x)', 'three', 'four'].map((t) => `${f} › ${t}`).concat('tests/unit/b.test.ts › five');
+    expect(unitPick([ran[0]!], ran)).toEqual({ tests: [ran[0]], names: '^(?:one)$' });
+    expect(unitPick([ran[2]!, ran[0]!], ran)).toEqual({ tests: ran.slice(0, 3), names: '^(?:one|two(?: >)? \\(2\\.5(?: >)? \\|(?: >)? x\\)|three)$' });
+    // The last of its file: that is the whole file. One the first run does not know: the whole file.
+    expect(unitPick([ran[3]!], ran)).toBe(null);
+    expect(unitPick([`${f} › six`], ran)).toBe(null);
+    // Too long for a command line.
+    const many = Array.from({ length: 300 }, (_, i) => `${f} › ${'n'.repeat(100)}${i}`);
+    expect(unitPick([many[298]!], many)).toBe(null);
+    expect(browserPick(['tests/e2e/a.spec.ts › x', 'tests/e2e/a.spec.ts › d › y'])).toBe('a.spec.ts › x\na.spec.ts › d › y\n');
+
+    const red = [`${f} › one`];
+    const whole = { red: ['whole'], ran: [] };
+    // It ran: its answer stands. It did not (a run of nothing passes): the whole file is asked, whatever else was red.
+    expect(second(red, () => ({ red: [], ran: red }), () => whole)).toEqual([]);
+    expect(second(red, () => ({ red, ran: red }), () => whole)).toEqual(red);
+    expect(second(red, () => ({ red: [], ran: [] }), () => whole)).toEqual(['whole']);
+    expect(second(red, () => ({ red: [`${f} › two`], ran: [`${f} › two`] }), () => whole)).toEqual(['whole']);
+    // So where the red one ran and one before it did not: what spoils it was not there.
+    expect(second([`${f} › zero`, ...red], () => ({ red: [], ran: red }), () => whole)).toEqual(['whole']);
+    // Red as a whole, or with no report: an answer, and no third run to clear it.
+    expect(second(red, () => ({ red: [`${f} › ${FILE_RED}`], ran: [] }), () => whole)).toEqual([`${f} › ${FILE_RED}`]);
+    expect(second(red, () => null, () => whole)).toBe(null);
+    expect(second(red, null, () => whole)).toEqual(['whole']);
+  });
+
+  it('the unit stage runs a red test again with those before it, and none after it (R505)', () => {
+    const log = (t: string): string => `appendFileSync(import.meta.filename + '.log', '${t} ');`;
+    const top = ["import { appendFileSync, existsSync, writeFileSync } from 'node:fs';", "import { describe, expect, it } from 'vitest';", ...FIRST_RUN];
+    const { red, runs } = withFixture(
+      {
+        'vitest.config.ts': UNIT_FIXTURE['vitest.config.ts'],
+        // Red in the first run; alone it needs what the test before it made. Its name is a shell's bad day.
+        'unit/needs.test.ts': [...top, 'let made = 0;', `it('makes it', () => { ${log('a')} made = 1; });`, "describe('of \"it\"', () => {", `  it('needs it: 100% of a|b & <c> (^d$) "e"', () => { ${log('b')} expect(made).toBe(first ? 2 : 1); });`, '});', `it('after it', () => { ${log('c')} });`],
+        // Spoiled each time by the test before it: by itself it would pass.
+        'unit/spoiled.test.ts': [...top, 'let fine = true;', `it('spoils it', () => { ${log('a')} fine = false; });`, `it('is spoiled', () => { ${log('b')} expect(fine).toBe(true); });`, `it('after it', () => { ${log('c')} });`],
+      },
+      (dir, rel) => {
+        // Red by name in the first run, with a test after it; picked, it passes and leaves an error, or loses its worker.
+        for (const [f, what] of [['leaves', "void Promise.reject(new Error('alone'));"], ['goes', WORKER_GOES]]) {
+          const lines = [...top, "it('red by its name', async () => {", '  expect(first).toBe(false);', `  ${what}`, '  await new Promise((r) => setTimeout(r, 50));', '});', `it('after it', () => { ${log('c')} });`];
+          writeFileSync(path.join(dir, `unit/${f}.test.ts`), lines.join('\n') + '\n');
+        }
+        const at: RunAt = { config: `--config ${rel}/vitest.config.ts`, out: path.join(dir, 'report.json'), quiet: true };
+        const ids = unitRedTwice(undefined, at).map((t) => t.replace(`${rel}/`, ''));
+        return { red: ids.sort(), runs: ['needs', 'spoiled', 'leaves', 'goes'].map((f) => readFileSync(path.join(dir, `unit/${f}.test.ts.log`), 'utf8')) };
+      },
+    );
+    expect(red).toEqual(['unit/goes.test.ts › red by its name', 'unit/leaves.test.ts › red by its name', 'unit/spoiled.test.ts › is spoiled']);
+    // The last two: the test after the red one ran in the first run alone.
+    expect(runs).toEqual(['a b c a b ', 'a b c a b ', 'c ', 'c ']);
+  }, 300_000);
+
+  it('the browser stage runs a red test again by itself; a spec stands on no test before it (R505)', () => {
+    const { red, runs } = withFixture(
+      {
+        'playwright.config.ts': ["import { defineConfig } from '@playwright/test';", '', "export default defineConfig({ testDir: 'e2e', outputDir: 'results', workers: 1, retries: 0, projects: [{ name: 'chromium', grepInvert: /@swiftshader/ }, { name: 'swiftshader', grep: /@swiftshader/ }] });"],
+        'e2e/many.spec.ts': [
+          "import { appendFileSync, readFileSync } from 'node:fs';",
+          "import { test } from '@playwright/test';",
+          "const log = import.meta.filename + '.log';",
+          "const ran = (t: string): number => { appendFileSync(log, t + ' '); return readFileSync(log, 'utf8').split(' ').filter((x) => x === t).length; };",
+          "test('before', () => void ran('a'));",
+          // Two from one line, as a loop makes them: one is red.
+          "for (const n of [1, 2]) test(`100% of \"${n}\" | <b> & (c)`, () => { if (ran('n' + n) === 1 && n === 2) throw new Error('the first run'); });",
+          "test.describe('a group', () => { test('red each time @swiftshader', () => { ran('g'); throw new Error('each time'); }); });",
+          "test('after', () => void ran('z'));",
+        ],
+      },
+      (dir, rel) => {
+        const at: RunAt = { config: `--config ${rel}/playwright.config.ts`, out: path.join(dir, 'report.json'), dir: `${rel}/e2e`, quiet: true };
+        const ids = e2eRedTwice([{ project: 'chromium', args: SUITE }], at).map((t) => t.replace(`${rel}/`, ''));
+        return { red: ids, runs: readFileSync(path.join(dir, 'e2e/many.spec.ts.log'), 'utf8').trim().split(' ') };
+      },
+    );
+    expect(red).toEqual(['e2e/many.spec.ts › a group › red each time @swiftshader']);
+    expect(runs.slice(0, 5).sort()).toEqual(['a', 'g', 'n1', 'n2', 'z']);
+    expect(runs.slice(5).sort()).toEqual(['g', 'n2']);
+    // A test by itself is its whole file's answer only where none stands on another: no spec makes a series of its tests
+    // or anything for all of them, and the suite gives each its own place among the workers.
+    expect(readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8')).toContain('fullyParallel: true');
+    for (const f of readdirSync(path.join(ROOT, 'tests/e2e')).filter((x) => x.endsWith('.spec.ts'))) {
+      expect(readFileSync(path.join(ROOT, 'tests/e2e', f), 'utf8'), f).not.toMatch(/\b(?:beforeAll|afterAll|describe\.serial|describe\.configure)\b|mode: 'serial'/);
+    }
+  }, 300_000);
 
   it('the unit stage on a fixture whose workers go: a lost file is red unless it passes alone, beside a red that does (R230)', () => {
     const files = {

@@ -17,7 +17,7 @@
  * changed, under FULL, or when
  * something every test stands on changed (`UNIT_SHARED`); otherwise only the test files whose
  * imports reach a file that changed (`vitest related`), or none (`planUnit`). In full and related
- * alike, a test red in the parallel run is run again alone (its file), and red is what fails both
+ * alike, a test red in the parallel run is run again alone (with those before it in its file, ROADMAP R505), and red is what fails both
  * times (ADR-423, ADR-427, as `npm run check:review` judges, ADR-297): the parallel run is its own
  * load (a change of `shared/` relates most of the files), and the timing tests of BLOCKERS fail in
  * it one or two at a time, a different one each run, and pass alone. A file whose worker was lost
@@ -42,7 +42,7 @@
  * when the pin of seed 99 moved, the specs whose world moves past its start (ADR-825: a rule that
  * moves the history moves the scenes the seeded specs set up; ADR-1029: one that never steps it
  * cannot see that) and the changed ones; otherwise only the spec files that changed, or none
- * (`planE2e`). The pages draw on the GPU where there is one (`tools/gate/render.ts`, ADR-1029). As the unit stage, a test red in it is run again alone (its file,
+ * (`planE2e`). The pages draw on the GPU where there is one (`tools/gate/render.ts`, ADR-1029). As the unit stage, a test red in it is run again alone (by itself,
  * one worker), and red is what fails both times and is not on `tools/gate/knownRed.json`
  * (ADR-779, the user's decision: the timing specs of BLOCKERS fail under the parallel run's load,
  * a different few each run, and pass alone; a known red is this machine's, with its BLOCKERS entry).
