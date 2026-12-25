@@ -76,3 +76,23 @@
 - Two looks more at that night, asked for by the advisor. Its five parts ran the 23 files of `tests/sweep/`, each once (14, 3, 1, 3 and 2). And a warning would have
   been seen: `warnTrack` given a made-up broken line, under `vitest.seeds.config.ts` and with GitHub's environment, prints it where the
   release's command finds it.
+
+## 2026-12-25 · R511: a kept game goes on in half the time (ADR-1407)
+- R511 (ADR-1407, the user's "Speed up Continue"). A saved world to come is loaded into the map alone (`mapWorld1938`, `Sim.blank`) and no more over a new world; no
+  copy, no hash nobody reads; the grid, its graph (`Nav`) and the sea's zones wait until something asks. The page's copy of the map's layers takes the cities
+  sent after them (`simClient`), as a continued game's map now comes without any.
+- By hand: Continue before and after in turns (two rounds of a new browser each: day 2, day 32, the replay from 1950, nothing kept), the message times of both builds, the same
+  world each time by its hash; kept games loaded both ways and played a day on (`7019` a year in, `99` half a year, `1938` two, `11` three, the replay's 1941, 1946, 1962).
+  Breaks made on purpose, each told by a test: the islets left off, no track bound, the port reach left out, the world let go of before the load had succeeded, `begin`
+  without the new world, no figures after the lanes, the cities not sent again, no holders after the zones, blank still after a load.
+- The advisor was asked twice before the gate and timed out both times. A read-only review by an agent stood in for it, beside the gate's first run, and found one flaw; that run was
+  stopped (222 unit files in, none red), the flaw mended with a test that was red first, and the gate begun again. In a world of two or three realms at peace, or where something asked for the seas between two messages, nobody was told who has a port while the game stood paused
+  (the figures went again only where the seas were not made; they do now whenever the last ones lacked it). It also found that a random world held for a saved game still sent its
+  own cities with the map (as before this item, and unseen): none does now.
+- Browser specs by name, 171 tests: openGame (the continued game's hash, cities and shipyards new in it), autosave1938, starts, title, contextLost1938, scenarioEditor1938, scenarioFile1938,
+  randomWorld, worldBuilding1938, buildFleet1938, replayYear1938h, loadedWorld1938, loadedEffects1938, seaControl1938, airControl1938, worker, player1938, seaLegend1938,
+  landingsBarPanel1938, roads1938; airDemo1938, airMapRead1938, airOrders1938, burstCounter1938, clockRoom1938, formationPanel1938, godUndoPicture1938, navalDemo1938,
+  newsForPlayer1938, nuclearPower1938, tableLook1938, titleBalls, warBannerRows1938, workerNodeGrowth1938; sound1938, nationEnded1938, flash1938.
+- Budgets: the tick over 1938's first year, two runs each in turns, 4.39 ms before and 4.40 now, the same hash.
+- What is left of a Continue's 0.7 s is mostly the page's own: its cities and roads 0.11 s, the land's picture 0.10, the first drawing 0.09, the first snapshot 0.06. Not this item's.
+- `npm run check` on the final tree: green in 34 min 40 s, the 3,417 units at their first run, the pin where it was, openGame's three browser tests.

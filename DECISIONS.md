@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1407 · 2026-12-25 · accepted (the user: "Speed up Continue") · A kept game is loaded into the map alone, not over a new world (R511)
+- **Decision.** (1) Where a saved world is to come (`init`'s `loads`: a game continued, a scenario file, a later year of the replay) the worker
+  makes the scenario's map and what else a world has outside its save: cells, islets, ports, airbases, rules, the replay's track
+  (`mapWorld1938`; `Sim.blank`). The start itself (nations, armies, economy, options, heroes, air) is state, all of it, and the save writes
+  it. One function lays that map for a new world and for this one (`layMap1938`), so that the two cannot part. The random world is made whole as
+  before: its ports stand where its seed put the nations. (2) No copy is taken of a world nobody has seen: a save refused leaves it blank, and
+  held. (3) Whoever reads the world before the save is there, or `begin`s without one, has the new world built first, in one place
+  (`requireSim`). (4) The state's hash is not worked out for who does not read it: in the reply to an `init` with `loads`, and to a Continue's
+  `load`. (5) A crossing's shores are read from the terrain, and the navigation grid and the provinces' graph are each built when first asked
+  for (`Nav`): a loaded game's first picture, names and figures ask for neither. (6) Nor do these wait for the sea's zones: who holds them and the
+  air's is sent when they are made, and figures that did not know who has a shipyard (null, which bars no fleet) go again when the lanes are. (7) The replay's own first
+  year going on is the new world itself and is held no more; played free it still is, until it has left the track. Amends ADR-1406 (3) and (4).
+- **Why.** A Continue took 1.35 s on the laptop, 1.1 of them the worker's. What the save then wrote over was 0.4 of it, a copy of that for a save
+  refused 0.15, its hash twice, and the grid, the graph and the zones were made before a picture that shows none of them.
+- **Consequences.** Medians in turns with the build before, a new browser each round: a game continued on its second day 1.34 → 0.73 s, a month in
+  1.37 → 0.68, the replay from 1950 1.43 → 0.76, asked to continue with nothing kept 1.31 → 1.15. A new game and the tick are as they were
+  (4.39 and 4.40 ms over 1938's first year, two runs each, the same hash). Who holds the sea is known at 0.73 s (1.06 before), who has a shipyard at
+  1.34 (1.24 before). What a world gets outside its state must be given where the map is laid or the track is bound, not with the start:
+  `continued1938.test.ts` compares all of it for each kind of kept game. What is left of the wait is the page's own first drawing.
+- **Not chosen.** The map as laid, shipped as a file (the same facts a second time, to be made again at each change of the map, for some 0.1 s); a second
+  worker to read the save (the sim's code started twice); the first figures before the names (the page would be made twice).
+
 ## ADR-1406 · 2026-12-25 · accepted (the user: "let's see what we can do about opening the game faster") · What a game opens with is under way before it is needed (R510)
 - **Decision.** (1) The page asks the worker for its world before it makes its own view, and both go on at once. (2) The WebGL programs
   compile while the page goes on (`LateProgram`); "Building the world…" stands, and a running game's clock waits, until the map can be drawn.

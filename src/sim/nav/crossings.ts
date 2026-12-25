@@ -9,10 +9,13 @@
  * The exits of a crossing (PLAN 7.49b2, ADR-589): the land cells 4-adjacent to its body, the ways
  * off it of the planner's 4-connected walk of open ground (`pocketOf`; `exitsOf`).
  *
- * Derived from the terrain alone, built once a grid (`acrossOf`, `exitsOf`); never saved.
+ * Derived from the terrain alone, built once a map (`acrossOf`, `exitsOf`); never saved.
  */
-import { Terrain } from '../../shared/terrain';
+import { isLand, Terrain } from '../../shared/terrain';
 import type { NavGrid } from './grid';
+
+/** What the crossings are read from: a grid's map, without what is searched on it (a loaded game's first picture has no grid, ROADMAP R511). */
+export type Ground = Pick<NavGrid, 'w' | 'h' | 'wrapX' | 'terrain'>;
 
 /** By shore cell, the other shore cells of its body (ascending); shores of two bodies have both. */
 export type Across = ReadonlyMap<number, Int32Array>;
@@ -20,26 +23,26 @@ export type Across = ReadonlyMap<number, Int32Array>;
 /** By crossing cell, the land cells 4-adjacent to its body (ascending). */
 export type Exits = ReadonlyMap<number, Int32Array>;
 
-const BUILT = new WeakMap<NavGrid, { across: Across; exits: Exits }>();
+const BUILT = new WeakMap<Ground, { across: Across; exits: Exits }>();
 
-function built(grid: NavGrid): { across: Across; exits: Exits } {
-  let b = BUILT.get(grid);
-  if (!b) BUILT.set(grid, (b = build(grid)));
+function built(ground: Ground): { across: Across; exits: Exits } {
+  let b = BUILT.get(ground);
+  if (!b) BUILT.set(ground, (b = build(ground)));
   return b;
 }
 
-/** The shores of `grid`'s crossings (`Across`), built on first use. */
-export function acrossOf(grid: NavGrid): Across {
-  return built(grid).across;
+/** The shores of `ground`'s crossings (`Across`), built on first use. */
+export function acrossOf(ground: Ground): Across {
+  return built(ground).across;
 }
 
-/** The exits of `grid`'s crossings (`Exits`), built on first use. */
-export function exitsOf(grid: NavGrid): Exits {
-  return built(grid).exits;
+/** The exits of `ground`'s crossings (`Exits`), built on first use. */
+export function exitsOf(ground: Ground): Exits {
+  return built(ground).exits;
 }
 
-function build(grid: NavGrid): { across: Across; exits: Exits } {
-  const { w, h, wrapX, terrain, component } = grid;
+function build(ground: Ground): { across: Across; exits: Exits } {
+  const { w, h, wrapX, terrain } = ground;
   const seen = new Uint8Array(w * h);
   const sets = new Map<number, Set<number>>();
   const exits = new Map<number, Int32Array>();
@@ -54,8 +57,8 @@ function build(grid: NavGrid): { across: Across; exits: Exits } {
     }
     return y * w + x;
   };
-  for (let c0 = 0; c0 < w * h; c0++) {
-    if (seen[c0] || terrain[c0] !== Terrain.Crossing) continue;
+  for (let c0 = terrain.indexOf(Terrain.Crossing); c0 >= 0; c0 = terrain.indexOf(Terrain.Crossing, c0 + 1)) {
+    if (seen[c0]) continue;
     body.length = 0;
     seen[c0] = 1;
     stack.push(c0);
@@ -78,7 +81,7 @@ function build(grid: NavGrid): { across: Across; exits: Exits } {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const k = at(x + dx, y + dy);
-          if (k < 0 || component[k] === 0 || terrain[k] === Terrain.Crossing) continue;
+          if (k < 0 || !isLand(terrain[k]!)) continue;
           shores.add(k);
           if (dx === 0 || dy === 0) four.add(k);
         }

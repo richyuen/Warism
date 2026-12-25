@@ -126,8 +126,10 @@ ack, buildProvinces, buildTerrain, buildPolitical; requests carry a `reqId` and 
 - `init {init: {scenario, seed, options?, assets?}}`: `scenario` is `'1938' | 'random' | 'toy'`,
   `options` the new-game options (`GameOptions`, §9), `assets` the map assets of the two worlds
   on the earth map (the worker loads them when absent). A fresh sim starts paused. With `loads` a saved world is
-  loaded over it next (a game continued, a scenario file, a later year of the replay): the page is sent nothing of the new
-  one, a `save` is refused, and its map caches wait, until the `load`, or a `begin` where none came [ADR-1406].
+  loaded next (a game continued, a scenario file, a later year of the replay): the worker makes the map alone for it
+  (`Sim.blank`; the random and the toy world whole), and until the `load`, or a `begin` where none came, the page is sent the
+  map without its cities and nothing of a world, a `save` is refused and the map caches wait [ADR-1406]. A `begin` builds the new
+  world, and so does whatever reads the world before the save is there (`requireSim`) [ADR-1407].
 - `cmd {cmd: Command, now?}`: applied at the next tick boundary, stamped with that tick,
   and appended to `commandLog`. `now` (God Mode and player UI, PLAN 1.32b) applies it at once
   between ticks with the same stamp (`Sim.applyNow`); plain commands stay pending (I3).
@@ -287,7 +289,7 @@ it is spent on.
   `warsim`/`saves`, slot `autosave`, holding {scenario, tick, savedAt, bytes, seed, options}. It
   runs every 60 s of real time while the game runs, when the page is hidden, and on Main menu.
 - *Resume:* `?continue=1` restores the slot for the same scenario after init, the save read and unpacked while
-  the new world is built, which is not shown (`loads`, §2.3); the title screen offers it as Continue (§9).
+  the worker makes the map it is loaded into (`loads`, §2.3); the title screen offers it as Continue (§9).
 - *Status:* the worker's save reply carries the status taken at the same tick.
 
 ### 2.6 Determinism [ADR-5]
@@ -532,7 +534,9 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
 - **Lane graph** [ADR-243] (`src/sim/nav/lanes.ts`, `laneOf(world)`; derived, not saved). The worker
   builds it with the other map caches (air zones, basins, port waters: `buildMapCaches`) after an
   init or a load, once the page has the world's first picture, names and figures and before any tick
-  [ADR-1406]; a `Sim.load` without a page and the world template build them at once.
+  [ADR-1406]; a `Sim.load` without a page and the world template build them at once. What is read from them follows
+  them: who holds the sea's and the air's zones when those are made, who has a shipyard (null in the figures sent before)
+  when the lanes are [ADR-1407].
   - *Nodes* (`LaneNode`: zone, strait or port): one a zone at its seed (node `zone − 1`); then one
     a strait, a 4-way body of crossing cells with a zoned cell, at the middle of those cells; then
     one a port.

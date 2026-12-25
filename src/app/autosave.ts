@@ -87,7 +87,7 @@ export class Autosave {
   /** Loads the stored autosave into the sim, or `from` where it has been read already; returns its tick, null where there is none. */
   async restore(from = this.stored()): Promise<number | null> {
     const save = await from;
-    if (save) await this.sim.load(save.bytes);
+    if (save) await this.sim.load(save.bytes, false, undefined, false);
     return save?.tick ?? null;
   }
 

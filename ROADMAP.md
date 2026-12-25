@@ -80,6 +80,21 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   the next edit (the release of 23 December too); a save asked for while a game was being continued (Main menu, pressed at once) wrote the new world of
   1 January over the kept game.
 
+## Batch 88: a game continued (25 December 2026; the user, asked whether to load the kept game without building a new world first: "Speed up Continue")
+
+- [x] R511 **Continue loads the kept game without a new world.** 1.31 s on this laptop from the address to the map with its units and figures, a new
+  game's 1.2. Of the worker's 1.1 s some 0.75 go on what is thrown away: a new world of 1938 (0.4, but for the map it stands on), its hash, and a copy
+  of it for a save that is refused (0.15). AT: ready in 0.9 s or less, in turns with the build before; the same game as before, for every kind of kept game (the
+  first day, a year in, S and L, heroes, no looping, an edited map, the replay's years): its hash, all it has outside its save, and its next days; a save that
+  lacks any one part taken or refused as before, and a refused one neither shown nor kept; with no kept game a new world, as before; the pin where it is.
+  Done (ADR-1407). Medians in turns with the build before, a new browser each round: 1.34 → 0.73 s for a game on its second day, 1.37 → 0.68 a month in,
+  1.43 → 0.76 for the replay from 1950, 1.31 → 1.15 where nothing was kept. The worker makes the map alone (0.1 s for a new world's 0.47), takes no copy of
+  it and works out no hash that nobody reads; the first picture, names and figures no longer ask for the route grid, its graph and the sea's zones, which
+  follow them. The same game for seven kinds of kept game (`continued1938.test.ts`: the first day, half a year in, the replay, L, S with heroes and
+  all that a start may draw drawn, no looping, an edited map): its hash, all it has outside its save, its next hours; by hand saves of one, two and three years
+  and the replay's of 1941, 1946 and 1962, each a day on. Each of a save's 138 parts left out in turn is taken or refused as before. The random world is
+  still made whole (its ports stand where its seed put the nations), so it gains the copy and the hash alone. The pin of seed 99 and the tick are where they were.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

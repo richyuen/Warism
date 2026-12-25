@@ -68,10 +68,11 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   const geometry = options.loopingMap === false || yearOptions.loopingMap === false ? { ...sized, wrapX: false } : sized;
   // Asked for before the view is made (R510): the worker loads the map and builds the world while the page sets itself up.
   // What it sends waits for this function's first `await`, by when everything listens.
-  // A game kept, a scenario file or a later year of the replay is loaded over it, and it alone is shown.
+  // A game kept, a scenario file or a later year of the replay is loaded in its place, and it alone is shown; so is the
+  // replay's own first year where it is played free: the new world as it leaves the track (`startFromYear`).
   const continued = !staged && params.get('continue') === '1';
   const fromYear = !staged && !continued && scenarioId === '1938h' && params.get('year') !== null;
-  const loads = staged !== undefined || continued || fromYear;
+  const loads = staged !== undefined || continued || (fromYear && (Number(params.get('year')) !== 1938 || params.get('mode') === 'free'));
   const building = sim.init({ scenario: scenarioId, seed: seed.value, options }, loads);
   const view = params.get('view') === '0' ? null : new MapView(canvas, geometry, sim, scenario.nationTags, Number(params.get('maxTexture') ?? 0));
   const hud = new Hud(sim, scenario.startDay);
@@ -571,12 +572,12 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     );
   }
 
-  // What is loaded over it is read, or fetched, and unpacked while it is built. (What fails there is told below, in its turn.)
+  // What is loaded is read, or fetched, and unpacked while the worker makes what it goes into. (What fails there is told below, in its turn.)
   const saved = continued ? autosave.stored() : null;
   const start = fromYear ? yearStart(Number(params.get('year'))) : null;
   for (const early of [saved, start]) early?.catch(() => undefined);
   await building;
-  // A loaded world replaces the new one: the staged scenario file, or with ?continue=1 the
+  // The saved world, where one was asked for: the staged scenario file, or with ?continue=1 the
   // autosave of this scenario (PLAN 1.27).
   let loaded = false;
   if (staged) {
@@ -620,7 +621,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       location.replace(withLooping(params, looping));
       return;
     }
-  } else if (loads) sim.begin(); // no game kept, or the replay's own first year: the new world it is
+  } else if (loads) sim.begin(); // no game kept, or the replay's own first year played free: the new world it is
   autosave.start(() => !hud.paused.value);
   started = true;
   // The title's starts (ROADMAP R278), in a new game alone: the director on, or a nation taken and gone to, once the

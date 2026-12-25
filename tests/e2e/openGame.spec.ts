@@ -95,7 +95,7 @@ test('while the GPU compiles the map\'s programs the page is up and the world bu
   expect(errors).toEqual([]);
 });
 
-test('a game continued opens on its own day: nothing of the new world it is loaded over comes before it', async ({ page, browser }) => {
+test('a game continued opens on its own day, the game it was: nothing of another world comes before it, and its cities are on the map', async ({ page, browser }) => {
   test.setTimeout(120_000);
   // Each picture and each set of figures the worker sends, by its hour. And a speed the player presses between the new
   // world's end and the saved one's loading: the worker answers each message with what it has to show.
@@ -117,18 +117,39 @@ test('a game continued opens on its own day: nothing of the new world it is load
     };
   };
   const seen = (p: Page): Promise<number[]> => p.evaluate(() => [...new Set((window as unknown as { hours: number[] }).hours)]);
+  // The game by its state's hash, its cities as the view has them (the map comes without any where a game is waited for:
+  // R511), and who may build a fleet: the first figures of a loaded game do not know it yet.
+  const game = async (p: Page): Promise<{ hash: number; cities: number; berlin: number; fleets: string[] }> => {
+    await p.waitForFunction(() => window.__warsim!.hud.stats.value!.nations.every((n) => n.shipyard !== null));
+    return p.evaluate(async () => {
+      const { sim, view, hud } = window.__warsim!;
+      const berlin = sim.mapLayers!.cities.find((c) => c.name === 'Berlin');
+      return {
+        hash: (await sim.hash()).hash,
+        cities: sim.mapLayers!.cities.length,
+        berlin: berlin ? view!.cityNear(berlin.x, berlin.y) : 0,
+        fleets: hud.stats.value!.nations.filter((n) => n.shipyard).map((n) => n.name),
+      };
+    });
+  };
   await page.addInitScript(hours);
   await page.goto('/?scenario=1938&paused=1&seed=1938');
   await opened(page);
   expect(await seen(page)).toEqual([0]);
+  const start = await game(page);
+  expect(start.cities).toBeGreaterThan(300);
+  expect(start.berlin).toBeGreaterThan(0);
+  expect(start.fleets).toContain('nation.GER');
   await page.evaluate(async () => {
     await window.__warsim!.sim.step(72);
     await window.__warsim!.autosave.saveNow();
   });
+  const left = await game(page);
   await page.goto('/?scenario=1938&paused=1&continue=1');
   await opened(page);
   await expect(page.getByTestId('date-label')).toHaveText(/4 January 1938/);
   await expect(page.getByTestId('world-building')).toHaveCount(0);
+  expect(await game(page)).toEqual(left);
   expect(await seen(page)).toEqual([72]);
 
   // Where no game is kept, the new world it is.
@@ -138,6 +159,9 @@ test('a game continued opens on its own day: nothing of the new world it is load
   await none.goto('/?scenario=1938&paused=1&continue=1');
   await opened(none);
   await expect(none.getByTestId('world-building')).toHaveCount(0);
+  const { hash, ...rest } = start;
+  expect(await game(none)).toMatchObject(rest);
+  expect(hash).not.toBe(left.hash);
   expect(await seen(none)).toEqual([0]);
   await other.close();
 });

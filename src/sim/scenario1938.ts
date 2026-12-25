@@ -55,7 +55,7 @@ import { placeAirbases, type AirbaseRules } from './data/airbases';
 import { placeWings, type WingGroup } from './data/wings';
 import { templateStrength, type OobGroup, type PlacedFormation, type TemplateDef, type UnitTypeLite } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
-import { buildPoliticalMap, type PoliticalMapInput } from './data/politicalMap';
+import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './data/politicalMap';
 import type { NationDef } from './data/schemas';
 import type { StraitDef } from './data/terrain';
 import { budgetOf } from './ai/economic';
@@ -76,7 +76,7 @@ import { Table } from './core/table';
 import { RngStreams } from './core/rng';
 import { loadBytes, saveBytes } from './core/state';
 import { millerLat, Y_TOP } from './data/projection';
-import { buildMapCaches, freshGrid, World } from './world';
+import { buildMapCaches, World } from './world';
 
 export const NATIONS_1938 = nations1938.nations as unknown as NationDef[];
 export const TEMPLATES_LAND = templatesLand.templates as TemplateDef[];
@@ -529,7 +529,6 @@ interface Template1938 {
   capacities: number[];
   /** The map's nav caches and seas as the build left them (read only; each world its own grid's searches: `freshGrid`). */
   nav: World['nav'];
-  navKey: string;
   sea: World['sea'];
   lanes: World['lanes'];
   portSea: World['portSea'];
@@ -563,7 +562,7 @@ export function createWorld1938(seed: number, assets: ScenarioAssets, size = SIZ
     const b = built.world;
     // The template keeps the map's caches for every world made from it (PLAN 7.125).
     buildMapCaches(b);
-    byMask.set(key, { bytes: saveBytes(b.parts()), islandCells: built.islandCells, ports: b.ports, airbases: b.airbases, capacities: b.parts().map((part) => (part instanceof Table ? part.capacity : -1)), nav: b.nav, navKey: b.navKey, sea: b.sea, lanes: b.lanes, portSea: b.portSea });
+    byMask.set(key, { bytes: saveBytes(b.parts()), islandCells: built.islandCells, ports: b.ports, airbases: b.airbases, capacities: b.parts().map((part) => (part instanceof Table ? part.capacity : -1)), nav: b.nav, sea: b.sea, lanes: b.lanes, portSea: b.portSea });
     return built.world;
   }
   const { w, h, scale } = size;
@@ -583,8 +582,7 @@ export function createWorld1938(seed: number, assets: ScenarioAssets, size = SIZ
   world.rng = new RngStreams(world.seed);
   if (t.nav) {
     world.navStale = false;
-    world.nav = { grid: freshGrid(t.nav.grid, world.cells.terrain), graph: t.nav.graph };
-    world.navKey = t.navKey;
+    world.nav = t.nav.of(world.cells);
     world.sea = t.sea;
     world.lanes = t.lanes;
     world.portSea = t.portSea;
@@ -600,26 +598,51 @@ function staticParts1938(world: World, assets: ScenarioAssets): void {
   world.seaIce = earthIce.closed;
 }
 
-function buildWorld1938(seed: number, assets: ScenarioAssets, size = SIZE_1938): { world: World; islandCells: readonly number[] } {
+/**
+ * A 1938 world without its start (ROADMAP R511, ADR-1407): the map, and all a world has outside its saved state. It is
+ * for a save to be loaded into (`Sim`'s `start`), which writes everything a start would have given it.
+ */
+export function mapWorld1938(seed: number, assets: ScenarioAssets, size = SIZE_1938): World {
+  return layMap1938(seed, assets, size, false).world;
+}
+
+/**
+ * What a new world and a saved one stand on alike: the map's cells, its seas, the ports, the airbases and the rules.
+ * `start`: the start's formations are given their land too (`PoliticalMap.formations`).
+ */
+function layMap1938(seed: number, assets: ScenarioAssets, size: typeof SIZE_1938, start: boolean): { world: World; map: PoliticalMap; meta: readonly Admin1Meta[] } {
   const { w, h, scale } = size;
   const world = new World(seed, w, h, scale);
   staticParts1938(world, assets);
-  world.startDay = dayOfIso(scenario1938.startDate);
   const tags = TAGS_1938;
   const input = politicalMapInput1938(assets, w, h);
-  const meta = input.meta;
-  const map = buildPoliticalMap(input);
+  const map = buildPoliticalMap(start ? input : { ...input, oob: [] });
   // An island territory smaller than a cell was given a land cell (`reconcileIslands`); where it
   // is smaller than a pixel of the fine mask too, the mask has only sea there, and whatever
   // stood in the cell stood in the water of the picture. Such a cell gets an islet (PLAN
   // 2.15e2b, ADR-105). In the mask the world was given: the worker draws the coast from it.
   if (world.landMask) for (const cell of map.islandCells) addIslet(world.landMask, w, cell % w, Math.floor(cell / w));
-  if (map.unplacedGroups.length) throw new Error(`1938 OOB: ${map.unplacedGroups.length} groups found no land`);
   const c = world.cells;
   c.owner.set(map.owner);
   c.controller.set(map.controller);
   c.terrain.set(map.terrain);
   c.province.set(map.provinceIds);
+  const placed = placePorts(PORTS_1938, map.cities, tags, map.owner, map.terrain, w, h);
+  if (placed.unplaced.length) throw new Error(`1938 ports: ${placed.unplaced.map((i) => PORTS_1938.ports[i]!.name).join(', ')} found no land`);
+  world.ports = placed.ports;
+  world.portReach = world.atSizeSnap(PORTS_1938.reachCells);
+  const bases = placeAirbases(AIRBASES_1938, map.cities, tags, map.owner, w, h);
+  if (bases.unplaced.length) throw new Error(`1938 airbases: ${bases.unplaced.map((i) => AIRBASES_1938.bases[i]!.name).join(', ')} found no land`);
+  world.airbases = bases.airbases;
+  world.rules = RULES_1938;
+  return { world, map, meta: input.meta };
+}
+
+function buildWorld1938(seed: number, assets: ScenarioAssets, size = SIZE_1938): { world: World; islandCells: readonly number[] } {
+  const { world, map, meta } = layMap1938(seed, assets, size, true);
+  if (map.unplacedGroups.length) throw new Error(`1938 OOB: ${map.unplacedGroups.length} groups found no land`);
+  world.startDay = dayOfIso(scenario1938.startDate);
+  const tags = TAGS_1938;
 
   fillEconomy(world, meta, map.cities);
 
@@ -649,14 +672,6 @@ function buildWorld1938(seed: number, assets: ScenarioAssets, size = SIZE_1938):
   });
 
   addCities(world, map.cities);
-  const placed = placePorts(PORTS_1938, map.cities, tags, map.owner, map.terrain, w, h);
-  if (placed.unplaced.length) throw new Error(`1938 ports: ${placed.unplaced.map((i) => PORTS_1938.ports[i]!.name).join(', ')} found no land`);
-  world.ports = placed.ports;
-  world.portReach = world.atSizeSnap(PORTS_1938.reachCells);
-  const bases = placeAirbases(AIRBASES_1938, map.cities, tags, map.owner, w, h);
-  if (bases.unplaced.length) throw new Error(`1938 airbases: ${bases.unplaced.map((i) => AIRBASES_1938.bases[i]!.name).join(', ')} found no land`);
-  world.airbases = bases.airbases;
-  world.rules = RULES_1938;
   addFormations(world, map.formations);
 
   // Province cores (rightful owners) for unrest and revolts (PLAN 1.19).

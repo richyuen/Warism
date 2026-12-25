@@ -736,7 +736,7 @@ function order(world: World, id: number, x: number, y: number, pass: Passage | u
  * (the crossing is a pocket of open ground) and no repatriation took it, the crossing being nobody's.
  */
 function shutIn(world: World, nation: number, cell: number): boolean {
-  const exits = exitsOf(navOf(world).grid).get(cell);
+  const exits = exitsOf(navOf(world).ground).get(cell);
   if (!exits || exits.length === 0) return false;
   for (const k of exits) if (!foreignTo(world, nation, world.cells.controller[k]!)) return false;
   return true;

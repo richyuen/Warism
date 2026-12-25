@@ -1,13 +1,12 @@
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { xxhash32View } from '../../src/sim/core/hash';
 import { Table } from '../../src/sim/core/table';
 import { keepWorldTemplates, SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
-import type { World } from '../../src/sim/world';
 import { at1938, simKey } from '../helpers/checkpoint';
 import { assets1938 } from '../helpers/earth';
+import { outside } from '../helpers/outside';
 
 // ADR-279: a 1938 world made from the template of an earlier build (the unit tests' setup) is
 // the world a build gives: the same state, whatever its seed, the same parts outside its state,
@@ -16,20 +15,6 @@ import { assets1938 } from '../helpers/earth';
 
 const W = SIZE_1938.w;
 const build = (seed: number): Sim => new Sim({ scenario: '1938', seed, assets: assets1938(W) });
-
-/** Caches derived from the state (a load drops them; rebuilt on demand) and the drawing's version counters. */
-const DERIVED = new Set(['navKey', 'navStale', 'elementIndex', 'cellPoints', 'seaPoints', 'seaPointSearches', 'inland', 'nav', 'sea', 'portSea', 'lanes', 'contacts', 'frontier', 'frontierMask', 'frontierBlocks', 'held', 'land', 'border', 'stepWays', 'stepWaysGrid', 'deployed', 'deployedBefore', 'flipping', 'terrainVersion', 'citiesVersion', 'namesVersion', 'flagsVersion', 'out', 'rng']);
-
-/** The world's fields outside its saved parts, but the derived ones: a typed array by its hash, the map data by identity. */
-function outside(w: World): Record<string, unknown> {
-  const parts = new Set<unknown>(w.parts());
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(w)) {
-    if (parts.has(v) || DERIVED.has(k)) continue;
-    out[k] = v instanceof Map ? [...v] : v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? `${(v as Uint8Array).length}:${xxhash32View(v)}` : v;
-  }
-  return out;
-}
 
 describe('a 1938 world made from a template (ADR-279)', () => {
   keepWorldTemplates(false);

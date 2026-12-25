@@ -106,7 +106,7 @@ import { encodeSections, type Section } from '../sim/core/sections';
 import { collectSections } from '../sim/core/state';
 import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
-import { airOf, buildMapCaches, Domain, portSeaOf, seaOf, TILE, type World } from '../sim/world';
+import { airOf, buildMapCaches, Domain, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
 import type { AirZones } from '../sim/nav/airZones';
 import { BufferPool } from './pool';
@@ -480,17 +480,26 @@ export class SimServer {
     }
   }
 
+  /**
+   * The sim, its world whole. One held for a saved game has no start (`Sim.blank`): whoever reads it before that game is
+   * loaded, or where none came or it was refused, has the new world built first (ROADMAP R511).
+   */
   private requireSim(): Sim {
     if (!this.sim) throw new Error('sim not initialised');
+    if (this.sim.blank) {
+      this.sim = new Sim(this.simInit!);
+      this.resetStreams();
+    }
     return this.sim;
   }
 
   /**
    * Replies with the status. `withHash` false (read-only queries: inspect, history, stats) skips
-   * the 12 ms state hash on the 1938 map and reports NaN (review after PLAN 1.39a).
+   * the 12 ms state hash on the 1938 map and reports NaN (review after PLAN 1.39a), as the reply to an `init` for a
+   * saved game does (R511).
    */
   private reply(reqId: number, bytes?: Uint8Array, withHash = true, act?: number): void {
-    const s = this.requireSim();
+    const s = withHash ? this.requireSim() : this.sim!;
     const status: SimStatus = { tick: s.tick, hash: withHash ? s.hash() : NaN, ...(act !== undefined ? { act } : {}) };
     if (bytes) this.post({ type: 'reply', reqId, status, bytes }, [bytes.buffer]);
     else this.post({ type: 'reply', reqId, status }, []);
@@ -506,6 +515,7 @@ export class SimServer {
         this.startSim(msg.init, msg.reqId, msg.loads);
         break;
       case 'begin':
+        this.requireSim();
         this.holding = false;
         break;
       case 'step':
@@ -537,7 +547,7 @@ export class SimServer {
       case 'cancelLanding': {
         if (!this.sim) break;
         this.beforeAct(undefined);
-        const cmds = this.cancelOrders(this.sim.world, msg.id);
+        const cmds = this.cancelOrders(this.requireSim().world, msg.id);
         for (const cmd of cmds) this.take(cmd);
         break;
       }
@@ -547,7 +557,7 @@ export class SimServer {
         this.heard++;
         let any = false;
         if (this.sim) this.beforeAct(msg.act, msg.now);
-        if (this.sim) this.noteCancels(this.sim.world, msg.cmds);
+        if (this.sim) this.noteCancels(this.requireSim().world, msg.cmds);
         for (const cmd of msg.cmds) any = this.take(cmd) || any;
         if (any && msg.now) this.applyNow();
         break;
@@ -694,8 +704,10 @@ export class SimServer {
       case 'load': {
         // A scenario file of an older version: the parts it lacks that this one can add (ROADMAP R53i).
         const up = msg.upgrade ? upgradeState(msg.bytes) : null;
+        if (!this.sim) throw new Error('sim not initialised');
+        // Of the world held for it nothing was shown, so there is nothing to put back (R511): refused, it is held still.
+        this.sim.load(up ? up.bytes : msg.bytes, false, !this.holding);
         this.holding = false;
-        this.requireSim().load(up ? up.bytes : msg.bytes, false);
         // A start from a year of the historical track (R68b): the game's own second seed, not the built save's.
         const track = this.requireSim().world.track;
         const built = msg.after !== undefined ? this.requireSim().hash() : undefined;
@@ -711,7 +723,7 @@ export class SimServer {
         } else if (built !== undefined) {
           const s = this.requireSim();
           this.post({ type: 'reply', reqId: msg.reqId, status: { tick: s.tick, hash: s.hash(), built } }, []);
-        } else this.reply(msg.reqId);
+        } else this.reply(msg.reqId, undefined, msg.hash !== false);
         this.cool();
         break;
       }
@@ -793,7 +805,7 @@ export class SimServer {
   private simInit: SimInit | null = null;
 
   private startSim(init: SimInit, reqId: number, loads = false): void {
-    this.sim = new Sim(init);
+    this.sim = new Sim(init, undefined, !loads);
     this.holding = loads;
     this.fought = { tick: -1, ids: new Set() };
     this.simInit = init;
@@ -821,13 +833,14 @@ export class SimServer {
     this.clearLandingRows();
     this.statsTick = -1;
     this.lastStatsMs = -1;
+    this.portsOwed = false;
     this.flagsSent = -1;
     this.citiesSent = -1;
     this.terrainSent = -1;
     this.paused = true;
     this.owed = 0;
     this.resetStreams();
-    this.reply(reqId);
+    this.reply(reqId, undefined, !loads);
     this.cool();
   }
 
@@ -839,14 +852,15 @@ export class SimServer {
    */
   private cold = false;
   /**
-   * A saved world is to be loaded over the new one (`init`'s `loads`, ROADMAP R510): nothing of the new one is sent or saved,
-   * whatever the page asks between the two (a speed pressed then showed 1 January 1938), and its caches are not made.
+   * A saved world is to be loaded next (`init`'s `loads`, ROADMAP R510): nothing of the world that waits for it is sent or saved,
+   * whatever the page asks between the two (a speed pressed then showed 1 January 1938), and its caches are not made. That
+   * world is the map alone (`Sim.blank`, R511): `requireSim` builds the new one, should anyone need it.
    */
   private holding = false;
 
   /** A new world: its caches are owed, where its map has seas and ports. */
   private cool(): void {
-    const world = this.requireSim().world;
+    const { world } = this.sim!;
     this.cold = world.ports.length > 0 && world.seaSeeds.length > 0;
   }
 
@@ -876,13 +890,15 @@ export class SimServer {
   /** Builds and sends the renderer's static layers (fine land coverage, terrain) once. */
   private async sendMapLayers(store: AssetStore, mask: LandMask): Promise<void> {
     try {
-      const world = this.requireSim().world;
+      const { world } = this.sim!;
       const factor = Math.max(1, Math.round(mask.w / (2 * world.cells.w)));
       const land = buildLandCoverage(mask.bits, mask.w, mask.h, factor);
       const terrain = { w: world.cells.w, h: world.cells.h, data: world.cells.terrain.slice() };
       const terrainColors = terrainJson.terrain.map((t) => parseInt(t.color.slice(1), 16));
-      const cities = this.cityList(world).map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, size: c.size, capital: c.capitalOf !== 0 }));
-      this.citiesSent = world.citiesVersion;
+      // Of a world held for a saved game the map is that game's, the cities are not: they come with it, or with the new world
+      // where none came (`maybeLabels`; R511).
+      const cities = this.holding ? [] : this.cityList(world).map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, size: c.size, capital: c.capitalOf !== 0 }));
+      this.citiesSent = this.holding ? Infinity : world.citiesVersion;
       this.terrainSent = world.terrainVersion;
       const start = (this.startLand = new Uint8Array(world.cells.terrain.length));
       for (let c = 0; c < start.length; c++) if (world.cells.terrain[c]! >= Terrain.Plains) start[c] = 1;
@@ -904,7 +920,7 @@ export class SimServer {
   /** The elevation level of the map's size, for the hillshade (PLAN 2.8a). After the map layers: the map does not wait for it. */
   private async sendElevation(store: AssetStore): Promise<void> {
     try {
-      const { w, h } = this.requireSim().world.cells;
+      const { w, h } = this.sim!.world.cells;
       const { bytes } = await store.load('elevation', w);
       const data = decodeElevation(bytes, w, h);
       this.post({ type: 'elevation', w, h, data }, [data.buffer]);
@@ -1021,7 +1037,12 @@ export class SimServer {
       this.maybeSend();
       this.maybeLabels(nowMs);
       this.maybeStats(nowMs);
+      // What had to wait follows what it waits for: who holds the sea's zones and the air's, once those are made, and
+      // in the figures who has a port a ship reaches, once the rest is (`portsOwed`).
+      seaOf(this.sim!.world);
+      this.maybeLabels(nowMs);
       this.warm();
+      this.maybeStats(nowMs);
       this.lastPump = clock();
       return;
     }
@@ -1079,10 +1100,12 @@ export class SimServer {
     const sim = this.sim;
     if (!sim || !this.provinceNames || this.holding) return;
     const world = sim.world;
-    if (world.tick === this.statsTick || (this.lastStatsMs >= 0 && nowMs - this.lastStatsMs < STATS_INTERVAL_MS)) return;
+    const again = this.portsOwed && !this.cold;
+    if (!again && (world.tick === this.statsTick || (this.lastStatsMs >= 0 && nowMs - this.lastStatsMs < STATS_INTERVAL_MS))) return;
     this.statsTick = world.tick;
     this.lastStatsMs = nowMs;
     const { nations, wars } = this.buildStats(world, false);
+    this.portsOwed = nations.some((n) => n.shipyard === null);
     const dead: { id: number; name: string; color: number }[] = [];
     world.nations.forEach((id) => {
       // Not one the historical track has yet to bring into being (ROADMAP R62b): it never lived.
@@ -1099,6 +1122,8 @@ export class SimServer {
     this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
+  /** The figures last sent do not know who has a port (`NationStat.shipyard` null): they go again once the map's caches are made (R511). */
+  private portsOwed = false;
   /** The messages of commands heard, for the statistics (R486). */
   private heard = 0;
   /** `peaceWhy`'s last reading and its key (the world, its day, its edits and the AI switch): asked once a day at most. */
@@ -1184,6 +1209,31 @@ export class SimServer {
       for (let p = 0; p < unrest.length; p++) unrest[p] = Math.round(world.provinces.unrest[p]!);
       this.post({ type: 'provinceStats', unrest }, [unrest.buffer]);
     }
+    // The sea's and the air's holders, for their map modes. Where the zones are still to be made they follow them (`pump`):
+    // a loaded game's names and figures do not wait a fifth of a second for them (R511).
+    if (!this.cold || seaBuilt(world)) this.sendHolders(world);
+    const changed = world.controlChanges !== this.labelVersion || world.namesVersion !== this.labelNames;
+    if (!changed || (this.lastLabelMs >= 0 && nowMs - this.lastLabelMs < LABEL_INTERVAL_MS) || nowMs < this.labelHoldMs) return;
+    this.lastLabelMs = nowMs;
+    const began = performance.now();
+    this.labelVersion = world.controlChanges;
+    this.labelNames = world.namesVersion;
+    const capitals = new Map<number, number>();
+    const nc = world.nations.cols;
+    // The capital city's cell: a shore city's coordinates lie in the sea (ROADMAP R218).
+    const caps = capitalCells(world);
+    world.nations.forEach((id) => {
+      if (nc.living[id] === 1 && caps[id]! >= 0) capitals.set(id, caps[id]!);
+    });
+    const data = deriveNationLabels(world.cells.controller, world.cells.w, world.cells.h, true, capitals);
+    const names: string[] = [];
+    for (let i = 0; i < data.length; i += LABEL_STRIDE) names.push(this.nameOf(data[i]!));
+    this.post({ type: 'labels', data, names }, [data.buffer]);
+    this.labelHoldMs = nowMs + 2 * (performance.now() - began);
+  }
+
+  /** Who holds each sea zone and the air of each air zone, for their map modes: sent when it changed. */
+  private sendHolders(world: World): void {
     // Sea control for its map mode (PLAN 4.7a): the holders when they changed (daily at most),
     // and the zones of the cells with the first, or when the zones were made again. A world with
     // none (a load of a save in which no zone is held) is sent all held by none once, where the
@@ -1224,24 +1274,6 @@ export class SimServer {
         this.airHoldersSent = key;
       }
     }
-    const changed = world.controlChanges !== this.labelVersion || world.namesVersion !== this.labelNames;
-    if (!changed || (this.lastLabelMs >= 0 && nowMs - this.lastLabelMs < LABEL_INTERVAL_MS) || nowMs < this.labelHoldMs) return;
-    this.lastLabelMs = nowMs;
-    const began = performance.now();
-    this.labelVersion = world.controlChanges;
-    this.labelNames = world.namesVersion;
-    const capitals = new Map<number, number>();
-    const nc = world.nations.cols;
-    // The capital city's cell: a shore city's coordinates lie in the sea (ROADMAP R218).
-    const caps = capitalCells(world);
-    world.nations.forEach((id) => {
-      if (nc.living[id] === 1 && caps[id]! >= 0) capitals.set(id, caps[id]!);
-    });
-    const data = deriveNationLabels(world.cells.controller, world.cells.w, world.cells.h, true, capitals);
-    const names: string[] = [];
-    for (let i = 0; i < data.length; i += LABEL_STRIDE) names.push(this.nameOf(data[i]!));
-    this.post({ type: 'labels', data, names }, [data.buffer]);
-    this.labelHoldMs = nowMs + 2 * (performance.now() - began);
   }
 
   /** Per-nation panel data and active wars (PLAN 1.31); `withDead` adds dead nations (inspect). */
@@ -1343,6 +1375,8 @@ export class SimServer {
         heroes.set(r.nation, list);
       });
     }
+    // Where the seas are still to be measured, with the map's other caches, the figures come again after them (`portsOwed`).
+    const seas = !this.cold || seaBuilt(world);
     const nations: (NationStat & { living: boolean })[] = [];
     world.nations.forEach((id) => {
       if (!withDead && nc.living[id] !== 1) return;
@@ -1394,7 +1428,7 @@ export class SimServer {
         living: nc.living[id] === 1,
         queue: (queues.get(id) ?? []).sort((x, y) => x.readyDay - y.readyDay),
         techs: [nc.tech0[id]!, nc.tech1[id]!],
-        shipyard: nc.living[id] === 1 && shipyard(world, id) >= 0,
+        shipyard: seas ? nc.living[id] === 1 && shipyard(world, id) >= 0 : null,
         airRoom: nc.living[id] === 1 ? (airRoom.get(id) ?? 0) : 0,
         research: nc.research[id]! * DAYS_PER_MONTH,
         lines: lines.get(id) ?? [],
@@ -1796,13 +1830,15 @@ export class SimServer {
     const out: number[] = [];
     const w = world.cells.w;
     const c = world.formations.cols;
-    const water = portSeaOf(world);
     const at = (k: number): [number, number] => [(k % w) + 0.5, Math.floor(k / w) + 0.5];
     for (const l of [...world.landings.values()].sort((a, b) => a.id - b.id)) {
-      if (water[l.port]! < 0) continue;
+      if (l.state !== LandingState.gathering) continue;
+      // Asked for by a landing alone: the ports' waters take the sea's zones, not made yet at a loaded game's first picture (R511).
+      const water = portSeaOf(world)[l.port]!;
+      if (water < 0) continue;
       for (const id of [...l.divisions.keys()].sort((a, b) => a - b)) {
-        if (!world.formations.has(id) || world.embarked.has(id) || l.state !== LandingState.gathering) continue;
-        out.push(id, c.moving[id] === 1 ? VoyageState.toPort : VoyageState.waiting, ...at(water[l.port]!), ...at(l.water), ...at(l.land));
+        if (!world.formations.has(id) || world.embarked.has(id)) continue;
+        out.push(id, c.moving[id] === 1 ? VoyageState.toPort : VoyageState.waiting, ...at(water), ...at(l.water), ...at(l.land));
       }
     }
     for (const [id, e] of [...world.embarked].sort((a, b) => a[0] - b[0])) {

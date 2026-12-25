@@ -342,7 +342,7 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
           // The sim refuses a template whose techs the nation does not know (PLAN 3.1a), a fleet of a
           // nation with no port (PLAN 4.2e), and a wing of one with no airbase with room for it (PLAN 5.8s1).
           const known = (nation.techs[0] & tp.techs[0]) >>> 0 === tp.techs[0] && (nation.techs[1] & tp.techs[1]) >>> 0 === tp.techs[1];
-          const port = tp.domain === 0 || (tp.domain === 1 ? nation.shipyard : nation.airRoom >= tp.aircraft);
+          const port = tp.domain === 0 || (tp.domain === 1 ? nation.shipyard !== false : nation.airRoom >= tp.aircraft);
           const name = t(tp.nameKey as MessageKey);
           return (
             <button

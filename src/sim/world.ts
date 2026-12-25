@@ -6,6 +6,7 @@ import type { FrontStance } from '../shared/commands';
 import { BorderLog } from './borderLog';
 import { makeNavGrid, type NavGrid } from './nav/grid';
 import { buildLaneGraph, portWaters, seaBasins, type LaneGraph, type SeaBasins, type SeaPassage } from './nav/lanes';
+import type { Ground } from './nav/crossings';
 import { adjacent8, buildProvinceGraph, type CorridorRefusal, type ProvinceGraph } from './nav/provinceGraph';
 import { buildSeaZones, type SeaSeed, type SeaZones } from './nav/seaZones';
 import { buildAirZones, type AirZones } from './nav/airZones';
@@ -759,10 +760,15 @@ class WorldCore implements Stateful {
   }
 }
 
+/** The ground a world's nav caches are made of, now. */
+function groundOf(world: World): Ground {
+  const { w, h, terrain } = world.cells;
+  return { w, h, wrapX: world.settings.loopingMap, terrain };
+}
+
 /** What the nav caches are built from: the terrain, the provinces and whether the map loops. */
-export function navKeyOf(world: World): string {
-  const { terrain, province } = world.cells;
-  return `${world.settings.loopingMap ? 1 : 0}:${terrain.length}:${xxhash32View(terrain)}:${xxhash32View(province)}`;
+function navKeyOf({ wrapX, terrain }: Ground, province: Uint16Array): string {
+  return `${wrapX ? 1 : 0}:${terrain.length}:${xxhash32View(terrain)}:${xxhash32View(province)}`;
 }
 
 /**
@@ -775,14 +781,51 @@ export function freshGrid(grid: NavGrid, terrain: Uint8Array): NavGrid {
 }
 
 /**
+ * The map's navigation grid and its province graph, each built when it is first asked for: a loaded game's first picture
+ * asks for neither, its crossings' shores being of the `ground` alone (ROADMAP R511). They are of the static layers and are
+ * dropped with them (`World.nav` null), so what they hold does not depend on when they are built.
+ */
+export class Nav {
+  constructor(
+    readonly ground: Ground,
+    private readonly province: Uint16Array,
+    private madeGrid: NavGrid | null = null,
+    private madeGraph: ProvinceGraph | null = null,
+    private key = '',
+  ) {}
+
+  get grid(): NavGrid {
+    if (!this.madeGrid) {
+      this.madeGrid = makeNavGrid(this.ground.terrain, this.ground.w, this.ground.h, this.ground.wrapX);
+      this.key = navKeyOf(this.ground, this.province);
+    }
+    return this.madeGrid;
+  }
+
+  get graph(): ProvinceGraph {
+    return (this.madeGraph ??= buildProvinceGraph(this.grid, this.province));
+  }
+
+  /** Whether they are built, and of the map that `world` has now. */
+  isOf(world: World): boolean {
+    return this.madeGrid !== null && this.key === navKeyOf(groundOf(world), world.cells.province);
+  }
+
+  /** The same for another world of this map, with its own layers (`freshGrid`). */
+  of(cells: CellLayers): Nav {
+    return new Nav({ ...this.ground, terrain: cells.terrain }, cells.province, this.madeGrid && freshGrid(this.madeGrid, cells.terrain), this.madeGraph, this.key);
+  }
+}
+
+/**
  * After a load (`navStale`): the nav caches are kept where the map loaded is the one they were
  * built from, and dropped where it is not (ADR-279: 0.3 s to build again on every load).
  */
 function checkNav(world: World): void {
   if (!world.navStale) return;
   world.navStale = false;
-  if (world.nav && world.navKey === navKeyOf(world)) {
-    world.nav = { grid: freshGrid(world.nav.grid, world.cells.terrain), graph: world.nav.graph };
+  if (world.nav?.isOf(world)) {
+    world.nav = world.nav.of(world.cells);
     return;
   }
   world.nav = null;
@@ -791,21 +834,22 @@ function checkNav(world: World): void {
   world.portSea = null;
 }
 
-/** The navigation grid and province graph for the world's static layers (built once, cached). */
-export function navOf(world: World): { grid: NavGrid; graph: ProvinceGraph } {
+/** The navigation grid and province graph for the world's static layers (each built once, cached). */
+export function navOf(world: World): Nav {
   checkNav(world);
-  if (!world.nav) {
-    const grid = makeNavGrid(world.cells.terrain, world.cells.w, world.cells.h, world.settings.loopingMap);
-    world.nav = { grid, graph: buildProvinceGraph(grid, world.cells.province) };
-    world.navKey = navKeyOf(world);
-  }
+  return (world.nav ??= new Nav(groundOf(world), world.cells.province));
+}
+
+/** The nav caches if something has asked for them (and they are still the map's), else null. */
+export function navBuilt(world: World): Nav | null {
+  checkNav(world);
   return world.nav;
 }
 
-/** The nav caches if they are built (and still the map's), else null: nothing is built. */
-export function navBuilt(world: World): { grid: NavGrid; graph: ProvinceGraph } | null {
+/** Whether the sea zones are built (and still the map's): nothing is built. */
+export function seaBuilt(world: World): boolean {
   checkNav(world);
-  return world.nav;
+  return world.sea !== null;
 }
 
 /** The sea zones for the world's terrain and its map's seeds (PLAN 4.1a; built once, cached). */
@@ -1698,9 +1742,8 @@ export class World {
   seaLinks = new Map<number, string>();
   /** Who holds each sea zone (PLAN 4.4a, `seaControlSystem`): state, saved while a zone is held; null until its first day. */
   seaControl: SeaControl | null = null;
-  nav: { grid: NavGrid; graph: ProvinceGraph } | null = null;
-  /** What `nav` was built from (`navKeyOf`), and whether a load has come since (`checkNav`: kept, or dropped with the seas'). */
-  navKey = '';
+  nav: Nav | null = null;
+  /** Whether a load has come since `nav` was built (`checkNav`: kept, or dropped with the seas'). */
   navStale = false;
   /** Each province's cells (`provinceCellsOf`; derived, dropped on load). */
   provinceCells: { start: Int32Array; cells: Int32Array } | null = null;

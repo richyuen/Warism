@@ -6,6 +6,7 @@
   "tests/unit/blocDefensive1938h.test.ts",
   "tests/unit/cityNames1938h.test.ts",
   "tests/unit/colours1991.test.ts",
+  "tests/unit/continued1938.test.ts",
   "tests/unit/data-schemas.test.ts",
   "tests/unit/battleResult1938.test.ts",
   "tests/unit/dioramaHandover.test.ts",

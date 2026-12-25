@@ -110,6 +110,8 @@ export class SimClient {
       return;
     }
     if (msg.type === 'cityLayer') {
+      // The layers kept have them too: a continued game's map came without any (R511).
+      if (this.mapLayers) this.mapLayers = { ...this.mapLayers, cities: msg.cities };
       for (const l of this.cityListeners) l(msg.cities);
       return;
     }
@@ -594,11 +596,12 @@ export class SimClient {
 
   /**
    * `upgrade`: a scenario file of an older version, its missing parts added (ROADMAP R53i; `SimStatus.upgraded`).
-   * `after`: the historical track's second seed for the loaded world (R68b, a start from a year).
+   * `after`: the historical track's second seed for the loaded world (R68b, a start from a year). `hash` false: the status
+   * is without the world's hash (NaN), for who does not read it (R511).
    */
-  async load(bytes: Uint8Array, upgrade = false, after?: number): Promise<SimStatus> {
+  async load(bytes: Uint8Array, upgrade = false, after?: number, hash = true): Promise<SimStatus> {
     const copy = bytes.slice();
-    const status = (await this.status({ type: 'load', bytes: copy, ...(upgrade ? { upgrade } : {}), ...(after !== undefined ? { after } : {}) }, [copy.buffer])).status;
+    const status = (await this.status({ type: 'load', bytes: copy, ...(upgrade ? { upgrade } : {}), ...(after !== undefined ? { after } : {}), ...(hash ? {} : { hash }) }, [copy.buffer])).status;
     for (const l of this.loadListeners) l();
     return status;
   }

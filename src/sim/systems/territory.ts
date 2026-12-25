@@ -72,7 +72,7 @@ const TERRAIN_DEF = terrainJson.terrain.map((t) => t.defense);
  */
 export function frontNeighbours(world: World, c: number, out: number[]): number[] {
   neighbours4(c, world.cells.w, world.cells.h, world.settings.loopingMap, out);
-  const over = acrossOf(navOf(world).grid).get(c);
+  const over = acrossOf(navOf(world).ground).get(c);
   if (over) {
     const four = out.length;
     for (const k of over) {
@@ -170,7 +170,7 @@ export function frontierOf(world: World): Set<number> {
     // A shore's other shores (PLAN 7.49b1, ADR-588). A shore whose hostile neighbour is over the
     // crossing alone is not on the border index: the shores are walked beside its cells, so that
     // the set is in ascending order still.
-    const across = acrossOf(navOf(world).grid);
+    const across = acrossOf(navOf(world).ground);
     const shores = [...across.keys()];
     let si = 0;
     const overHostile = (a: number, c: number): boolean => {

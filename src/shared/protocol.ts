@@ -116,8 +116,11 @@ export type ToWorker =
   | { type: 'save'; reqId: number }
   /** PLAN 1.38: the world as a scenario (run history dropped): state bytes + their hash. */
   | { type: 'exportScenario'; reqId: number }
-  /** `after` (R68b): the historical track's second seed set on the loaded world (a start from a year). */
-  | { type: 'load'; reqId: number; bytes: Uint8Array; upgrade?: boolean; after?: number }
+  /**
+   * `after` (R68b): the historical track's second seed set on the loaded world (a start from a year). `hash` false: who
+   * asks has no use for the state's hash, and the reply is without it (NaN; a game continued, R511).
+   */
+  | { type: 'load'; reqId: number; bytes: Uint8Array; upgrade?: boolean; after?: number; hash?: false }
   | { type: 'speed'; speed: Speed }
   | { type: 'pause'; paused: boolean }
   /** Whether the worker pauses itself at the tick of a nuclear strike (PLAN 7.109a: the host's pause came a second late, ~155 game hours at Max). */
@@ -776,8 +779,11 @@ export interface NationStat {
   queue: { template: number; readyDay: number }[];
   /** The techs it knows, as bits 0..31 and 32..63 (PLAN 3.1a). */
   techs: readonly [number, number];
-  /** Whether it holds a port a ship reaches, where a fleet it orders is built (PLAN 4.2e–f, `shipyard`). */
-  shipyard: boolean;
+  /**
+   * Whether it holds a port a ship reaches, where a fleet it orders is built (PLAN 4.2e–f, `shipyard`). Null: not read yet,
+   * in the first figures of a world whose seas are measured after them (a loaded game's: ROADMAP R511); the next know it.
+   */
+  shipyard: boolean | null;
   /** The most room for aircraft at one of the airbases it holds, beside the wings there (PLAN 5.8v4): a wing of more is not built (`airfield`). */
   airRoom: number;
   /** Its research budget in gold per month, like `income` (the sim holds it per day; PLAN 3.1b). */

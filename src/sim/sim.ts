@@ -7,7 +7,7 @@ import type { Command } from '../shared/commands';
 import type { ScenarioId, SimInit } from '../shared/protocol';
 import { loadBytes, saveBytes, stateHash } from './core/state';
 import { applyPendingCommands, setHeroPlacer, step, type System } from './tick';
-import { addHeroes1938, BUILD_MIX_1938, createWorld1938, ECONOMY_TABLES_1938, size1938 } from './scenario1938';
+import { addHeroes1938, BUILD_MIX_1938, createWorld1938, ECONOMY_TABLES_1938, mapWorld1938, size1938 } from './scenario1938';
 import { addDormantNations1938h, startTrack1938h } from './scenario1938h';
 import { setPurse, type Purse } from './track';
 import type { TimelineFile } from './data/schemas';
@@ -97,10 +97,20 @@ export class Sim {
   private readonly systemNames: readonly string[];
   /** The scenario the world was made as; a load keeps it (a save is of the same scenario). */
   readonly scenario: ScenarioId;
+  /**
+   * Whether the world is no game yet: made without a start for a save to be loaded into, or half of a save that was refused
+   * with nothing to put back (`load`). It is not to be read, stepped or saved until a load has made it whole.
+   */
+  blank: boolean;
 
-  /** `timeline`: a 1938h world's in place of its scenario's (tests of the track's runner, ROADMAP R62b). */
-  constructor(init: SimInit, timeline?: TimelineFile) {
+  /**
+   * `timeline`: a 1938h world's in place of its scenario's (tests of the track's runner, ROADMAP R62b). `start` false: the
+   * world is made for a save to be loaded into, without the start that save would write over (ROADMAP R511, ADR-1407; `blank`):
+   * a 1938 or 1938h world, the others whole all the same (the random world's ports stand where its seed put the nations).
+   */
+  constructor(init: SimInit, timeline?: TimelineFile, start = true) {
     this.scenario = init.scenario;
+    this.blank = !start && (init.scenario === '1938' || init.scenario === '1938h');
     switch (init.scenario) {
       case 'toy':
         this.world = createToyWorld(init.seed);
@@ -114,17 +124,20 @@ export class Sim {
         // The random world has the map, the units and the rules of 1938, and nations of its own.
         // At the map's size the options ask (PLAN 7.1b6); the assets are of that size.
         const size = size1938(init.options?.size);
-        this.world = init.scenario === 'random' ? createRandomWorld(init.seed, init.options?.nations, init.assets, size) : createWorld1938(init.seed, init.assets, size);
+        this.world = init.scenario === 'random' ? createRandomWorld(init.seed, init.options?.nations, init.assets, size) : (this.blank ? mapWorld1938 : createWorld1938)(init.seed, init.assets, size);
         // The historical track (ROADMAP R62a): 1938's world with the nations history made after it, dormant.
         if (init.scenario === '1938h') {
-          addDormantNations1938h(this.world);
+          if (!this.blank) addDormantNations1938h(this.world);
           const meta = JSON.parse(new TextDecoder().decode(init.assets.admin1Meta)) as { adm0: string; adm1: string }[];
           startTrack1938h(this.world, timeline, init.options?.after, meta);
         }
-        if (init.options) applyGameOptions(this.world, init.options);
-        // The heroes (PLAN 7.184): the 1938 world's, after every other formation.
-        if (init.scenario === '1938' && init.options?.heroes === 'on') addHeroes1938(this.world);
-        startAir(this.world);
+        // The rest of a start is state, all of it: a save has its own.
+        if (!this.blank) {
+          if (init.options) applyGameOptions(this.world, init.options);
+          // The heroes (PLAN 7.184): the 1938 world's, after every other formation.
+          if (init.scenario === '1938' && init.options?.heroes === 'on') addHeroes1938(this.world);
+          startAir(this.world);
+        }
         // SPEC §2.5 order: production and economy (3), supply (4), land movement (7),
         // engagement and combat (8), territory (9).
         // AI decides first (SPEC §2.5 step 2), on the state left by the previous tick.
@@ -255,16 +268,21 @@ export class Sim {
    * world's sections are not a fixed list (some come with play), so the save cannot be judged by
    * them beforehand: the world is put back from its own bytes. `caches` false: the map's caches are left to the caller,
    * who has something to do first and builds them before a tick (the worker, whose page waits for its picture: ROADMAP R510).
+   * `putBack` false: the world was made for this save and nobody has seen it, so no copy of it is taken (the better part
+   * of a load); refused, it is `blank`, as one without a start is either way (ROADMAP R511).
    */
-  load(bytes: Uint8Array, caches = true): void {
-    const before = saveBytes(this.world.parts());
+  load(bytes: Uint8Array, caches = true, putBack = true): void {
+    const before = putBack && !this.blank ? saveBytes(this.world.parts()) : null;
     try {
       loadBytes(this.world.parts(), bytes);
     } catch (err) {
-      loadBytes(this.world.parts(), before);
-      if (this.scenario !== 'toy') buildMapCaches(this.world);
+      if (before) {
+        loadBytes(this.world.parts(), before);
+        if (this.scenario !== 'toy') buildMapCaches(this.world);
+      } else this.blank = true;
       throw err;
     }
+    this.blank = false;
     // A new process's first load builds the map's caches here, not in the ticks after (PLAN 7.125).
     if (caches && this.scenario !== 'toy') buildMapCaches(this.world);
   }

@@ -461,14 +461,16 @@ describe('the lane graph built before the first tick (PLAN 4.8e)', () => {
     };
     return { server, sent, ticks, world, pumped };
   }
-  const real = (server: SimServer, loads = false): void => {
+  /** `make`, any world it builds built without a template. */
+  const bare = (make: () => void): void => {
     keepWorldTemplates(false);
     try {
-      server.handle({ type: 'init', reqId: 1, init: { scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) }, loads }, 0);
+      make();
     } finally {
       if (process.env['NOTEMPLATES'] === undefined) keepWorldTemplates(true);
     }
   };
+  const real = (server: SimServer, loads = false): void => bare(() => server.handle({ type: 'init', reqId: 1, init: { scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) }, loads }, 0));
 
   it('after an init of 1938, paused, and after a load; the toy world has none and asks for none', () => {
     const { server, sent, world, pumped } = fresh();
@@ -518,12 +520,12 @@ describe('the lane graph built before the first tick (PLAN 4.8e)', () => {
     for (const type of ['snapshot', 'labels', 'nationStats']) expect(sent.indexOf(type), type).toBeLessThan(sent.indexOf('caches'));
     expect(new Set(ticks)).toEqual(new Set([24]));
     expect(sent.filter((t) => t === 'reply')).toHaveLength(2);
-    // No save after all: the new world is shown, and its caches made.
+    // No save after all: the new world is built (R511) and shown, and its caches made.
     const none = fresh();
     real(none.server, true);
     none.pumped(0);
     expect(none.sent).toEqual(['reply']);
-    none.server.handle({ type: 'begin' }, 10);
+    bare(() => none.server.handle({ type: 'begin' }, 10));
     none.pumped(14);
     for (const type of ['snapshot', 'labels', 'nationStats']) expect(none.sent.indexOf(type), type).toBeLessThan(none.sent.indexOf('caches'));
     expect(new Set(none.ticks)).toEqual(new Set([0]));
