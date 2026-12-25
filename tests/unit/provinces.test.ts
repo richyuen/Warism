@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeAdmin1, encodeAdmin1, type Admin1Meta } from '../../src/shared/admin1';
 import { xxhash32View } from '../../src/sim/core/hash';
 import { project } from '../../src/sim/data/projection';
-import { buildProvinceRaster } from '../../src/sim/data/provinces';
+import { buildProvinceRaster, loadProvinces } from '../../src/sim/data/provinces';
 import { earthAsset } from '../helpers/earth';
 
 const geo = decodeAdmin1(earthAsset('admin1-geometry'));
@@ -28,6 +28,19 @@ describe('province raster (PLAN 0.19)', () => {
       let sum = 0;
       for (const c of r.cells) sum += c;
       expect(sum).toBe(w * h);
+    });
+  }
+
+  // The game has the raster ready made (ROADMAP R510, `npm run data -- --provinces`): it is the one the outlines give.
+  for (const [w, h] of [[1024, 512], [2048, 1024], [4096, 2048]] as const) {
+    it(`the shipped raster at ${w}×${h} is the outlines' own, read into an array of its own`, () => {
+      const shipped = earthAsset('provinces', w);
+      const ids = loadProvinces(shipped, w, h);
+      expect(ids).toHaveLength(w * h);
+      expect(xxhash32View(ids)).toBe(xxhash32View(buildProvinceRaster(geo, meta, w, h).ids));
+      ids.fill(0);
+      expect(shipped.some((b) => b !== 0)).toBe(true);
+      expect(() => loadProvinces(shipped, w, h - 1)).toThrow(/raster/);
     });
   }
 

@@ -5,6 +5,28 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1406 · 2026-12-25 · accepted (the user: "let's see what we can do about opening the game faster") · What a game opens with is under way before it is needed (R510)
+- **Decision.** (1) The page asks the worker for its world before it makes its own view, and both go on at once. (2) The WebGL programs
+  compile while the page goes on (`LateProgram`); "Building the world…" stands, and a running game's clock waits, until the map can be drawn.
+  (3) The worker sends a world's first picture, names and figures before it makes the map's caches, which it still makes before any tick.
+  (4) An `init` says when a saved world is to be loaded over the new one (`loads`): nothing of the new one is sent or saved, and the save is read
+  while it is built. (With (3) alone a message of the page's between the two would have shown 1 January 1938; the order before did not.) (5) The title screen, once it stands, fetches the files a game of the Earth opens with, one after another at low
+  priority; none for who asked the browser to save data. (6) The provinces' raster ships ready made at the three map sizes (101 KB at the
+  game's), where the worker built it from 3.1 MB of outlines at every opening. (7) The map is built with less work to the same bytes: a search
+  a zone for the lanes, typed arrays for sets and closures. The app may name the worker's script by its address (`?worker&url`, an exception in
+  `module-boundaries`), which (5) needs.
+- **Why.** An opening took 3.4 s on the laptop, 7.4 with six at once and 6.9 the first time in a browser, where the page stood 3.3 s over the
+  map's WebGL programs before it asked for the world; over a home's network (simulated: 40 ms, 30 Mbit/s) 9.8. It went one thing after another: the
+  page's view, the files, the world, the map's caches and the picture last, which needs none of the caches; and 3.1 MB of the 4.1 MB fetched before
+  it were the provinces' outlines.
+- **Consequences.** Who opens the title and plays nothing has fetched some 3.4 MB more. The first close zoom in a browser new to the game may
+  wait for the ground's program, as its opening did before. A change of the outlines or of `buildProvinceRaster` asks for `npm run data -- --provinces`
+  (`provinces.test.ts` is red until then). The worker asks the site for its list of files each time, or a page of this version with the
+  last one's list in the browser's cache would find no raster. The old, plain ways of the map's build are kept in `mapBuildPlain.test.ts`
+  and must give the same on any map. Bench A draws once before it measures: a program's compile, which its making waited for before, is in its
+  first draw now, and is no part of a frame's time as it was none. Measured in turns with the build before (medians): alone 3.4 → 1.2 s, six at once 7.4 → 3.3, a browser's first page 6.9 → 1.8, a
+  game continued 3.8 → 1.6, over that network 9.8 → 2.5, and 9.4 → 1.5 by way of the title.
+
 ## ADR-1405 · 2026-12-24 · accepted (the user: "Yes, make all three") · One run a world for the world-rule tests, the unit tests at a worker to two threads (R509)
 - **Decision.** The seven `worldInvariants*.test.ts` are four, by world and not by rule set (1938, the random world, 1938 with heroes, 1938 as God
   changes it): each world is run once, as long as its longest rule asked, with every rule set on it. The unit tests run on half

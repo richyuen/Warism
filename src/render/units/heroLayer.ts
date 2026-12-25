@@ -12,6 +12,7 @@
  * hero's sprite (which the sprite program leaves out, `HeroPass.others`), its main turret a second quad about its ring.
  */
 import * as twgl from 'twgl.js';
+import { LateProgram } from '../gl/lateProgram';
 import { HERO_KINDS, heroSideCanvas, heroTopCanvas, SIDE_BALL_R, SIDE_CUT, SIDE_H, SIDE_PX, SIDE_W, sideAnchor, sideMuzzle, TOP_H, TOP_PX, TOP_W, topMuzzle, topRing } from './heroArt';
 import { ATLAS_FRAME } from './atlas';
 import { BALL_R } from './ballShader';
@@ -153,7 +154,7 @@ const VERTEX = 8;
 
 export class HeroLayer {
   private readonly gl: WebGL2RenderingContext;
-  private readonly program: twgl.ProgramInfo;
+  private readonly program: LateProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly buffer: WebGLBuffer;
   private side: WebGLTexture | null = null;
@@ -161,7 +162,7 @@ export class HeroLayer {
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.program = twgl.createProgramInfo(gl, [VS, FS], { attribLocations: { aPos: 0, aUv: 1, aTint: 2 } });
+    this.program = new LateProgram(gl, VS, FS, { aPos: 0, aUv: 1, aTint: 2 });
     this.vao = gl.createVertexArray()!;
     this.buffer = gl.createBuffer()!;
     gl.bindVertexArray(this.vao);
@@ -234,8 +235,9 @@ export class HeroLayer {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(this.program.program);
-    twgl.setUniforms(this.program, { uTex: tex, uAlpha: alpha });
+    const program = this.program.info;
+    gl.useProgram(program.program);
+    twgl.setUniforms(program, { uTex: tex, uAlpha: alpha });
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, o), gl.DYNAMIC_DRAW);

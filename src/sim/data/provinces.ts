@@ -1,6 +1,7 @@
 /**
  * Province raster (PLAN 0.19, SPEC §3.3): admin-1 polygons → per-cell province ids at map
- * size W×H, built at load time in the worker (and in Node for tests and tools).
+ * size W×H, built by the data pipeline (`npm run data`; until ROADMAP R510 by the worker, at every opening of a game),
+ * which ships it at each map size; `loadProvinces` reads that file.
  *
  * 1. Scanline-fill every province (cell centre inside → that province; later ids win the
  *    rare source overlaps).
@@ -36,6 +37,12 @@ export interface ProvinceRaster {
   forced: number[];
   /** Province ids that could not be placed at all (should be empty). */
   missing: number[];
+}
+
+/** The shipped raster (gunzipped: a u16 a cell, little-endian, row by row), as an array of its own: a world's build changes it. */
+export function loadProvinces(raw: Uint8Array, w: number, h: number): Uint16Array {
+  if (raw.length !== w * h * 2) throw new Error(`provinces' raster is ${raw.length} bytes, expected ${w}×${h} of 2`);
+  return new Uint16Array(new Uint8Array(raw).buffer);
 }
 
 /** Search radius (cells) for a donor cell around a tiny province's label point. */

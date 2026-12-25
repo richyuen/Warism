@@ -601,18 +601,20 @@ export function equipFormation(world: World, fid: number, template: number): voi
   const e = world.elements;
   e.reserve(rule.elements.reduce((s, x) => s + x.count, 0));
   let slot = 0;
+  let men = 0;
   for (const { unit, count } of rule.elements) {
-    const size = world.rules!.units[unit]!.size;
+    const { size, menPerUnit } = world.rules!.units[unit]!;
     for (let k = 0; k < count; k++) {
       const id = e.create();
       e.cols.formation[id] = fid;
       e.cols.slot[id] = slot++;
       e.cols.unit[id] = unit;
       e.cols.strength[id] = size;
+      men += size * menPerUnit;
     }
   }
   world.elementIndex = null;
-  recomputeStrength(world, fid);
+  if (slot > 0) world.formations.cols.strength[fid] = Math.round(men);
 }
 
 /**

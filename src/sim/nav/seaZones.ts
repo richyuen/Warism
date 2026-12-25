@@ -204,61 +204,79 @@ export function buildSeaZones(g: NavGrid, seeds: readonly SeaSeed[], ice: Readon
   const seedCell: number[] = [0];
   const seedIdx: number[] = [-1];
   const dropped: number[] = [];
-  const seaMask = new Uint8Array(n);
-  for (let c = 0; c < n; c++) seaMask[c] = isLand(terrain[c]!) ? 0 : 1;
-  const sea = (c: number): boolean => seaMask[c] === 1;
-  // The 4 neighbours of a cell, in `neighbours4`'s order, into `nb4`; their count. (A hot loop:
-  // no array is grown.)
-  const nb4 = new Int32Array(4);
-  const around = (c: number): number => {
-    const x = c % w;
-    const y = (c - x) / w;
-    let k = 0;
-    if (y > 0) nb4[k++] = c - w;
-    if (y < h - 1) nb4[k++] = c + w;
-    if (x > 0) nb4[k++] = c - 1;
-    else if (g.wrapX) nb4[k++] = c + w - 1;
-    if (x < w - 1) nb4[k++] = c + 1;
-    else if (g.wrapX) nb4[k++] = c - w + 1;
-    return k;
-  };
+  // Water that no zone has yet.
+  const free = new Uint8Array(n);
+  for (let c = 0; c < n; c++) free[c] = isLand(terrain[c]!) ? 0 : 1;
 
   seeds.forEach((sd, i) => {
     const [x, y] = cellOf(sd.lonLat[0], sd.lonLat[1], w, h);
-    const c = nearestCellWhere((k) => sea(k) && zoneOf[k] === 0, x, y, w, h, SEED_SNAP, g.wrapX);
+    const c = nearestCellWhere((k) => free[k] === 1, x, y, w, h, SEED_SNAP, g.wrapX);
     if (c < 0) {
       dropped.push(i);
       return;
     }
+    free[c] = 0;
     zoneOf[c] = seedCell.length;
     seedCell.push(c);
     seedIdx.push(i);
   });
 
-  // The bodies of water (4-way) with no seed in them: one large enough is given seeds of its own.
-  const body = new Int32Array(n).fill(-1);
-  const part = new Int32Array(n).fill(-1);
-  const flood = new Int32Array(n);
-  for (let c0 = 0; c0 < n; c0++) {
-    if (body[c0] !== -1 || !sea(c0)) continue;
-    flood[0] = c0;
-    let tail = 1;
-    body[c0] = c0;
-    let seeded = zoneOf[c0] !== 0;
+  /**
+   * The Voronoi: one search over the free water from every seed from zone `first` on at once, the seeds in the order
+   * of their zones; a cell's neighbours in `neighbours4`'s order. (A hot loop, over most of the map: nothing is grown,
+   * and only a cell of the map's first or last column asks whether the map loops.)
+   */
+  const queue = s.queue;
+  const grow = (first: number): void => {
+    let tail = 0;
+    for (let z = first; z < seedCell.length; z++) queue[tail++] = seedCell[z]!;
     for (let head = 0; head < tail; head++) {
-      const k = around(flood[head]!);
-      for (let j = 0; j < k; j++) {
-        const m = nb4[j]!;
-        if (body[m] !== -1 || seaMask[m] === 0) continue;
-        body[m] = c0;
-        if (zoneOf[m] !== 0) seeded = true;
-        flood[tail++] = m;
+      const c = queue[head]!;
+      const z = zoneOf[c]!;
+      const x = c % w;
+      const west = x > 0 ? c - 1 : g.wrapX ? c + w - 1 : c;
+      const east = x < w - 1 ? c + 1 : g.wrapX ? c - w + 1 : c;
+      if (c >= w && free[c - w] === 1) {
+        free[c - w] = 0;
+        zoneOf[c - w] = z;
+        queue[tail++] = c - w;
+      }
+      if (c + w < n && free[c + w] === 1) {
+        free[c + w] = 0;
+        zoneOf[c + w] = z;
+        queue[tail++] = c + w;
+      }
+      if (free[west] === 1) {
+        free[west] = 0;
+        zoneOf[west] = z;
+        queue[tail++] = west;
+      }
+      if (free[east] === 1) {
+        free[east] = 0;
+        zoneOf[east] = z;
+        queue[tail++] = east;
       }
     }
-    if (seeded) continue;
-    const cells = Array.from(flood.subarray(0, tail));
-    const area = areaOf(g, cells);
-    if (area < MIN_WATER_KM2) continue;
+  };
+  grow(1);
+
+  // The bodies of water (4-way) no seed is in, which the search above left free: one large enough is given seeds of its
+  // own, and they its water. (A body is shut off from every other: whose search comes first changes nothing.)
+  const body = new Int32Array(n).fill(-1);
+  const part = new Int32Array(n).fill(-1);
+  const named = seedCell.length;
+  for (let c0 = 0; c0 < n; c0++) {
+    if (free[c0] === 0 || body[c0] !== -1) continue;
+    const cells = [c0];
+    body[c0] = c0;
+    for (let head = 0; head < cells.length; head++) {
+      for (const m of neighbours4(cells[head]!, w, h, g.wrapX, s.nb)) {
+        if (free[m] === 0 || body[m] !== -1) continue;
+        body[m] = c0;
+        cells.push(m);
+      }
+    }
+    if (areaOf(g, cells) < MIN_WATER_KM2) continue;
     cells.sort((a, b) => a - b);
     for (const c of spreadSeeds(g, s, cells, body, c0, part, 0)) {
       zoneOf[c] = seedCell.length;
@@ -268,42 +286,30 @@ export function buildSeaZones(g: NavGrid, seeds: readonly SeaSeed[], ice: Readon
   }
   const count = seedCell.length - 1;
   if (count > 0xffff) throw new Error(`sea zones: ${count} is more than a u16 holds`);
-
-  // The Voronoi: one search from every seed at once, the seeds in the order of their zones.
-  const queue = s.queue;
-  let tail = 0;
-  for (let z = 1; z <= count; z++) queue[tail++] = seedCell[z]!;
-  for (let head = 0; head < tail; head++) {
-    const c = queue[head]!;
-    const z = zoneOf[c]!;
-    const k = around(c);
-    for (let j = 0; j < k; j++) {
-      const m = nb4[j]!;
-      if (zoneOf[m] !== 0 || seaMask[m] === 0) continue;
-      zoneOf[m] = z;
-      queue[tail++] = m;
-    }
-  }
+  for (let z = named; z <= count; z++) free[seedCell[z]!] = 0;
+  grow(named);
 
   const cells = new Int32Array(count + 1);
   const areaKm2 = new Float64Array(count + 1);
   const adjSets: Set<number>[] = Array.from({ length: count + 1 }, () => new Set<number>());
-  for (let c = 0; c < n; c++) {
-    const z = zoneOf[c]!;
-    if (z === 0) continue;
-    const x = c % w;
-    const y = (c - x) / w;
-    cells[z]!++;
-    areaKm2[z]! += g.kx[y]! * g.ky[y]!;
-    // East and south only: each pair of cells that touch is seen once.
-    const east = x < w - 1 ? c + 1 : g.wrapX ? c - w + 1 : -1;
-    const south = y < h - 1 ? c + w : -1;
-    for (let k = 0; k < 2; k++) {
-      const m = k === 0 ? east : south;
-      const zm = m < 0 ? 0 : zoneOf[m]!;
-      if (zm === 0 || zm === z) continue;
-      adjSets[z]!.add(zm);
-      adjSets[zm]!.add(z);
+  for (let c = 0, y = 0; y < h; y++) {
+    const area = g.kx[y]! * g.ky[y]!;
+    for (let x = 0; x < w; x++, c++) {
+      const z = zoneOf[c]!;
+      if (z === 0) continue;
+      cells[z]!++;
+      areaKm2[z]! += area;
+      // East and south only: each pair of cells that touch is seen once.
+      const east = x < w - 1 ? zoneOf[c + 1]! : g.wrapX ? zoneOf[c - w + 1]! : 0;
+      const south = y < h - 1 ? zoneOf[c + w]! : 0;
+      if (east !== 0 && east !== z) {
+        adjSets[z]!.add(east);
+        adjSets[east]!.add(z);
+      }
+      if (south !== 0 && south !== z) {
+        adjSets[z]!.add(south);
+        adjSets[south]!.add(z);
+      }
     }
   }
   return {

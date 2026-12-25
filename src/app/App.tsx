@@ -181,8 +181,9 @@ export function App({
       <FirstCue paused={hud.paused.value} phone={phone} />
       {stats && hud.director.caption.value ? <DirectorCaption row={hud.director.caption.value} byId={byId} date={dateText(dateOfTick(hud.startDay, hud.director.caption.value.tick))} /> : null}
       {/* The world built in the worker (R65c; critic run 63: a grey map, no nations, for 2 s at a start, a file's or
-          plain 1938's): said over the map until its first stats. The toy world has none. */}
-      {!stats && scenarioIdOf(base) !== 'toy' ? (
+          plain 1938's): said over the map until its first stats, and until the map can be drawn, which in a new browser
+          can come after them (R510). The toy world has none. */}
+      {(!stats || !hud.mapDrawn.value) && scenarioIdOf(base) !== 'toy' ? (
         <div class="world-building" data-testid="world-building">
           {t('app.building')}
         </div>

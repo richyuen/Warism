@@ -26,6 +26,9 @@ export const LAYER_PACKAGES = {
   shared: [],
 };
 
+/** What the app may name of the worker: the address of its script, which holds no code of it. */
+const WORKER_ADDRESS = '?worker&url';
+
 /** Non-src top-level directories that src code may import from (e.g. JSON data). */
 const SHARED_ROOTS = ['data'];
 
@@ -81,6 +84,8 @@ const moduleBoundaries = {
         if (to !== null) {
           if (!(to in LAYER_ALLOW)) {
             context.report({ node, messageId: 'unknownLayer', data: { to } });
+          } else if (from === 'app' && to === 'worker' && source.endsWith(WORKER_ADDRESS)) {
+            return;
           } else if (!allowed.includes(to)) {
             context.report({ node, messageId: 'layer', data: { from, to } });
           }

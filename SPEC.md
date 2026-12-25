@@ -64,14 +64,15 @@ beyond it; its observations of that game and the measure kept against it are fro
 | `src/worker/**` | sim, shared | render, ui |
 | `src/render/**` | shared | sim internals (types come via `shared/protocol`) |
 | `src/ui/**` | shared, render | sim, worker, app |
-| `src/app/**` | shared, render, ui (worker only via `new Worker(new URL(...))`) | sim |
+| `src/app/**` | shared, render, ui (of the worker the address of its script alone, `src/worker/entry.ts` with `?worker&url`: `SimClient` starts it, the title fetches it ahead) | sim |
 
 The editor has no layer of its own: its panel is `src/ui/EditorPanel.tsx` and its commands
 `src/sim/editor.ts` (the rule still names a layer `editor`, which no folder fills).
 
 Enforcement (`eslint.config.js`): the layer table is the local rule `module-boundaries` of the plugin `warism`
 (`tools/eslint/warism-plugin.js`, lexical path resolution, so it also works on virtual
-fixture paths). Sim purity uses `no-restricted-globals`, `no-restricted-properties`
+fixture paths; its one exception is the app's import of the worker's address, `WORKER_ADDRESS`
+[ADR-1406]). Sim purity uses `no-restricted-globals`, `no-restricted-properties`
 (`Math.random`, non-exact `Math.*`, `localeCompare`, `toLocaleString`) and
 `no-restricted-syntax` (`for-in`, `**`, Math destructuring/computed access). Fixtures in
 `tests/lint-fixtures/` are linted by `tests/unit/lint-rules.test.ts`.
@@ -119,12 +120,14 @@ tests/             unit/, e2e/ (timing specs: *.perf.spec.ts), sweep/ (the ten-y
 ```
 
 ### 2.3 Worker protocol (`src/shared/protocol.ts`) [ADR-2]
-Main → worker (implemented: init, step, cmd, hash, inspect, save, load, speed, pause, subscribe,
+Main → worker (implemented: init, begin, step, cmd, hash, inspect, save, load, speed, pause, subscribe,
 ack, buildProvinces, buildTerrain, buildPolitical; requests carry a `reqId` and get a `reply`,
 `provinces`, `terrain`, `political` or `error` back):
 - `init {init: {scenario, seed, options?, assets?}}`: `scenario` is `'1938' | 'random' | 'toy'`,
   `options` the new-game options (`GameOptions`, §9), `assets` the map assets of the two worlds
-  on the earth map (the worker loads them when absent). A fresh sim starts paused.
+  on the earth map (the worker loads them when absent). A fresh sim starts paused. With `loads` a saved world is
+  loaded over it next (a game continued, a scenario file, a later year of the replay): the page is sent nothing of the new
+  one, a `save` is refused, and its map caches wait, until the `load`, or a `begin` where none came [ADR-1406].
 - `cmd {cmd: Command, now?}`: applied at the next tick boundary, stamped with that tick,
   and appended to `commandLog`. `now` (God Mode and player UI, PLAN 1.32b) applies it at once
   between ticks with the same stamp (`Sim.applyNow`); plain commands stay pending (I3).
@@ -162,7 +165,8 @@ ack, buildProvinces, buildTerrain, buildPolitical; requests carry a `reqId` and 
 - `speed {ticksPerSecond | 'max'}`, `pause {paused}`, `step {n}`
 - `subscribe {bbox: [x0,y0,x1,y1] (world units, wrap-aware), z, tier, wantsElements}`
 - `ack {seq, buffers: ArrayBuffer[]}`: rAF handshake + buffer pool return
-- `buildProvinces {assetBase, w, h, withIds}`: load-time province raster (PLAN 0.19)
+- `buildProvinces {assetBase, w, h, withIds}`: the province raster built from the outlines, as the pipeline
+  builds it (PLAN 0.19; the bench page's, no game's)
 - `buildTerrain {assetBase, w, h}`: terrain raster with crossings (PLAN 1.2)
 - `buildPolitical {assetBase, w, h}`: the 1938 political map via `buildPoliticalMap`: owner,
   controller, placed cities (PLAN 1.3–1.5). Bench views `?b=T` and `?b=W` use these until the
@@ -282,8 +286,8 @@ it is spent on.
 - *Autosave* (`src/app/autosave.ts`; the store is `src/app/saveDb.ts`): IndexedDB
   `warsim`/`saves`, slot `autosave`, holding {scenario, tick, savedAt, bytes, seed, options}. It
   runs every 60 s of real time while the game runs, when the page is hidden, and on Main menu.
-- *Resume:* `?continue=1` restores the slot for the same scenario after init; the title screen
-  offers it as Continue (§9).
+- *Resume:* `?continue=1` restores the slot for the same scenario after init, the save read and unpacked while
+  the new world is built, which is not shown (`loads`, §2.3); the title screen offers it as Continue (§9).
 - *Status:* the worker's save reply carries the status taken at the same tick.
 
 ### 2.6 Determinism [ADR-5]
@@ -457,9 +461,10 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
 (map, optional size, `startDate`, settings, optional `hidden`).
 
 ### 3.3 Provinces, cities, sea zones, air zones
-- **Provinces.** The raster is built at load in the worker from `admin1-geometry.wsz` and
-  `admin1-meta.json.wsz` (`buildProvinceRaster`, `src/sim/data/provinces.ts`, called by
-  `buildPoliticalMap`); province id = Natural Earth admin-1 feature index + 1. Every province gets
+- **Provinces.** The raster comes ready made at the three map sizes (`provinces-<w>x<h>.u16.wsz`,
+  `loadProvinces`, read by `buildPoliticalMap`) [ADR-1406]; `npm run data` builds it from
+  `admin1-geometry.wsz` and `admin1-meta.json.wsz` (`buildProvinceRaster`, `src/sim/data/provinces.ts`;
+  `-- --provinces`: it alone). Province id = Natural Earth admin-1 feature index + 1. Every province gets
   a cell: those smaller than a cell are placed largest first, at their label point when that is
   free water, else in rings out to `MAX_RADIUS` (scaled), taking a cell of their own country that
   leaves its donor one, else free water, else any donor.
@@ -526,7 +531,8 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
     joined only by the lane graph.
 - **Lane graph** [ADR-243] (`src/sim/nav/lanes.ts`, `laneOf(world)`; derived, not saved). The worker
   builds it with the other map caches (air zones, basins, port waters: `buildMapCaches`) after an
-  init or a load, as `Sim.load` and the world template do.
+  init or a load, once the page has the world's first picture, names and figures and before any tick
+  [ADR-1406]; a `Sim.load` without a page and the world template build them at once.
   - *Nodes* (`LaneNode`: zone, strait or port): one a zone at its seed (node `zone − 1`); then one
     a strait, a 4-way body of crossing cells with a zoned cell, at the middle of those cells; then
     one a port.
@@ -2232,6 +2238,10 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   north-west, texture octaves, bump by terrain, colour casts (`GROUND_CAST`, `BORDER_CAST`,
   `OCCUPIED_CAST`; the hatch yields to `HATCH_AT_GROUND`), sea depth; trees, rocks and houses as instances
   (`src/render/map/scatter.ts`, `SPACING_PX` 14; at most `GROUND_CAP` 24,000).
+- **The programs** (`src/render/gl/lateProgram.ts`) [ADR-1406] compile while the page goes on: whether one has
+  is asked at its first use, which waits for what is left. A browser new to them takes seconds; no frame
+  is drawn until the map's own is done (`MapRenderer.ready`, by `KHR_parallel_shader_compile`; without it the first
+  frame waits).
 - **Labels:** nation names placed by the worker (`deriveLabels`: the principal axis of a nation's main
   mass, at least `MIN_CELLS` 24), sent every `LABEL_INTERVAL_MS` (2 s) when changed, drawn in Canvas2D at
   9–64 px with tracking 0.1 (`src/render/labels/nationLabels.ts`); city names (`cityLabels.ts`).
@@ -2270,7 +2280,9 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
 
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
-  behind it. It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
+  behind it. Once loaded it fetches ahead what a game of the Earth opens with (`src/app/fetchAhead.ts` [ADR-1406]:
+  the worker's script, the provinces, the land mask, the terrain, the heights; one after another, at low
+  priority, and nothing for who asked the browser to save data). It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
   a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
   its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
   any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). The rest is behind "Advanced"
@@ -2298,8 +2310,9 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   where the scenario has any (`?diplo=random`); heroes where it has any (`?heroes=on`; on at first in the title's form, the settings panel's keeping
   the game's own: R86f, ADR-1070); gold (`?gold=`
   random 0.25–2× or equal to the median); efficiency mode (`?ce=`, §5.3). A game starts paused
-  (`paused=1`). A loaded world keeps its own seed and options. Until the world built in the worker sends
-  its first stats (about 2 s), "Building the world…" stands over the map (R65c, ADR-962; not the toy world).
+  (`paused=1`). A loaded world keeps its own seed and options. The page asks the worker for its world before it makes
+  the view [ADR-1406]. Until the world's first stats have come and the map can be drawn (1 to 2 s), "Building the
+  world…" stands over the map (R65c, ADR-962; not the toy world), and a game that runs has its clock started with the map.
 - **Settings** (`src/ui/SettingsPanel.tsx`, `src/app/settings.ts`, kept in `localStorage`): UI size
   (`UI_SCALES` 85–130 %), unit size (`UNIT_SCALES` 50–200 %), unit look (balls or classic, §8.2); the main volume (`VOLUMES` 0 to 100 %, 50 % at
   first), the sounds' volume (100 %), "Event sounds" (the news's cues, on), the interface's and the battles' sounds, the

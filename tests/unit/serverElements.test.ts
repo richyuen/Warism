@@ -6,6 +6,7 @@ import { tierOf, type FromWorker, type Snapshot, type Subscription } from '../..
 import { keepWorldTemplates, NATIONS_1938, SIZE_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { elementIndex, slotCount } from '../../src/sim/systems/elements';
+import type { World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 import { assets1938 } from '../helpers/earth';
 
@@ -433,34 +434,128 @@ describe('an element\'s size in snapshots (PLAN 2.10b, ADR-80)', () => {
 });
 
 // PLAN 4.8e: the lane graph took 2 s in the tick of a game's first sail (the naval AI's, hour 48
-// of 1938). The worker builds it after it answers an init or a load, before any tick. The world is
-// built without a template (PLAN 7.125: a template keeps the map's caches, built).
+// of 1938). The worker builds it after an init or a load, before any tick, and since ROADMAP R510 after the page has its
+// first picture, its names and its figures, which waited for it. The world is built without a template (PLAN 7.125: a
+// template keeps the map's caches, built).
 describe('the lane graph built before the first tick (PLAN 4.8e)', () => {
-  const later = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
-  it('after an init of 1938 and after a load; the toy world has none and asks for none', async () => {
-    const replies: number[] = [];
-    const server = new SimServer((m: FromWorker) => {
-      if (m.type === 'reply') replies.push(m.reqId);
+  /** What the server sent, in order, and `caches` where the world's lanes were first there; the ticks of the pictures and figures sent. */
+  function fresh(): { server: SimServer; sent: string[]; ticks: number[]; world: () => World; pumped: (at: number, clock?: number) => void } {
+    const sent: string[] = [];
+    const ticks: number[] = [];
+    let had = false;
+    const server: SimServer = new SimServer((m: FromWorker) => {
+      note();
+      sent.push(m.type);
+      if (m.type === 'snapshot') ticks.push(m.snap.tick);
+      if (m.type === 'nationStats') ticks.push(m.tick);
     });
+    const world = (): World => server.sim!.world;
+    const note = (): void => {
+      if (had || !server.sim || world().lanes === null) return;
+      had = true;
+      sent.push('caches');
+    };
+    const pumped = (at: number, clock = at): void => {
+      server.pump(at, () => clock);
+      note();
+    };
+    return { server, sent, ticks, world, pumped };
+  }
+  const real = (server: SimServer, loads = false): void => {
     keepWorldTemplates(false);
     try {
-      server.handle({ type: 'init', reqId: 1, init: { scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) } }, 0);
+      server.handle({ type: 'init', reqId: 1, init: { scenario: '1938', seed: 99, assets: assets1938(SIZE_1938.w) }, loads }, 0);
     } finally {
       if (process.env['NOTEMPLATES'] === undefined) keepWorldTemplates(true);
     }
-    expect(replies).toEqual([1]);
-    expect(server.sim!.world.lanes).toBeNull();
-    await later();
-    expect(server.sim!.world.lanes).not.toBeNull();
-    expect(server.sim!.world.tick).toBe(0);
+  };
+
+  it('after an init of 1938, paused, and after a load; the toy world has none and asks for none', () => {
+    const { server, sent, world, pumped } = fresh();
+    real(server);
+    expect(world().lanes).toBeNull();
+    expect(server.running, 'asks for a turn, paused as it is').toBe(true);
+    pumped(0);
+    expect(world().lanes).not.toBeNull();
+    expect(world().tick).toBe(0);
+    expect(server.running).toBe(false);
+    // The reply, the picture, the names and the figures were with the page before.
+    for (const type of ['reply', 'snapshot', 'labels', 'nationStats']) {
+      expect(sent, type).toContain(type);
+      expect(sent.indexOf(type), type).toBeLessThan(sent.indexOf('caches'));
+    }
     // A load: the graph is the map's and is kept, or built again for another map.
     const bytes = server.sim!.save();
-    server.handle({ type: 'load', reqId: 2, bytes }, 0);
-    await later();
-    expect(server.sim!.world.lanes).not.toBeNull();
+    server.handle({ type: 'load', reqId: 2, bytes }, 5000);
+    pumped(5004);
+    expect(world().lanes).not.toBeNull();
+    expect(server.running).toBe(false);
     const toy = new SimServer(() => undefined);
     toy.handle({ type: 'init', reqId: 3, init: { scenario: 'toy', seed: 1 } }, 0);
-    await later();
+    expect(toy.running).toBe(false);
+    toy.handle({ type: 'step', reqId: 4, n: 1 }, 0);
     expect(toy.sim!.world.lanes).toBeNull();
+  }, 60_000);
+
+  it('a game continued: nothing is sent of the new world its save is loaded over, nor are that one\'s caches made', () => {
+    const played = fresh();
+    real(played.server);
+    played.server.handle({ type: 'step', reqId: 2, n: 24 }, 0);
+    const bytes = played.server.sim!.save();
+    const { server, sent, ticks, world, pumped } = fresh();
+    real(server, true);
+    // What a page sends while its world is built: its view, and its game's run.
+    server.handle({ type: 'subscribe', sub: boxOf(GEO.w / 2, GEO.h / 2, 1, 1280, 720) }, 0);
+    server.handle({ type: 'speed', speed: 10 }, 0);
+    server.handle({ type: 'pause', paused: false }, 0);
+    expect(server.running).toBe(false);
+    pumped(1000);
+    expect(sent).toEqual(['reply']);
+    expect([world().tick, world().lanes]).toEqual([0, null]);
+    server.handle({ type: 'load', reqId: 2, bytes }, 1000);
+    pumped(1004);
+    // The saved world's picture, names and figures, and then the caches.
+    for (const type of ['snapshot', 'labels', 'nationStats']) expect(sent.indexOf(type), type).toBeLessThan(sent.indexOf('caches'));
+    expect(new Set(ticks)).toEqual(new Set([24]));
+    expect(sent.filter((t) => t === 'reply')).toHaveLength(2);
+    // No save after all: the new world is shown, and its caches made.
+    const none = fresh();
+    real(none.server, true);
+    none.pumped(0);
+    expect(none.sent).toEqual(['reply']);
+    none.server.handle({ type: 'begin' }, 10);
+    none.pumped(14);
+    for (const type of ['snapshot', 'labels', 'nationStats']) expect(none.sent.indexOf(type), type).toBeLessThan(none.sent.indexOf('caches'));
+    expect(new Set(none.ticks)).toEqual(new Set([0]));
+    expect(none.server.running).toBe(false);
+  }, 60_000);
+
+  it('in a game that runs at once: no tick before it, and none owed for the time it takes', () => {
+    const { server, sent, world, pumped } = fresh();
+    real(server);
+    server.handle({ type: 'speed', speed: 10 }, 0);
+    server.handle({ type: 'pause', paused: false }, 0);
+    // The turn that makes them begins at 4 ms and is done at 3,004.
+    pumped(4, 3004);
+    expect(world().lanes).not.toBeNull();
+    expect(sent.indexOf('nationStats')).toBeLessThan(sent.indexOf('caches'));
+    expect(world().tick).toBe(0);
+    pumped(3104);
+    expect(world().tick, 'a tenth of a second at 10 hours a second').toBe(1);
+  }, 60_000);
+
+  it('hours asked for before that turn: they are stepped with it made', () => {
+    const { server, world } = fresh();
+    real(server);
+    expect(world().lanes).toBeNull();
+    let first: unknown;
+    const step = server.sim!.step.bind(server.sim!);
+    server.sim!.step = (...a) => {
+      first ??= world().lanes;
+      step(...a);
+    };
+    server.handle({ type: 'step', reqId: 2, n: 1 }, 0);
+    expect(world().tick).toBe(1);
+    expect(first, 'the lanes when the first hour began').not.toBeNull();
   }, 60_000);
 });

@@ -5,7 +5,7 @@ import { Sim } from '../../src/sim/sim';
 import { EventKind } from '../../src/shared/events';
 import type { FromWorker, Snapshot } from '../../src/shared/protocol';
 import { SLOT_SPACING, slotGrid, slotPose } from '../../src/sim/core/pose';
-import { applyLoss, destroyFormation, elementIndex, settleFormation, slotCount } from '../../src/sim/systems/elements';
+import { applyLoss, destroyFormation, elementIndex, equipFormation, recomputeStrength, settleFormation, slotCount } from '../../src/sim/systems/elements';
 import type { World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 import { assets1938 } from '../helpers/earth';
@@ -61,6 +61,32 @@ describe('element invariants (review after PLAN 1.14)', () => {
     t.step(24);
     checkInvariants(t.world);
     expect(t.hash()).toBe((s.step(24), s.hash()));
+  });
+
+  // ROADMAP R510: counted while its elements are made, without the index of every element of the world built anew.
+  it('a formation newly equipped has the strength of its elements, whatever its template, also among elements that died', () => {
+    const w = new Sim({ scenario: '1938', seed: 99, assets: assets1938(W) }).world;
+    const GER = nationId('GER');
+    // Holes in the table: the elements made next take the ids of the dead, in no order.
+    const gone: number[] = [];
+    w.formations.forEach((f) => void (f % 7 === 0 && gone.push(f)));
+    for (const f of gone) destroyFormation(w, f);
+    const templates = w.rules!.templates;
+    let armed = 0;
+    for (let t = 0; t < templates.length; t++) {
+      const f = addDivision(w, GER, 1150.5, 230.5);
+      for (const e of elementIndex(w).get(f) ?? []) w.elements.remove(e);
+      w.elementIndex = null;
+      w.formations.cols.template[f] = t;
+      equipFormation(w, f, t);
+      const got = w.formations.cols.strength[f]!;
+      w.formations.cols.strength[f] = -1;
+      recomputeStrength(w, f);
+      expect(got, `template ${t}`).toBe(w.formations.cols.strength[f]);
+      expect(elementIndex(w).get(f)).toHaveLength(slotCount(w, f, 0));
+      if (got > 0) armed++;
+    }
+    expect(armed).toBeGreaterThan(20);
   });
 
   it('destroying a formation removes its elements and emits one FormationDestroyed', () => {

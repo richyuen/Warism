@@ -54,7 +54,7 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   Done (ADR-1404): a config of their own (`vitest.seeds.config.ts`), run by two parts of the nightly's job. A test asks vitest itself which
   files each run has: red on a seed left out of the nightly, on a file in two parts, on the seeds back in the release check. PROMPT.md's
   release step has the command; on the night of 24 December it shows the five files, green, and no warning. By a model of the step (47.4 min for the 48 it took)
-  38 are left; the run itself is with R510's proof.
+  38 are left; the run itself, with R510's proof: 28.0 min, as what is left runs quicker without the five beside it (the longest file 28 min for 38 to 49).
 - [x] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
   each (49 runs); at 16 workers on 8 cores some seventeen files run out of their time and run again (31 min on 23 December). AT: every world, length and rule set
   of the 49 in the merged runs, held by a case each; the whole suite measured: its time, its reds.
@@ -62,9 +62,22 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   compared, none is missing; a launch that spends no warhead and a desertion left out, each made on purpose, are told by them. The whole
   suite alone on the laptop at 8 workers: 38.9 min, three files red (a battle at its 90 s limit, two that judge time), green alone; 40 min
   with their second run (23 December: 35.5, seventeen files, 67).
-- [ ] R510 **The game opens faster.** From the address to a map with its units and the bar's figures: 3.5 s on this laptop, 7 to 8 with six at once, 7 the
+- [x] R510 **The game opens faster.** From the address to a map with its units and the bar's figures: 3.5 s on this laptop, 7 to 8 with six at once, 7 the
   first in a browser. AT: where the time goes, measured; each part that is ours mended, or written here with its cost; before and after in turns, alone
   and six at once; the pin of seed 99 where it is; the whole browser suite green, with its time.
+  Done (ADR-1406). From the address to a map with its units and the bar's figures, medians in turns with the build before: 3.4 → 1.2 s alone, 7.4 → 3.3
+  with six at once, 6.9 → 1.8 a browser's first page, 3.8 → 1.6 a game continued, 9.8 → 2.5 over a simulated network (40 ms, 30 Mbit/s) and 9.4 → 1.5
+  there by way of the title. Where it went: 3.3 s of a browser's first page over two WebGL programs; the world 1.3 s (now 0.5), the land's outline
+  0.3 (0.03), the lanes 0.8 (0.4, and after the first picture), a copy of the land's cells 0.15 (0.002). What is left of the 1.2: the page's script 0.1, the
+  worker's start and its files 0.2, the world 0.5, the page's coast, cities and roads 0.2, names, figures and the first draw 0.2. Left as it is: a
+  game continued still builds a new world, only to load the kept one over it (0.5 s). The first world and its map's caches are bit for bit what they
+  were, and so are the pin of seed 99 and the replay's first two yearly starts.
+  The whole browser suite green at its first run: 908 tests in 47 min (905 in 1.1 h on 24 December), the clock's 73 in 21 (72 in 40,
+  most of that R507's). The release check whole, with all of this batch: 2 h 6 min and one test run again (3 s); on 23 December 5 h 10 min, 1 h 45 of it in
+  second runs.
+  Mended with it, though older than this cycle (PROGRESS): a game continued, or a scenario file from the title, showed 1938's terrain where the editor had painted another until
+  the next edit (the release of 23 December too); a save asked for while a game was being continued (Main menu, pressed at once) wrote the new world of
+  1 January over the kept game.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

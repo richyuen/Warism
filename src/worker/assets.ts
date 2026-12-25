@@ -18,7 +18,7 @@ export interface Manifest {
   assets: ManifestAsset[];
 }
 
-export type Fetcher = (url: string) => Promise<Response>;
+export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>));
@@ -38,12 +38,13 @@ export class AssetStore {
   /** `base` is the URL of the asset directory (ending in '/'). */
   constructor(
     private readonly base: string,
-    private readonly fetcher: Fetcher = (u) => fetch(u),
+    private readonly fetcher: Fetcher = (u, init) => fetch(u, init),
   ) {}
 
   async getManifest(): Promise<Manifest> {
     if (!this.manifest) {
-      const r = await this.fetcher(new URL('manifest.json', this.base).href);
+      // Asked of the site each time: a browser that kept the list of the version before would find no file of a new kind in it.
+      const r = await this.fetcher(new URL('manifest.json', this.base).href, { cache: 'no-cache' });
       if (!r.ok) throw new Error(`manifest: HTTP ${r.status}`);
       this.manifest = (await r.json()) as Manifest;
     }

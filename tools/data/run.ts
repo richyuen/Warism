@@ -11,6 +11,9 @@
 //    - terrain-<w>x<h>.u8.wsz: terrain classes at 4096×2048, 2048×1024 and 1024×512 (PLAN 1.2,
 //      tools/data/terrain.ts) from the land mask, NE1 land cover, ETOPO relief and wetlands.
 //      The land mask has natural lakes (NE 10m lakes, scalerank <= 7, no reservoirs) cut out.
+//    - provinces-<w>x<h>.u16.wsz: the admin-1 provinces' raster at the same three sizes (ROADMAP R510; `buildProvinceRaster`
+//      of admin1-geometry.wsz, which the game itself does not fetch). `--provinces` builds only these, from the shipped
+//      outlines: no downloads, a few seconds.
 //    - data/scenarios/1938/cities.json: the 1938 city list (PLAN 1.5, tools/data/cities.ts).
 // 3. Writes manifest.json (sizes, dims, sha256 of every asset and source). Deterministic: files
 //    are rewritten only when their bytes change, so a second run changes nothing.
@@ -27,13 +30,14 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fromFile } from 'geotiff';
 import { LAT_BOTTOM_DEG, LAT_TOP_DEG, project, unproject } from '../../src/sim/data/projection';
-import { ADMIN1_Q, encodeAdmin1, type Admin1Meta, type QPolygon, type QProvince } from '../../src/shared/admin1';
+import { ADMIN1_Q, decodeAdmin1, encodeAdmin1, type Admin1Meta, type QPolygon, type QProvince } from '../../src/shared/admin1';
 import { encodeElevation, halveElevation, OCEAN_QUANTUM_M, quantizeOcean } from '../../src/shared/elevation';
 import { clearBits, rasterizePolygon, setBits } from '../../src/shared/rasterize';
 import { encodePng } from './png';
 import { writePreviews } from './preview';
 import { buildCities, type CityRules, type NePlace } from './cities';
 import { buildSeaSeeds, seasJson, type MarineFeature } from './seas';
+import { buildProvinceRaster } from '../../src/sim/data/provinces';
 import { applyCrossings, type StraitDef } from '../../src/sim/data/terrain';
 import { earthAsset } from '../headless/assets';
 import { buildTerrain, halveTerrain, landFraction, terrainPreview } from './terrain';
@@ -46,6 +50,7 @@ const sourcesPath = path.join(root, 'tools/data/sources.json');
 const CHECK = process.argv.includes('--check');
 const ONLY_PREVIEWS = process.argv.includes('--previews');
 const ONLY_SEAS = process.argv.includes('--seas');
+const ONLY_PROVINCES = process.argv.includes('--provinces');
 
 const MASK_W = 16384;
 const MASK_H = 8192;
@@ -221,7 +226,7 @@ async function buildElevation(tifPath: string, w: number, h: number): Promise<In
 
 interface Asset {
   path: string;
-  kind: 'landmask' | 'elevation' | 'admin1-geometry' | 'admin1-meta' | 'terrain';
+  kind: 'landmask' | 'elevation' | 'admin1-geometry' | 'admin1-meta' | 'provinces' | 'terrain';
   /** Raster width/height, or for admin-1 assets: province count × 1. */
   width: number;
   height: number;
@@ -285,6 +290,35 @@ function buildAdmin1(geojson: Uint8Array): { geometry: Uint8Array; meta: Admin1M
   return { geometry: encodeAdmin1(provinces), meta, vertices };
 }
 
+/** The provinces' rasters, from the outlines as shipped (gunzipped): their files' entries and bytes. */
+function provinceRasters(geometry: Uint8Array, meta: readonly Admin1Meta[]): { asset: Asset; bytes: Uint8Array }[] {
+  const geo = decodeAdmin1(geometry);
+  return ([[4096, 2048], [2048, 1024], [1024, 512]] as const).map(([w, h]) => {
+    const bytes = gzip(new Uint8Array(buildProvinceRaster(geo, meta, w, h).ids.buffer));
+    const encoding = 'gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)';
+    return { asset: { path: `provinces-${w}x${h}.u16.wsz`, kind: 'provinces', width: w, height: h, encoding, bytes: bytes.byteLength, sha256: sha256(bytes) }, bytes };
+  });
+}
+
+/** `--provinces`: the rasters alone, and their entries in the manifest where a whole run puts them; returns how many files changed. */
+function onlyProvinces(): number {
+  const manifestPath = path.join(outDir, 'manifest.json');
+  const was = readFileSync(manifestPath, 'utf8');
+  const manifest = JSON.parse(was) as { assets: Asset[] };
+  const made = provinceRasters(new Uint8Array(earthAsset('admin1-geometry')), JSON.parse(earthAsset('admin1-meta').toString('utf8')) as Admin1Meta[]);
+  manifest.assets = manifest.assets.flatMap((a) => (a.kind === 'provinces' ? [] : a.kind === 'admin1-meta' ? [a, ...made.map((m) => m.asset)] : [a]));
+  const files: [string, Uint8Array][] = [...made.map((m): [string, Uint8Array] => [m.asset.path, m.bytes]), ['manifest.json', new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`)]];
+  let changed = 0;
+  for (const [name, bytes] of files) {
+    const p = path.join(outDir, name);
+    if (existsSync(p) && sha256(readFileSync(p)) === sha256(bytes)) continue;
+    changed++;
+    if (!CHECK) writeFileSync(p, bytes);
+    console.log(`  ${CHECK ? 'would change' : 'written'}: ${name} (${(bytes.byteLength / 1e3).toFixed(0)} KB)`);
+  }
+  return changed;
+}
+
 /** Step 4; returns how many previews changed. */
 function previews(): number {
   const changed = writePreviews(root, CHECK);
@@ -314,6 +348,12 @@ async function main(): Promise<void> {
     const changed = seas(readFileSync(path.join(cacheDir, 'ne_10m_geography_marine_polys.geojson')), new Uint8Array(earthAsset('terrain', 2048)));
     console.log(!changed ? 'data: seas unchanged' : `data: seas ${CHECK ? 'would change' : 'written'}`);
     if (CHECK && changed) process.exit(1);
+    return;
+  }
+  if (ONLY_PROVINCES) {
+    const n = onlyProvinces();
+    console.log(n === 0 ? 'data: provinces unchanged' : `data: ${n} file(s) ${CHECK ? 'would change' : 'written'}`);
+    if (CHECK && n > 0) process.exit(1);
     return;
   }
   if (ONLY_PREVIEWS) {
@@ -364,6 +404,10 @@ async function main(): Promise<void> {
   console.log(`  admin-1: ${admin1.meta.length} provinces, ${admin1.vertices} vertices`);
   add('admin1-geometry.wsz', 'admin1-geometry', admin1.meta.length, 1, `gzip(WAD1 varint stream, Q = ${ADMIN1_Q})`, admin1.geometry);
   add('admin1-meta.json.wsz', 'admin1-meta', admin1.meta.length, 1, 'gzip(JSON Admin1Meta[])', new TextEncoder().encode(JSON.stringify(admin1.meta)));
+  for (const r of provinceRasters(admin1.geometry, admin1.meta)) {
+    files.set(r.asset.path, r.bytes);
+    assets.push(r.asset);
+  }
   let [w, h] = ELEV_LEVELS[0]!;
   let elev = await buildElevation(path.join(cacheDir, lock.sources.find((s) => s.id === 'etopo_2022_60s_surface')!.file), w, h);
   for (let i = 0; i < ELEV_LEVELS.length; i++) {

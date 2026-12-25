@@ -37,10 +37,11 @@ const mustFail: [string, string][] = [
   ['render-imports-sim.ts', 'warism/module-boundaries'],
   ['shared-imports-sim.ts', 'warism/module-boundaries'],
   ['ui-imports-worker.ts', 'warism/module-boundaries'],
+  ['app-imports-worker.ts', 'warism/module-boundaries'],
   ['ui-literal-string.tsx', 'warism/no-literal-ui-string'],
 ];
 
-const mustPass = ['sim-clean.ts', 'worker-imports-sim.ts', 'app-uses-browser.ts', 'ui-translated.tsx'];
+const mustPass = ['sim-clean.ts', 'worker-imports-sim.ts', 'app-uses-browser.ts', 'app-names-worker.ts', 'ui-translated.tsx'];
 
 describe('ESLint sim purity and module boundaries (SPEC §2.1)', () => {
   it.each(mustFail)('%s fails with %s', async (name, rule) => {

@@ -253,9 +253,10 @@ export class Sim {
    * is refused whole: the error is thrown and the world is as it was before the call (PLAN 7.149,
    * critic run 17: the map, date and tick came in before the throw, and the game ran on). The
    * world's sections are not a fixed list (some come with play), so the save cannot be judged by
-   * them beforehand: the world is put back from its own bytes.
+   * them beforehand: the world is put back from its own bytes. `caches` false: the map's caches are left to the caller,
+   * who has something to do first and builds them before a tick (the worker, whose page waits for its picture: ROADMAP R510).
    */
-  load(bytes: Uint8Array): void {
+  load(bytes: Uint8Array, caches = true): void {
     const before = saveBytes(this.world.parts());
     try {
       loadBytes(this.world.parts(), bytes);
@@ -265,6 +266,6 @@ export class Sim {
       throw err;
     }
     // A new process's first load builds the map's caches here, not in the ticks after (PLAN 7.125).
-    if (this.scenario !== 'toy') buildMapCaches(this.world);
+    if (caches && this.scenario !== 'toy') buildMapCaches(this.world);
   }
 }

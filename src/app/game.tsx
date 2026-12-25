@@ -12,7 +12,7 @@ import { corridorsAt } from '../render/fx/corridors';
 import { PlayerControl } from './player';
 import type { GameOptions } from '../shared/gameOptions';
 import { continueUrl, loadFailedUrl, optionsFromUrl, playedOf, restartUrl, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
-import { startFromYear } from './replayStart';
+import { startFromYear, yearStart } from './replayStart';
 import { importScenarioFile, readStagedScenario } from './scenarioFiles';
 import { saveScreenshot, Settings } from './settings';
 import { screenshotLabel } from './screenshotLabel';
@@ -66,8 +66,16 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   if (options.size !== undefined && !mapSizes(scenarioId).includes(options.size)) delete options.size;
   const sized = options.size === undefined ? scenario.geometry : geometryOf(scenarioId, options.size);
   const geometry = options.loopingMap === false || yearOptions.loopingMap === false ? { ...sized, wrapX: false } : sized;
+  // Asked for before the view is made (R510): the worker loads the map and builds the world while the page sets itself up.
+  // What it sends waits for this function's first `await`, by when everything listens.
+  // A game kept, a scenario file or a later year of the replay is loaded over it, and it alone is shown.
+  const continued = !staged && params.get('continue') === '1';
+  const fromYear = !staged && !continued && scenarioId === '1938h' && params.get('year') !== null;
+  const loads = staged !== undefined || continued || fromYear;
+  const building = sim.init({ scenario: scenarioId, seed: seed.value, options }, loads);
   const view = params.get('view') === '0' ? null : new MapView(canvas, geometry, sim, scenario.nationTags, Number(params.get('maxTexture') ?? 0));
   const hud = new Hud(sim, scenario.startDay);
+  hud.mapDrawn.value = view === null;
   // A forced paused start is shown so while the world is built (R70c; critic run 64: the bar said "Pause" until then).
   if (params.get('paused') === '1') hud.paused.value = true;
   // And a start to be watched runs, whatever the last game was left as (R278).
@@ -224,7 +232,10 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     hud.director.fights = () => view.fights();
     hud.director.aimReach = () => view.placeViewCells(view.directorViewKm()).map((c) => c * DIRECTOR_AIM_SHARE) as [number, number];
     hud.director.wrapWidth = view.geo.wrapX ? view.geo.w : 0;
-    view.onFrame = (now) => hud.director.update(now);
+    view.onFrame = (now) => {
+      hud.mapDrawn.value = true;
+      hud.director.update(now);
+    };
     view.controller.onTaken = () => hud.director.stop();
     // The sea battles going on, for the ticker (PLAN 4.10b).
     view.onSeaBattles = (b) => (hud.seaBattles.value = b);
@@ -560,7 +571,11 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     );
   }
 
-  await sim.init({ scenario: scenarioId, seed: seed.value, options });
+  // What is loaded over it is read, or fetched, and unpacked while it is built. (What fails there is told below, in its turn.)
+  const saved = continued ? autosave.stored() : null;
+  const start = fromYear ? yearStart(Number(params.get('year'))) : null;
+  for (const early of [saved, start]) early?.catch(() => undefined);
+  await building;
   // A loaded world replaces the new one: the staged scenario file, or with ?continue=1 the
   // autosave of this scenario (PLAN 1.27).
   let loaded = false;
@@ -572,12 +587,12 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       location.replace(loadFailedUrl());
       return;
     }
-  } else if (params.get('continue') === '1') {
+  } else if (saved) {
     // A save that does not fit (from an older version) is refused whole by the sim and the
     // title screen says so; nothing starts, and the autosave is not overwritten (PLAN 7.149).
     let tick: number | null;
     try {
-      tick = await autosave.restore();
+      tick = await autosave.restore(saved);
     } catch (err) {
       console.warn(`Warism: the autosave could not be loaded: ${err instanceof Error ? err.message : String(err)}`);
       location.replace(loadFailedUrl('save'));
@@ -585,10 +600,10 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     }
     if (tick !== null) console.info(`Warism: resumed autosave at tick ${tick}`);
     loaded = tick !== null;
-  } else if (scenarioId === '1938h' && params.get('year') !== null) {
+  } else if (start) {
     // A start from a year of the historical replay (ROADMAP R68b): its world of 1 January, the replay going on or left.
     try {
-      loaded = await startFromYear(sim, Number(params.get('year')), options.after, params.get('mode') === 'free', yearOptions);
+      loaded = await startFromYear(sim, await start, options.after, params.get('mode') === 'free', yearOptions);
     } catch (err) {
       console.warn(`Warism: the start of ${params.get('year')} could not be loaded: ${err instanceof Error ? err.message : String(err)}`);
       // Its own notice (R73): the player's saved game is not what failed.
@@ -605,7 +620,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       location.replace(withLooping(params, looping));
       return;
     }
-  }
+  } else if (loads) sim.begin(); // no game kept, or the replay's own first year: the new world it is
   autosave.start(() => !hud.paused.value);
   started = true;
   // The title's starts (ROADMAP R278), in a new game alone: the director on, or a nation taken and gone to, once the
@@ -651,5 +666,14 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   }
   // Persisted speed and pause (PLAN 1.8). ?paused=1 paused the start at boot (above, R70c); not forced again here, or a
   // Resume pressed while the world was building would be undone (ROADMAP R74a, critic run 65 R65-N7).
-  hud.apply();
+  // A game that runs starts once its map can be drawn: it went on unseen behind "Building the world…" in a browser that
+  // takes longer over the map's program than the worker over the world (R510).
+  const waits = (): boolean => view !== null && !view.ready;
+  const held = waits();
+  hud.apply(held);
+  const go = (): void => {
+    if (waits()) setTimeout(go, 30);
+    else if (!hud.paused.peek()) sim.setPaused(false);
+  };
+  if (held) go();
 }

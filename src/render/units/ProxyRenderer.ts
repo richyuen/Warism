@@ -7,6 +7,7 @@
  * precision, SPEC §8); the camera offset from that origin is computed in f64 on the CPU.
  */
 import * as twgl from 'twgl.js';
+import { LateProgram } from '../gl/lateProgram';
 import type { Camera } from '../camera';
 import { Frame, isShipFrame, smallFrameOf } from '../../shared/unitLooks';
 import { hash2 } from '../hash';
@@ -129,7 +130,7 @@ const ATTRIBS = { aCorner: 0, aPrevCur: 1, aMisc: 2, aColor: 3, aFlag: 4, aState
 
 export class ProxyRenderer {
   readonly gl: WebGL2RenderingContext;
-  private readonly program: twgl.ProgramInfo;
+  private readonly program: LateProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly instBuf: WebGLBuffer;
   private readonly colorBuf: WebGLBuffer;
@@ -156,7 +157,7 @@ export class ProxyRenderer {
 
   constructor(gl: WebGL2RenderingContext, atlasCanvas: HTMLCanvasElement) {
     this.gl = gl;
-    this.program = twgl.createProgramInfo(gl, [VS, FS], { attribLocations: ATTRIBS });
+    this.program = new LateProgram(gl, VS, FS, ATTRIBS);
     // Premultiplied (PLAN 7.21b, ADR-497): the mipmaps are averages of colour by its alpha. Straight,
     // the clear texels' black went into every smaller level, and a sprite of a few px was drawn
     // near black, whatever its nation: at 25 m/px German and Polish men 25 apart in RGB (132 at 10).
@@ -265,8 +266,9 @@ export class ProxyRenderer {
     gl.enable(gl.BLEND);
     // Premultiplied colour over what is there; the canvas itself stays opaque (PLAN 2.11m).
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(this.program.program);
-    twgl.setUniforms(this.program, {
+    const program = this.program.info;
+    gl.useProgram(program.program);
+    twgl.setUniforms(program, {
       uAtlas: this.atlas,
       uScale: cam.scale * dpr,
       uViewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
@@ -284,7 +286,7 @@ export class ProxyRenderer {
     gl.bindVertexArray(this.vao);
     for (const off of wrapOffsets) {
       // A copy shifted by +off appears where the camera is shifted by −off.
-      twgl.setUniforms(this.program, { uCam: [cam.cx - off - this.originX, cam.cy - this.originY] });
+      twgl.setUniforms(program, { uCam: [cam.cx - off - this.originX, cam.cy - this.originY] });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     }
     gl.bindVertexArray(null);

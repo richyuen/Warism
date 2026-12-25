@@ -6,6 +6,7 @@
 import * as twgl from 'twgl.js';
 import { splitCoord, type Camera } from '../camera';
 import type { LandMask } from '../../shared/landMask';
+import { LateProgram } from '../gl/lateProgram';
 import { farShade, FRONT_NATIONS, groundUniform, warTable } from './ground';
 import { MAP_FS, MAP_FS_GROUND, MAP_VS } from './mapShader';
 
@@ -39,9 +40,9 @@ export class MapRenderer {
   readonly gl: WebGL2RenderingContext;
   readonly w: number;
   readonly h: number;
-  private readonly program: twgl.ProgramInfo;
+  private readonly program: LateProgram;
   /** The pass with the ground of T2 and T3 (PLAN 2.8): used while any of it shows. */
-  private readonly groundProgram: twgl.ProgramInfo;
+  private readonly groundProgram: LateProgram;
   private readonly owner: WebGLTexture;
   private readonly controller: WebGLTexture;
   private readonly paletteTex: WebGLTexture;
@@ -100,8 +101,8 @@ export class MapRenderer {
     this.w = w;
     this.h = h;
     this.opts = { borderPx: 1.25, warp: 0.32, cellM: 20_000, reliefScale: 12, bumpSlope: 0.16, maxTexture: 0, ...opts };
-    this.program = twgl.createProgramInfo(gl, [MAP_VS, MAP_FS]);
-    this.groundProgram = twgl.createProgramInfo(gl, [MAP_VS, MAP_FS_GROUND]);
+    this.program = new LateProgram(gl, MAP_VS, MAP_FS);
+    this.groundProgram = new LateProgram(gl, MAP_VS, MAP_FS_GROUND);
     this.owner = this.makeIdTexture();
     this.controller = this.makeIdTexture();
     this.paletteTex = gl.createTexture()!;
@@ -122,6 +123,11 @@ export class MapRenderer {
     this.falloutTex = this.makeTexture(gl.R8, gl.RED, gl.UNSIGNED_BYTE, 1, 1, new Uint8Array([0]), gl.NEAREST);
     this.elevationTex = this.makeTexture(gl.R16I, gl.RED_INTEGER, gl.SHORT, 1, 1, new Int16Array([0]), gl.NEAREST);
     this.maskTex = this.makeBands(1, 1, 1, new Uint8Array([0]));
+  }
+
+  /** Whether the map of T0 and T1 can be drawn without waiting for its program to compile. */
+  get ready(): boolean {
+    return this.program.ready;
   }
 
   /** The largest texture made, px: the GPU's, or less (`maxTexture`). */
@@ -368,7 +374,7 @@ export class MapRenderer {
     // of it at two, in the pass of T0 and T1 (no ground's noise) or in the ground's.
     // Whether or not the ground is on: the coast of a place is one at a zoom.
     const fine = this.hasMask && this.hasLand ? fineCoastShare((cam.scale * dpr * this.w) / this.maskSize[0]) : 0;
-    const program = share > 0 ? this.groundProgram : this.program;
+    const program = (share > 0 ? this.groundProgram : this.program).info;
     gl.useProgram(program.program);
     twgl.setUniforms(program, {
       uOwner: this.owner,
@@ -438,8 +444,8 @@ export class MapRenderer {
     gl.deleteTexture(this.elevationTex);
     gl.deleteTexture(this.maskTex);
     gl.deleteVertexArray(this.vao);
-    gl.deleteProgram(this.program.program);
-    gl.deleteProgram(this.groundProgram.program);
+    this.program.dispose();
+    this.groundProgram.dispose();
   }
 }
 

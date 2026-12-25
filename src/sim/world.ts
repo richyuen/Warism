@@ -823,8 +823,8 @@ export function laneOf(world: World): LaneGraph {
 /**
  * Builds the map's static sea and air caches now, not at their first use inside a tick (PLAN 7.125):
  * the lane graph (0.43 s on the 1938 map, at the first sail order: a new process's load, day 2), the
- * air zones, the basins, the ports' waters. Called by `Sim.load`, by the worker after it answers an
- * init (PLAN 4.8e) and on a world kept as a template. Each is of the static layers alone, so its
+ * air zones, the basins, the ports' waters. Called by `Sim.load`, by the worker once the page has the first picture of a
+ * new or loaded world (PLAN 4.8e, ROADMAP R510) and on a world kept as a template. Each is of the static layers alone, so its
  * content does not depend on when it is built; one already built for the same map is kept
  * (`checkNav`, the templates).
  */

@@ -92,6 +92,7 @@ const timer = new GpuTimer(gl);
 /** GPU ms per full-screen map draw (timer query; the camera jitters so no draw is redundant). */
 async function measureDraw(n: number): Promise<number> {
   const base = cam;
+  frame(); // not timed: a program's first draw waits for it to compile (R510)
   let i = 0;
   const ms = await timer.measure(() => {
     cam = { ...base, cx: base.cx + (i++ % 2) * 1e-3 };

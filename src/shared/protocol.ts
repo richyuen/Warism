@@ -18,7 +18,8 @@ export type ScenarioId = 'toy' | '1938' | '1938h' | 'random';
 
 /** Decoded map assets a real-map scenario is built from (PLAN 1.9a). */
 export interface ScenarioAssets {
-  admin1Geometry: Uint8Array;
+  /** The provinces' raster at the scenario's map size, as its file has it (`loadProvinces`). */
+  provinces: Uint8Array;
   /** JSON Admin1Meta[] bytes. */
   admin1Meta: Uint8Array;
   /** Terrain raster at the scenario's map size. */
@@ -58,8 +59,13 @@ export interface Subscription {
 
 /** Requests that expect a `reply` carry a caller-chosen `reqId`. */
 export type ToWorker =
-  /** `assetBase`: URL of the map asset directory, for scenarios built from map assets. */
-  | { type: 'init'; reqId: number; init: SimInit; assetBase?: string }
+  /**
+   * `assetBase`: URL of the map asset directory, for scenarios built from map assets. `loads`: a saved world is loaded
+   * over this one next (ROADMAP R510): the page is shown nothing of this one before the `load`, or a `begin`.
+   */
+  | { type: 'init'; reqId: number; init: SimInit; assetBase?: string; loads?: boolean }
+  /** No saved world comes after all: the new one is the game. */
+  | { type: 'begin' }
   | { type: 'step'; reqId: number; n: number }
   /**
    * A command for the next tick boundary. `now` (God Mode UI, PLAN 1.32b) applies it at once,

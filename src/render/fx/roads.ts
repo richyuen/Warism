@@ -21,14 +21,15 @@ export const ROAD_FLOATS = 5;
  * folded onto the map) is land; a road is looked at every eighth of a cell.
  */
 export function roadNet(towns: readonly { x: number; y: number }[], w: number, wrapX: boolean, land: (x: number, y: number) => boolean): Float32Array {
-  const byCell = new Map<number, number[]>();
-  const key = (cx: number, cy: number): number => cy * 65536 + cx;
-  towns.forEach((t, i) => {
-    const k = key(Math.floor(t.x), Math.floor(t.y));
-    const at = byCell.get(k);
-    if (at) at.push(i);
-    else byCell.set(k, [i]);
-  });
+  // The towns by cell, in the order of the map: those of cell c are `at[start[c]]` to before `at[start[c + 1]]`.
+  const rows = towns.reduce((m, t) => Math.max(m, Math.floor(t.y) + 1), 0);
+  const start = new Int32Array(rows * w + 1);
+  const cellOf = towns.map((t) => Math.floor(t.y) * w + Math.floor(t.x));
+  for (const c of cellOf) start[c + 1]!++;
+  for (let c = 0; c < rows * w; c++) start[c + 1]! += start[c]!;
+  const next = start.slice();
+  const at = new Int32Array(towns.length);
+  cellOf.forEach((c, i) => (at[next[c]!++] = i));
   /** j's x as seen from i: the short way round on a looping map. */
   const dxOf = (i: number, j: number): number => {
     let dx = towns[j]!.x - towns[i]!.x;
@@ -40,12 +41,18 @@ export function roadNet(towns: readonly { x: number; y: number }[], w: number, w
   for (let i = 0; i < towns.length; i++) {
     const a = towns[i]!;
     near.length = 0;
-    for (let cy = Math.floor(a.y) - ROAD_REACH; cy <= Math.floor(a.y) + ROAD_REACH; cy++) {
-      for (let cx = Math.floor(a.x) - ROAD_REACH; cx <= Math.floor(a.x) + ROAD_REACH; cx++) {
-        const at = byCell.get(key(wrapX ? ((cx % w) + w) % w : cx, cy));
-        if (!at) continue;
-        for (const j of at) if (j !== i && Math.hypot(dxOf(i, j), towns[j]!.y - a.y) <= ROAD_REACH) near.push(j);
+    const [x0, x1] = [Math.floor(a.x) - ROAD_REACH, Math.floor(a.x) + ROAD_REACH];
+    // The towns of a run of cells of one row, near enough.
+    const look = (row: number, from: number, to: number): void => {
+      for (let k = start[row * w + from]!; k < start[row * w + to + 1]!; k++) {
+        const j = at[k]!;
+        if (j !== i && Math.hypot(dxOf(i, j), towns[j]!.y - a.y) <= ROAD_REACH) near.push(j);
       }
+    };
+    for (let cy = Math.max(0, Math.floor(a.y) - ROAD_REACH); cy <= Math.min(rows - 1, Math.floor(a.y) + ROAD_REACH); cy++) {
+      if (wrapX && x0 < 0) look(cy, w + x0, w - 1);
+      look(cy, Math.max(0, x0), Math.min(w - 1, x1));
+      if (wrapX && x1 >= w) look(cy, 0, x1 - w);
     }
     for (const j of near) {
       // Each road once, from its lower town.
@@ -57,9 +64,11 @@ export function roadNet(towns: readonly { x: number; y: number }[], w: number, w
       let between = false;
       for (const k of near) {
         if (k === j) continue;
-        const dik = Math.hypot(dxOf(i, k), towns[k]!.y - a.y);
-        const djk = Math.hypot(dxOf(j, k), towns[k]!.y - towns[j]!.y);
-        if (dik * dik + djk * djk < d * d) {
+        const ix = dxOf(i, k);
+        const iy = towns[k]!.y - a.y;
+        const jx = dxOf(j, k);
+        const jy = towns[k]!.y - towns[j]!.y;
+        if (ix * ix + iy * iy + jx * jx + jy * jy < dx * dx + dy * dy) {
           between = true;
           break;
         }

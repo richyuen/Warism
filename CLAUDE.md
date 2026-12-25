@@ -42,12 +42,12 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     browser test that did not run are red in their run too (ADR-1159), and so is the file of an error vitest caught
     outside the tests (an unhandled rejection; with no file named, the run: ADR-1160).
   - The browser suite draws on the GPU on Windows, three workers to eight processors, at most 8 (`tools/gate/render.ts`, ADR-1029, ADR-1403; on
-    the 16-thread laptop of December 2026 the whole suite 1.1 h and the clock's specs 40 min; about 9 min in November on a 24-thread desktop; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
+    the 16-thread laptop of December 2026 the whole suite 47 min and the clock's specs 21 min; about 9 min in November on a 24-thread desktop; twice as long when Windows keeps the session off the performance cores, which the gate sees and pins its
     browser runs to: `tools/gate/cores.ts`, R328, `GATE_PIN=off` for none); `E2E_RENDER=software` keeps
     SwiftShader. A test whose measure is SwiftShader's
     picture is tagged `@swiftshader` (its own project); the perf specs stay on SwiftShader.
   - Run the whole unit suite by hand (`npm test`) when in doubt that the import graph covers a change (a worker to two threads,
-    ADR-1405; 40 min on the laptop, which its time-judging tests need to themselves).
+    ADR-1405; about 30 min on the laptop, which its time-judging tests need to themselves).
   - Run the specs of what you touch by hand (`npx playwright test <file> --project=chromium
     --project=swiftshader`; a perf spec with `--project=perf --no-deps`; one of the specs that judge the clock,
     `CLOCK_SPECS` in `tools/gate/render.ts`, with `--project=clock`: the gate runs those after the others, two at a
@@ -81,7 +81,7 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
   in `public/data/scenarios/1938h/start/`; ~7 min).
 - `npm run data` / `npm run data -- --check`: data pipeline. `npm run data -- --previews`: only the
   title screen's scenario images; run it after a change of the 1938 ownership, nation colours or map
-  assets.
+  assets. `-- --provinces`: only the provinces' raster, after a change of the outlines or of `buildProvinceRaster` (ADR-1406).
 
 ## Hard rules
 

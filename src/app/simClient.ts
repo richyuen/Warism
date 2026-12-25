@@ -5,6 +5,7 @@
  * only after main has had a frame to consume the previous one, and the snapshot's buffers
  * are transferred back for reuse.
  */
+import simWorker from '../worker/entry.ts?worker&url';
 import type { BattleLeft, GameBattle } from '../shared/gameBattle';
 import type { GameSeaBattle } from '../shared/gameSeaBattle';
 import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
@@ -59,7 +60,7 @@ export class SimClient {
   received = 0;
 
   constructor() {
-    this.worker = new Worker(new URL('../worker/entry.ts', import.meta.url), { type: 'module', name: 'warism-sim' });
+    this.worker = new Worker(simWorker, { type: 'module', name: 'warism-sim' });
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.onMessage(e.data);
     this.worker.onerror = (e) => {
       const err = new Error(`sim worker error: ${e.message}`);
@@ -335,10 +336,17 @@ export class SimClient {
     return r;
   }
 
-  /** Starts a sim; real-map scenarios load their assets in the worker from `data/earth/`. */
-  async init(init: SimInit): Promise<SimStatus> {
+  /**
+   * Starts a sim; real-map scenarios load their assets in the worker from `data/earth/`. `loads`: a saved world is loaded
+   * over it next, and nothing is shown of it before that, or before `begin` where none came (ROADMAP R510).
+   */
+  async init(init: SimInit, loads = false): Promise<SimStatus> {
     const assetBase = new URL('data/earth/', document.baseURI).href;
-    return (await this.status({ type: 'init', init, assetBase })).status;
+    return (await this.status({ type: 'init', init, assetBase, loads })).status;
+  }
+
+  begin(): void {
+    this.send({ type: 'begin' });
   }
 
   async step(n: number): Promise<SimStatus> {

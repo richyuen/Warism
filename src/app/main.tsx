@@ -7,6 +7,7 @@ import { sameStateFormat } from '../shared/saveFormat';
 import { LISTED_SCENARIOS, SCENARIO_INFO, scenarioIdOf, scenarioPreviewPath } from '../shared/scenarios';
 import { TitleScreen } from '../ui/TitleScreen';
 import { readAutosave, type SaveRecord } from './autosave';
+import { fetchAhead } from './fetchAhead';
 import { startGame } from './game';
 import { continueUrl, newGameUrl, stagedScenarioUrl } from './gameUrl';
 import { replayYears, yearPreviewUrl } from './replayStart';
@@ -50,6 +51,9 @@ if (scenarioId !== null) {
   // The title's music (R321b), and every way to a game from here: the music is let go, then the game's page opens.
   const music = startTitleMusic();
   installTitleApi(music);
+  // Once the title stands, what the next page will ask for (R510).
+  if (document.readyState === 'complete') void fetchAhead();
+  else window.addEventListener('load', () => void fetchAhead(), { once: true });
   const open = (url: string): void => {
     music.leave();
     location.assign(url);

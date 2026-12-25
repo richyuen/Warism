@@ -43,7 +43,7 @@ import diplomacy1938 from '../../data/scenarios/1938/diplomacy.json' with { type
 import economy1938 from '../../data/scenarios/1938/economy.json' with { type: 'json' };
 import traitsJson from '../../data/traits/traits.json' with { type: 'json' };
 import { traitMask } from '../shared/traits';
-import { decodeAdmin1, type Admin1Meta } from '../shared/admin1';
+import type { Admin1Meta } from '../shared/admin1';
 import { addIslet } from '../shared/landMask';
 import type { ScenarioAssets } from '../shared/protocol';
 import { TERRAIN_IDS, type TerrainId } from '../shared/terrain';
@@ -339,7 +339,7 @@ export function politicalMapInput1938(assets: ScenarioAssets, w: number, h: numb
   return {
     w,
     h,
-    geo: decodeAdmin1(assets.admin1Geometry),
+    provincesRaw: assets.provinces,
     meta: JSON.parse(new TextDecoder().decode(assets.admin1Meta)) as Admin1Meta[],
     terrainRaw: assets.terrain,
     straits: earthStraits.straits as unknown as StraitDef[],
@@ -549,7 +549,7 @@ export function keepWorldTemplates(on = true): void {
 
 /** The assets' content as a key; the land mask by identity (the build marks islets on it). */
 function templateKey(assets: ScenarioAssets): string {
-  return [assets.terrain, assets.admin1Geometry, assets.admin1Meta].map((b) => `${b.length}:${xxhash32(b)}`).join('/');
+  return [assets.terrain, assets.provinces, assets.admin1Meta].map((b) => `${b.length}:${xxhash32(b)}`).join('/');
 }
 
 export function createWorld1938(seed: number, assets: ScenarioAssets, size = SIZE_1938): World {

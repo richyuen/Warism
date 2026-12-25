@@ -88,7 +88,11 @@ describe('worker derived messages (labels, nation stats)', () => {
     expect(ger.cells).toBeGreaterThan(1000);
     expect(ger.alliance?.name).toBe('alliance.anti_comintern');
     expect(stats()[0]!.wars.length).toBeGreaterThan(0);
-    expect(server.running).toBe(false); // paused, nothing owed
+    // A new world's map caches are owed (R510), and made in a turn of their own: paused, nothing is owed after it.
+    expect(server.running).toBe(true);
+    server.pump(100, () => 100);
+    expect(server.running).toBe(false);
+    expect(stats().length).toBe(1);
 
     server.handle({ type: 'step', reqId: 2, n: 1 }, 300);
     expect(stats().length).toBe(1); // throttled

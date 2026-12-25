@@ -403,7 +403,7 @@ export class SimServer {
     const held = this.undoHeld;
     if (!held) return undefined;
     this.packUndo();
-    this.requireSim().load(held.bytes!);
+    this.requireSim().load(held.bytes!, false);
     this.loaded();
     return held.act;
   }
@@ -503,7 +503,10 @@ export class SimServer {
           void this.initWithAssets(msg);
           break;
         }
-        this.startSim(msg.init, msg.reqId);
+        this.startSim(msg.init, msg.reqId, msg.loads);
+        break;
+      case 'begin':
+        this.holding = false;
         break;
       case 'step':
         this.advance(msg.n);
@@ -528,7 +531,7 @@ export class SimServer {
       case 'undo': {
         const act = this.undoAct();
         this.reply(msg.reqId, undefined, true, act);
-        this.warmLanes();
+        this.cool();
         break;
       }
       case 'cancelLanding': {
@@ -684,12 +687,15 @@ export class SimServer {
         break;
       }
       case 'save':
+        // Kept, the world a saved game is to be loaded over would take that game's place.
+        if (this.holding) throw new Error('the saved game is not loaded yet');
         this.reply(msg.reqId, this.requireSim().save());
         break;
       case 'load': {
         // A scenario file of an older version: the parts it lacks that this one can add (ROADMAP R53i).
         const up = msg.upgrade ? upgradeState(msg.bytes) : null;
-        this.requireSim().load(up ? up.bytes : msg.bytes);
+        this.holding = false;
+        this.requireSim().load(up ? up.bytes : msg.bytes, false);
         // A start from a year of the historical track (R68b): the game's own second seed, not the built save's.
         const track = this.requireSim().world.track;
         const built = msg.after !== undefined ? this.requireSim().hash() : undefined;
@@ -706,7 +712,7 @@ export class SimServer {
           const s = this.requireSim();
           this.post({ type: 'reply', reqId: msg.reqId, status: { tick: s.tick, hash: s.hash(), built } }, []);
         } else this.reply(msg.reqId);
-        this.warmLanes();
+        this.cool();
         break;
       }
       case 'speed':
@@ -786,8 +792,9 @@ export class SimServer {
   /** What the sim was made from: a copy of its world is made from the same (ADR-1288). */
   private simInit: SimInit | null = null;
 
-  private startSim(init: SimInit, reqId: number): void {
+  private startSim(init: SimInit, reqId: number, loads = false): void {
     this.sim = new Sim(init);
+    this.holding = loads;
     this.fought = { tick: -1, ids: new Set() };
     this.simInit = init;
     this.worldNo++;
@@ -821,20 +828,32 @@ export class SimServer {
     this.owed = 0;
     this.resetStreams();
     this.reply(reqId);
-    this.warmLanes();
+    this.cool();
   }
 
   /**
-   * The lane graph built now (PLAN 4.8e): a game builds it at its first sail, 2 s in one tick of a
-   * game under way (the naval AI's at hour 48 of 1938). After the reply, before any tick: the page
-   * has its game, paused, and a derived cache changes no state. With it the map's other static
-   * caches, the air zones' first among them (PLAN 7.125: 25 ms of a first tick; `buildMapCaches`).
+   * Whether the world's map caches are still to be made (`buildMapCaches`): the lane graph (PLAN 4.8e: a game built it at
+   * its first sail, 2 s in one tick of a game under way, the naval AI's at hour 48 of 1938) and the map's others, the air
+   * zones' first among them (PLAN 7.125). They are made before any tick, and after the page has its first picture, names
+   * and figures (`pump`; ROADMAP R510: it stood the better part of a second for them). A derived cache changes no state.
    */
-  private warmLanes(): void {
-    setTimeout(() => {
-      const world = this.sim?.world;
-      if (world && world.ports.length > 0 && world.seaSeeds.length > 0) buildMapCaches(world);
-    }, 0);
+  private cold = false;
+  /**
+   * A saved world is to be loaded over the new one (`init`'s `loads`, ROADMAP R510): nothing of the new one is sent or saved,
+   * whatever the page asks between the two (a speed pressed then showed 1 January 1938), and its caches are not made.
+   */
+  private holding = false;
+
+  /** A new world: its caches are owed, where its map has seas and ports. */
+  private cool(): void {
+    const world = this.requireSim().world;
+    this.cold = world.ports.length > 0 && world.seaSeeds.length > 0;
+  }
+
+  private warm(): void {
+    if (!this.cold) return;
+    this.cold = false;
+    buildMapCaches(this.requireSim().world);
   }
 
   /** Real-map scenarios: fetch and verify the map assets, then build the world (PLAN 1.9a). */
@@ -844,9 +863,9 @@ export class SimServer {
       const store = new AssetStore(msg.assetBase);
       const { w } = geometryOf(msg.init.scenario, msg.init.options?.size);
       // The fine land mask with the rest: the world is built on it (PLAN 2.9a).
-      const [geo, meta, terrain, mask] = await Promise.all([store.load('admin1-geometry'), store.load('admin1-meta'), store.load('terrain', w), store.load('landmask')]);
+      const [provinces, meta, terrain, mask] = await Promise.all([store.load('provinces', w), store.load('admin1-meta'), store.load('terrain', w), store.load('landmask')]);
       const landMask: LandMask = { w: mask.asset.width, h: mask.asset.height ?? mask.asset.width / 2, bits: mask.bytes };
-      this.startSim({ ...msg.init, assets: { admin1Geometry: geo.bytes, admin1Meta: meta.bytes, terrain: terrain.bytes, landMask } }, msg.reqId);
+      this.startSim({ ...msg.init, assets: { provinces: provinces.bytes, admin1Meta: meta.bytes, terrain: terrain.bytes, landMask } }, msg.reqId, msg.loads);
       void this.sendMapLayers(store, landMask);
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -864,7 +883,9 @@ export class SimServer {
       const terrainColors = terrainJson.terrain.map((t) => parseInt(t.color.slice(1), 16));
       const cities = this.cityList(world).map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, size: c.size, capital: c.capitalOf !== 0 }));
       this.citiesSent = world.citiesVersion;
-      this.startLand = Uint8Array.from(world.cells.terrain, (t) => (t >= Terrain.Plains ? 1 : 0));
+      this.terrainSent = world.terrainVersion;
+      const start = (this.startLand = new Uint8Array(world.cells.terrain.length));
+      for (let c = 0; c < start.length; c++) if (world.cells.terrain[c]! >= Terrain.Plains) start[c] = 1;
       const province = world.cells.province.slice();
       const rules = world.rules?.templates ?? [];
       // Every template of the rules, by its index, the fleets' with the land's (PLAN 4.2b): a formation is named and drawn by it.
@@ -920,10 +941,10 @@ export class SimServer {
     try {
       const t0 = performance.now();
       const store = new AssetStore(msg.assetBase);
-      const [geoAsset, metaAsset, terrainAsset] = await Promise.all([store.load('admin1-geometry'), store.load('admin1-meta'), store.load('terrain', msg.w)]);
+      const [provincesAsset, metaAsset, terrainAsset] = await Promise.all([store.load('provinces', msg.w), store.load('admin1-meta'), store.load('terrain', msg.w)]);
       const tags = TAGS_1938;
       const r = buildPoliticalMap(
-        politicalMapInput1938({ admin1Geometry: geoAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h),
+        politicalMapInput1938({ provinces: provincesAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h),
       );
       const cells = new Array<number>(tags.length + 1).fill(0);
       for (const v of r.owner) cells[v]!++;
@@ -968,7 +989,7 @@ export class SimServer {
 
   /** Whether the scheduler wants `pump` to be called again soon. */
   get running(): boolean {
-    return this.sim !== null && (!this.paused || this.derivedPending);
+    return this.sim !== null && !this.holding && (!this.paused || this.derivedPending || this.cold);
   }
 
   /** Whether ticks are advancing (not just flushing derived messages). */
@@ -993,6 +1014,15 @@ export class SimServer {
   pump(nowMs: number, clock: () => number): void {
     if (!this.running) {
       this.lastPump = nowMs;
+      return;
+    }
+    if (this.cold) {
+      // A new world: what the page waits for goes first, then its map caches are made, and the ticks' time runs from there.
+      this.maybeSend();
+      this.maybeLabels(nowMs);
+      this.maybeStats(nowMs);
+      this.warm();
+      this.lastPump = clock();
       return;
     }
     if (this.paused) {
@@ -1047,7 +1077,7 @@ export class SimServer {
    */
   private maybeStats(nowMs: number): void {
     const sim = this.sim;
-    if (!sim || !this.provinceNames) return;
+    if (!sim || !this.provinceNames || this.holding) return;
     const world = sim.world;
     if (world.tick === this.statsTick || (this.lastStatsMs >= 0 && nowMs - this.lastStatsMs < STATS_INTERVAL_MS)) return;
     this.statsTick = world.tick;
@@ -1094,7 +1124,7 @@ export class SimServer {
    */
   private maybeLabels(nowMs: number): void {
     const sim = this.sim;
-    if (!sim || !this.provinceNames) return;
+    if (!sim || !this.provinceNames || this.holding) return;
     const world = sim.world;
     // Custom flags (PLAN 1.37b), after init/load and when changed.
     if (world.flagsVersion !== this.flagsSent) {
@@ -1891,6 +1921,7 @@ export class SimServer {
    */
   private advance(n: number, atStrike = false): number {
     const sim = this.requireSim();
+    this.warm();
     // Fire records only for a view that draws them (`drainFires` keeps no other's; ROADMAP R227): the sim then makes none.
     sim.world.out.fires.wanted = sim.world.rules?.units !== undefined && this.drawsElements();
     for (let i = 0; i < n; i++) {
@@ -2347,7 +2378,7 @@ export class SimServer {
   }
 
   private maybeSend(): void {
-    if (!this.sim || this.inFlight) return;
+    if (!this.sim || this.inFlight || this.holding) return;
     const world = this.sim.world;
     const due = this.forceSend || world.tick !== this.sentTick || this.eventQueue.length > 0;
     if (!due) return;

@@ -51,5 +51,5 @@ export function earthLandMask(): LandMask {
 
 /** The assets the 1938 scenario needs at map width w. */
 export function loadAssets1938(w: number): ScenarioAssets {
-  return { admin1Geometry: new Uint8Array(earthAsset('admin1-geometry')), admin1Meta: new Uint8Array(earthAsset('admin1-meta')), terrain: new Uint8Array(earthAsset('terrain', w)), landMask: earthLandMask() };
+  return { provinces: new Uint8Array(earthAsset('provinces', w)), admin1Meta: new Uint8Array(earthAsset('admin1-meta')), terrain: new Uint8Array(earthAsset('terrain', w)), landMask: earthLandMask() };
 }

@@ -109,23 +109,34 @@ export function neighbours4(c: number, w: number, h: number, wrapX: boolean, out
 
 /** Labels 4-connected components of land + crossing cells (water is impassable to every mobility). */
 function labelComponents(terrain: Uint8Array, w: number, h: number, wrapX: boolean): Uint32Array {
-  const water = MOVE_COST[0]!;
-  const comp = new Uint32Array(w * h);
+  const n = w * h;
+  const walkable = Uint8Array.from(MOVE_COST[0]!, (v) => (Number.isFinite(v) ? 1 : 0));
+  const comp = new Uint32Array(n);
+  // Walkable cells no component has yet.
+  const free = new Uint8Array(n);
+  for (let c = 0; c < n; c++) free[c] = walkable[terrain[c]!]!;
   let next = 1;
-  const stack: number[] = [];
-  const nb: number[] = [];
-  for (let s = 0; s < w * h; s++) {
-    if (comp[s] !== 0 || !Number.isFinite(water[terrain[s]!]!)) continue;
-    comp[s] = next;
-    stack.push(s);
-    while (stack.length) {
-      const c = stack.pop()!;
-      for (const n of neighbours4(c, w, h, wrapX, nb)) {
-        if (comp[n] === 0 && Number.isFinite(water[terrain[n]!]!)) {
-          comp[n] = next;
-          stack.push(n);
-        }
-      }
+  const stack = new Int32Array(n);
+  /** Cell `c` into the component at hand and onto the stack of `size`, if it is free; the stack's size after it. */
+  const take = (c: number, size: number): number => {
+    if (free[c] === 0) return size;
+    free[c] = 0;
+    comp[c] = next;
+    stack[size] = c;
+    return size + 1;
+  };
+  for (let s = 0; s < n; s++) {
+    if (free[s] === 0) continue;
+    let size = take(s, 0);
+    while (size > 0) {
+      const c = stack[--size]!;
+      const x = c % w;
+      if (c >= w) size = take(c - w, size);
+      if (c + w < n) size = take(c + w, size);
+      if (x > 0) size = take(c - 1, size);
+      else if (wrapX) size = take(c + w - 1, size);
+      if (x < w - 1) size = take(c + 1, size);
+      else if (wrapX) size = take(c - w + 1, size);
     }
     next++;
   }

@@ -8,6 +8,7 @@
  * zoom; they are uploaded again whenever the camera moves.
  */
 import * as twgl from 'twgl.js';
+import { LateProgram } from '../gl/lateProgram';
 import { SCATTER_STRIDE } from './scatter';
 
 const VS = `#version 300 es
@@ -112,8 +113,11 @@ void main() {
  */
 export const GROUND_CAP = 24_000;
 
+/** The attributes' places. */
+const PLACES = { aCorner: 0, aPlace: 1, aLook: 2 } as const;
+
 export class GroundInstances {
-  private readonly program: twgl.ProgramInfo;
+  private readonly program: LateProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly buf: WebGLBuffer;
   /** The scatter writes here: `cap` × SCATTER_STRIDE floats. */
@@ -124,14 +128,14 @@ export class GroundInstances {
     private readonly gl: WebGL2RenderingContext,
     readonly cap = GROUND_CAP,
   ) {
-    this.program = twgl.createProgramInfo(gl, [VS, FS]);
+    this.program = new LateProgram(gl, VS, FS, PLACES);
     this.data = new Float32Array(cap * SCATTER_STRIDE);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     const corner = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, corner);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
-    const loc = (n: string): number => gl.getAttribLocation(this.program.program, n);
+    const loc = (n: keyof typeof PLACES): number => PLACES[n];
     gl.enableVertexAttribArray(loc('aCorner'));
     gl.vertexAttribPointer(loc('aCorner'), 2, gl.FLOAT, false, 0, 0);
     this.buf = gl.createBuffer()!;
@@ -165,8 +169,9 @@ export class GroundInstances {
     // one function for both, a shadow left the canvas at an alpha of 0.54 to 0.78 and the
     // page's background showed through it: PLAN 2.11m.)
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(this.program.program);
-    twgl.setUniforms(this.program, { uViewport: [viewW, viewH], uDpr: dpr, uShare: share });
+    const program = this.program.info;
+    gl.useProgram(program.program);
+    twgl.setUniforms(program, { uViewport: [viewW, viewH], uDpr: dpr, uShare: share });
     gl.bindVertexArray(this.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     gl.bindVertexArray(null);
@@ -176,6 +181,6 @@ export class GroundInstances {
   dispose(): void {
     this.gl.deleteBuffer(this.buf);
     this.gl.deleteVertexArray(this.vao);
-    this.gl.deleteProgram(this.program.program);
+    this.program.dispose();
   }
 }

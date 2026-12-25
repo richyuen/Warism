@@ -51,27 +51,31 @@ export function yearPreviewUrl(year: number): string {
   return new URL(`data/scenarios/1938h/start/${year}.png`, document.baseURI).href;
 }
 
-/**
- * Loads year `year`'s world into `sim` with second seed `after`; `free` leaves the track, with the new-game `options`
- * applied to the world as it does (ROADMAP R83b). 1938's is the new world itself: nothing loaded. Whether a world was
- * loaded; throws when it cannot be.
- */
 /** Whether `o` asks for anything of the world (R83b): the second seed alone, or nothing, leaves the start as built. */
 export function hasOptions(o: GameOptions): boolean {
   return Object.entries(o).some(([k, v]) => k !== 'after' && k !== 'size' && k !== 'nations' && v !== undefined && v !== 'scenario' && v !== 'off');
 }
 
-export async function startFromYear(sim: SimClient, year: number, after: number | undefined, free: boolean, options: GameOptions = {}): Promise<boolean> {
-  const load = year !== 1938;
-  if (load) {
-    const entry = (await built()).find((y) => y.year === year);
-    if (!entry) throw new Error(`no start built for ${year}`);
-    const res = await fetch(new URL(`data/scenarios/1938h/start/${year}.sav`, document.baseURI));
-    if (!res.ok) throw new Error(`the start of ${year}: ${res.status}`);
+/** The start built for `year`, fetched and unpacked, with its index's hash; null for 1938's, which is the new world itself. Throws where there is none. */
+export async function yearStart(year: number): Promise<{ year: number; hash: number; bytes: Uint8Array } | null> {
+  if (year === 1938) return null;
+  const entry = (await built()).find((y) => y.year === year);
+  if (!entry) throw new Error(`no start built for ${year}`);
+  const res = await fetch(new URL(`data/scenarios/1938h/start/${year}.sav`, document.baseURI));
+  if (!res.ok) throw new Error(`the start of ${year}: ${res.status}`);
+  return { year, hash: entry.hash, bytes: await unpackSave(new Uint8Array(await res.arrayBuffer())) };
+}
+
+/**
+ * Loads a year's start into `sim` with second seed `after`; `free` leaves the track, with the new-game `options` applied
+ * to the world as it does (ROADMAP R83b). Whether a world was loaded; throws when it cannot be.
+ */
+export async function startFromYear(sim: SimClient, start: Awaited<ReturnType<typeof yearStart>>, after: number | undefined, free: boolean, options: GameOptions = {}): Promise<boolean> {
+  if (start) {
     // The world as built: its hash before the game's second seed is set (the hash holds it).
-    const { built: hash } = await sim.load(await unpackSave(new Uint8Array(await res.arrayBuffer())), false, after ?? 0);
-    if (hash !== entry.hash) throw new Error(`the start of ${year} is not the world built (hash ${hash}, built ${entry.hash})`);
+    const { built: hash } = await sim.load(start.bytes, false, after ?? 0);
+    if (hash !== start.hash) throw new Error(`the start of ${start.year} is not the world built (hash ${hash}, built ${start.hash})`);
   }
   if (free) sim.command(hasOptions(options) ? { kind: 'leaveTrack', options } : { kind: 'leaveTrack' }, true);
-  return load;
+  return start !== null;
 }

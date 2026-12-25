@@ -36,6 +36,33 @@
       "sha256": "9cfa4fdd10858da761b79757f2e2059944edecc10b4bab92e0a96b6bd9fa59a6"
     },
     {
+      "path": "provinces-4096x2048.u16.wsz",
+      "kind": "provinces",
+      "width": 4096,
+      "height": 2048,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 237176,
+      "sha256": "826ec00767ee917801a951d960b00579310bec9a67494b7684d02a89a5c1274b"
+    },
+    {
+      "path": "provinces-2048x1024.u16.wsz",
+      "kind": "provinces",
+      "width": 2048,
+      "height": 1024,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 101315,
+      "sha256": "f981598eab627145673f10a7319cca70cef8e783f2d050f1b05e99a988b97444"
+    },
+    {
+      "path": "provinces-1024x512.u16.wsz",
+      "kind": "provinces",
+      "width": 1024,
+      "height": 512,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 46135,
+      "sha256": "eb1128170ca10918f5a1d3cf3880844700db45d5f50618f176c5645a7d49c175"
+    },
+    {
       "path": "elev-4096x2048.i16d.wsz",
       "kind": "elevation",
       "width": 4096,

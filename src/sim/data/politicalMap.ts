@@ -1,19 +1,20 @@
 /**
  * The scenario map build chain (PLAN 1.3–1.7) in one pure call, shared by the worker and Node:
- * admin-1 province raster → terrain + crossings → island reconciliation → ownership → cities →
+ * province raster → terrain + crossings → island reconciliation → ownership → cities →
  * starting order of battle.
  */
-import type { Admin1Geometry, Admin1Meta } from '../../shared/admin1';
+import type { Admin1Meta } from '../../shared/admin1';
 import { placeCities, type CityDef, type PlacedCity } from './cities';
 import { placeOob, type OobGroup, type PlacedFormation } from './oob';
 import { buildOwnership, reconcileIslands, type OwnershipRules } from './ownership';
-import { buildProvinceRaster } from './provinces';
+import { loadProvinces } from './provinces';
 import { loadTerrain, type CrossingResult, type StraitDef } from './terrain';
 
 export interface PoliticalMapInput {
   w: number;
   h: number;
-  geo: Admin1Geometry;
+  /** Shipped provinces' raster for w×h (gunzipped). */
+  provincesRaw: Uint8Array;
   meta: readonly Admin1Meta[];
   /** Shipped terrain raster for w×h (gunzipped). */
   terrainRaw: Uint8Array;
@@ -48,11 +49,11 @@ export interface PoliticalMap {
 
 export function buildPoliticalMap(inp: PoliticalMapInput): PoliticalMap {
   const { w, h, meta, tags } = inp;
-  const pr = buildProvinceRaster(inp.geo, meta, w, h);
+  const provinceIds = loadProvinces(inp.provincesRaw, w, h);
   const { terrain, crossings } = loadTerrain(inp.terrainRaw, w, h, inp.straits);
-  const islands = reconcileIslands(terrain, pr.ids, meta, w, h);
-  const own = buildOwnership({ w, h, provinceIds: pr.ids, provinces: meta, terrain, tags, rules: inp.rules });
+  const islands = reconcileIslands(terrain, provinceIds, meta, w, h);
+  const own = buildOwnership({ w, h, provinceIds, provinces: meta, terrain, tags, rules: inp.rules });
   const cities = placeCities(inp.cities, tags, own.owner, w, h);
   const oob = placeOob({ w, h, owner: own.owner, controller: own.controller, terrain, tags, overlordOf: inp.overlordOf, groups: inp.oob });
-  return { provinceIds: pr.ids, terrain, crossings, islands: islands.adm0, islandCells: islands.cells, ...own, cities, formations: oob.formations, unplacedGroups: oob.unplaced };
+  return { provinceIds, terrain, crossings, islands: islands.adm0, islandCells: islands.cells, ...own, cities, formations: oob.formations, unplacedGroups: oob.unplaced };
 }

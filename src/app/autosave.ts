@@ -74,15 +74,21 @@ export class Autosave {
   }
 
   /**
-   * Loads the stored autosave into the sim if it belongs to this scenario; returns its tick. A save
-   * of another state format is refused before the sim sees it (PLAN 7.152a): it throws.
+   * The stored autosave unpacked, if it belongs to this scenario. One of another state format is refused before the sim
+   * sees it (PLAN 7.152a): it throws.
    */
-  async restore(): Promise<number | null> {
+  async stored(): Promise<{ tick: number; bytes: Uint8Array } | null> {
     const rec = await this.read();
     if (!rec || rec.scenario !== this.scenario) return null;
     if (!sameStateFormat(rec.format)) throw new Error(`the autosave is of state format ${rec.format ?? 0}; this version reads ${STATE_FORMAT}`);
-    await this.sim.load(await unpackSave(rec.bytes));
-    return rec.tick;
+    return { tick: rec.tick, bytes: await unpackSave(rec.bytes) };
+  }
+
+  /** Loads the stored autosave into the sim, or `from` where it has been read already; returns its tick, null where there is none. */
+  async restore(from = this.stored()): Promise<number | null> {
+    const save = await from;
+    if (save) await this.sim.load(save.bytes);
+    return save?.tick ?? null;
   }
 
   /** Periodic autosaves while `running()` is true, plus one when the page is hidden. */

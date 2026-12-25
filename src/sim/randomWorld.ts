@@ -18,7 +18,7 @@ import type { SeaSeed } from './nav/seaZones';
 import earthStraits from '../../data/maps/earth/straits.json' with { type: 'json' };
 import cities1938 from '../../data/scenarios/1938/cities.json' with { type: 'json' };
 import scenarioRandom from '../../data/scenarios/random/scenario.json' with { type: 'json' };
-import { decodeAdmin1, type Admin1Meta } from '../shared/admin1';
+import type { Admin1Meta } from '../shared/admin1';
 import { dayOfIso } from '../shared/calendar';
 import { addIslet } from '../shared/landMask';
 import { provinceLabel, randomNationName } from '../shared/nationNames';
@@ -31,7 +31,7 @@ import { placePorts } from './data/ports';
 import { placeAirbases } from './data/airbases';
 import { placeOob, type OobGroup } from './data/oob';
 import { nearestCellWhere, reconcileIslands } from './data/ownership';
-import { buildProvinceRaster } from './data/provinces';
+import { loadProvinces } from './data/provinces';
 import { cellOf, loadTerrain, type StraitDef } from './data/terrain';
 import { grantStartTechs } from './tech';
 import { addCities, addFormations, AIRBASES_1938, applyScenarioSettings, ECONOMY_TABLES_1938, fillEconomy, PORTS_1938, RULES_1938, SIZE_1938, startTreasury, TEMPLATES_LAND } from './scenario1938';
@@ -144,13 +144,13 @@ export function createRandomWorld(seed: number, asked: number | undefined, asset
 
   // The map of the 1938 world: provinces, terrain, crossings, the islands and their islets.
   const meta = JSON.parse(new TextDecoder().decode(assets.admin1Meta)) as Admin1Meta[];
-  const pr = buildProvinceRaster(decodeAdmin1(assets.admin1Geometry), meta, w, h);
+  const provinceIds = loadProvinces(assets.provinces, w, h);
   const { terrain } = loadTerrain(assets.terrain, w, h, earthStraits.straits as unknown as StraitDef[]);
-  const islands = reconcileIslands(terrain, pr.ids, meta, w, h);
+  const islands = reconcileIslands(terrain, provinceIds, meta, w, h);
   if (world.landMask) for (const cell of islands.cells) addIslet(world.landMask, w, cell % w, Math.floor(cell / w));
   const c = world.cells;
   c.terrain.set(terrain);
-  c.province.set(pr.ids);
+  c.province.set(provinceIds);
   const { province } = c;
   const { grid, graph } = navOf(world);
   const isLand = (cell: number): boolean => terrain[cell]! >= Terrain.Plains && province[cell]! > 0;

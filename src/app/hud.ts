@@ -532,6 +532,8 @@ export class Hud {
    * event is shown or new stats came, so the root is not drawn again every hour for it (ADR-1243).
    */
   readonly trackShown = computed(() => shownEvent(this.stats.value?.trackNext, this.tick.value));
+  /** Whether the map has been drawn, or there is none: in a browser new to its programs they compile first (ROADMAP R510). */
+  readonly mapDrawn = signal(false);
   /** Speed and pause as last reported by the worker (snapshots), for tests and diagnostics. */
   readonly worker = signal<{ speed: number | 'max'; paused: boolean } | null>(null);
 
@@ -636,11 +638,11 @@ export class Hud {
 
   /**
    * Sends the speed and pause to the worker: the persisted ones, or a forced paused start's (?paused=1, set at boot), or
-   * what the player chose while the world was built (R74a).
+   * what the player chose while the world was built (R74a). `held`: a game that is to run does not yet (R510).
    */
-  apply(): void {
+  apply(held = false): void {
     this.sim.setSpeed(speedOfLevel(this.speedLevel.value));
-    this.sim.setPaused(this.paused.value);
+    this.sim.setPaused(held || this.paused.value);
   }
 
   /** The speed was set to another level, the game was paused or went on (R321a: main wires them to the interface's sounds). */

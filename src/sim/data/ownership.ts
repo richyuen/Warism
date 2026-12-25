@@ -49,7 +49,7 @@ export interface OwnershipResult {
   regionCells: Record<string, number>;
 }
 
-const UNSET = 0xffff;
+export const UNSET = 0xffff;
 
 /**
  * Small island territories (Malta, Bermuda, Maldives, …) are sub-cell, so the land mask leaves
@@ -237,42 +237,44 @@ export function nearestOwnedCell(owner: Uint16Array, nation: number, x: number, 
 }
 
 /** Land cells marked UNSET take the most common owner among their resolved land neighbours. */
-function fillFromNeighbours(owner: Uint16Array, terrain: Uint8Array, w: number, h: number): void {
+export function fillFromNeighbours(owner: Uint16Array, terrain: Uint8Array, w: number, h: number): void {
+  // The cells still to be given one, in the order of the map: a pass looks at those the one before it left.
+  let unset: number[] = [];
+  for (let c = 0; c < owner.length; c++) if (owner[c] === UNSET) unset.push(c);
   for (let pass = 0; pass < 64; pass++) {
     const todo: number[] = [];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const c = y * w + x;
-        if (owner[c] !== UNSET) continue;
-        // Up to 8 neighbours: tally in small parallel arrays (no Map: deterministic, alloc-free).
-        const ids = [0, 0, 0, 0, 0, 0, 0, 0];
-        const cnt = [0, 0, 0, 0, 0, 0, 0, 0];
-        let k = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          const yy = y + dy;
-          if (yy < 0 || yy >= h) continue;
-          for (let dx = -1; dx <= 1; dx++) {
-            if (dx === 0 && dy === 0) continue;
-            const nc = yy * w + ((x + dx + w) % w);
-            if (terrain[nc]! < Terrain.Plains || owner[nc] === UNSET) continue;
-            const v = owner[nc]!;
-            let j = 0;
-            while (j < k && ids[j] !== v) j++;
-            if (j === k) {
-              ids[k] = v;
-              k++;
-            }
-            cnt[j]!++;
+    for (const c of unset) {
+      const x = c % w;
+      const y = (c - x) / w;
+      // Up to 8 neighbours: tally in small parallel arrays (no Map: deterministic, alloc-free).
+      const ids = [0, 0, 0, 0, 0, 0, 0, 0];
+      const cnt = [0, 0, 0, 0, 0, 0, 0, 0];
+      let k = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nc = yy * w + ((x + dx + w) % w);
+          if (terrain[nc]! < Terrain.Plains || owner[nc] === UNSET) continue;
+          const v = owner[nc]!;
+          let j = 0;
+          while (j < k && ids[j] !== v) j++;
+          if (j === k) {
+            ids[k] = v;
+            k++;
           }
+          cnt[j]!++;
         }
-        if (k === 0) continue;
-        let best = 0;
-        for (let j = 1; j < k; j++) if (cnt[j]! > cnt[best]! || (cnt[j] === cnt[best] && ids[j]! < ids[best]!)) best = j;
-        todo.push(c, ids[best]!);
       }
+      if (k === 0) continue;
+      let best = 0;
+      for (let j = 1; j < k; j++) if (cnt[j]! > cnt[best]! || (cnt[j] === cnt[best] && ids[j]! < ids[best]!)) best = j;
+      todo.push(c, ids[best]!);
     }
     for (let i = 0; i < todo.length; i += 2) owner[todo[i]!] = todo[i + 1]!;
     if (todo.length === 0) break;
+    unset = unset.filter((c) => owner[c] === UNSET);
   }
   // An islet that no province covers and no owned land touches (PLAN 7.4f31): the owner of the
   // nearest owned land within ISLET_REACH cells (Lemnos, Mayotte, the Faroes, Fraser Island: ten

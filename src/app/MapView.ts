@@ -886,6 +886,11 @@ export class MapView {
     return this.controller.cam;
   }
 
+  /** Whether the map can be drawn: in a browser new to its program not before that has compiled (R510). */
+  get ready(): boolean {
+    return this.map.ready;
+  }
+
   /** Copies what the view needs; the snapshot's buffers go back to the worker next frame. */
   private apply(s: Snapshot): void {
     const T = s.tiles.size;
@@ -4050,7 +4055,8 @@ export class MapView {
   }
 
   private frame(now: number): void {
-    this.frameAt(now, this.touchScreen);
+    // Nothing to draw with until the map's program has compiled, in a browser new to it (R510): the page goes on.
+    if (this.map.ready) this.frameAt(now, this.touchScreen);
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 

@@ -38,3 +38,26 @@
   it. The second, the machine left alone: 2,335 s and three files red (`dioramaBattle` out of its 90 s, `scenario1938` and `territory` over
   their time), the same three as in the first, green alone in a minute; the pin where it was.
 - The advisor did not answer for R508 nor R509 (asked three times, timed out each time); the two went without it.
+
+## 2026-12-25 · R510: the game opens in a third of the time (ADR-1406)
+- R510 (ADR-1406, the user's "let's see what we can do about opening the game faster"). The world is asked for before the page makes its
+  view; WebGL programs compile while the page goes on (`LateProgram`); the first picture, names and figures go out before the map's
+  caches are made; the title fetches a game's files ahead (3.4 MB, not for who saves data); the provinces' raster is shipped (`npm run data -- --provinces`); the map
+  is built with less work to the same bytes (`mapBuildPlain.test.ts` keeps the plain ways).
+- By hand: before and after in turns, 7 pages alone and 18 at six at once, a new browser's first page, a continued game, a network simulated; each part of the
+  map's build by its hash; the build under `/Warism/` as GitHub Pages serves it; the dev server; the edited terrain after Continue in both builds. Breaks made on
+  purpose, each told: the hold left out, a running start's clock not waiting, two steps of the lanes' search changed over. Browser specs by name: openGame (new),
+  worldBuilding1938, autosave1938, starts, title, contextLost1938, scenarioEditor1938, randomWorld, sound1938.
+- Budgets: the tick 4.43 → 4.48 ms over 1938's first year (same hash), bench G 135 → 139 fps at T0 and 61 → 59 at T2: no change.
+- A read-only review by an agent told six flaws, all mended before the gate: the terrain and the kept game (ROADMAP), a running game behind "Building the
+  world…", an old list of files in a browser's cache, equal ways taken in another order, a lost context's error. The first mend of the running game
+  kept the worker from its first turn (`openGame` red): as the advisor had it, speed and pause go out at once and the run alone waits.
+- A departure from ADR-1191: the terrain and the kept game are flaws older than this cycle, so the user's to pick from ROADMAP's list. They are mended
+  here all the same, as they stand in what the item wrote anew (which layers go out with the first picture; what a save does while a world waits to be
+  replaced), and the user is told of both.
+- The gate's first run was red (3,399 of 3,401 units), on two of the repo's own rules: a loop whose stack's size a closure wrote (`labelComponents`, ADR-1143; written anew, the same
+  bytes at the same speed) and `serverOpening1938.test.ts` on no list of the tests that read the disk (R276; named).
+- `npm run check:review` on the tree so mended, 2 h 6 min, green: units 28.7 min (`snapshot-perf` once at 2.22 ms for 2, green alone), the sweep step 28.0 (48 on
+  23 December, 38 by R508's model), 908 browser tests in 47.2, the clock's 73 in 20.7 (40 on 24 December, before R507), no browser test run again.
+- `npm run check` on the final tree: green in 29 min, the 3,401 units at their first run (27.0 min), the pin where it was, the two browser specs changed. The
+  advisor, asked again before it, found a line of SPEC.md that `specRefs.test.ts` would have refused; mended first.

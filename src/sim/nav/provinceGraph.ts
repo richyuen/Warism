@@ -74,26 +74,24 @@ export function buildProvinceGraph(g: NavGrid, province: Uint16Array): ProvinceG
   const sy = new Float64Array(nodeCount);
   const cnt = new Float64Array(nodeCount);
   const costSum = MOVE_COST.map(() => new Float64Array(nodeCount));
-  const edges = new Set<number>();
   const adjSets: Set<number>[] = Array.from({ length: nodeCount }, () => new Set<number>());
-  for (let c = 0; c < n; c++) {
-    const a = nodeOf[c]!;
-    if (a === 0) continue;
-    const x = c % g.w;
-    sx[a]! += x;
-    sy[a]! += (c - x) / g.w;
-    cnt[a]!++;
-    for (let m = 0; m < MOVE_COST.length; m++) costSum[m]![a]! += MOVE_COST[m]![g.terrain[c]!]!;
-    for (const k of neighbours4g(g, c)) {
-      const b = nodeOf[k]!;
-      if (b !== 0 && b !== a) {
-        const key = a < b ? a * nodeCount + b : b * nodeCount + a;
-        if (!edges.has(key)) {
-          edges.add(key);
-          adjSets[a]!.add(b);
-          adjSets[b]!.add(a);
-        }
-      }
+  const touch = (a: number, b: number): void => {
+    if (b === 0 || b === a) return;
+    adjSets[a]!.add(b);
+    adjSets[b]!.add(a);
+  };
+  for (let c = 0, y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++, c++) {
+      const a = nodeOf[c]!;
+      if (a === 0) continue;
+      sx[a]! += x;
+      sy[a]! += y;
+      cnt[a]!++;
+      for (let m = 0; m < MOVE_COST.length; m++) costSum[m]![a]! += MOVE_COST[m]![g.terrain[c]!]!;
+      // East and south only: each pair of cells that touch is seen once.
+      if (x < g.w - 1) touch(a, nodeOf[c + 1]!);
+      else if (g.wrapX) touch(a, nodeOf[c - g.w + 1]!);
+      if (y < g.h - 1) touch(a, nodeOf[c + g.w]!);
     }
   }
   const centre = new Int32Array(nodeCount).fill(-1);

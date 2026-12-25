@@ -16,7 +16,7 @@ import { isLand, Terrain } from '../../shared/terrain';
 import { nearestCellWhere } from '../data/ownership';
 import { cellOf } from '../data/terrain';
 import { asin, cos, PI, sin, sqrt } from '../core/dmath';
-import { EARTH_R, Heap, neighbours4, stepKm, type NavGrid } from './grid';
+import { EARTH_R, Heap, neighbours4, type NavGrid } from './grid';
 import type { SeaZones } from './seaZones';
 
 /** Water a ship passes between two points that the cell grid does not join. */
@@ -83,50 +83,50 @@ export function greatCircleKm(a: readonly [number, number], b: readonly [number,
   return 2 * EARTH_R * asin(sqrt(h < 1 ? h : 1));
 }
 
-const DX8 = [1, -1, 0, 0, 1, 1, -1, -1];
-const DY8 = [0, 0, 1, -1, 1, -1, 1, -1];
-
 /**
  * For every cell of a zone, its distance in km over the zone's own water from the zone's seed
  * (8-way; a diagonal step only between two cells whose shared neighbours are both sea, so no
- * corner of land is cut) and the cell it is reached from. One search from all the seeds.
+ * corner of land is cut) and the cell it is reached from: a search a zone, whose heap is as small as the zone.
  */
-function seedDistances(g: NavGrid, z: SeaZones): { dist: Float64Array; from: Int32Array } {
-  const { w, h, terrain } = g;
-  const { zoneOf } = z;
-  const dist = new Float64Array(w * h).fill(Infinity);
-  const from = new Int32Array(w * h).fill(-1);
-  const closed = new Uint8Array(w * h);
+export function seedDistances(g: NavGrid, z: SeaZones): { dist: Float64Array; from: Int32Array } {
+  const { w, h, terrain, kx, ky, kd } = g;
+  const n = w * h;
+  const dist = new Float64Array(n).fill(Infinity);
+  const from = new Int32Array(n).fill(-1);
+  // The zone of each cell whose distance is not settled, else 0.
+  const open = z.zoneOf.slice();
+  const dry = new Uint8Array(n);
+  for (let c = 0; c < n; c++) dry[c] = isLand(terrain[c]!) ? 1 : 0;
   const heap = new Heap();
-  for (let i = 1; i <= z.count; i++) {
-    dist[z.seedCell[i]!] = 0;
-    heap.push(0, z.seedCell[i]!);
-  }
-  while (heap.size > 0) {
-    const c = heap.pop();
-    if (closed[c]) continue;
-    closed[c] = 1;
-    const x = c % w;
-    const y = (c - x) / w;
-    const zone = zoneOf[c]!;
-    for (let k = 0; k < 8; k++) {
-      const dx = DX8[k]!;
-      const dy = DY8[k]!;
-      const ny = y + dy;
-      if (ny < 0 || ny >= h) continue;
-      let nx = x + dx;
-      if (nx < 0 || nx >= w) {
-        if (!g.wrapX) continue;
-        nx = (nx + w) % w;
-      }
-      const m = ny * w + nx;
-      if (closed[m] || zoneOf[m] !== zone) continue;
-      if (dx !== 0 && dy !== 0 && (isLand(terrain[y * w + nx]!) || isLand(terrain[ny * w + x]!))) continue;
-      const d = dist[c]! + stepKm(g, y, dx, dy);
-      if (d < dist[m]!) {
-        dist[m] = d;
-        from[m] = c;
-        heap.push(d, m);
+  for (let zone = 1; zone <= z.count; zone++) {
+    heap.clear();
+    dist[z.seedCell[zone]!] = 0;
+    heap.push(0, z.seedCell[zone]!);
+    while (heap.size > 0) {
+      const c = heap.pop();
+      if (open[c] !== zone) continue;
+      open[c] = 0;
+      const x = c % w;
+      const y = (c - x) / w;
+      // The steps to the four sides; 0: beyond the map's edge.
+      const east = x < w - 1 ? 1 : g.wrapX ? 1 - w : 0;
+      const west = x > 0 ? -1 : g.wrapX ? w - 1 : 0;
+      const south = y < h - 1 ? w : 0;
+      const north = y > 0 ? -w : 0;
+      for (let k = 0; k < 8; k++) {
+        const dx = k === 2 || k === 3 ? 0 : k === 0 || k === 4 || k === 5 ? east : west;
+        const dy = k < 2 ? 0 : (k & 1) === 0 ? south : north;
+        if ((dx === 0 && k !== 2 && k !== 3) || (dy === 0 && k >= 2)) continue;
+        const m = c + dx + dy;
+        if (open[m] !== zone) continue;
+        if (k >= 4 && (dry[c + dx] === 1 || dry[c + dy] === 1)) continue;
+        // `stepKm`, by the row's own scales.
+        const d = dist[c]! + (k < 2 ? kx[y]! : k < 4 ? ky[y]! : kd[y]!);
+        if (d < dist[m]!) {
+          dist[m] = d;
+          from[m] = c;
+          heap.push(d, m);
+        }
       }
     }
   }

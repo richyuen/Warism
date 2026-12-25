@@ -110,29 +110,33 @@ export function coastMask(mask: LandMask, mapW: number): CoastMask {
   const k = mask.w / mapW;
   if (!Number.isInteger(k) || mask.h % k !== 0) throw new Error(`a mask of ${mask.w} for a map of ${mapW} cells`);
   const [cw, ch] = [mapW, mask.h / k];
+  const { bits } = mask;
   const state = new Uint8Array(cw * ch);
   const rowStart = new Int32Array(ch + 1);
   const xs: number[] = [];
   const perBlock = Math.ceil((k * k) / 8);
-  const chunks: Uint8Array[] = [];
   const all = new Uint8Array(cw);
   const any = new Uint8Array(cw);
   for (let cy = 0; cy < ch; cy++) {
     rowStart[cy] = xs.length;
-    all.fill(1);
+    // By cell, the bits every byte of it has and those any byte of it has.
+    all.fill(255);
     any.fill(0);
     if (k % 8 === 0) {
       // A cell's row of pixels is k / 8 whole bytes.
       const bytes = k / 8;
-      for (let py = cy * k; py < cy * k + k; py++) {
-        const row = (py * mask.w) / 8;
-        for (let cx = 0; cx < cw; cx++) {
+      const stride = mask.w / 8;
+      for (let cx = 0, at = cy * k * stride; cx < cw; cx++, at += bytes) {
+        let some = 0;
+        let every = 255;
+        for (let j = 0, row = at; j < k; j++, row += stride)
           for (let b = 0; b < bytes; b++) {
-            const v = mask.bits[row + cx * bytes + b]!;
-            if (v !== 0) any[cx] = 1;
-            if (v !== 255) all[cx] = 0;
+            const v = bits[row + b]!;
+            some |= v;
+            every &= v;
           }
-        }
+        any[cx] = some;
+        all[cx] = every;
       }
     } else {
       for (let py = cy * k; py < cy * k + k; py++)
@@ -143,18 +147,25 @@ export function coastMask(mask: LandMask, mapW: number): CoastMask {
         }
     }
     for (let cx = 0; cx < cw; cx++) {
-      const kind = all[cx] ? 1 : any[cx] ? 2 : 0;
+      const kind = all[cx] === 255 ? 1 : any[cx] !== 0 ? 2 : 0;
       state[cy * cw + cx] = kind;
-      if (kind !== 2) continue;
-      xs.push(cx);
-      const block = new Uint8Array(perBlock);
-      for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) if (maskBit(mask, cx * k + i, cy * k + j)) block[(j * k + i) >> 3]! |= 1 << ((j * k + i) & 7);
-      chunks.push(block);
+      if (kind === 2) xs.push(cx);
     }
   }
   rowStart[ch] = xs.length;
-  const blocks = new Uint8Array(chunks.length * perBlock);
-  chunks.forEach((b, n) => blocks.set(b, n * perBlock));
+  const blocks = new Uint8Array(xs.length * perBlock);
+  for (let cy = 0, n = 0; cy < ch; cy++) {
+    for (; n < rowStart[cy + 1]!; n++) {
+      const cx = xs[n]!;
+      const at = n * perBlock;
+      if (k % 8 === 0) {
+        const bytes = k / 8;
+        for (let j = 0; j < k; j++) for (let b = 0; b < bytes; b++) blocks[at + j * bytes + b] = bits[((cy * k + j) * mask.w) / 8 + cx * bytes + b]!;
+      } else {
+        for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) if (maskBit(mask, cx * k + i, cy * k + j)) blocks[at + ((j * k + i) >> 3)]! |= 1 << ((j * k + i) & 7);
+      }
+    }
+  }
   return { w: mask.w, h: mask.h, k, cw, ch, state, rowStart, xs: Int32Array.from(xs), blocks };
 }
 

@@ -81,6 +81,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
       'tests/unit/noSlbm1938.test.ts': '`data/`: every unit test runs',
       'tests/unit/data-manifest.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/scenarioPreview.test.ts': '`public/data/`: every unit test runs',
+      'tests/unit/serverOpening1938.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/trackText.test.ts': "the replay's timeline: `tools/gate/timelineTests.json`",
       'tests/unit/replayProof.test.ts': '`docs/replayProof.json`, written at a release: `READ_BY` (R343)',
       'tests/unit/gate.test.ts': "the gate's own files and the pin test's text: by its imports of `tools/gate/`, and `READ_BY` (R343)",
