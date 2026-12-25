@@ -19,6 +19,9 @@ Suspicions and intermittent reds not worth an open entry; searched, not read (AD
 - **2026-11-18: `snapshot-perf` "stays within 2 ms for a steady-state snapshot" timed out at 90 s** in the whole unit
   run of two gates (R143a's), green alone (45 s, with and without the month's cut alike). Load at 8 workers. Back to
   BLOCKERS if it is red alone.
+  Seen again, at its 2 ms and not its 90 s, on a busy machine each time: 2.09 ms in R509's first gate (24 December, by itself, but a
+  build and browser tests of mine ran beside it), 2.22 in the release check's whole unit run and 2.23 in GitHub's nightly (both 25
+  December), 1.43 and 1.36 run again alone. Not R510's: alone and in turns, eight runs each, 1.49 ms before it and 1.44 after.
 
 - **2026-11-18, from BLOCKERS: the same five largest 20 years or more** (R140: 2 of 10 on 72001-72010, 72006 22 years and
   72007 20; 3 of 10 on 701-710, 0 on 1581-1590). A stable top is a valid world (ADR-750; ADR-1120 (b), the user's

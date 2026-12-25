@@ -53,7 +53,8 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   sweep test once, held by a test; the release reads the nightly's warnings, with a line that shows the five ran; the step's time before (48 min) and after.
   Done (ADR-1404): a config of their own (`vitest.seeds.config.ts`), run by two parts of the nightly's job. A test asks vitest itself which
   files each run has: red on a seed left out of the nightly, on a file in two parts, on the seeds back in the release check. PROMPT.md's
-  release step has the command; on the night of 24 December it shows the five files, green, and no warning. By a model of the step (47.4 min for the 48 it took)
+  release step has the command; on the night of 24 December it shows the five files, green, and no warning, and so on that of 25 December,
+  the first with the new parts. By a model of the step (47.4 min for the 48 it took)
   38 are left; the run itself, with R510's proof: 28.0 min, as what is left runs quicker without the five beside it (the longest file 28 min for 38 to 49).
 - [x] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
   each (49 runs); at 16 workers on 8 cores some seventeen files run out of their time and run again (31 min on 23 December). AT: every world, length and rule set

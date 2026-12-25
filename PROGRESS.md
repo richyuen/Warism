@@ -61,3 +61,15 @@
   23 December, 38 by R508's model), 908 browser tests in 47.2, the clock's 73 in 20.7 (40 on 24 December, before R507), no browser test run again.
 - `npm run check` on the final tree: green in 29 min, the 3,401 units at their first run (27.0 min), the pin where it was, the two browser specs changed. The
   advisor, asked again before it, found a line of SPEC.md that `specRefs.test.ts` would have refused; mended first.
+
+## 2026-12-25 · R508's first night in its new parts; R510 on the live site
+- The nightly of 25 December (run 51769983572, on ab530c43), the first with R508's parts: its sixteen jobs green in 51 min (61 the night before). The
+  release's command shows `historyTrack1938hSeed1` to `Seed5`, the five green (31 min each for the first three, 18 for the last two), and no
+  `WARNING historyTrack`.
+- One of its 3,402 unit tests was red in the crowd and green alone: `snapshot-perf`, 2.23 ms for 2, then 1.36 (1.63 to 1.87 in the crowd the four nights
+  before). As it was R510's first night, the versions before and after R510 were timed alone in turns, eight runs each: 1.49 ms and 1.44, and
+  the test's first full picture 952 and 628. Not R510's; on the watch list with the two reds of the days before.
+- R510 on the live site, the version before it and then it, a quarter of an hour apart, a new browser each time, medians of three: straight to a game 6.6 → 1.8 s
+  (the first try of each 23.6 and 4.7), by way of the title (6 s on it) 6.4 → 1.3, a game continued 3.4 → 1.3 (saved and continued at the same
+  hour, the same world), the same address again in the same browser 3.1 → 2.2 (1.0 where the first page had been left alone for 6 s). No
+  error on the page, and the seven files the title fetches ahead are all found.
