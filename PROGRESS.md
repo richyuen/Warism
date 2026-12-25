@@ -96,3 +96,8 @@
 - Budgets: the tick over 1938's first year, two runs each in turns, 4.39 ms before and 4.40 now, the same hash.
 - What is left of a Continue's 0.7 s is mostly the page's own: its cities and roads 0.11 s, the land's picture 0.10, the first drawing 0.09, the first snapshot 0.06. Not this item's.
 - `npm run check` on the final tree: green in 34 min 40 s, the 3,417 units at their first run, the pin where it was, openGame's three browser tests.
+
+## 2026-12-25 · R511 on the live site
+- The version before it and then it (deployed 12:18, a quarter of an hour apart), a new browser each round, medians: a game continued 1.38 → 0.73 s (six each; 0.68 to 0.85), the
+  replay from 1950 1.48 → 0.88 (two each), a new game by way of the title 1.51 → 1.52. With who has a port, the last thing to come, 1.38 → 1.41. Every continued game the one saved, by its
+  hash; no error on the page, no file missing. A month-old game continued there was looked at: borders, cities, armies, wars and news in their place.
