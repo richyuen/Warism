@@ -28,3 +28,13 @@
 - R508 (ADR-1404, the user's decision): `vitest.sweep.config.ts` leaves them out, `vitest.seeds.config.ts` has them, `nightly.yml` runs
   each sweep test in one of five parts. By hand: `gate.test.ts` (a new test, and red on three breaks made for it); the release's
   command on the nightly of 24 December (b5bad90e): five green files, no warning.
+
+## 2026-12-24 · R509: one run a world for the world-rule tests, the unit tests at half the threads (ADR-1405)
+- R509 (ADR-1405, the user's choice): the seven `worldInvariants*` files are four, each world run once with every rule set on it (15 runs, 3,050 days,
+  for 49 and 9,170); `vitest.config.ts` asks for a worker to two threads, but on GitHub. By hand: every world, length and rule set the 49
+  asked for, written down by a hook as they ran, is in the 15; two breaks made in the sim (a strike's warhead not spent, a desertion left
+  out) are both told.
+- The gate whole, twice. The first was red at its last step, `snapshot-perf` at 2.09 ms for 2: a build and browser tests of mine ran beside
+  it. The second, the machine left alone: 2,335 s and three files red (`dioramaBattle` out of its 90 s, `scenario1938` and `territory` over
+  their time), the same three as in the first, green alone in a minute; the pin where it was.
+- The advisor did not answer for R508 nor R509 (asked three times, timed out each time); the two went without it.

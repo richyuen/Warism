@@ -5,6 +5,17 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1405 · 2026-12-24 · accepted (the user: "Yes, make all three") · One run a world for the world-rule tests, the unit tests at a worker to two threads (R509)
+- **Decision.** The seven `worldInvariants*.test.ts` are four, by world and not by rule set (1938, the random world, 1938 with heroes, 1938 as God
+  changes it): each world is run once, as long as its longest rule asked, with every rule set on it. The unit tests run on half
+  the processor's threads, 8 of the laptop's 16; under `CI` on vitest's own number.
+- **Why.** The seven stepped the same worlds again for each set: 49 runs for 15 worlds. At 16 workers on 8 cores a test took three to four times
+  its time alone, and seventeen files ran out of it on 23 December: 35.5 min, and 31 more for the second run. Measured before (ADR-1348):
+  at 8 workers the suite is two minutes longer and has one test at its limit for fifteen.
+- **Consequences.** What the 49 runs asked for (world, length, rule set) was recorded and compared: all of it is in the 15, and 21,350 days of rules
+  are read where 9,170 were. A broken rule is known by its line, not by the file that is red. The whole suite alone on the laptop: 38.9 min,
+  three files red (a battle at its 90 s limit, two that judge time), green alone; 40 min with the runs again.
+
 ## ADR-1404 · 2026-12-24 · accepted (the user: "drop seeds too") · The historical track's five other seeds: GitHub's nightly, no release check (R508)
 - **Decision.** `npm run test:sweep`, and so `check:full` and `check:review`, leave out `historyTrack1938hSeed1` to `Seed5`. They have a
   config of their own (`vitest.seeds.config.ts`), which the nightly runs. A release reads the last nightly's log for their

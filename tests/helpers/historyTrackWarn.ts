@@ -2,9 +2,9 @@ import { expect } from 'vitest';
 import { arsenals, historyTrack } from './historyTrack';
 
 /**
- * One of the historical track's other seeds (ADR-950): its broken lines printed as warnings, `WARNING historyTrack`,
- * each one found at a release check a ROADMAP item; it fails only if the track does not run to its end. A file a
- * seed, so the five run side by side (ADR-959).
+ * One of the historical track's other seeds (ADR-950): its broken lines printed as warnings, `WARNING historyTrack`. GitHub's
+ * nightly runs the five, and a release reads its log for them (ADR-1404): each is a ROADMAP item. It fails only if the
+ * track does not run to its end. A file a seed, so that they run side by side (ADR-959).
  */
 export function warnTrack(seed: number): void {
   const run = historyTrack(seed);

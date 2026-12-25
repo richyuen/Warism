@@ -55,9 +55,13 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   files each run has: red on a seed left out of the nightly, on a file in two parts, on the seeds back in the release check. PROMPT.md's
   release step has the command; on the night of 24 December it shows the five files, green, and no warning. By a model of the step (47.4 min for the 48 it took)
   38 are left; the run itself is with R510's proof.
-- [ ] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
+- [x] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
   each (49 runs); at 16 workers on 8 cores some seventeen files run out of their time and run again (31 min on 23 December). AT: every world, length and rule set
   of the 49 in the merged runs, held by a case each; the whole suite measured: its time, its reds.
+  Done (ADR-1405): four files, 15 runs, each world once with every rule set (446 s of tests for 1,290). What the 49 asked for was recorded and
+  compared, none is missing; a launch that spends no warhead and a desertion left out, each made on purpose, are told by them. The whole
+  suite alone on the laptop at 8 workers: 38.9 min, three files red (a battle at its 90 s limit, two that judge time), green alone; 40 min
+  with their second run (23 December: 35.5, seventeen files, 67).
 - [ ] R510 **The game opens faster.** From the address to a map with its units and the bar's figures: 3.5 s on this laptop, 7 to 8 with six at once, 7 the
   first in a browser. AT: where the time goes, measured; each part that is ours mended, or written here with its cost; before and after in turns, alone
   and six at once; the pin of seed 99 where it is; the whole browser suite green, with its time.
@@ -115,6 +119,7 @@ Batch 83 (ADR-1399).
   Seen again on 22 December with nothing beside the gate (its first run on R493, stopped before the reds ran alone): fifteen
   files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
   measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
+  Fixed (R509, ADR-1405): it was the crowd, 16 workers on 8 cores; at 8 the reds are few. Nothing left of this entry.
 
 - **On a desk the map at 1,200 m/px draws at some 45 frames a second** (found at R498, critic run 102 before it; at
   `release-2026-12-18` too): 2560 x 1305 on the RTX, a new 1938 at speed 3; 60 at 3,000 and at 600. What a player sees:

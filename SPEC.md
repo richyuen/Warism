@@ -2720,7 +2720,8 @@ Every check runs the same `src/sim/` as the page. Tools run TypeScript through `
   hash, each system's rules, every JSON file against its schema, save and load round trips. A 1938
   world after a test file's first is made from its template (`keepWorldTemplates`, the tests'
   setup), and pure runs are loaded from shared checkpoints in `.cache/checkpoints/`
-  (`tests/helpers/checkpoint.ts`; `NOTEMPLATES=1` builds every world) [ADR-279].
+  (`tests/helpers/checkpoint.ts`; `NOTEMPLATES=1` builds every world) [ADR-279]. A worker to two
+  threads of the processor; on GitHub vitest's own number [ADR-1405].
 - **Ten-year tests** (`npm run test:sweep`, `vitest.sweep.config.ts`, `tests/sweep/`): long runs
   that test correctness, not balance: allies never at war, no bankruptcy in peace, saves across
   years, research, the AI's year. `baselineHash.test.ts` pins the state hash of seed 99 after one

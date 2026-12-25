@@ -46,7 +46,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     browser runs to: `tools/gate/cores.ts`, R328, `GATE_PIN=off` for none); `E2E_RENDER=software` keeps
     SwiftShader. A test whose measure is SwiftShader's
     picture is tagged `@swiftshader` (its own project); the perf specs stay on SwiftShader.
-  - Run the whole unit suite by hand (`npm test`) when in doubt that the import graph covers a change.
+  - Run the whole unit suite by hand (`npm test`) when in doubt that the import graph covers a change (a worker to two threads,
+    ADR-1405; 40 min on the laptop, which its time-judging tests need to themselves).
   - Run the specs of what you touch by hand (`npx playwright test <file> --project=chromium
     --project=swiftshader`; a perf spec with `--project=perf --no-deps`; one of the specs that judge the clock,
     `CLOCK_SPECS` in `tools/gate/render.ts`, with `--project=clock`: the gate runs those after the others, two at a
