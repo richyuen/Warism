@@ -73,3 +73,6 @@
   (the first try of each 23.6 and 4.7), by way of the title (6 s on it) 6.4 → 1.3, a game continued 3.4 → 1.3 (saved and continued at the same
   hour, the same world), the same address again in the same browser 3.1 → 2.2 (1.0 where the first page had been left alone for 6 s). No
   error on the page, and the seven files the title fetches ahead are all found.
+- Two looks more at that night, asked for by the advisor. Its five parts ran the 23 files of `tests/sweep/`, each once (14, 3, 1, 3 and 2). And a warning would have
+  been seen: `warnTrack` given a made-up broken line, under `vitest.seeds.config.ts` and with GitHub's environment, prints it where the
+  release's command finds it.
