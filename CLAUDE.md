@@ -52,7 +52,8 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
     `CLOCK_SPECS` in `tools/gate/render.ts`, with `--project=clock`: the gate runs those after the others, two at a
     time, ADR-1327). The pinned state hash of seed 99 after one year is
     `tests/sweep/baselineHash.test.ts`: a rule change updates the pin and logs it in DECISIONS.
-- `npm run check:full`: every stage, whatever changed. `npm run check:review`: the same as a release
+- `npm run check:full`: every stage, whatever changed (the historical track's five other seeds apart: GitHub's nightly
+  runs them, `vitest.seeds.config.ts`, ADR-1404). `npm run check:review`: the same as a release
   check, each stage on its own, a failed test run again alone, resumable. A stage, or a browser spec, green at
   the key of what it reads is not run again (ADR-1324).
 - Diagnostic tools (`tools/diag/`: replayCritic, landingFuzz, seaBattles, landingRows, diploInvariants): `docs/TOOLS.md`.

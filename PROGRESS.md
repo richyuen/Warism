@@ -23,3 +23,8 @@
 - R507: `soundRender.spec.ts` has its samples from the page as base64 of 32-bit samples, not as numbers in text (`rendered`; its 60 calls
   rewritten by a script over the syntax tree). By hand: the file on the clock's project, 29 passed in 7.2 min (31.4 min of tests before);
   its 191 printed measures compared with the gate's log of 24 December: the same to the last digit.
+
+## 2026-12-24 · R508: the historical track's five other seeds run on GitHub alone (ADR-1404)
+- R508 (ADR-1404, the user's decision): `vitest.sweep.config.ts` leaves them out, `vitest.seeds.config.ts` has them, `nightly.yml` runs
+  each sweep test in one of five parts. By hand: `gate.test.ts` (a new test, and red on three breaks made for it); the release's
+  command on the nightly of 24 December (b5bad90e): five green files, no warning.

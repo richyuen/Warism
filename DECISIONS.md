@@ -5,6 +5,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1404 · 2026-12-24 · accepted (the user: "drop seeds too") · The historical track's five other seeds: GitHub's nightly, no release check (R508)
+- **Decision.** `npm run test:sweep`, and so `check:full` and `check:review`, leave out `historyTrack1938hSeed1` to `Seed5`. They have a
+  config of their own (`vitest.seeds.config.ts`), which the nightly runs. A release reads the last nightly's log for their
+  warnings (PROMPT.md, RELEASES 3). The scenario's own seed, the one every game plays, stays in both.
+- **Why.** They are 11,760 of the sweep step's 22,080 s of work, warn and bar nothing (ADR-950), and one release check since
+  has had a warning of theirs (15 November, R88a). The nightly has run the same five all along.
+- **Consequences.** What a change made on a release's day does to those seeds is known the night after it, not before. A warning
+  leaves the nightly green: it is read for, not waited for. `gate.test.ts` holds each sweep test to one part of the
+  nightly, and every one but the five to the release check.
+
 ## ADR-1403 · 2026-12-24 · accepted · The browser suite at three workers to eight processors, a failed test's trace without its film (R506)
 - **Decision.** On the GPU the suite runs floor(3/8 of the logical processors) pages at once, at most 8: 6 on 16 threads, 8 on 24 as
   before. A failed test keeps its trace (actions, page snapshots, network, sources) but not the film of the page; a picture of the page as

@@ -2725,7 +2725,8 @@ Every check runs the same `src/sim/` as the page. Tools run TypeScript through `
   that test correctness, not balance: allies never at war, no bankruptcy in peace, saves across
   years, research, the AI's year. `baselineHash.test.ts` pins the state hash of seed 99 after one
   year; a change of rules moves the pin in its own commit, with the old and new hash in DECISIONS
-  [ADR-278].
+  [ADR-278]. The historical track's five other seeds (`vitest.seeds.config.ts`), which warn and bar
+  nothing, are run by GitHub's nightly alone [ADR-950, ADR-1404].
 - **Browser** (`npm run e2e`, Playwright, `tests/e2e/`, against `vite preview` of the build): the
   project `chromium` runs every spec but `*.perf.spec.ts`, which run on the project `perf`
   (`--project=perf --no-deps` alone). The scripted demos are specs: the seamless zoom from the

@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -48,7 +49,13 @@ describe('gate plan (ADR-48, ADR-49)', () => {
   // ROADMAP R343: a file a test reads that no import reaches plans its reader, alone, and a document among the rest.
   it('a change of a file a test reads plans that test (R343)', () => {
     const on = (): boolean => true;
-    expect(READ_BY).toEqual({ 'docs/replayProof.json': 'tests/unit/replayProof.test.ts', [PIN_TEST]: 'tests/unit/gate.test.ts' });
+    expect(READ_BY).toEqual({
+      'docs/replayProof.json': 'tests/unit/replayProof.test.ts',
+      [PIN_TEST]: GATE_TEST,
+      'vitest.sweep.config.ts': GATE_TEST,
+      'vitest.seeds.config.ts': GATE_TEST,
+      '.github/workflows/nightly.yml': GATE_TEST,
+    });
     for (const [file, reader] of Object.entries(READ_BY)) {
       expect(planGate([file], true, on), file).toContain('test');
       expect(planUnit([file], on), file).toEqual({ mode: 'related', files: expect.arrayContaining([reader]), why: expect.any(String) });
@@ -96,7 +103,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
     // Code: the tests that import it, and that test (a name gone from the code is a SPEC line's miss).
     expect(planUnit(['src/render/fx/wrecks.ts'], on).files).toEqual(['src/render/fx/wrecks.ts', SPEC_TEST, ...DISK_TESTS]);
     // What no unit test imports is a file SPEC.md may cite too: a spec, a workflow, a page.
-    for (const f of ['tests/e2e/fire1938.spec.ts', '.github/workflows/nightly.yml', 'index.html']) expect(planUnit([f], on), f).toEqual({ mode: 'related', files: [SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
+    for (const f of ['tests/e2e/fire1938.spec.ts', '.github/workflows/pages.yml', 'index.html']) expect(planUnit([f], on), f).toEqual({ mode: 'related', files: [SPEC_TEST, ...DISK_TESTS], why: expect.any(String) });
     // The test itself changed: once.
     expect(planUnit([SPEC_TEST, 'SPEC.md'], on).files).toEqual([SPEC_TEST, ...DISK_TESTS, GATE_TEST]);
     // A document removed: its path may be cited. Documents edited or added, pictures and the critic's output: none.
@@ -345,5 +352,31 @@ describe("the browser suite's workers (ROADMAP R506)", () => {
   it('three to eight processors on the GPU, at most 8; half of them on SwiftShader, at most 4', () => {
     expect([1, 4, 8, 16, 24, 64].map((n) => e2eWorkers(n, true))).toEqual([1, 1, 3, 6, 8, 8]);
     expect([1, 4, 8, 16].map((n) => e2eWorkers(n, false))).toEqual([1, 2, 4, 4]);
+  });
+});
+
+describe('who runs each sweep test (ROADMAP R508, ADR-1404)', () => {
+  const root = path.resolve(import.meta.dirname, '../..');
+  /** The files vitest itself finds by `config`, given these arguments. */
+  const listed = (config: string, args: readonly string[] = []): Promise<string[]> =>
+    new Promise((done, failed) => {
+      execFile(process.execPath, ['node_modules/vitest/vitest.mjs', 'list', '--filesOnly', '--config', config, ...args], { cwd: root }, (err, out) => {
+        if (err) failed(err);
+        else done(out.split(/\r?\n/).filter((l) => l !== '').sort());
+      });
+    });
+
+  it("the release check every one but the historical track's five other seeds; GitHub's nightly every one, once", async () => {
+    const files = readdirSync(path.join(root, 'tests/sweep')).filter((f) => f.endsWith('.test.ts')).map((f) => `tests/sweep/${f}`).sort();
+    const seeds = [1, 2, 3, 4, 5].map((n) => `tests/sweep/historyTrack1938hSeed${n}.test.ts`);
+    // The parts of the nightly's job, each a config and its arguments, as its one command takes them.
+    const workflow = readFileSync(path.join(root, '.github/workflows/nightly.yml'), 'utf8');
+    expect(workflow).toContain('- run: npx vitest run --config ${{ matrix.part.config }} ${{ matrix.part.args }}');
+    const parts = [...workflow.matchAll(/config: (\S+), args: (?:'([^']*)'|"([^"]*)") \}/g)].map((m) => ({ config: m[1]!, args: [...(m[2] ?? m[3]!).matchAll(/'([^']*)'|(\S+)/g)].map((a) => a[1] ?? a[2]!) }));
+    expect(parts).toHaveLength(workflow.match(/config: vitest/g)!.length);
+    const [release, alone, ...nightly] = await Promise.all([listed('vitest.sweep.config.ts'), listed('vitest.seeds.config.ts'), ...parts.map((p) => listed(p.config, p.args))]);
+    expect(release).toEqual(files.filter((f) => !seeds.includes(f)));
+    expect(alone).toEqual(seeds);
+    expect(nightly.flat().sort()).toEqual(files);
   });
 });

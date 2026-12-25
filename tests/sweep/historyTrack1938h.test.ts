@@ -8,9 +8,10 @@ import { arsenals, historyTrack } from '../helpers/historyTrack';
 // end; and red on a war the timeline does not have. At its end the blocs it hands over stand (R67b).
 // The bar is the scenario's own seed, the one every game plays (ADR-950, the user's decision of 2026-11-10). Five other
 // seeds warn of steering that holds by luck alone (a rule changed anywhere moves the own seed's course as a new seed
-// would): their broken lines are printed, `WARNING historyTrack`, and each one found at a release check becomes a
+// would): their broken lines are printed, `WARNING historyTrack`, and each one a release finds becomes a
 // ROADMAP item; they fail only if the track does not run to its end. Seed 4 found R62l's landing in Palestine so.
-// They are `historyTrack1938hSeed1.test.ts` to `Seed5`, a file a seed, so they run side by side (ADR-959).
+// They are `historyTrack1938hSeed1.test.ts` to `Seed5`, a file a seed, so they run side by side (ADR-959): on GitHub
+// every night, in no release check (`vitest.seeds.config.ts`, ADR-1404).
 
 describe('the historical track checked to its end (ROADMAP R62k)', () => {
   it(`seed ${SEED_1938H} (the scenario's own): nothing passed over, no war or peace off the timeline, the diplomatic rules kept`, () => {

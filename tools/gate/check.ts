@@ -150,11 +150,15 @@ export const PIN_TEST = 'tests/sweep/baselineHash.test.ts';
 /**
  * Files a unit test reads that no import of it reaches, none of the shared inputs, and the test that reads each
  * (ROADMAP R343): a change of one, a document too, plans its reader. `docs/replayProof.json` is written at a release;
- * `gate.test.ts` reads the pin test's text for the pin's hash.
+ * `gate.test.ts` reads the pin test's text for the pin's hash, and the sweep tests' two configs and the nightly's
+ * workflow for who runs each of them (ROADMAP R508).
  */
 export const READ_BY: Readonly<Record<string, string>> = {
   'docs/replayProof.json': 'tests/unit/replayProof.test.ts',
   [PIN_TEST]: 'tests/unit/gate.test.ts',
+  'vitest.sweep.config.ts': 'tests/unit/gate.test.ts',
+  'vitest.seeds.config.ts': 'tests/unit/gate.test.ts',
+  '.github/workflows/nightly.yml': 'tests/unit/gate.test.ts',
 };
 
 /** The readers (`READ_BY`) of the files of `files`. */

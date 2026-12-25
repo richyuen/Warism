@@ -48,9 +48,13 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   measures the tests print are those of the gate's run of 24 December, to the last digit. The file: 31.4 min of tests on 23 December
   (one at a time), now 7.2 min two at a time with the build; four of them before and after, the same day: 355 s and 131. The two that ran out of their time on
   24 December (120 and 300 s) take 56 and 129.
-- [ ] R508 **The historical track's five other seeds out of the release check** (ADR-950's warnings; the user's decision). They are over half of
+- [x] R508 **The historical track's five other seeds out of the release check** (ADR-950's warnings; the user's decision). They are over half of
   the sweep step's work, GitHub runs the same five every night, and they bar nothing. AT: no release check runs them; the nightly runs every
   sweep test once, held by a test; the release reads the nightly's warnings, with a line that shows the five ran; the step's time before (48 min) and after.
+  Done (ADR-1404): a config of their own (`vitest.seeds.config.ts`), run by two parts of the nightly's job. A test asks vitest itself which
+  files each run has: red on a seed left out of the nightly, on a file in two parts, on the seeds back in the release check. PROMPT.md's
+  release step has the command; on the night of 24 December it shows the five files, green, and no warning. By a model of the step (47.4 min for the 48 it took)
+  38 are left; the run itself is with R510's proof.
 - [ ] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
   each (49 runs); at 16 workers on 8 cores some seventeen files run out of their time and run again (31 min on 23 December). AT: every world, length and rule set
   of the 49 in the merged runs, held by a case each; the whole suite measured: its time, its reds.

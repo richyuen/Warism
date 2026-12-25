@@ -117,7 +117,10 @@ critic run waits on (ADR-1191). The message after a critic run puts the list to 
    `npm run check:review` and `npm run bench -- G --gpu-only` (budgets PASS). No sweep is a release condition (ADR-1072, the user's
    decision): the nightly and weekly runs (`.github/workflows/nightly.yml`) sweep `main` on their own, and a red one
    is a ROADMAP item whenever it comes. A check that fails becomes a ROADMAP item, and so does each
-   `WARNING historyTrack` line in check:review's output (the historical track's other seeds, ADR-950).
+   `WARNING historyTrack` line of the last nightly run (the historical track's five other seeds, ADR-950; GitHub's alone since
+   ADR-1404, the user's decision): `gh run view <id> --log | grep -E "WARNING historyTrack|hSeed[1-5]\.test"`, the id from
+   `gh run list --workflow nightly.yml`. The five files' own lines are to be among them: a run without them has not looked
+   (the weekly one has none).
 4. When all hold: a CHANGELOG.md entry, then tag the commit `release-<YYYY-MM-DD>` (`git tag -a`,
    `git push --tags`). In the tag's commit, DECISIONS.md's ADRs and PROGRESS.md's entries move to
    `docs/history/DECISIONS-<tag>.md` and `PROGRESS-<tag>.md`, as the batch's items move to `ROADMAP-<tag>.md`
