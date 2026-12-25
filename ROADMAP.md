@@ -37,6 +37,27 @@ suite 78, the clock's 38, and the files with a red run again alone some 1 h 45.
   324, 292, 305, 308 s, 5 % less, the tests' own time 27 % less; on 65 others earlier that day 308 and 321 s to 250. The whole suite shows
   none of it: 1.1 h before and after, one run each (905 of 905 green at first, 903 before).
 
+## Batch 87: the tests' repeated work, and the game's opening (24 December 2026; the user, asked which: "Yes, make all three, drop seeds too, and let's see what we can do about opening the game faster")
+
+Asked whether tests can be reduced or consolidated. Looked at on 24 December: hardly any are duplicates (one found, a minute); the time goes on
+the same dear work done over. Half of a browser test is the game's opening (10.7 s of 22.5 in a sample of 129 at six pages at once).
+
+- [x] R507 **The sound tests' samples handed over packed** (`soundRender.spec.ts`; nothing a player sees). A test had a render's samples from
+  the page as text, a number at a time: half of a tank fight's wait and most of a cue's. AT: all 28 green at the same measures; the file in half its time or less.
+  Done: base64 of the 32-bit samples (`rendered`), and a 29th test that a render given both ways is the same, sample for sample. All 191
+  measures the tests print are those of the gate's run of 24 December, to the last digit. The file: 31.4 min of tests on 23 December
+  (one at a time), now 7.2 min two at a time with the build; four of them before and after, the same day: 355 s and 131. The two that ran out of their time on
+  24 December (120 and 300 s) take 56 and 129.
+- [ ] R508 **The historical track's five other seeds out of the release check** (ADR-950's warnings; the user's decision). They are over half of
+  the sweep step's work, GitHub runs the same five every night, and they bar nothing. AT: no release check runs them; the nightly runs every
+  sweep test once, held by a test; the release reads the nightly's warnings, with a line that shows the five ran; the step's time before (48 min) and after.
+- [ ] R509 **One run a world for the world-rule tests, and the unit tests at one to two threads.** Seven files step the same worlds, a set of rules
+  each (49 runs); at 16 workers on 8 cores some seventeen files run out of their time and run again (31 min on 23 December). AT: every world, length and rule set
+  of the 49 in the merged runs, held by a case each; the whole suite measured: its time, its reds.
+- [ ] R510 **The game opens faster.** From the address to a map with its units and the bar's figures: 3.5 s on this laptop, 7 to 8 with six at once, 7 the
+  first in a browser. AT: where the time goes, measured; each part that is ours mended, or written here with its cost; before and after in turns, alone
+  and six at once; the pin of seed 99 where it is; the whole browser suite green, with its time.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

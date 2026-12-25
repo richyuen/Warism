@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {} from '../../src/app/testApi';
 import { measure, wav, type Measure } from './soundMeasure';
-import { CLIP_KNEE, CLIP_TOP, type Rendered } from '../../src/app/sound';
+import { CLIP_KNEE, CLIP_TOP, type Rendered, type Sound } from '../../src/app/sound';
 import { WAR_SECTIONS, warSection, type WarSection } from '../../src/shared/music';
 import type { BattleHeard } from '../../src/shared/sound';
 import { BATTLE_NOTES, BATTLE_SOUNDS, battlePlay, CALL_SECONDS, CUE_DETUNE, CUE_NOTES, cuePitch, CUES, cueSeconds, DETUNE_CENTS, notesSeconds, SOFT_CUES, speedPitch, UI_NOTES, UI_SOUNDS, VOLUME_DB, VOLUME_DEFAULT, volumeGain } from '../../src/shared/sound';
@@ -19,6 +19,54 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__warsim?.sound !== undefined, null, { timeout: 60_000 });
 }
 
+/** The renders of the sound: what gives a promise of samples, of both sides or of one. */
+type Renders = { [K in keyof Sound]: Sound[K] extends (...a: never[]) => Promise<Rendered | number[]> ? K : never }[keyof Sound];
+
+/**
+ * A render's samples, handed out of the page packed: its 32-bit samples as base64 (ROADMAP R507). As numbers they came as
+ * text, and that was half of what a tank fight took a test (520,382 samples: 3.7 s, packed 1.9) and most of what a cue did.
+ */
+async function rendered<K extends Renders>(page: Page, name: K, ...args: Parameters<Sound[K]>): Promise<Awaited<ReturnType<Sound[K]>>> {
+  const packed = await page.evaluate(
+    async ([render, given]) => {
+      const pack = (samples: readonly number[]): string => {
+        const bytes = new Uint8Array(Float32Array.from(samples).buffer);
+        let text = '';
+        for (let i = 0; i < bytes.length; i += 32_768) text += String.fromCharCode(...bytes.subarray(i, i + 32_768));
+        return btoa(text);
+      };
+      const sound = window.__warsim!.sound;
+      const r = await (sound[render] as (...a: readonly unknown[]) => Promise<Rendered | number[]>).apply(sound, given);
+      return Array.isArray(r) ? pack(r) : { sampleRate: r.sampleRate, left: pack(r.left), right: pack(r.right) };
+    },
+    [name, args] as const,
+  );
+  const opened = (text: string): number[] => Array.from(new Float32Array(new Uint8Array(Buffer.from(text, 'base64')).buffer));
+  const out: Rendered | number[] = typeof packed === 'string' ? opened(packed) : { sampleRate: packed.sampleRate, left: opened(packed.left), right: opened(packed.right) };
+  return out as Awaited<ReturnType<Sound[K]>>;
+}
+
+// Every test below reads its samples through `rendered`: one render (two are not alike to the last bit) given out both ways.
+test('sound: a render comes out of the page whole, packed as it does in numbers (R507)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  await page.evaluate(async () => {
+    const sound = window.__warsim!.sound;
+    const both = await sound.renderCue('war');
+    const one = await sound.renderBare([], 0, 0.1);
+    for (let i = 0; i < one.length; i++) one[i] = both.left[i]!;
+    sound.renderCue = () => Promise.resolve(both);
+    sound.renderBare = () => Promise.resolve(one);
+  });
+  const both = await page.evaluate(() => window.__warsim!.sound.renderCue('war'));
+  const one = await page.evaluate(() => window.__warsim!.sound.renderBare([], 0, 0.1));
+  expect(both.left.length).toBeGreaterThan(44_100);
+  expect(both.left.some((v) => v !== 0)).toBe(true);
+  expect(one.some((v) => v !== 0)).toBe(true);
+  expect(await rendered(page, 'renderCue', 'war')).toEqual(both);
+  expect(await rendered(page, 'renderBare', [], 0, 0.1)).toEqual(one);
+});
+
 test('sound: every cue through the whole graph is heard, never clips and is over within its echo (R292a)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
@@ -26,12 +74,12 @@ test('sound: every cue through the whole graph is heard, never clips and is over
   if (dir) mkdirSync(dir, { recursive: true });
   const rows: string[] = [];
   for (const cue of CUES) {
-    const r = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
+    const r = await rendered(page, 'renderCue', cue);
     const m = measure(r, cueSeconds(cue));
     // At both ends of a play's detune (R292d, ±30 cents): the room answers a pitch its own way; under full scale still.
     // The bells are read there too, though never played there (R326).
     for (const cents of [-DETUNE_CENTS, DETUNE_CENTS]) {
-      const d = measure(await page.evaluate(([c, p]) => window.__warsim!.sound.renderCue(c, p), [cue, Math.pow(2, cents / 1200)] as const), cueSeconds(cue));
+      const d = measure(await rendered(page, 'renderCue', cue, Math.pow(2, cents / 1200)), cueSeconds(cue));
       expect(d.peak, `${cue} at ${cents} cents`).toBeLessThan(0.99);
       expect(d.rms, `${cue} at ${cents} cents`).toBeGreaterThan(0.01);
     }
@@ -52,13 +100,13 @@ test('sound: the nuke is the loudest cue; the room is heard (R292d)', async ({ p
   test.setTimeout(120_000);
   await open(page);
   const m = new Map<string, Measure>();
-  for (const cue of CUES) m.set(cue, measure(await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue), cueSeconds(cue)));
+  for (const cue of CUES) m.set(cue, measure(await rendered(page, 'renderCue', cue), cueSeconds(cue)));
   const nuke = m.get('nuke')!;
   for (const cue of CUES.filter((c) => c !== 'nuke')) expect(nuke.rms, cue).toBeGreaterThan(m.get(cue)!.rms * 1.1);
   const rows: string[] = [];
   for (const cue of ['peace', 'nuke', 'death'] as const) {
-    const wet = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
-    const dry = await page.evaluate((c) => window.__warsim!.sound.renderCueDry(c), cue);
+    const wet = await rendered(page, 'renderCue', cue);
+    const dry = await rendered(page, 'renderCueDry', cue);
     let diff = 0;
     let base = 0;
     for (let i = 0; i < wet.left.length; i++) {
@@ -89,7 +137,7 @@ test('sound: every cue is heard on a small speaker, the nuke the loudest there t
   for (const cue of CUES) {
     const shares: string[] = [];
     for (const cents of [0, -DETUNE_CENTS, DETUNE_CENTS]) {
-      const r = await page.evaluate(([c, p]) => window.__warsim!.sound.renderCue(c, p), [cue, Math.pow(2, cents / 1200)] as const);
+      const r = await rendered(page, 'renderCue', cue, Math.pow(2, cents / 1200));
       const full = measure(r, cueSeconds(cue)).rms;
       const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, cueSeconds(cue)).rms;
       if (cents === 0) {
@@ -122,7 +170,7 @@ test('sound: a close fight driven 6 and 12 dB harder into the clip peaks under 0
   for (const from of [0, 400, 1300]) {
     const peaks: number[] = [];
     for (const drive of [1, 2, 4]) {
-      const r = await page.evaluate(([l, f, d]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f, false, 1, d), [tankFight(), from, drive] as const);
+      const r = await rendered(page, 'renderBattleMix', tankFight(), null, 1, from, false, 1, drive);
       peaks.push(peakOf(r));
     }
     rows.push(`R327 the close fight at 100 % from play ${from}: peak ${peaks[0]!.toFixed(4)} as played, ${peaks[1]!.toFixed(4)} with 6 dB more into the clip, ${peaks[2]!.toFixed(4)} with 12 dB (the bound ${CLIP_TOP.toFixed(4)})`);
@@ -151,7 +199,7 @@ test('sound: a cue is as loud at every pitch a play gives it, the nuke over ever
     const pitches = [...new Set([0, -30, -25, -20, -15, -10, -5, 5, 10, 15, 20, 25, 30].map((cents) => cuePitch(cue, Math.pow(2, ((cents / 30) * DETUNE_CENTS) / 1200))))];
     const [full, hi]: [number[], number[]] = [[], []];
     for (const p of pitches) {
-      const r = await page.evaluate(([c, pitch]) => window.__warsim!.sound.renderCue(c, pitch), [cue, p] as const);
+      const r = await rendered(page, 'renderCue', cue, p);
       full.push(measure(r, cueSeconds(cue)).rms);
       hi.push(measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, cueSeconds(cue)).rms);
     }
@@ -182,7 +230,7 @@ test('sound: the alarm is a siren winding up, never near the blast (R317)', asyn
   const renders = new Map<string, Rendered[]>();
   for (const cue of ['alarm', 'nuke'] as const) {
     const of: Rendered[] = [];
-    for (const p of pitches) of.push(await page.evaluate(([c, pitch]) => window.__warsim!.sound.renderCue(c, pitch), [cue, p] as const));
+    for (const p of pitches) of.push(await rendered(page, 'renderCue', cue, p));
     renders.set(cue, of);
   }
   const alarm = renders.get('alarm')![0]!;
@@ -253,7 +301,7 @@ function tankFight(): BattleHeard[] {
 test('sound: a close tank fight is loud and never clips (R294)', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
-  const r = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), tankFight());
+  const r = await rendered(page, 'renderBattleMix', tankFight());
   const m = measure(r, 3);
   process.stderr.write(`R294 close tank fight at 50 m/px: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}\n`);
   const dir = process.env['SOUND_WAVS'];
@@ -275,13 +323,13 @@ test('sound: a close tank fight is loud and never clips (R294)', async ({ page }
 test('sound: the news is heard over a close tank fight (R294)', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
-  const fight = await page.evaluate((l) => window.__warsim!.sound.renderBattleMix(l), tankFight());
+  const fight = await rendered(page, 'renderBattleMix', tankFight());
   const rows: string[] = [];
   const shares: [string, number][] = [];
   for (const cue of CUES) {
     // The cue alone starts at 0.01 s, over the fight at 1 s: what the fight's mix gained, projected on the cue alone, is the
     // cue's level in it (the fight's own dip under the cue, `duckBattle`, is not the cue's and falls out of the projection).
-    const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
+    const solo = await rendered(page, 'renderCue', cue);
     // A cue that lowers the fight under it is read at one place. The two that lower nothing (R311: the town's and the
     // air's) are read at six and the mean taken (R324): what the mix gained by one of them is the cue and what the
     // compressor did to the fight beside it, which is as loud as the cue and falls on its wave by chance. The air's
@@ -289,7 +337,7 @@ test('sound: the news is heard over a close tank fight (R294)', async ({ page })
     const places = SOFT_CUES.has(cue) ? [1, 1.07, 1.13, 1.21, 1.29, 1.37] : [1];
     const at: number[] = [];
     for (const place of places) {
-      const both = await page.evaluate(([l, c, a]) => window.__warsim!.sound.renderBattleMix(l, c, a), [tankFight(), cue, place] as const);
+      const both = await rendered(page, 'renderBattleMix', tankFight(), cue, place);
       const shift = Math.round((place - 0.01) * both.sampleRate);
       const n = Math.min(solo.left.length, both.left.length - shift, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
       let dot = 0;
@@ -333,7 +381,7 @@ test('sound: a tank gun is heard apart from rifles, by its bass, size and ring (
   const loud = new Map<string, number>();
   const ring = new Map<string, number>();
   for (const s of ['smallArms', 'cannon', 'shell', 'naval'] as const) {
-    const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
+    const r = await rendered(page, 'renderBattle', s);
     share.set(s, bassShare(r.left, r.sampleRate, 250));
     loud.set(s, measure(r, notesSeconds(BATTLE_NOTES[s])).rms);
     ring.set(s, ringSeconds(r.left, r.sampleRate));
@@ -369,7 +417,7 @@ function ringSeconds(left: readonly number[], rate: number): number {
 test('sound: the rumble is heard (R292d)', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
-  const r = await page.evaluate(() => window.__warsim!.sound.renderRumble(0.5, 3));
+  const r = await rendered(page, 'renderRumble', 0.5, 3);
   const m = measure(r, 3);
   process.stderr.write(`rumble at 0.5: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}\n`);
   const dir = process.env['SOUND_WAVS'];
@@ -395,7 +443,7 @@ test("sound: a front far off is heard on a small speaker and stays under the mus
   await open(page);
   const rows: string[] = [];
   for (const [name, m] of [['desk', 1071], ['phone', 3846]] as const) {
-    const r = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(m), VOLUME_DEFAULT] as const);
+    const r = await rendered(page, 'renderBattleMix', farFront(m), null, 1, 0, false, VOLUME_DEFAULT);
     const all = measure(r, 10);
     const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, 10).rms;
     const top = measure({ ...r, left: highpass(r.left, r.sampleRate, 3000) }, 10).rms;
@@ -407,8 +455,8 @@ test("sound: a front far off is heard on a small speaker and stays under the mus
     expect(top / hi, name).toBeLessThan(0.15);
   }
   // A small fight (three in contact) is fewer guns as loud each, and none in contact is silence.
-  const few = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(3846, 3), VOLUME_DEFAULT] as const);
-  const none = await page.evaluate(([l, v]) => window.__warsim!.sound.renderBattleMix(l, null, 1, 0, false, v), [farFront(3846, 0), VOLUME_DEFAULT] as const);
+  const few = await rendered(page, 'renderBattleMix', farFront(3846, 3), null, 1, 0, false, VOLUME_DEFAULT);
+  const none = await rendered(page, 'renderBattleMix', farFront(3846, 0), null, 1, 0, false, VOLUME_DEFAULT);
   const fewHi = measure({ ...few, left: highpass(few.left, few.sampleRate, 300) }, 10).rms;
   rows.push(`R312 far front, three in contact on a phone: peak ${measure(few, 10).peak.toFixed(3)}, above 300 Hz ${fewHi.toFixed(4)}; none in contact: peak ${measure(none, 10).peak.toFixed(4)}`);
   process.stderr.write(rows.join('\n') + '\n');
@@ -427,7 +475,7 @@ test('sound: every interface sound is heard, short, under the news and never cli
   // Read at the default volume since R316 (ADR-1225's addendum), where the game is what it was: each level half of the bar it
   // had at 100 % before, when the volume doubled the drive (a peak of 0.3, 0.005), and its end read against half as well.
   for (const s of UI_SOUNDS) {
-    const r = await page.evaluate(([u, v]) => window.__warsim!.sound.renderUi(u, v), [s, VOLUME_DEFAULT] as const);
+    const r = await rendered(page, 'renderUi', s, VOLUME_DEFAULT);
     const m = measure(r, notesSeconds(UI_NOTES[s]), 0.0005);
     rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
     if (dir) writeFileSync(path.join(dir, `ui-${s}.wav`), wav(r));
@@ -465,7 +513,7 @@ test("sound: the speed's tick at each of the nine levels is within the interface
   };
   const rows: string[] = [];
   for (let l = 0; l < pitches.length; l++) {
-    const r = await page.evaluate(([v, p]) => window.__warsim!.sound.renderUi('speed', v, p), [VOLUME_DEFAULT, pitches[l]!] as const);
+    const r = await rendered(page, 'renderUi', 'speed', VOLUME_DEFAULT, pitches[l]!);
     const m = measure(r, notesSeconds(UI_NOTES.speed), 0.0005);
     const powers = pitches.map((p) => powerAt(r, body.hz * p));
     const over = 10 * Math.log10(powers[l]! / Math.max(...powers.filter((_, k) => k !== l)));
@@ -499,12 +547,12 @@ test('sound: a written sound is rendered with the context warm, as the game play
     expect(first(plain) / first(cold), name).toBeGreaterThan(least);
   };
   for (const cue of ['nuke', 'town'] as const) {
-    await read(`the ${cue} cue`, (w) => page.evaluate(([c, warm]) => window.__warsim!.sound.renderCue(c, 1, ...warm), [cue, w] as const), 1.5);
-    await read(`the ${cue} cue with no room`, (w) => page.evaluate(([c, warm]) => window.__warsim!.sound.renderCueDry(c, 1, ...warm), [cue, w] as const), 1.5);
+    await read(`the ${cue} cue`, (w) => rendered(page, 'renderCue', cue, 1, ...w), 1.5);
+    await read(`the ${cue} cue with no room`, (w) => rendered(page, 'renderCueDry', cue, 1, ...w), 1.5);
   }
-  for (const s of ['flak', 'cannon'] as const) await read(`${s} as written`, (w) => page.evaluate(([b, warm]) => window.__warsim!.sound.renderBattle(b, null, 1, ...warm), [s, w] as const), 1.5);
-  await read('an order', (w) => page.evaluate((warm) => window.__warsim!.sound.renderUi('order', 1, 1, ...warm), w), 1.5);
-  await read('the call', (w) => page.evaluate((warm) => window.__warsim!.sound.renderCall(...warm), w), 1.5);
+  for (const s of ['flak', 'cannon'] as const) await read(`${s} as written`, (w) => rendered(page, 'renderBattle', s, null, 1, ...w), 1.5);
+  await read('an order', (w) => rendered(page, 'renderUi', 'order', 1, 1, ...w), 1.5);
+  await read('the call', (w) => rendered(page, 'renderCall', ...w), 1.5);
   process.stderr.write(rows.join('\n') + '\n');
 });
 
@@ -543,7 +591,7 @@ test('sound: a struck tone begins at its own pitch wherever in a render block it
     });
     const firsts: number[][] = [];
     for (const frame of [1280, 1280 + 17, 1280 + 64, 1280 + 100, 1280 + 127]) {
-      const got = await page.evaluate(([n, at]) => window.__warsim!.sound.renderBare([n], at, 0.25), [tone, (frame + 0.25) / rate] as const);
+      const got = await rendered(page, 'renderBare', [tone], (frame + 0.25) / rate, 0.25);
       const off = apart(got, frame, written);
       rows.push(`a ${hz} Hz tone struck at frame ${frame % 128} of its block: ${(off * 100).toFixed(2)} % from the tone as written over its first 256 frames`);
       expect(off, `${hz} Hz at frame ${frame % 128}`).toBeLessThan(0.02);
@@ -566,7 +614,7 @@ test('sound: a struck tone begins at its own pitch wherever in a render block it
   for (const [k, note] of filtered.entries()) {
     const firsts: number[][] = [];
     for (const frame of [1280, 1280 + 17, 1280 + 64, 1280 + 100, 1280 + 127]) {
-      const got = await page.evaluate(([n, at]) => window.__warsim!.sound.renderBare([n], at, 0.1), [note, (frame + 0.25) / rate] as const);
+      const got = await rendered(page, 'renderBare', [note], (frame + 0.25) / rate, 0.1);
       firsts.push(got.slice(frame - 1, frame + 300));
     }
     const off = Math.max(...firsts.slice(1).map((f) => apart(f, 1, firsts[0]!.slice(1, 257))));
@@ -577,8 +625,8 @@ test('sound: a struck tone begins at its own pitch wherever in a render block it
   for (const cue of CUES) {
     const seconds = cueSeconds(cue) + 0.1;
     const [a, b] = [441, 441 + 61];
-    const one = await page.evaluate(([c, at, s]) => window.__warsim!.sound.renderBare(c, at, s), [CUE_NOTES[cue], (a + 0.25) / rate, seconds] as const);
-    const two = await page.evaluate(([c, at, s]) => window.__warsim!.sound.renderBare(c, at, s), [CUE_NOTES[cue], (b + 0.25) / rate, seconds] as const);
+    const one = await rendered(page, 'renderBare', CUE_NOTES[cue], (a + 0.25) / rate, seconds);
+    const two = await rendered(page, 'renderBare', CUE_NOTES[cue], (b + 0.25) / rate, seconds);
     const n = Math.round(cueSeconds(cue) * rate) - 64;
     let dot = 0;
     let self = 0;
@@ -605,8 +653,8 @@ test('sound: the call is as short and as quiet as an interface sound, under the 
   await open(page);
   const dir = process.env['SOUND_WAVS'];
   if (dir) mkdirSync(dir, { recursive: true });
-  const call = (warm: boolean): Promise<Rendered> => page.evaluate(([w, v]) => window.__warsim!.sound.renderCall(w, v), [warm, VOLUME_DEFAULT] as const);
-  const war = (warm: boolean): Promise<Rendered> => page.evaluate(([w, v]) => window.__warsim!.sound.renderCue('war', 1, w, v), [warm, VOLUME_DEFAULT] as const);
+  const call = (warm: boolean): Promise<Rendered> => rendered(page, 'renderCall', warm, VOLUME_DEFAULT);
+  const war = (warm: boolean): Promise<Rendered> => rendered(page, 'renderCue', 'war', 1, warm, VOLUME_DEFAULT);
   const cold = await call(false);
   const m = measure(cold, CALL_SECONDS, 0.0005);
   expect(m.peak).toBeLessThan(0.15);
@@ -658,9 +706,9 @@ test('sound: every battle sound is heard, never clips and is over within its ech
   const dir = process.env['SOUND_WAVS'];
   if (dir) mkdirSync(dir, { recursive: true });
   const rows: string[] = [];
-  const nuke = measure(await page.evaluate(() => window.__warsim!.sound.renderCue('nuke')), cueSeconds('nuke'));
+  const nuke = measure(await rendered(page, 'renderCue', 'nuke'), cueSeconds('nuke'));
   for (const s of BATTLE_SOUNDS) {
-    const r = await page.evaluate((b) => window.__warsim!.sound.renderBattle(b), s);
+    const r = await rendered(page, 'renderBattle', s);
     const m = measure(r, notesSeconds(BATTLE_NOTES[s]));
     rows.push(`${s}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, tail ${m.tail.toFixed(2)} s`);
     if (dir) writeFileSync(path.join(dir, `battle-${s}.wav`), wav(r));
@@ -685,13 +733,13 @@ const span = (xs: readonly number[], digits: number, by = 1): string => `${(Math
 test('sound: sixteen plays of every battle sound hold its bars, and a tank gun is apart from rifles between any two of them (R315)', async ({ page }) => {
   test.setTimeout(300_000);
   await open(page);
-  const nuke = measure(await page.evaluate(() => window.__warsim!.sound.renderCue('nuke', 1, true)), cueSeconds('nuke'));
+  const nuke = measure(await rendered(page, 'renderCue', 'nuke', 1, true), cueSeconds('nuke'));
   const rows: string[] = [`the nuke, warm: rms ${nuke.rms.toFixed(4)}`];
   const of = new Map<string, { rms: number[]; peak: number[]; bass: number[]; ring: number[]; after: number[] }>();
   for (const s of BATTLE_SOUNDS) {
     const got = { rms: [] as number[], peak: [] as number[], bass: [] as number[], ring: [] as number[], after: [] as number[] };
     for (let n = 0; n < PLAYS; n++) {
-      const r = await page.evaluate(([b, i]) => window.__warsim!.sound.renderBattle(b, i), [s, n] as const);
+      const r = await rendered(page, 'renderBattle', s, n);
       const seconds = notesSeconds(battlePlay(s, n).notes);
       const m = measure(r, seconds);
       // R292c's on every play: under full scale, quieter than the nuke, heard, and over within the echo after its notes.
@@ -706,7 +754,7 @@ test('sound: sixteen plays of every battle sound hold its bars, and a tank gun i
       got.ring.push(ringSeconds(r.left, r.sampleRate));
     }
     of.set(s, got);
-    const written = measure(await page.evaluate((b) => window.__warsim!.sound.renderBattle(b, null, 1, true), s), notesSeconds(BATTLE_NOTES[s]));
+    const written = measure(await rendered(page, 'renderBattle', s, null, 1, true), notesSeconds(BATTLE_NOTES[s]));
     rows.push(
       `${s}, ${PLAYS} plays: rms ${span(got.rms, 4)} (written, warm, ${written.rms.toFixed(4)}), peak ${span(got.peak, 3)}, ${span(got.bass, 1, 100)} % under 250 Hz, rings ${span(got.ring, 2)} s, over ${span(got.after, 2)} s after its notes`,
     );
@@ -776,12 +824,12 @@ test("sound: two plays running of rifles, and of flak, are not one sound again: 
   const medians: [string, number, number][] = [];
   for (const s of ['smallArms', 'flak'] as const) {
     const written = notesSeconds(BATTLE_NOTES[s]);
-    const low = await page.evaluate(([b, p]) => window.__warsim!.sound.renderBattle(b, null, p, true), [s, Math.pow(2, -DETUNE_CENTS / 1200)] as const);
-    const high = await page.evaluate(([b, p]) => window.__warsim!.sound.renderBattle(b, null, p, true), [s, Math.pow(2, DETUNE_CENTS / 1200)] as const);
+    const low = await rendered(page, 'renderBattle', s, null, Math.pow(2, -DETUNE_CENTS / 1200), true);
+    const high = await rendered(page, 'renderBattle', s, null, Math.pow(2, DETUNE_CENTS / 1200), true);
     const before = alike(loudnessOverTime(low, written), loudnessOverTime(high, written));
     const plays: { seconds: number; r: Rendered }[] = [];
     for (let n = 0; n < PLAYS; n++) {
-      plays.push({ seconds: notesSeconds(battlePlay(s, n).notes), r: await page.evaluate(([b, i]) => window.__warsim!.sound.renderBattle(b, i), [s, n] as const) });
+      plays.push({ seconds: notesSeconds(battlePlay(s, n).notes), r: await rendered(page, 'renderBattle', s, n) });
     }
     const pairs = plays.slice(1).map((p, i) => {
       const over = Math.max(p.seconds, plays[i]!.seconds);
@@ -808,7 +856,7 @@ test("sound: the close tank fight is loud, never clips and is bent as little at 
   const rows: string[] = [];
   const got: [number, Measure, number][] = [];
   for (const from of [100, 400, 700, 1000, 1300, 1600, 1900]) {
-    const r = await page.evaluate(([l, f]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f), [tankFight(), from] as const);
+    const r = await rendered(page, 'renderBattleMix', tankFight(), null, 1, from);
     const m = measure(r, 3);
     const all = [...r.left, ...r.right];
     const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
@@ -838,13 +886,13 @@ test("sound: the news is heard over the close tank fight at three places in a ga
   const rows: string[] = [];
   const shares: [string, number][] = [];
   const alone = new Map<string, Rendered>();
-  for (const cue of CUES) alone.set(cue, await page.evaluate((c) => window.__warsim!.sound.renderBattleMix([], c, 1), cue));
+  for (const cue of CUES) alone.set(cue, await rendered(page, 'renderBattleMix', [], cue, 1));
   for (const from of [0, 400, 1300]) {
     const row: string[] = [];
     for (const cue of CUES) {
       const solo = alone.get(cue)!;
-      const both = await page.evaluate(([l, c, f]) => window.__warsim!.sound.renderBattleMix(l, c, 1, f), [tankFight(), cue, from] as const);
-      const under = await page.evaluate(([l, c, f]) => window.__warsim!.sound.renderBattleMix(l, c, 1, f, true), [tankFight(), cue, from] as const);
+      const both = await rendered(page, 'renderBattleMix', tankFight(), cue, 1, from);
+      const under = await rendered(page, 'renderBattleMix', tankFight(), cue, 1, from, true);
       // From 10 ms before the cue, over its notes and half a second of its echo.
       const at = Math.round(0.99 * both.sampleRate);
       const n = Math.min(solo.left.length, both.left.length, under.left.length, at + Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
@@ -908,14 +956,14 @@ test('sound: the main volume moves the music and a close tank fight alike, and n
   const music: number[] = [];
   const fight: number[] = [];
   for (const v of STEPS) {
-    const m = measure(await page.evaluate((vol) => window.__warsim!.sound.renderMusic(1, 20, null, 1, true, vol), v), 20);
+    const m = measure(await rendered(page, 'renderMusic', 1, 20, null, 1, true, v), 20);
     expect(m.peak, `the music at ${v}`).toBeLessThan(0.99);
     music.push(m.rms);
     const peaks: number[] = [];
     const bents: number[] = [];
     // From play 0, and from the two of twenty-four places in a game's plays where the fight is bent the most.
     for (const from of [0, 400, 1300]) {
-      const r = await page.evaluate(([l, f, vol]) => window.__warsim!.sound.renderBattleMix(l, null, 1, f, false, vol), [tankFight(), from, v] as const);
+      const r = await rendered(page, 'renderBattleMix', tankFight(), null, 1, from, false, v);
       const fm = measure(r, 3);
       const all = [...r.left, ...r.right];
       const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
@@ -948,9 +996,9 @@ test('sound: the main volume moves the music and a close tank fight alike, and n
 
 /** A cue alone and over the close tank fight at the main volume `v`: its level alone, and its share of it over the fight (R294's projection, against the cue alone placed where it is in the mix, as R315's). */
 async function newsOverFight(page: Page, cue: (typeof CUES)[number], v: number): Promise<{ alone: number; share: number; peak: number }> {
-  const alone = await page.evaluate(([c, vol]) => window.__warsim!.sound.renderBattleMix([], c, 1, 0, false, vol), [cue, v] as const);
-  const both = await page.evaluate(([l, c, vol]) => window.__warsim!.sound.renderBattleMix(l, c, 1, 0, false, vol), [tankFight(), cue, v] as const);
-  const under = await page.evaluate(([l, c, vol]) => window.__warsim!.sound.renderBattleMix(l, c, 1, 0, true, vol), [tankFight(), cue, v] as const);
+  const alone = await rendered(page, 'renderBattleMix', [], cue, 1, 0, false, v);
+  const both = await rendered(page, 'renderBattleMix', tankFight(), cue, 1, 0, false, v);
+  const under = await rendered(page, 'renderBattleMix', tankFight(), cue, 1, 0, true, v);
   // From 10 ms before the cue, over its notes and half a second of its echo.
   const at = Math.round(0.99 * both.sampleRate);
   const n = Math.min(alone.left.length, both.left.length, under.left.length, at + Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
@@ -967,7 +1015,7 @@ test('sound: at the default volume the music and the news are what they were, an
   test.setTimeout(300_000);
   await open(page);
   const rows: string[] = [];
-  const half = measure(await page.evaluate((vol) => window.__warsim!.sound.renderMusic(0.5, 20, null, 1, true, vol), VOLUME_DEFAULT), 20);
+  const half = measure(await rendered(page, 'renderMusic', 0.5, 20, null, 1, true, VOLUME_DEFAULT), 20);
   rows.push(`R316 at the default: the music at tension a half ${half.rms.toFixed(5)} (before ${BEFORE_AT_DEFAULT.music.half})`);
   expect(Math.abs(dB(half.rms) - dB(BEFORE_AT_DEFAULT.music.half))).toBeLessThan(0.2);
   const shares = new Map<string, number>();
@@ -1024,7 +1072,7 @@ test('sound: the music, each layer and its mix by tension, is heard and never cl
   const rows: string[] = [];
   const mixRms: number[] = [];
   for (const [name, levels] of Object.entries(ALONE)) {
-    const r = await page.evaluate(([l, s]) => window.__warsim!.sound.renderMusic(l, s), [levels, MUSIC_SECONDS] as const);
+    const r = await rendered(page, 'renderMusic', levels, MUSIC_SECONDS);
     const m = measure(r, MUSIC_SECONDS);
     rows.push(`music ${name} alone: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}`);
     expect(m.peak, name).toBeLessThan(0.99);
@@ -1032,12 +1080,12 @@ test('sound: the music, each layer and its mix by tension, is heard and never cl
     writeWav(`music-${name}`, r);
     // At the settings' first volumes (the sound's 50 %, the music's full): still heard; R305 (the user's report: too quiet,
     // even on a desk): at 0.025 or more, R297's music measured 0.015 to 0.017 there.
-    const d = measure(await page.evaluate(([l, s]) => window.__warsim!.sound.renderMusic(l, s, null, 1, true, 0.5), [levels, MUSIC_SECONDS] as const), MUSIC_SECONDS);
+    const d = measure(await rendered(page, 'renderMusic', levels, MUSIC_SECONDS, null, 1, true, 0.5), MUSIC_SECONDS);
     rows.push(`music ${name} alone at the first volumes: rms ${d.rms.toFixed(4)}`);
     expect(d.rms, name).toBeGreaterThan(0.025);
   }
   for (const t of [0, 0.5, 1]) {
-    const r = await page.evaluate(([x, s]) => window.__warsim!.sound.renderMusic(x, s), [t, MUSIC_SECONDS] as const);
+    const r = await rendered(page, 'renderMusic', t, MUSIC_SECONDS);
     const m = measure(r, MUSIC_SECONDS);
     rows.push(`music at tension ${t}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}`);
     expect(m.peak).toBeLessThan(0.99);
@@ -1059,9 +1107,9 @@ test('sound: the news is heard over the music (R297)', async ({ page }) => {
   for (const phone of [false, true]) for (const t of [0.5, 1]) {
     for (const cue of ['war', 'peace'] as const) {
       // The music with the cue's duck and not the cue: the music's dip is not the cue's (its bells share the peace's notes).
-      const music = await page.evaluate(([x, s, c, a, p]) => window.__warsim!.sound.renderMusic(x, s, c, a, false, 1, p), [t, seconds, cue, at, phone] as const);
-      const solo = await page.evaluate((c) => window.__warsim!.sound.renderCue(c), cue);
-      const both = await page.evaluate(([x, s, c, a, p]) => window.__warsim!.sound.renderMusic(x, s, c, a, true, 1, p), [t, seconds, cue, at, phone] as const);
+      const music = await rendered(page, 'renderMusic', t, seconds, cue, at, false, 1, phone);
+      const solo = await rendered(page, 'renderCue', cue);
+      const both = await rendered(page, 'renderMusic', t, seconds, cue, at, true, 1, phone);
       // The cue alone starts at 0.01 s, over the music at `at`: what the music's mix gained, projected on the cue alone. The two
       // renders place the cue a few samples apart (4 for the war's); the peace's pure tones turn over at half a period
       // (0.76 ms), so the projection is read at the best of the lags within 5 ms.
@@ -1102,10 +1150,10 @@ test('sound: the low cues are heard over the war music as they are alone (R310a)
   // where the basses hold a D under them, in the low cues' own range.
   const held = firstPhrase('strings');
   for (const cue of ['nuke', 'death', 'capital', 'air'] as const) {
-    const alone = await page.evaluate(([l, s, c, a]) => window.__warsim!.sound.renderMusic(l, s, c, a, true), [none, seconds, cue, at] as const);
+    const alone = await rendered(page, 'renderMusic', none, seconds, cue, at, true);
     for (const phrase of [0, held]) {
-      const music = await page.evaluate(([s, c, a, k]) => window.__warsim!.sound.renderMusic(1, s, c, a, false, 1, false, { from: k }), [seconds, cue, at, phrase] as const);
-      const both = await page.evaluate(([s, c, a, k]) => window.__warsim!.sound.renderMusic(1, s, c, a, true, 1, false, { from: k }), [seconds, cue, at, phrase] as const);
+      const music = await rendered(page, 'renderMusic', 1, seconds, cue, at, false, 1, false, { from: phrase });
+      const both = await rendered(page, 'renderMusic', 1, seconds, cue, at, true, 1, false, { from: phrase });
       const from = Math.round(at * both.sampleRate);
       const n = Math.min(both.left.length - from, Math.round((cueSeconds(cue) + 0.5) * both.sampleRate));
       let dot = 0;
@@ -1155,7 +1203,7 @@ test('sound: on a phone the music is heard above a phone speaker floor (R298)', 
   // The levels at the default volume since R316 (ADR-1225's addendum), where the game is what it was: each half of the bar it
   // had at 100 % before, when the volume doubled the drive (0.015 on a phone, 0.012 on a desk). The peak at 100 %.
   for (const t of [0, 0.5, 1]) {
-    const [desk, phone, loud] = await Promise.all(([[false, VOLUME_DEFAULT], [true, VOLUME_DEFAULT], [true, 1]] as const).map(([p, v]) => page.evaluate(([x, s, vol, q]) => window.__warsim!.sound.renderMusic(x, s, null, 1, true, vol, q), [t, 20, v, p] as const)));
+    const [desk, phone, loud] = await Promise.all(([[false, VOLUME_DEFAULT], [true, VOLUME_DEFAULT], [true, 1]] as const).map(([p, v]) => rendered(page, 'renderMusic', t, 20, null, 1, true, v, p)));
     // From 4 s: the layers faded in.
     const [d, f] = [desk!, phone!].map((r) => rms(highpass(r.left, r.sampleRate, 300).slice(r.sampleRate * 4)));
     const peak = loud!.left.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -1186,7 +1234,7 @@ test("sound: the war's music, each section at every weight, is heard and never c
     return Math.sqrt(sum / Math.max(1, to - from));
   };
   const render = (seconds: number, volume: number, phone: boolean, weight: number, from: number): Promise<Rendered> =>
-    page.evaluate(([l, s, v, p, w]) => window.__warsim!.sound.renderMusic(l, s, null, 1, true, v, p, w), [ALONE.war, seconds, volume, phone, { weight, from }] as const);
+    rendered(page, 'renderMusic', ALONE.war, seconds, null, 1, true, volume, phone, { weight, from });
   const checks: (() => void)[] = [];
   for (const weight of [0, 0.5, 1]) {
     const levels: number[] = [];

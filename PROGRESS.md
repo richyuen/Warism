@@ -16,3 +16,10 @@
   the whole suite not shown quicker (1.1 h before and after).
 - The gate whole, as the config changed: 207 unit tests, 905 browser tests green at the first run, the clock's 69 of 72, the other three
   (`soundBattle1938` one, `soundRender` two) green alone in 7.6 min, each run again by itself (R505's first use).
+
+## 2026-12-24 · Batch 87 filed (the user); R507: the sound tests' samples handed over packed
+- The user, asked about reducing or consolidating the tests: "Yes, make all three, drop seeds too, and let's see what we can do about opening
+  the game faster". R507 to R510.
+- R507: `soundRender.spec.ts` has its samples from the page as base64 of 32-bit samples, not as numbers in text (`rendered`; its 60 calls
+  rewritten by a script over the syntax tree). By hand: the file on the clock's project, 29 passed in 7.2 min (31.4 min of tests before);
+  its 191 printed measures compared with the gate's log of 24 December: the same to the last digit.
