@@ -101,3 +101,7 @@
 - The version before it and then it (deployed 12:18, a quarter of an hour apart), a new browser each round, medians: a game continued 1.38 → 0.73 s (six each; 0.68 to 0.85), the
   replay from 1950 1.48 → 0.88 (two each), a new game by way of the title 1.51 → 1.52. With who has a port, the last thing to come, 1.38 → 1.41. Every continued game the one saved, by its
   hash; no error on the page, no file missing. A month-old game continued there was looked at: borders, cities, armies, wars and news in their place.
+
+## 2026-12-27 · Batch 89 filed: the user's picks (R512 to R517)
+- The user, given what could come next: "Let's add All of these except release to roadmap." Six items: the site's http address, a puppet stronger than its master, the map at 1,200 m/px,
+  the coasts close in, and two tests that were red at times. The Found list's three of 23 December are among them and off it. No code changed.

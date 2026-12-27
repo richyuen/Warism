@@ -95,6 +95,38 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   and the replay's of 1941, 1946 and 1962, each a day on. Each of a save's 138 parts left out in turn is taken or refused as before. The random world is
   still made whole (its ports stand where its seed put the nations), so it gains the copy and the hash alone. The pin of seed 99 and the tick are where they were.
 
+## Batch 89: what the user picked on 27 December (27 December 2026; the user, asked what to work on next: "Let's add All of these except release to roadmap")
+
+All that was put to the user that day but the release. R514, R515 and R516 come off the list of flaws found, R513 from the critic's runs 102 and 103, R512 and R517
+were found on 27 December while the live site and the nightly runs were looked at.
+
+- [ ] R512 **The game opens at its http address too** (a setting of the user's on GitHub, no code). At http://richardyuen.com/Warism/ the page stands at "Building
+  the world…" for good: `crypto.subtle`, by which the worker checks its files (`src/worker/assets.ts`), is there on a secure page alone. "Enforce HTTPS" is off
+  in the Warism repository's Pages settings (its certificate is approved) and on at the user's main site. AT: with it on, the http address answers with
+  a redirect to https (today it answers with the page); a new browser sent to it, and one sent to the github.io address, each have a running 1938 world, no error on the page.
+- [ ] R513 **A puppet stronger than its master breaks free** (goal 1; the critic's "8, not 9" in runs 102 and 103). In peace a puppet's loyalty reads nothing of its strength:
+  one made by a peace starts at autonomy 30, gains 3 a year and is let go past 90, some 20 years on, unless its master dies or is losing a war (ADR-807). In four of the
+  critic's seven 25-year games of 15 to 23 December a puppet with more men and more income than its master obeyed it still (six bonds): Germany was the Soviet Union's from
+  year 8 to 25, at the end with twice its men and its income. Amends ADR-807, which left strength out in peace so that the panel's loyalty never moves for no reason seen: the
+  panel is to say the reason. AT: first the rule as it is, counted (`tools/diag/puppetLoyalty.ts`, with the years each bond had the puppet ahead in both);
+  then on six seeds no tuning has seen, 30 years each: no puppet ahead in both for over 5 years on end, risings at most 1 in 10 of the puppets made (ADR-807's bar), none
+  in 1938's first months (`puppets.test.ts`); the checker's `rise` with the new cause, red with the rule taken out; the panel's reason in a browser spec; the replay's years as they were, the pin's move logged.
+- [ ] R514 **On a desk the map at 1,200 m/px at 60 frames a second when the game is opened there** (found at R498; at `release-2026-12-18` too). Some 45 at 2560 x 1305 on the RTX, a new
+  1938 at speed 3 (44 and 45 on 23 December); 60 when come to from farther out (critic run 103), and at 3,000 and 600. AT: the critic's case with that zoom first
+  (`FRESH=1100.2311,267.4273 ZOOMS=1200,3000,600 LV=3 SECS=5 c102_hitch.mjs`): 58 or more at each, and at 1,200 come to from 3,000 and from 600; the cause named.
+- [ ] R515 **Coasts without steps close in** (critic run 103, R103-N3; since the coasts were drawn from the fine mask, before `release-2026-12-18`). At 600 m/px on a desk some four pixels a step,
+  beside borders that are curves: the mask's pixels are 2.5 km, and R438's curve is as smooth as they let it be (ADR-1365). AT: the drawn coast held against the outline the mask
+  is made from, on three coasts (the Netherlands, Norway, Greece) at 600 m/px, measured before and after: 95 % of the outline's length within a pixel of it; the rules of R438 kept
+  (`shore1938.spec.ts`: nothing surely land drawn as sea, nor surely water as land); at most 1 MB more to fetch (the mask is 0.4 today) and 0.1 s more to an opening (R510's 1.2);
+  the bench's frames within budget; the pin where it is, or its move with the reason, as the sim stands things on the same mask.
+- [ ] R516 **`battleAgain1938`'s second press made in the page** (nothing a player sees). Red once at 6 workers beside 75 specs (23 December) at 1600 x 900: its second press came after the map had
+  risen, which is what the test needs and not what it judges. AT: pressed by the page itself while the map rises, at any pace of the machine: 20 of 20 at 8 workers beside other
+  specs; red with R406's fix taken out.
+- [ ] R517 **The gate's keys see a file changed in the second it was written** (`scratchIndex` in `tools/gate/review.ts`, `worktreeTree` in `tools/gate/check.ts`; nothing a player sees). "a step's key moves
+  with what the step reads" (`gateReview.test.ts`) was red at first in the nightlies of 19, 22 and 27 December and green alone. The likely cause, its mechanism seen in a repository made
+  for it and not proven on GitHub's machine: there the copy of git's index takes the time of the copying (Windows keeps the index's own), so git does not read again a file changed in the same second at the
+  same size. AT: the copy keeps the index's time in both places; a test that makes the copy late, red before and green after on Windows too; the first nightlies after it read, a line in PROGRESS.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
@@ -104,7 +136,7 @@ answer. An entry goes into a batch, with its box, only when the user says. Those
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320); the two of the polish pass into
-Batch 83 (ADR-1399).
+Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
 
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
@@ -149,17 +181,6 @@ Batch 83 (ADR-1399).
   files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
   measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
   Fixed (R509, ADR-1405): it was the crowd, 16 workers on 8 cores; at 8 the reds are few. Nothing left of this entry.
-
-- **On a desk the map at 1,200 m/px draws at some 45 frames a second** (found at R498, critic run 102 before it; at
-  `release-2026-12-18` too): 2560 x 1305 on the RTX, a new 1938 at speed 3; 60 at 3,000 and at 600. What a player sees:
-  a little less smooth there. Critic run 103 read 60 there, come to it from farther
-  out; opened at it, 44 and 45 on 23 December. Not looked into. Cost as guessed: an hour or two, by the way R498 went.
-- **`battleAgain1938` red once at 6 workers beside 75 specs** (23 December, R496 to R500's runs; nothing a player sees): at 1600 x 900
-  its second press came after the map had risen, which is what the test needs and not what it judges; 8 of 8 at 2 workers.
-  Cost as guessed: half an hour, the press timed in the page.
-- **Coasts drawn in small steps close in** (critic run 103, R103-N3; since the coasts were drawn from the fine mask, before this cycle):
-  at 600 m/px on a desk some four pixels a step, beside borders that are curves. The line is as smooth as a mask of 2.5 km lets it be
-  (R438, ADR-1365). Cost as guessed: a day, for a finer mask: the map's data, its download and what the sim stands on it.
 
 ## Released
 
