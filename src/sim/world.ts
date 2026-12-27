@@ -37,6 +37,7 @@ import { PLAYER_AI_DEFAULT } from './ai/layers';
 import { LandCounts } from './landCounts';
 import type { PeaceTold } from '../shared/warStamp';
 import { borderChanged, scanBorder } from './border';
+import type { EconomyTables } from './systems/economy';
 import type { TechMask, TechRule } from './tech';
 import { cellInland, landPoint, landWay, maskField, maskSure, waterPoint, type LandMask } from '../shared/landMask';
 
@@ -142,6 +143,8 @@ export type FlipCauseId = (typeof FlipCause)[keyof typeof FlipCause];
 
 /** Scenario rules the sim needs to apply commands (not state: fixed by the scenario). */
 export interface TemplateRule {
+  /** Its id in the scenario's files; its name is the i18n key `template.<id>`. */
+  id: string;
   /** Of the land, or a fleet (PLAN 4.2a): all its elements are of the one domain. */
   domain: DomainId;
   /** A hero's (PLAN 7.184): never queued, placed by God or offered for building; its formation is on `World.heroes`. */
@@ -170,6 +173,8 @@ export interface TemplateRule {
 
 /** Combat-relevant unit type stats (PLAN 1.13; from data/units, per full element). */
 export interface UnitRule {
+  /** Its id in the scenario's files; its name is the i18n key `unit.<id>`. */
+  id: string;
   cls: string;
   /** Of the land, or a ship (PLAN 4.2a). */
   domain: DomainId;
@@ -219,6 +224,8 @@ export const ARM_AT = 8;
 export interface ScenarioRules {
   templates: readonly TemplateRule[];
   units: readonly UnitRule[];
+  /** The economy's tables of the templates, by their index. */
+  tables: EconomyTables;
   /** The tech tree (PLAN 3.1a); a tech's index is its bit in a nation's `tech0`/`tech1`. */
   techs: readonly TechRule[];
   /** The template of the wing a carrier is delivered with (PLAN 7.137): one aboard each carrier of a fleet built. None, a carrier is delivered empty. */

@@ -4,7 +4,7 @@ import { validateFile } from '../../src/sim/data/schemas';
 import { unproject } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
-import { PURSE_1938, Sim } from '../../src/sim/sim';
+import { ECONOMY_PURSE, Sim } from '../../src/sim/sim';
 import { setPurse } from '../../src/sim/track';
 import type { World } from '../../src/sim/world';
 import { assets1938 } from '../helpers/earth';
@@ -44,7 +44,7 @@ describe('a breakup and two unions (ROADMAP R80c)', () => {
     expect(validateFile('scenarios/1938h/timeline.json', born(true))).toEqual([]);
   });
 
-  afterEach(() => setPurse(PURSE_1938));
+  afterEach(() => setPurse(ECONOMY_PURSE));
 
   it("a nation born with `forces` takes the giver's army, navy and air on its land; the warheads stay", () => {
     // The handing over itself, with a purse that keeps all (R84g bounds it: below).
@@ -108,7 +108,7 @@ describe('a breakup and two unions (ROADMAP R80c)', () => {
       });
     });
     const f = w.formations.cols;
-    const p = PURSE_1938(w, T);
+    const p = ECONOMY_PURSE(w, T);
     const keep = p.keep;
     let spent = 0;
     let mine = 0;

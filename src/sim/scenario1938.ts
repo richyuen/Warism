@@ -12,7 +12,6 @@ import earthSeas from '../../data/maps/earth/seas.json' with { type: 'json' };
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
 import earthStraits from '../../data/maps/earth/straits.json' with { type: 'json' };
-import combatJson from '../../data/combat.json' with { type: 'json' };
 import cities1938 from '../../data/scenarios/1938/cities.json' with { type: 'json' };
 import fleets1938 from '../../data/scenarios/1938/fleets.json' with { type: 'json' };
 import ports1938 from '../../data/scenarios/1938/ports.json' with { type: 'json' };
@@ -46,14 +45,13 @@ import { traitMask } from '../shared/traits';
 import type { Admin1Meta } from '../shared/admin1';
 import { addIslet } from '../shared/landMask';
 import type { ScenarioAssets } from '../shared/protocol';
-import { TERRAIN_IDS, type TerrainId } from '../shared/terrain';
 import { dayOfIso } from '../shared/calendar';
 import type { CityDef, PlacedCity } from './data/cities';
 import { placeFleets, type FleetGroup } from './data/fleets';
 import { placePorts, portWater, type PortRules } from './data/ports';
 import { placeAirbases, type AirbaseRules } from './data/airbases';
 import { placeWings, type WingGroup } from './data/wings';
-import { templateStrength, type OobGroup, type PlacedFormation, type TemplateDef, type UnitTypeLite } from './data/oob';
+import type { OobGroup, PlacedFormation, TemplateDef } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './data/politicalMap';
 import type { NationDef } from './data/schemas';
@@ -65,11 +63,10 @@ import { placeHeroes, type HeroRow } from './systems/heroes';
 import { initProvinceCores } from './systems/revolts';
 import { staticCe } from './systems/efficiency';
 import { LOYALTY_BASE, LOYALTY_PER_AUTONOMY } from './systems/puppets';
-import { PRODUCTION_COST_SCALE, SHIP_TIME_SCALE, TRAIN_TIME_SCALE } from './systems/production';
 import type { CeMode } from './systems/efficiency';
-import { Mobility } from './nav/grid';
-import { grantStartTechs, MAX_TECHS, techClosure, type TechRule } from './tech';
-import { Domain, type DomainId, type ScenarioRules } from './world';
+import { buildRules, type TechRow, type UnitDef } from './rules';
+import { grantStartTechs } from './tech';
+import type { ScenarioRules } from './world';
 import { sin } from './core/dmath';
 import { xxhash32 } from './core/hash';
 import { Table } from './core/table';
@@ -103,50 +100,23 @@ export const START_GOLD_MONTHS = 6;
  */
 export const START_ARMY_MONTHS = 12;
 
-type UnitDef = UnitTypeLite & {
-  mobility: string;
-  techReq?: string;
-  hero?: true;
-  cost: { gold: number; manpower: number; days: number };
-  upkeep: { gold: number };
-  stats: { soft: number; hard: number; armor: number; piercing: number; hpPerUnit: number; aa: number; defense: number; fuelPerHour: number; speed_kmh: number; range_km: number; detection: number; stealth: number; torpedo?: number; torpedo_km?: number; asw?: number; bomb_t?: number };
-  terrainMods: Partial<Record<TerrainId, { atk: number; def: number; speed: number }>>;
-};
 /** The unit types of the rules, by their index: the land's, then the sea's (PLAN 4.2a), then the air's (PLAN 5.1b), then the heroes' (PLAN 7.184). An element is saved with its type's index. */
 const UNITS: readonly UnitDef[] = [...(unitsLand.types as unknown as UnitDef[]), ...(unitsSea.types as unknown as UnitDef[]), ...(unitsAir.types as unknown as UnitDef[]), ...(unitsHeroes.types as unknown as UnitDef[])];
-const unitTypes = new Map(UNITS.map((u) => [u.id, u]));
-const tankTypes = new Set(UNITS.filter((u) => u.class.startsWith('armor')).map((u) => u.id));
-const upkeepOfElements = (t: TemplateDef, only?: ReadonlySet<string>): number => t.elements.reduce((s, e) => s + (only && !only.has(e.type) ? 0 : unitTypes.get(e.type)!.upkeep.gold * e.count), 0);
-/** Template tables for the economy (upkeep, full strength and the tanks' share of the upkeep per template index). */
-export const ECONOMY_TABLES_1938: EconomyTables = {
-  templateUpkeep: TEMPLATES_1938.map((t) => upkeepOfElements(t)),
-  templateStrength: TEMPLATES_1938.map((t) => templateStrength(t, unitTypes).men),
-  templateArmour: TEMPLATES_1938.map((t) => upkeepOfElements(t, tankTypes) / (upkeepOfElements(t) || 1)),
-};
-const SUPPORT = new Set(['art', 'at', 'aa']);
-const DOMAINS: Record<string, DomainId> = Domain;
+/** Each carrier of a fleet of the start carries a wing of this template (PLAN 5.1d), and so does each carrier delivered (PLAN 7.137). */
+export const CARRIER_WING = 'naval_bomber_group';
 /**
- * A formation moves like its slowest manoeuvre element (infantry, cavalry, motorised, mechanised,
- * armour): foot if any walks, else tracked if any is tracked, else motor. Support guns (artillery,
- * AT, AA) are towed or carried by the formation's own transport, so they do not slow it. The same
- * elements give it its share of that speed on each ground (PLAN 3.3b): the least of theirs.
- * A fleet (PLAN 4.2a) sails at the pace of its slowest ship; its mobility class is the land
- * grid's and is not read.
+ * The tech tree (PLAN 3.1a), the files in the order of the schema's categories, then the techs of 1955-70 (R71c,
+ * ADR-994: `postwar.json`, of every category, last so that no older tech's bit moves). A tech's place
+ * here is its bit in a nation's state: a tech put in before the last one moves the bits of
+ * those after it, and a save from before then means other techs by them.
  */
-function templateMobility(t: TemplateDef): { domain: DomainId; mobility: number; speedKmh: number; terrainSpeed: number[]; fuel: number } {
-  const all = t.elements.map((e) => unitTypes.get(e.type)!);
-  const domain = DOMAINS[all[0]!.domain]!;
-  if (all.some((u) => DOMAINS[u.domain] !== domain)) throw new Error(`template ${t.id}: units of more than one domain`);
-  const manoeuvre = all.filter((u) => !SUPPORT.has(u.class));
-  const els = manoeuvre.length > 0 ? manoeuvre : all;
-  const mobility = els.some((u) => u.mobility === 'foot') ? Mobility.foot : els.some((u) => u.mobility === 'tracked') ? Mobility.tracked : Mobility.motor;
-  const fuel = t.elements.reduce((s, e) => s + unitTypes.get(e.type)!.stats.fuelPerHour * e.count, 0);
-  const terrainSpeed = TERRAIN_IDS.map((g) => Math.min(...els.map((u) => u.terrainMods[g]?.speed ?? 1)));
-  return { domain, mobility, speedKmh: Math.min(...els.map((u) => u.stats.speed_kmh)), terrainSpeed, fuel };
-}
-const unitIndex = new Map(UNITS.map((u, i) => [u.id, i]));
+const TECH_DEFS = [techIndustry, techLand, techArmor, techNaval, techAir, techElectronics, techNuclear, techPostwar].flatMap((f) => f.techs as TechRow[]);
+const BUILT = buildRules({ units: UNITS, templates: TEMPLATES_1938, techs: TECH_DEFS, carrierWing: CARRIER_WING, namedNations: NATIONS_1938.length });
+export const RULES_1938: ScenarioRules = BUILT.rules;
+/** Template tables for the economy (upkeep, full strength and the tanks' share of the upkeep per template index). */
+export const ECONOMY_TABLES_1938: EconomyTables = RULES_1938.tables;
 /** The id of each unit type by its index in `RULES_1938.units` (its name is the i18n key `unit.<id>`). */
-export const UNIT_IDS_1938: readonly string[] = UNITS.map((u) => u.id);
+export const UNIT_IDS_1938: readonly string[] = RULES_1938.units.map((u) => u.id);
 /** Template indices of the economic AI's build mix (PLAN 1.26). */
 export const BUILD_MIX_1938 = {
   infantry: TEMPLATES_LAND.findIndex((t) => t.id === 'infantry_div'),
@@ -166,76 +136,8 @@ export const BUILD_MIX_1938 = {
     strategic: TEMPLATES_1938.findIndex((t) => t.id === 'strategic_bomber_group'),
   },
 };
-/**
- * The tech tree (PLAN 3.1a), the files in the order of the schema's categories, then the techs of 1955-70 (R71c,
- * ADR-994: `postwar.json`, of every category, last so that no older tech's bit moves). A tech's place
- * here is its bit in a nation's state: a tech put in before the last one moves the bits of
- * those after it, and a save from before then means other techs by them.
- */
-const TECH_DEFS = [techIndustry, techLand, techArmor, techNaval, techAir, techElectronics, techNuclear, techPostwar].flatMap((f) => f.techs as { id: string; category: string; year: number; cost: { gold: number; days: number }; prereqs: string[] }[]);
-if (TECH_DEFS.length > MAX_TECHS) throw new Error(`${TECH_DEFS.length} techs: a nation's techs are ${MAX_TECHS} bits`);
-const techIndex = new Map(TECH_DEFS.map((t, i) => [t.id, i]));
-const TECHS_1938: readonly TechRule[] = TECH_DEFS.map((t) => ({ id: t.id, year: t.year, prereqs: t.prereqs.map((p) => techIndex.get(p)!), category: t.category, gold: t.cost.gold, days: t.cost.days }));
 /** Tech indices the nation table gives a nation at the start, by nation id. */
-const GIVEN_TECHS_1938 = new Map(NATIONS_1938.flatMap((n, i) => (n.techs ? [[i + 1, n.techs.map((t) => techIndex.get(t)!)] as const] : [])));
-/** The arm of a unit class, as a bit: infantry 1, artillery 2, armour 4 (`ARM_ALL`), the AT guns 8 (`ARM_AT`). */
-const ARM_OF_CLASS = new Map<string, number>([combatJson.combinedArms.arms.infantry, combatJson.combinedArms.arms.artillery, combatJson.combinedArms.arms.armour, combatJson.gunsOnGuns.shooter].flatMap((classes, i) => classes.map((c) => [c, 1 << i] as const)));
-/** Each carrier of a fleet of the start carries a wing of this template (PLAN 5.1d), and so does each carrier delivered (PLAN 7.137). */
-export const CARRIER_WING = 'naval_bomber_group';
-const carrierWingDef = TEMPLATES_1938.find((t) => t.id === CARRIER_WING)!;
-/**
- * What the air groups of template `t`'s carriers cost in gold (PLAN 7.137): a CARRIER_WING's for each carrier, in the
- * carrier group's price, since it is delivered with them. Not their manpower: a fleet's is its crews (its strength).
- */
-function airGroupsGold(t: (typeof TEMPLATES_1938)[number]): number {
-  const carriers = t.elements.reduce((s, e) => s + (unitTypes.get(e.type)!.class === 'cv' ? e.count : 0), 0);
-  return carriers * carrierWingDef.elements.reduce((s, e) => s + unitTypes.get(e.type)!.cost.gold * e.count, 0);
-}
-export const RULES_1938: ScenarioRules = {
-  namedNations: NATIONS_1938.length,
-  carrierWing: TEMPLATES_1938.indexOf(carrierWingDef),
-  techs: TECHS_1938,
-  units: UNITS.map((u) => ({
-    cls: u.class,
-    domain: DOMAINS[u.domain]!,
-    size: u.elementSize,
-    menPerUnit: u.cost.manpower / u.elementSize,
-    soft: u.stats.soft,
-    hard: u.stats.hard,
-    armor: u.stats.armor,
-    piercing: u.stats.piercing,
-    hpPerUnit: u.stats.hpPerUnit,
-    aa: u.stats.aa,
-    defense: u.stats.defense,
-    fuel: u.stats.fuelPerHour,
-    rangeKm: u.stats.range_km,
-    detection: u.stats.detection,
-    stealth: u.stats.stealth,
-    torpedo: u.stats.torpedo ?? 0,
-    torpedoKm: u.stats.torpedo_km ?? 0,
-    asw: u.stats.asw ?? 0,
-    bombT: u.stats.bomb_t ?? 0,
-    terrainAtk: TERRAIN_IDS.map((t) => u.terrainMods[t]?.atk ?? 1),
-    terrainDef: TERRAIN_IDS.map((t) => u.terrainMods[t]?.def ?? 1),
-    arm: ARM_OF_CLASS.get(u.class) ?? 0,
-  })),
-  templates: TEMPLATES_1938.map((t) => ({
-    ...templateMobility(t),
-    ...(t.elements.some((e) => unitTypes.get(e.type)!.hero === true) ? { hero: true as const } : {}),
-    elements: t.elements.map((e) => ({ unit: unitIndex.get(e.type)!, count: e.count })),
-    techs: techClosure(
-      TECHS_1938,
-      t.elements.flatMap((e) => {
-        const req = unitTypes.get(e.type)!.techReq;
-        return req === undefined ? [] : [techIndex.get(req)!];
-      }),
-    ),
-    gold: PRODUCTION_COST_SCALE * (t.elements.reduce((s, e) => s + unitTypes.get(e.type)!.cost.gold * e.count, 0) + airGroupsGold(t)),
-    manpower: t.elements.reduce((s, e) => s + unitTypes.get(e.type)!.cost.manpower * e.count, 0),
-    // A fleet's ships are built side by side in its nation's yards, each in its own days (PLAN 4.2e).
-    days: (unitTypes.get(t.elements[0]!.type)!.domain === 'sea' ? SHIP_TIME_SCALE : TRAIN_TIME_SCALE) * Math.max(...t.elements.map((e) => unitTypes.get(e.type)!.cost.days)),
-  })),
-};
+const GIVEN_TECHS_1938 = new Map(NATIONS_1938.flatMap((n, i) => (n.techs ? [[i + 1, n.techs.map((t) => BUILT.techIndex.get(t)!)] as const] : [])));
 const traitManpower = new Map((traitsJson.traits as { id: string; modifiers: { manpower?: number } }[]).map((t) => [t.id, t.modifiers.manpower ?? 0]));
 const traitIncome = new Map((traitsJson.traits as { id: string; modifiers: { income?: number } }[]).map((t) => [t.id, t.modifiers.income ?? 0]));
 

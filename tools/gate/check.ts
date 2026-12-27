@@ -109,7 +109,7 @@ const touchesSpec = (file: string, exists: (f: string) => boolean): boolean => f
 /**
  * The unit tests that read from the disk what no import of theirs reaches (ROADMAP R276, ADR-1229): the sources of
  * the sim, the worker and the shared code (`loopBounds`, `capitalLand`), the lint's rules and their fixtures
- * (`lint-rules`), a file of figures or a fixture of their own (`dmath`, `saveFormat`, `landingLegacySave1938`, `data-schemas`).
+ * (`lint-rules`), a file of figures or a fixture of their own (`dmath`, `saveFormat`, `landingLegacySave1938`, `data-schemas`), the worker's sources (`scenarioContent`).
  * `vitest related` finds none of them by such a file, so each joins the related tests whenever anything but a
  * document changed: some seconds, and no list of paths to go stale. `gate.test.ts` reads every unit test for a read
  * of the disk and has each on this list or named with what runs it.
@@ -124,6 +124,8 @@ export const DISK_TESTS = [
   'tests/unit/saveFormat.test.ts',
   'tests/unit/landingLegacySave1938.test.ts',
   'tests/unit/data-schemas.test.ts',
+  // The worker's sources, which name no scenario (ROADMAP R518).
+  'tests/unit/scenarioContent.test.ts',
   // The hero models of the diorama, read as files (ROADMAP R421): a model changed beside other code runs it.
   'tests/unit/dioramaHeroModels.test.ts',
 ];

@@ -81,7 +81,8 @@ fixture paths; its one exception is the app's import of the worker's address, `W
 ```
 src/sim/           the pure engine: world.ts (cell layers, entity tables, RNG, command log), tick.ts (the
                    fixed tick order, §2.5), sim.ts (the facade: init, step, command, hash, save, load),
-                   scenario1938.ts, randomWorld.ts, toy.ts (the worlds), editor.ts and scenarioEdit.ts (the
+                   scenario1938.ts, randomWorld.ts, toy.ts (the worlds), rules.ts (a scenario's rules from its
+                   files), content.ts (what is read of a scenario beside its world), editor.ts and scenarioEdit.ts (the
                    editor's commands), wars.ts, alliances.ts, battles.ts, buffs.ts, history.ts, stats.ts,
                    tech.ts, provinces.ts, placeForces.ts, landArea.ts, landCounts.ts, border.ts, gameOptions.ts
   core/            table.ts (SoA + free lists), sections.ts, state.ts (save and hash), rng.ts (PCG32 streams),
@@ -658,6 +659,12 @@ the Sim; the page opens it with `?scenario=1938`.
   random (0–100), gold random (× 0.25–2) or equal (the median), and diplomacy random (§3.5).
 - **Cores:** each province's core is the owner of its centre cell at the start, plus `extraCores`
   (`src/sim/systems/revolts.ts`; §4).
+
+**A scenario's own data** [ADR-1408]: a scenario's units, templates and techs are files of its own, made into the rules
+the sim reads by index by one function (`buildRules`, `src/sim/rules.ts`): `ScenarioRules`, with each unit's and template's id
+and the economy's tables. What the systems, the worker and the tools read of a scenario beside its world (rules, what its
+AI builds, its nation table, its towns' names, its map's inputs) they ask of `contentOf(scenario)` (`src/sim/content.ts`);
+the worker names no scenario. The replay and the random world have 1938's rules and towns.
 
 **The random world** [ADR-108] (`src/sim/randomWorld.ts`): scenario `random`, the earth map with the
 1938 terrain, cities, ports, airbases, economy, units, templates, rules and start date, and nations

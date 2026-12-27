@@ -124,10 +124,13 @@ export const SCENARIO_GEOMETRY: Record<ScenarioId, ScenarioGeometry> = {
   random: geometry(earthMap, scenarioRandom),
 };
 
-/** 1938's nations with no land at its start. */
-const DEAD_TAGS: ReadonlySet<string> = new Set((nations1938.nations as { tag: string; alive?: boolean }[]).filter((n) => n.alive === false).map((n) => n.tag));
+/** A row of a scenario's nation table, as far as the page needs it: `alive` false, it has no land at the start. */
+type NationRow = { tag: string; alive?: boolean };
+const NATIONS_1938 = nations1938.nations as NationRow[];
+const living = (table: readonly NationRow[]): NationRow[] => table.filter((n) => n.alive !== false);
 
-function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, nations: number, nationTags: readonly string[] = [], diplomacy = false, heroes = false): ScenarioInfo {
+/** `table`: the scenario's nations, none where they are made in code or by the seed; `nations`: how many are alive at the start. */
+function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, table: readonly NationRow[], nations = living(table).length, diplomacy = false, heroes = false): ScenarioInfo {
   return {
     geometry: SCENARIO_GEOMETRY[id],
     startDay: dayOfIso(scenario.startDate),
@@ -137,8 +140,8 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, nations: num
     mapNameKey: map.nameKey,
     nations,
     hidden: scenario.hidden === true,
-    nationTags,
-    livingTags: nationTags.filter((g) => !DEAD_TAGS.has(g)),
+    nationTags: table.map((n) => n.tag),
+    livingTags: living(table).map((n) => n.tag),
     sizes: map.sizes.map((s) => ({ id: s.id, w: s.w, h: s.h })),
     defaultSize: scenario.size ?? map.defaultSize,
     diplomacy,
@@ -149,12 +152,12 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, nations: num
 
 export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   // The toy world's two nations are code (src/sim/toy.ts), not a nations file.
-  toy: info('toy', toyMap, toyScenario, 2),
-  '1938': info('1938', earthMap, scenario1938, (nations1938.nations as { alive?: boolean }[]).filter((n) => n.alive !== false).length, nations1938.nations.map((n) => n.tag), diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
+  toy: info('toy', toyMap, toyScenario, [], 2),
+  '1938': info('1938', earthMap, scenario1938, NATIONS_1938, undefined, diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
   // The historical track (ROADMAP R62a): 1938's world and nations, its own appended after them, dormant at the start.
-  '1938h': info('1938h', earthMap, scenario1938h, (nations1938.nations as { alive?: boolean }[]).filter((n) => n.alive !== false).length, [...nations1938.nations, ...nations1938h.nations].map((n) => n.tag)),
+  '1938h': info('1938h', earthMap, scenario1938h, [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
   // Its nations are made by the seed (src/sim/randomWorld.ts); this is how many when none is asked for.
-  random: { ...info('random', earthMap, scenarioRandom, RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
+  random: { ...info('random', earthMap, scenarioRandom, [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
 };
 
 /**

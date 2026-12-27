@@ -39,7 +39,6 @@ import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HI
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
-import { TEMPLATES_1938 } from '../sim/scenario1938';
 import { WHITE_PEACE } from '../sim/systems/war';
 import { warStamp } from '../shared/warStamp';
 
@@ -143,7 +142,7 @@ const NEAR_KINDS: ReadonlySet<number> = new Set([EventKind.PancakeLanded, EventK
 /** A hero's name, by its roster row (ROADMAP R12): its template's i18n key, '' for a row the roster has not. */
 function heroName(world: World, row: number): string {
   const r = world.heroRoster[row];
-  const id = r ? TEMPLATES_1938[r.template]?.id : undefined;
+  const id = r ? world.rules?.templates[r.template]?.id : undefined;
   return id ? `template.${id}` : '';
 }
 

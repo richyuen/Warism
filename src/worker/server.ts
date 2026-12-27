@@ -8,12 +8,10 @@
 import { packTimeLapse } from '../shared/timeLapse';
 import { timeLapseOf } from './timeLapse';
 import { LABEL_STRIDE } from '../shared/nationLabels';
-import { ECONOMY_TABLES_1938, RULES_1938, TEMPLATES_1938, UNIT_IDS_1938 } from '../sim/scenario1938';
-import { NATIONS_1938H } from '../sim/scenario1938h';
+import { contentOf, type ScenarioContent } from '../sim/content';
 import { STEERING_KINDS } from '../sim/track';
 import { deriveNationLabels } from './deriveLabels';
 import terrainJson from '../../data/terrain.json' with { type: 'json' };
-import cities1938 from '../../data/scenarios/1938/cities.json' with { type: 'json' };
 import { buildLandCoverage } from '../shared/landCoverage';
 import { decodeElevation } from '../shared/elevation';
 import type { LandMask } from '../shared/landMask';
@@ -96,7 +94,6 @@ import { buildProvinceRaster } from '../sim/data/provinces';
 import { loadTerrain, type StraitDef } from '../sim/data/terrain';
 import earthStraits from '../../data/maps/earth/straits.json' with { type: 'json' };
 import { buildPoliticalMap } from '../sim/data/politicalMap';
-import { politicalMapInput1938, TAGS_1938 } from '../sim/scenario1938';
 import { heldAreas, landStandings } from '../sim/landArea';
 import { Sim } from '../sim/sim';
 import { CONTACT_CELLS, cellDist, contactsOf, deployOf, elementFacing, elementIndex, slotCount, slotPlace, wrapDx } from '../sim/systems/elements';
@@ -194,15 +191,18 @@ export const WAIT_TOLD_HOURS = 24;
 /** The running game pauses for a fleet of the player's newly in a sea battle at most once in this many hours (ADR-1295): a beaten fleet at its own port, or two that part and touch again, are found anew each time. */
 const SEA_PAUSE_EVERY = 24;
 
+/** The scenario whose units the diorama has models of. */
+const BY_HAND = contentOf('1938');
+
 /**
- * The ids a battle handed to the diorama names its templates and units by (ROADMAP R356): the 1938 tables', only where
- * they are the world's own (every scenario's with rules today: the random world's and the replay's are 1938's). Null:
- * the world's tables are others, or none (the toy world), and no battle is handed over.
+ * The ids a battle handed to the diorama names its templates and units by (ROADMAP R356): only where the world's tables
+ * are 1938's (the random world's and the replay's are). Null: the world's tables are others, or none (the toy world), and
+ * no battle is handed over.
  */
 export function battleTables(world: World): { templates: readonly string[]; units: readonly string[] } | null {
   const r = world.rules;
-  if (!r || r.units !== RULES_1938.units || r.templates !== RULES_1938.templates) return null;
-  return { templates: TEMPLATES_1938.map((t) => t.id), units: UNIT_IDS_1938 };
+  if (!r || r.units !== BY_HAND.rules.units || r.templates !== BY_HAND.rules.templates) return null;
+  return { templates: r.templates.map((t) => t.id), units: r.units.map((u) => u.id) };
 }
 
 export class SimServer {
@@ -211,6 +211,11 @@ export class SimServer {
   speed: Speed = 24;
   paused = true;
   sub: Subscription = DEFAULT_SUB;
+
+  /** What the scenario of the world at hand is told by: its tables and its names. */
+  private get content(): ScenarioContent {
+    return contentOf(this.sim!.scenario);
+  }
 
   /** Snapshot sequence of the last snapshot sent; awaiting its ack while `inFlight`. */
   private seq = 0;
@@ -589,7 +594,7 @@ export class SimServer {
       case 'economy': {
         // A nation's month in parts (PLAN 7.4f34): read off the state now, as the month's tick would.
         const world = this.requireSim().world;
-        const b = world.rules && world.nations.has(msg.nation) ? economyBreakdown(world, ECONOMY_TABLES_1938, msg.nation) : null;
+        const b = world.rules && world.nations.has(msg.nation) ? economyBreakdown(world, world.rules.tables, msg.nation) : null;
         this.reply(msg.reqId, new TextEncoder().encode(JSON.stringify(b)), false);
         break;
       }
@@ -904,8 +909,9 @@ export class SimServer {
       for (let c = 0; c < start.length; c++) if (world.cells.terrain[c]! >= Terrain.Plains) start[c] = 1;
       const province = world.cells.province.slice();
       const rules = world.rules?.templates ?? [];
+      const men = world.rules?.tables.templateStrength ?? [];
       // Every template of the rules, by its index, the fleets' with the land's (PLAN 4.2b): a formation is named and drawn by it.
-      const templates = TEMPLATES_1938.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: ECONOMY_TABLES_1938.templateStrength[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(world.rules?.units[e.unit]?.cls ?? 'inf'), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}) }));
+      const templates = this.content.templates.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: men[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(world.rules?.units[e.unit]?.cls ?? 'inf'), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}) }));
       const techs = (world.rules?.techs ?? []).map((t) => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days }));
       this.post({ type: 'mapLayers', land, terrain, terrainColors, cities, province, templates, techs }, [land.data.buffer, terrain.data.buffer, province.buffer]);
     } catch {
@@ -958,11 +964,9 @@ export class SimServer {
       const t0 = performance.now();
       const store = new AssetStore(msg.assetBase);
       const [provincesAsset, metaAsset, terrainAsset] = await Promise.all([store.load('provinces', msg.w), store.load('admin1-meta'), store.load('terrain', msg.w)]);
-      const tags = TAGS_1938;
-      const r = buildPoliticalMap(
-        politicalMapInput1938({ provinces: provincesAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h),
-      );
-      const cells = new Array<number>(tags.length + 1).fill(0);
+      const input = contentOf('1938').mapInput!({ provinces: provincesAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h);
+      const r = buildPoliticalMap(input);
+      const cells = new Array<number>(input.tags.length + 1).fill(0);
       for (const v of r.owner) cells[v]!++;
       const cities = r.cities.map((c) => ({
         name: c.name,
@@ -1112,14 +1116,14 @@ export class SimServer {
       if (world.nations.cols.living[id] !== 1 && !world.track?.unborn.has(id)) dead.push({ id, name: this.nameOf(id), color: world.nations.cols.color[id]! });
     });
     const news = this.newsFrom < 0 ? [] : tickerNews(world, this.newsFrom);
-    const strikes = this.newsFrom < 0 ? [] : strikeRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
+    const strikes = this.newsFrom < 0 ? [] : strikeRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
     // The director's rows since the message before (ROADMAP R142).
-    const director = this.newsFrom < 0 ? [] : directorRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
-    const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '');
+    const director = this.newsFrom < 0 ? [] : directorRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
+    const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
     this.newsFrom = world.history.length;
     const fronts = playerFronts(world);
     const playerDead = world.settings.player !== 0 && dead.some((d) => d.id === world.settings.player);
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? ''), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d)), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
   /** The figures last sent do not know who has a port (`NationStat.shipyard` null): they go again once the map's caches are made (R511). */
@@ -1362,7 +1366,7 @@ export class SimServer {
       world.heroRoster.forEach((r, row) => {
         const f = alive.get(row) ?? 0;
         const back = world.heroReturn.get(row);
-        const t = TEMPLATES_1938[r.template];
+        const t = world.rules?.templates[r.template];
         const list = heroes.get(r.nation) ?? [];
         list.push({
           formation: f,
@@ -1463,8 +1467,9 @@ export class SimServer {
   private cityList(world: World): { id: number; name: string; x: number; y: number; size: number; capitalOf: number }[] {
     const cc = world.cities.cols;
     const out: { id: number; name: string; x: number; y: number; size: number; capitalOf: number }[] = [];
+    const { towns } = this.content;
     world.cities.forEach((id) => {
-      const name = world.cityNames.get(id) ?? cities1938.cities[cc.def[id]!]?.name;
+      const name = world.cityNames.get(id) ?? towns[cc.def[id]!];
       if (name !== undefined) out.push({ id, name, x: cc.x[id]!, y: cc.y[id]!, size: cc.size[id]!, capitalOf: cc.capitalOf[id]! });
     });
     return out;
@@ -1473,13 +1478,18 @@ export class SimServer {
   /** The history log with a/b names resolved (PLAN 1.34a), as JSON `HistoryRow[]`. */
   private historyRows(): Uint8Array {
     const world = this.requireSim().world;
-    return new TextEncoder().encode(JSON.stringify(historyRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => cities1938.cities[d]?.name ?? '')));
+    return new TextEncoder().encode(JSON.stringify(historyRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d))));
+  }
+
+  /** A town's name in the scenario's list, '' when the list has none there. */
+  private townName(def: number): string {
+    return this.content.towns[def] ?? '';
   }
 
   /** A city row's plain name, '' when it has none. */
   private cityName(v: number): string {
     const world = this.requireSim().world;
-    return world.cityNames.get(v) ?? cities1938.cities[world.cities.cols.def[v]!]?.name ?? '';
+    return world.cityNames.get(v) ?? this.townName(world.cities.cols.def[v]!);
   }
 
   /** The name of the city nearest (x, y), '' with none. */
@@ -1519,7 +1529,7 @@ export class SimServer {
       const u = ec.unit[e]!;
       let row = units.get(u);
       if (!row) {
-        row = { nameKey: `unit.${UNIT_IDS_1938[u] ?? 'unknown'}`, cls: rules?.units[u]?.cls ?? '', elements: 0, strength: 0, size: 0 };
+        row = { nameKey: `unit.${rules?.units[u]?.id ?? 'unknown'}`, cls: rules?.units[u]?.cls ?? '', elements: 0, strength: 0, size: 0 };
         units.set(u, row);
       }
       row.elements++;
@@ -1548,7 +1558,7 @@ export class SimServer {
       tick: world.tick,
       nation: fc.nation[id]!,
       template,
-      full: rules?.templates[template] ? (ECONOMY_TABLES_1938.templateStrength[template] ?? 0) : 0,
+      full: rules?.templates[template] ? (rules.tables.templateStrength[template] ?? 0) : 0,
       strength: fc.strength[id]!,
       ...(world.heroes.has(id) ? { health: heroHealth(world, id) } : {}),
       supply: fc.supply[id]!,
@@ -1863,7 +1873,7 @@ export class SimServer {
         const first = mine.find((e) => ec.strength[e]! > 0) ?? mine[0];
         return {
           id: w,
-          nameKey: `unit.${(first === undefined ? undefined : UNIT_IDS_1938[ec.unit[first]!]) ?? 'unknown'}`,
+          nameKey: `unit.${(first === undefined ? undefined : world.rules?.units[ec.unit[first]!]?.id) ?? 'unknown'}`,
           aircraft: mine.reduce((t, e) => t + ec.strength[e]!, 0),
           mission: world.wingMission.get(w)?.kind ?? null,
           flying: world.sorties.has(w),
@@ -1912,9 +1922,8 @@ export class SimServer {
     // A name taken on the historical track (R62i4).
     const as = sim.world.identities.get(id);
     if (as !== undefined) return `nation.${as}`;
-    // The tables there are, 1938's and the historical track's (1938's and its own after them, R62a), name the nations
-    // of the scenarios with their tags.
-    const def = SCENARIO_INFO[sim.scenario].nationTags[id - 1] !== undefined ? NATIONS_1938H[id - 1] : undefined;
+    // The scenario's own table names its nations (the replay's: 1938's and its own after them, R62a).
+    const def = this.content.nations[id - 1];
     if (def) return def.nameKey;
     const origins = sim.world.nations.cols.origin;
     return `=${foundedName(id, origins[id] ?? 0, this.provinceNames, foundedNth(id, origins, this.provinceNames))}`;

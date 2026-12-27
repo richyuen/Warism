@@ -7,7 +7,8 @@ import type { Command } from '../shared/commands';
 import type { ScenarioId, SimInit } from '../shared/protocol';
 import { loadBytes, saveBytes, stateHash } from './core/state';
 import { applyPendingCommands, setHeroPlacer, step, type System } from './tick';
-import { addHeroes1938, BUILD_MIX_1938, createWorld1938, ECONOMY_TABLES_1938, mapWorld1938, size1938 } from './scenario1938';
+import { contentOf, type ScenarioContent } from './content';
+import { addHeroes1938, createWorld1938, mapWorld1938, size1938 } from './scenario1938';
 import { addDormantNations1938h, startTrack1938h } from './scenario1938h';
 import { setPurse, type Purse } from './track';
 import type { TimelineFile } from './data/schemas';
@@ -55,12 +56,11 @@ function strategicAndPeace(world: World): void {
   notePeace(world);
 }
 
-/** The systems of the 1938 rules by name, in their order (several are closures without one). */
 // A year played free with heroes on places 1938's (R83b); the placer is given here, where scenario1938.ts is loaded.
 setHeroPlacer((w) => void addHeroes1938(w));
 /** A successor's purse for the forces a breakup hands it (R84g, ADR-1064): the economic AI's own measures. */
-export const PURSE_1938: Purse = (w, n) => {
-  const t = ECONOMY_TABLES_1938;
+export const ECONOMY_PURSE: Purse = (w, n) => {
+  const t = w.rules!.tables;
   const { gross } = monthlyAccounts(w, t);
   const f = w.formations.cols;
   return {
@@ -71,9 +71,19 @@ export const PURSE_1938: Purse = (w, n) => {
     },
   };
 };
-setPurse(PURSE_1938);
+setPurse(ECONOMY_PURSE);
 
-const SYSTEM_NAMES_1938 = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'pancake', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'territory', 'capitals', 'war', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
+/** The systems by name, in their order (several are closures without one). */
+const SYSTEM_NAMES = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'pancake', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'territory', 'capitals', 'war', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
+
+/**
+ * The systems of a scenario with rules, in SPEC §2.5's order: production and economy (3), supply (4), land movement (7),
+ * engagement and combat (8), territory (9). AI decides first (step 2), on the state left by the previous tick. `SYSTEM_NAMES`
+ * names them in this order.
+ */
+function systemsOf({ rules, mix }: ScenarioContent): readonly System[] {
+  return [buffSystem, strategicAndPeace, operationalAiOf(rules.tables), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, pancakeSystem, economicAi(rules.tables, mix), economySystem(rules.tables), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, territorySystem, capitalsSystem, warSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
+}
 
 /** A call of a system that takes this long is counted as a slow one (`SystemProfile.slow`). */
 export const SLOW_CALL_MS = 1;
@@ -138,11 +148,8 @@ export class Sim {
           if (init.scenario === '1938' && init.options?.heroes === 'on') addHeroes1938(this.world);
           startAir(this.world);
         }
-        // SPEC §2.5 order: production and economy (3), supply (4), land movement (7),
-        // engagement and combat (8), territory (9).
-        // AI decides first (SPEC §2.5 step 2), on the state left by the previous tick.
-        this.systems = [buffSystem, strategicAndPeace, operationalAiOf(ECONOMY_TABLES_1938), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, pancakeSystem, economicAi(ECONOMY_TABLES_1938, BUILD_MIX_1938), economySystem(ECONOMY_TABLES_1938), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, territorySystem, capitalsSystem, warSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
-        this.systemNames = SYSTEM_NAMES_1938;
+        this.systems = systemsOf(contentOf(init.scenario));
+        this.systemNames = SYSTEM_NAMES;
         break;
       }
     }

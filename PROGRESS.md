@@ -105,3 +105,12 @@
 ## 2026-12-27 · Batch 89 filed: the user's picks (R512 to R517)
 - The user, given what could come next: "Let's add All of these except release to roadmap." Six items: the site's http address, a puppet stronger than its master, the map at 1,200 m/px,
   the coasts close in, and two tests that were red at times. The Found list's three of 23 December are among them and off it. No code changed.
+
+## 2026-12-27 · R518: a scenario carries its own data (Batch 90, Europe in 1848)
+- The user, asked whether to start in 1848 or in 1805: "Let's start in 1848 with the revolutions." Batch 90 filed for it, before Batch 89: R518 to R525.
+- Some twenty places of the sim and its worker read 1938's units, upkeep, build list, nation table and towns by name, whatever the scenario. `contentOf(scenario)` (`src/sim/content.ts`) gives
+  them now, `rules.ts` builds a scenario's rules from its files, and the sim takes its systems' purse and build list from it (ADR-1408). No `_1938` is left in `src/worker/` nor in the systems of `sim.ts`.
+- `scenarioContent.test.ts` (new, 9 tests): each scenario's rules, templates, build list and names are its own; the random and the toy world are told by 1938's units and no nation of its table.
+- Not a rule changed: seed 99's pin and the replay's tests where they were. `new Sim` in Node, five runs each in turns: 438 ms against 455 before (medians).
+- `npm run check`: red at its first run (the new test reads the disk and was on no list: `DISK_TESTS`), green at the second in 29 min, the pin with it. By hand the browser specs of each kind of
+  world, 47 of 47: openGame (Continue), scenario1938h, replayYear1938h, randomWorld, smoke, worker, starts, title, player1938, snapshots.

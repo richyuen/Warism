@@ -133,8 +133,10 @@ A trial on the map and the war rules there are, before Batch 89 as the user's di
 sieges, a peace for one province, states that unite) and a map of Europe alone in finer detail. The scenario stays hidden (it opens by `/?scenario=1848` alone) until R525. 1938's
 pin does not move in any of it.
 
-- [ ] R518 **A scenario carries its own data.** The sim and its worker read 1938's units, upkeep, build list, nations, towns and ports by name in some twenty places; each is to ask the scenario.
+- [x] R518 **A scenario carries its own data.** The sim and its worker read 1938's units, upkeep, build list, nations, towns and ports by name in some twenty places; each is to ask the scenario.
   AT: no `_1938` left in `src/worker/` nor in the systems' list of `sim.ts`; the pin and the replay's tests where they were; no slower to open.
+  Done 2026-12-27 (ADR-1408): `contentOf(scenario)` (`src/sim/content.ts`) gives a scenario's rules, templates, build list, nations and towns, and the worker, its history rows and the sim's
+  systems ask it; none names 1938 any more. The pin and the replay's tests where they were; `new Sim` in Node 438 ms against 455 (medians of five each). See PROGRESS.
 - [ ] R519 **The map of 1 January 1848.** Some fifty states with their borders, names, flags, colours, capitals and bonds, the small German ones drawn by hand, each a province of its own: by today's rules
   a state that holds no province's centre has no neighbour, is attacked by nobody, and a revolt on its land is its neighbour's (Danzig in 1938, measured). Land beyond Europe and its
   edges is nobody's. AT: each state's land within 10 % of its area of the time (25 % under 5,000 km², one cell the least), from a table in the test; each living state holds a province's centre; neighbours' colours as

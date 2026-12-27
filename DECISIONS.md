@@ -5,6 +5,16 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1408 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · A scenario carries its own data (R518)
+- **Decision.** (1) One function makes a scenario's rules from its unit, template and tech files (`buildRules`); the rules carry the ids of their units
+  and templates and the economy's tables. (2) What is read of a scenario beside its world is asked of one record a scenario (`contentOf`: rules, build
+  list, nation table, towns, map inputs), by the systems' list, the worker and the tools. The worker names no scenario. (3) A battle is
+  handed to the diorama only from a world with 1938's units, as before: it has models of no others.
+- **Why.** 1938's tables were named in some twenty places of the worker and the sim: a world with other units would have been told by
+  1938's names, paid by 1938's upkeep and built 1938's divisions.
+- **Consequences.** No world moves: the pin is where it was. A new scenario is its files, one record and one case in the sim's
+  constructor. Rebels are of template 0 still (`spawnRebels`): a scenario's first template is what its rebels are.
+
 ## ADR-1407 · 2026-12-25 · accepted (the user: "Speed up Continue") · A kept game is loaded into the map alone, not over a new world (R511)
 - **Decision.** (1) Where a saved world is to come (`init`'s `loads`: a game continued, a scenario file, a later year of the replay) the worker
   makes the scenario's map and what else a world has outside its save: cells, islets, ports, airbases, rules, the replay's track
