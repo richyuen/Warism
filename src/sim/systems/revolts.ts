@@ -99,8 +99,18 @@ export const START_GOLD = 150;
 export const REBEL_AGGRESSION = 40;
 const SALT_REVOLT = 0x7e01;
 
-/** Sets each province's core to the owner of its centre cell (scenario creation). */
-export function initProvinceCores(world: World, claims: readonly { nation: number; adm0?: readonly string[]; adm1?: readonly string[] }[] = [], meta: readonly { id: number; adm0: string; adm1: string }[] = []): void {
+/** Provinces a scenario's nation table lists for a nation: whole countries by their admin-0 code, single provinces by theirs. */
+interface Listed {
+  nation: number;
+  adm0?: readonly string[];
+  adm1?: readonly string[];
+}
+
+/**
+ * Sets each province's core (scenario creation): the owner of its centre cell, or the nation whose `cores` list it (a
+ * people under another's rule, ADR-1409; the later of two). `claims` are added beside the core.
+ */
+export function initProvinceCores(world: World, claims: readonly Listed[] = [], meta: readonly { id: number; adm0: string; adm1: string }[] = [], cores: readonly Listed[] = []): void {
   const g = navOf(world).graph;
   let max = 0;
   for (let c = 0; c < world.cells.province.length; c++) if (world.cells.province[c]! > max) max = world.cells.province[c]!;
@@ -109,12 +119,14 @@ export function initProvinceCores(world: World, claims: readonly { nation: numbe
     const c = g.centre[p] ?? -1;
     if (c >= 0) world.provinces.core[p] = world.cells.owner[c]!;
   }
-  // Extra cores (scenario `extraCores`: whole countries by admin-0 code, or single provinces).
-  for (const cl of claims) {
-    const a0 = new Set(cl.adm0 ?? []);
-    const a1 = new Set(cl.adm1 ?? []);
-    for (const m of meta) if (m.id <= max && (a0.has(m.adm0) || a1.has(m.adm1))) world.provinces.addClaim(m.id, cl.nation);
-  }
+  const listed = (l: Listed): number[] => {
+    const a0 = new Set(l.adm0 ?? []);
+    const a1 = new Set(l.adm1 ?? []);
+    return meta.filter((m) => m.id <= max && (a0.has(m.adm0) || a1.has(m.adm1))).map((m) => m.id);
+  };
+  for (const l of cores) for (const p of listed(l)) world.provinces.core[p] = l.nation;
+  // Extra cores (scenario `extraCores`).
+  for (const l of claims) for (const p of listed(l)) world.provinces.addClaim(p, l.nation);
 }
 
 /**

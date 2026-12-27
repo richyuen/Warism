@@ -610,6 +610,8 @@ the Sim; the page opens it with `?scenario=1938`.
 **Scenario ownership** [ADR-16] (`data/scenarios/1938/nations.json`, id = index + 1, and
 `ownership.json`; `buildOwnership`, `src/sim/data/ownership.ts`):
 - each province takes `byProvince[adm1] ?? byCountry[adm0]`;
+- with a `window` (west, south, east, north, degrees; ADR-1409), a province whose place is outside it and that
+  `byProvince` does not name is nobody's;
 - land cells take their province's owner; land with no province, or a displaced province of
   `DISPLACED_CELLS` (2) cells or fewer, takes its neighbours' majority; an islet nothing reaches
   takes the nearest owned land within `ISLET_REACH` (16 cells);
@@ -658,13 +660,16 @@ the Sim; the page opens it with `?scenario=1938`.
   | `fortStrength` | the defence of a cell it holds against a flip × (1 + it) (§4.3) | The game options can also make aggression
   random (0–100), gold random (× 0.25–2) or equal (the median), and diplomacy random (§3.5).
 - **Cores:** each province's core is the owner of its centre cell at the start, plus `extraCores`
-  (`src/sim/systems/revolts.ts`; §4).
+  (`src/sim/systems/revolts.ts`; §4). A province a nation's `cores` lists has that nation for core, whoever
+  holds it: a people under another's rule, mostly a nation not alive (ADR-1409).
 
 **A scenario's own data** [ADR-1408]: a scenario's units, templates and techs are files of its own, made into the rules
 the sim reads by index by one function (`buildRules`, `src/sim/rules.ts`): `ScenarioRules`, with each unit's and template's id
 and the economy's tables. What the systems, the worker and the tools read of a scenario beside its world (rules, what its
 AI builds, its nation table, its towns' names, its map's inputs) they ask of `contentOf(scenario)` (`src/sim/content.ts`);
 the worker names no scenario. The replay and the random world have 1938's rules and towns.
+One builder makes every world of a nation table on the earth map (`src/sim/earthWorld.ts`, an `EarthScenario` a
+scenario; ADR-1409): 1938's, the replay's, 1848's.
 
 **The random world** [ADR-108] (`src/sim/randomWorld.ts`): scenario `random`, the earth map with the
 1938 terrain, cities, ports, airbases, economy, units, templates, rules and start date, and nations
@@ -2039,6 +2044,27 @@ to 27 July 1953, then sets the world free.
 - **Matching history:** treaty borders are transfers and match by construction; land taken by fighting is
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
+
+### 7.8 Europe in 1848 [ADR-1409] (being built: ROADMAP Batch 90)
+The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
+55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
+`data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
+- **Provinces** (`provinces.json`, `src/sim/data/redraw.ts`): drawn out of the map's modern ones, in the file's order, always
+  from the modern map: whole provinces, or the cells of them inside a ring of longitudes and latitudes. An id of the
+  map's own adds to that province; any other is a new one, with an id above the map's. A new province with no land at a
+  size takes the land cell nearest its place that is not another's last. Every border of a state is one of
+  provinces: neighbours, cores, unrest, revolts and revivals all read a province by its centre. The table is
+  `provincesOf(scenario, meta)`; the page draws borders from the owners alone.
+- **Peoples** (`nations.json`, `alive` false, `cores`): Hungary, Poland, Lombardy, Venetia, Sicily, Schleswig-Holstein,
+  Algeria's emirate and Ireland hold no land and are the core of their provinces; others have claims (`extraCores`).
+- **Economy** (`economy.json`): units of its own (`units`: provinces) with the output of about 1850, times `level`, what it is
+  worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world.
+- **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
+  Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
+- **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): infantry, cavalry, guns, militia, mountaineers; ships of
+  the line, frigates, steamers, troopships. No tech, aircraft or bomb.
+- **Test:** `tests/unit/scenario1848.test.ts`, against a table of the states of the time and 595 of their towns
+  (`tests/fixtures/states1848.json`).
 
 ---
 

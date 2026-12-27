@@ -8,7 +8,8 @@ import { applyLoss, bleedFormation, destroyFormation, elementIndex, settleFormat
 import { TRANSPORT_MEN, transportRoom } from '../../src/sim/systems/amphibious';
 import { placeFleet } from '../../src/sim/placeForces';
 import { Refusal } from '../../src/shared/commands';
-import { addFormations, BUILD_MIX_1938, ECONOMY_TABLES_1938, SIZE_1938, TAGS_1938, TEMPLATES_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
+import { addFormations } from '../../src/sim/earthWorld';
+import { BUILD_MIX_1938, ECONOMY_TABLES_1938, SIZE_1938, TAGS_1938, TEMPLATES_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { monthlyAccounts, UPKEEP_SCALE } from '../../src/sim/systems/economy';
 import { declareWar } from '../../src/sim/systems/war';

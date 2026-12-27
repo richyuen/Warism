@@ -34,7 +34,8 @@ import { nearestCellWhere, reconcileIslands } from './data/ownership';
 import { loadProvinces } from './data/provinces';
 import { cellOf, loadTerrain, type StraitDef } from './data/terrain';
 import { grantStartTechs } from './tech';
-import { addCities, addFormations, AIRBASES_1938, applyScenarioSettings, ECONOMY_TABLES_1938, fillEconomy, PORTS_1938, RULES_1938, SIZE_1938, startTreasury, TEMPLATES_LAND } from './scenario1938';
+import { addCities, addFormations, applyScenarioSettings, fillEconomy, startTreasury } from './earthWorld';
+import { AIRBASES_1938, ECONOMY_1938, ECONOMY_TABLES_1938, PORTS_1938, RULES_1938, SIZE_1938, TEMPLATES_LAND } from './scenario1938';
 import { MARGIN } from './ai/economic';
 import { monthlyAccounts } from './systems/economy';
 import { staticCe } from './systems/efficiency';
@@ -267,7 +268,7 @@ export function createRandomWorld(seed: number, asked: number | undefined, asset
     w,
     h,
   );
-  fillEconomy(world, meta, cities);
+  fillEconomy(world, ECONOMY_1938, meta, cities);
 
   world.nations.reserve(nations);
   const nc = world.nations.cols;

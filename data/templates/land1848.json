@@ -1,0 +1,13 @@
+{
+  "comment": "Land formation templates of 1848 (ROADMAP R519): a division of eight thousand, a brigade of four, cavalry by brigades, and what a rising puts in the field, which stands first (rebels are template 0). An infantry or cavalry element is 500 men, a gun element 8 guns. A formation and an order are saved with the index of their template: a new template goes at the end of sea1848.json, which stands after these.",
+  "templates": [
+    {"id": "insurgents", "nameKey": "template.insurgents", "elements": [{"type": "militia", "count": 6}]},
+    {"id": "line_division", "nameKey": "template.line_division", "elements": [{"type": "line_infantry", "count": 16}, {"type": "field_guns", "count": 3}]},
+    {"id": "line_brigade", "nameKey": "template.line_brigade", "elements": [{"type": "line_infantry", "count": 8}, {"type": "field_guns", "count": 1}]},
+    {"id": "conscript_division", "nameKey": "template.conscript_division", "elements": [{"type": "conscript_infantry", "count": 16}, {"type": "field_guns", "count": 3}]},
+    {"id": "light_brigade", "nameKey": "template.light_brigade", "elements": [{"type": "light_infantry", "count": 6}, {"type": "field_guns", "count": 1}]},
+    {"id": "militia_brigade", "nameKey": "template.militia_brigade", "elements": [{"type": "militia", "count": 8}]},
+    {"id": "horse_brigade", "nameKey": "template.horse_brigade", "elements": [{"type": "line_cavalry", "count": 5}, {"type": "field_guns", "count": 1}]},
+    {"id": "mountain_band", "nameKey": "template.mountain_band", "elements": [{"type": "mountaineers", "count": 6}]}
+  ]
+}

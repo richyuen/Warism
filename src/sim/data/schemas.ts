@@ -347,6 +347,9 @@ export const ScenarioMeta = z.strictObject({
 
 const tag = z.string().regex(/^[A-Z]{3}$/, 'nation tags are three upper-case letters');
 
+/** Provinces by whole countries (admin-0 codes) and one by one (admin-1 codes, a scenario's own among them). */
+const listedProvinces = z.strictObject({ countries: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).optional(), provinces: z.array(z.string()).optional() });
+
 /** Scenario nation (PLAN 1.3/1.4, SPEC §3.4). Nation id = index + 1. */
 export const NationDef = z.strictObject({
   tag,
@@ -364,10 +367,10 @@ export const NationDef = z.strictObject({
   capital: z.strictObject({ name: z.string().min(1), lonLat }),
   /** Puppet relation (SPEC §3.5). */
   overlord: z.strictObject({ tag, autonomy: z.number().int().min(0).max(100) }).optional(),
-  /** Cores beyond the territory the nation owns at start (admin-0 / admin-1 codes). */
-  extraCores: z
-    .strictObject({ countries: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).optional(), provinces: z.array(z.string()).optional() })
-    .optional(),
+  /** Cores beyond the territory the nation owns at start (admin-0 / admin-1 codes): claims, beside the core of each province. */
+  extraCores: listedProvinces.optional(),
+  /** The provinces that are this people's own under another's rule (ADR-1409): their core is it, not the nation that holds them. */
+  cores: listedProvinces.optional(),
   /** false = a dead nation that exists only through its cores (revivable, PLAN 1.20). */
   alive: z.boolean().optional(),
   /** Techs it knows at the start beyond those every nation knows and those of its order of battle (PLAN 3.1a). */
@@ -415,14 +418,18 @@ export const FlagSpecSchema = z.strictObject({ aspect: z.number().min(0.5).max(3
 export const FlagPresetsFile = z.strictObject({ comment: z.string().optional(), presets: z.record(id, z.array(FlagLayer).min(1)) });
 export const FlagsFile = z.strictObject({ comment: z.string().optional(), flags: z.record(tag, FlagSpecSchema) });
 
-/** 1938 economy calibration (PLAN 1.9): GDP (bn 1990 $) and GDP per head per NE admin-0 unit. */
+/** Economy calibration (PLAN 1.9): GDP (bn 1990 $) and GDP per head per economic unit, an NE admin-0 country or one of `units`. */
 const adm0 = z.string().regex(/^[A-Z0-9]{3}$/);
 export const EconomyFile = z.strictObject({
   comment: z.string().optional(),
   defaultPerCapita: z.number().positive(),
   usPerCapita: z.number().positive(),
+  /** What a unit's output is worth in the game's money beside 1938's (ADR-1409); 1 when not given. */
+  level: z.number().positive().max(100).optional(),
   gdp: z.record(adm0, z.number().positive().max(5000)),
   perCapita: z.record(adm0, z.number().positive().max(20000)),
+  /** Units of its own in place of the countries: each the provinces (admin-1 codes) it is made of. */
+  units: z.record(adm0, z.array(z.string()).min(1)).optional(),
 });
 
 /** Starting land order of battle (PLAN 1.7). */
@@ -468,9 +475,11 @@ export const CitiesFile = z.strictObject({
   cities: z.array(z.strictObject({ name: z.string().min(1), lonLat, size: z.number().int().min(1).max(5), capitalOf: tag.optional() })).min(1),
 });
 
-/** 1938 ownership rules (PLAN 1.3): country → tag, province overrides, polygon regions, occupation. */
+/** Ownership rules (PLAN 1.3): country → tag, province overrides, polygon regions, occupation. */
 export const OwnershipFile = z.strictObject({
   comment: z.string().optional(),
+  /** West, south, east, north, in degrees: a province whose place is outside, and that `byProvince` does not name, is nobody's (ADR-1409). */
+  window: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
   /** adm0_a3 → owner tag (null = unowned). Every adm0 in the admin-1 data must be listed. */
   byCountry: z.record(z.string().regex(/^[A-Z0-9]{3}$/), tag.nullable()),
   /** adm1_code → owner tag. */
@@ -479,6 +488,13 @@ export const OwnershipFile = z.strictObject({
   regions: z.array(z.strictObject({ id, owner: tag, onlyFrom: z.array(tag).min(1), note: z.string().optional(), ring })),
   /** Sets the controller of `owner`'s cells inside the ring (occupation). */
   occupation: z.array(z.strictObject({ id, controller: tag, owner: tag, note: z.string().optional(), ring })),
+});
+
+/** A scenario's own provinces (ADR-1409, `src/sim/data/redraw.ts`), drawn out of the map's, and what the map's were called. */
+export const ProvincesFile = z.strictObject({
+  comment: z.string().optional(),
+  provinces: z.array(z.strictObject({ id: z.string().min(1), name: z.string().min(1).optional(), at: lonLat.optional(), parts: z.array(z.strictObject({ from: z.array(z.string()).min(1), ring: ring.optional() })).min(1) })),
+  names: z.record(z.string(), z.string().min(1)),
 });
 
 export type TerrainDef = z.infer<typeof TerrainDef>;
@@ -491,6 +507,8 @@ export type ScenarioMeta = z.infer<typeof ScenarioMeta>;
 export type NationDef = z.infer<typeof NationDef>;
 export type OwnershipFile = z.infer<typeof OwnershipFile>;
 export type DiplomacyFile = z.infer<typeof DiplomacyFile>;
+export type EconomyFile = z.infer<typeof EconomyFile>;
+export type ProvincesFile = z.infer<typeof ProvincesFile>;
 export type CitiesFile = z.infer<typeof CitiesFile>;
 export type FlagsFile = { flags: Record<string, FlagSpec> };
 
@@ -747,6 +765,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/nations\.json$/, schema: NationsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/diplomacy\.json$/, schema: DiplomacyFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/city-rules\.json$/, schema: CityRulesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/flags\.json$/, schema: FlagsFile },
@@ -929,6 +948,9 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
       seen.add(name);
     });
   }
+  /** The flags files that have a flag of each tag. */
+  const flown = new Map<string, string[]>();
+  for (const [f, x] of of<FlagsFile>(/^scenarios\/[a-z0-9_]+\/flags\.json$/)) for (const t of Object.keys(x.flags)) flown.set(t, [...(flown.get(t) ?? []), f]);
   for (const [f, nf] of of<z.infer<typeof NationsFile>>(/^scenarios\/[a-z0-9_]+\/nations\.json$/)) {
     const tags = new Map<string, number>();
     nf.nations.forEach((n, i) => {
@@ -1004,8 +1026,11 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
     const flF = f.replace(/nations\.json$/, 'flags.json');
     const fl = ok[flF] as FlagsFile | undefined;
     if (fl) {
+      // A tag has one flag in every scenario (`flagStore.ts`): a nation 1938 has too flies that one.
       nf.nations.forEach((n, i) => {
-        if (!fl.flags[n.tag]) errors.push(`${flF}: flags: no flag for nations[${i}] '${n.tag}'`);
+        const of = flown.get(n.tag);
+        if (!of) errors.push(`${flF}: flags: no flag for nations[${i}] '${n.tag}'`);
+        else if (of.length > 1) errors.push(`${flF}: flags.${n.tag}: a flag in ${of.join(' and ')}`);
       });
       // The identities its timeline gives (R62i4, `rename`) have their flags here too.
       const tl = ok[f.replace(/nations\.json$/, 'timeline.json')] as TimelineFile | undefined;

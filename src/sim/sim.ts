@@ -8,7 +8,8 @@ import type { ScenarioId, SimInit } from '../shared/protocol';
 import { loadBytes, saveBytes, stateHash } from './core/state';
 import { applyPendingCommands, setHeroPlacer, step, type System } from './tick';
 import { contentOf, type ScenarioContent } from './content';
-import { addHeroes1938, createWorld1938, mapWorld1938, size1938 } from './scenario1938';
+import { createEarthWorld, earthSize, mapEarthWorld } from './earthWorld';
+import { addHeroes1938 } from './scenario1938';
 import { addDormantNations1938h, startTrack1938h } from './scenario1938h';
 import { setPurse, type Purse } from './track';
 import type { TimelineFile } from './data/schemas';
@@ -116,11 +117,12 @@ export class Sim {
   /**
    * `timeline`: a 1938h world's in place of its scenario's (tests of the track's runner, ROADMAP R62b). `start` false: the
    * world is made for a save to be loaded into, without the start that save would write over (ROADMAP R511, ADR-1407; `blank`):
-   * a 1938 or 1938h world, the others whole all the same (the random world's ports stand where its seed put the nations).
+   * a world of a nation table, the others whole all the same (the random world's ports stand where its seed put the nations).
    */
   constructor(init: SimInit, timeline?: TimelineFile, start = true) {
     this.scenario = init.scenario;
-    this.blank = !start && (init.scenario === '1938' || init.scenario === '1938h');
+    const { earth } = contentOf(init.scenario);
+    this.blank = !start && earth !== undefined;
     switch (init.scenario) {
       case 'toy':
         this.world = createToyWorld(init.seed);
@@ -129,12 +131,13 @@ export class Sim {
         break;
       case '1938':
       case '1938h':
+      case '1848':
       case 'random': {
         if (!init.assets) throw new Error(`scenario '${init.scenario}' needs its map assets`);
         // The random world has the map, the units and the rules of 1938, and nations of its own.
         // At the map's size the options ask (PLAN 7.1b6); the assets are of that size.
-        const size = size1938(init.options?.size);
-        this.world = init.scenario === 'random' ? createRandomWorld(init.seed, init.options?.nations, init.assets, size) : (this.blank ? mapWorld1938 : createWorld1938)(init.seed, init.assets, size);
+        const size = earthSize(init.options?.size ?? earth?.size);
+        this.world = earth ? (this.blank ? mapEarthWorld : createEarthWorld)(earth, init.seed, init.assets, size) : createRandomWorld(init.seed, init.options?.nations, init.assets, size);
         // The historical track (ROADMAP R62a): 1938's world with the nations history made after it, dormant.
         if (init.scenario === '1938h') {
           if (!this.blank) addDormantNations1938h(this.world);

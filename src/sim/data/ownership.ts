@@ -2,7 +2,8 @@
  * Scenario ownership raster (PLAN 1.3, SPEC §3.2): owner/controller per cell from the province
  * raster and `data/scenarios/<id>/ownership.json`.
  *
- * 1. Each admin-1 province gets `byProvince[adm1] ?? byCountry[adm0]` (null = unowned).
+ * 1. Each admin-1 province gets `byProvince[adm1] ?? byCountry[adm0]` (null = unowned). With a `window` a province
+ *    whose place lies outside it, and that `byProvince` does not name, is nobody's (ADR-1409).
  * 2. Land cells (terrain ≥ Plains) take their province's owner; water and crossings are 0.
  *    Land cells without a province (coastline mismatch between NE land and admin-1) take the
  *    most common owner of their land neighbours.
@@ -13,12 +14,14 @@
  * Pure and deterministic (dmath projection, integer rasterization): the worker and Node agree.
  */
 import { Terrain } from '../../shared/terrain';
-import { project } from './projection';
+import { project, unproject } from './projection';
 import { rasterizePolygon } from '../../shared/rasterize';
 
 type LonLat = readonly [number, number];
 
 export interface OwnershipRules {
+  /** The part of the world the scenario is about: west, south, east, north, in degrees. None, all of it. */
+  window?: readonly [number, number, number, number];
   byCountry: Readonly<Record<string, string | null>>;
   byProvince: Readonly<Record<string, string>>;
   regions: readonly { id: string; owner: string; onlyFrom: readonly string[]; ring: readonly LonLat[] }[];
@@ -106,6 +109,12 @@ export function buildOwnership(inp: OwnershipInput): OwnershipResult {
   tags.forEach((t, i) => idOf.set(t, i + 1));
   const nation = (t: string | null): number => (t === null ? 0 : (idOf.get(t) ?? 0));
 
+  const win = rules.window;
+  const outside = (p: { u?: number; v?: number }): boolean => {
+    if (!win || p.u === undefined || p.v === undefined) return false;
+    const [lon, lat] = unproject(p.u, p.v);
+    return lon < win[0] || lat < win[1] || lon > win[2] || lat > win[3];
+  };
   const unmapped = new Set<string>();
   const usedProvinceKeys = new Set<string>();
   const provOwner = new Uint16Array(provinces.length + 1);
@@ -115,7 +124,7 @@ export function buildOwnership(inp: OwnershipInput): OwnershipResult {
       usedProvinceKeys.add(p.adm1);
       provOwner[i + 1] = nation(byP);
     } else if (p.adm0 in rules.byCountry) {
-      provOwner[i + 1] = nation(rules.byCountry[p.adm0]!);
+      provOwner[i + 1] = outside(p) ? 0 : nation(rules.byCountry[p.adm0]!);
     } else {
       unmapped.add(p.adm0);
     }

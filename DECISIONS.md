@@ -5,6 +5,25 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1409 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · Another time's map out of the modern one (R519)
+- **Decision.** (1) A scenario may have provinces of its own (`provinces.json`): each is whole modern provinces, or those of their cells inside a ring
+  drawn by hand, and has a name, an id above the map's and at least one cell at every size (`redraw.ts`). 1848 has 107 new ones, 72 of the map's own with other borders, 334 other names;
+  a state's border of the time is always the border of provinces, never a cut through one (`regions`). (2) A window (`ownership.json`: west,
+  south, east, north): a province whose place is outside is nobody's, unless named. (3) A people without a state is in the nation table, not
+  alive, with `cores`: provinces whose core is it and not who holds them. (4) One builder makes every world of a nation table on the earth
+  map (`earthWorld.ts`); 1938's was moved into it as it stood. (5) The economy may name units of its own (provinces) and a level. (6) A tag
+  has one flag in all scenarios. (7) The scenario's default size is L (4096 cells round): the free cities and the smallest principalities need it.
+  (8) One alliance a nation, as everywhere: the Holy Alliance and Britain with Portugal; the German Confederation is the guarantee of Austria
+  and of Prussia to each of its states. (9) The powers' aggression is 15 to 22: under 25 a nation three times as strong does not attack for that
+  alone (`warUtility`), so the first years are left to the revolutions; measured on three seeds over six years, the first war between May and July 1851 (with 1938's sort of figures, on 10 January 1848).
+- **Why.** By today's rules a state that holds no province's centre has no neighbour, is attacked by nobody and cannot be freed by a revolt (Danzig in
+  1938, measured): borders cut through modern provinces would have left a third of the German states so. Hand-drawn rather than taken: the
+  datasets of historical borders are of licences this repository cannot take (ADR-8).
+- **What it leaves out.** Exclaves under 1,000 km² (Eutin, Birkenfeld, Wetzlar, Schmalkalden and others); the eight Thuringian states are one nation,
+  San Marino is with the Papal States, Monaco with Sardinia, Andorra with France. Areas are within a tenth of the time's, a
+  quarter under 5,000 km²; Semlin and Orsova, across the river from Serbia, fall on its side by a cell.
+- **Consequences.** 1938's worlds do not move (the pin). The scenario opens by `/?scenario=1848` alone until R525.
+
 ## ADR-1408 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · A scenario carries its own data (R518)
 - **Decision.** (1) One function makes a scenario's rules from its unit, template and tech files (`buildRules`); the rules carry the ids of their units
   and templates and the economy's tables. (2) What is read of a scenario beside its world is asked of one record a scenario (`contentOf`: rules, build

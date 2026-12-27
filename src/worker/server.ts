@@ -8,7 +8,8 @@
 import { packTimeLapse } from '../shared/timeLapse';
 import { timeLapseOf } from './timeLapse';
 import { LABEL_STRIDE } from '../shared/nationLabels';
-import { contentOf, type ScenarioContent } from '../sim/content';
+import { contentOf, provincesOf, type ScenarioContent } from '../sim/content';
+import { mapInputOf } from '../sim/earthWorld';
 import { STEERING_KINDS } from '../sim/track';
 import { deriveNationLabels } from './deriveLabels';
 import terrainJson from '../../data/terrain.json' with { type: 'json' };
@@ -819,7 +820,7 @@ export class SimServer {
     this.undoHeld = null;
     this.undoNext = null;
     // Real-map scenarios get nation labels; province names name spawned nations.
-    this.provinceNames = init.assets ? (JSON.parse(new TextDecoder().decode(init.assets.admin1Meta)) as Admin1Meta[]).map(provinceLabel) : null;
+    this.provinceNames = init.assets ? provincesOf(init.scenario, JSON.parse(new TextDecoder().decode(init.assets.admin1Meta)) as Admin1Meta[]).map(provinceLabel) : null;
     this.labelVersion = -1;
     this.lastLabelMs = -1;
     this.labelHoldMs = -1;
@@ -964,7 +965,7 @@ export class SimServer {
       const t0 = performance.now();
       const store = new AssetStore(msg.assetBase);
       const [provincesAsset, metaAsset, terrainAsset] = await Promise.all([store.load('provinces', msg.w), store.load('admin1-meta'), store.load('terrain', msg.w)]);
-      const input = contentOf('1938').mapInput!({ provinces: provincesAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h);
+      const input = mapInputOf(contentOf('1938').earth!, { provinces: provincesAsset.bytes, admin1Meta: metaAsset.bytes, terrain: terrainAsset.bytes }, msg.w, msg.h);
       const r = buildPoliticalMap(input);
       const cells = new Array<number>(input.tags.length + 1).fill(0);
       for (const v of r.owner) cells[v]!++;

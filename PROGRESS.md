@@ -114,3 +114,13 @@
 - Not a rule changed: seed 99's pin and the replay's tests where they were. `new Sim` in Node, five runs each in turns: 438 ms against 455 before (medians).
 - `npm run check`: red at its first run (the new test reads the disk and was on no list: `DISK_TESTS`), green at the second in 29 min, the pin with it. By hand the browser specs of each kind of
   world, 47 of 47: openGame (Continue), scenario1938h, replayYear1938h, randomWorld, smoke, worker, starts, title, player1938, snapshots.
+
+## 2026-12-27 · R519: the map of 1 January 1848 (Batch 90)
+- Europe with the borders of its day, on the map there is: 55 states (the small German ones each its own; eight Thuringian ones as one) and 22 peoples without a state, who have their land as core and not as
+  holders (Hungary, Lombardy, Venice, Poland, Ireland, Sicily, Schleswig-Holstein). `/?scenario=1848` opens it; it is on no list yet. No armies in this part: they come with R520.
+- A border of the time is always a border of provinces: `provinces.json` makes 107 new ones out of parts of the modern (`src/sim/data/redraw.ts`, 0.13 s at the size it opens at; 3.4 s as first written) and gives 334 their names of the
+  time (ADR-1409). 1938's world and this one are made by one builder now (`src/sim/earthWorld.ts`).
+- The table the test holds it to: each state within a tenth of its area of 1848, a quarter under 5,000 km² (`tests/fixtures/states1848.json`). Hand-drawn: no data set of historical borders has a licence this repository can take.
+- Six years on three seeds with nothing else done: the first war between May and July 1851. With 1938's sort of ambitions it was 10 January 1848.
+- The build's scripts: 3,941,820 bytes in 56 files, 1,165 kB packed (3,743,208 before: a second scenario's towns, provinces and names).
+- `npm run check`: 3,455 unit tests, the pin of seed 99 and the build green at the first run; its one new browser spec red (it looked for the date in a way that found it twice on the page), mended, and all of it green at the second.

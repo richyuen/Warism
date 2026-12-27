@@ -11,6 +11,8 @@ import earthMap from '../../data/maps/earth/map.json' with { type: 'json' };
 import scenario1938 from '../../data/scenarios/1938/scenario.json' with { type: 'json' };
 import scenario1938h from '../../data/scenarios/1938h/scenario.json' with { type: 'json' };
 import nations1938h from '../../data/scenarios/1938h/nations.json' with { type: 'json' };
+import scenario1848 from '../../data/scenarios/1848/scenario.json' with { type: 'json' };
+import nations1848 from '../../data/scenarios/1848/nations.json' with { type: 'json' };
 import scenarioRandom from '../../data/scenarios/random/scenario.json' with { type: 'json' };
 import nations1938 from '../../data/scenarios/1938/nations.json' with { type: 'json' };
 import diplomacy1938 from '../../data/scenarios/1938/diplomacy.json' with { type: 'json' };
@@ -114,6 +116,7 @@ const MAPS: Record<ScenarioId, readonly [MapJson, ScenarioJson]> = {
   toy: [toyMap, toyScenario],
   '1938': [earthMap, scenario1938],
   '1938h': [earthMap, scenario1938h],
+  '1848': [earthMap, scenario1848],
   random: [earthMap, scenarioRandom],
 };
 
@@ -121,6 +124,7 @@ export const SCENARIO_GEOMETRY: Record<ScenarioId, ScenarioGeometry> = {
   toy: geometry(toyMap, toyScenario),
   '1938': geometry(earthMap, scenario1938),
   '1938h': geometry(earthMap, scenario1938h),
+  '1848': geometry(earthMap, scenario1848),
   random: geometry(earthMap, scenarioRandom),
 };
 
@@ -156,6 +160,8 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   '1938': info('1938', earthMap, scenario1938, NATIONS_1938, undefined, diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
   // The historical track (ROADMAP R62a): 1938's world and nations, its own appended after them, dormant at the start.
   '1938h': info('1938h', earthMap, scenario1938h, [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
+  // Europe on the eve of its revolutions (ROADMAP Batch 90): opened by its URL alone until it is whole.
+  '1848': info('1848', earthMap, scenario1848, nations1848.nations),
   // Its nations are made by the seed (src/sim/randomWorld.ts); this is how many when none is asked for.
   random: { ...info('random', earthMap, scenarioRandom, [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
 };

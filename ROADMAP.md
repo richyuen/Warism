@@ -137,10 +137,13 @@ pin does not move in any of it.
   AT: no `_1938` left in `src/worker/` nor in the systems' list of `sim.ts`; the pin and the replay's tests where they were; no slower to open.
   Done 2026-12-27 (ADR-1408): `contentOf(scenario)` (`src/sim/content.ts`) gives a scenario's rules, templates, build list, nations and towns, and the worker, its history rows and the sim's
   systems ask it; none names 1938 any more. The pin and the replay's tests where they were; `new Sim` in Node 438 ms against 455 (medians of five each). See PROGRESS.
-- [ ] R519 **The map of 1 January 1848.** Some fifty states with their borders, names, flags, colours, capitals and bonds, the small German ones drawn by hand, each a province of its own: by today's rules
+- [x] R519 **The map of 1 January 1848.** Some fifty states with their borders, names, flags, colours, capitals and bonds, the small German ones drawn by hand, each a province of its own: by today's rules
   a state that holds no province's centre has no neighbour, is attacked by nobody, and a revolt on its land is its neighbour's (Danzig in 1938, measured). Land beyond Europe and its
   edges is nobody's. AT: each state's land within 10 % of its area of the time (25 % under 5,000 km², one cell the least), from a table in the test; each living state holds a province's centre; neighbours' colours as
   far apart as 1938's; the pictures at three zooms looked at.
+  Done 2026-12-27 (ADR-1409): 55 states and 22 peoples without one, 107 provinces drawn by hand out of the modern ones, 72 with other borders, 334 with their names of the time. `scenario1848.test.ts` (12 tests)
+  holds each state's area to the table of `states1848.json`, a province's centre to each living state, the colours of neighbours as far apart as 1938's, and the makers of the world to one another. Pictures: `docs/evidence/R519/`. It
+  opens by `/?scenario=1848`. See PROGRESS.
 - [ ] R520 **Its armies, fleets, towns and money.** Units of the time (infantry of the line, light infantry, cavalry, field guns, insurgents; ships of the line, frigates, steamers, transports): no aircraft,
   tank, submarine or bomb to be had. AT: each army's men within 15 % of a table of its strength of the time; the five powers rich enough for the great powers' build rules; ten years on five
   seeds with every state left alone in peace: none bankrupt that was not in 1848, nothing built that is not in the list.
