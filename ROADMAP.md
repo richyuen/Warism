@@ -127,6 +127,31 @@ were found on 27 December while the live site and the nightly runs were looked a
   for it and not proven on GitHub's machine: there the copy of git's index takes the time of the copying (Windows keeps the index's own), so git does not read again a file changed in the same second at the
   same size. AT: the copy keeps the index's time in both places; a test that makes the copy late, red before and green after on Windows too; the first nightlies after it read, a line in PROGRESS.
 
+## Batch 90: Europe in 1848 (27 December 2026; the user, asked whether to start in 1848 or in 1805: "Let's start in 1848 with the revolutions")
+
+A trial on the map and the war rules there are, before Batch 89 as the user's direct word. Not in it, to be put to the user after it: rules of war for the period (a beaten army that breaks,
+sieges, a peace for one province, states that unite) and a map of Europe alone in finer detail. The scenario stays hidden (it opens by `/?scenario=1848` alone) until R525. 1938's
+pin does not move in any of it.
+
+- [ ] R518 **A scenario carries its own data.** The sim and its worker read 1938's units, upkeep, build list, nations, towns and ports by name in some twenty places; each is to ask the scenario.
+  AT: no `_1938` left in `src/worker/` nor in the systems' list of `sim.ts`; the pin and the replay's tests where they were; no slower to open.
+- [ ] R519 **The map of 1 January 1848.** Some fifty states with their borders, names, flags, colours, capitals and bonds, the small German ones drawn by hand, each a province of its own: by today's rules
+  a state that holds no province's centre has no neighbour, is attacked by nobody, and a revolt on its land is its neighbour's (Danzig in 1938, measured). Land beyond Europe and its
+  edges is nobody's. AT: each state's land within 10 % of its area of the time (25 % under 5,000 km², one cell the least), from a table in the test; each living state holds a province's centre; neighbours' colours as
+  far apart as 1938's; the pictures at three zooms looked at.
+- [ ] R520 **Its armies, fleets, towns and money.** Units of the time (infantry of the line, light infantry, cavalry, field guns, insurgents; ships of the line, frigates, steamers, transports): no aircraft,
+  tank, submarine or bomb to be had. AT: each army's men within 15 % of a table of its strength of the time; the five powers rich enough for the great powers' build rules; ten years on five
+  seeds with every state left alone in peace: none bankrupt that was not in 1848, nothing built that is not in the list.
+- [ ] R521 **The revolutions.** Risings with the peoples they were of, near their dates, never twice the same: Palermo, Paris, Vienna, Berlin, Milan, Venice, Schleswig-Holstein, Posen, Prague, Bucharest,
+  Hungary, Rome, Baden, and those that hung by a thread. No script: they begin and the armies decide. AT: ten seeds: in each a first rising by the end of February 1848 and eight or more by the end of 1849; Hungary and
+  Lombardy each with two outcomes or more among the ten; Austria alive in 1860 on seven or more, and not whole on all; a checker of their rules on the same seeds.
+- [ ] R522 **Europe alone on the screen.** The camera keeps to Europe; no panel, key or map view of aircraft, tanks or the bomb. AT: a browser spec for the camera's edges at the least and the greatest zoom on a
+  desk and a phone, and for each panel.
+- [ ] R523 **Decades of it.** AT: ten seeds, 30 years: the war and peace checker with no breach; the states alive, the wars a decade and the largest state's share of the land read and set against 1938's; the tick and the opening
+  within goal 5's budgets at the size it opens at.
+- [ ] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.
+- [ ] R525 **On the title.** Shown among the scenarios and by a card of its own, with its picture; SPEC's section; the tests of the listed scenarios.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
