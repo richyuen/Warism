@@ -144,9 +144,11 @@ pin does not move in any of it.
   Done 2026-12-27 (ADR-1409): 55 states and 22 peoples without one, 107 provinces drawn by hand out of the modern ones, 72 with other borders, 334 with their names of the time. `scenario1848.test.ts` (12 tests)
   holds each state's area to the table of `states1848.json`, a province's centre to each living state, the colours of neighbours as far apart as 1938's, and the makers of the world to one another. Pictures: `docs/evidence/R519/`. It
   opens by `/?scenario=1848`. See PROGRESS.
-- [ ] R520 **Its armies, fleets, towns and money.** Units of the time (infantry of the line, light infantry, cavalry, field guns, insurgents; ships of the line, frigates, steamers, transports): no aircraft,
+- [x] R520 **Its armies, fleets, towns and money.** Units of the time (infantry of the line, light infantry, cavalry, field guns, insurgents; ships of the line, frigates, steamers, transports): no aircraft,
   tank, submarine or bomb to be had. AT: each army's men within 15 % of a table of its strength of the time; the five powers rich enough for the great powers' build rules; ten years on five
   seeds with every state left alone in peace: none bankrupt that was not in 1848, nothing built that is not in the list.
+  Done 2026-12-27 (ADR-1410): 413 formations with 2.41 million men and 76 squadrons, of twelve templates of the time; what each of a hundred lands yields, over the towns R519 placed. `forces1848.test.ts` (5 tests)
+  holds each army to its strength in the table, the five powers over the build rules' bars, and ten years of peace on a seed to nobody bankrupt and nothing built off the list (by hand on five). See PROGRESS.
 - [ ] R521 **The revolutions.** Risings with the peoples they were of, near their dates, never twice the same: Palermo, Paris, Vienna, Berlin, Milan, Venice, Schleswig-Holstein, Posen, Prague, Bucharest,
   Hungary, Rome, Baden, and those that hung by a thread. No script: they begin and the armies decide. AT: ten seeds: in each a first rising by the end of February 1848 and eight or more by the end of 1849; Hungary and
   Lombardy each with two outcomes or more among the ten; Austria alive in 1860 on seven or more, and not whole on all; a checker of their rules on the same seeds.

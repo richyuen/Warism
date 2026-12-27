@@ -2045,7 +2045,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409] (being built: ROADMAP Batch 90)
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410] (being built: ROADMAP Batch 90)
 The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2061,10 +2061,12 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
   worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world.
 - **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
   Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
-- **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): infantry, cavalry, guns, militia, mountaineers; ships of
-  the line, frigates, steamers, troopships. No tech, aircraft or bomb.
-- **Test:** `tests/unit/scenario1848.test.ts`, against a table of the states of the time and 595 of their towns
-  (`tests/fixtures/states1848.json`).
+- **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
+  militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. Built are the first two
+  and the ships. No tech, aircraft or bomb.
+- **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
+- **Test:** `tests/unit/scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
+  their towns (`tests/fixtures/states1848.json`).
 
 ---
 

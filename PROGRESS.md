@@ -124,3 +124,12 @@
 - Six years on three seeds with nothing else done: the first war between May and July 1851. With 1938's sort of ambitions it was 10 January 1848.
 - The build's scripts: 3,941,820 bytes in 56 files, 1,165 kB packed (3,743,208 before: a second scenario's towns, provinces and names).
 - `npm run check`: 3,455 unit tests, the pin of seed 99 and the build green at the first run; its one new browser spec red (it looked for the date in a way that found it twice on the page), mended, and all of it green at the second.
+
+## 2026-12-27 · R520: the armies, fleets, towns and money of 1848 (Batch 90)
+- Twelve kinds of formation of the time (the line, conscripts, light infantry, militia, horse, mountain bands, insurgents; squadrons of the line, of frigates, of steamers, troopships): 413 formations in 286 groups with 2.41 million
+  men, 76 squadrons in 57 fleets. Each army within 15 % of its strength in Europe; no tech, aircraft, tank, submarine or bomb is in the scenario's rules (ADR-1410).
+- Ten years on five seeds with every state left alone: nobody bankrupt, no war, 55 states alive. Divisions of the line 127 → 174, brigades 59 → 60, ships of the line 32 → 47, frigates 23 → 62, steamers 14 → 23 squadrons; nothing else built.
+- By themselves in those years Egypt leaves its overlord in 1857.2, Wallachia 1857.8, Moldavia 1858.2, Serbia 1858.8 and Luxembourg 1859.8; Norway and Tunis have not by 1860.
+- Left to their own wars for five years on nine seeds: the first in May 1851 at the soonest (France on Spain, Russia on Prussia), Britain with 23.2 % of the world's income at the most (a quarter makes a coalition).
+- Gold is hoarded in peace, as in 1938: Britain 89,000, France 112,000, Austria 75,000, Russia 55,000 and Prussia 41,000 after five years. For R523 to look at.
+- `npm run check`: green at its first run in 35 min, the pin of seed 99 where it was.

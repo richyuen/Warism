@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1410 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · The armies, fleets and money of 1848 (R520)
+- **Decision.** (1) Twelve templates of the time's own: a division and a brigade of the line, conscripts, light infantry, militia, horse, mountain bands and
+  insurgents (template 0, what a revolt or a revival raises); squadrons of the line, of frigates and of steamers, and troopships. Only the division and the brigade of the
+  line and the ships are built. (2) The armies at their peace strength in Europe, 413 formations with 2.41 million men; a state with under two thousand has
+  none. (3) The money at eight times 1938's for the same output (`level`): so that the five powers pass the bars of the great powers' build rules (400 a month)
+  and no army costs more than its state takes in. (4) Britain's income a head is the long-run series' figure for the United Kingdom,
+  2,332 dollars of 1990. (5) A vassal's autonomy starts at 50 to 63, by how free it was: at a quarter of a point a month the first, Egypt, leaves in 1857. (6) No war in
+  the Caucasus on the first day: played on three seeds, Russia has the Imamate in 19 days (94 with R521's garrisons), which in truth held until 1859. The
+  mountain states stand, and fight to the death if attacked. (7) Every German state is guaranteed by Austria and by Prussia, and while the Holy Alliance
+  stands neither answers for one against the other: Prussia on Bavaria brings nobody, and Austria once the alliance has parted (a test).
+- **Why.** (4): first set by hand (2,300 to 3,100 by region), it gave Britain 26.9 % of the world's income once the revolutions had cut everyone else's, and
+  over a quarter the world forms a coalition (`HEGEMON_SHARE`): in May 1848 the Ottomans, Spain, Morocco, Sweden and Denmark stood
+  against Britain. Now 23.2 % at the most over five years on nine seeds, 24.4 with the revolutions.
+- **Measured.** Ten years on five seeds with every state left alone: nobody bankrupt, 55 states alive, 127 divisions of the line become 174 and the
+  ships of the line 47 squadrons from 32; nothing else is built.
+- **Consequences.** 1938's worlds do not move (the pin). A great power saves most of what it takes in while it is at peace (Britain 89,000 after five quiet
+  years), as 1938's United States does (151,000 after four).
+
 ## ADR-1409 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · Another time's map out of the modern one (R519)
 - **Decision.** (1) A scenario may have provinces of its own (`provinces.json`): each is whole modern provinces, or those of their cells inside a ring
   drawn by hand, and has a name, an id above the map's and at least one cell at every size (`redraw.ts`). 1848 has 107 new ones, 72 of the map's own with other borders, 334 other names;
