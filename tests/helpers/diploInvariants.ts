@@ -10,6 +10,7 @@ import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { PeaceBook } from './peaceInvariants';
 import { realmWars } from './realmWars';
 
 // ADR-803: the rules of war and peace that critic runs 24–26 each found broken by the fix before,
@@ -28,6 +29,8 @@ import { realmWars } from './realmWars';
 //           own day, at any loyalty, and is then at war with its old overlord as any is (R523).
 //   pile    no war the sim declares in its own hours (the AI's; God's and a player's are acts) sets over PILE_REALMS
 //           realms (nations that are no puppet) against each of the declarer's (ROADMAP R82f, ADR-1042).
+//           In a world with rules of war of its own (`World.warfare`, ROADMAP R526) the odds stand in its place, and the peaces are
+//           looked at with them (`peaceInvariants.ts`: `cap`, `end`, `given`, `dues`, `respite`, `sea`, `odds`).
 //   lift    no war the sim declares in its own hours on a nation that is no land neighbour of the declarer's home (by the
 //           provinces and its men, `neighbourMap`, `homeByLand`), between sides that touch nowhere by land where a man of
 //           the declaring side stands (`armyLands`, ROADMAP R217), unless the declarer had,
@@ -315,8 +318,11 @@ export function massBreaks(w: World, was: Map<number, number>, opening: Opening 
   return out;
 }
 
-/** Steps `s` by `ticks` hours, checking `exit`, `rise`, `pile`, `lift` and `mass` every hour and `held` and `realm` each day. */
-function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void {
+/**
+ * Steps `s` by `ticks` hours, checking `exit`, `rise`, `pile`, `lift` and `mass` every hour and `held` and `realm` each day.
+ * `book`: what the peaces of the run gave before, of a world with rules of war of its own; a copy begins one of its own.
+ */
+function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag)): void {
   let before = membersOf(s.world);
   let bonds = bondsOf(s.world);
   // The lifts before a day's first hour, when the strategic AI declares; none known before the run's first hour.
@@ -324,6 +330,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
   let bound: (a: number, b: number) => boolean = () => false;
   if (s.world.tick % 24 === 0) [lifts, bound] = [liftsOf(s.world), boundOf(s.world)];
   let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
+  if (s.world.tick % 24 === 0) book.open(s.world);
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
   // events, they are no war the sim declares in its own hours (ROADMAP R360: 97003's NED on BRA, "0 men to lift").
@@ -333,7 +340,8 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
     const first = w.tick === 1 ? start : undefined;
-    breaks.add(where, pileBreaks(w, w.out.events, first));
+    if (w.warfare) breaks.add(where, book.check(w, w.out.events, first));
+    else breaks.add(where, pileBreaks(w, w.out.events, first));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
     opening = null;
@@ -342,6 +350,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
       breaks.add(where, worldBreaks(w));
       [lifts, bound] = [liftsOf(w), boundOf(w)];
       opening = openingOf(w);
+      book.open(w);
     }
     w.out.events.length = 0;
     w.out.fires.length = 0;
@@ -431,8 +440,9 @@ export function diploBreaks(c: DiploCase): string[] {
   // The copies are loaded from the run's saves: built as the run was, for the same tables.
   const copy = new Sim(init);
   let day = 0;
+  const book = new PeaceBook(tag);
   for (const probe of [...c.probeDays, c.days]) {
-    stepChecked(s, 24 * (probe - day), breaks, label);
+    stepChecked(s, 24 * (probe - day), breaks, label, book);
     day = probe;
     if (probe === c.days && !c.probeDays.includes(probe)) break;
     const bytes = s.save();

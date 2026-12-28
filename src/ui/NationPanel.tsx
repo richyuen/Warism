@@ -345,6 +345,8 @@ export function NationPanel({
           {row('panel.expenses', num(nation.expenses), 'stat-expenses')}
           {row('panel.balance', signed(nation.income - nation.expenses), 'stat-balance')}
           {row('panel.gold', num(nation.gold), 'stat-gold')}
+          {nation.dues && nation.dues.pays > 0 ? row('panel.duesPaid', signed(-nation.dues.pays), 'stat-dues-paid') : null}
+          {nation.dues && nation.dues.gets > 0 ? row('panel.duesGot', signed(nation.dues.gets), 'stat-dues-got') : null}
           {row('panel.incomeBonus', `${nation.incomeBonus >= 0 ? '+' : ''}${nation.incomeBonus}%`)}
           {row('panel.manpower', num(nation.manpower), 'stat-manpower')}
           {nation.bankrupt ? <div class="panel-warn">{t('panel.bankrupt')}</div> : null}

@@ -748,7 +748,8 @@ gives the painted flag, else the scenario's (a tagged nation not `founded`), els
 **State.** Saved: `world.wars` (`src/sim/wars.ts`: each war's `id`, `sides` (two lists, the leader
 first), `startTick`, `score`, `capitalBonus`, `exhaustion`, `fightToDeath` and `startMen` by side,
 its strike, frontless and peak records, and the side of another war each of its sides is fought beside
-(`beside`, the timeline's alone, §7.7); the truces {a, b, untilTick}; `lastFought`);
+(`beside`, the timeline's alone, §7.7); the truces {a, b, untilTick}; `lastFought`; in 1848 alone the lost peaces of the last
+years, what is paid for them and the land given up at them, §7.8);
 `world.alliances` (`src/sim/alliances.ts`: each alliance's `id`, `nameKey`, `leader`, `founder`,
 `members`, `loyalty` by member, `unity`, `union`; the `past` alliances; the one-way `guarantees`
 {guarantor, target}); the nation columns `overlord`, `autonomy`, `loyalty`, `integration` and
@@ -780,7 +781,8 @@ km², integers). A realm has one head: a puppet's overlord is never a puppet [AD
   alliance out of war with themselves; a new puppet leaves its wars against its new realm
   (`leaveBondedWars`).
 
-**Score, exhaustion and peace** (daily):
+**Score, exhaustion and peace** (daily; in a world with rules of war of its own, `World.warfare`, whom a war calls, the suing, the terms and the truce
+of a war between states are §7.8's):
 - *Score* = 200 × (occ(attackers → defenders) − occ(defenders → attackers)) ± `CAPITAL_SCORE` (25) a
   capital taken (at most `CAPITAL_BONUS_MAX`, 50), rounded and clamped to ±100 [ADR-47]. occ(X → Y) =
   Y's land X holds ÷ min(Y's land, `REL_CAP` (2) × X's land), at most 1: a small nation can win
@@ -1098,7 +1100,7 @@ month's start only).
   city, to a field capital (at war, the controlled cell farthest from the enemy on its largest
   landmass; at peace the nearest), moved again on any change of control. A capital given away by peace
   moves the same way [ADR-145].
-- **Death:** a nation that holds no core province's centre (`holdsCore`) dies (`eliminateNation`,
+- **Death:** a nation that holds no core province's centre (`holdsCore`) when its capital falls (in 1848's wars between states not before the peace, §7.8) dies (`eliminateNation`,
   `NationEliminated`): its formations, production, research, wars, alliance place and puppetry end; its
   puppets go free; its land goes to its holders (`leaveLand`); its revival waits (§3.4). Annexation
   (`annexInto`) passes cells a third nation holds to that nation and the cores to the annexer.
@@ -1703,7 +1705,7 @@ production and research. `src/sim/ai/`.
   transport group as a landing's want does (`landlessPowers`, R85e). It declares on the best with probability
   `DECLARE_P` (0.25) × aggression ÷ 100, unless the side `declareWar` would call against it (`callSides`) has over
   `PILE_REALMS` (4) realms (nations that are no puppet) for each of its own: then on its next best so judged, or none
-  (R82f, ADR-1042). So too a target no land neighbour of its home (across the sea, or by a colony) when those sides
+  (R82f, ADR-1042; in 1848 the odds and the wants of §7.8 stand in its place). So too a target no land neighbour of its home (across the sea, or by a colony) when those sides
   touch nowhere by land where a man of the declaring side stands (`sidesTouch`, `armyLands`, R217) and fewer of its free men (standing, beyond `DEPLOY_RANGE_CELLS` of its own
   fronts) may march to a port where its transports stand than its largest group there holds (`noLift`, `seaLift`;
   R139, ADR-1119).
@@ -2047,7 +2049,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415]
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416]
 The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2085,11 +2087,30 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
     with, and the director's one shot of the rising.
   - `coreYears` (50) stands for `CORE_YEARS` here.
+- **Its wars and peaces** (`warfare.json`, `src/sim/warfare.ts`, `src/sim/systems/settlement.ts`, ADR-1416): `World.warfare`, null in every other world. They are those of a war between
+  states (`smallPeace`): a rising's war, and one inside a realm (`War.inner`: a holder's on its rebels, a vassal's on its overlord), go by §3.5.
+  - *What a state wants* (`wants`): its cores and claims, its `aims` of the time (some from a year on), and the land it gave up at a peace (`Wars.lost`).
+  - *What a peace gives* (`termsOf`): whole provinces whose centre the winners hold, never the one with the capital. From a lead of `WHITE_PEACE` those a winner wants; from `TERMS_FROM` (25) then those
+    beside the land of the winner that holds them. By all its peaces of `years` (5) years a state gives up at most `claimed` (a fifth) of the land it had before the first of them, and of land nobody wanted
+    at most `share` (5 %) of it and `km2` (30,000). All else goes back to its owner. From `TERMS_FROM` the leader of the beaten pays that of the winners 15 % of its income by the month (`Wars.dues`, `payDues`, with the tribute),
+    for one year to four by the lead: `DUES_MOST` (30 %) in all, and never what it has not got.
+  - *A small state*, one of at most `small` (40,000 km²), gives up all that is wanted of it. Beaten to `ENDED_AT` (90), or to `sues` (50) with its capital's province held, it is annexed by a winner that wants that province; beaten to
+    `ENDED_AT` by one that does not, it is its vassal. A larger one is never ended or bound by a peace. One that is overrun waits for the peace without a seat (`waits`, `capitals.ts`): the fall of its last town does not end it.
+  - *When it is signed* (`endsInPeace`, daily, from the `least`th (14) day): a side asks when its leader is broke, when it is worn to `worn` (50), or when it is worn to `yields` (30) and either behind by `sues` or behind the winners
+    who hold all they want of it. The other grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win that it wants. Of the capitals only that of a side's leader counts in the score. Between any two
+    of the two sides there is a truce of `years` years. The endings of §3.5 (a capitulation, 1,825 days, 365 without a front, a player's offer) sign the same terms.
+  - *Leagues* (`leagueOf`): the states a power guarantees, but the `neutrals` (Belgium, Switzerland). Those that border the leader of the other side and have an army come to its wars with it (`leagueCalled`, `JoinedBy.league`), and its side's armies
+    cross the land of the rest (`crossable`); not against one of the same league, nor over a state the other side guarantees too. An ally comes to its friend's war of choice only for land it wants itself.
+  - *Whom the AI goes to war with* (§7.2, with these in place of its own): a state in a war of others, or beaten within `years` years, only for land it wants (`fairGame`), and nobody across the sea or with the restlessness of a long peace but for that; not with less
+    than `odds` (1.25) men on its side for each on the other's, those who fight the target already with its own and those from afar at `ALLY_WEIGHT` (`oddsOf`); not over the sea alone with the weaker fleet (`weakAtSea`); and with `declares` (0.05) for `DECLARE_P`. A player
+    is held to none of this.
+  - *Told:* the row of a peace says what it asked (`EventKind.PeaceTerms`); the Actions tab says under a war what a peace of that day would ask (`WarStat.terms`); the nation's panel has what it pays and is paid.
+  - *Test:* `tests/unit/peace1848.test.ts`; `tests/helpers/peaceInvariants.ts` on each day of a run, within the rules of war and peace (`diploInvariants.ts`); by hand `tools/diag/warList.ts`, the wars of a run one by one.
 - **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: the window of `ownership.json` and a
   strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
   has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,
   `hasArm`), its texts take the words of `<key>.without` where there are any, and random traits are drawn without theirs.
-- **Its decades** (ADR-1413): the rules of war and peace, of the risings and of the other systems hold on it as on 1938 (`decades1848.test.ts`; ten seeds of thirty
+- **Its decades** (ADR-1413): the rules of war and peace, of the risings and of the other systems hold on each day of it (`decades1848.test.ts`; ten seeds of thirty
   years by hand); the largest nation's land is Russia's, two fifths of all there is from the first day.
 - **Test:** `tests/e2e/europe1848.spec.ts` and `tests/unit/arms.test.ts` for the page; `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
   `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of

@@ -1,0 +1,230 @@
+/**
+ * ROADMAP Batch 91: the wars of a run one by one, and how each ended. A line a war: when it began and how long it was, its
+ * leaders and the size of its sides, the men each side had and the share of them it lost, the battles fought in it, the
+ * score, and its end:
+ *   white     nobody's land changed hands and nobody was bound;
+ *   money     the same, the beaten paying (`Wars.dues`);
+ *   land      land changed hands: the km² that went from the beaten side's leader to the war's winners, and the share of its land
+ *             that is (a beaten state often signs several peaces in one day: each has what its own winners took);
+ *   vassal    the beaten leader is the winner's puppet;
+ *   gone      the beaten leader is no more;
+ *   quiet     it ended with no peace signed (its last one left it).
+ * A war inside a realm (`War.inner`: a holder's on its rebels, a vassal's on its overlord) counts with the risings'.
+ * Then the sums: wars a decade, how long, the men the beaten lost, how the wars ended, how many were begun on a nation in a war
+ * already; the largest state bound or ended by a peace, and the most of its land a state of over SMALL km² gave up by all its peaces
+ * of five years (risings' apart); and of the first eight states by income, how many were beaten and what became of them, and the most land any of
+ * them lost within five years, to risings too.
+ *
+ * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]
+ */
+import { writeFileSync } from 'node:fs';
+import type { ScenarioId } from '../../src/shared/protocol';
+import { Sim } from '../../src/sim/sim';
+import { menOf } from '../../src/sim/systems/war';
+import { loadAssets, tagsOf } from '../headless/assets';
+
+const arg = (k: string, d: string): string => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i >= 0 ? process.argv[i + 1]! : d;
+};
+const seeds = arg('seeds', '1').split(',').map(Number);
+const years = Number(arg('years', '10'));
+const world = arg('world', '1848') as ScenarioId;
+const size = arg('size', world === '1848' ? 'L' : 'M') as 'S' | 'M' | 'L';
+const lines = process.argv.includes('--lines');
+const out = arg('json', '');
+
+export interface WarRow {
+  seed: number;
+  id: number;
+  from: number;
+  days: number;
+  a: string;
+  d: string;
+  na: number;
+  nd: number;
+  men: [number, number];
+  lost: [number, number];
+  battles: number;
+  score: number;
+  won: string;
+  beaten: string;
+  end: 'white' | 'money' | 'land' | 'vassal' | 'gone' | 'quiet' | 'on';
+  km2: number;
+  share: number;
+  /** The beaten leader's land that day. */
+  had: number;
+  /** Whether it pays the winners after it. */
+  pays: boolean;
+  great: boolean;
+  rising: boolean;
+  /** Declared on a nation that was in a war (a rising's aside) already. */
+  pile: boolean;
+}
+/** The least share of its land one of the first eight kept over five years (0: it was gone), and which it was. */
+export interface Fall {
+  seed: number;
+  who: string;
+  kept: number;
+}
+/** A state of at most this many km² may be ended by a peace (ROADMAP R526), and is not counted among those that lost land. */
+const SMALL = 40_000;
+/** The states that count as the powers here: the first by income. */
+const GREAT = 8;
+const WINDOW_MONTHS = 60;
+
+const middle = (xs: number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? NaN : s.length % 2 === 1 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
+
+const rows: WarRow[] = [];
+const falls: Fall[] = [];
+const tag = tagsOf(world);
+for (const seed of seeds) {
+  const t0 = performance.now();
+  const sim = new Sim({ scenario: world, seed, assets: loadAssets(world, size), options: { size } } as never);
+  const w = sim.world;
+  const nc = w.nations.cols;
+  const date = (day: number): string => new Date((w.startDay + day) * 864e5).toISOString().slice(0, 10);
+  interface Open {
+    row: WarRow;
+    startMen: [number, number];
+    leaders: [number, number];
+    seen: Set<number>;
+  }
+  const open = new Map<number, Open>();
+  const mine: WarRow[] = [];
+  const days = Math.round(years * 365.25);
+  const firstEight = (): number[] => {
+    const byIncome: [number, number][] = [];
+    w.nations.forEach((n) => {
+      if (nc.living[n] === 1 && nc.overlord[n] === 0) byIncome.push([nc.income[n]!, n]);
+    });
+    return byIncome.sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, GREAT).map(([, n]) => n);
+  };
+  /** By month (of 30 days): each nation's land, and the first eight. */
+  const months: { owned: Uint32Array; greats: number[] }[] = [];
+  let worst: Fall = { seed, who: '', kept: 1 };
+  /** The map's owners as the day began. */
+  let owner = new Uint16Array(0);
+  let peacesSeen = -1;
+  for (let day = 0; day < days; day++) {
+    if (day % 30 === 0) {
+      const owned = w.landCounts().owned.slice(0, w.nations.highWater);
+      months.push({ owned, greats: firstEight() });
+      for (let m = Math.max(0, months.length - 1 - WINDOW_MONTHS); m < months.length - 1; m++) {
+        for (const n of months[m]!.greats) {
+          const kept = nc.living[n] !== 1 ? 0 : owned[n]! / Math.max(1, months[m]!.owned[n]!);
+          if (kept < worst.kept) worst = { seed, who: tag(n), kept };
+        }
+      }
+    }
+    const greats = new Set(open.size > 0 ? firstEight() : []);
+    const owned = open.size > 0 ? w.landCounts().owned.slice(0, w.nations.highWater) : null;
+    const men = open.size > 0 ? menOf(w) : null;
+    const before = new Map(w.wars.list.map((x) => [x.id, [[...x.sides[0]], [...x.sides[1]]] as [number[], number[]]]));
+    if (open.size > 0) {
+      if (owner.length === 0) owner = w.cells.owner.slice();
+      else owner.set(w.cells.owner);
+    }
+    const inWar = new Set(w.wars.list.filter((x) => !x.rising).flatMap((x) => x.sides.flat()));
+    sim.step(24);
+    /** The km² of the day that went from nation `from` to one of `to`. */
+    const went = (from: number, to: readonly number[]): number => {
+      const { rowKm2 } = w.landCounts();
+      const cw = w.cells.w;
+      const now = w.cells.owner;
+      let km2 = 0;
+      for (let c = 0; c < owner.length; c++) if (owner[c] === from && now[c] !== from && to.includes(now[c]!)) km2 += rowKm2[Math.floor(c / cw)]!;
+      return km2;
+    };
+    // The wars that ended in the day.
+    for (const [id, o] of open) {
+      if (w.wars.list.some((x) => x.id === id)) continue;
+      const r = o.row;
+      const sides = before.get(id)!;
+      r.days = day - r.from;
+      const of = (s: 0 | 1): number => sides[s].reduce((t, n) => t + (men!.get(n) ?? 0), 0);
+      r.lost = ([0, 1] as const).map((s) => (o.startMen[s] > 0 ? Math.max(0, 1 - of(s) / o.startMen[s]) : 0)) as [number, number];
+      const p = w.peaces.findLast((x) => x.tick > peacesSeen && ((x.a === o.leaders[0] && x.b === o.leaders[1]) || (x.a === o.leaders[1] && x.b === o.leaders[0])));
+      if (!p) r.end = 'quiet';
+      else {
+        const [win, lose] = [p.a, p.b];
+        r.won = tag(win);
+        r.beaten = tag(lose);
+        r.score = p.lead;
+        r.great = greats.has(lose);
+        r.km2 = went(lose, p.won);
+        r.had = owned![lose] ?? 0;
+        r.share = r.km2 / Math.max(1, r.had);
+        const pays = (r.pays = w.wars.dues.some((x) => x.from === lose && p.won.includes(x.to)));
+        r.end = nc.living[lose] !== 1 ? 'gone' : nc.overlord[lose] === win ? 'vassal' : r.km2 > 0 ? 'land' : pays ? 'money' : 'white';
+      }
+      open.delete(id);
+    }
+    peacesSeen = w.tick - 1;
+    for (const x of w.wars.list) {
+      let o = open.get(x.id);
+      if (!o) {
+        const row: WarRow = {
+          seed, id: x.id, from: day, days: 0, a: tag(x.sides[0][0]!), d: tag(x.sides[1][0]!), na: x.sides[0].length, nd: x.sides[1].length, men: [0, 0], lost: [0, 0], battles: 0, score: 0, won: '', beaten: '', end: 'on',
+          km2: 0, share: 0, had: 0, pays: false, great: false, rising: x.rising !== undefined || x.inner === true, pile: !x.rising && x.sides[1].some((n) => inWar.has(n)),
+        };
+        const now = menOf(w);
+        const of = (s: 0 | 1): number => x.sides[s].reduce((t, n) => t + (now.get(n) ?? 0), 0);
+        o = { row, startMen: [of(0), of(1)], leaders: [x.sides[0][0]!, x.sides[1][0]!], seen: new Set() };
+        row.men = [...o.startMen];
+        open.set(x.id, o);
+        mine.push(row);
+      }
+      o.row.na = Math.max(o.row.na, x.sides[0].length);
+      o.row.nd = Math.max(o.row.nd, x.sides[1].length);
+      for (const m of w.battles.majors) {
+        if (o.seen.has(m.id)) continue;
+        const has = (s: 0 | 1, k: 0 | 1): boolean => m.camps[k].some((n) => x.sides[s].includes(n));
+        if ((has(0, 0) && has(1, 1)) || (has(0, 1) && has(1, 0))) {
+          o.seen.add(m.id);
+          o.row.battles++;
+        }
+      }
+    }
+  }
+  rows.push(...mine);
+  falls.push(worst);
+  if (lines) {
+    const pct = (x: number): string => `${Math.round(100 * x)} %`;
+    for (const r of mine) {
+      console.log(
+        `${seed} ${date(r.from)} ${String(r.days).padStart(4)} d ${r.a}${r.na > 1 ? `+${r.na - 1}` : ''} on ${r.d}${r.nd > 1 ? `+${r.nd - 1}` : ''}${r.rising ? ' (rising)' : ''}: ` +
+          `${Math.round(r.men[0] / 1000)}k lost ${pct(r.lost[0])} / ${Math.round(r.men[1] / 1000)}k lost ${pct(r.lost[1])}, ${r.battles} battles; ` +
+          (r.end === 'on' ? 'goes on' : r.end === 'quiet' ? 'quiet' : `${r.won} over ${r.beaten}${r.great ? '*' : ''} at ${r.score}: ${r.end}${r.km2 > 0 ? ` ${Math.round(r.km2 / 1000)}k km² (${pct(r.share)})` : ''}${r.pays && r.end === 'land' ? ' and money' : ''}`),
+      );
+    }
+  }
+  console.log(`# seed ${seed}: ${mine.length} wars in ${years} years, ${Math.round((performance.now() - t0) / 1000)} s; of the first eight ${worst.who || 'none'} fell furthest in five years, by ${Math.round(100 * (1 - worst.kept))} %`);
+}
+
+const begun = rows.filter((r) => !r.rising);
+const done = begun.filter((r) => r.end !== 'on');
+const signed = done.filter((r) => r.end !== 'quiet');
+const lostBy = (r: WarRow): number => (r.beaten === r.a ? r.lost[0] : r.lost[1]);
+const count = (k: WarRow['end'], of: WarRow[] = done): number => of.filter((r) => r.end === k).length;
+const greatsBeaten = signed.filter((r) => r.great);
+const least = falls.reduce((a, b) => (b.kept < a.kept ? b : a));
+const ended = signed.filter((r) => r.end === 'vassal' || r.end === 'gone').reduce((a, b) => (b.had > a.had ? b : a), { had: 0, beaten: 'none', seed: 0 });
+/** The land a state gave up by the peaces of the five years from each of its peaces, of what it had at the first. */
+const gave = signed.filter((r) => r.had > SMALL).map((r) => {
+  const day = r.from + r.days;
+  const of = signed.filter((o) => o.seed === r.seed && o.beaten === r.beaten && o.from + o.days >= day && o.from + o.days - day <= 5 * 365);
+  return { r, x: of.reduce((s, o) => s + o.km2, 0) / Math.max(1, r.had) };
+});
+const most = gave.reduce((a, b) => (b.x > a.x ? b : a), { r: { beaten: 'none', seed: 0 }, x: 0 });
+console.log(
+  `# ${done.length} wars ended (risings apart) on ${seeds.length} seeds: ${((10 * begun.length) / (seeds.length * years)).toFixed(1)} a decade begun, ${Math.round((100 * begun.filter((r) => r.pile).length) / Math.max(1, begun.length))} % of them on a nation at war already; ` +
+    `middle length ${middle(done.map((r) => r.days))} days; the beaten lost ${Math.round(100 * middle(signed.map(lostBy)))} % of their men (middle); battles a war ${(done.reduce((s, r) => s + r.battles, 0) / Math.max(1, done.length)).toFixed(2)}; ` +
+    `white ${count('white')}, money ${count('money')}, land ${count('land')} (${done.filter((r) => r.end === 'land' && r.pays).length} with money), vassal ${count('vassal')}, gone ${count('gone')}, quiet ${count('quiet')}; ` +
+    `the largest bound or ended ${Math.round(ended.had / 1000)}k km² (${ended.beaten}, seed ${ended.seed}); the most given up by the peaces of five years ${Math.round(100 * most.x)} % (${most.r.beaten}, seed ${most.r.seed}); ` +
+    `of the first eight beaten ${greatsBeaten.length}: vassal ${count('vassal', greatsBeaten)}, gone ${count('gone', greatsBeaten)}; the most land one of them lost in five years ${Math.round(100 * (1 - least.kept))} % (${least.who}, seed ${least.seed})`,
+);
+if (out) writeFileSync(out, JSON.stringify({ rows, falls }));

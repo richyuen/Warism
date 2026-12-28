@@ -9,7 +9,7 @@ import type { LandMask } from './landMask';
  * snapshot carries everything that changed (coalescing) and no event is lost.
  */
 import type { Command, FrontStance } from './commands';
-import type { TickerRow } from './history';
+import type { PeaceAsks, TickerRow } from './history';
 import type { UnitTypeLook } from './unitLooks';
 
 /** `restraintOf`'s reasons but `none` (PLAN 7.37f; `src/sim/systems/nuclear.ts`, `RestraintReason`). */
@@ -751,6 +751,8 @@ export interface NationStat {
   integration: number;
   puppets: number[];
   enemies: number[];
+  /** What it pays a month by its peaces, and what is paid to it, in gold at the payers' last incomes (ROADMAP R526); absent for neither. */
+  dues?: { pays: number; gets: number };
   /** Its truces in force (PLAN 7.175b): with whom, and the days left (rounded up). */
   truces: { with: number; days: number }[];
   /** The nations it guarantees, and those that guarantee it (PLAN 7.190: the panel's pledges). */
@@ -996,6 +998,14 @@ export interface WarStat {
   toDeath: [boolean, boolean];
   /** Each side's exhaustion (PLAN 7.175c: whether an offer of peace would be accepted, `peaceVerdict`). */
   exhaustion: [number, number];
+  /** What a peace of today would ask, of a war of the player's in a world of small peaces (ROADMAP R526); absent elsewhere. */
+  terms?: PeaceNow;
+}
+
+/** What a peace of today would ask of nation `of`, the leader of the side behind: land, money, or its end; none of them, as before the war. */
+export interface PeaceNow extends PeaceAsks {
+  of: number;
+  end: 'annexed' | 'bound' | null;
 }
 
 /** A landing an order over the sea is for: its water and land cells, and whether those it is for already have it (ROADMAP R27a, R28b). */

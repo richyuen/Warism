@@ -112,6 +112,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.NukeDecided]: ['nation', 'number'],
   // A burst's forces destroyed (PLAN 7.32b): read into its strike's row, not a row of its own.
   [EventKind.NukeToll]: ['nation', 'number'],
+  // What a peace asked (ROADMAP R526): read into its peace's row, not a row of its own.
+  [EventKind.PeaceTerms]: ['number', 'number'],
   // A warhead's bomber stopped short of its target (ROADMAP R133): the nation that sent it, the launch's number.
   [EventKind.NukeIntercepted]: ['nation', 'number'],
   // God Mode's acts (PLAN 7.33b): a nation set down on another's land, a town founded or razed in it.
@@ -208,6 +210,7 @@ export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.NationEliminated,
   EventKind.WarDeclared,
   EventKind.PeaceSigned,
+  EventKind.PeaceTerms,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,
@@ -287,9 +290,18 @@ export interface HistoryRow {
   toll?: NukeToll;
   /** The bonds a forced war broke (`BondsBroken`, PLAN 7.175a): a sum of `Bond`'s bits, the log's y. */
   bonds?: number;
+  /** What a peace asked of the beaten (ROADMAP R526): its `PeaceTerms`, the row after it in the log. */
+  terms?: PeaceAsks;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising';
+/** What a beaten state gives up: a province's name ('' for none), how many more, and for how many months it pays (0: it does not). */
+export interface PeaceAsks {
+  land: string;
+  more: number;
+  months: number;
+}
+
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([

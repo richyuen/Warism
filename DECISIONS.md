@@ -5,6 +5,24 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1416 · 2026-12-28 · accepted (the user: "All three") · 1848's peaces are small, and its wars are for land a state wants (R526)
+- **Decision.** (1) A scenario may have rules of war of its own (`warfare.json`, `World.warfare`), which every other world has not: 1938's rules and its pin stand as they were. (2) They hold in a war between states. A rising's war, and one inside
+  a realm (a holder's on its rebels, a vassal's on its overlord), are 1938's still. (3) A peace gives whole provinces the winners hold: from a lead of 10 those they want (their cores and claims, the aims of the time written in the file, what they gave up at a
+  peace before), from 25 then those beside their own land, and money by the month for one to four years. By all its peaces of five years a state gives up no more than a fifth of its land, and 5 % of what nobody wanted; never the province of its
+  capital. (4) Only a state of up to 40,000 km² is ended by a peace, by one that wants its capital, or bound, by one that does not. (5) A peace is asked for by one side and granted by the other: from a lead of 50, or when the winners have all they
+  want, or when both are worn; not in the first fourteen days. A state that is overrun is not ended before it. (6) The AI goes to war for land it wants; on one that is in another's war, or was beaten within five years, for that alone; with five men to four,
+  those who fight the target already with its own; not over the sea alone with the weaker fleet; and draws for it five times more rarely than in 1938. A player is held to none of it. (7) The states a power guarantees are its league: those beside
+  the enemy that have an army come to its wars, and the others let its armies through; but Belgium and Switzerland, which all the powers guaranteed.
+- **Why.** (3): between 1815 and 1878 a power gave up little at a time: Lombardy was 3 % of Austria's land and Venetia 4, Alsace and northern Lorraine 3 % of France's, the duchies 12 % of Denmark's with Iceland. (4): the largest that a peace ended was Hanover, with 38,000 km².
+  (5): on 1938's bars a side sues when it is exhausted (80) or crushed (90), and by then it had lost 69 % of its men. (6): 54 % of the wars were begun on a state in a war already, which one beaten once always was. (7): without the leagues Prussia has no way to
+  Holstein by land. On one seed Hanover and Mecklenburg had a truce with Denmark, and the war went a year without a shot, the Danes holding the Baltic: so the rule on the weaker fleet.
+- **Measured.** `tools/diag/warList.ts`, ten seeds of ten years at L, the risings' wars apart, before and after. Wars a decade 11.4 and 4.2. Begun on a state in a war already: 54 % and none of 42. Peaces that ended or bound the beaten: 68 of 106 and 10 of 42, none of these ten over
+  40,000 km² (before, 16 of the 26 beaten among the first eight by income were bound). The most a state over that size gave up by its peaces of five years: 173 % (each took its share of what the last had left) and 20 %. The men the beaten had lost: 69 and 33 % (middle). A war's
+  length: 77 and 18 days (middle). Prussia has the duchies on nine seeds of ten, France the Saar or the Palatinate on eight, Russia the mouths of the Danube and Kars on two. The revolutions end as before on nine seeds: on the tenth Prussia
+  has the duchies in February 1848, and Holstein does not rise.
+- **Tried and left.** Armies crossing the land of a league in every war: a rising's helpers then came otherwise, and Hungary and Lombardy were free on two seeds where they had been beaten. A peace as soon as one side asks: wars of a week, 16.6 a decade.
+- **Consequences.** The wars are short now: what makes them longer is an army that goes back whole and a fortress that holds (R527, R528). A state too small to matter (the Imamate, Parma, Lombardy when it is free) can be gone in two weeks.
+
 ## ADR-1415 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · Europe in 1848 on the title (R525)
 - **Decision.** (1) 1848 is a listed scenario: in the Advanced form with its picture, its form without the looping option (its page shows a part of the map). The picture is made with
   the others (`npm run data -- --previews`): Europe alone, a window of the map at the size it opens at, a cell to a pixel, in the nations' own colours. (2) It has a card of its own under the

@@ -96,6 +96,7 @@ import { noteMove } from './elements';
 import { spawnPoint } from './production';
 import { orderSail, sailStep } from './sail';
 import { blocOf, netFeeds } from './supply';
+import { crossable } from '../warfare';
 import { FALLOUT_SLOW, falloutAt } from './nuclear';
 
 /** Share of each hour a formation marches (rest, forming up, roads): infantry ≈ 29 km/day. */
@@ -131,10 +132,12 @@ export function foreignTo(world: World, nation: number, holder: number): boolean
  */
 export function passageOf(world: World, nation: number, shared?: Map<string, Passage>): Passage {
   const ok = new Uint8Array(world.nations.highWater + 1).fill(1);
+  // Over the land of its side's leagues too, in a time that had them (ROADMAP R526).
+  const through = world.warfare ? crossable(world, nation) : undefined;
   world.nations.forEach((m) => {
     // Nor over the ground of a foe whose front the historical track holds (ROADMAP R236): none of it is taken while the
     // hold stands, and a march onto it would wait at the front for the hold's end.
-    if (foreignTo(world, nation, m) || world.holdsPlan(nation, m)) ok[m] = 0;
+    if ((foreignTo(world, nation, m) && !through?.has(m)) || world.holdsPlan(nation, m)) ok[m] = 0;
   });
   // Nor over a border that is closed from an ally's land (ROADMAP R265b, R244b): a way to a foe the nation is free
   // against goes by another border.
@@ -969,7 +972,7 @@ export function movementSystem(world: World): void {
         // Ground that has become a third nation's since the order: the march ends before it.
         // Not a march home (ADR-169): that one crosses it.
         // Nor the way back from such a step (PLAN 3.7l).
-        if (c.home[id] === 0 && holder !== world.cells.controller[a] && foreignTo(world, nation, holder)) {
+        if (c.home[id] === 0 && holder !== world.cells.controller[a] && foreignTo(world, nation, holder) && !(world.warfare && crossable(world, nation).has(holder))) {
           barred = true;
           break;
         }

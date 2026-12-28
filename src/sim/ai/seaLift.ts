@@ -19,6 +19,7 @@ import { neighbours4 } from '../nav/grid';
 import { mayReach } from '../nav/provinceGraph';
 import { transportGroupsAtPort } from '../systems/amphibious';
 import { passageOf } from '../systems/movement';
+import { fleetMen } from '../systems/seaControl';
 import { frontierOf } from '../systems/territory';
 import { navOf, type World } from '../world';
 import { playerHeld } from './layers';
@@ -120,4 +121,20 @@ export function noLift(world: World, n: number, sides: [readonly number[], reado
   if (sidesTouch(world, sides[0], sides[1], LIFT_PROBE.anyLand ? undefined : armyLands(world, sides[0]))) return false;
   const { men, room } = seaLift(world, n);
   return men < room || room === 0;
+}
+
+/**
+ * Whether the declaring side of `sides` (`callSides`) could reach the other over the sea alone and has the weaker fleet (`fleetMen`, by its men):
+ * in a time of small peaces nobody goes to war so (ROADMAP R526: Prussia on Denmark, a year without a shot, the Danes holding the Baltic).
+ */
+export function weakAtSea(world: World, sides: readonly [readonly number[], readonly number[]]): boolean {
+  if (sidesTouch(world, sides[0], sides[1], armyLands(world, sides[0]))) return false;
+  const men = [0, 0];
+  const { nation } = world.formations.cols;
+  world.formations.forEach((id) => {
+    if (!world.isFleet(id)) return;
+    const s = sides[0].includes(nation[id]!) ? 0 : sides[1].includes(nation[id]!) ? 1 : -1;
+    if (s >= 0) men[s]! += fleetMen(world, id);
+  });
+  return men[0]! < men[1]!;
 }

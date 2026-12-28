@@ -70,17 +70,17 @@ import { annexNation, makePuppet, releasePuppet } from './puppets';
 import { leaveAlliance } from './alliances';
 import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
+import { endsInPeace, settle, wantsOf } from './settlement';
+import { leagueCalled, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import type { Guarantee } from '../alliances';
 import type { LandCounts } from '../landCounts';
 import { FlipCause, type World } from '../world';
 import { kmPerCell } from '../data/projection';
-import { blocsOf, strengths } from '../ai/strategic';
+import { blocsOf, neighbourMap, strengths } from '../ai/strategic';
 
 export const WHITE_PEACE = 10;
-/** The last peaces kept for the page's stamps (`World.peaces`): more than are signed between two of its messages. */
-const PEACES_KEPT = 64;
 export const PUPPET_SCORE = 90;
 export const EXHAUSTED = 80;
 export const CRUSHED = 90;
@@ -485,7 +485,14 @@ export function callSides(world: World, attacker: number, target: number, alone 
       for (const m of allies(target)) add(DEFENDERS, attacker, m);
       for (const g of al.guarantorsOf(target)) add(DEFENDERS, attacker, g);
     }
-    if (!bloc(attacker)) for (const m of allies(attacker)) add(ATTACKERS, defender, m);
+    // In a time of small peaces an ally comes to a war of its friend's making for land it wants itself (ROADMAP R526).
+    if (!bloc(attacker)) for (const m of allies(attacker)) if (!world.warfare || wantsOf(world, m, defender) || wantsOf(world, m, target)) add(ATTACKERS, defender, m);
+    // And those of a power's league that border the other side's leader come with it (`leagueCalled`).
+    if (world.warfare) {
+      const borders = neighbourMap(world);
+      for (const m of leagueCalled(world, called[DEFENDERS], [attacker], borders)) add(DEFENDERS, attacker, m);
+      for (const m of leagueCalled(world, [attacker], target === defender ? [defender] : [defender, target], borders)) add(ATTACKERS, defender, m);
+    }
   }
   // Within reach (ROADMAP R53l, ADR-887; R53k, ADR-889): an ally of the attacker, and a puppet of either side, join only
   // near the other side: its leader's realm, or any nation already on it, round by round until neither side grows (a
@@ -590,6 +597,7 @@ export function declareWar(world: World, attacker: number, target: number, alone
   // on, so whole alliance blocs fought every later war forever and fronts froze).
   const ftd = (side: number[]): boolean => nc.fightToDeath[side[0]!] === 1;
   const war = world.wars.start(a, d, world.tick, [ftd(a), ftd(d)]);
+  if (alone && world.warfare) war.inner = true;
   // A pledge between the two sides lapses (only the leaders' can be left): a guarantor that
   // declares on the nation it guarantees, or is declared on by it, is its guarantor no more.
   // The lapse is a row of the history after the declaration (PLAN 7.190).
@@ -604,8 +612,13 @@ export function declareWar(world: World, attacker: number, target: number, alone
       const ally = by === 0 ? (allies(defender).includes(x) ? defender : target !== defender && allies(target).includes(x) ? target : 0) : 0;
       if (by !== 0) world.out.emit(world.tick, EventKind.WarJoined, x, by, NaN, JoinedBy.guarantee);
       else if (ally !== 0) world.out.emit(world.tick, EventKind.WarJoined, x, ally, NaN, JoinedBy.alliance);
+      else if (world.warfare) world.out.emit(world.tick, EventKind.WarJoined, x, al.guarantorsOf(x).find((g) => d.includes(g)) ?? defender, NaN, JoinedBy.league);
     }
-    for (const x of a) if (!leader(x) && nc.overlord[x] === 0 && allies(attacker).includes(x)) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.alliance);
+    for (const x of a) {
+      if (leader(x) || nc.overlord[x] !== 0) continue;
+      if (allies(attacker).includes(x)) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.alliance);
+      else if (world.warfare) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.league);
+    }
   }
   for (const g of lapsed) world.out.emit(world.tick, EventKind.GuaranteeLapsed, g.guarantor, g.target, NaN, NaN);
   return war;
@@ -615,7 +628,8 @@ export function declareWar(world: World, attacker: number, target: number, alone
 export function noteCapitalCaptured(world: World, capturer: number, loser: number): void {
   const w = world.wars.between(capturer, loser);
   if (!w) return;
-  w.war.capitalBonus = Math.max(-CAPITAL_BONUS_MAX, Math.min(CAPITAL_BONUS_MAX, w.war.capitalBonus + (w.side === ATTACKERS ? CAPITAL_SCORE : -CAPITAL_SCORE)));
+  // In a time of small peaces only the capital of the side's leader weighs (ROADMAP R526: Austria asked for peace as Parma, Modena and Florence fell).
+  if (!smallPeace(world, w.war) || w.war.sides[1 - w.side]![0] === loser) w.war.capitalBonus = Math.max(-CAPITAL_BONUS_MAX, Math.min(CAPITAL_BONUS_MAX, w.war.capitalBonus + (w.side === ATTACKERS ? CAPITAL_SCORE : -CAPITAL_SCORE)));
   // Who lost it (PLAN 7.18a: a nation that lost its capital in a war is in its extreme desperation).
   if (!(w.war.capitalsLost ?? []).includes(loser)) w.war.capitalsLost = [...(w.war.capitalsLost ?? []), loser];
 }
@@ -725,6 +739,7 @@ export function wornNations(world: World, from: number): Set<number> {
 export function warSystem(world: World): void {
   if (!isDayStart(world.tick)) return;
   if (world.wars.truces.some((t) => t.untilTick <= world.tick)) world.wars.truces = world.wars.truces.filter((t) => t.untilTick > world.tick);
+  if (world.wars.losses.some((x) => x.untilTick <= world.tick)) world.wars.losses = world.wars.losses.filter((x) => x.untilTick > world.tick);
   if (world.wars.list.length === 0) return;
   // The day's tallies as of its start: peace terms below change the map, and every war of the
   // day is judged on the same counts (as the daily scan did before PLAN 1.42f).
@@ -785,6 +800,11 @@ export function warSystem(world: World): void {
     }
     if (war.fightToDeath[0] || war.fightToDeath[1]) continue;
     const isBroke = (s: number): boolean => nc.gold[war.sides[s]![0]!]! < 0 || nc.bankrupt[war.sides[s]![0]!] === 1;
+    // Where a beaten state gives up little, peace is asked for and granted sooner (ROADMAP R526).
+    if (smallPeace(world, war)) {
+      if (endsInPeace(world, war, [isBroke(ATTACKERS), isBroke(DEFENDERS)])) makePeace(world, war);
+      continue;
+    }
     const holds = days < RULER_HOLDS_DAYS;
     const sues = [ATTACKERS, DEFENDERS].map((s) => {
       const broke = isBroke(s);
@@ -828,6 +848,8 @@ export function offerPeace(world: World, warId: number, from: number): boolean {
 
 /** `byTrackEnd`: the historical track's end signs it (R86a), as its event says. */
 export function makePeace(world: World, war: War, byTrackEnd = false): void {
+  // A time of small peaces has terms of its own (ROADMAP R526, ADR-1416, SPEC §7.8); a rising's war, and one inside a realm, those below in every world.
+  if (smallPeace(world, war)) return settle(world, war);
   const winner = war.score >= 0 ? ATTACKERS : DEFENDERS;
   const W = war.sides[winner]!;
   const L = war.sides[1 - winner]!;
@@ -876,8 +898,7 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   }
   const principals = (side: number[]): number[] => (friends.length > 0 ? side.filter((n) => !friends.includes(n)) : side);
   if (!white) settlePockets(world, principals(W), principals(L), candidates, theirs);
-  world.peaces.push({ tick: world.tick, a: wl, b: ll, lead: s, won: [...W], lost: [...L] });
-  if (world.peaces.length > PEACES_KEPT) world.peaces.shift();
+  world.signed({ tick: world.tick, a: wl, b: ll, lead: s, won: [...W], lost: [...L] });
   world.wars.end(war);
   // The peace before its terms (PLAN 3.12Rg2): the log read "annexed", "destroyed" and then a
   // peace with the dead.

@@ -24,7 +24,7 @@ import { Breaks, worldName } from './diploInvariants';
 //   economy  gold rises only at a month's start (the accounts, tribute), in the hour a nation is
 //            founded or returns, or in the hour it collapses or defaults after COLLAPSE_MONTHS
 //            bankrupt months (its debts void, PLAN 1.24), told by its row (R7); at a month's start by no more than the month's gross income and
-//            the tribute its puppets owe and a bloc leader's aid (R84b); a nation bankrupt after a month's start has each of its
+//            the tribute its puppets owe, what the beaten pay it by their peaces (R526) and a bloc leader's aid (R84b); a nation bankrupt after a month's start has each of its
 //            formations on land cut by the desertion share of its units (R4a);
 //   navy     a fleet not under way stands on water (a passage's hours are drawn over land); a land
 //            formation aboard (`World.embarked`) rides a fleet of its own nation that is there, and
@@ -90,6 +90,8 @@ interface Before {
   paid: Map<number, number>;
   launches: Map<number, NukeLaunch>;
   month: null | {
+    /** What the beaten pay by their peaces (`Wars.dues`). */
+    dues: { from: number; to: number; share: number }[];
     overlord: number[];
     autonomy: number[];
     bankrupt: number[];
@@ -146,7 +148,7 @@ function before(w: World): Before {
     w.formations.forEach((id) => {
       if (!w.offLand(id)) land.set(id, { nation: fc.nation[id]!, ...unitsOf(w, idx.get(id)) });
     });
-    b.month = { overlord: Array.from(nc.overlord), autonomy: Array.from(nc.autonomy), bankrupt: Array.from(nc.bankrupt), broke: Array.from(nc.brokeMonths), land };
+    b.month = { dues: w.wars.dues.map((d) => ({ ...d })), overlord: Array.from(nc.overlord), autonomy: Array.from(nc.autonomy), bankrupt: Array.from(nc.bankrupt), broke: Array.from(nc.brokeMonths), land };
   }
   return b;
 }
@@ -179,8 +181,10 @@ function economyBreaks(w: World, b: Before, events: number[], tag: (n: number) =
       continue;
     }
     let owed = Math.max(0, nc.income[n]!) + (aid.get(n) ?? 0);
+    // What it is paid by a peace (ROADMAP R526, `Wars.dues`): a share of the payer's income.
+    for (const d of month.dues) if (d.to === n) owed += d.share * Math.max(0, nc.income[d.from]!);
     for (let p = 1; p < month.overlord.length; p++) if (month.overlord[p] === n) owed += TRIBUTE * (1 - month.autonomy[p]! / 100) * Math.max(0, nc.income[p]!);
-    if (rise > owed + EPS * Math.max(1, owed)) out.push(`economy: ${tag(n)}'s gold rose ${rise.toFixed(2)} at a month's start, more than its income and tribute (${owed.toFixed(2)})`);
+    if (rise > owed + EPS * Math.max(1, owed)) out.push(`economy: ${tag(n)}'s gold rose ${rise.toFixed(2)} at a month's start, more than its income, its tribute and what its peaces bring it (${owed.toFixed(2)})`);
   }
   if (month) {
     const fc = w.formations.cols;

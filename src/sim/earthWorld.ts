@@ -32,12 +32,13 @@ import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './
 import { placePorts, portWater, type PortRules } from './data/ports';
 import { millerLat, Y_TOP } from './data/projection';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, EconomyFile, NationDef, RisingDef, ScenarioMeta } from './data/schemas';
+import type { DiplomacyFile, EconomyFile, NationDef, RisingDef, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { StraitDef } from './data/terrain';
 import { placeWings, type WingGroup } from './data/wings';
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
 import { Risings } from './risings';
+import { Warfare } from './warfare';
 import { cellWeight, ECON_PER_BN, industrialCapacity, MANPOWER_START_SHARE, monthlyAccounts } from './systems/economy';
 import { staticCe, type CeMode } from './systems/efficiency';
 import { equipFormation } from './systems/elements';
@@ -77,6 +78,8 @@ export interface EarthScenario {
   risings?: readonly RisingDef[];
   /** Years a holder has land before it is its core (`World.coreYears`); none, the rules' own. */
   coreYears?: number;
+  /** How wars of its time went (ROADMAP Batch 91, `warfare.ts`); none: as 1938's. */
+  warfare?: WarfareFile;
 }
 
 /** A size of the earth map: its cells across and down, and its cells to a cell of the default size (`World.sizeScale`). */
@@ -406,7 +409,9 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
 function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['provinces']): void {
   world.rules = s.rules;
   world.coreYears = s.coreYears ?? null;
-  world.risings = s.risings ? new Risings(s.risings, new Map(s.nations.map((n, i) => [n.tag, i + 1])), new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
+  const byTag = new Map(s.nations.map((n, i) => [n.tag, i + 1]));
+  world.risings = s.risings ? new Risings(s.risings, byTag, new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
+  world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces) : null;
 }
 
 /** Of the map's list `all`, what a start of a day has: the one list, or that without what was `opened` later, a list for each such day. */

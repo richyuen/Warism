@@ -47,10 +47,12 @@ import { fleetMen, forceMen, seaHolder } from '../systems/seaControl';
 import { navOf, portSeaOf, seaOf, type World } from '../world';
 import { cellKm2ByRow } from '../landCounts';
 import { capitalCell } from '../systems/capitals';
+import { fairGame, wantsOf } from '../systems/settlement';
+import { leagueCalled, leagueOf } from '../warfare';
 import { ATTACKERS } from '../wars';
 import { AiLayer, aiRuns } from './layers';
 import { armyLands, beginMassing, borderOnLands, massStep, unprepared } from './massing';
-import { LIFT_PROBE, noLift, sidesTouch } from './seaLift';
+import { LIFT_PROBE, noLift, sidesTouch, weakAtSea } from './seaLift';
 
 export const STAGGER = 7;
 /** Nations below this aggression never start wars (they still defend, ally and make peace). */
@@ -332,7 +334,7 @@ export function warUtility(world: World, n: number, t: number, attack: number, d
   const nc = world.nations.cols;
   const strength = (nc.aggression[n]! / 100) * (Math.min(RATIO_CAP, attack / defence) - 1);
   const opportunity = hasItsHandsFull(world, t) ? OPPORTUNITY : 0;
-  const claim = claimsOn(world, n, t) ? CLAIM : 0;
+  const claim = (world.warfare ? wantsOf(world, n, t) : claimsOn(world, n, t)) ? CLAIM : 0;
   const exhaustion = exhaustionOf(world, n) / 100;
   const warsTerm = WARS_PENALTY * wars;
   const pariah = PARIAH_WAR * relationHit(world, n, t);
@@ -481,15 +483,19 @@ export function seaTargetKm(world: World, n: number, reach = Infinity): Map<numb
  * powers (`powers`, `seaPowers` since R76c) lands only within SEA_REACH_KM of its transports (critic run 65: the
  * Republic of China on Taiwan declaring on the Ivory Coast and Liberia, 13,000 km off; People's China on Panama).
  */
-export function warTarget(world: World, n: number, neighbours: readonly number[], attack: number, defence: (t: number) => number, wars: number, restless: number, blocs: ReadonlySet<number> = new Set(), powers?: ReadonlySet<number>, refused: ReadonlySet<number> = new Set()): number {
+export function warTarget(world: World, n: number, neighbours: readonly number[], attack: number | ((t: number) => number), defence: (t: number) => number, wars: number, restless: number, blocs: ReadonlySet<number> = new Set(), powers?: ReadonlySet<number>, refused: ReadonlySet<number> = new Set()): number {
   const pick = (among: readonly number[], skip?: ReadonlySet<number>, cost: (t: number) => number = () => 0): number => {
     let best = 0;
     let bestU = DECLARE_AT;
     for (const t of among) {
       if (skip?.has(t) || refused.has(t) || whyNotWar(world, n, t) !== Refusal.None) continue;
+      // In a time of small peaces (ROADMAP R526) not on one in a war of others or just beaten, nor across the sea, but for land it wants;
+      // and it grows restless for that alone.
+      const wanted = !world.warfare || wantsOf(world, n, t);
+      if (!wanted && (skip !== undefined || !fairGame(world, n, t))) continue;
       // Deterrence (R67d, ADR-981): no war between the two blocs.
       if (!BLOC_PROBE.deterrenceOff && deterred(world, n, t, blocs)) continue;
-      const u = warUtility(world, n, t, attack, defence(t), wars, restless).u - cost(t);
+      const u = warUtility(world, n, t, typeof attack === 'number' ? attack : attack(t), defence(t), wars, wanted ? restless : 0).u - cost(t);
       if (u > bestU) [bestU, best] = [u, t];
     }
     return best;
@@ -549,6 +555,56 @@ export function outnumbered(world: World, n: number, t: number): boolean {
 }
 
 /**
+ * What the side a declaration of `n` on `t` would call has for each of the other side's (`callSides`), those at war with `t`'s realm already
+ * counted with the first (ROADMAP R526: Sardinia went to war with Austria beside France, and never alone). A side's leader counts whole, and so
+ * does who holds land beside the other's leader; the others, who come from afar, ALLY_WEIGHT.
+ */
+export function oddsOf(world: World, n: number, t: number): number {
+  const nc = world.nations.cols;
+  const str = strengths(world);
+  const beside = neighbourMap(world);
+  const [a, d] = callSides(world, n, t);
+  const weigh = (side: Iterable<number>, lead: number, foe: number): number => {
+    let s = 0;
+    for (const x of side) if (nc.overlord[x] === 0) s += (x === lead || beside.get(x)?.has(foe) ? 1 : ALLY_WEIGHT) * str[x]!;
+    return s;
+  };
+  const mine = new Set([...a, ...foesOf(world, d[0]!)]);
+  return weigh(mine, n, d[0]!) / Math.max(1, weigh(d.filter((x) => !mine.has(x)), d[0]!, n));
+}
+
+/** The nations at war with `t` or its overlord, a rising's war aside, ascending. */
+function foesOf(world: World, t: number): number[] {
+  const o = world.nations.cols.overlord[t] || t;
+  const out = new Set<number>();
+  for (const war of world.wars.list) {
+    if (war.rising) continue;
+    for (const s of [0, 1] as const) if (war.sides[s].includes(t) || war.sides[s].includes(o)) for (const x of war.sides[1 - s]!) out.add(x);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
+/** Whether `n`'s war on `t` would find too much against it: the pile of realms (`outnumbered`), or, in a time of small peaces, the odds (`oddsOf`). */
+export function tooMany(world: World, n: number, t: number): boolean {
+  return world.warfare ? oddsOf(world, n, t) < world.warfare.odds : outnumbered(world, n, t);
+}
+
+/**
+ * The states `n` may walk to war on: its neighbours (`nb`, `neighbourMap`), and, in a time of leagues, those whose land it wants that one of its
+ * league borders which would come with it (`leagueCalled`, and no truce between the two; ROADMAP R526: Prussia came to Holstein by Hanover and
+ * Mecklenburg). Ascending.
+ */
+export function byLand(world: World, n: number, nb: ReadonlyMap<number, ReadonlySet<number>>): number[] {
+  const out = new Set(nb.get(n) ?? []);
+  if (!world.warfare) return [...out].sort((a, b) => a - b);
+  for (const t of new Set(leagueOf(world, n).flatMap((m) => [...(nb.get(m) ?? [])]))) {
+    if (t === n || out.has(t) || !wantsOf(world, n, t)) continue;
+    if (leagueCalled(world, [n], [t], nb).some((m) => !world.wars.inTruce(m, t, world.tick))) out.add(t);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
  * The target `n` declares on (R82f): `pick`'s (`warTarget`'s), or, while it is one `n` would fight `outnumbered`, its
  * pick with those refused; 0 for none. Asked once a declaration is to be made (the sides' rules are the dearest part of
  * the turn: asked of every candidate over the bar, the tick of seed 99 was 37 % slower).
@@ -562,8 +618,9 @@ export function firstNotOutnumbered(world: World, n: number, pick: (refused: Rea
   // somewhere by land through their allies, 9,000 km away.
   let liftless = false;
   const refuse = (t: number): boolean => {
-    if (!PILE_PROBE.off && outnumbered(world, n, t)) return true;
+    if (!PILE_PROBE.off && tooMany(world, n, t)) return true;
     if (!overSea(t)) return false;
+    if (world.warfare && weakAtSea(world, callSides(world, n, t))) return true;
     if (liftless && !LIFT_PROBE.far) return true;
     const no = noLift(world, n, callSides(world, n, t));
     liftless ||= no;
@@ -685,12 +742,13 @@ export function stillDeclares(world: World, n: number, t: number, blocs: Readonl
   const nc = world.nations.cols;
   if (nc.gold[n]! < 0 || nc.bankrupt[n] === 1) return false;
   if (!BLOC_PROBE.deterrenceOff && deterred(world, n, t, blocs)) return false;
+  if (world.warfare && !fairGame(world, n, t)) return false;
   // Nor across the sea with no lift for it (R145, critic run 76's R76-B1): a massing's target may be a puppet whose
   // overlord, the war's defender, is no neighbour at home.
   const home = homeByLand(world, n);
   const across = acrossSea(world, n, t, (d) => neighbourMap(world).get(n)?.has(d) === true, (d) => home === null || home.has(d));
-  if (across && noLift(world, n, callSides(world, n, t))) return false;
-  return PILE_PROBE.off === true || !outnumbered(world, n, t);
+  if (across && (noLift(world, n, callSides(world, n, t)) || (world.warfare !== null && weakAtSea(world, callSides(world, n, t))))) return false;
+  return PILE_PROBE.off === true || !tooMany(world, n, t);
 }
 
 export function strategicAi(world: World): void {
@@ -743,7 +801,7 @@ export function strategicAi(world: World): void {
     // Not while it prepares one (R97b): one war is prepared at a time.
     // The day's draw first (R97b): it reads the seed, the day and the nation alone, and the targets are weighed (the
     // dearest part of the turn, and the borders' armies since R97b) only on a day it would declare.
-    const draws = hashToUnit(hash32(world.seed, day, n, SALT_WAR)) < (focus * DECLARE_P * nc.aggression[n]!) / 100;
+    const draws = hashToUnit(hash32(world.seed, day, n, SALT_WAR)) < (focus * (world.warfare?.declares ?? DECLARE_P) * nc.aggression[n]!) / 100;
     if (draws && wars < MAX_WARS && !world.massing.has(n) && nc.aggression[n]! >= PACIFIST_BELOW && nc.gold[n]! >= 0 && nc.bankrupt[n] !== 1) {
       powers ??= seaPowers(world, str);
       // Not a neighbour barred after a massing given up, nor, in a war already, one at whose border its army is not (R97b).
@@ -752,15 +810,18 @@ export function strategicAi(world: World): void {
         if (home === undefined) home = homeByLand(world, n);
         return home === null || home.has(t);
       };
-      const never = unprepared(world, n, neighbours, day, wars, atHome);
-      const target = (refused: ReadonlySet<number>): number => warTarget(world, n, neighbours, withAllies(n), defence, wars, wars === 0 ? restlessOf(world, n) : 0, blocs, powers, never.size === 0 ? refused : new Set([...never, ...refused]));
+      const beside = world.warfare ? byLand(world, n, nb) : neighbours;
+      const never = unprepared(world, n, beside, day, wars, atHome);
+      // Who fights the target already fights beside it, in a time of small peaces (R526).
+      const attack = world.warfare ? (t: number): number => withAllies(n) + foesOf(world, t).reduce((s, x) => s + str[x]!, 0) : withAllies(n);
+      const target = (refused: ReadonlySet<number>): number => warTarget(world, n, beside, attack, defence, wars, wars === 0 ? restlessOf(world, n) : 0, blocs, powers, never.size === 0 ? refused : new Set([...never, ...refused]));
       const best = target(new Set());
       if (best !== 0) {
         // Not one it would fight outnumbered over PILE_REALMS realms to 1 (R82f, ADR-1042): its next best, if any.
         // Nor one across the sea it has no lift for (R139, `noLift`).
         // Over the sea is asked of the war's defender (R145, R76-B1): a puppet beside `n` brings its overlord, from
         // across the sea, as the war's head (`declareWar`).
-        const overSea = (x: number): boolean => acrossSea(world, n, x, (d) => neighbours.includes(d), atHome);
+        const overSea = (x: number): boolean => acrossSea(world, n, x, (d) => beside.includes(d), atHome);
         const t = firstNotOutnumbered(world, n, (refused) => (refused.size === 0 ? best : target(refused)), overSea);
         // A nation at peace with a border to its target brings its army there first (R97b, `beginMassing`).
         if (t !== 0 && !beginMassing(world, n, t, day, atHome(t))) declareWar(world, n, t);

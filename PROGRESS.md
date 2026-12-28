@@ -204,3 +204,19 @@
   February 1877 makes the Ottoman Empire a vassal of Greece. On seed 10 France, after four years of wars around Prussia, takes the Russian capital in March 1877 and Russia is its vassal the day after. No rule is broken: as in 1938 a peace
   goes whole to the leader of the side that wins, whoever took the capital, and a beaten power loses its freedom however large it is. It is for the period's own peace, which is not asked for yet.
 - The page live: the title's card with its picture, its Watch at Palermo's rising within fifteen seconds, no request refused and no error. From an empty cache the deployed 1848 was drawn after 6.8 s (R523's page) and 9.6 s (R524's); 2.9 s on the laptop's own build.
+
+## 2026-12-28 · R526: a peace for a province or money (Batch 91)
+- The first of the user's three ("All three"). The wars of 1848 ended as 1938's do: the beaten gave up all the winner stood on, or its freedom; Greece held the Ottoman Empire, France held Russia. Now 1848 has rules of war of its own
+  (`warfare.json`, ADR-1416): a peace gives whole provinces, first those the winner wants, up to a fifth of a state's land in five years, and money by the month; only a small state is ended or bound; one side asks and the other grants.
+  A state goes to war for land it wants, and on a state that is in another's war for that alone; the states a power guarantees come with it or let it through.
+- Ten seeds of ten years at L (`tools/diag/warList.ts`, new), before and after, the risings' wars apart: 11.4 wars a decade and 4.2; begun on a state in a war already 54 % and none; the beaten ended or bound 68 of 106 and 10 of 42, none of
+  the ten over 40,000 km²; the men the beaten had lost 69 % and 33 % (middle); the most land a larger state gave up in five years 20 %. A war is 18 days long (77 before): short, and R527 and R528 are for that.
+- Three rules came of reading the wars one by one: a war for money alone is nobody's (they had been half of all), a peace is granted and not only asked for (wars of a week), and nobody declares over the sea alone with the weaker fleet (Prussia on Denmark, a
+  year without a shot). Armies crossing friends' land in every war was tried and left: it moved the risings.
+- The rules beside the older ones they stand by, which all hold in 1938 as they did (their tests in the gate, the pin of seed 99 where it was): ADR-51, 57, 432, 433, 521, 639 and 644 on who makes peace and when, 1042 on wars of one realm on many, 887 and 889 on the
+  allies who are called, 1411 and 1413 on the risings, whose wars are 1938's still.
+- Checkers, none broken: war and peace with the new rules (`peaceInvariants.ts`: `cap`, `end`, `given`, `dues`, `respite`, `sea`, `odds`), ten seeds of 30 years at L; the other systems' rules, the same ten at M; the risings', ten seeds at L to the
+  spring of 1850. `peace1848.test.ts` (22 tests) has each rule, and the checker red with each left out.
+- The news says what a peace asked ("Prussia made peace with Denmark, which gives up Schleswig-Holstein and pays for 3 years"), the Actions tab what one of today would. Pictures of a desk and a phone in `docs/evidence/R526/`.
+- A tick at L on the quiet laptop: 0.745 ms over five years of seed 99 (0.73 before, budget 1.5), 1.48 in the first (2.4).
+- `npm run check`: red at its first run at one test, the time a snapshot takes (2.54 ms against 2: ten games of mine ran beside it), green at the second in 29 min: 588 unit files, the pin of seed 99 where it was, the build.

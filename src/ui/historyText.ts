@@ -1,5 +1,5 @@
 import { Bond, EventKind } from '../shared/events';
-import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, halvedToll, pancakeToll, seaSide, type HistoryRow, type NukeToll } from '../shared/history';
+import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, halvedToll, pancakeToll, seaSide, type HistoryRow, type NukeToll, type PeaceAsks } from '../shared/history';
 import { PEACE_ORDER } from '../shared/protocol';
 import { displayName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
@@ -72,6 +72,18 @@ function lostOrNone(toll: NukeToll): string {
   return forces ? t('history.nukeForces', { forces }) : t('history.nukeForces.none');
 }
 
+/** What a peace asks of the beaten (ROADMAP R526): its sentence, and the words in it: "Lombardy and 2 more provinces", "3 years". */
+export function askedText(terms: PeaceAsks): { key: 'land' | 'money' | 'both'; land: string; time: string } {
+  const { land, more, months } = terms;
+  const named = land ? displayName(land) : t('history.aProvince');
+  const years = Math.max(1, Math.round(months / 12));
+  return {
+    key: months === 0 ? 'land' : land || more > 0 ? 'both' : 'money',
+    land: more === 0 ? named : t(more === 1 ? 'history.landMore.one' : 'history.landMore', { land: named, n: count(more) }),
+    time: t(years === 1 ? 'history.years.one' : 'history.years', { n: count(years) }),
+  };
+}
+
 /** The bonds of a `BondsBroken` row in words (PLAN 7.175a): "alliance", "puppet bond and truce". */
 function bondsText(bits: number): string {
   const parts = ([['alliance', Bond.alliance], ['puppet', Bond.puppet], ['truce', Bond.truce]] as const).filter(([, b]) => (bits & b) !== 0).map(([k]) => t(`history.bond.${k}`));
@@ -119,7 +131,8 @@ export function historyText(r: HistoryRow): string {
   // A strike of God Mode's (PLAN 6.6a): no nation struck.
   // A month's raids on convoys (PLAN 7.33a): the gold taken, {gold}; a row of a game saved before has none.
   const took = r.kind === EventKind.ConvoyRaided ? convoyTake(r.b).gold : 0;
-  const key = r.as && `${kind}.${r.as}` in en ? `${kind}.${r.as}` : rb === 'strike' && r.a === 0 ? `${kind}.god` : took > 0 ? `${kind}.took` : kind;
+  const asked = r.kind === EventKind.PeaceSigned && r.terms ? askedText(r.terms) : undefined;
+  const key = r.as && `${kind}.${r.as}` in en ? `${kind}.${r.as}` : asked ? `${kind}.${asked.key}` : rb === 'strike' && r.a === 0 ? `${kind}.god` : took > 0 ? `${kind}.took` : kind;
   // A strike on no nation's land that killed people (R64e; critic run 62, R62-N5): not "where no nation holds the land".
   const offshore = r.kind === EventKind.NukeCasualties && !r.bn && nukeStrike(r.b).dead > 0;
   const none = `${key}.none`;
@@ -160,7 +173,7 @@ export function historyText(r: HistoryRow): string {
   const chosen = offshore ? `${key}.offshore` : !r.bn && rb !== 'number' && rb !== 'side' && none in en ? none : key;
   // A name that takes a plural verb (R84j; critic run 69: "Contras was annexed by Nicaragua"): the message's `.plural`.
   const plural = ra === 'nation' && pluralName(r.an) && `${chosen}.plural` in en ? `${chosen}.plural` : chosen;
-  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, gold: gold(took) });
+  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, ...(asked ? { land: asked.land, time: asked.time } : {}), gold: gold(took) });
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 

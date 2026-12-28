@@ -33,6 +33,7 @@ import { StatSeries } from './stats';
 import { EditStack } from './editor';
 import { CE_MODES, type CeMode } from './systems/efficiency';
 import type { Risings } from './risings';
+import type { Warfare } from './warfare';
 import type { Track } from './track';
 import { Wars } from './wars';
 import { PLAYER_AI_DEFAULT } from './ai/layers';
@@ -1065,6 +1066,8 @@ export function seaRangeOf(world: World, id: number): number | undefined {
 const HELD_LOG_KEPT = 4096;
 /** The most changes of a cell's controller whose holders are logged (`World.flipLog`). */
 const FLIP_LOG_KEPT = 16384;
+/** How many of the last peaces signed are told (`World.peaces`). */
+const PEACES_KEPT = 64;
 
 export class World {
   seed: number;
@@ -1539,6 +1542,11 @@ export class World {
   nukeShock = new Map<number, number>();
   /** The last peaces signed, for the stamp on the player's news of one (ROADMAP R460): told, never read by the sim; not saved, not hashed. */
   readonly peaces: PeaceTold[] = [];
+  /** Tells of a peace signed (`peaces`). */
+  signed(p: PeaceTold): void {
+    this.peaces.push(p);
+    if (this.peaces.length > PEACES_KEPT) this.peaces.shift();
+  }
   /**
    * The founded nations that do not join their people's nation (PLAN 7.106, `kinUnion`): those
    * founded on their people's own land against it, and God Mode's set down. State, saved while not
@@ -1567,6 +1575,8 @@ export class World {
   track: Track | null = null;
   /** The risings of the scenario's start (ROADMAP R521, `risings.ts`); null: it has none. Not state: the scenario's file, and what the seed makes of it. */
   risings: Risings | null = null;
+  /** How wars of the scenario's time went, where not as 1938's (ROADMAP Batch 91, `warfare.ts`); null: as 1938's. Not state: the scenario's file. */
+  warfare: Warfare | null = null;
   /** Years a holder has land before it is its core, where the scenario says otherwise than CORE_YEARS (`systems/revolts.ts`, R521). Not state. */
   coreYears: number | null = null;
 

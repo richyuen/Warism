@@ -177,10 +177,12 @@ R521's terms. The yardstick is `tools/diag/warList.ts`: ten seeds of 1848 at L, 
 already; 65 of 106 peaces make the beaten a vassal, 16 of 26 when it is one of the first eight by income; the beaten has lost 69 % of its men (middle); 7 of 10 wars have no battle that is counted. Beaten once, a
 state has no army, and is everybody's best target: by the peaces of five years one lost 173 % of what it had (each took its share of what the one before had left).
 
-- [ ] R526 **A peace for a province or money.** What a beaten state gives up is what the winner may ask, not what it stands on: first the provinces it claims, then one beside its own land, whole, to a cap that holds for all the
+- [x] R526 **A peace for a province or money.** What a beaten state gives up is what the winner may ask, not what it stands on: first the provinces it claims, then one beside its own land, whole, to a cap that holds for all the
   peaces of five years together; the rest goes back. The beaten pays, by the month. Only a small state can be bound, or annexed by one that claims it. It asks for peace sooner; and nobody attacks one that is in another's war or
   just out of a lost one, but for a claim. Told on the news. AT (`warList.ts`, the ten seeds): no state over 40,000 km² bound or ended by a peace; by all its peaces of five years none of them loses more than a fifth of its land;
   at most 15 % of the wars begun on a state in a war already; the checker of war and peace with the new rules, red with each taken out, clean on ten seeds of 30 years.
+  Done 2026-12-28 (ADR-1416): on the ten seeds 42 wars, 4.2 a decade (11.4 before); nobody over 40,000 km² bound or ended (ten smaller ones were); the most one of them gave up by its peaces of five years 20 %; none of the 42 begun on a state in a war
+  already. The checker (`peaceInvariants.ts`) red with each rule out (`peace1848.test.ts`) and clean on ten seeds of 30 years at L. The news says what a peace asked, the Actions tab what one of today would. Pictures in `docs/evidence/R526/`. See PROGRESS.
 - [ ] R527 **An army that has lost a battle.** A battle has two armies, a day or two, a winner and a name; the beaten army goes back together, some days' march, and is out of the field for weeks, but it is not gone. AT (the same runs):
   the beaten has lost under 40 % of its men (middle); of the wars in which both sides had 30,000 men or more, three in four with a battle told, the middle one over in three days; the risings' outcomes read again (R521's bars hold).
 - [ ] R528 **Fortress towns and sieges.** The fortresses of the time (a list with its sources) are not taken in passing: they are invested, and fall after weeks to months to enough men and guns, or are relieved. Seen on the map with how far it is,

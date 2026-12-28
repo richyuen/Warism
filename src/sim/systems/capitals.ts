@@ -9,6 +9,8 @@
  * capital city, `CapitalCaptured` is emitted. Then:
  * - with `winnerTakesAll`, the capturer annexes everything the loser controls (owner and
  *   controller) and the loser's land it already occupies, and the loser is eliminated;
+ * - in a war of a time of small peaces (`smallPeace`, ROADMAP R526) a nation left without any land of its own is not ended by it, as
+ *   it is in every other world: it has no seat (`waits`) and stays in the war, and the peace says what becomes of it;
  * - otherwise the capital moves to the loser's largest city that it both owns and controls on the
  *   landmass where it owns and controls the most cells (`relocateCapital`, PLAN 7.68) with
  *   `CapitalMoved`. Without such a city, it moves to the loser's
@@ -37,6 +39,7 @@ import { destroyFormation } from './elements';
 import { releasePuppet } from './puppets';
 import { holdsCore, REVIVAL_COOLDOWN } from './revival';
 import { helperGoesHome, noteCapitalCaptured } from './war';
+import { smallPeace } from '../warfare';
 
 export function capitalsSystem(world: World): void {
   const cc = world.cities.cols;
@@ -66,9 +69,18 @@ export function capitalsSystem(world: World): void {
   world.nations.forEach((n) => {
     if (nc.living[n] !== 1 || hasCity[n]) return;
     const cell = Math.floor(nc.capitalY[n]!) * w + Math.floor(nc.capitalX[n]!);
-    if (controller[cell] !== n) relocateToField(world, n);
+    if (controller[cell] !== n && !waits(world, n)) relocateToField(world, n);
   });
   if (world.tick % 24 === 0) returnHome(world);
+}
+
+/** Whether nation `n` holds no land at all and is in a war of a time of small peaces: it waits for the peace without a seat (ROADMAP R526). */
+function waits(world: World, n: number): boolean {
+  if (!world.warfare) return false;
+  const { owned, lost, occupied } = world.landCounts();
+  if (owned[n]! > lost[n]!) return false;
+  for (const k of occupied.keys()) if (k % 65536 === n) return false;
+  return owned[n]! > 0 && world.wars.list.some((war) => war.sides.some((s) => s.includes(n)) && smallPeace(world, war));
 }
 
 /** The seats moved by capture or loss go back to their home cities, held in safety (R87a; the header's "Home"). */
@@ -333,7 +345,9 @@ export function captureCapital(world: World, loser: number, capturer: number, ci
   noteCapitalCaptured(world, capturer, loser);
   cc.capitalOf[city] = 0;
   // AoC's death rule (PLAN 1.20): without any core land left, losing the capital is death.
-  if (world.settings.winnerTakesAll || !holdsCore(world, loser)) {
+  if (waits(world, loser) && !world.settings.winnerTakesAll) return;
+  const war = world.warfare ? world.wars.between(capturer, loser)?.war : undefined;
+  if (world.settings.winnerTakesAll || (!holdsCore(world, loser) && !(war && smallPeace(world, war)))) {
     // A rare event: one grid pass is acceptable here (not the hourly hot loop).
     for (let c = 0; c < controller.length; c++) {
       if (controller[c] === loser) {

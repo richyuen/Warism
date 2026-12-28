@@ -29,6 +29,7 @@ import { FlipCause, type World } from '../world';
 import { eliminateNation } from './capitals';
 import { Refusal } from '../../shared/commands';
 import { leaveAlliance } from './alliances';
+import { payDues } from './settlement';
 import { declareWar, leaveBondedWars, leaveWarsBeside, whyNotWar } from './war';
 
 export const SATELLITE_BELOW = 30;
@@ -204,6 +205,8 @@ export function breakFree(world: World, n: number): void {
 export function puppetSystem(world: World): void {
   // The historical track's puppets are its timeline's (ROADMAP R62e): no drift, release or revolt of their own.
   if (!isMonthStart(world.startDay, world.tick) || world.steered) return;
+  // What the beaten pay by their peaces goes with the tribute (ROADMAP R526).
+  if (world.wars.dues.length > 0) payDues(world);
   const nc = world.nations.cols;
   world.nations.forEach((n) => {
     const o = nc.overlord[n]!;

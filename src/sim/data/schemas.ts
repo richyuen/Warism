@@ -779,6 +779,42 @@ export const RisingDef = z.discriminatedUnion('kind', [
 export type RisingDef = z.infer<typeof RisingDef>;
 export const RisingsFile = z.strictObject({ comment: z.string().optional(), risings: z.array(RisingDef) });
 export type RisingsFile = z.infer<typeof RisingsFile>;
+/**
+ * How wars of a scenario's time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8): what its rules do is `src/sim/warfare.ts`'s and
+ * `src/sim/systems/settlement.ts`'s.
+ */
+export const WarfareFile = z.strictObject({
+  comment: z.string().optional(),
+  peace: z
+    .strictObject({
+      /** The most of its land a beaten state gives up by the peaces of `years` years together: a share, and km²; and the share where the land is the taker's to want (`aims`). */
+      share: z.number().min(0).max(1),
+      km2: z.number().int().min(0),
+      claimed: z.number().min(0).max(1),
+      years: z.number().int().min(1),
+      /** The most km² of a state that a peace may bind, or end. */
+      small: z.number().int().min(0),
+      /** The days before which nobody asks for peace. */
+      least: z.number().int().min(0),
+      /** The score behind, and the exhaustion, at which a side asks for peace. */
+      sues: z.number().int().min(10).max(100),
+      worn: z.number().int().min(10).max(100),
+      /** The exhaustion a side has at the least when it asks, beaten; at which it takes the peace of a winner that holds all it wants, and grants one short of that. */
+      yields: z.number().int().min(0).max(100),
+      /** What the beaten pays: the share of its income, and the years of it at the least and at the greatest lead. */
+      indemnity: z.strictObject({ income: z.number().min(0).max(1), years: z.tuple([z.number().min(0), z.number().min(0)]) }),
+    })
+    .refine((p) => p.share <= p.claimed && p.indemnity.years[0] <= p.indemnity.years[1], 'share is at most claimed, and the years of an indemnity in order'),
+  /** The chance a week that a state of aggression 100 declares the war it has chosen (`DECLARE_P` in every other world). */
+  declares: z.number().min(0).max(1),
+  /** The strength of its side for each of the other's at which a state goes to war. */
+  odds: z.number().min(0),
+  /** The states whose neutrality the powers guarantee: of no league. */
+  neutrals: z.array(tag),
+  /** What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start). */
+  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, from: z.number().int().optional() })).min(1)),
+});
+export type WarfareFile = z.infer<typeof WarfareFile>;
 /** The identities a file of risings gives: the names and flags states take (`nation.<tag>`, `flags.json`). */
 export const risingIdentities = (r: RisingsFile): string[] => [...new Set(r.risings.flatMap((x) => [...(x.kind === 'government' && x.as ? [x.as] : []), ...(x.help ?? []).flatMap((h) => (h.as ? [h.as] : []))]))];
 
@@ -849,6 +885,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/nations\.json$/, schema: NationsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/risings\.json$/, schema: RisingsFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/warfare\.json$/, schema: WarfareFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/diplomacy\.json$/, schema: DiplomacyFile },
@@ -1245,6 +1282,11 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
       }
       for (const t of Object.keys(x.raises ?? {})) if (!templates.has(t)) errors.push(`${at}: raises: unknown template '${t}'`);
     });
+  }
+  // The aims of a scenario's rules of war (ROADMAP R526): of its nations.
+  for (const [f, r] of of<WarfareFile>(/^scenarios\/[a-z0-9_]+\/warfare\.json$/)) {
+    const known = new Set((ok[f.replace(/warfare\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
+    for (const t of [...Object.keys(r.aims), ...r.neutrals]) if (!known.has(t)) errors.push(`${f}: unknown nation '${t}'`);
   }
   // A timeline (ROADMAP R62b): its events in date order, naming the nations of its scenario's table (its base's, then
   // its own).

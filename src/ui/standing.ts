@@ -7,7 +7,8 @@
  * ties the two too (PLAN 7.191): then the bond's standing, and Force war leaves the shared wars.
  */
 import { PEACE_ACCEPT_EXHAUSTION, PEACE_ACCEPT_SCORE, type PeaceVerdict } from '../shared/peace';
-import type { NationStat, WarStat } from '../shared/protocol';
+import type { NationStat, PeaceNow, WarStat } from '../shared/protocol';
+import { askedText } from './historyText';
 import { t } from './i18n';
 
 export type StandingKind = 'war' | 'beside' | 'puppet' | 'overlord' | 'allied' | 'realm' | 'truce' | 'neutral';
@@ -82,4 +83,12 @@ export function peaceWhy(v: PeaceVerdict): string {
     return t('peace.refused.lead', { need: PEACE_ACCEPT_SCORE, lead: `${lead >= 0 ? '+' : ''}${lead}`, worn: Math.round(v.exhaustion), bar: PEACE_ACCEPT_EXHAUSTION });
   }
   return '';
+}
+
+/** What a peace of today would ask of `nation`, in words (`WarStat.terms`, ROADMAP R526). */
+export function peaceNowText(terms: PeaceNow, nation: string): string {
+  if (terms.end) return t(`act.peaceNow.${terms.end}`, { nation });
+  if (!terms.land && terms.more === 0 && terms.months === 0) return t('act.peaceNow.none');
+  const { key, land, time } = askedText(terms);
+  return t(`act.peaceNow.${key}`, { nation, land, time });
 }

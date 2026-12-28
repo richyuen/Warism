@@ -132,6 +132,7 @@ import { COST_SHARE, PEACE_CE, WAR_CE } from '../systems/efficiency';
 import { TRIBUTE } from '../systems/puppets';
 import { canDeliver, STOCKPILE_SHARE, WARHEAD_UPKEEP, warheadsOf } from '../systems/nuclear';
 import { SUPPRESSION_COST } from '../systems/revolts';
+import { duesOf } from '../systems/settlement';
 import { frontierOf } from '../systems/territory';
 import { neighbours4 } from '../nav/grid';
 import { airfield, levyFormation, queueFormation, refillable, refillFormation, shipyard } from '../systems/production';
@@ -714,7 +715,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
 
 /**
  * The month about to be charged, as the economic AI sees it for nation `n`: `income` (gross, not
- * below 0), `balance` (income − expenses − CE cost − suppression − tribute) and `need`, what the
+ * below 0), `balance` (income − expenses − CE cost − suppression − tribute − what its peaces cost it) and `need`, what the
  * balance has to be (a debt paid back within a year, and a margin). `need − balance`, when
  * above 0, is what the nation is short each month. `acc` is `monthlyAccounts` of the world.
  */
@@ -724,7 +725,8 @@ export function budgetOf(world: World, n: number, acc: { gross: ArrayLike<number
   const extra =
     (COST_SHARE * Math.max(0, nc.efficiency[n]! - PEACE_CE)) / (WAR_CE - PEACE_CE) * income +
     SUPPRESSION_COST * nc.suppression[n]! * income +
-    (nc.overlord[n] !== 0 ? TRIBUTE * (1 - nc.autonomy[n]! / 100) * income : 0);
+    (nc.overlord[n] !== 0 ? TRIBUTE * (1 - nc.autonomy[n]! / 100) * income : 0) +
+    (world.wars.dues.length > 0 ? duesOf(world, n) * income : 0);
   return { income, balance: income - acc.expenses[n]! - extra, need: DEBT_PAYBACK * Math.max(0, -nc.gold[n]!) + MARGIN * income };
 }
 

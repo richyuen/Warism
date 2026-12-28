@@ -76,11 +76,29 @@ export interface War {
    * between those who came and those they fought, which stand again at the peace.
    */
   rising?: { of: number; friends: number[]; end: 'land' | 'vassal' | 'restored'; lapsed: [number, number][] };
+  /** A war inside what was one realm, in a time of small peaces (ROADMAP R526): a holder's on those that rose from it, a vassal's on its overlord. It ends as 1938's wars do. */
+  inner?: true;
 }
 
 export interface Truce {
   a: number;
   b: number;
+  untilTick: number;
+}
+
+/** What nation `n` gave up at a lost peace of a time of small peaces (ROADMAP R526, `systems/settlement.ts`): `km2` of the `of` it had, counted against its next until `untilTick`. */
+export interface Loss {
+  n: number;
+  of: number;
+  km2: number;
+  untilTick: number;
+}
+
+/** What `from` pays `to` by the month until `untilTick`, a share of its income (ROADMAP R526). */
+export interface Due {
+  from: number;
+  to: number;
+  share: number;
   untilTick: number;
 }
 
@@ -94,6 +112,10 @@ export class Wars implements Stateful {
    * been at peace since the start (tick 0).
    */
   lastFought = new Map<number, number>();
+  /** The peaces lost of the last years, what is to be paid for them, and the provinces given up at them (province, nation) that their nation wants back (ROADMAP R526): state, saved while not empty; none in a world of 1938's rules. */
+  losses: Loss[] = [];
+  dues: Due[] = [];
+  lost: [number, number][] = [];
   /** Bumped on every change (derived caches compare against it; not state). */
   version = 0;
   private keys = new Set<number>();
@@ -225,6 +247,9 @@ export class Wars implements Stateful {
     }
     this.list = this.list.filter((w) => w.sides[0].length > 0 && w.sides[1].length > 0);
     this.truces = this.truces.filter((t) => t.a !== n && t.b !== n);
+    if (this.losses.length > 0) this.losses = this.losses.filter((x) => x.n !== n);
+    if (this.dues.length > 0) this.dues = this.dues.filter((d) => d.from !== n && d.to !== n);
+    if (this.lost.length > 0) this.lost = this.lost.filter(([, m]) => m !== n);
     this.changed();
   }
 
@@ -247,16 +272,27 @@ export class Wars implements Stateful {
   }
 
   serialize(): Section[] {
-    const json = JSON.stringify({ list: this.list, truces: this.truces, nextId: this.nextId, ...(this.lastFought.size > 0 ? { lastFought: [...this.lastFought].sort((a, b) => a[0] - b[0]) } : {}) });
+    const json = JSON.stringify({
+      list: this.list,
+      truces: this.truces,
+      nextId: this.nextId,
+      ...(this.lastFought.size > 0 ? { lastFought: [...this.lastFought].sort((a, b) => a[0] - b[0]) } : {}),
+      ...(this.losses.length > 0 ? { losses: this.losses } : {}),
+      ...(this.dues.length > 0 ? { dues: this.dues } : {}),
+      ...(this.lost.length > 0 ? { lost: this.lost } : {}),
+    });
     return [{ name: 'wars.json', dtype: 'u8', data: new TextEncoder().encode(json) }];
   }
 
   deserialize(sections: readonly Section[]): void {
-    const parsed = JSON.parse(new TextDecoder().decode(takeSection(sections, 'wars.json', 'u8'))) as { list: War[]; truces: Truce[]; nextId: number; lastFought?: [number, number][] };
+    const parsed = JSON.parse(new TextDecoder().decode(takeSection(sections, 'wars.json', 'u8'))) as { list: War[]; truces: Truce[]; nextId: number; lastFought?: [number, number][]; losses?: Loss[]; dues?: Due[]; lost?: [number, number][] };
     this.list = parsed.list;
     this.lastFought = new Map(parsed.lastFought ?? []);
     this.truces = parsed.truces;
     this.nextId = parsed.nextId;
+    this.losses = parsed.losses ?? [];
+    this.dues = parsed.dues ?? [];
+    this.lost = parsed.lost ?? [];
     this.changed();
   }
 }

@@ -339,13 +339,19 @@ export const EventKind = {
    * (x, y) = where. Before what it did (the people's return, a war), which has rows of its own.
    */
   Rising: 91,
+  /**
+   * What the peace of the row before it asked of the beaten (ROADMAP R526, `systems/settlement.ts`): a = the province of the most town
+   * people it gave up (0: none), b = how many, x = the gold it pays a month, at its income of the day, y = for how many months. Told in the
+   * peace's own row.
+   */
+  PeaceTerms: 92,
 } as const;
 
 /** `Rising`: what a counts the help by. */
 export const RISING_HELP = 1000;
 
 /** Why a nation joined a war (`WarJoined`'s y). */
-export const JoinedBy = { alliance: 1, guarantee: 2, track: 3, rising: 4 } as const;
+export const JoinedBy = { alliance: 1, guarantee: 2, track: 3, rising: 4, league: 5 } as const;
 
 /** Why the historical track ended (`TrackEnded`'s b; ROADMAP R62b, R62j). */
 /** `intervention` (R62j): the first command applied while it runs, a God Mode act, an editor edit or a nation taken. */

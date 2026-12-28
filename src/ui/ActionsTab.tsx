@@ -6,7 +6,7 @@ import type { NationStat, PlayerFront, PlayerWing, TemplateInfo, WarStat } from 
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { peaceVerdict } from '../shared/peace';
-import { allyWhy, peaceWhy, standingOf, standingText } from './standing';
+import { allyWhy, peaceNowText, peaceWhy, standingOf, standingText } from './standing';
 import { UnitIcon } from './UnitIcon';
 
 export interface ActionsTabProps {
@@ -199,6 +199,11 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
                   {t('act.offerPeace')}
                 </button>
               </div>
+              {w.terms ? (
+                <div class="panel-note" data-testid={`act-terms-${w.id}`}>
+                  {peaceNowText(w.terms, nameOf(w.terms.of))}
+                </div>
+              ) : null}
               {/* The reason in a line under the row, read on a phone too: a touch shows no title (ROADMAP R57d; critic run 58, R58-N3). */}
               {verdict.accepted ? null : (
                 <div class="panel-note act-why" data-testid={`act-why-peace-${w.id}`}>

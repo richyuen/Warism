@@ -1,0 +1,132 @@
+/**
+ * How wars of a scenario's time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8): the scenario's file (`warfare.json`) bound to
+ * the nations and provinces of its world. Not state: `World.warfare`, null in every world that has 1938's rules. What the
+ * rules do: `systems/settlement.ts` (the peace), `ai/strategic.ts` (whom a state of the time goes to war with), and here
+ * what a state wants (`wants`) and who stands beside whom (`leagueCalled`, `crossable`).
+ *
+ * A league: the states a power guarantees, but the neutral ones (`neutrals`: Belgium and Switzerland, whom all the powers guaranteed,
+ * let nobody through and joined nobody). When a power goes to war, or is called to one, those of its league that border the other
+ * side's leader and have an army come with it, as the German states did against Denmark in 1848 and France in 1870; and its armies, with those that fight
+ * beside it, cross the land of the rest on their way (`crossable`), as Prussia's and Austria's crossed Hanover and Mecklenburg to
+ * Holstein. None against one of its own league, and none that a power of the other side guarantees too.
+ */
+import { dateOfTick } from '../shared/calendar';
+import type { WarfareFile } from './data/schemas';
+import type { War } from './wars';
+import { Domain, type World } from './world';
+
+export type PeaceRules = WarfareFile['peace'];
+
+export class Warfare {
+  readonly peace: PeaceRules;
+  /** The chance a week that a state of aggression 100 declares the war it has chosen. */
+  readonly declares: number;
+  /** The strength of its side for each of the other's at which a state goes to war (`oddsOf`). */
+  readonly odds: number;
+  private readonly neutral: ReadonlySet<number>;
+  /** By nation, the provinces its state wants of others, by the year it takes them up (the file's `aims`). */
+  private readonly aims = new Map<number, { from: number; provinces: number[] }[]>();
+  /** `aimsOf` of `year`, as asked. */
+  private live = new Map<number, readonly number[]>();
+  private year = -Infinity;
+
+  constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[]) {
+    this.peace = file.peace;
+    this.declares = file.declares;
+    this.odds = file.odds;
+    this.neutral = new Set(file.neutrals.map((t) => nations.get(t) ?? 0));
+    for (const [tag, lists] of Object.entries(file.aims)) {
+      const n = nations.get(tag);
+      if (n === undefined) continue;
+      this.aims.set(
+        n,
+        lists.map((l) => {
+          const codes = new Set([...(l.provinces ?? []), ...(l.countries ?? [])]);
+          return { from: l.from ?? -Infinity, provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
+        }),
+      );
+    }
+  }
+
+  /** What nation `n`'s state wants of others this year, ascending. */
+  aimsOf(world: World, n: number): readonly number[] {
+    const { year } = dateOfTick(world.startDay, world.tick);
+    if (year !== this.year) {
+      this.year = year;
+      this.live.clear();
+    }
+    let l = this.live.get(n);
+    if (!l) this.live.set(n, (l = [...new Set((this.aims.get(n) ?? []).filter((a) => a.from <= year).flatMap((a) => a.provinces))].sort((a, b) => a - b)));
+    return l;
+  }
+
+  isNeutral(n: number): boolean {
+    return this.neutral.has(n);
+  }
+}
+
+/** Whether `war` is made peace of as the wars of a time of small peaces (`systems/settlement.ts`): not a rising's, nor one inside a realm. */
+export function smallPeace(world: World, war: War): boolean {
+  return world.warfare !== null && war.rising === undefined && war.inner !== true;
+}
+
+/**
+ * Whether nation `n` wants province `p` for its own: its core or its claim (`Provinces`), one of its aims, or land it gave up at a peace
+ * (`Wars.lost`).
+ */
+export function wants(world: World, n: number, p: number): boolean {
+  return world.provinces.coresOf(p).includes(n) || (world.warfare?.aimsOf(world, n).includes(p) ?? false) || world.wars.lost.some(([q, m]) => q === p && m === n);
+}
+
+/** The provinces `n` wants for its own (`wants`), ascending. */
+export function wantedBy(world: World, n: number): number[] {
+  const out = new Set(world.provinces.provincesOf(n));
+  for (const p of world.warfare?.aimsOf(world, n) ?? []) out.add(p);
+  for (const [p, m] of world.wars.lost) if (m === n) out.add(p);
+  return [...out].sort((a, b) => a - b);
+}
+
+/** The league of power `n`: the free states it guarantees, but the neutral ones, ascending. */
+export function leagueOf(world: World, n: number): number[] {
+  const rules = world.warfare;
+  if (!rules) return [];
+  const nc = world.nations.cols;
+  return world.alliances.guarantees
+    .filter((g) => g.guarantor === n && nc.living[g.target] === 1 && nc.overlord[g.target] === 0 && !rules.isNeutral(g.target))
+    .map((g) => g.target)
+    .sort((a, b) => a - b);
+}
+
+/** Whether nation `n` has an army: a formation of land troops (the free towns of Germany had none). */
+function hasArmy(world: World, n: number): boolean {
+  const { nation, template } = world.formations.cols;
+  const { alive, highWater } = world.formations;
+  for (let id = 1; id < highWater; id++) if (alive[id] === 1 && nation[id] === n && world.rules?.templates[template[id]!]?.domain === Domain.land) return true;
+  return false;
+}
+
+/** Those of `powers`' leagues that go to war beside them against `foe`: the ones with an army that border its realm (`borders`: who has land beside whose), but if `foe` is of the same league. */
+export function leagueCalled(world: World, powers: readonly number[], foe: readonly number[], borders: ReadonlyMap<number, ReadonlySet<number>>): number[] {
+  const out = new Set<number>();
+  for (const g of powers) {
+    const league = leagueOf(world, g);
+    if (foe.some((f) => league.includes(f))) continue;
+    for (const m of league) if (foe.some((f) => borders.get(m)?.has(f)) && hasArmy(world, m)) out.add(m);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * The states at peace with nation `n` whose land its armies cross on their way to a front though it is foreign to them: in a war between states
+ * (`smallPeace`), those of the leagues of its side that no nation of the other side guarantees.
+ */
+export function crossable(world: World, n: number): ReadonlySet<number> {
+  const out = new Set<number>();
+  if (!world.warfare) return out;
+  for (const war of world.wars.list) {
+    const s = war.sides[0].includes(n) ? 0 : 1;
+    if (!war.sides[s].includes(n) || !smallPeace(world, war)) continue;
+    for (const g of war.sides[s]) for (const m of leagueOf(world, g)) if (!world.wars.atWar(n, m) && !world.alliances.guarantorsOf(m).some((x) => war.sides[s === 0 ? 1 : 0].includes(x))) out.add(m);
+  }
+  return out;
+}

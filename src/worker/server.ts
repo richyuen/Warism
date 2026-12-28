@@ -84,6 +84,7 @@ import {
   TRACK_AHEAD,
   VoyageState,
   type SeaMeet,
+  type PeaceNow,
 } from '../shared/protocol';
 import { peaceWhy } from '../sim/ai/peaceWhy';
 import { geometryOf, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../shared/scenarios';
@@ -106,7 +107,10 @@ import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
 import { airOf, buildMapCaches, Domain, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
+import { chiefOf, termsOf } from '../sim/systems/settlement';
+import { smallPeace } from '../sim/warfare';
 import type { AirZones } from '../sim/nav/airZones';
+import type { War } from '../sim/wars';
 import { BufferPool } from './pool';
 import { canDeliver, dayIndustry, deliveryMeans, restraintOf, warheadsOf } from '../sim/systems/nuclear';
 
@@ -1125,11 +1129,11 @@ export class SimServer {
     const strikes = this.newsFrom < 0 ? [] : strikeRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
     // The director's rows since the message before (ROADMAP R142).
     const director = this.newsFrom < 0 ? [] : directorRows(world, this.newsFrom, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
-    const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d));
+    const alerts = this.newsFrom < 0 ? [] : alertRows(world, this.newsFrom, world.settings.player, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d), (p) => this.landName(p));
     this.newsFrom = world.history.length;
     const fronts = playerFronts(world);
     const playerDead = world.settings.player !== 0 && dead.some((d) => d.id === world.settings.player);
-    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d)), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
+    this.post({ type: 'nationStats', tick: world.tick, nations, wars, dead, lives: this.lives.of(world), aiEnabled: world.settings.aiEnabled, nukesEnabled: world.settings.nukesEnabled, rules: { winnerTakesAll: world.settings.winnerTakesAll, revoltMode: world.settings.revoltMode, ceMode: world.settings.ceMode }, player: world.settings.player, heard: this.heard, playerAi: world.playerAi, edits: { undo: world.edits.undo.length, redo: world.edits.redo.length }, ...(this.undoHeld ? { godUndo: this.undoHeld.tick } : {}), ticker: tickerRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d), (p) => this.landName(p)), news, strikes, director, ...(alerts.length > 0 ? { alerts } : {}), ...(playerDead ? { playerEnd: endRow(world, world.settings.player, (id) => this.nameOf(id)) } : {}), ...(fronts.length > 0 ? { fronts } : {}), world: this.worldNo, wings: playerWings(world), ...(this.seaMeet && this.seaMeet.tick === world.tick && world.formations.has(this.seaMeet.fleet) ? { meet: this.seaMeet } : {}), ...trackNext(world), ...this.peaceOf(world) }, []);
   }
 
   /** The figures last sent do not know who has a port (`NationStat.shipyard` null): they go again once the map's caches are made (R511). */
@@ -1336,7 +1340,7 @@ export class SimServer {
     const fighting = warsWithBattle(world);
     const fought = this.warsFought.of(world, world.wars.list.map((w) => w.id), fighting);
     for (const war of world.wars.list) {
-      wars.push({ id: war.id, attackers: [...war.sides[0]], defenders: [...war.sides[1]], score: war.score, startTick: war.startTick, battle: fighting.has(war.id), fought: fought.has(war.id), ...lastBattleOf(this.warsFought, war.id), toDeath: [war.fightToDeath[0], war.fightToDeath[1]], exhaustion: [war.exhaustion[0], war.exhaustion[1]] });
+      wars.push({ id: war.id, attackers: [...war.sides[0]], defenders: [...war.sides[1]], score: war.score, startTick: war.startTick, battle: fighting.has(war.id), fought: fought.has(war.id), ...lastBattleOf(this.warsFought, war.id), toDeath: [war.fightToDeath[0], war.fightToDeath[1]], exhaustion: [war.exhaustion[0], war.exhaustion[1]], ...this.peaceNow(world, war) });
       for (const [a, b] of [[war.sides[0], war.sides[1]], [war.sides[1], war.sides[0]]] as const) {
         for (const x of a) {
           const set = enemies.get(x) ?? new Set<number>();
@@ -1443,6 +1447,7 @@ export class SimServer {
         research: nc.research[id]! * DAYS_PER_MONTH,
         lines: lines.get(id) ?? [],
         ...(heroes.has(id) ? { heroes: heroes.get(id)! } : {}),
+        ...this.duesNow(world, id),
       });
     });
     return { nations, wars };
@@ -1484,7 +1489,33 @@ export class SimServer {
   /** The history log with a/b names resolved (PLAN 1.34a), as JSON `HistoryRow[]`. */
   private historyRows(): Uint8Array {
     const world = this.requireSim().world;
-    return new TextEncoder().encode(JSON.stringify(historyRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d))));
+    return new TextEncoder().encode(JSON.stringify(historyRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d), (p) => this.landName(p))));
+  }
+
+  /** What a peace of today would ask, of a war of the player's in a world of small peaces (`WarStat.terms`, ROADMAP R526). */
+  private peaceNow(world: World, war: War): { terms?: PeaceNow } {
+    const { player } = world.settings;
+    if (!smallPeace(world, war) || player === 0 || !war.sides.some((s) => s.includes(player))) return {};
+    const [W, L] = war.score >= 0 ? war.sides : [war.sides[1], war.sides[0]];
+    const { ceded, end, pays } = termsOf(world, W, L, Math.abs(war.score));
+    return { terms: { of: L[0]!, land: ceded.length > 0 ? this.landName(chiefOf(world, ceded)) : '', more: Math.max(0, ceded.length - 1), months: pays?.months ?? 0, end } };
+  }
+
+  /** What a nation pays and gets a month by the peaces of its wars (`NationStat.dues`, ROADMAP R526). */
+  private duesNow(world: World, id: number): { dues?: { pays: number; gets: number } } {
+    let [pays, gets] = [0, 0];
+    for (const d of world.wars.dues) {
+      const gold = d.share * Math.max(0, world.nations.cols.income[d.from]!);
+      if (d.from === id) pays += gold;
+      if (d.to === id) gets += gold;
+    }
+    return pays > 0 || gets > 0 ? { dues: { pays, gets } } : {};
+  }
+
+  /** A province's name for the news ('=' + literal), '' where the map gives none. */
+  private landName(p: number): string {
+    const name = this.provinceNames?.[p - 1];
+    return name ? `=${name}` : '';
   }
 
   /** A town's name in the scenario's list, '' when the list has none there. */

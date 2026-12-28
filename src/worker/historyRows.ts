@@ -125,6 +125,13 @@ function tollAfter(rows: readonly number[], i: number): HistoryRow['toll'] {
   return nukeToll(rows[j + 3]!);
 }
 
+/** What the peace at row `i` asked of the beaten (ROADMAP R526): the `PeaceTerms` logged right after it, in its hour; undefined for one that asked nothing. */
+function termsAfter(rows: readonly number[], i: number, landName: (province: number) => string): HistoryRow['terms'] {
+  const j = i + HISTORY_STRIDE;
+  if (j >= rows.length || rows[j + 1] !== EventKind.PeaceTerms || rows[j] !== rows[i]) return undefined;
+  return { land: rows[j + 3]! > 0 ? landName(rows[j + 2]!) : '', more: Math.max(0, rows[j + 3]! - 1), months: rows[j + 5]! };
+}
+
 /**
  * The name ('=' + literal) of the town of the row at `i` of kind `kind` (PLAN 7.33b): the one the
  * log keeps, else that of a razed city's definition (`a`), else '' (a row of a game saved before
@@ -148,9 +155,9 @@ function heroName(world: World, row: number): string {
 
 /**
  * `nationName` gives a nation's name (an i18n key or '=' + literal), `cityName` a city row's
- * plain name ('' when it has none), `defName` that of a city of the scenario's list.
+ * plain name ('' when it has none), `defName` that of a city of the scenario's list, `landName` a province's.
  */
-export function historyRows(world: World, nationName: (id: number) => string, cityName: (row: number) => string, defName: (def: number) => string = () => ''): HistoryRow[] {
+export function historyRows(world: World, nationName: (id: number) => string, cityName: (row: number) => string, defName: (def: number) => string = () => '', landName: (province: number) => string = () => ''): HistoryRow[] {
   const rows = world.history.rows;
   const alliances = new Map<number, { nameKey: string; founder: number }>();
   for (const a of world.alliances.past) alliances.set(a.id, a);
@@ -198,6 +205,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     rowTick = tick;
     // A burst's forces destroyed are its strike's row (PLAN 7.32b), not a row of their own.
     if (kind === EventKind.NukeToll && i > 0 && tollAfter(rows, i - HISTORY_STRIDE)) continue;
+    // Nor what a peace asked, its peace's (ROADMAP R526).
+    if (kind === EventKind.PeaceTerms) continue;
     // A transfer the timeline tells by its note (R65c): not told again as land handed over, nor as a nation destroyed.
     if ((kind === EventKind.NationEliminated && transferTold(world, tick, a)) || (kind === EventKind.LandCeded && transferTold(world, tick, b, a))) continue;
     if (kind === EventKind.LandCeded) {
@@ -242,6 +251,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     const told = kind === EventKind.NationAnnexed ? annexNote(world, rows[i]!, a, b) : '';
     if (told) [row.as, row.note] = ['track', told];
     if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
+    const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
+    if (terms) row.terms = terms;
     // Why it joined (ROADMAP R55i): its own sentence.
     // The historical track's end (ROADMAP R62d): its sentence by why.
     if (kind === EventKind.TrackEnded) row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -279,7 +290,7 @@ function annexedThen(rows: ArrayLike<number>, i: number, dead: number, by: numbe
  * A strike has the city nearest it when `cityName` names one (PLAN 6.11c).
  * A rising's headline stands alone for its hour: the people's return and the war it begins are not told beside it (ROADMAP R521).
  */
-export function tickerRows(world: World, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
+export function tickerRows(world: World, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => '', landName: (province: number) => string = () => ''): TickerRow[] {
   const rows = world.history.rows;
   const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
   const out: TickerRow[] = [];
@@ -297,7 +308,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
       taken.add(tick * 256 + kind);
     }
     if (REPORT_KINDS.has(kind)) {
-      if (tallies.length < TICKER_ROWS) tallies.push(tickerRowAt(world, i, nation, cityName, defName));
+      if (tallies.length < TICKER_ROWS) tallies.push(tickerRowAt(world, i, nation, cityName, defName, landName));
       continue;
     }
     if (kind === EventKind.NationEliminated) {
@@ -310,7 +321,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
     // A revolt is a war of independence: the holder's war on the rebels, declared in the hour they
     // rose, is told as the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on Free Saxony").
     const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
-    out.push(tickerRowAt(world, rose >= 0 ? rose : i, nation, cityName, defName));
+    out.push(tickerRowAt(world, rose >= 0 ? rose : i, nation, cityName, defName, landName));
   }
   return causeFirst((out.length > 0 ? out : tallies).reverse());
 }
@@ -394,7 +405,7 @@ function risingKey(world: World, a: number): string {
 
 /** The sentence of a war joined, by why (`JoinedBy`; ROADMAP R55i, R521); none of its own for one the historical track adds to its side. */
 function joinedAs(y: number): HistoryAs | undefined {
-  return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : undefined;
+  return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : y === JoinedBy.league ? 'league' : undefined;
 }
 
 /** The kinds a rising's headline tells: a war it began or a power came with, a people's return, a vassal's breaking free. */
@@ -410,7 +421,7 @@ function risingThen(rows: ArrayLike<number>, i: number): number {
 }
 
 /** The ticker's row of the log's row at `i` (an index into `rows`, a multiple of HISTORY_STRIDE). */
-function tickerRowAt(world: World, i: number, nation: (v: number) => string, cityName: (row: number) => string, defName: (def: number) => string): TickerRow {
+function tickerRowAt(world: World, i: number, nation: (v: number) => string, cityName: (row: number) => string, defName: (def: number) => string, landName: (province: number) => string = () => ''): TickerRow {
   const rows = world.history.rows;
   const nc = world.nations.cols;
   const [tick, kind, a, b, x, y] = [rows[i]!, rows[i + 1]!, rows[i + 2]!, rows[i + 3]!, rows[i + 4]!, rows[i + 5]!];
@@ -445,6 +456,8 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
   if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
+  const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
+  if (terms) row.terms = terms;
   // The historical track's end (ROADMAP R64a): its sentence by why, as in History; no place, so the world's middle.
   if (kind === EventKind.TrackEnded) {
     row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -513,7 +526,7 @@ function endedHow(rows: ArrayLike<number>, i: number): boolean {
 }
 
 /** The alerts of nation `player` (ROADMAP R281): the rows of ALERT_KINDS that name it, from row `from` of the log, the last DIRECTOR_ROWS. */
-export function alertRows(world: World, from: number, player: number, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
+export function alertRows(world: World, from: number, player: number, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => '', landName: (province: number) => string = () => ''): TickerRow[] {
   if (player === 0) return [];
   const rows = world.history.rows;
   const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
@@ -541,7 +554,7 @@ export function alertRows(world: World, from: number, player: number, nationName
   }));
   const own = new Set(annexed.values());
   return at.filter((i) => !own.has(i)).slice(-DIRECTOR_ROWS).map((i) => {
-    const row = tickerRowAt(world, annexed.get(i) ?? i, nation, cityName, defName);
+    const row = tickerRowAt(world, annexed.get(i) ?? i, nation, cityName, defName, landName);
     const stamp = warStamp(annexed.has(i) ? { tick: rows[i]!, kind: rows[i + 1]!, a: rows[i + 2]!, b: rows[i + 3]! } : row, world.peaces, player, WHITE_PEACE);
     return stamp ? { ...row, stamp } : row;
   });

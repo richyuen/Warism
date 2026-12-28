@@ -15,6 +15,7 @@ import ports1848 from '../../data/scenarios/1848/ports.json' with { type: 'json'
 import provinces1848 from '../../data/scenarios/1848/provinces.json' with { type: 'json' };
 import risings1848 from '../../data/scenarios/1848/risings.json' with { type: 'json' };
 import scenario1848 from '../../data/scenarios/1848/scenario.json' with { type: 'json' };
+import warfare1848 from '../../data/scenarios/1848/warfare.json' with { type: 'json' };
 import templatesLand from '../../data/templates/land1848.json' with { type: 'json' };
 import templatesSea from '../../data/templates/sea1848.json' with { type: 'json' };
 import unitsLand from '../../data/units/land1848.json' with { type: 'json' };
@@ -26,7 +27,7 @@ import type { OobGroup, TemplateDef } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import type { PortRules } from './data/ports';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, NationDef, RisingsFile, ScenarioMeta } from './data/schemas';
+import type { DiplomacyFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { EarthScenario } from './earthWorld';
 import { buildRules, type UnitDef } from './rules';
 import type { ScenarioRules } from './world';
@@ -68,4 +69,6 @@ export const SCENARIO_1848: EarthScenario = {
   risings: (risings1848 as unknown as RisingsFile).risings,
   // Its peoples do not take their ruler for their own in ten years, as 1938's rule has it (ADR-1411).
   coreYears: 50,
+  // Small peaces, and wars for land one wants (ROADMAP Batch 91, ADR-1416).
+  warfare: warfare1848 as unknown as WarfareFile,
 };
