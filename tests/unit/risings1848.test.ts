@@ -5,6 +5,7 @@ import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
 import { OPPORTUNITY, warUtility } from '../../src/sim/ai/strategic';
 import type { RisingDef, RisingHelp } from '../../src/sim/data/schemas';
 import { HISTORY_STRIDE } from '../../src/sim/history';
+import { holderOf, shelterOf, worksOf, type Fortress } from '../../src/sim/fortresses';
 import { ANSWERED, DISORDER, drawRisings, Risings } from '../../src/sim/risings';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
@@ -223,6 +224,56 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(lombards.some((i) => w.formations.has(i))).toBe(false);
     expect(w.nations.cols.manpower[id('HAB')]! - pool).toBeCloseTo(men, 0);
     expect(cells.every((c) => owner[c] === id('HAB') && controller[c] === id('HAB'))).toBe(true);
+  }, 60_000);
+
+  it('the fortresses in the land that rises stay their ruler\'s with who is in them, but for those that go over; of the rest of the garrison the share goes over (ROADMAP R528)', () => {
+    const s = world();
+    const w = s.world;
+    const pest = DEFS.find((d) => d.id === 'pest')! as RisingDef & { kind: 'people' };
+    only(w, [{ id: 'pest', kind: 'people', nation: 'HUN', from: 'HAB', date: '1848-01-03', days: 0, chance: 1, seat: pest.seat, over: pest.over, raises: pest.raises }]);
+    const f = w.formations.cols;
+    const fort = (name: string): Fortress => w.forts!.of(w).find((t) => t.name === name)!;
+    const [temesvar, komorn] = [fort('Temesvár'), fort('Komorn')];
+    const put = (t: Fortress, n: number): number[] => {
+      const some = w.formations.ids().filter((i) => f.nation[i] === id('HAB') && !w.offLand(i) && !shelterOf(w, i)).slice(0, n);
+      for (const i of some) [f.x[i], f.y[i], f.moving[i]] = [(t.cell % w.cells.w) + 0.5, Math.floor(t.cell / w.cells.w) + 0.5, 0];
+      return some;
+    };
+    const loyal = put(temesvar, 4);
+    const others = put(komorn, 4);
+    s.step(49);
+    const [HAB, HUN] = [id('HAB'), id('HUN')];
+    expect(warBetween(w, 'HUN', 'HAB')?.rising?.of).toBe(HUN);
+    for (const c of worksOf(w, temesvar)) expect([w.cells.owner[c], w.cells.controller[c]]).toEqual([HUN, HAB]);
+    expect(loyal.map((i) => [f.nation[i], shelterOf(w, i)?.name])).toEqual(loyal.map(() => [HAB, 'Temesvár']));
+    expect(holderOf(w, komorn)).toBe(HUN);
+    // Who did not go over with it is out of it.
+    for (const i of others) expect(shelterOf(w, i) === komorn).toBe(f.nation[i] === HUN);
+  }, 60_000);
+
+  it('a people with a fortress of its own that stands neither lays down its arms nor sues, however little land it has; crushed it goes back whole, whatever it holds (ROADMAP R528)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, id: 'venice', nation: 'VNE', seat: 'ITA-5461', provinces: ['ITA-5461', 'ITA-5463', 'ITA-5462', 'ITA-5466', 'ITA-5465', 'ITA-5467', 'ITA-5455'], over: 0, raises: { militia_brigade: 1 } }]);
+    s.step(73);
+    const [HAB, VNE] = [id('HAB'), id('VNE')];
+    const war = warBetween(w, 'VNE', 'HAB')!;
+    const venice = w.forts!.of(w).find((t) => t.name === 'Venice')!;
+    const works = new Set(worksOf(w, venice));
+    const { owner, controller } = w.cells;
+    const land = [...owner.keys()].filter((c) => owner[c] === VNE);
+    for (const c of land) w.setController(c, works.has(c) ? VNE : HAB, false, FlipCause.other);
+    const risen = war.sides[0].includes(VNE) ? 0 : 1;
+    war.exhaustion[risen] = 95;
+    s.step(24 * 5);
+    expect(w.wars.list).toContain(war);
+    expect([...works].some((c) => controller[c] === VNE)).toBe(true);
+    // All of its land in its hands, and its army broken in the field.
+    for (const c of land) w.setController(c, VNE, false, FlipCause.other);
+    war.score = risen === 0 ? -95 : 95;
+    makePeace(w, war);
+    expect(w.nations.cols.living[VNE]).toBe(0);
+    expect(land.every((c) => owner[c] === HAB && controller[c] === HAB)).toBe(true);
   }, 60_000);
 
   it('nobody declares on a republic it has no way to: Prussia comes to Baden with one who borders it, and not alone (ROADMAP R523)', () => {

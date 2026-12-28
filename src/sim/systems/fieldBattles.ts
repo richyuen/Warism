@@ -24,6 +24,7 @@
  *
  * Told: the battle's end by its winner (`MajorBattleEnded`), and in the row after it who was beaten and the men each camp lost (`BattleToll`).
  */
+import { shelterOf } from '../fortresses';
 import { EventKind } from '../../shared/events';
 import type { MajorBattle } from '../battles';
 import { sqrt } from '../core/dmath';
@@ -152,7 +153,7 @@ function beatenCamp(world: World, mb: MajorBattle, lull: boolean): 0 | 1 | -1 {
   const reach = world.atSize(END_CELLS);
   const fought = new Set((mb.fought ?? []).map((x) => x[0]));
   if (!lull) world.formations.forEach((id) => {
-    if (fought.has(id) || f.retreat[id]! > 0 || f.org[id]! < stands || world.offLand(id)) return;
+    if (fought.has(id) || f.retreat[id]! > 0 || f.org[id]! < stands || world.offLand(id) || (world.forts && shelterOf(world, id))) return;
     const k = mb.camps[0].includes(f.nation[id]!) ? 0 : mb.camps[1].includes(f.nation[id]!) ? 1 : -1;
     if (k >= 0 && cellDist(world, f.x[id]!, f.y[id]!, mb.x, mb.y) <= reach) all[k]! += f.strength[id]!;
   });
@@ -179,6 +180,7 @@ function decided(world: World, mb: MajorBattle, lost: 0 | 1, lull: boolean): voi
     if (world.offLand(id) || !(war ? war.sides[side].includes(n) : mb.camps[lost].includes(n))) return;
     army += f.strength[id]!;
     if (!mb.camps[lost].includes(n) || (lull && !fought.has(id)) || cellDist(world, f.x[id]!, f.y[id]!, mb.x, mb.y) > reach) return;
+    if (world.forts && shelterOf(world, id)) return; // in a fortress of its side it stays (ROADMAP R528)
     here += f.strength[id]!;
     beaten.push(id);
   });

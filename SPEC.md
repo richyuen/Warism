@@ -271,7 +271,7 @@ the scenario's timeline (§7.7) or risings (§7.8), right after the commands →
 production (daily) → research (daily) → economic AI (monthly, before the economy charges the
 month) → economy (monthly) → combat efficiency (monthly) → supply (12-hourly network, hourly
 use) → repatriation (daily) → movement → the retreat → engagement and combat (incl. Major
-Battles) → org lost to the hour's losses → the end of 1848's battles (§7.8) → territory → capitals → wars (daily) → alliances,
+Battles) → org lost to the hour's losses → the end of 1848's battles, and its sieges (§7.8) → territory → capitals → wars (daily) → alliances,
 puppets, revolts, collapse (monthly) → statistics sampling (monthly, last, PLAN 1.34b). (Research,
 the economic AI, repatriation, the retreat and the org loss were missing from this line until
 the review of Phase 3, PLAN 3.7b.) History events are recorded as they are emitted (PLAN 1.34a). The average tick is
@@ -2049,7 +2049,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417]
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417, ADR-1418]
 The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2061,6 +2061,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   `provincesOf(scenario, meta)`; the page draws borders from the owners alone.
 - **Peoples** (`nations.json`, `alive` false, `cores`): Hungary, Poland, Lombardy, Venetia, Sicily, Schleswig-Holstein,
   Algeria's emirate and Ireland hold no land and are the core of their provinces; others have claims (`extraCores`).
+- **Towns** (`cities.json`): one that names whose land it stands on (`of`) stands on the nearest cell of that nation's (`placeCities`): the grid puts a town by a border river on either bank.
 - **Economy** (`economy.json`): units of its own (`units`: provinces) with the output of about 1850, times `level`, what it is
   worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world.
 - **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
@@ -2080,7 +2081,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     flag (the French, Roman and Baden republics). *A vassal* (`vassal`) breaks from its overlord (`breakFree`).
   - *Its war* (`War.rising`) is between the risen and their ruler. Those who come to help are its `friends`: they gain and lose no land (`makePeace`), and leave on
     their day or when their capital falls (`helperGoesHome`), with a truce; the first to come against a government stays at home without a way there, by land or in the ships it has (`noLift`). The last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
-    a people goes back whole and keeps its cores (`takeBack`), a vassal is under its overlord again, whole (no border changes in such a war). A government whose capital those who came against
+    a people goes back whole, crushed (`CRUSHED`) whatever it still holds, and keeps its cores (`takeBack`); a vassal is under its overlord again, whole (no border changes in such a war). A government whose capital those who came against
     it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again. With the risen gone the war ends in that hour (`risenGone`), and what its friends stood on of their land is the ruler's; so it is where the risen are beaten at the table, and their army lays down its arms (`takeBack`).
   - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, nor takes the risen's suit in them before they are crushed
     (`CRUSHED`); later it refuses one while it is ahead and not worn (`refusesSuit`).
@@ -2094,10 +2095,10 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     beside the land of the winner that holds them. By all its peaces of `years` (5) years a state gives up at most `claimed` (a fifth) of the land it had before the first of them, and of land nobody wanted
     at most `share` (5 %) of it and `km2` (30,000). All else goes back to its owner. From `TERMS_FROM` the leader of the beaten pays that of the winners 15 % of its income by the month (`Wars.dues`, `payDues`, with the tribute),
     for one year to four by the lead: `DUES_MOST` (30 %) in all, and never what it has not got.
-  - *A small state*, one of at most `small` (40,000 km²), gives up all that is wanted of it. Beaten to `ENDED_AT` (90), or to `sues` (50) with its capital's province held, it is annexed by a winner that wants that province; beaten to
-    `ENDED_AT` by one that does not, it is its vassal. A larger one is never ended or bound by a peace. One that is overrun waits for the peace without a seat (`waits`, `capitals.ts`): the fall of its last town does not end it.
+  - *A small state*, one of at most `small` (40,000 km²), gives up all that is wanted of it. Beaten to `ENDED_AT` (90), or to `sues` (50) with its capital taken in the war, it is annexed by a winner that wants the capital's province; beaten to
+    `ENDED_AT` by one that does not, it is its vassal; neither while its capital, not taken yet, is a fortress that stands (`seatStands`). A larger one is never ended or bound by a peace. One that is overrun waits for the peace without a seat (`waits`, `capitals.ts`): the fall of its last town does not end it.
   - *When it is signed* (`endsInPeace`, daily, from the `least`th (14) day): a side asks when its leader is broke, when it is worn to `worn` (50), or when it is worn to `yields` (30) and either behind by `sues` or behind the winners
-    who hold all they want of it. The other grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win that it wants. Of the capitals only that of a side's leader counts in the score. Between any two
+    who hold all they want of it. The other grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win that it wants. A small state whose capital the other's leader wants and has not taken fights for its life (`forItsLife`, ADR-1418): it asks for nothing unless broke, and does not capitulate while that capital is a fortress that stands. Of the capitals only that of a side's leader counts in the score. Between any two
     of the two sides there is a truce of `years` years. The endings of §3.5 (a capitulation, 1,825 days, 365 without a front, a player's offer) sign the same terms.
   - *Leagues* (`leagueOf`): the states a power guarantees, but the `neutrals` (Belgium, Switzerland). Those that border the leader of the other side and have an army come to its wars with it (`leagueCalled`, `JoinedBy.league`), and its side's armies
     cross the land of the rest (`crossable`); not against one of the same league, nor over a state the other side guarantees too. An ally comes to its friend's war of choice only for land it wants itself.
@@ -2118,10 +2119,26 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   - *In the war* (`War.routs`) a battle weighs as the share of its army that a side was beaten with: `score` (40) for the whole of it in the score, at most `BATTLE_BONUS_MAX` (50) in all, and `weary` (30) in its exhaustion.
   - *The AI's armies* (`src/sim/ai/fieldArmies.ts`; its head has the rules in full): once a day, four times while its side is in a battle and on the day after it lost one, a nation at war sends its formations against the enemy's armies in the field, then to the land the war is for and the enemy's
     capital, none from over 40 cells off to a place where its friends stand with as much as the enemy. They gather out of reach, on the strongest army of their side, and attack together when what is at hand has `attack` (1.25) times the enemy's might, at even odds the side that began the war; a fifth more or less, by the week. Outnumbered they go back toward their capital. 15 % of
-    an army stays at home; who is in no army that day halts. The front orders of §7.3 hold.
+    an army stays at home; who is sent is not called back to those (ADR-1418); who is in no army that day halts. The front orders of §7.3 hold.
+  - *A march* takes by itself, once a day, a cell of its enemy's that the land of its side touches at a corner alone, which no front turns (§4.3), where its side presses more by the front's measure (`openCorner`, `movement.ts`, ADR-1418).
   - *A people that rose* (`risen`): its ruler keeps `home` (half) of its army where it stands, for unrest elsewhere; and on the first of each month its own formations out of the fight have `levy` (a fifth) of their men again, for no gold.
   - *Told* in one row with the battle's end (`EventKind.BattleToll`): who beat whom, by which town, and the men each lost; in the ticker from `TOLD_LOSSES` (5,000) men on, with a capital's cue, and as an alert to either of the two.
   - *Test:* `tests/unit/battles1848.test.ts`; `tests/helpers/battleInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`.
+- **Its fortresses and sieges** (`fortresses.json`, `src/sim/fortresses.ts`, `src/sim/systems/sieges.ts`, ADR-1418): 114 fortress towns of the time, each with the days it `holds` out and its `garrison`, men who are no formation (`World.forts`, null in every other world):
+  - *A fortress* is held by who controls its cell, and its works are the cells its holder controls within `WORKS_CELLS` (0.75: nine at L, one at M and S). No pressure turns them. Who is in them of the holder's side is in no fight and is fed (`shelterOf`). An enemy's march goes round them, cuts no corner of theirs, and
+    stops before them where no other way leads or where it is bound for them (`Passage.works`); a landing on them comes ashore beside them. Its place can lie in a corner of them for some hours where a step between two cells outside leads over land round water by it (`World.stepWay`); and who
+    stands on a cell that is won back into them stands in them until he is beaten or goes.
+  - *A siege* (`World.sieges`, looked at every `STEP` (6) hours) goes on while its holder's enemies within `RING_CELLS` (2.5) of it are as many as the men in it, garrison and formations. Before it are those in order, in no fight and not on a march past it, each before the nearest fortress of its enemies' alone. A day takes from its time the more of two shares (`spentADay`): the guns', 1/`holds` with
+    `GUNS_AT` (3) times as many before it as in it, less with fewer, none with no more; and hunger's, 1/(`STORES` (2) × `holds`) for its garrison alone, up to four times as much the more formations are in it, none for a port the enemy does not blockade. So none is shorter than half of `holds`. With too few before
+    it the work rests and is made good, and after `RAISED_HOURS` (72) of that the siege is raised. The nation with the most men there leads it. It ends with the war of its leader, or goes on under who else is there.
+  - *Its fall:* the works go to who leads the siege (its owner's, freed, to its owner: `takerOf`), and who was in them lays down his arms, which weighs in the war as an army beaten in a battle does (`War.routs`).
+  - *A rising* takes the fortresses that went over in their time (`rises`: Komorn, Venice, Rome and six others) and the town of its capital; the rest in its land stay the ruler's, with who is in them. While a fortress stands that a risen people holds in its own land (`holdsOut`), it neither capitulates nor sues.
+  - *The AI's armies* go for the fortresses in the land the war is for, a ruler's for each in the land that rose from it, with `GUNS_AT` times the garrison, and for none with fewer than are in it. Who besieges one goes on until it falls, or until an enemy's army as strong as the side's there stands within `BACK` (10) cells of it. Who is
+    in one that is besieged stays there, but to fight those before it. Nobody gathers in one.
+  - *Told* after `TOLD_HOURS` (72): begun, fallen (with its days and the men who laid down their arms) or raised, to both sides, in the ticker and on their wars' list (`SiegeToll` has whose it was). A star stands at each fortress; a besieged one has a ring that fills until it falls, and its tooltip says who is
+    before it, with how many against how many, and the days that are left, or why it makes no way (`Snapshot.sieges`). On a touch screen, which has no hover, a tap on the mark shows it (`siegeAt`), whatever else the tap
+    does: it selects the player's own men under it, but opens no nation's menu over it.
+  - *Test:* `tests/unit/sieges1848.test.ts`; `tests/e2e/europe1848.spec.ts` (seen and told, on a desk and a phone); `tests/helpers/siegeInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`.
 - **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: the window of `ownership.json` and a
   strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
   has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,

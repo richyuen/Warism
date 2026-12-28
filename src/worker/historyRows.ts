@@ -35,7 +35,7 @@
  * Albania ended: Albania is now a puppet of Italy").
  */
 import { EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
-import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
+import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
@@ -145,6 +145,19 @@ function greatBattle(rows: ArrayLike<number>, i: number): boolean {
   return fell !== undefined && fell.won + fell.lost >= TOLD_LOSSES;
 }
 
+/** Of the siege in row `i` (ROADMAP R528): whose the fortress was, the days it had gone on and the men in it: the row after it. */
+function siegeToll(rows: ArrayLike<number>, i: number): { of: number; days: number; men: number } | undefined {
+  const j = i + HISTORY_STRIDE;
+  if (!SIEGE_KINDS.has(rows[i + 1]!) || j >= rows.length || rows[j + 1] !== EventKind.SiegeToll || rows[j] !== rows[i]) return undefined;
+  return { of: rows[j + 2]!, days: rows[j + 4]!, men: Math.round(rows[j + 5]!) };
+}
+
+/** The name ('=' + literal) of the fortress of number `v` (ROADMAP R528). */
+function fortName(world: World, v: number): string {
+  const n = world.forts?.nameOf(v) ?? '';
+  return n ? `=${n}` : '';
+}
+
 /** The city that battle `id`, which ended in row `i`, began near: of the row in which it began; 0: the log has none. */
 function battleCityOf(rows: ArrayLike<number>, i: number, id: number): number {
   for (let j = i - HISTORY_STRIDE; j >= 0; j -= HISTORY_STRIDE) if (rows[j + 1] === EventKind.MajorBattleStarted && rows[j + 2] === id) return rows[j + 3]!;
@@ -198,6 +211,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (role === 'city') return city(v);
     if (role === 'battle') return battleCity.get(v) ?? '';
     if (role === 'hero') return heroName(world, v);
+    if (role === 'fort') return fortName(world, v);
     return '';
   };
   /** tick * NATION_KEY + nation of every `NationRevived`: it follows the revolts of its hour. */
@@ -228,6 +242,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (kind === EventKind.PeaceTerms) continue;
     // Nor who was beaten in a battle, the battle's (ROADMAP R527).
     if (kind === EventKind.BattleToll) continue;
+    // Nor whose a besieged fortress was, the siege's (ROADMAP R528).
+    if (kind === EventKind.SiegeToll) continue;
     // A transfer the timeline tells by its note (R65c): not told again as land handed over, nor as a nation destroyed.
     if ((kind === EventKind.NationEliminated && transferTold(world, tick, a)) || (kind === EventKind.LandCeded && transferTold(world, tick, b, a))) continue;
     if (kind === EventKind.LandCeded) {
@@ -276,6 +292,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (terms) row.terms = terms;
     const fell = battleToll(rows, i);
     if (fell) Object.assign(row, { as: 'beat', c: fell.loser, cn: nation(fell.loser), fell: { won: fell.won, lost: fell.lost } });
+    const siege = siegeToll(rows, i);
+    if (siege) Object.assign(row, { as: 'siege', c: siege.of, cn: nation(siege.of), siege: { days: siege.days, men: siege.men } });
     // Why it joined (ROADMAP R55i): its own sentence.
     // The historical track's end (ROADMAP R62d): its sentence by why.
     if (kind === EventKind.TrackEnded) row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -459,7 +477,7 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     return n ? `=${n}` : '';
   };
   const who = (role: HistoryRole, v: number): string => (role === 'nation' ? nation(v) : role === 'side' ? nation(seaSide(v).nation) : role === 'strike' ? nation(nukeStrike(v).nation) : role === 'hero' ? heroName(world, v) : role === 'city' ? city(v) : '');
-  const row: TickerRow = { i: i / HISTORY_STRIDE, tick, kind, a, b, x: placed ? x : (nc.capitalX[at] ?? 0), y: placed ? y : (nc.capitalY[at] ?? 0), an: ra === 'side' ? who(ra, a) : ra === 'town' ? townName(world, i, kind, a, defName) : ra === 'battle' ? city(battleCityOf(rows, i, a)) : nation(a), bn: who(rb, b), of: '' };
+  const row: TickerRow = { i: i / HISTORY_STRIDE, tick, kind, a, b, x: placed ? x : (nc.capitalX[at] ?? 0), y: placed ? y : (nc.capitalY[at] ?? 0), an: ra === 'side' ? who(ra, a) : ra === 'town' ? townName(world, i, kind, a, defName) : ra === 'battle' ? city(battleCityOf(rows, i, a)) : ra === 'fort' ? fortName(world, a) : nation(a), bn: who(rb, b), of: '' };
   const over = kind === EventKind.WarEnded ? nation(overlordThen(rows, i)) : '';
   if (over) [row.as, row.cn] = ['puppet', over];
   const near = NEAR_KINDS.has(kind) ? strikeNear(world, x, y, cityNameAt(world, tick, cityName, defName)) : '';
@@ -484,6 +502,8 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   if (terms) row.terms = terms;
   const fell = battleToll(rows, i);
   if (fell) Object.assign(row, { as: 'beat', c: fell.loser, cn: nation(fell.loser), fell: { won: fell.won, lost: fell.lost } });
+  const siege = siegeToll(rows, i);
+  if (siege) Object.assign(row, { as: 'siege', c: siege.of, cn: nation(siege.of), siege: { days: siege.days, men: siege.men } });
   // The historical track's end (ROADMAP R64a): its sentence by why, as in History; no place, so the world's middle.
   if (kind === EventKind.TrackEnded) {
     row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -564,6 +584,11 @@ export function alertRows(world: World, from: number, player: number, nationName
     if (rows[i + 1] === EventKind.MajorBattleEnded) {
       const fell = battleToll(rows, i);
       if (fell && (b === player || fell.loser === player)) at.push(i);
+      continue;
+    }
+    // A siege it leads, or of a fortress of its own (ROADMAP R528); its a is the fortress's number.
+    if (SIEGE_KINDS.has(rows[i + 1]!)) {
+      if (b === player || siegeToll(rows, i)?.of === player) at.push(i);
       continue;
     }
     // A rising by its headline (ROADMAP R521): its own government's fall, its own coming to help, a war against it that one tells.

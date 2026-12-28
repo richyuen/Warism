@@ -1,6 +1,7 @@
 import warfareJson from '../../data/scenarios/1848/warfare.json' with { type: 'json' };
 import { EventKind } from '../../src/shared/events';
 import { neighbourMap, strengths } from '../../src/sim/ai/strategic';
+import { holderOf, worksOf } from '../../src/sim/fortresses';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { fleetMen } from '../../src/sim/systems/seaControl';
 import { navOf, type World } from '../../src/sim/world';
@@ -10,7 +11,8 @@ import { navOf, type World } from '../../src/sim/world';
 // realm, keep 1938's rules and are not looked at.
 //   cap      what a state gives up by all its peaces of `years` years stays within `claimed` of the land it had before the first of them; a
 //            state of at most `small` km² may lose all;
-//   end      none of more than `small` km² is annexed or bound at a peace;
+//   end      none of more than `small` km² is annexed or bound at a peace, and none that had not lost its capital in the war and had it in a fortress
+//            that stood as the day began (R528);
 //   given    a peace gives the winners no land but whole provinces, each wanted by who gets it or beside its land, never that of the old
 //            owner's capital, and the losers none at all;
 //   dues     nobody pays more than 30 % of its income by its peaces, none of them for longer than the file's years, nobody to itself;
@@ -45,6 +47,8 @@ interface Was {
   wars: { id: number; sides: [number[], number[]]; own: boolean; rising: boolean }[];
   lost: [number, number][];
   overlord: number[];
+  /** Whose capital is a fortress, and its own, and none was lost in the war. */
+  stands: Set<number>;
 }
 
 export class PeaceBook {
@@ -62,6 +66,7 @@ export class PeaceBook {
       wars: w.wars.list.map((x) => ({ id: x.id, sides: [[...x.sides[0]], [...x.sides[1]]], own: x.rising === undefined && x.inner !== true, rising: x.rising !== undefined })),
       lost: w.wars.lost.map(([p, n]) => [p, n]),
       overlord: Array.from(w.nations.cols.overlord),
+      stands: new Set(w.wars.list.flatMap((x) => x.sides.map((s) => s[0]!).filter((n) => !(x.capitalsLost ?? []).includes(n))).filter((n) => (w.forts?.of(w) ?? []).some((f) => worksOf(w, f).includes(capitalCell(w, n)) && holderOf(w, f) === n))),
     };
   }
 
@@ -108,6 +113,7 @@ export class PeaceBook {
     const ended = nc.living[ll] !== 1;
     const bound = !ended && was.overlord[ll] === 0 && W.includes(nc.overlord[ll]!);
     if ((ended || bound) && before(ll) > RULES.peace.small * (1 + SLACK)) out.push(`end: ${tag(ll)} of ${Math.round(before(ll) / 1000)}k km² ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}`);
+    if ((ended || bound) && was.stands.has(ll)) out.push(`end: ${tag(ll)} ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}, and its capital, a fortress, stood`);
     // What went from the losers to the winners, by province, and what stayed of it with its owner.
     const gone = new Map<number, { from: number; to: number; km2: number; stays: number }>();
     for (let c = 0; c < owner.length; c++) {

@@ -331,7 +331,12 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         tapAsked = '';
         hud.tapAgain.value = false;
       }
+      // A tap on the mark of a siege tells of it, whatever else it does (ROADMAP R528): the mark is drawn over the counters, and the player's own stand about it. With a nation played it
+      // opens no menu of the ground's nation: that one would lie over what is told.
+      const besieged = touch === true && view.siegeAt(sx, sy) !== 0;
+      if (besieged) view.hoverAt(sx, sy);
       if (p.click(x, y, sx, sy, shift, own)) return true;
+      if (besieged && n !== 0 && formation === 0) return true;
       // A tap that gives no order, on a breakthrough corridor (ROADMAP R331; critic run 96, R96-N3: a phone has no hover,
       // and the legend's line is under its folded legend): the tooltip there, as a mouse's hover (`hoverAt`, R34k3), whose
       // and how long, over the panel the tap opens. A tap on a counter opens the counter's panel and says nothing of it.

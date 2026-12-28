@@ -402,6 +402,44 @@ describe('the armies of 1848 in the field', () => {
     expect(marching(lost.w, few)).toBe(0);
   }, 60_000);
 
+  it('who is sent against an enemy gathers with who is sent, and is not called back to the greater army that stays at home (ROADMAP R528)', () => {
+    // A brigade of Sardinia's across the river; four divisions by it, and thirty by the capital's road.
+    const { sim, w, hab, srd } = field([[4, 6, 0], [30, 22, 2]], [[1, -1, 0]]);
+    for (const f of srd.slice(1)) destroyFormation(w, f);
+    const near = hab.slice(0, 4);
+    const at = near.map((f) => cellDist(w, w.formations.cols.x[f]!, w.formations.cols.y[f]!, X0 - 0.5, Y0 + 0.5));
+    for (let d = 0; d < 12 && !began(w) && w.formations.has(srd[0]!) && w.formations.cols.engaged[srd[0]!] === 0; d++) {
+      hours(sim, 24);
+      for (const [i, f] of near.entries()) {
+        const now = cellDist(w, w.formations.cols.x[f]!, w.formations.cols.y[f]!, X0 - 0.5, Y0 + 0.5);
+        expect(now, `day ${d}`).toBeLessThanOrEqual(at[i]! + 0.5);
+        at[i] = now;
+      }
+    }
+    expect(Math.min(...at)).toBeLessThan(3);
+  }, 60_000);
+
+  it('a march stops before no cell that only touches its side\'s land at a corner: it takes it itself, but where its enemy presses more (ROADMAP R528)', () => {
+    /** Austria's division on the one side of a corner between two cells of Modena's, bound for the cell of Sardinia's on the other, with `srd` divisions a cell beyond; the days until that cell is Austria's, -1: not in ten. */
+    const corner = (srd: number, change: (w: World) => void = () => {}): number => {
+      const { sim, w } = plain();
+      change(w);
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.setController((Y0 + dy) * W + X0 + dx, dx <= 0 && dy <= 0 ? HAB : dx > 0 && dy > 0 && dx === dy ? SRD : id('MOD'));
+      const b = (Y0 + 1) * W + X0 + 1;
+      const [g] = stand(w, HAB, 1, X0, Y0);
+      if (srd > 0) stand(w, SRD, srd, X0 + 2, Y0 + 2);
+      expect(orderMove(w, g!, X0 + 1.5, Y0 + 1.5)).toBe(true);
+      expect([...w.paths.get(g!)!]).toEqual([Y0 * W + X0, b]);
+      hours(sim, 240, () => w.cells.controller[b] === HAB);
+      return w.cells.controller[b] === HAB ? w.tick / 24 : -1;
+    };
+    expect(corner(0)).toBeGreaterThan(0);
+    expect(corner(0)).toBeLessThan(3);
+    expect(corner(4)).toBe(-1);
+    // As in every world without the rules of the time.
+    expect(corner(0, (w) => void (w.warfare = null))).toBe(-1);
+  }, 60_000);
+
   it('an army stands where the most of it does, not where its one strongest division comes up', () => {
     const { w } = plain();
     const army = stand(w, SRD, 5, X0, Y0);

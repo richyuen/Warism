@@ -33,6 +33,7 @@ import { StatSeries } from './stats';
 import { EditStack } from './editor';
 import { CE_MODES, type CeMode } from './systems/efficiency';
 import type { Risings } from './risings';
+import type { Fortresses, Siege } from './fortresses';
 import type { Warfare } from './warfare';
 import type { Track } from './track';
 import { Wars } from './wars';
@@ -489,6 +490,8 @@ class WorldCore implements Stateful {
       // The player's AI assist and direct orders (ADR-759): only while not the default, not empty.
       ...(w.playerAi === PLAYER_AI_DEFAULT ? [] : [{ name: 'world.playerAi', dtype: 'i32' as const, data: Int32Array.from([w.playerAi]) }]),
       ...(w.frontOrders.size === 0 ? [] : [{ name: 'world.frontOrders', dtype: 'i32' as const, data: Int32Array.from([...w.frontOrders].sort((a, b) => a[0] - b[0]).flatMap(([m, o]) => [m, o.stance, o.since])) }]),
+      // The sieges that go on (ROADMAP R528): [fortress, whose, by whom, since, last, spent, told] each, only while there is one.
+      ...(w.sieges.length === 0 ? [] : [{ name: 'world.sieges', dtype: 'f64' as const, data: Float64Array.from(w.sieges.flatMap((s) => [s.fort, s.of, s.by, s.since, s.last, s.spent, s.told ? 1 : 0])) }]),
       ...(w.playerOrders.size === 0 ? [] : [{ name: 'world.playerOrders', dtype: 'f64' as const, data: Float64Array.from([...w.playerOrders].sort((a, b) => a[0] - b[0]).flatMap(([id, o]) => [id, o.kind, o.until, o.through ? 1 : 0])) }]),
       // The heroes (PLAN 7.184): [nation, template, x, y] a row; [formation, row] a hero alive. Only with the option.
       ...(w.heroRoster.length === 0 ? [] : [{ name: 'world.heroRoster', dtype: 'f64' as const, data: Float64Array.from(w.heroRoster.flatMap((r) => [r.nation, r.template, r.x, r.y])) }]),
@@ -685,6 +688,9 @@ class WorldCore implements Stateful {
     w.frontOrders = new Map();
     const fronts = sections.find((s) => s.name === 'world.frontOrders')?.data as Int32Array | undefined;
     for (let at = 0; fronts && at < fronts.length; at += 3) w.frontOrders.set(fronts[at]!, { stance: fronts[at + 1]! as FrontStance, since: fronts[at + 2]! });
+    w.sieges = [];
+    const sieges = sections.find((s) => s.name === 'world.sieges')?.data as Float64Array | undefined;
+    for (let at = 0; sieges && at < sieges.length; at += 7) w.sieges.push({ fort: sieges[at]!, of: sieges[at + 1]!, by: sieges[at + 2]!, since: sieges[at + 3]!, last: sieges[at + 4]!, spent: sieges[at + 5]!, told: sieges[at + 6] === 1 });
     w.playerOrders = new Map();
     const orders = sections.find((s) => s.name === 'world.playerOrders')?.data as Float64Array | undefined;
     for (let at = 0; orders && at < orders.length; at += 4) w.playerOrders.set(orders[at]!, { kind: orders[at + 1]! as PlayerOrderKind, until: orders[at + 2]!, through: orders[at + 3] === 1 });
@@ -1577,6 +1583,10 @@ export class World {
   risings: Risings | null = null;
   /** How wars of the scenario's time went, where not as 1938's (ROADMAP Batch 91, `warfare.ts`); null: as 1938's. Not state: the scenario's file. */
   warfare: Warfare | null = null;
+  /** The fortress towns of the scenario's time (ROADMAP R528, `fortresses.ts`); null: it has none. Not state: the scenario's file. */
+  forts: Fortresses | null = null;
+  /** The sieges that go on (ROADMAP R528, `systems/sieges.ts`): state, saved while there is one. */
+  sieges: Siege[] = [];
   /** Years a holder has land before it is its core, where the scenario says otherwise than CORE_YEARS (`systems/revolts.ts`, R521). Not state. */
   coreYears: number | null = null;
 

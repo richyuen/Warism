@@ -4,7 +4,7 @@
  * between the previous and current tick.
  */
 import { drawTaking, takerOf } from '../render/fx/taking';
-import { CityLabelLayer, NAME_CLEAR_PX, type LabelMemory, type NameObstacle } from '../render/labels/cityLabels';
+import { CityLabelLayer, NAME_CLEAR_PX, type CityPoint, type LabelMemory, type NameObstacle } from '../render/labels/cityLabels';
 import { LABEL_STRIDE } from '../shared/nationLabels';
 import { FlagStore } from './flagStore';
 import type { LandingMark } from '../shared/protocol';
@@ -18,6 +18,7 @@ import { BATTLE_TAG_M, drawTags, followTags, layoutTags, type PlacedTag, type Ta
 import { MarkerStacks, STACK_RULE_TIGHT, type StackItem } from '../render/units/markerStacks';
 import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSource, type HeroCounter, quietAlphaAt } from '../render/units/counters';
 import { drawSeaBattles } from '../render/units/seaBattles';
+import { drawSieges, type SiegeMark } from '../render/units/sieges';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
 import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
 import { heroKindOf, heroSideCanvas, heroTopCanvas, topMuzzle, topRing } from '../render/units/heroArt';
@@ -60,7 +61,7 @@ import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNation
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
-import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, VOYAGE_STRIDE, type Snapshot } from '../shared/protocol';
+import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type Snapshot } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
@@ -83,7 +84,7 @@ import { BALL_R } from '../render/units/ballShader';
 import type { MapLayers, SimClient } from './simClient';
 import { setSizeScale, sizeScale } from '../render/sizeScale';
 import { loadMapFonts, NAME_FONT, NAME_WEIGHT } from '../render/labels/fonts';
-import type { MapHover } from '../ui/mapHover';
+import type { FortHover, MapHover } from '../ui/mapHover';
 import { drawsAsPhone } from '../ui/usePhone';
 
 /**
@@ -247,6 +248,8 @@ export class MapView {
     return this.coast !== null && coastBit(this.coast, px, py);
   }
   private cities: MapLayers['cities'] = [];
+  /** The scenario's fortresses (ROADMAP R528); none in a world without. */
+  private forts: readonly FortInfo[] = [];
   /** The roads between neighbouring towns (ROADMAP R440c, `RoadNet`), drawn with the ground; the picture's alone. */
   private readonly roadNet = new RoadNet();
   /** Whether they are drawn (tests compare), how many there are, and how many the last frame drew. */
@@ -274,11 +277,19 @@ export class MapView {
       const [x, y] = nearestSure(c, this.geo.w, this.geo.h, city.x, city.y, this.geo.wrapX);
       return x === city.x && y === city.y ? city : { ...city, x, y };
     }) : this.cities;
-    this.cityLabels.setCities(placed);
+    this.cityLabels.setCities(this.withForts(placed));
     // The roads between them (ROADMAP R440c): once the coast has come, which says where a road would cross water.
     if (c) this.roadNet.of(placed, this.geo.w, this.geo.wrapX, c, (x, y) => coastBit(c, Math.floor(x * c.k), Math.floor(y * c.k)));
     if (this.scatterWorld) this.scatterWorld.cities = cityIndex(placed, this.geo.w, this.geo.h, this.geo.kmPerCell, this.geo.wrapX);
     this.scatterKey = '';
+  }
+
+  /** The towns with the fortresses they are, and the fortresses that are no towns as points of their own, for the layer of names and dots (ROADMAP R528). */
+  private withForts(placed: MapLayers['cities']): CityPoint[] {
+    if (this.forts.length === 0) return placed;
+    const at = new Map(this.forts.filter((f) => f.city !== 0).map((f) => [f.city, f]));
+    const mark = ({ id, men, holds }: FortInfo): { fort: { id: number; men: number; holds: number } } => ({ fort: { id, men, holds } });
+    return [...placed.map((c) => (at.has(c.id) ? { ...c, ...mark(at.get(c.id)!) } : c)), ...this.forts.filter((f) => f.city === 0).map((f) => ({ name: f.name, x: f.x, y: f.y, size: 1, capital: false, ...mark(f) }))];
   }
 
   /** The city row nearest cell (x, y) within `reach` cells, or 0 (editor tools, PLAN 1.36). */
@@ -755,8 +766,9 @@ export class MapView {
       this.flags.setCustom(custom, identities);
       this.dirty = true;
     });
-    sim.onCities((cities) => {
+    sim.onCities((cities, forts) => {
       this.cities = cities;
+      this.forts = forts;
       this.placeCities();
       this.dirty = true;
     });
@@ -873,6 +885,7 @@ export class MapView {
       this.terrainCells = m.terrain.data;
       this.terrainLumas = m.terrainColors.map(terrainLuma);
       this.cities = m.cities;
+      this.forts = m.forts ?? [];
       this.templates = m.templates;
       this.map.setProvinces(this.geo.w, this.geo.h, m.province);
       this.provinceGrid = m.province;
@@ -999,6 +1012,8 @@ export class MapView {
     this.taking = s.taking.slice();
     this.voyages = s.voyages.slice();
     this.seas = s.seas.slice();
+    this.sieges = s.sieges.slice();
+    this.cityLabels.setBesieged(new Set(this.siegeRows().map((r) => r[0]!)));
     this.holds = s.holds.slice();
     this.corridors = s.corridors.slice();
     // The corridors in force, for the legend and the tooltip (ROADMAP R286): told when one comes, goes or starts a day.
@@ -1458,6 +1473,12 @@ export class MapView {
   /** The voyages over the sea (ROADMAP R17c; `Snapshot.voyages`). */
   private voyages = new Float32Array(0);
   private seas = new Float32Array(0);
+  /** The sieges that go on (ROADMAP R528; `Snapshot.sieges`), and their marks as last drawn. */
+  private sieges = new Float32Array(0);
+  siegeMarks: SiegeMark[] = [];
+  private siegeRows(): Float32Array[] {
+    return Array.from({ length: this.sieges.length / SIEGE_STRIDE }, (_, i) => this.sieges.subarray(i * SIEGE_STRIDE, (i + 1) * SIEGE_STRIDE));
+  }
   /** The player's landings held at sea (ROADMAP R53e; `Snapshot.holds`). */
   private holds = new Float32Array(0);
   /** The breakthrough corridors in force (ROADMAP R53e; `Snapshot.corridors`). */
@@ -2617,6 +2638,8 @@ export class MapView {
         }
       }
     }
+    // The marks of the sieges (ROADMAP R528), as they stood in the last frame.
+    for (const m of this.siegeMarks) out.push({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r, clear: NAME_CLEAR_PX });
     // At T2 and T3 the formations' tags (PLAN 2.14a), as they stood in the last frame: they are
     // laid out after the names of this one.
     if (this.tactical.near === true) for (const g of this.tagRects) out.push({ x: g.x, y: g.y, w: g.w, h: g.h, clear: NAME_CLEAR_PX });
@@ -2991,6 +3014,7 @@ export class MapView {
     if (share * Math.max(this.morph.box, this.morph.bar) <= 0.01) {
       // No markers: the next ones take their places in their stacks at once.
       this.markerStacks.clear();
+      this.siegeMarks = drawSieges(ctx, this.sieges, cam, this.geo, vw, vh, 1 - this.shares.individuals, tint, this.unitScale);
       // A held landing's transports joined to the fleet that holds them (ROADMAP R53e), over the counters.
       this.holdMarks = drawHolds(ctx, this.holds, cam, this.geo, vw, vh, tint, this.unitScale);
       // The landing an order under the cursor is for (ADR-827, ROADMAP R27b), over everything.
@@ -3038,6 +3062,7 @@ export class MapView {
     // (The boxes do not move while they shrink into the T2 sprites: ADR-72.)
     const stacks = this.markerStacks.frame(items, MARKER_W * this.unitScale, MARKER_H * this.unitScale, now, this.morph.scale < 1, STACK_RULE_TIGHT, this.controller.pinching);
     this.markerRects = drawMarkers(ctx, markers, this.majors, cam, this.geo, vw, vh, share, hex, flagOf, this.unitScale, this.morph, stacks, this.picked, this.unitLook === 'balls');
+    this.siegeMarks = drawSieges(ctx, this.sieges, cam, this.geo, vw, vh, 1 - this.shares.individuals, tint, this.unitScale);
     // A held landing's transports joined to the fleet that holds them (ROADMAP R53e), over the markers (at 1500 m/px
     // the transports' marker hid its ring).
     this.holdMarks = drawHolds(ctx, this.holds, cam, this.geo, vw, vh, tint, this.unitScale);
@@ -3992,8 +4017,9 @@ export class MapView {
       // On a time-lapse's map, the month's owner (R149, R76-N2): the tooltip named the owner of now.
       const owner = k >= 0 ? ((this.lapse ?? this.ownerGrid)[k] ?? 0) : 0;
       const holder = k >= 0 ? ((this.lapse ?? this.controlGrid)[k] ?? 0) : 0;
-      const c = this.cityLabels.dotAt(sx, sy);
-      const city = c ? { name: c.name, capital: c.capital, size: c.size } : null;
+      const besieged = this.siegeAt(sx, sy);
+      const c = (besieged !== 0 ? this.cityLabels.fort(besieged) : null) ?? this.cityLabels.dotAt(sx, sy);
+      const city = c ? { name: c.name, capital: c.capital, size: c.size, ...(c.fort ? { fort: this.fortHover(c.fort) } : {}) } : null;
       const province = cell ? this.provinceAt(cell[0], cell[1]) : 0;
       // Over the sea only with formations selected: what an order there would do (ROADMAP R36b, `seaHint` 3).
       if (owner !== 0 || holder !== 0 || city || (k >= 0 && this.selectedFormations.size > 0)) hover = { owner, holder, city, province, cell: k, x: m.x, y: m.y };
@@ -4002,6 +4028,18 @@ export class MapView {
     if (key === this.hoverKey) return;
     this.hoverKey = key;
     this.onHover(hover);
+  }
+
+  /** The fortress whose siege has its mark at the canvas's point (`sx`, `sy`), a finger's width about it on a touch screen (ROADMAP R528); 0 for none. */
+  siegeAt(sx: number, sy: number): number {
+    const slack = this.touchScreen ? 6 : 0;
+    return this.siegeMarks.find((q) => Math.hypot(q.x - sx, q.y - sy) <= q.r + slack)?.fort ?? 0;
+  }
+
+  /** A fortress as the tooltip tells of it (ROADMAP R528). */
+  private fortHover({ id, men, holds }: { id: number; men: number; holds: number }): FortHover {
+    const r = this.siegeRows().find((q) => q[0] === id);
+    return { men, holds, ...(r ? { siege: { by: r[4]!, days: r[6]!, left: r[7]!, men: r[8]!, inside: r[9]! } } : {}) };
   }
 
   /** Admin-1 province of a cell (0 = none or not yet known). */

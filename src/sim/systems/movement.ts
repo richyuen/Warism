@@ -80,6 +80,7 @@
  * way: the French, Belgian and Dutch armies of Korea walked home through China from July 1953 and lost a million men on
  * it that year, and South Africa's divisions at Hong Kong set out for Pretoria on foot in May 1961.
  */
+import { worksAt } from '../fortresses';
 import { EventKind, RejectReason } from '../../shared/events';
 import { atan2 } from '../core/dmath';
 import { Mobility, MOVE_COST, stepKm, type JoinRuns, type MobilityId, type NavGrid, type Passage, type WideLinks } from '../nav/grid';
@@ -88,11 +89,12 @@ import { nearestCellWhere } from '../data/ownership';
 import { dropRuns, findDirectRoute, findRoute, JOIN_PROBE, joinedKept, nodeGroups, type ProvinceGraph } from '../nav/provinceGraph';
 import { isDayStart } from '../../shared/calendar';
 import { isLand } from '../../shared/terrain';
-import { BorderAct, Domain, navOf, portSeaOf, type TemplateRule, type World } from '../world';
+import { BorderAct, Domain, FlipCause, navOf, portSeaOf, type TemplateRule, type World } from '../world';
 import { carrying, landingOf, near, neutralLanding, transportsPort, tryLanding } from './amphibious';
 import { bindDivision, chooseTransports, detachDivision, escortConvoy, inLanding, LandingState, landingOfDivision, sameLandingAs } from './landings';
 import { AT_PORT_CELLS } from './navalCombat';
-import { noteMove } from './elements';
+import { noteMove, wrapDx } from './elements';
+import { defenceOf, frontNeighbours, GARRISON, PRESSURE_RADIUS, takerOf } from './territory';
 import { spawnPoint } from './production';
 import { orderSail, sailStep } from './sail';
 import { blocOf, netFeeds } from './supply';
@@ -142,8 +144,10 @@ export function passageOf(world: World, nation: number, shared?: Map<string, Pas
   // Nor over a border that is closed from an ally's land (ROADMAP R265b, R244b): a way to a foe the nation is free
   // against goes by another border.
   const borders = world.steered ? closedBorders(world, nation, ok) : undefined;
+  // Nor through the works of an enemy's fortress, in a time of them (ROADMAP R528).
+  const works = world.forts?.closedTo(world, nation);
   const key = ok.join('');
-  const sharedKey = borders === undefined || shared === undefined ? key : `${key}|${pairsOf(borders)}`;
+  const sharedKey = shared === undefined ? key : `${key}${borders === undefined ? '' : `|${pairsOf(borders)}`}${works === undefined ? '' : `#${[...works.shut].join()}`}`;
   const made = shared?.get(sharedKey);
   if (made) return made;
   const pass = passageWith(world, ok, nodeParts(world, ok, key));
@@ -151,6 +155,7 @@ export function passageOf(world: World, nation: number, shared?: Map<string, Pas
     pass.borders = borders;
     pass.holdersOf = openHolders(world, ok);
   }
+  if (works !== undefined) pass.works = works;
   shared?.set(sharedKey, pass);
   return pass;
 }
@@ -909,6 +914,40 @@ export function marchHoursLeft(world: World, id: number): number {
   return hours;
 }
 
+/** Whether cell `b` is of the works of a fortress that a march to `to` is not bound for. */
+function passes(world: World, b: number, to: number): boolean {
+  const f = worksAt(world, b);
+  return f !== undefined && world.forts!.at(world, to) !== f;
+}
+
+/**
+ * Whether cell `b`, an enemy's of `nation`'s, is one that no edge of its side's land touches, so that no front ever turns it (`territorySystem`), and where its side presses
+ * more than the enemy, by the front's own measure. Sardinia's army stood ten months before such a cell of Lombardy's, between two of Austria's (ROADMAP R528).
+ */
+function openCorner(world: World, nation: number, b: number): boolean {
+  const { controller, w } = world.cells;
+  const { wars } = world;
+  if (worksAt(world, b)) return false;
+  for (const k of frontNeighbours(world, b, [])) {
+    const n = controller[k]!;
+    if (n === nation || (n !== 0 && wars.together(n, nation, controller[b]!))) return false;
+  }
+  const f = world.formations.cols;
+  const reach = world.atSizeWhole(PRESSURE_RADIUS);
+  const [x, y] = [b % w, Math.floor(b / w)];
+  let [ours, theirs] = [0, GARRISON];
+  world.formations.forEach((id) => {
+    if (f.retreat[id]! > 0 || world.offLand(id)) return;
+    const d = Math.max(Math.abs(wrapDx(world, x, Math.floor(f.x[id]!))), Math.abs(Math.floor(f.y[id]!) - y));
+    if (d > reach) return;
+    const n = f.nation[id]!;
+    const p = (f.strength[id]! / 1000) * (0.5 + 0.5 * f.supply[id]!) * (1 - d / (reach + 1));
+    if (n === nation || wars.together(n, nation, controller[b]!)) ours += p;
+    else if (n === controller[b] || wars.together(n, controller[b]!, nation)) theirs += p;
+  });
+  return ours > theirs * defenceOf(world, b);
+}
+
 export function movementSystem(world: World): void {
   const f = world.formations;
   const c = f.cols;
@@ -961,6 +1000,17 @@ export function movementSystem(world: World): void {
           if (c.home[id] !== HOME_MARCH && world.cells.controller[a] !== holder && world.closed(nation, a, holder, b, BorderAct.plan)) {
             shut = true;
             frac = 0;
+            break;
+          }
+          // Nor for the works of a fortress it is not bound for (ROADMAP R528): once a day its way is made again, round them where one leads.
+          if (world.forts && isDayStart(world.tick) && c.home[id] !== HOME_MARCH && passes(world, b, c.targetCell[id]!)) {
+            shut = true;
+            frac = 0;
+            break;
+          }
+          // Nor for ground that no front of its side's touches: a step from corner to corner between two cells of others' (ROADMAP R528). It takes that one itself.
+          if (world.warfare && isDayStart(world.tick) && c.home[id] !== HOME_MARCH && openCorner(world, nation, b)) {
+            world.setController(b, takerOf(world, nation, b), false, FlipCause.walkIn);
             break;
           }
           // A mark does not wait here (ADR-222): the march home is ordered again below, round

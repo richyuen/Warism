@@ -32,6 +32,7 @@
  * before, such a cell stayed the taker's, and no peace gave it back (`makePeace` returns what
  * the two sides own).
  */
+import { worksAt } from '../fortresses';
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { acrossOf } from '../nav/crossings';
@@ -65,6 +66,8 @@ export function holdHours(world: World): number {
 /** The side of a block of `World.frontierBlocks`, in cells: a log2 (8 cells, over the pressure's 5). */
 const BLOCK_SHIFT = 3;
 const TERRAIN_DEF = terrainJson.terrain.map((t) => t.defense);
+/** What the ground of cell `c` multiplies its defence by. */
+export const defenceOf = (world: World, c: number): number => TERRAIN_DEF[world.cells.terrain[c]!] ?? 1;
 
 /**
  * The cells that touch `c` for the fronts (PLAN 7.49b1, ADR-588): its 4-neighbours, and on the
@@ -262,6 +265,19 @@ function growTouched(): void {
   touched = t;
 }
 
+/** Who has cell `c` once `n` has taken it in a war: its owner, freed, or `n`. */
+export function takerOf(world: World, n: number, c: number): number {
+  const { owner, controller } = world.cells;
+  const living = world.nations.cols.living;
+  const o = owner[c]!;
+  // Freed to its owner at peace with the taker, but a stage's land in its window, which goes to the taker as the stage
+  // will give it (R82b: Normandy's cells, Vichy's, taken from the Germans by the Allies in D-Day's window). An owner on
+  // the taker's side has its land back as before (ADR-1049: North Korea's, retaken by China's volunteers in 1950, was
+  // China's at peace with its owner); on its side of one war, as the stage's taker's side is (R247).
+  const freed = o !== 0 && o !== n && living[o] === 1 && !world.wars.atWar(n, o) && (world.wars.inOneWar(n, o) || !(world.track?.takeOpen(world, n, controller[c]!, c) ?? false));
+  return freed ? o : n;
+}
+
 export function territorySystem(world: World): void {
   const pressureRadius = world.atSizeWhole(PRESSURE_RADIUS);
   const hold = holdHours(world);
@@ -364,6 +380,12 @@ export function territorySystem(world: World): void {
       flipping.delete(c);
       continue;
     }
+    // The works of a fortress fall by a siege, not by who presses them (ROADMAP R528).
+    if (world.forts && worksAt(world, c)) {
+      flip[c] = 0;
+      flipping.delete(c);
+      continue;
+    }
     const d = controller[c]!;
     const first = head[c]!;
     let defence = GARRISON;
@@ -409,18 +431,10 @@ export function territorySystem(world: World): void {
     }
   }
   for (let i = 0; i < count; i++) head[candidates[i]!] = -1;
-  const { owner } = world.cells;
-  const living = world.nations.cols.living;
   for (const [c, n, why] of flips) {
     flip[c] = 0;
     flipping.delete(c);
-    const o = owner[c]!;
-    // Freed to its owner at peace with the taker, but a stage's land in its window, which goes to the taker as the stage
-    // will give it (R82b: Normandy's cells, Vichy's, taken from the Germans by the Allies in D-Day's window). An owner on
-    // the taker's side has its land back as before (ADR-1049: North Korea's, retaken by China's volunteers in 1950, was
-    // China's at peace with its owner); on its side of one war, as the stage's taker's side is (R247).
-    const freed = o !== 0 && o !== n && living[o] === 1 && !world.wars.atWar(n, o) && (world.wars.inOneWar(n, o) || !(world.track?.takeOpen(world, n, controller[c]!, c) ?? false));
-    world.setController(c, freed ? o : n, true, why);
+    world.setController(c, takerOf(world, n, c), true, why);
   }
   // Local frontier upkeep around flipped cells.
   for (const [c] of flips) {

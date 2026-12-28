@@ -3,6 +3,15 @@ import { legendFor, type MapMode } from '../shared/mapModes';
 import type { Ground } from './grounds';
 import { t, type MessageKey } from './i18n';
 import { zonesOf } from './legendText';
+import { starPath } from '../render/units/sieges';
+
+/** The outline of a fortress's star of reach `r` as an SVG path: the map's own (`starPath`). */
+function starOutline(r: number): string {
+  const at: string[] = [];
+  const point = (x: number, y: number): void => void at.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+  starPath({ beginPath: () => {}, moveTo: point, lineTo: point, closePath: () => {} }, 0, 0, r);
+  return `M${at.join('L')}Z`;
+}
 
 /** The holders the sea-control legend lists at most (PLAN 4.10c), and the air superiority's (PLAN 5.10). */
 const SEA_HOLDERS_SHOWN = 8;
@@ -28,6 +37,7 @@ export function MapLegend({
   phone = false,
   fold = false,
   corridors = false,
+  forts = false,
   grounds = [],
 }: {
   mode: MapMode;
@@ -46,6 +56,8 @@ export function MapLegend({
   fold?: boolean;
   /** A breakthrough corridor in force somewhere (ROADMAP R286): its line, on every mode. */
   corridors?: boolean;
+  /** The world has fortresses (ROADMAP R528): their star, on every mode. */
+  forts?: boolean;
   /** The map's grounds and their colours (ROADMAP R493): the terrain mode's rows; none for a world with no terrain layer, whose key has a note. */
   grounds?: Ground[];
 }) {
@@ -98,6 +110,14 @@ export function MapLegend({
         <div class="legend-row" data-testid="legend-corridor" title={t('legend.corridorHint')}>
           <span class="legend-swatch legend-corridor" />
           <span>{t('legend.corridor')}</span>
+        </div>
+      ) : null}
+      {forts ? (
+        <div class="legend-row" data-testid="legend-fort">
+          <svg class="legend-star" viewBox="-7 -7 14 14" aria-hidden="true">
+            <path d={starOutline(6)} />
+          </svg>
+          <span>{t('legend.fort')}</span>
         </div>
       ) : null}
       {/* What the units' signs say (ROADMAP R111): on every mode, the counters and markers are the same. A phone's opened legend has it. */}

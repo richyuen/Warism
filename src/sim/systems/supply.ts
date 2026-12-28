@@ -36,6 +36,7 @@
  * 1.6M men of a ten-year game. Nor does a garrison at peace starve (R256): on ground of its realm that no network reaches,
  * its nation in no war, or the patch beside no foe's cell and no water (`quietPatch`), it is fed (the zones of Austria, 1945 to 1955).
  */
+import { shelterOf } from '../fortresses';
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { Terrain } from '../../shared/terrain';
@@ -785,6 +786,8 @@ export function supplySystem(world: World): void {
     bloc = blocOf(world, nation);
     const ctl = controller[cell]!;
     let inSupply = feeds(supply[cell]!) || foreignTo(world, nation, ctl) || (c.home[id] === HOME_MARCH && !world.wars.atWar(nation, ctl));
+    // In a fortress of its side from its stores, for as long as it stands (ROADMAP R528).
+    if (!inSupply && world.forts && shelterOf(world, id)) inSupply = true;
     let beach = false;
     if (!inSupply) {
       const ctlBloc = ctl === 0 ? 0 : blocOf(world, ctl);

@@ -52,7 +52,9 @@
  * Capitulation: a side with share(other→side) ≥ CAPITULATE, or whose leader has lost that share
  * of its own land to occupiers of any war, has lost, fight to the death or not: peace at ±100 on
  * the spot. (An overrun fight-to-the-death nation used to stay at war for good and kept its
- * occupiers' war slots and exhaustion pinned.)
+ * occupiers' war slots and exhaustion pinned.) A people that rose neither capitulates nor sues
+ * while a fortress of its own stands (`holdsOut`, ROADMAP R528); and in a war between states of a time of small peaces, a small one whose capital is wanted
+ * and is a fortress that stands does not capitulate (`forItsLife`).
  * Deadlock: a war older than MAX_WAR_DAYS ends on its score, fight to the death or not, and so does
  * one with no land front between its sides for FRONTLESS_DAYS running (PLAN 7.14). Other
  * wars end long before (exhaustion grows 0.1 a day); a fight to the death is five years of
@@ -70,8 +72,9 @@ import { annexNation, makePuppet, releasePuppet } from './puppets';
 import { leaveAlliance } from './alliances';
 import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
+import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
-import { endsInPeace, settle, wantsOf } from './settlement';
+import { endsInPeace, forItsLife, seatStands, settle, wantsOf } from './settlement';
 import { leagueCalled, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
@@ -787,9 +790,12 @@ export function warSystem(world: World): void {
     }
     // The historical track's peaces are its timeline's (ROADMAP R62e): the score and exhaustion go on, told.
     if (world.steered) continue;
+    // A people that rose, and holds a fortress in its own land: it is not beaten yet (ROADMAP R528). Nor is a small state that fights for its life in a capital that is one.
+    const stands = (s: number): boolean =>
+      war.rising ? war.rising.end === 'land' && s === 1 - rulerSide(war) && holdsOut(world, war.rising.of) : smallPeace(world, war) && seatStands(world, war.sides[s]![0]!) && forItsLife(world, war, s);
     // Capitulation: an overrun side has lost, whatever its stance.
-    const dDown = oAD.share >= CAPITULATE || overrun(land, D[0]!);
-    const aDown = oDA.share >= CAPITULATE || overrun(land, A[0]!);
+    const dDown = (oAD.share >= CAPITULATE || overrun(land, D[0]!)) && !stands(DEFENDERS);
+    const aDown = (oDA.share >= CAPITULATE || overrun(land, A[0]!)) && !stands(ATTACKERS);
     if (dDown || aDown) {
       war.score = dDown && aDown ? (oAD.share >= oDA.share ? 100 : -100) : dDown ? 100 : -100;
       makePeace(world, war);
@@ -814,6 +820,7 @@ export function warSystem(world: World): void {
     }
     const holds = days < RULER_HOLDS_DAYS;
     const sues = [ATTACKERS, DEFENDERS].map((s) => {
+      if (stands(s)) return false;
       const broke = isBroke(s);
       const own = s === ATTACKERS ? war.score : -war.score;
       // A ruler gives up nothing that rose from it in the first two years, nor leaves the risen a part of it while it is ahead and not
@@ -916,8 +923,9 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   // lived through a third of the peaces they lost with 8,500 to 50,000 km², and the world broke up.
   const left = world.landCounts().owned[ll]!;
   if (rising) {
-    // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone.
-    const mastered = s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand;
+    // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone. Crushed they are beaten, whatever they
+    // still hold (ROADMAP R528: Lombardy, its army broken in the field, was left free on half its land).
+    const mastered = s >= CRUSHED || (s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand);
     if (ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
       if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll, friends);
       else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);

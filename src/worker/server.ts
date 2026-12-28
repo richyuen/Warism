@@ -54,6 +54,7 @@ import { nearestWingBase } from '../sim/placeForces';
 import { Refusal, type Command } from '../shared/commands';
 import { sortieAt, sortieEnd } from '../shared/sorties';
 import { carrierRaids } from './carrierRaids';
+import { fortList, siegeSection } from './sieges';
 import {
   BLOCK_STRIDE, NO_HEALTH,
   FormationFlag,
@@ -923,7 +924,8 @@ export class SimServer {
       // Every template of the rules, by its index, the fleets' with the land's (PLAN 4.2b): a formation is named and drawn by it.
       const templates = this.content.templates.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: men[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), ...lookOf(rules[i]!.elements), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(units[e.unit]?.cls ?? 'inf', units[e.unit]?.look), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}), ...(rules[i]!.rising ? { rising: true } : {}) }));
       const techs = (world.rules?.techs ?? []).map((t) => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days }));
-      this.post({ type: 'mapLayers', land, terrain, terrainColors, cities, province, templates, techs }, [land.data.buffer, terrain.data.buffer, province.buffer]);
+      const forts = this.holding ? undefined : fortList(world, (id) => this.cityName(id));
+      this.post({ type: 'mapLayers', land, terrain, terrainColors, cities, ...(forts ? { forts } : {}), province, templates, techs }, [land.data.buffer, terrain.data.buffer, province.buffer]);
     } catch {
       /* the cell-resolution coast stays: no fine layers */
     }
@@ -1177,7 +1179,8 @@ export class SimServer {
     if (this.citiesSent >= 0 && world.citiesVersion !== this.citiesSent) {
       this.citiesSent = world.citiesVersion;
       const cities = this.cityList(world).map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, size: c.size, capital: c.capitalOf !== 0 }));
-      this.post({ type: 'cityLayer', cities }, []);
+      const forts = fortList(world, (id) => this.cityName(id));
+      this.post({ type: 'cityLayer', cities, ...(forts ? { forts } : {}) }, []);
     }
     // Terrain after editor edits (PLAN 1.35): the renderer's terrain layer follows.
     if (world.terrainVersion !== this.terrainSent) {
@@ -2735,6 +2738,7 @@ export class SimServer {
       taking: Uint32Array.from(takingCells(world)),
       voyages: Float32Array.from(this.voyages(world)),
       seas,
+      sieges: siegeSection(world),
       holds: Float32Array.from(this.holds(world)),
       corridors: Float32Array.from(this.corridors(world)),
       raids: Float32Array.from(carrierRaids(world)),

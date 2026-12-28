@@ -28,6 +28,7 @@
 import { itemOffsets, worldToScreen, type Camera, type MapGeometry } from '../camera';
 import { FADE_MS, progress, running, smooth, SwitchBank, ZOOM_HYSTERESIS, type SwitchState } from '../timing';
 import { CITY_WEIGHT, MAP_FONT } from './fonts';
+import { starPath } from '../units/sieges';
 
 export interface CityPoint {
   /** The sim's city id, when it has one: with the name, what makes it the same city in a new list (R84i). */
@@ -39,6 +40,10 @@ export interface CityPoint {
   /** 1 (town) … 5 (metropolis). */
   size: number;
   capital: boolean;
+  /** The fortress it is (ROADMAP R528): a star at its dot; its number, its own men and the days it holds out. */
+  fort?: { id: number; men: number; holds: number };
+  /** It is besieged (`CityLabelLayer.setBesieged`). */
+  besieged?: boolean;
 }
 
 export interface PlacedLabel {
@@ -108,11 +113,16 @@ export const NAME_CLEAR_PX = 2;
  * ZOOM_HYSTERESIS. (It used to start a fade by zoom here that was complete at 0.7 × this.)
  */
 export function dotMaxMPerPx(c: CityPoint): number {
-  return c.capital ? Infinity : [0, 1500, 3000, 6000, 12000, Infinity][c.size]!;
+  return c.capital ? Infinity : Math.max([0, 1500, 3000, 6000, 12000, Infinity][c.size]!, c.besieged ? SIEGE_AT.dot : c.fort ? FORT_AT.dot : 0);
 }
 export function nameMaxMPerPx(c: CityPoint): number {
-  return c.capital ? 5000 : [0, 450, 800, 1400, 2000, 3500][c.size]!;
+  return c.capital ? 5000 : Math.max([0, 450, 800, 1400, 2000, 3500][c.size]!, c.besieged ? SIEGE_AT.name : c.fort ? FORT_AT.name : 0);
 }
+/** A fortress's dot and name come in from this far off at the least (ROADMAP R528), and those of one that is besieged. */
+export const FORT_AT = { dot: 3000, name: 800 } as const;
+export const SIEGE_AT = { dot: 12000, name: 3500 } as const;
+/** How far beyond its dot a fortress's star reaches, CSS px. */
+export const STAR_PX = 3.5;
 
 /**
  * Whether a dot or a name with `limit` is wanted at `mPerPx`; `held`: it is on now. The bound is
@@ -291,12 +301,12 @@ export function layoutCityLabels(
   return out;
 }
 
-/** Priority order: capitals first, then by size (desc), then list order. */
+/** Priority order: capitals first, then the besieged, then by size (desc), then list order. */
 export function priorityOrder(cities: readonly CityPoint[]): number[] {
   return cities.map((_, i) => i).sort((a, b) => {
     const ca = cities[a]!;
     const cb = cities[b]!;
-    return Number(cb.capital) - Number(ca.capital) || cb.size - ca.size || a - b;
+    return Number(cb.capital) - Number(ca.capital) || Number(cb.besieged ?? false) - Number(ca.besieged ?? false) || cb.size - ca.size || a - b;
   });
 }
 
@@ -371,8 +381,32 @@ export class CityLabelLayer {
     const memory = this.pending ?? this.memory();
     this.pending = null;
     this.cities = cities;
+    this.forts = cities.filter((c) => c.fort !== undefined);
+    for (const c of this.forts) c.besieged = this.sieges.has(c.fort!.id);
     this.order = priorityOrder(cities);
     this.put(memory);
+  }
+
+  /** The points of the list that are fortresses (ROADMAP R528), and the numbers of those besieged. */
+  private forts: CityPoint[] = [];
+  private sieges: ReadonlySet<number> = new Set();
+
+  /** The fortresses besieged now, by number: their dots and names are seen from farther off, and their names go before others'. */
+  setBesieged(sieges: ReadonlySet<number>): void {
+    this.sieges = sieges;
+    let changed = false;
+    for (const c of this.forts) {
+      const now = sieges.has(c.fort!.id);
+      if (now === c.besieged) continue;
+      c.besieged = now;
+      changed = true;
+    }
+    if (changed) this.order = priorityOrder(this.cities);
+  }
+
+  /** The point of fortress `id`, or null. */
+  fort(id: number): CityPoint | null {
+    return this.forts.find((c) => c.fort!.id === id) ?? null;
   }
 
   /** The labels as they stand (R84i: taken as a God Mode act begins). */
@@ -503,6 +537,15 @@ export class CityLabelLayer {
         const [r, a] = dotLook(p.dotR, c.capital ? 1 : Math.min(1, p.nameAlpha + (leaving.get(p.key) ?? 0)));
         p.drawnR = r;
         p.drawnAlpha = p.dotAlpha * a;
+        if (c.fort) {
+          ctx.globalAlpha = p.dotAlpha;
+          starPath(ctx, p.sx, p.sy, r + STAR_PX);
+          ctx.fillStyle = '#e6d8b0';
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = '#2a2118';
+          ctx.stroke();
+        }
         ctx.globalAlpha = p.drawnAlpha;
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);

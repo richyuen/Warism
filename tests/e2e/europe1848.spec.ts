@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
 import { MAP_MODES } from '../../src/shared/mapModes';
-import { FIRE_STRIDE } from '../../src/shared/events';
+import { EventKind, FIRE_STRIDE } from '../../src/shared/events';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { Frame, type UnitTypeLook } from '../../src/shared/unitLooks';
 import { cellOf } from '../../src/sim/data/terrain';
@@ -360,3 +360,75 @@ test('the Build list shows what a nation of 1848 can raise, each by its own pict
   await id('build-kind-sea').click();
   expect((await pictures()).map((x) => x[1])).toEqual(['lineShip', 'frigate', 'steamer', 'troopship']);
 });
+
+for (const s of SCREENS.slice(0, 2)) {
+  test.describe(`${s.name}: sieges`, () => {
+    test.use({ viewport: s.viewport, ...(s.touch ? PHONE : {}) });
+    test('a siege is seen and told: a star at each fortress and in the key, a ring at one that is besieged, in words under the mouse or a finger, and in the news (R528)', ({ page }) => siegeSeen(page, s.touch));
+  });
+}
+async function siegeSeen(page: Page, touch: boolean): Promise<void> {
+  test.setTimeout(240_000);
+  await open(page);
+  const id = (t: string) => page.getByTestId(t);
+  if (!touch) await expect(id('legend-fort')).toBeVisible();
+  const forts = await page.evaluate(() => window.__warsim!.sim.mapLayers!.forts!.map((f) => f.name));
+  expect(forts.length).toBeGreaterThan(100);
+  expect(forts).toEqual(expect.arrayContaining(['Mantua', 'Venice', 'Peschiera', 'Sevastopol']));
+  // Day by day, until one is told of.
+  const siege = await page.evaluate(async (began) => {
+    const { sim } = window.__warsim!;
+    for (let d = 0; d < 90; d++) {
+      await sim.step(24);
+      const told = (await sim.history()).find((r) => r.kind === began);
+      if (told) return { fort: told.a, by: told.b, x: told.x, y: told.y };
+    }
+    return null;
+  }, EventKind.SiegeBegan);
+  expect(siege).not.toBeNull();
+  for (const km of [900, 260, 60]) {
+    await page.evaluate(([x, y, k]) => void window.__warsim!.view!.showPlace(x!, y!, k!), [siege!.x, siege!.y, km]);
+    await rest(page);
+    const mark = await (await page.waitForFunction((f) => window.__warsim!.view!.siegeMarks.find((m) => m.fort === f), siege!.fort)).jsonValue();
+    if (touch) await page.touchscreen.tap(mark!.x, mark!.y);
+    else await page.mouse.move(mark!.x, mark!.y);
+    await expect(id('tooltip-fort'), `at ${km} km`).toHaveText(/^Fortress: [\d,]+ men, holds out about \d+ days/);
+    await expect(id('tooltip-siege')).toHaveText(/besiege.* with [\d,]+ men against [\d,]+\. (It falls|Too few|Ships feed)/);
+    if (touch) {
+      // The panel the tap opened, closed: the next tap is on the map.
+      const close = page.locator('.panel-close').first();
+      if (await close.isVisible()) await close.click();
+      continue;
+    }
+    await page.mouse.move(700, 790);
+    await expect(id('tooltip-siege')).toHaveCount(0);
+  }
+  if (touch) {
+    // The besieger's player: his own men stand about the mark, and a tap on it that selects one tells of the siege as well; one that selects nobody opens no menu over it.
+    await page.evaluate((n) => window.__warsim!.hud.command({ kind: 'setPlayer', nation: n }), siege!.by);
+    await expect.poll(() => page.evaluate(() => window.__warsim!.player!.nation.value)).toBe(siege!.by);
+    const taps = { chose: 0, none: 0 };
+    for (const km of [1200, 900, 700, 260, 150]) {
+      await page.evaluate(([x, y, k]) => {
+        const { view, player } = window.__warsim!;
+        view!.selectedFormations.clear();
+        player!.selectedCount.value = 0;
+        view!.showPlace(x!, y!, k!);
+      }, [siege!.x, siege!.y, km]);
+      await rest(page);
+      const mark = await (await page.waitForFunction((f) => window.__warsim!.view!.siegeMarks.find((m) => m.fort === f), siege!.fort)).jsonValue();
+      await page.touchscreen.tap(mark!.x, mark!.y);
+      await expect(id('tooltip-siege'), `as its besieger, at ${km} km`).toHaveText(/besiege/);
+      await expect(page.locator('.nation-menu')).toHaveCount(0);
+      if ((await page.evaluate(() => window.__warsim!.view!.selectedFormations.size)) > 0) taps.chose++;
+      else taps.none++;
+      const close = page.locator('.panel-close').first();
+      if (await close.isVisible()) await close.click();
+    }
+    expect(taps.chose, 'taps on the mark over his own men').toBeGreaterThan(0);
+    expect(taps.none, 'taps on the mark alone').toBeGreaterThan(0);
+    await openMore(page);
+  }
+  await id('history-btn').click();
+  await expect(id('history-panel')).toContainText(/laid siege to \S+, held by [\d,]+ men/);
+}

@@ -34,6 +34,7 @@
  *
  * Not here: the bombardment (PLAN 4.5c); the AI's invasions (PLAN 4.6).
  */
+import { shutTo } from '../fortresses';
 import { EventKind, RejectReason } from '../../shared/events';
 import { isLand } from '../../shared/terrain';
 import { nearestCellWhere } from '../data/ownership';
@@ -388,9 +389,26 @@ export function landedAway(world: World, planned: number, x: number, y: number):
 /** How near, in cells of the default map, a landing is to another to be the same for an order (`sameLandingAs`, ROADMAP R24b): about 25 km. */
 export const SAME_LANDING_CELLS = 2;
 
+/** Where who would land at cell `cell`, of the works of an enemy's fortress, comes ashore (ROADMAP R528): the nearest land beside them that is an enemy's or its side's; `cell` itself where there is none. */
+function besideWorks(world: World, nation: number, cell: number): number {
+  const { w, h, controller } = world.cells;
+  const comp = navOf(world).grid.component;
+  const beside = nearestCellWhere(
+    (k) => comp[k] === comp[cell] && controller[k] !== 0 && !shutTo(world, nation, k) && !foreignTo(world, nation, controller[k]!),
+    (cell % w) + 0.5,
+    Math.floor(cell / w) + 0.5,
+    w,
+    h,
+    world.atSize(AT_PORT_CELLS) + 1,
+    world.settings.loopingMap,
+  );
+  return beside < 0 ? cell : beside;
+}
+
 /** Lands embarked formation `id` at land cell `cell`. */
 function land(world: World, id: number, cell: number, target: number): void {
   const c = world.formations.cols;
+  if (world.forts && shutTo(world, c.nation[id]!, cell)) cell = besideWorks(world, c.nation[id]!, cell);
   world.embarked.delete(id);
   [c.x[id], c.y[id]] = world.cellPoint(cell);
   c.org[id] = Math.min(c.org[id]!, LANDING_ORG);
@@ -399,7 +417,7 @@ function land(world: World, id: number, cell: number, target: number): void {
   // a flip of the front: Italy had held 18 cells of Hungary's at peace).
   const n = c.nation[id]!;
   const held = world.cells.controller[cell]!;
-  if (held !== 0 && world.wars.atWar(held, n)) {
+  if (held !== 0 && world.wars.atWar(held, n) && !(world.forts && shutTo(world, n, cell))) {
     const o = world.cells.owner[cell]!;
     const freed = o !== 0 && o !== n && world.nations.cols.living[o] === 1 && !world.wars.atWar(n, o);
     world.setController(cell, freed ? o : n, false, FlipCause.landing);

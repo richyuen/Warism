@@ -16,6 +16,8 @@
  * them lost within five years, to risings too.
  * Of its battles (ROADMAP R527) the JSON has each with its hours, the most men either side had in it, who won and what each lost; the sums have the wars whose
  * sides had ARMY men or more each, how many of them had a battle, and how long the middle one was.
+ * Of its sieges (ROADMAP R528), the risings' with them, the JSON has each with its fortress, its days, the most men before it and how it ended; the sums have how many
+ * were told of, fell, were raised and were ended by a peace, and the days of those that fell.
  *
  * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]
  */
@@ -23,6 +25,7 @@ import { writeFileSync } from 'node:fs';
 import { EventKind } from '../../src/shared/events';
 import type { ScenarioId } from '../../src/shared/protocol';
 import { Sim } from '../../src/sim/sim';
+import { siegesNow } from '../../src/sim/systems/sieges';
 import { menOf } from '../../src/sim/systems/war';
 import { loadAssets, tagsOf } from '../headless/assets';
 
@@ -85,8 +88,23 @@ const middle = (xs: number[]): number => {
   return s.length === 0 ? NaN : s.length % 2 === 1 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
 };
 
+/** A siege: of which fortress, whose and by whom, the day it began and how many it lasted, the men in it as it began and the most before it, and its end ('quiet': raised before it was told of). */
+export interface SiegeRow {
+  seed: number;
+  fort: string;
+  of: string;
+  by: string;
+  from: number;
+  days: number;
+  inside: number;
+  men: number;
+  end: 'fell' | 'raised' | 'peace' | 'quiet' | 'on';
+  rising: boolean;
+}
+
 const rows: WarRow[] = [];
 const falls: Fall[] = [];
+const sieges: SiegeRow[] = [];
 const tag = tagsOf(world);
 for (const seed of seeds) {
   const t0 = performance.now();
@@ -102,8 +120,36 @@ for (const seed of seeds) {
   const open = new Map<number, Open>();
   /** The battles going on, by number: the war's record of each, and which camp is the war's first side; null: of no war at hand. */
   const battles = new Map<number, { fight: WarRow['fights'][number]; camp: 0 | 1 } | null>();
+  /** The sieges going on, by fortress. */
+  const besieged = new Map<number, { row: SiegeRow; since: number; told: boolean }>();
+  /** Every hour: the sieges that began and ended. The world counts them every six hours, and its clock is an hour on when we look. */
+  const watchSieges = (): void => {
+    if (!w.forts || w.tick % 6 !== 1 || (w.sieges.length === 0 && besieged.size === 0)) return;
+    const ends = new Map<number, number>();
+    for (let i = 0; i < w.out.events.length; i += 6) if (w.out.events[i + 1] === EventKind.FortressFell || w.out.events[i + 1] === EventKind.SiegeRaised) ends.set(w.out.events[i + 2]!, w.out.events[i + 1]!);
+    for (const { s, f, men, inside } of siegesNow(w)) {
+      let b = besieged.get(s.fort);
+      if (!b || b.since !== s.since) {
+        const war = w.wars.between(s.of, s.by)?.war;
+        const row: SiegeRow = { seed, fort: f.name, of: tag(s.of), by: tag(s.by), from: Math.floor(s.since / 24), days: 0, inside: Math.round(inside), men: 0, end: 'on', rising: war?.rising !== undefined || war?.inner === true };
+        besieged.set(s.fort, (b = { row, since: s.since, told: false }));
+        sieges.push(row);
+      }
+      b.told = s.told;
+      b.row.by = tag(s.by);
+      b.row.days = (w.tick - s.since) / 24;
+      b.row.men = Math.max(b.row.men, Math.round(men));
+    }
+    for (const [fort, b] of besieged) {
+      if (w.sieges.some((s) => s.fort === fort && s.since === b.since)) continue;
+      b.row.days = (w.tick - b.since) / 24;
+      b.row.end = ends.get(fort) === EventKind.FortressFell ? 'fell' : ends.get(fort) === EventKind.SiegeRaised ? 'raised' : b.told ? 'peace' : 'quiet';
+      besieged.delete(fort);
+    }
+  };
   /** Every hour: the battles that began, their men, and those that ended. */
   const watch = (): void => {
+    watchSieges();
     for (const m of w.battles.majors) {
       if (!battles.has(m.id)) {
         const war = w.wars.list.find((x) => [0, 1].some((k) => m.camps[k]!.some((n) => x.sides[0].includes(n)) && m.camps[1 - k]!.some((n) => x.sides[1].includes(n))));
@@ -218,6 +264,7 @@ for (const seed of seeds) {
       o.row.nd = Math.max(o.row.nd, x.sides[1].length);
     }
   }
+  if (lines) for (const s of sieges.filter((x) => x.seed === seed && x.end !== 'quiet')) console.log(`${seed} ${date(s.from)} ${s.days.toFixed(0).padStart(4)} d ${s.fort}, ${s.of}'s with ${(s.inside / 1000).toFixed(1)}k in it, by ${s.by}'s ${Math.round(s.men / 1000)}k${s.rising ? ' (rising)' : ''}: ${s.end}`);
   for (const r of mine) r.battles = r.fights.length;
   rows.push(...mine);
   falls.push(worst);
@@ -260,4 +307,10 @@ console.log(
     `the largest bound or ended ${Math.round(ended.had / 1000)}k km² (${ended.beaten}, seed ${ended.seed}); the most given up by the peaces of five years ${Math.round(100 * most.x)} % (${most.r.beaten}, seed ${most.r.seed}); ` +
     `of the first eight beaten ${greatsBeaten.length}: vassal ${count('vassal', greatsBeaten)}, gone ${count('gone', greatsBeaten)}; the most land one of them lost in five years ${Math.round(100 * (1 - least.kept))} % (${least.who}, seed ${least.seed})`,
 );
-if (out) writeFileSync(out, JSON.stringify({ rows, falls }));
+const told = sieges.filter((s) => s.end !== 'quiet' && s.end !== 'on');
+const fell = told.filter((s) => s.end === 'fell').map((s) => s.days).sort((a, b) => a - b);
+console.log(
+  `# ${told.length} sieges told of and over (${told.filter((s) => s.rising).length} of a rising's war): ${fell.length} fell, after ${fell.length > 0 ? `${Math.round(middle(fell))} days (middle; the shortest ${Math.round(fell[0]!)}, the longest ${Math.round(fell.at(-1)!)})` : 'none'}; ` +
+    `raised ${told.filter((s) => s.end === 'raised').length}, ended by a peace ${told.filter((s) => s.end === 'peace').length}; ${sieges.filter((s) => s.end === 'quiet').length} more were over within three days`,
+);
+if (out) writeFileSync(out, JSON.stringify({ rows, falls, sieges }));

@@ -1,9 +1,11 @@
 import { EventKind, RISING_HELP } from '../../src/shared/events';
 import { NATIONS_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
+import { shelterOf } from '../../src/sim/fortresses';
 import { Sim } from '../../src/sim/sim';
 import { Domain, navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { BattleBook } from './battleInvariants';
+import { SiegeBook } from './siegeInvariants';
 import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
 
 // ROADMAP R521, ADR-1411 (as ADR-803 asks of every feature that brings rules): the rules of the risings of 1848, checked
@@ -12,8 +14,8 @@ import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInv
 //   drawn   nothing comes that the seed did not draw, nor on another day, nor twice; an end is told of a government that took
 //           another name alone, a power's coming of one that is then in the war;
 //   rise    it comes in a town held by those it rises against; a people that rises holds land its ruler held the hour before and nobody else's; of the ruler's formations on that
-//           land the share of the file goes over and no other, those that do not stand off it, none is lost and none made but
-//           those the draw raises;
+//           land the share of the file goes over and no other, those that do not stand off it or in a fortress there that is still their side's (R528), none is
+//           lost and none made but those the draw raises; who was in such a fortress is in it still, and its ruler's;
 //   side    in a rising's war are the risen, the one they rose from, their puppets, and those who came for it in their time;
 //           never the player's nation;
 //   lost    no such war outlasts a day's first hour with the risen gone;
@@ -23,7 +25,7 @@ import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInv
 //   pledge  what it broke of the pledges stands again at its peace, between two that live, are free and at peace;
 //   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own;
 //   name    a nation bears no name of the file but one the file gives it.
-// And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`; and of the battles' (`battleInvariants.ts`), each hour.
+// And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`; and of the battles' (`battleInvariants.ts`) and the sieges' (`siegeInvariants.ts`), each hour.
 
 export const tag1848 = tagsOf('1848');
 export const id1848 = (t: string): number => NATIONS_1848.findIndex((n) => n.tag === t) + 1;
@@ -195,11 +197,15 @@ function riseBreaks(w: World, was: Was, id: string, n: number, h: number, over: 
   let [stood, went] = [0, 0];
   for (const [i, m] of was.men) {
     if (m.nation !== h || owner[m.cell] !== n || was.owner[m.cell] !== h) continue;
+    if (w.cells.controller[m.cell] === h) {
+      if (f.nation[i] !== h || cellAt(w, i) !== m.cell) out.push(`rise: ${id}, a formation of ${tag1848(h)}'s did not stay in the fortress it was in, which stayed`);
+      continue;
+    }
     stood++;
     if (!w.formations.has(i)) out.push(`rise: ${id}, a formation of ${tag1848(h)} lost`);
     else if (f.nation[i] === n) went++;
     else if (f.nation[i] !== h) out.push(`rise: ${id}, a formation of ${tag1848(h)} is ${tag1848(f.nation[i]!)}'s`);
-    else if (owner[cellAt(w, i)] === n) out.push(`rise: ${id}, a formation of ${tag1848(h)} stands on the land it lost`);
+    else if (owner[cellAt(w, i)] === n && !shelterOf(w, i)) out.push(`rise: ${id}, a formation of ${tag1848(h)} stands on the land it lost`);
   }
   if (went !== Math.round(over * stood)) out.push(`rise: ${id}, ${went} of ${stood} went over, not ${Math.round(over * stood)}`);
   const made = new Map<string, number>();
@@ -249,12 +255,15 @@ export function playRisings(seed: number, days: number, size: 'S' | 'M' | 'L' = 
   breaks.add(`${seed} day 0`, worldBreaks(w));
   const battles = new BattleBook(tag1848);
   battles.open(w);
+  const sieges = new SiegeBook(tag1848);
+  sieges.open(w);
   s.step(days * 24, (x) => {
     const e = x.out.events;
     const where = `${seed} day ${Math.floor(x.tick / 24)}`;
     breaks.add(where, silentExits(x, before, bonds, e));
-    breaks.add(where, battles.check(x, e));
+    breaks.add(where, [...battles.check(x, e), ...sieges.check(x, e)]);
     battles.open(x);
+    sieges.open(x);
     if (x.tick % 24 === 1) {
       breaks.add(where, hourBreaks(x, was, e, told));
       was = null;

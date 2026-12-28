@@ -22,6 +22,11 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceTerms,
   // Who was beaten in a battle, and what it cost both (ROADMAP R527).
   EventKind.BattleToll,
+  // A siege told of, a fortress fallen, a siege raised, and whose it was with its days and men (ROADMAP R528).
+  EventKind.SiegeBegan,
+  EventKind.FortressFell,
+  EventKind.SiegeRaised,
+  EventKind.SiegeToll,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,

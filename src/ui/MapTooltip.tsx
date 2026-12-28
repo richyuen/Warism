@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { SeaHint } from '../shared/protocol';
-import type { MapHover } from './mapHover';
+import type { FortHover, MapHover } from './mapHover';
 import type { CorridorHere } from '../render/fx/corridors';
 import { displayName } from './NationPanel';
 import { t } from './i18n';
@@ -30,6 +30,21 @@ function place(x: number, y: number): Record<string, string> {
 /** The room below the mouse the tooltip needs, else it stands above (R39c): its tallest, a city with notes. */
 const FLIP_PX = 180;
 
+/** A siege in words (ROADMAP R528): who, for how long, with how many against how many; and when the fortress falls. */
+function SiegeNote({ siege, by }: { siege: NonNullable<FortHover['siege']>; by: string }) {
+  const men = (v: number, to = Math.round): string => (to(v / 100) * 100).toLocaleString('en-US');
+  // Too few before it: rounded apart, or they could read as many as are in it.
+  const few = siege.left === -1;
+  const days = Math.floor(siege.days);
+  const left = Math.max(1, Math.ceil(siege.left));
+  return (
+    <div class="map-tooltip-note" data-testid="tooltip-siege" data-left={siege.left < 0 ? siege.left : left}>
+      {t(days <= 1 ? 'tooltip.siege.new' : 'tooltip.siege', { name: by, days, men: men(siege.men, few ? Math.floor : Math.round), inside: men(siege.inside, few ? Math.ceil : Math.round) })}{' '}
+      {siege.left < 0 ? t(few ? 'tooltip.siege.rests' : 'tooltip.siege.fed') : t(left === 1 ? 'tooltip.siege.left.one' : 'tooltip.siege.left', { days: left })}
+    </div>
+  );
+}
+
 export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, seaNeutral, seaOpen, seaAshore, seaPlain, landing, tapAgain, corridors }: { hover: ReadonlySignal<MapHover | null>; nameOf: (id: number) => string | null; goneOf?: (id: number) => boolean; unrestOf: (province: number) => number | null; bySea?: ReadonlySignal<number>; seaNeutral?: ReadonlySignal<boolean>; seaOpen?: ReadonlySignal<boolean>; seaAshore?: ReadonlySignal<boolean>; seaPlain?: ReadonlySignal<boolean>; landing?: ReadonlySignal<SeaHint | null>; tapAgain?: ReadonlySignal<boolean>; corridors?: ReadonlySignal<CorridorHere[]> }) {
   const hover = signal.value;
   const sea = bySea !== undefined && hover !== null && hover.cell >= 0 && bySea.value === hover.cell;
@@ -57,6 +72,13 @@ export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, sea
         </div>
       ) : null}
       {owner && holder && hover.holder !== hover.owner ? <div class="map-tooltip-note">{t('tooltip.occupiedBy', { name: displayName(holder) })}</div> : null}
+      {/* A fortress, and its siege (ROADMAP R528). */}
+      {hover.city?.fort ? (
+        <div class="map-tooltip-note" data-testid="tooltip-fort">
+          {t('tooltip.fort', { men: hover.city.fort.men.toLocaleString('en-US'), days: hover.city.fort.holds })}
+        </div>
+      ) : null}
+      {hover.city?.fort?.siege ? <SiegeNote siege={hover.city.fort.siege} by={displayName(nameOf(hover.city.fort.siege.by) ?? `#${hover.city.fort.siege.by}`)} /> : null}
       {/* A breakthrough corridor here (ROADMAP R286): whose, and for how long. */}
       {(corridors?.value ?? []).map((c) => (
         <div key={c.nation} class="map-tooltip-note map-tooltip-corridor" data-testid="tooltip-corridor" data-nation={c.nation}>

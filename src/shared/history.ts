@@ -9,7 +9,7 @@ import { EventKind } from './events';
 import type { WarStamp } from './warStamp';
 
 /** 'town': a city founded or razed (PLAN 7.33b), named as the log keeps it, not as the city table has it now. */
-export type HistoryRole = 'nation' | 'alliance' | 'battle' | 'city' | 'number' | 'side' | 'strike' | 'town' | 'hero';
+export type HistoryRole = 'nation' | 'alliance' | 'battle' | 'city' | 'number' | 'side' | 'strike' | 'town' | 'hero' | 'fort';
 
 /** A side of a sea battle in a row (PLAN 4.3c): its nation and the ships it lost, as nation + SIDE_SHIPS × ships. */
 export const SIDE_SHIPS = 65536;
@@ -116,6 +116,11 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.PeaceTerms]: ['number', 'number'],
   // Who was beaten in a battle and what it cost (ROADMAP R527): read into its battle's row, not a row of its own.
   [EventKind.BattleToll]: ['nation', 'nation'],
+  // A siege (ROADMAP R528): the fortress, by its number in the scenario's file, and who leads it; whose the fortress was, read into the siege's row, not a row of its own.
+  [EventKind.SiegeBegan]: ['fort', 'nation'],
+  [EventKind.FortressFell]: ['fort', 'nation'],
+  [EventKind.SiegeRaised]: ['fort', 'nation'],
+  [EventKind.SiegeToll]: ['nation', 'nation'],
   // A warhead's bomber stopped short of its target (ROADMAP R133): the nation that sent it, the launch's number.
   [EventKind.NukeIntercepted]: ['nation', 'number'],
   // God Mode's acts (PLAN 7.33b): a nation set down on another's land, a town founded or razed in it.
@@ -205,6 +210,9 @@ export const HISTORY_PLACED: ReadonlySet<number> = new Set<number>([
   EventKind.MassingCalledOff,
   EventKind.TrackEvent,
   EventKind.Rising,
+  EventKind.SiegeBegan,
+  EventKind.FortressFell,
+  EventKind.SiegeRaised,
 ]);
 export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceHeld,
@@ -214,6 +222,7 @@ export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceSigned,
   EventKind.PeaceTerms,
   EventKind.BattleToll,
+  EventKind.SiegeToll,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,
@@ -278,10 +287,12 @@ export interface HistoryRow {
   as?: HistoryAs;
   /** A third nation's name, where the row's sentence has one ({c}): the new overlord of a `WarEnded` that is 'puppet'. */
   cn?: string;
-  /** The id of that nation, where the row is of it too: who lost a battle that was won (ROADMAP R527). */
+  /** The id of that nation, where the row is of it too: who lost a battle that was won (ROADMAP R527), whose a fortress is that is besieged or fell (R528). */
   c?: number;
   /** The men the winner (b) and the beaten (`cn`) of a battle lost in it (ROADMAP R527): its `BattleToll`, the row after it in the log. Absent where a battle has none (1938's). */
   fell?: { won: number; lost: number };
+  /** A siege's days, and the men in the fortress; at its fall those who laid down their arms (ROADMAP R528): its `SiegeToll`, the row after it in the log. */
+  siege?: { days: number; men: number };
   /** The city nearest a nuclear strike or a decision to strike, as a name ('=' + literal; PLAN 6.11c, 7.25c), where the log knows one. */
   near?: string;
   /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1); a rising's headline, its i18n key (R521). */
@@ -308,7 +319,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'beat';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'beat' | 'siege';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -360,7 +371,13 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.HeroReturned,
   // A battle won, in a time of battles, where the two lost TOLD_LOSSES men or more (ROADMAP R527).
   EventKind.MajorBattleEnded,
+  // The sieges of a time of fortresses (ROADMAP R528).
+  EventKind.SiegeBegan,
+  EventKind.FortressFell,
+  EventKind.SiegeRaised,
 ]);
+/** The three rows of a siege (ROADMAP R528): each names the fortress, who leads, and (`HistoryRow.c`) whose it is. */
+export const SIEGE_KINDS: ReadonlySet<number> = new Set<number>([EventKind.SiegeBegan, EventKind.FortressFell, EventKind.SiegeRaised]);
 /** The men lost in a battle, by both, from which the ticker tells it. */
 export const TOLD_LOSSES = 5000;
 /** Kinds of which the ticker takes one row an hour, the last logged: a month's air rows, logged the largest last. */
@@ -377,10 +394,10 @@ export const TICKER_HOURS = 24 * 30;
 
 /**
  * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b; of a
- * nation's end (`END_KINDS`) its own alone (R323); a rising's headline (R521) for the war it tells too; a battle it won or lost, where a battle has a beaten (R527).
+ * nation's end (`END_KINDS`) its own alone (R323); a rising's headline (R521) for the war it tells too; a battle it won or lost, where a battle has a beaten (R527); a siege it leads, or of a fortress of its own (R528).
  */
 export const END_KINDS: ReadonlySet<number> = new Set<number>([EventKind.NationEliminated, EventKind.NationCollapsed, EventKind.NationAnnexed]);
-export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, EventKind.MajorBattleEnded, ...END_KINDS]);
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, EventKind.MajorBattleEnded, EventKind.SiegeBegan, EventKind.FortressFell, EventKind.SiegeRaised, ...END_KINDS]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {
@@ -407,7 +424,7 @@ export interface HistoryFilter {
 /**
  * The kinds of a war's rows (ROADMAP R53f; critic run 54's idea from Europa Universalis: "my wars only"): wars declared,
  * left and ended, peace, captures and annexations, land ceded, battles won (a major battle's row names its winner
- * alone), sea and air war, raids, nuclear strikes and their means, God's breakthroughs, forced bonds and guarantees
+ * alone), sieges, sea and air war, raids, nuclear strikes and their means, God's breakthroughs, forced bonds and guarantees
  * broken, a nation's end, heroes lost; not its economy, alliances, puppets' politics or revolts.
  */
 export const WAR_KINDS: ReadonlySet<number> = new Set([
@@ -420,6 +437,9 @@ export const WAR_KINDS: ReadonlySet<number> = new Set([
   EventKind.NationEliminated,
   EventKind.LandCeded,
   EventKind.MajorBattleEnded,
+  EventKind.SiegeBegan,
+  EventKind.FortressFell,
+  EventKind.SiegeRaised,
   EventKind.SeaBattle,
   EventKind.ConvoyRaided,
   EventKind.AirWar,

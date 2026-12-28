@@ -8,6 +8,7 @@ import cities1848 from '../../data/scenarios/1848/cities.json' with { type: 'jso
 import diplomacy1848 from '../../data/scenarios/1848/diplomacy.json' with { type: 'json' };
 import economy1848 from '../../data/scenarios/1848/economy.json' with { type: 'json' };
 import fleets1848 from '../../data/scenarios/1848/fleets.json' with { type: 'json' };
+import fortresses1848 from '../../data/scenarios/1848/fortresses.json' with { type: 'json' };
 import nations1848 from '../../data/scenarios/1848/nations.json' with { type: 'json' };
 import oob1848 from '../../data/scenarios/1848/oob.json' with { type: 'json' };
 import ownership1848 from '../../data/scenarios/1848/ownership.json' with { type: 'json' };
@@ -27,7 +28,7 @@ import type { OobGroup, TemplateDef } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import type { PortRules } from './data/ports';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
+import type { DiplomacyFile, FortressFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { EarthScenario } from './earthWorld';
 import { buildRules, type UnitDef } from './rules';
 import type { ScenarioRules } from './world';
@@ -71,4 +72,6 @@ export const SCENARIO_1848: EarthScenario = {
   coreYears: 50,
   // Small peaces, and wars for land one wants (ROADMAP Batch 91, ADR-1416).
   warfare: warfare1848 as unknown as WarfareFile,
+  // Its fortress towns, which nobody takes in passing (ROADMAP R528, ADR-1418).
+  fortresses: (fortresses1848 as unknown as FortressFile).fortresses,
 };

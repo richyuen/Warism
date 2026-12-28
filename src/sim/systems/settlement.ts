@@ -10,15 +10,18 @@
  * for as long as what a state gives up by all its peaces of `years` years together (`Wars.losses`) stays within `claimed` of the land it had
  * before the first of them (for land a winner wants), or `share` of it and `km2` (for any other). Every other place goes back to its owner.
  * From TERMS_FROM the side's leader pays the winner's by the month, a share of its income for the years its lead asks (`Wars.dues`, `payDues`).
- * A leader of at most `small` km², beaten to ENDED_AT, or by `sues` with its capital's province held, is annexed by a winner that wants that
- * province; one beaten to ENDED_AT by a winner that does not is bound to it as a vassal. And such a state gives up all the land wanted of it. A
- * larger one never is ended, whatever is held of it.
+ * A leader of at most `small` km², beaten to ENDED_AT, or by `sues` with its capital taken in the war, is annexed by a winner that wants the
+ * capital's province; one beaten to ENDED_AT by a winner that does not is bound to it as a vassal. Neither while its capital, not taken yet, is a
+ * fortress that stands (`seatStands`, ROADMAP R528). And such a state gives up all the land wanted of it. A larger one never is ended, whatever is
+ * held of it.
  * Between any two of the two sides there is a truce of `years` years.
  *
  * When it is made (`endsInPeace`, daily, from the war's `least`th day): a side asks when it is broke, worn to `worn`, or worn to `yields` and
  * either behind by `sues` or facing winners that hold all the land they want of it (`content`: Bavaria without the Palatinate, Denmark without
  * the duchies). The other side grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win of the asking
- * side that it does not hold. A capital counts in the score where it is the leader's of its side (`noteCapitalCaptured`).
+ * side that it does not hold. A capital counts in the score where it is the leader's of its side (`noteCapitalCaptured`). A small state whose very
+ * capital the other side's leader wants fights for its life: it asks for nothing before it has lost it, unless it is broke (`forItsLife`, R528:
+ * Venetia with 61,000 men in Venice, and Lombardy with 54,000 before Milan, were annexed on the 14th day without a battle).
  *
  * Whom a state of the time may be attacked by (`fairGame`, the AI's rule and no player's): one that is in a war of others, or was beaten within
  * `years` years, only by one that wants land it holds.
@@ -26,6 +29,7 @@
 import { EventKind } from '../../shared/events';
 import { hypot } from '../core/dmath';
 import { navOf, FlipCause, type World } from '../world';
+import { holderOf, worksAt } from '../fortresses';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import { wantedBy, wants } from '../warfare';
 import { capitalCell } from './capitals';
@@ -72,6 +76,26 @@ function provinceKm2(world: World): Float64Array {
   return km2;
 }
 
+/** The land nation `n` had before the first of the peaces it gave land up at that still count, in km². */
+const hadOf = (world: World, n: number): number => world.wars.losses.find((x) => x.n === n)?.of ?? world.landCounts().owned[n]!;
+
+/** Whether nation `n`'s capital is a fortress, and its own still. */
+export function seatStands(world: World, n: number): boolean {
+  const x = world.forts ? worksAt(world, capitalCell(world, n)) : undefined;
+  return x !== undefined && holderOf(world, x) === n;
+}
+
+/** Whether nation `n` has lost its capital to the nations `W`, in their war or as things stand. */
+function seatTaken(world: World, W: readonly number[], n: number): boolean {
+  return W.includes(world.cells.controller[capitalCell(world, n)]!) || (world.wars.between(W[0]!, n)?.war.capitalsLost ?? []).includes(n);
+}
+
+/** Whether the leader of side `s` of `war` fights for its life: a small state that has its capital still, whose province the other side's leader wants. */
+export function forItsLife(world: World, war: War, s: number): boolean {
+  const [n, foe] = [war.sides[s]![0]!, war.sides[1 - s]![0]!];
+  return hadOf(world, n) <= world.warfare!.peace.small && !seatTaken(world, war.sides[1 - s]!, n) && wants(world, foe, navOf(world).graph.nodeOf[capitalCell(world, n)] ?? 0);
+}
+
 /** What the losers `L` give up to the winners `W` at a lead of `lead` (the module's comment). */
 export function termsOf(world: World, W: readonly number[], L: readonly number[], lead: number): Terms {
   const rules = world.warfare!.peace;
@@ -79,7 +103,6 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
   const g = navOf(world).graph;
   const { owner, controller, w } = world.cells;
   const nc = world.nations.cols;
-  const { owned } = world.landCounts();
   const area = provinceKm2(world);
   const [wl, ll] = [W[0]!, L[0]!];
   const caps = new Map<number, number>();
@@ -90,11 +113,10 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
   };
   const seat = (n: number): number => g.nodeOf[cap(n)] ?? 0;
   const losses = (n: number): { of: number; km2: number }[] => world.wars.losses.filter((x) => x.n === n);
-  const had = (n: number): number => losses(n)[0]?.of ?? owned[n]!;
+  const had = (n: number): number => hadOf(world, n);
   const alive = nc.living[ll] === 1 && nc.living[wl] === 1;
   const small = (n: number): boolean => had(n) <= rules.small;
-  const seatHeld = (): boolean => W.includes(controller[g.centre[seat(ll)] ?? cap(ll)]!);
-  const down = alive && small(ll) && (lead >= ENDED_AT || (lead >= rules.sues && seatHeld()));
+  const down = alive && small(ll) && (seatTaken(world, W, ll) ? lead >= rules.sues : lead >= ENDED_AT && !seatStands(world, ll));
   const end = down && wants(world, wl, seat(ll)) ? 'annexed' : down && lead >= ENDED_AT ? 'bound' : null;
 
   // The provinces the winners hold of each loser, with who asks for it.
@@ -230,7 +252,7 @@ export function endsInPeace(world: World, war: War, broke: readonly [boolean, bo
     const [mine, theirs] = [war.sides[s]!, war.sides[o]!];
     const worn = war.exhaustion[s]!;
     const beaten = worn >= rules.yields && (behind >= rules.sues || (behind >= WHITE_PEACE && content(world, theirs, mine)));
-    if (!broke[s] && !beaten && worn < rules.worn) return false;
+    if (!broke[s] && ((!beaten && worn < rules.worn) || forItsLife(world, war, s))) return false;
     return behind >= rules.sues || behind < 0 || war.exhaustion[o]! >= rules.yields || !hopes(world, theirs, mine);
   });
 }

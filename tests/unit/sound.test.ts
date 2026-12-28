@@ -169,7 +169,7 @@ describe('sound cues (PLAN 3.12d)', () => {
     expect(cueOfKind(EventKind.WarLeft)).toBe('peace');
     expect(cueOfKind(EventKind.PuppetRevolt)).toBe('war');
     // A battle won (R527): an army broken, the capital's fall as God's Breakthrough.
-    for (const k of [EventKind.GodBreakthrough, EventKind.MajorBattleEnded]) expect(cueOfKind(k)).toBe('capital');
+    for (const k of [EventKind.GodBreakthrough, EventKind.MajorBattleEnded, EventKind.FortressFell]) expect(cueOfKind(k)).toBe('capital');
     // Nuclear news (R317): a strike the blast; a bomber stopped and a new nuclear power the alarm.
     expect(cueOfKind(EventKind.NukeCasualties)).toBe('nuke');
     for (const k of [EventKind.NukeIntercepted, EventKind.NuclearPower]) expect(cueOfKind(k)).toBe('alarm');
@@ -259,9 +259,9 @@ describe('sound cues (PLAN 3.12d)', () => {
     // A loaded game is another world: its rows are its past, whatever their numbers.
     expect(callOfAlerts([row(40, EventKind.CapitalCaptured)], 2, { world: 1, i: 9 })).toEqual({ call: false, cue: null, told: { world: 2, i: 40 } });
     // Each kind of alert has a cue after the call: its event's own; a war joined the war's (its row has none: every nation's would sound).
-    // Its own end (R323) the bell. A rising's headline (R521) the war's, a government's fall too. A battle of its own won or lost (R527) the capital's.
+    // Its own end (R323) the bell. A rising's headline (R521) the war's, a government's fall too. A battle of its own won or lost (R527) the capital's; a fortress fallen (R528) too, a siege begun or raised a town's.
     expect(cueOfKind(EventKind.WarJoined)).toBeNull();
-    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town'], [EventKind.NationAnnexed, 'death'], [EventKind.NationCollapsed, 'death'], [EventKind.NationEliminated, 'death'], [EventKind.Rising, 'war'], [EventKind.MajorBattleEnded, 'capital']];
+    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town'], [EventKind.NationAnnexed, 'death'], [EventKind.NationCollapsed, 'death'], [EventKind.NationEliminated, 'death'], [EventKind.Rising, 'war'], [EventKind.MajorBattleEnded, 'capital'], [EventKind.SiegeBegan, 'town'], [EventKind.FortressFell, 'capital'], [EventKind.SiegeRaised, 'town']];
     expect(new Set(cues.map(([k]) => k))).toEqual(new Set(ALERT_KINDS));
     for (const [kind, cue] of cues) {
       expect(cueOfAlert(kind), `kind ${kind}`).toBe(cue);

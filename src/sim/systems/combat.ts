@@ -30,6 +30,7 @@
  * What the hour took of each formation is left in `world.battleLosses` for the org that goes
  * with it (`orgLossSystem` of `systems/retreat.ts`, PLAN 3.5a).
  */
+import { shelterOf } from '../fortresses';
 import { traitMod } from '../traits';
 import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
@@ -165,6 +166,8 @@ export function findBattles(world: World): number[][] {
     // One on the retreat is in no battle (PLAN 3.5a): it does not fire and is not fired on.
     // A fleet is in no battle of the land (PLAN 4.2b): the sea's are PLAN 4.3.
     if (c.retreat[id]! > 0 || !atWar.has(c.nation[id]!) || !idx.has(id) || world.offLand(id)) return;
+    // Nor is one in the works of a fortress of its side (ROADMAP R528): who wants it has to besiege it.
+    if (world.forts && shelterOf(world, id)) return;
     fighters.push(id);
     if (steered) stood[id] = holder[cellOf(id)]!;
   });

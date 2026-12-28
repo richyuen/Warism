@@ -22,6 +22,7 @@
  * government whose capital is taken by those who came against it, or that loses the war to them, is put back: its old name and
  * flag, and with `garrison` it is their vassal.
  */
+import { worksOf } from './fortresses';
 import { dayOfIso, isDayStart, isMonthStart } from '../shared/calendar';
 import { Refusal } from '../shared/commands';
 import { EventKind, JoinedBy, RISING_HELP } from '../shared/events';
@@ -225,7 +226,7 @@ function rise(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind:
   if (area.length === 0) return false;
   // The garrison, by where it stands before the land changes hands.
   const land = new Set(area);
-  const { owner, province } = world.cells;
+  const { owner, province, controller } = world.cells;
   const stood: number[] = [];
   world.formations.forEach((i) => {
     if (world.formations.cols.nation[i] !== h || world.heroes.has(i) || world.offLand(i)) return;
@@ -233,23 +234,27 @@ function rise(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind:
     const c = cellUnder(world, i);
     if (owner[c] === h && land.has(province[c]!)) stood.push(i);
   });
+  // The fortresses there that its ruler holds and that do not go over (ROADMAP R528): they stay his, in land that is another's now, but for the town the risen take for their capital.
+  const loyal = (world.forts?.of(world) ?? []).filter((t) => !t.rises && land.has(province[t.cell]!) && holds(world, h, t.cell)).map((t) => ({ city: t.city, works: worksOf(world, t) }));
   tell(world, r, x, n, false);
   if (!reviveNation(world, n, area)) return false;
+  for (const t of loyal) if (world.cities.cols.capitalOf[t.city] !== n) for (const c of t.works) if (owner[c] === n) world.setController(c, h, false, FlipCause.revival);
   const at = world.wars.between(n, h);
   if (at) at.war.rising = { of: n, friends: [], end: 'land', lapsed: [] };
-  // Whoever goes over is drawn by lot: the same share of the garrison wherever it stands.
+  // Whoever goes over is drawn by lot: the same share of the garrison wherever it stands, but who is in a fortress that stays its ruler's: he stays in it.
   const f = world.formations.cols;
   const rng = streamFor(world.seed, `rising/${def.id}/over`);
-  const lots = new Map(stood.map((i) => [i, rng.nextFloat()]));
-  const over = [...stood].sort((a, b) => lots.get(a)! - lots.get(b)! || a - b).slice(0, Math.round(def.over * stood.length));
+  const asked = stood.filter((i) => controller[cellUnder(world, i)] !== h);
+  const lots = new Map(asked.map((i) => [i, rng.nextFloat()]));
+  const over = [...asked].sort((a, b) => lots.get(a)! - lots.get(b)! || a - b).slice(0, Math.round(def.over * asked.length));
   for (const i of over) {
     standDown(world, i);
     f.nation[i] = n;
   }
   const lost = new Set<number>();
-  for (let c = 0; c < owner.length; c++) if (owner[c] === n) lost.add(c);
+  for (let c = 0; c < owner.length; c++) if (owner[c] === n && controller[c] === n) lost.add(c);
   const placed = new Map<number, number>();
-  for (const i of stood) if (f.nation[i] === h && !setDownBehind(world, i, lost, placed, null)) shipHome(world, i, h);
+  for (const i of asked) if (f.nation[i] === h && !setDownBehind(world, i, lost, placed, null)) shipHome(world, i, h);
   raise(world, n, x.raises);
   world.supplyDirty = true;
   return true;

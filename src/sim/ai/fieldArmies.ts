@@ -8,7 +8,10 @@
  * them within SPAN cells of each other and PLACES of them at the most, are in this order:
  *  - each enemy army in the field, the strongest first, one that stands on the side's own land as if it had twice its might: with NEED times the might there;
  *  - then the land the war is for: the provinces the side has lost or wants, the nearest the front first, and last the capital of the enemy's leader: with TAKES
- *    men (three times as many for a capital), or NEED times what stands there.
+ *    men (three times as many for a capital), or NEED times what stands there. A fortress of the enemy's in such a province is a place of its own (ROADMAP R528),
+ *    as is a capital that is one, and for a ruler each in the land that rose from it: with men enough to besiege it (GUNS_AT times its garrison). Nobody goes there with
+ *    fewer than are in it. Whoever besieges one of these goes on with it, as many as that takes (GUNS_AT times the men in it), whatever else there is to do, until an
+ *    enemy's army as strong as the side's there comes within BACK cells of it from outside.
  * Its free formations that have the order to fight (`battles.fit`) go to these, the nearest to each first, until it has what it needs (none from over JOIN cells off
  * where its friends stand with as much as the enemy); of what is left over whoever is within JOIN cells of a place goes there too, to twice its need. The share RESERVE of its army stays at home, the farthest off; of a ruler's whose
  * own people rose the share `risen.home`, where the unrest is.
@@ -21,6 +24,9 @@
  * attacks at even odds; and what a general takes the odds for is drawn anew each week, a share LUCK more or less, so that two that are equal do not stand facing
  * each other for good.
  *
+ * Nobody goes into a fortress of its own but in its capital. Who is in one that is besieged stays there, but to fight those before it: at the odds of any attack, or once
+ * friends have begun it.
+ *
  * Formations without the order to fight rest where they are, and go back so from an enemy army that comes near. One in a fight fights on. The player's front orders hold
  * (R282): no army of its goes for a nation it holds against, and one goes whatever the odds for a nation it attacks.
  */
@@ -28,12 +34,14 @@ import { FrontStance } from '../../shared/commands';
 import { hash32, hashToUnit } from '../core/hash';
 import { sqrt } from '../core/dmath';
 import { nearestCellWhere } from '../data/ownership';
+import { holderOf, shelterOf, worksAt, type Fortress } from '../fortresses';
 import type { Passage } from '../nav/grid';
 import { marchingToPort, transportPorts } from '../systems/amphibious';
 import { capitalCell } from '../systems/capitals';
 import { ORG_FIRE } from '../systems/combat';
 import { wrapDx } from '../systems/elements';
 import { passageOf } from '../systems/movement';
+import { GUNS_AT } from '../systems/sieges';
 import { frontierOf, frontNeighbours } from '../systems/territory';
 import { rulerSide } from '../systems/war';
 import { wantedBy } from '../warfare';
@@ -152,12 +160,13 @@ function mostOf(by: ReadonlyMap<number, number>): number {
   return best;
 }
 
-/** A place an army is sent to: an enemy's army (`foe`, the nation the most of it is of), or land (0); what it needs, and who is sent. */
+/** A place an army is sent to: an enemy's army (`foe`, the nation the most of it is of), or land (0); the garrison of the fortress it is (`walls`, 0 for none); what it needs, and who is sent. */
 interface Place {
   x: number;
   y: number;
   cell: number;
   foe: number;
+  walls: number;
   need: number;
   have: number;
   army: number[];
@@ -230,7 +239,9 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     return sum;
   };
   const masses = massesOf(world, theirs);
-  const places = placesOf(world, n, side, foes, masses, front, (x, y) => mightAt(theirs, x, y, SPAN / 2));
+  const there = (x: number, y: number): number => mightAt(theirs, x, y, SPAN / 2);
+  const goals = goalsOf(world, n, side, foes);
+  const places = placesOf(world, n, side, foes, masses, front, there, goals);
   if (places.length === 0) return;
 
   // Who can go where: on the same land, and with ground open all the way as far as its provinces tell.
@@ -244,13 +255,32 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     return land[c] === land[to] && (groupAt(c) < 0 || groupAt(to) < 0 || groupAt(c) === groupAt(to));
   };
   const away = (id: number, p: Place): number => apart(world, f.x[id]!, f.y[id]!, p.x, p.y);
+  // Who is in a fortress that is besieged: it goes nowhere but at those before it.
+  const shut = new Set(world.sieges.length === 0 ? [] : mine.filter((id) => world.sieges.some((s) => s.fort === shelterOf(world, id)?.id)));
+  const may = (id: number, p: Place): boolean => reaches(id, p.cell) && (!shut.has(id) || (p.foe !== 0 && away(id, p) <= world.atSize(ABOUT)));
 
   const free = mine.filter((id) => f.org[id]! >= fit);
-  const nearest = new Map(free.map((id) => [id, Math.min(...places.map((p) => (reaches(id, p.cell) ? away(id, p) : Infinity)))]));
-  const ranked = free.filter((id) => nearest.get(id)! < Infinity).sort((a, b) => nearest.get(a)! - nearest.get(b)! || a - b);
+  // Who goes on with a siege, by the cell of its fortress.
+  const corps = new Map<number, number>();
+  for (const s of world.sieges) {
+    const x = foes.includes(s.of) ? world.forts!.byId(world, s.fort) : undefined;
+    if (!x || !(goals.land.has(x.cell) || goals.seats.includes(x.cell))) continue;
+    const [fx, fy] = middleOf(world, x.cell);
+    const within = theirs.filter((id) => shelterOf(world, id) === x);
+    if (mightAt(theirs, fx, fy, BACK) - within.reduce((m, id) => m + mightOf(world, id), 0) >= mightAt(ours, fx, fy, ABOUT)) continue;
+    let left = GUNS_AT * within.reduce((m, id) => m + f.strength[id]!, x.garrison);
+    const before = free.filter((id) => !shut.has(id) && !corps.has(id) && world.forts!.before(world, cellOf(world, id)).includes(x));
+    for (const id of before.sort((a, b) => apart(world, fx, fy, f.x[a]!, f.y[a]!) - apart(world, fx, fy, f.x[b]!, f.y[b]!) || a - b)) {
+      if (left <= 0) break;
+      corps.set(id, x.cell);
+      left -= f.strength[id]!;
+    }
+  }
+  const nearest = new Map(free.filter((id) => !corps.has(id)).map((id) => [id, Math.min(...places.map((p) => (may(id, p) ? away(id, p) : Infinity)))]));
+  const ranked = [...nearest.keys()].filter((id) => nearest.get(id)! < Infinity).sort((a, b) => nearest.get(a)! - nearest.get(b)! || a - b);
   // A ruler whose own people rose keeps half its army where unrest is; any other a part of it. Who is in the field already is of what may go.
   const ruler = world.wars.list.some((war) => rulerSide(war) >= 0 && war.sides[rulerSide(war) as 0 | 1][0] === n);
-  const out = Math.floor(own.length * (1 - (ruler ? world.warfare!.risen.home : RESERVE))) - own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length;
+  const out = Math.floor(own.length * (1 - (ruler ? world.warfare!.risen.home : RESERVE))) - own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length - corps.size;
   const spare = new Set(ranked.slice(0, Math.max(0, out)));
   const take = (p: Place, id: number): void => {
     spare.delete(id);
@@ -259,15 +289,20 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   };
   const others = ours.filter((id) => f.nation[id] !== n);
   for (const p of places) {
-    for (const id of own) if (f.engaged[id] === 1 && away(id, p) <= world.atSize(ABOUT)) p.have += mightOf(world, id);
+    for (const id of own) if ((f.engaged[id] === 1 || corps.has(id)) && away(id, p) <= world.atSize(ABOUT)) p.have += mightOf(world, id);
     const seen = mightAt(others, p.x, p.y, FIELD + BACK) >= p.need / NEED;
-    for (const id of [...spare].filter((i) => reaches(i, p.cell) && !(seen && away(i, p) > world.atSize(JOIN))).sort((a, b) => away(a, p) - away(b, p) || a - b)) {
+    for (const id of [...spare].filter((i) => may(i, p) && !(seen && away(i, p) > world.atSize(JOIN))).sort((a, b) => away(a, p) - away(b, p) || a - b)) {
       if (p.have >= p.need) break;
       take(p, id);
     }
+    // Too few to besiege it, with those of its friends that are there: they are for what comes after it.
+    if (p.foe === 0 && p.walls > 0 && p.have + mightAt(others, p.x, p.y, ABOUT) < p.walls + there(p.x, p.y)) {
+      for (const id of p.army) spare.add(id);
+      [p.army, p.have, p.need] = [[], 0, 0];
+    }
   }
   for (const id of [...spare]) {
-    const p = places.filter((q) => q.have < 2 * q.need && away(id, q) <= world.atSize(JOIN) && reaches(id, q.cell)).sort((a, b) => away(id, a) - away(id, b) || a.cell - b.cell)[0];
+    const p = places.filter((q) => q.have < 2 * q.need && away(id, q) <= world.atSize(JOIN) && may(id, q)).sort((a, b) => away(id, a) - away(id, b) || a.cell - b.cell)[0];
     if (p) take(p, id);
   }
 
@@ -283,7 +318,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     const clear = world.atSize(CLEAR);
     const near = theirs.filter((id) => f.retreat[id] === 0 && apart(world, x, y, f.x[id]!, f.y[id]!) <= reach * 1.5 + clear);
     return nearestCellWhere(
-      (c) => land[c] === land[on] && side.includes(controller[c]!) && !near.some((id) => apart(world, ...middleOf(world, c), f.x[id]!, f.y[id]!) <= clear),
+      (c) => land[c] === land[on] && side.includes(controller[c]!) && !(world.forts && worksAt(world, c)) && !near.some((id) => apart(world, ...middleOf(world, c), f.x[id]!, f.y[id]!) <= clear),
       x,
       y,
       w,
@@ -311,31 +346,39 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     return gatherAt(p.x + wrapDx(world, p.x, mid.x) * t, p.y + (mid.y - p.y) * t, BACK, p.cell);
   };
 
+  for (const [id, cell] of corps) go(id, cell);
   for (const p of places) {
     if (p.army.length === 0) continue;
     if (p.foe === 0) {
       for (const id of p.army) go(id, p.cell);
       continue;
     }
-    // The side's armies about the place gather on the strongest of them, whoever's it is; with none there, on the strongest of its own.
-    const about = ours.filter((id) => f.retreat[id] === 0 && f.org[id]! >= fit && away(id, p) <= world.atSize(FIELD + BACK));
+    // The side's armies about the place gather on the strongest of them, whoever's it is; with none there, on the strongest of its own. Not on those of its own that
+    // stay at home: who had marched was called back to them, and went again the next day (ROADMAP R528: Sardinia before Parma, a year long).
+    const sent = new Set(p.army);
+    const about = ours.filter((id) => (f.nation[id] !== n || sent.has(id) || f.engaged[id] === 1) && f.retreat[id] === 0 && f.org[id]! >= fit && away(id, p) <= world.atSize(FIELD + BACK));
     const mid = massesOf(world, about.length > 0 ? about : p.army)[0]!;
     const hand = mightAt(ours, mid.x, mid.y, NEAR);
-    const against = mightAt(theirs, p.x, p.y, ABOUT);
+    const against = mightAt(theirs, p.x, p.y, ABOUT) + p.walls;
     const stance = commanded ? stanceOf(world, p.foe) : FrontStance.auto;
     // Once some of the side's are in a fight with it, those at hand go to them (whatever the odds, but for two to one and a half and worse).
     const joined = ours.some((id) => f.engaged[id] === 1 && f.retreat[id] === 0 && away(id, p) <= world.atSize(ABOUT)) && hand >= STAKE * against;
-    const strikes = stance === FrontStance.attack || joined || (stance !== FrontStance.hold && hand >= against * oddsFor(world, n, p.foe));
+    // An army shut up in a fortress, before which some of its own sit already: they go to them.
+    const sits = p.walls > 0 && [...corps.keys()].some((id) => away(id, p) <= world.atSize(ABOUT));
+    const strikes = stance === FrontStance.attack || joined || sits || (stance !== FrontStance.hold && hand >= against * oddsFor(world, n, p.foe));
     if (strikes) {
       const gather = gatherFor(p, mid);
-      for (const id of p.army) go(id, apart(world, mid.x, mid.y, f.x[id]!, f.y[id]!) <= world.atSize(NEAR) || gather < 0 ? p.cell : gather);
+      for (const id of p.army) {
+        if (apart(world, mid.x, mid.y, f.x[id]!, f.y[id]!) <= world.atSize(NEAR) || gather < 0) go(id, p.cell);
+        else if (!shut.has(id)) go(id, gather);
+      }
     } else {
       const to = hand < FLEE * against && p.army.every((id) => away(id, p) <= world.atSize(2 * BACK)) ? backFrom(p.x, p.y, p.cell) : gatherFor(p, mid);
-      if (to >= 0) for (const id of p.army) go(id, to);
+      if (to >= 0) for (const id of p.army) if (!shut.has(id)) go(id, to);
     }
   }
   // Who is in no army today halts, whatever it was sent on before: a march of yesterday's plan came to the enemy alone.
-  const sent = new Set(places.flatMap((p) => p.army));
+  const sent = new Set([...corps.keys(), ...places.flatMap((p) => p.army)]);
   for (const id of free) {
     if (sent.has(id) || f.moving[id] !== 1) continue;
     f.moving[id] = 0;
@@ -345,7 +388,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   // Those with no order left to fight go back from an enemy that comes near.
   const danger = world.atSize(CLEAR + 1);
   for (const id of mine) {
-    if (f.org[id]! >= fit) continue;
+    if (f.org[id]! >= fit || (world.forts && shelterOf(world, id))) continue;
     const m = masses.find((x) => x.ids.some((e) => f.retreat[e] === 0 && apart(world, f.x[id]!, f.y[id]!, f.x[e]!, f.y[e]!) <= danger));
     if (!m) continue;
     const to = backFrom(m.x, m.y, cellOf(world, id));
@@ -361,18 +404,58 @@ function oddsFor(world: World, n: number, foe: number): number {
   return even * (1 + LUCK * (2 * hashToUnit(hash32(world.seed, between?.war.id ?? 0, n, week)) - 1));
 }
 
+/** Whether the armies of `n` go for what nation `m` holds, by the player's orders. */
+const stanceTo = (world: World, n: number, m: number): FrontStance => (hasFrontOrders(world, n) ? stanceOf(world, m) : FrontStance.auto);
+
+/** The land the war is for (the module's comment): the middles of the provinces and the fortresses in them, and the seats of the enemies' leaders. */
+interface Goals {
+  land: Set<number>;
+  seats: number[];
+}
+
+function goalsOf(world: World, n: number, side: readonly number[], foes: readonly number[]): Goals {
+  const { owner, controller, province } = world.cells;
+  const { centre } = navOf(world).graph;
+  const open = (c: number): boolean => foes.includes(controller[c]!) && stanceTo(world, n, controller[c]!) < FrontStance.hold;
+  const land = new Set<number>();
+  const strong = new Map<number, Fortress[]>();
+  for (const x of world.forts?.of(world) ?? []) if (open(x.cell)) strong.set(province[x.cell]!, [...(strong.get(province[x.cell]!) ?? []), x]);
+  const walled = (c: number): boolean => world.forts !== null && worksAt(world, c) !== undefined;
+  const want = (p: number): void => {
+    for (const x of strong.get(p) ?? []) land.add(x.cell);
+    const c = centre[p] ?? -1;
+    if (c >= 0 && open(c) && !walled(c)) land.add(c);
+  };
+  for (const m of side) for (const p of wantedBy(world, m)) want(p);
+  for (let p = 1; p < world.provinces.count; p++) if (side.includes(owner[centre[p] ?? -1]!)) want(p);
+  const seats: number[] = [];
+  for (const war of world.wars.list) {
+    const s = war.sides[ATTACKERS].includes(n) ? DEFENDERS : war.sides[DEFENDERS].includes(n) ? ATTACKERS : -1;
+    if (s < 0) continue;
+    const seat = capitalCell(world, war.sides[s as 0 | 1][0]!);
+    if (seat >= 0 && open(seat)) seats.push(seat);
+    // What rose from a ruler is lost to it: the fortresses there.
+    if (rulerSide(war) === 1 - s) for (const l of strong.values()) for (const x of l) if (owner[x.cell] === war.rising!.of) land.add(x.cell);
+  }
+  return { land, seats };
+}
+
 /** The places the armies of `n` go to today, in their order (the module's comment). `there`: the enemy's might about a place. */
-function placesOf(world: World, n: number, side: readonly number[], foes: readonly number[], masses: readonly Mass[], front: readonly number[], there: (x: number, y: number) => number): Place[] {
-  const { owner, controller } = world.cells;
+function placesOf(world: World, n: number, side: readonly number[], foes: readonly number[], masses: readonly Mass[], front: readonly number[], there: (x: number, y: number) => number, goals: Goals): Place[] {
+  const { owner } = world.cells;
   const f = world.formations.cols;
-  const commanded = hasFrontOrders(world, n);
-  const stance = (m: number): FrontStance => (commanded ? stanceOf(world, m) : FrontStance.auto);
+  const stance = (m: number): FrontStance => stanceTo(world, n, m);
   const toFront = (x: number, y: number): number => front.reduce((d, c) => Math.min(d, apart(world, x, y, ...middleOf(world, c))), Infinity);
   const places: Place[] = [];
   const span = world.atSize(SPAN);
-  const add = (x: number, y: number, cell: number, foe: number, need: number, clear: number): void => {
+  const add = (x: number, y: number, cell: number, foe: number, walls: number, need: number, clear: number): void => {
     if (places.length >= PLACES || places.some((p) => apart(world, x, y, p.x, p.y) < clear)) return;
-    places.push({ x, y, cell, foe, need, have: 0, army: [] });
+    places.push({ x, y, cell, foe, walls, need, have: 0, army: [] });
+  };
+  /** The garrison of the enemy's fortress whose works cell `c` is of. */
+  const wallsAt = (c: number): number => {
+    const x = world.forts ? worksAt(world, c) : undefined;
+    return x && foes.includes(holderOf(world, x)) ? x.garrison : 0;
   };
 
   const leadOf = (m: Mass): number => {
@@ -382,29 +465,17 @@ function placesOf(world: World, n: number, side: readonly number[], foes: readon
   };
   const weight = (m: Mass): number => m.might * (side.includes(owner[m.cell]!) ? 2 : 1) * (stance(leadOf(m)) === FrontStance.attack ? 4 : 1);
   const inField = masses.filter((m) => stance(leadOf(m)) !== FrontStance.back && toFront(m.x, m.y) <= world.atSize(FIELD));
-  for (const m of inField.sort((a, b) => weight(b) - weight(a) || a.cell - b.cell)) add(m.x, m.y, m.cell, leadOf(m), NEED * there(m.x, m.y), span);
+  for (const m of inField.sort((a, b) => weight(b) - weight(a) || a.cell - b.cell)) add(m.x, m.y, m.cell, leadOf(m), wallsAt(m.cell), GUNS_AT * wallsAt(m.cell) + NEED * there(m.x, m.y), span);
 
-  // The land: what the side has lost, and what it wants; then the seat of the enemy's leader.
-  const g = navOf(world).graph;
-  const goals = new Set<number>();
-  const open = (c: number): boolean => foes.includes(controller[c]!) && stance(controller[c]!) < FrontStance.hold;
-  for (const m of side) for (const p of wantedBy(world, m)) if ((g.centre[p] ?? -1) >= 0 && open(g.centre[p]!)) goals.add(g.centre[p]!);
-  for (let p = 1; p < world.provinces.count; p++) {
-    const c = g.centre[p] ?? -1;
-    if (c >= 0 && side.includes(owner[c]!) && open(c)) goals.add(c);
-  }
-  const by = [...goals].map((c) => [c, toFront(...middleOf(world, c))] as const).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  // The land, the nearest the front first; then the seat of the enemy's leader.
+  const by = [...goals.land].map((c) => [c, toFront(...middleOf(world, c))] as const).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   for (const [c] of by) {
     const [x, y] = middleOf(world, c);
-    add(x, y, c, 0, Math.max(TAKES, NEED * there(x, y)), 2 * world.atSize(ABOUT));
+    add(x, y, c, 0, wallsAt(c), Math.max(TAKES, GUNS_AT * wallsAt(c) + NEED * there(x, y)), 2 * world.atSize(ABOUT));
   }
-  for (const war of world.wars.list) {
-    const s = war.sides[ATTACKERS].includes(n) ? DEFENDERS : war.sides[DEFENDERS].includes(n) ? ATTACKERS : -1;
-    if (s < 0) continue;
-    const seat = capitalCell(world, war.sides[s as 0 | 1][0]!);
-    if (seat < 0 || !open(seat)) continue;
+  for (const seat of goals.seats) {
     const [x, y] = middleOf(world, seat);
-    add(x, y, seat, 0, Math.max(3 * TAKES, NEED * there(x, y)), 2 * world.atSize(ABOUT));
+    add(x, y, seat, 0, wallsAt(seat), Math.max(3 * TAKES, GUNS_AT * wallsAt(seat) + NEED * there(x, y)), 2 * world.atSize(ABOUT));
   }
   return places;
 }

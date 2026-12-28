@@ -663,6 +663,7 @@ export function App({
       <MapLegend
         mode={hud.mapMode.value}
         corridors={hud.corridors.value.length > 0}
+        forts={(hud.sim.mapLayers?.forts?.length ?? 0) > 0}
         grounds={hud.grounds.value}
         phone={phone}
         fold={narrowDesk}

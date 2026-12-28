@@ -502,7 +502,7 @@ export const CityRulesFile = z.strictObject({
 /** Generated city list (PLAN 1.5): one capital city per living nation. */
 export const CitiesFile = z.strictObject({
   comment: z.string().optional(),
-  cities: z.array(z.strictObject({ name: z.string().min(1), lonLat, size: z.number().int().min(1).max(5), capitalOf: tag.optional() })).min(1),
+  cities: z.array(z.strictObject({ name: z.string().min(1), lonLat, size: z.number().int().min(1).max(5), capitalOf: tag.optional(), of: tag.optional() })).min(1),
 });
 
 /** Ownership rules (PLAN 1.3): country → tag, province overrides, polygon regions, occupation. */
@@ -848,6 +848,34 @@ export const WarfareFile = z.strictObject({
   aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, from: z.number().int().optional() })).min(1)),
 });
 export type WarfareFile = z.infer<typeof WarfareFile>;
+
+/**
+ * The fortress towns of a scenario's time (ROADMAP R528, SPEC §7.8): what they are in its world is `src/sim/fortresses.ts`'s and `src/sim/systems/sieges.ts`'s. Where two
+ * are on one cell of a small map the first in the file stands.
+ */
+export const FortressFile = z.strictObject({
+  comment: z.string().optional(),
+  /** Where it is told that a place was a fortress of the time, by the short name the list gives it. */
+  sources: z.record(z.string().min(1), z.string().min(1)),
+  fortresses: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1),
+        /** Its place, where it is no town of the scenario's list. */
+        lonLat: lonLat.optional(),
+        /** The days it holds out against three times the men in it: no siege is shorter than half of them (`spentADay`). */
+        holds: z.number().int().min(14).max(365),
+        /** Its own men, who are no formation of its holder's. */
+        garrison: z.number().int().min(500).max(50_000),
+        /** It goes over with its land when that rises; none: it stays its ruler's. */
+        rises: z.literal(true).optional(),
+        source: z.string().min(1),
+      }),
+    )
+    .min(1),
+});
+export type FortressFile = z.infer<typeof FortressFile>;
+export type FortressDef = FortressFile['fortresses'][number];
 /** The identities a file of risings gives: the names and flags states take (`nation.<tag>`, `flags.json`). */
 export const risingIdentities = (r: RisingsFile): string[] => [...new Set(r.risings.flatMap((x) => [...(x.kind === 'government' && x.as ? [x.as] : []), ...(x.help ?? []).flatMap((h) => (h.as ? [h.as] : []))]))];
 
@@ -919,6 +947,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/risings\.json$/, schema: RisingsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/warfare\.json$/, schema: WarfareFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/fortresses\.json$/, schema: FortressFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/diplomacy\.json$/, schema: DiplomacyFile },
@@ -1167,6 +1196,7 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
     if (cit) {
       const capitalOf = new Map<string, number>();
       cit.cities.forEach((c, i) => {
+        if (c.of !== undefined && !byTag.has(c.of)) errors.push(`${citF}: cities[${i}].of: '${c.of}' is no nation of this scenario`);
         if (c.capitalOf === undefined) return;
         const n = byTag.get(c.capitalOf);
         if (!n || n.alive === false) errors.push(`${citF}: cities[${i}].capitalOf: '${c.capitalOf}' is not a living nation`);
@@ -1320,6 +1350,17 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
   for (const [f, r] of of<WarfareFile>(/^scenarios\/[a-z0-9_]+\/warfare\.json$/)) {
     const known = new Set((ok[f.replace(/warfare\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
     for (const t of [...Object.keys(r.aims), ...r.neutrals]) if (!known.has(t)) errors.push(`${f}: unknown nation '${t}'`);
+  }
+  // The fortresses of a scenario's time (ROADMAP R528): each once, a town of its list or a place of its own, with a source there is.
+  for (const [f, r] of of<FortressFile>(/^scenarios\/[a-z0-9_]+\/fortresses\.json$/)) {
+    const towns = new Set((ok[f.replace(/fortresses\.json$/, 'cities.json')] as z.infer<typeof CitiesFile> | undefined)?.cities.map((c) => c.name) ?? []);
+    const named = new Set<string>();
+    for (const x of r.fortresses) {
+      if (named.has(x.name)) errors.push(`${f}: '${x.name}' is in it twice`);
+      named.add(x.name);
+      if (towns.has(x.name) === (x.lonLat !== undefined)) errors.push(`${f}: '${x.name}' is ${x.lonLat ? 'a town of the list, with a place of its own' : 'no town of the list, and has no place'}`);
+      if (!(x.source in r.sources)) errors.push(`${f}: '${x.name}': no source '${x.source}'`);
+    }
   }
   // A timeline (ROADMAP R62b): its events in date order, naming the nations of its scenario's table (its base's, then
   // its own).

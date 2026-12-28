@@ -1,6 +1,7 @@
 import warfareJson from '../../data/scenarios/1848/warfare.json' with { type: 'json' };
 import { EventKind } from '../../src/shared/events';
 import type { MajorBattle } from '../../src/sim/battles';
+import { shelterOf } from '../../src/sim/fortresses';
 import { cellDist } from '../../src/sim/systems/elements';
 import { outOf } from '../../src/sim/systems/fieldBattles';
 import { END_CELLS, MAJOR_END_HOURS } from '../../src/sim/systems/majorBattles';
@@ -12,11 +13,11 @@ import type { World } from '../../src/sim/world';
 //   begun    it begins with `men` men in contact, `each` of them on either side, in two camps that are at war, or were as the hour began (a peace of that hour);
 //   toll     one that is won has its toll in the row after its end, of one of the winning camp and one of the losing; one that nobody won has none;
 //   beaten   whoever of the losing camp is about the field when it ends (after a lull: whoever of it fought) goes back, with `order` of its order at the most and for
-//            `hours` hours out of the fight, or has no way and stays;
+//            `hours` hours out of the fight, or has no way and stays; not who is in a fortress of its side (R528);
 //   out      nobody on the way back from a battle is in a fight;
 //   fought   its list of who fought names no formation twice, nor one that is not of that camp now;
 //   left     a nation at war with nobody of the other camp is in no battle, but in the hour that it left the war;
-//   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most.
+//   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
 /** The file's figures: what the checker judges by, whatever the world has. */
 export const RULES = warfareJson.battles;
@@ -64,9 +65,11 @@ export class BattleBook {
     const known = new Map([...was.majors, ...w.battles.majors].map((m) => [m.id, m]));
     const ended = new Set<number>();
     let tolls = 0;
+    let falls = 0;
     for (let i = 0; i < events.length; i += 6) {
       const [kind, a, b] = [events[i + 1]!, events[i + 2]!, events[i + 3]!];
       if (kind === EventKind.BattleToll) tolls++;
+      if (kind === EventKind.FortressFell) falls++;
       if (kind === EventKind.MajorBattleStarted) {
         if (this.begun.has(a)) out.push(`told: battle ${a} began twice`);
         this.begun.add(a);
@@ -91,7 +94,7 @@ export class BattleBook {
       const fought = w.tick - 1 - m.lastTick >= MAJOR_END_HOURS ? new Set((m.fought ?? []).map((x) => x[0])) : null;
       w.formations.forEach((id) => {
         const n = f.nation[id]!;
-        if (!m.camps[k].includes(n) || (fought && !fought.has(id)) || nc.living[n] !== 1 || !w.wars.atWar(n, b) || w.offLand(id) || cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) > reach) return;
+        if (!m.camps[k].includes(n) || (fought && !fought.has(id)) || nc.living[n] !== 1 || !w.wars.atWar(n, b) || w.offLand(id) || cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) > reach || (w.forts && shelterOf(w, id))) return;
         if (f.retreat[id] === 0 ? f.moving[id] === 1 : f.org[id]! > RULES.order + 1e-9 || f.retreat[id]! > RULES.hours) out.push(`beaten: a formation of ${tag(n)}'s with ${f.org[id]!.toFixed(2)} of its order, ${f.retreat[id]} hours out of the fight`);
       });
     }
@@ -116,8 +119,8 @@ export class BattleBook {
     for (const x of w.wars.list) {
       const had = was.routs.get(x.id) ?? [0, 0];
       const fell = [0, 1].map((s) => (x.routs?.[s] ?? 0) - had[s]!);
-      const battles = [...ended].length;
-      if (fell.some((r) => !(r >= 0) || r > battles + 1e-9)) out.push(`routs: a side of war ${x.id} was beaten with ${fell.map((r) => r.toFixed(2)).join(' and ')} of its army in ${battles} battles`);
+      const battles = ended.size + falls;
+      if (fell.some((r) => !(r >= 0) || r > battles + 1e-9)) out.push(`routs: a side of war ${x.id} was beaten with ${fell.map((r) => r.toFixed(2)).join(' and ')} of its army in ${ended.size} battles and ${falls} falls`);
     }
     return out;
   }

@@ -12,7 +12,7 @@ import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
 import type { Command } from '../shared/commands';
 import type { HistoryRow } from '../shared/history';
 import type { LandMask } from '../shared/landMask';
-import type { EconomyBreakdown, RefusedBase, SeaHint } from '../shared/protocol';
+import type { EconomyBreakdown, FortInfo, RefusedBase, SeaHint } from '../shared/protocol';
 import type {
   FromWorker,
   FormationDetail,
@@ -111,8 +111,8 @@ export class SimClient {
     }
     if (msg.type === 'cityLayer') {
       // The layers kept have them too: a continued game's map came without any (R511).
-      if (this.mapLayers) this.mapLayers = { ...this.mapLayers, cities: msg.cities };
-      for (const l of this.cityListeners) l(msg.cities);
+      if (this.mapLayers) this.mapLayers = { ...this.mapLayers, cities: msg.cities, ...(msg.forts ? { forts: msg.forts } : {}) };
+      for (const l of this.cityListeners) l(msg.cities, msg.forts ?? []);
       return;
     }
     if (msg.type === 'terrainLayer') {
@@ -254,8 +254,8 @@ export class SimClient {
   }
 
   /** City dots and names after editor edits (PLAN 1.36). */
-  private readonly cityListeners = new Set<(cities: MapLayers['cities']) => void>();
-  onCities(l: (cities: MapLayers['cities']) => void): () => void {
+  private readonly cityListeners = new Set<(cities: MapLayers['cities'], forts: readonly FortInfo[]) => void>();
+  onCities(l: (cities: MapLayers['cities'], forts: readonly FortInfo[]) => void): () => void {
     this.cityListeners.add(l);
     return () => this.cityListeners.delete(l);
   }

@@ -29,8 +29,8 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   (R521, ADR-1411; about 1.5 min a seed to 1860 at S).
 - `npx tsx tools/diag/warList.ts --seeds 1,2 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]`: the wars of each seed (a line a war with `--lines`: who, how long, the
   men of each side and the share lost, the battles, how it ended and what land went), then the sums: wars a decade, the most land a state gave up by its peaces of five years, who was bound or
-  ended, how many were begun on a state in a war already, and of the battles how many were won, how long the middle one was, the men in it and what each side lost (R526 and R527,
-  ADR-1416, ADR-1417; the JSON has each battle; about 75 s a seed of ten years at L with five at once).
+  ended, how many were begun on a state in a war already, of the battles how many were won, how long the middle one was, the men in it and what each side lost, and of the sieges how many
+  fell, were raised or ended with a peace, and in how many days (R526 to R528, ADR-1416 to ADR-1418; the JSON has each battle and siege; about 75 s a seed of ten years at L with five at once).
 - `npx tsx tools/diag/trackFronts.ts [seed] [from] [to] [out.json]`: 1938h's `occupy` and `transfer` stages in the
   dates (1942 to mid-1945 by default) and each side's land formations within 120 km of the land each gives, fixed at
   its window's opening (R66d): men near and engaged at the stage's hour, the cohort's losses in the window, both sides

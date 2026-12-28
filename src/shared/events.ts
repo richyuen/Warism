@@ -350,6 +350,17 @@ export const EventKind = {
    * their camps lost in it. Told in the battle's own row.
    */
   BattleToll: 93,
+  /** A siege goes on (ROADMAP R528, `systems/sieges.ts`): a = the fortress's number (its place in `fortresses.json`, from 1), b = the nation that leads it, at the fortress. */
+  SiegeBegan: 94,
+  /** A fortress fell to those who besieged it: a = its number, b = the nation that led them and has it now, at the fortress. */
+  FortressFell: 95,
+  /** Those who besieged a fortress went away, or were driven off: a = its number, b = the nation that led them, at the fortress. */
+  SiegeRaised: 96,
+  /**
+   * Of the siege in the row before it (any of the three): a = the nation whose the fortress was, b = the one that led the siege, x = the days it had gone on, y = the men in the
+   * fortress; at its fall those who laid down their arms. Told in the siege's own row.
+   */
+  SiegeToll: 97,
 } as const;
 
 /** `Rising`: what a counts the help by. */

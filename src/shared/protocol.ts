@@ -371,6 +371,12 @@ export interface Snapshot {
    */
   seas: Float32Array;
   /**
+   * The sieges that go on (ROADMAP R528), SIEGE_STRIDE each: [fortress, x, y, of, by, spent, days, left, men, inside]: its number and place, whose it is and who leads the
+   * siege, the share of the siege's time that is gone (0 to 1), the days it has gone on and those until it falls at this pace (-1: too few are before it; -2: ships feed
+   * it, and no more are before it than in it), the men before it and in it.
+   */
+  sieges: Float32Array;
+  /**
    * The player's landings held at sea (ROADMAP R53e; critic run 54's objection to ADR-873: the fight 14–19 cells off,
    * nothing drawn between), HOLD_STRIDE each: [gx, gy, fx, fy, foe, landing]: the held group's place, the foe fleet's
    * that holds it (`heldByFleet`, the one its row names), the foe's nation, the landing's id.
@@ -489,6 +495,8 @@ export type FromWorker =
       terrainColors: number[];
       /** City dots and names (positions in cells; size 1..5; capital at send time). */
       cities: { id: number; name: string; x: number; y: number; size: number; capital: boolean }[];
+      /** The scenario's fortresses (ROADMAP R528); none in a world without. */
+      forts?: FortInfo[];
       /** Admin-1 province per cell (revolts map mode, PLAN 1.30b). */
       province: Uint16Array;
       /** Buildable land templates (index = command template id; PLAN 1.33b). */
@@ -510,7 +518,7 @@ export type FromWorker =
   /** Custom pixel flags (PLAN 1.37b): [nation, runs][] (runs as in `setFlag`), after init and on change. */
   | { type: 'flags'; custom: [number, number[]][]; identities: [number, string][] }
   /** City dots and names again after editor city edits (PLAN 1.36). */
-  | { type: 'cityLayer'; cities: { id: number; name: string; x: number; y: number; size: number; capital: boolean }[] }
+  | { type: 'cityLayer'; cities: { id: number; name: string; x: number; y: number; size: number; capital: boolean }[]; forts?: FortInfo[] }
   /** The terrain layer again after editor terrain edits (PLAN 1.35). */
   | { type: 'terrainLayer'; data: Uint8Array; landChanged: boolean }
   /** Unrest per province id, 0..100 (index 0 unused; PLAN 1.30b), sent when it changes. */
@@ -1123,6 +1131,17 @@ export const CORRIDOR_STRIDE = 8;
 
 /** Numbers per sea battle in a snapshot's `seas` (PLAN 4.10b). */
 export const SEA_STRIDE = 24;
+export const SIEGE_STRIDE = 10;
+/** A fortress (ROADMAP R528): its number, its town's row (0: it is no town), its name and place, its own men and the days it holds out. */
+export interface FortInfo {
+  id: number;
+  city: number;
+  name: string;
+  x: number;
+  y: number;
+  men: number;
+  holds: number;
+}
 /** Numbers per carrier strike out of a sea battle in a snapshot's `raids` (PLAN 7.154a). */
 export const RAID_STRIDE = 12;
 /** A sortie in a snapshot (PLAN 5.7a): [bx, by, tx, ty, launch, kmh, km, over, nation, aircraft, role]. */

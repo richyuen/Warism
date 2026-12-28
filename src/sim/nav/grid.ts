@@ -315,6 +315,13 @@ export interface Corridor {
   on: Uint8Array;
 }
 
+/** Works closed to who asks for a way (`Passage.works`): a bit for each cell near a fortress; by such a cell the works that stand on it (0 for none); and the numbers of those closed. */
+export interface ClosedWorks {
+  bits: Uint8Array;
+  of(cell: number): number;
+  shut: ReadonlySet<number>;
+}
+
 /**
  * Whose ground a route may enter (PLAN 3.4Rl, ADR-149): `ok[n]` is 1 for a holder whose cells
  * are open (index 0, nobody, included). A cell of any other holder is entered only from a cell
@@ -331,6 +338,11 @@ export interface Passage {
    * undefined in any world but one the historical track steers.
    */
   borders?: Uint8Array;
+  /**
+   * The works of its enemies' fortresses (ROADMAP R528): no route enters them but one that begins or ends in them, though their holder's ground is open.
+   * Where no way leads round them the route is the one by the holders alone, and leads through: the march stops before them.
+   */
+  works?: ClosedWorks;
   /** With `borders`: the open holders of each node, read as first asked; the ground part by part (nav/provinceGraph.ts); the routes over the nodes asked, by mobility and ends. */
   holdersOf?: (node: number) => readonly number[];
   parts?: GroundParts;
@@ -544,6 +556,25 @@ export function boundWeight(cells: number): number {
  * search that finds no way, every cell it reaches (PLAN 7.124, `searchRoute`'s refused regions).
  */
 export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor?: Corridor, pass?: Passage, weight?: number, closedOut?: number[]): PathResult | null {
+  const works = pass?.works;
+  if (works !== undefined) {
+    metWorks = false;
+    const round = search(g, mobility, start, goal, corridor, pass, weight, closedOut, works);
+    // No way round the works it met: the way by the holders alone, and what is refused is refused by them.
+    if (round !== null || !metWorks) return round;
+    THROUGH_WORKS.n++;
+    if (closedOut !== undefined) closedOut.length = 0;
+  }
+  return search(g, mobility, start, goal, corridor, pass, weight, closedOut, undefined);
+}
+
+/** Whether the last search left out a cell of closed works. */
+let metWorks = false;
+/** The searches made again because no way led round closed works, for the tools. Not state. */
+export const THROUGH_WORKS = { n: 0 };
+
+/** `findPath`'s search, off the cells of `works`. */
+function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor: Corridor | undefined, pass: Passage | undefined, weight: number | undefined, closedOut: number[] | undefined, works: ClosedWorks | undefined): PathResult | null {
   const costRow = MOVE_COST[mobility]!;
   const { w, h, wrapX, terrain, kx, ky, kd } = g;
   // The corridor as two typed arrays read in the loop (PLAN 1.42f: a callback per neighbour and
@@ -556,6 +587,13 @@ export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: 
   const holder = pass?.holder;
   const borders = pass?.borders;
   const holders = ok === undefined ? 0 : ok.length;
+  const [from, to] = works === undefined ? [0, 0] : [works.of(start), works.of(goal)];
+  /** Whether cell `c` is of closed works that the way neither begins nor ends in. */
+  const walled = (c: number): boolean => {
+    if (((works!.bits[c >> 3]! >> (c & 7)) & 1) === 0) return false;
+    const at = works!.of(c);
+    return at !== 0 && at !== from && at !== to && works!.shut.has(at);
+  };
   // Closed ground is entered from its own holder's cells only, so a route that ends on it began
   // on it: no search for a goal on another's.
   if (ok !== undefined && ok[holder![goal]!] !== 1 && holder![goal] !== holder![start]) return null;
@@ -628,6 +666,10 @@ export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: 
       // No corner cutting: a diagonal step needs both orthogonal neighbours passable (c's row and
       // n's column, n's row and c's column).
       if (dx !== 0 && dy !== 0 && (!passable(n - dy * w) || !passable(c + dy * w))) continue;
+      if (works !== undefined && (walled(n) || (dx !== 0 && dy !== 0 && (walled(n - dy * w) || walled(c + dy * w))))) {
+        metWorks = true;
+        continue;
+      }
       // stepKm, inlined: the row scales of the upper of the two rows.
       const row = dy > 0 ? cy : ny;
       const t = gc + (dy === 0 ? kx[row]! : dx === 0 ? ky[row]! : kd[row]!) * cost;

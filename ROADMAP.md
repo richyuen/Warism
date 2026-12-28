@@ -188,12 +188,16 @@ state has no army, and is everybody's best target: by the peaces of five years o
   Done 2026-12-28 (ADR-1417): on the ten seeds the beaten had lost 8 % of their men (33 before); all 13 wars of two such armies had a battle, the middle one 21 hours long, the longest 57. R521's bars hold: Hungary gone on six, cut down on three, not risen on
   one; Lombardy gone on seven, free on one, not risen on two; Austria alive in 1860 on ten, whole on seven. The checker of battles (`battleInvariants.ts`) red with each rule out (`battles1848.test.ts`), and clean in the runs of the others: the ten seeds to 1860,
   five more of ten years. Pictures in `docs/evidence/R527/`. See PROGRESS.
-- [ ] R528 **Fortress towns and sieges.** The fortresses of the time (a list with its sources) are not taken in passing: they are invested, and fall after weeks to months to enough men and guns, or are relieved. Seen on the map with how far it is,
+- [x] R528 **Fortress towns and sieges.** The fortresses of the time (a list with its sources) are not taken in passing: they are invested, and fall after weeks to months to enough men and guns, or are relieved. Seen on the map with how far it is,
   and told. AT: each rule in a unit test; on the ten seeds the middle siege that ends in a fall 3 to 16 weeks, some relieved; none falls in under a week; the tick within budget; pictures at three zooms looked at.
+  Done 2026-12-28 (ADR-1418): 114 fortresses, each with its source. On the ten seeds 283 sieges told: 109 fell, the middle one in 46 days (6½ weeks; the shortest 11 days), 141 were raised, 33 ended with a peace. Each rule in a unit test that is red without it (`sieges1848.test.ts` and the
+  three beside it); the checker (`siegeInvariants.ts`) clean on ten seeds to 1860 and five more of ten years. A tick 1.11 ms over five years (budget 1.5), 1.52 in the first (2.4). R521's bars hold: Hungary gone on seven seeds, cut down on one, free on one, not risen on one; Austria alive in 1860 on ten. Pictures at three zooms, on a desk and a
+  phone, in `docs/evidence/R528/`. See PROGRESS.
 - [ ] R529 **States that unite.** Italy round Sardinia, Germany round Prussia, Moldavia with Wallachia: the small states of the same people join the one that leads when those who protect them are beaten; from a share of the people's
   land on it has the new name and flag. No date is set. AT: on ten seeds of 30 years Italy on 2 to 8 and Germany on 2 to 8, none before the lead state has won a war; a checker of the rule on the same runs.
 - [ ] R530 **Decades on these rules.** AT: ten seeds of 30 years, all checkers with no breach; 3 to 9 wars a decade (13 before); nothing of ADR-1413's absurd ends (a small state with an empire as its vassal); the tick within goal 5's budgets; the
-  report beside `docs/sweeps/2026-12-28-sweep-1848.md`.
+  report beside `docs/sweeps/2026-12-28-sweep-1848.md`. To look at there, from R526 to R528: land that none of the winners wants goes to their leader alone (`termsOf`: the Papal States, France's vassal, kept Venetia and South Tyrol, and cut Austria from its fortresses); the same few wars on
+  nearly every seed (Prussia on Denmark, France on Prussia); Hungary's armies in Venice and Bohemia; a siege that makes no way and is never raised (Messina's on seed 1: as many before it as in it, and ships feed it); the generals' share of a tick, two fifths in the second year.
 
 ## Batch 92: A map of Europe alone (28 December 2026; the user: "All three")
 
@@ -203,7 +207,7 @@ kinds of ground would need the public sources downloaded again (they are not on 
 
 - [ ] R531 **The sim on a map that is not the globe.** Where a cell is, how wide and how large, is asked of the map (`projection.ts` is read in some thirty places). AT: 1938's pin and the 1848 tests where they were; on the new map each
   state's land within 3 % of its land on the globe at L, each town on land, no path, flight or sea lane past an edge.
-- [ ] R532 **1848 on it.** Its assets of their own; opened at once from the title; a game saved on the globe still opens. AT: no larger to download and no slower to open than today (9.7 MB; 2.9 s on the laptop); the tick within budget; Batch 91's
+- [ ] R532 **1848 on it.** Its assets of their own; opened at once from the title; a game saved on the globe still opens; Ceuta and Melilla Spain's, with their works (left out at R528: no cell to themselves). AT: no larger to download and no slower to open than today (9.7 MB; 2.9 s on the laptop); the tick within budget; Batch 91's
   figures read again on ten seeds, and tuned where the size moved them.
 - [ ] R533 **It looks finer.** Every zoom on a desk and a phone, the coasts, borders, relief, towns and rivers, the edges of the map. AT: the pictures beside today's, looked at; the frames within goal 5's budgets.
 

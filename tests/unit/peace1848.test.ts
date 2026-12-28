@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import risingsJson from '../../data/scenarios/1848/risings.json' with { type: 'json' };
 import { EventKind, JoinedBy } from '../../src/shared/events';
 import { weakAtSea } from '../../src/sim/ai/seaLift';
 import { byLand, firstNotOutnumbered, neighbourMap, oddsOf, tooMany, warTarget } from '../../src/sim/ai/strategic';
 import { SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell, capitalsSystem } from '../../src/sim/systems/capitals';
+import { worksAt, worksOf } from '../../src/sim/fortresses';
+import { reviveNation } from '../../src/sim/systems/revival';
 import { passageOf } from '../../src/sim/systems/movement';
 import { content, endsInPeace, fairGame, payDues, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
-import { callSides, declareWar, makePeace } from '../../src/sim/systems/war';
+import { callSides, declareWar, makePeace, warSystem } from '../../src/sim/systems/war';
 import { crossable, leagueOf, Warfare, wantedBy, wants } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
 import { navOf, type World } from '../../src/sim/world';
@@ -124,6 +127,65 @@ describe('what a beaten state gives up', () => {
     for (const big of ['DEN', 'NAP', 'BAV', 'SRD', 'PAP', 'OTT']) {
       expect(w.landCounts().owned[id(big)]!).toBeGreaterThan(RULES.peace.small);
       expect(end('FRA', big, 100)).toBeNull();
+    }
+  });
+});
+
+describe('a small state whose capital is wanted fights for its life (ROADMAP R528)', () => {
+  /** Nation `n` has taken the capital of `d`, with all of its province. */
+  const takeSeat = (w: World, n: number, d: string): void => hold(w, n, [seatOf(w, id(d))]);
+
+  it('it asks for no peace while it has its capital, unless it is broke; who is not after its capital has one as ever', () => {
+    const asks = (a: string, d: string, broke = false, taken = false): boolean => {
+      const w = world();
+      const x = war(w, a, d);
+      at(w, 20);
+      if (taken) takeSeat(w, id(a), d);
+      x.score = 60;
+      x.exhaustion = [5, 60];
+      return endsInPeace(w, x, [false, broke]);
+    };
+    // Sardinia wants Modena for itself, France no more of Baden than its bank of the Rhine; Denmark is no small state.
+    expect([asks('SRD', 'MOD'), asks('SRD', 'MOD', true), asks('SRD', 'MOD', false, true)]).toEqual([false, true, true]);
+    expect([asks('FRA', 'BAD'), asks('PRE', 'DEN')]).toEqual([true, true]);
+  });
+
+  it('nor does it once its capital was lost in this war and the government sits elsewhere: that is a beaten state', () => {
+    const w = world();
+    const x = war(w, 'SRD', 'MOD');
+    at(w, 20);
+    [x.score, x.exhaustion] = [60, [5, 60]];
+    x.capitalsLost = [id('MOD')];
+    expect(endsInPeace(w, x, [false, false])).toBe(true);
+    expect(termsOf(w, [id('SRD')], [id('MOD')], 50).end).toBe('annexed');
+    expect(termsOf(w, [id('SRD')], [id('MOD')], 49).end).toBeNull();
+  });
+
+  it('a capital that is a fortress has to fall: until then the state is neither ended nor bound, and lays down no arms however much of its land is held', () => {
+    // Venetia and Lombardy, free and at war with Austria, which wants both: all of their land lost but the capital.
+    for (const [rising, d, fortress] of [['venice', 'VNE', 'Venice'], ['milan', 'LOM', null]] as const) {
+      const w = world();
+      const [HAB, n] = [id('HAB'), id(d)];
+      expect(reviveNation(w, n, risingsJson.risings.find((r) => r.id === rising)!.provinces!.map((c) => prov(w, c)), false)).toBe(true);
+      const x = war(w, 'HAB', d);
+      const end = (lead: number): string | null => termsOf(w, [HAB], [n], lead).end;
+      const seat = capitalCell(w, n);
+      const f = w.forts!.of(w).find((q) => q.name === fortress);
+      const last = new Set(f ? worksOf(w, f) : [seat]);
+      expect(last.has(seat)).toBe(true);
+      expect(end(100)).toBe(fortress ? null : 'annexed');
+      for (let c = 0; c < w.cells.owner.length; c++) if (w.cells.controller[c] === n && !last.has(c)) w.setController(c, HAB);
+      at(w, 30);
+      warSystem(w);
+      expect([w.wars.list.includes(x), w.nations.cols.living[n]]).toEqual(fortress ? [true, 1] : [false, 0]);
+      if (!fortress) continue;
+      expect(end(100)).toBeNull();
+      // One whose capital fell is beaten, whatever fortress its government sits in since.
+      x.capitalsLost = [n];
+      expect([end(49), end(50)]).toEqual([null, 'annexed']);
+      x.capitalsLost = [];
+      for (const c of last) w.setController(c, HAB);
+      expect([end(49), end(50)]).toEqual([null, 'annexed']);
     }
   });
 });
@@ -426,6 +488,20 @@ describe('the checker of it all, red with each rule out', () => {
     expect(peace('FRA', 'ESP', 60, { share: 0.6, claimed: 0.6, km2: 1e9 })).toContain('cap');
     expect(peace('FRA', 'BAV', 100, { small: 1e9 })).toContain('end');
     expect(peace('FRA', 'BAV', 60, { indemnity: { income: 0.5, years: [9, 9] } })).toContain('dues');
+    // Venetia ended though its capital, a fortress, stands.
+    const w = world();
+    const n = id('VNE');
+    expect(reviveNation(w, n, risingsJson.risings.find((r) => r.id === 'venice')!.provinces!.map((c) => prov(w, c)), false)).toBe(true);
+    const x = war(w, 'HAB', 'VNE');
+    for (const c of w.cells.controller.keys()) if (w.cells.controller[c] === n && !worksAt(w, c)) w.setController(c, id('HAB'));
+    x.score = 95;
+    const book = new PeaceBook(tag1848);
+    book.open(w);
+    w.out.events.length = 0;
+    w.forts = null;
+    settle(w, x);
+    expect(w.nations.cols.living[n]).toBe(0);
+    expect(book.check(w, w.out.events).map((l) => l.split(':')[0]!)).toContain('end');
     // A capital's province given up, and one far from all land of its new owner.
     const give = (code: (w: World) => number, to: string) => (w: World) => {
       const p = code(w);

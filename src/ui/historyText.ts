@@ -162,6 +162,8 @@ export function historyText(r: HistoryRow): string {
   const halved = r.kind === EventKind.WorldHalved ? { toll: halvedTollText(r.b) } : {};
   // A battle and what it cost (ROADMAP R527): where, and the men the two lost.
   const fell = r.fell ? { at: r.an ? t('history.battleAt', { city: displayName(r.an) }) : '', won: count(r.fell.won), lost: count(r.fell.lost) } : {};
+  // A siege (ROADMAP R528): its days, and the men in the fortress.
+  const siege = r.siege ? { days: count(r.siege.days), men: count(r.siege.men) } : {};
   const decided = r.kind === EventKind.NukeDecided ?{ near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', weighed: t(nukeWeighed(r.b / 1000)) } : {};
   // An event of the historical track: its name (ROADMAP R62j1).
   if (r.kind === EventKind.TrackEvent || r.as === 'track') return trackText(r);
@@ -175,7 +177,7 @@ export function historyText(r: HistoryRow): string {
   const chosen = offshore ? `${key}.offshore` : !r.bn && rb !== 'number' && rb !== 'side' && none in en ? none : key;
   // A name that takes a plural verb (R84j; critic run 69: "Contras was annexed by Nicaragua"): the message's `.plural`.
   const plural = ra === 'nation' && pluralName(r.an) && `${chosen}.plural` in en ? `${chosen}.plural` : chosen;
-  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...fell, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, ...(asked ? { land: asked.land, time: asked.time } : {}), gold: gold(took) });
+  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...fell, ...siege, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, ...(asked ? { land: asked.land, time: asked.time } : {}), gold: gold(took) });
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 

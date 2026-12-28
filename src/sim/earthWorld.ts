@@ -32,12 +32,13 @@ import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './
 import { placePorts, portWater, type PortRules } from './data/ports';
 import { millerLat, Y_TOP } from './data/projection';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, EconomyFile, NationDef, RisingDef, ScenarioMeta, WarfareFile } from './data/schemas';
+import type { DiplomacyFile, EconomyFile, FortressDef, NationDef, RisingDef, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { StraitDef } from './data/terrain';
 import { placeWings, type WingGroup } from './data/wings';
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
 import { Risings } from './risings';
+import { Fortresses } from './fortresses';
 import { Warfare } from './warfare';
 import { cellWeight, ECON_PER_BN, industrialCapacity, MANPOWER_START_SHARE, monthlyAccounts } from './systems/economy';
 import { staticCe, type CeMode } from './systems/efficiency';
@@ -80,6 +81,8 @@ export interface EarthScenario {
   coreYears?: number;
   /** How wars of its time went (ROADMAP Batch 91, `warfare.ts`); none: as 1938's. */
   warfare?: WarfareFile;
+  /** The fortress towns of its time (ROADMAP R528, `fortresses.ts`); none: no town is one. */
+  fortresses?: readonly FortressDef[];
 }
 
 /** A size of the earth map: its cells across and down, and its cells to a cell of the default size (`World.sizeScale`). */
@@ -412,6 +415,7 @@ function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['p
   const byTag = new Map(s.nations.map((n, i) => [n.tag, i + 1]));
   world.risings = s.risings ? new Risings(s.risings, byTag, new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
   world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces) : null;
+  world.forts = s.fortresses ? new Fortresses(s.fortresses, new Map(s.cities.map((c, i) => [c.name, i]))) : null;
 }
 
 /** Of the map's list `all`, what a start of a day has: the one list, or that without what was `opened` later, a list for each such day. */
