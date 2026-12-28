@@ -5,6 +5,26 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1413 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · 1848 over decades: what its large map changed, and four rules it was missing (R523)
+- **Decision.** (1) 1848 is tuned and measured at L, the size it opens at. At S a cell is 39 km, Sicily's shore touches Calabria's, and the revolutions end otherwise: ADR-1411's figures are S's, and
+  those below stand for them. (2) What was not yet built is not there: a canal and a crossing may say when they were `opened`, and a world that begins before has none (Suez, Kiel, Panama; the train
+  ferry at Messina, so that Sicily is an island). (3) For its first two years a ruler that is not broke takes no suit of the risen before they are crushed (amends ADR-1411 (4)). (4) The first to come
+  against a fallen government needs a way there, by land or in ships it has. (5) A vassal that broke away and is beaten goes back whole: no border moves in its war (amends ADR-1411 (3)). (6) The
+  Ottoman Empire starts no war (aggression 10, not 15: amends ADR-1409 (9)). (7) Palermo, Milan and Venice raise more men. (8) The checkers, the headless run and the sweep take 1848.
+- **Why.** (3): Hungary, worn out and ahead, sued in the spring of 1849 and was free on seven seeds of nine, the week 479,000 Russians reached it. (4): Prussia declared on the Baden republic with no road to it
+  and no ships. (5): on six seeds of ten Wallachia kept a quarter of its land, and Serbia and Moldavia, who had marched for their overlord, had the rest. (6): each value alone, ten seeds, six years: at 15 it made
+  a vassal of Austria, of Naples and of Sardinia once each, and on two seeds lost Serbia and Wallachia for good; at 10 it and its vassals are whole on all ten. It started none in those years
+  but the one Russia forced on it. (7): Sicily was crushed in five to nine weeks on ten seeds of ten; it held 16 months.
+- **Measured.** Ten seeds at L to the spring of 1850, no rule of the risings broken on any day: Hungary free on four, beaten on five between January and August 1849, not risen on one; Lombardy beaten on five,
+  Sardinia's vassal on two, free on one; Sicily beaten by July 1848 on seven and still holding a part of its island after two years on three; Wallachia, risen on six, under the Sultan again on all; Austria whole
+  on six and about half on four. The rules of war and peace, ten seeds of 30 years at M: none broken (its one line was the checker's own: a vassal annexed in the hour its overlord declared by its land). The sweep,
+  ten seeds of 30 years at L (`docs/sweeps/2026-12-28-sweep-1848.md`), beside six of 1938 with the same code: 13 wars a decade among 55 states (1938: 77 among 80), about 20 in the first ten years and 10 in each ten after; a war in 50 to
+  70 % of the years (97 to 100); 41 to 59 states alive (57 to 100); the largest land Russia's, 42 % at the start and 44 to 52 % at the most (18 to 28); the largest income 23 to 40 % (30 to 36). A tick at L 0.73 ms
+  over five years and 1.41 in the first (budgets 1.5 and 2.4). Europe at the least zoom 346 frames a second, a war at 200 m a pixel over 400 (60 and 30); it opens in 2.9 s, 1938 in 1.2 to 2.2.
+- **Tried and left.** Sardinia less eager for war (26, not 40): in six years a vassal or gone on six seeds instead of seven, and others in its place; no change past chance.
+- **Left as it is.** Peace is 1938's: a power beaten in a war of some weeks loses half its land and its freedom. In six years by themselves Sardinia is a vassal or gone on seven seeds of ten, Spain a vassal on five, Prussia on four.
+  And after 1850 a war is going on in about one day of five. Both are for rules of the period (retreats, sieges, smaller peaces), which the user has not asked for yet.
+
 ## ADR-1412 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · 1848's page: Europe alone, and nothing its time had not (R522)
 - **Decision.** (1) The camera keeps to a part of the map (`part` in the scenario's file) that fills the view at the least zoom, so that nothing beyond is ever
   seen. The part is the window outside which nobody holds land, 26° west to 62° east and 28° to 72.5° north, and a strip of 7.5° south of it: without

@@ -1,9 +1,10 @@
 {
+  "comment": "Straits an army walks over (PLAN 1.2): a and b are [lon, lat] of its shores. opened, the first day of the train ferry a crossing stands for, where its want decides a war (ROADMAP R523, ADR-1413): a world that begins before has none there, and an army needs ships.",
   "straits": [
     { "id": "bosporus", "nameKey": "strait.bosporus", "a": [28.97, 41.04], "b": [29.04, 41.02] },
     { "id": "dardanelles", "nameKey": "strait.dardanelles", "a": [26.37, 40.20], "b": [26.43, 40.13] },
     { "id": "kerch", "nameKey": "strait.kerch", "a": [36.45, 45.33], "b": [36.75, 45.22] },
-    { "id": "messina", "nameKey": "strait.messina", "a": [15.53, 38.20], "b": [15.68, 38.23] },
+    { "id": "messina", "nameKey": "strait.messina", "opened": "1899-11-01", "a": [15.53, 38.20], "b": [15.68, 38.23] },
     { "id": "bonifacio", "nameKey": "strait.bonifacio", "a": [9.15, 41.42], "b": [9.20, 41.22] },
     { "id": "gibraltar", "nameKey": "strait.gibraltar", "a": [-5.60, 36.04], "b": [-5.50, 35.84] },
     { "id": "oresund", "nameKey": "strait.oresund", "a": [12.55, 55.68], "b": [13.02, 55.60] },

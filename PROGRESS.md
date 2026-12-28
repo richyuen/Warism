@@ -156,3 +156,18 @@
 - `npm run check`: three runs. The first red on `snapshot-perf` alone (2.92 ms against 2) while I ran browser tests beside it; three times green by itself. The second red on this item's own spec: it opened Austria's panel by a click on
   the map, where a garrison now stands and its panel came instead. The click is gone (`play=HAB` has that panel open from the start) and every check of it kept; `dioramaBattle` over its time in that crowd, green alone. The third green in 38 min: 585
   unit files, the pin of seed 99 where it was, 22 browser tests.
+
+## 2026-12-28 · R523: decades of 1848 (Batch 90)
+- Played at L, the size it opens at, the revolutions ended otherwise than at S, where R521 had tuned them: Sicily was crushed in five to nine weeks on ten seeds of ten (its shore touches Calabria's at S, and at L a train
+  ferry's crossing stood at Messina), and Hungary was free on seven of nine, having sued the week the Russians came. Now a canal and a crossing have a first day, a ruler takes no suit in its first two years
+  before the risen are crushed, and Palermo, Milan and Venice raise more (ADR-1413). Of ten seeds Hungary is free on four and beaten on five, Sicily holds a part of its island on three, Lombardy ends in three ways.
+- The checker of war and peace, thirty years on each of ten seeds, had two lines. Prussia was at war with the Baden republic with no road there and no ships: now who comes first against a fallen government needs a way. The other was the
+  checker's own: Austria annexed Venetia in the hour in which Sardinia, its overlord, declared a war by Venetia's land; it now knows who was tied to whom as the hour opened. By eye: a beaten Wallachia kept a quarter of its land, its
+  neighbours had the rest; now a vassal goes back whole. With those: none broken on ten seeds of 30 years at M, nor of the other systems' rules (`tools/diag/worldInvariants.ts`, the same ten), nor of the risings' on ten seeds at L to the spring of 1850.
+- The Ottoman Empire starts no war (aggression 10, not 15): each value on ten seeds for six years, it and its vassals keep the borders they had on ten of ten instead of five. Sardinia at 26 instead of 40, tried the same way, changed nothing past chance and is 40 again.
+- Ten seeds of 30 years at L (`docs/sweeps/2026-12-28-sweep-1848.md`), 29 saves loaded on the way and none apart, beside six seeds of 1938 with the same code: 13.1 wars a decade among 55 states (77.2 among 80), 20 in the first
+  ten years, 8.5 and 10.9 in the next two; a war in 50 to 70 % of the years (97 to 100); 41 to 59 states alive (57 to 100); the largest land, Russia's, 44 to 52 % at the most (18 to 28); land that changed hands 11 to 49 % of all in 30 years (85 to 207).
+- Quieter than 1938 for good after 1850: a war going on in one day of five, and a power beaten in weeks loses half its land. That is 1938's peace on 1848's small armies; the period's own rules are not asked for yet.
+- A tick at L on the quiet laptop: 0.73 ms over five years of seed 99 (budget 1.5), 1.41 in the first (2.4). A production build: Europe at the least zoom 346 frames a second (60), Lombardy at war at 200 m a pixel 436 (30); it opens in 2.9 s
+  (1938 at M in 1.2 to 2.2).
+- `npm run check`: green at its first run in 28 min: 586 unit files (3,495 tests), the pin of seed 99 where it was, the build; no browser spec changed.

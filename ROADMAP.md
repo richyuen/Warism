@@ -159,8 +159,10 @@ pin does not move in any of it.
   desk and a phone, and for each panel.
   Done 2026-12-27 (ADR-1412): the camera keeps to the scenario's part of the map, which fills the view at the least zoom, and opens on 12° east, 50° north; what the time has not got is one line of its file, and the page has no
   map view, measure, tool, setting, trait or text of it. `tests/e2e/europe1848.spec.ts`: the edges at the least and the greatest zoom on a desk and on a phone both ways, and every panel read for the words. Pictures in `docs/evidence/R522/`.
-- [ ] R523 **Decades of it.** AT: ten seeds, 30 years: the war and peace checker with no breach; the states alive, the wars a decade and the largest state's share of the land read and set against 1938's; the tick and the opening
+- [x] R523 **Decades of it.** AT: ten seeds, 30 years: the war and peace checker with no breach; the states alive, the wars a decade and the largest state's share of the land read and set against 1938's; the tick and the opening
   within goal 5's budgets at the size it opens at.
+  Done 2026-12-28 (ADR-1413): the rules of war and peace and those of the other systems on ten seeds of 30 years, the risings' on ten to the spring of 1850: none broken. 41 to 59 states alive, 13 wars a decade (1938: 77, among half as
+  many states again), the largest land Russia's, 44 to 52 % at the most (1938's 18 to 28). At L a tick is 0.73 ms over five years and 1.41 in the first, Europe at the least zoom 346 frames a second. The sweep: `docs/sweeps/2026-12-28-sweep-1848.md`.
 - [ ] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.
 - [ ] R525 **On the title.** Shown among the scenarios and by a card of its own, with its picture; SPEC's section; the tests of the listed scenarios.
 

@@ -1,9 +1,9 @@
 /**
- * One sweep run (PLAN 1.40): the 1938 world on `seed` for `years`, sampled daily for war activity
+ * One sweep run (PLAN 1.40): the world of `scenario` (1938 when not given) on `seed` for `years`, sampled daily for war activity
  * and yearly for the SPEC §10 dynamism metrics. Writes one JSON result. Land is measured in km²,
  * not in cells (ADR-52): the map is a Miller projection.
  *
- *   tsx tools/sweep/seed.ts <seed> <years> <out.json> [size]
+ *   tsx tools/sweep/seed.ts <seed> <years> <out.json> [size] [on|off, the heroes] [scenario]
  *
  * The soak's checks on the way (ADR-959, in place of a soak of its own at a release): every `RELOAD_YEARS` years (the
  * first in year 1 to 10, by the seed) the world is saved as the game saves it (gzipped), loaded into a fresh Sim made
@@ -15,12 +15,12 @@ import { writeFileSync } from 'node:fs';
 import { isLand } from '../../src/shared/terrain';
 import { landStandings } from '../../src/sim/landArea';
 import { cellAreaByRow } from '../../src/sim/nav/grid';
-import { size1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { EventKind } from '../../src/shared/events';
 import { HISTORY_STRIDE } from '../../src/sim/history';
 import { madWar } from '../../src/sim/systems/nuclear';
-import { loadAssets1938 } from '../headless/assets';
+import { loadAssets } from '../headless/assets';
+import type { ScenarioId } from '../../src/shared/protocol';
 import { packSave, unpackSave } from '../../src/shared/saveCodec';
 import { findNotFinite } from '../soak/soak';
 import { RELOAD_YEARS, TWIN_DAYS, type ReloadCheck } from './reload';
@@ -37,6 +37,8 @@ export interface YearSample {
   wars: number;
   /** Days of the year with at least one war. */
   warDays: number;
+  /** Wars declared in the year (the history's); absent in the reports before ROADMAP R523. */
+  declared?: number;
   /** km² of land whose controller changed during the year (net, start vs end of the year). */
   changedKm2: number;
   /**
@@ -57,7 +59,7 @@ export interface SeedResult {
   seed: number;
   years: number;
   wallS: number;
-  /** km² of all land cells. */
+  /** km² of the land the runs are read by: all of 1938's, what had a holder at the start in another scenario. */
   landKm2: number;
   /**
    * km² per realm after year 1 and at the end, as [nation, km²], largest first (ADR-54: riser and
@@ -99,21 +101,23 @@ const sameBytes = (x: Uint8Array, y: Uint8Array): boolean => x.length === y.leng
 const hex = (h: number): string => h.toString(16).padStart(8, '0');
 
 async function main(): Promise<void> {
-  const [seedArg, yearsArg, out, sized, heroes] = process.argv.slice(2);
+  const [seedArg, yearsArg, out, sized, heroes, played] = process.argv.slice(2);
+  const scenario = (played || '1938') as ScenarioId;
   const size = sized || undefined;
   const seed = Number(seedArg);
   const years = Number(yearsArg);
-  if (!Number.isFinite(seed) || !Number.isFinite(years) || !out) throw new Error('usage: seed.ts <seed> <years> <out.json> [size] [on|off]');
+  if (!Number.isFinite(seed) || !Number.isFinite(years) || !out) throw new Error('usage: seed.ts <seed> <years> <out.json> [size] [on|off] [scenario]');
   const t0 = performance.now();
   // At the map size asked (PLAN 7.1b9): the scenario's own when none is.
-  const assets = loadAssets1938(size1938(size).w);
-  const make = (s: number): Sim => new Sim({ scenario: '1938', seed: s, assets, ...(size || heroes === 'on' ? { options: { ...(size ? { size } : {}), ...(heroes === 'on' ? { heroes: 'on' as const } : {}) } } : {}) });
+  const assets = loadAssets(scenario, size);
+  const make = (s: number): Sim => new Sim({ scenario, seed: s, assets, ...(size || heroes === 'on' ? { options: { ...(size ? { size } : {}), ...(heroes === 'on' ? { heroes: 'on' as const } : {}) } } : {}) });
   let sim = make(seed);
   let w = sim.world;
   const reloads: ReloadCheck[] = [];
   let notFinite: string | undefined;
   const land: number[] = [];
-  for (let c = 0; c < w.cells.terrain.length; c++) if (isLand(w.cells.terrain[c]!)) land.push(c);
+  // All of it in 1938; of a map with land that is nobody's (Europe in 1848), what somebody has.
+  for (let c = 0; c < w.cells.terrain.length; c++) if (isLand(w.cells.terrain[c]!) && (scenario === '1938' || w.cells.owner[c] !== 0)) land.push(c);
   const rowArea = cellAreaByRow(w.cells.w, w.cells.h);
   const areaOf = (c: number): number => rowArea[Math.floor(c / w.cells.w)]!;
   const landKm2 = land.reduce((s, c) => s + areaOf(c), 0);
@@ -166,7 +170,9 @@ async function main(): Promise<void> {
     }
     let decisions = 0;
     let bursts = 0;
+    let declared = 0;
     for (let i = logFrom; i < w.history.rows.length; i += HISTORY_STRIDE) {
+      if (w.history.rows[i + 1] === EventKind.WarDeclared) declared++;
       if (w.history.rows[i + 1] === EventKind.NukeDecided) decisions++;
       if (w.history.rows[i + 1] === EventKind.NukeCasualties) bursts++;
     }
@@ -191,7 +197,7 @@ async function main(): Promise<void> {
     land.forEach((c, i) => {
       if (w.cells.controller[c] !== before[i]) changedKm2 += areaOf(c);
     });
-    samples.push({ year: y + 1, alive: ranked.length, topLand: owned > 0 ? area[top]! / owned : 0, topIncome: income > 0 ? topIncome / income : 0, topNation: top, top10: ranked.slice(0, 10), wars: w.wars.list.length, warDays, changedKm2, warheads, nuclear, decisions, bursts, falloutMax, madDays });
+    samples.push({ year: y + 1, alive: ranked.length, topLand: owned > 0 ? area[top]! / owned : 0, topIncome: income > 0 ? topIncome / income : 0, topNation: top, top10: ranked.slice(0, 10), wars: w.wars.list.length, warDays, declared, changedKm2, warheads, nuclear, decisions, bursts, falloutMax, madDays });
     process.stdout.write(`seed ${seed} year ${y + 1}/${years}: alive ${ranked.length}, top land ${(samples.at(-1)!.topLand * 100).toFixed(1)}%, wars ${w.wars.list.length}, changed ${Math.round(changedKm2)} km², warheads ${warheads} (${nuclear} nations), strikes ${bursts}, MAD days ${madDays}, fallout ${(falloutMax * 100).toFixed(2)}%\n`);
   }
   const result: SeedResult = { seed, years, wallS: (performance.now() - t0) / 1000, landKm2, realmStart, realmEnd, samples, reloads, ...(notFinite ? { notFinite } : {}) };

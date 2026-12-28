@@ -11,6 +11,8 @@ import { project, atWidthSnap } from './projection';
 export interface StraitDef {
   id: string;
   nameKey: string;
+  /** The day it is there from, ISO (a world that begins before has not got it: `straitsOf`). */
+  opened?: string;
   /** [lon, lat] of a point on each shore. */
   a: readonly [number, number];
   b: readonly [number, number];

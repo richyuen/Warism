@@ -3,7 +3,7 @@ import { dayOfIso } from '../../src/shared/calendar';
 import { EventKind } from '../../src/shared/events';
 import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
 import { OPPORTUNITY, warUtility } from '../../src/sim/ai/strategic';
-import type { RisingDef } from '../../src/sim/data/schemas';
+import type { RisingDef, RisingHelp } from '../../src/sim/data/schemas';
 import { HISTORY_STRIDE } from '../../src/sim/history';
 import { ANSWERED, DISORDER, drawRisings, Risings } from '../../src/sim/risings';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
@@ -163,6 +163,38 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(told).toEqual([1, 2]);
   }, 60_000);
 
+  it('a vassal beaten is under its overlord again with all its land, whoever stood on it (ROADMAP R523)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ id: 'bucharest', kind: 'vassal', nation: 'WLC', seat: 'ROU-128', date: '1848-01-02', days: 0, chance: 1 }]);
+    const owner = w.cells.owner.slice();
+    s.step(48);
+    expect(w.nations.cols.overlord[id('WLC')]).toBe(0);
+    expect(warBetween(w, 'WLC', 'SRB')?.rising).toMatchObject({ of: id('WLC'), end: 'vassal' });
+    // Serbia, in that war as the Ottomans' vassal, stands on the west of it, they on the rest but its capital.
+    const cells = [...owner.keys()].filter((c) => owner[c] === id('WLC'));
+    const [middle, capital] = [cells.map((c) => c % w.cells.w).sort((a, b) => a - b)[cells.length >> 1]!, capitalCell(w, id('WLC'))];
+    for (const c of cells) if (c !== capital) w.setController(c, id(c % w.cells.w < middle ? 'SRB' : 'OTT'), false, FlipCause.other);
+    s.step(24);
+    expect(warBetween(w, 'WLC', 'OTT')).toBeUndefined();
+    expect(w.nations.cols.overlord[id('WLC')]).toBe(id('OTT'));
+    expect(w.cells.owner.every((o, c) => o === owner[c])).toBe(true);
+    expect(cells.every((c) => w.cells.controller[c] === id('WLC'))).toBe(true);
+  }, 60_000);
+
+  it('nobody declares on a republic it has no way to: Prussia comes to Baden with one who borders it, and not alone (ROADMAP R523)', () => {
+    const come = (nation: string, day: number): RisingHelp => ({ nation, against: true, days: [day, day], chance: 1 });
+    const against = (help: RisingHelp[]): (string | false)[] => {
+      const s = world();
+      only(s.world, [{ id: 'karlsruhe', kind: 'government', nation: 'BAD', seat: '48-baden', date: '1848-01-02', days: 0, chance: 1, months: 8, as: 'BDR', help }]);
+      s.step(24 * 5);
+      expect(s.world.identities.get(id('BAD'))).toBe('BDR');
+      return ['HED', 'PRE'].map((t) => warBetween(s.world, t, 'BAD') !== undefined && t);
+    };
+    expect(against([come('PRE', 2)])).toEqual([false, false]);
+    expect(against([come('HED', 2), come('PRE', 3)])).toEqual(['HED', 'PRE']);
+  }, 60_000);
+
   it('its headline stands alone in the ticker for the day it comes, and so does that of a power that comes; what they did is under them in the history', () => {
     const s = world();
     const w = s.world;
@@ -247,6 +279,24 @@ describe('what a rising does (ROADMAP R521)', () => {
     };
     expect(worn(RULER_HOLDS_DAYS - 30)).toBe(true);
     expect(worn(RULER_HOLDS_DAYS + 30)).toBe(false);
+  }, 60_000);
+
+  it('nor does it take their suit in those years before they are crushed, however worn they are, unless it is broke (ROADMAP R523)', () => {
+    const wornOut = (days: number, gold?: number): boolean => {
+      const s = world();
+      const w = s.world;
+      only(w, [MILAN]);
+      s.step(49);
+      const war = warBetween(w, 'LOM', 'HAB')!;
+      war.startTick = w.tick - days * 24;
+      war.startMen[war.sides[0].includes(id('LOM')) ? 0 : 1] = 1e8;
+      if (gold !== undefined) w.nations.cols.gold[id('HAB')] = gold;
+      s.step(24);
+      return w.wars.list.includes(war);
+    };
+    expect(wornOut(RULER_HOLDS_DAYS - 30)).toBe(true);
+    expect(wornOut(RULER_HOLDS_DAYS - 30, -1e6)).toBe(false);
+    expect(wornOut(RULER_HOLDS_DAYS + 30)).toBe(false);
   }, 60_000);
 
   it('a rising\'s war is nobody\'s opening; another war is', () => {

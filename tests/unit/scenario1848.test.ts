@@ -10,9 +10,10 @@ import { nearestCellWhere, nearestOwnedCell } from '../../src/sim/data/ownership
 import { buildPoliticalMap, type PoliticalMap } from '../../src/sim/data/politicalMap';
 import { project, unproject } from '../../src/sim/data/projection';
 import { cellOf } from '../../src/sim/data/terrain';
-import { mapInputOf } from '../../src/sim/earthWorld';
+import { mapInputOf, passagesOf, straitsOf } from '../../src/sim/earthWorld';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
+import { navOf } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json';
 import statesJson from '../fixtures/states1848.json';
 import { assets1938, earthAdmin1 } from '../helpers/earth';
@@ -123,6 +124,35 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
       if (lon < west - 12 || lon > east + 12 || lat < south - 6 || lat > north + 8) far++;
     }
     expect(far).toBe(0);
+  });
+
+  it('has no canal that was not dug: no ship goes from the Mediterranean to the Red Sea, nor through Holstein (R523)', () => {
+    const ids = (day: string): string[] => passagesOf(day).map((p) => p.id);
+    expect(ids(SCENARIO_1848.startDate)).toEqual(['bosporus', 'dardanelles', 'magellan_east', 'magellan_west']);
+    expect(ids('1869-11-17')).toContain('suez');
+    // 1938 has them all, and the map's one list, which what is kept by it is kept by.
+    expect(passagesOf('1938-01-01')).toBe(passagesOf('1938-09-01'));
+    expect(ids('1938-01-01')).toEqual(expect.arrayContaining(['suez', 'panama', 'kiel']));
+    expect(new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } }).world.seaPassages).toBe(passagesOf(SCENARIO_1848.startDate));
+  });
+
+  it('has Sicily an island: no army walks to Messina before the train ferry of 1899, in 1938 it does (R523)', () => {
+    const ids = (day: string): string[] => straitsOf(day).map((s) => s.id);
+    expect(ids('1938-01-01').filter((s) => !ids(SCENARIO_1848.startDate).includes(s))).toEqual(['messina']);
+    expect(straitsOf('1938-01-01')).toBe(straitsOf('1938-09-01'));
+    // At M: at S a cell is ten times as wide as the strait, and the shores touch.
+    const lands = (scenario: '1848' | '1938'): number[] => {
+      const w = new Sim({ scenario, seed: 1, assets: assets1938(2048), options: { size: 'M' } }).world;
+      return [[14.06, 37.49], [15.8, 40.64]].map(([lon, lat]) => {
+        const [x, y] = cellOf(lon!, lat!, w.cells.w, w.cells.h);
+        return navOf(w).grid.component[Math.floor(y) * w.cells.w + Math.floor(x)]!;
+      });
+    };
+    const [caltanissetta, potenza] = lands('1848');
+    expect(caltanissetta).toBeGreaterThan(0);
+    expect(caltanissetta).not.toBe(potenza);
+    const [then, joined] = lands('1938');
+    expect(then).toBe(joined);
   });
 
   it('the page shows that window, and south of it a strip as deep as the bar of a phone on its side (R522)', () => {

@@ -15,7 +15,8 @@
  *  - A vassal breaks from its overlord, by the rule a puppet does (`breakFree`).
  *
  * Its war (`War.rising`) is between the risen and the one they rose from. Help comes on its own day: beside the risen, or against
- * them; never the player's nation unless its AI has its diplomacy, nor one a bond or a truce ties to those it would fight. Who
+ * them; never the player's nation unless its AI has its diplomacy, nor one a bond or a truce ties to those it would fight; and the
+ * first to come against a government has a border with it, or the ships. Who
  * comes to help takes nothing and loses nothing at the peace (`makePeace`), and goes home on its day, or when the people it came
  * for is gone (`settle`), with a truce; when the last has gone home the risen fall back to their own land (`fallBack`). A people beaten goes back whole to its ruler and keeps its land for its core. A fallen
  * government whose capital is taken by those who came against it, or that loses the war to them, is put back: its old name and
@@ -25,6 +26,7 @@ import { dayOfIso, isDayStart } from '../shared/calendar';
 import { Refusal } from '../shared/commands';
 import { EventKind, JoinedBy, RISING_HELP } from '../shared/events';
 import { AiLayer, aiRuns } from './ai/layers';
+import { noLift } from './ai/seaLift';
 import { streamFor } from './core/rng';
 import type { RisingDef, RisingHelp } from './data/schemas';
 import type { BuffKind } from './buffs';
@@ -33,7 +35,7 @@ import { equipFormation } from './systems/elements';
 import { cityStand } from './systems/production';
 import { breakFree, makePuppet } from './systems/puppets';
 import { canRevive, reviveNation } from './systems/revival';
-import { declareWar, helperGoesHome, lapsePledges, makePeace, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
+import { callSides, declareWar, helperGoesHome, lapsePledges, makePeace, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
 import { setDownBehind } from './track';
 import type { War } from './wars';
 import { Domain, FlipCause, navOf, type World } from './world';
@@ -327,6 +329,8 @@ function helpComes(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boo
   if (!on) {
     if (x.def.kind !== 'government' || !h.against || x.def.as === undefined || world.identities.get(n) !== x.def.as) return false;
     if (whyNotWar(world, p, n) !== Refusal.None) return false;
+    // Nor one with no way there, by the rule of the AI's own wars (ROADMAP R523): Prussia, which has no border with Baden, comes with one who has.
+    if (noLift(world, p, callSides(world, p, n, true))) return false;
     const pledged = world.alliances.guarantees;
     if (h.tell) tell(world, r, x, p, false, h);
     const war = declareWar(world, p, n, true);

@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { LandMask } from '../../src/shared/landMask';
-import type { ScenarioAssets } from '../../src/shared/protocol';
+import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
+import { contentOf } from '../../src/sim/content';
+import { earthSize } from '../../src/sim/earthWorld';
 
 export const EARTH_DIR = path.resolve(import.meta.dirname, '../../public/data/earth');
 
@@ -49,7 +51,18 @@ export function earthLandMask(): LandMask {
   return landMask;
 }
 
-/** The assets the 1938 scenario needs at map width w. */
+/** The assets of the earth map for a world of `scenario` at `size`, an id of the map's sizes (absent: the scenario's own). */
+export function loadAssets(scenario: ScenarioId, size?: string): ScenarioAssets {
+  return loadAssets1938(earthSize(size ?? contentOf(scenario).earth?.size).w);
+}
+
+/** The names of a scenario's nations in a tool's lines: the tags of its table; their ids where it has none (the random world) or a rebel's. */
+export function tagsOf(scenario: ScenarioId): (n: number) => string {
+  const { nations } = contentOf(scenario);
+  return (n) => nations[n - 1]?.tag ?? `#${n}`;
+}
+
+/** The assets the earth map needs at map width w. */
 export function loadAssets1938(w: number): ScenarioAssets {
   return { provinces: new Uint8Array(earthAsset('provinces', w)), admin1Meta: new Uint8Array(earthAsset('admin1-meta')), terrain: new Uint8Array(earthAsset('terrain', w)), landMask: earthLandMask() };
 }

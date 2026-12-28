@@ -23,6 +23,8 @@ import type { SeaZones } from './seaZones';
 export interface SeaPassage {
   id: string;
   name: string;
+  /** A canal's first day, ISO: a scenario that starts before it has no such passage, however long it is played (ROADMAP R523). */
+  opened?: string;
   /** [lon, lat] of the water at each end. */
   a: readonly [number, number];
   b: readonly [number, number];

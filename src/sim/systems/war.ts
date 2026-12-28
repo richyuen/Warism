@@ -784,14 +784,18 @@ export function warSystem(world: World): void {
       continue;
     }
     if (war.fightToDeath[0] || war.fightToDeath[1]) continue;
+    const isBroke = (s: number): boolean => nc.gold[war.sides[s]![0]!]! < 0 || nc.bankrupt[war.sides[s]![0]!] === 1;
+    const holds = days < RULER_HOLDS_DAYS;
     const sues = [ATTACKERS, DEFENDERS].map((s) => {
-      const leader = war.sides[s]![0]!;
-      const broke = nc.gold[leader]! < 0 || nc.bankrupt[leader] === 1;
+      const broke = isBroke(s);
       const own = s === ATTACKERS ? war.score : -war.score;
       // A ruler gives up nothing that rose from it in the first two years, nor leaves the risen a part of it while it is ahead and not
       // worn: it fights them down (ROADMAP R521, ADR-1411).
-      if (!broke && s === rulerSide(war) && days < RULER_HOLDS_DAYS) return false;
+      if (!broke && s === rulerSide(war) && holds) return false;
       if (1 - s === rulerSide(war) && refusesSuit(war, 1 - s, world.tick)) return false;
+      // Nor does it take their suit in those years before they are crushed, unless broke (ROADMAP R523, ADR-1413): Hungary, worn out and ahead,
+      // had its peace the week the Russians came, and beaten but not down it was left half its land.
+      if (1 - s === rulerSide(war) && holds && own > -CRUSHED && !isBroke(1 - s)) return false;
       if (broke || own <= -CRUSHED) return true;
       // Exhausted, it sues; the other side, winning, not worn and still gaining, fights on (PLAN
       // 7.27c), unless a nuclear shock is on the suing side: the peace response is the shock's
@@ -856,10 +860,11 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   const nc = world.nations.cols;
   // A rising's war is between the risen and the one they rose from (ROADMAP R521, ADR-1411): who came to help loses nothing and
   // takes nothing, its friend has what it holds of the foe's; the risen win their own land and no more; no land changes hands
-  // where a government is put back, nor with the risen gone.
+  // where a government is put back or a vassal broke away (R523: beaten, Wallachia was left a quarter of its land, and Serbia and
+  // Moldavia, in that war as the Ottomans' own vassals, the rest), nor with the risen gone.
   const rising = war.rising;
   const friends = rising?.friends ?? [];
-  const white = s < WHITE_PEACE || (rising !== undefined && (rising.end === 'restored' || nc.living[rising.of] !== 1));
+  const white = s < WHITE_PEACE || (rising !== undefined && (rising.end !== 'land' || nc.living[rising.of] !== 1));
   const theirs = rising && W.includes(rising.of) ? new Set(world.provinces.provincesOf(rising.of)) : null;
   for (const c of candidates) {
     const holder = controller[c]!;
@@ -885,8 +890,8 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   if (rising) {
     // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone.
     const mastered = s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand;
-    if (!white && ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
-      if (rising.end === 'land' && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll);
+    if (ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
+      if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll);
       else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
     }
     for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });

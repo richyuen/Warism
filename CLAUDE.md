@@ -70,9 +70,9 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run sim -- --scenario 1938 --seed 99 --years 5 --affinity 0xFFFF`: a tick-time measurement
   (`--affinity` pins the run to the performance cores; `--profile` adds the tick by system).
 - `npm run sim -- --scenario toy --seed 7 --years 10`: headless runner (`--save` / `--load`).
-- `npm run sim -- --scenario random --nations 60 --seed 7 --years 1`: the random world (ADR-108).
+- `npm run sim -- --scenario random --nations 60 --seed 7 --years 1`: the random world (ADR-108); `--scenario 1848`: Europe in 1848 (SPEC §7.8).
 - `npm run diag -- --seed 99 --at 5,12,20`: wars and great-power state dumps (`--load` a checkpoint).
-- `npm run sweep` (10 seeds × 50 years, report in `docs/sweeps/`; `--first`, `--tag`) and
+- `npm run sweep` (10 seeds × 50 years, report in `docs/sweeps/`; `--first`, `--tag`, `--scenario 1848`) and
   `npm run sweep:quick` (10 × 20, report in `.cache/`).
 - `npm run soak -- --scenario 1938 --seed 99 --minutes 30 --affinity 0xFFFF`.
 - `npm run bench` (`-- G`: the game's frame budgets alone, on the GPU; `--software` adds the software rasteriser,

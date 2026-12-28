@@ -245,9 +245,9 @@ export const MapMeta = z
 
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
-/** AoC-style walkable crossings: water cells on the segment a→b become Terrain.Crossing (PLAN 1.2). */
-export const StraitDef = z.strictObject({ id, nameKey: key, a: lonLat, b: lonLat });
-export const StraitsFile = z.strictObject({ straits: z.array(StraitDef) });
+/** AoC-style walkable crossings: water cells on the segment a→b become Terrain.Crossing (PLAN 1.2); `opened`, a train ferry's first day (R523). */
+export const StraitDef = z.strictObject({ id, nameKey: key, opened: date.optional(), a: lonLat, b: lonLat });
+export const StraitsFile = z.strictObject({ comment: z.string().optional(), straits: z.array(StraitDef) });
 
 // ── seas (data/maps/<id>/seas.json) ──────────────────────────────────────────
 
@@ -262,8 +262,8 @@ export const IceFile = z.strictObject({ comment: z.string().optional(), closed: 
 
 // ── passages (data/maps/<id>/passages.json) ──────────────────────────────────
 
-/** Water a ship passes that the cell grid closes or has as land (PLAN 4.1b): `a` and `b` are the water at each end. */
-export const SeaPassageDef = z.strictObject({ id, name: z.string().min(1), a: lonLat, b: lonLat });
+/** Water a ship passes that the cell grid closes or has as land (PLAN 4.1b): `a` and `b` are the water at each end; `opened`, a canal's first day (R523). */
+export const SeaPassageDef = z.strictObject({ id, name: z.string().min(1), opened: date.optional(), a: lonLat, b: lonLat });
 export const PassagesFile = z.strictObject({ comment: z.string().optional(), passages: z.array(SeaPassageDef) });
 
 // ── ports (data/scenarios/<id>/ports.json) ───────────────────────────────────

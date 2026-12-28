@@ -21,8 +21,9 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   their order news, hour by hour, on the critic's landing cases (ADR-856, ADR-879).
 - `npx tsx tools/diag/borderLog.ts --seed 99 --years 50`: the borders' record (R143a, ADR-1123): each 1 January's map
   against the record's, the record's share of the packed save (bar 7 %), the time of a month's cut.
-- `npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [--heroes] [--world random]`: the
-  rules of war and peace on one run, as `tests/unit/diploInvariants*.test.ts` check them (ADR-803).
+- `npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [days] [probe days] [per kind] [--heroes] [--world 1848|random] [--size S|M|L]`: the
+  rules of war and peace on one run, as `tests/unit/diploInvariants*.test.ts` check them (ADR-803); `tools/diag/worldInvariants.ts` those of the
+  other systems. Thirty years of 1848 take five minutes at S or M (R523).
 - `npx tsx tools/diag/risings.ts <first seed> [last] [years = 2] [S|M|L]`: the revolutions of 1848 on each seed, with the rules they keep checked on
   each day (`tests/helpers/risingInvariants.ts`): what came and when, how each ended, who is alive and what land Austria has; an exit of 1 on a rule broken
   (R521, ADR-1411; about 1.5 min a seed to 1860 at S).

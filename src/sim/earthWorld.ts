@@ -379,7 +379,7 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
   }
   const { w, h, scale } = size;
   const world = new World(seed, w, h, scale);
-  staticParts(world, assets);
+  staticParts(world, s, assets);
   if (world.landMask) for (const cell of t.islandCells) addIslet(world.landMask, w, cell % w, Math.floor(cell / w));
   world.ports = t.ports;
   world.airbases = t.airbases;
@@ -409,11 +409,28 @@ function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['p
   world.risings = s.risings ? new Risings(s.risings, new Map(s.nations.map((n, i) => [n.tag, i + 1])), new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
 }
 
+/** Of the map's list `all`, what a start of a day has: the one list, or that without what was `opened` later, a list for each such day. */
+function openedBy<T extends { opened?: string }>(all: readonly T[]): (startDate: string) => readonly T[] {
+  const at = new Map<string, readonly T[]>();
+  return (startDate) => {
+    let list = at.get(startDate);
+    if (!list) {
+      const there = all.filter((x) => x.opened === undefined || x.opened <= startDate);
+      at.set(startDate, (list = there.length === all.length ? all : there));
+    }
+    return list;
+  };
+}
+/** The passages of the sea a start has: none of a canal not yet dug (ROADMAP R523). */
+export const passagesOf = openedBy(earthPassages.passages as unknown as SeaPassage[]);
+/** The crossings a start has, by which armies walk over a strait: none where they were a train ferry's not yet running (ROADMAP R523). */
+export const straitsOf = openedBy(earthStraits.straits as unknown as StraitDef[]);
+
 /** What a world has from its map and assets outside its state (but its ports, rules). */
-function staticParts(world: World, assets: ScenarioAssets): void {
+function staticParts(world: World, s: EarthScenario, assets: ScenarioAssets): void {
   world.landMask = assets.landMask ?? null;
   world.seaSeeds = earthSeas.seas as unknown as SeaSeed[];
-  world.seaPassages = earthPassages.passages as unknown as SeaPassage[];
+  world.seaPassages = passagesOf(s.startDate);
   world.seaIce = earthIce.closed;
 }
 
@@ -434,7 +451,7 @@ export function mapInputOf(s: EarthScenario, assets: ScenarioAssets, w: number, 
     meta: JSON.parse(new TextDecoder().decode(assets.admin1Meta)) as Admin1Meta[],
     ...(s.redraw ? { redraw: s.redraw } : {}),
     terrainRaw: assets.terrain,
-    straits: earthStraits.straits as unknown as StraitDef[],
+    straits: straitsOf(s.startDate),
     tags: s.nations.map((n) => n.tag),
     rules: s.ownership,
     cities: s.cities,
@@ -450,7 +467,7 @@ export function mapInputOf(s: EarthScenario, assets: ScenarioAssets, w: number, 
 function layMap(s: EarthScenario, seed: number, assets: ScenarioAssets, size: EarthSize, start: boolean): { world: World; map: PoliticalMap } {
   const { w, h, scale } = size;
   const world = new World(seed, w, h, scale);
-  staticParts(world, assets);
+  staticParts(world, s, assets);
   const input = mapInputOf(s, assets, w, h);
   const map = buildPoliticalMap(start ? input : { ...input, oob: [] });
   // An island territory smaller than a cell was given a land cell (`reconcileIslands`); where it

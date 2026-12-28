@@ -3,7 +3,7 @@ import { heroBasin, returnPlace } from '../../src/sim/systems/heroes';
 import { isMonthStart } from '../../src/shared/calendar';
 import { EventKind } from '../../src/shared/events';
 import { isLand } from '../../src/shared/terrain';
-import { SIZE_1938, TAGS_1938 } from '../../src/sim/scenario1938';
+import { contentOf } from '../../src/sim/content';
 import { Sim } from '../../src/sim/sim';
 import { basePlace, inSeaBattle, kmFromBase, ofSide, wingRange } from '../../src/sim/systems/air';
 import { DESERTION } from '../../src/sim/systems/economy';
@@ -15,8 +15,8 @@ import type { NukeLaunch } from '../../src/sim/world';
 import { elementIndex } from '../../src/sim/systems/elements';
 import { TRIBUTE } from '../../src/sim/systems/puppets';
 import { ARM_ARMOUR, Domain, type World } from '../../src/sim/world';
-import { Breaks } from './diploInvariants';
-import { assets1938 } from './earth';
+import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { Breaks, worldName } from './diploInvariants';
 
 // ROADMAP R4 (ADR-804): the rules of the systems other than war and peace, checked together on
 // every hour of a run, as `diploInvariants.ts` checks war and peace (ADR-803). One rule set a
@@ -57,15 +57,17 @@ export const RULE_SETS: readonly RuleSet[] = ['economy', 'navy', 'air', 'nukes',
 
 export interface WorldCase {
   seed: number;
-  /** The 1938 world (the default) or the random world of `nations` nations (ADR-108). */
-  world?: '1938' | 'random';
+  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or the random world of `nations` nations (ADR-108). */
+  world?: '1938' | '1848' | 'random';
   nations?: number;
+  /** The map's size; the scenario's own when not given. */
+  size?: 'S' | 'M' | 'L';
   diplomacy?: 'scenario' | 'random';
   heroes?: boolean;
   days: number;
   rules?: readonly RuleSet[];
   /**
-   * These nations (1938 tags) start in debt, as God's treasury would set it, so that the bankrupt
+   * These nations (the scenario's tags) start in debt, as God's treasury would set it, so that the bankrupt
    * months are checked: a debt just past the line (Poland, 800), as a deep one has the AI disband
    * the whole army in the first hour.
    */
@@ -474,17 +476,17 @@ function supplyBreaks(w: World, dry: Map<number, [nation: number, days: number]>
 export function worldBreaks(c: WorldCase): string[] {
   const breaks = new Breaks();
   const scenario = c.world ?? '1938';
-  const tag = scenario === '1938' ? (n: number): string => TAGS_1938[n - 1] ?? `#${n}` : (n: number): string => `#${n}`;
-  const label = `${c.seed} ${scenario === '1938' ? '' : `random world ${c.nations ?? 60}, `}${c.diplomacy ?? 'scenario'}${c.heroes ? ', heroes' : ''}`;
+  const tag = tagsOf(scenario);
+  const label = `${c.seed} ${worldName(c)}${c.diplomacy ?? 'scenario'}${c.heroes ? ', heroes' : ''}`;
   const rules = new Set(c.rules ?? RULE_SETS);
   const s = new Sim({
     scenario,
     seed: c.seed,
-    assets: assets1938(SIZE_1938.w),
-    options: { ...(c.diplomacy ? { diplomacy: c.diplomacy } : {}), ...(scenario === 'random' ? { nations: c.nations ?? 60 } : {}), ...(c.heroes ? { heroes: 'on' as const } : {}) },
+    assets: loadAssets(scenario, c.size),
+    options: { ...(c.diplomacy ? { diplomacy: c.diplomacy } : {}), ...(c.size ? { size: c.size } : {}), ...(scenario === 'random' ? { nations: c.nations ?? 60 } : {}), ...(c.heroes ? { heroes: 'on' as const } : {}) },
   });
   for (const [t, gold] of c.bankrupt ?? []) {
-    const n = TAGS_1938.indexOf(t) + 1;
+    const n = contentOf(scenario).nations.findIndex((x) => x.tag === t) + 1;
     if (n > 0) s.world.nations.cols.gold[n] = gold;
   }
   const h = hourChecks(s.world, rules, tag, label, breaks);

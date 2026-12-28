@@ -1,7 +1,6 @@
 import { isMonthStart } from '../../src/shared/calendar';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
-import { SIZE_1938, TAGS_1938 } from '../../src/sim/scenario1938';
 import { blocsOf, homeByLand, neighbourMap, PILE_REALMS, strengths } from '../../src/sim/ai/strategic';
 import { armyLands, borderOnLands } from '../../src/sim/ai/massing';
 import { Sim } from '../../src/sim/sim';
@@ -10,7 +9,7 @@ import { declareWar, forceWar, whyNotWar } from '../../src/sim/systems/war';
 import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, type World } from '../../src/sim/world';
-import { assets1938 } from './earth';
+import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { realmWars } from './realmWars';
 
 // ADR-803: the rules of war and peace that critic runs 24–26 each found broken by the fix before,
@@ -25,7 +24,8 @@ import { realmWars } from './realmWars';
 //   rise    a puppet rises (`PuppetRevolt`) only at a month's start, with a voice (autonomy ≥
 //           PROTEST_FROM) and loyalty under REVOLT_LOYALTY the hour before, and is then at war with
 //           its old overlord; and every puppet so placed at a month's start rises, is freed or
-//           ends in that hour (ROADMAP R2, ADR-807).
+//           ends in that hour (ROADMAP R2, ADR-807). A vassal the scenario's draw has rise (ROADMAP R521) does on its
+//           own day, at any loyalty, and is then at war with its old overlord as any is (R523).
 //   pile    no war the sim declares in its own hours (the AI's; God's and a player's are acts) sets over PILE_REALMS
 //           realms (nations that are no puppet) against each of the declarer's (ROADMAP R82f, ADR-1042).
 //   lift    no war the sim declares in its own hours on a nation that is no land neighbour of the declarer's home (by the
@@ -43,15 +43,12 @@ import { realmWars } from './realmWars';
 //   bloc    where the blocs are (`blocsOf`), at most two; once an `allianceEnd` has been applied, at most one, and none
 //           led by a leader whose bloc ended; no `BlocAid` in an hour with fewer than two blocs (ROADMAP R80b, ADR-1045).
 
-const tag1938 = (n: number): string => TAGS_1938[n - 1] ?? `#${n}`;
-/** The names in the lines: the 1938 tags, or the ids of a random world's nations (set per case). */
-let tag: (n: number) => string = tag1938;
+/** The names in the lines: the tags of the scenario's nations, or the ids of a random world's (set per case). */
+let tag: (n: number) => string = tagsOf('1938');
 /** The names in the lines of a world of other tags (the historical track's, ROADMAP R62k). */
 export function useTags(f: (n: number) => string): void {
   tag = f;
 }
-const assets = assets1938(SIZE_1938.w);
-
 /** Whether a and b fight on one side in a war (as `beside` in the war system, kept here so the checker runs on builds before it). */
 const beside = (w: World, a: number, b: number): boolean => w.wars.list.some((war) => war.sides.some((side) => side.includes(a) && side.includes(b)));
 
@@ -100,16 +97,19 @@ export function riseBreaks(w: World, was: Bonds, events: number[]): string[] {
   const alive = (n: number): boolean => w.nations.has(n) && nc.living[n] === 1;
   const monthStart = isMonthStart(w.startDay, w.tick - 1);
   const rose = new Set<number>();
+  // The vassals the scenario's draw has rise in this hour (ADR-1411): on their own day, and out of no disloyalty.
+  const drawn = new Set(w.risings?.of(w).flatMap((x) => (x.def.kind === 'vassal' && x.tick === w.tick - 1 ? [w.risings!.nation(x.def.nation)] : [])));
   for (let i = 0; i < events.length; i += 6) {
     if (events[i + 1] !== EventKind.PuppetRevolt) continue;
     const p = events[i + 2]!;
     const o = events[i + 3]!;
     rose.add(p);
-    if (!monthStart) out.push(`rise: ${tag(p)} rose on ${tag(o)} outside a month's start`);
     if (was.overlord[p] !== o) out.push(`rise: ${tag(p)} rose on ${tag(o)}, not its overlord`);
+    if (alive(p) && alive(o) && !w.wars.atWar(p, o)) out.push(`rise: ${tag(p)} rose on ${tag(o)} and is not at war with it`);
+    if (drawn.has(p)) continue;
+    if (!monthStart) out.push(`rise: ${tag(p)} rose on ${tag(o)} outside a month's start`);
     if ((was.autonomy[p] ?? 0) < PROTEST_FROM) out.push(`rise: ${tag(p)} rose on ${tag(o)} with no voice (autonomy ${was.autonomy[p]})`);
     if ((was.loyalty[p] ?? 100) >= REVOLT_LOYALTY) out.push(`rise: ${tag(p)} rose on ${tag(o)} at loyalty ${was.loyalty[p]?.toFixed(1)}`);
-    if (alive(p) && alive(o) && !w.wars.atWar(p, o)) out.push(`rise: ${tag(p)} rose on ${tag(o)} and is not at war with it`);
   }
   if (!monthStart) return out;
   for (let p = 1; p < was.overlord.length; p++) {
@@ -210,13 +210,16 @@ export function pileBreaks(w: World, events: number[], start: ReadonlySet<number
  * declaring side stands (`armyLands`, R217), whose declarer had,
  * by `before` (its `seaLift` at the end of the hour before), fewer free men that may march to its transports than its
  * largest group at a port holds (R139). A declarer not in `before` had no transport group at a port then. Not one of
- * `start`, the wars the game began with (ROADMAP R360).
+ * `start`, the wars the game began with (ROADMAP R360), nor one whose sides lost a partner in the same hour (`bound`, who was
+ * tied to whom as it opened; ROADMAP R523: Sardinia declared by the land of its vassal Venetia, which Austria annexed before the hour was out).
  */
-export function liftBreaks(w: World, events: number[], before: ReadonlyMap<number, { men: number; room: number }>, start: ReadonlySet<number> = new Set()): string[] {
+export function liftBreaks(w: World, events: number[], before: ReadonlyMap<number, { men: number; room: number }>, start: ReadonlySet<number> = new Set(), bound: (a: number, b: number) => boolean = () => false): string[] {
   const out: string[] = [];
   const revolts = new Set<number>();
+  const gone: number[] = [];
   for (let i = 0; i < events.length; i += 6) {
     const k = events[i + 1];
+    if (k === EventKind.NationEliminated) gone.push(events[i + 2]!);
     if (k === EventKind.PuppetRevolt) revolts.add(events[i + 2]! * 65536 + events[i + 3]!);
     // The revolt's nation, then its holder: the holder's war of independence on it.
     else if (k === EventKind.RevoltSpawned || k === EventKind.NationRevived) revolts.add(events[i + 3]! * 65536 + events[i + 2]!);
@@ -224,7 +227,7 @@ export function liftBreaks(w: World, events: number[], before: ReadonlyMap<numbe
   for (let i = 0; i < events.length; i += 6) {
     if (events[i + 1] !== EventKind.WarDeclared) continue;
     const [a, d] = [events[i + 2]!, events[i + 3]!];
-    if (revolts.has(a * 65536 + d)) continue;
+    if (revolts.has(a * 65536 + d) || gone.some((x) => bound(a, x) || bound(d, x))) continue;
     const war = w.wars.list.find((x) => x.sides[0][0] === a && x.sides[1][0] === d);
     if (!war || start.has(war.id) || sidesTouch(w, war.sides[0], war.sides[1], armyLands(w, war.sides[0]))) continue;
     const home = homeByLand(w, a);
@@ -233,6 +236,14 @@ export function liftBreaks(w: World, events: number[], before: ReadonlyMap<numbe
     if (l.room === 0 || l.men < l.room) out.push(`lift: ${tag(a)} declared on ${tag(d)} over the sea, ${l.men} men to lift for a room of ${l.room}`);
   }
   return out;
+}
+
+/** Whether two nations are of one realm or one alliance, as the world stands now: a war on one calls the other. */
+export function boundOf(w: World): (a: number, b: number) => boolean {
+  const overlord = Array.from(w.nations.cols.overlord);
+  const alliance = new Map(w.alliances.list.flatMap((al) => al.members.map((m) => [m, al.id] as const)));
+  const head = (n: number): number => overlord[n] || n;
+  return (a, b) => head(a) === head(b) || (alliance.has(head(a)) && alliance.get(head(a)) === alliance.get(head(b)));
 }
 
 /** The `seaLift` of each living nation with a transport group at a port. */
@@ -310,7 +321,8 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
   let bonds = bondsOf(s.world);
   // The lifts before a day's first hour, when the strategic AI declares; none known before the run's first hour.
   let lifts = new Map<number, { men: number; room: number }>();
-  if (s.world.tick % 24 === 0) lifts = liftsOf(s.world);
+  let bound: (a: number, b: number) => boolean = () => false;
+  if (s.world.tick % 24 === 0) [lifts, bound] = [liftsOf(s.world), boundOf(s.world)];
   let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
@@ -325,10 +337,10 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string): void
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
     opening = null;
-    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, first));
+    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, first, bound));
     if (w.tick % 24 === 0) {
       breaks.add(where, worldBreaks(w));
-      lifts = liftsOf(w);
+      [lifts, bound] = [liftsOf(w), boundOf(w)];
       opening = openingOf(w);
     }
     w.out.events.length = 0;
@@ -376,9 +388,11 @@ function puppetPassNow(w: World): void {
 export interface DiploCase {
   seed: number;
   diplomacy: 'scenario' | 'random';
-  /** The 1938 world (the default) or the random world of `nations` nations (ADR-108). */
-  world?: '1938' | 'random';
+  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or the random world of `nations` nations (ADR-108). */
+  world?: '1938' | '1848' | 'random';
   nations?: number;
+  /** The map's size; the scenario's own when not given. */
+  size?: 'S' | 'M' | 'L';
   /** The heroes new-game option (PLAN 7.184). */
   heroes?: boolean;
   days: number;
@@ -386,6 +400,13 @@ export interface DiploCase {
   probeDays: number[];
   /** At most this many pairs of each kind are tried on a probe day. */
   perKind: number;
+}
+
+/** The world of a case in its lines, with a comma after it: nothing of 1938 at its own size. */
+export function worldName(c: { world?: '1938' | '1848' | 'random'; nations?: number; size?: string }): string {
+  const { world = '1938', nations = 60, size } = c;
+  const name = `${world === '1938' ? '' : world === 'random' ? `random world ${nations}` : world}${size ? ` at ${size}` : ''}`.trim();
+  return name ? `${name}, ` : '';
 }
 
 /**
@@ -397,9 +418,14 @@ export interface DiploCase {
 export function diploBreaks(c: DiploCase): string[] {
   const breaks = new Breaks();
   const scenario = c.world ?? '1938';
-  tag = scenario === '1938' ? tag1938 : (n) => `#${n}`;
-  const label = `${c.seed} ${scenario === '1938' ? '' : `random world ${c.nations ?? 60}, `}${c.diplomacy}${c.heroes ? ', heroes' : ''}`;
-  const init = { scenario, seed: c.seed, assets, options: { diplomacy: c.diplomacy, ...(scenario === 'random' ? { nations: c.nations ?? 60 } : {}), ...(c.heroes ? { heroes: 'on' as const } : {}) } };
+  tag = tagsOf(scenario);
+  const label = `${c.seed} ${worldName(c)}${c.diplomacy}${c.heroes ? ', heroes' : ''}`;
+  const init = {
+    scenario,
+    seed: c.seed,
+    assets: loadAssets(scenario, c.size),
+    options: { diplomacy: c.diplomacy, ...(c.size ? { size: c.size } : {}), ...(scenario === 'random' ? { nations: c.nations ?? 60 } : {}), ...(c.heroes ? { heroes: 'on' as const } : {}) },
+  };
   const s = new Sim(init);
   breaks.add(`${label} day 0`, worldBreaks(s.world));
   // The copies are loaded from the run's saves: built as the run was, for the same tables.

@@ -4,9 +4,8 @@
  */
 import type { ScenarioId } from '../../src/shared/protocol';
 import { EventKind } from '../../src/shared/events';
-import { size1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
-import { loadAssets1938 } from './assets';
+import { loadAssets } from './assets';
 import { laneOf, type World } from '../../src/sim/world';
 
 export const TICKS_PER_YEAR = 24 * 365;
@@ -123,7 +122,7 @@ function livingNations(world: World): number {
 export function runHeadless(opts: HeadlessOptions): HeadlessResult {
   const now = opts.now ?? (() => performance.now());
   const options = { ...(opts.nations !== undefined ? { nations: opts.nations } : {}), ...(opts.size !== undefined ? { size: opts.size } : {}) };
-  const sim = new Sim(opts.scenario !== 'toy' ? { scenario: opts.scenario, seed: opts.seed, assets: loadAssets1938(size1938(opts.size).w), ...(Object.keys(options).length > 0 ? { options } : {}) } : { scenario: opts.scenario, seed: opts.seed });
+  const sim = new Sim(opts.scenario !== 'toy' ? { scenario: opts.scenario, seed: opts.seed, assets: loadAssets(opts.scenario, opts.size), ...(Object.keys(options).length > 0 ? { options } : {}) } : { scenario: opts.scenario, seed: opts.seed });
   if (opts.load) sim.load(opts.load);
   // Nobody draws a headless run's fire: no record of it is made (`FireLog.wanted`, ROADMAP R227).
   sim.world.out.fires.wanted = false;

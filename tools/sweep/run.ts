@@ -1,9 +1,9 @@
 /**
- * `npm run sweep` (PLAN 1.40, SPEC §10): N seeds × Y years of the 1938 world in parallel child
+ * `npm run sweep` (PLAN 1.40, SPEC §10): N seeds × Y years of the 1938 world, or another's, in parallel child
  * processes, judged by tools/sweep/criteria.ts (ADR-54). Writes docs/sweeps/<date>-sweep.json
  * and .md and exits non-zero when the sweep fails.
  *
- *   npm run sweep -- [--seeds 10] [--years 50] [--parallel 10] [--first 1] [--tag name] [--scratch] [--size S|M|L] [--heroes on]
+ *   npm run sweep -- [--seeds 10] [--years 50] [--parallel 10] [--first 1] [--tag name] [--scratch] [--size S|M|L] [--heroes on] [--scenario 1848]
  *   npm run sweep -- --from docs/sweeps/<report>.json [--tag name] [--scratch]
  *
  * `--tag` names the report docs/sweeps/<date>-sweep-<tag>, so a second run on one day keeps the
@@ -11,13 +11,17 @@
  * `npm run sweep:quick` is 10 seeds × 20 years there; only the final sweep belongs in docs/).
  * Runs shorter than 50 years are judged by the three limits alone; riser, faller, stasis and
  * break-up are reported. `--from` judges the runs of a written report again by today's criteria
- * (PLAN 7.3a) instead of running any: seeds, years and wall times are the report's.
+ * (PLAN 7.3a) instead of running any: seeds, years and wall times are the report's. `--scenario` (ROADMAP R523): the
+ * criteria are 1938's; another scenario's runs are read beside them and fail on a save or a NaN alone.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TAGS_1938 } from '../../src/sim/scenario1938';
+import type { ScenarioId } from '../../src/shared/protocol';
+import { SCENARIO_INFO } from '../../src/shared/scenarios';
+import { contentOf } from '../../src/sim/content';
+import { tagsOf } from '../headless/assets';
 import { ALIVE_MAX, ALIVE_MIN, BREAKUP_RISE, BREAKUP_YEARS, DYNAMISM_QUORUM, STASIS_YEARS, FALLOUT_MAX_LAND, NUKES_USED_SEEDS, DYNAMISM_YEARS, FALLER_KEPT, judge, judgeSweep, MAX_INCOME, MAX_LAND, MOVING_MIN, ratio, RISER_GROWTH, RISER_MIN_SHARE, WAR_YEARS, type LandChange, type Verdict } from './criteria';
 import { RELOAD_YEARS, TWIN_DAYS } from './reload';
 import type { SeedResult } from './seed';
@@ -29,7 +33,7 @@ const arg = (name: string, def: number): number => {
 };
 const fromAt = process.argv.indexOf('--from');
 const fromPath = path.resolve(fromAt >= 0 ? (process.argv[fromAt + 1] ?? '') : '');
-const from = fromAt >= 0 ? (JSON.parse(readFileSync(fromPath, 'utf8')) as { years: number; results: SeedResult[] }) : null;
+const from = fromAt >= 0 ? (JSON.parse(readFileSync(fromPath, 'utf8')) as { years: number; scenario?: ScenarioId; results: SeedResult[] }) : null;
 const years = from ? from.years : arg('years', 50);
 const seeds = from ? from.results.length : arg('seeds', 10);
 const first = from ? Math.min(...from.results.map((r) => r.seed)) : arg('first', 1);
@@ -38,6 +42,10 @@ const sizeAt = process.argv.indexOf('--size');
 const size = sizeAt >= 0 ? (process.argv[sizeAt + 1] ?? '') : '';
 /** The heroes option (PLAN 7.185's smoke): off when not given. */
 const heroes = process.argv[process.argv.indexOf('--heroes') + 1] === 'on' && process.argv.includes('--heroes');
+/** The world played: 1938's when not given. The criteria are 1938's: another's runs are read by them, not judged. */
+const scenarioAt = process.argv.indexOf('--scenario');
+const scenario = from ? (from.scenario ?? '1938') : ((scenarioAt >= 0 ? process.argv[scenarioAt + 1] : '1938') as ScenarioId);
+const bars = scenario === '1938';
 const tagAt = process.argv.indexOf('--tag');
 const tag = tagAt >= 0 ? `-${(process.argv[tagAt + 1] ?? '').replace(/[^a-z0-9-]/gi, '')}` : '';
 const parallel = Math.max(1, Math.min(arg('parallel', 10), os.cpus().length));
@@ -49,7 +57,7 @@ mkdirSync(tmp, { recursive: true });
 function runSeed(seed: number): Promise<SeedResult> {
   const out = path.join(tmp, `seed-${seed}.json`);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', path.join(ROOT, 'tools/sweep/seed.ts'), String(seed), String(years), out, size, heroes ? 'on' : 'off'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, ['--import', 'tsx', path.join(ROOT, 'tools/sweep/seed.ts'), String(seed), String(years), out, size, heroes ? 'on' : 'off', scenario], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
     child.stdout.on('data', (d: Buffer) => {
       const lines = d.toString().trim().split('\n');
       const last = lines.at(-1);
@@ -77,16 +85,24 @@ async function main(): Promise<void> {
   const base = path.join(outDir, `${date}-sweep${tag}`);
   const pct = (v: number): string => `${(v * 100).toFixed(1)}%`;
   const mark = (b: boolean): string => (b ? 'pass' : '**FAIL**');
+  const limit = (b: boolean): string => (bars ? mark(b) : b ? 'in' : 'out');
   // The largest nation's shares: reported, not judged (ADR-1030): over its bar, "over".
   const shown = (b: boolean): string => (b ? 'under' : 'over');
   // Riser and faller are marked per seed only when the runs are long enough to be judged by them.
   const dyn = (b: boolean): string => (sweep.judged ? ` ${b ? 'yes' : '**no**'}` : '');
   const mkm = (km2: number): string => (km2 / 1e6).toFixed(2);
-  const change = (c: LandChange | null): string => (c ? `${TAGS_1938[c.nation - 1] ?? `#${c.nation}`} × ${ratio(c).toFixed(2)} (${mkm(c.from)} → ${mkm(c.to)})` : 'none');
-  const rows = verdicts.map((v: Verdict) => `| ${v.seed} | ${pct(v.moving)} ${mark(v.pass.moving)} | ${pct(v.topLand)} ${shown(v.pass.land)} | ${pct(v.topIncome)} ${shown(v.pass.income)} | ${v.aliveMin}–${v.aliveMax} ${mark(v.pass.alive)} | ${pct(v.warYears)} ${mark(v.pass.war)} | ${change(v.riser)}${dyn(v.pass.riser)} | ${change(v.faller)}${dyn(v.pass.faller)} | ${v.stasis} y${dyn(v.pass.stasis)} | × ${v.breakup.toFixed(2)}${dyn(v.pass.breakup)} | ${v.churn} | ${pct(v.swing)} |`);
+  const name = tagsOf(scenario);
+  const change = (c: LandChange | null): string => (c ? `${name(c.nation)} × ${ratio(c).toFixed(2)} (${mkm(c.from)} → ${mkm(c.to)})` : 'none');
+  // Wars declared, a decade on average (ROADMAP R523); a report before it has none.
+  const decade = (seed: number): string => {
+    const s = results.find((r) => r.seed === seed)!.samples;
+    return s.some((y) => y.declared === undefined) ? '' : ((10 * s.reduce((t, y) => t + y.declared!, 0)) / s.length).toFixed(1);
+  };
+  const rows = verdicts.map((v: Verdict) => `| ${v.seed} | ${pct(v.moving)} ${limit(v.pass.moving)} | ${pct(v.topLand)} ${shown(v.pass.land)} | ${pct(v.topIncome)} ${shown(v.pass.income)} | ${v.aliveMin}–${v.aliveMax} ${limit(v.pass.alive)} | ${pct(v.warYears)} ${limit(v.pass.war)} | ${decade(v.seed)} | ${change(v.riser)}${dyn(v.pass.riser)} | ${change(v.faller)}${dyn(v.pass.faller)} | ${v.stasis} y${dyn(v.pass.stasis)} | × ${v.breakup.toFixed(2)}${dyn(v.pass.breakup)} | ${v.churn} | ${pct(v.swing)} |`);
   const n = verdicts.length;
   // The nuclear years (PLAN 6.8).
-  const startYear = 1938;
+  const startYear = Number((contentOf(scenario).earth?.startDate ?? '1938').slice(0, 4));
+  const nuclear = !SCENARIO_INFO[scenario].without.includes('nuclear');
   const nukeRows = results.map((r) => {
     const s = r.samples;
     const firstBomb = s.find((y) => (y.warheads ?? 0) > 0);
@@ -97,7 +113,7 @@ async function main(): Promise<void> {
   });
   const used = nukeRows.filter((r) => r.bursts > 0).length;
   const worstFallout = nukeRows.reduce((m, r) => Math.max(m, r.fallout), 0);
-  const nukesOk = used >= NUKES_USED_SEEDS && worstFallout <= FALLOUT_MAX_LAND;
+  const nukesOk = !nuclear || used >= NUKES_USED_SEEDS && worstFallout <= FALLOUT_MAX_LAND;
   const nukeTable = [
     '## Nuclear weapons (PLAN 6.8)',
     '',
@@ -117,29 +133,29 @@ async function main(): Promise<void> {
     checked.length === 0
       ? 'Save and load on the way (ADR-959): not run in these runs.'
       : `Save and load on the way (the soak's checks, ADR-959): ${loads} saves loaded into a fresh world on ${checked.length} seeds, every ${RELOAD_YEARS} years, the twins compared ${TWIN_DAYS} days after; no NaN or infinity at a year's end: ${reloadsOk ? 'pass' : `**FAIL** (${broken.join('; ')})`}.`;
-  const status = !reloadsOk ? 'FAILING (save and load)' : !sweep.limits ? 'FAILING (limits)' : !sweep.judged ? `LIMITS GREEN (dynamism not judged: runs shorter than ${DYNAMISM_YEARS} years)` : sweep.ok ? 'ALL GREEN' : 'FAILING (dynamism)';
+  const status = !reloadsOk ? 'FAILING (save and load)' : !bars ? 'READ beside 1938’s bars, judged by none' : !sweep.limits ? 'FAILING (limits)' : !sweep.judged ? `LIMITS GREEN (dynamism not judged: runs shorter than ${DYNAMISM_YEARS} years)` : sweep.ok ? 'ALL GREEN' : 'FAILING (dynamism)';
   const md = [
-    `# Sweep ${date}: seeds ${first}–${first + seeds - 1} × ${years} years${size ? `, map size ${size}` : ''}${heroes ? ', heroes on' : ''} — ${status}`,
+    `# Sweep ${date}${bars ? '' : ` of ${scenario}`}: seeds ${first}–${first + seeds - 1} × ${years} years${size ? `, map size ${size}` : ''}${heroes ? ', heroes on' : ''} — ${status}`,
     ...(from ? ['', `Judged again from \`${path.relative(ROOT, fromPath).split(path.sep).join('/')}\` (no run).`] : []),
     '',
     `Criteria (SPEC §10, tools/sweep/criteria.ts, ADR-54; land by area in km², ADR-52). Limits, every seed: land changing controller in the last 5 years ≥ ${pct(MOVING_MIN)}; ${ALIVE_MIN}–${ALIVE_MAX} nations alive every year; a war active in ≥ ${pct(WAR_YEARS)} of the years. Dynamism, by realm (a nation with no overlord, with its puppets' land), each in ≥ ${pct(DYNAMISM_QUORUM)} of the seeds of runs of ≥ ${DYNAMISM_YEARS} years: a riser (a realm ending with ≥ ${pct(RISER_MIN_SHARE)} of the land and ≥ ${RISER_GROWTH} × its land after year 1) and a faller (one of the ten largest realms after year 1 ending with ≤ ${pct(FALLER_KEPT)} of its land then); no break-up (the living nations never more than ${BREAKUP_RISE} × the most they were ${BREAKUP_YEARS} years or more before; ADR-428). Reported, not judged: the largest nation's share of land and of income at the end (under or over ${pct(MAX_LAND)} and ${pct(MAX_INCOME)}; ADR-1030), stasis (the longest run of the same five largest by land, as a set; ✓ under ${STASIS_YEARS} years; ADR-750) and the last two columns.`,
     '',
-    '| Seed | Land moving (last 5 y) | Largest land | Largest income | Alive (min–max) | Years with war | Largest riser (realm, M km²) | Largest faller (realm, M km²) | One top five (longest) | Alive over the most 20 y before | New in top 10 | Leader share range |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Seed | Land moving (last 5 y) | Largest land | Largest income | Alive (min–max) | Years with war | Wars declared a decade | Largest riser (realm, M km²) | Largest faller (realm, M km²) | One top five (longest) | Alive over the most 20 y before | New in top 10 | Leader share range |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows,
     '',
     `Limits: ${verdicts.filter((v) => v.limits).length} of ${n} seeds. Largest share over its bar (reported): land ${verdicts.filter((v) => !v.pass.land).length}, income ${verdicts.filter((v) => !v.pass.income).length} of ${n}. Riser: ${sweep.risers} of ${n}. Faller: ${sweep.fallers} of ${n}. No stasis (reported): ${sweep.changing} of ${n}. No break-up: ${sweep.together} of ${n}.${sweep.judged ? ` Needed: ${sweep.needed} of ${n} each.` : ` Not judged at ${years} years.`}`,
     '',
-    ...nukeTable,
+    ...(nuclear ? nukeTable : []),
     reloadLine,
     '',
     `Wall time ${((from ? Math.max(...results.map((r) => r.wallS)) * 1000 : Date.now() - t0) / 60000).toFixed(1)} min${from ? ' (the report’s longest seed)' : ''} with ${parallel} processes (per seed: ${results.map((r) => `${r.seed}: ${(r.wallS / 60).toFixed(1)} min`).join(', ')}).`,
     '',
   ].join('\n');
   writeFileSync(`${base}.md`, md);
-  writeFileSync(`${base}.json`, JSON.stringify({ date, seeds, years, sweep, verdicts, results: results.map((r) => ({ seed: r.seed, wallS: r.wallS, landKm2: r.landKm2, realmStart: r.realmStart, realmEnd: r.realmEnd, samples: r.samples, ...(r.reloads ? { reloads: r.reloads } : {}), ...(r.notFinite ? { notFinite: r.notFinite } : {}) })) }, null, 1));
+  writeFileSync(`${base}.json`, JSON.stringify({ date, ...(bars ? {} : { scenario }), seeds, years, sweep, verdicts, results: results.map((r) => ({ seed: r.seed, wallS: r.wallS, landKm2: r.landKm2, realmStart: r.realmStart, realmEnd: r.realmEnd, samples: r.samples, ...(r.reloads ? { reloads: r.reloads } : {}), ...(r.notFinite ? { notFinite: r.notFinite } : {}) })) }, null, 1));
   console.log(md);
-  if (!sweep.ok || !nukesOk || !reloadsOk) process.exitCode = 1;
+  if ((bars && !sweep.ok) || !nukesOk || !reloadsOk) process.exitCode = 1;
 }
 
 void main();

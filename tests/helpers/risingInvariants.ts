@@ -2,8 +2,8 @@ import { EventKind, RISING_HELP } from '../../src/shared/events';
 import { NATIONS_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { Domain, navOf, type World } from '../../src/sim/world';
+import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
-import { assets1938 } from './earth';
 
 // ROADMAP R521, ADR-1411 (as ADR-803 asks of every feature that brings rules): the rules of the risings of 1848, checked
 // together on every day of a run. They come, are helped and are ended at a day's first hour, so the world is kept as it was
@@ -17,14 +17,14 @@ import { assets1938 } from './earth';
 //           never the player's nation;
 //   lost    no such war outlasts a day's first hour with the risen gone;
 //   terms   at its peace no land of one who came to help changes hands, the risen win their own land alone, and a people that
-//           is gone holds none; nor does anybody's land change hands where a government is put back;
+//           is gone holds none; nor does anybody's land change hands where a government is put back or a vassal broke away;
 //   truce   who went home alive is at war with none of those it fought in it, and has a truce with one;
 //   pledge  what it broke of the pledges stands again at its peace, between two that live, are free and at peace;
 //   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own;
 //   name    a nation bears no name of the file but one the file gives it.
 // And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`.
 
-export const tag1848 = (n: number): string => NATIONS_1848[n - 1]?.tag ?? `#${n}`;
+export const tag1848 = tagsOf('1848');
 export const id1848 = (t: string): number => NATIONS_1848.findIndex((n) => n.tag === t) + 1;
 
 interface Was {
@@ -162,7 +162,7 @@ function hourBreaks(w: World, was: Was | null, events: readonly number[], told: 
       if (a === b) continue;
       for (const m of war.friends) if ((a === m || b === m) && was.living.has(m) && !others.includes(m)) seen.add(`terms: land of ${tag1848(a)} went to ${tag1848(b)} at the peace of the war ${tag1848(m)} came to`);
       if (won && b === war.of && a === foe && !mine.has(province[c]!)) beyond++;
-      if (war.end === 'restored' && (a === war.of || b === war.of) && !others.includes(war.of)) seen.add(`terms: land of ${tag1848(a)} went to ${tag1848(b)} where a government was put back`);
+      if (war.end !== 'land' && (a === war.of || b === war.of) && !others.includes(war.of)) seen.add(`terms: land of ${tag1848(a)} went to ${tag1848(b)} where ${war.end === 'vassal' ? 'a vassal broke away' : 'a government was put back'}`);
     }
     out.push(...seen);
     if (beyond > 0) out.push(`terms: ${tag1848(war.of)} won ${beyond} cells of ${tag1848(foe)} that are not its own`);
@@ -234,7 +234,7 @@ export interface RisingRun {
 /** The world of 1848 of `seed` played for `days` days with the rules checked on each. */
 export function playRisings(seed: number, days: number, size: 'S' | 'M' | 'L' = 'S', init: Record<string, unknown> = {}): RisingRun {
   useTags(tag1848);
-  const s = new Sim({ scenario: '1848', seed, assets: assets1938(1024), options: { size }, ...init } as never);
+  const s = new Sim({ scenario: '1848', seed, assets: loadAssets('1848', size), options: { size }, ...init } as never);
   const breaks = new Breaks();
   const w = s.world;
   const land0 = Float64Array.from(w.landCounts().owned);

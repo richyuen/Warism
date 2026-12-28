@@ -1,0 +1,13032 @@
+{
+ "date": "2026-12-28",
+ "scenario": "1848",
+ "seeds": 10,
+ "years": 30,
+ "sweep": {
+  "limits": false,
+  "judged": false,
+  "risers": 10,
+  "fallers": 10,
+  "changing": 4,
+  "together": 10,
+  "needed": 8,
+  "ok": false
+ },
+ "verdicts": [
+  {
+   "seed": 1,
+   "moving": 0.01763248491343878,
+   "topLand": 0.4815568649289162,
+   "topIncome": 0.24980814408686164,
+   "aliveMin": 51,
+   "aliveMax": 58,
+   "warYears": 0.6666666666666666,
+   "riser": {
+    "nation": 56,
+    "from": 284322,
+    "to": 826815
+   },
+   "faller": {
+    "nation": 52,
+    "from": 1377905,
+    "to": 0
+   },
+   "stasis": 10,
+   "breakup": 0.9137931034482759,
+   "churn": 3,
+   "swing": 0.07073969222931847,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": true,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 2,
+   "moving": 0.011807167901685473,
+   "topLand": 0.4489921029190377,
+   "topIncome": 0.24258560039218657,
+   "aliveMin": 52,
+   "aliveMax": 56,
+   "warYears": 0.6,
+   "riser": {
+    "nation": 4,
+    "from": 389879,
+    "to": 1012932
+   },
+   "faller": {
+    "nation": 7,
+    "from": 506780,
+    "to": 0
+   },
+   "stasis": 29,
+   "breakup": 0.9285714285714286,
+   "churn": 1,
+   "swing": 0.03817493021944113,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 3,
+   "moving": 0.036665971644256265,
+   "topLand": 0.46714945632397564,
+   "topIncome": 0.24706220828325404,
+   "aliveMin": 55,
+   "aliveMax": 59,
+   "warYears": 0.7,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 1287910
+   },
+   "faller": {
+    "nation": 52,
+    "from": 1377905,
+    "to": 0
+   },
+   "stasis": 19,
+   "breakup": 0.9661016949152542,
+   "churn": 1,
+   "swing": 0.05633228362437803,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": true,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 4,
+   "moving": 0.03615349688283144,
+   "topLand": 0.520663048691586,
+   "topIncome": 0.33814618918713657,
+   "aliveMin": 53,
+   "aliveMax": 56,
+   "warYears": 0.6333333333333333,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 2477143
+   },
+   "faller": {
+    "nation": 6,
+    "from": 3135871,
+    "to": 0
+   },
+   "stasis": 13,
+   "breakup": 0.9821428571428571,
+   "churn": 3,
+   "swing": 0.10984587599198808,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": true,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 5,
+   "moving": 0.027541457071573572,
+   "topLand": 0.4696042264144169,
+   "topIncome": 0.282118948573672,
+   "aliveMin": 54,
+   "aliveMax": 56,
+   "warYears": 0.6333333333333333,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 2066830
+   },
+   "faller": {
+    "nation": 52,
+    "from": 1377905,
+    "to": 0
+   },
+   "stasis": 25,
+   "breakup": 0.9642857142857143,
+   "churn": 3,
+   "swing": 0.058787053714819626,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 6,
+   "moving": 0.008775636573081223,
+   "topLand": 0.4706170779817265,
+   "topIncome": 0.24622573808406928,
+   "aliveMin": 51,
+   "aliveMax": 57,
+   "warYears": 0.5,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 1642720
+   },
+   "faller": {
+    "nation": 52,
+    "from": 1377905,
+    "to": 0
+   },
+   "stasis": 15,
+   "breakup": 0.9298245614035088,
+   "churn": 2,
+   "swing": 0.05979990528212925,
+   "pass": {
+    "moving": false,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": true,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 7,
+   "moving": 0.02376625304979591,
+   "topLand": 0.4759686583100248,
+   "topIncome": 0.26037936700323666,
+   "aliveMin": 50,
+   "aliveMax": 56,
+   "warYears": 0.6666666666666666,
+   "riser": {
+    "nation": 1,
+    "from": 318267,
+    "to": 596674
+   },
+   "faller": {
+    "nation": 4,
+    "from": 389879,
+    "to": 0
+   },
+   "stasis": 25,
+   "breakup": 0.9285714285714286,
+   "churn": 3,
+   "swing": 0.06515148561042755,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 8,
+   "moving": 0.07425138308625741,
+   "topLand": 0.47462223336461,
+   "topIncome": 0.39956613060252544,
+   "aliveMin": 41,
+   "aliveMax": 56,
+   "warYears": 0.5666666666666667,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 2752668
+   },
+   "faller": {
+    "nation": 52,
+    "from": 1377905,
+    "to": 0
+   },
+   "stasis": 24,
+   "breakup": 0.9642857142857143,
+   "churn": 2,
+   "swing": 0.06380506066501818,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 9,
+   "moving": 0.02207787168727316,
+   "topLand": 0.44065747759455054,
+   "topIncome": 0.22756190219807068,
+   "aliveMin": 53,
+   "aliveMax": 56,
+   "warYears": 0.6666666666666666,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 1903317
+   },
+   "faller": {
+    "nation": 7,
+    "from": 506780,
+    "to": 0
+   },
+   "stasis": 29,
+   "breakup": 0.9642857142857143,
+   "churn": 2,
+   "swing": 0.029840304894953262,
+   "pass": {
+    "moving": true,
+    "land": false,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  },
+  {
+   "seed": 10,
+   "moving": 0.35965184841026204,
+   "topLand": 0.21290085180903628,
+   "topIncome": 0.3234354071028271,
+   "aliveMin": 52,
+   "aliveMax": 58,
+   "warYears": 0.6333333333333333,
+   "riser": {
+    "nation": 2,
+    "from": 720914,
+    "to": 7028181
+   },
+   "faller": {
+    "nation": 3,
+    "from": 6391501,
+    "to": 0
+   },
+   "stasis": 22,
+   "breakup": 0.9824561403508771,
+   "churn": 2,
+   "swing": 0.2408735002671037,
+   "pass": {
+    "moving": true,
+    "land": true,
+    "income": true,
+    "alive": true,
+    "war": false,
+    "riser": true,
+    "faller": true,
+    "stasis": false,
+    "breakup": true
+   },
+   "limits": false,
+   "ok": false
+  }
+ ],
+ "results": [
+  {
+   "seed": 1,
+   "wallS": 311.30796339999995,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     361673
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     56,
+     284322
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     10,
+     77318
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     58,
+     21334
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     8460302
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     1651599
+    ],
+    [
+     56,
+     826815
+    ],
+    [
+     1,
+     529897
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     19,
+     134484
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     17,
+     67719
+    ],
+    [
+     10,
+     50597
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     44,
+     24526
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     18,
+     2512
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 58,
+     "topLand": 0.41081717269959783,
+     "topIncome": 0.2226886975588021,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 353,
+     "declared": 7,
+     "changedKm2": 331528.24803034065,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 58,
+     "topLand": 0.41081717269959783,
+     "topIncome": 0.2152886899569062,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 7581.8177263090665,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 58,
+     "topLand": 0.4108171726995977,
+     "topIncome": 0.21514877043484842,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 64,
+     "declared": 2,
+     "changedKm2": 47955.67414120366,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 58,
+     "topLand": 0.4160974430688408,
+     "topIncome": 0.21514877043484848,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      56,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 263,
+     "declared": 5,
+     "changedKm2": 349756.34279165586,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 58,
+     "topLand": 0.4160974430688408,
+     "topIncome": 0.21514877043484848,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      56,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 58,
+     "topLand": 0.4160974430688408,
+     "topIncome": 0.21514877043484848,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      56,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 56,
+     "topLand": 0.4236065919553435,
+     "topIncome": 0.21483156877919826,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      56,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 2,
+     "warDays": 228,
+     "declared": 8,
+     "changedKm2": 203378.25409176527,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 56,
+     "topLand": 0.42360659195534334,
+     "topIncome": 0.21587404070340557,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      20,
+      1,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 339,
+     "declared": 2,
+     "changedKm2": 245668.04468184776,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 56,
+     "topLand": 0.42360659195534334,
+     "topIncome": 0.21561425550920554,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      20,
+      1,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 56,
+     "topLand": 0.42360659195534334,
+     "topIncome": 0.21561425550920554,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      20,
+      1,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 55,
+     "topLand": 0.42360659195534334,
+     "topIncome": 0.21577376171909485,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      20,
+      1,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 20,
+     "declared": 3,
+     "changedKm2": 33095.29129969311,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 54,
+     "topLand": 0.4236065919553436,
+     "topIncome": 0.21560429449129026,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      20,
+      1,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 110,
+     "declared": 1,
+     "changedKm2": 57700.273578677254,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 54,
+     "topLand": 0.4458395576103948,
+     "topIncome": 0.21774419749942056,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      1,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 255,
+     "declared": 3,
+     "changedKm2": 563944.1704449003,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 54,
+     "topLand": 0.4458395576103948,
+     "topIncome": 0.21754669070721253,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      1,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 54,
+     "topLand": 0.4458395576103948,
+     "topIncome": 0.21754669070721253,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      1,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 54,
+     "topLand": 0.4458395576103948,
+     "topIncome": 0.21754669070721253,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      1,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 53,
+     "topLand": 0.4458395576103946,
+     "topIncome": 0.21754669070721255,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      51,
+      1,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 4,
+     "declared": 1,
+     "changedKm2": 6906.308766066312,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 53,
+     "topLand": 0.45035675537592684,
+     "topIncome": 0.21852995627899036,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 48,
+     "declared": 2,
+     "changedKm2": 121630.19035957179,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 53,
+     "topLand": 0.45035675537592684,
+     "topIncome": 0.21852995627899036,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 53,
+     "topLand": 0.4503567553759268,
+     "topIncome": 0.21852995627899036,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 5,
+     "declared": 1,
+     "changedKm2": 11436.174548324643,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 53,
+     "topLand": 0.4503567553759268,
+     "topIncome": 0.21859160096269428,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      56,
+      1,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 16,
+     "declared": 1,
+     "changedKm2": 34336.33086543983,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 53,
+     "topLand": 0.4503567553759271,
+     "topIncome": 0.23357885154166053,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 113,
+     "declared": 3,
+     "changedKm2": 154831.7929360899,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 53,
+     "topLand": 0.4503567553759271,
+     "topIncome": 0.23363423691782473,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 1,
+     "warDays": 46,
+     "declared": 1,
+     "changedKm2": 139689.5079462592,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 53,
+     "topLand": 0.47934798630560604,
+     "topIncome": 0.23539497831169925,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      56,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 1,
+     "warDays": 101,
+     "declared": 1,
+     "changedKm2": 338242.27289782866,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 53,
+     "topLand": 0.47934798630560604,
+     "topIncome": 0.2335788515416605,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      11
+     ],
+     "wars": 0,
+     "warDays": 43,
+     "declared": 1,
+     "changedKm2": 90437.07881120598,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 53,
+     "topLand": 0.4793479863056059,
+     "topIncome": 0.24132359783552468,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 22,
+     "declared": 1,
+     "changedKm2": 72647.84378863609,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 53,
+     "topLand": 0.4793479863056059,
+     "topIncome": 0.24132359783552468,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 51,
+     "topLand": 0.4815568649289152,
+     "topIncome": 0.24132359783552465,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 28,
+     "declared": 3,
+     "changedKm2": 64032.235371742085,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 51,
+     "topLand": 0.4815568649289152,
+     "topIncome": 0.24132359783552465,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 51,
+     "topLand": 0.4815568649289162,
+     "topIncome": 0.24980814408686164,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      56,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 40,
+     "declared": 1,
+     "changedKm2": 137646.4580937023,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 1,
+     "tick": 9480,
+     "hash": 2954755555,
+     "ok": true
+    },
+    {
+     "year": 11,
+     "tick": 97080,
+     "hash": 4273834083,
+     "ok": true
+    },
+    {
+     "year": 21,
+     "tick": 184680,
+     "hash": 1882157619,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "wallS": 297.5193573,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     7088178
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     1543281
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     4,
+     1012932
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     20,
+     173401
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     11,
+     22991
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     53,
+     8646
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.2174307493231524,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 352,
+     "declared": 8,
+     "changedKm2": 299472.9413340418,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 305,
+     "declared": 1,
+     "changedKm2": 299472.9413340418,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 167,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 55,
+     "topLand": 0.4108171726995969,
+     "topIncome": 0.2151793252052152,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      20,
+      49,
+      21,
+      1
+     ],
+     "wars": 4,
+     "warDays": 186,
+     "declared": 6,
+     "changedKm2": 247235.14179115026,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 55,
+     "topLand": 0.4326991855102171,
+     "topIncome": 0.2152170386001869,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 230,
+     "declared": 2,
+     "changedKm2": 426192.5206426503,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 55,
+     "topLand": 0.4326991855102171,
+     "topIncome": 0.2152170386001869,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 55,
+     "topLand": 0.4326991855102171,
+     "topIncome": 0.2152170386001869,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 55,
+     "topLand": 0.4326991855102171,
+     "topIncome": 0.2152170386001869,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 55,
+     "topLand": 0.4326991855102169,
+     "topIncome": 0.21460549948835964,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 50,
+     "declared": 1,
+     "changedKm2": 33054.273714397976,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 54,
+     "topLand": 0.4346757606630267,
+     "topIncome": 0.21634989461527535,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 1,
+     "warDays": 105,
+     "declared": 2,
+     "changedKm2": 33263.614836409026,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 53,
+     "topLand": 0.4346757606630271,
+     "topIncome": 0.2148743298929955,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 1,
+     "warDays": 347,
+     "declared": 3,
+     "changedKm2": 206621.72959660675,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 53,
+     "topLand": 0.4423572596465554,
+     "topIncome": 0.21462858041668934,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 2,
+     "warDays": 346,
+     "declared": 4,
+     "changedKm2": 187365.11663478668,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 53,
+     "topLand": 0.44235725964655437,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 94,
+     "declared": 0,
+     "changedKm2": 97920.61183648206,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 53,
+     "topLand": 0.44235725964655437,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 53,
+     "topLand": 0.44235725964655437,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 53,
+     "topLand": 0.44235725964655437,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 52,
+     "topLand": 0.44350074587065025,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 12,
+     "declared": 1,
+     "changedKm2": 17790.38052741143,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 52,
+     "topLand": 0.44350074587065025,
+     "topIncome": 0.21521882150547156,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 1,
+     "warDays": 62,
+     "declared": 1,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 52,
+     "topLand": 0.44350074587065025,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 83,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 52,
+     "topLand": 0.44350074587065025,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 52,
+     "topLand": 0.44350074587065014,
+     "topIncome": 0.21451175476070142,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 16,
+     "declared": 1,
+     "changedKm2": 34605.65551660733,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 52,
+     "topLand": 0.44350074587065014,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 52,
+     "topLand": 0.44350074587065014,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 52,
+     "topLand": 0.44350074587065014,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 52,
+     "topLand": 0.4435007458706513,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      21,
+      20
+     ],
+     "wars": 0,
+     "warDays": 55,
+     "declared": 1,
+     "changedKm2": 144681.9822051783,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 52,
+     "topLand": 0.4435007458706513,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      21,
+      20
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 52,
+     "topLand": 0.448992102919038,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      20,
+      7
+     ],
+     "wars": 0,
+     "warDays": 35,
+     "declared": 1,
+     "changedKm2": 85434.63790298648,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 52,
+     "topLand": 0.448992102919038,
+     "topIncome": 0.21451175476070145,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      20,
+      7
+     ],
+     "wars": 1,
+     "warDays": 6,
+     "declared": 1,
+     "changedKm2": 2293.965741093893,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 52,
+     "topLand": 0.4489921029190377,
+     "topIncome": 0.24258560039218657,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      20,
+      7
+     ],
+     "wars": 0,
+     "warDays": 219,
+     "declared": 1,
+     "changedKm2": 95967.54021470444,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 52,
+     "topLand": 0.4489921029190377,
+     "topIncome": 0.24258560039218657,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      20,
+      7
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 2,
+     "tick": 18240,
+     "hash": 878204704,
+     "ok": true
+    },
+    {
+     "year": 12,
+     "tick": 105840,
+     "hash": 1702740831,
+     "ok": true
+    },
+    {
+     "year": 22,
+     "tick": 193440,
+     "hash": 1224265684,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "wallS": 306.26045889999995,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     322278
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     56,
+     282649
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     10,
+     77318
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     64,
+     41067
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     58,
+     21334
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     8978662
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     1287910
+    ],
+    [
+     1,
+     545546
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     7,
+     343049
+    ],
+    [
+     56,
+     342014
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     10,
+     77318
+    ],
+    [
+     22,
+     69328
+    ],
+    [
+     5,
+     56849
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     64,
+     22770
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 59,
+     "topLand": 0.4108171726995976,
+     "topIncome": 0.2222529737361415,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      49,
+      21,
+      4
+     ],
+     "wars": 1,
+     "warDays": 352,
+     "declared": 8,
+     "changedKm2": 370922.89630469005,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 59,
+     "topLand": 0.4108171726995977,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      49,
+      21,
+      4
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 3,
+     "changedKm2": 31793.503314727033,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 59,
+     "topLand": 0.4108171726995977,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 13,
+     "declared": 0,
+     "changedKm2": 197.05319374502176,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 59,
+     "topLand": 0.4108171726995978,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 60,
+     "declared": 3,
+     "changedKm2": 116245.56267762145,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 59,
+     "topLand": 0.4108171726995978,
+     "topIncome": 0.219849552371984,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      21
+     ],
+     "wars": 2,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 74495.39205985358,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 59,
+     "topLand": 0.4171925318609263,
+     "topIncome": 0.21784883365462662,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      1
+     ],
+     "wars": 0,
+     "warDays": 290,
+     "declared": 1,
+     "changedKm2": 116014.09139506906,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 59,
+     "topLand": 0.4171925318609263,
+     "topIncome": 0.21792759701009037,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      1
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 15111.366113447566,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 59,
+     "topLand": 0.4171925318609263,
+     "topIncome": 0.21792759701009037,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      1
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 59,
+     "topLand": 0.4171925318609263,
+     "topIncome": 0.21792759701009037,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      4,
+      20,
+      49,
+      1
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 59,
+     "topLand": 0.4221727341180929,
+     "topIncome": 0.22188174907478903,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      7,
+      49,
+      1,
+      21
+     ],
+     "wars": 0,
+     "warDays": 96,
+     "declared": 2,
+     "changedKm2": 391976.1277379474,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 59,
+     "topLand": 0.4221727341180929,
+     "topIncome": 0.21792759701009037,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      7,
+      49,
+      1,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 59,
+     "topLand": 0.4221727341180929,
+     "topIncome": 0.21792759701009037,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      7,
+      49,
+      1,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 58,
+     "topLand": 0.42217273411809303,
+     "topIncome": 0.21794106343179465,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      7,
+      49,
+      1,
+      21
+     ],
+     "wars": 1,
+     "warDays": 26,
+     "declared": 2,
+     "changedKm2": 6770.255827355442,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 58,
+     "topLand": 0.42217273411809314,
+     "topIncome": 0.21836239480901187,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      7,
+      49,
+      1,
+      21
+     ],
+     "wars": 1,
+     "warDays": 49,
+     "declared": 1,
+     "changedKm2": 10646.433933991331,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 58,
+     "topLand": 0.4221727341180928,
+     "topIncome": 0.22256439899460562,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      1,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 329,
+     "declared": 2,
+     "changedKm2": 135539.51028161956,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 58,
+     "topLand": 0.4221727341180928,
+     "topIncome": 0.2228489050251412,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      1,
+      7,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 69,
+     "declared": 1,
+     "changedKm2": 79265.86230359288,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 58,
+     "topLand": 0.43160423836449124,
+     "topIncome": 0.22256439899460562,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      1,
+      7,
+      49,
+      4
+     ],
+     "wars": 0,
+     "warDays": 52,
+     "declared": 0,
+     "changedKm2": 67469.66100519271,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 58,
+     "topLand": 0.43160423836449124,
+     "topIncome": 0.22256439899460562,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      1,
+      7,
+      49,
+      4
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 57,
+     "topLand": 0.43160423836449124,
+     "topIncome": 0.22256439899460564,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      20,
+      1,
+      7,
+      49,
+      4
+     ],
+     "wars": 0,
+     "warDays": 2,
+     "declared": 1,
+     "changedKm2": 2512.020835047768,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 57,
+     "topLand": 0.43858564136599637,
+     "topIncome": 0.22253257281513414,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 111,
+     "declared": 3,
+     "changedKm2": 249369.53049372113,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 57,
+     "topLand": 0.43858564136599637,
+     "topIncome": 0.22253257281513414,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 56,
+     "topLand": 0.4385856413659963,
+     "topIncome": 0.22253257281513414,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 54,
+     "declared": 3,
+     "changedKm2": 47419.00442506565,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 56,
+     "topLand": 0.4385856413659963,
+     "topIncome": 0.2226953356532116,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 15,
+     "declared": 1,
+     "changedKm2": 10493.002121302025,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 55,
+     "topLand": 0.4385856413659962,
+     "topIncome": 0.24424621518476589,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 61,
+     "declared": 3,
+     "changedKm2": 82358.53094977177,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 55,
+     "topLand": 0.43858564136599604,
+     "topIncome": 0.24424621518476594,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 67,
+     "declared": 3,
+     "changedKm2": 67061.4592169576,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 55,
+     "topLand": 0.43858564136599604,
+     "topIncome": 0.24424621518476594,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 55,
+     "topLand": 0.4671494563239756,
+     "topIncome": 0.2442462151847659,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 123,
+     "declared": 2,
+     "changedKm2": 455317.4077974301,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 55,
+     "topLand": 0.4671494563239756,
+     "topIncome": 0.24849406550960224,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      1,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 2,
+     "warDays": 303,
+     "declared": 2,
+     "changedKm2": 115132.47975976688,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 55,
+     "topLand": 0.46714945632397564,
+     "topIncome": 0.24706220828325404,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 152,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 55,
+     "topLand": 0.46714945632397564,
+     "topIncome": 0.24706220828325404,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      7,
+      49,
+      21,
+      4
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 3,
+     "tick": 27000,
+     "hash": 489820406,
+     "ok": true
+    },
+    {
+     "year": 13,
+     "tick": 114600,
+     "hash": 3164990447,
+     "ok": true
+    },
+    {
+     "year": 23,
+     "tick": 202200,
+     "hash": 4211448259,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "wallS": 304.5866513,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     9812057
+    ],
+    [
+     2,
+     2477143
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     51,
+     443038
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     56,
+     330346
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     9,
+     24265
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     7,
+     7092
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21826446510865546,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 354,
+     "declared": 8,
+     "changedKm2": 417575.383749727,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 134,
+     "declared": 2,
+     "changedKm2": 154861.24437830996,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.2185096856583879,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 3,
+     "warDays": 164,
+     "declared": 3,
+     "changedKm2": 47771.78678386256,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 56,
+     "topLand": 0.41759248201296184,
+     "topIncome": 0.21826767258677474,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 235,
+     "declared": 5,
+     "changedKm2": 269199.68161285314,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 56,
+     "topLand": 0.41759248201296184,
+     "topIncome": 0.21826767258677474,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 56,
+     "topLand": 0.41759248201296184,
+     "topIncome": 0.21826767258677474,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 56,
+     "topLand": 0.41759248201296184,
+     "topIncome": 0.2191931520836456,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 2,
+     "warDays": 36,
+     "declared": 2,
+     "changedKm2": 81232.60241755127,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22917957431396394,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 0,
+     "warDays": 275,
+     "declared": 2,
+     "changedKm2": 676704.9335381982,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22903002680462825,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22903002680462825,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22907299121072544,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 0,
+     "warDays": 17,
+     "declared": 1,
+     "changedKm2": 19448.92082984618,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22932951055918874,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 0,
+     "warDays": 10,
+     "declared": 1,
+     "changedKm2": 16231.026019426363,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 56,
+     "topLand": 0.439604364322228,
+     "topIncome": 0.22936302274447048,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      21,
+      56
+     ],
+     "wars": 1,
+     "warDays": 38,
+     "declared": 1,
+     "changedKm2": 101757.01528164087,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 56,
+     "topLand": 0.44664474729278814,
+     "topIncome": 0.22932951055918874,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      56,
+      7
+     ],
+     "wars": 0,
+     "warDays": 1,
+     "declared": 0,
+     "changedKm2": 7777.397521485482,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 55,
+     "topLand": 0.44664474729278814,
+     "topIncome": 0.2295012399973135,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      56,
+      7
+     ],
+     "wars": 1,
+     "warDays": 5,
+     "declared": 1,
+     "changedKm2": 2512.020835047768,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 55,
+     "topLand": 0.44664474729278875,
+     "topIncome": 0.27590086865402086,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      4,
+      1,
+      49,
+      56,
+      50
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 4,
+     "changedKm2": 443909.35084257746,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 55,
+     "topLand": 0.4543508558255045,
+     "topIncome": 0.28079368434880464,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      4,
+      49,
+      1,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 361,
+     "declared": 1,
+     "changedKm2": 164225.69295541785,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 55,
+     "topLand": 0.4543508558255045,
+     "topIncome": 0.27757333948736107,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      4,
+      49,
+      1,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 55,
+     "topLand": 0.4543508558255045,
+     "topIncome": 0.27757333948736107,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      4,
+      49,
+      1,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 55,
+     "topLand": 0.4543508558255045,
+     "topIncome": 0.2764048537032323,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      4,
+      49,
+      1,
+      56,
+      50
+     ],
+     "wars": 1,
+     "warDays": 42,
+     "declared": 1,
+     "changedKm2": 50182.92351821078,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 55,
+     "topLand": 0.4543508558255027,
+     "topIncome": 0.31356557239083,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      51,
+      49,
+      1,
+      4,
+      56,
+      50
+     ],
+     "wars": 1,
+     "warDays": 73,
+     "declared": 1,
+     "changedKm2": 311660.80020305875,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 55,
+     "topLand": 0.5124056537620918,
+     "topIncome": 0.3130675417794339,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      4,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 131,
+     "declared": 0,
+     "changedKm2": 933822.9640058791,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 55,
+     "topLand": 0.5124056537620918,
+     "topIncome": 0.3130675417794339,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      4,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 55,
+     "topLand": 0.5124056537620918,
+     "topIncome": 0.3130675417794339,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      4,
+      56,
+      50
+     ],
+     "wars": 0,
+     "warDays": 35,
+     "declared": 2,
+     "changedKm2": 52074.33540671211,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 53,
+     "topLand": 0.520663048691586,
+     "topIncome": 0.33814618918713657,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      56,
+      50,
+      21
+     ],
+     "wars": 0,
+     "warDays": 120,
+     "declared": 5,
+     "changedKm2": 408021.50901750877,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 53,
+     "topLand": 0.520663048691586,
+     "topIncome": 0.33814618918713657,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      56,
+      50,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 53,
+     "topLand": 0.520663048691586,
+     "topIncome": 0.33814618918713657,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      56,
+      50,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 53,
+     "topLand": 0.520663048691586,
+     "topIncome": 0.33814618918713657,
+     "topNation": 3,
+     "top10": [
+      3,
+      2,
+      6,
+      52,
+      51,
+      49,
+      1,
+      56,
+      50,
+      21
+     ],
+     "wars": 1,
+     "warDays": 16,
+     "declared": 1,
+     "changedKm2": 102380.95100092872,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 4,
+     "tick": 35760,
+     "hash": 3282470660,
+     "ok": true
+    },
+    {
+     "year": 14,
+     "tick": 123360,
+     "hash": 237265012,
+     "ok": true
+    },
+    {
+     "year": 24,
+     "tick": 210960,
+     "hash": 2166417021,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 5,
+   "wallS": 290.8197394,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     4,
+     667329
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     10,
+     77318
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     8264277
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     2066830
+    ],
+    [
+     1,
+     861653
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     19,
+     168373
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     10,
+     77318
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     46,
+     74641
+    ],
+    [
+     20,
+     51923
+    ],
+    [
+     44,
+     48392
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25675
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.2212099946260956,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 354,
+     "declared": 4,
+     "changedKm2": 25871.998793337854,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 56,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21528868995690625,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 1,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 56,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 11,
+     "declared": 0,
+     "changedKm2": 197.05319374502176,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 56,
+     "topLand": 0.4174607738453578,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      4,
+      2,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 132,
+     "declared": 4,
+     "changedKm2": 245639.14734694164,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 56,
+     "topLand": 0.4174607738453578,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      4,
+      2,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 56,
+     "topLand": 0.4174607738453578,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      4,
+      2,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 56,
+     "topLand": 0.4174607738453578,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      4,
+      2,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 56,
+     "topLand": 0.41746077384535746,
+     "topIncome": 0.21633092521832475,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      20,
+      1,
+      7,
+      49
+     ],
+     "wars": 2,
+     "warDays": 105,
+     "declared": 3,
+     "changedKm2": 250296.6841829599,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 56,
+     "topLand": 0.43320371546507064,
+     "topIncome": 0.21990286510612755,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 188,
+     "declared": 2,
+     "changedKm2": 352284.454916012,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 56,
+     "topLand": 0.43320371546507064,
+     "topIncome": 0.21990286510612755,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 56,
+     "topLand": 0.43320371546507064,
+     "topIncome": 0.21994199048023408,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 14,
+     "declared": 1,
+     "changedKm2": 21107.07802302388,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 56,
+     "topLand": 0.43320371546507064,
+     "topIncome": 0.21994199048023408,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 56,
+     "topLand": 0.43320371546507064,
+     "topIncome": 0.22004868031821703,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 81,
+     "declared": 1,
+     "changedKm2": 194556.36678344238,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 55,
+     "topLand": 0.4618707365506263,
+     "topIncome": 0.22075999722459932,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 2,
+     "warDays": 312,
+     "declared": 2,
+     "changedKm2": 262407.9109514972,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 55,
+     "topLand": 0.46187073655062627,
+     "topIncome": 0.22408022974940034,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 1,
+     "changedKm2": 156432.12565127912,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 54,
+     "topLand": 0.4618707365506254,
+     "topIncome": 0.2247974860693131,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 131361.07448681357,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 54,
+     "topLand": 0.4618707365506254,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 320,
+     "declared": 0,
+     "changedKm2": 52287.782610747076,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 54,
+     "topLand": 0.4618707365506254,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 54,
+     "topLand": 0.4618707365506254,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 54,
+     "topLand": 0.4618707365506254,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 54,
+     "topLand": 0.4687717486773739,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 123,
+     "declared": 2,
+     "changedKm2": 165905.52671144606,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 54,
+     "topLand": 0.4687717486773739,
+     "topIncome": 0.22086181058579923,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 54,
+     "topLand": 0.4687717486773739,
+     "topIncome": 0.2400466311575764,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 86,
+     "declared": 1,
+     "changedKm2": 14031.210568230672,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 54,
+     "topLand": 0.4687717486773739,
+     "topIncome": 0.2400466311575764,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 54,
+     "topLand": 0.4687717486773739,
+     "topIncome": 0.24438261057687427,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      4,
+      1,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 3,
+     "warDays": 352,
+     "declared": 5,
+     "changedKm2": 177030.0738438967,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 54,
+     "topLand": 0.46877174867737403,
+     "topIncome": 0.27393356258822626,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      4,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 0,
+     "changedKm2": 172315.34274090175,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 54,
+     "topLand": 0.46877174867737403,
+     "topIncome": 0.2738191640402187,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      4,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 11,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 54,
+     "topLand": 0.46877174867737403,
+     "topIncome": 0.2738191640402187,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      4,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 54,
+     "topLand": 0.46877174867737403,
+     "topIncome": 0.27779226363848525,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      4,
+      51,
+      7,
+      49,
+      19
+     ],
+     "wars": 2,
+     "warDays": 63,
+     "declared": 2,
+     "changedKm2": 230988.0514329866,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 54,
+     "topLand": 0.4696042264144169,
+     "topIncome": 0.282118948573672,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      4,
+      51,
+      49,
+      19,
+      50
+     ],
+     "wars": 0,
+     "warDays": 11,
+     "declared": 1,
+     "changedKm2": 25187.121284786183,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 5,
+     "tick": 44520,
+     "hash": 1346051022,
+     "ok": true
+    },
+    {
+     "year": 15,
+     "tick": 132120,
+     "hash": 3710994974,
+     "ok": true
+    },
+    {
+     "year": 25,
+     "tick": 219720,
+     "hash": 2517540338,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 6,
+   "wallS": 249.9370822,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     143991
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     61,
+     18923
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     8558180
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     1642720
+    ],
+    [
+     1,
+     659363
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     7,
+     328457
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     21,
+     123366
+    ],
+    [
+     19,
+     107659
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     46,
+     74641
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     44,
+     24526
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     17,
+     19097
+    ],
+    [
+     61,
+     18923
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 57,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21816736326776104,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 2,
+     "warDays": 354,
+     "declared": 7,
+     "changedKm2": 345964.57531195675,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 56,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21545530167642907,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 334277.587394752,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 56,
+     "topLand": 0.4108171726995972,
+     "topIncome": 0.21551732685517172,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 2,
+     "warDays": 166,
+     "declared": 4,
+     "changedKm2": 89237.513968679,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 56,
+     "topLand": 0.41895321150781056,
+     "topIncome": 0.22820766058891612,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 343,
+     "declared": 2,
+     "changedKm2": 200620.40906297948,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 56,
+     "topLand": 0.41895321150781056,
+     "topIncome": 0.22795629924249114,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      1,
+      49
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 56,
+     "topLand": 0.41895321150781006,
+     "topIncome": 0.22795629924249117,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      20,
+      1,
+      49,
+      7
+     ],
+     "wars": 0,
+     "warDays": 63,
+     "declared": 1,
+     "changedKm2": 178323.20108161352,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 56,
+     "topLand": 0.41895321150781006,
+     "topIncome": 0.22795629924249117,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      20,
+      1,
+      49,
+      7
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 56,
+     "topLand": 0.4336423644749358,
+     "topIncome": 0.23243995626127772,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 215,
+     "declared": 3,
+     "changedKm2": 501393.9260787886,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 56,
+     "topLand": 0.4336423644749358,
+     "topIncome": 0.23332039588631032,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 54,
+     "topLand": 0.4336423644749357,
+     "topIncome": 0.23420938359475577,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 1,
+     "warDays": 239,
+     "declared": 2,
+     "changedKm2": 60972.480002948985,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 54,
+     "topLand": 0.4336423644749357,
+     "topIncome": 0.23368329358123013,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 53,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 54,
+     "topLand": 0.4345550754932728,
+     "topIncome": 0.23368329358123013,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 8,
+     "declared": 1,
+     "changedKm2": 14199.975465890524,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 54,
+     "topLand": 0.4345550754932728,
+     "topIncome": 0.23368329358123013,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 54,
+     "topLand": 0.4345550754932728,
+     "topIncome": 0.23368329358123013,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 54,
+     "topLand": 0.4345550754932728,
+     "topIncome": 0.23368329358123013,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 53,
+     "topLand": 0.43746567961746713,
+     "topIncome": 0.2274243263995808,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      49,
+      7,
+      47,
+      4
+     ],
+     "wars": 2,
+     "warDays": 287,
+     "declared": 4,
+     "changedKm2": 579556.1812493897,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 54,
+     "topLand": 0.4374656796174667,
+     "topIncome": 0.21943592535562906,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 259,
+     "declared": 1,
+     "changedKm2": 87253.72140552137,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 53,
+     "topLand": 0.43746567961746674,
+     "topIncome": 0.2220472351953527,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 132,
+     "declared": 2,
+     "changedKm2": 21649.902203868387,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 53,
+     "topLand": 0.43746567961746674,
+     "topIncome": 0.22195564054311928,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 53,
+     "topLand": 0.43746567961746674,
+     "topIncome": 0.22195564054311928,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 53,
+     "topLand": 0.43746567961746674,
+     "topIncome": 0.22195564054311928,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 53,
+     "topLand": 0.46611674950012394,
+     "topIncome": 0.22195564054311934,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 102,
+     "declared": 1,
+     "changedKm2": 445753.89277907886,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 53,
+     "topLand": 0.46611674950012394,
+     "topIncome": 0.22195564054311934,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 51,
+     "topLand": 0.46611674950012416,
+     "topIncome": 0.23230592493392893,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 96,
+     "declared": 4,
+     "changedKm2": 52566.1277970412,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 51,
+     "topLand": 0.46611674950012416,
+     "topIncome": 0.23230592493392893,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 51,
+     "topLand": 0.46611674950012416,
+     "topIncome": 0.23230592493392893,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 51,
+     "topLand": 0.46611674950012416,
+     "topIncome": 0.23230592493392893,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 51,
+     "topLand": 0.46611674950012416,
+     "topIncome": 0.23230592493392893,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 51,
+     "topLand": 0.4706170779817265,
+     "topIncome": 0.24622573808406928,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 108,
+     "declared": 3,
+     "changedKm2": 136531.52151338692,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 51,
+     "topLand": 0.4706170779817265,
+     "topIncome": 0.24622573808406928,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      4,
+      49,
+      7,
+      47
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 6,
+     "tick": 53280,
+     "hash": 262601282,
+     "ok": true
+    },
+    {
+     "year": 16,
+     "tick": 140880,
+     "hash": 1712507540,
+     "ok": true
+    },
+    {
+     "year": 26,
+     "tick": 228480,
+     "hash": 2439297534,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 7,
+   "wallS": 260.3224645,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     7800674
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     2,
+     1099334
+    ],
+    [
+     1,
+     596674
+    ],
+    [
+     7,
+     400189
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     51,
+     310979
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     19,
+     155760
+    ],
+    [
+     20,
+     139104
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     46,
+     74641
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     44,
+     24591
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.2203789130752154,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 352,
+     "declared": 7,
+     "changedKm2": 271432.44060851965,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 271432.44060851965,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 166,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 6,
+     "declared": 1,
+     "changedKm2": 6039.719576037173,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 55,
+     "topLand": 0.4108171726995972,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      20,
+      51,
+      49,
+      21,
+      1
+     ],
+     "wars": 1,
+     "warDays": 159,
+     "declared": 2,
+     "changedKm2": 283664.0373027298,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 55,
+     "topLand": 0.4280271294937524,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      51,
+      49,
+      1,
+      7
+     ],
+     "wars": 0,
+     "warDays": 155,
+     "declared": 2,
+     "changedKm2": 451512.5621040656,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 54,
+     "topLand": 0.42802712949375216,
+     "topIncome": 0.2283177235405396,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      1,
+      49,
+      51,
+      7
+     ],
+     "wars": 2,
+     "warDays": 212,
+     "declared": 7,
+     "changedKm2": 208662.48781449164,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 53,
+     "topLand": 0.42802712949375205,
+     "topIncome": 0.22711452865195397,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      7,
+      1,
+      49,
+      51
+     ],
+     "wars": 0,
+     "warDays": 22,
+     "declared": 0,
+     "changedKm2": 132054.19798685957,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 53,
+     "topLand": 0.42802712949375205,
+     "topIncome": 0.22711452865195397,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      7,
+      1,
+      49,
+      51
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 52,
+     "topLand": 0.428027129493752,
+     "topIncome": 0.23180840983889198,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      7,
+      1,
+      49,
+      51
+     ],
+     "wars": 2,
+     "warDays": 219,
+     "declared": 2,
+     "changedKm2": 80135.07182717384,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 52,
+     "topLand": 0.42900361658931535,
+     "topIncome": 0.23687135911203458,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      7,
+      1,
+      49,
+      51
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 2,
+     "changedKm2": 76694.06052920184,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 52,
+     "topLand": 0.42900361658931535,
+     "topIncome": 0.2382399641683194,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      5,
+      7,
+      1,
+      49,
+      51
+     ],
+     "wars": 2,
+     "warDays": 365,
+     "declared": 1,
+     "changedKm2": 259351.75465088338,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 52,
+     "topLand": 0.44163696575972805,
+     "topIncome": 0.2364280730424732,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      5
+     ],
+     "wars": 0,
+     "warDays": 61,
+     "declared": 0,
+     "changedKm2": 70309.26035089922,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 52,
+     "topLand": 0.44163696575972805,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      5
+     ],
+     "wars": 0,
+     "warDays": 16,
+     "declared": 1,
+     "changedKm2": 19627.616690363742,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 52,
+     "topLand": 0.44163696575972794,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 108405.37798340445,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 52,
+     "topLand": 0.44163696575972794,
+     "topIncome": 0.23704732599339218,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      20
+     ],
+     "wars": 1,
+     "warDays": 52,
+     "declared": 1,
+     "changedKm2": 110808.54701725219,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 52,
+     "topLand": 0.4507554524359315,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 86,
+     "declared": 1,
+     "changedKm2": 78260.05540101984,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 52,
+     "topLand": 0.4507554524359315,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 52,
+     "topLand": 0.4507554524359315,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 52,
+     "topLand": 0.453569152257129,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 0,
+     "warDays": 35,
+     "declared": 2,
+     "changedKm2": 87021.5375831192,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 52,
+     "topLand": 0.453569152257129,
+     "topIncome": 0.23647273709454827,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 52,
+     "topLand": 0.453569152257129,
+     "topIncome": 0.23704551784374997,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 1,
+     "warDays": 234,
+     "declared": 1,
+     "changedKm2": 480.1597701713581,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 51,
+     "topLand": 0.46559755663491553,
+     "topIncome": 0.236507730766794,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 0,
+     "warDays": 124,
+     "declared": 1,
+     "changedKm2": 246156.77633731448,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 51,
+     "topLand": 0.46559755663491553,
+     "topIncome": 0.236507730766794,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 51,
+     "topLand": 0.46559755663491553,
+     "topIncome": 0.236507730766794,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 51,
+     "topLand": 0.47596865831002433,
+     "topIncome": 0.23838001610287726,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      1,
+      49,
+      51,
+      4,
+      47
+     ],
+     "wars": 1,
+     "warDays": 71,
+     "declared": 2,
+     "changedKm2": 262490.7055309816,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 50,
+     "topLand": 0.4759686583100248,
+     "topIncome": 0.26037936700323666,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      7,
+      49,
+      51,
+      47,
+      50
+     ],
+     "wars": 0,
+     "warDays": 114,
+     "declared": 1,
+     "changedKm2": 107265.11360972693,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 50,
+     "topLand": 0.4759686583100248,
+     "topIncome": 0.26037936700323666,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      7,
+      49,
+      51,
+      47,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 50,
+     "topLand": 0.4759686583100248,
+     "topIncome": 0.26037936700323666,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      7,
+      49,
+      51,
+      47,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 7,
+     "tick": 62040,
+     "hash": 1973743191,
+     "ok": true
+    },
+    {
+     "year": 17,
+     "tick": 149640,
+     "hash": 2156953166,
+     "ok": true
+    },
+    {
+     "year": 27,
+     "tick": 237240,
+     "hash": 2072793405,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 8,
+   "wallS": 257.9721545,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     8310266
+    ],
+    [
+     2,
+     2752668
+    ],
+    [
+     6,
+     2542484
+    ],
+    [
+     1,
+     436696
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     21,
+     190924
+    ],
+    [
+     7,
+     177619
+    ],
+    [
+     50,
+     152743
+    ],
+    [
+     4,
+     137344
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     46,
+     57513
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     47,
+     39214
+    ],
+    [
+     17,
+     35232
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     9,
+     22350
+    ],
+    [
+     31,
+     10866
+    ],
+    [
+     45,
+     8805
+    ],
+    [
+     53,
+     8779
+    ],
+    [
+     25,
+     7795
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     55,
+     4407
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     32,
+     1961
+    ],
+    [
+     18,
+     1749
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     41,
+     1037
+    ],
+    [
+     40,
+     968
+    ],
+    [
+     37,
+     210
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.2176426270126766,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 352,
+     "declared": 7,
+     "changedKm2": 357353.8350701933,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 216,
+     "declared": 1,
+     "changedKm2": 357353.8350701933,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 55,
+     "topLand": 0.4108171726995974,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 8,
+     "declared": 1,
+     "changedKm2": 16198.153234272158,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 55,
+     "topLand": 0.4108171726995974,
+     "topIncome": 0.21517932520521516,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 55,
+     "topLand": 0.4108171726995974,
+     "topIncome": 0.21681807049342663,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 2,
+     "warDays": 58,
+     "declared": 2,
+     "changedKm2": 278579.9411350945,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 55,
+     "topLand": 0.43336597289503,
+     "topIncome": 0.23887471816786812,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      51,
+      49,
+      5,
+      20
+     ],
+     "wars": 2,
+     "warDays": 285,
+     "declared": 6,
+     "changedKm2": 679583.7078416336,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 55,
+     "topLand": 0.4333659728950307,
+     "topIncome": 0.23458984287887513,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      5,
+      49,
+      4,
+      20
+     ],
+     "wars": 0,
+     "warDays": 39,
+     "declared": 0,
+     "changedKm2": 136845.3198747909,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 55,
+     "topLand": 0.4333659728950307,
+     "topIncome": 0.23458984287887513,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      5,
+      49,
+      4,
+      20
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 55,
+     "topLand": 0.4333659728950307,
+     "topIncome": 0.23458984287887513,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      5,
+      49,
+      4,
+      20
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 55,
+     "topLand": 0.43533400469103634,
+     "topIncome": 0.23458984287887508,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      5,
+      49,
+      4,
+      20
+     ],
+     "wars": 0,
+     "warDays": 8,
+     "declared": 1,
+     "changedKm2": 30618.676292928227,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 54,
+     "topLand": 0.4353340046910353,
+     "topIncome": 0.28094623460878826,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      51,
+      49,
+      4,
+      5,
+      20
+     ],
+     "wars": 2,
+     "warDays": 326,
+     "declared": 4,
+     "changedKm2": 289529.1829998958,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 53,
+     "topLand": 0.43770318554755633,
+     "topIncome": 0.28121762722180077,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      5,
+      20
+     ],
+     "wars": 0,
+     "warDays": 117,
+     "declared": 1,
+     "changedKm2": 148087.51894647913,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 53,
+     "topLand": 0.43770318554755633,
+     "topIncome": 0.28121762722180077,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      5,
+      20
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 53,
+     "topLand": 0.43770318554755633,
+     "topIncome": 0.28121762722180077,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      5,
+      20
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 53,
+     "topLand": 0.4377031855475582,
+     "topIncome": 0.31028239670877283,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      20,
+      21
+     ],
+     "wars": 0,
+     "warDays": 100,
+     "declared": 1,
+     "changedKm2": 165682.42951400444,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 53,
+     "topLand": 0.4377031855475582,
+     "topIncome": 0.31028239670877283,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      20,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 53,
+     "topLand": 0.4377031855475582,
+     "topIncome": 0.31028239670877283,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      20,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 53,
+     "topLand": 0.4667442141047976,
+     "topIncome": 0.3102823967087728,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      51,
+      49,
+      4,
+      20,
+      21
+     ],
+     "wars": 0,
+     "warDays": 99,
+     "declared": 1,
+     "changedKm2": 451820.8772906103,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 53,
+     "topLand": 0.46674421410479705,
+     "topIncome": 0.3222667848638745,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 203,
+     "declared": 2,
+     "changedKm2": 287911.0148928733,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 54,
+     "topLand": 0.4667442141047966,
+     "topIncome": 0.32187440217902885,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 20,
+     "declared": 1,
+     "changedKm2": 42660.37957701321,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 54,
+     "topLand": 0.4667442141047966,
+     "topIncome": 0.32187440217902885,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 54,
+     "topLand": 0.4667442141047966,
+     "topIncome": 0.32187440217902885,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 53,
+     "topLand": 0.46788770032889243,
+     "topIncome": 0.32187440217902885,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 8,
+     "declared": 1,
+     "changedKm2": 17790.38052741143,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 53,
+     "topLand": 0.46788770032889165,
+     "topIncome": 0.32187440217902885,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 9,
+     "declared": 1,
+     "changedKm2": 57912.86733802505,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 53,
+     "topLand": 0.46788770032889165,
+     "topIncome": 0.331465268778052,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 53,
+     "topLand": 0.46788770032889165,
+     "topIncome": 0.331465268778052,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      20,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 46,
+     "topLand": 0.47462223336461545,
+     "topIncome": 0.32574426991256483,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      4,
+      21,
+      51,
+      7
+     ],
+     "wars": 1,
+     "warDays": 286,
+     "declared": 5,
+     "changedKm2": 599902.4103260022,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 41,
+     "topLand": 0.4746222333646118,
+     "topIncome": 0.40043587616994236,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      21,
+      51,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 89,
+     "declared": 2,
+     "changedKm2": 464284.15578559047,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 41,
+     "topLand": 0.4746222333646118,
+     "topIncome": 0.40043587616994236,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      21,
+      51,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 41,
+     "topLand": 0.47462223336461,
+     "topIncome": 0.39956613060252544,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      49,
+      21,
+      51,
+      7,
+      50
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 91017.87094734132,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 8,
+     "tick": 70800,
+     "hash": 737708839,
+     "ok": true
+    },
+    {
+     "year": 18,
+     "tick": 158400,
+     "hash": 1886576041,
+     "ok": true
+    },
+    {
+     "year": 28,
+     "tick": 246000,
+     "hash": 1794716231,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 9,
+   "wallS": 239.76759520000002,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     389879
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     277450
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     3,
+     6880138
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     2,
+     1903317
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     4,
+     826314
+    ],
+    [
+     1,
+     651938
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     5,
+     125805
+    ],
+    [
+     20,
+     107951
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     46,
+     74641
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     9,
+     26335
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 56,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21611396125304183,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 308,
+     "declared": 5,
+     "changedKm2": 141079.50787497198,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 268,
+     "declared": 2,
+     "changedKm2": 141079.50787497198,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 188,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 55,
+     "topLand": 0.4108171726995973,
+     "topIncome": 0.21616753247238532,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 44,
+     "declared": 1,
+     "changedKm2": 130008.04322280663,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 55,
+     "topLand": 0.4274562889791238,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 175,
+     "declared": 3,
+     "changedKm2": 521029.8400714522,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 55,
+     "topLand": 0.4274562889791238,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      49,
+      1,
+      7,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 55,
+     "topLand": 0.4274562889791236,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      5
+     ],
+     "wars": 1,
+     "warDays": 154,
+     "declared": 3,
+     "changedKm2": 48710.68853918122,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 55,
+     "topLand": 0.4274562889791236,
+     "topIncome": 0.21875722214818064,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      5
+     ],
+     "wars": 1,
+     "warDays": 355,
+     "declared": 1,
+     "changedKm2": 60057.43035117213,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 249,
+     "declared": 1,
+     "changedKm2": 105210.88722116404,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.216215663957195,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.2173475011678808,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 16,
+     "declared": 1,
+     "changedKm2": 16666.534820638793,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.21738942159628374,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      51,
+      1,
+      49,
+      7,
+      21
+     ],
+     "wars": 0,
+     "warDays": 17,
+     "declared": 1,
+     "changedKm2": 20833.55928216114,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.21760593802364492,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 79,
+     "declared": 2,
+     "changedKm2": 144194.95382642397,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.21760593802364492,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 55,
+     "topLand": 0.4342187750303166,
+     "topIncome": 0.21760593802364492,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 54,
+     "topLand": 0.4351722409740742,
+     "topIncome": 0.21894587236467764,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 1,
+     "warDays": 82,
+     "declared": 2,
+     "changedKm2": 17346.062209497068,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 54,
+     "topLand": 0.4351722409740742,
+     "topIncome": 0.21965457049592924,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 346,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 54,
+     "topLand": 0.4351722409740742,
+     "topIncome": 0.2183555178951693,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 54,
+     "topLand": 0.4351722409740742,
+     "topIncome": 0.2183555178951693,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 2,
+     "warDays": 16,
+     "declared": 2,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 54,
+     "topLand": 0.43517224097407387,
+     "topIncome": 0.2184569523659798,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 133,
+     "declared": 1,
+     "changedKm2": 77016.76210193479,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 53,
+     "topLand": 0.435172240974074,
+     "topIncome": 0.21891152849641735,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 1,
+     "warDays": 137,
+     "declared": 2,
+     "changedKm2": 17000.28240445454,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 53,
+     "topLand": 0.435172240974074,
+     "topIncome": 0.21862308334287128,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      21
+     ],
+     "wars": 0,
+     "warDays": 244,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 53,
+     "topLand": 0.4406574775945493,
+     "topIncome": 0.2186398200625245,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      7,
+      1,
+      49,
+      51,
+      19
+     ],
+     "wars": 1,
+     "warDays": 70,
+     "declared": 2,
+     "changedKm2": 107689.39435996681,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 53,
+     "topLand": 0.4406574775945491,
+     "topIncome": 0.21897692455924567,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      7,
+      49,
+      51,
+      19
+     ],
+     "wars": 0,
+     "warDays": 16,
+     "declared": 0,
+     "changedKm2": 25154.202345528734,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 53,
+     "topLand": 0.4406574775945491,
+     "topIncome": 0.21897692455924567,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      7,
+      49,
+      51,
+      19
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 53,
+     "topLand": 0.44065747759455054,
+     "topIncome": 0.22756190219807068,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      49,
+      51,
+      7,
+      19
+     ],
+     "wars": 0,
+     "warDays": 146,
+     "declared": 2,
+     "changedKm2": 210644.35293077442,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 53,
+     "topLand": 0.44065747759455054,
+     "topIncome": 0.22756190219807068,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      4,
+      1,
+      49,
+      51,
+      7,
+      19
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 9,
+     "tick": 79560,
+     "hash": 2200583507,
+     "ok": true
+    },
+    {
+     "year": 19,
+     "tick": 167160,
+     "hash": 500199692,
+     "ok": true
+    },
+    {
+     "year": 29,
+     "tick": 254760,
+     "hash": 2631881281,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "seed": 10,
+   "wallS": 276.38532649999996,
+   "landKm2": 15558019.11079474,
+   "realmStart": [
+    [
+     3,
+     6391501
+    ],
+    [
+     6,
+     3135871
+    ],
+    [
+     52,
+     1377905
+    ],
+    [
+     20,
+     756131
+    ],
+    [
+     2,
+     720914
+    ],
+    [
+     7,
+     506780
+    ],
+    [
+     51,
+     442969
+    ],
+    [
+     4,
+     383074
+    ],
+    [
+     1,
+     318267
+    ],
+    [
+     5,
+     278787
+    ],
+    [
+     56,
+     262920
+    ],
+    [
+     19,
+     162914
+    ],
+    [
+     10,
+     102993
+    ],
+    [
+     8,
+     88546
+    ],
+    [
+     22,
+     75329
+    ],
+    [
+     9,
+     75045
+    ],
+    [
+     44,
+     47675
+    ],
+    [
+     11,
+     42326
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     25,
+     38247
+    ],
+    [
+     17,
+     37744
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     12,
+     22515
+    ],
+    [
+     58,
+     21334
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     31,
+     13503
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     13,
+     5924
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     37,
+     464
+    ],
+    [
+     38,
+     328
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "realmEnd": [
+    [
+     2,
+     7028181
+    ],
+    [
+     6,
+     2490490
+    ],
+    [
+     52,
+     2267993
+    ],
+    [
+     1,
+     1255160
+    ],
+    [
+     56,
+     434131
+    ],
+    [
+     49,
+     335557
+    ],
+    [
+     21,
+     316608
+    ],
+    [
+     51,
+     299847
+    ],
+    [
+     50,
+     157055
+    ],
+    [
+     8,
+     142946
+    ],
+    [
+     7,
+     141404
+    ],
+    [
+     19,
+     115138
+    ],
+    [
+     58,
+     88696
+    ],
+    [
+     9,
+     77718
+    ],
+    [
+     10,
+     77188
+    ],
+    [
+     57,
+     56093
+    ],
+    [
+     15,
+     40801
+    ],
+    [
+     53,
+     39397
+    ],
+    [
+     16,
+     29515
+    ],
+    [
+     60,
+     25805
+    ],
+    [
+     23,
+     20112
+    ],
+    [
+     54,
+     17790
+    ],
+    [
+     26,
+     14856
+    ],
+    [
+     24,
+     14591
+    ],
+    [
+     34,
+     11805
+    ],
+    [
+     28,
+     9455
+    ],
+    [
+     55,
+     8622
+    ],
+    [
+     27,
+     8600
+    ],
+    [
+     14,
+     5943
+    ],
+    [
+     30,
+     5794
+    ],
+    [
+     29,
+     4787
+    ],
+    [
+     48,
+     4065
+    ],
+    [
+     33,
+     3376
+    ],
+    [
+     32,
+     2298
+    ],
+    [
+     35,
+     1990
+    ],
+    [
+     42,
+     1194
+    ],
+    [
+     40,
+     1145
+    ],
+    [
+     41,
+     1127
+    ],
+    [
+     36,
+     499
+    ],
+    [
+     43,
+     154
+    ],
+    [
+     39,
+     94
+    ]
+   ],
+   "samples": [
+    {
+     "year": 1,
+     "alive": 57,
+     "topLand": 0.4108171726995979,
+     "topIncome": 0.21936351174956592,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 349,
+     "declared": 7,
+     "changedKm2": 284254.56100296375,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 2,
+     "alive": 58,
+     "topLand": 0.41081717269959794,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 74,
+     "declared": 3,
+     "changedKm2": 5945.025456936643,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 3,
+     "alive": 58,
+     "topLand": 0.41081717269959794,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      51,
+      20,
+      4,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 7,
+     "declared": 1,
+     "changedKm2": 13386.623878352464,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 4,
+     "alive": 57,
+     "topLand": 0.4108171726995977,
+     "topIncome": 0.21517932520521518,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      51,
+      20,
+      49,
+      21
+     ],
+     "wars": 1,
+     "warDays": 59,
+     "declared": 3,
+     "changedKm2": 109258.89635198588,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 5,
+     "alive": 57,
+     "topLand": 0.4200817588737062,
+     "topIncome": 0.2170608664938685,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      1,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 216,
+     "declared": 4,
+     "changedKm2": 319667.03121669526,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 6,
+     "alive": 57,
+     "topLand": 0.4200817588737062,
+     "topIncome": 0.2170608664938685,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      1,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 7,
+     "alive": 57,
+     "topLand": 0.4200817588737062,
+     "topIncome": 0.2170608664938685,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      1,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 8,
+     "alive": 57,
+     "topLand": 0.4200817588737062,
+     "topIncome": 0.2170608664938685,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      7,
+      4,
+      1,
+      20,
+      49,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 9,
+     "alive": 57,
+     "topLand": 0.42008175887370586,
+     "topIncome": 0.2324521837165521,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      20,
+      49,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 155,
+     "declared": 3,
+     "changedKm2": 387550.1037258076,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 10,
+     "alive": 57,
+     "topLand": 0.440054557568761,
+     "topIncome": 0.23245950482595837,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      20,
+      21
+     ],
+     "wars": 1,
+     "warDays": 217,
+     "declared": 2,
+     "changedKm2": 362946.8513993375,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 11,
+     "alive": 57,
+     "topLand": 0.4400545575687604,
+     "topIncome": 0.23245218371655216,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 210,
+     "declared": 1,
+     "changedKm2": 101666.87677622601,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 12,
+     "alive": 57,
+     "topLand": 0.4400545575687604,
+     "topIncome": 0.23245218371655216,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 13,
+     "alive": 57,
+     "topLand": 0.4400545575687604,
+     "topIncome": 0.23245218371655216,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 14,
+     "alive": 57,
+     "topLand": 0.4400545575687604,
+     "topIncome": 0.23245218371655216,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 15,
+     "alive": 57,
+     "topLand": 0.44005455756876044,
+     "topIncome": 0.23255708507448383,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 48,
+     "declared": 2,
+     "changedKm2": 38564.30756623828,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 16,
+     "alive": 57,
+     "topLand": 0.44005455756876044,
+     "topIncome": 0.23255708507448383,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 17,
+     "alive": 57,
+     "topLand": 0.44005455756876044,
+     "topIncome": 0.23255708507448383,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      4,
+      49,
+      51,
+      21,
+      5
+     ],
+     "wars": 1,
+     "warDays": 25,
+     "declared": 1,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 18,
+     "alive": 56,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.25195693090137217,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 167,
+     "declared": 3,
+     "changedKm2": 256874.90119658498,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 19,
+     "alive": 56,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.25195693090137217,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 20,
+     "alive": 56,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.25195693090137217,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 21,
+     "alive": 56,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.25195693090137217,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 22,
+     "alive": 55,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.2520627468709131,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 10,
+     "declared": 2,
+     "changedKm2": 10758.373677586065,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 23,
+     "alive": 55,
+     "topLand": 0.4528714939975741,
+     "topIncome": 0.2520627468709131,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 0,
+     "warDays": 0,
+     "declared": 0,
+     "changedKm2": 0,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 24,
+     "alive": 55,
+     "topLand": 0.45377435207614,
+     "topIncome": 0.25206274687091307,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 1,
+     "warDays": 83,
+     "declared": 4,
+     "changedKm2": 63173.34963675296,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 25,
+     "alive": 54,
+     "topLand": 0.45377435207614,
+     "topIncome": 0.25353280110613907,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      49,
+      4,
+      51,
+      5,
+      21
+     ],
+     "wars": 2,
+     "warDays": 87,
+     "declared": 2,
+     "changedKm2": 114491.18598666867,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 26,
+     "alive": 54,
+     "topLand": 0.42875917434754285,
+     "topIncome": 0.2519016847390507,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      25,
+      4,
+      49,
+      51,
+      21
+     ],
+     "wars": 1,
+     "warDays": 365,
+     "declared": 6,
+     "changedKm2": 528337.9944537979,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 27,
+     "alive": 54,
+     "topLand": 0.42875917434754285,
+     "topIncome": 0.2534199689780005,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      25,
+      4,
+      49,
+      51,
+      21
+     ],
+     "wars": 2,
+     "warDays": 316,
+     "declared": 2,
+     "changedKm2": 135271.57706555043,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 28,
+     "alive": 54,
+     "topLand": 0.3526645337026886,
+     "topIncome": 0.2588159905034443,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      2,
+      52,
+      1,
+      25,
+      49,
+      56,
+      51,
+      21
+     ],
+     "wars": 3,
+     "warDays": 365,
+     "declared": 3,
+     "changedKm2": 1876598.2243495404,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 29,
+     "alive": 54,
+     "topLand": 0.2979858961501194,
+     "topIncome": 0.2585489349557825,
+     "topNation": 3,
+     "top10": [
+      3,
+      6,
+      52,
+      2,
+      1,
+      25,
+      20,
+      49,
+      21,
+      56
+     ],
+     "wars": 2,
+     "warDays": 365,
+     "declared": 3,
+     "changedKm2": 1916248.1676991573,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    },
+    {
+     "year": 30,
+     "alive": 52,
+     "topLand": 0.21290085180903628,
+     "topIncome": 0.3234354071028271,
+     "topNation": 2,
+     "top10": [
+      2,
+      3,
+      6,
+      52,
+      1,
+      20,
+      49,
+      56,
+      21,
+      51
+     ],
+     "wars": 0,
+     "warDays": 141,
+     "declared": 2,
+     "changedKm2": 1139014.3672314638,
+     "warheads": 0,
+     "nuclear": 0,
+     "decisions": 0,
+     "bursts": 0,
+     "falloutMax": 0,
+     "madDays": 0
+    }
+   ],
+   "reloads": [
+    {
+     "year": 10,
+     "tick": 88320,
+     "hash": 3062161875,
+     "ok": true
+    },
+    {
+     "year": 20,
+     "tick": 175920,
+     "hash": 762154678,
+     "ok": true
+    }
+   ]
+  }
+ ]
+}

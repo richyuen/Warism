@@ -445,7 +445,8 @@ sea that land units walk. The sim never paints Urban; only the renderer names it
 - priority ice > mountains > hills > marsh > biome. S is the 2×2 mode of M (land from the mask); L is
   built at its own size.
 
-**Crossings** are not baked in: `data/maps/<map>/straits.json` lists land-to-land segments, and
+**Crossings** are not baked in: `data/maps/<map>/straits.json` lists land-to-land segments (Messina's with the day its train ferry
+`opened`: a world that begins before has none there, `straitsOf`, R523 [ADR-1413]), and
 `applyCrossings` (`src/sim/data/terrain.ts`) paints the water cells between each segment's first and
 last land cell, extended `STRAIT_EXTEND_CELLS` (4, scaled) past both shores, at load; a segment
 without land on both halves is not painted.
@@ -550,7 +551,8 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
     ship passes and the grid closes. On the earth 7: the Bosporus, the Dardanelles, the Suez, Panama
     and Kiel canals, and the Strait of Magellan's First Narrows and western arm. An end takes the
     nearest zoned water within `PASSAGE_SNAP` (2 cells); a passage with an end that finds none, or
-    both ends in one zone, is dropped. Its km: seed to end, the great circle between the ends
+    both ends in one zone, is dropped. A canal says when it was dug (`opened`): a world that begins before has not got it
+    (`passagesOf`, R523 [ADR-1413]: in 1848 none of the three), and gets none later. Its km: seed to end, the great circle between the ends
     (`greatCircleKm`), end to seed; `landAt` is where its cells jump. A passage is shut while its
     bank's controller is at war with the ship's nation (`passageShut`).
   - *Ice* [ADR-251] (`data/maps/<map>/ice.json`, by hand; `World.seaIce`): the seas, by name, that
@@ -2045,7 +2047,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412] (being built: ROADMAP Batch 90)
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413] (being built: ROADMAP Batch 90)
 The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2074,10 +2076,11 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
     behind the new line or taken home by sea, and what it raises stands in its towns. *A government* (`government`) falls: `DISORDER` for some months, with `as` another name and
     flag (the French, Roman and Baden republics). *A vassal* (`vassal`) breaks from its overlord (`breakFree`).
   - *Its war* (`War.rising`) is between the risen and their ruler. Those who come to help are its `friends`: they gain and lose no land (`makePeace`), and leave on
-    their day or when their capital falls (`helperGoesHome`), with a truce; the last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
-    a people goes back whole and keeps its cores (`takeBack`), a vassal is under its overlord again. A government whose capital those who came against
+    their day or when their capital falls (`helperGoesHome`), with a truce; the first to come against a government stays at home without a way there, by land or in the ships it has (`noLift`). The last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
+    a people goes back whole and keeps its cores (`takeBack`), a vassal is under its overlord again, whole (no border changes in such a war). A government whose capital those who came against
     it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again.
-  - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, and refuses a suit while it is ahead and not worn (`refusesSuit`).
+  - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, nor takes the risen's suit in them before they are crushed
+    (`CRUSHED`); later it refuses one while it is ahead and not worn (`refusesSuit`).
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
     with, and the director's one shot of the rising.
   - `coreYears` (50) stands for `CORE_YEARS` here.
@@ -2085,6 +2088,8 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
   strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
   has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,
   `hasArm`), its texts take the words of `<key>.without` where there are any, and random traits are drawn without theirs.
+- **Its decades** (ADR-1413): the rules of war and peace, of the risings and of the other systems hold on it as on 1938 (`decades1848.test.ts`; ten seeds of thirty
+  years by hand); the largest nation's land is Russia's, two fifths of all there is from the first day.
 - **Test:** `tests/e2e/europe1848.spec.ts` and `tests/unit/arms.test.ts` for the page; `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
   `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
   their towns (`tests/fixtures/states1848.json`).
@@ -2812,9 +2817,9 @@ Every check runs the same `src/sim/` as the page. Tools run TypeScript through `
   `exit`, `realm`, `bond`, `rise`), on the days of a run and on the wars a player or God could
   declare in it; `tests/helpers/worldInvariants.ts` holds the other systems by rule set
   (`RULE_SETS`: economy, navy, air, nukes, bonds, heroes, supply). Unit tests run them on fixed seeds of
-  the 1938 and the random world (`diploInvariants*.test.ts`, `worldInvariants*.test.ts`), each red
+  the 1938 and the random world (`diploInvariants*.test.ts`, `worldInvariants*.test.ts`; 1848's in `decades1848.test.ts`), each red
   on a rule patched to break it; `tools/diag/diploInvariants.ts` and `tools/diag/worldInvariants.ts`
-  run them on any seed. A feature that adds rules adds them to a checker.
+  run them on any seed (`--world 1848`, `--size`). A feature that adds rules adds them to a checker.
 
 ### 10.2 The test API and the page's options
 `window.__warsim` (also `window.__warism`, the same object; `src/app/testApi.ts`) is the surface
@@ -2873,7 +2878,7 @@ run cut off resumes where it stopped and a commit of documents is proved by it; 
 every test red twice is on the known reds [ADR-297].
 
 ### 10.4 Long runs
-- **Headless** (`npm run sim`, `tools/headless/`): `--scenario toy|1938|random`, `--nations`,
+- **Headless** (`npm run sim`, `tools/headless/`): `--scenario toy|1938|1848|random`, `--nations`,
   `--size`, `--seed`, `--years`, `--out` (per-year metrics, `YearMetrics`: hash, cells controlled and
   owned by nation, formations, cells flipped, events by kind, tick ms mean, p95 and max). `--save` writes the final state and `--load` continues from it,
   bit-identically. `--affinity <mask>` pins the run to those CPUs: a tick time for a budget is
@@ -2887,7 +2892,7 @@ every test red twice is on the known reds [ADR-297].
   save and a NaN or `undefined` in the history's rows [ADR-425]. It fails on an exception, a desync
   or such a value.
 - **Sweep** (`npm run sweep`, `tools/sweep/`, criteria in `tools/sweep/criteria.ts`): 10 seeds × 50
-  years by default, `--first <seed>` on seeds no tuning has seen, `--tag`, `--size`, `--heroes on`;
+  years by default, `--first <seed>` on seeds no tuning has seen, `--tag`, `--size`, `--heroes on`, `--scenario 1848`;
   `--from <report.json>` judges a written report again; reports in `docs/sweeps/` (`--scratch`:
   `.cache/`). Land is km² of true area, never cells (`src/sim/landArea.ts`) [ADR-52]. Criteria
   [ADR-54]:
