@@ -10,7 +10,7 @@ import { SHIP_ELEMENT_MIN_HULL_PX, SHIP_FRAME_MIN_PX, shipElementMinPx } from '.
 const ELEMENT_CELLS = 0.026; // `MapView`'s element sprite
 const ELEMENT_MIN_PX = 5;
 const KM = 19.57; // a cell of the 1938 map at M, at the equator
-const SHIPS = [Frame.battleship, Frame.carrier, Frame.ship, Frame.transport, Frame.destroyer, Frame.submarine];
+const SHIPS = [Frame.battleship, Frame.carrier, Frame.ship, Frame.transport, Frame.destroyer, Frame.submarine, Frame.lineShip, Frame.frigate, Frame.corvette, Frame.steamer, Frame.troopship];
 
 /** A ship's hull on the screen at T2 at `m` metres a pixel, as the shader draws its element sprite. */
 const hullAt = (frame: number, m: number): number => Math.max((ELEMENT_CELLS * KM * 1000) / m, ELEMENT_MIN_PX, shipElementMinPx(frame)) * shipHullShare(frame);

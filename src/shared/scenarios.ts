@@ -75,6 +75,8 @@ export interface ScenarioInfo {
   endYear?: number;
   /** The arms its time has not got (ROADMAP R522): its page shows nothing of them. */
   without: readonly Arm[];
+  /** Its guns fire black powder (ROADMAP R524): a shot leaves a white cloud at its muzzle (`FireFx.powder`). */
+  powderSmoke: boolean;
 }
 
 /** A size of a map: its id and its cells across and down. */
@@ -102,6 +104,7 @@ interface ScenarioJson {
   part?: number[];
   at?: number[];
   without?: string[];
+  powderSmoke?: boolean;
   settings: { loopingMap: boolean };
 }
 
@@ -165,6 +168,7 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, table: reado
     diplomacy,
     heroes,
     without: (scenario.without ?? []) as Arm[],
+    powderSmoke: scenario.powderSmoke === true,
     ...(scenario.seed !== undefined ? { fixedSeed: scenario.seed } : {}),
   };
 }

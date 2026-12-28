@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1414 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · What 1848 looks like (R524)
+- **Decision.** (1) A unit type may say what it is drawn as (`look` in its scenario's units), apart from its class, which says how it fights. 1848's line
+  wears shakos, its militia and insurgents felt hats, its mountaineers hats of fur; its cavalry rides, its guns stand on two high wheels, its ships go under
+  sail or by paddle wheels. A formation's marker wears what its battalions wear. (2) Hats, horses, guns and ships are lists of plain shapes in one file
+  (`dress.ts`), and the map's shader and the markers' canvas are both made from it. The classic look has sprites of its own for them. (3) Its foot
+  fires standing in its ranks. (4) Each of its shots leaves a white cloud (`powderSmoke` in the scenario's file) that hangs a second and a half. (5) The provinces the
+  map still called by names of this century have those of the time (118: a people that frees itself is called after its province), and so have eight towns
+  (Bougie, Kissingen, San Germano). (6) The Build list has pictures of its own, and no insurgents: what a rising alone puts in the field no nation can order.
+- **Why.** (1): the class decides the tables of combat, terrain and combined arms; a class for each hat would have been another row in each. (2): 1938's helmet, treads and hull
+  are drawn twice, once in the shader and once on the canvas, and kept alike by hand; seven more would have been too. (3): a muzzle-loader is loaded standing.
+- **Measured.** 1938 with 10,752 units in view: 63 frames a second (67 on 21 December; the budget is 30), the GPU's part 2.71 ms as before; the whole world 145 (155; 60).
+- **Consequences.** 1938 is drawn as it was. The sounds of 1848 are 1938's: a crackle of rifles for a volley of muskets. Its hats are one for all nations: no fez, no
+  spiked helmet.
+
 ## ADR-1413 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · 1848 over decades: what its large map changed, and four rules it was missing (R523)
 - **Decision.** (1) 1848 is tuned and measured at L, the size it opens at. At S a cell is 39 km, Sicily's shore touches Calabria's, and the revolutions end otherwise: ADR-1411's figures are S's, and
   those below stand for them. (2) What was not yet built is not there: a canal and a crossing may say when they were `opened`, and a world that begins before has none (Suez, Kiel, Panama; the train

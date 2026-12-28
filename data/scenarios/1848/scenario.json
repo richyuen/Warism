@@ -9,6 +9,7 @@
   "part": [876, 88, 1377, 479],
   "at": [1092, 290],
   "without": ["air", "armour", "submarines", "nuclear"],
+  "powderSmoke": true,
   "settings": {
     "combatEfficiency": "dynamic",
     "winnerTakesAll": false,

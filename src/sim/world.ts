@@ -17,6 +17,7 @@ import type { Sortie } from './systems/sorties';
 import type { HeroRow } from './systems/heroes';
 import { isCommand, type Command, type LoggedCommand } from '../shared/commands';
 import { FireLog, type EventKind } from '../shared/events';
+import type { UnitTypeLook } from '../shared/unitLooks';
 import { xxhash32View } from './core/hash';
 import { RngStreams } from './core/rng';
 import { takeSection, type Section } from './core/sections';
@@ -150,6 +151,8 @@ export interface TemplateRule {
   domain: DomainId;
   /** A hero's (PLAN 7.184): never queued, placed by God or offered for building; its formation is on `World.heroes`. */
   hero?: true;
+  /** What a rising puts in the field and no state raises (ROADMAP R524): never queued or offered for building. */
+  rising?: true;
   /** Gold and manpower paid when queued. */
   gold: number;
   manpower: number;
@@ -177,6 +180,8 @@ export interface UnitRule {
   /** Its id in the scenario's files; its name is the i18n key `unit.<id>`. */
   id: string;
   cls: string;
+  /** What the page draws it as, where that is not its class's picture (ROADMAP R524); the sim reads nothing of it. */
+  look?: UnitTypeLook;
   /** Of the land, or a ship (PLAN 4.2a). */
   domain: DomainId;
   /** Men, guns or vehicles per element, and men per such unit (manpower ÷ elementSize). */

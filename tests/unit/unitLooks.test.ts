@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import land1848 from '../../data/units/land1848.json' with { type: 'json' };
+import sea1848 from '../../data/units/sea1848.json' with { type: 'json' };
 import { LOOKS } from '../../src/render/fx/fire';
-import { Frame, frameOf, isShipFrame, NOT_DRAWN_SMALL, smallFrameOf, symbolOf, turretOf, Weapon, weaponOf, Wreck, wreckOf } from '../../src/shared/unitLooks';
-import { TEMPLATES_LAND } from '../../src/sim/scenario1938';
+import { Frame, frameOf, isFootFrame, isShipFrame, NOT_DRAWN_SMALL, shownFrame, smallFrameOf, symbolOf, turretOf, UNIT_TYPE_LOOKS, type UnitTypeLook, Weapon, weaponOf, Wreck, wreckOf } from '../../src/shared/unitLooks';
+import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
+import { RULES_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
 import { AIR_CLASSES, LAND_CLASSES, SEA_CLASSES, UNIT_CLASSES } from '../../src/sim/data/schemas';
 
 // What a unit class looks like to the view (`shared/unitLooks`): the worker turns the sim's
@@ -31,7 +34,9 @@ describe('frameOf', () => {
     // Since PLAN 3.6a twelve: three hulls, a half-track and three turrets. Since PLAN 3.6e3b the
     // thirteenth, after them all (the snapshot's numbers stand): the tank's small mark.
     // Since PLAN 4.7b nineteen: five ships of their classes and the wake, after them all.
-    expect(Object.values(Frame)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    // Since ROADMAP R524 twenty-nine: what the units of 1848 are drawn as, no class's of itself.
+    expect(Object.values(Frame)).toEqual(Array.from({ length: 29 }, (_, i) => i));
+    for (const cls of UNIT_CLASSES) for (const look of UNIT_TYPE_LOOKS) expect(frameOf(cls), `${cls}, ${look}`).not.toBe(Frame[look]);
     for (const cls of UNIT_CLASSES) expect(Object.values(Frame)).toContain(frameOf(cls));
     for (const cls of UNIT_CLASSES) expect(frameOf(cls), cls).not.toBe(Frame.prone);
     for (const cls of UNIT_CLASSES) expect(frameOf(cls), cls).not.toBe(Frame.wake);
@@ -43,6 +48,39 @@ describe('frameOf', () => {
     for (const f of Object.values(Frame)) if (f !== Frame.tank && f !== Frame.tankMedium && f !== Frame.tankHeavy) expect(turretOf(f), String(f)).toBe(-1);
     for (const cls of UNIT_CLASSES) expect(turrets, cls).not.toContain(frameOf(cls));
     for (const cls of UNIT_CLASSES) expect(turretOf(frameOf(cls)) >= 0, cls).toBe(cls.startsWith('armor'));
+  });
+});
+
+// ROADMAP R524 (ADR-1414): a unit's class says how it fights; what it is drawn as in another time is its type's own.
+describe('the looks of 1848', () => {
+  it('every unit type of 1848 has a look of its own, and none of 1938', () => {
+    for (const u of RULES_1848.units) expect(u.look && UNIT_TYPE_LOOKS.includes(u.look), u.id).toBe(true);
+    for (const u of RULES_1938.units) expect(u.look, u.id).toBeUndefined();
+    // Every look is some unit's: none is drawn for nothing.
+    expect(new Set(RULES_1848.units.map((u) => u.look))).toEqual(new Set(UNIT_TYPE_LOOKS));
+  });
+
+  it('is of its kind: foot on foot, a gun a gun, a ship a ship', () => {
+    for (const u of [...land1848.types, ...sea1848.types]) {
+      const look = u.look as UnitTypeLook;
+      const frame = frameOf(u.class, look);
+      expect(frame, u.id).toBe(Frame[look]);
+      expect(isShipFrame(frame), u.id).toBe(SEA_CLASSES.includes(u.class as never));
+      if (isFootFrame(frame)) expect(u.class, u.id).toBe('inf');
+      if (frame === Frame.fieldGun) expect(u.class, u.id).toBe('art');
+    }
+  });
+
+  it('its foot fires standing in its ranks; a battalion of 1938 lies down', () => {
+    expect(shownFrame(Frame.infantry, true)).toBe(Frame.prone);
+    for (const f of [Frame.shako, Frame.feltHat, Frame.furHat, Frame.horse]) expect(shownFrame(f, true), String(f)).toBe(f);
+  });
+
+  it('a template of 1848 has the marker symbol of what most of it is', () => {
+    const symbol = (id: string): string => symbolOf(TEMPLATES_1848.find((t) => t.id === id)!);
+    for (const id of ['insurgents', 'line_division', 'line_brigade', 'conscript_division', 'light_brigade', 'militia_brigade']) expect(symbol(id), id).toBe('infantry');
+    expect(symbol('horse_brigade')).toBe('cavalry');
+    expect(symbol('mountain_band')).toBe('mountain');
   });
 });
 

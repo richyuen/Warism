@@ -15,6 +15,7 @@
  * - A cannon's shot starts TURN_MS after its minute (PLAN 3.6e1): its turret turns onto the target
  *   in that time and is there as the shot leaves. Every cannon, at every zoom: a volley does not
  *   fire at another time for the camera's sake.
+ * - Where guns fire black powder (`powder`, ROADMAP R524) a shot leaves a white cloud at its muzzle, longer than the shot.
  * - At T3 a shot leaves a barrel (PLAN 3.6c): the muzzle of one of its shooter's figures, where
  *   the snapshot that brought it had the shooter among its elements (`Shot.from`). The way
  *   there from the element's slot goes with the close tier's share, as the figures come in.
@@ -72,6 +73,12 @@ export const LOOKS: Readonly<Record<Weapon, Look>> = {
   [Weapon.torpedo]: { flight: 1500, flash: 0, impact: 700, streak: 0.6, streakPx: 160, width: 1.4, color: '#e6f2ff', flashR: 0, tongue: 0, burstR: 5, smokeR: 8, arc: 0, smoke: '240, 246, 252' },
 };
 const WEAPONS: readonly Weapon[] = [Weapon.smallArms, Weapon.cannon, Weapon.shell, Weapon.naval, Weapon.torpedo];
+/**
+ * The cloud a shot of black powder leaves at its muzzle (ROADMAP R524): how long it hangs, ms; its colour and its opacity over its four
+ * quarters; its radius in the muzzle flash's, or as a share of the shooter's own (a ball's) or of the figure's side where that is
+ * more, and how many times that it grows to; how far it goes the way the shot went, in its radii.
+ */
+export const POWDER = { ms: 1500, color: '242, 240, 233', alpha: [0.72, 0.58, 0.38, 0.17], ofFlash: 1.1, ofBody: 0.32, ofFigure: 0.11, grown: 2, drift: 1.6 } as const;
 /** Opacity of an impact's smoke over its four quarters. */
 const SMOKE_ALPHA = [0.55, 0.42, 0.28, 0.13] as const;
 /** The bright burst is the first part of an impact. */
@@ -165,6 +172,8 @@ export function phasesOf(s: Shot, now: number): { flash: number; tracer: number;
 
 export class FireFx {
   shots: Shot[] = [];
+  /** The guns of the time fire black powder (`ScenarioInfo.powderSmoke`): a shot leaves its cloud. A torpedo leaves none. */
+  powder = false;
   /** FireEvents so far that were not drawn: their shooter's shot was still on screen, or MAX_SHOTS were. */
   skipped = 0;
   /** What the last `draw` put on screen (tests): the shots whose tracer is in flight, and where each flash is (cells). */
@@ -172,11 +181,17 @@ export class FireFx {
   flashAt: { shot: Shot; x: number; y: number }[] = [];
   flashes = 0;
   impacts = 0;
+  clouds = 0;
   /** Render-clock span of the shots held: from the last snapshot that brought any to the last end. */
   from = -Infinity;
   until = -Infinity;
   /** When each shooter's shot on screen is over. */
   private readonly busy = new Map<number, number>();
+
+  /** How long a shot of `weapon` is kept: until it is over (`lifeOf`), and its cloud with it. */
+  private keptFor(weapon: Weapon): number {
+    return this.powder && LOOKS[weapon].flash > 0 ? Math.max(lifeOf(weapon), POWDER.ms) : lifeOf(weapon);
+  }
 
   /** Another game is shown from here on (a load): the shots of the one before are not its own. */
   clear(): void {
@@ -191,14 +206,14 @@ export class FireFx {
    * that its volley of a tick leaves, where the snapshot has the shooter's element.
    */
   add(count: number, data: ArrayLike<number>, now: number, tickMs: number, geo: MapGeometry, figure?: (shooter: number, tick: number) => FiringFigure | null): number {
-    // Shots that are over leave here, and only here.
+    // Shots that are over leave here, and only here. A cloud that hangs on holds up no next shot of its shooter.
     let kept = 0;
     this.busy.clear();
     for (const s of this.shots) {
-      const end = s.start + lifeOf(s.weapon);
-      if (now >= end) continue;
+      if (now >= s.start + this.keptFor(s.weapon)) continue;
       this.shots[kept++] = s;
-      this.busy.set(s.shooter, end);
+      const end = s.start + lifeOf(s.weapon);
+      if (now < end) this.busy.set(s.shooter, end);
     }
     this.shots.length = kept;
     if (count === 0) return 0;
@@ -223,7 +238,7 @@ export class FireFx {
       const end = start + lifeOf(weapon);
       this.busy.set(shooter, end);
       this.from = now;
-      this.until = Math.max(this.until, end);
+      this.until = Math.max(this.until, start + this.keptFor(weapon));
     }
     return this.shots.length - kept;
   }
@@ -240,13 +255,15 @@ export class FireFx {
   /**
    * Draws the shots at `now` (already in the CSS-px transform of `ctx`), `alpha` being the
    * opacity of the element layer and `size` the unit-size setting. Pure: the same `now` draws
-   * the same frame. With `close`, a shot leaves a figure's muzzle (`originOf`).
+   * the same frame. With `close`, a shot leaves a figure's muzzle (`originOf`). `body`: the radius in CSS px of what stands
+   * at a shooter's slot, a ball: its powder's cloud is before it, not on its face.
    */
-  draw(ctx: CanvasRenderingContext2D, cam: Camera, geo: MapGeometry, vw: number, vh: number, now: number, alpha: number, size = 1, close?: CloseTier): void {
+  draw(ctx: CanvasRenderingContext2D, cam: Camera, geo: MapGeometry, vw: number, vh: number, now: number, alpha: number, size = 1, close?: CloseTier, body = 0): void {
     this.tracers.length = 0;
     this.flashAt.length = 0;
     this.flashes = 0;
     this.impacts = 0;
+    this.clouds = 0;
     if (alpha <= 0.01 || this.shots.length === 0 || now >= this.until) return;
     const offs = wrapOffsets(cam, geo, vw, SEAM_MARGIN);
     const tracer = WEAPONS.map(() => new Path2D());
@@ -254,6 +271,7 @@ export class FireFx {
     const tongue = new Path2D();
     const burst = WEAPONS.map(() => new Path2D());
     const smoke = WEAPONS.map(() => SMOKE_ALPHA.map(() => new Path2D()));
+    const cloud = POWDER.alpha.map(() => new Path2D());
     const disc = (p: Path2D, x: number, y: number, r: number): void => {
       p.moveTo(x + r, y);
       p.arc(x, y, r, 0, TAU);
@@ -261,7 +279,8 @@ export class FireFx {
     for (const s of this.shots) {
       const l = LOOKS[s.weapon];
       const { flash: fl, tracer: tr, impact: im } = phasesOf(s, now);
-      if (fl >= 1 && tr >= 1 && im >= 1) continue;
+      const hung = this.powder && l.flash > 0 ? progress(now, s.start, POWDER.ms) : 1;
+      if (fl >= 1 && tr >= 1 && im >= 1 && hung >= 1) continue;
       let flying = false;
       let flashed = false;
       const from = originOf(s, now, cam.scale, size, close);
@@ -271,6 +290,23 @@ export class FireFx {
         const len = Math.hypot(bx - ax, by - ay);
         const lift = l.arc * len;
         if (Math.max(ax, bx) < -CULL_PX || Math.min(ax, bx) > vw + CULL_PX || Math.max(ay, by) < -CULL_PX || Math.min(ay, by) - lift > vh + CULL_PX) continue;
+        // It comes out of the muzzle at once and slows; not begun before its shot is.
+        if (hung < 1 && now >= s.start) {
+          const r0 = Math.max(l.flashR * POWDER.ofFlash * size, POWDER.ofBody * body, from.atBarrel * POWDER.ofFigure * from.side * cam.scale);
+          const out = 1 - (1 - hung) ** 3;
+          const r = r0 * (1 + (POWDER.grown - 1) * out);
+          const [ux, uy] = len > 0 ? [(bx - ax) / len, (by - ay) / len] : [1, 0];
+          const far = (1 - from.atBarrel) * body + r0 * (0.6 + POWDER.drift * out);
+          const p = cloud[Math.min(POWDER.alpha.length - 1, Math.floor(hung * POWDER.alpha.length))]!;
+          const [px, py] = [ax + ux * far, ay + uy * far - 0.5 * r0 * hung];
+          // A cloud of four puffs, turned by its shooter, each cloud another shape.
+          disc(p, px, py, 0.72 * r);
+          for (let k = 0; k < 3; k++) {
+            const a = s.shooter * 2.4 + k * 2.2;
+            disc(p, px + 0.62 * r * Math.cos(a), py + 0.62 * r * Math.sin(a), (0.64 - 0.08 * k) * r);
+          }
+          this.clouds++;
+        }
         if (fl < 1) {
           const r0 = l.flashR * size;
           if (l.tongue > 0 && from.atBarrel > 0) {
@@ -315,6 +351,11 @@ export class FireFx {
         ctx.fill(smoke[w]![q]!);
       }
     }
+    if (this.clouds > 0)
+      POWDER.alpha.forEach((a, q) => {
+        ctx.fillStyle = `rgba(${POWDER.color}, ${(a * alpha).toFixed(3)})`;
+        ctx.fill(cloud[q]!);
+      });
     ctx.globalAlpha = alpha;
     for (const w of WEAPONS) {
       const l = LOOKS[w];

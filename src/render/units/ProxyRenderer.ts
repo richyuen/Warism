@@ -9,7 +9,7 @@
 import * as twgl from 'twgl.js';
 import { LateProgram } from '../gl/lateProgram';
 import type { Camera } from '../camera';
-import { Frame, isShipFrame, smallFrameOf } from '../../shared/unitLooks';
+import { Frame, isFootFrame, isShipFrame, smallFrameOf } from '../../shared/unitLooks';
 import { hash2 } from '../hash';
 import { ATLAS_FRAMES } from './atlas';
 import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE, HeroPass } from './ballShader';
@@ -29,6 +29,8 @@ export function marchFraction(seed: number): number {
 
 /** Whether each frame of the atlas is a ship's (`isShipFrame`), for the shader: GLSL floats. */
 const SHIP_OF = Array.from({ length: ATLAS_FRAMES }, (_, frame) => (isShipFrame(frame) ? '1.0' : '0.0')).join(', ');
+/** Whether it is of men on foot (`isFootFrame`). */
+const FOOT_OF = Array.from({ length: ATLAS_FRAMES }, (_, frame) => (isFootFrame(frame) ? '1.0' : '0.0')).join(', ');
 
 const VS = `#version 300 es
 precision highp float;
@@ -57,6 +59,7 @@ out vec4 vColor;
 out float vShip;
 // A ship's frame is in two parts (PLAN 7.41b, splitShipTint): red the hull, tinted; green its marks, grey.
 const float SHIP[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${SHIP_OF});
+const float FOOT[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${FOOT_OF});
 void main() {
   vec2 pos = mix(aPrevCur.xy, aPrevCur.zw, uT);
   float frame = floor(aMisc.z);
@@ -70,7 +73,7 @@ void main() {
   float moving = step(0.25, part);
   float phase = 6.2832 * (part - 0.5) / ${MARCH_SPAN.toFixed(2)};
   vec2 local = aCorner;
-  if (frame < 0.5) local += moving * vec2(0.0, 0.07 * sin(uTime * 9.0 + phase));
+  if (FOOT[int(frame)] > 0.5) local += moving * vec2(0.0, 0.07 * sin(uTime * 9.0 + phase));
   else local += moving * vec2(0.03 * sin(uTime * 31.0 + phase), 0.0);
   float c = cos(aMisc.x);
   float s = sin(aMisc.x);

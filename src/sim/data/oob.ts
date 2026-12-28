@@ -15,6 +15,8 @@ import { atWidth } from './projection';
 
 export interface TemplateDef {
   id: string;
+  /** What a rising puts in the field and no state raises (ROADMAP R524): never queued, nor offered for building. */
+  rising?: true;
   elements: readonly { type: string; count: number }[];
 }
 

@@ -6,6 +6,7 @@
  */
 import combatJson from '../../data/combat.json' with { type: 'json' };
 import { TERRAIN_IDS, type TerrainId } from '../shared/terrain';
+import type { UnitTypeLook } from '../shared/unitLooks';
 import { templateStrength, type TemplateDef, type UnitTypeLite } from './data/oob';
 import { Mobility } from './nav/grid';
 import type { EconomyTables } from './systems/economy';
@@ -17,6 +18,7 @@ export type UnitDef = UnitTypeLite & {
   mobility: string;
   techReq?: string;
   hero?: true;
+  look?: UnitTypeLook;
   cost: { gold: number; manpower: number; days: number };
   upkeep: { gold: number };
   stats: { soft: number; hard: number; armor: number; piercing: number; hpPerUnit: number; aa: number; defense: number; fuelPerHour: number; speed_kmh: number; range_km: number; detection: number; stealth: number; torpedo?: number; torpedo_km?: number; asw?: number; bomb_t?: number };
@@ -105,6 +107,7 @@ export function buildRules(files: RuleFiles): BuiltRules {
     units: units.map((u) => ({
       id: u.id,
       cls: u.class,
+      ...(u.look ? { look: u.look } : {}),
       domain: DOMAINS[u.domain]!,
       size: u.elementSize,
       menPerUnit: u.cost.manpower / u.elementSize,
@@ -131,6 +134,7 @@ export function buildRules(files: RuleFiles): BuiltRules {
       id: t.id,
       ...templateMobility(t),
       ...(t.elements.some((e) => unitTypes.get(e.type)!.hero === true) ? { hero: true as const } : {}),
+      ...(t.rising ? { rising: true as const } : {}),
       elements: t.elements.map((e) => ({ unit: unitIndex.get(e.type)!, count: e.count })),
       techs: techClosure(
         techs,

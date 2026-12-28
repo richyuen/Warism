@@ -18,7 +18,7 @@
  * every frame and after a reload. Nothing here is sim state.
  */
 import { hash2, pair } from '../hash';
-import { Frame, shownFrame, turretOf } from '../../shared/unitLooks';
+import { Frame, isFootFrame, shownFrame, turretOf } from '../../shared/unitLooks';
 import { sizeScale } from '../sizeScale';
 import { hullBox, muzzleOf, vehicleBox } from './atlas';
 import { SLOT_GAP_CELLS } from './ships';
@@ -64,7 +64,7 @@ export function figureCount(strength: number, size: number): number {
 export function gridSide(frame: number, whole: number): number {
   const tank = TANK_FRAMES.indexOf(frame as (typeof TANK_FRAMES)[number]);
   if (whole <= TANK_ABREAST * TANK_RANKS && tank >= 0) return TANK_ROWS + TANK_CLASS * tank + TANK_ABREAST;
-  return frame === Frame.infantry || whole > 16 ? 8 : 4;
+  return isFootFrame(frame) || whole > 16 ? 8 : 4;
 }
 
 /**
@@ -72,7 +72,7 @@ export function gridSide(frame: number, whole: number): number {
  * line (`LINE_ROWS`, PLAN 7.21a). What the figures, their shots and their fallen stand on.
  */
 export function shownSide(frame: number, whole: number, inContact: boolean): number {
-  if (inContact && frame === Frame.infantry) return LINE_ROWS + LINE_ABREAST;
+  if (inContact && isFootFrame(frame)) return LINE_ROWS + LINE_ABREAST;
   return gridSide(frame, whole);
 }
 

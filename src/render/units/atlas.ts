@@ -2,7 +2,8 @@
  * Procedural unit sprite atlas (our own art, DATA_SOURCES "Unit sprites"): white silhouettes
  * with a dark outline, tinted per nation in the shader. Frames are 64×64 in a strip, in the
  * order of `Frame` (`shared/unitLooks`): infantry, light tank hull, ship, aircraft, gun, infantry
- * prone, medium and heavy tank hull, half-track, the three turrets, and the tank's small mark.
+ * prone, medium and heavy tank hull, half-track, the three turrets, the tank's small mark, the ships by
+ * class and their wake; then the arms of 1848 (ROADMAP R524).
  *
  * A tank is two frames (PLAN 3.6a): its hull, and its turret with the gun, whose ring is at the
  * middle of both frames, so that a turret drawn at its hull's place turns about its ring. Greys
@@ -24,6 +25,11 @@ const SHIP_HULL: Readonly<Partial<Record<Frame, readonly [number, number]>>> = {
   [Frame.submarine]: [-26, 26],
   [Frame.transport]: [-24, 26],
   [Frame.destroyer]: [-22, 24],
+  [Frame.lineShip]: [-28, 27],
+  [Frame.frigate]: [-28, 26],
+  [Frame.corvette]: [-22, 22],
+  [Frame.steamer]: [-29, 29],
+  [Frame.troopship]: [-24, 23],
 };
 const sternOf = (f: Frame): number => SHIP_HULL[f]![0];
 const bowOf = (f: Frame): number => SHIP_HULL[f]![1];
@@ -51,6 +57,10 @@ const MUZZLE: Readonly<Partial<Record<Frame, readonly [number, number]>>> = {
   [Frame.tank]: [GUN_LIGHT, 0],
   [Frame.tankMedium]: [GUN_MEDIUM, 0],
   [Frame.tankHeavy]: [GUN_HEAVY, 0],
+  [Frame.shako]: [30, 10],
+  [Frame.feltHat]: [30, 10],
+  [Frame.furHat]: [30, 10],
+  [Frame.fieldGun]: [27, 0],
 };
 const NO_MUZZLE: readonly [number, number] = [0, 0];
 
@@ -365,8 +375,178 @@ export function drawUnitAtlas(): HTMLCanvasElement {
     g.stroke();
     g.fill();
   });
+  earlierFrames(frame);
   splitShipTint(c, ships, frame);
   return c;
+}
+
+/** The white of a sail, and what stands dark on a deck: a ship's marks, which no nation's colour tints (`splitShipTint`). */
+const SAILCLOTH = '#e9e4d6';
+
+/**
+ * The arms of 1848 from above, facing +x (ROADMAP R524, ADR-1414): men with a musket, by their hats; a horseman; a field
+ * gun on two high wheels, its trail behind and no shield; ships under sail by their masts, and a paddle steamer.
+ */
+function earlierFrames(frame: (i: number, draw: (g: CanvasRenderingContext2D) => void) => void): void {
+  /** A man's shoulders and his musket, bayonet fixed; his hat is drawn over them. */
+  const man = (g: CanvasRenderingContext2D, hat: (g: CanvasRenderingContext2D) => void): void => {
+    g.lineWidth = INFANTRY_LINE;
+    g.beginPath();
+    g.ellipse(0, 0, 10, 17, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fill();
+    g.fillRect(4, 8.5, 26, 3);
+    g.strokeRect(4, 8.5, 26, 3);
+    hat(g);
+  };
+  const disc = (g: CanvasRenderingContext2D, x: number, r: number, fill: string): void => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, 0, r, 0, Math.PI * 2);
+    g.stroke();
+    g.fill();
+  };
+  frame(Frame.shako, (g) =>
+    man(g, (g) => {
+      // The visor before the crown.
+      g.beginPath();
+      g.ellipse(7, 0, 8, 7, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = TRACK;
+      g.fill();
+      disc(g, 3, 7.5, '#ffffff');
+      disc(g, 3, 2.5, DECK);
+    }),
+  );
+  frame(Frame.feltHat, (g) =>
+    man(g, (g) => {
+      disc(g, 2, 12, DECK);
+      disc(g, 2, 6, '#ffffff');
+    }),
+  );
+  frame(Frame.furHat, (g) =>
+    man(g, (g) => {
+      disc(g, 2, 9.5, TRACK);
+      disc(g, 2, 5, '#ffffff');
+    }),
+  );
+  frame(Frame.horse, (g) => {
+    g.lineWidth = 3;
+    // The horse: its tail, its body, its neck and head.
+    g.fillStyle = TRACK;
+    g.beginPath();
+    g.ellipse(-26, 0, 5, 2.5, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fill();
+    g.fillStyle = DECK;
+    g.beginPath();
+    g.ellipse(-4, 0, 20, 8.5, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fill();
+    g.beginPath();
+    g.moveTo(10, -5);
+    g.lineTo(27, -2.8);
+    g.lineTo(30, 0);
+    g.lineTo(27, 2.8);
+    g.lineTo(10, 5);
+    g.closePath();
+    g.stroke();
+    g.fill();
+    // Its rider.
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(-4, 0, 7, 14, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fill();
+    disc(g, -2, 6, '#ffffff');
+  });
+  frame(Frame.fieldGun, (g) => {
+    // The trail, one beam, then the wheels and the axle, then the barrel, thicker at its breech.
+    g.lineWidth = 4;
+    g.fillStyle = DECK;
+    g.beginPath();
+    g.roundRect(-29, -3, 32, 6, 2);
+    g.stroke();
+    g.fill();
+    g.fillRect(1, -15, 4, 30);
+    g.strokeRect(1, -15, 4, 30);
+    g.fillStyle = TRACK;
+    for (const y of [-16, 16]) {
+      g.beginPath();
+      g.roundRect(-9, y - 2.5, 24, 5, 2);
+      g.stroke();
+      g.fill();
+    }
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(-8, -6);
+    g.lineTo(26, -4);
+    g.lineTo(26, 4);
+    g.lineTo(-8, 6);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  });
+  /** A wooden hull, round at the bow, its bowsprit ahead of it. */
+  const hullOf = (g: CanvasRenderingContext2D, f: Frame, beam: number): void => {
+    const [stern, bow] = [sternOf(f), bowOf(f)];
+    g.beginPath();
+    g.moveTo(bow - 4, 0);
+    g.lineTo(bow + 4, 0);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(stern, -beam * 0.6);
+    g.lineTo(stern + 8, -beam);
+    g.lineTo(bow * 0.4, -beam);
+    g.quadraticCurveTo(bow * 0.85, -beam * 0.8, bow, 0);
+    g.quadraticCurveTo(bow * 0.85, beam * 0.8, bow * 0.4, beam);
+    g.lineTo(stern + 8, beam);
+    g.lineTo(stern, beam * 0.6);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  };
+  /** A mast at `x` with its sails set, `half` to either side, full of the wind from astern. */
+  const sails = (g: CanvasRenderingContext2D, x: number, half: number): void => {
+    g.lineWidth = 2;
+    g.strokeStyle = SHIP_DETAIL;
+    g.fillStyle = SAILCLOTH;
+    g.beginPath();
+    g.moveTo(x, -half);
+    g.quadraticCurveTo(x + 11, 0, x, half);
+    g.lineTo(x - 5, half * 0.94);
+    g.quadraticCurveTo(x + 1, 0, x - 5, -half * 0.94);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  };
+  const ship = (f: Frame, beam: number, masts: readonly (readonly [number, number])[]): void =>
+    frame(f, (g) => {
+      hullOf(g, f, beam);
+      for (const [x, half] of masts) sails(g, x, half);
+    });
+  ship(Frame.lineShip, 9, [[-17, 16], [0, 21], [15, 17]]);
+  ship(Frame.frigate, 7, [[-16, 14], [0, 18], [14, 15]]);
+  ship(Frame.corvette, 5.5, [[-9, 14], [8, 15]]);
+  ship(Frame.troopship, 8.5, [[-9, 14], [9, 15]]);
+  frame(Frame.steamer, (g) => {
+    hullOf(g, Frame.steamer, 7.5);
+    // The paddle boxes, amidships on either side; the funnel; two bare masts with their yards.
+    g.fillStyle = SHIP_DETAIL;
+    for (const y of [-12.5, 6.5]) g.fillRect(-8, y, 13, 6);
+    g.fillStyle = '#111111';
+    g.beginPath();
+    g.arc(-2, 0, 4, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = SHIP_DETAIL;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    for (const x of [-18, 14]) {
+      g.moveTo(x, -11);
+      g.lineTo(x, 11);
+    }
+    g.stroke();
+  });
 }
 
 /**

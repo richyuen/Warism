@@ -2869,7 +2869,8 @@ export class MapView {
     // moved off the screen (PLAN 7.23a0; the share is the zoom's when the view has no element).
     this.hulls.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity * this.shares.individuals, FIGURE_MIN_PX, this.unitScale);
     const close = { share: figures, minPx: FIGURE_MIN_PX, turret: (id: number, hull: number, t: number) => this.turretAims.angleAt(id, hull, t), hero: (id: number, t: number) => this.heroMuzzle(id, t) };
-    this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close);
+    // Powder's cloud is before what stands at the shooter's slot: a ball, or a sprite's man and his musket (R524).
+    this.fire.draw(ctx, cam, this.geo, vw, vh, now, this.elementOpacity, this.unitScale, close, this.elementPx * (this.flagTexture ? BALL_R / 2 : 0.4));
   }
 
   /** God Mode's Halve (ROADMAP R429): when its art began on the render clock (-1: none), and what the last frame drew of it (tests). */
@@ -3022,6 +3023,7 @@ export class MapView {
         strength: this.formStrength[i]!,
         full: t?.men ?? 0,
         symbol: t?.symbol ?? 'infantry',
+        ...(t?.look ? { look: t.look } : {}),
         naval: t?.domain === 1,
         wayShown: t?.domain === 1 || this.formIds[i] === this.picked || this.selectedFormations.has(this.formIds[i]!),
         engaged: (this.formFlags[i]! & FormationFlag.engaged) !== 0,

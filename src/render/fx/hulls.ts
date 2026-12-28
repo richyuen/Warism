@@ -19,7 +19,7 @@
  * - A snapshot of the same tick (a pause, a new subscription) has the same strengths: no hull.
  */
 import { FormationFlag } from '../../shared/protocol';
-import { Frame, turretOf, Wreck } from '../../shared/unitLooks';
+import { Frame, isFootFrame, turretOf, Wreck } from '../../shared/unitLooks';
 import { SEAM_MARGIN, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../camera';
 import { hash2, pair } from '../hash';
 import { ANIM_TAIL_MS, smooth } from '../timing';
@@ -112,8 +112,8 @@ export interface FallenMark {
 
 /** What a figure of `frame` leaves, or -1: a tank leaves its hull, a ship and an aircraft nothing here. */
 function markOf(frame: number): Wreck | -1 {
-  if (frame === Frame.infantry) return Wreck.men;
-  if (frame === Frame.gun) return Wreck.gun;
+  if (isFootFrame(frame) || frame === Frame.horse) return Wreck.men;
+  if (frame === Frame.gun || frame === Frame.fieldGun) return Wreck.gun;
   if (frame === Frame.halftrack) return Wreck.vehicle;
   return -1;
 }

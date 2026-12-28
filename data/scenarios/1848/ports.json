@@ -19,7 +19,7 @@
     {"name": "Lorient", "nation": "FRA", "lonLat": [-3.36, 47.75], "navalBase": 1},
     {"name": "Rochefort", "nation": "FRA", "lonLat": [-0.96, 45.94], "water": [-1.6, 46.0], "navalBase": 2},
     {"name": "Algiers", "nation": "FRA", "lonLat": [3.06, 36.77], "navalBase": 1},
-    {"name": "Kronstadt", "nation": "RUE", "lonLat": [29.77, 59.99], "port": 2, "navalBase": 3},
+    {"name": "Cronstadt", "nation": "RUE", "lonLat": [29.77, 59.99], "port": 2, "navalBase": 3},
     {"name": "Reval", "nation": "RUE", "lonLat": [24.73, 59.44], "navalBase": 1},
     {"name": "Sveaborg", "nation": "RUE", "lonLat": [24.98, 60.15], "navalBase": 2},
     {"name": "Sevastopol", "nation": "RUE", "lonLat": [33.52, 44.6], "port": 2, "navalBase": 3},

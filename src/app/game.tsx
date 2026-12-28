@@ -84,7 +84,11 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   if (params.get('paused') === '1') hud.paused.value = true;
   // And a start to be watched runs, whatever the last game was left as (R278).
   else if (params.get('paused') === '0') hud.paused.value = false;
-  if (view) hud.nameOf = (id) => view.formationTitle(id)?.name;
+  if (view) {
+    hud.nameOf = (id) => view.formationTitle(id)?.name;
+    // What its guns fire is its time's (R524).
+    view.fire.powder = scenario.powderSmoke;
+  }
   let player: PlayerControl | null = null;
   hud.installKeys(window);
   if (view) {

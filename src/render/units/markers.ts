@@ -12,12 +12,13 @@
  * sum over its elements.
  */
 import type { UnitSymbol } from '../../shared/protocol';
+import { frameOf, type UnitTypeLook } from '../../shared/unitLooks';
 import { worldToScreen, itemOffsets, type Camera, type MapGeometry } from '../camera';
 import { FADE_MS, smooth } from '../timing';
 import type { StackedMarker } from './markerStacks';
 import { drawBall2d, type Prop2d } from './ball2d';
 import { UNIT_FONT } from '../labels/fonts';
-import { HERO_SCALE } from './ballShader';
+import { dressOf, HERO_SCALE } from './ballShader';
 import { CARD_BAR, CARD_RETREAT, TOKEN } from './tokenColours';
 import { heroSideBounds, paintHeroIcon, SIDE_BALL_R, SIDE_CUT, sideAnchor } from './heroArt';
 
@@ -29,6 +30,8 @@ export interface MarkerInput {
   strength: number;
   full: number;
   symbol: UnitSymbol;
+  /** What the most of its elements are drawn as, where their type has a look of its own (ROADMAP R524): its ball wears it. */
+  look?: UnitTypeLook;
   engaged: boolean;
   /** On the retreat (PLAN 7.4g2): a badge on its box's corner, or on its stack's. */
   retreating?: boolean;
@@ -284,8 +287,9 @@ function symbolPath(ctx: CanvasRenderingContext2D, s: UnitSymbol, x: number, y: 
 }
 
 /** The box of a marker with its top-left corner at (x, y): backing, the nation's fill, outline, symbol, flag chip. */
-/** A marker's prop in the ball look (PLAN 7.174f): its symbol's men, tanks, lorries or ships. */
-export function markerProp(symbol: UnitSymbol): Prop2d {
+/** A marker's prop in the ball look (PLAN 7.174f): its symbol's men, tanks, lorries or ships, or its own time's (`look`, ROADMAP R524). */
+export function markerProp(symbol: UnitSymbol, look?: UnitTypeLook): Prop2d {
+  if (look) return dressOf(frameOf('', look)) ?? 'none';
   return symbol === 'armour' ? 'treads' : symbol === 'motorised' ? 'wheels' : symbol === 'fleet' ? 'hull' : 'helmet';
 }
 
@@ -338,7 +342,7 @@ function boxArt(ctx: CanvasRenderingContext2D, m: MarkerInput, x: number, y: num
       ctx.restore();
       return;
     }
-    drawBall2d(ctx, x + BOX_W / 2, y + BOX_H / 2, MARKER_BALL_R, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: markerProp(m.symbol), engaged: m.engaged });
+    drawBall2d(ctx, x + BOX_W / 2, y + BOX_H / 2, MARKER_BALL_R, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: markerProp(m.symbol, m.look), engaged: m.engaged });
     return;
   }
   ctx.fillStyle = 'rgba(16, 18, 24, 0.82)';
@@ -695,7 +699,7 @@ export function drawMarkers(
           const fx = Math.round((dx - Math.floor(dx)) * PHASE_STEPS) / PHASE_STEPS;
           const fy = Math.round((dy - Math.floor(dy)) * PHASE_STEPS) / PHASE_STEPS;
           const look = balls && m.target && m.target[0] < m.x ? -1 : 1;
-          const key = `${m.nation}|${m.symbol}|${m.heroKind ?? -1}|${m.engaged ? 1 : 0}|${k}|${fx}|${fy}|${balls ? look : 0}`;
+          const key = `${m.nation}|${m.symbol}|${m.look ?? ''}|${m.heroKind ?? -1}|${m.engaged ? 1 : 0}|${k}|${fx}|${fy}|${balls ? look : 0}`;
           let sprite = sprites.get(key);
           if (!sprite) sprites.set(key, (sprite = boxSprite(m, colorOf, flagOf, k, fx, fy, balls)));
           ctx.imageSmoothingEnabled = true;

@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
 import { MAP_MODES } from '../../src/shared/mapModes';
+import { FIRE_STRIDE } from '../../src/shared/events';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
+import { Frame, type UnitTypeLook } from '../../src/shared/unitLooks';
 import { cellOf } from '../../src/sim/data/terrain';
+import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
+import { Sim } from '../../src/sim/sim';
+import { assets1938 } from '../helpers/earth';
 import { openMore } from './more';
 
 // ROADMAP R522 (ADR-1412): 1848's page shows Europe alone, and nothing of aircraft, armour, submarines or the bomb.
@@ -252,4 +257,106 @@ test('no panel, key or map view speaks of what its time has not got', async ({ p
     await clean(sea ? 'a fleet\'s panel' : 'an army\'s panel');
   }
   expect(errors).toEqual([]);
+});
+
+/**
+ * A place on each look's ball (ball units, x toward its facing) and its colour there, 0–255, by the shapes of `dress.ts`: the felt of a
+ * shako beside its plate, a felt hat's crown, fur, a horse's flank, a wheel between two spokes, a wooden hull under its ports, a funnel.
+ */
+const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: readonly [number, number, number]]>> = {
+  shako: [-0.45, -0.85, [61, 69, 92]],
+  feltHat: [0, -0.88, [120, 92, 64]],
+  furHat: [0, -0.77, [133, 117, 102]],
+  horse: [-0.1, 0.8, [128, 79, 46]],
+  fieldGun: [0.86, 0.745, [184, 168, 143]],
+  lineShip: [-0.55, 0.82, [64, 48, 38]],
+  frigate: [-0.55, 0.82, [64, 48, 38]],
+  corvette: [-0.55, 0.82, [64, 48, 38]],
+  troopship: [-0.55, 0.82, [64, 48, 38]],
+  steamer: [0.02, -1.08, [33, 33, 38]],
+};
+
+test('its foot, horse, guns and ships are those of 1848 on the map, and their shots smoke (R524)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
+  // A formation with elements of each look, where the worker has it: the sim of the same start.
+  const sim = new Sim({ scenario: '1848', seed: 1, assets: assets1938(W), options: { size: 'L' } });
+  const places = new Map<UnitTypeLook, [number, number]>();
+  sim.world.formations.forEach((f) => {
+    const { template, x, y } = sim.world.formations.cols;
+    for (const e of TEMPLATES_1848[template[f]!]!.elements) {
+      const look = RULES_1848.units.find((u) => u.id === e.type)!.look!;
+      if (!places.has(look)) places.set(look, [x[f]!, y[f]!]);
+    }
+  });
+  await open(page);
+  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).sort());
+  for (const [look, [cx, cy]] of places) {
+    await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx, cy, scale: 1200 });
+    await page.waitForFunction((f) => { const v = window.__warsim!.view!; for (let i = 0; i < v.elementCount; i++) if (v.elementFrame(i) === f) return true; return false; }, Frame[look], { timeout: 20_000 });
+    const [px, py, rgb] = WORN[look];
+    const got = await page.evaluate(
+      ({ frame, px, py }) => {
+        const v = window.__warsim!.view!;
+        const canvas = document.getElementById('map') as HTMLCanvasElement;
+        const gl = canvas.getContext('webgl2')!;
+        v.draw(performance.now());
+        const cam = v.controller.cam;
+        const dpr = canvas.width / canvas.clientWidth;
+        const out: number[][] = [];
+        for (let i = 0; i < v.elementCount; i++) {
+          if (v.elementFrame(i) !== frame) continue;
+          const half = v.elementBallPx(i) / 2;
+          const side = Math.cos(v.elementFacing(i)) < 0 ? -1 : 1;
+          const x = ((v.elementX[i]! - cam.cx) * cam.scale + canvas.clientWidth / 2 + side * px * half) * dpr;
+          const y = ((v.elementY[i]! - cam.cy) * cam.scale + canvas.clientHeight / 2 + py * half) * dpr;
+          if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
+          const p = new Uint8Array(4);
+          gl.readPixels(Math.floor(x), canvas.height - 1 - Math.floor(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
+          out.push([p[0]!, p[1]!, p[2]!]);
+        }
+        return out;
+      },
+      { frame: Frame[look], px, py },
+    );
+    // One may stand behind another: most are seen.
+    const right = got.filter((c) => Math.hypot(c[0]! - rgb[0], c[1]! - rgb[1], c[2]! - rgb[2]) < 24);
+    expect(got.length, look).toBeGreaterThan(0);
+    expect(right.length / got.length, `${look}: ${JSON.stringify(got)}`).toBeGreaterThanOrEqual(0.5);
+  }
+
+  // A shot fired in the view leaves its cloud after its flash is over.
+  const cloud = await page.evaluate((stride) => {
+    const v = window.__warsim!.view!;
+    const { cx, cy } = v.controller.cam;
+    const shot = new Float64Array(stride);
+    shot.set([100, 0, 7, 9, 0, 0.4, cx, cy, cx + 0.2, cy]);
+    const now = performance.now();
+    v.fire.clear();
+    v.fire.add(1, shot, now, 0, v.geo);
+    v.draw(now + 900);
+    return { clouds: v.fire.clouds, flashes: v.fire.flashes };
+  }, FIRE_STRIDE);
+  expect(cloud).toEqual({ clouds: 1, flashes: 0 });
+});
+
+test('the Build list shows what a nation of 1848 can raise, each by its own picture (R524)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await open(page, '&play=HAB');
+  const id = (t: string) => page.getByTestId(t);
+  await id('tab-build').click();
+  const pictures = (): Promise<[string, string][]> => id('build-grid').locator('.build-tile').evaluateAll((l) => l.map((x) => [x.querySelector('.build-tile-name')!.textContent!, x.querySelector('[data-icon]')!.getAttribute('data-icon')!]));
+  expect(await pictures()).toEqual([
+    ['Infantry Division', 'shako'],
+    ['Infantry Brigade', 'shako'],
+    ['Conscript Division', 'shako'],
+    ['Light Brigade', 'shako'],
+    ['Militia Brigade', 'feltHat'],
+    ['Cavalry Brigade', 'cavalry'],
+    ['Mountain Band', 'mountain'],
+  ]);
+  await id('build-kind-sea').click();
+  expect((await pictures()).map((x) => x[1])).toEqual(['lineShip', 'frigate', 'steamer', 'troopship']);
 });

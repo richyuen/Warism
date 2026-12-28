@@ -29,6 +29,7 @@
  * the shader's own sum, for tests.
  */
 import { ATLAS_FRAMES } from './atlas';
+import { DRESS_NAMES, DRESSES, dressGlsl, type DressName } from './dress';
 import { FLAG_ATLAS_COLS, FLAG_ATLAS_W, FLAG_PAD, FLAG_SLOT_H, FLAG_SLOT_W } from './flagAtlas';
 import { FLAG_H, FLAG_W } from '../../shared/flagPixels';
 import { Frame, isShipFrame } from '../../shared/unitLooks';
@@ -94,10 +95,32 @@ export const BALL_QUAD_MAX = 1.9;
  * `crew` is no frame's (ROADMAP R288): a hero's ball, which sits in its vehicle's picture (`heroLayer.ts`) and wears
  * no prop; its flag is drawn whole above the picture's cut, as a ship's above its deck.
  */
-export const BallClass = { infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8 } as const;
+export const BallClass = {
+  infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8,
+  // An earlier time's (ROADMAP R524): each a list of shapes, in the order of `DRESSES` (`dress.ts`).
+  shako: 9, feltHat: 10, furHat: 11, horse: 12, fieldGun: 13, sail: 14, steam: 15,
+} as const;
 export type BallClass = (typeof BallClass)[keyof typeof BallClass];
 
+/** The dress of the frames of an earlier time (ROADMAP R524): every ship under sail has the one, whatever its rate. */
+const DRESS_OF: Readonly<Partial<Record<number, DressName>>> = {
+  [Frame.shako]: 'shako',
+  [Frame.feltHat]: 'feltHat',
+  [Frame.furHat]: 'furHat',
+  [Frame.horse]: 'horse',
+  [Frame.fieldGun]: 'fieldGun',
+  [Frame.lineShip]: 'sail',
+  [Frame.frigate]: 'sail',
+  [Frame.corvette]: 'sail',
+  [Frame.troopship]: 'sail',
+  [Frame.steamer]: 'steam',
+};
+/** The dress a frame's ball has, or null for one drawn by the shader's own shapes. */
+export const dressOf = (frame: number): DressName | null => DRESS_OF[frame] ?? null;
+
 export function ballClassOf(frame: number): BallClass {
+  const dress = dressOf(frame);
+  if (dress) return BallClass[dress];
   if (frame === Frame.infantry || frame === Frame.prone) return BallClass.infantry;
   if (frame === Frame.tank || frame === Frame.tankMedium || frame === Frame.tankHeavy || frame === Frame.tankSmall) return BallClass.tank;
   if (frame === Frame.halftrack) return BallClass.carrier;
@@ -109,7 +132,7 @@ export function ballClassOf(frame: number): BallClass {
 }
 
 /** The quad of each class (`BallClass` order), in the ball's squares. */
-export const BALL_QUAD: readonly number[] = [1.12, 1.3, 1.3, 1.82, 1.9, 1.72, 1.82, 1.0, 1.0];
+export const BALL_QUAD: readonly number[] = [1.12, 1.3, 1.3, 1.82, 1.9, 1.72, 1.82, 1.0, 1.0, ...DRESS_NAMES.map((d) => DRESSES[d].quad)];
 
 /** The props' colours, 0–1: drawn flat, with the outline at their edge. */
 export const HELMET_RGB = [0.36, 0.4, 0.27] as const;
@@ -191,8 +214,8 @@ export function propPoint(cls: BallClass, facing: number): { p: [number, number]
 }
 
 /** The bob on the march, ball units up at its height, and bobs a second, by class (`BallClass` order). */
-export const BOB_H: readonly number[] = [0.2, 0.07, 0.07, 0.16, 0.06, 0.05, 0.07, 0, 0];
-export const BOB_HZ: readonly number[] = [2.2, 5, 5, 2.2, 0.8, 1, 5, 0, 0];
+export const BOB_H: readonly number[] = [0.2, 0.07, 0.07, 0.16, 0.06, 0.05, 0.07, 0, 0, ...DRESS_NAMES.map((d) => DRESSES[d].bob[0])];
+export const BOB_HZ: readonly number[] = [2.2, 5, 5, 2.2, 0.8, 1, 5, 0, 0, ...DRESS_NAMES.map((d) => DRESSES[d].bob[1])];
 
 /** How far up a ball of class `cls` is at `timeS`, ball units: |sin| of its walk, by `phase` (0–1). */
 export function ballBob(cls: number, timeS: number, phase: number, moving: boolean): number {
@@ -271,6 +294,13 @@ const CLASS_OF = Array.from({ length: ATLAS_FRAMES }, (_, frame) => f(ballClassO
 const QUAD_OF = Array.from({ length: ATLAS_FRAMES }, (_, frame) => f(BALL_QUAD[ballClassOf(frame)]!)).join(', ');
 const BOBS_H = BOB_H.map(f).join(', ');
 const BOBS_HZ = BOB_HZ.map(f).join(', ');
+/** The shapes of an earlier time's dresses behind the ball or before it, by the class (ROADMAP R524). */
+const dressed = (part: 'behind' | 'front'): string =>
+  DRESS_NAMES.filter((d) => DRESSES[d][part].length > 0)
+    .map((d) => `if (vClass == ${BallClass[d]}) {\n      ${dressGlsl(DRESSES[d][part])}\n    }`)
+    .join(' else ');
+/** Whether the class's flag is drawn whole below a brim, or above a deck: the shader's words for it. */
+const flagPart = (where: 'below' | 'above', ...own: readonly BallClass[]): string => [...own, ...DRESS_NAMES.filter((d) => DRESSES[d].flag === where).map((d) => BallClass[d])].map((c) => `vClass == ${c}`).join(' || ');
 
 export const BALL_VS = `#version 300 es
 precision highp float;
@@ -460,7 +490,7 @@ void main() {
       over(c, a, sdSegment(q, vec2(${f(GUN_BARREL.from[0])}, ${f(GUN_BARREL.from[1])}), vec2(${f(GUN_BARREL.to[0])}, ${f(GUN_BARREL.to[1])}), ${f(GUN_BARREL.half)}), ${v3(STEEL_RGB)}, pw * ${f(BARREL_OUTLINE)}, aa);
     } else if (vClass == ${BallClass.aircraft}) {
       over(c, a, sdEllipse(vP, vec2(0.0, ${f(WINGS.y)}), vec2(${f(WINGS.rx)}, ${f(WINGS.ry)})), ${v3(WING_RGB)}, pw, aa);
-    }
+    } else ${dressed('behind')}
     a *= vEyes;
   }
   // The ball.
@@ -470,9 +500,9 @@ void main() {
     if (vSlot >= 0.0) {
       vec2 uv = clamp(0.5 + vP / (2.0 * R), 0.0, 1.0);
       // Under the helmet, the whole flag below its brim (R22-B1).
-      if (vClass == ${BallClass.infantry} && props) uv.y = mix(uv.y, clamp((vP.y - ${f(HELMET_FLAG_TOP)}) / (R - ${f(HELMET_FLAG_TOP)}), 0.0, 1.0), vEyes);
+      if ((${flagPart('below', BallClass.infantry)}) && props) uv.y = mix(uv.y, clamp((vP.y - ${f(HELMET_FLAG_TOP)}) / (R - ${f(HELMET_FLAG_TOP)}), 0.0, 1.0), vEyes);
       // In the hull, the whole flag above its deck (R56e).
-      if ((vClass == ${BallClass.ship} || vClass == ${BallClass.crew}) && props) uv.y = mix(uv.y, clamp((vP.y + R) / (${f(SHIP_FLAG_BOTTOM)} + R), 0.0, 1.0), vEyes);
+      if ((${flagPart('above', BallClass.ship, BallClass.crew)}) && props) uv.y = mix(uv.y, clamp((vP.y + R) / (${f(SHIP_FLAG_BOTTOM)} + R), 0.0, 1.0), vEyes);
       vec2 texel = vFlagOrigin + uv * vec2(${f(FLAG_W)}, ${f(FLAG_H)});
       b = texture(uFlags, texel / vec2(${f(FLAG_ATLAS_W)}, uFlagH)).rgb;
     }
@@ -522,7 +552,7 @@ void main() {
                     max(sdLine(q, vec2(${f(SHIP_HULL.bowDeck)}, ${f(SHIP_HULL.deck)}), vec2(${f(SHIP_HULL.bowKeel)}, ${f(SHIP_HULL.keel)})),
                         sdLine(q, vec2(${f(SHIP_HULL.sternKeel)}, ${f(SHIP_HULL.keel)}), vec2(${f(SHIP_HULL.sternDeck)}, ${f(SHIP_HULL.deck)}))));
       over(c, a, d, ${v3(HULL_RGB)}, pw, aa);
-    }
+    } else ${dressed('front')}
     c = mix(c0, c, vEyes);
     a = mix(a0, a, vEyes);
   }

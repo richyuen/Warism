@@ -5,9 +5,26 @@ import type { TemplateInfo } from '../shared/protocol';
  * its branch's colour (land olive, sea navy, air sky), as Cities' tool tiles. Our own drawings, in
  * a 24 × 24 box, white with a dark shadow from the style sheet (`.unit-icon`).
  */
-type Icon = 'infantry' | 'mountain' | 'cavalry' | 'garrison' | 'truck' | 'halftrack' | 'tank' | 'battleship' | 'destroyer' | 'carrier' | 'submarine' | 'freighter' | 'fighter' | 'bomber' | 'heavyBomber' | 'diver' | 'torpedoBomber' | 'parachute';
+type Icon = 'infantry' | 'mountain' | 'cavalry' | 'garrison' | 'truck' | 'halftrack' | 'tank' | 'battleship' | 'destroyer' | 'carrier' | 'submarine' | 'freighter' | 'fighter' | 'bomber' | 'heavyBomber' | 'diver' | 'torpedoBomber' | 'parachute' | keyof typeof EARLIER;
+
+/** Those of 1848 (ROADMAP R524): foot in shakos or felt hats, ships of sail and steam. Its cavalry and mountaineers take the others' horse and peaks. */
+const EARLIER = {
+  shako:
+    'M8.8.8h4.4l.5 3.4H8.3zM7.9 4.5h6.3l.9 1H7.9zM8.9 5.6h4.2v.5a2.1 2.1 0 0 1-4.2 0zM8 8.8h6l1.6 6h-2.2l-.8 7.2h-2.1l-.5-5-.5 5H7.4l-.3-7.2H5.4zM15.5 3.4l.4-2.8.8 2.5 3 10.7-1.3.4z',
+  feltHat:
+    'M9 1.7c1.3-.8 2.7-.8 4 0l.4 2H8.6zM6 3.6c3.3 1 6.7 1 10 0l.2 1.1c-3.4 1.2-7 1.2-10.4 0zM12.9 2.2c.5-1.4 1.4-2 2.6-2-.1 1.3-.9 2.3-2.3 2.8zM8.9 5.6h4.2v.5a2.1 2.1 0 0 1-4.2 0zM8 8.8h6l1.6 6h-2.2l-.8 7.2h-2.1l-.5-5-.5 5H7.4l-.3-7.2H5.4zM15.5 3.4l.4-2.8.8 2.5 3 10.7-1.3.4z',
+  lineShip:
+    'M1.2 14.6h2.4v1.5h15.6l1.4-1.7h2l-2 6.2H4.2zM21.2 14.2l2.4-2 .3.5-2.1 2.3zM5.3 3.4h.7v12.4h-.7zM11.5 1.2h.8v14.6h-.8zM17.6 3.4h.7v12.4h-.7zM4 4.2h3.2l.4 2.6h-4zM3.5 7.4h4.2l.4 2.9H3.1zM3 10.9h5.2l.2 2.8H2.8zM10.1 2.2h3.6l.5 3H9.6zM9.6 5.8h4.7l.4 3.4H9.2zM9.1 9.9h5.7l.2 3.8H8.9zM16.3 4.2h3.2l.4 2.6h-4zM15.8 7.4H20l.4 2.9h-5zM15.3 10.9h5.2l.2 2.8h-5.6z',
+  frigate:
+    'M1.4 16.2h2v.9h16.2l1.2-1.4h1.8l-2.2 4.4H4.4zM21 15.6l2.6-1.9.3.5-2.3 2.1zM5.6 6h.6v11h-.6zM11.6 4h.7v13h-.7zM17.7 6h.6v11h-.6zM4.2 6.8h3.4l.5 3.6H3.7zM3.6 11.1h4.6l.3 3.3H3.3zM10.1 4.8h3.7l.6 4.4H9.5zM9.4 10h5.1l.3 4.4H9.1zM16.3 6.8h3.4l.5 3.6h-4.4zM15.7 11.1h4.6l.3 3.3h-5.2z',
+  troopship:
+    'M1.4 13.6h3.2v1.3h14.2l1.6-1.5h2l-1.9 6.4H4zM20.8 13.4l2.7-2.3.3.5-2.3 2.6zM7.2 3.6h.8v11.2h-.8zM15.6 3.6h.8v11.2h-.8zM5.4 4.4h4.4l.6 3.7H4.8zM4.7 8.8h5.8l.3 3.9H4.4zM13.8 4.4h4.4l.6 3.7h-5.6zM13.1 8.8h5.8l.3 3.9h-6.4z',
+  steamer:
+    'M1 14.4h2v1.4h16.6l1.6-1.8h1.6l-2 5.6H3.6zM10.9 7h2v8.4h-2zM10.4 12.6a3.9 3.9 0 0 1 3 6.4 3.9 3.9 0 0 1-6 0 3.9 3.9 0 0 1 3-6.4zM10.4 15.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM11.4 5.6c-1.8.2-2.6-1-4-.8-1.6.2-2.4-1-4.4-.8.8-1.6 2.6-2 4-1.4 1.4-1 3.4-.4 3.9 1 .6.4.8 1.2.5 2zM5.1 6.6h.6v8.4h-.6zM17.3 5.6h.6v9.4h-.6zM18.2 6.4l3.4 6.4h-3.4zM5.9 7.6l2.6 3.4H5.9z',
+} as const;
 
 const PATHS: Record<Icon, string> = {
+  ...EARLIER,
   infantry:
     'M11 2.6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM7.3 4.6h7.4l-.9 1.2H8.2zM8 8.6h6l1.6 6.2h-2.2l-.8 7.2h-2.1l-.5-5-.5 5H7.4l-.3-7.2H5.4zM15.4 2.4l1.3-.5 3.1 11.2-1.3.4z',
   mountain: 'M1 21 8.2 8l3.3 5.4L14.4 9 23 21zM8.2 8l-2.1 3.8 2.1-1 2 1.2zM14.4 9l-1.7 2.8 1.7-.8 1.8 1.1z',
@@ -55,6 +72,17 @@ const BY_ID: Readonly<Record<string, Icon>> = {
   close_support_group: 'diver',
   naval_bomber_group: 'torpedoBomber',
   air_transport_group: 'parachute',
+  insurgents: 'feltHat',
+  militia_brigade: 'feltHat',
+  line_division: 'shako',
+  line_brigade: 'shako',
+  conscript_division: 'shako',
+  light_brigade: 'shako',
+  mountain_band: 'mountain',
+  line_squadron: 'lineShip',
+  frigate_squadron: 'frigate',
+  steam_squadron: 'steamer',
+  troopship_group: 'troopship',
 };
 
 const BY_SYMBOL: Readonly<Record<TemplateInfo['symbol'], Icon>> = {

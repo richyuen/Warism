@@ -4,6 +4,7 @@
  */
 import { drawBall2d, type Prop2d } from '../render/units/ball2d';
 import { BALL_R } from '../render/units/ballShader';
+import { DRESS_NAMES, DRESSES, type DressName } from '../render/units/dress';
 import { tagFlagCanvas } from './flagStore';
 
 /** What a ball of the title wears and where it looks. */
@@ -22,7 +23,11 @@ const R = 64;
  * Half the side of a ball's image by what it wears, in the shader's ball units (the ball itself is BALL_R): to a hull's
  * bow, a helmet's crown, the treads' ends. The style sheet sizes the images by the same figures (`.title-ball`).
  */
-export const TITLE_BALL_HALF: Readonly<Record<Prop2d, number>> = { none: 1, helmet: 1.15, treads: 1.25, wheels: 1.25, hull: 1.8 };
+export const TITLE_BALL_HALF: Readonly<Record<Prop2d, number>> = {
+  none: 1, helmet: 1.15, treads: 1.25, wheels: 1.25, hull: 1.8,
+  // An earlier time's (R524): as far as its shapes reach.
+  ...(Object.fromEntries(DRESS_NAMES.map((d) => [d, DRESSES[d].quad])) as Record<DressName, number>),
+};
 
 const urls = new Map<string, string | null>();
 

@@ -10,6 +10,7 @@ import type { LandMask } from './landMask';
  */
 import type { Command, FrontStance } from './commands';
 import type { TickerRow } from './history';
+import type { UnitTypeLook } from './unitLooks';
 
 /** `restraintOf`'s reasons but `none` (PLAN 7.37f; `src/sim/systems/nuclear.ts`, `RestraintReason`). */
 export type RestraintWhy = 'puppet' | 'aiOff' | 'nukesOff' | 'avenging' | 'paused' | 'noThreat' | 'noPlace' | 'mad' | 'deterred' | 'alliance' | 'outrage' | 'taboo' | 'dead' | 'noValue' | 'notDesperate' | 'doctrine' | 'noMeans' | 'outOfRange' | 'strikes';
@@ -589,6 +590,8 @@ export interface TemplateInfo {
   men: number;
   /** Marker symbol class from the template's elements (PLAN 2.1); a fleet's is `fleet` (PLAN 4.2b). */
   symbol: UnitSymbol;
+  /** What its first elements, the ones it is named for, are drawn as, where their type has a look of its own (ROADMAP R524). */
+  look?: UnitTypeLook;
   /** Of the land (0), a fleet (1) or an air wing (2): `Domain` of the sim. */
   domain: number;
   /** An air wing's aircraft (PLAN 5.8v4; 0 for the land's and the sea's): the room it takes at an airfield. */
@@ -602,6 +605,8 @@ export interface TemplateInfo {
   parts: readonly { frame: number; count: number }[];
   /** A hero's (PLAN 7.184): drawn as any, never in a list to build or place. */
   hero?: boolean;
+  /** What a rising alone puts in the field (ROADMAP R524): never in the list to build. */
+  rising?: boolean;
 }
 
 /** A tech for the nation panel (PLAN 3.1e): its name and what its research costs. */

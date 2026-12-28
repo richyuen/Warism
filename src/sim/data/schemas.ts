@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { ARMS, UNIT_ARMS } from '../../shared/arms';
 import type { FlagLayer as FlagLayerT, FlagSpec } from '../../shared/flags';
 import { TERRAIN_IDS } from '../../shared/terrain';
+import { UNIT_TYPE_LOOKS } from '../../shared/unitLooks';
 
 // ── shared vocab ─────────────────────────────────────────────────────────────
 
@@ -143,6 +144,8 @@ export const UnitTypeDef = z
     techReq: id.optional(),
     /** A hero (PLAN 7.184): never built, queued or placed by God; one formation a nation, on the new-game option. */
     hero: z.literal(true).optional(),
+    /** What the page draws it as, where that is not its class's picture (ROADMAP R524): a battalion of 1848 in shakos. */
+    look: z.enum(UNIT_TYPE_LOOKS).optional(),
   })
   .superRefine((u, ctx) => {
     const domain = (LAND_CLASSES as readonly string[]).includes(u.class) ? 'land' : (SEA_CLASSES as readonly string[]).includes(u.class) ? 'sea' : 'air';
@@ -205,6 +208,8 @@ export const BuildingsFile = z.strictObject({ buildings: z.array(BuildingDef).mi
 export const TemplateDef = z.strictObject({
   id,
   nameKey: key,
+  /** What a rising puts in the field and no state raises (ROADMAP R524): never queued, nor offered for building. */
+  rising: z.literal(true).optional(),
   elements: z.array(z.strictObject({ type: id, count: z.number().int().min(1).max(200) })).min(1),
 });
 export const TemplatesFile = z.strictObject({ comment: z.string().optional(), templates: z.array(TemplateDef).min(1) });
@@ -353,6 +358,8 @@ export const ScenarioMeta = z.strictObject({
   at: z.tuple([z.number().int(), z.number().int()]).optional(),
   /** The arms its time has not got: the page shows no panel, key or map view of them. Its units say the same (a test). */
   without: z.array(z.enum(ARMS)).min(1).optional(),
+  /** Its guns fire black powder (ROADMAP R524): the page draws a white cloud at the muzzle of each shot. */
+  powderSmoke: z.literal(true).optional(),
   settings: ScenarioSettings,
 });
 

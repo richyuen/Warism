@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIRE_STRIDE } from '../../src/shared/events';
 import { Weapon } from '../../src/shared/unitLooks';
 import { ANIM_TAIL_MS } from '../../src/render/timing';
-import { FireFx, lifeOf, LOOKS, MAX_SHOTS, MAX_SPREAD_MS, MIN_SPREAD_MS, originOf, phasesOf, SCATTER_CELLS, STEP_SPREAD_MS, type CloseTier } from '../../src/render/fx/fire';
+import { FireFx, lifeOf, LOOKS, MAX_SHOTS, MAX_SPREAD_MS, MIN_SPREAD_MS, originOf, phasesOf, POWDER, SCATTER_CELLS, STEP_SPREAD_MS, type CloseTier } from '../../src/render/fx/fire';
 import { ATLAS_FRAME, muzzleOf } from '../../src/render/units/atlas';
 import { figureCells, firingFigure, type FiringFigure } from '../../src/render/units/individuals';
 import { TURN_MS, TurretAims } from '../../src/render/units/turrets';
@@ -289,5 +289,41 @@ describe('FireFx.clear', () => {
     add(fx, [{ shooter: 1, tick: 101 }], 1002);
     expect(fx.shots.map((s) => [s.shooter, s.start])).toEqual([[1, 1002]]);
     expect(fx.skipped).toBe(0);
+  });
+});
+
+// ROADMAP R524 (ADR-1414): the guns of 1848 fire black powder, and a shot's white cloud outlasts it.
+describe('powder smoke', () => {
+  const powder = (list: readonly Rec[], now = 1000): FireFx => {
+    const fx = new FireFx();
+    fx.powder = true;
+    add(fx, list, now, 0);
+    return fx;
+  };
+
+  it('hangs after its shot is over, and the frames go on for it; a scenario without it is as it was', () => {
+    for (const weapon of [Weapon.smallArms, Weapon.cannon, Weapon.shell, Weapon.naval]) {
+      const wait = weapon === Weapon.cannon ? TURN_MS : 0;
+      expect(POWDER.ms, String(weapon)).toBeGreaterThan(lifeOf(weapon));
+      expect(powder([{ shooter: 1, weapon }]).until).toBe(1000 + wait + POWDER.ms);
+      const plain = new FireFx();
+      add(plain, [{ shooter: 1, weapon }], 1000, 0);
+      expect(plain.until).toBe(1000 + wait + lifeOf(weapon));
+    }
+    // A torpedo has no flash and leaves no cloud.
+    expect(powder([{ shooter: 1, weapon: Weapon.torpedo }]).until).toBe(1000 + lifeOf(Weapon.torpedo));
+  });
+
+  it('is kept while it hangs, and holds up no next shot of its shooter', () => {
+    const fx = powder([{ shooter: 1 }]);
+    const over = 1000 + lifeOf(Weapon.smallArms);
+    add(fx, [{ shooter: 1 }], over - 1, 0);
+    expect(fx.shots).toHaveLength(1);
+    expect(fx.skipped, 'its shot is still on screen').toBe(1);
+    add(fx, [{ shooter: 1 }], over + 1, 0);
+    expect(fx.shots.map((s) => s.start), 'the cloud of the first, and the second').toEqual([1000, over + 1]);
+    expect(fx.skipped).toBe(1);
+    add(fx, [], 1000 + POWDER.ms, 0);
+    expect(fx.shots.map((s) => s.start)).toEqual([over + 1]);
   });
 });

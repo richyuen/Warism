@@ -321,7 +321,7 @@ export interface BuildTabProps {
 export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
   const n = nation.id;
   const [kind, setKind] = useState<BuildKind>('infantry');
-  const count = (k: BuildKind): number => templates.filter((tp) => !tp.hero && buildKind(tp) === k).length;
+  const count = (k: BuildKind): number => templates.filter((tp) => !tp.hero && !tp.rising && buildKind(tp) === k).length;
   return (
     <section class="god-tab" data-testid="panel-build">
       <div class="build-kinds" role="group" aria-label={t('act.production')}>
@@ -335,8 +335,8 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
       </div>
       <div class="build-grid" data-testid="build-grid">
         {templates.map((tp, i) => {
-          // Every template of the kind but a hero's (PLAN 7.184). `i` stays the template's index.
-          if (tp.hero || buildKind(tp) !== kind) return null;
+          // Every template of the kind but a hero's (PLAN 7.184) and a rising's (R524). `i` stays the template's index.
+          if (tp.hero || tp.rising || buildKind(tp) !== kind) return null;
           // Its own price and days (ROADMAP R16b): industry and build speed of its traits.
           const gold = priceWith(nation.traits, tp.gold);
           const days = daysWith(nation.traits, tp.days);

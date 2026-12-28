@@ -32,6 +32,12 @@ const SIDE_M: Record<number, number> = {
   [Frame.destroyer]: 150,
   [Frame.submarine]: 95,
   [Frame.transport]: 170,
+  // The ships of 1848 (ROADMAP R524): a ship of the line some 65 m from stern to bow, the hull a share of the sprite's side.
+  [Frame.lineShip]: 76,
+  [Frame.frigate]: 66,
+  [Frame.corvette]: 58,
+  [Frame.steamer]: 78,
+  [Frame.troopship]: 60,
 };
 
 /**
@@ -44,6 +50,12 @@ const MIN_SHARE: Record<number, number> = {
   [Frame.transport]: 0.85,
   [Frame.destroyer]: 0.8,
   [Frame.submarine]: 0.65,
+  // A quarter of a battleship's length and less, they would be specks beside the least size of their own fleets' (R524).
+  [Frame.lineShip]: 1,
+  [Frame.frigate]: 0.92,
+  [Frame.corvette]: 0.8,
+  [Frame.steamer]: 0.95,
+  [Frame.troopship]: 0.85,
 };
 
 /** A ship of `frame`'s least size as a share of a battleship's: its length's share, or its class's (`MIN_SHARE`) where that is more; 0 for what is no ship. */

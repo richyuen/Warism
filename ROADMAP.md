@@ -163,7 +163,9 @@ pin does not move in any of it.
   within goal 5's budgets at the size it opens at.
   Done 2026-12-28 (ADR-1413): the rules of war and peace and those of the other systems on ten seeds of 30 years, the risings' on ten to the spring of 1850: none broken. 41 to 59 states alive, 13 wars a decade (1938: 77, among half as
   many states again), the largest land Russia's, 44 to 52 % at the most (1938's 18 to 28). At L a tick is 0.73 ms over five years and 1.41 in the first, Europe at the least zoom 346 frames a second. The sweep: `docs/sweeps/2026-12-28-sweep-1848.md`.
-- [ ] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.
+- [x] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.
+  Done 2026-12-28 (ADR-1414): shakos, felt hats and hats of fur, horses, guns on two wheels, ships under sail or by paddle, on the map, the markers, the classic look and the Build list; powder smoke; 118 provinces and
+  eight towns by their names of the time. Every zoom looked at on a desk and an upright phone: `docs/evidence/R524/`. The three checkers of R523 again on ten seeds each (its insurgents are a rising's alone now): none broken. See PROGRESS.
 - [ ] R525 **On the title.** Shown among the scenarios and by a card of its own, with its picture; SPEC's section; the tests of the listed scenarios.
 
 ## Found, for the user to pick (ADR-1191 (2))

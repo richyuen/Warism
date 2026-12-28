@@ -17,7 +17,7 @@ import { buildLandCoverage } from '../shared/landCoverage';
 import { decodeElevation } from '../shared/elevation';
 import type { LandMask } from '../shared/landMask';
 import { EVENT_STRIDE, EventKind, FIRE_STRIDE, FireField } from '../shared/events';
-import { frameOf, symbolOf, Weapon, weaponOf, wreckOf } from '../shared/unitLooks';
+import { frameOf, symbolOf, type UnitTypeLook, Weapon, weaponOf, wreckOf } from '../shared/unitLooks';
 import { Terrain, TERRAIN_IDS } from '../shared/terrain';
 import { wayLine } from '../shared/wayLine';
 import { encodeRuns } from '../shared/mapImport';
@@ -911,8 +911,13 @@ export class SimServer {
       const province = world.cells.province.slice();
       const rules = world.rules?.templates ?? [];
       const men = world.rules?.tables.templateStrength ?? [];
+      const units = world.rules?.units ?? [];
+      const lookOf = (els: readonly { unit: number }[]): { look?: UnitTypeLook } => {
+        const look = units[els[0]?.unit ?? -1]?.look;
+        return look ? { look } : {};
+      };
       // Every template of the rules, by its index, the fleets' with the land's (PLAN 4.2b): a formation is named and drawn by it.
-      const templates = this.content.templates.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: men[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(world.rules?.units[e.unit]?.cls ?? 'inf'), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}) }));
+      const templates = this.content.templates.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: men[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), ...lookOf(rules[i]!.elements), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(units[e.unit]?.cls ?? 'inf', units[e.unit]?.look), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}), ...(rules[i]!.rising ? { rising: true } : {}) }));
       const techs = (world.rules?.techs ?? []).map((t) => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days }));
       this.post({ type: 'mapLayers', land, terrain, terrainColors, cities, province, templates, techs }, [land.data.buffer, terrain.data.buffer, province.buffer]);
     } catch {
@@ -2390,7 +2395,7 @@ export class SimServer {
         id[j] = e;
         formation[j] = f;
         nation[j] = ft.cols.nation[f]!;
-        frame[j] = frameOf(units[ec.unit[e]!]?.cls ?? 'inf');
+        frame[j] = frameOf(units[ec.unit[e]!]?.cls ?? 'inf', units[ec.unit[e]!]?.look);
         strength[j] = ec.strength[e]!;
         size[j] = units[ec.unit[e]!]?.size ?? ec.strength[e]!;
         x[j] = cx;

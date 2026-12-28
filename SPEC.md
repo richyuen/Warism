@@ -2047,7 +2047,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413] (being built: ROADMAP Batch 90)
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414] (being built: ROADMAP Batch 90)
 The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2064,8 +2064,9 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
 - **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
   Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
 - **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
-  militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. Built are the first two
-  and the ships. No tech, aircraft or bomb.
+  militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. The AI builds the first two
+  and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. No tech, aircraft or bomb. Each
+  type has its `look` (§8.2).
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
   player may move it.
@@ -2253,6 +2254,12 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   eyes from `EYES_NONE_PX` (6) to `EYES_FULL_PX` (11), props, bob and blink, angry eyes in battle, a
   flinch when hit, cracks and plaster at `HURT_AT` 0.75, 0.5, 0.25 strength, a hero at `HERO_SCALE`
   (2); a dead ball shows ✕ eyes (`src/render/units/deadBalls.ts`). No figures and no wakes.
+- **What a unit type is drawn as** (`look` in its scenario's units, ROADMAP R524, ADR-1414): its class's frame (`frameOf`), or one of its own
+  (`UNIT_TYPE_LOOKS`): 1848's shakos, felt hats, fur hats, horses, field guns, ships of the line, frigates, corvettes, steamers and troopships. As balls
+  they wear a dress (`DRESSES` of `src/render/units/dress.ts`): a list of rods, boxes, ovals and convex polygons in ball units, behind the ball and in front of
+  it, which the shader (`dressGlsl`) and the markers' canvas (`drawDress`) are both made from, with its quad, its bob and where the flag
+  is seen. In the classic look they have sprites of their own (`earlierFrames` of `atlas.ts`). Men on foot of such a look (`isFootFrame`) fire standing: `shownFrame`
+  lays down 1938's alone.
 - **A hero's vehicle** (ROADMAP R288, ADR-1215; `src/render/units/heroArt.ts`, `heroLayer.ts`): each of the 14 heroes has a
   picture of the vehicle it is named for, our own drawing. Balls at T2 and T3: the picture from the side, upright, turned to
   the side the hero faces, a ball's radius `SIDE_BALL_R` (20) of its `SIDE_W` × `SIDE_H` (240 × 84) units; the hero's ball,
@@ -2282,7 +2289,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   flash, a tracer and an impact, its flight and impact by weapon (small arms, cannon, shell, naval,
   torpedo); spread over the tick between `MIN_SPREAD_MS` and `MAX_SPREAD_MS` (250–1000 ms), one shot at a
   time a shooter, at most `MAX_SHOTS` (3000), landing within `SCATTER_CELLS` (0.012) of the target's slot.
-  A tank's shot leaves its barrel.
+  A tank's shot leaves its barrel. Where the scenario's guns fire black powder (`powderSmoke`, R524) each shot but a torpedo's leaves a white
+  cloud at its muzzle, before the ball, for `POWDER.ms` (1.5 s): it grows, drifts after the shot and thins, and holds up no next shot of its shooter.
 - **Wrecks** (`src/render/fx/wrecks.ts`): an element's end (`ElementDestroyed`, its place before it fell)
   bursts over `BURST_MS` (400), stays until the later of `WRECK_HOLD_MS` (12 s) and `WRECK_HOLD_HOURS`
   (72 game hours), and fades over `WRECK_OUT_MS` (3 s); all but men smoke; a ship sinks over `SINK_MS`

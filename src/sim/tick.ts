@@ -152,8 +152,8 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       destroyFormation(world, cmd.id); // with its elements and cached path
       return Refusal.None;
     case 'queueFormation':
-      // A hero is never built (PLAN 7.184).
-      if (world.rules?.templates[cmd.template]?.hero) return Refusal.NoSuch;
+      // A hero is never built (PLAN 7.184), nor what a rising alone puts in the field (R524).
+      if (world.rules?.templates[cmd.template]?.hero || world.rules?.templates[cmd.template]?.rising) return Refusal.NoSuch;
       queueFormation(world, cmd.nation, cmd.template);
       return Refusal.None;
     case 'paradrop':

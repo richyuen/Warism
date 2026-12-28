@@ -3,12 +3,13 @@
  * the planes in flight in the ball look (`sorties.ts`: a small ball on its plane's silhouette, PLAN
  * 7.180), drawn as the shader draws an element's ball (`ballShader.ts`): its flag in a disc, darker
  * to the rim, a dark outline, two white eyes on the side it faces, and a prop for what it stands for
- * (a helmet, treads, wheels, a hull).
+ * (a helmet, treads, wheels, a hull; an earlier time's hats, horse, gun and sails: `dress.ts`).
  */
+import { DRESSES, drawDress, type Dress, type DressName } from './dress';
 import { ANGRY_CUT, ANGRY_SLOPE, BALL_R, EYE_GAP, EYE_RX, EYE_RY, EYES_ACROSS, EYES_UP, HELMET_FLAG_TOP, HELMET_RGB, HULL_RGB, OUTLINE_RGB, SHIP_FLAG_BOTTOM, STEEL_RGB, TREAD_RGB } from './ballShader';
 
-/** What a 2D ball wears. */
-export type Prop2d = 'none' | 'helmet' | 'treads' | 'wheels' | 'hull';
+/** What a 2D ball wears: 1938's arms, or an earlier time's (`dress.ts`, ROADMAP R524). */
+export type Prop2d = 'none' | 'helmet' | 'treads' | 'wheels' | 'hull' | DressName;
 
 const css = (c: readonly number[]): string => `rgb(${c.map((v) => Math.round(v * 255)).join(', ')})`;
 const OUTLINE = css(OUTLINE_RGB);
@@ -41,6 +42,7 @@ export interface Ball2d {
 export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, b: Ball2d): void {
   const u = r / BALL_R; // px a ball unit
   const lw = Math.max(1, 0.1 * r);
+  const dress: Dress | null = b.prop in DRESSES ? DRESSES[b.prop as DressName] : null;
   ctx.save();
   ctx.lineJoin = 'round';
   // No shadow of the caller's (a plane's): one part's shadow fell on the next.
@@ -70,7 +72,7 @@ export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, 
       ctx.fill();
       ctx.stroke();
     }
-  }
+  } else if (dress) drawDress(ctx, dress.behind, x, y, u, b.look, lw, OUTLINE);
   // The ball: the tint, the flag in a disc, shaded round.
   ctx.save();
   ctx.beginPath();
@@ -81,9 +83,9 @@ export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, 
   if (b.flag) {
     ctx.imageSmoothingEnabled = true;
     // Under a helmet, the whole flag below its brim (R22-B1), as the shader draws it.
-    if (b.prop === 'helmet') ctx.drawImage(b.flag, x - r, y + HELMET_FLAG_TOP * u, 2 * r, (BALL_R - HELMET_FLAG_TOP) * u);
+    if (b.prop === 'helmet' || dress?.flag === 'below') ctx.drawImage(b.flag, x - r, y + HELMET_FLAG_TOP * u, 2 * r, (BALL_R - HELMET_FLAG_TOP) * u);
     // In a hull, the whole flag above its deck (R56e).
-    else if (b.prop === 'hull') ctx.drawImage(b.flag, x - r, y - r, 2 * r, (BALL_R + SHIP_FLAG_BOTTOM) * u);
+    else if (b.prop === 'hull' || dress?.flag === 'above') ctx.drawImage(b.flag, x - r, y - r, 2 * r, (BALL_R + SHIP_FLAG_BOTTOM) * u);
     else ctx.drawImage(b.flag, x - r, y - r, 2 * r, 2 * r);
   }
   const shade = ctx.createRadialGradient(x - 0.4 * r, y - 0.45 * r, 0, x, y, r);
@@ -167,7 +169,7 @@ export function drawBall2d(ctx: CanvasRenderingContext2D, x: number, y: number, 
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  }
+  } else if (dress) drawDress(ctx, dress.front, x, y, u, b.look, lw, OUTLINE);
   if (b.engaged) {
     ctx.strokeStyle = '#ff4d3d';
     ctx.lineWidth = Math.max(1.5, 0.14 * r);

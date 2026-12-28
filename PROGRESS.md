@@ -171,3 +171,15 @@
 - A tick at L on the quiet laptop: 0.73 ms over five years of seed 99 (budget 1.5), 1.41 in the first (2.4). A production build: Europe at the least zoom 346 frames a second (60), Lombardy at war at 200 m a pixel 436 (30); it opens in 2.9 s
   (1938 at M in 1.2 to 2.2).
 - `npm run check`: green at its first run in 28 min: 586 unit files (3,495 tests), the pin of seed 99 where it was, the build; no browser spec changed.
+
+## 2026-12-28 · R524: 1848 looks like 1848 (Batch 90)
+- Looked at at every zoom, on a desk and on a phone, the armies of 1848 wore steel helmets, their horse rode half-tracks, their fleets were grey steel, and a people that rose was called after a province of this century. Now the line wears shakos,
+  militia and insurgents felt hats, mountaineers fur; the cavalry rides, guns stand on two high wheels, ships go under sail or by paddle; each shot leaves a white cloud. The map, the markers, the pictures of the Build list and the
+  classic look all draw it (ADR-1414). 118 provinces and eight towns have the names of their time.
+- One file of plain shapes (`dress.ts`) makes both the shader's code and the canvas's strokes, so that the two cannot come apart; `dress.test.ts` holds them to it.
+- `docs/evidence/R524/`: a war in Lombardy in April 1848 at eight zooms on a desk and on an upright phone, close-ups, the classic look, the sea, the Build list.
+- 1938 is drawn as it was: bench G on the quiet laptop 63 frames a second with 10,752 units in view (67 on 21 December, budget 30), the GPU's part 2.71 ms (2.70), the whole world 145 (155, budget 60).
+- By hand on a production build: the 64 older browser tests of how 1938's men, tanks, guns, ships, markers and counters are drawn, green.
+- What only a rising puts in the field (the insurgents) no state can order any longer, its AI neither, so 1848 plays on otherwise than at R523: a year of seed 99 ends with 554 formations where it had 566.
+  The three checkers again, on ten seeds each and as long as there: none broken.
+- `npm run check`: green at its first run in 28 min: 587 unit files, the pin of seed 99 where it was, the build, the six browser tests of `europe1848.spec.ts`.

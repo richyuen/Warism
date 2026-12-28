@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATLAS_FRAMES } from '../../src/render/units/atlas';
-import { BALL_QUAD, BALL_QUAD_MAX, BALL_R, BallClass, ballClassOf, BallState, GUN_BARREL, HURT_AT, HURT_SHIFT, hurtLevel, GUN_WHEEL, HELMET_AT, HELMET_BRIM_X, HELMET_BRIM_Y, HELMET_FLAG_TOP, HELMET_R, flagUv, propPoint, SHIP_FLAG_BOTTOM, SHIP_HULL, TREADS, TURRET_BARREL_HALF, TURRET_BARREL_LEN, WINGS } from '../../src/render/units/ballShader';
+import { BALL_QUAD, BALL_QUAD_MAX, BALL_R, BallClass, ballClassOf, BallState, dressOf, GUN_BARREL, HURT_AT, HURT_SHIFT, hurtLevel, GUN_WHEEL, HELMET_AT, HELMET_BRIM_X, HELMET_BRIM_Y, HELMET_FLAG_TOP, HELMET_R, flagUv, propPoint, SHIP_FLAG_BOTTOM, SHIP_HULL, TREADS, TURRET_BARREL_HALF, TURRET_BARREL_LEN, WINGS } from '../../src/render/units/ballShader';
+import { DRESS_NAMES } from '../../src/render/units/dress';
 import { Frame, isShipFrame } from '../../src/shared/unitLooks';
 
 // PLAN 7.174d (ADR-777): what each frame's ball wears, and a quad that holds it.
@@ -9,8 +10,11 @@ describe('the countryballs\' props (PLAN 7.174d)', () => {
   it('gives every frame a class: men a helmet, hulls treads, turrets a barrel, ships a hull', () => {
     for (let f = 0; f < ATLAS_FRAMES; f++) {
       const c = ballClassOf(f);
-      if (isShipFrame(f)) expect(c, `frame ${f}`).toBe(BallClass.ship);
+      // A ship of 1848 is under sail or steam (ROADMAP R524): a dress of its own.
+      if (isShipFrame(f)) expect(c, `frame ${f}`).toBe(dressOf(f) === null ? BallClass.ship : dressOf(f) === 'steam' ? BallClass.steam : BallClass.sail);
     }
+    // Each dress has its class, in the order the shader's branches and quads are made in.
+    DRESS_NAMES.forEach((d, i) => expect(BallClass[d], d).toBe(BallClass.crew + 1 + i));
     expect(ballClassOf(Frame.infantry)).toBe(BallClass.infantry);
     expect(ballClassOf(Frame.prone)).toBe(BallClass.infantry);
     expect(ballClassOf(Frame.tankHeavy)).toBe(BallClass.tank);

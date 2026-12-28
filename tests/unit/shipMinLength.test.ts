@@ -40,9 +40,18 @@ describe('a ship\'s least length on the screen (PLAN 4.12c)', () => {
     expect(at20[Frame.submarine]!).toBeGreaterThan(16.5);
   });
 
+  it('the ships of 1848 are drawn at theirs, the line largest, and none smaller than a submarine (ROADMAP R524)', () => {
+    const order = [Frame.corvette, Frame.frigate, Frame.lineShip];
+    for (let k = 1; k < order.length; k++) expect(SHIP_FRAME_MIN_PX[order[k]!]!, `frame ${order[k]}`).toBeGreaterThan(SHIP_FRAME_MIN_PX[order[k - 1]!]!);
+    for (const f of [...order, Frame.steamer, Frame.troopship]) {
+      expect(shipMinShare(f), `frame ${f}`).toBeGreaterThanOrEqual(shipMinShare(Frame.submarine));
+      expect(shipMinShare(f), `frame ${f}`).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('at 20 m/px a ship is drawn twice its length or more, and less than a slot apart from the next', () => {
     const pxPerCell = (KM_PER_CELL * 1000) / 20;
-    for (const f of [Frame.battleship, Frame.carrier, Frame.ship, Frame.destroyer, Frame.submarine, Frame.transport]) {
+    for (const f of [Frame.battleship, Frame.carrier, Frame.ship, Frame.destroyer, Frame.submarine, Frame.transport, Frame.lineShip, Frame.frigate, Frame.corvette, Frame.steamer, Frame.troopship]) {
       const own = shipSideCells(f, KM_PER_CELL) * pxPerCell;
       expect(SHIP_FRAME_MIN_PX[f]!, `frame ${f}`).toBeGreaterThan(2 * own);
     }
