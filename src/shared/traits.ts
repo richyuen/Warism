@@ -4,6 +4,7 @@
  * random traits option, or God Mode (`setTraits`); a rebel, a spawned nation and a reused id start
  * with none, a revived nation keeps its own.
  */
+import type { UnitArm } from './arms';
 import traitsJson from '../../data/traits/traits.json' with { type: 'json' };
 
 export interface TraitInfo {
@@ -13,6 +14,8 @@ export interface TraitInfo {
   modifiers: Readonly<Record<string, number>>;
   aggressionBias: number;
   excludes: readonly string[];
+  /** The arm it is of (ROADMAP R522): neither offered nor drawn where a scenario has none. */
+  arm?: UnitArm;
 }
 
 export const TRAITS: readonly TraitInfo[] = traitsJson.traits as unknown as TraitInfo[];

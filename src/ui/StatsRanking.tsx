@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { NationLife, NationStat } from '../shared/protocol';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
+import { ofItsTime } from '../shared/arms';
 import { isLifeMetric, LIFE_METRICS, lifeValue, RANK_METRICS, rankLives, rankNations, rankValue, type RankList } from '../shared/ranking';
 
 /** A row of the list: a nation of the present's lists, or a life, living or dead (PLAN 7.4f28). */
@@ -85,7 +86,7 @@ export function StatsRanking({
           {/* The present's lists, then a life's (PLAN 7.4f28), each under its heading. */}
           {[RANK_METRICS, LIFE_METRICS].map((group, g) => (
             <optgroup key={g} label={t(g === 0 ? 'stats.now' : 'stats.lifetime')}>
-              {group.map((m) => (
+              {group.filter(ofItsTime).map((m) => (
                 <option key={m} value={m}>
                   {t(m === 'land' ? 'stats.landHeld' : (`stats.${m}` as MessageKey))}
                 </option>

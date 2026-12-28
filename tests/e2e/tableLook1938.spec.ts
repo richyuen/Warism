@@ -372,7 +372,7 @@ for (const [w, h] of [[1280, 800], [390, 844], [844, 390]] as const) {
       const hud = window.__warsim!.hud;
       hud.playerAlerts.value = [];
       hud.nukeAlerts.value = [{ row: { ...r, i: 1, x: 1000, y: 300 }, at: performance.now() }];
-      hud.seaMeet.value = { fleet: 1, tick: hud.tick.value, x: 1000, y: 300, enemy: 'nation.FRA' };
+      hud.seaMeet.value = { fleet: 1, tick: hud.tick.value, x: 1000, y: 300, enemy: 'nation.FRA', byHand: true };
       return { ...r, i: 1, x: 1000, y: 300 };
     }, EventKind.WarDeclared);
     await expect(page.getByTestId('nuke-alert')).toBeVisible();

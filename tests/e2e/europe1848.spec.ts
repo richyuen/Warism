@@ -1,0 +1,255 @@
+import { expect, test, type Page } from '@playwright/test';
+import type {} from '../../src/app/testApi';
+import { MAP_MODES } from '../../src/shared/mapModes';
+import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
+import { cellOf } from '../../src/sim/data/terrain';
+import { openMore } from './more';
+
+// ROADMAP R522 (ADR-1412): 1848's page shows Europe alone, and nothing of aircraft, armour, submarines or the bomb.
+
+const W = 4096;
+const PART = SCENARIO_GEOMETRY['1848'].part!;
+const PHONE = { hasTouch: true, isMobile: true };
+const SCREENS = [
+  { name: 'a desk', viewport: { width: 1400, height: 800 }, touch: false },
+  { name: 'a phone upright', viewport: { width: 390, height: 844 }, touch: true },
+  { name: 'a phone on its side', viewport: { width: 844, height: 390 }, touch: true },
+];
+
+/** Opens 1848, paused on its first day, with the map and the statistics there. */
+async function open(page: Page, more = ''): Promise<void> {
+  await page.goto(`/?scenario=1848&seed=1&paused=1${more}`);
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
+}
+
+/** The edges of what the view shows, west, north, east and south, in cells, and its scale. */
+async function seen(page: Page): Promise<{ edges: [number, number, number, number]; scale: number }> {
+  return page.evaluate(() => {
+    const v = window.__warsim!.view!;
+    const { cx, cy, scale } = v.camera;
+    const box = document.querySelector('canvas')!.getBoundingClientRect();
+    const [w, h] = [box.width / 2 / scale, box.height / 2 / scale];
+    return { edges: [cx - w, cy - h, cx + w, cy + h] as [number, number, number, number], scale };
+  });
+}
+
+const rest = (page: Page): Promise<unknown> => page.waitForFunction(() => !window.__warsim!.view!.controller.animating, null, { timeout: 10_000 });
+
+/** Drags the map from the middle of the view by (dx, dy) px: with the mouse, or with one finger. */
+async function drag(page: Page, dx: number, dy: number, touch: boolean): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  const [x, y] = [width / 2, height / 2];
+  if (touch) {
+    await page.evaluate(({ x, y, dx, dy }) => {
+      const el = document.querySelector('canvas')!;
+      const put = (to: EventTarget, type: string, k: number): boolean => to.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x + dx * k, clientY: y + dy * k, bubbles: true }));
+      put(el, 'pointerdown', 0);
+      for (let k = 1; k <= 8; k++) put(window, 'pointermove', k / 8);
+      put(window, 'pointerup', 1);
+    }, { x, y, dx, dy });
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await page.mouse.up();
+  }
+  await rest(page);
+}
+
+for (const s of SCREENS) {
+  test.describe(s.name, () => {
+    test.use({ viewport: s.viewport, ...(s.touch ? PHONE : {}) });
+
+    test('the camera keeps to Europe at the least and the greatest zoom', async ({ page }) => {
+      test.setTimeout(180_000);
+      await open(page);
+      const within = async (where: string): Promise<[number, number, number, number]> => {
+        const { edges: e } = await seen(page);
+        expect(Math.min(e[0] - PART[0], e[1] - PART[1], PART[2] - e[2], PART[3] - e[3]), `cells beyond the edge ${where}`).toBeGreaterThan(-0.01);
+        return e;
+      };
+      // It opens at the least zoom, with Paris, Palermo and Pest in the view.
+      const { edges, scale: least } = await seen(page);
+      await within('as it opens');
+      for (const [lon, lat] of [[2.35, 48.86], [13.36, 38.12], [19.04, 47.5]] as const) {
+        const [x, y] = cellOf(lon, lat, W, W / 2);
+        expect(Math.min(x - edges[0], y - edges[1], edges[2] - x, edges[3] - y), `${lon}, ${lat} in the view`).toBeGreaterThan(0);
+      }
+      const fits = [(edges[2] - edges[0]) / (PART[2] - PART[0]), (edges[3] - edges[1]) / (PART[3] - PART[1])];
+      expect(Math.max(...fits), 'the share of it in the view, the longer way').toBeCloseTo(1, 2);
+      // Its armies at peace are there or not: none half seen for good (R108's fade lies about Europe's widest view on a phone).
+      const faint = await page.evaluate(() => {
+        const v = window.__warsim!.view!;
+        v.draw(performance.now() + 1e6);
+        return [...v.counters.drawn, ...v.quietCounters.drawn].filter((d) => d.alpha > 0.01 && d.alpha < 0.99).length;
+      });
+      expect(faint).toBe(0);
+      // Out of it no further, by the wheel or the key.
+      await page.mouse.move(s.viewport.width / 2, s.viewport.height / 2);
+      for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600);
+      await page.keyboard.press('KeyQ');
+      await rest(page);
+      expect((await seen(page)).scale).toBeCloseTo(least, 6);
+      // To each edge, and not a step beyond it: at the least zoom and close to the ground.
+      const far = 12_000;
+      for (const k of [1, 2.5]) {
+        await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx: (PART[0] + PART[2]) / 2, cy: (PART[1] + PART[3]) / 2, scale: least * k });
+        await drag(page, far, 0, s.touch);
+        expect((await within(`to the west at ${k}`))[0]).toBeCloseTo(PART[0], 1);
+        await drag(page, 0, far, s.touch);
+        expect((await within(`to the north at ${k}`))[1]).toBeCloseTo(PART[1], 1);
+        await drag(page, -far, 0, s.touch);
+        expect((await within(`to the east at ${k}`))[2]).toBeCloseTo(PART[2], 1);
+        await drag(page, 0, -far, s.touch);
+        expect((await within(`to the south at ${k}`))[3]).toBeCloseTo(PART[3], 1);
+      }
+      // At the greatest zoom, beside each corner: a drag towards it stops at both edges.
+      for (const [east, south] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+        await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx: PART[east ? 2 : 0], cy: PART[south ? 3 : 1], scale: 1e9 });
+        const most = (await seen(page)).scale;
+        expect(most / least).toBeGreaterThan(1000);
+        await drag(page, east ? 300 : -300, south ? 200 : -200, s.touch);
+        await within('away from a corner');
+        await drag(page, east ? -900 : 900, south ? -900 : 900, s.touch);
+        const e = await within('at a corner');
+        expect(e[east ? 2 : 0]).toBeCloseTo(PART[east ? 2 : 0], 2);
+        expect(e[south ? 3 : 1]).toBeCloseTo(PART[south ? 3 : 1], 2);
+      }
+    });
+  });
+}
+
+/** What its time has not got, in any words of the page. */
+const NOT_OF_ITS_TIME = /\b(air|air[- ]?(craft|field|base|power|raid|war|zone)s?|air-minded|wings?|bomb\w*|atomic|nuclear|nukes?|warheads?|fallout|tanks?|armou?r\w*|motori[sz]ed|mechani[sz]ed|missiles?|submarines?|flak|radar|jets?|paratroop\w*|strategic|research\w*)\b/i;
+
+/** Every text of the page, with its titles, labels and what an empty field says. */
+async function words(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n: Node | null = walk.currentNode; n; n = walk.nextNode()) {
+      if (n.nodeType === Node.TEXT_NODE) {
+        if (n.parentElement && !/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) && n.textContent!.trim()) out.push(n.textContent!.trim());
+      } else for (const a of ['title', 'aria-label', 'placeholder', 'alt']) if ((n as Element).getAttribute(a)) out.push((n as Element).getAttribute(a)!);
+    }
+    return out;
+  });
+}
+
+test('no panel, key or map view speaks of what its time has not got', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  // A player who comes from 1938 with its choices kept: the map view and the ranking of things 1848 has not.
+  await page.addInitScript(() => {
+    localStorage.setItem('warsim.mapMode', 'airControl');
+    localStorage.setItem('warsim.rankMetric', 'warheads');
+    localStorage.setItem('warsim.showStats', '1');
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open(page, '&play=HAB');
+  const clean = async (where: string): Promise<void> => {
+    expect((await words(page)).filter((x) => NOT_OF_ITS_TIME.test(x)), where).toEqual([]);
+  };
+  const id = (t: string) => page.getByTestId(t);
+  const options = (t: string): Promise<string[]> => id(t).locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
+  const mode = (): Promise<string> => page.evaluate(() => window.__warsim!.hud.mapMode.value);
+
+  // Austria's panel, open since it was taken: its tabs, and all it can build.
+  for (const tab of ['overview', 'economy', 'actions', 'build']) {
+    await id(`tab-${tab}`).click();
+    await clean(`the nation's ${tab}`);
+  }
+  await expect(id('build-kind-infantry')).toBeVisible();
+  expect(await page.locator('[data-testid^="build-kind-"]').count()).toBe(2);
+  await id('build-kind-sea').click();
+  expect(await id('build-grid').locator('button').count()).toBeGreaterThan(2);
+  await clean('the ships to build');
+
+  // The map views, by the menu and by the number keys.
+  expect(await mode()).toBe('political');
+  await id('mapmode-btn').click();
+  await expect(id('mapmode-menu')).toBeVisible();
+  const views = MAP_MODES.filter((m) => m !== 'airControl' && m !== 'fallout');
+  expect(await id('mapmode-menu').getByRole('menuitemradio').count()).toBe(views.length);
+  await clean('the map menu');
+  await page.keyboard.press('Escape');
+  const keys = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
+  for (const [i, k] of keys.entries()) {
+    const was = await mode();
+    await page.keyboard.press(k);
+    await expect.poll(mode, k).toBe(views[i] ?? was);
+    await clean(`the map by ${k}`);
+  }
+  await page.keyboard.press('Digit1');
+
+  // Statistics: the ranking and the charts, by each measure.
+  await expect(id('stats-ranking')).toBeVisible();
+  await expect(id('rank-metric')).toHaveValue('land');
+  for (const m of await options('rank-metric')) {
+    await id('rank-metric').selectOption(m);
+    await clean(`the ranking by ${m}`);
+  }
+  await id('ranking-charts').click();
+  for (const m of await options('chart-metric')) {
+    await id('chart-metric').selectOption(m);
+    await clean(`the chart of ${m}`);
+  }
+  await id('chart-close').click();
+
+  // God Mode: the nation's tab, and each tool with its hint.
+  await id('god-btn').click();
+  await id('tab-god').click();
+  await expect(id('god-traits')).toBeVisible();
+  await clean('God Mode\'s tab');
+  const tools = await page.locator('[data-testid^="god-tool-"]').evaluateAll((b) => b.map((x) => x.getAttribute('data-testid')!));
+  expect(tools).toHaveLength(9);
+  for (const t of tools) {
+    await id(t).click();
+    await clean(t);
+  }
+  await page.keyboard.press('Escape');
+  await id('god-btn').click();
+
+  // The editor with each of its tools, and the settings.
+  await openMore(page);
+  await id('editor-btn').click();
+  const brushes = await page.locator('[data-testid^="editor-tool-"]').evaluateAll((b) => b.map((x) => x.getAttribute('data-testid')!));
+  expect(brushes.length).toBeGreaterThan(8);
+  expect(brushes).not.toContain('editor-tool-wing');
+  for (const t of brushes) {
+    await id(t).click();
+    await clean(t);
+  }
+  await id('editor-btn').click();
+  await id('settings-btn').click();
+  await expect(id('settings-sea-pause')).toBeVisible();
+  await clean('the settings');
+  await id('settings-btn').click();
+
+  // Two months on, with Sicily, Vienna and Milan risen: the news, the history by each kind, the relations, an army and a fleet.
+  await page.evaluate(() => window.__warsim!.sim.step(24 * 95));
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.tick.value), { timeout: 60_000 }).toBeGreaterThan(24 * 90);
+  await clean('the news of April 1848');
+  await id('history-btn').click();
+  await expect(id('history-panel').getByTestId('history-count')).toBeVisible();
+  await expect(id('history-reports')).toHaveCount(0);
+  await expect.poll(async () => (await options('history-kind')).length).toBeGreaterThan(5);
+  await clean('the history');
+  await id('history-close').click();
+  await id('relations-btn').click();
+  await clean('the relations');
+  await id('relations-btn').click();
+  for (const sea of [false, true]) {
+    const unit = await page.evaluate((sea) => {
+      const { hud, view } = window.__warsim!;
+      const of = view!.formationIds().find((f) => view!.formationNation(f) === hud.stats.value!.player && view!.formationAfloat(f) === sea);
+      if (of) hud.selectFormation(of);
+      return of ?? 0;
+    }, sea);
+    expect(unit, sea ? 'a fleet of Austria' : 'an army of Austria').toBeGreaterThan(0);
+    await expect(id('formation-panel')).toBeVisible();
+    await clean(sea ? 'a fleet\'s panel' : 'an army\'s panel');
+  }
+  expect(errors).toEqual([]);
+});

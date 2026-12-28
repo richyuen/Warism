@@ -557,6 +557,8 @@ export interface SeaMeet {
   x: number;
   y: number;
   enemy: string;
+  /** Whether it can be fought by hand: the battle diorama has the ships of 1938's units alone (R522). */
+  byHand: boolean;
 }
 
 export interface PeaceWhy {

@@ -23,6 +23,10 @@ export interface MapGeometry {
   wrapX: boolean;
   /** The size's cells to a cell of the map's default size (`ScenarioGeometry.scale`); 1 when not given. */
   scale?: number;
+  /** The part of the map the camera keeps to, in cells: west, north, east, south (ROADMAP R522, ADR-1412); the whole of it when not given. */
+  part?: readonly [number, number, number, number];
+  /** The place it opens on, in cells; the middle of what is shown when not given. */
+  at?: readonly [number, number];
 }
 
 /** Splits a centre coordinate into (integer cell, fraction in [0, 1)). */
@@ -40,8 +44,12 @@ export function scaleForZoom(z: number, geo: MapGeometry): number {
   return Math.pow(2, z) * geo.kmPerCell;
 }
 
-/** Smallest scale: the whole map height (or width when not wrapping) fits the viewport. */
+/**
+ * Smallest scale: the whole map height (or width when not wrapping) fits the viewport; of a map shown in part, the part fills
+ * it, so that nothing beyond is ever in the view.
+ */
 export function minScale(geo: MapGeometry, viewW: number, viewH: number): number {
+  if (geo.part) return Math.max(viewW / (geo.part[2] - geo.part[0]), viewH / (geo.part[3] - geo.part[1]));
   const fitH = viewH / geo.h;
   return geo.wrapX ? fitH * 0.9 : Math.min(viewW / geo.w, fitH) * 0.9;
 }
@@ -51,20 +59,21 @@ export function maxScale(geo: MapGeometry): number {
   return geo.kmPerCell * 1000;
 }
 
-/** Clamps zoom and the vertical/horizontal extent; wraps x into [0, w) on looping maps. */
+/** Clamps zoom and the vertical/horizontal extent, to the part shown of a map shown in part; wraps x into [0, w) on looping maps. */
 export function normalize(cam: Camera, geo: MapGeometry, viewW: number, viewH: number): Camera {
   const scale = Math.min(maxScale(geo), Math.max(minScale(geo, viewW, viewH), cam.scale));
+  const [x0, y0, x1, y1] = geo.part ?? [0, 0, geo.w, geo.h];
   let cx = cam.cx;
-  if (geo.wrapX) cx = ((cx % geo.w) + geo.w) % geo.w;
-  else cx = clampAxis(cx, geo.w, viewW / scale);
-  const cy = clampAxis(cam.cy, geo.h, viewH / scale);
+  if (geo.wrapX && !geo.part) cx = ((cx % geo.w) + geo.w) % geo.w;
+  else cx = clampAxis(cx, x0, x1, viewW / scale);
+  const cy = clampAxis(cam.cy, y0, y1, viewH / scale);
   return { cx, cy, scale };
 }
 
-/** Keeps a view of `span` cells inside [0, size]; centres it when the view is larger. */
-function clampAxis(c: number, size: number, span: number): number {
-  if (span >= size) return size / 2;
-  return Math.min(size - span / 2, Math.max(span / 2, c));
+/** Keeps a view of `span` cells inside [lo, hi]; centres it when the view is larger. */
+function clampAxis(c: number, lo: number, hi: number, span: number): number {
+  if (span >= hi - lo) return (lo + hi) / 2;
+  return Math.min(hi - span / 2, Math.max(lo + span / 2, c));
 }
 
 /** World point (cells) under a screen point (CSS px, origin top-left). */

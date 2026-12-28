@@ -427,7 +427,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
                   <NewGameForm key={`${chosen}-free`} seed={seed} options={HEROES_ON} sizes={own.sizes} defaultSize={replay.info.defaultSize} sizeFixed diplomacy={own.diplomacy} heroes={own.heroes} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} onStart={(s, o) => onStart(replay.id, replay.info.fixedSeed ?? 0, { ...o, after: s || 1 }, { year, free: true })} />
                 </>
               ) : (
-                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
+                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} looping={!info.geometry.part} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
               )}
             </div>
           </div>

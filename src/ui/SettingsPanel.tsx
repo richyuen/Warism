@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { hasArm } from '../shared/arms';
 import { t } from './i18n';
 import { UNIT_LOOKS, type UnitLook } from '../shared/unitLooks';
 
@@ -125,10 +126,12 @@ export function SettingsPanel({ uiScale, unitScale, uiScales, uiOffered, unitSca
         <input type="checkbox" data-testid="settings-battle-sounds" checked={battleSounds} disabled={noSounds} onChange={(e) => onBattleSounds((e.currentTarget as HTMLInputElement).checked)} />
       </label>
       {volumeRow('settings-music-volume', t('settings.musicVolume'), musicVolume, silent, onMusicVolume)}
-      <label class="form-row">
-        <span class="form-name">{t('settings.nukePause')}</span>
-        <input type="checkbox" data-testid="settings-nuke-pause" checked={nukePause} onChange={(e) => onNukePause((e.currentTarget as HTMLInputElement).checked)} />
-      </label>
+      {hasArm('nuclear') ? (
+        <label class="form-row">
+          <span class="form-name">{t('settings.nukePause')}</span>
+          <input type="checkbox" data-testid="settings-nuke-pause" checked={nukePause} onChange={(e) => onNukePause((e.currentTarget as HTMLInputElement).checked)} />
+        </label>
+      ) : null}
       <label class="form-row">
         <span class="form-name">{t('settings.seaPause')}</span>
         <input type="checkbox" data-testid="settings-sea-pause" checked={seaPause} onChange={(e) => onSeaPause((e.currentTarget as HTMLInputElement).checked)} />

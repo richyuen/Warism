@@ -22,6 +22,8 @@ export interface NewGameFormProps {
   /** The scenario has heroes (PLAN 7.184d): a choice to give the great powers theirs (`options`' default; the
    * title's form starts it on, R86f). */
   heroes?: boolean | undefined;
+  /** Whether the map can be made to loop or not: not one shown in part (R522), whose edges nobody comes to. */
+  looping?: boolean | undefined;
   /** Label of the start button. */
   startLabel: string;
   /** Why the start button is not offered now, said under it and in its title (ROADMAP R60b: a scenario file pending). */
@@ -51,7 +53,7 @@ function withCe(opts: GameOptions, v: string): GameOptions {
  * The seed (or a random one) and the new-game options of PLAN 1.39b1, with the button that starts
  * the game. Shared by the title screen (PLAN 1.43) and the settings panel.
  */
-export function NewGameForm({ seed, options, nationsRange, rangeHint = true, sizes = [], defaultSize = 'M', sizeFixed = false, diplomacy = false, heroes = false, startLabel, blocked, fixedSeed, fixedNote, onStart }: NewGameFormProps) {
+export function NewGameForm({ seed, options, nationsRange, rangeHint = true, sizes = [], defaultSize = 'M', sizeFixed = false, diplomacy = false, heroes = false, looping = true, startLabel, blocked, fixedSeed, fixedNote, onStart }: NewGameFormProps) {
   const [next, setNext] = useState(String(seed));
   const [count, setCount] = useState(String(options.nations ?? nationsRange?.default ?? ''));
   const [opts, setOpts] = useState<GameOptions>(options);
@@ -152,10 +154,12 @@ export function NewGameForm({ seed, options, nationsRange, rangeHint = true, siz
           {t('settings.sizeFixed')}
         </p>
       ) : null}
-      <label class="form-row">
-        <span class="form-name">{t('settings.looping')}</span>
-        {sel('opt-looping', opts.loopingMap === false ? 'off' : 'on', ['on', 'off'], (v) => `settings.onOff.${v}` as MessageKey, (v) => setOpts({ ...opts, loopingMap: v === 'on' }))}
-      </label>
+      {looping ? (
+        <label class="form-row">
+          <span class="form-name">{t('settings.looping')}</span>
+          {sel('opt-looping', opts.loopingMap === false ? 'off' : 'on', ['on', 'off'], (v) => `settings.onOff.${v}` as MessageKey, (v) => setOpts({ ...opts, loopingMap: v === 'on' }))}
+        </label>
+      ) : null}
       <label class="form-row">
         <span class="form-name">{t('settings.aggression')}</span>
         {sel('opt-aggression', opts.aggression ?? 'scenario', ['scenario', 'random'], (v) => `settings.choice.${v}` as MessageKey, (v) => setOpts({ ...opts, aggression: v as 'scenario' | 'random' }))}

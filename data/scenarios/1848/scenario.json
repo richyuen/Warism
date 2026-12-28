@@ -6,6 +6,9 @@
   "map": "earth",
   "size": "L",
   "startDate": "1848-01-01",
+  "part": [876, 88, 1377, 479],
+  "at": [1092, 290],
+  "without": ["air", "armour", "submarines", "nuclear"],
   "settings": {
     "combatEfficiency": "dynamic",
     "winnerTakesAll": false,

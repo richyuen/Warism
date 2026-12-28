@@ -13,6 +13,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { dateOfTick } from '../shared/calendar';
 import { groundsOf, type Ground } from '../ui/grounds';
 import { shownEvent } from './trackShown';
+import { ofItsTime } from '../shared/arms';
 import { MAP_MODES, type MapMode } from '../shared/mapModes';
 import { clampSpeedLevel, DEFAULT_SPEED_LEVEL, speedOfLevel } from '../shared/speed';
 import type { Command } from '../shared/commands';
@@ -547,7 +548,7 @@ export class Hud {
     this.speedLevel.value = lvl === null ? DEFAULT_SPEED_LEVEL : clampSpeedLevel(Number(lvl));
     this.paused.value = load(KEY_PAUSED) === '1';
     const mode = load(KEY_MAP_MODE);
-    this.mapMode.value = (MAP_MODES as readonly string[]).includes(mode ?? '') ? (mode as MapMode) : 'political';
+    this.mapMode.value = (MAP_MODES.filter(ofItsTime) as readonly string[]).includes(mode ?? '') ? (mode as MapMode) : 'political';
     sim.onStats((m) => {
       this.stats.value = m;
       this.director.add(m.director);
@@ -610,7 +611,7 @@ export class Hud {
     const shown = load(KEY_SHOW_STATS);
     this.showStats.value = shown === '1' ? true : shown === '0' ? false : null;
     const metric = load(KEY_RANK_METRIC);
-    if ((RANK_LISTS as readonly string[]).includes(metric ?? '')) this.rankMetric.value = metric as RankList;
+    if ((RANK_LISTS.filter(ofItsTime) as readonly string[]).includes(metric ?? '')) this.rankMetric.value = metric as RankList;
     // A loaded world's formations are others, whatever their ids and counts (a load does not raise the counts).
     sim.onLoad(() => {
       this.selectFormation(0);

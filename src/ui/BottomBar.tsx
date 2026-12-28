@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { SimDate } from '../shared/calendar';
+import { ofItsTime } from '../shared/arms';
 import { MAP_MODES, type MapMode } from '../shared/mapModes';
 import { SPEED_LEVELS } from '../shared/speed';
 import { t, type MessageKey } from './i18n';
@@ -326,7 +327,7 @@ function MapModeMenu({ mode, onMode, short = false }: { mode: MapMode; onMode: (
       {open && host
         ? createPortal(
             <div class="mapmode-menu" role="menu" data-testid="mapmode-menu" ref={menu}>
-              {MAP_MODES.map((m, i) => (
+              {MAP_MODES.filter(ofItsTime).map((m, i) => (
                 <button
                   type="button"
                   key={m}

@@ -1952,7 +1952,7 @@ export class SimServer {
       if (mine.length === 0) continue;
       const foe = rec.fleets.filter((f) => world.formations.has(f) && world.wars.atWar(player, c.nation[f]!)).sort((a, b) => a - b)[0];
       if (foe === undefined) continue;
-      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!) };
+      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!), byHand: battleTables(world) !== null };
       return true;
     }
     return false;

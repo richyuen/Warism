@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { ofItsTime } from '../shared/arms';
 import { daysWith, priceWith } from '../shared/traits';
 import { FrontStance, type Command } from '../shared/commands';
 import type { NationStat, PlayerFront, PlayerWing, TemplateInfo, WarStat } from '../shared/protocol';
@@ -141,7 +142,7 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
             {t('act.assist')}
           </div>
           <div class="act-assist" data-testid="act-assist" title={t('act.assistHint')}>
-            {ASSIST.map(({ key, bit }) => (
+            {ASSIST.filter((x) => ofItsTime(x.key)).map(({ key, bit }) => (
               <label key={key} class="act-assist-box">
                 <input type="checkbox" data-testid={`act-assist-${key}`} checked={((sent.current?.layers ?? assist.layers) & bit) !== 0} onChange={(e) => {
                   const was = sent.current?.layers ?? assist.layers;
@@ -324,7 +325,8 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
   return (
     <section class="god-tab" data-testid="panel-build">
       <div class="build-kinds" role="group" aria-label={t('act.production')}>
-        {BUILD_KINDS.map((k) => (
+        {/* A kind with nothing to build has no button (R522: armour and aircraft in 1848). */}
+        {BUILD_KINDS.filter((k) => count(k) > 0).map((k) => (
           <button type="button" key={k} class={kind === k ? 'build-kind active' : 'build-kind'} aria-pressed={kind === k} data-testid={`build-kind-${k}`} onClick={() => setKind(k)}>
             {t(`build.kind.${k}` as MessageKey)}
             <span class="build-kind-n">{count(k)}</span>

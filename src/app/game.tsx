@@ -21,6 +21,7 @@ import { markPress, Sound } from './sound';
 import { newStrikes, nextAlerts } from '../shared/nukeAlert';
 import { speedPitch, type Heard } from '../shared/sound';
 import { installTestApi } from './testApi';
+import { ofItsTime, setWithout } from '../shared/arms';
 import { MAP_MODES } from '../shared/mapModes';
 import { CENTRE_PANELS, parseViewAfterLoss, VIEW_AFTER_LOSS, type ViewAfterLoss } from './viewAfterLoss';
 
@@ -50,6 +51,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   }
   // The seed the settings panel shows: the URL's, or a loaded world's own.
   const scenario = SCENARIO_INFO[scenarioId];
+  // What its time has not got, the page shows nothing of (R522).
+  setWithout(scenario.without);
   // A scenario with a seed of its own (the historical track, ROADMAP R62a) takes it, and no option, whatever the URL.
   const seed = signal((scenario.fixedSeed ?? Number(params.get('seed') ?? 1938)) >>> 0);
   const sim = new SimClient();
@@ -384,9 +387,9 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
         return;
       }
       // The map modes on the number keys, 1 to 9 and 0 in the order of the button (PLAN 7.4f1).
-      const mode = MODE_KEYS.indexOf(e.code);
-      if (mode >= 0 && mode < MAP_MODES.length && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        hud.setMapMode(MAP_MODES[mode]!);
+      const mode = MAP_MODES.filter(ofItsTime)[MODE_KEYS.indexOf(e.code)];
+      if (mode && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        hud.setMapMode(mode);
         e.preventDefault();
         return;
       }

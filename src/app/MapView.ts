@@ -61,7 +61,7 @@ import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, VOYAGE_STRIDE, type Snapshot } from '../shared/protocol';
-import { SEAM_MARGIN, cellOfPoint, itemOffsets, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
+import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
 import { MapRenderer } from '../render/map/MapRenderer';
@@ -458,7 +458,9 @@ export class MapView {
     this.elementProxies = new ProxyRenderer(gl, atlas);
     this.individualProxies = new ProxyRenderer(gl, atlas);
     this.heroLayer = new HeroLayer(gl);
-    this.controller = new CameraController(canvas, geo, { cx: geo.w / 2, cy: geo.h / 2, scale: 0 });
+    // At its least zoom, on the scenario's own place (R522) or the middle of the map.
+    const [cx, cy] = geo.at ?? [geo.w / 2, geo.h / 2];
+    this.controller = new CameraController(canvas, geo, { cx, cy, scale: 0 });
     sim.onSnapshotReceived((s) => {
       if (!this.perf) return this.apply(s);
       this.perf.count('snap');
@@ -2943,7 +2945,8 @@ export class MapView {
     const quiet: CounterSource[] = [];
     // In a pinch the counters of nations at peace keep the opacity of its first frame (ADR-1248): they neither come
     // in nor go out under the fingers.
-    const zoomQuiet = this.quietCountersKept ? 1 : quietAlphaAt(this.metresPerPx);
+    const widest = (this.geo.kmPerCell * 1000) / minScale(this.geo, this.canvas.clientWidth, this.canvas.clientHeight);
+    const zoomQuiet = this.quietCountersKept ? 1 : quietAlphaAt(this.metresPerPx, widest);
     if (!this.controller.pinching || this.pinchQuiet === undefined) this.pinchQuiet = zoomQuiet;
     const quietAlpha = this.pinchQuiet;
     // A hero is a counter of its own, larger, with its name (PLAN 7.184b3): not in its nation's.

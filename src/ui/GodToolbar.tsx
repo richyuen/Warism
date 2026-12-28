@@ -1,6 +1,7 @@
 import { SPAWN_NATION_MAX } from '../shared/commands';
 import type { Refusal } from '../shared/commands';
 import { REFUSAL_KEY, type GodToolId as GodTool } from './GodTab';
+import { ofItsTime } from '../shared/arms';
 import { t, touchKey, type MessageKey } from './i18n';
 import { useTouch } from './usePhone';
 import { dateOfTick } from '../shared/calendar';
@@ -93,7 +94,7 @@ export function GodToolbar({ tool, onTool, spawnSize, onSpawnSize, thermonuclear
       ) : null}
       {TOOL_GROUPS.map((g) => (
         <span key={g.id} class={`god-group god-group-${g.id}`} data-testid={`god-group-${g.id}`} role="group" aria-label={t(`god.group.${g.id}` as MessageKey)}>
-          {g.tools.map((k) => (
+          {g.tools.filter(ofItsTime).map((k) => (
             <button key={k} type="button" class={tool === k ? 'bar-btn active' : 'bar-btn'} data-testid={`god-tool-${k}`} aria-pressed={tool === k} onClick={() => onTool(k)}>
               <Mark tool={k} />
               {t(`god.tool.${k}` as MessageKey)}

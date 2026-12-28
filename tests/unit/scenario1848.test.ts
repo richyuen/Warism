@@ -3,12 +3,12 @@ import presetsJson from '../../data/flags/presets.json';
 import type { Admin1Meta } from '../../src/shared/admin1';
 import { deltaE, parseHex } from '../../src/shared/color';
 import { buildFlagAtlas, type FlagPresets, type FlagSpec } from '../../src/shared/flags';
-import { LISTED_SCENARIOS, SCENARIO_INFO } from '../../src/shared/scenarios';
+import { geometryOf, LISTED_SCENARIOS, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../../src/shared/scenarios';
 import { xxhash32View } from '../../src/sim/core/hash';
 import { provincesOf } from '../../src/sim/content';
 import { nearestCellWhere, nearestOwnedCell } from '../../src/sim/data/ownership';
 import { buildPoliticalMap, type PoliticalMap } from '../../src/sim/data/politicalMap';
-import { unproject } from '../../src/sim/data/projection';
+import { project, unproject } from '../../src/sim/data/projection';
 import { cellOf } from '../../src/sim/data/terrain';
 import { mapInputOf } from '../../src/sim/earthWorld';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
@@ -123,6 +123,25 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
       if (lon < west - 12 || lon > east + 12 || lat < south - 6 || lat > north + 8) far++;
     }
     expect(far).toBe(0);
+  });
+
+  it('the page shows that window, and south of it a strip as deep as the bar of a phone on its side (R522)', () => {
+    const [west, south, east, north] = SCENARIO_1848.ownership.window!;
+    const [x0, y0] = project(west, north);
+    const [x1, y1] = project(east, south);
+    const m = [x0 * 2048, y0 * 1024, x1 * 2048, y1 * 1024].map(Math.round) as [number, number, number, number];
+    const { part, at } = geometryOf('1848', 'M');
+    expect(part!.slice(0, 3)).toEqual(m.slice(0, 3));
+    // 74 px of bar on a phone 852 px wide that shows the whole width: the window's south edge comes clear of it, and no more.
+    const bar = (74 * (m[2] - m[0])) / 852;
+    expect(part![3] - m[3]).toBeGreaterThanOrEqual(bar);
+    expect(part![3] - m[3]).toBeLessThan(bar + 3);
+    expect(SCENARIO_GEOMETRY['1848'].part).toEqual(part!.map((v) => v * 2));
+    // It opens on the middle of the German Confederation, with Paris and Pest on an upright phone (32° of longitude).
+    const [lon, lat] = unproject(at![0] / 2048, at![1] / 1024);
+    expect([Math.round(lon), Math.round(lat)]).toEqual([12, 50]);
+    // No other scenario's page is of a part.
+    expect(Object.values(SCENARIO_GEOMETRY).filter((g) => g.part)).toHaveLength(1);
   });
 
   it('neighbours differ in colour as 1938\'s do: ΔE over 15', () => {

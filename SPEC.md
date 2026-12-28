@@ -2045,7 +2045,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411] (being built: ROADMAP Batch 90)
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412] (being built: ROADMAP Batch 90)
 The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2081,7 +2081,11 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
     with, and the director's one shot of the rising.
   - `coreYears` (50) stands for `CORE_YEARS` here.
-- **Test:** `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
+- **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: the window of `ownership.json` and a
+  strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
+  has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,
+  `hasArm`), its texts take the words of `<key>.without` where there are any, and random traits are drawn without theirs.
+- **Test:** `tests/e2e/europe1848.spec.ts` and `tests/unit/arms.test.ts` for the page; `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
   `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
   their towns (`tests/fixtures/states1848.json`).
 
@@ -2170,7 +2174,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   `OLD_BORDER_DASH_PX` 9) where the holder's own land meets what it occupies. The far tiers: the hatching.
 - **The counters at the world's zoom** (ROADMAP R108, ADR-1099; R109, ADR-1100; `counters.ts`): a cluster's cell is
   about `CLUSTER_PX` (128) px. The counters of a nation at war with no one, not played and not looked at, fade out
-  from `QUIET_FROM_M` (8,000 m/px) to `QUIET_GONE_M` (12,000), a layer of their own under the others.
+  from `QUIET_FROM_M` (8,000 m/px) to `QUIET_GONE_M` (12,000), a layer of their own under the others; where the widest view lies
+  between the two they are whole or gone at it (R522).
 - **Ground being taken** (ROADMAP R105, ADR-1096; `src/render/fx/taking.ts`): each cell of the snapshot's `taking`
   (`takingCells`: hold progress 1 to 255) has a hot glow (`TAKING_GLOW_RGB`, `TAKING_GLOW_CELLS` 1.15 cells,
   `TAKING_GLOW_MIN` 0.25 to `TAKING_GLOW_MAX` 0.7 by its progress) and in it the colour of the nation taking it

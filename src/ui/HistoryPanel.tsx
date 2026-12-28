@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { hasArm } from '../shared/arms';
 import { dateOfTick } from '../shared/calendar';
 import { filterHistory, followsAbove, historyPlace, kindName, newestHourFirst, NO_FILTER, REPORT_KINDS, toCsv, toExport, type HistoryFilter, type HistoryRow } from '../shared/history';
 import { t, type MessageKey } from './i18n';
@@ -89,10 +90,13 @@ export function HistoryPanel({ load, refreshKey, startDay, nations, player = 0, 
             {t('history.mine')}
           </label>
         ) : null}
-        <label class="history-mine" title={t('history.reportsHint')}>
-          <input type="checkbox" data-testid="history-reports" checked={reports} onChange={(e) => setReports((e.currentTarget as HTMLInputElement).checked)} />
-          {t('history.reports')}
-        </label>
+        {/* The tallies are of aircraft and submarines: a scenario with neither has none (R522). */}
+        {hasArm('air') || hasArm('submarines') ? (
+          <label class="history-mine" title={t('history.reportsHint')}>
+            <input type="checkbox" data-testid="history-reports" checked={reports} onChange={(e) => setReports((e.currentTarget as HTMLInputElement).checked)} />
+            {t('history.reports')}
+          </label>
+        ) : null}
         <input data-testid="history-from" type="number" placeholder={t('history.from')} value={f.fromYear ?? ''} onInput={(e) => setF({ ...f, fromYear: num((e.currentTarget as HTMLInputElement).value) })} />
         <input data-testid="history-to" type="number" placeholder={t('history.to')} value={f.toYear ?? ''} onInput={(e) => setF({ ...f, toYear: num((e.currentTarget as HTMLInputElement).value) })} />
       </div>

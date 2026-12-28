@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { chartColours } from '../shared/color';
+import { ofItsTime } from '../shared/arms';
 import { CHART_METRICS, seriesOf, topNations, type ChartMetric } from '../shared/statSeries';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
@@ -115,7 +116,7 @@ export function StatsChart({ load, refreshKey, nations, selected, labelOf, onClo
       <header class="ranking-head">
         <span>{t('chart.title')}</span>
         <select data-testid="chart-metric" value={metric} onChange={(e) => setMetric((e.currentTarget as HTMLSelectElement).value as ChartMetric)}>
-          {CHART_METRICS.map((m) => (
+          {CHART_METRICS.filter(ofItsTime).map((m) => (
             <option key={m} value={m}>
               {t(`chart.${m}` as MessageKey)}
             </option>

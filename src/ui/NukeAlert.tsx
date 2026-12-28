@@ -42,9 +42,10 @@ export function NukeAlerts({ alerts, onGo, onClose, children }: { alerts: readon
 
 /**
  * A fleet of the player's has met the enemy (ADR-1295): the game paused on that hour, and the battle can be fought
- * by hand from here, looked at, or left to the game (closing it, or resuming). In the alerts' stack, below them.
+ * by hand from here (`onFight`; null: the diorama has not its ships), looked at, or left to the game (closing it, or
+ * resuming). In the alerts' stack, below them.
  */
-export function SeaMeetNotice({ enemy, onFight, onGo, onClose }: { enemy: string; onFight: () => void; onGo: () => void; onClose: () => void }) {
+export function SeaMeetNotice({ enemy, onFight, onGo, onClose }: { enemy: string; onFight: (() => void) | null; onGo: () => void; onClose: () => void }) {
   return (
     <div class="nuke-alert sea-meet" data-testid="sea-meet" role="alert">
       <span class="nuke-icon" aria-hidden="true">
@@ -53,9 +54,11 @@ export function SeaMeetNotice({ enemy, onFight, onGo, onClose }: { enemy: string
       <span class="nuke-text" data-testid="sea-meet-text">
         {t('seaMeet.text', { enemy: displayName(enemy) })}
       </span>
-      <button type="button" class="god-btn" data-testid="sea-meet-fight" title={t('formation.toDiorama.title')} onClick={onFight}>
-        {'⚔'} {t('formation.toDiorama')}
-      </button>
+      {onFight ? (
+        <button type="button" class="god-btn" data-testid="sea-meet-fight" title={t('formation.toDiorama.title')} onClick={onFight}>
+          {'⚔'} {t('formation.toDiorama')}
+        </button>
+      ) : null}
       <button type="button" class="god-btn" data-testid="sea-meet-goto" onClick={onGo}>
         {t('nuke.goTo')}
       </button>

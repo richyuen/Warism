@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { hasArm, ofItsTime } from '../shared/arms';
 import { MAX_PAINT_R } from '../shared/commands';
 import type { EditorState } from '../shared/editorState';
 import type { Refusal } from '../shared/commands';
@@ -270,7 +271,7 @@ export function EditorPanel({ state, endsTrack = false, nations, dead, undo, red
       ) : null}
       <div class="panel-sub">{t('editor.forces')}</div>
       <div class="god-row">
-        {FORCE_TOOLS.map(([tool, domain]) => (
+        {FORCE_TOOLS.filter(([tool]) => ofItsTime(tool)).map(([tool, domain]) => (
           <button
             key={tool}
             type="button"
@@ -308,7 +309,7 @@ export function EditorPanel({ state, endsTrack = false, nations, dead, undo, red
           ) : null}
         </div>
       ) : null}
-      {me ? (
+      {me && hasArm('nuclear') ? (
         <div class="god-row">
           <span data-testid="editor-warheads-of">{t('editor.warheadsOf', { name: displayName(me.name), count: me.warheads })}</span>
           <input data-testid="editor-warheads" type="number" min={1} max={100} value={warheads} onInput={(e) => setWarheads((e.currentTarget as HTMLInputElement).value)} />

@@ -10,6 +10,7 @@ import { CLUSTER_PX,
   foldOverlaps,
   heldFolds,
   HYSTERESIS,
+  quietAlphaAt,
   SPLIT_MS,
   type Cluster,
   type CounterSource,
@@ -535,6 +536,24 @@ describe('the counters at rest after a step of the camera (PLAN 2.7l)', () => {
 // PLAN 7.4f43 (a line of PLAN 7.4's "seam of the looping map"): two counters of one nation either
 // side of the seam stand side by side on the screen and a map's width apart in its cells: they
 // were never folded into each other. Each is folded at its copy nearest the camera.
+describe('the counters of nations at peace, far out (ROADMAP R108, R522)', () => {
+  it('whole to 8,000 m a pixel and gone from 12,000, where the map goes out further', () => {
+    for (const widest of [Infinity, 31_000, 12_000]) {
+      expect([5000, 8000, 12_000, 20_000].map((m) => quietAlphaAt(m, widest))).toEqual([1, 1, 0, 0]);
+      expect(quietAlphaAt(Math.sqrt(8000 * 12_000), widest)).toBeCloseTo(0.5, 9);
+    }
+  });
+
+  it('where the widest view lies between the two they are whole or gone at it, never half seen', () => {
+    // Europe on a desk 1,400 px wide, on a phone upright (8,980 m a pixel) and on its side (11,500), the world 3,840 px wide.
+    expect([7000, 8980].map((widest) => quietAlphaAt(widest, widest))).toEqual([1, 1]);
+    expect([10_400, 11_500].map((widest) => quietAlphaAt(widest, widest))).toEqual([0, 0]);
+    // Gone at the widest view, they come in as before with the zoom, and are whole half as near again.
+    expect(quietAlphaAt(11_500 / 1.2, 11_500)).toBeCloseTo(Math.log(1.2) / Math.log(1.5), 9);
+    expect(quietAlphaAt(11_500 / 1.5, 11_500)).toBeCloseTo(1, 9);
+  });
+});
+
 describe('counters either side of the seam (PLAN 7.4f43)', () => {
   const boxOf = (_total: number, others: number): [number, number] => [others > 0 ? 50 : 40, 14];
   const cl = (nation: number, x: number, strength: number) => ({ nation, gx: 0, gy: 0, x, y: 10, strength, count: 1 });

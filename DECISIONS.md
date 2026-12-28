@@ -5,6 +5,21 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1412 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · 1848's page: Europe alone, and nothing its time had not (R522)
+- **Decision.** (1) The camera keeps to a part of the map (`part` in the scenario's file) that fills the view at the least zoom, so that nothing beyond is ever
+  seen. The part is the window outside which nobody holds land, 26° west to 62° east and 28° to 72.5° north, and a strip of 7.5° south of it: without
+  that the bar at the foot of the page would lie on Egypt and the Maghreb for good. The page opens at 12° east, 50° north (`at`), with Paris, Palermo and Pest in the
+  view on an upright phone too. (2) One line of the file says what the time has not got (`without`: aircraft, armour, submarines, nuclear weapons), and the page asks one
+  place (`src/shared/arms.ts`) for each map view, measure, tool, setting and trait. A test holds the line to the scenario's units. What is not there is
+  left out, not greyed, and a text that names it has words without it (`<key>.without`). (3) So with research where there are no techs, the kinds of the Build tab with nothing to build, the
+  looping option of a map shown in part, and "fight it by hand" of a sea battle whose ships the diorama has not. (4) The counters of nations at peace, which fade between 8,000
+  and 12,000 m a pixel (R108), are whole or gone at the widest view where that lies between: Europe on a phone on its side stops at 11,500, where they were ghosts for good.
+- **Why.** (1): a view that holds the whole part, with paper about it, makes Europe 270 px high on an upright phone; filled, it shows 32 of its 88 degrees
+  and the rest by a drag. (2): a switch for each panel would be a dozen lines to keep in step with units that already say it.
+- **Measured.** Of the land with a holder 3.3 % is beyond the part (Novaya Zemlya, the slopes of the Urals, the edge of the Sahara), of the towns and formations none. With the
+  line taken out the browser test finds what it names in every panel it opens.
+- **Consequences.** 1938's page is as it was, but on screens over 3,340 px wide, where its armies at peace were half faint at the least zoom and are gone.
+
 ## ADR-1411 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · The revolutions: what hung by a thread, and no script (R521)
 - **Decision.** (1) 23 risings in a file (`risings.json`), each with the first day it may come, how many days it still may, its likelihood, what it
   answers (with none of those come, a part of its likelihood: `without`), and who may come to its help or against it, when and for how long. The seed draws which

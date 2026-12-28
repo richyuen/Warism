@@ -65,6 +65,24 @@ describe('camera math', () => {
     expect(n.cx).toBeCloseTo(VW / 2 / 2, 9);
   });
 
+  it('a map shown in part (R522): the part fills the view at the least zoom, and no camera shows anything beyond it', () => {
+    const part = [876, 88, 1377, 479] as const;
+    const geo = { ...GEO, part };
+    for (const [w, h] of [[1280, 720], [390, 844], [844, 390], [1920, 1080], [600, 600]] as const) {
+      const s = minScale(geo, w, h);
+      // The narrower side of the view just fits; the other is within.
+      expect(Math.max(w / s / (part[2] - part[0]), h / s / (part[3] - part[1]))).toBeCloseTo(1, 12);
+      for (const cam of [{ cx: 0, cy: 0, scale: 0 }, { cx: 5000, cy: 5000, scale: 1 }, { cx: 1100, cy: 260, scale: 1e9 }, { cx: 1300, cy: -7, scale: 6 }, { cx: 880, cy: 430, scale: s * 1.5 }]) {
+        const n = normalize(cam, geo, w, h);
+        const [x0, y0] = screenToWorld(n, 0, 0, w, h);
+        const [x1, y1] = screenToWorld(n, w, h, w, h);
+        expect(Math.min(x0 - part[0], y0 - part[1], part[2] - x1, part[3] - y1)).toBeGreaterThan(-1e-9);
+        expect(n.scale).toBeLessThanOrEqual(maxScale(geo));
+      }
+      expect(normalize({ cx: 0, cy: 0, scale: 0 }, geo, w, h).scale).toBe(s);
+    }
+  });
+
   it('wrapOffsets lists the map copies that intersect the view', () => {
     expect(wrapOffsets({ cx: 1024, cy: 0, scale: 10 }, GEO, VW)).toEqual([0]);
     expect(wrapOffsets({ cx: 10, cy: 0, scale: 10 }, GEO, VW)).toEqual([-2048, 0]);

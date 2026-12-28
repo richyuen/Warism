@@ -3,6 +3,7 @@
  * size before the first snapshot). Read from `data/scenarios/<id>/scenario.json` and its map's
  * `data/maps/<id>/map.json` (PLAN 1.1; both validated by tests/unit/data-schemas.test.ts).
  */
+import type { Arm } from './arms';
 import { dayOfIso } from './calendar';
 import type { ScenarioId } from './protocol';
 import toyMap from '../../data/maps/toy/map.json' with { type: 'json' };
@@ -28,6 +29,10 @@ export interface ScenarioGeometry {
   wrapX: boolean;
   /** The size's cells to a cell of the map's default size (ADR-417): 0.5 at S, 1 at M, 2 at L. */
   scale: number;
+  /** The part of the map the camera keeps to, in the size's cells: west, north, east, south (ROADMAP R522); none: all of it. */
+  part?: readonly [number, number, number, number];
+  /** The place the page opens on, in the size's cells; none: the middle of what is shown. */
+  at?: readonly [number, number];
 }
 
 /** What the main thread needs about a scenario before the first snapshot. */
@@ -68,6 +73,8 @@ export interface ScenarioInfo {
   fixedSeed?: number;
   /** A replay of history's last year (ROADMAP R83a, `endDate`): the title's list names the card by its period. */
   endYear?: number;
+  /** The arms its time has not got (ROADMAP R522): its page shows nothing of them. */
+  without: readonly Arm[];
 }
 
 /** A size of a map: its id and its cells across and down. */
@@ -91,6 +98,10 @@ interface ScenarioJson {
   startDate: string;
   endDate?: string;
   seed?: number;
+  /** West, north, east and south, and the place it opens on, in cells of the map's default size. */
+  part?: number[];
+  at?: number[];
+  without?: string[];
   settings: { loopingMap: boolean };
 }
 
@@ -98,7 +109,10 @@ function geometry(map: MapJson, scenario: ScenarioJson, sizeId = scenario.size ?
   const size = map.sizes.find((s) => s.id === sizeId);
   if (!size) throw new Error(`map has no size '${sizeId}'`);
   const defaultSize = map.sizes.find((s) => s.id === map.defaultSize)!;
-  return { w: size.w, h: size.h, kmPerCell: map.widthKm / size.w, wrapX: scenario.settings.loopingMap, scale: size.w / defaultSize.w };
+  const scale = size.w / defaultSize.w;
+  const part = scenario.part?.map((v) => v * scale) as [number, number, number, number] | undefined;
+  const at = scenario.at?.map((v) => v * scale) as [number, number] | undefined;
+  return { w: size.w, h: size.h, kmPerCell: map.widthKm / size.w, wrapX: scenario.settings.loopingMap, scale, ...(part ? { part } : {}), ...(at ? { at } : {}) };
 }
 
 /** The sizes a scenario's map comes in, by id (S, M, L for the earth's: XL was dropped, ADR-419; the toy world's one). */
@@ -150,6 +164,7 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, table: reado
     defaultSize: scenario.size ?? map.defaultSize,
     diplomacy,
     heroes,
+    without: (scenario.without ?? []) as Arm[],
     ...(scenario.seed !== undefined ? { fixedSeed: scenario.seed } : {}),
   };
 }

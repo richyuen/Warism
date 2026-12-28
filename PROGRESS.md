@@ -145,3 +145,14 @@
 - `npm run check`: red at its first run (`sound.test.ts`: the new headline was missing from its table of alerts and cues), green at the second in 55 min beside other runs: 3,474 unit tests, five over their time in the crowd and green run
   again alone; the pin of seed 99 where it was. By hand the 59 browser tests of 1938's ticker, alerts, history, director and sounds: green.
 - Found, not of this item: a revolt at home is alerted to its leader as a declaration of war (ROADMAP "Found").
+
+## 2026-12-27 · R522: Europe alone on the screen (Batch 90)
+- 1848's page keeps to Europe: the camera stops at the edge of the part of the map the scenario names (26° west to 62° east, 28° to 72.5° north and a strip south of it for the bar at the foot), which fills the view at the least zoom. It
+  opens on the middle of it (ADR-1412). 3.3 % of the land with a holder is beyond, no town and no formation.
+- No map view, measure, tool, setting, trait or text of aircraft, tanks, submarines or the bomb: one line of the scenario's file (`without`), asked in one place (`src/shared/arms.ts`), held to the scenario's units by a test. The text of a
+  panel that spoke of them has words without them. Research is not shown where there are no techs.
+- `tests/e2e/europe1848.spec.ts`: the four edges at the least and the greatest zoom at 1400 × 800, 390 × 844 and 844 × 390, by mouse and by touch; and every panel, menu, key and tool read for words of what is not there (with the line taken out it
+  finds them in each). 1938's page by hand, 219 older browser tests: green, one of them (`crowd1938`) red in the crowd and green alone.
+- `npm run check`: three runs. The first red on `snapshot-perf` alone (2.92 ms against 2) while I ran browser tests beside it; three times green by itself. The second red on this item's own spec: it opened Austria's panel by a click on
+  the map, where a garrison now stands and its panel came instead. The click is gone (`play=HAB` has that panel open from the start) and every check of it kept; `dioramaBattle` over its time in that crowd, green alone. The third green in 38 min: 585
+  unit files, the pin of seed 99 where it was, 22 browser tests.

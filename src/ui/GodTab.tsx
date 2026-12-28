@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { Refusal, type Command } from '../shared/commands';
 import type { NationStat, TemplateInfo, WarStat, WorldRules } from '../shared/protocol';
+import { hasArm } from '../shared/arms';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { PlaceSection } from './PlaceSection';
@@ -153,6 +154,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
       <div class="god-traits" data-testid="god-traits">
         <span>{t('god.traits')}</span>
         {TRAITS.map((tr, i) => {
+          if (tr.arm && !hasArm(tr.arm)) return null;
           const bit = 1 << i;
           const held = (nation.traits & bit) !== 0;
           // A trait that would clash with one held is greyed: militarist beside pacifist.
@@ -202,19 +204,23 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
         <input type="checkbox" data-testid="god-world-ai" checked={aiEnabled} onChange={(e) => onCommand({ kind: 'setSetting', key: 'aiEnabled', value: (e.currentTarget as HTMLInputElement).checked })} />
         {t('god.worldAi')}
       </label>
-      <label class="god-row">
-        <input type="checkbox" data-testid="god-nukes" checked={nation.nukesAllowed} onChange={(e) => onCommand({ kind: 'setNukes', nation: n, allowed: (e.currentTarget as HTMLInputElement).checked })} />
-        {t('god.nationNukes')}
-      </label>
-      <div class="god-row">
-        <span>{t('panel.warheads')}</span>
-        <span data-testid="god-warheads">{nation.warheads}</span>
-        {btn('god-grant-warhead', '+1', () => onCommand({ kind: 'grantWarheads', nation: n, count: 1 }))}
-      </div>
-      <label class="god-row">
-        <input type="checkbox" data-testid="god-world-nukes" checked={nukesEnabled} onChange={(e) => onCommand({ kind: 'setSetting', key: 'nukesEnabled', value: (e.currentTarget as HTMLInputElement).checked })} />
-        {t('god.worldNukes')}
-      </label>
+      {hasArm('nuclear') ? (
+        <>
+          <label class="god-row">
+            <input type="checkbox" data-testid="god-nukes" checked={nation.nukesAllowed} onChange={(e) => onCommand({ kind: 'setNukes', nation: n, allowed: (e.currentTarget as HTMLInputElement).checked })} />
+            {t('god.nationNukes')}
+          </label>
+          <div class="god-row">
+            <span>{t('panel.warheads')}</span>
+            <span data-testid="god-warheads">{nation.warheads}</span>
+            {btn('god-grant-warhead', '+1', () => onCommand({ kind: 'grantWarheads', nation: n, count: 1 }))}
+          </div>
+          <label class="god-row">
+            <input type="checkbox" data-testid="god-world-nukes" checked={nukesEnabled} onChange={(e) => onCommand({ kind: 'setSetting', key: 'nukesEnabled', value: (e.currentTarget as HTMLInputElement).checked })} />
+            {t('god.worldNukes')}
+          </label>
+        </>
+      ) : null}
       {/* The world's other rules (PLAN 7.4f19, AoC's World AI settings). */}
       <label class="god-row">
         <input type="checkbox" data-testid="god-winner-takes-all" checked={rules.winnerTakesAll} onChange={(e) => onCommand({ kind: 'setSetting', key: 'winnerTakesAll', value: (e.currentTarget as HTMLInputElement).checked })} />

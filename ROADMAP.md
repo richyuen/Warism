@@ -155,8 +155,10 @@ pin does not move in any of it.
   Done 2026-12-27 (ADR-1411): 23 risings in a file, drawn by the seed. On ten seeds to 1860 the first between 12 and 14 January 1848, 10 to 17 by the end of 1849, no rule of theirs broken on any day.
   In May 1850 Hungary is free on five, gone on four, did not rise on one; Lombardy free, Sardinia's or cut down on one each, gone on five, did not rise on two. Austria lives in 1860 on all ten, less than whole
   on seven (20 to 173 % of its land). `risings1848.test.ts` runs the ten to the spring of 1850 with the checker (`risingInvariants.ts`). See PROGRESS.
-- [ ] R522 **Europe alone on the screen.** The camera keeps to Europe; no panel, key or map view of aircraft, tanks or the bomb. AT: a browser spec for the camera's edges at the least and the greatest zoom on a
+- [x] R522 **Europe alone on the screen.** The camera keeps to Europe; no panel, key or map view of aircraft, tanks or the bomb. AT: a browser spec for the camera's edges at the least and the greatest zoom on a
   desk and a phone, and for each panel.
+  Done 2026-12-27 (ADR-1412): the camera keeps to the scenario's part of the map, which fills the view at the least zoom, and opens on 12° east, 50° north; what the time has not got is one line of its file, and the page has no
+  map view, measure, tool, setting, trait or text of it. `tests/e2e/europe1848.spec.ts`: the edges at the least and the greatest zoom on a desk and on a phone both ways, and every panel read for the words. Pictures in `docs/evidence/R522/`.
 - [ ] R523 **Decades of it.** AT: ten seeds, 30 years: the war and peace checker with no breach; the states alive, the wars a decade and the largest state's share of the land read and set against 1938's; the tick and the opening
   within goal 5's budgets at the size it opens at.
 - [ ] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.

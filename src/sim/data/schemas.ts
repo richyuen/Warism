@@ -11,6 +11,7 @@
  *   Invalid input: expected number, received string`.
  */
 import { z } from 'zod';
+import { ARMS, UNIT_ARMS } from '../../shared/arms';
 import type { FlagLayer as FlagLayerT, FlagSpec } from '../../shared/flags';
 import { TERRAIN_IDS } from '../../shared/terrain';
 
@@ -178,6 +179,8 @@ export const TraitDef = z.strictObject({
   aggressionBias: z.number().int().min(-50).max(50),
   /** Traits that cannot be combined with this one (checked both ways). */
   excludes: z.array(id),
+  /** The arm it is of (R522): neither offered nor drawn where a scenario has none (`without`). */
+  arm: z.enum(UNIT_ARMS).optional(),
 });
 export const TraitsFile = z.strictObject({ traits: z.array(TraitDef).min(1) });
 
@@ -340,6 +343,16 @@ export const ScenarioMeta = z.strictObject({
   base: z.string().regex(/^[a-z0-9_]+$/).optional(),
   /** A seed of its own, the same every game, not offered on its form (the historical track: a replay). */
   seed: z.number().int().min(0).max(0xffffffff).optional(),
+  /**
+   * The part of its map the page shows (ROADMAP R522): west, north, east and south, in cells of the map's default size. The
+   * window outside which nobody holds land (`ownership.json`), put on the map as the page does not project, and south of it a
+   * strip as deep as the bar of a phone on its side: the window's own south edge can be moved clear of it. `at`: the place the
+   * page opens on, in the same cells.
+   */
+  part: z.tuple([z.number().int(), z.number().int(), z.number().int(), z.number().int()]).optional(),
+  at: z.tuple([z.number().int(), z.number().int()]).optional(),
+  /** The arms its time has not got: the page shows no panel, key or map view of them. Its units say the same (a test). */
+  without: z.array(z.enum(ARMS)).min(1).optional(),
   settings: ScenarioSettings,
 });
 

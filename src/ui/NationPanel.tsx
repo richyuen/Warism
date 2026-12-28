@@ -368,23 +368,26 @@ export function NationPanel({
               {(['army', 'navy', 'air', 'admin', 'warheads'] as const).map((k) => (Math.round(economy[k]) !== 0 || k === 'army' ? <div key={k}>{row(`panel.econ.${k}` as MessageKey, num(economy[k]), `econ-${k}`)}</div> : null))}
             </div>
           ) : null}
-          <div class="panel-block" data-testid="panel-research">
-            <div class="panel-sub">{t('panel.research')}</div>
-            {row('panel.researchBudget', num(nation.research), 'research-budget')}
-            {nation.lines.length > 0 ? (
-              nation.lines.map((l) => {
-                const tech = techs[l.tech];
-                return (
-                  <div key={l.tech} class="panel-row" data-testid="research-line">
-                    <span>{tech ? t(tech.nameKey as MessageKey) : `#${l.tech}`}</span>
-                    <span data-testid="research-paid">{tech && tech.gold > 0 ? Math.floor((100 * l.paid) / tech.gold) : 0}%</span>
-                  </div>
-                );
-              })
-            ) : (
-              <div class="panel-note">{t('panel.researchNone')}</div>
-            )}
-          </div>
+          {/* A scenario without techs has nothing to research (R522). */}
+          {techs.length > 0 ? (
+            <div class="panel-block" data-testid="panel-research">
+              <div class="panel-sub">{t('panel.research')}</div>
+              {row('panel.researchBudget', num(nation.research), 'research-budget')}
+              {nation.lines.length > 0 ? (
+                nation.lines.map((l) => {
+                  const tech = techs[l.tech];
+                  return (
+                    <div key={l.tech} class="panel-row" data-testid="research-line">
+                      <span>{tech ? t(tech.nameKey as MessageKey) : `#${l.tech}`}</span>
+                      <span data-testid="research-paid">{tech && tech.gold > 0 ? Math.floor((100 * l.paid) / tech.gold) : 0}%</span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div class="panel-note">{t('panel.researchNone')}</div>
+              )}
+            </div>
+          ) : null}
         </section>
       )}
     </aside>

@@ -3,8 +3,8 @@
  * starts, deterministically from the seed:
  *   loopingMap  — the map wraps east–west (scenario default) or has hard edges;
  *   aggression  — each nation's AI aggression from the scenario, or uniform 0..100;
- *   traits      — the scenario's traits, or 1–3 random ones (respecting `excludes`): income and
- *                 manpower multipliers follow, and their aggression biases apply;
+ *   traits      — the scenario's traits, or 1–3 random ones (respecting `excludes`, and none of an arm that no unit of
+ *                 the scenario has: R522): income and manpower multipliers follow, and their aggression biases apply;
  *   gold        — starting gold from the scenario, scaled by a random 0.25–2×, or equal for all
  *                 (the median of living nations' gold);
  *   ceMode      — combat-efficiency mode (PLAN 1.22);
@@ -12,22 +12,24 @@
  *                 seed (PLAN 7.182, ADR-785; `randomDiplomacy`). Puppets stay the scenario's.
  */
 import traitsJson from '../../data/traits/traits.json' with { type: 'json' };
+import type { UnitArm } from '../shared/arms';
 import { hash32, hashToUnit } from './core/hash';
 import { traitMask } from '../shared/traits';
 import { neighbourMap } from './ai/strategic';
 import { declareWar, whyNotWar } from './systems/war';
 import { Refusal } from '../shared/commands';
-import { FlipCause } from './world';
+import { ARM_ARMOUR, Domain, FlipCause } from './world';
 import type { GameOptions } from '../shared/gameOptions';
 
 export type { GameOptions };
-import type { World } from './world';
+import type { ScenarioRules, World } from './world';
 
 interface TraitDef {
   id: string;
   modifiers: { income?: number; manpower?: number };
   aggressionBias?: number;
   excludes?: string[];
+  arm?: UnitArm;
 }
 const TRAITS = traitsJson.traits as unknown as TraitDef[];
 
@@ -36,8 +38,16 @@ const SALT_TRAIT = 0x54524954;
 const SALT_GOLD = 0x474f4c44;
 const SALT_DIPLO = 0x4449504c;
 
+/** Whether a scenario's units are of an arm (R522): a wing among its templates, armour or a submarine among its units. */
+export function rulesHave(rules: Pick<ScenarioRules, 'templates' | 'units'>, arm: UnitArm): boolean {
+  if (arm === 'air') return rules.templates.some((t) => t.domain === Domain.air);
+  return rules.units.some((u) => (arm === 'armour' ? (u.arm & ARM_ARMOUR) !== 0 : u.cls === 'ss'));
+}
+
 export function applyGameOptions(world: World, o: GameOptions): void {
   const nc = world.nations.cols;
+  const rules = world.rules;
+  const pool = TRAITS.filter((t) => !t.arm || !rules || rulesHave(rules, t.arm));
   const u = (n: number, salt: number, k = 0): number => hashToUnit(hash32(world.seed, salt, n, k));
   if (o.loopingMap !== undefined && o.loopingMap !== world.settings.loopingMap) {
     world.settings.loopingMap = o.loopingMap;
@@ -59,7 +69,7 @@ export function applyGameOptions(world: World, o: GameOptions): void {
       const count = 1 + Math.floor(u(n, SALT_TRAIT) * 3);
       const chosen: TraitDef[] = [];
       for (let k = 1; chosen.length < count && k < 40; k++) {
-        const t = TRAITS[Math.floor(u(n, SALT_TRAIT, k) * TRAITS.length)]!;
+        const t = pool[Math.floor(u(n, SALT_TRAIT, k) * pool.length)]!;
         if (chosen.includes(t) || chosen.some((c) => c.excludes?.includes(t.id) || t.excludes?.includes(c.id))) continue;
         chosen.push(t);
       }

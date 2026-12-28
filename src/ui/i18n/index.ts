@@ -13,6 +13,7 @@
  *   is still in the player's language list"). A release build that finds it saved speaks English.
  */
 import { signal } from '@preact/signals';
+import { lacksArms } from '../../shared/arms';
 import en from './en.json';
 
 export type MessageKey = keyof typeof en;
@@ -91,7 +92,9 @@ export function setLocale(l: Locale): void {
 }
 
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-  const msg = catalogs[locale.value][key] ?? en[key];
+  // A message that names an arm the game's scenario has not got (ROADMAP R522) has words without it, `<key>.without`.
+  const own = lacksArms() && `${key}.without` in en ? (`${key}.without` as MessageKey) : key;
+  const msg = catalogs[locale.value][own] ?? en[own];
   if (!params) return msg;
   // A name ending in s takes a bare apostrophe: "United States' air force", not "United States's" (ROADMAP R55h;
   // critic run 55). Only a filled {name}'s; text written in a message keeps its own.

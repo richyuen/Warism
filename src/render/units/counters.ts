@@ -169,11 +169,16 @@ export const MAX_LEVEL = 14;
  * QUIET_FROM_M metres a pixel, gone from QUIET_GONE_M, between them by the zoom's level (the log of the metres a
  * pixel). Not the nation played or looked at, which keeps its counters. At the world's zoom Europe at peace was a
  * pile of counters over its nations' names ("1.39M +6"), and a war's own were among them.
+ *
+ * `widest`: the metres a pixel of the widest view there is. One between the two (R522: Europe alone on a phone, the world on
+ * the widest screens) would leave them half seen for good: they are whole at every zoom, or gone at that one, whichever is
+ * nearer to what they would be there.
  */
 export const QUIET_FROM_M = 8000;
 export const QUIET_GONE_M = 12000;
-export function quietAlphaAt(metresPerPx: number): number {
-  return Math.min(1, Math.max(0, Math.log(QUIET_GONE_M / metresPerPx) / Math.log(QUIET_GONE_M / QUIET_FROM_M)));
+export function quietAlphaAt(metresPerPx: number, widest = Infinity): number {
+  const alpha = (m: number, gone: number): number => Math.min(1, Math.max(0, Math.log(gone / m) / Math.log(QUIET_GONE_M / QUIET_FROM_M)));
+  return alpha(widest, QUIET_GONE_M) >= 0.5 ? 1 : alpha(metresPerPx, Math.min(QUIET_GONE_M, widest));
 }
 /** The clustering level for `scale` CSS px per cell, keeping `current` within its hysteresis band. */
 export function clusterLevel(scale: number, current: number | null): number {
