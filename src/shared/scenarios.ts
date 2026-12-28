@@ -179,7 +179,7 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   '1938': info('1938', earthMap, scenario1938, NATIONS_1938, undefined, diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
   // The historical track (ROADMAP R62a): 1938's world and nations, its own appended after them, dormant at the start.
   '1938h': info('1938h', earthMap, scenario1938h, [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
-  // Europe on the eve of its revolutions (ROADMAP Batch 90): opened by its URL alone until it is whole.
+  // Europe on the eve of its revolutions (ROADMAP Batch 90).
   '1848': info('1848', earthMap, scenario1848, nations1848.nations),
   // Its nations are made by the seed (src/sim/randomWorld.ts); this is how many when none is asked for.
   random: { ...info('random', earthMap, scenarioRandom, [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
@@ -189,7 +189,7 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
  * The scenarios the title screen offers, in its order (PLAN 1.43). The historical replay is 1938's card's (R68c, the
  * user's decision of 2026-11-12: one card, a slider of years), not a scenario of its own on the list.
  */
-export const LISTED_SCENARIOS: readonly ScenarioId[] = (['1938', 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
+export const LISTED_SCENARIOS: readonly ScenarioId[] = (['1938', '1848', 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
 
 /**
  * Where a listed scenario's preview image is served, relative to the page (PLAN 1.43c): the

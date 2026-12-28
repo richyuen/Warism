@@ -108,7 +108,7 @@ src/ui/            Preact + signals: the title screen and new-game form, the bar
                    Actions and God tabs, the nation menu, the formation panel, statistics and charts, history
                    and the ticker, war banners, the map legend and tooltip, the editor and flag editor, the
                    nuke alert, settings; i18n/ (en.json the source of truth)
-src/app/           main.tsx (no ?scenario: the title screen; ?scenario=1938|random|toy: game.tsx), MapView.ts,
+src/app/           main.tsx (no ?scenario: the title screen; ?scenario=1938|1848|random|toy: game.tsx), MapView.ts,
                    simClient.ts, hud.ts, battleView.ts, input/, settings, autosave and saveDb (IndexedDB),
                    scenarioFiles.ts, sound.ts, testApi.ts (`__warsim`), bench/ (the bench pages)
 tools/             data/ (the data pipeline), headless/ (runner, asset loader), soak/, sweep/, diag/ (probes and
@@ -2047,8 +2047,8 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414] (being built: ROADMAP Batch 90)
-The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415]
+The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
 - **Provinces** (`provinces.json`, `src/sim/data/redraw.ts`): drawn out of the map's modern ones, in the file's order, always
@@ -2359,8 +2359,11 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   priority, and nothing for who asked the browser to save data). It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
   a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
   its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
-  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). The rest is behind "Advanced"
-  (kept, `warsim.titleAdvanced`; opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
+  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). Under them a card as wide as the
+  three, *Europe in 1848* (`src/ui/EuropeCard.tsx`, R525 [ADR-1415]): its map, Watch, and Play with six nations
+  (`SUGGESTED_1848`, their difficulty by the same measure and by the war or the risings they open on; Austria chosen at first) or any
+  other state of its day (`NationPick.tsx`, 1938's too). The rest is behind "Advanced" (kept, `warsim.titleAdvanced`;
+  opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
   and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name a battle (R301 [ADR-1223]),
   and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's flag in the scenario's table, as the map
   draws it. The battle (`HEAD_BATTLES`): two powers of 1938 of one arm facing across a field, one battle a page load in turn
@@ -2370,9 +2373,9 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   (`.title-battle`). Under 1000 px smaller; under 760 px under "Advanced", the field 3.5 rem. The nation chosen to play hops on its
   button (R300). None moves and no shot shows with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
-  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, random; the toy world
+  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, 1848, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random
-  world's from seed `PREVIEW_RANDOM_SEED` 7), description, start date, map and nations; the new-game form;
+  world's from seed `PREVIEW_RANDOM_SEED` 7, 1848's of Europe alone, a cell of its size to a pixel), description, start date, map and nations; the new-game form;
   and a scenario file to load (chosen by a button of the game's; checked, shown with Start and Cancel, the form's Start
   not offered while it is pending and saying why, R60b; staged in IndexedDB and opened with
   `?load=scenario`; a failure goes back with `?failed=scenario`).
@@ -2835,7 +2838,7 @@ for Playwright and the critic, present only in a game: `sim` (the `SimClient`: i
 hash, save, load, speed, pause, subscribe), `view` (the `MapView`: its `controller`, the
 `CameraController`, with `set` and `zoomTo`; null with `?view=0`), `hud`, `autosave`, `player`, `settings` and `sound`.
 
-URL options: `?scenario=1938|random|toy` (none: the title screen), `?seed=`, `?paused=1` (`0`: running, whatever the last game was left as), `?watch=1`, `?play=TAG` (§9.1), `?view=0`,
+URL options: `?scenario=1938|1938h|1848|random|toy` (none: the title screen), `?seed=`, `?paused=1` (`0`: running, whatever the last game was left as), `?watch=1`, `?play=TAG` (§9.1), `?view=0`,
 `?continue=1`, `?load=scenario`, `?size=`, and the new-game options of §9: `?looping=`, `?aggr=`,
 `?traits=`, `?gold=`, `?ce=`, `?diplo=`, `?heroes=`, `?nations=` (the random world).
 

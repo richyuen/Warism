@@ -2735,6 +2735,60 @@ textarea,
   }
 }
 
+/* Europe in 1848 (R525): a start as wide as the three above it, its map beside its words. */
+.start-europe {
+  display: grid;
+  grid-template-columns: max(17.5rem, 34%) minmax(0, 1fr);
+  column-gap: 1.1rem;
+}
+.start-europe .title-sub {
+  grid-column: 1 / -1;
+}
+.start-europe-map {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  /* As tall as the words beside it; what it loses of its width is ocean and steppe. */
+  height: 100%;
+  min-height: 12.5rem;
+  object-fit: cover;
+  object-position: 52% 50%;
+  background: #b2c7c5;
+  border: 1px solid var(--frame-edge);
+  border-radius: 9px;
+}
+.start-europe-body {
+  display: flex;
+  flex-direction: column;
+}
+.start-europe .start-nations {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.start-europe .start-why {
+  min-height: 0;
+}
+.start-europe-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: auto;
+}
+/* A phone upright: the map over its words, whole. */
+@media (max-width: 640px) {
+  .start-europe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .start-europe-map {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 2 / 1;
+    margin-bottom: 0.6rem;
+  }
+  .start-europe .start-nations {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+}
+
 /* The chosen scenario: its map and facts beside the new-game form. */
 .title-detail-grid {
   display: grid;

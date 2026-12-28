@@ -183,3 +183,15 @@
 - What only a rising puts in the field (the insurgents) no state can order any longer, its AI neither, so 1848 plays on otherwise than at R523: a year of seed 99 ends with 554 formations where it had 566.
   The three checkers again, on ten seeds each and as long as there: none broken.
 - `npm run check`: green at its first run in 28 min: 587 unit files, the pin of seed 99 where it was, the build, the six browser tests of `europe1848.spec.ts`.
+
+## 2026-12-28 · R525: 1848 on the title (Batch 90)
+- Europe in 1848 is a listed scenario with a picture of its own, and has a card on the title as wide as the three starts above it: Watch (a new seed, the Director on) and Play, with six nations suggested and every other state of the day in a list
+  (ADR-1415). The Advanced form has it with the others, without the looping option.
+- How hard each nation is, measured as 1938's were (ADR-1211): ten seeds, six years, everyone left to their AI, at the size it opens at. France and Russia easy, Prussia medium, Sardinia hard by those figures; Denmark, whole on all ten, medium for
+  the war it opens on, and Austria, whole on six, hard for its risings.
+- The title's older tests by hand. On the dev server 65 green and ten red: eight of the title's balls (the test counted six on the page; it now holds the twelve of the two cards apart from each other), and two written for a production
+  build only. On a production build the 27 tests of those three files green, and 50 of what opens from the title.
+- Pictures in `docs/evidence/R525/`.
+- The build's scripts after the whole batch: 4,013,948 bytes in 56 files, 1,188 kB packed (3,743,208 before it).
+- Opening 1848 from an empty cache takes 1.6 MB to the first picture (1938 1.2) and 9.7 in all (3.4): its heights, 8.1 MB at the larger size, come after the map is on the screen.
+- `npm run check`: green at its first run in 32 min: 587 unit files, the pin of seed 99 where it was, the build, 68 browser tests of the title and its starts.

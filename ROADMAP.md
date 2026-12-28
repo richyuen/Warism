@@ -166,7 +166,9 @@ pin does not move in any of it.
 - [x] R524 **It looks like 1848.** Every zoom looked at, on a desk and a phone; what is out of its time (steel helmets, half-tracks, modern province names) mended.
   Done 2026-12-28 (ADR-1414): shakos, felt hats and hats of fur, horses, guns on two wheels, ships under sail or by paddle, on the map, the markers, the classic look and the Build list; powder smoke; 118 provinces and
   eight towns by their names of the time. Every zoom looked at on a desk and an upright phone: `docs/evidence/R524/`. The three checkers of R523 again on ten seeds each (its insurgents are a rising's alone now): none broken. See PROGRESS.
-- [ ] R525 **On the title.** Shown among the scenarios and by a card of its own, with its picture; SPEC's section; the tests of the listed scenarios.
+- [x] R525 **On the title.** Shown among the scenarios and by a card of its own, with its picture; SPEC's section; the tests of the listed scenarios.
+  Done 2026-12-28 (ADR-1415): listed, with a picture of its own, and on a card as wide as the three starts: Watch, or Play with one of six nations, each marked by how it fares alone and by what it opens on, or with any other state of its day.
+  SPEC §7.8 and §9.1; the tests of the listed scenarios and of the title's cards. Pictures in `docs/evidence/R525/`. See PROGRESS.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

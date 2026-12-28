@@ -5,6 +5,19 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1415 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · Europe in 1848 on the title (R525)
+- **Decision.** (1) 1848 is a listed scenario: in the Advanced form with its picture, its form without the looping option (its page shows a part of the map). The picture is made with
+  the others (`npm run data -- --previews`): Europe alone, a window of the map at the size it opens at, a cell to a pixel, in the nations' own colours. (2) It has a card of its own under the
+  three starts and as wide as they are, not a fourth beside them: the map at its left, then Watch (a new seed, running with the Director on) and Play (paused, the nation taken). Under 641 px
+  the map stands over the words. (3) The nation is picked as 1938's is, by one component for both (`NationPick.tsx`): six suggested, or any other state of the day; Austria is the
+  one chosen at first, the empire most of the risings are against. (4) How hard each is says what its AI alone keeps of it, measured as 1938's was (ADR-1211): ten seeds, six years, at the size
+  the game opens at. France and Russia keep all they had on ten of ten (easy). Prussia is whole or near it on six and a vassal on four (medium). Denmark is whole on ten and called
+  medium for the war it opens on, as Japan is. Austria is down to three quarters or less on four, a vassal on one of them, and has up to six risings in its first year (hard); Sardinia is a vassal on six and gone on one (hard).
+- **Why.** (2): a fourth card in the row leaves each 280 px wide at 1280, and the nations' balls no longer fit in two columns; behind "Advanced", where the random world was before
+  R278, nobody finds it.
+- **Consequences.** The title fetches ahead what 1938 opens with and nothing of 1848's: its first opening on a slow line is as long as it was. A saved game of 1848 has its picture and
+  its Continue as every other. `docs/evidence/R525/`.
+
 ## ADR-1414 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · What 1848 looks like (R524)
 - **Decision.** (1) A unit type may say what it is drawn as (`look` in its scenario's units), apart from its class, which says how it fights. 1848's line
   wears shakos, its militia and insurgents felt hats, its mountaineers hats of fur; its cavalry rides, its guns stand on two high wheels, its ships go under

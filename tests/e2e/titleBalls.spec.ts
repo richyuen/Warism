@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ANGRY_CUT, BALL_R, EYE_GAP, EYE_RY, FLINCH_OPEN, EYES_ACROSS, EYES_UP } from '../../src/render/units/ballShader';
 import { packSave } from '../../src/shared/saveCodec';
 import { STATE_FORMAT } from '../../src/shared/saveFormat';
-import { SUGGESTED } from '../../src/shared/suggested';
+import { SUGGESTED, SUGGESTED_1848 } from '../../src/shared/suggested';
 import { Sim } from '../../src/sim/sim';
 
 // ROADMAP R287: the title shows the game's own countryballs, beside its name and on each nation to play, and takes
@@ -166,9 +166,10 @@ for (const [w, h, battle] of [
       expect(label.x + label.width, `${s.tag}: its name whole`).toBeLessThanOrEqual(button.x + button.width);
       expect((await drawn(page, `start-ball-${s.tag}`)).white, `${s.tag}: its eyes`).toBeGreaterThan(50);
     }
-    // No two nations' balls are one picture.
+    // No two nations' balls are one picture, 1938's and 1848's (R525).
     const srcs = await page.locator('.start-nation-ball').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src));
-    expect(new Set(srcs).size).toBe(SUGGESTED.length);
+    expect(srcs).toHaveLength(SUGGESTED.length + SUGGESTED_1848.length);
+    expect(new Set(srcs).size).toBe(srcs.length);
     // R278's bars: on a desk the three buttons on the first screen; on a phone each 28 px or more.
     for (const go of ['start-watch-go', 'start-play-go', 'start-random-go']) {
       if (w >= 861) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });

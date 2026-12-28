@@ -7,7 +7,9 @@ import type { ScenarioInfo } from '../shared/scenarios';
 import { FLINCH_OPEN } from '../render/units/ballShader';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
-import { StartCards, type BallUrl, type StartCardsProps } from './StartCards';
+import { EuropeCard, type EuropeCardProps } from './EuropeCard';
+import { StartCards, type StartCardsProps } from './StartCards';
+import type { BallUrl } from './titleBall';
 
 /**
  * The battle beside the title's name (ROADMAP R301, after R287's six balls): two powers of 1938 of one arm, side a on the
@@ -62,6 +64,8 @@ export interface TitleScreenProps {
   ballUrl?: BallUrl;
   /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
   starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
+  /** The start of 1848 (ROADMAP R525): what it starts, and the states of its day. */
+  europe: Pick<EuropeCardProps, 'tags' | 'onWatch' | 'onPlay'>;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
   readSave: () => Promise<SavedGame | null>;
   onContinue: () => void;
@@ -113,7 +117,7 @@ function advancedLeft(): boolean {
   }
 }
 
-export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, europe, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -247,6 +251,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, r
         <div class="title-starts">
           {saved}
           <StartCards {...starts} ballUrl={ballUrl} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
+          <EuropeCard {...europe} ballUrl={ballUrl} preview={previewUrl('1848')} />
           <BattleCard />
         </div>
       )}

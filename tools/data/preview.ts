@@ -4,10 +4,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
-import { RANDOM_NATIONS, scenarioPreviewPath } from '../../src/shared/scenarios';
+import { geometryOf, RANDOM_NATIONS, SCENARIO_INFO, scenarioPreviewPath } from '../../src/shared/scenarios';
 import { isLand } from '../../src/shared/terrain';
 import { buildPoliticalMap } from '../../src/sim/data/politicalMap';
 import { createRandomWorld } from '../../src/sim/randomWorld';
+import { earthSize, mapEarthWorld } from '../../src/sim/earthWorld';
+import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938, politicalMapInput1938, SIZE_1938 } from '../../src/sim/scenario1938';
 import type { World } from '../../src/sim/world';
 import { loadAssets1938 } from '../headless/assets';
@@ -54,7 +56,7 @@ export function politicalPreviewRgb(w: number, h: number, holder: Uint16Array, t
 /** The 1938 scenario's start at the preview size, from the shipped assets. */
 export function preview1938(): Uint8Array {
   const map = buildPoliticalMap(politicalMapInput1938(loadAssets1938(PREVIEW_W), PREVIEW_W, PREVIEW_H));
-  return politicalPreviewRgb(PREVIEW_W, PREVIEW_H, map.controller, map.terrain, [0, ...NATIONS_1938.map((n) => parseInt(n.color.slice(1), 16))]);
+  return politicalPreviewRgb(PREVIEW_W, PREVIEW_H, map.controller, map.terrain, coloursOf(NATIONS_1938));
 }
 
 /** The random world the title screen shows: one of them, the one this seed gives (ADR-110). */
@@ -69,6 +71,24 @@ export function previewRandom(assets: ScenarioAssets, seed = PREVIEW_RANDOM_SEED
 }
 
 /**
+ * Where the picture of 1848's start begins, in cells of the size it opens at: the picture is of Europe, a cell to a pixel, across the part
+ * of the map the game keeps to (`part` in its `scenario.json`) and as much of its height as is half that, from Trondheim to Tripoli.
+ */
+export function europeWindow(): { x: number; y: number } {
+  const [west, north, east, south] = geometryOf('1848').part!;
+  return { x: Math.round((west + east - PREVIEW_W) / 2), y: Math.round(north + (south - north - PREVIEW_H) * 0.55) };
+}
+
+/** 1848's start (ROADMAP R525), from the map alone. */
+export function preview1848(assets: ScenarioAssets): Uint8Array {
+  const { cells } = mapEarthWorld(SCENARIO_1848, 1, assets, earthSize(SCENARIO_INFO['1848'].defaultSize));
+  return previewOfCells(cells, coloursOf(NATIONS_1848), { ...europeWindow(), step: 1 });
+}
+
+/** The colour of each nation of a table by its id: none for no nation. */
+const coloursOf = (nations: readonly { color: string }[]): number[] => [0, ...nations.map((n) => parseInt(n.color.slice(1), 16))];
+
+/**
  * A world's political map at the preview size, every second cell of every second row at the game's size: the random
  * world's, and each year's start of the replay (ROADMAP R74b: the 1938 card shows the year chosen).
  */
@@ -76,17 +96,23 @@ export function previewOfWorld(world: World): Uint8Array {
   const { w, h } = world.cells;
   const step = w / PREVIEW_W;
   if (step !== Math.floor(step) || h / step !== PREVIEW_H) throw new Error(`the preview is not a whole fraction of ${w}×${h}`);
+  const colors = [0];
+  for (let id = 1; id <= world.nations.count; id++) colors.push(world.nations.cols.color[id]! & 0xffffff);
+  return previewOfCells(world.cells, colors, { x: 0, y: 0, step });
+}
+
+/** The picture of a map's cells in the nations' colours: its first cell, and how many cells a pixel is. */
+function previewOfCells(cells: World['cells'], colors: readonly number[], { x: x0, y: y0, step }: { x: number; y: number; step: number }): Uint8Array {
+  const { w } = cells;
   const holder = new Uint16Array(PREVIEW_W * PREVIEW_H);
   const terrain = new Uint8Array(PREVIEW_W * PREVIEW_H);
   for (let y = 0; y < PREVIEW_H; y++) {
     for (let x = 0; x < PREVIEW_W; x++) {
-      const from = y * step * w + x * step;
-      holder[y * PREVIEW_W + x] = world.cells.controller[from]!;
-      terrain[y * PREVIEW_W + x] = world.cells.terrain[from]!;
+      const from = (y0 + y * step) * w + ((x0 + x * step) % w);
+      holder[y * PREVIEW_W + x] = cells.controller[from]!;
+      terrain[y * PREVIEW_W + x] = cells.terrain[from]!;
     }
   }
-  const colors = [0];
-  for (let id = 1; id <= world.nations.count; id++) colors.push(world.nations.cols.color[id]! & 0xffffff);
   return politicalPreviewRgb(PREVIEW_W, PREVIEW_H, holder, terrain, colors);
 }
 
@@ -105,6 +131,7 @@ export function writePreviews(root: string, check: boolean): string[] {
     // The historical track starts as 1938 does (ROADMAP R62a).
     ['1938h', start1938],
     ['random', previewRandom(loadAssets1938(SIZE_1938.w))],
+    ['1848', preview1848(loadAssets1938(earthSize(SCENARIO_INFO['1848'].defaultSize).w))],
   ];
   for (const [scenario, rgb] of previews) {
     const rel = previewPath(scenario);

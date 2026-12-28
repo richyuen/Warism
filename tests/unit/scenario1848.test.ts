@@ -4,6 +4,7 @@ import type { Admin1Meta } from '../../src/shared/admin1';
 import { deltaE, parseHex } from '../../src/shared/color';
 import { buildFlagAtlas, type FlagPresets, type FlagSpec } from '../../src/shared/flags';
 import { geometryOf, LISTED_SCENARIOS, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../../src/shared/scenarios';
+import { FIRST_1848, SUGGESTED_1848 } from '../../src/shared/suggested';
 import { xxhash32View } from '../../src/sim/core/hash';
 import { provincesOf } from '../../src/sim/content';
 import { nearestCellWhere, nearestOwnedCell } from '../../src/sim/data/ownership';
@@ -250,8 +251,16 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     expect(order.filter((i) => !(income[i]! > 0)).map((i) => tags[i - 1])).toEqual([]);
   });
 
-  it('is opened by its URL alone until the trial is whole (ROADMAP Batch 90)', () => {
+  it('is on the title, and the nations its card suggests are states of its day, each with a word of its own (R525)', () => {
     expect(SCENARIO_INFO['1848'].nationTags).toEqual(tags);
-    expect(LISTED_SCENARIOS).not.toContain('1848');
+    expect(LISTED_SCENARIOS).toContain('1848');
+    const texts = en as Record<string, string>;
+    const alive = SCENARIO_INFO['1848'].livingTags;
+    expect(new Set(SUGGESTED_1848.map((s) => s.tag)).size).toBe(6);
+    for (const { tag } of SUGGESTED_1848) {
+      expect(alive, tag).toContain(tag);
+      expect(texts[`start.why.${tag}`], tag).toBeTruthy();
+    }
+    expect(SUGGESTED_1848.map((s) => s.tag)).toContain(FIRST_1848);
   });
 });

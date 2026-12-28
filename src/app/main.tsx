@@ -94,6 +94,17 @@ if (scenarioId !== null) {
             open(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
           },
         }}
+        europe={{
+          tags: SCENARIO_INFO['1848'].livingTags,
+          onWatch: () => {
+            askCue('watch');
+            open(newGameUrl('1848', randomSeed(), {}, undefined, { watch: true }));
+          },
+          onPlay: (tag) => {
+            askCue('play');
+            open(newGameUrl('1848', randomSeed(), {}, undefined, { play: tag }));
+          },
+        }}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
         startYears={replayYears}
         yearPreviewUrl={yearPreviewUrl}

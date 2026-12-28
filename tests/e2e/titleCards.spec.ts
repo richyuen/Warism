@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { geometryOf } from '../../src/shared/scenarios';
 import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
+import { europeWindow } from '../../tools/data/preview';
 
 // ROADMAP R474 (the war-room table polished): the title's cards. A picture stands within its card, its words are whole, the
 // starts beside "Play a nation" show the whole world, a narrow screen's low pictures show Europe, and a countryball that leaps is not
@@ -17,7 +19,7 @@ for (const [w, h] of [[1280, 800], [1024, 768], [844, 390], [390, 844]] as const
     await page.evaluate(() => document.fonts.ready);
     const out = await page.evaluate(() => {
       const wrong: string[] = [];
-      for (const img of document.querySelectorAll<HTMLElement>('.start-map')) {
+      for (const img of document.querySelectorAll<HTMLElement>('.start-map, .start-europe-map')) {
         const card = img.closest<HTMLElement>('.title-card')!;
         const [a, b] = [img.getBoundingClientRect(), card.getBoundingClientRect()];
         const pad = parseFloat(getComputedStyle(card).paddingRight) + parseFloat(getComputedStyle(card).borderRightWidth);
@@ -59,6 +61,31 @@ for (const [w, h] of [[768, 1024], [844, 390], [390, 844]] as const) {
     for (const [from, to] of shown) {
       expect(from, 'where the picture begins').toBeLessThan(at(13.4, 52.5) - 0.02);
       expect(to, 'where it ends').toBeGreaterThan(at(139.7, 35.7) + 0.02);
+    }
+  });
+}
+
+for (const [w, h] of [[1600, 900], [1280, 800], [768, 1024], [844, 390], [390, 844]] as const) {
+  test(`${w} × ${h}: 1848's picture shows Europe from Paris to Moscow and from Stockholm to Naples (R525)`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    const map = page.locator('.start-europe-map');
+    await expect(map).toBeVisible();
+    const [x0, y0, x1, y1] = await map.evaluate(async (el) => {
+      const m = el as HTMLImageElement;
+      await m.decode();
+      // The part of the picture its box keeps, in the picture's px.
+      const scale = Math.max(m.clientWidth / m.naturalWidth, m.clientHeight / m.naturalHeight);
+      const [px, py] = getComputedStyle(m).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+      const [vw, vh] = [m.clientWidth / scale, m.clientHeight / scale];
+      const [x, y] = [(m.naturalWidth - vw) * px!, (m.naturalHeight - vh) * py!];
+      return [x, y, x + vw, y + vh] as const;
+    });
+    const from = europeWindow();
+    const { w: W, h: H } = geometryOf('1848');
+    for (const [place, lon, lat] of [['Paris', 2.35, 48.85], ['Moscow', 37.6, 55.75], ['Stockholm', 18.05, 59.3], ['Naples', 14.25, 40.85], ['Vienna', 16.37, 48.2]] as const) {
+      const [x, y] = cellOf(lon, lat, W, H);
+      expect(x - from.x > x0 && x - from.x < x1 && y - from.y > y0 && y - from.y < y1, `${place} at ${(x - from.x).toFixed(0)}, ${(y - from.y).toFixed(0)} of ${[x0, y0, x1, y1].map((v) => v.toFixed(0)).join(' ')}`).toBe(true);
     }
   });
 }

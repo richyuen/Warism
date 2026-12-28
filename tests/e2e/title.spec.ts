@@ -65,6 +65,7 @@ test('/ opens the title screen and no world', async ({ page }, info) => {
   // Named without a year (R83a): the card starts from any year of the replay, its period under the name.
   await expect(items.first()).toContainText('World history');
   await expect(page.getByTestId('title-date-1938')).toHaveText('1938–1991');
+  await expect(page.getByTestId('title-date-1848')).toHaveText('1 January 1848');
   await expect(page.getByTestId('title-date-random')).toHaveText('1 January 1938');
   await expect(page.getByTestId('title-scenario-toy')).toHaveCount(0);
   await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
@@ -396,14 +397,21 @@ test('the title screen starts a random world with the chosen number of nations, 
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
 
-  // Second on the list, after the 1938 world (its historical track the 1938 card's, R68c); the 1938 world has no field
-  // for the number.
+  // Last on the list, after the 1938 world (its historical track the 1938 card's, R68c) and 1848's Europe (R525); the two
+  // have no field for the number.
   const items = page.locator('button[data-testid^="title-scenario-"]');
-  await expect(items).toHaveCount(2);
-  await expect(items.nth(1)).toHaveAttribute('data-testid', 'title-scenario-random');
-  await expect(items.nth(1)).toContainText('Random world');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(1)).toHaveAttribute('data-testid', 'title-scenario-1848');
+  await expect(items.nth(2)).toHaveAttribute('data-testid', 'title-scenario-random');
+  await expect(items.nth(2)).toContainText('Random world');
   await expect(page.getByTestId('settings-nations')).toHaveCount(0);
   await items.nth(1).click();
+  await expect(page.getByTestId('title-chosen')).toHaveText('Europe in 1848');
+  await expect(page.getByTestId('title-nations')).toHaveText('55');
+  await expect(page.getByTestId('title-map')).toHaveText('Earth · 4096 × 2048');
+  await expect.poll(() => page.getByTestId('title-preview').evaluate((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).src.includes('/1848/')])).toEqual([1024, true]);
+  await expect(page.getByTestId('settings-nations')).toHaveCount(0);
+  await items.nth(2).click();
   await expect(page.getByTestId('title-chosen')).toHaveText('Random world');
   await expect(page.getByTestId('title-nations')).toHaveText('2 to 200');
   await expect(page.getByTestId('title-map')).toHaveText('Earth · 2048 × 1024');
