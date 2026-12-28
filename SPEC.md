@@ -267,7 +267,7 @@ pause persist in localStorage.
 12. buff/debuff timers · history events · stats sampling (daily)
 ```
 Implemented order for the 1938 world (`src/sim/sim.ts`, review after PLAN 1.25):
-buff expiry → strategic AI (weekly per nation) → operational AI (6-hourly, daily per nation) →
+the scenario's timeline (§7.7) or risings (§7.8), right after the commands → buff expiry → strategic AI (weekly per nation) → operational AI (6-hourly, daily per nation) →
 production (daily) → research (daily) → economic AI (monthly, before the economy charges the
 month) → economy (monthly) → combat efficiency (monthly) → supply (12-hourly network, hourly
 use) → repatriation (daily) → movement → the retreat → engagement and combat (incl. Major
@@ -1682,7 +1682,7 @@ production and research. `src/sim/ai/`.
 - **War:** with fewer than `MAX_WARS` (2), aggression ≥ `PACIFIST_BELOW` (15), gold ≥ 0 and not
   bankrupt, it scores each land neighbour `whyNotWar` allows (§3.5):
   aggression ÷ 100 × (min(`RATIO_CAP` 3, attack ÷ defence) − 1) + `OPPORTUNITY` (0.3) if the target is at
-  war + `CLAIM` (0.3) if it holds a province whose centre the target owns − its largest exhaustion ÷ 100 −
+  war (a rising's war aside, §7.8) + `CLAIM` (0.3) if it holds a province whose centre the target owns − its largest exhaustion ÷ 100 −
   `WARS_PENALTY` (0.4) × its wars + `PARIAH_WAR` (0.5) × the target's nuclear outrage (§6.4) + `RESTLESS`
   (0.3) × min(1, years since its last war ÷ `RESTLESS_YEARS` 10) when at peace. Attack and defence are the
   two realms' strength plus `ALLY_WEIGHT` (0.4) of their partners' and guarantors' (defence at least 1).
@@ -2045,7 +2045,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410] (being built: ROADMAP Batch 90)
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411] (being built: ROADMAP Batch 90)
 The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2065,7 +2065,24 @@ The scenario `1848` (hidden: it opens by `/?scenario=1848` alone until R525) is 
   militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. Built are the first two
   and the ships. No tech, aircraft or bomb.
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
-- **Test:** `tests/unit/scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
+  A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
+  player may move it.
+- **Revolutions** (`risings.json`, `src/sim/risings.ts`, ADR-1411): 23 of them, drawn from the seed (`drawRisings`): which come, on which day, who comes to
+  help and until when, how many answer the call. Nothing of the draw is saved. At a day's first hour, right after the commands (`runRisings`), one that is
+  due comes if the world still allows it: its `seat`, the town it breaks out in, must be held by those it rises against.
+  - *A people* (`people`) returns on the provinces its ruler holds (`reviveNation`), `over` of the garrison there goes over to it, the rest is set down
+    behind the new line or taken home by sea, and what it raises stands in its towns. *A government* (`government`) falls: `DISORDER` for some months, with `as` another name and
+    flag (the French, Roman and Baden republics). *A vassal* (`vassal`) breaks from its overlord (`breakFree`).
+  - *Its war* (`War.rising`) is between the risen and their ruler. Those who come to help are its `friends`: they gain and lose no land (`makePeace`), and leave on
+    their day or when their capital falls (`helperGoesHome`), with a truce; the last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
+    a people goes back whole and keeps its cores (`takeBack`), a vassal is under its overlord again. A government whose capital those who came against
+    it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again.
+  - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, and refuses a suit while it is ahead and not worn (`refusesSuit`).
+  - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
+    with, and the director's one shot of the rising.
+  - `coreYears` (50) stands for `CORE_YEARS` here.
+- **Test:** `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
+  `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
   their towns (`tests/fixtures/states1848.json`).
 
 ---

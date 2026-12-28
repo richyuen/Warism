@@ -33,7 +33,7 @@ import { detonate } from './systems/nuclear';
 import { heldInFight, waitsForFront } from './systems/movement';
 import { sailHome } from './systems/navalCombat';
 import { blocOf, netFeeds } from './systems/supply';
-import { leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
+import { lapsePledges, leaveWarsAgainst, makePeace, withPuppets } from './systems/war';
 import { applyCommand } from './tick';
 import { ATTACKERS, DEFENDERS } from './wars';
 import { BorderAct, Domain, FlipCause, navOf, PlayerOrderKind, portSeaOf, type World } from './world';
@@ -556,12 +556,7 @@ function war(world: World, attackers: readonly number[], defenders: readonly num
     if (other) world.wars.fightBeside(begun, own, other.war, other.side);
   }
   // A pledge between the two sides lapses, as at any declaration.
-  const al = world.alliances;
-  const lapsed = al.guarantees.filter((g) => (a.includes(g.guarantor) && d.includes(g.target)) || (d.includes(g.guarantor) && a.includes(g.target)));
-  if (lapsed.length > 0) {
-    al.guarantees = al.guarantees.filter((g) => !lapsed.includes(g));
-    al.changed();
-  }
+  const lapsed = lapsePledges(world, a, d);
   world.out.emit(world.tick, EventKind.WarDeclared, a[0]!, d[0]!, NaN, NaN);
   for (const [s, ns] of [[a, attackers] as const, [d, defenders] as const]) {
     for (const n of ns.slice(1)) world.out.emit(world.tick, EventKind.WarJoined, n, s[0]!, NaN, JoinedBy.track);
@@ -900,7 +895,7 @@ function occupy(world: World, by: number, of: readonly number[], ring: readonly 
  * down (R66c, ADR-968); false where there is none. `still` (R260): for one a stage leaves behind, what stays on a network
  * without the land of `lost`.
  */
-function setDownBehind(world: World, i: number, lost: ReadonlySet<number>, placed: Map<number, number>, still: Uint8Array | null): boolean {
+export function setDownBehind(world: World, i: number, lost: ReadonlySet<number>, placed: Map<number, number>, still: Uint8Array | null): boolean {
   const f = world.formations.cols;
   const { w } = world.cells;
   if (world.embarked.has(i)) return false;

@@ -1,0 +1,56 @@
+{
+  "comment": "What hung by a thread in Europe on 1 January 1848 (ROADMAP R521, ADR-1411; src/sim/risings.ts). Which of it comes in a game, on which day and who goes to help is its seed's: `date` is the first day a rising may come and `days` how many more it may still, `chance` its likelihood, or `without` times that when none of the risings it answers (`after`) has come. It breaks out in the town of the province `seat`, and only while those it rises against hold that. A `people` without a state rises on its land against the state that holds it (`from`), in `provinces` or in all that are its own; `over` is the share of the garrison that goes over. `raises`: what it puts in the field, times how many answer the call, which is the seed's too (0.6 to 1.4). A `government` falls: months of disorder, for the courts of `also` too; with `as` the state takes another name and flag, until those who come against it put the old one back (`garrison`: and stay, it being their vassal of that autonomy) or its own end comes (`ends`). A `vassal` breaks from its overlord. `help`: who comes beside the risen, or `against` them, within `days` of it, and goes home within `until`; `tell`: its coming has a headline. Dates and places are history's, in our own summary of standard histories; the chances are ours.",
+  "risings": [
+    {"id": "palermo", "kind": "people", "nation": "SIC", "from": "NAP", "date": "1848-01-12", "days": 2, "chance": 0.96, "seat": "ITA-5410", "over": 0.1, "raises": {"militia_brigade": 3, "light_brigade": 1}},
+    {"id": "naples", "kind": "government", "nation": "NAP", "date": "1848-01-29", "days": 6, "chance": 0.85, "after": ["palermo"], "without": 0.3, "seat": "ITA-5397", "months": 4},
+    {"id": "paris", "kind": "government", "nation": "FRA", "date": "1848-02-22", "days": 3, "chance": 0.9, "seat": "48-seine", "months": 9, "as": "FRR", "ends": {"date": "1852-12-02", "days": 120, "chance": 0.75}},
+    {"id": "courts", "kind": "government", "nation": "BAD", "also": ["WUR", "HED", "HEK", "NAS", "HAN", "SAX", "OLD", "BRK"], "date": "1848-03-04", "days": 8, "chance": 0.9, "after": ["paris"], "without": 0.4, "seat": "48-baden", "months": 5},
+    {"id": "munich", "kind": "government", "nation": "BAV", "date": "1848-03-06", "days": 14, "chance": 0.85, "after": ["paris"], "without": 0.4, "seat": "DEU-1591", "months": 5},
+    {"id": "vienna", "kind": "government", "nation": "HAB", "date": "1848-03-13", "days": 3, "chance": 0.93, "after": ["paris", "palermo"], "without": 0.4, "seat": "AUT-2331", "months": 8},
+    {"id": "berlin", "kind": "government", "nation": "PRE", "date": "1848-03-18", "days": 3, "chance": 0.9, "after": ["paris", "vienna"], "without": 0.35, "seat": "DEU-1599", "months": 8},
+    {"id": "milan", "kind": "people", "nation": "LOM", "from": "HAB", "date": "1848-03-18", "days": 4, "chance": 0.95, "after": ["vienna"], "without": 0.45, "seat": "ITA-5450", "provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5448", "ITA-5447"], "over": 0.35, "raises": {"line_brigade": 1, "light_brigade": 2, "militia_brigade": 4}, "help": [
+      {"nation": "SRD", "days": [5, 9], "chance": 0.9, "as": "SRT", "tell": true},
+      {"nation": "MOD", "days": [6, 12], "chance": 0.6},
+      {"nation": "PMA", "days": [6, 12], "chance": 0.6},
+      {"nation": "TUS", "days": [12, 25], "chance": 0.55},
+      {"nation": "PAP", "days": [20, 40], "chance": 0.45, "until": [85, 110]},
+      {"nation": "NAP", "days": [20, 35], "chance": 0.4, "until": [55, 75]}
+    ]},
+    {"id": "venice", "kind": "people", "nation": "VNE", "from": "HAB", "date": "1848-03-20", "days": 4, "chance": 0.92, "after": ["vienna", "milan"], "without": 0.35, "seat": "ITA-5461", "provinces": ["ITA-5461", "ITA-5463", "ITA-5462", "ITA-5466", "ITA-5465", "ITA-5467", "ITA-5455"], "over": 0.5, "raises": {"light_brigade": 1, "militia_brigade": 4}},
+    {"id": "posen", "kind": "people", "nation": "POL", "from": "PRE", "date": "1848-03-22", "days": 25, "chance": 0.6, "after": ["berlin"], "without": 0.2, "seat": "POL-3144", "provinces": ["POL-3144"], "over": 0, "raises": {"insurgents": 3}},
+    {"id": "kiel", "kind": "people", "nation": "SHO", "from": "DEN", "date": "1848-03-24", "days": 4, "chance": 0.95, "after": ["paris", "vienna", "berlin"], "without": 0.5, "seat": "DEU-1579", "over": 0.4, "raises": {"line_brigade": 1, "light_brigade": 1}, "help": [
+      {"nation": "HAN", "days": [12, 18], "chance": 0.8, "until": [140, 180]},
+      {"nation": "PRE", "days": [12, 20], "chance": 0.9, "until": [140, 180], "tell": true},
+      {"nation": "MES", "days": [10, 14], "chance": 0.95, "until": [140, 180]},
+      {"nation": "OLD", "days": [14, 25], "chance": 0.5, "until": [140, 180]},
+      {"nation": "BRK", "days": [14, 25], "chance": 0.5, "until": [140, 180]},
+      {"nation": "SVE", "against": true, "days": [50, 70], "chance": 0.35, "until": [130, 170], "tell": true}
+    ]},
+    {"id": "madrid", "kind": "government", "nation": "ESP", "date": "1848-03-26", "days": 45, "chance": 0.4, "after": ["paris"], "without": 0.3, "seat": "ESP-5833", "months": 3},
+    {"id": "london", "kind": "government", "nation": "ENG", "date": "1848-04-10", "days": 5, "chance": 0.12, "after": ["paris"], "without": 0.3, "seat": "48-london", "months": 3},
+    {"id": "prague", "kind": "people", "nation": "BOH", "from": "HAB", "date": "1848-06-12", "days": 5, "chance": 0.45, "after": ["vienna"], "without": 0.2, "seat": "CZE-1595", "provinces": ["CZE-1595", "CZE-1596", "CZE-1598", "CZE-10373"], "over": 0, "raises": {"insurgents": 2}},
+    {"id": "bucharest", "kind": "vassal", "nation": "WLC", "date": "1848-06-21", "days": 6, "chance": 0.8, "after": ["paris", "vienna"], "without": 0.3, "seat": "ROU-128", "raises": {"militia_brigade": 2}, "help": [
+      {"nation": "RUE", "against": true, "days": [40, 90], "chance": 0.7, "tell": true}
+    ]},
+    {"id": "gerona", "kind": "people", "nation": "CRL", "from": "ESP", "date": "1848-06-23", "days": 60, "chance": 0.35, "seat": "ESP-5820", "provinces": ["ESP-5820", "ESP-5831", "ESP-5846"], "over": 0, "raises": {"mountain_band": 2, "insurgents": 1}},
+    {"id": "tipperary", "kind": "people", "nation": "IRE", "from": "ENG", "date": "1848-07-29", "days": 10, "chance": 0.3, "after": ["paris"], "without": 0.3, "seat": "IRL-724", "provinces": ["IRL-724", "IRL-722", "IRL-1444", "IRL-726", "IRL-78"], "over": 0, "raises": {"insurgents": 1}},
+    {"id": "pest", "kind": "people", "nation": "HUN", "from": "HAB", "date": "1848-09-11", "days": 24, "chance": 0.93, "after": ["vienna"], "without": 0.3, "seat": "HUN-3160", "over": 0.5, "raises": {"line_division": 4, "line_brigade": 4, "horse_brigade": 4, "militia_brigade": 10}, "help": [
+      {"nation": "RUE", "against": true, "days": [170, 230], "chance": 0.75, "tell": true}
+    ]},
+    {"id": "october", "kind": "government", "nation": "HAB", "date": "1848-10-06", "days": 8, "chance": 0.65, "after": ["pest"], "without": 0.3, "seat": "AUT-2331", "months": 3},
+    {"id": "rome", "kind": "government", "nation": "PAP", "date": "1848-11-24", "days": 77, "chance": 0.8, "after": ["milan", "venice"], "without": 0.3, "seat": "ITA-5422", "months": 8, "as": "RMR", "garrison": 60, "raises": {"militia_brigade": 3}, "help": [
+      {"nation": "FRA", "against": true, "days": [70, 90], "chance": 0.85, "tell": true},
+      {"nation": "NAP", "against": true, "days": [70, 100], "chance": 0.7},
+      {"nation": "HAB", "against": true, "days": [75, 105], "chance": 0.7, "tell": true},
+      {"nation": "ESP", "against": true, "days": [95, 120], "chance": 0.5}
+    ]},
+    {"id": "florence", "kind": "government", "nation": "TUS", "date": "1849-02-08", "days": 10, "chance": 0.6, "after": ["rome"], "without": 0.3, "seat": "ITA-5386", "months": 5},
+    {"id": "dresden", "kind": "government", "nation": "SAX", "date": "1849-05-03", "days": 4, "chance": 0.7, "after": ["vienna", "berlin"], "without": 0.2, "seat": "DEU-1601", "months": 2},
+    {"id": "karlsruhe", "kind": "government", "nation": "BAD", "date": "1849-05-12", "days": 6, "chance": 0.7, "after": ["dresden", "paris"], "without": 0.4, "seat": "48-baden", "months": 4, "as": "BDR", "raises": {"militia_brigade": 3}, "help": [
+      {"nation": "HED", "against": true, "days": [20, 24], "chance": 0.95},
+      {"nation": "BAV", "against": true, "days": [20, 40], "chance": 0.6},
+      {"nation": "PRE", "against": true, "days": [25, 40], "chance": 0.9, "tell": true},
+      {"nation": "WUR", "against": true, "days": [25, 45], "chance": 0.5}
+    ]}
+  ]
+}

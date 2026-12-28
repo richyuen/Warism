@@ -332,10 +332,20 @@ export const EventKind = {
   PancakeGone: 89,
   /** God Mode's Halve (ROADMAP R429, `halving.ts`): a = 0, b = what went, the men and the people (`packHalvedToll`); no place. */
   WorldHalved: 90,
+  /**
+   * A rising of the scenario's start has come, its government is put back or ended, or a power comes to its help or against it
+   * (ROADMAP R521, `risings.ts`), told by its headline: a = 1 + twice its row in the scenario's file, one more at its end, and
+   * RISING_HELP times the place of the help in its row, from 1; b = the nation that rose, whose government fell, or that comes;
+   * (x, y) = where. Before what it did (the people's return, a war), which has rows of its own.
+   */
+  Rising: 91,
 } as const;
 
+/** `Rising`: what a counts the help by. */
+export const RISING_HELP = 1000;
+
 /** Why a nation joined a war (`WarJoined`'s y). */
-export const JoinedBy = { alliance: 1, guarantee: 2, track: 3 } as const;
+export const JoinedBy = { alliance: 1, guarantee: 2, track: 3, rising: 4 } as const;
 
 /** Why the historical track ended (`TrackEnded`'s b; ROADMAP R62b, R62j). */
 /** `intervention` (R62j): the first command applied while it runs, a God Mode act, an editor edit or a nation taken. */

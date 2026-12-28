@@ -81,7 +81,8 @@ describe('the armies, fleets and money of 1848 (ROADMAP R520)', () => {
     const s = world();
     const w = s.world;
     const nc = w.nations.cols;
-    // Below 15 nobody declares a war (`strategic.ts`).
+    // Every state left alone: no revolution comes (ROADMAP R521), and below 15 nobody declares a war (`strategic.ts`).
+    w.risings = null;
     for (const t of living) nc.aggression[id(t)] = Math.min(14, nc.aggression[id(t)]!);
     const before = kinds(w);
     const broke = new Set<string>();

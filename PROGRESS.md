@@ -133,3 +133,15 @@
 - Left to their own wars for five years on nine seeds: the first in May 1851 at the soonest (France on Spain, Russia on Prussia), Britain with 23.2 % of the world's income at the most (a quarter makes a coalition).
 - Gold is hoarded in peace, as in 1938: Britain 89,000, France 112,000, Austria 75,000, Russia 55,000 and Prussia 41,000 after five years. For R523 to look at.
 - `npm run check`: green at its first run in 35 min, the pin of seed 99 where it was.
+
+## 2026-12-27 · R521: the revolutions (Batch 90)
+- 23 risings (`data/scenarios/1848/risings.json`, `src/sim/risings.ts`, ADR-1411): peoples who come back on their land, governments that fall to a year of disorder or a republic, vassals who break away; who comes to help them and for how
+  long. The seed draws which come, when, and how many answer the call; what comes of them is fought out. Nothing of it is saved: it is a function of the file and the seed.
+- Ten seeds at S to 1860, every rule of theirs checked on every day (`tools/diag/risings.ts`): 0 broken. First rising 12 to 14 January 1848; 12, 14, 10, 17, 14, 16, 16, 15, 15 and 15 of them by 1850. In May 1850 Hungary free on seeds
+  1, 2, 3, 4, 10, gone on 6, 7, 8, 9, not risen on 5; Lombardy free on 3, Sardinia's on 10, cut down on 1, gone on 2, 4, 6, 7, 8, not risen on 5 and 9. Austria's land in 1860: 29, 23, 26, 28, 61, 173, 104, 105, 58, 20 % of what it had.
+- What playing it found and mended before it was called done: helpers who annexed half of Germany for sending a brigade, a ruler who signed on the day the helpers went home, Vienna rising twice in three days, an army thrown at one front while the
+  rest of the empire went, a player of Austria told that it had declared war on Lombardy.
+- At L a tick costs 1.28 ms on average over 500 days (median 0.45, p99 6.50); the hour a people rises 0.1 to 0.2 s.
+- `npm run check`: red at its first run (`sound.test.ts`: the new headline was missing from its table of alerts and cues), green at the second in 55 min beside other runs: 3,474 unit tests, five over their time in the crowd and green run
+  again alone; the pin of seed 99 where it was. By hand the 59 browser tests of 1938's ticker, alerts, history, director and sounds: green.
+- Found, not of this item: a revolt at home is alerted to its leader as a declaration of war (ROADMAP "Found").

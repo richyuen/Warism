@@ -4,6 +4,7 @@
  * thing: whether the fire records have a taker (`FireLog.wanted`, ADR-1158), an output's switch
  * that no state hangs on.
  */
+import { runRisings } from './risings';
 import { endTrack, runTrack } from './track';
 import { isMonthStart } from '../shared/calendar';
 import { applyGameOptions } from './gameOptions';
@@ -571,6 +572,8 @@ export function step(world: World, systems: readonly System[]): void {
   applyPendingCommands(world);
   // The historical track's events due by this hour (ROADMAP R62b): after the hour's commands, as they are.
   if (world.track) runTrack(world);
+  // The risings of the scenario's start (ROADMAP R521), as the timeline's events.
+  if (world.risings) runRisings(world);
   for (const s of systems) s(world);
   // The borders' record (ROADMAP R143a): at a month's first hour, after its systems, the month's changes of owner.
   if (isMonthStart(world.startDay, world.tick)) world.borders.cut(world.tick);

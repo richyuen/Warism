@@ -5,6 +5,34 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1411 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · The revolutions: what hung by a thread, and no script (R521)
+- **Decision.** (1) 23 risings in a file (`risings.json`), each with the first day it may come, how many days it still may, its likelihood, what it
+  answers (with none of those come, a part of its likelihood: `without`), and who may come to its help or against it, when and for how long. The seed draws which
+  come and when, who helps, and how many answer the call (0.6 to 1.4 of what the file has it raise), each rising and each help by a stream of its own. The draw is a function of
+  file and seed, so nothing of it is saved. What comes of a rising is the armies'. A rising breaks out in a town (`seat`) and comes only while
+  those it rises against hold it. (2) Three kinds. A people without a state rises
+  on its land: it returns as a revival does, a share of its ruler's garrison there goes over and the rest leaves its land. A government falls: months of disorder (income
+  −25 %, attack −20 %, unrest) and, for a republic, another name and flag. A vassal breaks from its overlord. (3) A rising's war is between the
+  risen and the one they rose from. Who came to help takes nothing and loses nothing by it, goes home on its day or when its capital falls, with a truce; when the last has gone the risen fall
+  back to their own land (the armistice of Malmö). The risen win their own provinces and no more; beaten they go back whole, and keep them for their core. A government
+  put back changes no border. Pledges the war broke stand again at its peace. (4) A ruler holds two years, unless broke or overrun, and
+  refuses the suit of the risen while it is ahead and not worn. (5) A rising's war is nobody's opening: the AI's `OPPORTUNITY` leaves it out. (6) 133 of the 286 groups
+  of the army file are garrisons: the AI leaves them where they stand until 1850. (7) In this scenario land becomes its holder's core after 50 years, not 10.
+  (8) The nation the player leads goes to help only while its diplomacy is left to the AI, as in every other act of it. (9) A rising has a headline in the history, and so
+  have the eight greatest comings to help; the ticker tells an hour by its headline alone, the nation the player leads is alerted with it, and the director's
+  camera goes to a rising once.
+- **Why.** Played without them. (3): Tuscany and Modena were wiped off the map for having sent a brigade, and Sardinia swallowed Tuscany and Parma, whose pledges had
+  lapsed for good; a freed Holstein kept Jutland. (4): Denmark signed on the day the Germans went home, and with a year's patience, holding half of Jutland, Holstein won on
+  every seed. (5): England was in Copenhagen in April 1848 and Russia marched on Tuscany, a nation at war being an opening. (1): Vienna rose a second time two days after the Hungarians had taken
+  it. (9): a player leading Austria was told that it had declared war on Lombardy, and nothing of Vienna's fall. (6): Austria threw its whole army at one front, so that 15,000 Czechs won
+  their peace in ten days and Hungary was gone in 24. (7): a province taken in 1849 would have been Austrian to the core by 1859.
+- **Measured.** Ten seeds at S to 1860, the checker on each day (`tests/helpers/risingInvariants.ts`, `tools/diag/risings.ts`): no rule broken in 120
+  years. The first rising on 12 to 14 January 1848 and 10 to 17 of them by the end of 1849. In the spring of 1850 Hungary is free on five seeds, gone on four and did not rise on one; Lombardy free on one,
+  Sardinia's vassal on one, cut down on one, gone on five, and did not rise on two. Austria is alive in 1860 on all ten, with 20 to 173 % of its land, less than whole on seven.
+  The checker found what no reading had: all that rose fought as insurgents, whatever the file had them raise.
+  At L, the size it opens at, a tick costs 1.28 ms on average over 500 days, the hour a people rises 0.1 to 0.2 s (its land changes hands and its war is declared).
+- **Consequences.** 1938's worlds and the random ones do not move (the pin): no war of theirs is a rising's.
+
 ## ADR-1410 · 2026-12-27 · accepted (the user: "Let's start in 1848 with the revolutions") · The armies, fleets and money of 1848 (R520)
 - **Decision.** (1) Twelve templates of the time's own: a division and a brigade of the line, conscripts, light infantry, militia, horse, mountain bands and
   insurgents (template 0, what a revolt or a revival raises); squadrons of the line, of frigates and of steamers, and troopships. Only the division and the brigade of the

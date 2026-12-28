@@ -149,9 +149,12 @@ pin does not move in any of it.
   seeds with every state left alone in peace: none bankrupt that was not in 1848, nothing built that is not in the list.
   Done 2026-12-27 (ADR-1410): 413 formations with 2.41 million men and 76 squadrons, of twelve templates of the time; what each of a hundred lands yields, over the towns R519 placed. `forces1848.test.ts` (5 tests)
   holds each army to its strength in the table, the five powers over the build rules' bars, and ten years of peace on a seed to nobody bankrupt and nothing built off the list (by hand on five). See PROGRESS.
-- [ ] R521 **The revolutions.** Risings with the peoples they were of, near their dates, never twice the same: Palermo, Paris, Vienna, Berlin, Milan, Venice, Schleswig-Holstein, Posen, Prague, Bucharest,
+- [x] R521 **The revolutions.** Risings with the peoples they were of, near their dates, never twice the same: Palermo, Paris, Vienna, Berlin, Milan, Venice, Schleswig-Holstein, Posen, Prague, Bucharest,
   Hungary, Rome, Baden, and those that hung by a thread. No script: they begin and the armies decide. AT: ten seeds: in each a first rising by the end of February 1848 and eight or more by the end of 1849; Hungary and
   Lombardy each with two outcomes or more among the ten; Austria alive in 1860 on seven or more, and not whole on all; a checker of their rules on the same seeds.
+  Done 2026-12-27 (ADR-1411): 23 risings in a file, drawn by the seed. On ten seeds to 1860 the first between 12 and 14 January 1848, 10 to 17 by the end of 1849, no rule of theirs broken on any day.
+  In May 1850 Hungary is free on five, gone on four, did not rise on one; Lombardy free, Sardinia's or cut down on one each, gone on five, did not rise on two. Austria lives in 1860 on all ten, less than whole
+  on seven (20 to 173 % of its land). `risings1848.test.ts` runs the ten to the spring of 1850 with the checker (`risingInvariants.ts`). See PROGRESS.
 - [ ] R522 **Europe alone on the screen.** The camera keeps to Europe; no panel, key or map view of aircraft, tanks or the bomb. AT: a browser spec for the camera's edges at the least and the greatest zoom on a
   desk and a phone, and for each panel.
 - [ ] R523 **Decades of it.** AT: ten seeds, 30 years: the war and peace checker with no breach; the states alive, the wars a decade and the largest state's share of the land read and set against 1938's; the tick and the opening
@@ -170,6 +173,9 @@ Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after 
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320); the two of the polish pass into
 Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
 
+- **A revolt at home is told to its own leader as a declaration of war** (found at R521; in 1938 as in every world). A player who leads Germany, when its rebels rise, is alerted "Germany declared
+  war on Rebels", and the director's caption says the same; the ticker beside it says "Rebels broke away from Germany". The alert and the caption do not ask who rose (`alertRows`, `directorRows`;
+  the ticker does, `roseThen`). Since R281, first in `release-2026-12-09`. Cost as guessed: half an hour with its test.
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
   `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One

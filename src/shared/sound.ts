@@ -58,6 +58,8 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   // An event of the historical track by its name (ROADMAP R62j1): soft, as a town's; what it did (a war, an annexation)
   // has its own rows in the same hour, louder.
   [EventKind.TrackEvent]: 'town',
+  // A rising (ROADMAP R521): a war's cue, a government's fall with no war too.
+  [EventKind.Rising]: 'war',
   // Its end (ROADMAP R64a): the world free, as a return.
   [EventKind.TrackEnded]: 'return',
 };

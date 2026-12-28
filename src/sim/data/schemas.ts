@@ -435,8 +435,18 @@ export const EconomyFile = z.strictObject({
 /** Starting land order of battle (PLAN 1.7). */
 export const OobFile = z.strictObject({
   comment: z.string().optional(),
+  /** The day its garrisons are their nation's to move (ROADMAP R521, ADR-1411). */
+  garrisonsUntil: date.optional(),
   groups: z.array(
-    z.strictObject({ nation: tag, template: id, count: z.number().int().min(1).max(100), at: lonLat, note: z.string().optional() }),
+    z.strictObject({
+      nation: tag,
+      template: id,
+      count: z.number().int().min(1).max(100),
+      at: lonLat,
+      note: z.string().optional(),
+      /** It keeps to its place until `garrisonsUntil` (`PlayerOrderKind.kept`). */
+      garrison: z.literal(true).optional(),
+    }),
   ),
 });
 
@@ -698,6 +708,60 @@ export const TimelineFile = z.strictObject({
 });
 export type TimelineFile = z.infer<typeof TimelineFile>;
 
+/** Who comes beside a rising, or `against` it, within `days` of it, and goes home within `until` (ROADMAP R521). */
+const RisingHelp = z.strictObject({
+  nation: tag,
+  against: z.literal(true).optional(),
+  days: z.tuple([z.number().int().min(1), z.number().int().min(1)]),
+  chance: z.number().min(0).max(1),
+  until: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional(),
+  /** The identity it takes as it comes. */
+  as: tag.optional(),
+  /** Its coming has a headline of its own (`rising.<id>.<nation>`). */
+  tell: z.literal(true).optional(),
+});
+export type RisingHelp = z.infer<typeof RisingHelp>;
+const rising = {
+  id,
+  nation: tag,
+  /** The province of the town it breaks out in: it comes only while those it rises against (a people's ruler, else the nation's own) hold it. */
+  seat: z.string().min(1),
+  /** The first day it may come, and how many days more it still may. */
+  date,
+  days: z.number().int().min(0),
+  chance: z.number().min(0).max(1),
+  /** The risings it answers (above it in the file): with none of them come, `without` times its chance. */
+  after: z.array(id).min(1).optional(),
+  without: z.number().min(0).max(1).optional(),
+  /** What it puts in the field: formations by template. */
+  raises: z.record(id, z.number().int().min(1)).optional(),
+  help: z.array(RisingHelp).min(1).optional(),
+};
+/** A rising of a scenario's start (ROADMAP R521, ADR-1411): what it does is `src/sim/risings.ts`'s. */
+export const RisingDef = z.discriminatedUnion('kind', [
+  /** A people without a state, on its land against the state `from` that holds it; `over`: the garrison's share that goes over. */
+  z.strictObject({ ...rising, kind: z.literal('people'), from: tag, provinces: z.array(z.string().min(1)).min(1).optional(), over: z.number().min(0).max(1) }),
+  /** A government falls, and those of `also`: `months` of disorder; `as`, the identity its state takes. */
+  z.strictObject({
+    ...rising,
+    kind: z.literal('government'),
+    also: z.array(tag).min(1).optional(),
+    months: z.number().int().min(1),
+    as: tag.optional(),
+    /** Put back by those who came against it, it is the vassal, of this autonomy, of the one in its capital. */
+    garrison: z.number().int().min(0).max(100).optional(),
+    /** Its own end: the state takes its old name and flag again. */
+    ends: z.strictObject({ date, days: z.number().int().min(0), chance: z.number().min(0).max(1) }).optional(),
+  }),
+  /** A vassal breaks from its overlord. */
+  z.strictObject({ ...rising, kind: z.literal('vassal') }),
+]);
+export type RisingDef = z.infer<typeof RisingDef>;
+export const RisingsFile = z.strictObject({ comment: z.string().optional(), risings: z.array(RisingDef) });
+export type RisingsFile = z.infer<typeof RisingsFile>;
+/** The identities a file of risings gives: the names and flags states take (`nation.<tag>`, `flags.json`). */
+export const risingIdentities = (r: RisingsFile): string[] => [...new Set(r.risings.flatMap((x) => [...(x.kind === 'government' && x.as ? [x.as] : []), ...(x.help ?? []).flatMap((h) => (h.as ? [h.as] : []))]))];
+
 /** The tags an event names. */
 export function timelineTags(e: TimelineEvent): string[] {
   switch (e.kind) {
@@ -764,6 +828,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/scenario\.json$/, schema: ScenarioMeta },
   { pattern: /^scenarios\/[a-z0-9_]+\/nations\.json$/, schema: NationsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/risings\.json$/, schema: RisingsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/diplomacy\.json$/, schema: DiplomacyFile },
@@ -1032,11 +1097,12 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
         if (!of) errors.push(`${flF}: flags: no flag for nations[${i}] '${n.tag}'`);
         else if (of.length > 1) errors.push(`${flF}: flags.${n.tag}: a flag in ${of.join(' and ')}`);
       });
-      // The identities its timeline gives (R62i4, `rename`) have their flags here too.
+      // The identities its timeline gives (R62i4, `rename`), or its risings (R521), have their flags here too.
       const tl = ok[f.replace(/nations\.json$/, 'timeline.json')] as TimelineFile | undefined;
-      const identities = new Set((tl?.events ?? []).flatMap((e) => (e.kind === 'rename' ? [e.as] : [])));
+      const rs = ok[f.replace(/nations\.json$/, 'risings.json')] as RisingsFile | undefined;
+      const identities = new Set([...(tl?.events ?? []).flatMap((e) => (e.kind === 'rename' ? [e.as] : [])), ...(rs ? risingIdentities(rs) : [])]);
       for (const t of Object.keys(fl.flags).sort()) if (!byTag.has(t) && !identities.has(t)) errors.push(`${flF}: flags.${t}: unknown nation`);
-      for (const t of [...identities].sort()) if (!fl.flags[t]) errors.push(`${flF}: flags: no flag for the identity '${t}' its timeline gives`);
+      for (const t of [...identities].sort()) if (!fl.flags[t]) errors.push(`${flF}: flags: no flag for the identity '${t}' its ${rs ? 'risings give' : 'timeline gives'}`);
       const presets = (ok['flags/presets.json'] as { presets: Record<string, unknown> } | undefined)?.presets ?? {};
       const walk = (layers: readonly FlagLayerT[], where: string): void => {
         layers.forEach((l, i) => {
@@ -1127,6 +1193,38 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
     else if (s.size !== undefined && !m.sizes.some((z) => z.id === s.size)) errors.push(`${f}: size: map '${s.map}' has no size '${s.size}'`);
     if (m && s.settings.loopingMap && !m.wrapX) errors.push(`${f}: settings.loopingMap: map '${s.map}' does not wrap`);
     if (s.base !== undefined && !(`scenarios/${s.base}/scenario.json` in ok)) errors.push(`${f}: base: no scenario '${s.base}'`);
+  }
+  // Risings (ROADMAP R521): of its scenario's nations, each after those it answers, on land it names once, with troops there are.
+  for (const [f, r] of of<RisingsFile>(/^scenarios\/[a-z0-9_]+\/risings\.json$/)) {
+    const dir = f.split('/')[1]!;
+    const nations = new Map((ok[`scenarios/${dir}/nations.json`] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => [n.tag, n]) ?? []);
+    const start = (ok[`scenarios/${dir}/scenario.json`] as ScenarioMeta | undefined)?.startDate ?? '';
+    const before = new Set<string>();
+    r.risings.forEach((x, i) => {
+      const at = `${f}: risings[${i}] (${x.id})`;
+      if (before.has(x.id)) errors.push(`${at}: the id is used twice`);
+      for (const a of x.after ?? []) if (!before.has(a)) errors.push(`${at}: answers '${a}', which is not above it`);
+      if ((x.after === undefined) !== (x.without === undefined)) errors.push(`${at}: 'after' and 'without' go together`);
+      before.add(x.id);
+      if (x.date < start) errors.push(`${at}: ${x.date} is before the scenario's start`);
+      const alive = (t: string, want: boolean): void => {
+        const n = nations.get(t);
+        if (!n) errors.push(`${at}: unknown nation '${t}'`);
+        else if ((n.alive !== false) !== want) errors.push(`${at}: '${t}' is ${want ? 'no living nation' : 'alive'} at the start`);
+      };
+      alive(x.nation, x.kind !== 'people');
+      if (x.kind === 'people') {
+        alive(x.from, true);
+        if (x.provinces && !x.provinces.includes(x.seat)) errors.push(`${at}: its seat '${x.seat}' is not in its provinces`);
+      }
+      if (x.kind === 'government') for (const t of x.also ?? []) alive(t, true);
+      if (x.kind === 'vassal' && nations.get(x.nation)?.overlord === undefined) errors.push(`${at}: '${x.nation}' has no overlord`);
+      for (const h of x.help ?? []) {
+        alive(h.nation, true);
+        if (h.days[0] > h.days[1] || (h.until && (h.until[0] > h.until[1] || h.until[0] <= h.days[1]))) errors.push(`${at}: help of '${h.nation}': its days are not in order`);
+      }
+      for (const t of Object.keys(x.raises ?? {})) if (!templates.has(t)) errors.push(`${at}: raises: unknown template '${t}'`);
+    });
   }
   // A timeline (ROADMAP R62b): its events in date order, naming the nations of its scenario's table (its base's, then
   // its own).

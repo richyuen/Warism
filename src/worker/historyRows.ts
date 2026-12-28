@@ -34,7 +34,7 @@
  * has it now. The row is then 'puppet' and names the overlord ("The war between Germany and
  * Albania ended: Albania is now a puppet of Italy").
  */
-import { EventKind, JoinedBy, PEACE_BY_TRACK_END, TrackEnd } from '../shared/events';
+import { EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
 import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
@@ -237,6 +237,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
       if (e) row.trackKind = e.kind;
       if (e?.kind === 'allianceJoin' && e.nameKey) row.trackAlliance = e.nameKey;
     }
+    if (kind === EventKind.Rising) row.note = risingKey(world, a);
     // An annexation the timeline tells by its note (R64d).
     const told = kind === EventKind.NationAnnexed ? annexNote(world, rows[i]!, a, b) : '';
     if (told) [row.as, row.note] = ['track', told];
@@ -247,7 +248,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     // One the historical track adds to its side (ROADMAP R62b) is told as plainly joining.
     if (kind === EventKind.WarJoined) {
       row.y = null;
-      if (y === JoinedBy.guarantee || y === JoinedBy.alliance) row.as = y === JoinedBy.guarantee ? 'guarantee' : 'alliance';
+      const why = joinedAs(y);
+      if (why) row.as = why;
     }
     out.push(row);
   }
@@ -275,6 +277,7 @@ function annexedThen(rows: ArrayLike<number>, i: number, dead: number, by: numbe
  * (PLAN 3.12Rg2, ADR-215), on whichever side of the peace the log has it: a game saved before
  * has the peace last. A war that a bond ended is told as the history tells it (PLAN 3.12Rn).
  * A strike has the city nearest it when `cityName` names one (PLAN 6.11c).
+ * A rising's headline stands alone for its hour: the people's return and the war it begins are not told beside it (ROADMAP R521).
  */
 export function tickerRows(world: World, nationName: (id: number) => string, cityName: (row: number) => string = () => '', defName: (def: number) => string = () => ''): TickerRow[] {
   const rows = world.history.rows;
@@ -303,6 +306,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
       if (told) continue;
     }
     if (kind === EventKind.PeaceSigned && annexedThen(rows, i, b, a) >= 0) continue;
+    if (risingThen(rows, i) >= 0) continue;
     // A revolt is a war of independence: the holder's war on the rebels, declared in the hour they
     // rose, is told as the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on Free Saxony").
     const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
@@ -377,6 +381,34 @@ function annexNote(world: World, tick: number, target: number, annexer: number):
   return '';
 }
 
+/**
+ * The i18n key of a rising's headline (ROADMAP R521) by its row's a: `rising.<id>`; `.over` at its end; `.<nation>` where a power
+ * comes. '' where the scenario has none such.
+ */
+function risingKey(world: World, a: number): string {
+  const [help, what] = [Math.floor((a - 1) / RISING_HELP), (a - 1) % RISING_HELP];
+  const def = world.risings?.defs[what >> 1];
+  if (!def) return '';
+  return `rising.${def.id}${help > 0 ? `.${def.help?.[help - 1]?.nation ?? ''}` : (what & 1) === 1 ? '.over' : ''}`;
+}
+
+/** The sentence of a war joined, by why (`JoinedBy`; ROADMAP R55i, R521); none of its own for one the historical track adds to its side. */
+function joinedAs(y: number): HistoryAs | undefined {
+  return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : undefined;
+}
+
+/** The kinds a rising's headline tells: a war it began or a power came with, a people's return, a vassal's breaking free. */
+const RISING_TELLS: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.NationRevived, EventKind.PuppetRevolt]);
+
+/** The headline (ROADMAP R521) of the hour of row `i` that tells what the row does, of one of the row's two nations; -1: none. */
+function risingThen(rows: ArrayLike<number>, i: number): number {
+  if (!RISING_TELLS.has(rows[i + 1]!)) return -1;
+  const is = (j: number): boolean => rows[j + 1] === EventKind.Rising && (rows[j + 3] === rows[i + 2] || rows[j + 3] === rows[i + 3]);
+  for (let j = i - HISTORY_STRIDE; j >= 0 && rows[j] === rows[i]; j -= HISTORY_STRIDE) if (is(j)) return j;
+  for (let j = i + HISTORY_STRIDE; j < rows.length && rows[j] === rows[i]; j += HISTORY_STRIDE) if (is(j)) return j;
+  return -1;
+}
+
 /** The ticker's row of the log's row at `i` (an index into `rows`, a multiple of HISTORY_STRIDE). */
 function tickerRowAt(world: World, i: number, nation: (v: number) => string, cityName: (row: number) => string, defName: (def: number) => string): TickerRow {
   const rows = world.history.rows;
@@ -406,8 +438,10 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     if (e) row.trackKind = e.kind;
     if (e?.kind === 'allianceJoin' && e.nameKey) row.trackAlliance = e.nameKey;
   }
+  if (kind === EventKind.Rising) row.note = risingKey(world, a);
   // Why it joined, as History says it (R281: the player's alert).
-  if (kind === EventKind.WarJoined && (y === JoinedBy.alliance || y === JoinedBy.guarantee)) row.as = y === JoinedBy.guarantee ? 'guarantee' : 'alliance';
+  const why = kind === EventKind.WarJoined ? joinedAs(y) : undefined;
+  if (why) row.as = why;
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
   if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
@@ -440,7 +474,13 @@ export function directorRows(world: World, from: number, nationName: (id: number
   const nation = (v: number): string => (v !== 0 && world.nations.has(v) ? nationName(v) : '');
   const at: number[] = [];
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) if (DIRECTOR_KINDS.has(rows[i + 1]!)) at.push(i);
-  return at.slice(-DIRECTOR_ROWS).map((i) => tickerRowAt(world, i, nation, cityName, defName));
+  // One shot to a rising (ROADMAP R521): its headline's, or its war's where it began one, the headline over the two armies.
+  const told = new Set(at.map((i) => risingThen(rows, i)));
+  return at.filter((i) => !told.has(i)).slice(-DIRECTOR_ROWS).map((i) => {
+    const row = tickerRowAt(world, i, nation, cityName, defName);
+    const j = risingThen(rows, i);
+    return j < 0 ? row : { ...row, as: 'rising', note: risingKey(world, rows[j + 2]!) };
+  });
 }
 
 /**
@@ -481,6 +521,12 @@ export function alertRows(world: World, from: number, player: number, nationName
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
     if (!ALERT_KINDS.has(rows[i + 1]!)) continue;
     const [a, b] = [rows[i + 2]!, rows[i + 3]!];
+    // A rising by its headline (ROADMAP R521): its own government's fall, its own coming to help, a war against it that one tells.
+    const headline = rows[i + 1] === EventKind.Rising ? i : risingThen(rows, i);
+    if (headline >= 0) {
+      if ((b === player || (headline !== i && a === player)) && !at.includes(headline)) at.push(headline);
+      continue;
+    }
     // An end is told once (R323): an annexation and a collapse are each followed in their hour by the nation "destroyed".
     if (rows[i + 1] === EventKind.NationEliminated && endedHow(rows, i)) continue;
     // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's;

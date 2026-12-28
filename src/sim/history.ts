@@ -83,6 +83,8 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceHeld,
   // Its events by their names (ROADMAP R62j1).
   EventKind.TrackEvent,
+  // The risings of a scenario's start (ROADMAP R521).
+  EventKind.Rising,
 ]);
 
 export class History implements Stateful {

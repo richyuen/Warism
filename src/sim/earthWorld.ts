@@ -32,18 +32,19 @@ import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './
 import { placePorts, portWater, type PortRules } from './data/ports';
 import { millerLat, Y_TOP } from './data/projection';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, EconomyFile, NationDef, ScenarioMeta } from './data/schemas';
+import type { DiplomacyFile, EconomyFile, NationDef, RisingDef, ScenarioMeta } from './data/schemas';
 import type { StraitDef } from './data/terrain';
 import { placeWings, type WingGroup } from './data/wings';
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
+import { Risings } from './risings';
 import { cellWeight, ECON_PER_BN, industrialCapacity, MANPOWER_START_SHARE, monthlyAccounts } from './systems/economy';
 import { staticCe, type CeMode } from './systems/efficiency';
 import { equipFormation } from './systems/elements';
 import { LOYALTY_BASE, LOYALTY_PER_AUTONOMY } from './systems/puppets';
 import { initProvinceCores } from './systems/revolts';
 import { grantStartTechs } from './tech';
-import { buildMapCaches, World, type ScenarioRules } from './world';
+import { buildMapCaches, PlayerOrderKind, World, type ScenarioRules } from './world';
 
 /** What a world on the earth map is built from: its scenario's files, and its rules. */
 export interface EarthScenario {
@@ -70,6 +71,12 @@ export interface EarthScenario {
   oob: readonly OobGroup[];
   fleets: readonly FleetGroup[];
   wings: readonly WingGroup[];
+  /** The day the garrisons of its army (`OobGroup.garrison`) are their nation's to move; none: it has none. */
+  garrisonsUntil?: string;
+  /** What hung by a thread at its start (ROADMAP R521, `risings.ts`); none: nothing did. */
+  risings?: readonly RisingDef[];
+  /** Years a holder has land before it is its core (`World.coreYears`); none, the rules' own. */
+  coreYears?: number;
 }
 
 /** A size of the earth map: its cells across and down, and its cells to a cell of the default size (`World.sizeScale`). */
@@ -210,8 +217,13 @@ export function addCities(world: World, cities: readonly PlacedCity[]): void {
 /** The index of each template of the world's rules by its id. */
 const templatesById = (world: World): ReadonlyMap<string, number> => new Map(world.rules!.templates.map((t, i) => [t.id, i]));
 
-/** The placed formations of the start as rows of the world, in their order: on sure land, whole, in supply. */
-export function addFormations(world: World, formations: readonly PlacedFormation[]): void {
+/**
+ * The placed formations of the start as rows of the world, in their order: on sure land, whole, in supply. Those of a group of
+ * `garrisons.groups` that is a garrison keep to their places until its day (ROADMAP R521, ADR-1411: `PlayerOrderKind.kept`),
+ * unless their player moves them: in a year when every throne shook, half of its army stayed at home.
+ */
+export function addFormations(world: World, formations: readonly PlacedFormation[], garrisons?: { groups: readonly OobGroup[]; until: string }): void {
+  const until = garrisons ? (dayOfIso(garrisons.until) - world.startDay) * 24 : 0;
   const templateIndex = templatesById(world);
   world.formations.reserve(formations.length);
   const f = world.formations.cols;
@@ -225,6 +237,7 @@ export function addFormations(world: World, formations: readonly PlacedFormation
     f.supply[id] = 1;
     f.org[id] = 1;
     equipFormation(world, id, ti); // sets strength from the elements
+    if (garrisons?.groups[p.group]?.garrison) world.playerOrders.set(id, { kind: PlayerOrderKind.kept, until, through: false });
   }
 }
 
@@ -318,6 +331,8 @@ export function startTreasury(world: World): void {
 interface WorldTemplate {
   bytes: Uint8Array;
   islandCells: readonly number[];
+  /** The table of its provinces, for what is bound to them by code (`bindScenario`). */
+  provinces: PoliticalMap['provinces'];
   ports: World['ports'];
   airbases: World['airbases'];
   /** Per part of the world, the rows a table has room for (-1 for a part that is not a table): a table loaded has room for its rows alone. */
@@ -359,7 +374,7 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
     const b = built.world;
     // The template keeps the map's caches for every world made from it (PLAN 7.125).
     buildMapCaches(b);
-    byMask.set(key, { bytes: saveBytes(b.parts()), islandCells: built.islandCells, ports: b.ports, airbases: b.airbases, capacities: b.parts().map((part) => (part instanceof Table ? part.capacity : -1)), nav: b.nav, sea: b.sea, lanes: b.lanes, portSea: b.portSea });
+    byMask.set(key, { bytes: saveBytes(b.parts()), islandCells: built.islandCells, provinces: built.provinces, ports: b.ports, airbases: b.airbases, capacities: b.parts().map((part) => (part instanceof Table ? part.capacity : -1)), nav: b.nav, sea: b.sea, lanes: b.lanes, portSea: b.portSea });
     return built.world;
   }
   const { w, h, scale } = size;
@@ -369,7 +384,7 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
   world.ports = t.ports;
   world.airbases = t.airbases;
   world.portReach = world.atSizeSnap(s.ports.reachCells);
-  world.rules = s.rules;
+  bindScenario(world, s, t.provinces);
   // The tables with the room the build left them (a held `cols` lasts over as many creates).
   world.parts().forEach((part, i) => {
     if (part instanceof Table && t.capacities[i]! > part.capacity) part.reserve(t.capacities[i]! - part.highWater);
@@ -385,6 +400,13 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
     world.portSea = t.portSea;
   }
   return world;
+}
+
+/** What a world has from its scenario outside its state: its rules, the risings of its start, how long land takes to be a holder's own. */
+function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['provinces']): void {
+  world.rules = s.rules;
+  world.coreYears = s.coreYears ?? null;
+  world.risings = s.risings ? new Risings(s.risings, new Map(s.nations.map((n, i) => [n.tag, i + 1])), new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
 }
 
 /** What a world has from its map and assets outside its state (but its ports, rules). */
@@ -450,11 +472,11 @@ function layMap(s: EarthScenario, seed: number, assets: ScenarioAssets, size: Ea
     if (bases.unplaced.length) throw new Error(`${s.id} airbases: ${bases.unplaced.map((i) => s.airbases!.bases[i]!.name).join(', ')} found no land`);
     world.airbases = bases.airbases;
   }
-  world.rules = s.rules;
+  bindScenario(world, s, map.provinces);
   return { world, map };
 }
 
-function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size: EarthSize): { world: World; islandCells: readonly number[] } {
+function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size: EarthSize): { world: World; islandCells: readonly number[]; provinces: PoliticalMap['provinces'] } {
   const { world, map } = layMap(s, seed, assets, size, true);
   if (map.unplacedGroups.length) throw new Error(`${s.id} OOB: ${map.unplacedGroups.map((i) => `${s.oob[i]!.nation} ${s.oob[i]!.template} at ${s.oob[i]!.at.join(', ')}`).join('; ')}: no land`);
   world.startDay = dayOfIso(s.startDate);
@@ -488,7 +510,7 @@ function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size
   });
 
   addCities(world, map.cities);
-  addFormations(world, map.formations);
+  addFormations(world, map.formations, s.garrisonsUntil ? { groups: s.oob, until: s.garrisonsUntil } : undefined);
 
   // Province cores (rightful owners) for unrest and revolts (PLAN 1.19).
   const listed = (of: (n: NationDef) => NationDef['extraCores']) => s.nations.flatMap((d, i) => (of(d) ? [{ nation: i + 1, adm0: of(d)!.countries ?? [], adm1: of(d)!.provinces ?? [] }] : []));
@@ -520,5 +542,5 @@ function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size
   addWings(world, s.wings, tags);
   grantStartTechs(world, s.techs);
   startTreasury(world);
-  return { world, islandCells: map.islandCells };
+  return { world, islandCells: map.islandCells, provinces: map.provinces };
 }

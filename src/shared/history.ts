@@ -151,6 +151,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.NationBorn]: ['nation', 'nation'],
   // An event of the track by its name (ROADMAP R62j1): its number, the nation it names first.
   [EventKind.TrackEvent]: ['number', 'nation'],
+  // A rising of the scenario's start (ROADMAP R521): its row in the file, the nation that rose or whose government fell.
+  [EventKind.Rising]: ['number', 'nation'],
   [EventKind.BlocAid]: ['nation', 'nation'],
   [EventKind.MassingSeen]: ['nation', 'nation'],
   [EventKind.MassingCalledOff]: ['nation', 'nation'],
@@ -198,6 +200,7 @@ export const HISTORY_PLACED: ReadonlySet<number> = new Set<number>([
   EventKind.MassingSeen,
   EventKind.MassingCalledOff,
   EventKind.TrackEvent,
+  EventKind.Rising,
 ]);
 export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceHeld,
@@ -232,10 +235,10 @@ export function historyPlace(r: Pick<HistoryRow, 'kind' | 'x' | 'y'>): [number, 
 
 /**
  * What the director's camera goes to (ROADMAP R142): a new war (at the ticker's place, the capital of the nation it was
- * declared on), a Major Battle, a capital taken, a nuclear strike. The worker sends the rows of these kinds since its last
+ * declared on), a Major Battle, a capital taken, a nuclear strike, a rising (R521). The worker sends the rows of these kinds since its last
  * message (`directorRows`), DIRECTOR_ROWS at most, the newest.
  */
-export const DIRECTOR_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.MajorBattleStarted, EventKind.CapitalCaptured, EventKind.NukeCasualties]);
+export const DIRECTOR_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.MajorBattleStarted, EventKind.CapitalCaptured, EventKind.NukeCasualties, EventKind.Rising]);
 export const DIRECTOR_ROWS = 40;
 
 /** Stable English type name of a kind (filters, CSV/JSON `type`). */
@@ -271,7 +274,7 @@ export interface HistoryRow {
   cn?: string;
   /** The city nearest a nuclear strike or a decision to strike, as a name ('=' + literal; PLAN 6.11c, 7.25c), where the log knows one. */
   near?: string;
-  /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1). */
+  /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1); a rising's headline, its i18n key (R521). */
   note?: string;
   /** Its timeline's kind (`occupy`, `objective`…): a note that is a bare place is told by it (ROADMAP R156). */
   trackKind?: string;
@@ -286,7 +289,7 @@ export interface HistoryRow {
   bonds?: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -325,6 +328,8 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   // The historical track's events by their names (ROADMAP R62j1), and its end (R64a).
   EventKind.TrackEvent,
   EventKind.TrackEnded,
+  // A rising by its headline (ROADMAP R521).
+  EventKind.Rising,
   // A war a nation left while it goes on, and a puppet's revolt (PLAN 7.192, critic run 26's 1).
   EventKind.WarLeft,
   EventKind.PuppetRevolt,
@@ -349,10 +354,10 @@ export const TICKER_HOURS = 24 * 30;
 
 /**
  * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b; of a
- * nation's end (`END_KINDS`) its own alone (R323).
+ * nation's end (`END_KINDS`) its own alone (R323); a rising's headline (R521) for the war it tells too.
  */
 export const END_KINDS: ReadonlySet<number> = new Set<number>([EventKind.NationEliminated, EventKind.NationCollapsed, EventKind.NationAnnexed]);
-export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, ...END_KINDS]);
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, ...END_KINDS]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {

@@ -183,6 +183,24 @@ function annexInto(world: World, to: number, from: number): void {
   for (let p = 1; p < pv.count; p++) if (pv.core[p] === subject) pv.core[p] = overlord;
 }
 
+/** A puppet breaks from its overlord by a war of independence (the module comment's 2; and a scenario's vassal, ROADMAP R521). */
+export function breakFree(world: World, n: number): void {
+  const o = world.nations.cols.overlord[n]!;
+  // Cut loose, told once the war is known (ROADMAP R40a).
+  releasePuppet(world, n, true, false);
+  // It leaves the wars it fought beside its overlord in, then rises (PLAN 7.191, R26-B1).
+  leaveWarsBeside(world, n, [o]);
+  // A puppet in its overlord's alliance (Tannu Tuva in the Soviet one) leaves it too: else the
+  // war was refused as between allies, and the rising only freed it (ROADMAP R2, ADR-807).
+  const why = whyNotWar(world, n, o);
+  if (why === Refusal.Allied || why === Refusal.AlliedRealm) leaveAlliance(world, n);
+  // A war refused (an overlord overrun: it fights no war of independence, ADR-229's note): it broke free, told
+  // as a release, not a rising with no war (ROADMAP R40a; critic run 48, R48-B1: "rose against" and no war).
+  const free = whyNotWar(world, n, o) !== Refusal.None;
+  world.out.emit(world.tick, free ? EventKind.PuppetReleased : EventKind.PuppetRevolt, n, o, NaN, NaN);
+  if (!free) declareWar(world, n, o, true);
+}
+
 export function puppetSystem(world: World): void {
   // The historical track's puppets are its timeline's (ROADMAP R62e): no drift, release or revolt of their own.
   if (!isMonthStart(world.startDay, world.tick) || world.steered) return;
@@ -199,19 +217,7 @@ export function puppetSystem(world: World): void {
       return;
     }
     if (nc.loyalty[n]! < REVOLT_LOYALTY && nc.autonomy[n]! >= PROTEST_FROM) {
-      // Cut loose, told once the war is known (ROADMAP R40a).
-      releasePuppet(world, n, true, false);
-      // It leaves the wars it fought beside its overlord in, then rises (PLAN 7.191, R26-B1).
-      leaveWarsBeside(world, n, [o]);
-      // A puppet in its overlord's alliance (Tannu Tuva in the Soviet one) leaves it too: else the
-      // war was refused as between allies, and the rising only freed it (ROADMAP R2, ADR-807).
-      const why = whyNotWar(world, n, o);
-      if (why === Refusal.Allied || why === Refusal.AlliedRealm) leaveAlliance(world, n);
-      // A war refused (an overlord overrun: it fights no war of independence, ADR-229's note): it broke free, told
-      // as a release, not a rising with no war (ROADMAP R40a; critic run 48, R48-B1: "rose against" and no war).
-      const free = whyNotWar(world, n, o) !== Refusal.None;
-      world.out.emit(world.tick, free ? EventKind.PuppetReleased : EventKind.PuppetRevolt, n, o, NaN, NaN);
-      if (!free) declareWar(world, n, o, true);
+      breakFree(world, n);
       return;
     }
     const tribute = Math.max(0, TRIBUTE * (1 - nc.autonomy[n]! / 100) * nc.income[n]!);

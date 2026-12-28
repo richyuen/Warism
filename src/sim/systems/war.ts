@@ -72,6 +72,7 @@ import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
+import type { Guarantee } from '../alliances';
 import type { LandCounts } from '../landCounts';
 import { FlipCause, type World } from '../world';
 import { kmPerCell } from '../data/projection';
@@ -101,6 +102,8 @@ export const MAX_WAR_DAYS = 5 * 365;
  */
 export const FRONTLESS_DAYS = 365;
 export const TRUCE_TICKS = 24 * 730;
+/** The days a ruler fights on for the land or the vassal that rose from it, however it goes, unless broke or overrun (ROADMAP R521, ADR-1411). */
+export const RULER_HOLDS_DAYS = 730;
 /** Autonomy of a puppet created by peace terms (a satellite-to-puppet border case). */
 export const PEACE_PUPPET_AUTONOMY = 30;
 /**
@@ -376,6 +379,17 @@ export function leaveWarsAgainst(world: World, n: number, foe: number): void {
   leaveWars(world, n, (_own, enemies) => enemies.includes(foe));
 }
 
+/**
+ * One that came to help in a rising's war goes home (ROADMAP R521, ADR-1411): out of the war against `foe` with its realm, its
+ * land its own again, and a truce. False: it is no such helper. On its day, or when its capital falls (`captureCapital`).
+ */
+export function helperGoesHome(world: World, n: number, foe: number): boolean {
+  if (world.wars.between(n, foe)?.war.rising?.friends.includes(n) !== true) return false;
+  leaveWarsAgainst(world, n, foe);
+  world.wars.truces.push({ a: n, b: foe, untilTick: world.tick + TRUCE_TICKS });
+  return true;
+}
+
 /** `n` and its puppets of a side leave each war `leaves(its side, the enemies)` names (`leaveBondedWars`). */
 function leaveWars(world: World, n: number, leaves: (own: readonly number[], enemies: readonly number[]) => boolean): void {
   const realm = withPuppets(world, n);
@@ -408,6 +422,28 @@ function leaveWars(world: World, n: number, leaves: (own: readonly number[], ene
   for (let c = 0; c < owner.length; c++) {
     const o = owner[c]!;
     if (controller[c] !== o && back.has(key(o, controller[c]!))) world.setController(c, o, false, FlipCause.peace);
+  }
+}
+
+/** The pledges between the two sides lapse, and which they were: to be told (`GuaranteeLapsed`) after the war they lapse by. */
+export function lapsePledges(world: World, a: readonly number[], d: readonly number[]): Guarantee[] {
+  const al = world.alliances;
+  const lapsed = al.guarantees.filter((g) => (a.includes(g.guarantor) && d.includes(g.target)) || (d.includes(g.guarantor) && a.includes(g.target)));
+  if (lapsed.length > 0) {
+    al.guarantees = al.guarantees.filter((g) => !lapsed.includes(g));
+    al.changed();
+  }
+  return lapsed;
+}
+
+/** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521). */
+function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[]): void {
+  const al = world.alliances;
+  const nc = world.nations.cols;
+  for (const [guarantor, target] of lapsed) {
+    if ([guarantor, target].some((n) => nc.living[n] !== 1 || nc.overlord[n] !== 0) || al.guarantees.some((g) => g.guarantor === guarantor && g.target === target)) continue;
+    al.guarantees.push({ guarantor, target });
+    al.changed();
   }
 }
 
@@ -557,11 +593,7 @@ export function declareWar(world: World, attacker: number, target: number, alone
   // A pledge between the two sides lapses (only the leaders' can be left): a guarantor that
   // declares on the nation it guarantees, or is declared on by it, is its guarantor no more.
   // The lapse is a row of the history after the declaration (PLAN 7.190).
-  const lapsed = al.guarantees.filter((g) => (a.includes(g.guarantor) && d.includes(g.target)) || (d.includes(g.guarantor) && a.includes(g.target)));
-  if (lapsed.length > 0) {
-    al.guarantees = al.guarantees.filter((g) => !lapsed.includes(g));
-    al.changed();
-  }
+  const lapsed = lapsePledges(world, a, d);
   world.out.emit(world.tick, EventKind.WarDeclared, attacker, defender, NaN, NaN);
   // Those its bonds called in (ROADMAP R55i): an ally beside its side's leader; a guarantor beside the nation it
   // guarantees (the defender, or the puppet the war is about). Not the leaders, nor puppets (they go with their overlord).
@@ -616,15 +648,24 @@ function notePeak(war: War, s: number, km2: number, tick: number): void {
   }
 }
 
+/** The side of a rising's war that fights for the land or the vassal that rose from it (ROADMAP R521); -1 in any other war. */
+function rulerSide(war: War): number {
+  const r = war.rising;
+  if (!r || r.end === 'restored') return -1;
+  return war.sides[ATTACKERS].includes(r.of) ? DEFENDERS : ATTACKERS;
+}
+
 /**
  * Whether side `s` of `war` would refuse the other side's suit by exhaustion today (PLAN 7.27c,
  * ADR-521): it leads the score, is itself not worn (exhaustion at most PEACE_ACCEPT_EXHAUSTION,
  * the bar at which it would take a player's offer) and still gains ground (held more of the
- * other's land than ever before within the last GAIN_DAYS).
+ * other's land than ever before within the last GAIN_DAYS). A ruler ahead of those who rose from it refuses, gaining or not
+ * (ROADMAP R521).
  */
 export function refusesSuit(war: War, s: number, tick: number): boolean {
   const lead = s === ATTACKERS ? war.score : -war.score;
   if (lead <= 0 || war.exhaustion[s]! > PEACE_ACCEPT_EXHAUSTION) return false;
+  if (s === rulerSide(war)) return true;
   const held = war.peakHeld?.[s] ?? 0;
   return held > 0 && tick - war.peakTick![s]! <= GAIN_DAYS * 24;
 }
@@ -747,6 +788,10 @@ export function warSystem(world: World): void {
       const leader = war.sides[s]![0]!;
       const broke = nc.gold[leader]! < 0 || nc.bankrupt[leader] === 1;
       const own = s === ATTACKERS ? war.score : -war.score;
+      // A ruler gives up nothing that rose from it in the first two years, nor leaves the risen a part of it while it is ahead and not
+      // worn: it fights them down (ROADMAP R521, ADR-1411).
+      if (!broke && s === rulerSide(war) && days < RULER_HOLDS_DAYS) return false;
+      if (1 - s === rulerSide(war) && refusesSuit(war, 1 - s, world.tick)) return false;
       if (broke || own <= -CRUSHED) return true;
       // Exhausted, it sues; the other side, winning, not worn and still gaining, fights on (PLAN
       // 7.27c), unless a nuclear shock is on the suing side: the peace response is the shock's
@@ -806,14 +851,26 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
       } else if (inW.has(o) && inL.has(k)) world.setController(c, o, false, FlipCause.peace);
     }
   }
-  for (const c of candidates) {
-    if (s >= WHITE_PEACE) world.setOwner(c, controller[c]!);
-    else world.setController(c, owner[c]!, false, FlipCause.peace);
-  }
-  if (s >= WHITE_PEACE) settlePockets(world, W, L, candidates);
   const wl = W[0]!;
   const ll = L[0]!;
   const nc = world.nations.cols;
+  // A rising's war is between the risen and the one they rose from (ROADMAP R521, ADR-1411): who came to help loses nothing and
+  // takes nothing, its friend has what it holds of the foe's; the risen win their own land and no more; no land changes hands
+  // where a government is put back, nor with the risen gone.
+  const rising = war.rising;
+  const friends = rising?.friends ?? [];
+  const white = s < WHITE_PEACE || (rising !== undefined && (rising.end === 'restored' || nc.living[rising.of] !== 1));
+  const theirs = rising && W.includes(rising.of) ? new Set(world.provinces.provincesOf(rising.of)) : null;
+  for (const c of candidates) {
+    const holder = controller[c]!;
+    if (white || friends.includes(owner[c]!) || (theirs && !theirs.has(world.cells.province[c]!))) world.setController(c, owner[c]!, false, FlipCause.peace);
+    else if (holder !== wl && friends.includes(holder)) {
+      world.setOwner(c, wl);
+      world.setController(c, wl, false, FlipCause.peace);
+    } else world.setOwner(c, holder);
+  }
+  const principals = (side: number[]): number[] => (friends.length > 0 ? side.filter((n) => !friends.includes(n)) : side);
+  if (!white) settlePockets(world, principals(W), principals(L), candidates, theirs);
   world.peaces.push({ tick: world.tick, a: wl, b: ll, lead: s, won: [...W], lost: [...L] });
   if (world.peaces.length > PEACES_KEPT) world.peaces.shift();
   world.wars.end(war);
@@ -825,9 +882,27 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   // So is a statelet founded in play under STATELET_KM2 (PLAN 7.3d2, ADR-432): founded nations
   // lived through a third of the peaces they lost with 8,500 to 50,000 km², and the world broke up.
   const left = world.landCounts().owned[ll]!;
-  if (s >= WHITE_PEACE && nc.living[ll] === 1 && nc.living[wl] === 1 && (left < SMALL_STATE_KM2 || (left < STATELET_KM2 && isFounded(world, ll)))) annexNation(world, wl, ll);
+  if (rising) {
+    // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone.
+    const mastered = s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand;
+    if (!white && ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
+      if (rising.end === 'land' && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll);
+      else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
+    }
+    for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });
+    pledgesBack(world, rising.lapsed);
+  } else if (s >= WHITE_PEACE && nc.living[ll] === 1 && nc.living[wl] === 1 && (left < SMALL_STATE_KM2 || (left < STATELET_KM2 && isFounded(world, ll)))) annexNation(world, wl, ll);
   else if (s >= PUPPET_SCORE && nc.living[ll] === 1 && occupied >= PUPPET_SHARE * loserLand) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
   world.wars.truces.push({ a: wl, b: ll, untilTick: world.tick + TRUCE_TICKS });
+}
+
+/** A people beaten in its rising goes back whole to its ruler; its land is its core still (an annexation hands the cores over). */
+function takeBack(world: World, ruler: number, people: number): void {
+  const { core } = world.provinces;
+  const own: number[] = [];
+  for (let p = 1; p < world.provinces.count; p++) if (core[p] === people) own.push(p);
+  annexNation(world, ruler, people);
+  for (const p of own) core[p] = people;
 }
 
 /**
@@ -848,10 +923,11 @@ let pocketScratch: { label: Int32Array; cells: Int32Array; annexed: Uint8Array }
  * nation's capital, nor its largest (or one tied for it). Until then the treaty kept the
  * occupation's pattern cell by cell (ADR-51), and the late map was cut into enclaves at peace (critic
  * run 12, R12-B2: 358 of year 20's 1,174 small pieces).
+ * `within` (a rising the risen won, ADR-1411): of these provinces alone; Jutland, its one land neighbour Holstein, was a pocket.
  * One pass over the grid: the pieces of the two sides' holders labelled by a flood fill.
  */
-function settlePockets(world: World, W: number[], L: number[], annexed: number[]): void {
-  const { w, h, owner, controller, terrain } = world.cells;
+function settlePockets(world: World, W: number[], L: number[], annexed: number[], within: ReadonlySet<number> | null = null): void {
+  const { w, h, owner, controller, terrain, province } = world.cells;
   const N = w * h;
   if (!pocketScratch || pocketScratch.label.length !== N) pocketScratch = { label: new Int32Array(N), cells: new Int32Array(N), annexed: new Uint8Array(N) };
   const { label, cells, annexed: fresh } = pocketScratch;
@@ -885,7 +961,7 @@ function settlePockets(world: World, W: number[], L: number[], annexed: number[]
     rim.clear();
     for (let i = start; i < top; i++) {
       const c = cells[i]!;
-      if (owner[c] !== k || (side[k] === 1 && fresh[c] === 0) || capital.get(k) === c) ok = false;
+      if (owner[c] !== k || (side[k] === 1 && fresh[c] === 0) || capital.get(k) === c || (within && !within.has(province[c]!))) ok = false;
       const x = c % w;
       for (let j = 0; j < 4; j++) {
         const n = j === 0 ? (c >= w ? c - w : -1) : j === 1 ? (c < last ? c + w : -1) : j === 2 ? (x > 0 ? c - 1 : wrap ? c + w - 1 : -1) : x < w - 1 ? c + 1 : wrap ? c - w + 1 : -1;

@@ -10,7 +10,7 @@
  * full and the attacker none, so after a few years of alliance-building nobody could attack.)
  *
  * Declare war (aggression ≥ PACIFIST_BELOW, not a puppet, not broke, in < MAX_WARS wars):
- *   utility(t) = aggression/100 × (min(RATIO_CAP, attack(n)/defence(t)) − 1) + OPPORTUNITY (t already at war)
+ *   utility(t) = aggression/100 × (min(RATIO_CAP, attack(n)/defence(t)) − 1) + OPPORTUNITY (t already at war, a rising's war aside)
  *              + CLAIM (n has a core on land t holds) − exhaustion/100 − WARS_PENALTY × wars
  *              + PARIAH_WAR × relationHit(n, t)  (the world's outrage at t's nuclear strikes, PLAN 6.5b)
  *              + RESTLESS × min(1, years n has been at peace / RESTLESS_YEARS)  (in no war; PLAN 7.14)
@@ -303,6 +303,14 @@ export function sides(world: World, str: Float64Array): { withAllies: (n: number
   return { withAllies, defence };
 }
 
+/**
+ * Whether `t` is in a war that gives others their chance. A rising's gives none (ROADMAP R521, ADR-1411): the thrones held back
+ * from one another while their own shook, and one that came to help did so on its own day (`risings.ts`).
+ */
+function hasItsHandsFull(world: World, t: number): boolean {
+  return world.wars.list.some((w) => !w.rising && (w.sides[0].includes(t) || w.sides[1].includes(t)));
+}
+
 /** A declaration's utility by its terms (the module's formula), and their sum `u`. */
 export interface WarUtility {
   strength: number;
@@ -323,7 +331,7 @@ export interface WarUtility {
 export function warUtility(world: World, n: number, t: number, attack: number, defence: number, wars: number, restless: number): WarUtility {
   const nc = world.nations.cols;
   const strength = (nc.aggression[n]! / 100) * (Math.min(RATIO_CAP, attack / defence) - 1);
-  const opportunity = warsOf(world, t) > 0 ? OPPORTUNITY : 0;
+  const opportunity = hasItsHandsFull(world, t) ? OPPORTUNITY : 0;
   const claim = claimsOn(world, n, t) ? CLAIM : 0;
   const exhaustion = exhaustionOf(world, n) / 100;
   const warsTerm = WARS_PENALTY * wars;

@@ -150,6 +150,8 @@ export function historyText(r: HistoryRow): string {
   const decided = r.kind === EventKind.NukeDecided ?{ near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', weighed: t(nukeWeighed(r.b / 1000)) } : {};
   // An event of the historical track: its name (ROADMAP R62j1).
   if (r.kind === EventKind.TrackEvent || r.as === 'track') return trackText(r);
+  // A rising by its headline (ROADMAP R521), and the director's shot of the war it began.
+  if (r.kind === EventKind.Rising || (r.as === 'rising' && r.note)) return r.note && r.note in en ? t(r.note as MessageKey) : t('history.Rising', { nation: r.bn ? displayName(r.bn) : '' });
   // A world of few nations at peace and its reason (ROADMAP R222): the peace line's own short reason.
   if (r.kind === EventKind.PeaceHeld) {
     const reason = PEACE_ORDER[r.a];

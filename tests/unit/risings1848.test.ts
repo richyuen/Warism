@@ -1,0 +1,303 @@
+import { describe, expect, it } from 'vitest';
+import { dayOfIso } from '../../src/shared/calendar';
+import { EventKind } from '../../src/shared/events';
+import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
+import { OPPORTUNITY, warUtility } from '../../src/sim/ai/strategic';
+import type { RisingDef } from '../../src/sim/data/schemas';
+import { HISTORY_STRIDE } from '../../src/sim/history';
+import { ANSWERED, DISORDER, drawRisings, Risings } from '../../src/sim/risings';
+import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
+import { Sim } from '../../src/sim/sim';
+import { capitalCell } from '../../src/sim/systems/capitals';
+import { declareWar, refusesSuit, RULER_HOLDS_DAYS } from '../../src/sim/systems/war';
+import { FlipCause, navOf, PlayerOrderKind, type World } from '../../src/sim/world';
+import { historyText } from '../../src/ui/historyText';
+import en from '../../src/ui/i18n/en.json';
+import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
+import { assets1938 } from '../helpers/earth';
+import { id1848 as id, playRisings } from '../helpers/risingInvariants';
+
+// ROADMAP R521, ADR-1411: the revolutions of 1848. No script: the seed draws which come, when and with whose help, and the
+// armies decide. Ten seeds to 1860 by hand: `npx tsx tools/diag/risings.ts 1 10 12` (PROGRESS, R521).
+
+const DEFS = SCENARIO_1848.risings!;
+const START = dayOfIso('1848-01-01');
+const tickOf = (iso: string): number => (dayOfIso(iso) - START) * 24;
+const world = (seed = 1): Sim => new Sim({ scenario: '1848', seed, assets: assets1938(1024), options: { size: 'S' } });
+const drawn = (seed: number, defs = DEFS): ReturnType<typeof drawRisings> => drawRisings(defs, seed, START);
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/** The world with these risings and no others. */
+function only(w: World, defs: RisingDef[]): void {
+  const were = w.risings!;
+  w.risings = new Risings(defs, { get: (t: string) => were.nation(t) } as ReadonlyMap<string, number>, { get: (c: string) => were.province(c) } as ReadonlyMap<string, number>);
+}
+const warBetween = (w: World, a: string, b: string): NonNullable<ReturnType<World['wars']['between']>>['war'] | undefined => w.wars.between(id(a), id(b))?.war;
+const truce = (w: World, a: string, b: string): boolean => w.wars.truces.some((t) => (t.a === id(a) && t.b === id(b)) || (t.a === id(b) && t.b === id(a)));
+
+const LOMBARDY = ['ITA-5450', 'ITA-5452', 'ITA-5444', 'ITA-5443', 'ITA-5445', 'ITA-5448', 'ITA-5447'];
+const MILAN: RisingDef = { id: 'milan', kind: 'people', nation: 'LOM', from: 'HAB', date: '1848-01-03', days: 0, chance: 1, seat: 'ITA-5450', provinces: LOMBARDY, over: 0.5, raises: { militia_brigade: 4 } };
+const PARIS: RisingDef = { id: 'paris', kind: 'government', nation: 'FRA', date: '1848-01-02', days: 0, chance: 1, seat: '48-seine', months: 9, as: 'FRR', ends: { date: '1848-01-04', days: 0, chance: 1 } };
+
+describe('the draw (ROADMAP R521)', () => {
+  it('ten seeds: a first rising by the end of February 1848, eight or more by the end of 1849, and no two alike', () => {
+    const firsts = SEEDS.map((s) => Math.min(...drawn(s).map((x) => x.tick)));
+    expect(firsts.filter((t) => t >= tickOf('1848-03-01'))).toEqual([]);
+    const counts = SEEDS.map((s) => drawn(s).filter((x) => x.tick < tickOf('1850-01-01')).length);
+    expect(counts.filter((n) => n < 8)).toEqual([]);
+    expect(new Set(SEEDS.map((s) => JSON.stringify(drawn(s).map((x) => [x.def.id, x.tick])))).size).toBe(SEEDS.length);
+    expect(drawn(3)).toEqual(drawn(3));
+  });
+
+  it('each comes on one of its days, its help on one of its own, with as many as answer the call', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const x of drawn(seed)) {
+        const from = tickOf(x.def.date);
+        expect(x.tick).toBeGreaterThanOrEqual(from);
+        expect(x.tick).toBeLessThanOrEqual(from + x.def.days * 24);
+        for (const h of x.help) {
+          expect(h.tick).toBeGreaterThanOrEqual(x.tick + h.def.days[0] * 24);
+          expect(h.tick).toBeLessThanOrEqual(x.tick + h.def.days[1] * 24);
+          expect(h.until).toBeGreaterThan(h.tick);
+        }
+        for (const [t, k] of x.raises) {
+          const asked = x.def.raises![t]!;
+          expect(k).toBeGreaterThanOrEqual(Math.floor(asked * ANSWERED[0]));
+          expect(k).toBeLessThanOrEqual(Math.ceil(asked * ANSWERED[1]));
+        }
+      }
+    }
+  });
+
+  it('each has a stream of its own: one more in the file, or a last one less, moves none of the others', () => {
+    const more: RisingDef = { ...MILAN, id: 'another', nation: 'VNE' };
+    for (const seed of SEEDS) {
+      const days = (xs: ReturnType<typeof drawn>): unknown => xs.filter((x) => x.def.id !== 'another' && x.def.id !== 'karlsruhe').map((x) => [x.def.id, x.tick, x.raises, x.help.map((h) => [h.def.nation, h.tick, h.until])]);
+      expect(days(drawn(seed, [more, ...DEFS]))).toEqual(days(drawn(seed)));
+      expect(days(drawn(seed, DEFS.filter((d) => d.id !== 'karlsruhe')))).toEqual(days(drawn(seed)));
+    }
+  });
+
+  it('one that answers another seldom comes without it', () => {
+    const lead: RisingDef = { ...MILAN, id: 'lead', chance: 0.5 };
+    const answer: RisingDef = { ...MILAN, id: 'answer', nation: 'VNE', date: '1848-01-10', chance: 0.9, after: ['lead'], without: 0.2 };
+    const n = { with: [0, 0], without: [0, 0] };
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ids = drawn(seed, [lead, answer]).map((x) => x.def.id);
+      const at = ids.includes('lead') ? n.with : n.without;
+      at[0]!++;
+      if (ids.includes('answer')) at[1]!++;
+    }
+    expect(n.with[1]! / n.with[0]!).toBeCloseTo(0.9, 1);
+    expect(n.without[1]! / n.without[0]!).toBeCloseTo(0.18, 1);
+  });
+
+  it('each has its headline, and one whose state takes another name the headline of its end', () => {
+    const keys = DEFS.flatMap((d) => [`rising.${d.id}`, ...(d.kind === 'government' && d.as ? [`rising.${d.id}.over`, `nation.${d.as}`, `nation.${d.as}.adj`] : []), ...(d.help ?? []).flatMap((h) => [...(h.as ? [`nation.${h.as}`] : []), ...(h.tell ? [`rising.${d.id}.${h.nation}`] : [])])]);
+    expect(keys.filter((k) => !(k in en))).toEqual([]);
+    // And none for what the file has not.
+    expect(Object.keys(en).filter((k) => k.startsWith('rising.') && !keys.includes(k))).toEqual([]);
+  });
+});
+
+describe('what a rising does (ROADMAP R521)', () => {
+  it('a people rises with half the garrison; its friend comes, breaks a pledge, and goes home with a truce, the pledge standing again at the peace', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'TUS', days: [2, 2], chance: 1, until: [5, 5] }] }]);
+    const pledge = (): boolean => w.alliances.guarantees.some((g) => g.guarantor === id('HAB') && g.target === id('TUS'));
+    expect(pledge()).toBe(true);
+    s.step(49);
+    expect(w.nations.cols.living[id('LOM')]).toBe(1);
+    expect(warBetween(w, 'LOM', 'HAB')?.rising).toEqual({ of: id('LOM'), friends: [], end: 'land', lapsed: [] });
+    s.step(48);
+    expect(warBetween(w, 'LOM', 'HAB')!.rising!.friends).toEqual([id('TUS')]);
+    expect(w.wars.atWar(id('TUS'), id('HAB'))).toBe(true);
+    expect(pledge()).toBe(false);
+    s.step(72);
+    expect(w.wars.atWar(id('TUS'), id('HAB'))).toBe(false);
+    expect(truce(w, 'TUS', 'HAB')).toBe(true);
+    expect(w.wars.atWar(id('LOM'), id('HAB'))).toBe(true);
+    // The risen gone, the war ends at the next day's first hour; the pledge stands again.
+    w.nations.cols.gold[id('LOM')] = -1;
+    for (let d = 0; d < 60 && w.wars.atWar(id('LOM'), id('HAB')); d++) s.step(24);
+    expect(w.wars.atWar(id('LOM'), id('HAB'))).toBe(false);
+    expect(pledge()).toBe(true);
+  }, 60_000);
+
+  it('a nation the player leads goes to help only where the player leaves its diplomacy to it', () => {
+    for (const [layers, comes] of [[PLAYER_AI_DEFAULT, true], [PLAYER_AI_DEFAULT & ~AiLayer.diplomacy, false]] as const) {
+      const s = world();
+      only(s.world, [{ ...MILAN, help: [{ nation: 'SRD', days: [1, 1], chance: 1 }] }]);
+      s.command({ kind: 'setPlayer', nation: id('SRD') });
+      s.command({ kind: 'setPlayerAi', layers });
+      s.step(73);
+      expect(warBetween(s.world, 'LOM', 'HAB')).toBeDefined();
+      expect(s.world.wars.atWar(id('SRD'), id('HAB'))).toBe(comes);
+    }
+  }, 60_000);
+
+  it('a government falls: its state has another name and disorder; put back by the one in its capital it is that one\'s vassal, and no land changes hands', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ id: 'rome', kind: 'government', nation: 'PAP', seat: 'ITA-5422', date: '1848-01-02', days: 0, chance: 1, months: 8, as: 'RMR', garrison: 60, help: [{ nation: 'FRA', against: true, days: [2, 2], chance: 1 }] }]);
+    const owner = w.cells.owner.slice();
+    s.step(25);
+    expect(w.identities.get(id('PAP'))).toBe('RMR');
+    const disorder = (): number => w.buffs.list.filter((b) => b.targetKind === 'nation' && b.target === id('PAP') && b.nameKey === 'buff.revolution').length;
+    expect(disorder()).toBe(DISORDER.length);
+    s.step(48);
+    expect(warBetween(w, 'FRA', 'PAP')?.rising).toMatchObject({ of: id('PAP'), friends: [id('FRA')], end: 'restored' });
+    // France in Rome at the hour the day is judged (its garrison would have the cell again within the day).
+    s.step(23);
+    w.setController(capitalCell(w, id('PAP')), id('FRA'), false, FlipCause.other);
+    s.step(1);
+    expect(w.identities.has(id('PAP'))).toBe(false);
+    expect(disorder()).toBe(0);
+    expect([w.nations.cols.overlord[id('PAP')], w.nations.cols.autonomy[id('PAP')]]).toEqual([id('FRA'), 60]);
+    expect(w.wars.list.filter((x) => x.rising)).toEqual([]);
+    expect(w.cells.owner.every((o, c) => o === owner[c])).toBe(true);
+    // Its end is told by its headline.
+    const told: number[] = [];
+    for (let i = 0; i < w.history.length; i++) if (w.history.rows[i * HISTORY_STRIDE + 1] === EventKind.Rising) told.push(w.history.rows[i * HISTORY_STRIDE + 2]!);
+    expect(told).toEqual([1, 2]);
+  }, 60_000);
+
+  it('its headline stands alone in the ticker for the day it comes, and so does that of a power that comes; what they did is under them in the history', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [2, 2], chance: 1, tell: true }, { nation: 'MOD', days: [2, 2], chance: 1 }] }]);
+    const name = (n: number): string => `nation.${NATIONS_1848[n - 1]!.tag}`;
+    const ticker = (): string[] => tickerRows(w, name).map(historyText);
+    s.step(49);
+    expect(ticker()).toEqual([en['rising.milan']]);
+    s.step(48);
+    expect(ticker()).toEqual([en['rising.milan'], en['rising.milan.SRD']]);
+    const told = historyRows(w, name, () => '').map(historyText);
+    expect(told).toEqual(expect.arrayContaining(['Lombardy returned', 'Austrian Empire declared war on Lombardy', 'Sardinia came to the help of Lombardy', 'Modena came to the help of Lombardy']));
+    // A headline first, then what it did.
+    expect(told.indexOf(en['rising.milan'])).toBeLessThan(told.indexOf('Austrian Empire declared war on Lombardy'));
+  }, 60_000);
+
+  it('the nation it befalls is alerted by its headline, once, and nobody else is; the director goes to each once', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [
+      { ...MILAN, help: [{ nation: 'SRD', days: [1, 1], chance: 1, tell: true }] },
+      { id: 'vienna', kind: 'government', nation: 'HAB', seat: 'AUT-2331', date: '1848-01-02', days: 0, chance: 1, months: 8 },
+      { id: 'bucharest', kind: 'vassal', nation: 'WLC', seat: 'ROU-128', date: '1848-01-03', days: 0, chance: 1 },
+    ]);
+    s.step(73);
+    const alerts = (t: string): string[] => alertRows(w, 0, id(t), (n) => `nation.${NATIONS_1848[n - 1]!.tag}`).map(historyText);
+    expect(alerts('HAB')).toEqual([en['rising.vienna'], en['rising.milan']]);
+    expect(alerts('OTT')).toEqual([en['rising.bucharest']]);
+    expect(alerts('WLC')).toEqual([en['rising.bucharest']]);
+    expect(alerts('SRD')).toEqual([en['rising.milan.SRD'], 'Sardinia came to the help of Lombardy']);
+    expect(alerts('ENG')).toEqual([]);
+    // The director goes to each once: a war's shot, with its two armies, under the headline.
+    const shots = directorRows(w, 0, () => 'x').map((r) => [r.kind, historyText(r)]);
+    expect(shots).toEqual([
+      [EventKind.Rising, en['rising.vienna']],
+      [EventKind.WarDeclared, en['rising.milan']],
+      [EventKind.WarDeclared, en['rising.bucharest']],
+      [EventKind.Rising, en['rising.milan.SRD']],
+    ]);
+  }, 60_000);
+
+  it('comes in a town that those it rises against hold: each does at the start, and with another in the town it does not', () => {
+    const s = world();
+    const w = s.world;
+    const seat = (d: RisingDef): number => navOf(w).graph.centre[w.risings!.province(d.seat)] ?? -1;
+    expect(DEFS.filter((d) => w.cells.owner[seat(d)] !== id(d.kind === 'people' ? d.from : d.nation)).map((d) => d.id)).toEqual([]);
+    only(w, [PARIS]);
+    s.step(24);
+    w.setController(seat(PARIS), id('ENG'), false, FlipCause.other);
+    s.step(1);
+    expect(w.identities.has(id('FRA'))).toBe(false);
+    expect(tickerRows(w, () => 'France')).toEqual([]);
+  }, 60_000);
+
+  it('a republic has its end on its day: its state takes its old name again', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [PARIS]);
+    s.step(25);
+    expect(w.identities.get(id('FRA'))).toBe('FRR');
+    s.step(48);
+    expect(w.identities.has(id('FRA'))).toBe(false);
+  }, 60_000);
+
+  it('the ruler holds two years however worn, and ahead of the risen refuses their suit; no other war knows either rule', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [MILAN]);
+    s.step(49);
+    const war = warBetween(w, 'LOM', 'HAB')!;
+    const ruler = war.sides[0].includes(id('HAB')) ? 0 : 1;
+    const ahead = ruler === 0 ? 40 : -40;
+    expect(refusesSuit({ ...war, score: ahead, exhaustion: [10, 10] }, ruler, w.tick)).toBe(true);
+    expect(refusesSuit({ ...war, score: ahead, exhaustion: [10, 10], rising: undefined } as never, ruler, w.tick)).toBe(false);
+    expect(refusesSuit({ ...war, score: -ahead, exhaustion: [10, 10] }, ruler, w.tick)).toBe(false);
+    // Austria worn out: its men a tenth of what they were at the first.
+    const worn = (days: number): boolean => {
+      war.startTick = w.tick - days * 24;
+      war.startMen[ruler] = 1e8;
+      s.step(24);
+      return w.wars.list.includes(war);
+    };
+    expect(worn(RULER_HOLDS_DAYS - 30)).toBe(true);
+    expect(worn(RULER_HOLDS_DAYS + 30)).toBe(false);
+  }, 60_000);
+
+  it('a rising\'s war is nobody\'s opening; another war is', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [MILAN]);
+    s.step(49);
+    const asked = (): number => warUtility(w, id('FRA'), id('HAB'), 100, 100, 0, 0).opportunity;
+    expect(asked()).toBe(0);
+    declareWar(w, id('SRB'), id('HAB'), true);
+    expect(asked()).toBe(OPPORTUNITY);
+  }, 60_000);
+
+  it('the garrisons stay where they stand until 1850: the AI leaves them, the player may move them', () => {
+    const s = world();
+    const w = s.world;
+    const f = w.formations.cols;
+    const until = tickOf('1850-01-01');
+    const kept = [...w.playerOrders].filter(([, o]) => o.kind === PlayerOrderKind.kept);
+    expect(kept.length).toBeGreaterThan(100);
+    expect(kept.filter(([, o]) => o.until !== until)).toEqual([]);
+    // Of the five powers and those with a war at the door, a part of each army; of the others none need it.
+    expect(new Set(kept.map(([i]) => f.nation[i])).has(id('HAB'))).toBe(true);
+    const at = new Map(kept.map(([i]) => [i, [f.x[i], f.y[i]]]));
+    only(w, []);
+    s.step(24 * 20);
+    expect([...at].filter(([i, [x, y]]) => f.x[i] !== x || f.y[i] !== y).map(([i]) => i)).toEqual([]);
+  }, 60_000);
+});
+
+describe('the revolutions played (ROADMAP R521)', () => {
+  it.each([3, 10])('seed %i: two years and a quarter, no rule of theirs or of war and peace broken', (seed) => {
+    const run = playRisings(seed, 820);
+    expect(run.lines).toEqual([]);
+    expect(run.came.length).toBeGreaterThanOrEqual(8);
+    expect(run.came[0]!.tick).toBeLessThan(tickOf('1848-03-01'));
+    // Every one the seed drew, that the world still allowed, and none beside.
+    const ids = drawn(seed).map((x) => x.def.id);
+    expect(run.came.filter((c) => !ids.includes(c.id))).toEqual([]);
+    expect(run.world.nations.cols.living[id('HAB')]).toBe(1);
+  }, 240_000);
+
+  it('saved and loaded in the midst of them, a game goes on as it was', () => {
+    const a = world(7);
+    a.step(24 * 90);
+    const bytes = a.save();
+    const b = world(7);
+    b.load(bytes);
+    expect(b.world.wars.list.some((x) => x.rising)).toBe(true);
+    a.step(24 * 40);
+    b.step(24 * 40);
+    expect(b.hash()).toBe(a.hash());
+  }, 120_000);
+});

@@ -1,0 +1,444 @@
+/**
+ * The risings of a scenario's start (ROADMAP R521, SPEC §7.8, ADR-1411): what hung by a thread on its first day, from its file
+ * (`risings.json`). No script: which of them come, on which day, and who goes to help and when is the seed's draw, and what
+ * comes of them is the armies'.
+ *
+ * The draw (`drawRisings`) is a function of the file and the world's seed alone, so nothing of it is saved: a loaded game draws
+ * the same. A rising that answers others (`after`) has `without` times its chance when none of them has come; how many take up
+ * arms for it is the seed's too (ANSWERED). On its day it comes
+ * if the world still allows it (`come`): a people that is not alive, on land its ruler holds and stands on; a state that lives;
+ * a vassal that has an overlord. Then:
+ *  - A people rises (`rise`): it returns as a revival does (`reviveNation`), on its provinces the ruler holds, and its war of
+ *    independence begins. `over` of the ruler's formations on that land go over to it, the others leave it for the nearest land
+ *    of their own; what it `raises` stands in its towns, the largest first.
+ *  - A government falls (`fall`): its state and those of `also` have DISORDER for `months`; with `as` it takes that identity.
+ *  - A vassal breaks from its overlord, by the rule a puppet does (`breakFree`).
+ *
+ * Its war (`War.rising`) is between the risen and the one they rose from. Help comes on its own day: beside the risen, or against
+ * them; never the player's nation unless its AI has its diplomacy, nor one a bond or a truce ties to those it would fight. Who
+ * comes to help takes nothing and loses nothing at the peace (`makePeace`), and goes home on its day, or when the people it came
+ * for is gone (`settle`), with a truce; when the last has gone home the risen fall back to their own land (`fallBack`). A people beaten goes back whole to its ruler and keeps its land for its core. A fallen
+ * government whose capital is taken by those who came against it, or that loses the war to them, is put back: its old name and
+ * flag, and with `garrison` it is their vassal.
+ */
+import { dayOfIso, isDayStart } from '../shared/calendar';
+import { Refusal } from '../shared/commands';
+import { EventKind, JoinedBy, RISING_HELP } from '../shared/events';
+import { AiLayer, aiRuns } from './ai/layers';
+import { streamFor } from './core/rng';
+import type { RisingDef, RisingHelp } from './data/schemas';
+import type { BuffKind } from './buffs';
+import { capitalCell } from './systems/capitals';
+import { equipFormation } from './systems/elements';
+import { cityStand } from './systems/production';
+import { breakFree, makePuppet } from './systems/puppets';
+import { canRevive, reviveNation } from './systems/revival';
+import { declareWar, helperGoesHome, lapsePledges, makePeace, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
+import { setDownBehind } from './track';
+import type { War } from './wars';
+import { Domain, FlipCause, navOf, type World } from './world';
+
+/** What a fallen government costs its state while the disorder lasts, by the buffs' kinds (`buffs.ts`). */
+export const DISORDER: readonly (readonly [BuffKind, number])[] = [['income', -0.25], ['attack', -0.2], ['unrest', 0.2]];
+/** Its name in the panels. */
+const DISORDER_KEY = 'buff.revolution';
+const MONTH_TICKS = 730;
+
+export interface DrawnHelp {
+  readonly def: RisingHelp;
+  readonly tick: number;
+  /** The tick it goes home at (Infinity: with the war). */
+  readonly until: number;
+}
+/** A rising that comes in this world, with the help that comes to it. */
+export interface DrawnRising {
+  /** Its row in the file. */
+  readonly index: number;
+  readonly def: RisingDef;
+  readonly tick: number;
+  readonly help: readonly DrawnHelp[];
+  /** The tick its state takes its old name again (Infinity: never by itself). */
+  readonly ends: number;
+  /** What it puts in the field: the file's count of each template, times how many answered the call (ANSWERED). */
+  readonly raises: readonly (readonly [string, number])[];
+}
+/** The least and the most of what the file has it raise that a rising puts in the field: as many as answer the call. */
+export const ANSWERED: readonly [number, number] = [0.6, 1.4];
+
+/** Which risings of the file come in the world of `seed`, when, and with whose help (the module's comment). */
+export function drawRisings(defs: readonly RisingDef[], seed: number, startDay: number): DrawnRising[] {
+  const out: DrawnRising[] = [];
+  const came = new Map<string, number>();
+  const tickOf = (iso: string, days: number): number => (dayOfIso(iso) - startDay + days) * 24;
+  defs.forEach((def, index) => {
+    // A stream of its own for each, and for each help: one more in the file moves none of the others.
+    const rng = streamFor(seed, `rising/${def.id}`);
+    const lot = rng.nextFloat();
+    const tick = tickOf(def.date, rng.nextInt(def.days + 1));
+    const led = def.after === undefined || def.after.some((a) => (came.get(a) ?? Infinity) <= tick);
+    if (lot >= def.chance * (led ? 1 : (def.without ?? 1))) return;
+    came.set(def.id, tick);
+    const own = def.kind === 'government' ? def.ends : undefined;
+    const ends = own && rng.nextFloat() < own.chance ? tickOf(own.date, rng.nextInt(own.days + 1)) : Infinity;
+    const help = (def.help ?? []).flatMap((h) => {
+      const r = streamFor(seed, `rising/${def.id}/${h.nation}`);
+      const comes = r.nextFloat() < h.chance;
+      const at = tick + 24 * r.range(h.days[0], h.days[1]);
+      const until = h.until ? tick + 24 * r.range(h.until[0], h.until[1]) : Infinity;
+      return comes ? [{ def: h, tick: at, until }] : [];
+    });
+    const answered = ANSWERED[0] + (ANSWERED[1] - ANSWERED[0]) * rng.nextFloat();
+    // Between two whole numbers by lot, so that a call for one or two is answered by more or fewer too.
+    const raises = Object.entries(def.raises ?? {}).map(([t, k]) => [t, Math.floor(k * answered + rng.nextFloat())] as const);
+    out.push({ index, def, tick, help, ends, raises });
+  });
+  return out;
+}
+
+/** A scenario's risings bound to a world's nations and provinces. Not state: the scenario's, and the seed's draw of it. */
+export class Risings {
+  private drawn: readonly DrawnRising[] = [];
+  private seed = -1;
+
+  constructor(
+    readonly defs: readonly RisingDef[],
+    private readonly nations: ReadonlyMap<string, number>,
+    private readonly provinces: ReadonlyMap<string, number>,
+  ) {}
+
+  /** Those that come in the world, in the file's order. */
+  of(world: World): readonly DrawnRising[] {
+    if (this.seed !== world.seed) {
+      this.drawn = drawRisings(this.defs, world.seed, world.startDay);
+      this.seed = world.seed;
+    }
+    return this.drawn;
+  }
+
+  nation(tag: string): number {
+    return this.nations.get(tag) ?? 0;
+  }
+
+  province(code: string): number {
+    return this.provinces.get(code) ?? 0;
+  }
+}
+
+/** Step 1c of §2.5 in a world with risings, at a day's first hour: the wars of those that came are looked to, then the day's own come. */
+export function runRisings(world: World): void {
+  const r = world.risings;
+  if (!r || !isDayStart(world.tick)) return;
+  let changed = settle(world, r);
+  for (const x of r.of(world)) {
+    if (x.tick === world.tick && come(world, r, x)) changed = true;
+    if (x.tick >= world.tick) continue;
+    for (const h of x.help) {
+      if (h.tick === world.tick && helpComes(world, r, x, h.def)) changed = true;
+      if (h.until === world.tick && goesHome(world, r, x, h.def)) changed = true;
+    }
+    if (x.ends === world.tick && end(world, r, x)) changed = true;
+  }
+  if (!changed) return;
+  // Land and formations have changed hands: what stands in contact is worked out again from the state, as after a command.
+  world.contacts = null;
+  world.deployed = null;
+  world.deployedBefore = null;
+}
+
+/** The middle of the province of the town rising `def` breaks out in; -1: the map has none. */
+const seatCell = (world: World, r: Risings, def: RisingDef): number => navOf(world).graph.centre[r.province(def.seat)] ?? -1;
+/** Whether `n` owns cell `c` and stands on it. */
+const holds = (world: World, n: number, c: number): boolean => c >= 0 && world.cells.owner[c] === n && world.cells.controller[c] === n;
+
+/** Told in the history by its headline, at its seat: `rising.<id>`; `.over` for its end; `.<nation>` for a power that comes (`help`). */
+function tell(world: World, r: Risings, x: DrawnRising, n: number, over: boolean, help?: RisingHelp): void {
+  const cell = seatCell(world, r, x.def);
+  const [px, py] = cell >= 0 ? world.cellPoint(cell) : [NaN, NaN];
+  const h = help ? RISING_HELP * (x.def.help!.indexOf(help) + 1) : 0;
+  world.out.emit(world.tick, EventKind.Rising, 1 + 2 * x.index + (over ? 1 : 0) + h, n, px, py);
+}
+
+function come(world: World, r: Risings, x: DrawnRising): boolean {
+  switch (x.def.kind) {
+    case 'people':
+      return rise(world, r, x, x.def);
+    case 'government':
+      return fall(world, r, x, x.def);
+    case 'vassal':
+      return breakAway(world, r, x);
+  }
+}
+
+const living = (world: World, n: number): boolean => n !== 0 && world.nations.cols.living[n] === 1;
+const cellUnder = (world: World, id: number): number => {
+  const { w } = world.cells;
+  const f = world.formations.cols;
+  return Math.floor(f.y[id]!) * w + (((Math.floor(f.x[id]!) % w) + w) % w);
+};
+
+/** The provinces a people rises in now: those of its file (or all its own) whose centre its ruler holds and stands on; none without its seat. */
+export function risingLand(world: World, r: Risings, def: RisingDef & { kind: 'people' }): number[] {
+  const [n, h] = [r.nation(def.nation), r.nation(def.from)];
+  if (!holds(world, h, seatCell(world, r, def))) return [];
+  const { centre } = navOf(world).graph;
+  const own: number[] = [];
+  if (def.provinces) own.push(...def.provinces.map((c) => r.province(c)));
+  else for (let p = 1; p < world.provinces.count; p++) if (world.provinces.core[p] === n) own.push(p);
+  return own.filter((p) => p !== 0 && holds(world, h, centre[p] ?? -1));
+}
+
+function rise(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind: 'people' }): boolean {
+  const [n, h] = [r.nation(def.nation), r.nation(def.from)];
+  if (!living(world, h) || !canRevive(world, n)) return false;
+  const area = risingLand(world, r, def);
+  if (area.length === 0) return false;
+  // The garrison, by where it stands before the land changes hands.
+  const land = new Set(area);
+  const { owner, province } = world.cells;
+  const stood: number[] = [];
+  world.formations.forEach((i) => {
+    if (world.formations.cols.nation[i] !== h || world.heroes.has(i) || world.offLand(i)) return;
+    if (world.rules?.templates[world.formations.cols.template[i]!]?.domain !== Domain.land) return;
+    const c = cellUnder(world, i);
+    if (owner[c] === h && land.has(province[c]!)) stood.push(i);
+  });
+  tell(world, r, x, n, false);
+  if (!reviveNation(world, n, area)) return false;
+  const at = world.wars.between(n, h);
+  if (at) at.war.rising = { of: n, friends: [], end: 'land', lapsed: [] };
+  // Whoever goes over is drawn by lot: the same share of the garrison wherever it stands.
+  const f = world.formations.cols;
+  const rng = streamFor(world.seed, `rising/${def.id}/over`);
+  const lots = new Map(stood.map((i) => [i, rng.nextFloat()]));
+  const over = [...stood].sort((a, b) => lots.get(a)! - lots.get(b)! || a - b).slice(0, Math.round(def.over * stood.length));
+  for (const i of over) {
+    standDown(world, i);
+    f.nation[i] = n;
+  }
+  const lost = new Set<number>();
+  for (let c = 0; c < owner.length; c++) if (owner[c] === n) lost.add(c);
+  const placed = new Map<number, number>();
+  for (const i of stood) if (f.nation[i] === h && !setDownBehind(world, i, lost, placed, null)) shipHome(world, i, h);
+  raise(world, n, x.raises);
+  world.supplyDirty = true;
+  return true;
+}
+
+/** A formation off whatever it was doing. */
+function standDown(world: World, i: number): void {
+  const f = world.formations.cols;
+  f.home[i] = 0;
+  f.moving[i] = 0;
+  f.retreat[i] = 0;
+  f.engaged[i] = 0;
+  world.paths.delete(i);
+  world.playerOrders.delete(i);
+}
+
+/** With no land of its own within reach (an island's garrison): to the town of its own nearest it, over the sea. */
+function shipHome(world: World, i: number, n: number): void {
+  const f = world.formations.cols;
+  const cc = world.cities.cols;
+  let best = 0;
+  let bestD = Infinity;
+  world.cities.forEach((ci) => {
+    if (world.cells.owner[cc.cell[ci]!] !== n || world.cells.controller[cc.cell[ci]!] !== n) return;
+    let dx = Math.abs(cc.x[ci]! - f.x[i]!);
+    if (world.settings.loopingMap) dx = Math.min(dx, world.cells.w - dx);
+    const dy = cc.y[ci]! - f.y[i]!;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) [best, bestD] = [ci, d];
+  });
+  if (best === 0) return;
+  standDown(world, i);
+  [f.x[i], f.y[i]] = cityStand(world, best);
+}
+
+/** What a rising puts in the field: its formations in the towns `n` holds, one to each, the largest first, and round again. */
+function raise(world: World, n: number, what: DrawnRising['raises']): void {
+  if (what.length === 0 || !world.rules) return;
+  const cc = world.cities.cols;
+  const towns: number[] = [];
+  world.cities.forEach((ci) => {
+    if (world.cells.owner[cc.cell[ci]!] === n && world.cells.controller[cc.cell[ci]!] === n) towns.push(ci);
+  });
+  if (towns.length === 0) return;
+  towns.sort((a, b) => cc.size[b]! - cc.size[a]! || a - b);
+  let k = 0;
+  for (const [id, count] of what) {
+    const template = world.rules.templates.findIndex((t) => t.id === id);
+    if (template < 0) continue;
+    for (let j = 0; j < count; j++) {
+      const i = world.formations.create();
+      const f = world.formations.cols;
+      f.nation[i] = n;
+      f.template[i] = template;
+      [f.x[i], f.y[i]] = cityStand(world, towns[k++ % towns.length]!);
+      f.supply[i] = 1;
+      f.org[i] = 1;
+      equipFormation(world, i, template);
+    }
+  }
+}
+
+function fall(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind: 'government' }): boolean {
+  const n = r.nation(def.nation);
+  if (!living(world, n) || !holds(world, n, seatCell(world, r, def))) return false;
+  tell(world, r, x, n, false);
+  const expiresTick = world.tick + def.months * MONTH_TICKS;
+  for (const m of [n, ...(def.also ?? []).map((t) => r.nation(t))]) {
+    if (!living(world, m)) continue;
+    for (const [kind, magnitude] of DISORDER) world.buffs.add({ targetKind: 'nation', target: m, kind, magnitude, expiresTick, nameKey: DISORDER_KEY });
+  }
+  if (def.as) world.identities.set(n, def.as);
+  if (def.as) renamed(world);
+  raise(world, n, x.raises);
+  return true;
+}
+
+function renamed(world: World): void {
+  world.namesVersion++;
+  world.flagsVersion++;
+}
+
+function breakAway(world: World, r: Risings, x: DrawnRising): boolean {
+  const n = r.nation(x.def.nation);
+  const o = living(world, n) ? world.nations.cols.overlord[n]! : 0;
+  if (o === 0 || !holds(world, n, seatCell(world, r, x.def))) return false;
+  tell(world, r, x, n, false);
+  breakFree(world, n);
+  const at = world.wars.between(n, o);
+  if (at) at.war.rising = { of: n, friends: [], end: 'vassal', lapsed: [] };
+  raise(world, n, x.raises);
+  return true;
+}
+
+/** The war of rising `x` while it goes on, and the side the risen are on. */
+function warOf(world: World, n: number): { war: War; side: number } | null {
+  for (const war of world.wars.list) if (war.rising?.of === n) return { war, side: war.sides[0].includes(n) ? 0 : 1 };
+  return null;
+}
+
+/** Help comes: into the rising's war; to put a fallen government back, the first to come declares it. */
+function helpComes(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boolean {
+  const [n, p] = [r.nation(x.def.nation), r.nation(h.nation)];
+  if (!living(world, n) || !living(world, p) || world.nations.cols.overlord[p] !== 0 || !aiRuns(world, p, AiLayer.diplomacy)) return false;
+  const on = warOf(world, n);
+  if (!on) {
+    if (x.def.kind !== 'government' || !h.against || x.def.as === undefined || world.identities.get(n) !== x.def.as) return false;
+    if (whyNotWar(world, p, n) !== Refusal.None) return false;
+    const pledged = world.alliances.guarantees;
+    if (h.tell) tell(world, r, x, p, false, h);
+    const war = declareWar(world, p, n, true);
+    if (!war) return false;
+    const lapsed = pledged.filter((g) => !world.alliances.guarantees.includes(g)).map((g): [number, number] => [g.guarantor, g.target]);
+    war.rising = { of: n, friends: war.sides[0].slice(), end: 'restored', lapsed };
+    return takes(world, p, h);
+  }
+  const { war } = on;
+  const s = h.against ? 1 - on.side : on.side;
+  const [own, foes] = [war.sides[s]!, war.sides[1 - s]!];
+  if (own.includes(p) || foes.some((y) => whyNotWar(world, p, y) !== Refusal.None)) return false;
+  const joining = withPuppets(world, p).filter((m) => !own.includes(m) && !foes.includes(m));
+  if (joining.some((m) => own.some((y) => world.wars.atWar(m, y)) || foes.some((y) => world.wars.atWar(m, y)))) return false;
+  if (h.tell) tell(world, r, x, p, false, h);
+  const beside = own[0]!;
+  own.push(...joining);
+  war.rising!.friends.push(...joining);
+  world.wars.changed();
+  world.out.emit(world.tick, EventKind.WarJoined, p, beside, NaN, JoinedBy.rising);
+  // A pledge between it and those it fights now lapses, as at any declaration, until the peace.
+  for (const g of lapsePledges(world, joining, foes)) {
+    war.rising!.lapsed.push([g.guarantor, g.target]);
+    world.out.emit(world.tick, EventKind.GuaranteeLapsed, g.guarantor, g.target, NaN, NaN);
+  }
+  return takes(world, p, h);
+}
+
+/** The identity a helper takes as it comes. */
+function takes(world: World, p: number, h: RisingHelp): boolean {
+  if (h.as && world.identities.get(p) !== h.as) {
+    world.identities.set(p, h.as);
+    renamed(world);
+  }
+  return true;
+}
+
+/** Help goes home: out of the rising's war with its puppets, each side's land its own again, and a truce with those it fought. */
+function goesHome(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boolean {
+  const [n, p] = [r.nation(x.def.nation), r.nation(h.nation)];
+  const on = warOf(world, n);
+  if (!on || !on.war.rising!.friends.includes(p)) return false;
+  const foe = on.war.sides.find((side) => !side.includes(p))?.[0];
+  if (foe === undefined || !helperGoesHome(world, p, foe)) return false;
+  // The last of those beside the risen: what they hold beyond their own land was taken with its arms, and goes back with it.
+  if (!h.against && on.war.sides[on.side]!.length === 1) fallBack(world, n, foe);
+  return true;
+}
+
+/** The risen `n` leave the land of `foe` that is not their own: it is `foe`'s again, and their formations on it stand behind their line. */
+function fallBack(world: World, n: number, foe: number): void {
+  const { owner, controller, province } = world.cells;
+  const own = new Set(world.provinces.provincesOf(n));
+  const left = new Set<number>();
+  for (let c = 0; c < owner.length; c++) if (owner[c] === foe && controller[c] === n && !own.has(province[c]!)) left.add(c);
+  if (left.size === 0) return;
+  const f = world.formations.cols;
+  const placed = new Map<number, number>();
+  const stood: number[] = [];
+  world.formations.forEach((i) => {
+    if (f.nation[i] === n && !world.offLand(i) && left.has(cellUnder(world, i))) stood.push(i);
+  });
+  for (const c of left) world.setController(c, foe, false, FlipCause.peace);
+  for (const i of stood) if (!setDownBehind(world, i, left, placed, null)) shipHome(world, i, n);
+}
+
+/** The wars of the risings, each day before the war rules judge them: a cause that is lost, a government to be put back. */
+function settle(world: World, r: Risings): boolean {
+  let changed = false;
+  for (const war of [...world.wars.list]) {
+    const c = war.rising;
+    if (!c || !world.wars.list.includes(war)) continue;
+    if (!living(world, c.of)) {
+      // Those who came for it go home: each keeps its own.
+      war.score = 0;
+      makePeace(world, war);
+      changed = true;
+    } else if (c.end === 'restored') {
+      const by = world.cells.controller[capitalCell(world, c.of)]!;
+      if (!c.friends.includes(by)) continue;
+      war.score = 0;
+      makePeace(world, war);
+      changed = putBack(world, r, c.of, by) || changed;
+    }
+  }
+  // Beaten at the table since yesterday's first hour, its capital its own still.
+  for (const p of world.peaces) if (p.tick >= world.tick - 24 && p.lead >= WHITE_PEACE && living(world, p.b)) changed = putBack(world, r, p.b, p.a) || changed;
+  return changed;
+}
+
+/** The government of `n` that fell in a rising is put back by `by`, one of those who came against it. */
+function putBack(world: World, r: Risings, n: number, by: number): boolean {
+  for (const x of r.of(world)) {
+    const { def } = x;
+    if (def.kind !== 'government' || r.nation(def.nation) !== n || def.as === undefined || world.identities.get(n) !== def.as) continue;
+    if (!(def.help ?? []).some((h) => h.against && r.nation(h.nation) === by)) continue;
+    world.identities.delete(n);
+    renamed(world);
+    for (const b of [...world.buffs.list]) if (b.nameKey === DISORDER_KEY && b.targetKind === 'nation' && b.target === n) world.buffs.remove(b.id);
+    tell(world, r, x, n, true);
+    if (def.garrison !== undefined) makePuppet(world, by, n, def.garrison);
+    return true;
+  }
+  return false;
+}
+
+/** A fallen government's own end: its state has its old name and flag again. */
+function end(world: World, r: Risings, x: DrawnRising): boolean {
+  const n = r.nation(x.def.nation);
+  if (x.def.kind !== 'government' || !living(world, n) || world.identities.get(n) !== x.def.as) return false;
+  world.identities.delete(n);
+  renamed(world);
+  tell(world, r, x, n, true);
+  return true;
+}

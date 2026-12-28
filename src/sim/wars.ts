@@ -68,6 +68,14 @@ export interface War {
    * (absent: neither). The timeline's alone (a `war` event's `beside`).
    */
   beside?: [number, number];
+  /**
+   * A rising's war (ROADMAP R521, ADR-1411): between the nation that rose, or whose government fell (`of`), and the one it rose
+   * from, or those who came to put the old one back. `friends` came to help either side: the peace takes nothing from them and
+   * gives them nothing. `end`: what the risen come to if they are beaten (`makePeace`): their land is their ruler's again, they
+   * are its vassal again, or the government is put back and no land changes hands. `lapsed`: the pledges (guarantor, target)
+   * between those who came and those they fought, which stand again at the peace.
+   */
+  rising?: { of: number; friends: number[]; end: 'land' | 'vassal' | 'restored'; lapsed: [number, number][] };
 }
 
 export interface Truce {

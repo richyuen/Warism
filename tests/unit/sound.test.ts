@@ -257,9 +257,9 @@ describe('sound cues (PLAN 3.12d)', () => {
     // A loaded game is another world: its rows are its past, whatever their numbers.
     expect(callOfAlerts([row(40, EventKind.CapitalCaptured)], 2, { world: 1, i: 9 })).toEqual({ call: false, cue: null, told: { world: 2, i: 40 } });
     // Each kind of alert has a cue after the call: its event's own; a war joined the war's (its row has none: every nation's would sound).
-    // Its own end (R323) the bell.
+    // Its own end (R323) the bell. A rising's headline (R521) the war's, a government's fall too.
     expect(cueOfKind(EventKind.WarJoined)).toBeNull();
-    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town'], [EventKind.NationAnnexed, 'death'], [EventKind.NationCollapsed, 'death'], [EventKind.NationEliminated, 'death']];
+    const cues: [number, Cue][] = [[EventKind.WarDeclared, 'war'], [EventKind.WarJoined, 'war'], [EventKind.PuppetRevolt, 'war'], [EventKind.CapitalCaptured, 'capital'], [EventKind.PeaceSigned, 'peace'], [EventKind.WarEnded, 'peace'], [EventKind.MassingSeen, 'town'], [EventKind.NationAnnexed, 'death'], [EventKind.NationCollapsed, 'death'], [EventKind.NationEliminated, 'death'], [EventKind.Rising, 'war']];
     expect(new Set(cues.map(([k]) => k))).toEqual(new Set(ALERT_KINDS));
     for (const [kind, cue] of cues) {
       expect(cueOfAlert(kind), `kind ${kind}`).toBe(cue);

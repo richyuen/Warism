@@ -31,6 +31,7 @@ import { History } from './history';
 import { StatSeries } from './stats';
 import { EditStack } from './editor';
 import { CE_MODES, type CeMode } from './systems/efficiency';
+import type { Risings } from './risings';
 import type { Track } from './track';
 import { Wars } from './wars';
 import { PLAYER_AI_DEFAULT } from './ai/layers';
@@ -1559,6 +1560,10 @@ export class World {
    * its own section). null in every other world.
    */
   track: Track | null = null;
+  /** The risings of the scenario's start (ROADMAP R521, `risings.ts`); null: it has none. Not state: the scenario's file, and what the seed makes of it. */
+  risings: Risings | null = null;
+  /** Years a holder has land before it is its core, where the scenario says otherwise than CORE_YEARS (`systems/revolts.ts`, R521). Not state. */
+  coreYears: number | null = null;
 
   /**
    * Whether the historical track runs (ROADMAP R62e, SPEC §7.7): the world's own diplomacy is off (the strategic AI's

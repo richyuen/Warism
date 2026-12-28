@@ -36,7 +36,7 @@ import { leaveAlliance } from './alliances';
 import { destroyFormation } from './elements';
 import { releasePuppet } from './puppets';
 import { holdsCore, REVIVAL_COOLDOWN } from './revival';
-import { noteCapitalCaptured } from './war';
+import { helperGoesHome, noteCapitalCaptured } from './war';
 
 export function capitalsSystem(world: World): void {
   const cc = world.cities.cols;
@@ -328,6 +328,8 @@ export function captureCapital(world: World, loser: number, capturer: number, ci
   const cc = world.cities.cols;
   const { owner, controller } = world.cells;
   world.out.emit(world.tick, EventKind.CapitalCaptured, loser, capturer, cc.x[city]!, cc.y[city]!);
+  // Who came to help in a rising is out of its war, its land its own again (ROADMAP R521).
+  if (helperGoesHome(world, loser, capturer)) return;
   noteCapitalCaptured(world, capturer, loser);
   cc.capitalOf[city] = 0;
   // AoC's death rule (PLAN 1.20): without any core land left, losing the capital is death.

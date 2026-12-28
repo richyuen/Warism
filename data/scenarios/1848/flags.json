@@ -57,6 +57,10 @@
     "RUT": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#2f6fd0", "#fbd93a"]}]},
     "EMR": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#1f7a3f", "#ffffff", "#1f7a3f"]}, {"t": "disc", "cx": 0.5, "cy": 0.5, "r": 0.15, "color": "#d9a62a"}, {"t": "disc", "cx": 0.5, "cy": 0.5, "r": 0.1, "color": "#ffffff"}, {"t": "star", "cx": 0.5, "cy": 0.5, "r": 0.08, "color": "#d9a62a", "points": 6, "inner": 0.5}]},
     "BOS": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#1f7a3f"]}, {"t": "crescent", "cx": 0.44, "cy": 0.5, "r": 0.27, "color": "#f4cf3a", "cut": "#1f7a3f", "offset": 0.076, "cutR": 0.216}, {"t": "star", "cx": 0.6, "cy": 0.5, "r": 0.1, "color": "#f4cf3a"}]},
-    "CRL": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#ffffff"]}, {"t": "saltire", "color": "#b3202c", "width": 0.16}]}
+    "CRL": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#ffffff"]}, {"t": "saltire", "color": "#b3202c", "width": 0.16}]},
+    "FRR": {"aspect": 1.5, "layers": [{"t": "preset", "name": "french_tricolour"}, {"t": "disc", "cx": 0.165, "cy": 0.25, "r": 0.12, "color": "#ed2939"}]},
+    "RMR": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "v", "colors": ["#1f8a4c", "#ffffff", "#cd2a3e"]}, {"t": "poly", "points": [[0.5, 0.298], [0.526, 0.315], [0.515, 0.368], [0.529, 0.403], [0.57, 0.342], [0.629, 0.333], [0.635, 0.456], [0.6, 0.544], [0.547, 0.553], [0.535, 0.606], [0.559, 0.694], [0.5, 0.658], [0.441, 0.694], [0.465, 0.606], [0.453, 0.553], [0.4, 0.544], [0.365, 0.456], [0.371, 0.333], [0.43, 0.342], [0.477, 0.403], [0.482, 0.35]], "color": "#c79a1e"}]},
+    "SRT": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "v", "colors": ["#1f8a4c", "#ffffff", "#cd2a3e"]}, {"t": "poly", "points": [[0.367, 0.25], [0.633, 0.25], [0.633, 0.525], [0.573, 0.68], [0.5, 0.75], [0.427, 0.68], [0.367, 0.525]], "color": "#1b4f9c"}, {"t": "poly", "points": [[0.393, 0.29], [0.607, 0.29], [0.607, 0.51], [0.559, 0.634], [0.5, 0.69], [0.441, 0.634], [0.393, 0.51]], "color": "#c8102e"}, {"t": "rect", "x": 0.474, "y": 0.29, "w": 0.052, "h": 0.37, "color": "#ffffff"}, {"t": "rect", "x": 0.4, "y": 0.42, "w": 0.2, "h": 0.075, "color": "#ffffff"}]},
+    "BDR": {"aspect": 1.5, "layers": [{"t": "stripes", "dir": "h", "colors": ["#1a1a1a", "#c8102e", "#e8b52a"]}]}
   }
 }

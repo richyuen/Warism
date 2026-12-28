@@ -209,12 +209,12 @@ export function revoltSystem(world: World): void {
     if (o === 0 || nc.living[o] !== 1) continue;
     const supp = nc.suppression[o]!;
     const occupied = controller[c] !== o;
-    // Coring (PLAN 1.40): land held (owned and controlled) by one nation for CORE_YEARS becomes
+    // Coring (PLAN 1.40): land held (owned and controlled) by one nation for CORE_YEARS (or its scenario's own number) becomes
     // its core; the former rightful owner keeps a claim (revival, preset revolts).
     if (occupied || pv.heldBy[p] !== o) {
       pv.heldBy[p] = occupied ? 0 : o;
       pv.heldSince[p] = world.tick;
-    } else if (pv.core[p] !== o && world.tick - pv.heldSince[p]! >= CORE_YEARS * 24 * 365) {
+    } else if (pv.core[p] !== o && world.tick - pv.heldSince[p]! >= (world.coreYears ?? CORE_YEARS) * 24 * 365) {
       const old = pv.core[p]!;
       pv.core[p] = o;
       if (old !== 0) pv.addClaim(p, old);
