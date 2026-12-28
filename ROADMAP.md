@@ -170,6 +170,50 @@ pin does not move in any of it.
   Done 2026-12-28 (ADR-1415): listed, with a picture of its own, and on a card as wide as the three starts: Watch, or Play with one of six nations, each marked by how it fares alone and by what it opens on, or with any other state of its day.
   SPEC §7.8 and §9.1; the tests of the listed scenarios and of the title's cards. Pictures in `docs/evidence/R525/`. See PROGRESS.
 
+## Batch 91: How wars of the time went (28 December 2026; the user, offered the rules of war of the time, a Europe-only map and a start in 1805: "All three")
+
+Before Batch 89, as Batch 90 was, with Batches 92 and 93: the user's direct word. The rules are the scenario's (1805 is to have them too): 1938's pin does not move in any of it. The wars of the risings keep
+R521's terms. The yardstick is `tools/diag/warList.ts`: ten seeds of 1848 at L, ten years, a line a war (risings apart). On the rules there are: 11.4 wars a decade, 54 % of them begun on a state in a war
+already; 65 of 106 peaces make the beaten a vassal, 16 of 26 when it is one of the first eight by income; the beaten has lost 69 % of its men (middle); 7 of 10 wars have no battle that is counted. Beaten once, a
+state has no army, and is everybody's best target: by the peaces of five years one lost 173 % of what it had (each took its share of what the one before had left).
+
+- [ ] R526 **A peace for a province or money.** What a beaten state gives up is what the winner may ask, not what it stands on: first the provinces it claims, then one beside its own land, whole, to a cap that holds for all the
+  peaces of five years together; the rest goes back. The beaten pays, by the month. Only a small state can be bound, or annexed by one that claims it. It asks for peace sooner; and nobody attacks one that is in another's war or
+  just out of a lost one, but for a claim. Told on the news. AT (`warList.ts`, the ten seeds): no state over 40,000 km² bound or ended by a peace; by all its peaces of five years none of them loses more than a fifth of its land;
+  at most 15 % of the wars begun on a state in a war already; the checker of war and peace with the new rules, red with each taken out, clean on ten seeds of 30 years.
+- [ ] R527 **An army that has lost a battle.** A battle has two armies, a day or two, a winner and a name; the beaten army goes back together, some days' march, and is out of the field for weeks, but it is not gone. AT (the same runs):
+  the beaten has lost under 40 % of its men (middle); of the wars in which both sides had 30,000 men or more, three in four with a battle told, the middle one over in three days; the risings' outcomes read again (R521's bars hold).
+- [ ] R528 **Fortress towns and sieges.** The fortresses of the time (a list with its sources) are not taken in passing: they are invested, and fall after weeks to months to enough men and guns, or are relieved. Seen on the map with how far it is,
+  and told. AT: each rule in a unit test; on the ten seeds the middle siege that ends in a fall 3 to 16 weeks, some relieved; none falls in under a week; the tick within budget; pictures at three zooms looked at.
+- [ ] R529 **States that unite.** Italy round Sardinia, Germany round Prussia, Moldavia with Wallachia: the small states of the same people join the one that leads when those who protect them are beaten; from a share of the people's
+  land on it has the new name and flag. No date is set. AT: on ten seeds of 30 years Italy on 2 to 8 and Germany on 2 to 8, none before the lead state has won a war; a checker of the rule on the same runs.
+- [ ] R530 **Decades on these rules.** AT: ten seeds of 30 years, all checkers with no breach; 3 to 9 wars a decade (13 before); nothing of ADR-1413's absurd ends (a small state with an empire as its vassal); the tick within goal 5's budgets; the
+  report beside `docs/sweeps/2026-12-28-sweep-1848.md`.
+
+## Batch 92: A map of Europe alone (28 December 2026; the user: "All three")
+
+A window of the world's projection at a finer cell, in place of the whole globe at L: about 26° W to 62° E and 28° to 72.5° N at twice L's detail is 1.4 to 1.5 million cells (L 8.4 million, M 2.1), a cell some
+3.3 km wide at 48° N (6.5 today). A map of its own beside `earth`, whose figures stay as they are. The provinces' outlines, the coast (the mask of 16,384) and the heights at L are in the repository; finer heights and
+kinds of ground would need the public sources downloaded again (they are not on this disk): the user's to allow, asked when the batch comes to it, and the map is made without them until then.
+
+- [ ] R531 **The sim on a map that is not the globe.** Where a cell is, how wide and how large, is asked of the map (`projection.ts` is read in some thirty places). AT: 1938's pin and the 1848 tests where they were; on the new map each
+  state's land within 3 % of its land on the globe at L, each town on land, no path, flight or sea lane past an edge.
+- [ ] R532 **1848 on it.** Its assets of their own; opened at once from the title; a game saved on the globe still opens. AT: no larger to download and no slower to open than today (9.7 MB; 2.9 s on the laptop); the tick within budget; Batch 91's
+  figures read again on ten seeds, and tuned where the size moved them.
+- [ ] R533 **It looks finer.** Every zoom on a desk and a phone, the coasts, borders, relief, towns and rivers, the edges of the map. AT: the pictures beside today's, looked at; the frames within goal 5's budgets.
+
+## Batch 93: Europe in 1805 (28 December 2026; the user: "All three")
+
+On the map of Batch 92 with the rules of Batch 91. It opens in September 1805, when Austria marches into Bavaria.
+
+- [ ] R534 **The map of September 1805.** The Empire's small states, Napoleon's Italy, the neutrals; borders from before Vienna. AT: each state's land within 10 % of a table of its area of the time (25 % under 5,000 km²), as R519's; the colours of
+  neighbours as far apart; the pictures at three zooms looked at.
+- [ ] R535 **Its armies, fleets and money.** The Grande Armée's corps, Mack at Ulm, the Archduke Charles in Italy, Kutuzov on the march; Britain's blockades. AT: each army within 15 % of a table of its strength of the time; the harsher peaces
+  of Napoleon as the scenario's own figures.
+- [ ] R536 **What hung by a thread.** Prussia in 1806, Spain in 1808, Austria in 1809, Russia in 1812: drawn by the seed, as the risings of 1848 are. AT: ten seeds of ten years: France first in land west of Russia on some and beaten on some; the
+  checkers clean.
+- [ ] R537 **On the title.** Its looks (bicornes and shakos, sail alone), its card and picture, SPEC, its tests; the live site looked at.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
