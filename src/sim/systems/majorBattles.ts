@@ -146,7 +146,7 @@ function join(mb: MajorBattle, camps: [number[], number[]], men: [number, number
 }
 
 /** The living nation of `camp` with the most men in formations (lowest id on ties). */
-function strongest(world: World, camp: number[]): number {
+export function strongest(world: World, camp: number[]): number {
   const f = world.formations.cols;
   let best = 0;
   let bestMen = -1;

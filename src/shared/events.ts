@@ -345,6 +345,11 @@ export const EventKind = {
    * peace's own row.
    */
   PeaceTerms: 92,
+  /**
+   * What the battle whose end is the row before it cost (ROADMAP R527, `systems/fieldBattles.ts`): a = the nation that won it, b = the one that lost it, x and y = the men
+   * their camps lost in it. Told in the battle's own row.
+   */
+  BattleToll: 93,
 } as const;
 
 /** `Rising`: what a counts the help by. */

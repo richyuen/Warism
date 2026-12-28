@@ -22,7 +22,7 @@
  * government whose capital is taken by those who came against it, or that loses the war to them, is put back: its old name and
  * flag, and with `garrison` it is their vassal.
  */
-import { dayOfIso, isDayStart } from '../shared/calendar';
+import { dayOfIso, isDayStart, isMonthStart } from '../shared/calendar';
 import { Refusal } from '../shared/commands';
 import { EventKind, JoinedBy, RISING_HELP } from '../shared/events';
 import { AiLayer, aiRuns } from './ai/layers';
@@ -32,7 +32,7 @@ import type { RisingDef, RisingHelp } from './data/schemas';
 import type { BuffKind } from './buffs';
 import { capitalCell } from './systems/capitals';
 import { equipFormation } from './systems/elements';
-import { cityStand } from './systems/production';
+import { cityStand, refillable, refillFormation } from './systems/production';
 import { breakFree, makePuppet } from './systems/puppets';
 import { canRevive, reviveNation } from './systems/revival';
 import { callSides, declareWar, helperGoesHome, lapsePledges, makePeace, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
@@ -130,6 +130,7 @@ export class Risings {
 export function runRisings(world: World): void {
   const r = world.risings;
   if (!r || !isDayStart(world.tick)) return;
+  levy(world);
   let changed = settle(world, r);
   for (const x of r.of(world)) {
     if (x.tick === world.tick && come(world, r, x)) changed = true;
@@ -140,11 +141,39 @@ export function runRisings(world: World): void {
     }
     if (x.ends === world.tick && end(world, r, x)) changed = true;
   }
-  if (!changed) return;
-  // Land and formations have changed hands: what stands in contact is worked out again from the state, as after a command.
+  if (changed) landChanged(world);
+}
+
+/** Land and formations have changed hands: what stands in contact is worked out again from the state, as after a command. */
+function landChanged(world: World): void {
   world.contacts = null;
   world.deployed = null;
   world.deployedBefore = null;
+}
+
+/** After the hour's systems: the war of those who rose and are no more ends with them (ROADMAP R527). Those who came for them go home, each with its own. */
+export function risenGone(world: World): void {
+  let changed = false;
+  for (const war of [...world.wars.list]) {
+    if (!war.rising || living(world, war.rising.of) || !world.wars.list.includes(war)) continue;
+    war.score = 0;
+    makePeace(world, war);
+    changed = true;
+  }
+  if (changed) landChanged(world);
+}
+
+/**
+ * The first of the month in a world with rules of war of its own (ROADMAP R527): those who rose, while their war lasts, answer the call again. Each formation of
+ * theirs that may be brought up to strength (`refillable`: out of the fight, supplied, on ground they hold) has `levy` of its men more, for no gold and from no pool.
+ */
+function levy(world: World): void {
+  const share = world.warfare?.risen.levy ?? 0;
+  if (share === 0 || !world.rules || !isMonthStart(world.startDay, world.tick)) return;
+  const risen = new Set(world.wars.list.flatMap((war) => (war.rising ? [war.rising.of] : [])));
+  if (risen.size === 0) return;
+  const f = world.formations.cols;
+  for (const id of world.formations.ids()) if (risen.has(f.nation[id]!) && refillable(world, id)) refillFormation(world, id, share * world.rules.templates[f.template[id]!]!.manpower);
 }
 
 /** The middle of the province of the town rising `def` breaks out in; -1: the map has none. */
@@ -402,19 +431,12 @@ function settle(world: World, r: Risings): boolean {
   let changed = false;
   for (const war of [...world.wars.list]) {
     const c = war.rising;
-    if (!c || !world.wars.list.includes(war)) continue;
-    if (!living(world, c.of)) {
-      // Those who came for it go home: each keeps its own.
-      war.score = 0;
-      makePeace(world, war);
-      changed = true;
-    } else if (c.end === 'restored') {
-      const by = world.cells.controller[capitalCell(world, c.of)]!;
-      if (!c.friends.includes(by)) continue;
-      war.score = 0;
-      makePeace(world, war);
-      changed = putBack(world, r, c.of, by) || changed;
-    }
+    if (c?.end !== 'restored' || !world.wars.list.includes(war)) continue;
+    const by = world.cells.controller[capitalCell(world, c.of)]!;
+    if (!c.friends.includes(by)) continue;
+    war.score = 0;
+    makePeace(world, war);
+    changed = putBack(world, r, c.of, by) || changed;
   }
   // Beaten at the table since yesterday's first hour, its capital its own still.
   for (const p of world.peaces) if (p.tick >= world.tick - 24 && p.lead >= WHITE_PEACE && living(world, p.b)) changed = putBack(world, r, p.b, p.a) || changed;

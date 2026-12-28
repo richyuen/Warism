@@ -39,6 +39,7 @@ import { TERRAIN_IDS } from '../../shared/terrain';
 import { airOf, ARM_ALL, ARM_ARMOUR, ARM_ARTILLERY, ARM_AT, ARM_INFANTRY, BorderAct, type UnitRule, type World } from '../world';
 import { airSuperiority } from './airSuperiority';
 import { applyLoss, applyWholeLoss, cellDist as dist, CONTACT_CELLS, deployAll, elementIndex, elementPlace, settleFormation, slotCount } from './elements';
+import { fieldBattles } from './fieldBattles';
 import { MAJOR_LOSS_MULT, updateMajorBattles } from './majorBattles';
 
 export { CONTACT_CELLS };
@@ -382,7 +383,10 @@ function fireCall(world: World): number {
 export function combatSystem(world: World): void {
   world.battleLosses.length = 0;
   const battles = findBattles(world);
-  const inMajor = updateMajorBattles(world, battles); // PLAN 1.23: also ends unmatched ones
+  const fields = world.warfare?.battles;
+  const inField = fields ? fieldBattles(world, battles) : null;
+  const inMajor = inField ?? updateMajorBattles(world, battles); // PLAN 1.23: also ends unmatched ones
+  const amplified = fields?.fire ?? MAJOR_LOSS_MULT;
   if (battles.length === 0) return;
   const rules = world.rules!;
   const units = rules.units;
@@ -425,7 +429,7 @@ export function combatSystem(world: World): void {
   for (const battle of battles) {
     // How many elements are hit in the battle (the first of `hit`); what each takes is in `hurt`.
     let hits = 0;
-    const lossMult = inMajor.has(battle[0]!) ? MAJOR_LOSS_MULT : 1;
+    const lossMult = inMajor.has(battle[0]!) ? amplified : 1;
     // The arms each formation has alive at the hour's start (losses apply after the volleys).
     const arms = new Map<number, number>();
     for (const fid of battle) {
@@ -458,7 +462,7 @@ export function combatSystem(world: World): void {
       const atFire = (enemyArms & ARM_ARTILLERY) !== 0 ? SUPPRESSED : 1;
       // Combat efficiency (PLAN 1.22; 0 = unset, e.g. toy nations, counts as 1) and the buffs on its attack.
       const ce = world.nations.cols.efficiency[f.nation[sf]!] || 1;
-      const buffAtk = ce * Math.max(0, 1 + bf.sum('attack', 'nation', f.nation[sf]!) + bf.sum('attack', 'formation', sf) + traitMod(world, f.nation[sf]!, 'landAttack'));
+      const buffAtk = ce * Math.max(0, 1 + bf.sum('attack', 'nation', f.nation[sf]!) + bf.sum('attack', 'formation', sf) + traitMod(world, f.nation[sf]!, 'landAttack')) * (inField?.get(sf) ?? 1);
       // Armour's own doctrine (ROADMAP R16b): its tanks' fire, not the rest of the formation's.
       const armourAtk = 1 + traitMod(world, f.nation[sf]!, 'armorAttack');
       const tables = new Map<number, { cand: number[]; cum: number[]; total: number }>();

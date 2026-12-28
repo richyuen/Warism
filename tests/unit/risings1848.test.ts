@@ -9,7 +9,7 @@ import { ANSWERED, DISORDER, drawRisings, Risings } from '../../src/sim/risings'
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
-import { declareWar, refusesSuit, RULER_HOLDS_DAYS } from '../../src/sim/systems/war';
+import { declareWar, makePeace, refusesSuit, RULER_HOLDS_DAYS } from '../../src/sim/systems/war';
 import { FlipCause, navOf, PlayerOrderKind, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
 import en from '../../src/ui/i18n/en.json';
@@ -118,7 +118,7 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(w.wars.atWar(id('TUS'), id('HAB'))).toBe(false);
     expect(truce(w, 'TUS', 'HAB')).toBe(true);
     expect(w.wars.atWar(id('LOM'), id('HAB'))).toBe(true);
-    // The risen gone, the war ends at the next day's first hour; the pledge stands again.
+    // The risen gone, the war ends; the pledge stands again.
     w.nations.cols.gold[id('LOM')] = -1;
     for (let d = 0; d < 60 && w.wars.atWar(id('LOM'), id('HAB')); d++) s.step(24);
     expect(w.wars.atWar(id('LOM'), id('HAB'))).toBe(false);
@@ -180,6 +180,49 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(w.nations.cols.overlord[id('WLC')]).toBe(id('OTT'));
     expect(w.cells.owner.every((o, c) => o === owner[c])).toBe(true);
     expect(cells.every((c) => w.cells.controller[c] === id('WLC'))).toBe(true);
+  }, 60_000);
+
+  it('put down, its war ends in that hour and those who came for it go home: what they stood on of its land is the ruler\'s (ROADMAP R527)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [1, 1], chance: 1 }] }]);
+    s.step(73);
+    expect(warBetween(w, 'LOM', 'HAB')!.rising!.friends).toEqual([id('SRD')]);
+    // Sardinia stands on the west of it, Austria on the rest and in its capital.
+    const { owner, controller } = w.cells;
+    const cells = [...owner.keys()].filter((c) => owner[c] === id('LOM'));
+    const [middle, capital] = [cells.map((c) => c % w.cells.w).sort((a, b) => a - b)[cells.length >> 1]!, capitalCell(w, id('LOM'))];
+    for (const c of cells) w.setController(c, id(c !== capital && c % w.cells.w < middle ? 'SRD' : 'HAB'), false, FlipCause.other);
+    expect(cells.some((c) => controller[c] === id('SRD'))).toBe(true);
+    s.step(1);
+    expect(w.nations.cols.living[id('LOM')]).toBe(0);
+    expect(w.wars.list.filter((x) => x.rising)).toEqual([]);
+    expect(truce(w, 'SRD', 'HAB')).toBe(true);
+    expect(cells.every((c) => owner[c] === id('HAB') && controller[c] === id('HAB'))).toBe(true);
+  }, 60_000);
+
+  it('beaten at the table, its army lays down its arms and is not its ruler\'s; what those who came for it stood on is (ROADMAP R527)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [1, 1], chance: 1 }] }]);
+    s.step(73);
+    const war = warBetween(w, 'LOM', 'HAB')!;
+    const f = w.formations.cols;
+    const of = (tag: string): number[] => w.formations.ids().filter((i) => f.nation[i] === id(tag));
+    const [austrians, lombards] = [of('HAB'), of('LOM')];
+    expect(lombards.length).toBeGreaterThan(5);
+    const [men, pool] = [lombards.reduce((n, i) => n + f.strength[i]!, 0), w.nations.cols.manpower[id('HAB')]!];
+    const { owner, controller } = w.cells;
+    const cells = [...owner.keys()].filter((c) => owner[c] === id('LOM'));
+    const middle = cells.map((c) => c % w.cells.w).sort((a, b) => a - b)[cells.length >> 2]!;
+    for (const c of cells) w.setController(c, id(c % w.cells.w < middle ? 'SRD' : 'HAB'), false, FlipCause.other);
+    war.score = war.sides[0].includes(id('HAB')) ? 95 : -95;
+    makePeace(w, war);
+    expect(w.nations.cols.living[id('LOM')]).toBe(0);
+    expect(of('HAB').sort((a, b) => a - b)).toEqual(austrians.sort((a, b) => a - b));
+    expect(lombards.some((i) => w.formations.has(i))).toBe(false);
+    expect(w.nations.cols.manpower[id('HAB')]! - pool).toBeCloseTo(men, 0);
+    expect(cells.every((c) => owner[c] === id('HAB') && controller[c] === id('HAB'))).toBe(true);
   }, 60_000);
 
   it('nobody declares on a republic it has no way to: Prussia comes to Baden with one who borders it, and not alone (ROADMAP R523)', () => {

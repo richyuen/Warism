@@ -70,16 +70,23 @@ export const ORG_PER_LOSS = 1 / combatJson.retreat.lossToBreak;
 export function orgLossSystem(world: World): void {
   const c = world.formations.cols;
   const l = world.battleLosses;
+  // In a time of battles it breaks sooner, with more of its men (ROADMAP R527).
+  const perLoss = world.warfare ? 1 / world.warfare.battles.lossToBreak : ORG_PER_LOSS;
   for (let i = 0; i < l.length; i += 3) {
     const id = l[i]!;
-    c.org[id] = Math.max(0, c.org[id]! - (ORG_PER_LOSS * (l[i + 1]! - l[i + 2]!)) / l[i + 1]!);
+    c.org[id] = Math.max(0, c.org[id]! - (perLoss * (l[i + 1]! - l[i + 2]!)) / l[i + 1]!);
   }
   // Kept until the next hour's combat empties it (ROADMAP R366): what the hour just played took is how the game knows
   // which battles it fought (`foughtInHour`). Nothing between here and that combat reads it.
 }
 
 /** The enemies that may be in the contact of a cell within RETREAT_SNAP of the point a retreat makes for. */
-const about = (world: World): number => Math.max(world.atSize(RETREAT_CELLS) + world.atSize(RETREAT_SNAP), world.atSize(RETREAT_REACH)) + 1 + world.atSize(CONTACT_CELLS);
+const about = (world: World): number => Math.max(backCells(world) + snapCells(world), world.atSize(RETREAT_REACH)) + 1 + world.atSize(CONTACT_CELLS);
+
+/** How far a formation that breaks goes back, how near that point the ground may be, and how long it is out of the fight: farther and longer in a time of battles (ROADMAP R527). */
+const backCells = (world: World): number => world.atSize(world.warfare?.battles.back ?? RETREAT_CELLS);
+const snapCells = (world: World): number => world.atSize(world.warfare ? world.warfare.battles.back / 2 : RETREAT_SNAP);
+const outHours = (world: World): number => world.warfare?.battles.hours ?? RETREAT_HOURS;
 
 /**
  * Orders the formation from its nearest enemy within `reach` cells, to ground of its side out of
@@ -111,8 +118,8 @@ function fallBack(world: World, id: number, reach: number): boolean {
   const dx = wrapDx(world, c.x[nearest]!, x);
   const dy = y - c.y[nearest]!;
   const d = sqrt(dx * dx + dy * dy);
-  const px = d > 0 ? x + (dx / d) * world.atSize(RETREAT_CELLS) : x;
-  const py = d > 0 ? y + (dy / d) * world.atSize(RETREAT_CELLS) : y;
+  const px = d > 0 ? x + (dx / d) * backCells(world) : x;
+  const py = d > 0 ? y + (dy / d) * backCells(world) : y;
   const bloc = blocOf(world, nation);
   const comp = navOf(world).grid.component;
   const here = Math.floor(y) * w + Math.floor(x);
@@ -125,7 +132,7 @@ function fallBack(world: World, id: number, reach: number): boolean {
     for (const o of enemies) if (cellDist(world, kx, ky, c.x[o]!, c.y[o]!) <= world.atSize(CONTACT_CELLS)) return false;
     return true;
   };
-  let target = nearestCellWhere(safe, px, py, w, h, world.atSize(RETREAT_SNAP), world.settings.loopingMap);
+  let target = nearestCellWhere(safe, px, py, w, h, snapCells(world), world.settings.loopingMap);
   if (target < 0) target = nearestCellWhere(safe, x, y, w, h, world.atSize(RETREAT_REACH), world.settings.loopingMap);
   return target >= 0 && orderMove(world, id, (target % w) + 0.5, Math.floor(target / w) + 0.5);
 }
@@ -137,7 +144,7 @@ export function retreatSystem(world: World): void {
   f.forEach((id) => {
     if (c.retreat[id]! > 0) {
       // Barred in the middle of a step and on the walk back (PLAN 3.12Ro, ADR-226): ordered again.
-      if (c.home[id] === HOME_BACK && !foreignTo(world, c.nation[id]!, controller[c.targetCell[id]!]!) && fallBack(world, id, world.atSize(RETREAT_CELLS))) c.retreat[id] = RETREAT_HOURS;
+      if (c.home[id] === HOME_BACK && !foreignTo(world, c.nation[id]!, controller[c.targetCell[id]!]!) && fallBack(world, id, world.atSize(RETREAT_CELLS))) c.retreat[id] = outHours(world);
       else c.retreat[id] = c.retreat[id]! - 1;
       return;
     }
@@ -156,7 +163,7 @@ export function breakOff(world: World, id: number): boolean {
   const x = c.x[id]!;
   const y = c.y[id]!;
   if (!fallBack(world, id, world.atSize(CONTACT_CELLS))) return false;
-  c.retreat[id] = RETREAT_HOURS;
+  c.retreat[id] = outHours(world);
   world.out.emit(world.tick, EventKind.FormationRetreated, id, c.nation[id]!, x, y);
   return true;
 }

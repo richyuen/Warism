@@ -35,7 +35,7 @@
  * Albania ended: Albania is now a puppet of Italy").
  */
 import { EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
-import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
+import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
@@ -132,6 +132,25 @@ function termsAfter(rows: readonly number[], i: number, landName: (province: num
   return { land: rows[j + 3]! > 0 ? landName(rows[j + 2]!) : '', more: Math.max(0, rows[j + 3]! - 1), months: rows[j + 5]! };
 }
 
+/** Who was beaten in the battle whose end is row `i`, and the men the winner and the beaten lost in it (ROADMAP R527): the row after it; undefined for a battle without. */
+function battleToll(rows: ArrayLike<number>, i: number): { loser: number; won: number; lost: number } | undefined {
+  const j = i + HISTORY_STRIDE;
+  if (rows[i + 1] !== EventKind.MajorBattleEnded || j >= rows.length || rows[j + 1] !== EventKind.BattleToll || rows[j] !== rows[i]) return undefined;
+  return { loser: rows[j + 3]!, won: Math.round(rows[j + 4]!), lost: Math.round(rows[j + 5]!) };
+}
+
+/** Whether the ticker tells of the battle whose end is row `i`: one that somebody lost, and a great one (ROADMAP R527); 1938's fronts have a dozen a week, and none of them is told. */
+function greatBattle(rows: ArrayLike<number>, i: number): boolean {
+  const fell = battleToll(rows, i);
+  return fell !== undefined && fell.won + fell.lost >= TOLD_LOSSES;
+}
+
+/** The city that battle `id`, which ended in row `i`, began near: of the row in which it began; 0: the log has none. */
+function battleCityOf(rows: ArrayLike<number>, i: number, id: number): number {
+  for (let j = i - HISTORY_STRIDE; j >= 0; j -= HISTORY_STRIDE) if (rows[j + 1] === EventKind.MajorBattleStarted && rows[j + 2] === id) return rows[j + 3]!;
+  return 0;
+}
+
 /**
  * The name ('=' + literal) of the town of the row at `i` of kind `kind` (PLAN 7.33b): the one the
  * log keeps, else that of a razed city's definition (`a`), else '' (a row of a game saved before
@@ -207,6 +226,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (kind === EventKind.NukeToll && i > 0 && tollAfter(rows, i - HISTORY_STRIDE)) continue;
     // Nor what a peace asked, its peace's (ROADMAP R526).
     if (kind === EventKind.PeaceTerms) continue;
+    // Nor who was beaten in a battle, the battle's (ROADMAP R527).
+    if (kind === EventKind.BattleToll) continue;
     // A transfer the timeline tells by its note (R65c): not told again as land handed over, nor as a nation destroyed.
     if ((kind === EventKind.NationEliminated && transferTold(world, tick, a)) || (kind === EventKind.LandCeded && transferTold(world, tick, b, a))) continue;
     if (kind === EventKind.LandCeded) {
@@ -253,6 +274,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
     const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
     if (terms) row.terms = terms;
+    const fell = battleToll(rows, i);
+    if (fell) Object.assign(row, { as: 'beat', c: fell.loser, cn: nation(fell.loser), fell: { won: fell.won, lost: fell.lost } });
     // Why it joined (ROADMAP R55i): its own sentence.
     // The historical track's end (ROADMAP R62d): its sentence by why.
     if (kind === EventKind.TrackEnded) row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -318,6 +341,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
     }
     if (kind === EventKind.PeaceSigned && annexedThen(rows, i, b, a) >= 0) continue;
     if (risingThen(rows, i) >= 0) continue;
+    if (kind === EventKind.MajorBattleEnded && !greatBattle(rows, i)) continue;
     // A revolt is a war of independence: the holder's war on the rebels, declared in the hour they
     // rose, is told as the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on Free Saxony").
     const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
@@ -435,7 +459,7 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     return n ? `=${n}` : '';
   };
   const who = (role: HistoryRole, v: number): string => (role === 'nation' ? nation(v) : role === 'side' ? nation(seaSide(v).nation) : role === 'strike' ? nation(nukeStrike(v).nation) : role === 'hero' ? heroName(world, v) : role === 'city' ? city(v) : '');
-  const row: TickerRow = { i: i / HISTORY_STRIDE, tick, kind, a, b, x: placed ? x : (nc.capitalX[at] ?? 0), y: placed ? y : (nc.capitalY[at] ?? 0), an: ra === 'side' ? who(ra, a) : ra === 'town' ? townName(world, i, kind, a, defName) : nation(a), bn: who(rb, b), of: '' };
+  const row: TickerRow = { i: i / HISTORY_STRIDE, tick, kind, a, b, x: placed ? x : (nc.capitalX[at] ?? 0), y: placed ? y : (nc.capitalY[at] ?? 0), an: ra === 'side' ? who(ra, a) : ra === 'town' ? townName(world, i, kind, a, defName) : ra === 'battle' ? city(battleCityOf(rows, i, a)) : nation(a), bn: who(rb, b), of: '' };
   const over = kind === EventKind.WarEnded ? nation(overlordThen(rows, i)) : '';
   if (over) [row.as, row.cn] = ['puppet', over];
   const near = NEAR_KINDS.has(kind) ? strikeNear(world, x, y, cityNameAt(world, tick, cityName, defName)) : '';
@@ -458,6 +482,8 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
   const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
   if (terms) row.terms = terms;
+  const fell = battleToll(rows, i);
+  if (fell) Object.assign(row, { as: 'beat', c: fell.loser, cn: nation(fell.loser), fell: { won: fell.won, lost: fell.lost } });
   // The historical track's end (ROADMAP R64a): its sentence by why, as in History; no place, so the world's middle.
   if (kind === EventKind.TrackEnded) {
     row.as = b === TrackEnd.date ? 'date' : b === TrackEnd.intervention ? 'intervention' : b === TrackEnd.free ? 'free' : 'changed';
@@ -534,6 +560,12 @@ export function alertRows(world: World, from: number, player: number, nationName
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
     if (!ALERT_KINDS.has(rows[i + 1]!)) continue;
     const [a, b] = [rows[i + 2]!, rows[i + 3]!];
+    // A battle it won or lost (ROADMAP R527); its a is the battle's number.
+    if (rows[i + 1] === EventKind.MajorBattleEnded) {
+      const fell = battleToll(rows, i);
+      if (fell && (b === player || fell.loser === player)) at.push(i);
+      continue;
+    }
     // A rising by its headline (ROADMAP R521): its own government's fall, its own coming to help, a war against it that one tells.
     const headline = rows[i + 1] === EventKind.Rising ? i : risingThen(rows, i);
     if (headline >= 0) {
@@ -586,14 +618,15 @@ export function struckSince(world: World, from: number): boolean {
  * The news of a statistics message (PLAN 3.12Rh2): the kinds of the major events from row `from`
  * of the log to its end, each once, in the order they came. At Max speed a message spans a
  * fortnight and the ticker's five rows are the end of it: the cue is asked of these. Not bounded
- * by `TICKER_HOURS`: a row a month old in the game can be a second old to the player.
+ * by `TICKER_HOURS`: a row a month old in the game can be a second old to the player. Of the battles' ends only those the
+ * ticker tells (R527).
  */
 export function tickerNews(world: World, from: number): number[] {
   const rows = world.history.rows;
   const out: number[] = [];
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
     const kind = rows[i + 1]!;
-    if (TICKER_KINDS.has(kind) && !out.includes(kind)) out.push(kind);
+    if (TICKER_KINDS.has(kind) && !out.includes(kind) && (kind !== EventKind.MajorBattleEnded || greatBattle(rows, i))) out.push(kind);
   }
   return out;
 }

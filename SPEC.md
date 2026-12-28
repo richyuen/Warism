@@ -88,11 +88,11 @@ src/sim/           the pure engine: world.ts (cell layers, entity tables, RNG, c
   core/            table.ts (SoA + free lists), sections.ts, state.ts (save and hash), rng.ts (PCG32 streams),
                    hash.ts (xxHash32), dmath.ts (exact maths)
   systems/         the tick's systems: economy, production, research, supply, movement, elements, combat,
-                   retreat, territory, war, warFront, warBattle, majorBattles, efficiency, capitals, revolts,
+                   retreat, territory, war, warFront, warBattle, majorBattles, fieldBattles, settlement, efficiency, capitals, revolts,
                    revival, puppets, alliances, buffs, heroes, playerOrders; at sea: sail, navalCombat,
                    seaControl, seaSupply, convoys, amphibious, bombardment; in the air: air, airCombat,
                    airSuperiority, airLift, sorties, bombing; nuclear
-  ai/              strategic, operational, economic, naval, invasion, air, hollow, layers
+  ai/              strategic, operational, fieldArmies, economic, naval, invasion, air, hollow, layers
   data/            the map build chain (projection, provinces, terrain, ownership, cities, oob,
                    politicalMap) and the data schemas (zod)
   nav/             the movement grid, crossings and air zones
@@ -271,7 +271,7 @@ the scenario's timeline (§7.7) or risings (§7.8), right after the commands →
 production (daily) → research (daily) → economic AI (monthly, before the economy charges the
 month) → economy (monthly) → combat efficiency (monthly) → supply (12-hourly network, hourly
 use) → repatriation (daily) → movement → the retreat → engagement and combat (incl. Major
-Battles) → org lost to the hour's losses → territory → capitals → wars (daily) → alliances,
+Battles) → org lost to the hour's losses → the end of 1848's battles (§7.8) → territory → capitals → wars (daily) → alliances,
 puppets, revolts, collapse (monthly) → statistics sampling (monthly, last, PLAN 1.34b). (Research,
 the economic AI, repatriation, the retreat and the org loss were missing from this line until
 the review of Phase 3, PLAN 3.7b.) History events are recorded as they are emitted (PLAN 1.34a). The average tick is
@@ -1102,7 +1102,7 @@ month's start only).
   moves the same way [ADR-145].
 - **Death:** a nation that holds no core province's centre (`holdsCore`) when its capital falls (in 1848's wars between states not before the peace, §7.8) dies (`eliminateNation`,
   `NationEliminated`): its formations, production, research, wars, alliance place and puppetry end; its
-  puppets go free; its land goes to its holders (`leaveLand`); its revival waits (§3.4). Annexation
+  puppets go free; its land goes to its holders (`leaveLand`; what those who came for a rising stand on, to its ruler, §7.8); its revival waits (§3.4). Annexation
   (`annexInto`) passes cells a third nation holds to that nation and the cores to the annexer.
 
 ### 4.5 Cores, revival and collapse
@@ -1196,7 +1196,7 @@ org loss, territory. `src/sim/systems/combat.ts` unless named.
   again when (tick + id) mod `RETREAT_RETRY_HOURS` (6) is 0. For `RETREAT_HOURS` (24) it is out of
   contact and battles, its march held by neither contact nor enemy cells, pressing no cell, given no AI
   order; a player's orders to it are refused (`OnRetreat`) or dropped. It regains 0.75 org fed.
-  `FormationRetreated` is an event, not a history row. Encircled formations do not surrender.
+  `FormationRetreated` is an event, not a history row. Encircled formations do not surrender. In 1848 it breaks sooner, goes farther and is out for longer (§7.8).
 - **Not modelled:** entrenchment, experience, night, weather, river crossings.
 
 ### 5.3 Combat efficiency
@@ -1213,7 +1213,7 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
 (0.5–1.5). Efficiency costs `COST_SHARE` (0.2) × max(0, CE − 0.7) ÷ 0.3 × its income a month.
 
 ### 5.4 Major Battles
-`src/sim/systems/majorBattles.ts`; its records (majors, corridors, history) are saved with the world.
+`src/sim/systems/majorBattles.ts`; its records (majors, corridors, history) are saved with the world. In 1848 the battles of §7.8 stand in the place of these.
 - A battle whose two camps hold ≥ `MAJOR_MEN` (120,000) men is a Major Battle, named after the nearest
   city; a later group within `MATCH_CELLS` (3) of its starting place continues it (one group a battle
   an hour; a group of `MAJOR_MEN` within `MATCH_CELLS` of one already continued that hour joins it, and begins
@@ -1754,7 +1754,7 @@ production and research. `src/sim/ai/`.
 
 ### 7.3 Operational AI
 `src/sim/ai/operational.ts`; every 6 hours, each nation at war with its army layer once a day
-((tick ÷ 6 + id) mod `STAGGER` (4) = 0).
+((tick ÷ 6 + id) mod `STAGGER` (4) = 0). In 1848 the armies of §7.8 are commanded instead (`planArmies`).
 - **Fronts:** the frontier cells held by the nation or a partner beside an enemy cell, bucketed into
   sectors of `SECTOR_CELLS` (4) × 4 cells; a sector's threat is the enemy's land strength in the 3 × 3
   sectors round it. A front's cells are kept from plan to plan and mended at the cells that changed
@@ -2049,7 +2049,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416]
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417]
 The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2081,7 +2081,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   - *Its war* (`War.rising`) is between the risen and their ruler. Those who come to help are its `friends`: they gain and lose no land (`makePeace`), and leave on
     their day or when their capital falls (`helperGoesHome`), with a truce; the first to come against a government stays at home without a way there, by land or in the ships it has (`noLift`). The last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
     a people goes back whole and keeps its cores (`takeBack`), a vassal is under its overlord again, whole (no border changes in such a war). A government whose capital those who came against
-    it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again.
+    it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again. With the risen gone the war ends in that hour (`risenGone`), and what its friends stood on of their land is the ruler's; so it is where the risen are beaten at the table, and their army lays down its arms (`takeBack`).
   - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, nor takes the risen's suit in them before they are crushed
     (`CRUSHED`); later it refuses one while it is ahead and not worn (`refusesSuit`).
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
@@ -2106,6 +2106,22 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     is held to none of this.
   - *Told:* the row of a peace says what it asked (`EventKind.PeaceTerms`); the Actions tab says under a war what a peace of that day would ask (`WarStat.terms`); the nation's panel has what it pays and is paid.
   - *Test:* `tests/unit/peace1848.test.ts`; `tests/helpers/peaceInvariants.ts` on each day of a run, within the rules of war and peace (`diploInvariants.ts`); by hand `tools/diag/warList.ts`, the wars of a run one by one.
+- **Its battles and armies** (`battles` and `risen` of `warfare.json`, ADR-1417), in the place of §5.4's and of the front AI's (§7.3), in every war of this world:
+  - *A battle* (`src/sim/systems/fieldBattles.ts`) begins where formations in contact have `men` (25,000) men with `stands` (0.4) of their order or more, `each` (8,000) of them on either side, and has the name of the nearest town. Who comes
+    into contact within `MATCH_CELLS` of it fights in it (`MajorBattle.fought`). Its fire is `fire` (1.5) times a skirmish's; of the stronger camp as many find room to fire as √(its men × the other's); and the fire of each camp is up to `luck` (a half)
+    more or less, by the battle's number: its fortune of the day.
+  - *It is lost* by the camp of which `breaks` (0.4) of the men that came are of formations that broke or are no more, those who stand by in order within `END_CELLS` counted with them. A formation has no order left when it lost `lossToBreak` (a tenth) of its men. After
+    `MAJOR_END_HOURS` out of contact who stood by counts no more, for it did not come: the camp whose fighters broke by that share has lost the field, and those who fought go back, not the rest; where neither's did, nobody has won. A nation out of
+    the war (a peace of its own, a helper gone home, its end) is out of its battles the hour after, with its formations; with one camp gone so, nobody has won.
+  - *The beaten go back together* (`goBack`): all of the camp within `END_CELLS`, to one place of their side `back` (8) cells off, away from the winners, else toward the capital. They are in no fight for `hours` (96), leave `taken` (6 %) of their men behind, and have `order`
+    (0.1) of their order at the most. Who has no way back stands and fights on. Order comes back in `regain` (480) hours out of contact, and the AI sends nobody into the field with less than `fit` (0.6) of it: some two weeks.
+  - *In the war* (`War.routs`) a battle weighs as the share of its army that a side was beaten with: `score` (40) for the whole of it in the score, at most `BATTLE_BONUS_MAX` (50) in all, and `weary` (30) in its exhaustion.
+  - *The AI's armies* (`src/sim/ai/fieldArmies.ts`; its head has the rules in full): once a day, four times while its side is in a battle and on the day after it lost one, a nation at war sends its formations against the enemy's armies in the field, then to the land the war is for and the enemy's
+    capital, none from over 40 cells off to a place where its friends stand with as much as the enemy. They gather out of reach, on the strongest army of their side, and attack together when what is at hand has `attack` (1.25) times the enemy's might, at even odds the side that began the war; a fifth more or less, by the week. Outnumbered they go back toward their capital. 15 % of
+    an army stays at home; who is in no army that day halts. The front orders of §7.3 hold.
+  - *A people that rose* (`risen`): its ruler keeps `home` (half) of its army where it stands, for unrest elsewhere; and on the first of each month its own formations out of the fight have `levy` (a fifth) of their men again, for no gold.
+  - *Told* in one row with the battle's end (`EventKind.BattleToll`): who beat whom, by which town, and the men each lost; in the ticker from `TOLD_LOSSES` (5,000) men on, with a capital's cue, and as an alert to either of the two.
+  - *Test:* `tests/unit/battles1848.test.ts`; `tests/helpers/battleInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`.
 - **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: the window of `ownership.json` and a
   strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
   has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,

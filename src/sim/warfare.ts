@@ -16,9 +16,12 @@ import type { War } from './wars';
 import { Domain, type World } from './world';
 
 export type PeaceRules = WarfareFile['peace'];
+export type BattleRules = WarfareFile['battles'];
 
 export class Warfare {
   readonly peace: PeaceRules;
+  readonly battles: BattleRules;
+  readonly risen: WarfareFile['risen'];
   /** The chance a week that a state of aggression 100 declares the war it has chosen. */
   readonly declares: number;
   /** The strength of its side for each of the other's at which a state goes to war (`oddsOf`). */
@@ -32,6 +35,8 @@ export class Warfare {
 
   constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[]) {
     this.peace = file.peace;
+    this.battles = file.battles;
+    this.risen = file.risen;
     this.declares = file.declares;
     this.odds = file.odds;
     this.neutral = new Set(file.neutrals.map((t) => nations.get(t) ?? 0));

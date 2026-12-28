@@ -220,3 +220,21 @@
 - The news says what a peace asked ("Prussia made peace with Denmark, which gives up Schleswig-Holstein and pays for 3 years"), the Actions tab what one of today would. Pictures of a desk and a phone in `docs/evidence/R526/`.
 - A tick at L on the quiet laptop: 0.745 ms over five years of seed 99 (0.73 before, budget 1.5), 1.48 in the first (2.4).
 - `npm run check`: red at its first run at one test, the time a snapshot takes (2.54 ms against 2: ten games of mine ran beside it), green at the second in 29 min: 588 unit files, the pin of seed 99 where it was, the build.
+
+## 2026-12-28 · R527: an army that has lost a battle (Batch 91)
+- On R526's rules 27 of 42 wars between states had no battle: 1938's front AI spread each army along its border, and a war was over in 18 days by who had walked in where nobody stood. In 1848 the AI now has armies that look for each other, a battle
+  has two sides, an end, a winner and a name, and the beaten side goes back together some 100 km, out of the field for some two weeks, with 86 % of its men (ADR-1417).
+- Ten seeds of ten years at L (`tools/diag/warList.ts`), before and after, the risings' wars apart: 42 wars and 26; a war 18 days long and 28 (middle; the longest 66); the men the beaten had lost 33 % and 8 (upper quarter 54 and 10); battles a
+  war 0.64 and 1.74, wars without one 27 and 1; all 13 with 30,000 men on each side had one. A battle: 21 hours, 102,000 men (the largest 723,000), the winner lost 1 % and the beaten 14.
+- The risings read again on ten seeds, to the spring of 1850 and to that of 1860: R521's bars hold. Hungary is gone on six seeds, cut down on three, not risen on one; Lombardy gone on seven, free on one; Austria is alive in 1860 on all ten and whole on seven.
+- What was mended came of following single campaigns day by day: reserves that stood by a battle and were counted in it for ever, an army that marched on its strongest formation (440,000 men after one fresh division), a nation out of the war that fought on in its battle,
+  friends who had their orders in different hours and were beaten one after the other, yesterday's march that went on alone, and the army of a beaten rising that went over to its ruler (Venice's 52,000 marched on Milan for Austria the day after).
+- Beside the older rules, all as they were in 1938 with their tests in the gate and the pin of seed 99 where it was: the retreat (SPEC §5.2: `retreat`, `org`), the Major Battles (ADR-881, 883, 1117: `majorBattles`, `battleResult1938`), the front AI and the orders to a front (ADR-1090, 1213: `operationalAi`,
+  `invadedFront1938`, `frontOrders`), the peaces of 1848 and its risings (ADR-1416, 1411, 1413: `peace1848`, `risings1848`).
+- Checkers, none broken: the battles' own (`tests/helpers/battleInvariants.ts`, hung in the two others), with war and peace on seeds 11 to 15 for ten years each at L, and with the risings on seeds 1 to 10 to the spring of 1850 and to that of 1860; and those of
+  the other systems (`worldInvariants.ts`) on seeds 21 to 25 at M, a year each and ten.
+- The news has a battle in one row ("Austrian Empire beat Sardinia at …", with what it cost both), the ticker from 5,000 men lost on, and an alert for the two. Pictures of a desk and a phone in `docs/evidence/R527/`.
+- A tick at L on the quiet laptop: 0.90 ms over five years of seed 99 (0.745 before, budget 1.5), 1.31 in the first (1.48; budget 2.4).
+- 2.6 wars a decade is under the 3 to 9 that R530 asks for: how often a state declares is set there, after the sieges and the unions.
+- `npm run check`: red at its first run at three tests, all mine: the count of the systems, and a battle's end that had an alert and a row on the ticker with no sound of its own (it has the capital's now, and only a battle that is told has one).
+  Green at the second in 29 min: the unit suite, the pin of seed 99 where it was, the build. In both runs the time a snapshot takes was over its 2 ms beside the others and within it when run again alone.

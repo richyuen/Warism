@@ -20,6 +20,8 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.PeaceSigned,
   // What it asked (ROADMAP R526).
   EventKind.PeaceTerms,
+  // Who was beaten in a battle, and what it cost both (ROADMAP R527).
+  EventKind.BattleToll,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,

@@ -78,6 +78,8 @@ export interface War {
   rising?: { of: number; friends: number[]; end: 'land' | 'vassal' | 'restored'; lapsed: [number, number][] };
   /** A war inside what was one realm, in a time of small peaces (ROADMAP R526): a holder's on those that rose from it, a vassal's on its overlord. It ends as 1938's wars do. */
   inner?: true;
+  /** What each side lost in battles, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): the share of its army that was beaten in each, added up. */
+  routs?: [number, number];
 }
 
 export interface Truce {

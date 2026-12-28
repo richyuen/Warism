@@ -10,6 +10,7 @@ import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { BattleBook } from './battleInvariants';
 import { PeaceBook } from './peaceInvariants';
 import { realmWars } from './realmWars';
 
@@ -320,7 +321,7 @@ export function massBreaks(w: World, was: Map<number, number>, opening: Opening 
 
 /**
  * Steps `s` by `ticks` hours, checking `exit`, `rise`, `pile`, `lift` and `mass` every hour and `held` and `realm` each day.
- * `book`: what the peaces of the run gave before, of a world with rules of war of its own; a copy begins one of its own.
+ * `book`: what the peaces of the run gave before, of a world with rules of war of its own; a copy begins one of its own. There its battles are checked too, every hour.
  */
 function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag)): void {
   let before = membersOf(s.world);
@@ -331,6 +332,8 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
   if (s.world.tick % 24 === 0) [lifts, bound] = [liftsOf(s.world), boundOf(s.world)];
   let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
   if (s.world.tick % 24 === 0) book.open(s.world);
+  const battles = new BattleBook(tag);
+  battles.open(s.world);
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
   // events, they are no war the sim declares in its own hours (ROADMAP R360: 97003's NED on BRA, "0 men to lift").
@@ -340,7 +343,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
     const first = w.tick === 1 ? start : undefined;
-    if (w.warfare) breaks.add(where, book.check(w, w.out.events, first));
+    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, first), ...battles.check(w, w.out.events)]);
     else breaks.add(where, pileBreaks(w, w.out.events, first));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
@@ -352,6 +355,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
       opening = openingOf(w);
       book.open(w);
     }
+    battles.open(w);
     w.out.events.length = 0;
     w.out.fires.length = 0;
     before = membersOf(w);

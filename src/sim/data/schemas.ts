@@ -805,6 +805,39 @@ export const WarfareFile = z.strictObject({
       indemnity: z.strictObject({ income: z.number().min(0).max(1), years: z.tuple([z.number().min(0), z.number().min(0)]) }),
     })
     .refine((p) => p.share <= p.claimed && p.indemnity.years[0] <= p.indemnity.years[1], 'share is at most claimed, and the years of an indemnity in order'),
+  /** Its battles and its beaten armies (ROADMAP R527, `src/sim/systems/fieldBattles.ts`). */
+  battles: z.strictObject({
+    /** The men in contact from which a fight is a battle, in all and on either side. */
+    men: z.number().int().min(1),
+    each: z.number().int().min(1),
+    /** The org from which a formation's men are counted for that. */
+    stands: z.number().min(0).max(1),
+    /** Its fire beside a skirmish's, and the share that a camp's fortune of the day makes it more or less. */
+    fire: z.number().positive(),
+    luck: z.number().min(0).max(0.9),
+    /** The share of its men a formation has lost in a fight when it has no order left. */
+    lossToBreak: z.number().positive().max(1),
+    /** The might for each of the enemy's at which an army attacks (`src/sim/ai/fieldArmies.ts`); the side that began the war does at even odds. */
+    attack: z.number().positive(),
+    /** The share of a camp's men that are of formations that broke when the camp is beaten. */
+    breaks: z.number().positive().max(1),
+    /** How far the beaten go back together (cells of the default size), for how many hours nobody fights them on the way (a byte), the share of their men they leave behind, and the order they have left at the most. */
+    back: z.number().positive(),
+    hours: z.number().int().min(1).max(255),
+    taken: z.number().min(0).max(1),
+    order: z.number().min(0).max(1),
+    /** The hours out of contact in which a formation gets all its order back, and the order under which the AI sends it to no front. */
+    regain: z.number().int().min(1),
+    fit: z.number().min(0).max(1),
+    /** What a battle its whole army lost weighs in a side's score and in its weariness. */
+    score: z.number().min(0).max(100),
+    weary: z.number().min(0).max(100),
+  }),
+  /**
+   * The war of a people that rose (ROADMAP R527): the share of its army the ruler keeps at home (`src/sim/ai/fieldArmies.ts`), and the share of its men that each
+   * formation of the risen has again on the first of a month from those who answer the call (`src/sim/risings.ts`).
+   */
+  risen: z.strictObject({ home: z.number().min(0).max(1), levy: z.number().min(0).max(1) }),
   /** The chance a week that a state of aggression 100 declares the war it has chosen (`DECLARE_P` in every other world). */
   declares: z.number().min(0).max(1),
   /** The strength of its side for each of the other's at which a state goes to war. */

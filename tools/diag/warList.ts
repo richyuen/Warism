@@ -14,10 +14,13 @@
  * already; the largest state bound or ended by a peace, and the most of its land a state of over SMALL km² gave up by all its peaces
  * of five years (risings' apart); and of the first eight states by income, how many were beaten and what became of them, and the most land any of
  * them lost within five years, to risings too.
+ * Of its battles (ROADMAP R527) the JSON has each with its hours, the most men either side had in it, who won and what each lost; the sums have the wars whose
+ * sides had ARMY men or more each, how many of them had a battle, and how long the middle one was.
  *
  * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]
  */
 import { writeFileSync } from 'node:fs';
+import { EventKind } from '../../src/shared/events';
 import type { ScenarioId } from '../../src/shared/protocol';
 import { Sim } from '../../src/sim/sim';
 import { menOf } from '../../src/sim/systems/war';
@@ -46,6 +49,8 @@ export interface WarRow {
   men: [number, number];
   lost: [number, number];
   battles: number;
+  /** Its battles, in order: the hour each began and how many it lasted (-1: not over), the most men each side of the war had in it, its winner ('': none), and the men each side lost. */
+  fights: { from: number; hours: number; men: [number, number]; won: string; lost: [number, number] }[];
   score: number;
   won: string;
   beaten: string;
@@ -72,6 +77,8 @@ const SMALL = 40_000;
 /** The states that count as the powers here: the first by income. */
 const GREAT = 8;
 const WINDOW_MONTHS = 60;
+/** A war whose sides had this many men each is one of armies. */
+const ARMY = 30_000;
 
 const middle = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -91,9 +98,38 @@ for (const seed of seeds) {
     row: WarRow;
     startMen: [number, number];
     leaders: [number, number];
-    seen: Set<number>;
   }
   const open = new Map<number, Open>();
+  /** The battles going on, by number: the war's record of each, and which camp is the war's first side; null: of no war at hand. */
+  const battles = new Map<number, { fight: WarRow['fights'][number]; camp: 0 | 1 } | null>();
+  /** Every hour: the battles that began, their men, and those that ended. */
+  const watch = (): void => {
+    for (const m of w.battles.majors) {
+      if (!battles.has(m.id)) {
+        const war = w.wars.list.find((x) => [0, 1].some((k) => m.camps[k]!.some((n) => x.sides[0].includes(n)) && m.camps[1 - k]!.some((n) => x.sides[1].includes(n))));
+        const o = war && open.get(war.id);
+        const fight: WarRow['fights'][number] = { from: w.tick, hours: -1, men: [0, 0], won: '', lost: [0, 0] };
+        o?.row.fights.push(fight);
+        battles.set(m.id, o ? { fight, camp: m.camps[0].some((n) => war!.sides[0].includes(n)) ? 0 : 1 } : null);
+      }
+      const b = battles.get(m.id);
+      if (b) for (const s of [0, 1] as const) b.fight.men[s] = Math.max(b.fight.men[s], Math.round(m.men[s === 0 ? b.camp : ((1 - b.camp) as 0 | 1)]));
+    }
+    const e = w.out.events;
+    for (let i = 0; i < e.length; i += 6) {
+      if (e[i + 1] !== EventKind.MajorBattleEnded) continue;
+      const b = battles.get(e[i + 2]!);
+      if (!b) continue;
+      b.fight.hours = e[i]! - b.fight.from + 1;
+      const won = e[i + 3]!;
+      b.fight.won = won !== 0 ? tag(won) : '';
+      const x = won !== 0 && e[i + 7] === EventKind.BattleToll ? [e[i + 10]!, e[i + 11]!] : null;
+      const first = w.wars.list.some((y) => y.sides[0].includes(won));
+      if (x) b.fight.lost = (first ? x : [x[1]!, x[0]!]).map(Math.round) as [number, number];
+    }
+    e.length = 0;
+    w.out.fires.length = 0;
+  };
   const mine: WarRow[] = [];
   const days = Math.round(years * 365.25);
   const firstEight = (): number[] => {
@@ -129,7 +165,7 @@ for (const seed of seeds) {
       else owner.set(w.cells.owner);
     }
     const inWar = new Set(w.wars.list.filter((x) => !x.rising).flatMap((x) => x.sides.flat()));
-    sim.step(24);
+    sim.step(24, watch);
     /** The km² of the day that went from nation `from` to one of `to`. */
     const went = (from: number, to: readonly number[]): number => {
       const { rowKm2 } = w.landCounts();
@@ -168,28 +204,21 @@ for (const seed of seeds) {
       let o = open.get(x.id);
       if (!o) {
         const row: WarRow = {
-          seed, id: x.id, from: day, days: 0, a: tag(x.sides[0][0]!), d: tag(x.sides[1][0]!), na: x.sides[0].length, nd: x.sides[1].length, men: [0, 0], lost: [0, 0], battles: 0, score: 0, won: '', beaten: '', end: 'on',
+          seed, id: x.id, from: day, days: 0, a: tag(x.sides[0][0]!), d: tag(x.sides[1][0]!), na: x.sides[0].length, nd: x.sides[1].length, men: [0, 0], lost: [0, 0], battles: 0, fights: [], score: 0, won: '', beaten: '', end: 'on',
           km2: 0, share: 0, had: 0, pays: false, great: false, rising: x.rising !== undefined || x.inner === true, pile: !x.rising && x.sides[1].some((n) => inWar.has(n)),
         };
         const now = menOf(w);
         const of = (s: 0 | 1): number => x.sides[s].reduce((t, n) => t + (now.get(n) ?? 0), 0);
-        o = { row, startMen: [of(0), of(1)], leaders: [x.sides[0][0]!, x.sides[1][0]!], seen: new Set() };
+        o = { row, startMen: [of(0), of(1)], leaders: [x.sides[0][0]!, x.sides[1][0]!] };
         row.men = [...o.startMen];
         open.set(x.id, o);
         mine.push(row);
       }
       o.row.na = Math.max(o.row.na, x.sides[0].length);
       o.row.nd = Math.max(o.row.nd, x.sides[1].length);
-      for (const m of w.battles.majors) {
-        if (o.seen.has(m.id)) continue;
-        const has = (s: 0 | 1, k: 0 | 1): boolean => m.camps[k].some((n) => x.sides[s].includes(n));
-        if ((has(0, 0) && has(1, 1)) || (has(0, 1) && has(1, 0))) {
-          o.seen.add(m.id);
-          o.row.battles++;
-        }
-      }
     }
   }
+  for (const r of mine) r.battles = r.fights.length;
   rows.push(...mine);
   falls.push(worst);
   if (lines) {
@@ -219,10 +248,14 @@ const gave = signed.filter((r) => r.had > SMALL).map((r) => {
   const of = signed.filter((o) => o.seed === r.seed && o.beaten === r.beaten && o.from + o.days >= day && o.from + o.days - day <= 5 * 365);
   return { r, x: of.reduce((s, o) => s + o.km2, 0) / Math.max(1, r.had) };
 });
+/** The wars of two armies, and the battles of all. */
+const armies = done.filter((r) => Math.min(...r.men) >= ARMY);
+const fights = done.flatMap((r) => r.fights).filter((x) => x.hours >= 0);
 const most = gave.reduce((a, b) => (b.x > a.x ? b : a), { r: { beaten: 'none', seed: 0 }, x: 0 });
 console.log(
   `# ${done.length} wars ended (risings apart) on ${seeds.length} seeds: ${((10 * begun.length) / (seeds.length * years)).toFixed(1)} a decade begun, ${Math.round((100 * begun.filter((r) => r.pile).length) / Math.max(1, begun.length))} % of them on a nation at war already; ` +
-    `middle length ${middle(done.map((r) => r.days))} days; the beaten lost ${Math.round(100 * middle(signed.map(lostBy)))} % of their men (middle); battles a war ${(done.reduce((s, r) => s + r.battles, 0) / Math.max(1, done.length)).toFixed(2)}; ` +
+    `middle length ${middle(done.map((r) => r.days))} days; the beaten lost ${Math.round(100 * middle(signed.map(lostBy)))} % of their men (middle); battles a war ${(done.reduce((s, r) => s + r.battles, 0) / Math.max(1, done.length)).toFixed(2)}, the middle one ${middle(fights.map((x) => x.hours))} hours with ${Math.round(middle(fights.map((x) => x.men[0] + x.men[1])) / 1000)}k men; ` +
+    `of ${armies.length} wars of two sides of ${ARMY / 1000}k men or more ${armies.filter((r) => r.battles > 0).length} had a battle; ` +
     `white ${count('white')}, money ${count('money')}, land ${count('land')} (${done.filter((r) => r.end === 'land' && r.pays).length} with money), vassal ${count('vassal')}, gone ${count('gone')}, quiet ${count('quiet')}; ` +
     `the largest bound or ended ${Math.round(ended.had / 1000)}k km² (${ended.beaten}, seed ${ended.seed}); the most given up by the peaces of five years ${Math.round(100 * most.x)} % (${most.r.beaten}, seed ${most.r.seed}); ` +
     `of the first eight beaten ${greatsBeaten.length}: vassal ${count('vassal', greatsBeaten)}, gone ${count('gone', greatsBeaten)}; the most land one of them lost in five years ${Math.round(100 * (1 - least.kept))} % (${least.who}, seed ${least.seed})`,

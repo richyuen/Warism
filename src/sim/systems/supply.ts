@@ -26,7 +26,7 @@
  * template's fuel besides (PLAN 3.2b). At 0 it attrits: (BASE_ATTRITION_PER_DAY +
  * terrain supplyAttrition) of its strength per day, applied hourly; and one that moves on
  * engines loses ORG_RATE of its org per hour there (PLAN 3.2c). Every formation that is fed and
- * not in contact gets ORG_RATE of org back per hour (PLAN 3.5a: none in contact).
+ * not in contact gets ORG_RATE of org back per hour (PLAN 3.5a: none in contact; ROADMAP R527: in a time of battles 1 ÷ `regain`).
  * With no org left there its vehicles and towed guns break down: BREAKDOWN_PER_DAY of them a
  * day besides (PLAN 3.2d).
  *
@@ -738,6 +738,8 @@ export function supplySystem(world: World): void {
     patchQueue = new Int32Array(w * h);
   }
   patchCall++;
+  // In a time of battles an army that lost its order is weeks at getting it back (ROADMAP R527).
+  const regained = world.warfare ? 1 / world.warfare.battles.regain : ORG_RATE;
   /** Whether the network `net` feeds the formation at hand. */
   const feeds = (net: number): boolean => netFeeds(world, nation, bloc, net);
   // A nation's air superiority by air zone, this hour (PLAN 5.8t1): the same for each of its formations there.
@@ -851,7 +853,7 @@ export function supplySystem(world: World): void {
     c.supply[id] = !inSupply ? Math.max(0, s - SUPPLY_RATE - burn) : s > cap ? Math.max(cap, s - SUPPLY_RATE) : Math.min(cap, s + gain);
     // Not in contact (PLAN 3.5a): a formation gets its order back out of the fight.
     // × its nation's drill (ROADMAP R16b): a militarist's comes back sooner, a mass levy's later.
-    if (inSupply && c.engaged[id] !== 1) c.org[id] = Math.min(1, c.org[id]! + ORG_RATE * Math.max(0.05, 1 + traitMod(world, nation, 'org')));
+    if (inSupply && c.engaged[id] !== 1) c.org[id] = Math.min(1, c.org[id]! + regained * Math.max(0.05, 1 + traitMod(world, nation, 'org')));
     if (c.supply[id] === 0) {
       // As the speed rule has it (movement.ts): a formation with a manoeuvre element on foot is not one on engines.
       if (rule && rule.mobility !== Mobility.foot) {

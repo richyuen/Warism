@@ -92,6 +92,7 @@ import { pocketOf, type MobilityId, type Passage } from '../nav/grid';
 import { CORRIDOR_REFUSAL, keepRegions, openRoute, wideJoined, wideLinked, wideNode, type CorridorRefusal } from '../nav/provinceGraph';
 import { navOf, type World } from '../world';
 import { FrontStance } from '../../shared/commands';
+import { planArmies } from './fieldArmies';
 import { ATTACK_WEIGHT, fallsBack, hasFrontOrders, pruneFrontOrders, pullBack, stanceOf } from './frontOrders';
 import { AiLayer, aiRuns, playerHeld } from './layers';
 
@@ -323,6 +324,8 @@ function planAll(world: World, armour: readonly number[]): void {
   take = takeMen(world);
   if (world.frontOrders.size > 0) pruneFrontOrders(world);
   if (!world.settings.aiEnabled || world.tick % 6 !== 0 || world.wars.list.length === 0) return;
+  // A time of battles has armies, and no front from end to end (ROADMAP R527).
+  if (world.warfare) return planArmies(world);
   const step = world.tick / 6;
   const nc = world.nations.cols;
   const fighting = world.wars.nations();

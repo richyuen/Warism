@@ -70,6 +70,7 @@ import { annexNation, makePuppet, releasePuppet } from './puppets';
 import { leaveAlliance } from './alliances';
 import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
+import { destroyFormation } from './elements';
 import { endsInPeace, settle, wantsOf } from './settlement';
 import { leagueCalled, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
@@ -81,6 +82,9 @@ import { kmPerCell } from '../data/projection';
 import { blocsOf, neighbourMap, strengths } from '../ai/strategic';
 
 export const WHITE_PEACE = 10;
+/** The most the battles of a war weigh in its score (ROADMAP R527), as its capitals do. */
+export const BATTLE_BONUS_MAX = 50;
+const NO_ROUTS: readonly [number, number] = [0, 0];
 export const PUPPET_SCORE = 90;
 export const EXHAUSTED = 80;
 export const CRUSHED = 90;
@@ -663,7 +667,7 @@ function notePeak(war: War, s: number, km2: number, tick: number): void {
 }
 
 /** The side of a rising's war that fights for the land or the vassal that rose from it (ROADMAP R521); -1 in any other war. */
-function rulerSide(war: War): number {
+export function rulerSide(war: War): number {
   const r = war.rising;
   if (!r || r.end === 'restored') return -1;
   return war.sides[ATTACKERS].includes(r.of) ? DEFENDERS : ATTACKERS;
@@ -759,7 +763,10 @@ export function warSystem(world: World): void {
     const oDA = occShare(land, D, A);
     // Counted from the score at the replay's end for a war it held (R85b, `scoreFrom`), the ground's score unclamped
     // until then (R86b; critic run 71, R71-N2: clamped first, a side ahead by 61 at the end stopped at 39 for months).
-    war.score = Math.max(-100, Math.min(100, Math.round(200 * (oAD.rel - oDA.rel) + war.capitalBonus) - (war.scoreFrom ?? 0)));
+    // And the battles lost, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`).
+    const lostBattles = world.warfare && war.routs ? war.routs : NO_ROUTS;
+    const battles = world.warfare ? Math.max(-BATTLE_BONUS_MAX, Math.min(BATTLE_BONUS_MAX, world.warfare.battles.score * (lostBattles[DEFENDERS]! - lostBattles[ATTACKERS]!))) : 0;
+    war.score = Math.max(-100, Math.min(100, Math.round(200 * (oAD.rel - oDA.rel) + war.capitalBonus + battles) - (war.scoreFrom ?? 0)));
     notePeak(war, ATTACKERS, oAD.km2, world.tick);
     notePeak(war, DEFENDERS, oDA.km2, world.tick);
     const days = (world.tick - war.startTick) / 24;
@@ -770,7 +777,7 @@ export function warSystem(world: World): void {
       const lost = war.startMen[s]! > 0 ? Math.max(0, 1 - m / war.startMen[s]!) : 0;
       const occ = s === ATTACKERS ? oDA.share : oAD.share;
       // × the side leader's war weariness (ROADMAP R16b): a pacifist tires sooner, an expansionist later.
-      war.exhaustion[s] = Math.min(100, (0.1 * days + 80 * lost + 60 * occ) * Math.max(0, 1 + traitMod(world, war.sides[s]![0]!, 'warExhaustion')));
+      war.exhaustion[s] = Math.min(100, (0.1 * days + 80 * lost + 60 * occ + (world.warfare ? world.warfare.battles.weary * lostBattles[s]! : 0)) * Math.max(0, 1 + traitMod(world, war.sides[s]![0]!, 'warExhaustion')));
       // A nuclear strike's shock on a nation of the side (PLAN 6.5a), the most of them.
       const shock = world.nukeShock.size > 0 ? Math.max(0, ...war.sides[s]!.map((m) => world.nukeShock.get(m) ?? 0)) : 0;
       if (shock > 0) {
@@ -912,7 +919,7 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
     // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone.
     const mastered = s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand;
     if (ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
-      if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll);
+      if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll, friends);
       else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
     }
     for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });
@@ -922,11 +929,23 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   world.wars.truces.push({ a: wl, b: ll, untilTick: world.tick + TRUCE_TICKS });
 }
 
-/** A people beaten in its rising goes back whole to its ruler; its land is its core still (an annexation hands the cores over). */
-function takeBack(world: World, ruler: number, people: number): void {
+/**
+ * A people beaten in its rising goes back whole to its ruler; its land is its core still (an annexation hands the cores over). What those who
+ * came for it (`friends`) stand on is the ruler's too, and its army lays down its arms: the men go home, and none of it fights for the ruler
+ * (ROADMAP R527: Venice's 52,000 marched on Milan for Austria the day after, and so Lombardy fell within six weeks).
+ */
+function takeBack(world: World, ruler: number, people: number, friends: readonly number[]): void {
   const { core } = world.provinces;
+  const { owner, controller } = world.cells;
   const own: number[] = [];
   for (let p = 1; p < world.provinces.count; p++) if (core[p] === people) own.push(p);
+  if (friends.length > 0) for (let c = 0; c < owner.length; c++) if (owner[c] === people && friends.includes(controller[c]!)) world.setController(c, ruler, false, FlipCause.peace);
+  const f = world.formations.cols;
+  world.formations.forEach((id) => {
+    if (f.nation[id] !== people || world.heroes.has(id)) return;
+    world.nations.cols.manpower[ruler] = world.nations.cols.manpower[ruler]! + f.strength[id]!;
+    destroyFormation(world, id);
+  });
   annexNation(world, ruler, people);
   for (const p of own) core[p] = people;
 }

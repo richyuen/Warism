@@ -19,6 +19,8 @@ export interface MajorBattle {
   camps: [number[], number[]];
   men: [number, number];
   centroid: [[number, number], [number, number]];
+  /** In a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): each formation that fought in it, its camp, the men it came with, and 1 once it broke. */
+  fought?: [id: number, camp: 0 | 1, men: number, broke: 0 | 1][];
 }
 
 /** A winner's breakthrough corridor: a strip from (x, y) along (dx, dy) (unit), until untilTick. */

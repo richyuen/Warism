@@ -433,17 +433,22 @@ export function relocateCapital(world: World, n: number): void {
  * The dead hold no land (PLAN 2.16Rf): what `n` occupied goes back to its owner, and what a
  * living nation occupied of `n`'s becomes that nation's (`LandCeded`, one for each of them, the
  * lowest id first). Cells `n` both owns and controls stay: whoever ends a nation that still
- * holds land hands it over first (annexation, the God Mode Kill).
+ * holds land hands it over first (annexation, the God Mode Kill). Of the land of those who rose, what those who came for
+ * them stand on is not theirs but the ruler's (ROADMAP R527: Hanover came for Holstein and was left with half of it).
  */
 function leaveLand(world: World, n: number): void {
   const nc = world.nations.cols;
   const { owner, controller, w } = world.cells;
   const got = new Map<number, { cells: number; sx: number; sy: number }>();
+  const risen = world.wars.list.find((war) => war.rising?.of === n && war.rising.end !== 'restored');
+  const friends = risen?.sides.find((s) => s.some((m) => risen.rising!.friends.includes(m))) ?? [];
+  const ruler = risen?.sides.find((s) => s !== friends)?.[0] ?? 0;
   // A rare event: one grid pass is acceptable here (not the hourly hot loop).
   for (let c = 0; c < owner.length; c++) {
     const o = owner[c]!;
-    const k = controller[c]!;
-    if (k === n && o !== n) world.setController(c, o, false, FlipCause.capital);
+    const by = controller[c]!;
+    const k = ruler !== 0 && friends.includes(by) ? ruler : by;
+    if (by === n && o !== n) world.setController(c, o, false, FlipCause.capital);
     else if (o === n && k !== n && k !== 0 && nc.living[k] === 1) {
       world.setOwner(c, k);
       const g = got.get(k) ?? { cells: 0, sx: 0, sy: 0 };

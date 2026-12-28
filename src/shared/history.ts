@@ -114,6 +114,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.NukeToll]: ['nation', 'number'],
   // What a peace asked (ROADMAP R526): read into its peace's row, not a row of its own.
   [EventKind.PeaceTerms]: ['number', 'number'],
+  // Who was beaten in a battle and what it cost (ROADMAP R527): read into its battle's row, not a row of its own.
+  [EventKind.BattleToll]: ['nation', 'nation'],
   // A warhead's bomber stopped short of its target (ROADMAP R133): the nation that sent it, the launch's number.
   [EventKind.NukeIntercepted]: ['nation', 'number'],
   // God Mode's acts (PLAN 7.33b): a nation set down on another's land, a town founded or razed in it.
@@ -211,6 +213,7 @@ export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.WarDeclared,
   EventKind.PeaceSigned,
   EventKind.PeaceTerms,
+  EventKind.BattleToll,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,
@@ -275,6 +278,10 @@ export interface HistoryRow {
   as?: HistoryAs;
   /** A third nation's name, where the row's sentence has one ({c}): the new overlord of a `WarEnded` that is 'puppet'. */
   cn?: string;
+  /** The id of that nation, where the row is of it too: who lost a battle that was won (ROADMAP R527). */
+  c?: number;
+  /** The men the winner (b) and the beaten (`cn`) of a battle lost in it (ROADMAP R527): its `BattleToll`, the row after it in the log. Absent where a battle has none (1938's). */
+  fell?: { won: number; lost: number };
   /** The city nearest a nuclear strike or a decision to strike, as a name ('=' + literal; PLAN 6.11c, 7.25c), where the log knows one. */
   near?: string;
   /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1); a rising's headline, its i18n key (R521). */
@@ -301,7 +308,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'beat';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -351,7 +358,11 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   // A hero lost and back (ROADMAP R12).
   EventKind.HeroLost,
   EventKind.HeroReturned,
+  // A battle won, in a time of battles, where the two lost TOLD_LOSSES men or more (ROADMAP R527).
+  EventKind.MajorBattleEnded,
 ]);
+/** The men lost in a battle, by both, from which the ticker tells it. */
+export const TOLD_LOSSES = 5000;
 /** Kinds of which the ticker takes one row an hour, the last logged: a month's air rows, logged the largest last. */
 export const TICKER_ONE_AN_HOUR: ReadonlySet<number> = new Set<number>([EventKind.AirWar, EventKind.AirRaids]);
 /**
@@ -366,10 +377,10 @@ export const TICKER_HOURS = 24 * 30;
 
 /**
  * The rows a player is told of as alerts (ROADMAP R281): those of these kinds that name its nation as a or b; of a
- * nation's end (`END_KINDS`) its own alone (R323); a rising's headline (R521) for the war it tells too.
+ * nation's end (`END_KINDS`) its own alone (R323); a rising's headline (R521) for the war it tells too; a battle it won or lost, where a battle has a beaten (R527).
  */
 export const END_KINDS: ReadonlySet<number> = new Set<number>([EventKind.NationEliminated, EventKind.NationCollapsed, EventKind.NationAnnexed]);
-export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, ...END_KINDS]);
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, EventKind.MajorBattleEnded, ...END_KINDS]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {
@@ -465,7 +476,7 @@ export function followsAbove(rows: readonly HistoryRow[]): boolean[] {
   let group = new Set<number>();
   const nationsOf = (r: HistoryRow): number[] => {
     const [ra, rb] = HISTORY_ROLES[r.kind] ?? ['number', 'number'];
-    return [roleNation(ra, r.a), roleNation(rb, r.b)].filter((n) => n !== 0);
+    return [roleNation(ra, r.a), roleNation(rb, r.b), r.c ?? 0].filter((n) => n !== 0);
   };
   for (const [i, r] of rows.entries()) {
     const ns = nationsOf(r);
@@ -483,12 +494,12 @@ export function filterHistory(rows: readonly HistoryRow[], f: HistoryFilter, sta
     if (f.kind !== null && r.kind !== f.kind) return false;
     if (f.nation !== null) {
       const [ra, rb] = HISTORY_ROLES[r.kind] ?? ['number', 'number'];
-      if (roleNation(ra, r.a) !== f.nation && roleNation(rb, r.b) !== f.nation) return false;
+      if (roleNation(ra, r.a) !== f.nation && roleNation(rb, r.b) !== f.nation && r.c !== f.nation) return false;
     }
     if (f.mine !== null) {
       if (!WAR_KINDS.has(r.kind)) return false;
       const [ra, rb] = HISTORY_ROLES[r.kind] ?? ['number', 'number'];
-      if (roleNation(ra, r.a) !== f.mine && roleNation(rb, r.b) !== f.mine && !joined.has(r)) return false;
+      if (roleNation(ra, r.a) !== f.mine && roleNation(rb, r.b) !== f.mine && r.c !== f.mine && !joined.has(r)) return false;
     }
     if (f.fromYear !== null || f.toYear !== null) {
       const y = dateOfTick(startDay, r.tick).year;

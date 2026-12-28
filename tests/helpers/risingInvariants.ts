@@ -3,6 +3,7 @@ import { NATIONS_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { Domain, navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { BattleBook } from './battleInvariants';
 import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
 
 // ROADMAP R521, ADR-1411 (as ADR-803 asks of every feature that brings rules): the rules of the risings of 1848, checked
@@ -22,7 +23,7 @@ import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInv
 //   pledge  what it broke of the pledges stands again at its peace, between two that live, are free and at peace;
 //   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own;
 //   name    a nation bears no name of the file but one the file gives it.
-// And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`.
+// And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`; and of the battles' (`battleInvariants.ts`), each hour.
 
 export const tag1848 = tagsOf('1848');
 export const id1848 = (t: string): number => NATIONS_1848.findIndex((n) => n.tag === t) + 1;
@@ -246,10 +247,14 @@ export function playRisings(seed: number, days: number, size: 'S' | 'M' | 'L' = 
   let before = membersOf(w);
   let bonds = Array.from(w.nations.cols.overlord);
   breaks.add(`${seed} day 0`, worldBreaks(w));
+  const battles = new BattleBook(tag1848);
+  battles.open(w);
   s.step(days * 24, (x) => {
     const e = x.out.events;
     const where = `${seed} day ${Math.floor(x.tick / 24)}`;
     breaks.add(where, silentExits(x, before, bonds, e));
+    breaks.add(where, battles.check(x, e));
+    battles.open(x);
     if (x.tick % 24 === 1) {
       breaks.add(where, hourBreaks(x, was, e, told));
       was = null;

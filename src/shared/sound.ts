@@ -36,6 +36,8 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   [EventKind.WorldHalved]: 'capital',
   // God's Breakthrough at war (ROADMAP R49a): a front broken, the capital's fall.
   [EventKind.GodBreakthrough]: 'capital',
+  // A great battle won (ROADMAP R527): an army broken, as a front is.
+  [EventKind.MajorBattleEnded]: 'capital',
   // A holder's last means of delivery lost (PLAN 7.37b3): a fall, as a capital's.
   [EventKind.NukeMeansLost]: 'capital',
   // A warhead's bomber stopped short (ROADMAP R133) and a new nuclear power (PLAN 7.37i): nuclear news with no blast, the
