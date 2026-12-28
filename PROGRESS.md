@@ -195,3 +195,12 @@
 - The build's scripts after the whole batch: 4,013,948 bytes in 56 files, 1,188 kB packed (3,743,208 before it).
 - Opening 1848 from an empty cache takes 1.6 MB to the first picture (1938 1.2) and 9.7 in all (3.4): its heights, 8.1 MB at the larger size, come after the map is on the screen.
 - `npm run check`: green at its first run in 32 min: 587 unit files, the pin of seed 99 where it was, the build, 68 browser tests of the title and its starts.
+
+## 2026-12-28 · R523's thirty years again, on the final rules (Batch 90)
+- R523's report was made before R524 took the insurgents from what a state can order, and three seeds of five play otherwise since. The same ten seeds of 30 years at L on `2268e260` (`docs/sweeps/2026-12-28-sweep-1848-final.md`): 13.3 wars a
+  decade (13.1), 19.7 in the first ten years, 8.4 and 11.7 in the next two; a war in 50 to 73 % of the years (50 to 70); 41 to 60 states alive (41 to 59); the largest land 44 to 53 % at the most (44 to 52), the largest income 23 to
+  40 % (the same); land that changed hands 11 to 49 % of all (the same); 29 saves loaded on the way, none apart.
+- Two of the ten end as nobody would believe, both read war by war. On seed 7 Greece, let go by Britain in March 1876, declares war on the Ottoman Empire in June, Russia joins it and takes Constantinople, and the peace of
+  February 1877 makes the Ottoman Empire a vassal of Greece. On seed 10 France, after four years of wars around Prussia, takes the Russian capital in March 1877 and Russia is its vassal the day after. No rule is broken: as in 1938 a peace
+  goes whole to the leader of the side that wins, whoever took the capital, and a beaten power loses its freedom however large it is. It is for the period's own peace, which is not asked for yet.
+- The page live: the title's card with its picture, its Watch at Palermo's rising within fifteen seconds, no request refused and no error. From an empty cache the deployed 1848 was drawn after 6.8 s (R523's page) and 9.6 s (R524's); 2.9 s on the laptop's own build.
