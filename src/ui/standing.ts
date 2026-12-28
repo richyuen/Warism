@@ -21,9 +21,11 @@ export interface Standing {
   bond: boolean;
   /** A bond's standing with a nation that also fights on one side with it in a war (PLAN 7.192): set, true. */
   beside?: true;
+  /** The power that guards it, with whom a war on it would be (`NationStat.guard`, ROADMAP R529). */
+  guard?: number;
 }
 
-export type Who = Pick<NationStat, 'id' | 'overlord' | 'alliance' | 'truces'>;
+export type Who = Pick<NationStat, 'id' | 'overlord' | 'alliance' | 'truces' | 'guard'>;
 
 /**
  * Why `a`'s alliance proposal to `b` would be turned down, in words; '' when it may be made (PLAN
@@ -47,8 +49,10 @@ export function standingOf(a: number, b: number, of: (id: number) => Who | undef
   const me = of(a);
   const them = of(b);
   // A bond's standing says too that the two fight on one side (PLAN 7.192, critic run 26's 2).
-  const shared = !!me && !!them && (side(a, b) || (them.overlord !== 0 && side(a, them.overlord)));
-  const at = (kind: StandingKind, bond: boolean, days = 0): Standing => (bond && kind !== 'truce' && shared ? { kind, days, bond, beside: true } : { kind, days, bond });
+  // Whose war a war on it would be: its overlord's, or that of the power that guards it, which a truce or a bond covers with it (ROADMAP R529).
+  const head = them ? them.overlord || them.guard || 0 : 0;
+  const shared = !!me && !!them && (side(a, b) || (head !== 0 && side(a, head)));
+  const at = (kind: StandingKind, bond: boolean, days = 0): Standing => ({ kind, days, bond, ...(bond && kind !== 'truce' && shared ? { beside: true as const } : {}), ...(them?.guard && kind !== 'war' ? { guard: them.guard } : {}) });
   if (!me || !them) return at('neutral', false);
   if (wars.some((w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.defenders.includes(a) && w.attackers.includes(b)))) return at('war', false);
   if (them.overlord === a) return at('puppet', true);
@@ -58,19 +62,20 @@ export function standingOf(a: number, b: number, of: (id: number) => Who | undef
     return ax !== undefined && ax === of(y)?.alliance?.id;
   };
   if (allied(a, b)) return at('allied', true);
-  const [ra, rb] = [me.overlord || a, them.overlord || b];
+  const [ra, rb] = [me.overlord || a, head || b];
   if (ra === rb || allied(ra, rb) || allied(a, rb) || allied(ra, b)) return at('realm', true);
-  if (side(a, b) || (them.overlord !== 0 && side(a, them.overlord))) return at('beside', false);
-  const truce = me.truces.find((t) => t.with === b || (them.overlord !== 0 && t.with === them.overlord));
+  if (side(a, b) || (head !== 0 && side(a, head))) return at('beside', false);
+  const truce = me.truces.find((t) => t.with === b || (head !== 0 && t.with === head));
   if (truce) return at('truce', true, truce.days);
   return at('neutral', false);
 }
 
-/** A standing in words: "Allied", "Truce (12 days)", "Allied · fights beside you". */
-export function standingText(s: Standing): string {
-  if (s.kind === 'truce') return t(s.days === 1 ? 'standing.truce.one' : 'standing.truce', { n: s.days });
-  const text = t(`standing.${s.kind}`);
-  return s.beside ? t('standing.andBeside', { s: text }) : text;
+/** A standing in words: "Allied", "Truce (12 days)", "Allied · fights beside you", "Neutral · guarded by Austria" (`nameOf`: a nation's name). */
+export function standingText(s: Standing, nameOf: (id: number) => string = () => ''): string {
+  const text = s.kind === 'truce' ? t(s.days === 1 ? 'standing.truce.one' : 'standing.truce', { n: s.days }) : t(`standing.${s.kind}`);
+  const all = s.beside ? t('standing.andBeside', { s: text }) : text;
+  const guard = s.guard ? nameOf(s.guard) : '';
+  return guard ? t('standing.guarded', { s: all, guard }) : all;
 }
 
 /** Why the enemy would refuse peace (PLAN 7.175c: the right-click menu's "Offer peace" title); '' when accepted. */

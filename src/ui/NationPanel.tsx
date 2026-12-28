@@ -2,10 +2,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { tiltStyle } from '../shared/tilt';
 import { traitsOf } from '../shared/traits';
 import type { EconomyBreakdown } from '../shared/protocol';
-import type { NationStat, TechInfo } from '../shared/protocol';
+import type { NationStat, TechInfo, UnionStat } from '../shared/protocol';
 import { ActionsTab, BuildTab, type ActionsTabProps } from './ActionsTab';
 import { GodTab, type GodTabProps } from './GodTab';
 import { displayName, t, type MessageKey } from './i18n';
+import en from './i18n/en.json';
 import { allianceTitle } from './historyText';
 
 export { displayName };
@@ -34,6 +35,48 @@ export interface ControlProps {
   endsTrack?: boolean;
   onTake: () => void;
   onRelease: () => void;
+}
+
+/** The states of its people that unite (ROADMAP R529): how far the one that leads them has come, who keeps them apart, and who stands by it. */
+function unionBlock(nation: NationStat, u: UnionStat, nameOf: (id: number) => string, chip: (id: number) => preact.JSX.Element, row: (key: MessageKey, value: string, id?: string) => preact.JSX.Element) {
+  const text = (what: string): string => t(`union.${u.key}.${what}` as MessageKey);
+  const states = text('states');
+  const lead = u.lead === nation.id;
+  const list = (key: MessageKey, ids: readonly number[] | undefined, id: string) =>
+    ids && ids.length > 0 ? (
+      <>
+        <div class="panel-sub panel-sub-inner">{t(key)}</div>
+        <div class="chips" data-testid={id}>{ids.map(chip)}</div>
+      </>
+    ) : null;
+  const [year, month, day] = (u.friend?.until ?? '').split('-').map(Number);
+  return (
+    <div class="panel-block" data-testid="panel-union">
+      <div class="panel-sub">{states.charAt(0).toLocaleUpperCase() + states.slice(1)}</div>
+      {lead ? row('panel.union.share', `${Math.round((u.share ?? 0) * 100)}%`, 'stat-union-share') : null}
+      {u.goal !== undefined ? row('panel.union.goal', `${Math.round(u.goal * 100)}% (${displayName(u.as ?? '')})`, 'stat-union-goal') : null}
+      {lead ? null : list('panel.union.lead', [u.lead], 'union-lead')}
+      {list('panel.union.keepers', u.keepers, 'union-keepers')}
+      {lead ? (
+        <>
+          {list('panel.union.comes', u.comes, 'union-comes')}
+          {list('panel.union.beat', u.beat, 'union-beat')}
+        </>
+      ) : u.comes || u.beat ? (
+        <div class="panel-note" data-testid="union-comes">{t(u.comes ? 'panel.union.itComes' : 'panel.union.itIsBeaten', { lead: nameOf(u.lead) })}</div>
+      ) : null}
+      {u.friend ? (
+        <div class="panel-note" data-testid="union-friend">
+          {t(`union.${u.key}.price` in en ? 'panel.union.friend.price' : 'panel.union.friend', {
+            friend: nameOf(u.friend.nation),
+            against: nameOf(u.friend.against),
+            until: t('date.format', { day: day!, month: t(`month.${month}` as MessageKey), year: year! }),
+            price: `union.${u.key}.price` in en ? text('price') : '',
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function NationPanel({
@@ -334,6 +377,7 @@ export function NationPanel({
               <div class="chips">{nation.guarantors.map(chip)}</div>
             </div>
           ) : null}
+          {nation.union ? unionBlock(nation, nation.union, (id) => displayName(byId.get(id)?.name ?? '?'), chip, row) : null}
           <div class="panel-block" data-testid="panel-wars">
             <div class="panel-sub">{t('panel.atWarWith')}</div>
             {nation.enemies.length > 0 ? <div class="chips">{nation.enemies.map(chip)}</div> : <div class="panel-note">{t('panel.atPeace')}</div>}

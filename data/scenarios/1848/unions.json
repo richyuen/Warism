@@ -1,0 +1,48 @@
+{
+  "comment": "The states of one people that may unite, and round whom (ROADMAP R529, SPEC §7.8, ADR-1419; the rules are src/sim/unions.ts's). `lead`: the state they join. `people`: the dead nation whose cores are the people's land (less `without`): the lead wants it once the way is open, and its share counts for the name. `against`: the powers that keep them apart: Austria over the princes of Italy and Germany by the treaties of 1815, by its garrisons in Ferrara and Bologna and its march on Naples in 1821; Tsar and Sultan over the two principalities on the Danube. `opens`: whose victory over them counts, the lead's side's, or anybody's (the principalities were let unite by the powers that had beaten the Tsar). `friends`: who may stand by the lead against one of them, with what chance a year, and what land of the lead's it asks for its help: France asked Sardinia for Savoy and Nice (Plombières, 1858); Italy came with Prussia for Venetia (1866). `pace`: the chance a month that the smallest of the states joins, the way open; a larger one's is the less the nearer its land comes to `equal` of the lead's, and one that has so much does not join of itself: it has to be beaten (Naples, 1860). The two principalities were equals and chose one prince (1859). `as`: the name and flag that the lead has from `share` of the land on (Italy once Naples had joined, 1861; Germany with the south, 1871). Our own summary of public history.",
+  "unions": [
+    {
+      "id": "italy",
+      "lead": "SRD",
+      "people": "ITR",
+      "without": {"provinces": ["48-littoral", "48-gorizia", "ITA-5460", "48-corsica", "48-nice"]},
+      "states": ["PMA", "MOD", "TUS", "PAP", "NAP", "LOM", "VNE", "SIC", "ITR"],
+      "against": ["HAB"],
+      "opens": "lead",
+      "dares": 1,
+      "equal": 0.5,
+      "friends": [{"nation": "FRA", "against": "HAB", "chance": 0.12, "years": 2, "price": ["FRA-5302", "FRA-5341", "48-nice"]}],
+      "pace": 0.1,
+      "share": 0.65,
+      "as": "KIT"
+    },
+    {
+      "id": "germany",
+      "lead": "PRE",
+      "people": "DEU",
+      "without": {"countries": ["AUT"]},
+      "states": ["BAV", "WUR", "BAD", "HAN", "SAX", "HED", "HEK", "NAS", "OLD", "MES", "MEZ", "BRK", "THU", "ANH", "HAM", "BRM", "LUB", "FKF", "LIP", "WAL", "HOH", "SHO", "DEU"],
+      "against": ["HAB"],
+      "opens": "lead",
+      "dares": 1,
+      "equal": 0.5,
+      "friends": [{"nation": "SRD", "against": "HAB", "chance": 0.12, "years": 2}],
+      "pace": 0.1,
+      "share": 0.75,
+      "as": "GEM"
+    },
+    {
+      "id": "romania",
+      "lead": "WLC",
+      "people": "ROM",
+      "without": {"provinces": ["ROU-276", "ROU-277", "ROU-278", "ROU-280", "ROU-294", "ROU-295", "ROU-296", "ROU-297", "ROU-298", "ROU-299", "ROU-300", "ROU-301", "ROU-303", "ROU-305", "ROU-306", "ROU-307", "ROU-311", "ROU-133", "ROU-4844", "ROU-4847"]},
+      "states": ["MLV"],
+      "against": ["OTT", "RUE"],
+      "opens": "any",
+      "equal": 1,
+      "pace": 0.1,
+      "share": 0.98,
+      "as": "RUP"
+    }
+  ]
+}

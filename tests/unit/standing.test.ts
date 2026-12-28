@@ -3,11 +3,12 @@ import { Refusal } from '../../src/shared/commands';
 import type { NationStat } from '../../src/shared/protocol';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
-import { declareWar, makePeace, whyNotWar } from '../../src/sim/systems/war';
+import { declareWar, defenderOf, makePeace, whyNotWar } from '../../src/sim/systems/war';
 import type { World } from '../../src/sim/world';
 import { proposeAlliance } from '../../src/sim/systems/alliances';
 import { allyWhy, standingOf, standingText, type Who } from '../../src/ui/standing';
 import { assets1938 } from '../helpers/earth';
+import { id1848 } from '../helpers/risingInvariants';
 import { nationId } from '../helpers/sim1938';
 
 // PLAN 7.175b: the menu's standing agrees with the sim. A bond is what `whyNotWar` refuses for
@@ -67,6 +68,37 @@ describe('a nation\'s standing with the played one (PLAN 7.175b)', () => {
         if (st.bond !== BONDS.includes(why)) wrong.push(`${a}→${b}: ${st.kind} against refusal ${why}`);
       }
     expect(wrong).toEqual([]);
+  });
+
+  // ROADMAP R529: in 1848 a war on a small state is one with the power that guards it, and what binds the player to that one binds it here too.
+  it('agrees with whyNotWar in 1848, where a power guards the small states, and names that power', () => {
+    const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } }).world;
+    const [SRD, FRA, PRE, BAD, HAB, MOD, BEL, NAP] = ['SRD', 'FRA', 'PRE', 'BAD', 'HAB', 'MOD', 'BEL', 'NAP'].map(id1848) as [number, number, number, number, number, number, number, number];
+    makePeace(w, declareWar(w, SRD, HAB)!);
+    const s = stats(w);
+    const living = [...s.keys()].filter((n) => w.nations.cols.living[n] === 1);
+    const wrong: string[] = [];
+    for (const me of [SRD, FRA, PRE, BAD]) {
+      for (const [n, who] of s) {
+        const g = living.includes(n) && n !== me && w.nations.cols.overlord[n] === 0 ? defenderOf(w, me, n) : n;
+        if (g !== n) who.guard = g;
+        else delete who.guard;
+      }
+      for (const b of living) {
+        const why = whyNotWar(w, me, b);
+        if (me === b || why === Refusal.Overrun || why === Refusal.AtWar) continue;
+        const st = standingOf(me, b, (id) => s.get(id), warsOf(w));
+        if (st.bond !== BONDS.includes(why) || (st.guard ?? b) !== (w.nations.cols.overlord[b] !== 0 ? b : defenderOf(w, me, b))) wrong.push(`${me}→${b}: ${st.kind} against refusal ${why}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    for (const id of [MOD, NAP, BEL]) {
+      const g = defenderOf(w, SRD, id);
+      if (g !== id) s.get(id)!.guard = g;
+      else delete s.get(id)!.guard;
+    }
+    const says = (b: number): string => standingText(standingOf(SRD, b, (id) => s.get(id), warsOf(w)), () => 'Austria');
+    expect([says(MOD), says(NAP)]).toEqual(['Truce (1825 days) · guarded by Austria', 'Neutral']);
   });
 
   // PLAN 7.189 (R25-B1): a partner in a war is no bond (`forceWar` breaks nothing of it) and no war

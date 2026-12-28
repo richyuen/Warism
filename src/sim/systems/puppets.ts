@@ -125,8 +125,9 @@ export function integratePuppet(world: World, subject: number): void {
  * Annexation (PLAN 1.36 editor and God): `annexer` takes `target`'s land, formations and cores;
  * its puppets become the annexer's; the target is eliminated (`NationAnnexed`). A puppet handed
  * over leaves the wars it fights against the annexer, its realm and its allies (PLAN 3.8d2).
+ * `union`: the number of the union by which the target joins the one that leads its people (ROADMAP R529), as the row's x; 0: none.
  */
-export function annexNation(world: World, annexer: number, target: number): boolean {
+export function annexNation(world: World, annexer: number, target: number, union = 0): boolean {
   const nc = world.nations.cols;
   if (annexer === target || !world.nations.has(annexer) || !world.nations.has(target) || nc.living[annexer] !== 1 || nc.living[target] !== 1) return false;
   annexInto(world, annexer, target);
@@ -144,7 +145,7 @@ export function annexNation(world: World, annexer: number, target: number): bool
   // The blocs changed with no cell of the puppets changed (PLAN 3.12Rl): their land bore the mark
   // of the target's bloc on, and a loaded save, which refreshes in full, went on otherwise.
   if (handed.length > 0) world.supplyDirty = true;
-  world.out.emit(world.tick, EventKind.NationAnnexed, target, annexer, NaN, NaN);
+  world.out.emit(world.tick, EventKind.NationAnnexed, target, annexer, union || NaN, NaN);
   eliminateNation(world, target);
   // After the target has left its wars: what is left of them is the puppets' own.
   for (const p of handed) if (nc.living[p] === 1) leaveBondedWars(world, p);

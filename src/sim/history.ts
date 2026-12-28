@@ -27,6 +27,11 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.FortressFell,
   EventKind.SiegeRaised,
   EventKind.SiegeToll,
+  // The states that unite (ROADMAP R529): a friend's promise, who kept them apart beaten, the friend paid, the people's name taken.
+  EventKind.FriendStands,
+  EventKind.KeeperBeaten,
+  EventKind.FriendPaid,
+  EventKind.UnionNamed,
   EventKind.AllianceLeft,
   EventKind.AllianceDissolved,
   EventKind.UnionFormed,

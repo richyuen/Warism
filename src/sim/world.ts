@@ -34,6 +34,7 @@ import { EditStack } from './editor';
 import { CE_MODES, type CeMode } from './systems/efficiency';
 import type { Risings } from './risings';
 import type { Fortresses, Siege } from './fortresses';
+import type { Unions, UnionState } from './unions';
 import type { Warfare } from './warfare';
 import type { Track } from './track';
 import { Wars } from './wars';
@@ -492,6 +493,8 @@ class WorldCore implements Stateful {
       ...(w.frontOrders.size === 0 ? [] : [{ name: 'world.frontOrders', dtype: 'i32' as const, data: Int32Array.from([...w.frontOrders].sort((a, b) => a[0] - b[0]).flatMap(([m, o]) => [m, o.stance, o.since])) }]),
       // The sieges that go on (ROADMAP R528): [fortress, whose, by whom, since, last, spent, told] each, only while there is one.
       ...(w.sieges.length === 0 ? [] : [{ name: 'world.sieges', dtype: 'f64' as const, data: Float64Array.from(w.sieges.flatMap((s) => [s.fort, s.of, s.by, s.since, s.last, s.spent, s.told ? 1 : 0])) }]),
+      // What has come of the scenario's unions (ROADMAP R529): [friend, until, how many were beaten, each of them] each, once anything has.
+      ...(w.united.length === 0 ? [] : [{ name: 'world.united', dtype: 'f64' as const, data: Float64Array.from(w.united.flatMap((u) => [u.friend, u.until, u.beaten.length, ...u.beaten])) }]),
       ...(w.playerOrders.size === 0 ? [] : [{ name: 'world.playerOrders', dtype: 'f64' as const, data: Float64Array.from([...w.playerOrders].sort((a, b) => a[0] - b[0]).flatMap(([id, o]) => [id, o.kind, o.until, o.through ? 1 : 0])) }]),
       // The heroes (PLAN 7.184): [nation, template, x, y] a row; [formation, row] a hero alive. Only with the option.
       ...(w.heroRoster.length === 0 ? [] : [{ name: 'world.heroRoster', dtype: 'f64' as const, data: Float64Array.from(w.heroRoster.flatMap((r) => [r.nation, r.template, r.x, r.y])) }]),
@@ -691,6 +694,9 @@ class WorldCore implements Stateful {
     w.sieges = [];
     const sieges = sections.find((s) => s.name === 'world.sieges')?.data as Float64Array | undefined;
     for (let at = 0; sieges && at < sieges.length; at += 7) w.sieges.push({ fort: sieges[at]!, of: sieges[at + 1]!, by: sieges[at + 2]!, since: sieges[at + 3]!, last: sieges[at + 4]!, spent: sieges[at + 5]!, told: sieges[at + 6] === 1 });
+    w.united = [];
+    const united = sections.find((s) => s.name === 'world.united')?.data as Float64Array | undefined;
+    for (let at = 0; united && at < united.length; at += 3 + united[at + 2]!) w.united.push({ friend: united[at]!, until: united[at + 1]!, beaten: Array.from(united.subarray(at + 3, at + 3 + united[at + 2]!)) });
     w.playerOrders = new Map();
     const orders = sections.find((s) => s.name === 'world.playerOrders')?.data as Float64Array | undefined;
     for (let at = 0; orders && at < orders.length; at += 4) w.playerOrders.set(orders[at]!, { kind: orders[at + 1]! as PlayerOrderKind, until: orders[at + 2]!, through: orders[at + 3] === 1 });
@@ -1587,6 +1593,10 @@ export class World {
   forts: Fortresses | null = null;
   /** The sieges that go on (ROADMAP R528, `systems/sieges.ts`): state, saved while there is one. */
   sieges: Siege[] = [];
+  /** The states of the scenario's time that may unite (ROADMAP R529, `unions.ts`); null: none. Not state: the scenario's file. */
+  unions: Unions | null = null;
+  /** What has come of each of them, in the file's order: state, saved once anything has. */
+  united: UnionState[] = [];
   /** Years a holder has land before it is its core, where the scenario says otherwise than CORE_YEARS (`systems/revolts.ts`, R521). Not state. */
   coreYears: number | null = null;
 

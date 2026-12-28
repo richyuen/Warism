@@ -361,13 +361,21 @@ export const EventKind = {
    * fortress; at its fall those who laid down their arms. Told in the siege's own row.
    */
   SiegeToll: 97,
+  /** A power stands by the state that leads a people to its union (ROADMAP R529, `unions.ts`): a = the friend, b = the lead, x = the power it will stand against. */
+  FriendStands: 98,
+  /** Who kept the states of a people apart was beaten: a = the one, b = the lead, x = the union's number (its place in `unions.json`, from 1). */
+  KeeperBeaten: 99,
+  /** The lead gave its friend the land it had asked for its help: a = the friend, b = the lead, x = the union's number. */
+  FriendPaid: 100,
+  /** The lead of a union has its people's name and flag from now on: a = the lead, x = the union's number. */
+  UnionNamed: 101,
 } as const;
 
 /** `Rising`: what a counts the help by. */
 export const RISING_HELP = 1000;
 
 /** Why a nation joined a war (`WarJoined`'s y). */
-export const JoinedBy = { alliance: 1, guarantee: 2, track: 3, rising: 4, league: 5 } as const;
+export const JoinedBy = { alliance: 1, guarantee: 2, track: 3, rising: 4, league: 5, friend: 6 } as const;
 
 /** Why the historical track ended (`TrackEnded`'s b; ROADMAP R62b, R62j). */
 /** `intervention` (R62j): the first command applied while it runs, a God Mode act, an editor edit or a nation taken. */

@@ -6,6 +6,7 @@ import { Domain, navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { BattleBook } from './battleInvariants';
 import { SiegeBook } from './siegeInvariants';
+import { UnionBook } from './unionInvariants';
 import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInvariants';
 
 // ROADMAP R521, ADR-1411 (as ADR-803 asks of every feature that brings rules): the rules of the risings of 1848, checked
@@ -172,6 +173,8 @@ function hourBreaks(w: World, was: Was | null, events: readonly number[], told: 
     if (!alive(war.of) && held > 0) out.push(`terms: ${tag1848(war.of)} is gone and holds ${held} cells`);
     for (const [g, t] of war.lapsed) {
       if (!alive(g) || !alive(t) || nc.overlord[g] !== 0 || nc.overlord[t] !== 0 || w.wars.atWar(g, t) || w.alliances.allied(g, t)) continue;
+      // Beaten for the union of its people, it guarantees that one no more (ROADMAP R529; `keeper` of `unionInvariants.ts` has the other side of it).
+      if (w.unions?.list.some((u) => u.states.includes(t) && w.united[u.id - 1]?.beaten.includes(g))) continue;
       if (!w.alliances.guarantees.some((x) => x.guarantor === g && x.target === t)) out.push(`pledge: ${tag1848(g)}'s to ${tag1848(t)} did not come back with the peace of ${tag1848(war.of)}`);
     }
   }
@@ -257,13 +260,16 @@ export function playRisings(seed: number, days: number, size: 'S' | 'M' | 'L' = 
   battles.open(w);
   const sieges = new SiegeBook(tag1848);
   sieges.open(w);
+  const unions = new UnionBook(tag1848);
+  unions.open(w);
   s.step(days * 24, (x) => {
     const e = x.out.events;
     const where = `${seed} day ${Math.floor(x.tick / 24)}`;
     breaks.add(where, silentExits(x, before, bonds, e));
-    breaks.add(where, [...battles.check(x, e), ...sieges.check(x, e)]);
+    breaks.add(where, [...battles.check(x, e), ...sieges.check(x, e), ...unions.check(x, e)]);
     battles.open(x);
     sieges.open(x);
+    unions.open(x);
     if (x.tick % 24 === 1) {
       breaks.add(where, hourBreaks(x, was, e, told));
       was = null;

@@ -594,6 +594,7 @@ export function App({
                 x={m.x}
                 y={m.y}
                 standing={me !== 0 ? standingOf(me, m.nation, (id) => byId.get(id), stats.wars) : null}
+                nameOf={nameOfSide}
                 war={war ? war.id : null}
                 onWar={me !== 0 ? () => player.menuCommand({ kind: 'forceWar', attacker: me, defender: m.nation }) : null}
                 player={

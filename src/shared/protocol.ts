@@ -719,6 +719,24 @@ export interface RefusedBase {
   km: number;
 }
 
+/** The union of a nation's people: of the one that leads it, or of one of its states. */
+export interface UnionStat {
+  /** Its id in the scenario's file ("italy"), and the nation that leads it. */
+  key: string;
+  lead: number;
+  /** Who keeps this state from the lead; of the lead, whoever keeps any of them. */
+  keepers: number[];
+  /** Those that will join the lead of themselves, one month or another, and those that it has to beat, for they are too large to: of the lead, all of them; of a state, itself. */
+  comes?: number[];
+  beat?: number[];
+  /** Of the lead: its share of its people's land; the share at which it bears the name `as` (a name's key), while it has not. */
+  share?: number;
+  goal?: number;
+  as?: string;
+  /** The nation that stands by the lead, against whom, and to which day. */
+  friend?: { nation: number; against: number; until: string };
+}
+
 export interface NationStat {
   id: number;
   name: string;
@@ -761,6 +779,10 @@ export interface NationStat {
   enemies: number[];
   /** What it pays a month by its peaces, and what is paid to it, in gold at the payers' last incomes (ROADMAP R526); absent for neither. */
   dues?: { pays: number; gets: number };
+  /** What there is to say of the states of its people that unite (ROADMAP R529); absent where there are none. */
+  union?: UnionStat;
+  /** The power that a war of the player's nation on it would be with, for it guards it (`defenderOf`, ROADMAP R529); absent for none. */
+  guard?: number;
   /** Its truces in force (PLAN 7.175b): with whom, and the days left (rounded up). */
   truces: { with: number; days: number }[];
   /** The nations it guarantees, and those that guarantee it (PLAN 7.190: the panel's pledges). */

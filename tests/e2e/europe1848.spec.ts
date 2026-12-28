@@ -432,3 +432,83 @@ async function siegeSeen(page: Page, touch: boolean): Promise<void> {
   await id('history-btn').click();
   await expect(id('history-panel')).toContainText(/laid siege to \S+, held by [\d,]+ men/);
 }
+
+for (const s of SCREENS.slice(0, 2)) {
+  test.describe(`${s.name}: unions`, () => {
+    test.use({ viewport: s.viewport, ...(s.touch ? PHONE : {}) });
+    test("a nation's panel says how far its people's union has come, who keeps it apart and who stands by it, and the menu which power guards a small state (R529)", ({ page }) => unionSeen(page, s.touch));
+  });
+}
+async function unionSeen(page: Page, touch: boolean): Promise<void> {
+  test.setTimeout(180_000);
+  await open(page, '&play=SRD');
+  const id = (t: string) => page.getByTestId(t);
+  const nation = (tag: string): Promise<number> => page.evaluate((t) => window.__warsim!.hud.stats.value!.nations.find((n) => n.name === `nation.${t}`)!.id, tag);
+  const [SRD, TUS, NAP, FRA, HAB] = [await nation('SRD'), await nation('TUS'), await nation('NAP'), await nation('FRA'), await nation('HAB')];
+  const show = (n: number): Promise<void> => page.evaluate((n) => void window.__warsim!.view!.select(n), n);
+  const block = id('panel-union');
+
+  await show(SRD);
+  await expect(block).toContainText('The Italian states');
+  await expect(id('stat-union-share')).toHaveText(/^2\d%$/);
+  await expect(id('stat-union-goal')).toHaveText('65% (Italy)');
+  await expect(id('union-keepers')).toHaveText('Austrian Empire');
+  await show(TUS);
+  await expect(block).toContainText('Led by');
+  await expect(block.getByTestId('nation-chip')).toHaveText(['Sardinia', 'Austrian Empire']);
+  await show(FRA);
+  await expect(id('panel-wars')).toBeVisible();
+  await expect(block).toHaveCount(0);
+
+  // With France beside it, and then with Austria beaten: what the worker would send (`unions1848.test.ts` has its figures).
+  const say = (n: number, more: object): Promise<void> =>
+    page.evaluate(([n, more]) => {
+      const { stats } = window.__warsim!.hud;
+      stats.value = { ...stats.value!, nations: stats.value!.nations.map((x) => (x.id === n ? { ...x, union: { ...x.union!, ...(more as object) } } : x)) };
+    }, [n, more] as const);
+  await show(SRD);
+  await say(SRD, { friend: { nation: FRA, against: HAB, until: '1850-05-31' } });
+  await expect(id('union-friend')).toHaveText('France stands by it against Austrian Empire until 31 May 1850. Its price: Savoy and Nice.');
+  await say(SRD, { keepers: [], comes: [TUS], beat: [NAP], share: 0.42 });
+  await expect(id('stat-union-share')).toHaveText('42%');
+  await expect(id('union-keepers')).toHaveCount(0);
+  await expect(block).toContainText('Will join it in timeTuscanyToo large to join of itselfTwo Sicilies');
+  await say(TUS, { keepers: [], comes: [TUS] });
+  await show(TUS);
+  await expect(id('union-comes')).toHaveText('It will join Sardinia in time.');
+  const box = (await block.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  // The menu: a war on Tuscany is one with Austria, on Naples with Naples alone.
+  await show(0);
+  for (const [n, says] of [[TUS, 'Neutral · guarded by Austrian Empire'], [NAP, 'Neutral']] as const) {
+    const at = await groundOf(page, n);
+    if (touch) await page.touchscreen.tap(...at);
+    else await page.mouse.click(...at, { button: 'right' });
+    await expect(id('nation-menu-standing')).toHaveText(says);
+    await page.keyboard.press('Escape');
+  }
+}
+
+/** A point of a nation's ground on the screen, away from its formations, the map gone there. */
+async function groundOf(page: Page, nation: number): Promise<[number, number]> {
+  await page.evaluate((n) => {
+    const v = window.__warsim!.view!;
+    const [x, y] = v.capitalOf(n)!;
+    v.showPlace(x, y, 500);
+  }, nation);
+  await rest(page);
+  const spot = await page.evaluate((n) => {
+    const v = window.__warsim!.view!;
+    for (let r = 24; r < Math.min(innerWidth, innerHeight) / 2; r += 12)
+      for (let k = 0; k < 16; k++) {
+        const x = Math.round(innerWidth / 2 + r * Math.cos((k * Math.PI) / 8));
+        const y = Math.round(innerHeight / 2 + r * Math.sin((k * Math.PI) / 8));
+        if (document.elementFromPoint(x, y)?.tagName === 'CANVAS' && v.nationAt(x, y) === n && v.nationAt(x + 9, y) === n && v.nationAt(x, y + 9) === n && v.nationAt(x - 9, y) === n && v.formationAt(x, y, n) === 0) return [x, y] as [number, number];
+      }
+    return null;
+  }, nation);
+  expect(spot, `ground of nation ${nation} on the screen`).not.toBeNull();
+  return spot!;
+}

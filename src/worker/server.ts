@@ -73,6 +73,7 @@ import {
   type ToWorker,
   type HeroStat,
   type NationStat,
+  type UnionStat,
   type FormationDetail,
   type LandingRow,
   type Inspection,
@@ -110,6 +111,10 @@ import { airOf, buildMapCaches, Domain, portSeaOf, seaBuilt, seaOf, TILE, type W
 import { airHolders } from '../sim/systems/airSuperiority';
 import { chiefOf, termsOf } from '../sim/systems/settlement';
 import { smallPeace } from '../sim/warfare';
+import { neighbourMap, strengths } from '../sim/ai/strategic';
+import { defenderOf } from '../sim/systems/war';
+import { comesItself, keepersOf, shareOf, stateOf, takenWhole } from '../sim/unions';
+import { isoDate } from '../shared/history';
 import type { AirZones } from '../sim/nav/airZones';
 import type { War } from '../sim/wars';
 import { BufferPool } from './pool';
@@ -1395,6 +1400,13 @@ export class SimServer {
     // Where the seas are still to be measured, with the map's other caches, the figures come again after them (`portsOwed`).
     const seas = !this.cold || seaBuilt(world);
     const nations: (NationStat & { living: boolean })[] = [];
+    // Who a war of the player's on a small state would be with (R529).
+    const me = world.warfare ? world.settings.player : 0;
+    const known = me !== 0 ? { str: strengths(world), borders: neighbourMap(world) } : undefined;
+    const guardOf = (id: number): { guard?: number } => {
+      const g = known && id !== me && nc.living[id] === 1 && nc.overlord[id] === 0 ? defenderOf(world, me, id, known) : id;
+      return g !== id ? { guard: g } : {};
+    };
     world.nations.forEach((id) => {
       if (!withDead && nc.living[id] !== 1) return;
       const al = world.alliances.allianceOf(id);
@@ -1451,6 +1463,8 @@ export class SimServer {
         lines: lines.get(id) ?? [],
         ...(heroes.has(id) ? { heroes: heroes.get(id)! } : {}),
         ...this.duesNow(world, id),
+        ...this.unionNow(world, id),
+        ...guardOf(id),
       });
     });
     return { nations, wars };
@@ -1513,6 +1527,32 @@ export class SimServer {
       if (d.to === id) gets += gold;
     }
     return pays > 0 || gets > 0 ? { dues: { pays, gets } } : {};
+  }
+
+  /** What there is to say of the states of nation `id`'s people that unite (ROADMAP R529, `unions.ts`). */
+  private unionNow(world: World, id: number): { union?: UnionStat } {
+    const { living } = world.nations.cols;
+    const u = world.unions?.list.find((x) => x.lead === id || x.states.includes(id));
+    if (!u || living[u.lead] !== 1 || living[id] !== 1) return {};
+    const lead = u.lead === id;
+    const states = lead ? u.states.filter((s) => living[s] === 1) : [id];
+    const named = world.identities.get(id) === u.as;
+    if (states.length === 0 && named) return {};
+    const keepers = [...new Set(states.flatMap((x) => keepersOf(world, u, x)))].sort((a, b) => a - b);
+    const comes = states.filter((x) => comesItself(world, u.lead, x));
+    const beat = states.filter((x) => takenWhole(world, u.lead, x) && !comes.includes(x));
+    const of = { key: u.key, lead: u.lead, keepers, ...(comes.length > 0 ? { comes } : {}), ...(beat.length > 0 ? { beat } : {}) };
+    if (!lead) return { union: of };
+    const s = stateOf(world, u);
+    const f = s.friend > 0 && s.until > world.tick ? u.friends[s.friend - 1] : undefined;
+    return {
+      union: {
+        ...of,
+        share: shareOf(world, u),
+        ...(named ? {} : { goal: u.share, as: `nation.${u.as}` }),
+        ...(f ? { friend: { nation: f.nation, against: f.against, until: isoDate(world.startDay, s.until) } } : {}),
+      },
+    };
   }
 
   /** A province's name for the news ('=' + literal), '' where the map gives none. */

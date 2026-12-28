@@ -40,6 +40,8 @@ export interface NationMenuProps {
   y: number;
   /** Its standing with the acting nation (PLAN 7.175b), said under its name; null when no nation acts (God Mode, none played or selected). */
   standing: Standing | null;
+  /** A nation's name, for the one that guards it (ROADMAP R529). */
+  nameOf?: (id: number) => string;
   /** The war of the acting nation with this one, if any. */
   war: number | null;
   /** War on it (`forceWar`), when a nation acts and is not at war with it; a bond makes the button "Force war". */
@@ -84,7 +86,7 @@ function placed(x: number, y: number, w: number, h: number): { left: string; top
  * war with it) and propose an alliance, the Actions tab's commands for that nation; with God Mode
  * on, God's diplomacy too (PLAN 7.175e).
  */
-export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, god, onGoTo, onDetails, control, front }: NationMenuProps) {
+export function NationMenu({ name, flagUrl, x, y, standing, nameOf, war, onWar, player, god, onGoTo, onDetails, control, front }: NationMenuProps) {
   const btn = (id: string, label: string, onClick: () => void, opts: { disabled?: boolean; title?: string | undefined; active?: boolean; force?: boolean } = {}) => (
     <button type="button" class={opts.active ? 'god-btn active' : 'god-btn'} role="menuitem" data-testid={id} data-force={opts.force === undefined ? undefined : opts.force ? 1 : 0} disabled={opts.disabled} title={opts.title} onClick={onClick}>
       {label}
@@ -117,7 +119,7 @@ export function NationMenu({ name, flagUrl, x, y, standing, war, onWar, player, 
       </div>
       {standing ? (
         <div class={`nation-menu-standing standing-${standing.kind}`} data-testid="nation-menu-standing" data-standing={standing.kind}>
-          {standingText(standing)}
+          {standingText(standing, nameOf)}
         </div>
       ) : null}
       {items}

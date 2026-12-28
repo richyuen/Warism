@@ -172,7 +172,7 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
         </div>
         {standing ? (
           <div class={`panel-note standing-${standing.kind}`} data-testid="act-standing" data-standing={standing.kind}>
-            {standingText(standing)}
+            {standingText(standing, nameOf)}
           </div>
         ) : null}
         <div class="god-row">

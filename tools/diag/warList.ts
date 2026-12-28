@@ -19,6 +19,8 @@
  * Of its sieges (ROADMAP R528), the risings' with them, the JSON has each with its fortress, its days, the most men before it and how it ended; the sums have how many
  * were told of, fell, were raised and were ended by a peace, and the days of those that fell.
  *
+ * Of the states that unite (ROADMAP R529) the JSON has each thing that came of it with its day: a friend that offered its help, a keeper beaten, a price paid, a state that joined, the name.
+ *
  * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]
  */
 import { writeFileSync } from 'node:fs';
@@ -102,8 +104,21 @@ export interface SiegeRow {
   rising: boolean;
 }
 
+/** What came of a union: on which day, of which (`unions.json`'s id), what and who (`a`, `b` as the event has them). */
+export interface UnionRow {
+  seed: number;
+  day: number;
+  union: string;
+  what: 'friend' | 'beaten' | 'paid' | 'joined' | 'named';
+  a: string;
+  b: string;
+}
+const UNION_KINDS = new Map<number, UnionRow['what']>([[EventKind.FriendStands, 'friend'], [EventKind.KeeperBeaten, 'beaten'], [EventKind.FriendPaid, 'paid'], [EventKind.UnionNamed, 'named']]);
+const UNION_LINE: Record<UnionRow['what'], string> = { friend: 'stands by', beaten: 'beaten, for', paid: 'has its price of', joined: 'joins', named: 'has its name' };
+
 const rows: WarRow[] = [];
 const falls: Fall[] = [];
+const unions: UnionRow[] = [];
 const sieges: SiegeRow[] = [];
 const tag = tagsOf(world);
 for (const seed of seeds) {
@@ -163,6 +178,10 @@ for (const seed of seeds) {
     }
     const e = w.out.events;
     for (let i = 0; i < e.length; i += 6) {
+      const what = UNION_KINDS.get(e[i + 1]!);
+      if (what) unions.push({ seed, day: Math.floor(e[i]! / 24), union: w.unions?.ledBy(e[i + (what === 'named' ? 2 : 3)]!)?.key ?? '', what, a: tag(e[i + 2]!), b: what === 'named' ? '' : tag(e[i + 3]!) });
+      // A state's joining is an annexation with its union's number and no place (`unions.ts`).
+      if (e[i + 1] === EventKind.NationAnnexed && e[i + 4]! > 0 && Number.isNaN(e[i + 5]!)) unions.push({ seed, day: Math.floor(e[i]! / 24), union: w.unions?.list[e[i + 4]! - 1]?.key ?? '', what: 'joined', a: tag(e[i + 2]!), b: tag(e[i + 3]!) });
       if (e[i + 1] !== EventKind.MajorBattleEnded) continue;
       const b = battles.get(e[i + 2]!);
       if (!b) continue;
@@ -265,6 +284,7 @@ for (const seed of seeds) {
     }
   }
   if (lines) for (const s of sieges.filter((x) => x.seed === seed && x.end !== 'quiet')) console.log(`${seed} ${date(s.from)} ${s.days.toFixed(0).padStart(4)} d ${s.fort}, ${s.of}'s with ${(s.inside / 1000).toFixed(1)}k in it, by ${s.by}'s ${Math.round(s.men / 1000)}k${s.rising ? ' (rising)' : ''}: ${s.end}`);
+  if (lines) for (const u of unions.filter((x) => x.seed === seed)) console.log(`${seed} ${date(u.day)} ${u.union}: ${u.a} ${UNION_LINE[u.what]} ${u.b}`);
   for (const r of mine) r.battles = r.fights.length;
   rows.push(...mine);
   falls.push(worst);
@@ -313,4 +333,4 @@ console.log(
   `# ${told.length} sieges told of and over (${told.filter((s) => s.rising).length} of a rising's war): ${fell.length} fell, after ${fell.length > 0 ? `${Math.round(middle(fell))} days (middle; the shortest ${Math.round(fell[0]!)}, the longest ${Math.round(fell.at(-1)!)})` : 'none'}; ` +
     `raised ${told.filter((s) => s.end === 'raised').length}, ended by a peace ${told.filter((s) => s.end === 'peace').length}; ${sieges.filter((s) => s.end === 'quiet').length} more were over within three days`,
 );
-if (out) writeFileSync(out, JSON.stringify({ rows, falls, sieges }));
+if (out) writeFileSync(out, JSON.stringify({ rows, falls, sieges, unions }));

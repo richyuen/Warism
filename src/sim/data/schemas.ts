@@ -876,6 +876,40 @@ export const FortressFile = z.strictObject({
 });
 export type FortressFile = z.infer<typeof FortressFile>;
 export type FortressDef = FortressFile['fortresses'][number];
+
+/** The states of one people that may unite, and round whom (ROADMAP R529, SPEC §7.8): what the rules do is `src/sim/unions.ts`'s. */
+export const UnionsFile = z.strictObject({
+  comment: z.string().optional(),
+  unions: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^[a-z]+$/),
+        /** The state the others join. */
+        lead: tag,
+        /** The dead nation whose cores are its people's land, but what is in `without`. */
+        people: tag,
+        without: listedProvinces.optional(),
+        states: z.array(tag).min(1),
+        /** The powers that keep them apart, and whose victory over one counts: the side's the lead is on, or anybody's. */
+        against: z.array(tag).min(1),
+        opens: z.enum(['lead', 'any']),
+        /** The strength of its side for each of the other's at which the lead goes to war with one of `against`; none: `warfare.json`'s `odds`, as for any war. */
+        dares: z.number().gt(0).optional(),
+        /** Who may stand by the lead against one of them: the chance a year that it offers to, the years the offer holds, and the lead's land it asks for it. */
+        friends: z.array(z.strictObject({ nation: tag, against: tag, chance: z.number().min(0).max(1), years: z.number().int().min(1), price: z.array(z.string()).min(1).optional() })).optional(),
+        /** The share of the lead's land with which a state is its equal: it does not join of itself, it has to be beaten. */
+        equal: z.number().gt(0),
+        /** The chance a month that the smallest of its states joins the lead, the way open; of a larger one the less the nearer its land comes to `equal` of the lead's. */
+        pace: z.number().min(0).max(1),
+        /** The share of its people's land from which the lead has the name and the flag of `as` (`nation.<as>`, `flags.json`). */
+        share: z.number().gt(0).max(1),
+        as: tag,
+      }),
+    )
+    .min(1),
+});
+export type UnionsFile = z.infer<typeof UnionsFile>;
+export type UnionDef = UnionsFile['unions'][number];
 /** The identities a file of risings gives: the names and flags states take (`nation.<tag>`, `flags.json`). */
 export const risingIdentities = (r: RisingsFile): string[] => [...new Set(r.risings.flatMap((x) => [...(x.kind === 'government' && x.as ? [x.as] : []), ...(x.help ?? []).flatMap((h) => (h.as ? [h.as] : []))]))];
 
@@ -947,6 +981,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/risings\.json$/, schema: RisingsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/warfare\.json$/, schema: WarfareFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/unions\.json$/, schema: UnionsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/fortresses\.json$/, schema: FortressFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
@@ -1217,12 +1252,13 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
         if (!of) errors.push(`${flF}: flags: no flag for nations[${i}] '${n.tag}'`);
         else if (of.length > 1) errors.push(`${flF}: flags.${n.tag}: a flag in ${of.join(' and ')}`);
       });
-      // The identities its timeline gives (R62i4, `rename`), or its risings (R521), have their flags here too.
+      // The identities its timeline gives (R62i4, `rename`), or its risings (R521) and its unions (R529), have their flags here too.
       const tl = ok[f.replace(/nations\.json$/, 'timeline.json')] as TimelineFile | undefined;
       const rs = ok[f.replace(/nations\.json$/, 'risings.json')] as RisingsFile | undefined;
-      const identities = new Set([...(tl?.events ?? []).flatMap((e) => (e.kind === 'rename' ? [e.as] : [])), ...(rs ? risingIdentities(rs) : [])]);
+      const un = ok[f.replace(/nations\.json$/, 'unions.json')] as UnionsFile | undefined;
+      const identities = new Set([...(tl?.events ?? []).flatMap((e) => (e.kind === 'rename' ? [e.as] : [])), ...(rs ? risingIdentities(rs) : []), ...(un?.unions.map((u) => u.as) ?? [])]);
       for (const t of Object.keys(fl.flags).sort()) if (!byTag.has(t) && !identities.has(t)) errors.push(`${flF}: flags.${t}: unknown nation`);
-      for (const t of [...identities].sort()) if (!fl.flags[t]) errors.push(`${flF}: flags: no flag for the identity '${t}' its ${rs ? 'risings give' : 'timeline gives'}`);
+      for (const t of [...identities].sort()) if (!fl.flags[t]) errors.push(`${flF}: flags: no flag for the identity '${t}' its ${rs ? 'risings or unions give' : 'timeline gives'}`);
       const presets = (ok['flags/presets.json'] as { presets: Record<string, unknown> } | undefined)?.presets ?? {};
       const walk = (layers: readonly FlagLayerT[], where: string): void => {
         layers.forEach((l, i) => {
@@ -1350,6 +1386,24 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
   for (const [f, r] of of<WarfareFile>(/^scenarios\/[a-z0-9_]+\/warfare\.json$/)) {
     const known = new Set((ok[f.replace(/warfare\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
     for (const t of [...Object.keys(r.aims), ...r.neutrals]) if (!known.has(t)) errors.push(`${f}: unknown nation '${t}'`);
+  }
+  // The states that may unite (ROADMAP R529): nations of its table, a state in one union and once, none its own keeper or friend.
+  for (const [f, r] of of<UnionsFile>(/^scenarios\/[a-z0-9_]+\/unions\.json$/)) {
+    const known = new Set((ok[f.replace(/unions\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
+    const seen = new Set<string>();
+    r.unions.forEach((u, i) => {
+      const at = `${f}: unions[${i}] (${u.id})`;
+      for (const t of [u.lead, u.people, ...u.states, ...u.against, ...(u.friends ?? []).map((x) => x.nation)]) if (!known.has(t)) errors.push(`${at}: unknown nation '${t}'`);
+      for (const t of [u.lead, ...u.states]) {
+        if (seen.has(t)) errors.push(`${at}: '${t}' is of a union already`);
+        seen.add(t);
+      }
+      for (const t of u.against) if (t === u.lead || u.states.includes(t)) errors.push(`${at}: '${t}' keeps itself apart`);
+      for (const x of u.friends ?? []) {
+        if (!u.against.includes(x.against)) errors.push(`${at}: a friend against '${x.against}', which keeps nobody apart`);
+        if (x.nation === u.lead || u.against.includes(x.nation)) errors.push(`${at}: '${x.nation}' is no friend of the lead's`);
+      }
+    });
   }
   // The fortresses of a scenario's time (ROADMAP R528): each once, a town of its list or a place of its own, with a source there is.
   for (const [f, r] of of<FortressFile>(/^scenarios\/[a-z0-9_]+\/fortresses\.json$/)) {

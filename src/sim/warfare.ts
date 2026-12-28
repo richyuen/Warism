@@ -12,6 +12,7 @@
  */
 import { dateOfTick } from '../shared/calendar';
 import type { WarfareFile } from './data/schemas';
+import { landOf } from './unions';
 import type { War } from './wars';
 import { Domain, type World } from './world';
 
@@ -76,11 +77,11 @@ export function smallPeace(world: World, war: War): boolean {
 }
 
 /**
- * Whether nation `n` wants province `p` for its own: its core or its claim (`Provinces`), one of its aims, or land it gave up at a peace
- * (`Wars.lost`).
+ * Whether nation `n` wants province `p` for its own: its core or its claim (`Provinces`), one of its aims, land it gave up at a peace
+ * (`Wars.lost`), or land of the people it leads, the way to their union open (ROADMAP R529).
  */
 export function wants(world: World, n: number, p: number): boolean {
-  return world.provinces.coresOf(p).includes(n) || (world.warfare?.aimsOf(world, n).includes(p) ?? false) || world.wars.lost.some(([q, m]) => q === p && m === n);
+  return world.provinces.coresOf(p).includes(n) || (world.warfare?.aimsOf(world, n).includes(p) ?? false) || world.wars.lost.some(([q, m]) => q === p && m === n) || landOf(world, n).includes(p);
 }
 
 /** The provinces `n` wants for its own (`wants`), ascending. */
@@ -88,6 +89,7 @@ export function wantedBy(world: World, n: number): number[] {
   const out = new Set(world.provinces.provincesOf(n));
   for (const p of world.warfare?.aimsOf(world, n) ?? []) out.add(p);
   for (const [p, m] of world.wars.lost) if (m === n) out.add(p);
+  for (const p of landOf(world, n)) out.add(p);
   return [...out].sort((a, b) => a - b);
 }
 

@@ -35,7 +35,7 @@
  * Albania ended: Albania is now a puppet of Italy").
  */
 import { EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
-import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
+import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, UNION_KINDS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
 import type { World } from '../sim/world';
@@ -258,7 +258,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     const al = alliances.get(alId);
     const founding = kind === EventKind.AllianceJoined && !named.has(alId) && a === al?.founder;
     if (alId !== 0) named.add(alId);
-    const row: HistoryRow = { tick, kind, a, b, x: Number.isNaN(x) || kind === EventKind.PeaceSigned ? null : x, y: Number.isNaN(y) ? null : y, an: ra === 'town' ? townName(world, i, kind, a, defName) : name(ra, a), bn: name(rb, b), of: al ? nation(al.founder) : '' };
+    const row: HistoryRow = { tick, kind, a, b, x: Number.isNaN(x) || kind === EventKind.PeaceSigned || unionJoined(rows, i) ? null : x, y: Number.isNaN(y) ? null : y, an: ra === 'town' ? townName(world, i, kind, a, defName) : name(ra, a), bn: name(rb, b), of: al ? nation(al.founder) : '' };
     // An annexation's place (ROADMAP R141): the log has none; the target's capital, as the ticker's row has it (a dead
     // nation keeps its capital's columns; one revived since has its new capital's).
     if (kind === EventKind.NationAnnexed && row.x === null) {
@@ -287,6 +287,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     // An annexation the timeline tells by its note (R64d).
     const told = kind === EventKind.NationAnnexed ? annexNote(world, rows[i]!, a, b) : '';
     if (told) [row.as, row.note] = ['track', told];
+    if (unionJoined(rows, i)) row.as = 'union';
     if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
     const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
     if (terms) row.terms = terms;
@@ -303,14 +304,15 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
       const why = joinedAs(y);
       if (why) row.as = why;
     }
+    if (UNION_KINDS.has(kind)) Object.assign(row, { x: null }, unionOf(world, kind, x, nation));
     out.push(row);
   }
   // A release before the wars it left, as the ticker tells it (ROADMAP R49b; critic run 51, R51-N5).
   return causeFirst(out);
 }
 
-/** The kinds whose b is the nation the event happened to (the one a war was declared on, the loser of a peace, the one a bond took out of its war). */
-const PLACE_OF_B: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.BondsBroken, EventKind.GuaranteeLapsed]);
+/** The kinds whose b is the nation the event happened to (the one a war was declared on, the loser of a peace, the one a bond took out of its war, the lead of a people that unites). */
+const PLACE_OF_B: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.BondsBroken, EventKind.GuaranteeLapsed, EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid]);
 
 /** The row of the hour of row `i` that is the annexation of `dead` by `by`, on either side of it in the log; -1: none. */
 function annexedThen(rows: ArrayLike<number>, i: number, dead: number, by: number): number {
@@ -447,7 +449,17 @@ function risingKey(world: World, a: number): string {
 
 /** The sentence of a war joined, by why (`JoinedBy`; ROADMAP R55i, R521); none of its own for one the historical track adds to its side. */
 function joinedAs(y: number): HistoryAs | undefined {
-  return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : y === JoinedBy.league ? 'league' : undefined;
+  return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : y === JoinedBy.league ? 'league' : y === JoinedBy.friend ? 'friend' : undefined;
+}
+
+/** Whether row `i` of the log is a state that joined the one that leads its people (ROADMAP R529): an annexation with its union's number, and no place. */
+function unionJoined(rows: ArrayLike<number>, i: number): boolean {
+  return rows[i + 1] === EventKind.NationAnnexed && !Number.isNaN(rows[i + 4]!) && Number.isNaN(rows[i + 5]!);
+}
+
+/** What a row of the states that unite (ROADMAP R529, `UNION_KINDS`) has in its x: the power a friend stands against, or whose union it is. */
+function unionOf(world: World, kind: number, x: number, nation: (v: number) => string): Pick<HistoryRow, 'c' | 'cn' | 'union'> {
+  return kind === EventKind.FriendStands ? { c: x, cn: nation(x) } : { union: world.unions?.list[x - 1]?.key ?? '' };
 }
 
 /** The kinds a rising's headline tells: a war it began or a power came with, a people's return, a vassal's breaking free. */
@@ -495,8 +507,10 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   // Why it joined, as History says it (R281: the player's alert).
   const why = kind === EventKind.WarJoined ? joinedAs(y) : undefined;
   if (why) row.as = why;
+  if (UNION_KINDS.has(kind)) Object.assign(row, unionOf(world, kind, x, nation));
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
+  if (unionJoined(rows, i)) row.as = 'union';
   if (kind === EventKind.PeaceSigned && endPeace(rows, i)) row.as = 'trackEnd';
   const terms = kind === EventKind.PeaceSigned ? termsAfter(rows, i, landName) : undefined;
   if (terms) row.terms = terms;
@@ -601,7 +615,7 @@ export function alertRows(world: World, from: number, player: number, nationName
     if (rows[i + 1] === EventKind.NationEliminated && endedHow(rows, i)) continue;
     // Of a war joined, its own joining and not each ally it calls in; of a massing, one on its border and not its own army's;
     // of a nation's end its own, not that of one it annexed (R323).
-    if (rows[i + 1] === EventKind.WarJoined || END_KINDS.has(rows[i + 1]!) ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
+    if (rows[i + 1] === EventKind.WarJoined || END_KINDS.has(rows[i + 1]!) ? a === player : rows[i + 1] === EventKind.MassingSeen ? b === player : a === player || b === player || (rows[i + 1] === EventKind.FriendStands && rows[i + 4] === player) || (rows[i + 1] === EventKind.PeaceSigned && calledInto(rows, i, player))) at.push(i);
   }
   // A peace whose winner annexed its loser is told as the annexation, as in the ticker (R503), under the peace's stamp;
   // the loser's own end, an alert of its own, is that one row.
@@ -644,13 +658,14 @@ export function struckSince(world: World, from: number): boolean {
  * of the log to its end, each once, in the order they came. At Max speed a message spans a
  * fortnight and the ticker's five rows are the end of it: the cue is asked of these. Not bounded
  * by `TICKER_HOURS`: a row a month old in the game can be a second old to the player. Of the battles' ends only those the
- * ticker tells (R527).
+ * ticker tells (R527); and no bell tolls for a state that joined its people's (R529: some twenty German ones in three years).
  */
 export function tickerNews(world: World, from: number): number[] {
   const rows = world.history.rows;
   const out: number[] = [];
   for (let i = Math.max(0, from) * HISTORY_STRIDE; i < rows.length; i += HISTORY_STRIDE) {
     const kind = rows[i + 1]!;
+    if (unionJoined(rows, i) || (kind === EventKind.NationEliminated && i > 0 && unionJoined(rows, i - HISTORY_STRIDE) && rows[i - HISTORY_STRIDE + 2] === rows[i + 2])) continue;
     if (TICKER_KINDS.has(kind) && !out.includes(kind) && (kind !== EventKind.MajorBattleEnded || greatBattle(rows, i))) out.push(kind);
   }
   return out;

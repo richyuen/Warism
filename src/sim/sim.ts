@@ -48,6 +48,7 @@ import { orgLossSystem, retreatSystem } from './systems/retreat';
 import { supplySystem } from './systems/supply';
 import { territorySystem } from './systems/territory';
 import { warSystem } from './systems/war';
+import { unionSystem } from './unions';
 import { economySystem, monthlyAccounts, UPKEEP_SCALE } from './systems/economy';
 import { createRandomWorld } from './randomWorld';
 import { createToyWorld, TOY_SYSTEMS } from './toy';
@@ -77,7 +78,7 @@ export const ECONOMY_PURSE: Purse = (w, n) => {
 setPurse(ECONOMY_PURSE);
 
 /** The systems by name, in their order (several are closures without one). */
-const SYSTEM_NAMES = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'pancake', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'fieldBattles', 'sieges', 'territory', 'capitals', 'war', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
+const SYSTEM_NAMES = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'navalAi', 'airAi', 'production', 'research', 'nuclear', 'pancake', 'economicAi', 'economy', 'efficiency', 'supply', 'repatriation', 'movement', 'amphibious', 'air', 'retreat', 'combat', 'playerOrders', 'navalCombat', 'bombardment', 'seaControl', 'orgLoss', 'fieldBattles', 'sieges', 'territory', 'capitals', 'war', 'unions', 'alliances', 'puppets', 'revolts', 'collapse', 'heroes', 'stats'] as const;
 
 /**
  * The systems of a scenario with rules, in SPEC §2.5's order: production and economy (3), supply (4), land movement (7),
@@ -85,7 +86,7 @@ const SYSTEM_NAMES = ['buffs', 'strategicAi', 'operationalAi', 'invasionAi', 'na
  * names them in this order.
  */
 function systemsOf({ rules, mix }: ScenarioContent): readonly System[] {
-  return [buffSystem, strategicAndPeace, operationalAiOf(rules.tables), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, pancakeSystem, economicAi(rules.tables, mix), economySystem(rules.tables), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, fieldBattleSystem, siegeSystem, territorySystem, capitalsSystem, warSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
+  return [buffSystem, strategicAndPeace, operationalAiOf(rules.tables), invasionAi, navalAi, airAi, productionSystem, researchSystem, nuclearSystem, pancakeSystem, economicAi(rules.tables, mix), economySystem(rules.tables), efficiencySystem, supplySystem, repatriationSystem, movementSystem, amphibiousSystem, airSystem, retreatSystem, combatSystem, playerOrderSystem, navalCombatSystem, bombardmentSystem, seaControlSystem, orgLossSystem, fieldBattleSystem, siegeSystem, territorySystem, capitalsSystem, warSystem, unionSystem, allianceSystem, puppetSystem, revoltSystem, collapseSystem, heroSystem, statsSystem];
 }
 
 /** A call of a system that takes this long is counted as a slow one (`SystemProfile.slow`). */

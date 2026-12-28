@@ -42,6 +42,12 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   [EventKind.FortressFell]: 'capital',
   [EventKind.SiegeBegan]: 'town',
   [EventKind.SiegeRaised]: 'town',
+  // The states that unite (ROADMAP R529): a friend's promise soft, a warning as an army's massing is; who kept them apart beaten and the friend paid, of their peace's hour.
+  [EventKind.FriendStands]: 'town',
+  [EventKind.KeeperBeaten]: 'peace',
+  [EventKind.FriendPaid]: 'peace',
+  // Its lead with the people's name: a nation that comes, as a return.
+  [EventKind.UnionNamed]: 'return',
   // A holder's last means of delivery lost (PLAN 7.37b3): a fall, as a capital's.
   [EventKind.NukeMeansLost]: 'capital',
   // A warhead's bomber stopped short (ROADMAP R133) and a new nuclear power (PLAN 7.37i): nuclear news with no blast, the

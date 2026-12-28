@@ -1,5 +1,5 @@
 import { Bond, EventKind } from '../shared/events';
-import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, halvedToll, pancakeToll, seaSide, type HistoryRow, type NukeToll, type PeaceAsks } from '../shared/history';
+import { convoyTake, HISTORY_ROLES, kindName, nukeStrike, nukeToll, halvedToll, pancakeToll, seaSide, UNION_KINDS, type HistoryRow, type NukeToll, type PeaceAsks } from '../shared/history';
 import { PEACE_ORDER } from '../shared/protocol';
 import { displayName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
@@ -164,10 +164,15 @@ export function historyText(r: HistoryRow): string {
   const fell = r.fell ? { at: r.an ? t('history.battleAt', { city: displayName(r.an) }) : '', won: count(r.fell.won), lost: count(r.fell.lost) } : {};
   // A siege (ROADMAP R528): its days, and the men in the fortress.
   const siege = r.siege ? { days: count(r.siege.days), men: count(r.siege.men) } : {};
+  // The states that unite (ROADMAP R529): of which people, and the land its lead gave a friend.
+  const its = (what: string): string => t((`union.${r.union}.${what}` in en ? `union.${r.union}.${what}` : `union.any.${what}`) as MessageKey);
+  const union = UNION_KINDS.has(r.kind) ? { people: its('states'), price: its('price') } : {};
   const decided = r.kind === EventKind.NukeDecided ?{ near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', weighed: t(nukeWeighed(r.b / 1000)) } : {};
   // An event of the historical track: its name (ROADMAP R62j1).
   if (r.kind === EventKind.TrackEvent || r.as === 'track') return trackText(r);
   // A rising by its headline (ROADMAP R521), and the director's shot of the war it began.
+  // A people's name taken (ROADMAP R529): its union's own sentence.
+  if (r.kind === EventKind.UnionNamed && r.union && `union.${r.union}.named` in en) return t(`union.${r.union}.named` as MessageKey);
   if (r.kind === EventKind.Rising || (r.as === 'rising' && r.note)) return r.note && r.note in en ? t(r.note as MessageKey) : t('history.Rising', { nation: r.bn ? displayName(r.bn) : '' });
   // A world of few nations at peace and its reason (ROADMAP R222): the peace line's own short reason.
   if (r.kind === EventKind.PeaceHeld) {
@@ -177,7 +182,7 @@ export function historyText(r: HistoryRow): string {
   const chosen = offshore ? `${key}.offshore` : !r.bn && rb !== 'number' && rb !== 'side' && none in en ? none : key;
   // A name that takes a plural verb (R84j; critic run 69: "Contras was annexed by Nicaragua"): the message's `.plural`.
   const plural = ra === 'nation' && pluralName(r.an) && `${chosen}.plural` in en ? `${chosen}.plural` : chosen;
-  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...fell, ...siege, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, ...(asked ? { land: asked.land, time: asked.time } : {}), gold: gold(took) });
+  const s = t(plural as MessageKey, { a: part(ra, r.a, r.an), b: part(rb, r.b, r.bn), c: r.cn ? displayName(r.cn) : '', ...ships, ...strike, ...lost, ...fell, ...siege, ...union, ...cake, ...halved, ...decided, ...hero, ...means, ...power, ...broke, ...(asked ? { land: asked.land, time: asked.time } : {}), gold: gold(took) });
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 

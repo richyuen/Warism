@@ -74,7 +74,8 @@ import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
 import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
-import { endsInPeace, forItsLife, seatStands, settle, wantsOf } from './settlement';
+import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle } from './settlement';
+import { friendsOf, peaceOfUnions, pledgeVoid } from '../unions';
 import { leagueCalled, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
@@ -235,19 +236,20 @@ export function realmsAtWar(world: World, a: number, b: number): boolean {
 
 /**
  * Why `attacker` may not declare war on `defender`; `Refusal.None` when it may (PLAN 2.17a).
- * War on a puppet is war on its overlord (PLAN 3.8e), so what refuses the one refuses the other.
+ * War on a puppet is war on its overlord (PLAN 3.8e), so what refuses the one refuses the other; and so it is with a small state and the power that
+ * guards it, in a time of small peaces (`defenderOf`: the truce with Austria covers Modena). `alone`: a war that calls nobody (`declareWar`).
  */
-export function whyNotWar(world: World, attacker: number, defender: number): Refusal {
+export function whyNotWar(world: World, attacker: number, defender: number, alone = false): Refusal {
   const why = whyNotWarOn(world, attacker, defender);
   if (why !== Refusal.None) return why;
-  const o = world.nations.cols.overlord[defender]!;
-  const whyO = o !== 0 ? whyNotWarOn(world, attacker, o) : Refusal.None;
+  const head = headOf(world, attacker, defender, alone);
+  const whyO = head !== defender ? whyNotWarOn(world, attacker, head) : Refusal.None;
   if (whyO !== Refusal.None) return whyO;
   // The two that would lead the sides (PLAN 3.12Rr1, ADR-229): the day's war pass ends at once
   // a war one of whose leaders is overrun, and the other took a truce, or a small state, for
   // a war of no hours.
   const land = world.landCounts();
-  return overrun(land, attacker) || overrun(land, o || defender) ? Refusal.Overrun : Refusal.None;
+  return overrun(land, attacker) || overrun(land, head) ? Refusal.Overrun : Refusal.None;
 }
 
 /**
@@ -266,15 +268,15 @@ export function whyNotWar(world: World, attacker: number, defender: number): Ref
 export function forceWar(world: World, attacker: number, defender: number): Refusal {
   const nc = world.nations.cols;
   const known = world.nations.has(attacker) && world.nations.has(defender);
-  const o0 = known ? nc.overlord[defender]! : 0;
-  const partners = o0 !== 0 ? [defender, o0] : [defender];
+  const head = known ? defenderOf(world, attacker, defender) : defender;
+  const partners = head !== defender ? [defender, head] : [defender];
   const bonded = known && partners.some((p) => bond(world, attacker, p) !== Refusal.None);
   const side = known && partners.some((p) => beside(world, attacker, p));
   const hard = (why: Refusal): boolean => why !== Refusal.None && why !== Refusal.Truce && why !== Refusal.Subject && why !== Refusal.Allied && why !== Refusal.SameOverlord && why !== Refusal.AlliedRealm && !(why === Refusal.Beside && bonded);
   // A partner with no bond: refused before anything (a truce among them) is broken.
   const first = side && !bonded && whyNotWar(world, attacker, defender) === Refusal.Truce ? Refusal.Beside : whyNotWar(world, attacker, defender);
   // Overrun is judged only once the bonds pass: asked first of the leaders as they will stand.
-  const lead = nc.overlord[defender] === attacker ? defender : nc.overlord[defender] || defender;
+  const lead = head === attacker ? defender : head;
   const land = world.landCounts();
   const overrunNow = world.nations.has(attacker) && world.nations.has(lead) && (overrun(land, attacker) || overrun(land, lead));
   if (hard(first) || overrunNow || (lead !== defender && hard(whyNotWarOn(world, attacker, lead)))) {
@@ -287,13 +289,13 @@ export function forceWar(world: World, attacker: number, defender: number): Refu
   for (let step = 0; step < 8; step++) {
     const why = whyNotWar(world, attacker, defender);
     if (why === Refusal.None || hard(why)) break;
-    const o = nc.overlord[defender]!;
+    const o = defenderOf(world, attacker, defender);
     if (why === Refusal.Truce) {
       const before = world.wars.truces.length;
       world.wars.truces = world.wars.truces.filter((t) => !((t.a === attacker || t.b === attacker) && [defender, o].includes(t.a === attacker ? t.b : t.a) && t.untilTick > world.tick));
       if (world.wars.truces.length === before) break;
       broke |= Bond.truce;
-    } else if (why === Refusal.Subject || why === Refusal.SameOverlord || (why === Refusal.AlliedRealm && nc.overlord[attacker] !== 0 && !al.allied(attacker, o || defender) && !al.allied(attacker, defender))) {
+    } else if (why === Refusal.Subject || why === Refusal.SameOverlord || (why === Refusal.AlliedRealm && nc.overlord[attacker] !== 0 && !al.allied(attacker, o) && !al.allied(attacker, defender))) {
       // The attacker a puppet in the way goes free; else the defender, the attacker's puppet.
       if (nc.overlord[attacker] !== 0) releasePuppet(world, attacker);
       else if (o === attacker) releasePuppet(world, defender);
@@ -443,16 +445,44 @@ export function lapsePledges(world: World, a: readonly number[], d: readonly num
   return lapsed;
 }
 
-/** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521). */
+/** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521); not one that is void since (ROADMAP R529). */
 function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[]): void {
   const al = world.alliances;
   const nc = world.nations.cols;
   for (const [guarantor, target] of lapsed) {
-    if ([guarantor, target].some((n) => nc.living[n] !== 1 || nc.overlord[n] !== 0) || al.guarantees.some((g) => g.guarantor === guarantor && g.target === target)) continue;
+    if ([guarantor, target].some((n) => nc.living[n] !== 1 || nc.overlord[n] !== 0) || pledgeVoid(world, guarantor, target) || al.guarantees.some((g) => g.guarantor === guarantor && g.target === target)) continue;
     al.guarantees.push({ guarantor, target });
     al.changed();
   }
 }
+
+/**
+ * Who leads the defenders of a war that `attacker` declares on `target`: the overlord of a puppet (PLAN 3.8e). In a time of small peaces, of a small
+ * state (`peace.small`), the strongest of the powers that guarantee it, before any other one that borders on either, if its army is
+ * the larger (ROADMAP R529): a war on Modena is one on Austria, and its peace Austria's to make. Before, the small state led the powers that came to its
+ * help, and as its one town fell they gave land up with it (seed 2, 1869: Austria, unbeaten, Lombardy on the sixth day); and one in a truce with the
+ * attacker let it be taken (seed 1: Modena and Parma, 1848 and 1850). None that is at war with the attacker already, that guarantees it or is
+ * guaranteed by it, or is overrun. Else `target` itself. `known`: the strengths and the borders, where many are asked for at once.
+ */
+export function defenderOf(world: World, attacker: number, target: number, known?: { str: Float64Array; borders: ReadonlyMap<number, ReadonlySet<number>> }): number {
+  const nc = world.nations.cols;
+  if (nc.overlord[target] !== 0) return nc.overlord[target]!;
+  const al = world.alliances;
+  if (!world.warfare || al.guarantorsOf(target).length === 0 || hadOf(world, target) > world.warfare.peace.small) return target;
+  const { str, borders } = known ?? { str: strengths(world), borders: neighbourMap(world) };
+  const land = world.landCounts();
+  const near = (g: number): boolean => borders.get(g)?.has(target) === true || borders.get(g)?.has(attacker) === true;
+  const pledged = (g: number): boolean => al.guarantees.some((x) => (x.guarantor === g && x.target === attacker) || (x.guarantor === attacker && x.target === g));
+  let best = target;
+  for (const g of al.guarantorsOf(target)) {
+    if (g === attacker || nc.living[g] !== 1 || nc.overlord[g] !== 0 || str[g]! <= str[target]! || pledged(g) || world.wars.atWar(attacker, g) || overrun(land, g)) continue;
+    if (best === target || (near(g) && !near(best)) || (near(g) === near(best) && str[g]! > str[best]!)) best = g;
+  }
+  return best;
+}
+
+/** Who leads the defenders of the war; `alone`: nobody but an overlord, for that calls no guarantor. */
+const headOf = (world: World, attacker: number, target: number, alone: boolean): number => (alone ? world.nations.cols.overlord[target] || target : defenderOf(world, attacker, target));
 
 /**
  * The two sides a declaration of `attacker` on `target` calls (`declareWar`, the rules at its head), with no change to
@@ -461,7 +491,7 @@ function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[
  */
 export function callSides(world: World, attacker: number, target: number, alone = false): [number[], number[]] {
   const nc = world.nations.cols;
-  const defender = nc.overlord[target] || target;
+  const defender = headOf(world, attacker, target, alone);
   // Each side: leader + puppets, then its alliance (+ their puppets); defenders also gain their
   // guarantors. Nobody joins against a truce partner or twice.
   const al = world.alliances;
@@ -485,6 +515,7 @@ export function callSides(world: World, attacker: number, target: number, alone 
   const bloc = (n: number): boolean => blocs !== null && blocs.has(al.allianceOf(n)?.id ?? -1);
   add(ATTACKERS, defender, attacker);
   add(DEFENDERS, attacker, defender);
+  if (target !== defender) add(DEFENDERS, attacker, target);
   if (!alone) {
     for (const m of allies(defender)) add(DEFENDERS, attacker, m);
     for (const g of al.guarantorsOf(defender)) add(DEFENDERS, attacker, g);
@@ -493,12 +524,15 @@ export function callSides(world: World, attacker: number, target: number, alone 
       for (const g of al.guarantorsOf(target)) add(DEFENDERS, attacker, g);
     }
     // In a time of small peaces an ally comes to a war of its friend's making for land it wants itself (ROADMAP R526).
-    if (!bloc(attacker)) for (const m of allies(attacker)) if (!world.warfare || wantsOf(world, m, defender) || wantsOf(world, m, target)) add(ATTACKERS, defender, m);
+    if (!bloc(attacker)) for (const m of allies(attacker)) if (!world.warfare || hasCause(world, m, defender) || hasCause(world, m, target)) add(ATTACKERS, defender, m);
     // And those of a power's league that border the other side's leader come with it (`leagueCalled`).
     if (world.warfare) {
       const borders = neighbourMap(world);
       for (const m of leagueCalled(world, called[DEFENDERS], [attacker], borders)) add(DEFENDERS, attacker, m);
       for (const m of leagueCalled(world, [attacker], target === defender ? [defender] : [defender, target], borders)) add(ATTACKERS, defender, m);
+      // Who stands by the lead of a people against one of the other side (ROADMAP R529).
+      for (const m of friendsOf(world, attacker, called[DEFENDERS])) add(ATTACKERS, defender, m);
+      for (const m of friendsOf(world, defender, called[ATTACKERS])) add(DEFENDERS, attacker, m);
     }
   }
   // Within reach (ROADMAP R53l, ADR-887; R53k, ADR-889): an ally of the attacker, and a puppet of either side, join only
@@ -583,7 +617,8 @@ export function callSides(world: World, attacker: number, target: number, alone 
 /**
  * Applies a declaration; returns the war or null (with a `WarRejected` event). A declaration on
  * a puppet is one on its overlord (PLAN 3.8e: the puppet used to stand alone): the overlord
- * leads the defenders, the event names it, and the peace is made with it. The puppet's own
+ * leads the defenders, the event names it, and the peace is made with it (and so does the power that guarantees a small state, in a time
+ * of small peaces: `defenderOf`). The puppet's own
  * allies and guarantors are called as before. An overlord's own overlord is not looked at.
  * `alone`: a war of independence (a holder on its rebels, a puppet that rises on its overlord)
  * is the two realms', and no alliance or guarantor is called (PLAN 3.8f: an alliance of 30 went
@@ -591,11 +626,11 @@ export function callSides(world: World, attacker: number, target: number, alone 
  */
 export function declareWar(world: World, attacker: number, target: number, alone = false): War | null {
   const nc = world.nations.cols;
-  if (whyNotWar(world, attacker, target) !== Refusal.None) {
+  if (whyNotWar(world, attacker, target, alone) !== Refusal.None) {
     world.out.emit(world.tick, EventKind.WarRejected, attacker, target, NaN, NaN);
     return null;
   }
-  const defender = nc.overlord[target] || target;
+  const defender = headOf(world, attacker, target, alone);
   const [a, d] = callSides(world, attacker, target, alone);
   const al = world.alliances;
   const allies = (n: number): number[] => al.allianceOf(n)?.members.filter((m) => m !== n) ?? [];
@@ -603,6 +638,7 @@ export function declareWar(world: World, attacker: number, target: number, alone
   // A side fights to the death when its leader does (PLAN 1.40 tuning: any member used to pass it
   // on, so whole alliance blocs fought every later war forever and fronts froze).
   const ftd = (side: number[]): boolean => nc.fightToDeath[side[0]!] === 1;
+  const friends = [...friendsOf(world, attacker, d), ...friendsOf(world, defender, a)];
   const war = world.wars.start(a, d, world.tick, [ftd(a), ftd(d)]);
   if (alone && world.warfare) war.inner = true;
   // A pledge between the two sides lapses (only the leaders' can be left): a guarantor that
@@ -613,17 +649,20 @@ export function declareWar(world: World, attacker: number, target: number, alone
   // Those its bonds called in (ROADMAP R55i): an ally beside its side's leader; a guarantor beside the nation it
   // guarantees (the defender, or the puppet the war is about). Not the leaders, nor puppets (they go with their overlord).
   if (!alone) {
+    if (target !== defender && nc.overlord[target] === 0) world.out.emit(world.tick, EventKind.WarJoined, target, defender, NaN, JoinedBy.league);
     for (const x of d) {
       if (leader(x) || nc.overlord[x] !== 0) continue;
       const by = al.guarantorsOf(defender).includes(x) ? defender : target !== defender && al.guarantorsOf(target).includes(x) ? target : 0;
       const ally = by === 0 ? (allies(defender).includes(x) ? defender : target !== defender && allies(target).includes(x) ? target : 0) : 0;
       if (by !== 0) world.out.emit(world.tick, EventKind.WarJoined, x, by, NaN, JoinedBy.guarantee);
       else if (ally !== 0) world.out.emit(world.tick, EventKind.WarJoined, x, ally, NaN, JoinedBy.alliance);
+      else if (friends.includes(x)) world.out.emit(world.tick, EventKind.WarJoined, x, defender, NaN, JoinedBy.friend);
       else if (world.warfare) world.out.emit(world.tick, EventKind.WarJoined, x, al.guarantorsOf(x).find((g) => d.includes(g)) ?? defender, NaN, JoinedBy.league);
     }
     for (const x of a) {
       if (leader(x) || nc.overlord[x] !== 0) continue;
       if (allies(attacker).includes(x)) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.alliance);
+      else if (friends.includes(x)) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.friend);
       else if (world.warfare) world.out.emit(world.tick, EventKind.WarJoined, x, attacker, NaN, JoinedBy.league);
     }
   }
@@ -930,6 +969,8 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
       if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll, friends);
       else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
     }
+    // The ruler beaten beside those who came to help (ROADMAP R529: Austria by Lombardy and Sardinia).
+    if (rising.end === 'land' && ll !== rising.of) peaceOfUnions(world, W, L, [], !white);
     for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });
     pledgesBack(world, rising.lapsed);
   } else if (s >= WHITE_PEACE && nc.living[ll] === 1 && nc.living[wl] === 1 && (left < SMALL_STATE_KM2 || (left < STATELET_KM2 && isFounded(world, ll)))) annexNation(world, wl, ll);

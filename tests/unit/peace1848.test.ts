@@ -7,6 +7,7 @@ import { SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell, capitalsSystem } from '../../src/sim/systems/capitals';
 import { worksAt, worksOf } from '../../src/sim/fortresses';
+import { annexNation } from '../../src/sim/systems/puppets';
 import { reviveNation } from '../../src/sim/systems/revival';
 import { passageOf } from '../../src/sim/systems/movement';
 import { content, endsInPeace, fairGame, payDues, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
@@ -51,11 +52,22 @@ const war = (w: World, a: string, d: string): War => {
 const at = (w: World, days: number): void => {
   (w as { tick: number }).tick = days * 24;
 };
+/** The year in which France takes up the Palatinate and the Saar (`aims`), 1861, from its first day on. */
+const RHINE = Math.round((Date.UTC(1861, 0, 1) - Date.UTC(1848, 0, 1)) / 864e5);
+const world1861 = (): World => {
+  const w = world();
+  at(w, RHINE);
+  return w;
+};
+/** Nobody guards nation `d` any more: it leads its own wars (`defenderOf`, ROADMAP R529). */
+const unguarded = (w: World, d: string): void => {
+  w.alliances.guarantees = w.alliances.guarantees.filter((g) => g.target !== id(d));
+};
 const ceded = (w: World, a: string, d: string, lead: number): number[] => termsOf(w, [id(a)], [id(d)], lead).ceded.map((x) => x.p).sort((a1, b1) => a1 - b1);
 
 describe('what a beaten state gives up', () => {
   it('the land the winner wants of what it holds, from a lead of 10; money from 25, for a year at the least and four at the most', () => {
-    const w = world();
+    const w = world1861();
     war(w, 'FRA', 'BAV');
     hold(w, id('FRA'), landOf(w, id('BAV')));
     const palatinate = prov(w, PALATINATE);
@@ -70,7 +82,7 @@ describe('what a beaten state gives up', () => {
   });
 
   it('of land nobody of the winners wants, what touches the winner\'s, at most a twentieth and 30,000 km², never the capital\'s', () => {
-    const w = world();
+    const w = world1861();
     war(w, 'FRA', 'PRE');
     const [FRA, PRE] = [id('FRA'), id('PRE')];
     hold(w, FRA, landOf(w, PRE));
@@ -116,6 +128,7 @@ describe('what a beaten state gives up', () => {
   it('a small state is annexed by who wants its capital and holds it, bound by who does not want it; a larger one never', () => {
     const w = world();
     const end = (a: string, d: string, lead: number): string | null => termsOf(w, [id(a)], [id(d)], lead).end;
+    unguarded(w, 'MOD');
     war(w, 'SRD', 'MOD');
     expect(end('SRD', 'MOD', 60)).toBeNull();
     expect(end('SRD', 'MOD', 90)).toBe('annexed');
@@ -138,6 +151,7 @@ describe('a small state whose capital is wanted fights for its life (ROADMAP R52
   it('it asks for no peace while it has its capital, unless it is broke; who is not after its capital has one as ever', () => {
     const asks = (a: string, d: string, broke = false, taken = false): boolean => {
       const w = world();
+      unguarded(w, d);
       const x = war(w, a, d);
       at(w, 20);
       if (taken) takeSeat(w, id(a), d);
@@ -152,6 +166,7 @@ describe('a small state whose capital is wanted fights for its life (ROADMAP R52
 
   it('nor does it once its capital was lost in this war and the government sits elsewhere: that is a beaten state', () => {
     const w = world();
+    unguarded(w, 'MOD');
     const x = war(w, 'SRD', 'MOD');
     at(w, 20);
     [x.score, x.exhaustion] = [60, [5, 60]];
@@ -192,7 +207,7 @@ describe('a small state whose capital is wanted fights for its life (ROADMAP R52
 
 describe('the peace signed', () => {
   it('gives every other place back, pays by the month, and leaves a truce of five years between any two of the two sides', () => {
-    const w = world();
+    const w = world1861();
     const [FRA, BAV] = [id('FRA'), id('BAV')];
     const x = war(w, 'FRA', 'BAV');
     const sides = x.sides.map((s) => [...s]);
@@ -225,13 +240,13 @@ describe('the peace signed', () => {
     expect([nc.gold[BAV], nc.gold[FRA]! - purse]).toEqual([5, 15]);
     payDues(w); // never below nothing
     expect([nc.gold[BAV], nc.gold[FRA]! - purse]).toEqual([0, 20]);
-    at(w, 731);
+    at(w, RHINE + 731);
     payDues(w);
     expect(w.wars.dues).toEqual([]);
   });
 
   it('is told with what it asked, in the history, the news and the panel', () => {
-    const w = world();
+    const w = world1861();
     const x = war(w, 'FRA', 'BAV');
     hold(w, id('FRA'), landOf(w, id('BAV')));
     x.score = 50;
@@ -250,6 +265,7 @@ describe('the peace signed', () => {
 
   it('what was given up, is owed and is wanted back survives a save', () => {
     const s = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    at(s.world, RHINE);
     const x = war(s.world, 'FRA', 'BAV');
     hold(s.world, id('FRA'), landOf(s.world, id('BAV')));
     x.score = 50;
@@ -400,18 +416,20 @@ describe('whom a state goes to war with', () => {
     const RUE = id('RUE');
     const [imamate, circassia] = ['48-imamate', '48-circassia'].map((c) => prov(w, c)) as [number, number];
     const has = (): boolean[] => [imamate, circassia, prov(w, 'TUR-3040')].map((p) => wants(w, RUE, p));
-    expect(has()).toEqual([false, false, true]);
+    // The Rhine from 1860 on, on either bank (ROADMAP R529): Austria is alone in 1859 and 1866.
+    const rhine = (): boolean[] => [wants(w, id('FRA'), prov(w, PALATINATE)), wants(w, id('FRA'), prov(w, 'DEU-1581')), wants(w, id('PRE'), prov(w, 'FRA-5273')), wants(w, id('PRE'), prov(w, 'DEU-1579'))];
+    expect([has(), rhine()]).toEqual([[false, false, true], [false, false, false, true]]);
     at(w, 9 * 365 + 10);
-    expect(has()).toEqual([true, false, true]);
+    expect([has(), rhine()]).toEqual([[true, false, true], [false, false, false, true]]);
     at(w, 12 * 365 + 10);
-    expect(has()).toEqual([true, true, true]);
+    expect([has(), rhine()]).toEqual([[true, true, true], [true, true, true, true]]);
     // Finland is Sweden's to want, as a whole land.
     expect(wantedBy(w, id('SVE')).length).toBeGreaterThan(3);
     expect(wantsOf(w, id('SVE'), RUE)).toBe(true);
   });
 
   it('not on one in a war of others, or beaten a short time before, but for land it wants', () => {
-    const w = world();
+    const w = world1861();
     const [FRA, DEN, PRE] = ['FRA', 'DEN', 'PRE'].map(id) as [number, number, number];
     expect(fairGame(w, FRA, DEN)).toBe(true);
     const x = war(w, 'PRE', 'DEN');
@@ -469,8 +487,9 @@ describe('whom a state goes to war with', () => {
 describe('the checker of it all, red with each rule out', () => {
   /** What the checker says of a peace of `a` over `d` at `score` with the world's figures changed, `a` standing on `on`. */
   const peace = (a: string, d: string, score: number, change: Partial<Warfare['peace']>, on?: string[], after?: (w: World) => void): string[] => {
-    const w = world();
+    const w = world1861();
     withPeace(w, change);
+    unguarded(w, 'MOD');
     const x = war(w, a, d);
     hold(w, id(a), on ? on.map((c) => prov(w, c)) : landOf(w, id(d)));
     x.score = score;
@@ -485,6 +504,23 @@ describe('the checker of it all, red with each rule out', () => {
     expect(peace('FRA', 'BAV', 60, {})).toEqual([]);
     expect(peace('PRE', 'DEN', 60, {})).toEqual([]);
     expect(peace('SRD', 'MOD', 100, {})).toEqual([]);
+    // A state of more than that taken whole by the one that leads its people: with the way to their union open and its capital taken, and by no other.
+    const naples = (lead: string, open: boolean, seat: boolean): string[] => {
+      const w = world1861();
+      if (open) w.united = [{ beaten: [id('HAB')], friend: 0, until: 0 }];
+      const x = war(w, lead, 'NAP');
+      hold(w, id(lead), landOf(w, id('NAP')).filter((p) => seat || p !== seatOf(w, id('NAP'))));
+      x.score = 95;
+      const book = new PeaceBook(tag1848);
+      book.open(w);
+      w.out.events.length = 0;
+      settle(w, x);
+      const gone = w.nations.cols.living[id('NAP')] !== 1;
+      if (!gone) annexNation(w, id(lead), id('NAP'));
+      return [String(gone), ...book.check(w, w.out.events).map((l) => l.split(':')[0]!)];
+    };
+    expect(naples('SRD', true, true)).toEqual(['true']);
+    for (const [lead, open, seat] of [['SRD', false, true], ['SRD', true, false], ['FRA', true, true]] as const) expect(naples(lead, open, seat).slice(0, 2), `${lead} ${open} ${seat}`).toEqual(['false', 'end']);
     expect(peace('FRA', 'ESP', 60, { share: 0.6, claimed: 0.6, km2: 1e9 })).toContain('cap');
     expect(peace('FRA', 'BAV', 100, { small: 1e9 })).toContain('end');
     expect(peace('FRA', 'BAV', 60, { indemnity: { income: 0.5, years: [9, 9] } })).toContain('dues');
@@ -495,13 +531,17 @@ describe('the checker of it all, red with each rule out', () => {
     const x = war(w, 'HAB', 'VNE');
     for (const c of w.cells.controller.keys()) if (w.cells.controller[c] === n && !worksAt(w, c)) w.setController(c, id('HAB'));
     x.score = 95;
-    const book = new PeaceBook(tag1848);
-    book.open(w);
+    const [stood, fell, elsewhere] = [0, 1, 2].map(() => new PeaceBook(tag1848)) as [PeaceBook, PeaceBook, PeaceBook];
+    for (const book of [stood, fell, elsewhere]) book.open(w);
     w.out.events.length = 0;
     w.forts = null;
     settle(w, x);
     expect(w.nations.cols.living[n]).toBe(0);
-    expect(book.check(w, w.out.events).map((l) => l.split(':')[0]!)).toContain('end');
+    expect(stood.check(w, w.out.events).map((l) => l.split(':')[0]!)).toContain('end');
+    // It fell to Austria in that hour, before the peace; or to somebody who is not in the war.
+    const taken = (by: string): number[] => [w.tick, EventKind.CapitalCaptured, n, id(by), 0, 0, ...w.out.events];
+    expect(fell.check(w, taken('HAB'))).toEqual([]);
+    expect(elsewhere.check(w, taken('SRD')).map((l) => l.split(':')[0]!)).toContain('end');
     // A capital's province given up, and one far from all land of its new owner.
     const give = (code: (w: World) => number, to: string) => (w: World) => {
       const p = code(w);
@@ -524,5 +564,13 @@ describe('the checker of it all, red with each rule out', () => {
     expect(declared('SRD', 'HAB')).toEqual(['odds']);
     expect(declared('FRA', 'DEN', (w) => void war(w, 'PRE', 'DEN'))).toContain('respite');
     expect(declared('PRE', 'SVE', leaveBonds)).toContain('sea');
+    // Austria in another's war: a cause for the one whose people it keeps apart, until it is beaten; none for another.
+    const busy = (w: World): void => {
+      for (const a of [...w.alliances.list]) for (const m of [...a.members]) w.alliances.leave(m);
+      war(w, 'OTT', 'HAB');
+    };
+    expect(declared('PRE', 'HAB', busy)).not.toContain('respite');
+    expect(declared('FRA', 'HAB', busy)).toContain('respite');
+    expect(declared('PRE', 'HAB', (w) => (busy(w), (w.united = w.unions!.list.map(() => ({ beaten: [id('HAB')], friend: 0, until: 0 })))))).toContain('respite');
   });
 });

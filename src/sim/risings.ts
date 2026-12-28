@@ -362,7 +362,7 @@ function helpComes(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boo
   const on = warOf(world, n);
   if (!on) {
     if (x.def.kind !== 'government' || !h.against || x.def.as === undefined || world.identities.get(n) !== x.def.as) return false;
-    if (whyNotWar(world, p, n) !== Refusal.None) return false;
+    if (whyNotWar(world, p, n, true) !== Refusal.None) return false;
     // Nor one with no way there, by the rule of the AI's own wars (ROADMAP R523): Prussia, which has no border with Baden, comes with one who has.
     if (noLift(world, p, callSides(world, p, n, true))) return false;
     const pledged = world.alliances.guarantees;
@@ -376,7 +376,7 @@ function helpComes(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boo
   const { war } = on;
   const s = h.against ? 1 - on.side : on.side;
   const [own, foes] = [war.sides[s]!, war.sides[1 - s]!];
-  if (own.includes(p) || foes.some((y) => whyNotWar(world, p, y) !== Refusal.None)) return false;
+  if (own.includes(p) || foes.some((y) => whyNotWar(world, p, y, true) !== Refusal.None)) return false;
   const joining = withPuppets(world, p).filter((m) => !own.includes(m) && !foes.includes(m));
   if (joining.some((m) => own.some((y) => world.wars.atWar(m, y)) || foes.some((y) => world.wars.atWar(m, y)))) return false;
   if (h.tell) tell(world, r, x, p, false, h);

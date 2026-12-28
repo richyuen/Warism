@@ -37,7 +37,7 @@ import { dayOfIso, isDayStart, isMonthStart } from '../../shared/calendar';
 import { Refusal } from '../../shared/commands';
 import { EventKind } from '../../shared/events';
 import { hash32, hashToUnit } from '../core/hash';
-import { callSides, makePeace, declareWar, whyNotWar } from '../systems/war';
+import { callSides, declareWar, defenderOf, makePeace, whyNotWar } from '../systems/war';
 import { levyFormation } from '../systems/production';
 import { canJoin, LEAVE_LOYALTY, leaveAlliance, noWarAmong } from '../systems/alliances';
 import { blocLeader, relationHit, worstPariah } from '../systems/nuclear';
@@ -47,7 +47,8 @@ import { fleetMen, forceMen, seaHolder } from '../systems/seaControl';
 import { navOf, portSeaOf, seaOf, type World } from '../world';
 import { cellKm2ByRow } from '../landCounts';
 import { capitalCell } from '../systems/capitals';
-import { fairGame, wantsOf } from '../systems/settlement';
+import { fairGame, hasCause, wantsOf } from '../systems/settlement';
+import { daresOf, friendsOf } from '../unions';
 import { leagueCalled, leagueOf } from '../warfare';
 import { ATTACKERS } from '../wars';
 import { AiLayer, aiRuns } from './layers';
@@ -334,7 +335,7 @@ export function warUtility(world: World, n: number, t: number, attack: number, d
   const nc = world.nations.cols;
   const strength = (nc.aggression[n]! / 100) * (Math.min(RATIO_CAP, attack / defence) - 1);
   const opportunity = hasItsHandsFull(world, t) ? OPPORTUNITY : 0;
-  const claim = (world.warfare ? wantsOf(world, n, t) : claimsOn(world, n, t)) ? CLAIM : 0;
+  const claim = (world.warfare ? hasCause(world, n, t) : claimsOn(world, n, t)) ? CLAIM : 0;
   const exhaustion = exhaustionOf(world, n) / 100;
   const warsTerm = WARS_PENALTY * wars;
   const pariah = PARIAH_WAR * relationHit(world, n, t);
@@ -491,8 +492,8 @@ export function warTarget(world: World, n: number, neighbours: readonly number[]
       if (skip?.has(t) || refused.has(t) || whyNotWar(world, n, t) !== Refusal.None) continue;
       // In a time of small peaces (ROADMAP R526) not on one in a war of others or just beaten, nor across the sea, but for land it wants;
       // and it grows restless for that alone.
-      const wanted = !world.warfare || wantsOf(world, n, t);
-      if (!wanted && (skip !== undefined || !fairGame(world, n, t))) continue;
+      const wanted = !world.warfare || hasCause(world, n, t);
+      if (world.warfare && ((!wanted && skip !== undefined) || !fairGame(world, n, t))) continue;
       // Deterrence (R67d, ADR-981): no war between the two blocs.
       if (!BLOC_PROBE.deterrenceOff && deterred(world, n, t, blocs)) continue;
       const u = warUtility(world, n, t, typeof attack === 'number' ? attack : attack(t), defence(t), wars, wanted ? restless : 0).u - cost(t);
@@ -557,25 +558,26 @@ export function outnumbered(world: World, n: number, t: number): boolean {
 /**
  * What the side a declaration of `n` on `t` would call has for each of the other side's (`callSides`), those at war with `t`'s realm already
  * counted with the first (ROADMAP R526: Sardinia went to war with Austria beside France, and never alone). A side's leader counts whole, and so
- * does who holds land beside the other's leader; the others, who come from afar, ALLY_WEIGHT.
+ * does who holds land beside the other's leader, and the friend who comes for a union's sake (ROADMAP R529); the others, who come from afar, ALLY_WEIGHT.
  */
 export function oddsOf(world: World, n: number, t: number): number {
   const nc = world.nations.cols;
   const str = strengths(world);
   const beside = neighbourMap(world);
   const [a, d] = callSides(world, n, t);
+  const friends = new Set([...friendsOf(world, n, d), ...friendsOf(world, d[0]!, a)]);
   const weigh = (side: Iterable<number>, lead: number, foe: number): number => {
     let s = 0;
-    for (const x of side) if (nc.overlord[x] === 0) s += (x === lead || beside.get(x)?.has(foe) ? 1 : ALLY_WEIGHT) * str[x]!;
+    for (const x of side) if (nc.overlord[x] === 0) s += (x === lead || friends.has(x) || beside.get(x)?.has(foe) ? 1 : ALLY_WEIGHT) * str[x]!;
     return s;
   };
-  const mine = new Set([...a, ...foesOf(world, d[0]!)]);
+  const mine = new Set([...a, ...foesOf(world, n, d[0]!)]);
   return weigh(mine, n, d[0]!) / Math.max(1, weigh(d.filter((x) => !mine.has(x)), d[0]!, n));
 }
 
-/** The nations at war with `t` or its overlord, a rising's war aside, ascending. */
-function foesOf(world: World, t: number): number[] {
-  const o = world.nations.cols.overlord[t] || t;
+/** The nations at war with `t` or who would lead its war with `n` (`defenderOf`), a rising's war aside, ascending. */
+function foesOf(world: World, n: number, t: number): number[] {
+  const o = defenderOf(world, n, t);
   const out = new Set<number>();
   for (const war of world.wars.list) {
     if (war.rising) continue;
@@ -586,7 +588,7 @@ function foesOf(world: World, t: number): number[] {
 
 /** Whether `n`'s war on `t` would find too much against it: the pile of realms (`outnumbered`), or, in a time of small peaces, the odds (`oddsOf`). */
 export function tooMany(world: World, n: number, t: number): boolean {
-  return world.warfare ? oddsOf(world, n, t) < world.warfare.odds : outnumbered(world, n, t);
+  return world.warfare ? oddsOf(world, n, t) < (daresOf(world, n, t) ?? world.warfare.odds) : outnumbered(world, n, t);
 }
 
 /**
@@ -812,8 +814,9 @@ export function strategicAi(world: World): void {
       };
       const beside = world.warfare ? byLand(world, n, nb) : neighbours;
       const never = unprepared(world, n, beside, day, wars, atHome);
-      // Who fights the target already fights beside it, in a time of small peaces (R526).
-      const attack = world.warfare ? (t: number): number => withAllies(n) + foesOf(world, t).reduce((s, x) => s + str[x]!, 0) : withAllies(n);
+      // Who fights the target already fights beside it, in a time of small peaces (R526), and the friend who stands by it against the target or who guards that (R529).
+      const others = (t: number): number[] => [...new Set([...foesOf(world, n, t), ...friendsOf(world, n, [t, ...al.guarantorsOf(t)])])];
+      const attack = world.warfare ? (t: number): number => withAllies(n) + others(t).reduce((s, x) => s + str[x]!, 0) : withAllies(n);
       const target = (refused: ReadonlySet<number>): number => warTarget(world, n, beside, attack, defence, wars, wars === 0 ? restlessOf(world, n) : 0, blocs, powers, never.size === 0 ? refused : new Set([...never, ...refused]));
       const best = target(new Set());
       if (best !== 0) {
