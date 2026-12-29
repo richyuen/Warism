@@ -512,6 +512,8 @@ async function unionSeen(page: Page, touch: boolean): Promise<void> {
   await expect(block).toHaveCount(0);
 
   // With France beside it, and then with Austria beaten: what the worker would send (`unions1848.test.ts` has its figures).
+  // Laid over the worker's own once the last of those is here: an opening sends the world's, then with its ports, then with the nation taken, and a later one took this test's away (R540).
+  await page.waitForFunction((n) => { const s = window.__warsim!.hud.stats.value!; return s.player === n && s.nations.every((x) => x.shipyard !== null); }, SRD, { timeout: 60_000 });
   const say = (n: number, more: object): Promise<void> =>
     page.evaluate(([n, more]) => {
       const { stats } = window.__warsim!.hud;

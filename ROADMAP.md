@@ -243,6 +243,8 @@ On the map of Batch 92 with the rules of Batch 91. It opens in September 1805, w
   Done 2026-12-29 (ADR-1431): a truce with each of the others who lives. 1848's five seeds clean; 1805's ten and 1848's seed 99 the same worlds. See PROGRESS.
 - [x] R539 **Who takes a nation takes nothing else** (found at R537, by a game played from 1805's card; since R521). Taking a nation freed the garrisons of every nation of 1805 and 1848: as France, no order given, Paris was Britain's in October 1805. AT: a nation taken and given no order goes as with nobody playing, in both starts.
   Done 2026-12-29 (ADR-1433): the garrisons stay, whoever is played, and one of the player's says so in its panel. A war made by hand calls them up, and an order to a front those beside it. `takenAlike.test.ts`. See PROGRESS.
+- [x] R540 **A test of R529 lays its figures over the last ones** (found at the gate of R537 and R539, red once and green alone; nothing a player sees). `europe1848`'s test of a union's panel writes what the worker would send over what it sent, and a later message took it away. AT: under a load that had it red in five of sixteen, none red for that in 48.
+  Done 2026-12-29: it waits for the last of the three messages of an opening. See PROGRESS.
 
 ## Found, for the user to pick (ADR-1191 (2))
 
