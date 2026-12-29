@@ -374,3 +374,7 @@
 - An opening with a nation taken sends the statistics three times: the world's, again with who has a port once the map's caches are made (R511), and again with the nation taken. `europe1848`'s test of a union's panel wrote its made-up figures over them once, as soon as the panel was right; on a busy machine a later message took them away, at whichever of its four lines it came.
 - Eight games at once: 5 of 16 red before; 5 of 32 with a wait for the ports alone; with the wait for the nation taken too, none of 48 for that. One of the 48 was red for another reason, the map still on its way after ten seconds with eight games drawn at once; the gate runs three.
 - `npm run check`: green: typecheck, lint, the 206 unit tests it reaches, build, the spec's 12.
+
+## 2026-12-29 · The live site, on `cb7736549` (R537, R539; Batch 93)
+- Deployed at 06:59, 13 minutes after the push. As a new visitor, in a browser with nothing kept, every answer listed: from the title by 1805's card into the game as France, by 1848's as Austria, 1805 as Prussia, 1938, and the title on a phone: none failed, no error on a page.
+- 1805's card fetches Europe's map ahead when the pointer comes to it, and the map is up 2.8 s after Play (1848's 2.0). As France with no order given Paris is France's on 28 October 1805. As Prussia, war declared on France by the panel's button on 18 September: of 227 garrisons 180 still keep their places a month later, the others called up.
