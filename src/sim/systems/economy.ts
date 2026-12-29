@@ -15,7 +15,8 @@
  *             (superlinear: anti-hegemon; capped so barren land cannot bankrupt a nation; land
  *             held is km², not cells: ADR-57)
  *   gold   += gross − upkeep − admin
- *   manpower += MANPOWER_MONTHLY_RATE × manpowerMult × owned population, up to MANPOWER_CAP_SHARE
+ *   manpower += MANPOWER_MONTHLY_RATE × manpowerMult × owned population (× what the time's rules of war have
+ *               of its men, `Warfare.recruitsOf`, ROADMAP R536), up to MANPOWER_CAP_SHARE
  *               of it (a pool already above the cap after losing land is kept, not cut)
  * Bankruptcy: gold < −BANKRUPT_MONTHS × gross → bankrupt; each bankrupt month every formation
  * loses DESERTION of its strength. Recovery when gold ≥ 0. Changes emit `Bankruptcy` events.
@@ -118,22 +119,45 @@ export function monthlyAccounts(
   // Convoys (PLAN 4.4d): what the enemy's submarines take of the income of lands joined by sea.
   const convoys = convoyLosses(world);
   const damage = world.bombDamage;
+  // By province in a table, and what a blockade, the raiders, bombs and fallout take of a cell only where there are any.
+  const shut = new Uint8Array(world.provinces.count);
+  for (const p of blockade?.provinces ?? []) shut[p] = 1;
+  const ports = blockade !== null && blockade.cells.size > 0 ? blockade.cells : null;
+  const struck = convoys !== null || damage.size > 0 || world.fallout.size > 0;
   for (let y = 0, c = 0; y < h; y++) {
     const km2 = rowKm2[y]!;
-    for (let x = 0; x < w; x++, c++) {
+    for (const end = c + w; c < end; ) {
       const n = controller[c]!;
-      if (n === 0) continue;
-      held[n]! += km2;
-      let v = econ[c]!;
-      const own = owner[c] === n;
-      if (v !== 0 && blockade && (blockade.provinces.has(province[c]!) || blockade.cells.has(c))) v *= BLOCKADE_SHARE;
-      if (v !== 0 && convoys) v *= convoyShare(world, convoys, n, c);
-      // Bombs (PLAN 5.5a): what is out of work there until it is repaired.
-      if (v !== 0 && damage.size > 0) v *= 1 - (damage.get(c) ?? 0);
-      // Fallout (PLAN 6.3b): what it keeps from working.
-      if (v !== 0 && world.fallout.size > 0) v *= 1 - FALLOUT_INCOME * falloutAt(world, c);
-      if (v !== 0) land[n]! += own ? v : v * OCCUPIED_SHARE;
-      if (own) population[n]! += pop[c]! * 1000;
+      if (n === 0) {
+        c++;
+        continue;
+      }
+      // Cells come in runs of one holder: its sums are taken up at the first and put down after the last, added to in the
+      // order of the cells (written cell by cell, a month's accounts of Europe at XL took 25 ms, ROADMAP R536).
+      let km = held[n]!;
+      let made = land[n]!;
+      let people = population[n]!;
+      for (; c < end && controller[c] === n; c++) {
+        km += km2;
+        let v = econ[c]!;
+        const own = owner[c] === n;
+        if (v !== 0) {
+          if (shut[province[c]!] === 1 || ports?.has(c)) v *= BLOCKADE_SHARE;
+          if (struck) {
+            // Convoys (PLAN 4.4d): what the enemy's submarines take.
+            if (convoys) v *= convoyShare(world, convoys, n, c);
+            // Bombs (PLAN 5.5a): what is out of work there until it is repaired.
+            if (damage.size > 0) v *= 1 - (damage.get(c) ?? 0);
+            // Fallout (PLAN 6.3b): what it keeps from working.
+            if (v !== 0 && world.fallout.size > 0) v *= 1 - FALLOUT_INCOME * falloutAt(world, c);
+          }
+          made += own ? v : v * OCCUPIED_SHARE;
+        }
+        if (own) people += pop[c]! * 1000;
+      }
+      held[n] = km;
+      land[n] = made;
+      population[n] = people;
     }
   }
   const upkeep = new Float64Array(size);
@@ -334,7 +358,7 @@ export function runEconomyMonth(world: World, tables: EconomyTables): void {
     nc.expenses[n] = expenses[n]!;
     nc.gold[n] = nc.gold[n]! + gross[n]! - expenses[n]!;
     const cap = MANPOWER_CAP_SHARE * population[n]!;
-    nc.manpower[n] = Math.min(Math.max(cap, nc.manpower[n]!), nc.manpower[n]! + MANPOWER_MONTHLY_RATE * nc.manpowerMult[n]! * (1 + world.buffs.sum('manpower', 'nation', n)) * population[n]!);
+    nc.manpower[n] = Math.min(Math.max(cap, nc.manpower[n]!), nc.manpower[n]! + MANPOWER_MONTHLY_RATE * nc.manpowerMult[n]! * (world.warfare?.recruitsOf(n) ?? 1) * (1 + world.buffs.sum('manpower', 'nation', n)) * population[n]!);
     const wasBankrupt = nc.bankrupt[n] === 1;
     if (!wasBankrupt && nc.gold[n]! < -BANKRUPT_MONTHS * gross[n]!) {
       nc.bankrupt[n] = 1;

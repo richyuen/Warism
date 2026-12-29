@@ -9,7 +9,7 @@
  * capital city, `CapitalCaptured` is emitted. Then:
  * - with `winnerTakesAll`, the capturer annexes everything the loser controls (owner and
  *   controller) and the loser's land it already occupies, and the loser is eliminated;
- * - in a war of a time of small peaces (`smallPeace`, ROADMAP R526) a nation left without any land of its own is not ended by it, as
+ * - in a war of a time of small peaces (`outlasts`, ROADMAP R526; R536: a people in arms too) a nation left without any land of its own is not ended by it, as
  *   it is in every other world: it has no seat (`waits`) and stays in the war, and the peace says what becomes of it;
  * - otherwise the capital moves to the loser's largest city that it both owns and controls on the
  *   landmass where it owns and controls the most cells (`relocateCapital`, PLAN 7.68) with
@@ -39,7 +39,7 @@ import { destroyFormation } from './elements';
 import { releasePuppet } from './puppets';
 import { holdsCore, REVIVAL_COOLDOWN } from './revival';
 import { helperGoesHome, noteCapitalCaptured } from './war';
-import { smallPeace } from '../warfare';
+import { outlasts } from '../warfare';
 
 export function capitalsSystem(world: World): void {
   const cc = world.cities.cols;
@@ -80,7 +80,7 @@ function waits(world: World, n: number): boolean {
   const { owned, lost, occupied } = world.landCounts();
   if (owned[n]! > lost[n]!) return false;
   for (const k of occupied.keys()) if (k % 65536 === n) return false;
-  return owned[n]! > 0 && world.wars.list.some((war) => war.sides.some((s) => s.includes(n)) && smallPeace(world, war));
+  return owned[n]! > 0 && world.wars.list.some((war) => war.sides.some((s) => s.includes(n)) && outlasts(world, war));
 }
 
 /** The seats moved by capture or loss go back to their home cities, held in safety (R87a; the header's "Home"). */
@@ -347,7 +347,7 @@ export function captureCapital(world: World, loser: number, capturer: number, ci
   // AoC's death rule (PLAN 1.20): without any core land left, losing the capital is death.
   if (waits(world, loser) && !world.settings.winnerTakesAll) return;
   const war = world.warfare ? world.wars.between(capturer, loser)?.war : undefined;
-  if (world.settings.winnerTakesAll || (!holdsCore(world, loser) && !(war && smallPeace(world, war)))) {
+  if (world.settings.winnerTakesAll || (!holdsCore(world, loser) && !(war && outlasts(world, war)))) {
     // A rare event: one grid pass is acceptable here (not the hourly hot loop).
     for (let c = 0; c < controller.length; c++) {
       if (controller[c] === loser) {

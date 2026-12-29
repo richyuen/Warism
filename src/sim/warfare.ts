@@ -29,10 +29,16 @@ export class Warfare {
   readonly landings: WarfareFile['landings'];
   readonly risen: WarfareFile['risen'];
   readonly vassals: WarfareFile['vassals'];
+  /** By nation, the share of its men an enemy's army loses a day on its land beside its battles (the file's `toll`, ROADMAP R536); none of those not in it. */
+  readonly toll: ReadonlyMap<number, number>;
+  /** The share of its men a land formation of a nation at war is refilled by a month for no gold in its own country (the file's `muster`, ROADMAP R536). */
+  readonly muster: number;
   /** The chance a week that a state of aggression 100 declares the war it has chosen. */
   readonly declares: number;
   /** The strength of its side for each of the other's at which a state goes to war (`oddsOf`). */
   readonly odds: number;
+  /** By nation, the share of another's men that its pool grows by (the file's `recruits`); 1 for those not in it. */
+  private readonly recruits = new Map<number, number>();
   private readonly neutral: ReadonlySet<number>;
   /** Whose vassal each nation is as the scenario starts. */
   private readonly lords: ReadonlyMap<number, number>;
@@ -55,7 +61,10 @@ export class Warfare {
     for (const [tag, line] of Object.entries(file.battles.worth ?? {})) this.worth.set(nations.get(tag) ?? 0, line);
     this.risen = file.risen;
     this.vassals = file.vassals;
+    this.toll = new Map(Object.entries(file.toll ?? {}).map(([tag, share]) => [nations.get(tag) ?? 0, share]));
     this.lords = new Map(defs.flatMap((d) => (d.overlord ? [[nations.get(d.tag) ?? 0, nations.get(d.overlord.tag) ?? 0] as const] : [])));
+    this.muster = file.muster ?? 0;
+    for (const [tag, share] of Object.entries(file.recruits ?? {})) this.recruits.set(nations.get(tag) ?? 0, share);
     this.declares = file.declares;
     this.odds = file.odds;
     this.neutral = new Set(file.neutrals.map((t) => nations.get(t) ?? 0));
@@ -99,9 +108,14 @@ export class Warfare {
     return this.firm.get(n) ?? 1;
   }
 
-  /** The figures of a war that goes on for years (the file's `war`), where a state that holds out leads a side of `war`; null: as any other. */
+  /** The figures of a war that goes on for years (the file's `war`), where a state that holds out leads a side of `war` or a people is in arms (ROADMAP R536: Spain's); null: as any other. */
   longWar(war: War): WarfareFile['war'] | null {
-    return this.war && war.sides.some((side) => this.firm.has(side[0]!)) ? this.war : null;
+    return this.war && (war.rising?.arms || war.sides.some((side) => this.firm.has(side[0]!))) ? this.war : null;
+  }
+
+  /** The share of another nation's men that nation `n`'s pool has at the start and grows by (ROADMAP R536): 1 but where the file says. */
+  recruitsOf(n: number): number {
+    return this.recruits.get(n) ?? 1;
   }
 
   /** What a man of nation `n`'s army is worth in a battle beside another's this year (ROADMAP R535): 1 but where the file says. */
@@ -130,6 +144,9 @@ export class Warfare {
 export function smallPeace(world: World, war: War): boolean {
   return world.warfare !== null && war.rising === undefined && war.inner !== true;
 }
+
+/** Whether a nation that has lost all its land in `war` is not ended by that, but waits for the peace (`systems/capitals.ts`): in a war between states, and a people in arms (ROADMAP R536: Spain, driven back to Cádiz). */
+export const outlasts = (world: World, war: War): boolean => smallPeace(world, war) || war.rising?.arms === true;
 
 /**
  * Whether nation `n` wants province `p` for its own: its core or its claim (`Provinces`), one of its aims, land it gave up at a peace

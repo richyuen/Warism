@@ -30,7 +30,7 @@ import { SiegeBook } from '../helpers/siegeInvariants';
 // ROADMAP R528, ADR-1418: the fortress towns of 1848. Nobody takes one in passing: an army sits down before it, and it falls after weeks, or is relieved.
 
 const [HAB, SRD] = [id('HAB'), id('SRD')];
-type Size = 'M' | 'L' | 'XL';
+type Size = 'S' | 'M' | 'L' | 'XL';
 
 /** Sardinia at war with Austria, nobody in the field, no AI, no rising, and no peace but one the test makes. */
 function war(size: Size = 'M', by = SRD, of = HAB): { sim: Sim; w: World; war: War } {
@@ -652,21 +652,21 @@ describe('the checker of the sieges, red with each rule out', () => {
     })).toEqual(['inside']);
     expect(said((x) => x.sieges.forEach((s) => (s.last = x.tick - RAISED_HOURS - 7)))).toEqual(['whose']);
   });
+  /** The checker's lines of `n` hours, `each` after an hour's step, before the checker reads it. */
+  const lines = (sim: Sim, n: number, each: (w: World) => void): string[] => {
+    const book = new SiegeBook(tag1848);
+    const out: string[] = [];
+    book.open(sim.world);
+    sim.step(n, (x) => {
+      each(x);
+      out.push(...book.check(x, x.out.events));
+      x.out.events.length = 0;
+      x.out.fires.length = 0;
+      book.open(x);
+    });
+    return out;
+  };
   it('nobody marches into it: not who is on a road along the water by a corner of its works, nor under whose feet a cell of them is won back; but who leaves the road, or is on another', () => {
-    /** The checker's lines of `n` hours, `each` after an hour's step, before the checker reads it. */
-    const lines = (sim: Sim, n: number, each: (w: World) => void): string[] => {
-      const book = new SiegeBook(tag1848);
-      const out: string[] = [];
-      book.open(sim.world);
-      sim.step(n, (x) => {
-        each(x);
-        out.push(...book.check(x, x.out.events));
-        x.out.events.length = 0;
-        x.out.fires.length = 0;
-        book.open(x);
-      });
-      return out;
-    };
     // Down the coast by the west of Königsberg's works: the way over land leads round water by their corner.
     const PRE = id('PRE');
     const road = (each: (w: World, f: Fortress, g: number, inside: boolean) => void): { inside: number; said: string[] } => {
@@ -713,6 +713,33 @@ describe('the checker of the sieges, red with each rule out', () => {
     let h = 0;
     expect(lines(sim, 12, (q) => void (++h === 5 && q.setController(cell, HAB)))).toEqual([]);
     expect(worksAt(w, Math.floor(w.formations.cols.y[g!]!) * w.cells.w + Math.floor(w.formations.cols.x[g!]!))).toBe(f);
+  });
+  it('who comes ashore where all the land is its works has marched into none; who has land beside them, or was not aboard, has', () => {
+    /** A brigade of Sardinia's goes ashore at the fortress; `each`: after the hour's step. */
+    const landed = (size: 'S' | 'L', name: string, each: (w: World, f: Fortress, g: number) => void = () => {}, aboard = true): { said: string[]; inside: boolean } => {
+      const { sim, w } = war(size, SRD, id(name === 'Valletta' ? 'ENG' : 'HAB'));
+      const f = fort(w, name);
+      const { water } = landingOf(w, f.cell)!;
+      const [ship] = stand(w, SRD, 1, water, 'troopship_group');
+      const [g] = stand(w, SRD, 1, aboard ? water : fort(w, 'Genoa').cell, 'line_brigade');
+      if (aboard) w.embarked.set(g!, { fleet: ship!, water, land: f.cell, target: f.cell });
+      const said = lines(sim, 1, (q) => each(q, f, g!));
+      const c = w.formations.cols;
+      return { said, inside: worksAt(w, Math.floor(c.y[g!]!) * w.cells.w + Math.floor(c.x[g!]!)) === f };
+    };
+    /** Set down in the works in the first hour, whatever the rule did. */
+    let set = false;
+    const into = (w: World, f: Fortress, g: number): void => {
+      if (set) return;
+      set = true;
+      [w.formations.cols.x[g], w.formations.cols.y[g]] = w.cellPoint(f.cell);
+    };
+    // Malta is one cell of the smallest map, and Valletta's.
+    expect(landed('S', 'Valletta')).toEqual({ said: [], inside: true });
+    expect(landed('S', 'Valletta', into, false)).toEqual({ said: ["inside: a formation of SRD's marched into Valletta, ENG's"], inside: true });
+    set = false;
+    expect(landed('L', 'Venice')).toEqual({ said: [], inside: false });
+    expect(landed('L', 'Venice', into)).toEqual({ said: ["inside: a formation of SRD's marched into Venice, HAB's"], inside: true });
   });
   it('a fall that leaves the land behind the fortress on no front', () => {
     let fell = false;

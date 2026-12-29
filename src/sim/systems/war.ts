@@ -53,7 +53,7 @@
  * of its own land to occupiers of any war, has lost, fight to the death or not: peace at ±100 on
  * the spot. (An overrun fight-to-the-death nation used to stay at war for good and kept its
  * occupiers' war slots and exhaustion pinned.) A people that rose neither capitulates nor sues
- * while a fortress of its own stands (`holdsOut`, ROADMAP R528); and in a war between states of a time of small peaces, a small one whose capital is wanted
+ * while a fortress of its own stands (`holdsOut`, ROADMAP R528), a free state's in arms while one does in the land that hangs together with its capital's (`inArms`, R536); and in a war between states of a time of small peaces, a small one whose capital is wanted
  * and is a fortress that stands does not capitulate (`forItsLife`).
  * Deadlock: a war older than MAX_WAR_DAYS ends on its score, fight to the death or not, and so does
  * one with no land front between its sides for FRONTLESS_DAYS running (PLAN 7.14). Other
@@ -81,7 +81,7 @@ import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import type { Guarantee } from '../alliances';
 import type { LandCounts } from '../landCounts';
-import { FlipCause, type World } from '../world';
+import { FlipCause, navOf, type World } from '../world';
 import { kmPerCell } from '../data/projection';
 import { blocsOf, neighbourMap, strengths } from '../ai/strategic';
 
@@ -380,6 +380,14 @@ export function leaveWarsBeside(world: World, n: number, partners: readonly numb
   leaveWars(world, n, (own) => partners.some((p) => p !== n && own.includes(p)));
 }
 
+/** `n` turns on `foe` (ROADMAP R536, `risings.ts`): it leaves the wars it fights at its side and the alliance they share, told as the bonds a forced war breaks are (`forceWar`). */
+export function turnOn(world: World, n: number, foe: number): void {
+  if (beside(world, n, foe)) leaveWarsBeside(world, n, [foe]);
+  if (!world.alliances.allied(n, foe)) return;
+  leaveAlliance(world, n);
+  world.out.emit(world.tick, EventKind.BondsBroken, n, foe, NaN, Bond.alliance);
+}
+
 /**
  * `n` and its puppets of its side leave every war in which `foe` fights on the other side (ROADMAP R62g1: the historical
  * track's armistices), as `leaveBondedWars` leaves.
@@ -394,9 +402,14 @@ export function leaveWarsAgainst(world: World, n: number, foe: number): void {
  */
 export function helperGoesHome(world: World, n: number, foe: number): boolean {
   if (world.wars.between(n, foe)?.war.rising?.friends.includes(n) !== true) return false;
-  leaveWarsAgainst(world, n, foe);
-  world.wars.truces.push({ a: n, b: foe, untilTick: world.tick + TRUCE_TICKS });
+  layDown(world, n, foe);
   return true;
+}
+
+/** `n` lays down its war with `m` (ROADMAP R536: they have one enemy from today): out of it with its realm, the land each held of the other's its own again, and a truce. */
+export function layDown(world: World, n: number, m: number): void {
+  leaveWarsAgainst(world, n, m);
+  world.wars.truces.push({ a: n, b: m, untilTick: world.tick + TRUCE_TICKS });
 }
 
 /** `n` and its puppets of a side leave each war `leaves(its side, the enemies)` names (`leaveBondedWars`). */
@@ -411,7 +424,7 @@ function leaveWars(world: World, n: number, leaves: (own: readonly number[], ene
     if (!leaves(war.sides[s]!, enemies)) continue;
     const leaving = war.sides[s]!.filter((m) => realm.includes(m));
     men ??= menOf(world);
-    const of = (side: number[]): number => side.reduce((sum, m) => sum + (men!.get(m) ?? 0), 0);
+    const of = (side: number[]): number => menIn(war, side, men!);
     const before = of(war.sides[s]!);
     world.wars.leave(war, leaving);
     // The war is over when they were the last of their side: the log says so (PLAN 3.12Rn: it
@@ -753,8 +766,12 @@ export function menOf(world: World): Map<number, number> {
 export function menLost(world: World, war: War, s: number, men: Map<number, number> = menOf(world)): number {
   const start = war.startMen[s]!;
   if (start <= 0) return 0;
-  const m = war.sides[s]!.reduce((t, n) => t + (men.get(n) ?? 0), 0);
-  return Math.max(0, 1 - m / start);
+  return Math.max(0, 1 - menIn(war, war.sides[s]!, men) / start);
+}
+
+/** The men of the nations `side` in `war`, by the day's `men` (`menOf`): of one that sends a corps to it (`War.corps`, ROADMAP R536) as many as that is. */
+export function menIn(war: War, side: readonly number[], men: ReadonlyMap<number, number>): number {
+  return side.reduce((sum, n) => sum + (men.get(n) ?? 0) * (war.corps?.find(([m]) => m === n)?.[1] ?? 1), 0);
 }
 
 /**
@@ -773,7 +790,7 @@ export function wornNations(world: World, from: number): Set<number> {
     const [A, D] = war.sides;
     for (const s of [ATTACKERS, DEFENDERS]) {
       const side = war.sides[s]!;
-      const m = side.reduce((t, n) => t + (men.get(n) ?? 0), 0);
+      const m = menIn(war, side, men);
       const lost = war.startMen[s]! > 0 ? Math.max(0, 1 - m / war.startMen[s]!) : 0;
       const occ = s === ATTACKERS ? occShare(land, D, A).share : occShare(land, A, D).share;
       const shock = world.nukeShock.size > 0 ? Math.max(0, ...side.map((n) => world.nukeShock.get(n) ?? 0)) : 0;
@@ -781,6 +798,19 @@ export function wornNations(world: World, from: number): Set<number> {
     }
   }
   return worn;
+}
+
+/**
+ * Whether the people of nation `n`, in arms, holds out (ROADMAP R536): a fortress of its own stands in the provinces of its own that hang together with its home city's (Cádiz;
+ * Ceuta, over the strait, is not enough).
+ */
+function inArms(world: World, n: number): boolean {
+  const { nodeOf, centre, adj } = navOf(world).graph;
+  const home = world.nations.cols.homeCity[n]!;
+  const land = new Set([nodeOf[world.cities.alive[home] === 1 ? world.cities.cols.cell[home]! : capitalCell(world, n)]!]);
+  // A set goes on to what is added while it is read.
+  for (const p of land) for (const q of adj[p] ?? []) if (world.cells.owner[centre[q]!] === n) land.add(q);
+  return holdsOut(world, n, (c) => land.has(nodeOf[c]!));
 }
 
 export function warSystem(world: World): void {
@@ -793,7 +823,6 @@ export function warSystem(world: World): void {
   const land = world.landCounts().snapshot();
   const men = menOf(world);
   const nc = world.nations.cols;
-  const sideMen = (side: number[]): number => side.reduce((s, n) => s + (men.get(n) ?? 0), 0);
   // Who fought today (PLAN 7.14: a nation's years at peace), and which wars have a land front.
   for (const war of world.wars.list) for (const side of war.sides) for (const n of side) world.wars.lastFought.set(n, world.tick);
   const fronts = warsWithFront(world);
@@ -817,7 +846,7 @@ export function warSystem(world: World): void {
     const days = (world.tick - war.startTick) / 24;
     const shocked = [false, false];
     for (const s of [ATTACKERS, DEFENDERS]) {
-      const m = sideMen(war.sides[s]!);
+      const m = menIn(war, war.sides[s]!, men);
       if (war.startMen[s] === 0) war.startMen[s] = m;
       const lost = war.startMen[s]! > 0 ? Math.max(0, 1 - m / war.startMen[s]!) : 0;
       const occ = s === ATTACKERS ? oDA.share : oAD.share;
@@ -834,7 +863,7 @@ export function warSystem(world: World): void {
     if (world.steered) continue;
     // A people that rose, and holds a fortress in its own land: it is not beaten yet (ROADMAP R528). Nor is a small state that fights for its life in a capital that is one.
     const stands = (s: number): boolean =>
-      war.rising ? war.rising.end === 'land' && s === 1 - rulerSide(war) && holdsOut(world, war.rising.of) : smallPeace(world, war) && seatStands(world, war.sides[s]![0]!) && forItsLife(world, war, s);
+      war.rising ? s === 1 - rulerSide(war) && (war.rising.arms ? inArms(world, war.rising.of) : war.rising.end === 'land' && holdsOut(world, war.rising.of)) : smallPeace(world, war) && seatStands(world, war.sides[s]![0]!) && forItsLife(world, war, s);
     // Capitulation: an overrun side has lost, whatever its stance.
     const dDown = (oAD.share >= CAPITULATE || overrun(land, D[0]!)) && !stands(DEFENDERS);
     const aDown = (oDA.share >= CAPITULATE || overrun(land, A[0]!)) && !stands(ATTACKERS);
@@ -854,6 +883,7 @@ export function warSystem(world: World): void {
       continue;
     }
     if (war.fightToDeath[0] || war.fightToDeath[1]) continue;
+    if (world.tick < (war.stands ?? 0) && (Math.abs(war.score) < CRUSHED || (war.rising?.arms && inArms(world, war.rising.of)))) continue;
     const isBroke = (s: number): boolean => nc.gold[war.sides[s]![0]!]! < 0 || nc.bankrupt[war.sides[s]![0]!] === 1;
     // Where a beaten state gives up little, peace is asked for and granted sooner (ROADMAP R526).
     if (smallPeace(world, war)) {
@@ -942,6 +972,8 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   // Moldavia, in that war as the Ottomans' own vassals, the rest), nor with the risen gone.
   const rising = war.rising;
   const friends = rising?.friends ?? [];
+  // A people in arms that holds out is let go (ROADMAP R536), as things stand before the land goes back.
+  const letGo = rising?.arms === true && ll === rising.of && inArms(world, ll);
   const white = s < WHITE_PEACE || (rising !== undefined && (rising.end !== 'land' || nc.living[rising.of] !== 1));
   const theirs = rising && W.includes(rising.of) ? new Set(world.provinces.provincesOf(rising.of)) : null;
   for (const c of candidates) {
@@ -967,14 +999,21 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
   if (rising) {
     // The risen beaten: a people goes back whole, a vassal under its overlord. Their ruler beaten loses the land they hold alone. Crushed they are beaten, whatever they
     // still hold (ROADMAP R528: Lombardy, its army broken in the field, was left free on half its land).
-    const mastered = s >= CRUSHED || (s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand);
+    const mastered = !letGo && (s >= CRUSHED || (s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand));
     if (ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
       if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll, friends);
       else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, boundAt(world));
     }
     // The ruler beaten beside those who came to help (ROADMAP R529: Austria by Lombardy and Sardinia).
     if (rising.end === 'land' && ll !== rising.of) peaceOfUnions(world, W, L, [], !white);
-    for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });
+    for (const f of friends) {
+      if (f === wl || f === ll || !(inW.has(f) || inL.has(f))) continue;
+      const [lead, foes] = inW.has(f) ? [ll, L] : [wl, W];
+      // A truce with the leader of those it fought; and that one gone by this peace, as a people put down is, with each of the others (ROADMAP R538: Sweden and Prussia, that
+      // fought over Holstein).
+      const others = nc.living[lead] === 1 ? [] : foes.filter((m) => m !== lead && nc.living[m] === 1 && !world.wars.atWar(f, m));
+      for (const b of [lead, ...others]) world.wars.truces.push({ a: f, b, untilTick: world.tick + TRUCE_TICKS });
+    }
     pledgesBack(world, rising.lapsed);
   } else if (s >= WHITE_PEACE && nc.living[ll] === 1 && nc.living[wl] === 1 && (left < SMALL_STATE_KM2 || (left < STATELET_KM2 && isFounded(world, ll)))) annexNation(world, wl, ll);
   else if (s >= PUPPET_SCORE && nc.living[ll] === 1 && occupied >= PUPPET_SHARE * loserLand) makePuppet(world, wl, ll, boundAt(world));

@@ -5,13 +5,15 @@ import { mightOf } from '../../src/sim/ai/fieldArmies';
 import { invasionAi, LANDING_PROBE, type LandingPlan } from '../../src/sim/ai/invasion';
 import { STAGGER, warsOf } from '../../src/sim/ai/strategic';
 import { cellOf } from '../../src/sim/data/terrain';
+import { holderOf, RING_CELLS, worksAt } from '../../src/sim/fortresses';
 import { NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { destroyFormation, equipFormation } from '../../src/sim/systems/elements';
 import { musterPoint, spawnPoint } from '../../src/sim/systems/production';
 import { seaControlOf } from '../../src/sim/systems/seaControl';
-import { termsOf, wantsOf } from '../../src/sim/systems/settlement';
+import { endsInPeace, termsOf, wantsOf } from '../../src/sim/systems/settlement';
+import { beforeAll, siegesNow, spentADay, STORES } from '../../src/sim/systems/sieges';
 import { callSides, declareWar, FRONTLESS_DAYS, makePeace, MAX_WAR_DAYS, warSystem } from '../../src/sim/systems/war';
 import { leagueOf, Warfare, wants } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
@@ -20,6 +22,7 @@ import { loadAssets } from '../../tools/headless/assets';
 import { OldEurope } from '../helpers/oldEurope';
 import { PeaceBook } from '../helpers/peaceInvariants';
 import { ShippingBook } from '../helpers/shippingInvariants';
+import { SiegeBook } from '../helpers/siegeInvariants';
 
 // ROADMAP R535, ADR-1425: how the wars of Napoleon's time went, beside 1848's rules. Decades of ten seeds by hand:
 // `npx tsx tools/diag/warList.ts --world 1805 --seeds 1 --years 10 --lines --lands`.
@@ -93,6 +96,23 @@ describe('the wars that Britain leads', () => {
     warSystem(w);
     expect(w.wars.list.includes(long)).toBe(true);
     expect(RULES.war!.tires * RULES.war!.days).toBeLessThan(RULES.peace.worn);
+  });
+
+  it('end with a side beaten or broke, and not with one that is tired of it (ROADMAP R536)', () => {
+    const w = empty(world());
+    at(w, '1812-09-08');
+    const none = [false, false] as const;
+    const ends = (n: number, score: number, worn: number, broke: readonly [boolean, boolean] = none): boolean => {
+      const war = warOf(w, n, FRA);
+      war.score = score;
+      war.exhaustion = [RULES.peace.yields, worn];
+      return endsInPeace(w, war, broke);
+    };
+    // Ahead, or a little behind, and worn out: Austria's war is over, and Britain's is not.
+    for (const score of [-40, 20]) expect([ends(HAB, score, 100), ends(ENG, score, 100)], String(score)).toEqual([true, false]);
+    // Beaten, or broke, France asks Britain for peace as anybody.
+    expect([ends(HAB, RULES.peace.sues, RULES.peace.yields), ends(ENG, RULES.peace.sues, RULES.peace.yields)]).toEqual([true, true]);
+    expect([ends(ENG, -40, 0), ends(ENG, -40, 0, [false, true])]).toEqual([false, true]);
   });
 
   it('leave the hands of those in them free: they count for no war where another is thought of', () => {
@@ -370,6 +390,102 @@ describe('the landings of 1805', () => {
     having(w, { landings: undefined });
     expect(musterPoint(w, ENG)).not.toEqual(spawnPoint(w, ENG));
   });
+});
+
+describe('an army over the water from a fortress', () => {
+  it('is not before it, however near: Copenhagen from Malmö; who stands on Zealand is (ROADMAP R536)', () => {
+    const w = empty(start('M').world);
+    const DEN = id('DEN');
+    const f = w.forts!.of(w).find((x) => x.name === 'Copenhagen')!;
+    const [x0, y0] = [f.cell % W, Math.floor(f.cell / W)];
+    const near = [...w.cells.owner.keys()].filter((c) => w.cells.owner[c] !== 0 && Math.sqrt(((c % W) - x0) ** 2 + (Math.floor(c / W) - y0) ** 2) <= RING_CELLS);
+    const malmo = near.filter((c) => w.cells.owner[c] === SVE);
+    const zealand = near.filter((c) => w.cells.owner[c] === DEN && worksAt(w, c) !== f);
+    expect(malmo.length).toBeGreaterThan(0);
+    expect(zealand.length).toBeGreaterThan(5);
+    declareWar(w, SVE, DEN);
+    const before = (c: number): number => {
+      const army = stand(w, SVE, 2, c % W, Math.floor(c / W));
+      const m = beforeAll(w).get(f)?.men ?? 0;
+      for (const i of army) destroyFormation(w, i);
+      return m;
+    };
+    for (const c of malmo) expect(before(c)).toBe(0);
+    for (const c of zealand) expect(before(c), `cell ${c}`).toBe(2 * 8510);
+  }, 60_000);
+
+  it('at the size that is played, nobody besieges Ceuta from Gibraltar, nor Gibraltar from Tangier', () => {
+    const w = new Sim({ scenario: '1805', seed: 1, assets: loadAssets('1805', 'XL'), options: { size: 'XL' } }).world;
+    const [ceuta, gibraltar] = ['Ceuta', 'Gibraltar'].map((n) => w.forts!.of(w).find((x) => x.name === n)!);
+    const [cx, cy] = [ceuta!.cell % w.cells.w, Math.floor(ceuta!.cell / w.cells.w)];
+    // Near enough, as the crow flies.
+    expect(Math.sqrt(((gibraltar!.cell % w.cells.w) - cx) ** 2 + (Math.floor(gibraltar!.cell / w.cells.w) - cy) ** 2)).toBeLessThan(w.atSize(RING_CELLS));
+    expect(w.forts!.before(w, gibraltar!.cell).map((f) => f.name)).toEqual(['Gibraltar']);
+    expect(w.forts!.before(w, ceuta!.cell).map((f) => f.name)).toEqual(['Ceuta']);
+    // Each still has land about it to stand on.
+    for (const f of [ceuta!, gibraltar!]) expect([...w.cells.owner.keys()].filter((c) => w.forts!.before(w, c).includes(f)).length).toBeGreaterThan(50);
+  }, 60_000);
+});
+
+describe('a fortress that stands in the sea (ROADMAP R536)', () => {
+  it('is not brought down by guns while ships come to it, however many are before it; without them it is, or by hunger', () => {
+    const rock = { holds: 200, garrison: 6000, sea: true as const };
+    for (const m of [6000, 18_000, 300_000]) expect(spentADay(rock, m, 6000, true)).toBe(0);
+    expect(spentADay(rock, 6000, 6000, false)).toBeCloseTo(1 / (STORES * 200));
+    expect(spentADay(rock, 18_000, 6000, false)).toBeCloseTo(1 / 200);
+    expect(spentADay({ holds: 200, garrison: 6000 }, 18_000, 6000, true)).toBeCloseTo(1 / 200);
+    // Two of them, that stood a siege of years so.
+    expect(SCENARIO_1805.fortresses!.filter((f) => f.sea).map((f) => f.name)).toEqual(['Cádiz', 'Gibraltar']);
+  });
+
+  /** Gibraltar with its garrison alone, and eight divisions of Spain's before it on land. */
+  const rock = (): { sim: Sim; w: World; f: ReturnType<NonNullable<World['forts']>['of']>[number]; book: SiegeBook; days: (n: number) => string[] } => {
+    const sim = start('M');
+    const w = empty(sim.world);
+    const f = w.forts!.of(w).find((x) => x.name === 'Gibraltar')!;
+    const c = [...w.cells.owner.keys()].find((k) => w.cells.owner[k] === ESP && w.forts!.before(w, k).includes(f))!;
+    stand(w, ESP, 8, c % W, Math.floor(c / W));
+    const book = new SiegeBook(tag, '1805');
+    book.open(w);
+    const days = (n: number): string[] => {
+      const said: string[] = [];
+      sim.step(24 * n, (x) => {
+        said.push(...book.check(x, x.out.events));
+        x.out.events.length = 0;
+        x.out.fires.length = 0;
+        book.open(x);
+      });
+      return said;
+    };
+    return { sim, w, f, book, days };
+  };
+  const ports = (w: World, f: ReturnType<typeof rock>['f']): number[] => w.ports.flatMap((p, i) => (worksAt(w, p.cell) === f ? [i] : []));
+
+  it('Gibraltar stands while the sea is open, and it is told that ships feed it; with Spain\'s ships before it, it falls in its days', () => {
+    const { w, f, days } = rock();
+    expect(days(300)).toEqual([]);
+    expect(w.sieges).toMatchObject([{ fort: f.id, of: ENG, by: ESP, spent: 0, told: true }]);
+    expect(siegesNow(w)[0]!.left).toBe(-3);
+    const water = portSeaOf(w);
+    for (const p of ports(w, f)) stand(w, ESP, 2, water[p]! % W, Math.floor(water[p]! / W), 'line_squadron');
+    expect(days(3)).toEqual([]);
+    const { left } = siegesNow(w)[0]!;
+    expect(left).toBeGreaterThan(190);
+    expect(left).toBeLessThanOrEqual(200);
+    expect(days(Math.ceil(left) - 5)).toEqual([]);
+    expect(holderOf(w, f)).toBe(ENG);
+    expect(days(10)).toEqual([]);
+    expect(holderOf(w, f)).toBe(ESP);
+  }, 120_000);
+
+  it('and the checker says so of a world where the guns bring it down with ships coming to it', () => {
+    const { w, f, days } = rock();
+    delete f.sea;
+    const said = days(210);
+    expect(holderOf(w, f)).toBe(ESP);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain('quick: Gibraltar fell after 0.0 days with no ship coming to it');
+  }, 120_000);
 });
 
 describe('the war of the Serbs', () => {

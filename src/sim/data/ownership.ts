@@ -225,8 +225,10 @@ export function nearestCellWhere(pred: (cell: number) => boolean, x: number, y: 
       const edge = Math.abs(dy) === r;
       const step = edge || r === 0 ? 1 : 2 * r;
       for (let dx = -r; dx <= r; dx += step) {
-        if (!wrap && (cx + dx < 0 || cx + dx >= w)) continue;
-        const c = yy * w + ((((cx + dx) % w) + w) % w);
+        const xx = cx + dx;
+        const inside = xx >= 0 && xx < w;
+        if (!wrap && !inside) continue;
+        const c = yy * w + (inside ? xx : ((xx % w) + w) % w);
         if (!pred(c)) continue;
         const ddx = cx + dx + 0.5 - x;
         const ddy = yy + 0.5 - y;

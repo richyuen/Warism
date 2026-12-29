@@ -13,6 +13,8 @@
  *    of their own; what it `raises` stands in its towns, the largest first.
  *  - A government falls (`fall`): its state and those of `also` have DISORDER for `months`; with `as` it takes that identity.
  *  - A vassal breaks from its overlord, by the rule a puppet does (`breakFree`).
+ *  - A power goes to war (ROADMAP R536, `goesToWar`), those who stand beside it with it. It is a war like any other of its time (`warfare.ts`), its peace too; but
+ *    where a whole people takes up arms (`people`) it is a rising's: no land changes hands, and beaten it is the other's vassal.
  *
  * Its war (`War.rising`) is between the risen and the one they rose from. Help comes on its own day: beside the risen, or against
  * them; never the player's nation unless its AI has its diplomacy, nor one a bond or a truce ties to those it would fight; and the
@@ -27,8 +29,9 @@ import { dayOfIso, isDayStart, isMonthStart } from '../shared/calendar';
 import { Refusal } from '../shared/commands';
 import { EventKind, JoinedBy, RISING_HELP } from '../shared/events';
 import { AiLayer, aiRuns } from './ai/layers';
-import { noLift } from './ai/seaLift';
+import { noLift, weakAtSea } from './ai/seaLift';
 import { streamFor } from './core/rng';
+import type { Guarantee } from './alliances';
 import type { RisingDef, RisingHelp } from './data/schemas';
 import type { BuffKind } from './buffs';
 import { capitalCell } from './systems/capitals';
@@ -36,8 +39,9 @@ import { equipFormation } from './systems/elements';
 import { cityStand, refillable, refillFormation } from './systems/production';
 import { breakFree, makePuppet } from './systems/puppets';
 import { canRevive, reviveNation } from './systems/revival';
-import { callSides, declareWar, helperGoesHome, lapsePledges, makePeace, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
+import { callSides, declareWar, helperGoesHome, lapsePledges, layDown, makePeace, menIn, menOf, overrun, turnOn, WHITE_PEACE, whyNotWar, withPuppets } from './systems/war';
 import { setDownBehind } from './track';
+import { smallPeace } from './warfare';
 import type { War } from './wars';
 import { Domain, FlipCause, navOf, type World } from './world';
 
@@ -60,6 +64,8 @@ export interface DrawnRising {
   readonly def: RisingDef;
   readonly tick: number;
   readonly help: readonly DrawnHelp[];
+  /** Its friends of the first hour (`beside`), by tag. */
+  readonly beside: readonly string[];
   /** The tick its state takes its old name again (Infinity: never by itself). */
   readonly ends: number;
   /** What it puts in the field: the file's count of each template, times how many answered the call (ANSWERED). */
@@ -90,10 +96,11 @@ export function drawRisings(defs: readonly RisingDef[], seed: number, startDay: 
       const until = h.until ? tick + 24 * r.range(h.until[0], h.until[1]) : Infinity;
       return comes ? [{ def: h, tick: at, until }] : [];
     });
+    const beside = (def.beside ?? []).filter((b) => streamFor(seed, `rising/${def.id}/${b.nation}`).nextFloat() < b.chance).map((b) => b.nation);
     const answered = ANSWERED[0] + (ANSWERED[1] - ANSWERED[0]) * rng.nextFloat();
     // Between two whole numbers by lot, so that a call for one or two is answered by more or fewer too.
     const raises = Object.entries(def.raises ?? {}).map(([t, k]) => [t, Math.floor(k * answered + rng.nextFloat())] as const);
-    out.push({ index, def, tick, help, ends, raises });
+    out.push({ index, def, tick, help, beside, ends, raises });
   });
   return out;
 }
@@ -173,8 +180,11 @@ function levy(world: World): void {
   if (share === 0 || !world.rules || !isMonthStart(world.startDay, world.tick)) return;
   const risen = new Set(world.wars.list.flatMap((war) => (war.rising ? [war.rising.of] : [])));
   if (risen.size === 0) return;
+  // A free state's people in arms (`arms`) comes to those who fight on its own land.
+  const home = new Set(world.wars.list.flatMap((war) => (war.rising?.arms ? [war.rising.of] : [])));
   const f = world.formations.cols;
-  for (const id of world.formations.ids()) if (risen.has(f.nation[id]!) && refillable(world, id)) refillFormation(world, id, share * world.rules.templates[f.template[id]!]!.manpower);
+  const abroad = (id: number): boolean => home.has(f.nation[id]!) && world.cells.owner[cellUnder(world, id)] !== f.nation[id];
+  for (const id of world.formations.ids()) if (risen.has(f.nation[id]!) && refillable(world, id) && !abroad(id)) refillFormation(world, id, share * world.rules.templates[f.template[id]!]!.manpower);
 }
 
 /** The middle of the province of the town rising `def` breaks out in; -1: the map has none. */
@@ -191,6 +201,7 @@ function tell(world: World, r: Risings, x: DrawnRising, n: number, over: boolean
 }
 
 function come(world: World, r: Risings, x: DrawnRising): boolean {
+  if (x.def.joins && !theirWar(world, foeOf(world, r, x.def), x.beside.map((t) => r.nation(t)))) return false;
   switch (x.def.kind) {
     case 'people':
       return rise(world, r, x, x.def);
@@ -198,9 +209,14 @@ function come(world: World, r: Risings, x: DrawnRising): boolean {
       return fall(world, r, x, x.def);
     case 'vassal':
       return breakAway(world, r, x);
+    case 'war':
+      return goesToWar(world, r, x, x.def);
   }
 }
 
+/** Whom a rising is against: a people's ruler, a vassal's overlord, whom a power goes to war with; 0 where a government falls. */
+const foeOf = (world: World, r: Risings, def: RisingDef): number =>
+  def.kind === 'people' ? r.nation(def.from) : def.kind === 'war' ? r.nation(def.on) : def.kind === 'vassal' ? world.nations.cols.overlord[r.nation(def.nation)]! : 0;
 const living = (world: World, n: number): boolean => n !== 0 && world.nations.cols.living[n] === 1;
 const cellUnder = (world: World, id: number): number => {
   const { w } = world.cells;
@@ -255,6 +271,7 @@ function rise(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind:
   for (let c = 0; c < owner.length; c++) if (owner[c] === n && controller[c] === n) lost.add(c);
   const placed = new Map<number, number>();
   for (const i of asked) if (f.nation[i] === h && !setDownBehind(world, i, lost, placed, null)) shipHome(world, i, h);
+  stoodBy(world, r, x, n, h);
   raise(world, n, x.raises);
   world.supplyDirty = true;
   return true;
@@ -345,8 +362,130 @@ function breakAway(world: World, r: Risings, x: DrawnRising): boolean {
   breakFree(world, n);
   const at = world.wars.between(n, o);
   if (at) at.war.rising = { of: n, friends: [], end: 'vassal', lapsed: [] };
+  stoodBy(world, r, x, n, o);
   raise(world, n, x.raises);
   return true;
+}
+
+/** Whether `n` makes its own wars: it lives, is nobody's vassal, and its AI has its diplomacy. */
+const itsOwn = (world: World, n: number): boolean => living(world, n) && world.nations.cols.overlord[n] === 0 && aiRuns(world, n, AiLayer.diplomacy);
+
+/**
+ * A power goes to war with `def.on` (ROADMAP R536): not one that is at war with it, or in a truce, nor with no way there by land or the ships for it, by the rules of the AI's
+ * own wars. What bound the two is broken (`turnOn`: Spain fought at France's side). It joins the war of a friend that `on` fights already, where nothing keeps it out of that, else
+ * makes one of its own; then its friends stand by it.
+ */
+function goesToWar(world: World, r: Risings, x: DrawnRising, def: RisingDef & { kind: 'war' }): boolean {
+  const [n, on] = [r.nation(def.nation), r.nation(def.on)];
+  if (!itsOwn(world, n) || !living(world, on) || world.nations.cols.overlord[on] !== 0 || !holds(world, n, seatCell(world, r, def))) return false;
+  const land = world.landCounts();
+  if (world.wars.atWar(n, on) || world.wars.inTruce(n, on, world.tick) || overrun(land, n) || overrun(land, on)) return false;
+  const friends = friendsAt(world, r, x, n, on);
+  const sides: [number[], number[]] = [[n, ...friends].flatMap((m) => withPuppets(world, m)), withPuppets(world, on)];
+  if (noLift(world, n, sides) || weakAtSea(world, sides)) return false;
+  tell(world, r, x, n, false);
+  const fought = world.nations.ids().filter((m) => world.wars.atWar(n, m));
+  turnOn(world, n, on);
+  // They have one enemy from today: Britain was at war with the Prussia that had marched on Russia with Napoleon, and still when that rose against him (seed 10 at S).
+  for (const m of friends) if (world.wars.atWar(n, m)) layDown(world, n, m);
+  const theirs = def.people ? null : theirWar(world, on, friends, n);
+  if (theirs) comesTo(world, theirs.war, theirs.side, n);
+  else {
+    const war = declareWar(world, n, on, def.people === true);
+    if (war && def.people) war.rising = { of: n, friends: [], end: 'vassal', lapsed: [], arms: true };
+    if (war && def.stands) war.stands = world.tick + def.stands * 24;
+  }
+  stoodBy(world, r, x, n, on);
+  offItsIslands(world, n, fought.filter((m) => !world.wars.atWar(n, m)));
+  raise(world, n, x.raises);
+  return true;
+}
+
+/**
+ * Those of `were`, who fought `n` until today, that stand on an island of its go home by sea as after any peace, though they fight beside it from now on: 61,000 British sat on
+ * Majorca all through Spain's war, and were all that Britain may have over the sea (seed 5).
+ */
+function offItsIslands(world: World, n: number, were: readonly number[]): void {
+  const { component } = navOf(world).grid;
+  const mainland = component[capitalCell(world, n)];
+  const { nation } = world.formations.cols;
+  for (const i of world.formations.ids()) {
+    if (!were.includes(nation[i]!) || world.offLand(i) || world.isFleet(i) || world.isWing(i) || world.heroes.has(i)) continue;
+    const c = cellUnder(world, i);
+    if (world.cells.owner[c] === n && component[c] !== mainland) shipHome(world, i, nation[i]!);
+  }
+}
+
+/** Whether `n` fights `m` in a war it would not leave by turning on `foe` (Bavaria fought Austria at France's side until it came over). */
+const fights = (world: World, n: number, m: number, foe: number): boolean =>
+  world.wars.list.some((war) => [0, 1].some((s) => war.sides[s]!.includes(n) && !war.sides[s]!.includes(foe) && war.sides[1 - s]!.includes(m)));
+
+/**
+ * Those of rising `x`'s friends (`beside`) that can stand by `n` against `foe` today: at war with it already, whoever leads them, or free to go to war with it of their own will.
+ * Not one that is at war with `n` itself; but where it fights `foe` too, and makes its own wars, the two lay theirs down (`goesToWar`).
+ */
+function friendsAt(world: World, r: Risings, x: DrawnRising, n: number, foe: number): number[] {
+  return x.beside.map((t) => r.nation(t)).filter((m) => {
+    if (!living(world, m)) return false;
+    if (world.wars.atWar(m, foe)) return itsOwn(world, m) || !fights(world, n, m, foe);
+    return itsOwn(world, m) && !fights(world, n, m, foe) && whyNotWar(world, m, foe, true) === Refusal.None;
+  });
+}
+
+/** They come into the war of `n` and `foe`; one that fights `foe` in a war of its own fights that beside `n` from now on (`Wars.fightBeside`: Britain and Spain). */
+function stoodBy(world: World, r: Risings, x: DrawnRising, n: number, foe: number): void {
+  const at = world.wars.between(n, foe);
+  if (!at) return;
+  const { war, side } = at;
+  for (const m of friendsAt(world, r, x, n, foe)) {
+    const own = world.wars.between(m, foe);
+    if (!own) for (const g of comesTo(world, war, side, m, x.def.beside?.find((b) => r.nation(b.nation) === m)?.sends)) war.rising?.lapsed.push([g.guarantor, g.target]);
+    else if (own.war === war) continue;
+    else if ((own.war.beside?.[own.side] ?? -1) < 0) world.wars.fightBeside(own.war, own.side, war, side);
+    else if ((war.beside?.[side] ?? -1) < 0) world.wars.fightBeside(war, side, own.war, own.side);
+  }
+}
+
+/** The war one of `friends` fights with `foe`, and their side: one of states (`smallPeace`) that is no war of years (`longWar`), which `n` may join if it is named. */
+function theirWar(world: World, foe: number, friends: readonly number[], n = 0): { war: War; side: number } | null {
+  for (const war of world.wars.list) {
+    if (!smallPeace(world, war) || world.warfare?.longWar(war)) continue;
+    const side: number = war.sides[0].includes(foe) ? 1 : war.sides[1].includes(foe) ? 0 : -1;
+    if (side >= 0 && war.sides[side]!.some((m) => friends.includes(m)) && (n === 0 || company(world, war, side, n).length > 0)) return { war, side };
+  }
+  return null;
+}
+
+/** Who comes with `p` to side `s` of `war`: itself and its puppets; nobody where it is there, or a bond, a truce or a war keeps one of them out. */
+function company(world: World, war: War, s: number, p: number): number[] {
+  const [own, foes] = [war.sides[s]!, war.sides[1 - s]!];
+  if (own.includes(p) || foes.some((y) => whyNotWar(world, p, y, true) !== Refusal.None)) return [];
+  const joining = withPuppets(world, p).filter((m) => !own.includes(m) && !foes.includes(m));
+  return joining.some((m) => own.some((y) => world.wars.atWar(m, y)) || foes.some((y) => world.wars.atWar(m, y))) ? [] : joining;
+}
+
+/**
+ * `p` comes to side `s` of `war` with its puppets, where nothing keeps it out (`company`); `sends`: with that share of its army (`War.corps`). Returns the pledges that lapsed with
+ * it, those between it and whom it fights now.
+ */
+function comesTo(world: World, war: War, s: number, p: number, sends?: number): Guarantee[] {
+  const joining = company(world, war, s, p);
+  if (joining.length === 0) return [];
+  if (sends !== undefined) (war.corps ??= []).push(...joining.map((m): [number, number] => [m, sends]));
+  const beside = war.sides[s]![0]!;
+  // What a side of a war of states has lost is told by the men it began with: with those who come it began with more.
+  if (!war.rising && war.startMen[s]! > 0) {
+    const men = menOf(world);
+    const had = menIn(war, war.sides[s]!, men);
+    if (had > 0) war.startMen[s] = war.startMen[s]! * (1 + menIn(war, joining, men) / had);
+  }
+  war.sides[s]!.push(...joining);
+  war.rising?.friends.push(...joining);
+  world.wars.changed();
+  world.out.emit(world.tick, EventKind.WarJoined, p, beside, NaN, JoinedBy.rising);
+  const lapsed = lapsePledges(world, joining, war.sides[1 - s]!);
+  for (const g of lapsed) world.out.emit(world.tick, EventKind.GuaranteeLapsed, g.guarantor, g.target, NaN, NaN);
+  return lapsed;
 }
 
 /** The war of rising `x` while it goes on, and the side the risen are on. */
@@ -375,21 +514,10 @@ function helpComes(world: World, r: Risings, x: DrawnRising, h: RisingHelp): boo
   }
   const { war } = on;
   const s = h.against ? 1 - on.side : on.side;
-  const [own, foes] = [war.sides[s]!, war.sides[1 - s]!];
-  if (own.includes(p) || foes.some((y) => whyNotWar(world, p, y, true) !== Refusal.None)) return false;
-  const joining = withPuppets(world, p).filter((m) => !own.includes(m) && !foes.includes(m));
-  if (joining.some((m) => own.some((y) => world.wars.atWar(m, y)) || foes.some((y) => world.wars.atWar(m, y)))) return false;
+  if (company(world, war, s, p).length === 0) return false;
   if (h.tell) tell(world, r, x, p, false, h);
-  const beside = own[0]!;
-  own.push(...joining);
-  war.rising!.friends.push(...joining);
-  world.wars.changed();
-  world.out.emit(world.tick, EventKind.WarJoined, p, beside, NaN, JoinedBy.rising);
   // A pledge between it and those it fights now lapses, as at any declaration, until the peace.
-  for (const g of lapsePledges(world, joining, foes)) {
-    war.rising!.lapsed.push([g.guarantor, g.target]);
-    world.out.emit(world.tick, EventKind.GuaranteeLapsed, g.guarantor, g.target, NaN, NaN);
-  }
+  for (const g of comesTo(world, war, s, p)) war.rising!.lapsed.push([g.guarantor, g.target]);
   return takes(world, p, h);
 }
 

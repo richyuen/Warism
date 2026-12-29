@@ -1,8 +1,9 @@
-import { EventKind, JoinedBy } from '../../src/shared/events';
+import { EventKind, JoinedBy, RISING_HELP } from '../../src/shared/events';
 import { neighbourMap, strengths } from '../../src/sim/ai/strategic';
 import { holderOf, worksOf } from '../../src/sim/fortresses';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { fleetMen } from '../../src/sim/systems/seaControl';
+import { FREE_ABOVE } from '../../src/sim/systems/puppets';
 import { MAX_WAR_DAYS } from '../../src/sim/systems/war';
 import { navOf, type World } from '../../src/sim/world';
 import { EUROPE, type OldWorld } from './europeFiles';
@@ -16,19 +17,22 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            capital taken (R529); and none that had not lost its capital in the war and had it in a fortress that stood as the day began (R528). None is annexed
 //            by one that wants less than half its land, nor by one whose vassal it was as the scenario started: that one has it back for a vassal (R530);
 //   bond     a state bound at a peace has the file's autonomy (`vassals.bound`), and a vassal's grows by no more than the file's `drift` in a month, and by its
-//            `loosened` in the hour its overlord gives something up at a peace (R530);
+//            `loosened` in the hour its overlord gives something up at a peace (R530); where the file has them `fall`, all of a leader's are free in the hour it gives something
+//            up with its capital taken, and none is let go by a peace that did not take it (R536);
 //   given    a peace gives the winners no land but whole provinces, each wanted by who gets it or, their leader's, beside its land, never that of the old
 //            owner's capital, and the losers none at all;
 //   dues     nobody pays more than 30 % of its income by its peaces, none of them for longer than the file's years, nobody to itself;
 //   cause    every war the sim declares in its own hours is for land that somebody on the other side holds and the declarer wants, or for its people's union that the
 //            other's leader keeps it from (R529: `unions.json`'s `against`, not beaten yet); not for land it gave up at a peace less than `back`'s first year before (R530).
-//            A vassal's war on its overlord and one of a state that rose in that hour are their own cause;
+//            A vassal's war on its overlord and one of a state that rose in that hour are their own cause, and so is one the scenario's draw brings (`risings.json`, R536), told
+//            by its headline in that hour: of that one neither the cause nor the odds are asked, all else is;
 //   sea      none is fought over the sea alone by the side with the weaker fleet;
 //   odds     none finds more against it than the file's `odds` allow (for its people's union, its `dares`), who already fights the target counted beside the declarer, and
 //            the friend who came for the union's sake whole;
 //   truce    a peace leaves each of its two sides at truce with each of the other: for the file's `years`, but where the file has an `armistice` for that long alone with one of
 //            the beaten that neither led them nor gave land up (R535); and no war is declared in a truce of the two that lead it;
-//   long     a war goes on for MAX_WAR_DAYS at the most, and for the file's `war.days` where one of its `war.holds` leads a side (R535).
+//   long     a war goes on for MAX_WAR_DAYS at the most, and for the file's `war.days` where one of its `war.holds` leads a side (R535): and that one ends before with a side
+//            beaten (`peace.sues`), broke, or with nothing left to win for who won some, not because one is tired of it (R536).
 
 const YEAR_TICKS = 24 * 365;
 /** For the roundings of land to whole km². */
@@ -52,14 +56,16 @@ interface Was {
   /** Land in km² by nation. */
   land: Float64Array;
   /** `asked`: the share of the land of each side's leader that the other's wants (an annexed state's cores are its annexer's after). */
-  wars: { id: number; sides: [number[], number[]]; own: boolean; rising: boolean; asked: [number, number] }[];
+  wars: { id: number; sides: [number[], number[]]; own: boolean; rising: boolean; asked: [number, number]; from: number }[];
+  /** Whose treasury is empty. */
+  broke: Set<number>;
   lost: [number, number][];
   overlord: number[];
   autonomy: number[];
   /** Whose capital is a fortress, and its own, and none was lost in the war. */
   stands: Set<number>;
-  /** Of the leaders of the wars, whose capital the other side holds, or took in the war. */
-  seatless: Set<number>;
+  /** By war (`<id> <nation>`), which leader's capital its other side holds, or took in it. */
+  seatless: Set<string>;
   /** By union of the world's, who was beaten that kept it apart (`World.united`). */
   beaten: number[][];
   truces: { a: number; b: number; untilTick: number }[];
@@ -87,13 +93,14 @@ export class PeaceBook {
     this.was = {
       owner: w.wars.list.length > 0 ? w.cells.owner.slice() : new Uint16Array(0),
       land: Float64Array.from(w.landCounts().owned),
-      wars: w.wars.list.map((x) => ({ id: x.id, sides: [[...x.sides[0]], [...x.sides[1]]], own: x.rising === undefined && x.inner !== true, rising: x.rising !== undefined, asked: [0, 0] })),
+      wars: w.wars.list.map((x) => ({ id: x.id, sides: [[...x.sides[0]], [...x.sides[1]]], own: x.rising === undefined && x.inner !== true, rising: x.rising !== undefined, asked: [0, 0], from: x.startTick })),
+      broke: new Set(w.nations.ids().filter((n) => w.nations.cols.gold[n]! < 0 || w.nations.cols.bankrupt[n] === 1)),
       lost: w.wars.lost.map(([p, n]) => [p, n]),
       overlord: Array.from(w.nations.cols.overlord),
       autonomy: Array.from(w.nations.cols.autonomy),
       seatless: new Set(w.wars.list.flatMap((x) => [0, 1].flatMap((s) => {
         const n = x.sides[s]![0]!;
-        return (x.capitalsLost ?? []).includes(n) || x.sides[1 - s]!.includes(w.cells.controller[capitalCell(w, n)]!) ? [n] : [];
+        return (x.capitalsLost ?? []).includes(n) || x.sides[1 - s]!.includes(w.cells.controller[capitalCell(w, n)]!) ? [`${x.id} ${n}`] : [];
       }))),
       beaten: w.united.map((u) => [...u.beaten]),
       truces: w.wars.truces.filter((t) => t.untilTick > w.tick).map((t) => ({ ...t })),
@@ -137,12 +144,19 @@ export class PeaceBook {
     };
     const friends = new Set<number>();
     for (let i = 0; i < events.length; i += 6) if (events[i + 1] === EventKind.WarJoined && events[i + 5] === JoinedBy.friend) friends.add(events[i + 2]!);
-    out.push(...this.warBreaks(w, was, rows(EventKind.WarDeclared), start, friends));
+    // The wars the scenario's draw brought in this hour, by its own table's rows.
+    const drawn = new Set<string>();
+    for (const [a, b] of rows(EventKind.Rising)) {
+      const def = a <= RISING_HELP && ((a - 1) & 1) === 0 ? w.risings?.defs[(a - 1) >> 1] : undefined;
+      if (def?.kind === 'war' && w.risings!.nation(def.nation) === b) drawn.add(`${b} ${w.risings!.nation(def.on)}`);
+    }
+    out.push(...this.warBreaks(w, was, rows(EventKind.WarDeclared), start, friends, drawn));
     // A capital that fell to the other side in this very hour, before the peace of it (Venice, seed 3, 1853).
     for (const [n, by] of rows(EventKind.CapitalCaptured))
-      if (was.wars.some((x) => [0, 1].some((s) => x.sides[s]![0] === n && x.sides[1 - s]!.includes(by)))) {
+      for (const x of was.wars) {
+        if (![0, 1].some((s) => x.sides[s]![0] === n && x.sides[1 - s]!.includes(by))) continue;
         was.stands.delete(n);
-        was.seatless.add(n);
+        was.seatless.add(`${x.id} ${n}`);
       }
     /** How many peaces of this hour each nation was on the losing side of. */
     const beaten = new Map<number, number>();
@@ -151,7 +165,10 @@ export class PeaceBook {
       if (!war?.own || w.wars.list.some((x) => x.id === war.id)) continue;
       const l = war.sides[0][0] === a ? 1 : 0;
       const lost = war.sides[l]!;
-      out.push(...this.peaceBreaks(w, was, war.sides[1 - l]!, lost, war.asked[l]!));
+      // Its capital taken in this war, not in another: Holland, risen, stood in Paris as France made its peace with Bavaria (1805, seed 8).
+      const taken = was.seatless.has(`${war.id} ${b}`);
+      out.push(...this.peaceBreaks(w, was, war.sides[1 - l]!, lost, war.asked[l]!, taken));
+      out.push(...this.fallBreaks(w, was, a, b, taken, rows(EventKind.PuppetReleased)), ...this.tiredBreaks(w, was, war, l));
       for (const n of lost) beaten.set(n, (beaten.get(n) ?? 0) + 1);
     }
     const { overlord, autonomy, living } = w.nations.cols;
@@ -177,6 +194,40 @@ export class PeaceBook {
     return out;
   }
 
+  /** Whether the vassals of `b`, beaten by `a`, went free with its capital (`taken` in their war), and not without (`released`: who was let go in this hour, and by whom). */
+  private fallBreaks(w: World, was: Was, a: number, b: number, taken: boolean, released: readonly [number, number][]): string[] {
+    const { overlord, living } = w.nations.cols;
+    const gave = w.landCounts().owned[b]! < was.land[b]! * (1 - SLACK) || w.wars.dues.some((d) => d.from === b && d.to === a) || living[b] !== 1 || overlord[b] !== 0;
+    const falls = this.rules.vassals.fall === true && taken && gave;
+    const out: string[] = [];
+    for (const n of w.nations.ids()) {
+      if (was.overlord[n] !== b || living[n] !== 1) continue;
+      if (falls && overlord[n] === b) out.push(`bond: ${this.tag(n)} is ${this.tag(b)}'s still, whose capital was taken`);
+      if (!falls && was.autonomy[n]! < FREE_ABOVE && released.some(([x, o]) => x === n && o === b)) out.push(`bond: ${this.tag(n)} was let go by ${this.tag(b)}, ${taken ? 'which gave nothing up' : 'whose capital stood'}`);
+    }
+    return out;
+  }
+
+  /** Whether the war of years `war` was ended by a side that was only tired of it; `l`: the beaten side. */
+  private tiredBreaks(w: World, was: Was, war: Was['wars'][number], l: number): string[] {
+    const { holds, days } = this.rules.war ?? { holds: {}, days: 0 };
+    const [a, b] = [war.sides[1 - l]![0]!, war.sides[l]![0]!];
+    if (![a, b].some((n) => (holds as Record<string, number>)[this.tag(n)] !== undefined)) return [];
+    const lead = w.peaces.filter((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a)).at(-1)?.lead ?? 0;
+    const lasted = (w.tick - war.from) / 24;
+    if (lead >= this.rules.peace.sues || lasted >= days - 1 || was.broke.has(a) || was.broke.has(b)) return [];
+    const { centre } = navOf(w).graph;
+    const { owner } = w.cells;
+    let [won, left] = [false, false];
+    for (let p = 1; p < w.provinces.count; p++) {
+      const c = centre[p] ?? -1;
+      if (c < 0 || !war.sides[l]!.includes(was.owner[c]!)) continue;
+      if (war.sides[1 - l]!.includes(owner[c]!)) won = true;
+      else if (war.sides[1 - l]!.some((n) => this.wanted(w, was, n, p))) left = true;
+    }
+    return won && !left ? [] : [`long: the war of ${this.tag(a)} and ${this.tag(b)} ended after ${Math.round(lasted)} days at a lead of ${lead}, neither beaten nor broke`];
+  }
+
   /**
    * Whether `n` wanted province `p` as the hour opened: its core, an aim of its time (the file's, each read in `peace1848.test.ts`), land it had lost, or its people's, the way to their union
    * open. `war`: enough to go to war for it, so not one of its spoils (R535).
@@ -186,8 +237,8 @@ export class PeaceBook {
     return w.provinces.coresOf(p).includes(n) || w.warfare!.aimsOf(w, n, war).includes(p) || was.lost.some(([q, m]) => q === p && m === n) || (l !== undefined && l.open && l.u.land.includes(p));
   }
 
-  /** `asked`: the share of the beaten leader's land that the winners' leader wanted. */
-  private peaceBreaks(w: World, was: Was, W: readonly number[], L: readonly number[], asked: number): string[] {
+  /** `asked`: the share of the beaten leader's land that the winners' leader wanted; `taken`: whether that one lost its capital in their war. */
+  private peaceBreaks(w: World, was: Was, W: readonly number[], L: readonly number[], asked: number, taken: boolean): string[] {
     const out: string[] = [];
     const { tag } = this;
     const nc = w.nations.cols;
@@ -199,7 +250,7 @@ export class PeaceBook {
     const ended = nc.living[ll] !== 1;
     const bound = !ended && was.overlord[ll] === 0 && W.includes(nc.overlord[ll]!);
     const lead = this.leads(w, was, W[0]!);
-    const its = lead !== undefined && lead.open && lead.u.states.includes(ll) && was.seatless.has(ll) && ended;
+    const its = lead !== undefined && lead.open && lead.u.states.includes(ll) && taken && ended;
     if ((ended || bound) && !its && before(ll) > this.rules.peace.small * (1 + SLACK)) out.push(`end: ${tag(ll)} of ${Math.round(before(ll) / 1000)}k km² ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}`);
     if (ended && !its && this.lords.get(tag(ll)) === tag(W[0]!)) out.push(`end: ${tag(ll)}, ${tag(W[0]!)}'s vassal once, was annexed by it`);
     if (ended && !its && asked < 0.45) out.push(`end: ${tag(ll)} annexed by ${tag(W[0]!)}, which wants the lesser part of its land`);
@@ -247,7 +298,7 @@ export class PeaceBook {
     return out;
   }
 
-  private warBreaks(w: World, was: Was, declared: readonly [number, number][], start: ReadonlySet<number>, friends: ReadonlySet<number>): string[] {
+  private warBreaks(w: World, was: Was, declared: readonly [number, number][], start: ReadonlySet<number>, friends: ReadonlySet<number>, drawn: ReadonlySet<string>): string[] {
     const out: string[] = [];
     const { tag } = this;
     const nc = w.nations.cols;
@@ -259,7 +310,8 @@ export class PeaceBook {
       // Its people's union to win from it: the powers that keep them apart, none of them beaten yet.
       const lead = this.leads(w, was, a);
       const union = lead !== undefined && !lead.open && lead.u.opens === 'lead' && lead.u.against.includes(d) ? lead.u : undefined;
-      let cause = union !== undefined || was.overlord[a] === d || was.land[a] === 0;
+      const its = drawn.has(`${a} ${d}`);
+      let cause = its || union !== undefined || was.overlord[a] === d || was.land[a] === 0;
       const bides = (p: number): boolean => (this.gave.get(`${p} ${a}`) ?? -Infinity) > w.tick - this.rules.peace.back[0]! * YEAR_TICKS;
       for (let p = 1; p < w.provinces.count && !cause; p++) cause = war.sides[1].includes(w.cells.owner[g.centre[p] ?? -1]!) && this.wanted(w, was, a, p, true) && !bides(p);
       if (!cause) out.push(`cause: ${tag(a)} declared on ${tag(d)}, and wants none of the other side's land, or gave it up a short time before`);
@@ -270,6 +322,7 @@ export class PeaceBook {
         const [ours, others] = war.sides.map((side) => fleetOf(w, side)) as [number, number];
         if (ours < others) out.push(`sea: ${tag(a)} declared on ${tag(d)} over the sea with ${Math.round(ours)} men afloat against ${Math.round(others)}`);
       }
+      if (its) continue;
       const str = strengths(w);
       const weigh = (side: readonly number[], lead: number, foe: number): number => side.reduce((s, x) => s + (nc.overlord[x] !== 0 ? 0 : (x === lead || friends.has(x) || near.get(x)?.has(foe) ? 1 : FAR) * str[x]!), 0);
       const beside = new Set(w.wars.list.flatMap((x) => (x === war || x.rising ? [] : x.sides[0].some((m) => realm.includes(m)) ? x.sides[1] : x.sides[1].some((m) => realm.includes(m)) ? x.sides[0] : [])));

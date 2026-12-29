@@ -1,14 +1,15 @@
 /**
  * The sieges of a time of fortresses (ROADMAP R528, ADR-1418, SPEC §7.8). What a fortress is to who is in it and to who passes it: `src/sim/fortresses.ts`.
  *
- * Every STEP hours it is counted who stands before each fortress in a war of its holder's: the men of its enemies' formations within RING_CELLS of it, and of no other of
+ * Every STEP hours it is counted who stands before each fortress in a war of its holder's: the men of its enemies' formations within RING_CELLS of it over land, and of no other of
  * their enemies' nearer (Mantua, Peschiera, Verona and Legnago stand 30 km apart), that are in order (SIEGE_ORDER), in no fight, not on the way back from one, and not on the
  * march past it: one on the march is bound for the fortress, or its way leads through it and it can go no further. And who is inside: its own garrison, and the formations in
  * its works.
  *  - With as many before it as inside it is invested, and a siege goes on (`World.sieges`), led by the nation with the most men there.
  *  - Its time runs out by the faster of two clocks (`spentADay`). The guns': its `holds` days with GUNS_AT times as many before it as inside, the longer the fewer they
  *    are, and never with no more than that. Hunger's: STORES times those days for its garrison alone; formations inside eat of the same stores, which last half as long
- *    with MOUTHS times its garrison's men, and a quarter at the least. A port that the enemy's ships do not blockade never goes hungry.
+ *    with MOUTHS times its garrison's men, and a quarter at the least. A port that the enemy's ships do not blockade never goes hungry; and one that stands in the sea (`sea`,
+ *    ROADMAP R536) is not brought down by guns either while ships come to it: Cádiz stood 931 days so, Gibraltar 1,324.
  *  - With fewer before it than inside the work rests, and what was done is made good at the guns' pace; after RAISED_HOURS of that the siege is over.
  *  - Its time gone, it falls to the nation that leads: the works are the taker's, or their owner's freed by it (`takerOf`), and whoever is in them lays down his arms. An
  *    army lost so weighs in the war as one beaten in a battle does (`War.routs`).
@@ -87,8 +88,8 @@ export function beforeAll(world: World): Map<Fortress, Before> {
 }
 
 /** The share of its time that a day takes from fortress `f` with `men` before it and `inside` in it; `fed`: ships come to it. */
-export function spentADay(f: Pick<Fortress, 'holds' | 'garrison'>, men: number, inside: number, fed: boolean): number {
-  const guns = Math.min(1, Math.max(0, (men / inside - 1) / (GUNS_AT - 1)));
+export function spentADay(f: Pick<Fortress, 'holds' | 'garrison' | 'sea'>, men: number, inside: number, fed: boolean): number {
+  const guns = f.sea && fed ? 0 : Math.min(1, Math.max(0, (men / inside - 1) / (GUNS_AT - 1)));
   const mouths = Math.min(MOUTHS_MOST, 1 + (inside - f.garrison) / (MOUTHS * f.garrison));
   return Math.max(guns, fed ? 0 : mouths / STORES) / f.holds;
 }
@@ -148,8 +149,8 @@ export function siegeSystem(world: World): void {
 }
 
 /**
- * A siege as it stands: the men before it and in it, and the days until it falls at this pace; -1 while too few are before it, -2 while there are enough and it makes no way
- * all the same: ships feed it, and no more men are before it than in it.
+ * A siege as it stands: the men before it and in it, and the days until it falls at this pace; -1 while too few are before it; while ships feed it and it makes no way for
+ * that, -2 where no more men are before it than in it, -3 where more are and it stands in the sea.
  */
 export interface SiegeNow {
   s: Siege;
@@ -170,7 +171,7 @@ export function siegesNow(world: World): SiegeNow[] {
     const b = there.get(f);
     const [men, inside] = [b?.men ?? 0, b?.inside ?? f.garrison];
     const pace = men >= inside ? spentADay(f, men, inside, fedBySea(world, f, shut)) : 0;
-    return [{ s, f, men, inside, left: pace > 0 ? Math.max(0, 1 - s.spent) / pace : men >= inside ? -2 : -1 }];
+    return [{ s, f, men, inside, left: pace > 0 ? Math.max(0, 1 - s.spent) / pace : men > inside ? -3 : men === inside ? -2 : -1 }];
   });
 }
 

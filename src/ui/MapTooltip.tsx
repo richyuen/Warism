@@ -40,7 +40,7 @@ function SiegeNote({ siege, by }: { siege: NonNullable<FortHover['siege']>; by: 
   return (
     <div class="map-tooltip-note" data-testid="tooltip-siege" data-left={siege.left < 0 ? siege.left : left}>
       {t(days <= 1 ? 'tooltip.siege.new' : 'tooltip.siege', { name: by, days, men: men(siege.men, few ? Math.floor : Math.round), inside: men(siege.inside, few ? Math.ceil : Math.round) })}{' '}
-      {siege.left < 0 ? t(few ? 'tooltip.siege.rests' : 'tooltip.siege.fed') : t(left === 1 ? 'tooltip.siege.left.one' : 'tooltip.siege.left', { days: left })}
+      {siege.left < 0 ? t(few ? 'tooltip.siege.rests' : siege.left === -3 ? 'tooltip.siege.sea' : 'tooltip.siege.fed') : t(left === 1 ? 'tooltip.siege.left.one' : 'tooltip.siege.left', { days: left })}
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, sea
       {/* A fortress, and its siege (ROADMAP R528). */}
       {hover.city?.fort ? (
         <div class="map-tooltip-note" data-testid="tooltip-fort">
-          {t('tooltip.fort', { men: hover.city.fort.men.toLocaleString('en-US'), days: hover.city.fort.holds })}
+          {t(hover.city.fort.sea ? 'tooltip.fort.sea' : 'tooltip.fort', { men: hover.city.fort.men.toLocaleString('en-US'), days: hover.city.fort.holds })}
         </div>
       ) : null}
       {hover.city?.fort?.siege ? <SiegeNote siege={hover.city.fort.siege} by={displayName(nameOf(hover.city.fort.siege.by) ?? `#${hover.city.fort.siege.by}`)} /> : null}

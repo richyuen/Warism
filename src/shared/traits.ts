@@ -48,9 +48,12 @@ export function traitSum(traits: readonly TraitInfo[], key: string): number {
 }
 
 const sums = new Map<number, Readonly<Record<string, number>>>();
+/** The mask last asked for, and its sums: most asks are for the same nation as the one before. */
+let last: { mask: number; sums: Readonly<Record<string, number>> } | null = null;
 
 /** Every modifier of a mask summed (cached by mask; the traits are fixed data). */
 export function traitMods(mask: number): Readonly<Record<string, number>> {
+  if (last !== null && last.mask === mask) return last.sums;
   let m = sums.get(mask);
   if (!m) {
     const held = traitsOf(mask);
@@ -58,6 +61,7 @@ export function traitMods(mask: number): Readonly<Record<string, number>> {
     for (const t of held) for (const k of Object.keys(t.modifiers)) out[k] = traitSum(held, k);
     sums.set(mask, (m = out));
   }
+  last = { mask, sums: m };
   return m;
 }
 

@@ -1,20 +1,23 @@
 import { EventKind } from '../../src/shared/events';
-import { holderOf, shelterOf, worksAt, worksOf, type Siege } from '../../src/sim/fortresses';
-import { RAISED_HOURS, STEP } from '../../src/sim/systems/sieges';
+import { holderOf, ofHolder, shelterOf, worksAt, worksOf, type Siege } from '../../src/sim/fortresses';
+import { blockadedPorts } from '../../src/sim/systems/seaControl';
+import { fedBySea, RAISED_HOURS, STEP } from '../../src/sim/systems/sieges';
 import { frontNeighbours } from '../../src/sim/systems/territory';
-import type { World } from '../../src/sim/world';
+import { AT_PORT_CELLS } from '../../src/sim/systems/navalCombat';
+import { navOf, type World } from '../../src/sim/world';
 import { EUROPE, type OldWorld } from './europeFiles';
 
 // ROADMAP R528, ADR-1418 (as ADR-804 asks of every feature that brings rules): the fortresses of a world that has them (`World.forts`), hour by hour, held against the
 // scenario's file and not against the world's copy of it.
 //   taken    the works of a fortress go to an enemy of its holder's by its fall alone, all at once; else only by what changes land without a fight (a peace, a state's end,
 //            a rising, a bond), in its hour;
-//   quick    it falls after half its `holds` days at least;
+//   quick    it falls after half its `holds` days at least; one that stands in the sea (`sea`, ROADMAP R536) after half of them with no ship coming to it;
 //   whose    a siege is of a fortress its holder still has, led by a nation at war with it, and lasts RAISED_HOURS at most with too few before it; one that a peace or the land's
 //            going ended is off the list at the next look (STEP hours);
 //   arms     whoever was in it at its fall is no more;
 //   inside   no enemy of its holder's marches into its works: into a cell that was of them an hour ago (one won back into them may have an enemy on it). But he who is on the way over
-//            land of a step between two cells that are none of them, where that way leads round water by a corner of them (`World.stepWay`: the coast road under Königsberg);
+//            land of a step between two cells that are none of them, where that way leads round water by a corner of them (`World.stepWay`: the coast road under Königsberg); and he who
+//            comes ashore where there is no other land to stand on (Valletta fills its island, Elba is one cell of the smallest map);
 //   fight    nobody in the works of a fortress of its side is in a fight;
 //   front    where land changed hands, the list of the front's cells (`World.frontier`) is what the land says: a fall that left it alone left the land behind the fortress on no
 //            front, and it never turned;
@@ -55,6 +58,25 @@ function roundWater(w: World, g: number, works: readonly number[]): boolean {
   return false;
 }
 
+/**
+ * Whether a formation of `n`'s from aboard ship has nowhere to come ashore but the works it stands in, at cell `at`: no other land of that landmass near it (the reach of a landing's
+ * port, and a cell) is an enemy's of its or its side's.
+ */
+function nowhereElse(w: World, n: number, at: number, works: readonly number[]): boolean {
+  const { w: W, h: H, controller } = w.cells;
+  const { component } = navOf(w).grid;
+  const r = Math.floor(w.atSize(AT_PORT_CELLS) + 1);
+  const [x, y] = [at % W, Math.floor(at / W)];
+  for (let j = Math.max(0, y - r); j <= Math.min(H - 1, y + r); j++) {
+    for (let i = Math.max(0, x - r); i <= Math.min(W - 1, x + r); i++) {
+      const c = j * W + i;
+      const o = controller[c]!;
+      if (component[c] === component[at] && !works.includes(c) && o !== 0 && (w.wars.atWar(n, o) || ofHolder(w, n, o))) return false;
+    }
+  }
+  return true;
+}
+
 interface Was {
   /** By fortress, its holder and its works. */
   held: Map<number, { by: number; works: number[] }>;
@@ -62,6 +84,8 @@ interface Was {
   /** By fortress, the formations sheltered in it, with their nations; and those of an enemy's in its works. */
   inside: Map<number, Map<number, number>>;
   foes: Map<number, Set<number>>;
+  /** Who was aboard ship. */
+  aboard: Set<number>;
   wars: (readonly number[])[][];
   /** How many cells had changed hands. */
   flips: number;
@@ -71,13 +95,17 @@ export class SiegeBook {
   private was: Was | null = null;
   /** By siege (its fortress and first hour), the last hour it was of the fortress's holder and in a war. */
   private readonly right = new Map<string, number>();
-  /** The file's days: what the checker judges by, whatever the world has. */
+  /** By the same, of a fortress that stands in the sea, the hours no ship came to it. */
+  private readonly shut = new Map<string, number>();
+  /** The file's days, and which stand in the sea: what the checker judges by, whatever the world has. */
   private readonly holds: readonly number[];
+  private readonly sea: readonly boolean[];
   constructor(
     private readonly tag: (n: number) => string,
     start: OldWorld = '1848',
   ) {
     this.holds = EUROPE[start].holds;
+    this.sea = EUROPE[start].sea;
   }
 
   /** Before an hour. */
@@ -87,7 +115,7 @@ export class SiegeBook {
     const inside = new Map<number, Map<number, number>>();
     const foes = new Map<number, Set<number>>();
     if (w.wars.list.length > 0) this.stand(w, inside, foes);
-    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), inside, foes, wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
+    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), inside, foes, aboard: new Set(w.embarked.keys()), wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
   }
 
   /** The cells that changed hands this hour, and those beside them, that are on the front's list and should not be, or the other way about. */
@@ -144,8 +172,8 @@ export class SiegeBook {
       if (kind !== EventKind.SiegeBegan) over.add(a);
       if (kind !== EventKind.FortressFell) continue;
       fell.set(a, b);
-      const days = s ? (w.tick - s.since) / 24 : 0;
-      if (!s || days < this.holds[a - 1]! / 2) out.push(`quick: ${name(a)} fell after ${days.toFixed(1)} days, which holds ${this.holds[a - 1]}`);
+      const days = !s ? 0 : this.sea[a - 1] ? (this.shut.get(`${a} ${s.since}`) ?? 0) / 24 : (w.tick - s.since) / 24;
+      if (!s || days < this.holds[a - 1]! / 2) out.push(`quick: ${name(a)} fell after ${days.toFixed(1)} days${this.sea[a - 1] ? ' with no ship coming to it' : ''}, which holds ${this.holds[a - 1]}`);
       // Whoever was in it is no more (his number may be another's by now, but not one that stands there).
       for (const [id, n] of was.inside.get(a) ?? []) {
         const x = w.forts.byId(w, a);
@@ -161,12 +189,14 @@ export class SiegeBook {
     }
     const now = new Map(w.sieges.map((s) => [s.fort, s]));
     for (const [id, s] of was.sieges) if (s.told && !now.has(id) && !over.has(id) && !political && w.wars.atWar(s.of, s.by)) out.push(`told: the siege of ${name(id)} is over, and nobody was told`);
+    let closed: Uint8Array | undefined;
     for (const s of w.sieges) {
       const x = w.forts.byId(w, s.fort);
       if (!x) continue;
       const key = `${s.fort} ${s.since}`;
       if (!this.right.has(key) || (holderOf(w, x) === s.of && w.wars.atWar(s.of, s.by))) this.right.set(key, w.tick);
       else if (w.tick - this.right.get(key)! > STEP) out.push(`whose: a siege of ${x.name}, ${tag(s.of)}'s, by ${tag(s.by)}: it is ${tag(holderOf(w, x))}'s, and they are ${w.wars.atWar(s.of, s.by) ? 'at war' : 'at peace'}`);
+      if (this.sea[s.fort - 1] && !fedBySea(w, x, (closed ??= blockadedPorts(w)))) this.shut.set(key, (this.shut.get(key) ?? 0) + 1);
       if (w.tick - s.last > RAISED_HOURS + STEP) out.push(`whose: the siege of ${x.name} goes on ${w.tick - s.last} hours after the last were before it`);
     }
     if (w.wars.list.length === 0) return out;
@@ -182,6 +212,7 @@ export class SiegeBook {
       for (const g of l) {
         if (was.foes.get(id)?.has(g) || f.retreat[g] !== 0 || !wasAtWar(f.nation[g]!, x.by) || !x.works.includes(Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!))) continue;
         if (roundWater(w, g, x.works)) continue;
+        if (was.aboard.has(g) && nowhereElse(w, f.nation[g]!, Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!), x.works)) continue;
         out.push(`inside: a formation of ${tag(f.nation[g]!)}'s marched into ${name(id)}, ${tag(x.by)}'s`);
       }
     }

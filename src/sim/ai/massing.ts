@@ -78,29 +78,51 @@ function inWar(world: World, n: number): boolean {
 }
 
 /**
+ * The border's cells (`World.borderBits`) by holder, ascending: kept while no cell changes hands. The strategic AI asks for the points of
+ * one pair of neighbours after another, and each ask read the border of the whole map (ROADMAP R536). Not state.
+ */
+const BORDER = new WeakMap<World, { bits: Uint32Array; flips: number; of: Map<number, number[]> }>();
+
+function borderCells(world: World, n: number): readonly number[] {
+  const bits = world.borderBits();
+  const flips = world.flipLogBase + world.flipLog.length;
+  let kept = BORDER.get(world);
+  if (kept?.bits !== bits || kept.flips !== flips) {
+    const { controller } = world.cells;
+    const of = new Map<number, number[]>();
+    for (let word = 0; word < bits.length; word++) {
+      let b = bits[word]!;
+      while (b !== 0) {
+        const low = b & -b;
+        const c = (word << 5) + (31 - Math.clz32(low));
+        b ^= low;
+        const list = of.get(controller[c]!);
+        if (list) list.push(c);
+        else of.set(controller[c]!, [c]);
+      }
+    }
+    BORDER.set(world, (kept = { bits, flips, of }));
+  }
+  return kept.of.get(n) ?? [];
+}
+
+/**
  * The points of `n`'s border with `t`: of its cells that have a neighbour (of four) held by `t`, one a sector of
  * MASS_SECTOR_CELLS, the cell nearest the sector's cells' middle (the least cell of those as near); ascending.
  */
 export function massPoints(world: World, n: number, t: number): number[] {
   const { w, h, controller } = world.cells;
   const side = world.atSizeWhole(MASS_SECTOR_CELLS);
-  const bits = world.borderBits();
   const sectors = new Map<number, number[]>();
-  for (let word = 0; word < bits.length; word++) {
-    let b = bits[word]!;
-    while (b !== 0) {
-      const low = b & -b;
-      const c = (word << 5) + (31 - Math.clz32(low));
-      b ^= low;
-      if (controller[c] !== n) continue;
-      const x = c % w;
-      const beside = (c >= w && controller[c - w] === t) || (c < (h - 1) * w && controller[c + w] === t) || controller[x > 0 ? c - 1 : c + w - 1] === t || controller[x < w - 1 ? c + 1 : c - w + 1] === t;
-      if (!beside) continue;
-      const key = Math.floor(Math.floor(c / w) / side) * 65536 + Math.floor(x / side);
-      const list = sectors.get(key);
-      if (list) list.push(c);
-      else sectors.set(key, [c]);
-    }
+  for (const c of borderCells(world, n)) {
+    if (controller[c] !== n) continue;
+    const x = c % w;
+    const beside = (c >= w && controller[c - w] === t) || (c < (h - 1) * w && controller[c + w] === t) || controller[x > 0 ? c - 1 : c + w - 1] === t || controller[x < w - 1 ? c + 1 : c - w + 1] === t;
+    if (!beside) continue;
+    const key = Math.floor(Math.floor(c / w) / side) * 65536 + Math.floor(x / side);
+    const list = sectors.get(key);
+    if (list) list.push(c);
+    else sectors.set(key, [c]);
   }
   const points: number[] = [];
   for (const key of [...sectors.keys()].sort((a, b) => a - b)) {

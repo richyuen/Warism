@@ -29,6 +29,7 @@
 import { itemOffsets, worldToScreen, type Camera, type MapGeometry } from '../camera';
 import { FADE_MS, progress, running, smooth, SwitchBank, ZOOM_HYSTERESIS, type SwitchState } from '../timing';
 import { CITY_WEIGHT, MAP_FONT } from './fonts';
+import type { FortMark } from '../../shared/protocol';
 import { starPath } from '../units/sieges';
 
 export interface CityPoint {
@@ -42,7 +43,7 @@ export interface CityPoint {
   size: number;
   capital: boolean;
   /** The fortress it is (ROADMAP R528): a star at its dot; its number, its own men and the days it holds out. */
-  fort?: { id: number; men: number; holds: number };
+  fort?: FortMark;
   /** It is besieged (`CityLabelLayer.setBesieged`). */
   besieged?: boolean;
 }

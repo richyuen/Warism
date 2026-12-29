@@ -8,6 +8,7 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { loadAssets } from '../../tools/headless/assets';
+import type { OldWorld } from '../helpers/europeFiles';
 import { openMore } from './more';
 
 // ROADMAP R522 (ADR-1412): 1848's page shows Europe alone, and nothing of aircraft, armour, submarines or the bomb.
@@ -21,9 +22,9 @@ const SCREENS = [
   { name: 'a phone on its side', viewport: { width: 844, height: 390 }, touch: true },
 ];
 
-/** Opens 1848, paused on its first day, with the map and the statistics there. */
-async function open(page: Page, more = ''): Promise<void> {
-  await page.goto(`/?scenario=1848&seed=1&paused=1${more}`);
+/** Opens 1848, or 1805, paused on its first day, with the map and the statistics there. */
+async function open(page: Page, more = '', scenario: OldWorld = '1848'): Promise<void> {
+  await page.goto(`/?scenario=${scenario}&seed=1&paused=1${more}`);
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
 }
 
@@ -432,6 +433,24 @@ async function siegeSeen(page: Page, touch: boolean): Promise<void> {
   await id('history-btn').click();
   await expect(id('history-panel')).toContainText(/laid siege to \S+, held by [\d,]+ men/);
 }
+
+test('a fortress that stands in the sea says that no siege takes it while ships feed it (R536)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await open(page, '', '1805');
+  // Spain is before Gibraltar from the first day on; from the fifth its fleet and France's close the strait now and then, and the siege goes on by hunger.
+  await page.evaluate(() => window.__warsim!.sim.step(24 * 3));
+  const fort = await page.evaluate(() => {
+    const f = window.__warsim!.sim.mapLayers!.forts!.find((x) => x.name === 'Gibraltar')!;
+    window.__warsim!.view!.showPlace(f.x, f.y, 260);
+    return f.id;
+  });
+  await rest(page);
+  const mark = await (await page.waitForFunction((f) => window.__warsim!.view!.siegeMarks.find((m) => m.fort === f), fort)).jsonValue();
+  await page.mouse.move(mark!.x, mark!.y);
+  await expect(page.getByTestId('tooltip-fort')).toHaveText(/^Fortress in the sea: [\d,]+ men\. No siege takes it while ships feed it; cut off, it holds out about \d+ days/);
+  await expect(page.getByTestId('tooltip-siege')).toHaveText(/^Spain .* with [\d,]+ men against [\d,]+\. Ships feed it: the siege makes no way\.$/);
+});
 
 for (const s of SCREENS.slice(0, 2)) {
   test.describe(`${s.name}: unions`, () => {

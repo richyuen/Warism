@@ -11,7 +11,7 @@ export function fortList(world: World, nameOf: (city: number) => string): FortIn
   const cc = world.cities.cols;
   return world.forts.of(world).map((f) => {
     const [x, y] = f.city !== 0 ? [cc.x[f.city]!, cc.y[f.city]!] : world.cellPoint(f.cell);
-    return { id: f.id, city: f.city, name: (f.city !== 0 ? nameOf(f.city) : '') || f.name, x, y, men: f.garrison, holds: f.holds };
+    return { id: f.id, city: f.city, name: (f.city !== 0 ? nameOf(f.city) : '') || f.name, x, y, men: f.garrison, holds: f.holds, ...(f.sea ? { sea: true as const } : {}) };
   });
 }
 

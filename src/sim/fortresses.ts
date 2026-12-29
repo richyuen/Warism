@@ -21,7 +21,7 @@ import type { ClosedWorks } from './nav/grid';
 import { blocOf } from './systems/supply';
 import type { World } from './world';
 
-/** Lengths in cells of the map's default size: what the works take in, and how near an army is that stands before them. */
+/** Lengths in cells of the map's default size: what the works take in, and how near an army is that stands before them, over land (ROADMAP R536: not across the strait from Gibraltar to Ceuta). */
 export const WORKS_CELLS = 0.75;
 export const RING_CELLS = 2.5;
 /** How far from its place on the map a fortress that is no town finds land. */
@@ -61,6 +61,7 @@ export class Fortresses {
   private near = new Map<number, Fortress>();
   /** By cell, the fortresses that who stands on it stands before. */
   private ring = new Map<number, Fortress[]>();
+  /** The cells of `near`, a bit each. */
   private bits = new Uint8Array(0);
   private version = -1;
 
@@ -109,15 +110,22 @@ export class Fortresses {
       taken.add(cell);
       this.list.push({ ...d, id: i + 1, cell, city, reach: [] });
     });
+    const set = (c: number, f: Fortress): void => {
+      this.near.set(c, f);
+      this.bits[c >> 3] = this.bits[c >> 3]! | (1 << (c & 7));
+    };
     // Each its own cell first, then what is near it.
-    for (const f of this.list) this.near.set(f.cell, f);
+    for (const f of this.list) set(f.cell, f);
     for (const f of this.list) {
       f.reach = about(f.cell, world.atSize(WORKS_CELLS)).filter((c) => land(c) && (this.near.get(c) ?? f) === f);
-      for (const c of f.reach) {
-        this.near.set(c, f);
-        this.bits[c >> 3] = this.bits[c >> 3]! | (1 << (c & 7));
+      for (const c of f.reach) set(c, f);
+      // The land that hangs together with the works within the ring, cell beside cell as a march goes.
+      const within = new Set(about(f.cell, world.atSize(RING_CELLS)).filter(land));
+      const ring = new Set(f.reach);
+      for (const c of ring) {
+        for (const d of [c - 1, c + 1, c - w, c + w]) if (within.has(d)) ring.add(d);
       }
-      for (const c of about(f.cell, world.atSize(RING_CELLS))) {
+      for (const c of ring) {
         const l = this.ring.get(c);
         if (l) l.push(f);
         else this.ring.set(c, [f]);
@@ -139,9 +147,10 @@ export class Fortresses {
     return this.bind(world).list.find((f) => f.id === id);
   }
 
-  /** The fortress cell `c` is within the works' reach of. */
+  /** The fortress cell `c` is within the works' reach of. (Of every contested cell each hour, and most are near none: the bits tell.) */
   at(world: World, c: number): Fortress | undefined {
-    return this.bind(world).near.get(c);
+    this.bind(world);
+    return ((this.bits[c >> 3]! >> (c & 7)) & 1) === 1 ? this.near.get(c) : undefined;
   }
 
   /** The fortresses that who stands on cell `c` stands before (or in). */
@@ -183,7 +192,8 @@ export function shelterOf(world: World, id: number): Fortress | undefined {
 }
 
 /** Whether nation `n` holds a fortress in land of its own. */
-export const holdsOut = (world: World, n: number): boolean => (world.forts?.of(world) ?? []).some((f) => holderOf(world, f) === n && world.cells.owner[f.cell] === n);
+export const holdsOut = (world: World, n: number, counts: (cell: number) => boolean = () => true): boolean =>
+  (world.forts?.of(world) ?? []).some((f) => holderOf(world, f) === n && world.cells.owner[f.cell] === n && counts(f.cell));
 
 /** Whether cell `c` is of the works of a fortress that an enemy of `nation` holds. */
 export function shutTo(world: World, nation: number, c: number): boolean {

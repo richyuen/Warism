@@ -7,6 +7,7 @@ import type { RisingDef, RisingHelp } from '../../src/sim/data/schemas';
 import { HISTORY_STRIDE } from '../../src/sim/history';
 import { holderOf, shelterOf, worksOf, type Fortress } from '../../src/sim/fortresses';
 import { ANSWERED, DISORDER, drawRisings, Risings } from '../../src/sim/risings';
+import { SCENARIO_1805 } from '../../src/sim/scenario1805';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
@@ -16,7 +17,7 @@ import { historyText } from '../../src/ui/historyText';
 import en from '../../src/ui/i18n/en.json';
 import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { loadAssets } from '../../tools/headless/assets';
-import { id1848 as id, playRisings } from '../helpers/risingInvariants';
+import { fought, id1848 as id, playRisings, type Was } from '../helpers/risingInvariants';
 
 // ROADMAP R521, ADR-1411: the revolutions of 1848. No script: the seed draws which come, when and with whose help, and the
 // armies decide. Ten seeds to 1860 by hand: `npx tsx tools/diag/risings.ts 1 10 12` (PROGRESS, R521).
@@ -94,9 +95,9 @@ describe('the draw (ROADMAP R521)', () => {
   });
 
   it('each has its headline, and one whose state takes another name the headline of its end', () => {
-    const keys = DEFS.flatMap((d) => [`rising.${d.id}`, ...(d.kind === 'government' && d.as ? [`rising.${d.id}.over`, `nation.${d.as}`, `nation.${d.as}.adj`] : []), ...(d.help ?? []).flatMap((h) => [...(h.as ? [`nation.${h.as}`] : []), ...(h.tell ? [`rising.${d.id}.${h.nation}`] : [])])]);
+    const keys = [...DEFS, ...SCENARIO_1805.risings!].flatMap((d) => [`rising.${d.id}`, ...(d.kind === 'government' && d.as ? [`rising.${d.id}.over`, `nation.${d.as}`, `nation.${d.as}.adj`] : []), ...(d.help ?? []).flatMap((h) => [...(h.as ? [`nation.${h.as}`] : []), ...(h.tell ? [`rising.${d.id}.${h.nation}`] : [])])]);
     expect(keys.filter((k) => !(k in en))).toEqual([]);
-    // And none for what the file has not.
+    // And none for what no start's file has.
     expect(Object.keys(en).filter((k) => k.startsWith('rising.') && !keys.includes(k))).toEqual([]);
   });
 });
@@ -200,6 +201,24 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(w.wars.list.filter((x) => x.rising)).toEqual([]);
     expect(truce(w, 'SRD', 'HAB')).toBe(true);
     expect(cells.every((c) => owner[c] === id('HAB') && controller[c] === id('HAB'))).toBe(true);
+  }, 60_000);
+
+  it('put down, those who came to help its ruler have a truce with those who came for it, though not with one they fight still (ROADMAP R538)', () => {
+    for (const elsewhere of [false, true]) {
+      const s = world();
+      const w = s.world;
+      only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [1, 1], chance: 1 }, { nation: 'TUS', days: [1, 1], chance: 1 }, { nation: 'BAV', against: true, days: [1, 1], chance: 1 }] }]);
+      s.step(73);
+      const war = warBetween(w, 'LOM', 'HAB')!;
+      expect([...war.rising!.friends].sort((a, b) => a - b)).toEqual([id('SRD'), id('TUS'), id('BAV')].sort((a, b) => a - b));
+      // (No help comes from who is at war with one there already: they came to it since, as an ally's friends do.)
+      if (elsewhere) w.wars.start([id('SRD')], [id('BAV')], w.tick);
+      war.score = war.sides[0].includes(id('HAB')) ? 100 : -100;
+      makePeace(w, war);
+      expect(w.nations.cols.living[id('LOM')]).toBe(0);
+      expect([truce(w, 'SRD', 'HAB'), truce(w, 'TUS', 'HAB'), truce(w, 'BAV', 'TUS')]).toEqual([true, true, true]);
+      expect([w.wars.atWar(id('SRD'), id('BAV')), truce(w, 'BAV', 'SRD')]).toEqual([elsewhere, !elsewhere]);
+    }
   }, 60_000);
 
   it('beaten at the table, its army lays down its arms and is not its ruler\'s; what those who came for it stood on is (ROADMAP R527)', () => {
@@ -432,6 +451,16 @@ describe('the revolutions played (ROADMAP R521)', () => {
     expect(run.came.filter((c) => !ids.includes(c.id))).toEqual([]);
     expect(run.world.nations.cols.living[id('HAB')]).toBe(1);
   }, 240_000);
+
+  it('the checker knows whose war land changed hands in: another\'s that ends in the same hour is not this one\'s (ROADMAP R538)', () => {
+    const [PRE, POL, DEN, SHO] = [id('PRE'), id('POL'), id('DEN'), id('SHO')];
+    const all = (sides: Record<number, [number[], number[]]>): Pick<Was, 'all'> => ({ all: new Map(Object.entries(sides).map(([k, v]) => [Number(k), { sides: v, short: false, stands: 0, frontless: 0, arms: 0 }])) });
+    // Prussia is Holstein's friend in war 5; Posen is its own war 4.
+    const both = all({ 4: [[PRE], [POL]], 5: [[DEN], [SHO, PRE]] });
+    expect([fought(both, POL, PRE, 5), fought(both, PRE, POL, 5)]).toEqual([true, true]);
+    // What it took of Denmark is of war 5, and of one it fought nowhere, no war's.
+    expect([fought(both, DEN, PRE, 5), fought(both, SHO, PRE, 5), fought(all({ 5: [[DEN], [SHO, PRE]] }), POL, PRE, 5)]).toEqual([false, false, false]);
+  });
 
   it('saved and loaded in the midst of them, a game goes on as it was', () => {
     const a = world(7);

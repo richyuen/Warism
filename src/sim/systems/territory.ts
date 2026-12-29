@@ -295,6 +295,57 @@ export function territorySystem(world: World): void {
   let cells = 0;
   const f = world.formations.cols;
   const wrap = world.settings.loopingMap;
+  /** What a formation's pressure falls to by the distance in cells. */
+  const fall = Float64Array.from({ length: pressureRadius + 1 }, (_, d) => 1 - d / (pressureRadius + 1));
+  /**
+   * The pressure `base` of a formation of `nation` in (cx, cy) on the frontier cells of columns x0 to x1 within its reach: only those can flip,
+   * and a block with none is passed over (PLAN 7.1h; by each block, for on a map of finer cells a reach is over nine: ROADMAP R531, R536).
+   */
+  const press = (nation: number, base: number, cx: number, cy: number, x0: number, x1: number): void => {
+    const y0 = Math.max(0, cy - pressureRadius);
+    const y1 = Math.min(h - 1, cy + pressureRadius);
+    for (let by = y0 >> BLOCK_SHIFT; by <= y1 >> BLOCK_SHIFT; by++) {
+      const top = Math.max(y0, by << BLOCK_SHIFT);
+      const bottom = Math.min(y1, ((by + 1) << BLOCK_SHIFT) - 1);
+      for (let bx = x0 >> BLOCK_SHIFT; bx <= x1 >> BLOCK_SHIFT; bx++) {
+        if (blocks[by * bw + bx] === 0) continue;
+        const left = Math.max(x0, bx << BLOCK_SHIFT);
+        const right = Math.min(x1, ((bx + 1) << BLOCK_SHIFT) - 1);
+        for (let y = top; y <= bottom; y++) {
+          for (let c = y * w + left; c <= y * w + right; c++) {
+            if (mask[c] !== 1) continue;
+            // (Over the seam of a map that loops: the way round.)
+            const dx = Math.abs(c - y * w - cx);
+            const p = base * fall[Math.max(dx > pressureRadius ? w - dx : dx, Math.abs(y - cy))]!;
+            let e = head[c]!;
+            if (e === -1) {
+              if (cells === touched.length) growTouched();
+              touched[cells++] = c;
+            } else {
+              // The cell's chain: this nation's entry, or the last one, to append after.
+              for (;;) {
+                if (entryNation[e] === nation) break;
+                const next = entryNext[e]!;
+                if (next === -1) break;
+                e = next;
+              }
+              if (entryNation[e] === nation) {
+                entryP[e] = entryP[e]! + p;
+                continue;
+              }
+            }
+            if (entries === entryNation.length) growEntries();
+            entryNation[entries] = nation;
+            entryP[entries] = p;
+            entryNext[entries] = -1;
+            if (e === -1) head[c] = entries;
+            else entryNext[e] = entries;
+            entries++;
+          }
+        }
+      }
+    }
+  };
   world.formations.forEach((id) => {
     const nation = f.nation[id]!;
     // On the retreat it holds no ground (PLAN 3.5a), and a fleet none (PLAN 4.2b).
@@ -304,55 +355,10 @@ export function territorySystem(world: World): void {
     const base = (men / 1000) * (0.5 + 0.5 * f.supply[id]!);
     const cx = Math.floor(f.x[id]!);
     const cy = Math.floor(f.y[id]!);
-    // No frontier cell in the blocks its reach falls in: nothing to press (PLAN 7.1h): all of them, for on a map of finer
-    // cells its reach is wider than a block (ROADMAP R531). Over an edge of the map the reach is walked.
-    const top = Math.max(0, cy - pressureRadius) >> BLOCK_SHIFT;
-    const bottom = Math.min(h - 1, cy + pressureRadius) >> BLOCK_SHIFT;
-    const left = (cx - pressureRadius) >> BLOCK_SHIFT;
-    const right = (cx + pressureRadius) >> BLOCK_SHIFT;
-    if (cx >= pressureRadius && cx + pressureRadius < w) {
-      let front = false;
-      for (let by = top; !front && by <= bottom; by++) for (let bx = left; !front && bx <= right; bx++) front = blocks[by * bw + bx] !== 0;
-      if (!front) return;
-    }
-    for (let dy = -pressureRadius; dy <= pressureRadius; dy++) {
-      const y = cy + dy;
-      if (y < 0 || y >= h) continue;
-      for (let dx = -pressureRadius; dx <= pressureRadius; dx++) {
-        // Beyond an edge of a map that does not loop there is no cell (PLAN 3.12Rsc).
-        const x = cx + dx;
-        const xw = x < 0 ? (wrap ? x + w : -1) : x >= w ? (wrap ? x - w : -1) : x;
-        if (xw < 0) continue;
-        const d = Math.max(Math.abs(dx), Math.abs(dy));
-        const p = base * (1 - d / (pressureRadius + 1));
-        const c = y * w + xw;
-        if (mask[c] !== 1) continue; // only frontier cells can flip
-        let e = head[c]!;
-        if (e === -1) {
-          if (cells === touched.length) growTouched();
-          touched[cells++] = c;
-        } else {
-          // The cell's chain: this nation's entry, or the last one, to append after.
-          for (;;) {
-            if (entryNation[e] === nation) break;
-            const next = entryNext[e]!;
-            if (next === -1) break;
-            e = next;
-          }
-          if (entryNation[e] === nation) {
-            entryP[e] = entryP[e]! + p;
-            continue;
-          }
-        }
-        if (entries === entryNation.length) growEntries();
-        entryNation[entries] = nation;
-        entryP[entries] = p;
-        entryNext[entries] = -1;
-        if (e === -1) head[c] = entries;
-        else entryNext[e] = entries;
-        entries++;
-      }
-    }
+    press(nation, base, cx, cy, Math.max(0, cx - pressureRadius), Math.min(w - 1, cx + pressureRadius));
+    // Beyond an edge of a map that does not loop there is no cell (PLAN 3.12Rsc).
+    if (wrap && cx < pressureRadius) press(nation, base, cx, cy, cx - pressureRadius + w, w - 1);
+    if (wrap && cx + pressureRadius >= w) press(nation, base, cx, cy, 0, cx + pressureRadius - w);
   });
 
   // Decide on start-of-tick control; apply afterwards.

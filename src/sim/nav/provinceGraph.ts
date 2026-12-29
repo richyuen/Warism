@@ -6,7 +6,7 @@
  * province), so it is rebuilt identically after a load and never saved.
  */
 import { Terrain } from '../../shared/terrain';
-import { boundKm, findPath, Heap, neighbours4, MIN_COST, MOVE_COST, POCKET_CELLS, type JoinRuns, type MobilityId, type NavGrid, type Passage, type PathResult, type WideLinks } from './grid';
+import { boundKm, findPath, Heap, neighbours4, MIN_COST, MOVE_COST, POCKET_CELLS, shutOff, type JoinRuns, type MobilityId, type NavGrid, type Passage, type PathResult, type WideLinks } from './grid';
 
 export interface ProvinceGraph {
   /** Node per cell (0 = none: water). Every walkable cell has one. */
@@ -1181,6 +1181,16 @@ function keepRegion(a: number, b: number, mobility: MobilityId, ok: Uint8Array, 
 
 const hasCell = (cells: Uint8Array, c: number): boolean => ((cells[c >> 3]! >> (c & 7)) & 1) === 1;
 
+/**
+ * The provinces that the last search in a corridor over open ground found no way to, by node (ROADMAP R536): the next is
+ * asked first from the goal's side (`shutOff`), whose ground is most often a small part of what the search would walk (in
+ * 1805 at XL some thousand cells of tens of thousands, and nine refusals of ten were for a goal refused the day before).
+ * false: that did not tell, and it is not asked again before a way is found. The answer is the search's own: not state.
+ */
+const LOST = new Map<number, boolean>();
+/** Refusals told from the goal's side, and how to forget which goals were refused, for the tools and tests. Not state. */
+export const GOAL_REFUSALS = { n: 0, forget: (): void => LOST.clear() };
+
 /** Whether a kept region of the same ends' nodes, mobility and passage holds `start` and not `goal`. */
 function refusedIn(a: number, b: number, mobility: MobilityId, ok: Uint8Array, start: number, goal: number): boolean {
   for (const r of regions!) if (r.a === a && r.b === b && r.mobility === mobility && r.ok === ok && hasCell(r.cells, start) && !hasCell(r.cells, goal)) return true;
@@ -1221,6 +1231,15 @@ function searchRoute(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start:
       REGION_REFUSALS.n++;
       return null;
     }
+    if (open !== undefined && pass!.borders === undefined && LOST.get(b) === true) {
+      if (shutOff(g, mobility, start, goal, { nodeOf: pg.nodeOf, on: corridor }, pass!)) {
+        CORRIDOR_REFUSAL.at = search;
+        CORRIDOR_REFUSAL.read = { on: corridor, open, shut: pass!.shut!, route };
+        GOAL_REFUSALS.n++;
+        return null;
+      }
+      LOST.set(b, false);
+    }
     const before = g.scratch?.gen;
     const closed = open !== undefined && regions !== null ? [] : undefined;
     const inCorridor = findPath(g, mobility, start, goal, { nodeOf: pg.nodeOf, on: corridor }, pass, undefined, closed);
@@ -1230,7 +1249,9 @@ function searchRoute(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start:
     if (!inCorridor && open !== undefined) {
       CORRIDOR_REFUSAL.at = search;
       CORRIDOR_REFUSAL.read = { on: corridor, open, shut: pass!.shut!, route };
+      if (!LOST.has(b)) LOST.set(b, true);
     }
+    if (inCorridor) LOST.delete(b);
     if (inCorridor || open !== undefined) return inCorridor;
   }
   return findPath(g, mobility, start, goal, undefined, pass);

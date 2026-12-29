@@ -28,7 +28,8 @@
  * engines loses ORG_RATE of its org per hour there (PLAN 3.2c). Every formation that is fed and
  * not in contact gets ORG_RATE of org back per hour (PLAN 3.5a: none in contact; ROADMAP R527: in a time of battles 1 ÷ `regain`).
  * With no org left there its vehicles and towed guns break down: BREAKDOWN_PER_DAY of them a
- * day besides (PLAN 3.2d).
+ * day besides (PLAN 3.2d). In a time with a `toll` (ROADMAP R536: Russia in 1812) an army on the land
+ * of an enemy that is in it loses that share of its men a day, fed or not.
  *
  * A formation on ground foreign to it (`foreignTo`: at peace with it, neither of its realm nor beside it in a war) is fed
  * there, and on its march home but on a foe's ground (ROADMAP R256, ADR-1202; while the historical track steers since
@@ -36,6 +37,7 @@
  * 1.6M men of a ten-year game. Nor does a garrison at peace starve (R256): on ground of its realm that no network reaches,
  * its nation in no war, or the patch beside no foe's cell and no water (`quietPatch`), it is fed (the zones of Austria, 1945 to 1955).
  */
+import { isDayStart } from '../../shared/calendar';
 import { shelterOf } from '../fortresses';
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
@@ -45,7 +47,7 @@ import { airOf, Domain, navOf, type World } from '../world';
 import { AIR_SUPPLY, airSuperiority } from './airSuperiority';
 import { bleedFormation, breakDown } from './elements';
 import { foreignTo, HOME_MARCH } from './movement';
-import { markSeaLinks, seaBeaches, seaFeeds, type SeaFeeds } from './seaSupply';
+import { markSeaLinks, seaBeaches, seaFeeds, type DryShores, type SeaFeeds } from './seaSupply';
 
 /** Network refresh period (12 h since PLAN 1.25: armies in motion keep it dirty; dry within 12 + 8 h). */
 export const SUPPLY_REFRESH_HOURS = 12;
@@ -108,9 +110,10 @@ const ring = new Int32Array(8);
  * mending took away; `flooded` the blocs flooded from their sources, `mended` the ones flooded
  * from changed cells alone; `dried` the marks of parts cut off from every source that it cleared
  * alone (PLAN 7.1h, also in `written`); `full` is 1 when every bloc was refreshed (the call's own
- * doing, or what a partial refresh ended in).
+ * doing, or what a partial refresh ended in). Of the last `refreshBeaches`: `beached` counts the blocs whose
+ * beaches it flooded, `kept` those it set again as they were.
  */
-export const refreshStats = { written: 0, flooded: 0, mended: 0, dried: 0, full: 0 };
+export const refreshStats = { written: 0, flooded: 0, mended: 0, dried: 0, full: 0, beached: 0, kept: 0 };
 
 /** What the ring about a cell says (`ringOf`). */
 const RING_JOINED = 1;
@@ -376,7 +379,9 @@ function refresh(world: World, feeds: SeaFeeds): void {
     if (!ok) linked.set(b, (ok = new Set(linkedAll.get(b))));
     return ok;
   };
+  const beaches = beachesKept.get(world);
   if (full) {
+    if (beaches) beaches.marked = null;
     supply.fill(0);
     reached.clear();
     refreshStats.written += supply.length;
@@ -475,6 +480,8 @@ function refresh(world: World, feeds: SeaFeeds): void {
       if (list) list.push(c);
       else gains.set(b, [c]);
     }
+    // No mark is written but of these: a bloc with a changed cell of its own (what it lost, what that cut off, what it gained), or one flooded whole.
+    for (let b = 1; b < only.length; b++) if (own[b] === 1 || only[b] === 1) beaches?.marked?.add(b);
   }
   world.supplyDirty = false;
   world.supplyDirtyNations.clear();
@@ -611,25 +618,71 @@ function refresh(world: World, feeds: SeaFeeds): void {
 const beachQueue: number[] = [];
 
 /**
+ * What `refreshBeaches` keeps of a world from one refresh to the next (ROADMAP R536; not state, and a loaded world has none): each bloc's
+ * shores off its network, and its flood as it was last made. They hold until the network's refresh may write a mark of the bloc's, which it
+ * does for each that a changed cell is or was of, and while every nation is of the bloc it was: for most blocs through a whole war, for the
+ * front is on others' land.
+ */
+interface BeachesKept {
+  blocOf: Uint16Array;
+  shores: DryShores;
+  floods: Map<number, { sources: readonly number[]; cells: readonly number[] }>;
+  /** The blocs whose marks the network's refresh may have written since; null for all. */
+  marked: Set<number> | null;
+}
+const beachesKept = new WeakMap<World, BeachesKept>();
+
+/** What is kept of `world`'s beaches, without what may have changed since; `blocOfNation`, the nations' blocs now (a vassal annexed was of its lord's). */
+function beachesSince(world: World, blocOfNation: Uint16Array): BeachesKept {
+  const kept = beachesKept.get(world);
+  const stale = kept?.marked;
+  if (!kept || !stale || !sameCells(kept.blocOf, blocOfNation)) {
+    const made = { blocOf: blocOfNation, shores: { coast: null, of: new Map(), stale: null }, floods: new Map(), marked: new Set<number>() };
+    beachesKept.set(world, made);
+    return made;
+  }
+  for (const b of stale) kept.floods.delete(b);
+  kept.shores.stale = stale;
+  kept.marked = new Set();
+  return kept;
+}
+
+function sameCells(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/**
  * The beach's supply layer (PLAN 7.75, ADR-630; the head of `seaSupply.ts`), made whole from the
  * network as it stands: each bloc in ascending order floods, 4-connected (wrapping x on a map that
  * loops), from its beach sources (`seaBeaches`: coast cells it controls that its network does not
  * reach, fed from the sea) over the cells it controls that are in no network and not yet in the
  * layer. Asked at each refresh hour, after the network's refresh: a partial refresh gives the
  * network a full one gives, so the layer is the same too. A cell is set in the layer as it is
- * queued (the queue's order is the order set), and the layer is the flood's mark (PLAN 7.83c).
+ * queued (the queue's order is the order set), and the layer is the flood's mark (PLAN 7.83c). The
+ * flood of a bloc nothing has changed for is set again as it was (`BeachesKept`); with `whole`, for
+ * the tests, none is taken from there.
  */
-export function refreshBeaches(world: World): void {
+export function refreshBeaches(world: World, whole = false): void {
   const layer = world.supplyBeach;
   layer.clear();
+  refreshStats.beached = refreshStats.kept = 0;
   const { w, h, controller, supply } = world.cells;
   const wrap = world.settings.loopingMap;
-  const sources = seaBeaches(world);
-  if (sources.size === 0) return;
-  layer.reserve(w * h);
   const blocOfNation = new Uint16Array(world.nations.highWater + 1);
   world.nations.forEach((n) => (blocOfNation[n] = blocOf(world, n)));
+  const kept = whole ? undefined : beachesSince(world, blocOfNation);
+  const sources = seaBeaches(world, kept?.shores);
+  if (sources.size === 0) return;
+  layer.reserve(w * h);
   for (const [b, cells] of sources) {
+    const was = kept?.floods.get(b);
+    if (was !== undefined && sameCells(was.sources, cells)) {
+      for (const c of was.cells) layer.set(c, b);
+      refreshStats.kept++;
+      continue;
+    }
     beachQueue.length = 0;
     for (const s of cells) {
       if (layer.at(s) !== 0) continue;
@@ -649,6 +702,8 @@ export function refreshBeaches(world: World): void {
         beachQueue.push(n);
       }
     }
+    kept?.floods.set(b, { sources: cells, cells: beachQueue.slice() });
+    refreshStats.beached++;
   }
 }
 
@@ -722,8 +777,10 @@ export function supplySystem(world: World): void {
   }
   const f = world.formations;
   const c = f.cols;
-  const { w, h, supply, terrain, controller } = world.cells;
+  const { w, h, supply, terrain, controller, owner } = world.cells;
   const wrap = world.settings.loopingMap;
+  // A land an enemy's army cannot live off (ROADMAP R536, `warfare.json`'s `toll`): taken once a day.
+  const toll = world.warfare && world.warfare.toll.size > 0 && isDayStart(world.tick) ? world.warfare.toll : null;
   let nation = 0;
   let bloc = 0;
   // Whether a nation is in any war (1 yes, 2 no, 0 not asked yet), for the garrisons at peace (R256).
@@ -866,5 +923,7 @@ export function supplySystem(world: World): void {
       const perHour = (BASE_ATTRITION_PER_DAY + (TERRAIN_ATTRITION[terrain[cell]!] ?? 0)) / 24;
       bleedFormation(world, id, perHour);
     }
+    const share = toll?.get(owner[cell]!);
+    if (share !== undefined && f.has(id) && world.wars.atWar(nation, owner[cell]!)) bleedFormation(world, id, share);
   });
 }

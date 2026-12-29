@@ -351,7 +351,7 @@ export function startTreasury(world: World): void {
     // Known before the first economy month (income map mode PLAN 1.30, economy panel PLAN 1.31a).
     world.nations.cols.income[id] = gross[id]!;
     world.nations.cols.expenses[id] = expenses[id]!;
-    world.nations.cols.manpower[id] = MANPOWER_START_SHARE * population[id]!;
+    world.nations.cols.manpower[id] = MANPOWER_START_SHARE * (world.warfare?.recruitsOf(id) ?? 1) * population[id]!;
   });
 }
 

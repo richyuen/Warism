@@ -406,10 +406,13 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
      * the need with the men's upkeep, and the army's upkeep under `cap`; and `keep` gold more (the
      * price of the next order, PLAN 7.3e3). At war while the historical track steers, and the army's
      * upkeep is under its peacetime share, it keeps WAR_RESERVE_MONTHS, as the army's orders do
-     * (ROADMAP R257b, ADR-1189). Returns what is left.
+     * (ROADMAP R257b, ADR-1189). In a time that calls men up (`Warfare.muster`, ROADMAP R536) that share of a formation's men costs a nation at war
+     * no gold, however empty its treasury, where the formation stands in its own country: France, a million men in its pool, had 111,000 under arms in August 1813. Returns what is left.
      */
     const refill = (n: number, income: number, need: number, balance: number, upkeep: number, cap: number, keep = 0): { balance: number; upkeep: number } => {
-      const short = world.steered && world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n)) ? peaceShare(nc.aggression[n]!) * income : 0;
+      const fights = world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n));
+      const short = world.steered && fights ? peaceShare(nc.aggression[n]!) * income : 0;
+      const called = fights ? (world.warfare?.muster ?? 0) : 0;
       for (const id of own.get(n) ?? []) {
         if (upkeep >= cap || nc.manpower[n]! < 1) break;
         if (!refillable(world, id)) continue;
@@ -421,12 +424,13 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const reserve = (upkeep < short ? WAR_RESERVE_MONTHS : RESERVE_MONTHS) * income;
         const byGold = perMan > 0 ? (nc.gold[n]! - reserve - keep) / perMan : Infinity;
         const byUpkeep = upkeepPerMan > 0 ? Math.min(balance - need, cap - upkeep) / upkeepPerMan : Infinity;
-        const men = Math.min(REFILL_MONTH * rule.manpower, nc.manpower[n]!, byGold, byUpkeep);
+        const free = called > 0 && world.cells.owner[Math.floor(f.y[id]!) * world.cells.w + Math.floor(f.x[id]!)] === n ? called * rule.manpower : 0;
+        const men = Math.min(REFILL_MONTH * rule.manpower, nc.manpower[n]!, free > 0 ? Math.max(0, byGold) + free : byGold, byUpkeep);
         if (!(men >= 1)) continue;
         const got = refillFormation(world, id, men);
         if (got === 0) continue;
         nc.manpower[n] = nc.manpower[n]! - got;
-        nc.gold[n] = nc.gold[n]! - got * perMan;
+        nc.gold[n] = nc.gold[n]! - (free > 0 ? Math.max(0, got - free) : got) * perMan;
         const u = got * upkeepPerMan;
         balance -= u;
         upkeep += u;

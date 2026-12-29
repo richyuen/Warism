@@ -373,7 +373,7 @@ export interface Snapshot {
   /**
    * The sieges that go on (ROADMAP R528), SIEGE_STRIDE each: [fortress, x, y, of, by, spent, days, left, men, inside]: its number and place, whose it is and who leads the
    * siege, the share of the siege's time that is gone (0 to 1), the days it has gone on and those until it falls at this pace (-1: too few are before it; -2: ships feed
-   * it, and no more are before it than in it), the men before it and in it.
+   * it, and no more are before it than in it; -3: more are, but it stands in the sea and ships feed it), the men before it and in it.
    */
   sieges: Float32Array;
   /**
@@ -1154,7 +1154,7 @@ export const CORRIDOR_STRIDE = 8;
 /** Numbers per sea battle in a snapshot's `seas` (PLAN 4.10b). */
 export const SEA_STRIDE = 24;
 export const SIEGE_STRIDE = 10;
-/** A fortress (ROADMAP R528): its number, its town's row (0: it is no town), its name and place, its own men and the days it holds out. */
+/** A fortress (ROADMAP R528): its number, its town's row (0: it is no town), its name and place, its own men and the days it holds out; `sea`: it stands in the sea (R536). */
 export interface FortInfo {
   id: number;
   city: number;
@@ -1163,7 +1163,10 @@ export interface FortInfo {
   y: number;
   men: number;
   holds: number;
+  sea?: true;
 }
+/** What a mark on the map keeps of it. */
+export type FortMark = Pick<FortInfo, 'id' | 'men' | 'holds' | 'sea'>;
 /** Numbers per carrier strike out of a sea battle in a snapshot's `raids` (PLAN 7.154a). */
 export const RAID_STRIDE = 12;
 /** A sortie in a snapshot (PLAN 5.7a): [bx, by, tx, ty, launch, kmh, km, over, nation, aircraft, role]. */

@@ -1,5 +1,5 @@
 {
-  "comment": "The fortress towns of September 1805 (ROADMAP R535, SPEC §7.9). `holds` (the days a place holds out against three times the men in it) and `garrison` (its own men, beside the formations) are the game's own figures, set after the sieges of 1793 to 1814; that it was a fortress is told by its `source` (DATA_SOURCES.md).",
+  "comment": "The fortress towns of September 1805 (ROADMAP R535, SPEC §7.9). `holds` (the days a place holds out against three times the men in it) and `garrison` (its own men, beside the formations) are the game's own figures, set after the sieges of 1793 to 1814; `sea` (R536: it stands in the sea, and falls to hunger alone) have the two that stood a siege of years because ships came to them; that it was a fortress is told by its `source` (DATA_SOURCES.md).",
   "sources": {
     "mainz_1793": "https://en.wikipedia.org/wiki/Siege_of_Mainz_(1793)",
     "luxembourg_1794": "https://en.wikipedia.org/wiki/Siege_of_Luxembourg_(1794%E2%80%931795)",
@@ -79,7 +79,7 @@
     "zaragoza_1809": "https://en.wikipedia.org/wiki/Second_siege_of_Zaragoza",
     "cartagena": "https://en.wikipedia.org/wiki/Cantonal_Rebellion",
     "almeida_1810": "https://en.wikipedia.org/wiki/Siege_of_Almeida_(1810)",
-    "fortifications_of_gibraltar": "https://en.wikipedia.org/wiki/Fortifications_of_Gibraltar",
+    "great_siege_of_gibraltar": "https://en.wikipedia.org/wiki/Great_Siege_of_Gibraltar",
     "portsmouth": "https://en.wikipedia.org/wiki/Fortifications_of_Portsmouth",
     "plymouth": "https://en.wikipedia.org/wiki/Royal_Citadel,_Plymouth"
   },
@@ -169,7 +169,7 @@
     {"name": "Civitella del Tronto", "lonLat": [13.67, 42.77], "holds": 90, "garrison": 500, "source": "civitella_1806"},
     {"name": "Messina", "holds": 60, "garrison": 4000, "source": "siege_of_messina"},
     {"name": "Civitavecchia", "holds": 21, "garrison": 1500, "source": "civitavecchia"},
-    {"name": "Cádiz", "holds": 200, "garrison": 8000, "source": "cadiz_1810"},
+    {"name": "Cádiz", "holds": 200, "garrison": 8000, "sea": true, "source": "cadiz_1810"},
     {"name": "Badajoz", "holds": 40, "garrison": 4500, "source": "badajoz_1812"},
     {"name": "Ciudad Rodrigo", "holds": 70, "garrison": 4000, "source": "ciudad_rodrigo_1810"},
     {"name": "Pamplona", "holds": 120, "garrison": 3500, "source": "pamplona_1813"},
@@ -187,7 +187,7 @@
     {"name": "Melilla", "holds": 45, "garrison": 2000, "source": "britannica1911"},
     {"name": "Almeida", "lonLat": [-6.91, 40.73], "holds": 35, "garrison": 4000, "source": "almeida_1810"},
     {"name": "Elvas", "holds": 45, "garrison": 5000, "source": "britannica1911"},
-    {"name": "Gibraltar", "lonLat": [-5.35, 36.14], "holds": 200, "garrison": 6000, "source": "fortifications_of_gibraltar"},
+    {"name": "Gibraltar", "lonLat": [-5.35, 36.14], "holds": 200, "garrison": 6000, "sea": true, "source": "great_siege_of_gibraltar"},
     {"name": "Valletta", "holds": 200, "garrison": 6000, "source": "sieges"},
     {"name": "Portsmouth", "holds": 60, "garrison": 6000, "source": "portsmouth"},
     {"name": "Plymouth", "holds": 60, "garrison": 5000, "source": "plymouth"}

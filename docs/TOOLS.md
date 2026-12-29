@@ -25,7 +25,7 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   rules of war and peace on one run, as `tests/unit/diploInvariants*.test.ts` check them (ADR-803); `tools/diag/worldInvariants.ts` those of the
   other systems. Thirty years of 1848 take five minutes at S or M (R523), ten of 1805 four at XL with five at once. In these and the two tools below, 1848 and 1805 have the sizes of the map of Europe, S to XL
   (without `--size` their own, XL), and 1848 `GS`, `GM`, `GL` for the globe its first games were on (R532, ADR-1422).
-- `npx tsx tools/diag/risings.ts <first seed> [last] [years = 2] [S|M|L|XL]`: the revolutions of 1848 on each seed, with the rules they keep checked on
+- `npx tsx tools/diag/risings.ts <first seed> [last] [years = 2] [S|M|L|XL] [--world 1848|1805]`: the revolutions of 1848, or what hung by a thread from 1806 to 1813 (R536), on each seed, with the rules they keep checked on
   each day (`tests/helpers/risingInvariants.ts`): what came and when, how each ended, who is alive and what land Austria has; an exit of 1 on a rule broken
   (R521, ADR-1411; about 1.5 min a seed to 1860 at S).
 - `npx tsx tools/diag/warList.ts --seeds 1,2 [--years 10] [--world 1848|1805] [--size XL] [--lines] [--lands] [--json <file>]`: the wars of each seed (a line a war with `--lines`: who, how long, the

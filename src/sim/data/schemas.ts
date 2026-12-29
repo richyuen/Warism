@@ -786,6 +786,13 @@ const rising = {
   /** What it puts in the field: formations by template. */
   raises: z.record(id, z.number().int().min(1)).optional(),
   help: z.array(RisingHelp).min(1).optional(),
+  /**
+   * Its friends of the first hour, each by its own chance (ROADMAP R536): one at war with its foe already fights that war beside it, another comes into this one; `sends`: with a
+   * corps, that share of its army (`War.corps`).
+   */
+  beside: z.array(z.strictObject({ nation: tag, chance: z.number().min(0).max(1), sends: z.number().min(0).max(1).optional() })).min(1).optional(),
+  /** It comes only while one of `beside` fights its foe, in a war that is none of years (`warfare.json`'s `war`). */
+  joins: z.literal(true).optional(),
 };
 /** A rising of a scenario's start (ROADMAP R521, ADR-1411): what it does is `src/sim/risings.ts`'s. */
 export const RisingDef = z.discriminatedUnion('kind', [
@@ -805,6 +812,11 @@ export const RisingDef = z.discriminatedUnion('kind', [
   }),
   /** A vassal breaks from its overlord. */
   z.strictObject({ ...rising, kind: z.literal('vassal') }),
+  /**
+   * A power goes to war with `on` (ROADMAP R536); `people`: its whole people takes up arms, as in a rising, and beaten it is `on`'s vassal; `stands`: for so many days nobody in
+   * it asks for peace but who is crushed (from June 1812 to the armistice of April 1814 nobody did), nor does its foe let a people in arms go, or bind it while it holds out.
+   */
+  z.strictObject({ ...rising, kind: z.literal('war'), on: tag, people: z.literal(true).optional(), stands: z.number().int().min(1).max(2500).optional() }),
 ]);
 export type RisingDef = z.infer<typeof RisingDef>;
 export const RisingsFile = z.strictObject({ comment: z.string().optional(), risings: z.array(RisingDef) });
@@ -906,7 +918,24 @@ export const WarfareFile = z.strictObject({
     drift: z.number().min(0).max(5),
     /** By how much it grows when its overlord has lost a war at a lead of 100, and at a smaller one the less. */
     loosened: z.number().min(0).max(100),
+    /** Whether they are free, every one, when their overlord gives something up at a peace whose winners took its capital (ROADMAP R536: Napoleon's, with Paris). */
+    fall: z.boolean().optional(),
   }),
+  /**
+   * The share of its men that an enemy's army loses a day on the land of these beside its battles, fed or not (ROADMAP R536, `src/sim/systems/supply.ts`): to hunger, sickness and
+   * bands. Absent: nobody's.
+   */
+  toll: z.record(tag, z.number().min(0).max(0.05)).optional(),
+  /**
+   * The share of its men that each land formation of a nation at war is refilled by a month for no gold where it stands in its own country, by men called up from the pool, before what the treasury pays for (ROADMAP
+   * R536, `src/sim/ai/economic.ts`). Absent: none.
+   */
+  muster: z.number().min(0).max(1).optional(),
+  /**
+   * Whose people is not called up by law (ROADMAP R536, `src/sim/systems/economy.ts`): the share of another's men that its pool has at the start and grows by a month. Those not in it:
+   * all of them.
+   */
+  recruits: z.record(tag, z.number().min(0).max(1)).optional(),
   /** The chance a week that a state of aggression 100 declares the war it has chosen (`DECLARE_P` in every other world). */
   declares: z.number().min(0).max(1),
   /** The strength of its side for each of the other's at which a state goes to war. */
@@ -939,6 +968,8 @@ export const FortressFile = z.strictObject({
         holds: z.number().int().min(14).max(365),
         /** Its own men, who are no formation of its holder's. */
         garrison: z.number().int().min(500).max(50_000),
+        /** It stands in the sea, a neck of land or a bridge its only way to the rest: while ships come to it no guns bring it down, hunger alone when they do not (ROADMAP R536: Cádiz, Gibraltar). */
+        sea: z.literal(true).optional(),
         /** It goes over with its land when that rises; none: it stays its ruler's. */
         rises: z.literal(true).optional(),
         source: z.string().min(1),
@@ -1450,6 +1481,16 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
       }
       if (x.kind === 'government') for (const t of x.also ?? []) alive(t, true);
       if (x.kind === 'vassal' && nations.get(x.nation)?.overlord === undefined) errors.push(`${at}: '${x.nation}' has no overlord`);
+      for (const b of x.beside ?? []) alive(b.nation, true);
+      const sides = [x.nation, ...(x.kind === 'war' ? [x.on] : x.kind === 'people' ? [x.from] : []), ...(x.beside ?? []).map((b) => b.nation)];
+      if (new Set(sides).size !== sides.length) errors.push(`${at}: a nation is in its war twice`);
+      if (x.kind === 'government' && (x.beside || x.joins)) errors.push(`${at}: a government that falls has no war of its own to stand beside it in`);
+      if (x.joins && !x.beside) errors.push(`${at}: it joins nobody`);
+      if (x.kind === 'war') {
+        alive(x.on, true);
+        // Who comes days later comes to those who rose (`helpComes`); a power's friends come with it.
+        if (x.help && !x.people) errors.push(`${at}: 'help' is for a people's war, 'beside' for a power's`);
+      }
       for (const h of x.help ?? []) {
         alive(h.nation, true);
         if (h.days[0] > h.days[1] || (h.until && (h.until[0] > h.until[1] || h.until[0] <= h.days[1]))) errors.push(`${at}: help of '${h.nation}': its days are not in order`);

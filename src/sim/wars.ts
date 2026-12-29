@@ -73,9 +73,17 @@ export interface War {
    * from, or those who came to put the old one back. `friends` came to help either side: the peace takes nothing from them and
    * gives them nothing. `end`: what the risen come to if they are beaten (`makePeace`): their land is their ruler's again, they
    * are its vassal again, or the government is put back and no land changes hands. `lapsed`: the pledges (guarantor, target)
-   * between those who came and those they fought, which stand again at the peace.
+   * between those who came and those they fought, which stand again at the peace. `arms`: a free state's people took up arms against a power that never ruled it
+   * (ROADMAP R536: Spain in 1808). They fight on their own land and for no other, and their enemy has no unrest at home for it.
    */
-  rising?: { of: number; friends: number[]; end: 'land' | 'vassal' | 'restored'; lapsed: [number, number][] };
+  rising?: { of: number; friends: number[]; end: 'land' | 'vassal' | 'restored'; lapsed: [number, number][]; arms?: true };
+  /**
+   * Who sends a corps to it, that share of its army and no more, while no enemy stands on its own land (ROADMAP R536: Austria and Prussia against Russia in 1812): the nation
+   * and the share.
+   */
+  corps?: [number, number][];
+  /** Until this tick nobody in it asks for peace but who is crushed (ROADMAP R536, `risings.json`'s `stands`). */
+  stands?: number;
   /** A war inside what was one realm, in a time of small peaces (ROADMAP R526): a holder's on those that rose from it, a vassal's on its overlord. It ends as 1938's wars do. */
   inner?: true;
   /** What each side lost in battles, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): the share of its army that was beaten in each, added up. */

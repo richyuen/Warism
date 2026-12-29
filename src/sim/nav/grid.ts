@@ -101,13 +101,15 @@ function unimodal(a: Float64Array): boolean {
 export function neighbours4(c: number, w: number, h: number, wrapX: boolean, out: number[]): number[] {
   const x = c % w;
   const y = (c - x) / w;
-  out.length = 0;
-  if (y > 0) out.push(c - w);
-  if (y < h - 1) out.push(c + w);
-  if (x > 0) out.push(c - 1);
-  else if (wrapX) out.push(c + w - 1);
-  if (x < w - 1) out.push(c + 1);
-  else if (wrapX) out.push(c - w + 1);
+  // Written in place: an array emptied first gives its store back, and is given a new one (ROADMAP R536).
+  let n = 0;
+  if (y > 0) out[n++] = c - w;
+  if (y < h - 1) out[n++] = c + w;
+  if (x > 0) out[n++] = c - 1;
+  else if (wrapX) out[n++] = c + w - 1;
+  if (x < w - 1) out[n++] = c + 1;
+  else if (wrapX) out[n++] = c - w + 1;
+  if (out.length !== n) out.length = n;
   return out;
 }
 
@@ -621,6 +623,64 @@ function liesBehind(g: NavGrid, mobility: MobilityId, goal: number, corridor: Co
 /** The searches made again because no way led round closed works, for the tools. Not state. */
 export const THROUGH_WORKS = { n: 0 };
 
+/** The most cells `shutOff` walks before it leaves the answer to the search. */
+export const SHUT_OFF_CELLS = 16384;
+const BACK = new Int32Array(SHUT_OFF_CELLS + 8);
+
+/**
+ * Whether no way in `corridor` over the ground open in `pass` leads from `start` to `goal`, told from the goal's side (ROADMAP R536):
+ * `search`'s steps walked back from the goal come to an end without the start. They are the same steps back as forth between open cells,
+ * and closed works are left out as `findPath` leaves them out where no way leads round them, so `findPath` from a start on open ground
+ * answers null of the two. False: the start was come to, or SHUT_OFF_CELLS cells were not enough to tell. Not for a passage with closed borders.
+ */
+export function shutOff(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor: Corridor, pass: Passage): boolean {
+  const costRow = MOVE_COST[mobility]!;
+  const { w, h, wrapX, terrain } = g;
+  const { nodeOf, on } = corridor;
+  const { ok, holder } = pass;
+  const shut = (c: number): boolean => costRow[terrain[c]!]! === Infinity || on[nodeOf[c]!] !== 1;
+  // (The search refuses such a goal at once.)
+  if (start === goal || shut(goal) || ok[holder[goal]!] !== 1) return false;
+  const { stamp, gen } = newSearch(g);
+  const SEEN = 2 * gen;
+  let n0 = 1;
+  BACK[0] = goal;
+  stamp[goal] = SEEN;
+  for (let i = 0; i < n0; i++) {
+    const c = BACK[i]!;
+    const cx = c % w;
+    const cy = (c - cx) / w;
+    for (let k = 0; k < 8; k++) {
+      const ny = cy + DIR_Y[k]!;
+      if (ny < 0 || ny >= h) continue;
+      let nx = cx + DIR_X[k]!;
+      if (nx < 0 || nx >= w) {
+        if (!wrapX) continue;
+        nx = (nx + w) % w;
+      }
+      const n = ny * w + nx;
+      if (stamp[n] === SEEN || shut(n) || ok[holder[n]!] !== 1) continue;
+      if (k >= 4 && (shut(cy * w + nx) || shut(ny * w + cx))) continue;
+      if (n === start || n0 === SHUT_OFF_CELLS) return false;
+      stamp[n] = SEEN;
+      BACK[n0++] = n;
+    }
+  }
+  return true;
+}
+
+/** The grid's scratch at a new generation: no cell seen or closed. */
+function newSearch(g: NavGrid): NonNullable<NavGrid['scratch']> {
+  const n = g.w * g.h;
+  if (!g.scratch || g.scratch.g.length !== n) g.scratch = { g: new Float64Array(n), came: new Int32Array(n), stamp: new Uint32Array(n), gen: 0 };
+  const sc = g.scratch;
+  if (++sc.gen === 0x7fffffff) {
+    sc.stamp.fill(0);
+    sc.gen = 1;
+  }
+  return sc;
+}
+
 /** `findPath`'s search, off the cells of `works`. */
 function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor: Corridor | undefined, pass: Passage | undefined, weight: number | undefined, closedOut: number[] | undefined, works: ClosedWorks | undefined): PathResult | null {
   const costRow = MOVE_COST[mobility]!;
@@ -654,15 +714,9 @@ function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, c
   const hScale = MIN_COST[mobility]! * (weight ?? boundWeight(far));
   // Typed scratch with generation stamps instead of Maps (review after PLAN 1.25: pathfinding
   // was a quarter of the tick); the search and its tie-breaking are unchanged.
-  const n0 = w * h;
   // One stamp array for seen and closed (PLAN 1.42f: one fewer random read per neighbour in a
   // 2 M-cell grid).
-  if (!g.scratch || g.scratch.g.length !== n0) g.scratch = { g: new Float64Array(n0), came: new Int32Array(n0), stamp: new Uint32Array(n0), gen: 0 };
-  const sc = g.scratch;
-  if (++sc.gen === 0x7fffffff) {
-    sc.stamp.fill(0);
-    sc.gen = 1;
-  }
+  const sc = newSearch(g);
   const SEEN = 2 * sc.gen;
   const CLOSED = SEEN + 1;
   const { g: gs, came, stamp } = sc;

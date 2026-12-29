@@ -15,6 +15,8 @@ interface Files {
   warfare: WarfareFile;
   /** By fortress of the file, in its order, the days it holds. */
   holds: readonly number[];
+  /** And whether it stands in the sea (ROADMAP R536). */
+  sea: readonly boolean[];
   /** Whose vassal each nation is as the scenario starts, by tag. */
   lords: ReadonlyMap<string, string>;
 }
@@ -22,8 +24,8 @@ interface Files {
 const lordsOf = (nations: readonly { tag: string; overlord?: { tag: string } }[]): Map<string, string> => new Map(nations.flatMap((n) => (n.overlord ? [[n.tag, n.overlord.tag] as const] : [])));
 
 export const EUROPE: Record<OldWorld, Files> = {
-  '1848': { warfare: warfare1848 as unknown as WarfareFile, holds: fortresses1848.fortresses.map((x) => x.holds), lords: lordsOf(nations1848.nations) },
-  '1805': { warfare: warfare1805 as unknown as WarfareFile, holds: fortresses1805.fortresses.map((x) => x.holds), lords: lordsOf(nations1805.nations) },
+  '1848': { warfare: warfare1848 as unknown as WarfareFile, holds: fortresses1848.fortresses.map((x) => x.holds), sea: fortresses1848.fortresses.map((x) => 'sea' in x), lords: lordsOf(nations1848.nations) },
+  '1805': { warfare: warfare1805 as unknown as WarfareFile, holds: fortresses1805.fortresses.map((x) => x.holds), sea: fortresses1805.fortresses.map((x) => 'sea' in x), lords: lordsOf(nations1805.nations) },
 };
 /** The files of the world of `scenario`: 1848's for one without rules of war of its own, where nothing is judged by them. */
 export const europeOf = (scenario: string): OldWorld => (scenario === '1805' ? '1805' : '1848');

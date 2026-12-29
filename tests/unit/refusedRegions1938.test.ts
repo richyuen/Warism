@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { askMove } from '../../src/sim/ai/operational';
 import { cellOf } from '../../src/sim/data/terrain';
-import { keepRegions, REGION_REFUSALS } from '../../src/sim/nav/provinceGraph';
+import { GOAL_REFUSALS, keepRegions, REGION_REFUSALS } from '../../src/sim/nav/provinceGraph';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { passageOf } from '../../src/sim/systems/movement';
@@ -97,6 +97,8 @@ describe('refused searches not made again (PLAN 7.124)', () => {
       expect(askMove(w0, b0, other, p0)).toBe('refused');
     }
     const pass = passageOf(w, GER);
+    // (A goal refused before is asked from its own side, with no search and no region (ROADMAP R536): this one is as if new.)
+    GOAL_REFUSALS.forget();
     keepRegions(true);
     try {
       const n = REGION_REFUSALS.n;

@@ -20,7 +20,8 @@
  * land beside its target's does not declare at once: it brings its army to that border first and
  * declares when it stands there (ROADMAP R97b, ADR-1089; `massing.ts`).
  * Stalemate peace: a war older than STALEMATE_DAYS with |score| < STALEMATE_SCORE and both
- * sides' exhaustion > STALEMATE_EXHAUSTION ends in peace on its score.
+ * sides' exhaustion > STALEMATE_EXHAUSTION ends in peace on its score; not before the day the draw has it go on to
+ * (`War.stands`), nor a war of years (`Warfare.longWar`, ROADMAP R536), which ends with a side beaten or broke.
  * Alliances: an unaligned nation bordering an aggressive (≥ THREAT_AGGRESSION) neighbour more
  * than THREAT_RATIO × stronger joins the strongest alliance among its other neighbours, or
  * forms one with an unaligned neighbour of that threat (probability ALLY_P).
@@ -762,6 +763,7 @@ export function strategicAi(world: World): void {
   for (const w of [...world.wars.list]) {
     if (w.fightToDeath[0] || w.fightToDeath[1]) continue;
     if ((world.tick - w.startTick) / 24 < STALEMATE_DAYS || Math.abs(w.score) >= STALEMATE_SCORE) continue;
+    if (world.tick < (w.stands ?? 0) || world.warfare?.longWar(w)) continue;
     if (w.exhaustion[0] > STALEMATE_EXHAUSTION && w.exhaustion[1] > STALEMATE_EXHAUSTION) makePeace(world, w);
   }
   // The wars being prepared (ROADMAP R97b): each day, their armies to their borders, and the declarations.

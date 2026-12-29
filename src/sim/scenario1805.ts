@@ -13,6 +13,7 @@ import oob1805 from '../../data/scenarios/1805/oob.json' with { type: 'json' };
 import ownership1805 from '../../data/scenarios/1805/ownership.json' with { type: 'json' };
 import ports1805 from '../../data/scenarios/1805/ports.json' with { type: 'json' };
 import provinces1805 from '../../data/scenarios/1805/provinces.json' with { type: 'json' };
+import risings1805 from '../../data/scenarios/1805/risings.json' with { type: 'json' };
 import scenario1805 from '../../data/scenarios/1805/scenario.json' with { type: 'json' };
 import warfare1805 from '../../data/scenarios/1805/warfare.json' with { type: 'json' };
 import type { BuildMix } from './ai/economic';
@@ -22,7 +23,7 @@ import type { OobGroup, TemplateDef } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import type { PortRules } from './data/ports';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, FortressFile, NationDef, ScenarioMeta, WarfareFile } from './data/schemas';
+import type { DiplomacyFile, FortressFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { EarthScenario } from './earthWorld';
 import { buildRules } from './rules';
 import { TEMPLATES_1848, UNITS_1848 } from './scenario1848';
@@ -65,5 +66,6 @@ export const SCENARIO_1805: EarthScenario = {
   // As 1848's: its peoples do not take their ruler for their own in ten years (ADR-1411).
   coreYears: 50,
   warfare: warfare1805 as unknown as WarfareFile,
+  risings: (risings1805 as unknown as RisingsFile).risings,
   fortresses: (fortresses1805 as unknown as FortressFile).fortresses,
 };

@@ -71,8 +71,9 @@ describe('the armies, fleets and money of 1805 (ROADMAP R535)', () => {
     const s = world();
     const w = s.world;
     const nc = w.nations.cols;
-    // The wars of the day are ended, and below 15 nobody declares one (`strategic.ts`).
+    // The wars of the day are ended, none comes by the draw (ROADMAP R536), and below 15 nobody declares one (`strategic.ts`).
     w.wars.list.length = 0;
+    w.risings = null;
     for (const t of living) nc.aggression[id(t)] = Math.min(14, nc.aggression[id(t)]!);
     const count = (): Map<string, number> => {
       const out = new Map<string, number>();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Terrain } from '../../src/shared/terrain';
 import { hash32, hashToUnit } from '../../src/sim/core/hash';
-import { type ClosedWorks, findPath, makeNavGrid, type Passage, THROUGH_WORKS } from '../../src/sim/nav/grid';
+import { type ClosedWorks, findPath, makeNavGrid, type Passage, shutOff, THROUGH_WORKS } from '../../src/sim/nav/grid';
 import { Sim } from '../../src/sim/sim';
 import { inReach } from '../../src/sim/systems/war';
 import { loadAssets } from '../../tools/headless/assets';
@@ -65,6 +65,32 @@ describe('the ground behind closed works', () => {
     }
     // Every case was met: a way round, a way through the works alone, and none though works were met.
     expect(Math.min(round, through, none)).toBeGreaterThan(20);
+  });
+
+  // ROADMAP R536 (ADR-1430): most marches refused were for a goal that no way within the corridor of provinces led to, some thousand cells about it
+  // cut off, and the search had walked tens of thousands on the other side to find that out.
+  it('a goal shut off within the corridor, told from its own side: where the search finds no way, and nowhere else', () => {
+    let [way, off, refused] = [0, 0, 0];
+    for (let seed = 1; seed <= 2500; seed++) {
+      const { terrain, pass, works } = land(seed);
+      const u = (k: number): number => hashToUnit(hash32(seed, 778, k));
+      // Provinces of eight cells by eight, some of them outside the corridor.
+      const nodeOf = Uint32Array.from({ length: W * H }, (_, c) => (terrain[c] === Terrain.Water ? 0 : 1 + Math.floor(Math.floor(c / W) / 8) * 6 + Math.floor((c % W) / 8)));
+      const on = Uint8Array.from({ length: 25 }, (_, node) => (node > 0 && u(10 + node) < 0.85 ? 1 : 0));
+      const [start, goal] = [Math.floor(u(1) * W * H), Math.floor(u(2) * W * H)];
+      const open = (c: number): boolean => terrain[c] !== Terrain.Water && on[nodeOf[c]!] === 1 && pass.ok[pass.holder[c]!] === 1;
+      // (Who stands on closed ground walks out of it: that march is not asked so.)
+      if (start === goal || !open(start)) continue;
+      const g = makeNavGrid(terrain, W, H, false);
+      const found = findPath(g, FOOT, start, goal, { nodeOf, on }, { ...pass, works });
+      const told = shutOff(g, FOOT, start, goal, { nodeOf, on }, { ...pass, works });
+      // A goal that is not open itself the search refuses at once: it is not walked from.
+      expect(told, `seed ${seed}`).toBe(open(goal) && found === null);
+      if (found) way++;
+      else if (told) off++;
+      else refused++;
+    }
+    expect(Math.min(way, off, refused)).toBeGreaterThan(100);
   });
 });
 

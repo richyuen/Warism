@@ -1,7 +1,9 @@
-/** A fortress under the mouse (ROADMAP R528): its own men and the days it holds out; with its siege, who leads it, the days it has gone on, the men before it and in it, and the days it has left (-1: too few are before it; -2: ships feed it, and no more are before it than in it). */
+/** A fortress under the mouse (ROADMAP R528): its own men and the days it holds out; with its siege, who leads it, the days it has gone on, the men before it and in it, and the days it has left (-1: too few are before it; -2: ships feed it, and no more are before it than in it; -3: ships feed it, and it stands in the sea). */
 export interface FortHover {
   men: number;
   holds: number;
+  /** It stands in the sea (ROADMAP R536). */
+  sea?: true;
   siege?: { by: number; days: number; men: number; inside: number; left: number };
 }
 

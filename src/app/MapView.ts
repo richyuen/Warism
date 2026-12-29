@@ -61,7 +61,7 @@ import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNation
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
-import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type Snapshot } from '../shared/protocol';
+import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt, groundWarp } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
@@ -288,7 +288,7 @@ export class MapView {
   private withForts(placed: MapLayers['cities']): CityPoint[] {
     if (this.forts.length === 0) return placed;
     const at = new Map(this.forts.filter((f) => f.city !== 0).map((f) => [f.city, f]));
-    const mark = ({ id, men, holds }: FortInfo): { fort: { id: number; men: number; holds: number } } => ({ fort: { id, men, holds } });
+    const mark = ({ id, men, holds, sea }: FortInfo): { fort: FortMark } => ({ fort: { id, men, holds, ...(sea ? { sea } : {}) } });
     return [...placed.map((c) => (at.has(c.id) ? { ...c, ...mark(at.get(c.id)!) } : c)), ...this.forts.filter((f) => f.city === 0).map((f) => ({ name: f.name, x: f.x, y: f.y, size: 1, capital: false, ...mark(f) }))];
   }
 
@@ -4037,9 +4037,9 @@ export class MapView {
   }
 
   /** A fortress as the tooltip tells of it (ROADMAP R528). */
-  private fortHover({ id, men, holds }: { id: number; men: number; holds: number }): FortHover {
+  private fortHover({ id, men, holds, sea }: FortMark): FortHover {
     const r = this.siegeRows().find((q) => q[0] === id);
-    return { men, holds, ...(r ? { siege: { by: r[4]!, days: r[6]!, left: r[7]!, men: r[8]!, inside: r[9]! } } : {}) };
+    return { men, holds, ...(sea ? { sea } : {}), ...(r ? { siege: { by: r[4]!, days: r[6]!, left: r[7]!, men: r[8]!, inside: r[9]! } } : {}) };
   }
 
   /** Admin-1 province of a cell (0 = none or not yet known). */

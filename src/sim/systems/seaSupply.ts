@@ -110,11 +110,24 @@ export function seaLinkedAll(world: World): Map<number, number[]> {
 }
 
 /**
- * Per bloc with any, its beach sources (PLAN 7.70a, 7.75, the head of the file): coast cells,
- * ascending, the blocs ascending. Read from the supply network as it stands (`cells.supply`).
+ * The coast cells each bloc holds that its network does not reach, as places in the coast's list: kept by who asks for the beaches again
+ * and again (`refreshBeaches`, ROADMAP R536).
  */
-export function seaBeaches(world: World): Map<number, number[]> {
-  return beachesOf(world, seaReach(world).parts);
+export interface DryShores {
+  /** The coast they are of. */
+  coast: object | null;
+  of: Map<number, number[]>;
+  /** The blocs whose shores are to be read again; null for all. */
+  stale: ReadonlySet<number> | null;
+}
+
+/**
+ * Per bloc with any, its beach sources (PLAN 7.70a, 7.75, the head of the file): coast cells,
+ * ascending, the blocs ascending. Read from the supply network as it stands (`cells.supply`); of the
+ * blocs `shores` knows, their coast from there.
+ */
+export function seaBeaches(world: World, shores: DryShores = { coast: null, of: new Map(), stale: null }): Map<number, number[]> {
+  return beachesOf(world, seaReach(world).parts, shores);
 }
 
 /**
@@ -491,7 +504,7 @@ const peaceWays = new WeakMap<SeaZones, Map<string, PeaceWay>>();
  * the ways from: the coast cells each bloc controls that its network does not reach (`cells.supply`
  * 0 there: a bloc's flood marks only cells it controls), beside a zone its way from home reaches.
  */
-function beachesOf(world: World, parts: ReachParts): Map<number, number[]> {
+function beachesOf(world: World, parts: ReachParts, shores: DryShores): Map<number, number[]> {
   const { blocOfNation, cities, ports, own } = parts;
   const { controller, supply } = world.cells;
   const z = seaOf(world);
@@ -500,22 +513,31 @@ function beachesOf(world: World, parts: ReachParts): Map<number, number[]> {
   const can = new Uint8Array(blocOfNation.length);
   for (const b of cities.keys()) if (ports.has(b)) can[b] = 1;
   // The coast cells by bloc, by their index in the coast.
-  const shore = new Map<number, number[]>();
-  const cells = coast.cells;
-  for (let i = 0; i < cells.length; i++) {
-    const cell = cells[i]!;
-    if (supply[cell] !== 0) continue;
-    const ctl = controller[cell]!;
-    if (ctl === 0) continue;
-    const b = blocOfNation[ctl]!;
-    if (can[b] !== 1) continue;
-    let list = shore.get(b);
-    if (!list) shore.set(b, (list = []));
-    list.push(i);
+  const shore = shores.of;
+  const stale = shores.coast === coast ? shores.stale : null;
+  if (stale === null) shore.clear();
+  else for (const b of stale) shore.delete(b);
+  if (stale === null || stale.size > 0) {
+    const read = new Uint8Array(blocOfNation.length).fill(stale === null ? 1 : 0);
+    for (const b of stale ?? []) read[b] = 1;
+    const cells = coast.cells;
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i]!;
+      if (supply[cell] !== 0) continue;
+      const ctl = controller[cell]!;
+      if (ctl === 0) continue;
+      const b = blocOfNation[ctl]!;
+      if (read[b] !== 1) continue;
+      let list = shore.get(b);
+      if (!list) shore.set(b, (list = []));
+      list.push(i);
+    }
   }
+  shores.coast = coast;
+  shores.stale = new Set();
   const out = new Map<number, number[]>();
   const fighting = world.wars.nations();
-  for (const b of [...shore.keys()].sort((p, q) => p - q)) {
+  for (const b of [...shore.keys()].filter((k) => can[k] === 1).sort((p, q) => p - q)) {
     const byComp = ports.get(b)!;
     let seen = parts.seen.get(b);
     if (!seen) {
