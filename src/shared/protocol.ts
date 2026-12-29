@@ -1032,6 +1032,11 @@ export interface WarStat {
   exhaustion: [number, number];
   /** What a peace of today would ask, of a war of the player's in a world of small peaces (ROADMAP R526); absent elsewhere. */
   terms?: PeaceNow;
+  /**
+   * Of a war of the player's there in which nobody has fought, besieged or taken land for a third of the days or more after which it ends by itself, on that day's terms (ROADMAP R544): for how
+   * many, and after how many that is.
+   */
+  quiet?: [days: number, of: number];
 }
 
 /** What a peace of today would ask of nation `of`, the leader of the side behind: land, money, or its end; none of them, as before the war. */

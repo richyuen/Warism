@@ -19,7 +19,7 @@ import { beforeAll, GUNS_AT, MOUTHS, RAISED_HOURS, siegesNow, spentADay, STEP, S
 import { frontierOf, frontNeighbours } from '../../src/sim/systems/territory';
 import { declareWar, makePeace } from '../../src/sim/systems/war';
 import type { War } from '../../src/sim/wars';
-import { portSeaOf, seaOf, type World } from '../../src/sim/world';
+import { navOf, portSeaOf, seaOf, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
 import { alertRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { fortList, siegeSection } from '../../src/worker/sieges';
@@ -117,6 +117,28 @@ function siege(n: number, inside = 0, size: Size = 'M'): { sim: Sim; w: World; w
   const f = fort(x.w, 'Mantua');
   lombardy(x.w);
   return { ...x, f, before: stand(x.w, SRD, n, west(f, x.w.atSizeWhole(2))), within: stand(x.w, HAB, inside, f.cell) };
+}
+
+/** The cells from which fortress `f` is besieged. */
+function ringOf(w: World, f: Fortress): number[] {
+  const [r, x0, y0] = [Math.ceil(w.atSize(RING_CELLS)), f.cell % w.cells.w, Math.floor(f.cell / w.cells.w)];
+  const all = Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => (y0 - r + Math.floor(i / (2 * r + 1))) * w.cells.w + x0 - r + (i % (2 * r + 1)));
+  return all.filter((c) => w.forts!.before(w, c).includes(f));
+}
+/** Messina, at the size where the strait is some cells wide: Sicily Sardinia's, at war with Naples; `across` the nearest cell of the shore over against it, `here` one before it on its own. */
+function messina(): { sim: Sim; w: World; f: Fortress; by: number; across: number; here: number } {
+  const by = id('NAP');
+  const { sim, w } = war('XL', by, SRD);
+  const { component } = navOf(w).grid;
+  const f = fort(w, 'Messina');
+  for (let c = 0; c < component.length; c++) if (component[c] === component[f.cell]) w.setController(c, SRD);
+  const [x0, y0] = [f.cell % w.cells.w, Math.floor(f.cell / w.cells.w)];
+  const far = (c: number): number => cellDist(w, (c % w.cells.w) + 0.5, Math.floor(c / w.cells.w) + 0.5, x0 + 0.5, y0 + 0.5);
+  let across = -1;
+  for (let c = (y0 - 8) * w.cells.w; c < (y0 + 9) * w.cells.w; c++) if (component[c] !== 0 && component[c] !== component[f.cell] && (across < 0 || far(c) < far(across))) across = c;
+  expect(far(across)).toBeLessThan(w.atSize(RING_CELLS) / 2);
+  const here = ringOf(w, f).find((c) => component[c] === component[f.cell] && far(c) > w.atSize(WORKS_CELLS) + 2 && !worksAt(w, c))!;
+  return { sim, w, f, by, across, here };
 }
 
 describe('the fortresses of 1848', () => {
@@ -249,6 +271,23 @@ describe('a fortress in the way', () => {
     expect(w.cells.controller[west(f, 2)]).toBe(SRD);
     expect(w.cells.controller[west(f, 3)]).toBe(SRD);
   });
+
+  it('its works, and who stands before them, are on its own side of a strait: nobody besieges Messina from Reggio; one in the sea by itself is besieged from the nearest shore (ROADMAP R543)', () => {
+    const { sim, w, f, by, across, here } = messina();
+    const { component } = navOf(w).grid;
+    const alone = w.forts!.of(w).filter((f) => f.reach.some((c) => component[c] !== component[f.cell]));
+    expect(alone.map((f) => f.name).sort()).toEqual(['Cronstadt', 'Gibraltar']);
+    for (const x of alone) expect(ringOf(w, x).filter((c) => component[c] !== component[x.cell]).length).toBeGreaterThan(50);
+
+    expect(new Set(ringOf(w, f).map((c) => component[c]))).toEqual(new Set([component[f.cell]]));
+    // Naples has five divisions on the shore across, the nearest cell of it, and then on this one.
+    stand(w, by, 5, across);
+    hours(sim, 24 * 3);
+    expect(w.sieges).toEqual([]);
+    stand(w, by, 5, here);
+    hours(sim, 24);
+    expect(w.sieges).toMatchObject([{ fort: f.id, of: SRD, by }]);
+  }, 60_000);
 
   it('who is in it, of its holder\'s side, is in no fight and is fed; an enemy there is not', () => {
     const { sim, w } = war();
@@ -408,6 +447,16 @@ describe('a siege', () => {
     for (const g of again) destroyFormation(w, g);
     expect(hours(sim, RAISED_HOURS + 2 * STEP).rows).toEqual([]);
     expect(w.sieges).toEqual([]);
+  });
+
+  it('is something done in its war at each look with enough before it, and not with fewer (ROADMAP R544)', () => {
+    const { sim, w, war: x, before } = siege(6);
+    hours(sim, 24 + 2 * STEP + 1);
+    expect([x.stirred, w.sieges[0]!.last]).toEqual([24 + 2 * STEP, 24 + 2 * STEP]);
+    for (const f of before) destroyFormation(w, f);
+    hours(sim, STEP);
+    expect(w.sieges).toHaveLength(1);
+    expect(x.stirred).toBe(24 + 2 * STEP);
   });
 
   it('a port that ships feed is not worn down by as many as are in it, and that is said of it; with the sea shut it is, and with more before it', () => {
@@ -666,6 +715,53 @@ describe('the checker of the sieges, red with each rule out', () => {
     });
     return out;
   };
+  it('one told of that is raised, and nobody is told; not one whose fortress a peace gave to another between two counts of it', () => {
+    /** What is said of a siege of Mantua to the tenth day after it was told of, `then` once in the second hour after a count of that day. */
+    const ends = (then: (w: World, f: Fortress, before: readonly number[]) => void, each: (w: World) => void = () => {}): string[] => {
+      const { sim, w, f, before } = siege(9, 1);
+      let on = -1;
+      const out = lines(sim, TOLD_HOURS + 24 * 10, (x) => {
+        if (on < 0 && x.sieges[0]?.told === true && x.tick % STEP === 2) then(x, f, ((on = x.tick), before));
+        each(x);
+      });
+      expect(on).toBeGreaterThan(0);
+      expect(w.sieges.filter((x) => x.fort === f.id)).toEqual([]);
+      return out;
+    };
+    const raised = (w: World, _: Fortress, before: readonly number[]): void => before.forEach((g) => destroyFormation(w, g));
+    expect(ends(raised)).toEqual([]);
+    expect(ends(raised, (w) => (without(w, EventKind.SiegeRaised), w.sieges.length === 0 && without(w, EventKind.SiegeToll)))).toEqual(['told: the siege of Mantua is over, and nobody was told']);
+    const given = (peace: boolean) => (w: World, f: Fortress): void => {
+      for (const c of worksOf(w, f)) {
+        w.setOwner(c, id('MOD'));
+        w.setController(c, id('MOD'));
+      }
+      if (peace) w.out.emit(w.tick, EventKind.PeaceSigned, id('MOD'), HAB, NaN, NaN);
+    };
+    expect(ends(given(true))).toEqual([]);
+    expect(ends(given(false)).map((l) => l.split(':')[0])).toEqual(['taken']);
+  });
+  it('one that falls in the hour of the peace that gives it back is its holder\'s again, and that is no fault; it is one with no peace, or with a part of it given back', () => {
+    /** What is said of Mantua's works in the week from its fall on, `cells` of them Austria's again in the same hour, with a peace in it or none. */
+    const back = (cells: (works: readonly number[]) => readonly number[], peace: boolean): string[] => {
+      const { sim, f } = siege(9, 1, 'L');
+      const works = [...f.reach];
+      let fallen = -1;
+      const said = lines(sim, 24 * 100, (x) => {
+        if (fallen >= 0 || holderOf(x, f) !== SRD) return;
+        fallen = x.tick;
+        for (const c of cells(works)) x.setController(c, HAB);
+        if (peace) x.out.emit(x.tick, EventKind.PeaceSigned, HAB, SRD, 0, 0);
+      });
+      expect(fallen).toBeGreaterThan(0);
+      return said.filter((l) => l.startsWith('taken: Mantua fell'));
+    };
+    const n = siege(9, 1, 'L').f.reach.length;
+    expect(n).toBeGreaterThan(3);
+    expect(back((works) => works, true)).toEqual([]);
+    expect(back((works) => works, false)).toEqual([`taken: Mantua fell to SRD, ${n} of the ${n} cells of its works did not`]);
+    expect(back((works) => works.slice(0, 3), true)).toEqual([`taken: Mantua fell to SRD, 3 of the ${n} cells of its works did not`]);
+  }, 60_000);
   it('nobody marches into it: not who is on a road along the water by a corner of its works, nor under whose feet a cell of them is won back; but who leaves the road, or is on another', () => {
     // Down the coast by the west of Königsberg's works: the way over land leads round water by their corner.
     const PRE = id('PRE');
@@ -741,6 +837,36 @@ describe('the checker of the sieges, red with each rule out', () => {
     expect(landed('L', 'Venice')).toEqual({ said: [], inside: false });
     expect(landed('L', 'Venice', into)).toEqual({ said: ["inside: a formation of SRD's marched into Venice, HAB's"], inside: true });
   });
+  it('who leads it stands over a strait from it, with nobody on its own land; nothing of the kind of one alone in the sea, nor where they were there until they had been counted (ROADMAP R543)', () => {
+    /** What is said of the days after the first of Naples' siege of Messina; `far`: its men gone over the strait then, and the fortress besieged from there, as before R543. */
+    const said = (far: boolean, each: (w: World, ids: readonly number[]) => void = () => {}): string[] => {
+      const { sim, w, f, by, across, here } = messina();
+      const ids = stand(w, by, 5, here);
+      expect(lines(sim, 24, () => {})).toEqual([]);
+      expect(w.sieges).toHaveLength(1);
+      if (far) {
+        (w.forts as unknown as { ring: Map<number, Fortress[]> }).ring.set(across, [f]);
+        const c = w.formations.cols;
+        for (const g of ids) [c.x[g], c.y[g]] = [(across % w.cells.w) + 0.5, Math.floor(across / w.cells.w) + 0.5];
+      }
+      return lines(sim, 2 * STEP, (x) => each(x, ids));
+    };
+    expect(said(false)).toEqual([]);
+    expect(said(true)).toEqual(Array.from({ length: 2 }, () => "shore: NAP besieges Messina, SRD's, with nobody on its land"));
+    let gone = false;
+    expect(said(false, (x, ids) => {
+      if (gone || x.sieges[0]?.last !== x.tick - 1) return;
+      gone = true;
+      for (const g of ids) destroyFormation(x, g);
+    })).toEqual([]);
+    expect(gone).toBe(true);
+    // Gibraltar at XL, its cell with water on every side, from Spain's shore.
+    const rock = war('XL', id('ESP'), id('ENG'));
+    const f = fort(rock.w, 'Gibraltar');
+    stand(rock.w, id('ESP'), 5, ringOf(rock.w, f).find((q) => !worksAt(rock.w, q))!);
+    expect(lines(rock.sim, 24, () => {})).toEqual([]);
+    expect(rock.w.sieges).toMatchObject([{ fort: f.id, by: id('ESP') }]);
+  }, 60_000);
   it('a fall that leaves the land behind the fortress on no front', () => {
     let fell = false;
     expect(said((x, f) => {

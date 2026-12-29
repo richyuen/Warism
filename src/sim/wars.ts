@@ -89,6 +89,12 @@ export interface War {
   /** What each side lost in battles, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): the share of its army that was beaten in each, added up. */
   routs?: [number, number];
   /**
+   * In a time of small peaces (ROADMAP R544): the tick on which its two sides last fought one another, one besieged the other, or land of theirs changed hands between them; and the
+   * km² each side held of the other's on the last day, which tells of the land. Absent: none yet looked at.
+   */
+  stirred?: number;
+  held?: [number, number];
+  /**
    * Made by the user's hand in a world whose start has garrisons (ROADMAP R539, ADR-1433): the nation played declared it, God Mode did, or a new game's option. It calls
    * them up before their day (`callUp`, `ai/frontOrders.ts`).
    */
@@ -255,6 +261,11 @@ export class Wars implements Stateful {
       this.end(w.war);
       w = this.between(a, b);
     }
+  }
+
+  /** Something was done at `tick` in every war that some of `nations` are on either side of (`War.stirred`): they fight one another, or one of them besieges another. */
+  stir(nations: readonly number[], tick: number): void {
+    for (const war of this.list) if (war.sides.every((side) => side.some((n) => nations.includes(n)))) war.stirred = tick;
   }
 
   /** Removes nation `n` from every war; wars left with an empty side end. */

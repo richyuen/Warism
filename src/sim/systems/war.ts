@@ -56,7 +56,8 @@
  * while a fortress of its own stands (`holdsOut`, ROADMAP R528), a free state's in arms while one does in the land that hangs together with its capital's (`inArms`, R536); and in a war between states of a time of small peaces, a small one whose capital is wanted
  * and is a fortress that stands does not capitulate (`forItsLife`).
  * Deadlock: a war older than MAX_WAR_DAYS ends on its score, fight to the death or not, and so does
- * one with no land front between its sides for FRONTLESS_DAYS running (PLAN 7.14). Other
+ * one with no land front between its sides for FRONTLESS_DAYS running (PLAN 7.14); in a time of small peaces also one in which
+ * for a season nobody fights, besieges or takes land (`quietDays`, ROADMAP R544). Other
  * wars end long before (exhaustion grows 0.1 a day); a fight to the death is five years of
  * total war at most (ADR-47).
  * A peace starts a TRUCE_TICKS truce between the leaders. Capital captures add ±CAPITAL_SCORE,
@@ -76,7 +77,7 @@ import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
 import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle, wantsOf } from './settlement';
 import { friendsOf, peaceOfUnions, pledgeVoid } from '../unions';
-import { leagueCalled, smallPeace } from '../warfare';
+import { fitsOut, leagueCalled, quietDays, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import type { Guarantee } from '../alliances';
@@ -881,6 +882,16 @@ export function warSystem(world: World): void {
     if (war.frontless >= frontless) {
       makePeace(world, war);
       continue;
+    }
+    // Nor is anything done in one in which for a season nobody fights, besieges or takes land, whatever front it has (ROADMAP R544: three cells left on Sicily; a corps in Cagliari
+    // with nobody before it). Fights and sieges are told where they happen (`Wars.stir`), land here, and the troopships a player has in the yards.
+    if (smallPeace(world, war)) {
+      if (war.stirred === undefined || war.held?.[ATTACKERS] !== oAD.km2 || war.held[DEFENDERS] !== oDA.km2 || fitsOut(world, war)) war.stirred = world.tick;
+      war.held = [oAD.km2, oDA.km2];
+      if (quietDays(world, war) >= world.warfare!.peace.still) {
+        makePeace(world, war);
+        continue;
+      }
     }
     if (war.fightToDeath[0] || war.fightToDeath[1]) continue;
     if (world.tick < (war.stands ?? 0) && (Math.abs(war.score) < CRUSHED || (war.rising?.arms && inArms(world, war.rising.of)))) continue;

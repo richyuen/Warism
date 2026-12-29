@@ -19,7 +19,8 @@
  * fights for its life as a small one does.
  * Between any two of the two sides there is a truce of `years` years.
  *
- * When it is made (`endsInPeace`, daily, from the war's `least`th day): a side asks when it is broke, worn to `worn` (but in a war of years, `Warfare.longWar`), or worn to `yields` and
+ * When it is made (`endsInPeace`, daily, from the war's `least`th day): a side asks when it is broke, worn to `worn` (but in a war of years, `Warfare.longWar`), or worn to `yields`, or
+ * without an army (`unarmed`, ROADMAP R548: Salzburg, which had none to lose, was never worn, and Austria's war on it went on for a season after it held all it could come at), and
  * either behind by `sues` or facing winners that hold all the land they want of it (`content`: Bavaria without the Palatinate, Denmark without
  * the duchies). The other side grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win of the asking
  * side that it does not hold. A capital counts in the score where it is the leader's of its side (`noteCapitalCaptured`). A small state whose very
@@ -287,6 +288,12 @@ function hopes(world: World, W: readonly number[], L: readonly number[]): boolea
   return held < wanted;
 }
 
+/** Whether nobody of the nations `side` is under arms on land, nor aboard. */
+function unarmed(world: World, side: readonly number[]): boolean {
+  const { nation } = world.formations.cols;
+  return !world.formations.ids().some((id) => side.includes(nation[id]!) && !world.isFleet(id) && !world.isWing(id));
+}
+
 /** Whether `war` ends today by a peace one side asks for and the other grants (the module's comment); `broke`: whether each side's leader is. */
 export function endsInPeace(world: World, war: War, broke: readonly [boolean, boolean]): boolean {
   const rules = world.warfare!.peace;
@@ -298,7 +305,7 @@ export function endsInPeace(world: World, war: War, broke: readonly [boolean, bo
     const behind = s === ATTACKERS ? -war.score : war.score;
     const [mine, theirs] = [war.sides[s]!, war.sides[o]!];
     const worn = war.exhaustion[s]!;
-    const beaten = worn >= rules.yields && (behind >= rules.sues || (behind >= WHITE_PEACE && content(world, theirs, mine)));
+    const beaten = (behind >= rules.sues || (behind >= WHITE_PEACE && content(world, theirs, mine))) && (worn >= rules.yields || unarmed(world, mine));
     if (!broke[s] && ((!beaten && (long || worn < rules.worn)) || forItsLife(world, war, s))) return false;
     return behind >= rules.sues || behind < 0 || war.exhaustion[o]! >= rules.yields || !hopes(world, theirs, mine);
   });

@@ -110,7 +110,7 @@ import { capitalCells } from '../sim/systems/capitals';
 import { airOf, buildMapCaches, Domain, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
 import { chiefOf, termsOf } from '../sim/systems/settlement';
-import { smallPeace } from '../sim/warfare';
+import { quietDays, smallPeace } from '../sim/warfare';
 import { neighbourMap, strengths } from '../sim/ai/strategic';
 import { defenderOf } from '../sim/systems/war';
 import { comesItself, keepersOf, shareOf, stateOf, takenWhole } from '../sim/unions';
@@ -1509,13 +1509,14 @@ export class SimServer {
     return new TextEncoder().encode(JSON.stringify(historyRows(world, (id) => this.nameOf(id), (v) => this.cityName(v), (d) => this.townName(d), (p) => this.landName(p))));
   }
 
-  /** What a peace of today would ask, of a war of the player's in a world of small peaces (`WarStat.terms`, ROADMAP R526). */
-  private peaceNow(world: World, war: War): { terms?: PeaceNow } {
+  /** What a peace of today would ask, of a war of the player's in a world of small peaces (`WarStat.terms`, ROADMAP R526), and how long nothing has happened in it (`quiet`, R544). */
+  private peaceNow(world: World, war: War): { terms?: PeaceNow; quiet?: [number, number] } {
     const { player } = world.settings;
     if (!smallPeace(world, war) || player === 0 || !war.sides.some((s) => s.includes(player))) return {};
     const [W, L] = war.score >= 0 ? war.sides : [war.sides[1], war.sides[0]];
     const { ceded, end, pays } = termsOf(world, W, L, Math.abs(war.score));
-    return { terms: { of: L[0]!, land: ceded.length > 0 ? this.landName(chiefOf(world, ceded)) : '', more: Math.max(0, ceded.length - 1), months: pays?.months ?? 0, end } };
+    const [days, { still }] = [quietDays(world, war), world.warfare!.peace];
+    return { terms: { of: L[0]!, land: ceded.length > 0 ? this.landName(chiefOf(world, ceded)) : '', more: Math.max(0, ceded.length - 1), months: pays?.months ?? 0, end }, ...(days >= still / 3 ? { quiet: [days, still] as [number, number] } : {}) };
   }
 
   /** What a nation pays and gets a month by the peaces of its wars (`NationStat.dues`, ROADMAP R526). */

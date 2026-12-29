@@ -1,5 +1,6 @@
 import { EventKind } from '../../src/shared/events';
-import { holderOf, ofHolder, shelterOf, worksAt, worksOf, type Siege } from '../../src/sim/fortresses';
+import { isLand } from '../../src/shared/terrain';
+import { holderOf, ofHolder, RING_CELLS, shelterOf, worksAt, worksOf, type Fortress, type Siege } from '../../src/sim/fortresses';
 import { blockadedPorts } from '../../src/sim/systems/seaControl';
 import { fedBySea, RAISED_HOURS, STEP } from '../../src/sim/systems/sieges';
 import { frontNeighbours } from '../../src/sim/systems/territory';
@@ -14,6 +15,8 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   quick    it falls after half its `holds` days at least; one that stands in the sea (`sea`, ROADMAP R536) after half of them with no ship coming to it;
 //   whose    a siege is of a fortress its holder still has, led by a nation at war with it, and lasts RAISED_HOURS at most with too few before it; one that a peace or the land's
 //            going ended is off the list at the next look (STEP hours);
+//   shore    who leads a siege has men on the fortress's own land about it, cell beside cell from its walls and not over a strait (ROADMAP R543); but one with no land beside its cell
+//            is held from the nearest shore (Gibraltar, Cronstadt);
 //   arms     whoever was in it at its fall is no more;
 //   inside   no enemy of its holder's marches into its works: into a cell that was of them an hour ago (one won back into them may have an enemy on it). But he who is on the way over
 //            land of a step between two cells that are none of them, where that way leads round water by a corner of them (`World.stepWay`: the coast road under Königsberg); and he who
@@ -77,10 +80,27 @@ function nowhereElse(w: World, n: number, at: number, works: readonly number[]):
   return true;
 }
 
+/** The land about fortress `x` that who besieges it may stand on: within RING_CELLS of its cell, cell beside cell from its own; null where it has none beside it. */
+function landAbout(w: World, x: Fortress): Set<number> | null {
+  const { w: W, h: H, terrain } = w.cells;
+  const r = w.atSize(RING_CELLS) + 1;
+  const [cx, cy] = [x.cell % W, Math.floor(x.cell / W)];
+  const out = new Set([x.cell]);
+  for (const c of out) {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const [i, j] = [(c % W) + dx, Math.floor(c / W) + dy];
+      if (i >= 0 && i < W && j >= 0 && j < H && Math.hypot(i - cx, j - cy) <= r && isLand(terrain[j * W + i]!)) out.add(j * W + i);
+    }
+  }
+  return out.size > 1 ? out : null;
+}
+
 interface Was {
   /** By fortress, its holder and its works. */
   held: Map<number, { by: number; works: number[] }>;
   sieges: Map<number, Siege>;
+  /** By fortress, the sieges whose leader had men on its land (`ashore`), as an hour opened in which they are counted. */
+  ashore: Set<number>;
   /** By fortress, the formations sheltered in it, with their nations; and those of an enemy's in its works. */
   inside: Map<number, Map<number, number>>;
   foes: Map<number, Set<number>>;
@@ -97,6 +117,8 @@ export class SiegeBook {
   private readonly right = new Map<string, number>();
   /** By the same, of a fortress that stands in the sea, the hours no ship came to it. */
   private readonly shut = new Map<string, number>();
+  /** By a fortress's cell, the land about it (`landAbout`): no land comes or goes in a game. */
+  private readonly about = new Map<number, Set<number> | null>();
   /** The file's days, and which stand in the sea: what the checker judges by, whatever the world has. */
   private readonly holds: readonly number[];
   private readonly sea: readonly boolean[];
@@ -115,7 +137,17 @@ export class SiegeBook {
     const inside = new Map<number, Map<number, number>>();
     const foes = new Map<number, Set<number>>();
     if (w.wars.list.length > 0) this.stand(w, inside, foes);
-    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), inside, foes, aboard: new Set(w.embarked.keys()), wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
+    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), ashore: new Set(w.tick % STEP === 0 ? w.sieges.filter((s) => this.ashore(w, s)).map((s) => s.fort) : []), inside, foes, aboard: new Set(w.embarked.keys()), wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
+  }
+
+  /** Whether who leads siege `s` has men on the land about its fortress (`landAbout`), or that has none. */
+  private ashore(w: World, s: Siege): boolean {
+    const x = w.forts!.byId(w, s.fort);
+    if (!x) return true;
+    if (!this.about.has(x.cell)) this.about.set(x.cell, landAbout(w, x));
+    const land = this.about.get(x.cell)!;
+    const f = w.formations.cols;
+    return land === null || w.formations.ids().some((id) => f.nation[id] === s.by && !w.offLand(id) && land.has(Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!)));
   }
 
   /** The cells that changed hands this hour, and those beside them, that are on the front's list and should not be, or the other way about. */
@@ -182,13 +214,16 @@ export class SiegeBook {
     }
     for (const [id, x] of was.held) {
       const gone = x.works.filter((c) => controller[c] !== x.by);
-      if (fell.has(id) && gone.length < x.works.length) out.push(`taken: ${name(id)} fell to ${tag(fell.get(id)!)}, ${x.works.length - gone.length} of the ${x.works.length} cells of its works did not`);
+      // One that fell in the hour of the peace that gave it back is whole its holder's again (seed 10: Rastatt, that Bavaria took of Baden on the day Baden gave in).
+      if (fell.has(id) && gone.length < x.works.length && !(political && gone.length === 0)) out.push(`taken: ${name(id)} fell to ${tag(fell.get(id)!)}, ${x.works.length - gone.length} of the ${x.works.length} cells of its works did not`);
       if (gone.length === 0 || fell.has(id) || political) continue;
       const to = controller[gone[0]!]!;
       out.push(`taken: ${gone.length} of the ${x.works.length} cells of ${name(id)}, ${tag(x.by)}'s, are ${tag(to)}'s with no fall${wasAtWar(x.by, to) ? '' : ', at peace'}`);
     }
     const now = new Map(w.sieges.map((s) => [s.fort, s]));
-    for (const [id, s] of was.sieges) if (s.told && !now.has(id) && !over.has(id) && !political && w.wars.atWar(s.of, s.by)) out.push(`told: the siege of ${name(id)} is over, and nobody was told`);
+    // One whose fortress is another's by now went with that, up to STEP hours ago, and `taken` has told of it (seed 10 of 1805: Pamplona, France's until a peace gave it back to Spain, before it the Dutch).
+    const whose = (id: number): number => (w.forts!.byId(w, id) ? holderOf(w, w.forts!.byId(w, id)!) : 0);
+    for (const [id, s] of was.sieges) if (s.told && !now.has(id) && !over.has(id) && !political && whose(id) === s.of && w.wars.atWar(s.of, s.by)) out.push(`told: the siege of ${name(id)} is over, and nobody was told`);
     let closed: Uint8Array | undefined;
     for (const s of w.sieges) {
       const x = w.forts.byId(w, s.fort);
@@ -197,6 +232,8 @@ export class SiegeBook {
       if (!this.right.has(key) || (holderOf(w, x) === s.of && w.wars.atWar(s.of, s.by))) this.right.set(key, w.tick);
       else if (w.tick - this.right.get(key)! > STEP) out.push(`whose: a siege of ${x.name}, ${tag(s.of)}'s, by ${tag(s.by)}: it is ${tag(holderOf(w, x))}'s, and they are ${w.wars.atWar(s.of, s.by) ? 'at war' : 'at peace'}`);
       if (this.sea[s.fort - 1] && !fedBySea(w, x, (closed ??= blockadedPorts(w)))) this.shut.set(key, (this.shut.get(key) ?? 0) + 1);
+      // Counted in this hour (`siegeSystem` counts every STEP), and nobody there before it or after. (Seed 55 at S: Hungary's last stood before Arad in their own Temesvár, which fell when they had been counted.)
+      if (w.tick - s.last <= 1 && was.sieges.has(s.fort) && !was.ashore.has(s.fort) && !this.ashore(w, s)) out.push(`shore: ${tag(s.by)} besieges ${x.name}, ${tag(s.of)}'s, with nobody on its land`);
       if (w.tick - s.last > RAISED_HOURS + STEP) out.push(`whose: the siege of ${x.name} goes on ${w.tick - s.last} hours after the last were before it`);
     }
     if (w.wars.list.length === 0) return out;

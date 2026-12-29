@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import risingsJson from '../../data/scenarios/1848/risings.json' with { type: 'json' };
 import { EventKind, JoinedBy } from '../../src/shared/events';
+import type { FromWorker } from '../../src/shared/protocol';
 import { weakAtSea } from '../../src/sim/ai/seaLift';
 import { byLand, firstNotOutnumbered, neighbourMap, oddsOf, tooMany, warTarget } from '../../src/sim/ai/strategic';
 import { SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell, capitalsSystem } from '../../src/sim/systems/capitals';
+import { destroyFormation } from '../../src/sim/systems/elements';
 import { worksAt, worksOf } from '../../src/sim/fortresses';
 import { annexNation, AUTONOMY_DRIFT, breakFree, FREE_ABOVE, INTEGRATE_BELOW, makePuppet, puppetSystem, releasePuppet } from '../../src/sim/systems/puppets';
 import { reviveNation } from '../../src/sim/systems/revival';
 import { passageOf } from '../../src/sim/systems/movement';
 import { backAfter, content, endsInPeace, fairGame, payDues, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
-import { callSides, declareWar, makePeace, warSystem } from '../../src/sim/systems/war';
-import { crossable, leagueOf, Warfare, wantedBy, wants } from '../../src/sim/warfare';
+import { callSides, declareWar, FRONTLESS_DAYS, makePeace, warSystem } from '../../src/sim/systems/war';
+import { crossable, leagueOf, quietDays, Warfare, wantedBy, wants } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
 import { navOf, type World } from '../../src/sim/world';
 import { askedText, historyText } from '../../src/ui/historyText';
-import { peaceNowText } from '../../src/ui/standing';
+import { peaceNowText, quietText } from '../../src/ui/standing';
 import { historyRows } from '../../src/worker/historyRows';
+import { SimServer } from '../../src/worker/server';
 import { loadAssets } from '../../tools/headless/assets';
 import { PeaceBook } from '../helpers/peaceInvariants';
 import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
@@ -258,6 +261,14 @@ describe('a small state whose capital is wanted fights for its life (ROADMAP R52
     [x.score, x.exhaustion] = [60, [5, 60]];
     x.capitalsLost = [id('MOD')];
     expect(endsInPeace(w, x, [false, false])).toBe(true);
+    // And one without an army that is not worn: until then it is no more beaten than with one (ROADMAP R548).
+    x.exhaustion = [0, 0];
+    expect(endsInPeace(w, x, [false, false])).toBe(false);
+    for (const i of w.formations.ids()) if (w.formations.cols.nation[i] === id('MOD')) destroyFormation(w, i);
+    expect(endsInPeace(w, x, [false, false])).toBe(true);
+    x.capitalsLost = [];
+    expect(endsInPeace(w, x, [false, false])).toBe(false);
+    x.capitalsLost = [id('MOD')];
     expect(termsOf(w, [id('SRD')], [id('MOD')], 50).end).toBe('annexed');
     expect(termsOf(w, [id('SRD')], [id('MOD')], 49).end).toBeNull();
   });
@@ -347,21 +358,53 @@ describe('the peace signed', () => {
     expect(peaceNowText(none, 'Bavaria')).toBe('A peace today: everything as before the war.');
     expect(peaceNowText({ ...none, land: '=Lombardy', more: 1, months: 12 }, 'Austria')).toBe('A peace today: Austria gives up Lombardy and one more province and pays for a year.');
     expect(peaceNowText({ ...none, end: 'bound' }, 'Baden')).toBe('A peace today: Baden becomes a vassal.');
+    expect(quietText([45, 90])).toBe("Nothing has happened in this war for 45 days. After 90 it ends by itself, on that day's terms, unless you are building troopships.");
   });
 
-  it('what was given up, is owed and is wanted back survives a save', () => {
+  it('and for how long nothing has happened in a war of the player\'s, from a third of the days on after which it ends; of nobody else\'s war, of none that lasts to its day, nor a rising\'s (ROADMAP R544)', () => {
+    const { still } = RULES.peace;
+    /** Of Sardinia's war on Naples with nothing done for `days` days: what the worker tells the page of it, `player` playing; `change`: the war before. */
+    const told = (days: number, player: string, change: (x: War) => void = () => {}): unknown[] => {
+      const got: FromWorker[] = [];
+      const server = new SimServer((m) => got.push(m));
+      server.handle({ type: 'init', reqId: 1, init: { scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } } }, 0);
+      const w = server.sim!.world;
+      w.settings.aiEnabled = false;
+      w.settings.player = id(player);
+      const x = war(w, 'SRD', 'NAP');
+      change(x);
+      at(w, 200);
+      [x.stirred, x.held] = [24 * (200 - days), [0, 0]];
+      server.handle({ type: 'step', reqId: 2, n: 1 }, 5000);
+      const row = got.flatMap((m) => (m.type === 'nationStats' ? [m] : [])).at(-1)!.wars.find((y) => y.id === x.id)!;
+      return [row.terms !== undefined, row.quiet];
+    };
+    expect(told(still / 3, 'SRD')).toEqual([true, [still / 3, still]]);
+    expect(told(still - 1, 'NAP')).toEqual([true, [still - 1, still]]);
+    expect(told(still / 3 - 1, 'SRD')).toEqual([true, undefined]);
+    expect(told(still - 1, 'FRA')).toEqual([false, undefined]);
+    expect(told(still - 1, 'SRD', (x) => void (x.stands = 24 * 300))).toEqual([true, undefined]);
+    expect(told(still - 1, 'SRD', (x) => void (x.inner = true))).toEqual([false, undefined]);
+  }, 60_000);
+
+  it('what was given up, is owed and is wanted back survives a save, and since when nothing has happened in a war', () => {
     const s = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     at(s.world, RHINE);
     const x = war(s.world, 'FRA', 'BAV');
     hold(s.world, id('FRA'), landOf(s.world, id('BAV')));
     x.score = 50;
     settle(s.world, x);
+    const y = war(s.world, 'SRD', 'NAP');
+    warSystem(s.world);
+    at(s.world, RHINE + 40);
+    expect([y.stirred, y.held, quietDays(s.world, y)]).toEqual([24 * RHINE, [0, 0], 40]);
     const t = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     t.load(s.save());
     for (const k of ['losses', 'dues', 'lost'] as const) {
       expect(s.world.wars[k].length).toBeGreaterThan(0);
       expect(t.world.wars[k]).toEqual(s.world.wars[k]);
     }
+    expect(quietDays(t.world, t.world.wars.list.find((z) => z.id === y.id)!)).toBe(40);
     expect(t.hash()).toBe(s.hash());
   });
 });
@@ -427,6 +470,28 @@ describe('when it is signed', () => {
     expect(ends(w, x, 20, [5, 30])).toBe(false);
   });
 
+  it('a side with nobody under arms on land asks for it once beaten, however little it is worn (ROADMAP R548)', () => {
+    const { w, x } = setup();
+    const [PRE, DEN, SVE] = [id('PRE'), id('DEN'), id('SVE')];
+    const f = w.formations.cols;
+    const land = (n: number): number[] => w.formations.ids().filter((i) => f.nation[i] === n && !w.isFleet(i));
+    expect(land(DEN).length).toBeGreaterThan(0);
+    expect(ends(w, x, 100, [0, 0])).toBe(false);
+    for (const i of land(DEN)) destroyFormation(w, i);
+    // Its fleet is no army.
+    expect(w.formations.ids().some((i) => f.nation[i] === DEN)).toBe(true);
+    expect([49, 50].map((score) => ends(w, x, score, [0, 0]))).toEqual([false, true]);
+    // Nor is it the winner's to ask.
+    expect(ends(w, x, -50, [0, 0])).toBe(false);
+    // Without the duchies, that is all Prussia wants, as soon as it is behind.
+    hold(w, PRE, DUCHIES.map((c) => prov(w, c)));
+    expect([9, 10].map((score) => ends(w, x, score, [0, 0]))).toEqual([false, true]);
+    // Friends with an army fight on.
+    x.sides[1].push(SVE);
+    expect(land(SVE).length).toBeGreaterThan(0);
+    expect(ends(w, x, 100, [0, 0])).toBe(false);
+  });
+
   it('worn out, a side has it when the other has no more to win, is worn itself, is behind, or leads by half', () => {
     const { w, x } = setup();
     expect(ends(w, x, 20, [5, 55])).toBe(false); // Prussia, ahead and fresh, does not have the duchies yet
@@ -436,6 +501,51 @@ describe('when it is signed', () => {
     expect(ends(w, x, 20, [5, 10], [false, true])).toBe(false);
     expect(ends(w, x, 55, [5, 10], [false, true])).toBe(true); // broke and beaten
     expect(ends(w, x, 5, [49, 49])).toBe(false);
+  });
+
+  it('when for a season nobody in it fights, besieges or takes land, as it stands, whatever front it has; one that is to last to its day no sooner, none inside a realm, and one of a player who builds troopships a season after they are built (ROADMAP R544)', () => {
+    /** The day a war of Sardinia's on Naples is over (0: not in 400) in which nobody asks for peace, and whether the beaten pays; `each`: the world and the war before each day. */
+    const over = (each: (w: World, x: War, day: number) => void = () => {}): [day: number, pays: boolean] => {
+      const w = world();
+      withPeace(w, { least: 10_000 });
+      const x = war(w, 'SRD', 'NAP');
+      for (let d = 1; d <= 400; d++) {
+        at(w, d);
+        each(w, x, d);
+        warSystem(w);
+        if (!w.wars.list.includes(x)) return [d, w.wars.dues.some((y) => y.from === id('NAP') && y.to === id('SRD'))];
+      }
+      return [0, false];
+    };
+    const season = RULES.peace.still;
+    expect(season).toBeLessThan(FRONTLESS_DAYS / 2);
+    // Looked at from its first day on.
+    expect(over()).toEqual([1 + season, false]);
+    expect(over((_, x) => void (x.routs = [0, 1]))).toEqual([1 + season, true]);
+    const takes = (day: number) => (w: World, _: War, d: number): void => void (d === day && hold(w, id('SRD'), [landOf(w, id('NAP')).find((p) => p !== seatOf(w, id('NAP')))!]));
+    // Land that is held is no more than land that is taken: from the day it was.
+    expect(over(takes(1))[0]).toBe(1 + season);
+    expect(over(takes(50))[0]).toBe(50 + season);
+    expect(over((w, _, d) => void (d === 70 && w.wars.stir([id('NAP'), id('SRD')], w.tick)))[0]).toBe(70 + season);
+    expect(over((w, _, d) => void (d === 70 && w.wars.stir([id('SRD'), id('HAB')], w.tick)))[0]).toBe(1 + season);
+    expect(over((_, x) => void (x.stands = 24 * 2 * season))[0]).toBe(2 * season);
+    // Ships laid down on day 30, and built when their time is up: a player's troopships, in a war of its own.
+    let built = 0;
+    const orders = (player: string, by: string, kind: string) => (w: World, _: War, d: number): void => {
+      w.settings.player = id(player);
+      const yards = w.production;
+      if (d === 30) {
+        const [q, t] = [yards.create(), w.rules!.templates.findIndex((x) => x.id === kind)];
+        built = d + w.rules!.templates[t]!.days;
+        [yards.cols.nation[q], yards.cols.template[q], yards.cols.readyDay[q]] = [id(by), t, built];
+      }
+      if (d === built) for (const q of yards.ids()) yards.remove(q);
+    };
+    expect(over(orders('NAP', 'NAP', 'troopship_group'))[0]).toBe(built - 1 + season);
+    expect(built).toBeGreaterThan(30 + season);
+    for (const [player, by, kind] of [['NAP', 'NAP', 'steam_squadron'], ['NAP', 'SRD', 'troopship_group'], ['FRA', 'FRA', 'troopship_group']] as const) expect(over(orders(player, by, kind))[0]).toBe(1 + season);
+    // And the year without a front ends any, as in every world.
+    for (const change of [(x: War): void => void (x.stands = 24 * 2 * FRONTLESS_DAYS), (x: War): void => void (x.inner = true)]) expect(over((_, x) => change(x))[0]).toBe(FRONTLESS_DAYS);
   });
 });
 
@@ -710,6 +820,40 @@ describe('the checker of it all, red with each rule out', () => {
     };
     expect(peace('FRA', 'BAV', 60, {}, [PALATINATE], give((w) => seatOf(w, id('BAV')), 'FRA'))).toContain('given');
     expect(peace('FRA', 'PRE', 30, {}, ['DEU-1581'], give((w) => landOf(w, id('PRE')).findLast((p) => p !== seatOf(w, id('PRE')) && !navOf(w).graph.adj[p]!.some((q) => w.cells.owner[navOf(w).graph.centre[q] ?? -1] === id('FRA')))!, 'FRA'))).toContain('given');
+  });
+  it('a war that goes on with a beaten state whose capital is lost and that has nobody under arms (ROADMAP R548)', () => {
+    /** The checker's lines of the day's first hour of Sardinia's war on Modena, all of that but a province taken and its army gone; `change`: the world's figures, `before`: the war before that hour. */
+    const lines = (change: Partial<Warfare['peace']>, before: (w: World, x: War) => void = () => {}): string[] => {
+      const w = world();
+      withPeace(w, change);
+      unguarded(w, 'MOD');
+      const [SRD, MOD] = [id('SRD'), id('MOD')];
+      const x = war(w, 'SRD', 'MOD');
+      at(w, 20);
+      for (const i of w.formations.ids()) if (w.formations.cols.nation[i] === MOD) destroyFormation(w, i);
+      hold(w, SRD, landOf(w, MOD).filter((p, _, l) => p !== l.find((q) => q !== seatOf(w, MOD))));
+      [x.score, x.capitalsLost] = [60, [MOD]];
+      before(w, x);
+      const book = new PeaceBook(tag1848);
+      book.open(w);
+      w.out.events.length = 0;
+      warSystem(w);
+      return [String(w.wars.list.includes(x)), ...book.check(w, w.out.events).map((l) => l.split(':')[0]!)];
+    };
+    expect(lines({})).toEqual(['false']);
+    // The world's rule out, by a lead that none has.
+    const out = { sues: 101 };
+    expect(lines(out)).toEqual(['true', 'unarmed']);
+    // With an army; with its capital; in the first two weeks.
+    expect(lines(out, (w) => {
+      const f = w.formations.cols;
+      f.nation[w.formations.ids().find((i) => !w.isFleet(i) && f.nation[i] === id('TUS'))!] = id('MOD');
+    })).toEqual(['true']);
+    expect(lines(out, (w, x) => {
+      x.capitalsLost = [];
+      for (let c = 0; c < w.cells.owner.length; c++) if (w.cells.province[c] === seatOf(w, id('MOD')) && w.cells.owner[c] === id('MOD')) w.setController(c, id('MOD'));
+    })).toEqual(['true']);
+    expect(lines(out, (w) => at(w, 13))).toEqual(['true']);
   });
   it('the declarations', () => {
     const declared = (a: string, d: string, before?: (w: World, book: PeaceBook) => void): string[] => {

@@ -306,17 +306,18 @@ describe('a people in arms against a power that never ruled it (ROADMAP R536)', 
   }, 60_000);
 
   it('its enemy has his army free to march on it, where a ruler keeps most of his at home for a rising of his own', () => {
-    /** The men of France that stand in Spain after `days` days of the generals' orders. */
+    /** The share of France's formations that stand in Spain after twenty days of the generals' orders. */
     const inSpain = (arms: boolean): number => {
       const { s, w } = come(SPAIN);
       const war = between(w, 'ESP', 'FRA')!;
       if (!arms) delete war.rising!.arms;
       const f = w.formations.cols;
-      // Every other war of France's over, and the army of the Rhine at the foot of the Pyrenees.
+      // Every other war of France's over, and twenty-eight divisions of its at the foot of the Pyrenees: fewer than Spain's army and fortresses ask for, so that as many go as may.
       for (const x of [...w.wars.list]) if (x !== war) w.wars.end(x);
       const bayonne = w.forts!.of(w).find((t) => t.name === 'Bayonne')!.cell;
       let k = 0;
       const mine = w.formations.ids().filter((i) => f.nation[i] === id('FRA') && !w.offLand(i) && !w.isFleet(i));
+      for (const i of mine.splice(28)) destroyFormation(w, i);
       for (const i of mine) {
         [f.x[i], f.y[i], f.moving[i]] = [(bayonne % w.cells.w) + 0.5 - (k % 3), Math.floor(bayonne / w.cells.w) + 0.5 - ((k >> 2) % 2), 0];
         w.paths.delete(i);

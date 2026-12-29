@@ -1181,6 +1181,7 @@
   "act.peaceNow.both": "A peace today: {nation} gives up {land} and pays for {time}.",
   "act.peaceNow.annexed": "A peace today: {nation} is annexed.",
   "act.peaceNow.bound": "A peace today: {nation} becomes a vassal.",
+  "act.warQuiet": "Nothing has happened in this war for {days} days. After {of} it ends by itself, on that day's terms, unless you are building troopships.",
   "act.production": "Production",
   "act.build": "Build",
   "act.fronts": "Fronts",

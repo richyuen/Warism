@@ -842,6 +842,8 @@ export const WarfareFile = z.strictObject({
       small: z.number().int().min(0),
       /** The days before which nobody asks for peace. */
       least: z.number().int().min(0),
+      /** Those running on which nobody in a war fights, besieges or takes land after which it ends on that day's terms (ROADMAP R544; `quietDays`). */
+      still: z.number().int().min(1),
       /** The score behind, and the exhaustion, at which a side asks for peace. */
       sues: z.number().int().min(10).max(100),
       worn: z.number().int().min(10).max(100),

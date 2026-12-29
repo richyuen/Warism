@@ -127,6 +127,7 @@ export function siegeSystem(world: World): void {
     if (enough) {
       s.last = world.tick;
       s.by = b.by;
+      world.wars.stir([s.by, s.of], world.tick); // R544
       shut ??= blockadedPorts(world);
       s.spent += (spentADay(f, b.men, b.inside, fedBySea(world, f, shut)) * STEP) / 24;
       if (s.spent >= 1) {

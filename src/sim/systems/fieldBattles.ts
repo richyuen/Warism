@@ -20,7 +20,8 @@
  *
  * Out of the fight org comes back slowly there (`regain` hours for all of it, `supply.ts`), and the AI sends no formation to a front that has less than `fit`
  * (`ai/operational.ts`). A battle lost weighs in the war's score and in the side's weariness (`War.routs`, `war.ts`): `score` and `weary` for one that the whole
- * army of the side was beaten in, and by the share of it that was; in each of the wars that the two camps fight there.
+ * army of the side was beaten in, and by the share of it that was; in each of the wars that the two camps fight there. And the smallest fight is a day on which something
+ * was done in its war (`Wars.stir`, ROADMAP R544).
  *
  * Told: the battle's end by its winner (`MajorBattleEnded`), and in the row after it who was beaten and the men each camp lost (`BattleToll`).
  */
@@ -84,6 +85,7 @@ export function fieldBattles(world: World, groups: readonly number[][]): Map<num
     }
     const [cx, cy] = [sx / Math.max(1, total), sy / Math.max(1, total)];
     const nations = [...new Set(g.map((id) => f.nation[id]!))];
+    world.wars.stir(nations, world.tick);
     let mb = majors.find((m) => m.fought !== undefined && cellDist(world, m.x, m.y, cx, cy) <= match && ofIt(world, m, nations));
     if (!mb) {
       const lead = f.nation[g[0]!]!;

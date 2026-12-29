@@ -145,6 +145,25 @@ export function smallPeace(world: World, war: War): boolean {
   return world.warfare !== null && war.rising === undefined && war.inner !== true;
 }
 
+/**
+ * For how many days nobody of either side of `war` has fought the other, besieged it or taken land of it, where the war ends after `peace.still` of them (ROADMAP R544). -1 where
+ * it does not: in a world of 1938's rules, a rising's war, one that goes on for years (`longWar`), and one that is to last to a day of its own (`War.stands`) until then.
+ */
+export function quietDays(world: World, war: War): number {
+  if (!smallPeace(world, war) || world.warfare!.longWar(war) || world.tick < (war.stands ?? 0)) return -1;
+  return Math.floor((world.tick - (war.stirred ?? world.tick)) / 24);
+}
+
+/**
+ * Whether the player's nation is in `war` and has troopships in its yards. They take 120 days, longer than a war goes on in which nobody does anything (`quietDays`), and a player who has ordered them is doing
+ * something: the days count from when they are built (ROADMAP R544). Those of the AI's states are there for its next war.
+ */
+export function fitsOut(world: World, war: War): boolean {
+  const [n, rules, yards] = [world.settings.player, world.rules, world.production];
+  if (n === 0 || !rules || !war.sides.some((side) => side.includes(n))) return false;
+  return yards.ids().some((q) => yards.cols.nation[q] === n && rules.templates[yards.cols.template[q]!]!.elements.some((e) => rules.units[e.unit]!.cls === 'tp'));
+}
+
 /** Whether a nation that has lost all its land in `war` is not ended by that, but waits for the peace (`systems/capitals.ts`): in a war between states, and a people in arms (ROADMAP R536: Spain, driven back to Cádiz). */
 export const outlasts = (world: World, war: War): boolean => smallPeace(world, war) || war.rising?.arms === true;
 

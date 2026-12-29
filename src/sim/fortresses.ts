@@ -114,17 +114,22 @@ export class Fortresses {
       this.near.set(c, f);
       this.bits[c >> 3] = this.bits[c >> 3]! | (1 << (c & 7));
     };
-    // Each its own cell first, then what is near it.
+    /** The cells of `within` that hang together with `from`, cell beside cell as a march goes, and `from` itself. */
+    const joined = (from: readonly number[], within: ReadonlySet<number>): Set<number> => {
+      const out = new Set(from);
+      for (const c of out) for (const d of [c - 1, c + 1, c - w, c + w]) if (within.has(d)) out.add(d);
+      return out;
+    };
+    // Each its own cell first, then what is near it on the same land: no shore across a strait (ROADMAP R543), but for one that stands in the sea by itself, which is
+    // held from the nearest (Gibraltar, Cronstadt).
     for (const f of this.list) set(f.cell, f);
     for (const f of this.list) {
-      f.reach = about(f.cell, world.atSize(WORKS_CELLS)).filter((c) => land(c) && (this.near.get(c) ?? f) === f);
+      const near = about(f.cell, world.atSize(WORKS_CELLS)).filter((c) => land(c) && (this.near.get(c) ?? f) === f);
+      const own = joined([f.cell], new Set(near));
+      f.reach = own.size > 1 ? near.filter((c) => own.has(c)) : near;
       for (const c of f.reach) set(c, f);
-      // The land that hangs together with the works within the ring, cell beside cell as a march goes.
-      const within = new Set(about(f.cell, world.atSize(RING_CELLS)).filter(land));
-      const ring = new Set(f.reach);
-      for (const c of ring) {
-        for (const d of [c - 1, c + 1, c - w, c + w]) if (within.has(d)) ring.add(d);
-      }
+      // The land that hangs together with the works within the ring.
+      const ring = joined(f.reach, new Set(about(f.cell, world.atSize(RING_CELLS)).filter(land)));
       for (const c of ring) {
         const l = this.ring.get(c);
         if (l) l.push(f);

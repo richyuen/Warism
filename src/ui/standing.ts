@@ -90,6 +90,9 @@ export function peaceWhy(v: PeaceVerdict): string {
   return '';
 }
 
+/** For how long nothing has happened in a war, and when it ends of that, in words (`WarStat.quiet`, ROADMAP R544). */
+export const quietText = ([days, of]: readonly [days: number, of: number]): string => t('act.warQuiet', { days, of });
+
 /** What a peace of today would ask of `nation`, in words (`WarStat.terms`, ROADMAP R526). */
 export function peaceNowText(terms: PeaceNow, nation: string): string {
   if (terms.end) return t(`act.peaceNow.${terms.end}`, { nation });

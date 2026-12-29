@@ -91,6 +91,10 @@ describe('the wars that Britain leads', () => {
     warSystem(w);
     expect(w.wars.list.includes(far)).toBe(false);
     expect(w.wars.list.includes(long)).toBe(true);
+    // Nor does a season in which nobody does anything (ROADMAP R544).
+    at(w, '1806-03-18');
+    warSystem(w);
+    expect([other, long].map((x) => w.wars.list.includes(x))).toEqual([false, true]);
     // Nor do ten years of it: the weariness of the days alone never has France sue for peace.
     at(w, '1815-09-08');
     warSystem(w);

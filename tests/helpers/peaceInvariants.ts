@@ -5,6 +5,7 @@ import { capitalCell } from '../../src/sim/systems/capitals';
 import { fleetMen } from '../../src/sim/systems/seaControl';
 import { FREE_ABOVE } from '../../src/sim/systems/puppets';
 import { MAX_WAR_DAYS } from '../../src/sim/systems/war';
+import type { War } from '../../src/sim/wars';
 import { navOf, type World } from '../../src/sim/world';
 import { EUROPE, type OldWorld } from './europeFiles';
 
@@ -32,7 +33,8 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   truce    a peace leaves each of its two sides at truce with each of the other: for the file's `years`, but where the file has an `armistice` for that long alone with one of
 //            the beaten that neither led them nor gave land up (R535); and no war is declared in a truce of the two that lead it;
 //   long     a war goes on for MAX_WAR_DAYS at the most, and for the file's `war.days` where one of its `war.holds` leads a side (R535): and that one ends before with a side
-//            beaten (`peace.sues`), broke, or with nothing left to win for who won some, not because one is tired of it (R536).
+//            beaten (`peace.sues`), broke, or with nothing left to win for who won some, not because one is tired of it (R536);
+//   unarmed  from the file's `peace.least`th day none goes on with a side that has nobody under arms on land, is beaten (`peace.sues`) and whose leader lost its capital in it (R548).
 
 const YEAR_TICKS = 24 * 365;
 /** For the roundings of land to whole km². */
@@ -66,6 +68,8 @@ interface Was {
   stands: Set<number>;
   /** By war (`<id> <nation>`), which leader's capital its other side holds, or took in it. */
   seatless: Set<string>;
+  /** By war, the leader of a beaten side of it with nobody under arms on land. */
+  unarmed: Map<number, number>;
   /** By union of the world's, who was beaten that kept it apart (`World.united`). */
   beaten: number[][];
   truces: { a: number; b: number; untilTick: number }[];
@@ -90,6 +94,7 @@ export class PeaceBook {
   /** Before a day's first hour, when peaces are signed and wars declared. */
   open(w: World): void {
     if (!w.warfare) return;
+    const armed = w.formations.ids().filter((id) => !w.isFleet(id) && !w.isWing(id)).map((id) => w.formations.cols.nation[id]!);
     this.was = {
       owner: w.wars.list.length > 0 ? w.cells.owner.slice() : new Uint16Array(0),
       land: Float64Array.from(w.landCounts().owned),
@@ -102,12 +107,18 @@ export class PeaceBook {
         const n = x.sides[s]![0]!;
         return (x.capitalsLost ?? []).includes(n) || x.sides[1 - s]!.includes(w.cells.controller[capitalCell(w, n)]!) ? [`${x.id} ${n}`] : [];
       }))),
+      unarmed: new Map(w.wars.list.flatMap((x) => [0, 1].flatMap((s) => (this.beaten(x, s) && !armed.some((n) => x.sides[s]!.includes(n)) ? [[x.id, x.sides[s]![0]!] as const] : [])))),
       beaten: w.united.map((u) => [...u.beaten]),
       truces: w.wars.truces.filter((t) => t.untilTick > w.tick).map((t) => ({ ...t })),
       stands: new Set(w.wars.list.flatMap((x) => x.sides.map((s) => s[0]!).filter((n) => !(x.capitalsLost ?? []).includes(n))).filter((n) => (w.forts?.of(w) ?? []).some((f) => worksOf(w, f).includes(capitalCell(w, n)) && holderOf(w, f) === n))),
     };
     const { was } = this;
     for (const x of was.wars) if (x.own) x.asked = [this.wantedShare(w, was, x.sides[1][0]!, x.sides[0][0]!), this.wantedShare(w, was, x.sides[0][0]!, x.sides[1][0]!)];
+  }
+
+  /** Whether side `s` of `war` is beaten, by the file. */
+  private beaten(war: War, s: number): boolean {
+    return (s === 0 ? -war.score : war.score) >= this.rules.peace.sues;
   }
 
   /** The share of the land of state `s` that nation `n` wants, by its provinces. */
@@ -189,6 +200,9 @@ export class PeaceBook {
       if (x.rising || x.inner) continue;
       const [days, holds] = [(w.tick - x.startTick) / 24, x.sides.some((side) => (this.rules.war?.holds ?? {})[this.tag(side[0]!)] !== undefined)];
       const most = holds ? this.rules.war!.days : MAX_WAR_DAYS;
+      const bare = was.unarmed.get(x.id);
+      const s = x.sides.findIndex((side) => side[0] === bare);
+      if (s >= 0 && this.beaten(x, s) && was.seatless.has(`${x.id} ${bare}`) && days > this.rules.peace.least + 1 && w.tick > (x.stands ?? 0) && !x.fightToDeath.some(Boolean)) out.push(`unarmed: the war of ${this.tag(x.sides[0][0]!)} on ${this.tag(x.sides[1][0]!)} goes on after ${Math.round(days)} days with ${this.tag(bare!)} beaten, its capital lost and nobody of its under arms`);
       if (days > most + 1) out.push(`long: the war of ${this.tag(x.sides[0][0]!)} on ${this.tag(x.sides[1][0]!)} goes on after ${Math.round(days)} days, over ${most}`);
     }
     return out;

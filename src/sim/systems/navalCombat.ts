@@ -633,6 +633,7 @@ export function navalCombatSystem(world: World): void {
   const bf = world.buffs;
   const air = carrierWings(world);
   for (const battle of groups) {
+    if (world.warfare) world.wars.stir([...new Set(battle.fleets.map((id) => f.nation[id]!))], world.tick); // R544
     // Its record: the first that has one of its fleets; another that has one is merged into it.
     const mine = records.filter((rec) => rec.fleets.some((id) => battle.fleets.includes(id)));
     let rec = mine[0];

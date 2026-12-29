@@ -1,10 +1,19 @@
 import { EventKind } from '../../src/shared/events';
+import { massesOf, mightOf } from '../../src/sim/ai/fieldArmies';
+import { hasFrontOrders } from '../../src/sim/ai/frontOrders';
+import { AiLayer, aiRuns, playerHeld } from '../../src/sim/ai/layers';
 import type { MajorBattle } from '../../src/sim/battles';
-import { shelterOf } from '../../src/sim/fortresses';
-import { cellDist } from '../../src/sim/systems/elements';
+import { shelterOf, worksAt } from '../../src/sim/fortresses';
+import { Mobility } from '../../src/sim/nav/grid';
+import { findRoute } from '../../src/sim/nav/provinceGraph';
+import { cellDist, CONTACT_CELLS } from '../../src/sim/systems/elements';
 import { outOf } from '../../src/sim/systems/fieldBattles';
 import { END_CELLS, MAJOR_END_HOURS } from '../../src/sim/systems/majorBattles';
-import type { World } from '../../src/sim/world';
+import { passageOf } from '../../src/sim/systems/movement';
+import { GUNS_AT } from '../../src/sim/systems/sieges';
+import { frontierOf, frontNeighbours } from '../../src/sim/systems/territory';
+import { rulerSide } from '../../src/sim/systems/war';
+import { navOf, type World } from '../../src/sim/world';
 import { EUROPE, type OldWorld } from './europeFiles';
 
 // ROADMAP R527, ADR-1417 (as ADR-804 asks of every feature that brings rules): the battles of a world with rules of war of its own
@@ -17,7 +26,19 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   out      nobody on the way back from a battle is in a fight;
 //   fought   its list of who fought names no formation twice, nor one that is not of that camp now;
 //   left     a nation at war with nobody of the other camp is in no battle, but in the hour that it left the war;
+//   stands   no army of an AI's in a war between states stands `days` days on end within `near` cells of an enemy's in the field that it has `odds` times the might of, with all
+//            of its enemies about it who are within its reach, and a way to: its generals have forgotten it (STANDS: ROADMAP R542, one that besieges nothing; and nearer, sooner
+//            and at less odds, R547, whoever does, but for as many as the siege takes, who see to those inside, R549); not a ruler's whose own people rose, who keeps the most of it at home;
+//   idle     no army of an AI's in a war between states stands still, every formation of it, IDLE.days days on end while an enemy holds land of its side's own by the front with no friend
+//            within IDLE.about cells, no fortress of the enemy's within IDLE.near and no army of his that has a way there, and IDLE.least of its formations have one (ROADMAP R546);
+//   quiet    no war between states goes on in which for the file's `peace.still` days nobody of the one side is in a fight with the other, besieges it or takes land of it, but one that one
+//            of the file's `war.holds` leads, and one that is to last to its day (`War.stands`) until then (ROADMAP R544); for games nobody plays (a player's troopships in the yards hold one open);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
+
+/** Of `stands`: the days, the distances to the enemy's army and from that to its friends (cells of the map's default size), the odds, and whether of those too who besiege a fortress. */
+const STANDS = [{ days: 30, near: 10, about: 16, odds: 4, sieges: false }, { days: 20, near: 5, about: 8, odds: 3, sieges: true }];
+/** Of `idle`: the days, the formations with a way there, and how far a friend and an enemy's fortress are from it (cells of the map's default size). */
+const IDLE = { days: 30, least: 3, about: 26, near: 10 };
 
 interface Was {
   majors: MajorBattle[];
@@ -32,13 +53,21 @@ interface Was {
 export class BattleBook {
   private was: Was | null = null;
   private readonly begun = new Set<number>();
+  /** By the row of STANDS, a nation and the strongest formation of an enemy's army, the days on end that its own has stood by it (`stands`). */
+  private stood = new Map<string, number>();
+  /** By nation, the days on end that its army has stood still with land to win back (`idle`). */
+  private idled = new Map<number, number>();
+  /** By war, the last hour in which something was done in it, and the land each side held of the other's then (`quiet`). */
+  private readonly done = new Map<number, { tick: number; held: string }>();
   /** The file's figures: what the checker judges by, whatever the world has. */
+  private readonly file: (typeof EUROPE)[OldWorld]['warfare'];
   private readonly rules: (typeof EUROPE)[OldWorld]['warfare']['battles'];
   constructor(
     private readonly tag: (n: number) => string,
     start: OldWorld = '1848',
   ) {
-    this.rules = EUROPE[start].warfare.battles;
+    this.file = EUROPE[start].warfare;
+    this.rules = this.file.battles;
   }
 
   /** Before an hour. */
@@ -55,12 +84,134 @@ export class BattleBook {
     this.was = { majors: [...w.battles.majors], left: new Map(w.battles.majors.map((m) => [m.id, [...outOf(w, m, 0), ...outOf(w, m, 1)]])), away, routs: new Map(w.wars.list.map((x) => [x.id, [...(x.routs ?? [0, 0])]])), sides: w.wars.list.map((x) => x.sides.map((s) => [...s])) };
   }
 
+  /** Each hour: the wars between states in which nothing was done for longer than they may go on so, told once a day. */
+  private quiet(w: World): string[] {
+    const f = w.formations.cols;
+    const fighting: number[] = [];
+    w.formations.forEach((id) => void (f.engaged[id] === 1 && fighting.push(id)));
+    const { occupied } = w.landCounts();
+    const out: string[] = [];
+    for (const x of w.wars.list) {
+      if (x.rising || x.inner) continue;
+      const [A, D] = x.sides;
+      const held = [[A, D] as const, [D, A] as const].map(([a, d]) => d.reduce((s, v) => a.reduce((k, o) => k + (occupied.get(v * 65536 + o) ?? 0), s), 0)).join();
+      const [ours, theirs] = [A, D].map((side) => fighting.filter((id) => side.includes(f.nation[id]!))) as [number[], number[]];
+      const met = (a: number, b: number): boolean => (w.isFleet(a) ? w.seaBattles.some((r) => r.fleets.includes(a) && r.fleets.includes(b)) : !w.offLand(b) && cellDist(w, f.x[a]!, f.y[a]!, f.x[b]!, f.y[b]!) <= 2 * w.atSize(CONTACT_CELLS));
+      const sits = w.sieges.some((s) => w.tick - s.last < 24 && ((A.includes(s.of) && D.includes(s.by)) || (D.includes(s.of) && A.includes(s.by))));
+      const was = this.done.get(x.id);
+      if (!was || was.held !== held || sits || ours.some((a) => theirs.some((b) => met(a, b)))) {
+        this.done.set(x.id, { tick: w.tick, held });
+        continue;
+      }
+      const days = (w.tick - was.tick) / 24;
+      if (w.tick % 24 !== 0 || days <= this.file.peace.still + 1 || w.tick <= (x.stands ?? 0) + 24 || x.sides.some((side) => this.file.war?.holds[this.tag(side[0]!)] !== undefined)) continue;
+      out.push(`quiet: the war of ${this.tag(A[0]!)} on ${this.tag(D[0]!)} goes on after ${Math.floor(days)} days in which nobody fought, besieged or took land, over ${this.file.peace.still}`);
+    }
+    return out;
+  }
+
+  /** Once a day: whose army stands by one that it could beat, and has for the days of STANDS. */
+  private forgotten(w: World): string[] {
+    const f = w.formations.cols;
+    const cellOf = (id: number): number => Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!);
+    const inWars = w.wars.nations();
+    const land = new Map<number, number[]>([...inWars].map((n) => [n, []]));
+    w.formations.forEach((id) => {
+      if (!w.offLand(id)) land.get(f.nation[id]!)?.push(id);
+    });
+    const { grid, graph } = navOf(w);
+    const now = new Map<string, number>();
+    const out: string[] = [];
+    const rulers = w.wars.list.filter((x) => rulerSide(x) >= 0 && !x.rising!.arms).map((x) => x.sides[rulerSide(x) as 0 | 1][0]!);
+    for (const war of w.wars.list) {
+      if (war.rising || war.inner) continue;
+      for (const s of [0, 1] as const) {
+        const armies = massesOf(w, war.sides[1 - s]!.flatMap((m) => land.get(m) ?? []).filter((id) => !worksAt(w, cellOf(id))));
+        for (const n of war.sides[s]) {
+          if (!aiRuns(w, n, AiLayer.army) || hasFrontOrders(w, n) || war.corps?.some(([m]) => m === n) || rulers.includes(n)) continue;
+          const foes = [...inWars].filter((o) => w.wars.atWar(n, o)).flatMap((o) => land.get(o)!);
+          const besieges = (id: number): boolean => w.sieges.some((q) => w.forts?.before(w, cellOf(id)).some((x) => x.id === q.fort));
+          const free = land.get(n)!.filter((id) => f.engaged[id] !== 1 && f.retreat[id] === 0 && f.home[id] === 0 && f.org[id]! >= this.rules.fit && !playerHeld(w, id) && !(w.forts && shelterOf(w, id)));
+          for (const [i, at] of STANDS.entries()) for (const m of armies) {
+            if (m.might < this.rules.each || m.ids.some((id) => f.engaged[id] === 1)) continue;
+            const near = free.filter((id) => cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) <= w.atSize(at.near) && (at.sieges || !besieges(id))).sort((a, b) => f.strength[b]! - f.strength[a]! || a - b);
+            const walls = new Set(at.sieges ? near.flatMap((id) => w.forts?.before(w, cellOf(id)) ?? []) : []);
+            const inside = foes.filter((id) => walls.has(shelterOf(w, id)!));
+            const might = near.reduce((k, id) => k + mightOf(w, id), 0) - GUNS_AT * inside.reduce((k, id) => k + f.strength[id]!, [...walls].reduce((k, x) => k + x.garrison, 0));
+            if (near.length === 0 || might < at.odds * m.might) continue;
+            const pass = passageOf(w, n);
+            const ways = new Map<number, boolean>();
+            const way = (to: number): boolean => ways.get(to) ?? (ways.set(to, findRoute(grid, graph, Mobility.foot, cellOf(near[0]!), to, pass) !== null), ways.get(to)!);
+            if (!way(m.cell)) continue;
+            const friends = foes.filter((id) => !m.ids.includes(id) && !inside.includes(id) && cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) <= w.atSize(at.about) && way(cellOf(id))).reduce((k, id) => k + mightOf(w, id), 0);
+            if (might < at.odds * (m.might + friends)) continue;
+            const key = `${i} ${n} ${m.ids.reduce((a, b) => (f.strength[b]! > f.strength[a]! || (f.strength[b] === f.strength[a] && b < a) ? b : a))}`;
+            const days = (this.stood.get(key) ?? 0) + 1;
+            now.set(key, days);
+            if (days === at.days) out.push(`stands: ${Math.round(might / 1000)}k of ${this.tag(n)}'s have stood ${days} days by ${Math.round((m.might + friends) / 1000)}k of ${this.tag(f.nation[m.ids[0]!]!)}'s, with a way to them`);
+          }
+        }
+      }
+    }
+    this.stood = now;
+    return out;
+  }
+
+  /** Once a day: whose army has stood still for IDLE.days while an enemy holds land of its side's own that nobody is by. */
+  private idle(w: World): string[] {
+    const f = w.formations.cols;
+    const { w: W, owner, controller } = w.cells;
+    const cellOf = (id: number): number => Math.floor(f.y[id]!) * W + Math.floor(f.x[id]!);
+    const inWars = [...w.wars.nations()].sort((a, b) => a - b);
+    const land = new Map<number, number[]>(inWars.map((n) => [n, []]));
+    w.formations.forEach((id) => {
+      if (!w.offLand(id)) land.get(f.nation[id]!)?.push(id);
+    });
+    const { grid, graph } = navOf(w);
+    const now = new Map<number, number>();
+    const out: string[] = [];
+    const nb: number[] = [];
+    for (const n of inWars) {
+      const own = land.get(n)!;
+      if (own.length < IDLE.least || !aiRuns(w, n, AiLayer.army) || hasFrontOrders(w, n)) continue;
+      if (w.wars.list.some((x) => x.sides.some((side) => side.includes(n)) && (x.rising || x.inner || x.corps?.some(([m]) => m === n)))) continue;
+      if (own.some((id) => f.moving[id] === 1 || f.engaged[id] === 1 || f.retreat[id] !== 0 || f.home[id] !== 0 || playerHeld(w, id) || (w.forts?.before(w, cellOf(id)).length ?? 0) > 0)) continue;
+      const free = own.filter((id) => f.org[id]! >= this.rules.fit && !(w.forts && shelterOf(w, id)));
+      const mine = (m: number): boolean => m === n || w.wars.sameSide(n, m);
+      const friends = inWars.filter((m) => m !== n && mine(m)).flatMap((m) => land.get(m)!);
+      const armies = massesOf(w, inWars.filter((m) => w.wars.atWar(n, m)).flatMap((m) => land.get(m)!));
+      const forts = (w.forts?.of(w) ?? []).filter((x) => w.wars.atWar(n, controller[x.cell]!));
+      const off = (c: number, x: number, y: number): number => cellDist(w, (c % W) + 0.5, Math.floor(c / W) + 0.5, x, y);
+      const pass = passageOf(w, n);
+      const way = (from: number, to: number): boolean => grid.component[from] === grid.component[to] && findRoute(grid, graph, Mobility.foot, from, to, pass) !== null;
+      // One cell of it to a square: a search for each would be one for each cell of a long front.
+      const side = w.atSize(IDLE.near);
+      const lost = new Map<string, number>();
+      for (const c of frontierOf(w)) {
+        if (!mine(controller[c]!)) continue;
+        for (const k of frontNeighbours(w, c, nb)) if (mine(owner[k]!) && w.wars.atWar(n, controller[k]!) && !worksAt(w, k)) lost.set(`${Math.floor((k % W) / side)} ${Math.floor(k / W / side)}`, k);
+      }
+      const left = [...lost.values()].find((k) => {
+        if (friends.some((id) => off(k, f.x[id]!, f.y[id]!) <= w.atSize(IDLE.about)) || forts.some((x) => off(k, (x.cell % W) + 0.5, Math.floor(x.cell / W) + 0.5) <= side)) return false;
+        const near = free.sort((a, b) => off(k, f.x[a]!, f.y[a]!) - off(k, f.x[b]!, f.y[b]!) || a - b).slice(0, IDLE.least);
+        return near.length === IDLE.least && near.every((id) => way(cellOf(id), k)) && !armies.some((m) => way(m.cell, k));
+      });
+      if (left === undefined) continue;
+      const days = (this.idled.get(n) ?? 0) + 1;
+      now.set(n, days);
+      if (days === IDLE.days) out.push(`idle: ${this.tag(n)}'s army has stood still for ${days} days with land of ${this.tag(owner[left]!)}'s in ${this.tag(controller[left]!)}'s hands and nobody on it`);
+    }
+    this.idled = now;
+    return out;
+  }
+
   /** After it: the lines the hour broke, `events` its events. */
   check(w: World, events: readonly number[]): string[] {
     const was = this.was;
     this.was = null;
     if (!was || !w.warfare) return [];
-    const out: string[] = [];
+    const out: string[] = w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
+    out.push(...this.quiet(w));
     const { tag } = this;
     const f = w.formations.cols;
     const nc = w.nations.cols;
