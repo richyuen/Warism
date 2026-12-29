@@ -197,11 +197,14 @@ state has no army, and is everybody's best target: by the peaces of five years o
   land on it has the new name and flag. No date is set. AT: on ten seeds of 30 years Italy on 2 to 8 and Germany on 2 to 8, none before the lead state has won a war; a checker of the rule on the same runs.
   Done 2026-12-28 (ADR-1419): on the ten seeds of 30 years at L Italy on seven (1858 to 1874), Germany on three (1857, 1875, 1876), Romania on eight, each after Austria (for Romania the Sultan) was beaten. The checker (`unionInvariants.ts`), with those of war and peace and of sieges, clean on each day of the same
   runs (the battles' had one line, a flaw of R527's: R530); each rule in a unit test (`unions1848.test.ts`). A war on a small state is its protector's now, and France and Prussia want the Rhine's land from 1860 on. A tick at L 1.04 ms over five years (budget 1.5). In the panel of each of these states, on a desk and a phone, in `docs/evidence/R529/`. See PROGRESS.
-- [ ] R530 **Decades on these rules.** AT: ten seeds of 30 years, all checkers with no breach; 3 to 9 wars a decade (13 before); nothing of ADR-1413's absurd ends (a small state with an empire as its vassal); the tick within goal 5's budgets; the
+- [x] R530 **Decades on these rules.** AT: ten seeds of 30 years, all checkers with no breach; 3 to 9 wars a decade (13 before); nothing of ADR-1413's absurd ends (a small state with an empire as its vassal); the tick within goal 5's budgets; the
   report beside `docs/sweeps/2026-12-28-sweep-1848.md`. To look at there, from R526 to R528: land that none of the winners wants goes to their leader alone (`termsOf`: the Papal States, France's vassal, kept Venetia and South Tyrol, and cut Austria from its fortresses); the same few wars on
   nearly every seed (Prussia on Denmark, France on Prussia); Hungary's armies in Venice and Bohemia; a siege that makes no way and is never raised (Messina's on seed 1: as many before it as in it, and ships feed it); the generals' share of a tick, two fifths in the second year.
   From R529: wars with no cause but money (a free Hungary on Wallachia, seven on seeds 6 and 9); France on Prussia for the Saar between 1860 and 1864 on nine seeds, for an aim of 1860 is every seed's (the seed could draw its year); Austria on Italy again, five to nine years after its defeat, on four seeds of eight;
   Greece on the Sultan with 8,000 men beside Russia.
+  Done 2026-12-28 (ADR-1420, ADR-1421): on the ten seeds of 30 years at L 3.2 wars between states a decade (4 to 14 a seed), none that left a small state with an empire as its vassal, none that ended or bound a power; Italy on five, Germany on four, Romania on seven. A state goes to war for a cause alone, in a year the seed
+  draws; what a peace took is gone for longer (8 to 40 years); the vassals of the time go free by their overlord's defeats and no more by the clock; all the people of a thin land are in its cells. The checkers of war and peace, unions, battles and sieges clean on each day of the same runs, those of the other systems on five
+  seeds more; the risings read again. A tick at L 1.14 ms over five years (budget 1.5), 1.54 in the first (2.4). The report: `docs/sweeps/2026-12-28-sweep-1848-b91.md`. See PROGRESS.
 
 ## Batch 92: A map of Europe alone (28 December 2026; the user: "All three")
 
@@ -241,6 +244,10 @@ Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
 - **A revolt at home is told to its own leader as a declaration of war** (found at R521; in 1938 as in every world). A player who leads Germany, when its rebels rise, is alerted "Germany declared
   war on Rebels", and the director's caption says the same; the ticker beside it says "Rebels broke away from Germany". The alert and the caption do not ask who rose (`alertRows`, `directorRows`;
   the ticker does, `roseThen`). Since R281, first in `release-2026-12-09`. Cost as guessed: half an hour with its test.
+- **On its largest map 1938 begins with most of the people of thin lands missing** (found at R530; the default map, M, is hardly touched). A cell holds whole thousands of people, and on the map of size L most cells of a thin
+  land have under half a thousand, which is rounded to none: Brazil begins with 8 of its 42 million people and 4.7 of 21.3 of its output, Argentina with 2.3 of 9.3 million, Canada 2.3 of 5.4, Peru 2.7 of 6.8, Angola 0.8 of 5.0, while Tibet or Uruguay gain half as much again; their recruits and money go
+  with it. Since `release-2026-11-03`. 1848's rule mends it (`fillEconomy`: a cell's remainder goes to the next, ADR-1421); it moves the pinned world of 1938. Cost as guessed: an hour, and the replay's saves made anew.
+
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
   `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One

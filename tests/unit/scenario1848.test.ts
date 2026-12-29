@@ -14,6 +14,7 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { mapInputOf, passagesOf, straitsOf } from '../../src/sim/earthWorld';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
+import { industrialCapacity } from '../../src/sim/systems/economy';
 import { navOf } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json';
 import statesJson from '../fixtures/states1848.json';
@@ -249,6 +250,24 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     const total = order.reduce((a, i) => a + income[i]!, 0);
     expect(income[order[0]!]! / total).toBeLessThan(0.25);
     expect(order.filter((i) => !(income[i]! > 0)).map((i) => tags[i - 1])).toEqual([]);
+  });
+
+  it('all the output and all the people of each unit are in its cells at every size (R530: at L Russia had 38 of its 68 million, Sweden 0.7 of 3.6)', () => {
+    const { gdp, perCapita, defaultPerCapita, usPerCapita, level = 1, units = {} } = SCENARIO_1848.economy;
+    for (const size of ['S', 'M', 'L'] as const) {
+      const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(geometryOf('1848', size).w), options: { size } }).world;
+      const unitOf = new Map(Object.entries(units).flatMap(([u, ps]) => ps.map((p) => [w.risings!.province(p), u] as const)));
+      const got = new Map(Object.keys(units).map((u) => [u, { econ: 0, pop: 0 }]));
+      for (let c = 0; c < w.cells.province.length; c++) {
+        const sum = got.get(unitOf.get(w.cells.province[c]!) ?? '');
+        if (sum) [sum.econ, sum.pop] = [sum.econ + w.cells.econ[c]!, sum.pop + w.cells.pop[c]!];
+      }
+      for (const [u, { econ, pop }] of got) {
+        const per = perCapita[u] ?? defaultPerCapita;
+        expect(Math.abs(econ - 1000 * level * industrialCapacity(gdp[u]!, per, usPerCapita)), `${u} ${size}`).toBeLessThan(1);
+        expect(Math.abs(pop - (1e6 * gdp[u]!) / per), `${u} ${size}`).toBeLessThan(1);
+      }
+    }
   });
 
   it('is on the title, and the nations its card suggests are states of its day, each with a word of its own (R525)', () => {

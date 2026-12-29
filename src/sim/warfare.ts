@@ -11,10 +11,13 @@
  * Holstein. None against one of its own league, and none that a power of the other side guarantees too.
  */
 import { dateOfTick } from '../shared/calendar';
-import type { WarfareFile } from './data/schemas';
+import { hash32, hashToUnit } from './core/hash';
+import type { NationDef, WarfareFile } from './data/schemas';
 import { landOf } from './unions';
 import type { War } from './wars';
 import { Domain, type World } from './world';
+
+const SALT_AIM = 0x1853;
 
 export type PeaceRules = WarfareFile['peace'];
 export type BattleRules = WarfareFile['battles'];
@@ -23,21 +26,26 @@ export class Warfare {
   readonly peace: PeaceRules;
   readonly battles: BattleRules;
   readonly risen: WarfareFile['risen'];
+  readonly vassals: WarfareFile['vassals'];
   /** The chance a week that a state of aggression 100 declares the war it has chosen. */
   readonly declares: number;
   /** The strength of its side for each of the other's at which a state goes to war (`oddsOf`). */
   readonly odds: number;
   private readonly neutral: ReadonlySet<number>;
-  /** By nation, the provinces its state wants of others, by the year it takes them up (the file's `aims`). */
-  private readonly aims = new Map<number, { from: number; provinces: number[] }[]>();
+  /** Whose vassal each nation is as the scenario starts. */
+  private readonly lords: ReadonlyMap<number, number>;
+  /** By nation, the provinces its state wants of others, with the years within which it takes them up (the file's `aims`). */
+  private readonly aims = new Map<number, { from: readonly [number, number]; provinces: number[] }[]>();
   /** `aimsOf` of `year`, as asked. */
   private live = new Map<number, readonly number[]>();
   private year = -Infinity;
 
-  constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[]) {
+  constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[], defs: readonly Pick<NationDef, 'tag' | 'overlord'>[]) {
     this.peace = file.peace;
     this.battles = file.battles;
     this.risen = file.risen;
+    this.vassals = file.vassals;
+    this.lords = new Map(defs.flatMap((d) => (d.overlord ? [[nations.get(d.tag) ?? 0, nations.get(d.overlord.tag) ?? 0] as const] : [])));
     this.declares = file.declares;
     this.odds = file.odds;
     this.neutral = new Set(file.neutrals.map((t) => nations.get(t) ?? 0));
@@ -48,10 +56,16 @@ export class Warfare {
         n,
         lists.map((l) => {
           const codes = new Set([...(l.provinces ?? []), ...(l.countries ?? [])]);
-          return { from: l.from ?? -Infinity, provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
+          return { from: typeof l.from === 'number' ? [l.from, l.from] : (l.from ?? [-Infinity, -Infinity]), provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
         }),
       );
     }
+  }
+
+  /** The year in which nation `n` takes up its `i`th aim: one of the file's span, by the seed (ROADMAP R530: from one year on, the same wars came in the same years on every seed). */
+  private yearOf(world: World, n: number, i: number): number {
+    const [from, to] = this.aims.get(n)![i]!.from;
+    return from + (to > from ? Math.floor(hashToUnit(hash32(world.seed, n, i, SALT_AIM)) * (to - from + 1)) : 0);
   }
 
   /** What nation `n`'s state wants of others this year, ascending. */
@@ -62,12 +76,17 @@ export class Warfare {
       this.live.clear();
     }
     let l = this.live.get(n);
-    if (!l) this.live.set(n, (l = [...new Set((this.aims.get(n) ?? []).filter((a) => a.from <= year).flatMap((a) => a.provinces))].sort((a, b) => a - b)));
+    if (!l) this.live.set(n, (l = [...new Set((this.aims.get(n) ?? []).flatMap((a, i) => (this.yearOf(world, n, i) <= year ? a.provinces : [])))].sort((a, b) => a - b)));
     return l;
   }
 
   isNeutral(n: number): boolean {
     return this.neutral.has(n);
+  }
+
+  /** The nation whose vassal `n` was as the scenario started, or 0. */
+  lordOf(n: number): number {
+    return this.lords.get(n) ?? 0;
   }
 }
 

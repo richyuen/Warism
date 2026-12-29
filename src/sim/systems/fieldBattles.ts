@@ -20,7 +20,7 @@
  *
  * Out of the fight org comes back slowly there (`regain` hours for all of it, `supply.ts`), and the AI sends no formation to a front that has less than `fit`
  * (`ai/operational.ts`). A battle lost weighs in the war's score and in the side's weariness (`War.routs`, `war.ts`): `score` and `weary` for one that the whole
- * army of the side was beaten in, and by the share of it that was.
+ * army of the side was beaten in, and by the share of it that was; in each of the wars that the two camps fight there.
  *
  * Told: the battle's end by its winner (`MajorBattleEnded`), and in the row after it who was beaten and the men each camp lost (`BattleToll`).
  */
@@ -169,23 +169,27 @@ function decided(world: World, mb: MajorBattle, lost: 0 | 1, lull: boolean): voi
   const fought = new Set((mb.fought ?? []).map((x) => x[0]));
   const f = world.formations.cols;
   const [winner, loser] = [strongest(world, mb.camps[1 - lost]!), strongest(world, mb.camps[lost]!)];
-  const war = world.wars.list.find((w) => w.sides.some((s, i) => s.includes(loser) && w.sides[1 - i]!.includes(winner)));
-  const side = war?.sides[1].includes(loser) ? 1 : 0;
   const reach = world.atSize(END_CELLS);
-  // What the side has under arms, and how much of it is here.
-  let [army, here] = [0, 0];
+  // The wars the two camps fight each other in, each with what the beaten side has under arms and how much of it is here (ROADMAP R530: Venice's war with
+  // Austria is not Hungary's, and its men, beaten beside Hungary's, stayed on the field; seed 4, December 1849).
+  const wars = world.wars.list.flatMap((war) =>
+    ([0, 1] as const).filter((s) => war.sides[s].some((n) => mb.camps[lost].includes(n)) && war.sides[1 - s]!.some((n) => mb.camps[1 - lost]!.includes(n))).map((side) => ({ war, side, army: 0, here: 0 })),
+  );
   const beaten: number[] = [];
   world.formations.forEach((id) => {
+    if (world.offLand(id)) return;
     const n = f.nation[id]!;
-    if (world.offLand(id) || !(war ? war.sides[side].includes(n) : mb.camps[lost].includes(n))) return;
-    army += f.strength[id]!;
-    if (!mb.camps[lost].includes(n) || (lull && !fought.has(id)) || cellDist(world, f.x[id]!, f.y[id]!, mb.x, mb.y) > reach) return;
-    if (world.forts && shelterOf(world, id)) return; // in a fortress of its side it stays (ROADMAP R528)
-    here += f.strength[id]!;
-    beaten.push(id);
+    // In a fortress of its side it stays (ROADMAP R528).
+    const goes = mb.camps[lost].includes(n) && (!lull || fought.has(id)) && cellDist(world, f.x[id]!, f.y[id]!, mb.x, mb.y) <= reach && !(world.forts && shelterOf(world, id));
+    if (goes) beaten.push(id);
+    for (const x of wars) {
+      if (!x.war.sides[x.side].includes(n)) continue;
+      x.army += f.strength[id]!;
+      if (goes) x.here += f.strength[id]!;
+    }
   });
   goBack(world, mb, lost, beaten, loser);
-  if (war && army > 0) (war.routs ??= [0, 0])[side]! += here / army;
+  for (const { war, side, army, here } of wars) if (army > 0) (war.routs ??= [0, 0])[side]! += here / army;
   const toll = [0, 0];
   for (const [id, k, men] of mb.fought ?? []) toll[k]! += Math.max(0, men - (id !== 0 && world.formations.has(id) ? f.strength[id]! : 0));
   tell(world, EventKind.MajorBattleEnded, mb.id, winner, mb.x, mb.y);

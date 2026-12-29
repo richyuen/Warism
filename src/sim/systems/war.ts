@@ -68,7 +68,7 @@ import { Refusal } from '../../shared/commands';
 import { Bond, EventKind, JoinedBy, PEACE_BY_TRACK_END } from '../../shared/events';
 import { PEACE_ACCEPT_EXHAUSTION, peaceVerdict } from '../../shared/peace';
 import { Terrain } from '../../shared/terrain';
-import { annexNation, makePuppet, releasePuppet } from './puppets';
+import { annexNation, boundAt, makePuppet, releasePuppet } from './puppets';
 import { leaveAlliance } from './alliances';
 import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
@@ -112,8 +112,6 @@ export const FRONTLESS_DAYS = 365;
 export const TRUCE_TICKS = 24 * 730;
 /** The days a ruler fights on for the land or the vassal that rose from it, however it goes, unless broke or overrun (ROADMAP R521, ADR-1411). */
 export const RULER_HOLDS_DAYS = 730;
-/** Autonomy of a puppet created by peace terms (a satellite-to-puppet border case). */
-export const PEACE_PUPPET_AUTONOMY = 30;
 /**
  * A losing leader smaller than this (km² owned after the terms) is annexed by a decisive winner.
  * Until ADR-57 it was 40 cells: 40 cells of the mean area of an owned cell in 1938 (212 km²).
@@ -967,14 +965,14 @@ export function makePeace(world: World, war: War, byTrackEnd = false): void {
     const mastered = s >= CRUSHED || (s >= PUPPET_SCORE && occupied >= PUPPET_SHARE * loserLand);
     if (ll === rising.of && nc.living[ll] === 1 && nc.living[wl] === 1) {
       if (rising.end === 'land' && !white && (mastered || left < SMALL_STATE_KM2)) takeBack(world, wl, ll, friends);
-      else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
+      else if (rising.end === 'vassal' && mastered) makePuppet(world, wl, ll, boundAt(world));
     }
     // The ruler beaten beside those who came to help (ROADMAP R529: Austria by Lombardy and Sardinia).
     if (rising.end === 'land' && ll !== rising.of) peaceOfUnions(world, W, L, [], !white);
     for (const f of friends) if (f !== wl && f !== ll && (inW.has(f) || inL.has(f))) world.wars.truces.push({ a: f, b: inW.has(f) ? ll : wl, untilTick: world.tick + TRUCE_TICKS });
     pledgesBack(world, rising.lapsed);
   } else if (s >= WHITE_PEACE && nc.living[ll] === 1 && nc.living[wl] === 1 && (left < SMALL_STATE_KM2 || (left < STATELET_KM2 && isFounded(world, ll)))) annexNation(world, wl, ll);
-  else if (s >= PUPPET_SCORE && nc.living[ll] === 1 && occupied >= PUPPET_SHARE * loserLand) makePuppet(world, wl, ll, PEACE_PUPPET_AUTONOMY);
+  else if (s >= PUPPET_SCORE && nc.living[ll] === 1 && occupied >= PUPPET_SHARE * loserLand) makePuppet(world, wl, ll, boundAt(world));
   world.wars.truces.push({ a: wl, b: ll, untilTick: world.tick + TRUCE_TICKS });
 }
 

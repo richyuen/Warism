@@ -5,14 +5,16 @@
  * What a beaten state gives up (`termsOf`) is what the winners may ask, not what they stand on: whole provinces that they hold (their centre):
  *  - from a lead of WHITE_PEACE those a winner wants (`wants`: a core, a claim, an aim of its time, land it lost before), to the one that holds
  *    it if it wants it, else to the first of its side that does; those joined to its land first, then the nearest its capital;
- *  - from one of TERMS_FROM then those that touch the land of the winner that holds them, the nearest its capital first;
+ *  - from one of TERMS_FROM then those that the winners' leader holds and that touch its land, the nearest its capital first (ROADMAP R530: the Papal States,
+ *    come to France's war, kept Venetia and South Tyrol);
  *  - never the province of the beaten's capital;
  * for as long as what a state gives up by all its peaces of `years` years together (`Wars.losses`) stays within `claimed` of the land it had
  * before the first of them (for land a winner wants), or `share` of it and `km2` (for any other). Every other place goes back to its owner.
  * From TERMS_FROM the side's leader pays the winner's by the month, a share of its income for the years its lead asks (`Wars.dues`, `payDues`).
- * A leader of at most `small` km², beaten to ENDED_AT, or by `sues` with its capital taken in the war, is annexed by a winner that wants the
- * capital's province; one beaten to ENDED_AT by a winner that does not is bound to it as a vassal. Neither while its capital, not taken yet, is a
- * fortress that stands (`seatStands`, ROADMAP R528). And such a state gives up all the land wanted of it. A larger one never is ended, whatever is
+ * A leader of at most `small` km², beaten to ENDED_AT, or by `sues` with its capital taken in the war, is annexed by a winner that wants most of its
+ * land (`wantsState`), but bound to it as a vassal again where it was one as the scenario started; one beaten to ENDED_AT by a winner that does not want it is
+ * bound to it too. Neither while its capital, not taken yet, is a
+ * fortress that stands (`seatStands`, ROADMAP R528). And such a state gives up all the land wanted of it. The vassals of the beaten are the freer for it (`loosen`). A larger one never is ended, whatever is
  * held of it, but a state of the people that the winner leads (`takenWhole`, R529): beaten by `sues` with its capital taken it is annexed too, and
  * fights for its life as a small one does.
  * Between any two of the two sides there is a truce of `years` years.
@@ -24,20 +26,21 @@
  * capital the other side's leader wants fights for its life: it asks for nothing before it has lost it, unless it is broke (`forItsLife`, R528:
  * Venetia with 61,000 men in Venice, and Lombardy with 54,000 before Milan, were annexed on the 14th day without a battle).
  *
- * Whom a state of the time may be attacked by (`fairGame`, the AI's rule and no player's): one that is in a war of others, or was beaten within
- * `years` years, only by one with a cause: it wants land that state holds, or is to unite a people that it keeps apart (`hasCause`). A state that will join
- * the one that asks of itself (`comesItself`) is attacked by it for nothing.
+ * Whom a state of the time goes to war with (`fairGame`, the AI's rule and no player's): one it has a cause against, and nobody else: that one holds land it
+ * wants, or keeps the people apart that it is to unite (`hasCause`; ROADMAP R530: before, anybody at peace, and a free Hungary made war on Wallachia four
+ * times for money). Not one that will join it of itself (`comesItself`), nor for what it gave up at a peace before the years are over that the seed draws (`backAfter`).
  */
 import { EventKind } from '../../shared/events';
 import { hypot } from '../core/dmath';
+import { hash32, hashToUnit } from '../core/hash';
 import { navOf, FlipCause, type World } from '../world';
 import { holderOf, worksAt } from '../fortresses';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import { comesItself, keepsApart, peaceOfUnions, takenWhole } from '../unions';
 import { wantedBy, wants } from '../warfare';
 import { capitalCell } from './capitals';
-import { annexNation, makePuppet } from './puppets';
-import { defenderOf, WHITE_PEACE } from './war';
+import { annexNation, boundAt, loosen, makePuppet } from './puppets';
+import { WHITE_PEACE } from './war';
 
 /** The lead from which the beaten gives up anything: the one at which it takes a player's offer (`PEACE_ACCEPT_SCORE`). */
 export const TERMS_FROM = 25;
@@ -45,9 +48,8 @@ export const TERMS_FROM = 25;
 export const ENDED_AT = 90;
 /** The most of its income a state pays in all. */
 export const DUES_MOST = 0.3;
-/** Autonomy of a small state bound at a peace (as a puppet's of 1938). */
-const BOUND_AUTONOMY = 30;
 const YEAR_TICKS = 24 * 365;
+const SALT_BACK = 0x1859;
 const MONTH_TICKS = 730;
 
 export interface Cession {
@@ -93,10 +95,28 @@ function seatTaken(world: World, W: readonly number[], n: number): boolean {
   return W.includes(world.cells.controller[capitalCell(world, n)]!) || (world.wars.between(W[0]!, n)?.war.capitalsLost ?? []).includes(n);
 }
 
-/** Whether the leader of side `s` of `war` fights for its life: a state that a peace would end (small, or of the people the other side's leader unites) and that has its capital still, whose province that one wants. */
+/**
+ * Whether nation `n` wants the state `s` for its own: most of its land. Not the province it governs from (R530): its capital taken, that is one it holds of another's,
+ * and Montenegro, gone to the Sultan's Nikšić, was annexed by him for his own land.
+ */
+export function wantsState(world: World, n: number, s: number): boolean {
+  const { centre } = navOf(world).graph;
+  const { owner } = world.cells;
+  const area = provinceKm2(world);
+  const its = new Set(wantedBy(world, n));
+  let [all, wanted] = [0, 0];
+  for (let p = 1; p < world.provinces.count; p++) {
+    if (owner[centre[p] ?? -1] !== s) continue;
+    all += area[p]!;
+    if (its.has(p)) wanted += area[p]!;
+  }
+  return 2 * wanted > all;
+}
+
+/** Whether the leader of side `s` of `war` fights for its life: a state that a peace would end (small, or of the people the other side's leader unites) and that has its capital still, and that one wants it. */
 export function forItsLife(world: World, war: War, s: number): boolean {
   const [n, foe] = [war.sides[s]![0]!, war.sides[1 - s]![0]!];
-  return (hadOf(world, n) <= world.warfare!.peace.small || takenWhole(world, foe, n)) && !seatTaken(world, war.sides[1 - s]!, n) && wants(world, foe, navOf(world).graph.nodeOf[capitalCell(world, n)] ?? 0);
+  return (hadOf(world, n) <= world.warfare!.peace.small || takenWhole(world, foe, n)) && !seatTaken(world, war.sides[1 - s]!, n) && wantsState(world, foe, n);
 }
 
 /** What the losers `L` give up to the winners `W` at a lead of `lead` (the module's comment). */
@@ -114,7 +134,7 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
     if (c === undefined) caps.set(n, (c = capitalCell(world, n)));
     return c;
   };
-  const seat = (n: number): number => g.nodeOf[cap(n)] ?? 0;
+  const seat = (n: number): number => world.cells.province[cap(n)] ?? 0;
   const losses = (n: number): { of: number; km2: number }[] => world.wars.losses.filter((x) => x.n === n);
   const had = (n: number): number => hadOf(world, n);
   const alive = nc.living[ll] === 1 && nc.living[wl] === 1;
@@ -122,7 +142,10 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
   const taken = seatTaken(world, W, ll);
   const down = alive && small(ll) && (taken ? lead >= rules.sues : lead >= ENDED_AT && !seatStands(world, ll));
   const whole = alive && taken && lead >= rules.sues && takenWhole(world, wl, ll);
-  const end = whole || (down && wants(world, wl, seat(ll))) ? 'annexed' : down && lead >= ENDED_AT ? 'bound' : null;
+  // Its vassal once, it has it back for a vassal, and does not make it a part of itself (R530: Serbia, free, and beaten by the Sultan).
+  const again = world.warfare!.lordOf(ll) === wl;
+  const asked = down && (again || wantsState(world, wl, ll));
+  const end = whole || (asked && !again) ? 'annexed' : asked || (down && lead >= ENDED_AT) ? 'bound' : null;
 
   // The provinces the winners hold of each loser, with who asks for it.
   interface Held extends Cession {
@@ -137,6 +160,7 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
     const [from, by] = [owner[c]!, controller[c]!];
     if (!L.includes(from) || !W.includes(by) || (end !== null && from === ll)) continue;
     const wanting = wants(world, by, p) ? by : (W.find((n) => wants(world, n, p)) ?? 0);
+    if (wanting === 0 && by !== wl) continue;
     const to = wanting || by;
     const near = hypot((c % w) - (cap(to) % w), Math.floor(c / w) - Math.floor(cap(to) / w));
     held.push({ p, from, to, km2: area[p]!, wanted: wanting !== 0, near });
@@ -207,8 +231,8 @@ export function settle(world: World, war: War): void {
   const took = ceded.length > 0 || end !== null || pays !== null;
   if (took) for (const n of L) world.wars.losses.push({ n, of: before.get(n)!, km2: Math.max(0, before.get(n)! - owned[n]!), untilTick });
   for (const x of ceded) {
-    world.wars.lost = world.wars.lost.filter(([p, n]) => !(p === x.p && n === x.to));
-    if (!world.wars.lost.some(([p, n]) => p === x.p && n === x.from)) world.wars.lost.push([x.p, x.from]);
+    world.wars.lost = world.wars.lost.filter(([p, n]) => p !== x.p || (n !== x.to && n !== x.from));
+    world.wars.lost.push([x.p, x.from, tick + Math.round(backAfter(world, x.from) * YEAR_TICKS)]);
   }
   if (pays) world.wars.dues.push({ from: ll, to: wl, share: pays.share, untilTick: tick + pays.months * MONTH_TICKS });
   world.signed({ tick, a: wl, b: ll, lead, won: W, lost: L, took });
@@ -217,8 +241,10 @@ export function settle(world: World, war: War): void {
     world.out.emit(tick, EventKind.PeaceTerms, chiefOf(world, ceded), ceded.length, pays ? pays.share * Math.max(0, world.nations.cols.income[ll]!) : 0, pays?.months ?? 0);
   }
   peaceOfUnions(world, W, L, ceded, took);
+  // Whoever gave something up is the weaker master for it (R530: Serbia and Rumania went free by the Sultan's defeat of 1878).
+  if (took) for (const n of L) if (n === ll || ceded.some((x) => x.from === n)) loosen(world, n, lead);
   if (end === 'annexed') annexNation(world, wl, ll);
-  else if (end === 'bound') makePuppet(world, wl, ll, BOUND_AUTONOMY);
+  else if (end === 'bound') makePuppet(world, wl, ll, boundAt(world));
   for (const a of W) for (const b of L) if (world.nations.cols.living[a] === 1 && world.nations.cols.living[b] === 1) world.wars.truces.push({ a, b, untilTick });
 }
 
@@ -301,10 +327,21 @@ export function payDues(world: World): void {
   }
 }
 
-/** Whether nation `n` wants land that `t` holds. */
+/**
+ * The years for which nation `n`, beaten today, goes to no war for what it gives up (`peace.back`, the seed's draw; ROADMAP R530: Austria was at war for
+ * Lombardy again five to nine years after it gave it up, on half the seeds; of the states of Europe that gave land up to another between 1815 and 1871 Russia
+ * alone went to war for it within thirty years, after twenty-one).
+ */
+export function backAfter(world: World, n: number): number {
+  const [from, to] = world.warfare!.peace.back;
+  return from + hashToUnit(hash32(world.seed, n, world.tick, SALT_BACK)) * (to - from);
+}
+
+/** Whether nation `n` wants land that `t` holds enough to go to war for it: not yet what it gave up at a peace of the last years (`backAfter`). */
 export function wantsOf(world: World, n: number, t: number): boolean {
   const g = navOf(world).graph;
-  return wantedBy(world, n).some((p) => world.cells.owner[g.centre[p] ?? -1] === t);
+  const bides = (p: number): boolean => world.wars.lost.some(([q, m, from = 0]) => q === p && m === n && from > world.tick);
+  return wantedBy(world, n).some((p) => world.cells.owner[g.centre[p] ?? -1] === t && !bides(p));
 }
 
 /** Whether nation `n` has a cause of war on `t`: land it holds that `n` wants, or the states of `n`'s people that it keeps from uniting (ROADMAP R529, `unions.ts`). */
@@ -312,10 +349,7 @@ export function hasCause(world: World, n: number, t: number): boolean {
   return wantsOf(world, n, t) || keepsApart(world, n, t);
 }
 
-/** Whether a state of the time may go to war on `t` (the module's last rule). */
+/** Whether a state of the time goes to war on `t` (the module's last rule). */
 export function fairGame(world: World, n: number, t: number): boolean {
-  if (comesItself(world, n, t)) return false;
-  const head = defenderOf(world, n, t);
-  const busy = world.wars.list.some((war) => !war.rising && war.sides.some((s) => s.includes(t) || s.includes(head)));
-  return (!busy && !world.wars.losses.some((x) => x.n === t || x.n === head)) || hasCause(world, n, t);
+  return hasCause(world, n, t) && !comesItself(world, n, t);
 }

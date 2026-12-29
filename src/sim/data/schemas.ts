@@ -792,6 +792,8 @@ export const WarfareFile = z.strictObject({
       km2: z.number().int().min(0),
       claimed: z.number().min(0).max(1),
       years: z.number().int().min(1),
+      /** The years after a peace, the first and the last, of which the seed draws the one from which a state goes to war for the land it gave up there. */
+      back: z.tuple([z.number().int().min(0), z.number().int()]).refine(([a, b]) => a <= b, 'the first year before the last'),
       /** The most km² of a state that a peace may bind, or end. */
       small: z.number().int().min(0),
       /** The days before which nobody asks for peace. */
@@ -838,14 +840,23 @@ export const WarfareFile = z.strictObject({
    * formation of the risen has again on the first of a month from those who answer the call (`src/sim/risings.ts`).
    */
   risen: z.strictObject({ home: z.number().min(0).max(1), levy: z.number().min(0).max(1) }),
+  /** Its vassals, where not as 1938's puppets (ROADMAP R530, `src/sim/systems/puppets.ts`, `src/sim/systems/settlement.ts`). */
+  vassals: z.strictObject({
+    /** The autonomy of a state bound at a peace, or put back under the overlord it rose against (30 in every other world). From 50 on an overlord never makes one a part of itself. */
+    bound: z.number().min(0).max(100),
+    /** By how much a vassal's autonomy grows a month of itself (`AUTONOMY_DRIFT` in every other world); over 90 it is free. */
+    drift: z.number().min(0).max(5),
+    /** By how much it grows when its overlord has lost a war at a lead of 100, and at a smaller one the less. */
+    loosened: z.number().min(0).max(100),
+  }),
   /** The chance a week that a state of aggression 100 declares the war it has chosen (`DECLARE_P` in every other world). */
   declares: z.number().min(0).max(1),
   /** The strength of its side for each of the other's at which a state goes to war. */
   odds: z.number().min(0),
   /** The states whose neutrality the powers guarantee: of no league. */
   neutrals: z.array(tag),
-  /** What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start). */
-  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, from: z.number().int().optional() })).min(1)),
+  /** What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start), or from one of a span of years, by the seed. */
+  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, from: z.union([z.number().int(), z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a < b, 'the first year before the last')]).optional() })).min(1)),
 });
 export type WarfareFile = z.infer<typeof WarfareFile>;
 

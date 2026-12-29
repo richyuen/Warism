@@ -17,7 +17,7 @@ import { wantedBy, wants } from '../../src/sim/warfare';
 import { navOf, type World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
 import { assets1938 } from '../helpers/earth';
-import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
+import { id1848 as id, nameBreaks, tag1848 } from '../helpers/risingInvariants';
 import { UnionBook } from '../helpers/unionInvariants';
 
 // ROADMAP R529, ADR-1419: the states of one people unite round the one that leads them, once who keeps them apart is beaten.
@@ -516,7 +516,8 @@ describe('the states', () => {
     const [SRD, PRE, TUS, NAP, BAV, FRA] = ['SRD', 'PRE', 'TUS', 'NAP', 'BAV', 'FRA'].map(id) as [number, number, number, number, number, number];
     const w = world();
     pact(w);
-    expect(fairGame(w, PRE, id('SAX'))).toBe(true);
+    // Before, it has nothing to go to war with Saxony for (ROADMAP R530).
+    expect(fairGame(w, PRE, id('SAX'))).toBe(false);
     open(w, 'germany');
     expect(union(w, 'germany').states.filter((s) => w.nations.cols.living[s] === 1 && fairGame(w, PRE, s))).toEqual([]);
     expect(hasCause(w, PRE, BAV)).toBe(true);
@@ -527,8 +528,8 @@ describe('the states', () => {
     w.settings.player = id('SAX');
     w.playerAi &= ~AiLayer.diplomacy;
     expect(fairGame(w, PRE, id('SAX'))).toBe(true);
-    // France is held to nothing by it.
-    expect(fairGame(w, FRA, id('NAS'))).toBe(true);
+    // It is nothing to France.
+    expect(fairGame(w, FRA, id('NAS'))).toBe(false);
     const v = world();
     open(v, 'italy');
     expect([fairGame(v, SRD, TUS), fairGame(v, SRD, NAP)]).toEqual([false, true]);
@@ -592,6 +593,12 @@ describe('the name', () => {
     expect([w.namesVersion, w.flagsVersion]).toEqual([names0 + 1, flags0 + 1]);
     expect(rows(w, EventKind.UnionNamed)).toEqual([[w.tick, EventKind.UnionNamed, SRD, 0, 1, NaN]]);
     expect(w.nations.cols.revivalsLeft[ITR]).toBe(0);
+    // The checker of the risings knows it for the name of who leads that union, and of nobody else (ROADMAP R530).
+    expect(nameBreaks(w)).toEqual([]);
+    w.identities.set(NAP, 'KIT');
+    w.identities.set(id('PRE'), 'KIT');
+    expect(nameBreaks(w)).toEqual(['name: NAP bears KIT', 'name: PRE bears KIT']);
+    for (const n of [NAP, id('PRE')]) w.identities.delete(n);
     // Its land lost again, it keeps it, and it is told once.
     give(NAP, () => true);
     months(w, 3, 6);

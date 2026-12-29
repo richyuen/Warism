@@ -1,10 +1,11 @@
 {
-  "comment": "How wars of the time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8; the rules are src/sim/warfare.ts's). `peace`: what a beaten state gives up. From 1815 to 1878 the powers took little of one another: Lombardy was 3 % of Austria's land and Venetia 4, Alsace and Lorraine 3 % of France's, the duchies a third of Denmark in Europe; what was ended was small (Hanover, 38,000 km², the largest). `aims`: what each state wanted of its neighbours, beside its cores and what it loses in play: our own summary of public history. Sardinia: Lombardy, Venetia and the duchies of the Po; Prussia: Schleswig and Holstein, and Alsace and northern Lorraine from 1860 on; France: the Palatinate and the Saar, from then on too (it asked for them in 1866; before the war of Italy neither was a government's aim); Austria: Bosnia and Herzegovina, and what it held in Italy if it loses it; Russia: Kars, Batum and the mouths of the Danube, and, once it brought its whole weight there, the Imamate (1857) and Circassia (1860); Sweden: Finland; Denmark: the duchies if it loses them; Spain: Tetuan; Persia: what it ceded in 1813 and 1828.",
+  "comment": "How wars of the time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8; the rules are src/sim/warfare.ts's). `peace`: what a beaten state gives up. From 1815 to 1878 the powers took little of one another: Lombardy was 3 % of Austria's land and Venetia 4, Alsace and Lorraine 3 % of France's, the duchies a third of Denmark in Europe; what was ended was small (Hanover, 38,000 km², the largest). `aims`: what each state wanted of its neighbours, beside its cores and what it loses in play: our own summary of public history. Sardinia: Lombardy, Venetia and the duchies of the Po; Prussia: Schleswig and Holstein (1848, 1864), and Alsace and northern Lorraine (1871); France: the Palatinate and the Saar (it asked for them in 1866; before the war of Italy neither was a government's aim); Austria: Bosnia and Herzegovina (1878), and what it held in Italy if it loses it; Russia: the mouths of the Danube (lost in 1856, had again in 1878), Kars and Batum (1878), and, once it brought its whole weight there, the Imamate (1859) and Circassia (1864); Sweden: Finland; Denmark: the duchies if it loses them; Spain: Tetuan (1860); Persia: what it ceded in 1813 and 1828. `from`: the year a state takes an aim up, or the first and the last of the years of which the seed draws one; none: from the start. `vassals`: whoever was another's in 1848 was let go when that one was beaten (Serbia and Rumania by the Sultan's defeat of 1878, Montenegro with them) or long after our years (Luxembourg 1890, Norway 1905, Egypt 1914; Tunis went to France in 1881); and Wallachia, put down in 1848, had its prince and its own laws again.",
   "peace": {
     "share": 0.05,
     "claimed": 0.2,
     "km2": 30000,
     "years": 5,
+    "back": [8, 40],
     "small": 40000,
     "least": 14,
     "sues": 50,
@@ -31,18 +32,19 @@
     "weary": 30
   },
   "risen": { "home": 0.5, "levy": 0.2 },
-  "declares": 0.05,
+  "vassals": { "bound": 60, "drift": 0.05, "loosened": 40 },
+  "declares": 0.08,
   "odds": 1.25,
   "neutrals": ["SWI", "BEL"],
   "aims": {
     "SRD": [{"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455", "ITA-5361", "ITA-5360", "ITA-5358", "ITA-5359", "ITA-5382"]}],
-    "PRE": [{"provinces": ["48-schleswig", "DEU-1579"]}, {"provinces": ["FRA-5273", "FRA-5296", "FRA-5328"], "from": 1860}],
-    "FRA": [{"provinces": ["48-palatinate", "DEU-1581"], "from": 1860}],
-    "HAB": [{"provinces": ["48-sarajevo", "48-zvornik", "48-mostar", "BIH-4802", "BIH-2225", "ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455"]}],
-    "RUE": [{"provinces": ["TUR-3040", "TUR-4839", "TUR-2298", "GEO-3027", "ROU-4847"]}, {"provinces": ["48-imamate"], "from": 1857}, {"provinces": ["48-circassia"], "from": 1860}],
+    "PRE": [{"provinces": ["48-schleswig", "DEU-1579"], "from": [1848, 1864]}, {"provinces": ["FRA-5273", "FRA-5296", "FRA-5328"], "from": [1860, 1875]}],
+    "FRA": [{"provinces": ["48-palatinate", "DEU-1581"], "from": [1860, 1877]}],
+    "HAB": [{"provinces": ["48-sarajevo", "48-zvornik", "48-mostar", "BIH-4802", "BIH-2225"], "from": [1856, 1876]}, {"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455"]}],
+    "RUE": [{"provinces": ["ROU-4847"], "from": [1848, 1862]}, {"provinces": ["TUR-3040", "TUR-4839", "TUR-2298", "GEO-3027"], "from": [1853, 1877]}, {"provinces": ["48-imamate"], "from": [1855, 1864]}, {"provinces": ["48-circassia"], "from": [1858, 1868]}],
     "SVE": [{"countries": ["FIN"]}],
     "DEN": [{"provinces": ["48-schleswig", "DEU-1579"]}],
-    "ESP": [{"provinces": ["MAR-1445"]}],
+    "ESP": [{"provinces": ["MAR-1445"], "from": [1856, 1866]}],
     "PSA": [{"provinces": ["48-erivan", "48-nakhichevan", "48-karabagh", "48-lenkoran", "48-shemakha", "48-ganja", "48-zangezur"]}]
   }
 }

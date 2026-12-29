@@ -2049,7 +2049,7 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417, ADR-1418, ADR-1419]
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417, ADR-1418, ADR-1419, ADR-1420, ADR-1421]
 The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
 55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
 `data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
@@ -2063,7 +2063,8 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   Algeria's emirate and Ireland hold no land and are the core of their provinces; others have claims (`extraCores`).
 - **Towns** (`cities.json`): one that names whose land it stands on (`of`) stands on the nearest cell of that nation's (`placeCities`): the grid puts a town by a border river on either bank.
 - **Economy** (`economy.json`): units of its own (`units`: provinces) with the output of about 1850, times `level`, what it is
-  worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world.
+  worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world. All of a unit's output and people are in its cells at every size:
+  what a cell's rounding takes or leaves is the next one's (`fillEconomy`, ADR-1421; 1938's cells are rounded each by itself).
 - **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
   Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
 - **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
@@ -2090,13 +2091,13 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   - `coreYears` (50) stands for `CORE_YEARS` here.
 - **Its wars and peaces** (`warfare.json`, `src/sim/warfare.ts`, `src/sim/systems/settlement.ts`, ADR-1416): `World.warfare`, null in every other world. They are those of a war between
   states (`smallPeace`): a rising's war, and one inside a realm (`War.inner`: a holder's on its rebels, a vassal's on its overlord), go by §3.5.
-  - *What a state wants* (`wants`): its cores and claims, its `aims` of the time (some from a year on), and the land it gave up at a peace (`Wars.lost`).
+  - *What a state wants* (`wants`): its cores and claims, its `aims` of the time (some from a year on, for most of them one of a span of years, by the seed: `aimsOf`), and the land it gave up at a peace (`Wars.lost`).
   - *What a peace gives* (`termsOf`): whole provinces whose centre the winners hold, never the one with the capital. From a lead of `WHITE_PEACE` those a winner wants; from `TERMS_FROM` (25) then those
-    beside the land of the winner that holds them. By all its peaces of `years` (5) years a state gives up at most `claimed` (a fifth) of the land it had before the first of them, and of land nobody wanted
+    that the winners' leader holds beside its own. By all its peaces of `years` (5) years a state gives up at most `claimed` (a fifth) of the land it had before the first of them, and of land nobody wanted
     at most `share` (5 %) of it and `km2` (30,000). All else goes back to its owner. From `TERMS_FROM` the leader of the beaten pays that of the winners 15 % of its income by the month (`Wars.dues`, `payDues`, with the tribute),
     for one year to four by the lead: `DUES_MOST` (30 %) in all, and never what it has not got.
-  - *A small state*, one of at most `small` (40,000 km²), gives up all that is wanted of it. Beaten to `ENDED_AT` (90), or to `sues` (50) with its capital taken in the war, it is annexed by a winner that wants the capital's province; beaten to
-    `ENDED_AT` by one that does not, it is its vassal; neither while its capital, not taken yet, is a fortress that stands (`seatStands`). A larger one is never ended or bound by a peace, but one of the people that the winner unites (`takenWhole`, below). One that is overrun waits for the peace without a seat (`waits`, `capitals.ts`): the fall of its last town does not end it.
+  - *A small state*, one of at most `small` (40,000 km²), gives up all that is wanted of it. Beaten to `ENDED_AT` (90), or to `sues` (50) with its capital taken in the war, it is annexed by a winner that wants most of its land (`wantsState`), or bound again to one whose vassal it was as the scenario started (`lordOf`, ADR-1420); beaten to
+    `ENDED_AT` by one that does not want it, it is its vassal; neither while its capital, not taken yet, is a fortress that stands (`seatStands`). A larger one is never ended or bound by a peace, but one of the people that the winner unites (`takenWhole`, below). One that is overrun waits for the peace without a seat (`waits`, `capitals.ts`): the fall of its last town does not end it.
   - *When it is signed* (`endsInPeace`, daily, from the `least`th (14) day): a side asks when its leader is broke, when it is worn to `worn` (50), or when it is worn to `yields` (30) and either behind by `sues` or behind the winners
     who hold all they want of it. The other grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win that it wants. A small state whose capital the other's leader wants and has not taken fights for its life (`forItsLife`, ADR-1418): it asks for nothing unless broke, and does not capitulate while that capital is a fortress that stands. Of the capitals only that of a side's leader counts in the score. Between any two
     of the two sides there is a truce of `years` years. The endings of §3.5 (a capitulation, 1,825 days, 365 without a front, a player's offer) sign the same terms.
@@ -2104,8 +2105,10 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     alliance or a pledge with it covers the small state too (`whyNotWar`), as with a puppet's overlord (§3.5). Not of one that is at war with the attacker already, nor in a rising's war. The page names it (`NationStat.guard`, `standingText`).
   - *Leagues* (`leagueOf`): the states a power guarantees, but the `neutrals` (Belgium, Switzerland). Those that border the leader of the other side and have an army come to its wars with it (`leagueCalled`, `JoinedBy.league`), and its side's armies
     cross the land of the rest (`crossable`); not against one of the same league, nor over a state the other side guarantees too. An ally comes to its friend's war of choice only for land it wants itself.
-  - *Whom the AI goes to war with* (§7.2, with these in place of its own): a state in a war of others, or beaten within `years` years, only for land it wants (`fairGame`), and nobody across the sea or with the restlessness of a long peace but for that; not with less
-    than `odds` (1.25) men on its side for each on the other's, those who fight the target already with its own and those from afar at `ALLY_WEIGHT` (`oddsOf`); not over the sea alone with the weaker fleet (`weakAtSea`); and with `declares` (0.05) for `DECLARE_P`. A player
+  - *Its vassals* (`vassals`, ADR-1420), where not as §3.5's puppets: their autonomy grows by `drift` (0.05) a month of itself, none to freedom in a game's years, and by up to `loosened` (40, the share of it that the lead is of 100) when their overlord
+    gives something up at a peace (`loosen`): over `FREE_ABOVE` it lets them go on the first of the next month. One bound at a peace, or put back under the overlord it rose against, has `bound` (60).
+  - *Whom the AI goes to war with* (§7.2, with these in place of its own): for a cause alone (`fairGame`, `hasCause`, ADR-1420): a state that holds land it wants, or that keeps its people apart (below); for what it gave up at a peace from a year on that the seed draws, `back` (8 to 40) years after it (`backAfter`); not with less
+    than `odds` (1.25) men on its side for each on the other's, those who fight the target already with its own and those from afar at `ALLY_WEIGHT` (`oddsOf`); not over the sea alone with the weaker fleet (`weakAtSea`); and with `declares` (0.08) for `DECLARE_P`. A player
     is held to none of this.
   - *Told:* the row of a peace says what it asked (`EventKind.PeaceTerms`); the Actions tab says under a war what a peace of that day would ask (`WarStat.terms`); the nation's panel has what it pays and is paid.
   - *Test:* `tests/unit/peace1848.test.ts`; `tests/helpers/peaceInvariants.ts` on each day of a run, within the rules of war and peace (`diploInvariants.ts`); by hand `tools/diag/warList.ts`, the wars of a run one by one.
@@ -2118,7 +2121,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     the war (a peace of its own, a helper gone home, its end) is out of its battles the hour after, with its formations; with one camp gone so, nobody has won.
   - *The beaten go back together* (`goBack`): all of the camp within `END_CELLS`, to one place of their side `back` (8) cells off, away from the winners, else toward the capital. They are in no fight for `hours` (96), leave `taken` (6 %) of their men behind, and have `order`
     (0.1) of their order at the most. Who has no way back stands and fights on. Order comes back in `regain` (480) hours out of contact, and the AI sends nobody into the field with less than `fit` (0.6) of it: some two weeks.
-  - *In the war* (`War.routs`) a battle weighs as the share of its army that a side was beaten with: `score` (40) for the whole of it in the score, at most `BATTLE_BONUS_MAX` (50) in all, and `weary` (30) in its exhaustion.
+  - *In the war* (`War.routs`) a battle weighs as the share of its army that a side was beaten with: `score` (40) for the whole of it in the score, at most `BATTLE_BONUS_MAX` (50) in all, and `weary` (30) in its exhaustion; in each of the wars that the two camps fight there.
   - *The AI's armies* (`src/sim/ai/fieldArmies.ts`; its head has the rules in full): once a day, four times while its side is in a battle and on the day after it lost one, a nation at war sends its formations against the enemy's armies in the field, then to the land the war is for and the enemy's
     capital, none from over 40 cells off to a place where its friends stand with as much as the enemy. They gather out of reach, on the strongest army of their side, and attack together when what is at hand has `attack` (1.25) times the enemy's might, at even odds the side that began the war; a fifth more or less, by the week. Outnumbered they go back toward their capital. 15 % of
     an army stays at home; who is sent is not called back to those (ADR-1418); who is in no army that day halts. The front orders of §7.3 hold.

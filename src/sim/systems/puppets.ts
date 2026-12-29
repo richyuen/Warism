@@ -22,6 +22,10 @@
  *     income ÷ its overlord's): a beaten master is despised most by the subjects as rich as
  *     itself (ROADMAP R2, ADR-807). Revolts therefore need a push: a losing overlord with a
  *     great subject, or God Mode. At peace the target is ADR-31's alone.
+ *
+ * A time with rules of war of its own has its vassals too (ROADMAP R530, ADR-1420, SPEC §7.8: `vassals` of `warfare.json`): their autonomy grows by `drift` a
+ * month in place of AUTONOMY_DRIFT, and by a step each time their overlord is beaten (`loosen`). By 1938's Egypt, Moldavia, Serbia, Luxembourg, Tunis and Norway
+ * were all let go between 1857 and 1861, on the same days on every seed. And one bound at a peace, or put back under the overlord it rose against, has `bound`.
  */
 import { isMonthStart } from '../../shared/calendar';
 import { EventKind } from '../../shared/events';
@@ -46,6 +50,8 @@ export const LOYALTY_BASE = 40;
 export const LOYALTY_PER_AUTONOMY = 0.6;
 export const LOSING_PENALTY = 25;
 export const LOSING_SCORE = 30;
+/** Autonomy of a puppet created by peace terms (a satellite-to-puppet border case). */
+export const PEACE_PUPPET_AUTONOMY = 30;
 export const SIZE_PENALTY = 25;
 
 /** Loyalty a puppet relaxes toward (see the module comment). */
@@ -62,6 +68,18 @@ export function loyaltyTarget(world: World, puppet: number): number {
   // The subject's weight beside its master's, by last month's gross income (as tribute reads it).
   const size = Math.min(1, Math.max(0, nc.income[puppet]!) / Math.max(1, nc.income[o]!));
   return base - LOSING_PENALTY - SIZE_PENALTY * size;
+}
+
+/** The autonomy of a state bound at a peace: `PEACE_PUPPET_AUTONOMY`, or that of the world's time. */
+export const boundAt = (world: World): number => world.warfare?.vassals.bound ?? PEACE_PUPPET_AUTONOMY;
+
+/** The vassals of nation `o`, beaten at a lead of `lead`, are the freer for it: let go, if that is over FREE_ABOVE, on the first of the next month. */
+export function loosen(world: World, o: number, lead: number): void {
+  const nc = world.nations.cols;
+  const step = ((world.warfare?.vassals.loosened ?? 0) * Math.min(100, lead)) / 100;
+  world.nations.forEach((n) => {
+    if (nc.overlord[n] === o && nc.living[n] === 1) nc.autonomy[n] = Math.min(100, nc.autonomy[n]! + step);
+  });
 }
 
 export type PuppetTier = 'satellite' | 'puppet' | 'vassal';
@@ -234,7 +252,7 @@ export function puppetSystem(world: World): void {
         return;
       }
     }
-    nc.autonomy[n] = Math.min(100, nc.autonomy[n]! + AUTONOMY_DRIFT);
+    nc.autonomy[n] = Math.min(100, nc.autonomy[n]! + (world.warfare?.vassals.drift ?? AUTONOMY_DRIFT));
     nc.loyalty[n] = nc.loyalty[n]! + LOYALTY_PULL * (loyaltyTarget(world, n) - nc.loyalty[n]!);
   });
 }

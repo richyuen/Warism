@@ -156,6 +156,31 @@ describe('a battle of 1848', () => {
     for (const f of beaten) expect(c.org[f]).toBeGreaterThan(0.9);
   });
 
+  it('the beaten of two wars go back from one field, and it weighs in both by the share of each army that was there (R530)', () => {
+    const { sim, w, war } = plain();
+    const FRA = id('FRA');
+    const other = declareWar(w, HAB, FRA)!;
+    for (const s of [0, 1] as const) other.sides[s] = other.sides[s].slice(0, 1);
+    w.wars.changed();
+    stand(w, HAB, 8, X0 + 1, Y0);
+    // France's is the larger part of the beaten army, and Sardinia's is in a war of its own; as many French again stand at home.
+    const french = stand(w, FRA, 3, X0, Y0);
+    const sard = stand(w, SRD, 1, X0, Y0);
+    const [px, py] = cellOf(2.3, 47, W, W / 2).map(Math.floor) as [number, number];
+    stand(w, FRA, 3, px, py);
+    hours(sim, 72, () => w.battles.history.some((h) => h.kind === EventKind.MajorBattleEnded));
+    const c = w.formations.cols;
+    expect(w.battles.history.at(-1)!.b).toBe(HAB);
+    for (const f of [...french, ...sard]) {
+      expect(c.retreat[f], tag1848(c.nation[f]!)).toBeGreaterThan(0);
+      expect(c.org[f]).toBeLessThanOrEqual(RULES.order);
+    }
+    expect(war.routs![1]).toBe(1);
+    expect(other.routs![1]).toBeGreaterThan(0.4);
+    expect(other.routs![1]).toBeLessThan(0.55);
+    expect([war.routs![0], other.routs![0]]).toEqual([0, 0]);
+  });
+
   it('an army with nowhere to go stands and fights on', () => {
     const { sim, w } = plain();
     stand(w, HAB, 6, X0 + 1, Y0);

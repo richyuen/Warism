@@ -114,10 +114,13 @@ export class Wars implements Stateful {
    * been at peace since the start (tick 0).
    */
   lastFought = new Map<number, number>();
-  /** The peaces lost of the last years, what is to be paid for them, and the provinces given up at them (province, nation) that their nation wants back (ROADMAP R526): state, saved while not empty; none in a world of 1938's rules. */
+  /**
+   * The peaces lost of the last years, what is to be paid for them, and the provinces given up at them that their nation wants back (ROADMAP R526; province, nation, and
+   * the tick from which its AI goes to war for it, R530: none in a save from before, from which it does at once): state, saved while not empty; none in a world of 1938's rules.
+   */
   losses: Loss[] = [];
   dues: Due[] = [];
-  lost: [number, number][] = [];
+  lost: [number, number, number?][] = [];
   /** Bumped on every change (derived caches compare against it; not state). */
   version = 0;
   private keys = new Set<number>();
@@ -287,7 +290,7 @@ export class Wars implements Stateful {
   }
 
   deserialize(sections: readonly Section[]): void {
-    const parsed = JSON.parse(new TextDecoder().decode(takeSection(sections, 'wars.json', 'u8'))) as { list: War[]; truces: Truce[]; nextId: number; lastFought?: [number, number][]; losses?: Loss[]; dues?: Due[]; lost?: [number, number][] };
+    const parsed = JSON.parse(new TextDecoder().decode(takeSection(sections, 'wars.json', 'u8'))) as { list: War[]; truces: Truce[]; nextId: number; lastFought?: [number, number][]; losses?: Loss[]; dues?: Due[]; lost?: [number, number, number?][] };
     this.list = parsed.list;
     this.lastFought = new Map(parsed.lastFought ?? []);
     this.truces = parsed.truces;

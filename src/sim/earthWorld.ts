@@ -126,6 +126,10 @@ const parseColor = (hex: string): number => parseInt(hex.slice(1), 16);
  * entry estimated from its weight at the default GDP per head, relative to the listed; or, where the file has `units`
  * of its own (ADR-1409), the provinces it lists for one, and a province of none has nothing. `level`: what the output is
  * worth in the game's money, 1 when not given.
+ *
+ * With units of its own all of a unit's output and people are in its cells (ROADMAP R530, ADR-1421): what the rounding of a cell takes or leaves is carried to the
+ * unit's next. Of 1848's at L Russia had 38 of its 68 million people before, and Sweden 0.7 of its 3.6: most cells of a thin land have under half a thousand.
+ * 1938's keep theirs, which its pinned world stands on.
  */
 export function fillEconomy(world: World, economy: EconomyFile, meta: readonly Admin1Meta[], cities: readonly { cell: number; size: number }[]): void {
   const { w, h, terrain, province, econ } = world.cells;
@@ -180,12 +184,18 @@ export function fillEconomy(world: World, economy: EconomyFile, meta: readonly A
     if (gdp[a] === undefined) people[k] = (countryWeight[k]! * listedPeople) / listedWeight;
   });
   const { pop } = world.cells;
+  const over = { econ: new Float64Array(adm0s.length), pop: new Float64Array(adm0s.length) };
+  const whole = (x: number, rest: Float64Array, k: number): number => {
+    const n = Math.round(x + rest[k]!);
+    if (units) rest[k] = x + rest[k]! - n;
+    return n;
+  };
   for (let i = 0; i < w * h; i++) {
     const k = provCountry[province[i]!]!;
     if (weight[i] === 0 || k < 0 || countryWeight[k] === 0) continue;
     const share = weight[i]! / countryWeight[k]!;
-    econ[i] = Math.round(share * capacity[k]! * ECON_PER_BN);
-    pop[i] = Math.round(share * people[k]!);
+    econ[i] = whole(share * capacity[k]! * ECON_PER_BN, over.econ, k);
+    pop[i] = whole(share * people[k]!, over.pop, k);
   }
 }
 
@@ -417,7 +427,7 @@ function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['p
   world.coreYears = s.coreYears ?? null;
   const byTag = new Map(s.nations.map((n, i) => [n.tag, i + 1]));
   world.risings = s.risings ? new Risings(s.risings, byTag, new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
-  world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces) : null;
+  world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces, s.nations) : null;
   world.unions = s.unions ? new Unions(s.unions, s.nations, provinces) : null;
   world.forts = s.fortresses ? new Fortresses(s.fortresses, new Map(s.cities.map((c, i) => [c.name, i]))) : null;
 }

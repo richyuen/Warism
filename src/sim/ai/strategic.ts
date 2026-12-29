@@ -490,13 +490,11 @@ export function warTarget(world: World, n: number, neighbours: readonly number[]
     let bestU = DECLARE_AT;
     for (const t of among) {
       if (skip?.has(t) || refused.has(t) || whyNotWar(world, n, t) !== Refusal.None) continue;
-      // In a time of small peaces (ROADMAP R526) not on one in a war of others or just beaten, nor across the sea, but for land it wants;
-      // and it grows restless for that alone.
-      const wanted = !world.warfare || hasCause(world, n, t);
-      if (world.warfare && ((!wanted && skip !== undefined) || !fairGame(world, n, t))) continue;
+      // In a time of small peaces for a cause alone (ROADMAP R526, R530).
+      if (world.warfare && !fairGame(world, n, t)) continue;
       // Deterrence (R67d, ADR-981): no war between the two blocs.
       if (!BLOC_PROBE.deterrenceOff && deterred(world, n, t, blocs)) continue;
-      const u = warUtility(world, n, t, typeof attack === 'number' ? attack : attack(t), defence(t), wars, wanted ? restless : 0).u - cost(t);
+      const u = warUtility(world, n, t, typeof attack === 'number' ? attack : attack(t), defence(t), wars, restless).u - cost(t);
       if (u > bestU) [bestU, best] = [u, t];
     }
     return best;

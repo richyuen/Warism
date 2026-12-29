@@ -25,7 +25,7 @@ import { Breaks, membersOf, silentExits, useTags, worldBreaks } from './diploInv
 //   truce   who went home alive is at war with none of those it fought in it, and has a truce with one;
 //   pledge  what it broke of the pledges stands again at its peace, between two that live, are free and at peace;
 //   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own;
-//   name    a nation bears no name of the file but one the file gives it.
+//   name    a nation bears no name of the file but one the file gives it: that of its rising, or of the union it leads (R529).
 // And of the war and peace checker (`diploInvariants.ts`), each day: `held`, `realm` and `exit`; and of the battles' (`battleInvariants.ts`) and the sieges' (`siegeInvariants.ts`), each hour.
 
 export const tag1848 = tagsOf('1848');
@@ -66,6 +66,17 @@ function keep(w: World): Was {
     x.rising ? [{ id: x.id, of: x.rising.of, end: x.rising.end, friends: [...x.rising.friends], sides: [[...x.sides[0]], [...x.sides[1]]] as [number[], number[]], lapsed: [...x.rising.lapsed] }] : [],
   );
   return { tick: w.tick, owner: w.cells.owner.slice(), controller: w.cells.controller.slice(), men, wars, living };
+}
+
+/** The names borne that no rising and no union gives. (When a union's lead comes to its name is for the unions' checker.) */
+export function nameBreaks(w: World): string[] {
+  const r = w.risings!;
+  const out: string[] = [];
+  for (const [n, as] of w.identities) {
+    const names = r.defs.flatMap((d) => [...(r.nation(d.nation) === n && d.kind === 'government' && d.as ? [d.as] : []), ...(d.help ?? []).flatMap((h) => (h.as && r.nation(h.nation) === n ? [h.as] : []))]);
+    if (!names.includes(as) && w.unions?.ledBy(n)?.as !== as) out.push(`name: ${tag1848(n)} bears ${as}`);
+  }
+  return out;
 }
 
 /** The lines the day's first hour broke: `was` the world before it (null: nothing was due), `told` what of the draw was told before. */
@@ -127,10 +138,7 @@ function hourBreaks(w: World, was: Was | null, events: readonly number[], told: 
     }
   }
 
-  for (const e of w.identities) {
-    const names = r.defs.flatMap((d) => [...(r.nation(d.nation) === e[0] && d.kind === 'government' && d.as ? [d.as] : []), ...(d.help ?? []).flatMap((h) => (h.as && r.nation(h.nation) === e[0] ? [h.as] : []))]);
-    if (!names.includes(e[1])) out.push(`name: ${tag1848(e[0])} bears ${e[1]}`);
-  }
+  out.push(...nameBreaks(w));
 
   if (!was) return out;
   for (const war of was.wars) {
