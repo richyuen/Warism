@@ -89,7 +89,7 @@ import {
   type PeaceNow,
 } from '../shared/protocol';
 import { peaceWhy } from '../sim/ai/peaceWhy';
-import { geometryOf, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../shared/scenarios';
+import { geometryOf, SCENARIO_INFO } from '../shared/scenarios';
 import { advancing } from './advancing';
 import { decodeAdmin1, type Admin1Meta } from '../shared/admin1';
 import { foundedName, foundedNth, provinceLabel } from '../shared/nationNames';
@@ -2653,8 +2653,7 @@ export class SimServer {
     for (let i = 0; i < fc; i++) fway.set(ways[i]!, fwayStart[i]!);
     // The marches that are advances, and the cell each presses on (ROADMAP R96, R235, R241; ADR-1162, ADR-1165):
     // asked of the world here, by their routes. The map's km a cell at this world's size, as the view's geometry has it.
-    const geo = SCENARIO_GEOMETRY[this.requireSim().scenario];
-    const onAdvance = advancing(world, shown, (geo.kmPerCell * geo.w) / world.cells.w);
+    const onAdvance = advancing(world, shown, this.requireSim().geometry.kmPerCell);
     const ffront = this.view(Float32Array, fc * 2, buffers);
     ffront.fill(NaN);
     for (let i = 0; i < fc; i++) {

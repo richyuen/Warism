@@ -10,7 +10,7 @@
 import type { Admin1Meta } from '../../shared/admin1';
 import { Terrain } from '../../shared/terrain';
 import { forEachCellInRing, nearestCellWhere } from './ownership';
-import { project } from './projection';
+import { GLOBE, goesRound, project, type Frame } from './projection';
 
 type LonLat = readonly [number, number];
 
@@ -23,8 +23,8 @@ export interface ProvinceRedraw {
 /** How far, in cells, a new province with no land of its own looks for a cell to be. */
 const PLACE_REACH = 8;
 
-/** The map's table of provinces with the names of the time, then the new provinces, by their ids. */
-export function redrawnMeta(meta: readonly Admin1Meta[], redraw: ProvinceRedraw): Admin1Meta[] {
+/** The map's table of provinces with the names of the time, then the new provinces, by their ids; `frame`: what the map shows. */
+export function redrawnMeta(meta: readonly Admin1Meta[], redraw: ProvinceRedraw, frame: Frame = GLOBE): Admin1Meta[] {
   const own = new Set(meta.map((m) => m.adm1));
   const given = new Map(Object.entries(redraw.names));
   for (const p of redraw.provinces) if (own.has(p.id) && p.name !== undefined) given.set(p.id, p.name);
@@ -35,7 +35,7 @@ export function redrawnMeta(meta: readonly Admin1Meta[], redraw: ProvinceRedraw)
     const from = p.parts[0]!.from[0]!;
     const of = meta.find((m) => m.adm1 === from || m.adm0 === from);
     if (!of || p.at === undefined || p.name === undefined) throw new Error(`province ${p.id}: no name, no place or nothing of the map's to be drawn from`);
-    const [u, v] = project(p.at[0], p.at[1]);
+    const [u, v] = project(p.at[0], p.at[1], frame);
     out.push({ ...of, id: out.length + 1, adm1: p.id, name: p.name, type: '', u, v });
   }
   return out;
@@ -84,7 +84,7 @@ export function redrawProvinces(ids: Uint16Array, terrain: Uint8Array, table: re
   for (let id = own + 1; id <= table.length; id++) {
     if (land[id]! > 0) continue;
     const m = table[id - 1]!;
-    const c = nearestCellWhere((k) => terrain[k]! >= Terrain.Plains && land[ids[k]!]! > 1, m.u * w, m.v * h, w, h, PLACE_REACH, true);
+    const c = nearestCellWhere((k) => terrain[k]! >= Terrain.Plains && land[ids[k]!]! > 1, m.u * w, m.v * h, w, h, PLACE_REACH, goesRound(w, h));
     if (c < 0) throw new Error(`province ${m.adm1}: no land by its place`);
     land[ids[c]!]!--;
     ids[c] = id;

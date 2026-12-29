@@ -21,7 +21,7 @@
 import type { BattleLeft, GameBattle, GameFormation, GameSide, GameWing } from '../../shared/gameBattle';
 import { dateOfTick } from '../../shared/calendar';
 import { isLand, Terrain, TERRAIN_IDS } from '../../shared/terrain';
-import { unproject } from '../data/projection';
+import { frameOf, unproject } from '../data/projection';
 import type { World } from '../world';
 import { cellDist, CONTACT_CELLS, contactsOf, elementIndex } from './elements';
 import { nearestCity } from './majorBattles';
@@ -219,7 +219,7 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
     const cc = world.cities.cols;
     if (world.cities.has(city) && cc.size[city]! >= CITY_SIZE && cellDist(world, cc.x[city]!, cc.y[city]!, px, py) <= reach) town = 'city';
   }
-  const [lon, lat] = unproject(px / w, py / h);
+  const [lon, lat] = unproject(px / w, py / h, frameOf(w, h));
   const climate: GameBattle['climate'] = terrain === Terrain.Desert ? 'dry' : terrain === Terrain.Tundra || terrain === Terrain.Ice || Math.abs(lat) >= COLD_LAT ? 'cold' : 'temperate';
   const date = dateOfTick(world.startDay, world.tick);
   const two = (n: number): string => (n < 10 ? `0${n}` : `${n}`);

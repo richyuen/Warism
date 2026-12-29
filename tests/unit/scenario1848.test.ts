@@ -9,37 +9,45 @@ import { xxhash32View } from '../../src/sim/core/hash';
 import { provincesOf } from '../../src/sim/content';
 import { nearestCellWhere, nearestOwnedCell } from '../../src/sim/data/ownership';
 import { buildPoliticalMap, type PoliticalMap } from '../../src/sim/data/politicalMap';
-import { project, unproject } from '../../src/sim/data/projection';
+import { frameOf, project, unproject } from '../../src/sim/data/projection';
 import { cellOf } from '../../src/sim/data/terrain';
-import { mapInputOf, passagesOf, straitsOf } from '../../src/sim/earthWorld';
+import { mapInputOf, passagesHere, passagesOf, straitsOf } from '../../src/sim/earthWorld';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { industrialCapacity } from '../../src/sim/systems/economy';
 import { navOf } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json';
 import statesJson from '../fixtures/states1848.json';
-import { assets1938, earthAdmin1 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
+import { earthAdmin1 } from '../helpers/earth';
 
 // ROADMAP R519, ADR-1409: the map of 1 January 1848, against a table of the states of the time (tests/fixtures/states1848.json):
-// how large each was and which towns stood in it.
+// how large each was and which towns stood in it. The map it is on is Europe's own (`europeMap.test.ts`, ROADMAP R531).
 
-const L = 4096;
+const OWN = SCENARIO_INFO['1848'].defaultSize;
 const tags = NATIONS_1848.map((n) => n.tag);
 const living = NATIONS_1848.filter((n) => n.alive !== false);
-const maps = new Map<number, PoliticalMap>();
-const mapAt = (w: number): PoliticalMap => {
-  let m = maps.get(w);
-  if (!m) maps.set(w, (m = buildPoliticalMap(mapInputOf(SCENARIO_1848, assets1938(w), w, w / 2))));
+interface Sized extends PoliticalMap {
+  w: number;
+  h: number;
+  scale: number;
+}
+const maps = new Map<string, Sized>();
+const mapAt = (size: string): Sized => {
+  let m = maps.get(size);
+  const { w, h, scale } = geometryOf('1848', size);
+  if (!m) maps.set(size, (m = { ...buildPoliticalMap(mapInputOf(SCENARIO_1848, loadAssets('1848', size), w, h)), w, h, scale: scale! }));
   return m;
 };
 const states = statesJson.states as unknown as { state: string; km2?: number; towns: [string, number, number][] }[];
 
-/** The land of each nation of a map w cells wide, km², by its id. */
-function km2(owner: Uint16Array, w: number): Float64Array {
+/** The land of each nation of a map, km², by its id. */
+function km2({ owner, w, h }: Sized): Float64Array {
   const out = new Float64Array(tags.length + 1);
-  for (let y = 0; y < w / 2; y++) {
-    const [north, south] = [y, y + 1].map((r) => Math.sin((unproject(0.5, r / (w / 2))[1] * Math.PI) / 180)) as [number, number];
-    const cell = ((2 * Math.PI) / w) * 6371 ** 2 * (north - south);
+  const frame = frameOf(w, h);
+  for (let y = 0; y < h; y++) {
+    const [north, south] = [y, y + 1].map((r) => Math.sin((unproject(0.5, r / h, frame)[1] * Math.PI) / 180)) as [number, number];
+    const cell = ((2 * Math.PI * frame.du) / w) * 6371 ** 2 * (north - south);
     for (let x = 0; x < w; x++) out[owner[y * w + x]!]! += cell;
   }
   return out;
@@ -47,7 +55,7 @@ function km2(owner: Uint16Array, w: number): Float64Array {
 
 describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   it('its files name nothing the map has not', () => {
-    const { unknownProvinces, unmappedCountries } = mapAt(L);
+    const { unknownProvinces, unmappedCountries } = mapAt(OWN);
     expect({ unknownProvinces, unmappedCountries }).toEqual({ unknownProvinces: [], unmappedCountries: [] });
     const { meta } = earthAdmin1();
     const table = provincesOf('1848', meta as Admin1Meta[]);
@@ -57,7 +65,7 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   });
 
   it('each state has the land it had: within a tenth, a quarter under 5,000 km²', () => {
-    const area = km2(mapAt(L).owner, L);
+    const area = km2(mapAt(OWN));
     const off = states.flatMap(({ state, km2: was }) => {
       if (was === undefined) return [];
       const is = area[tags.indexOf(state) + 1]!;
@@ -68,20 +76,18 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   });
 
   it('its towns stand in their states', () => {
-    const { owner } = mapAt(L);
+    const { owner, w, h, scale } = mapAt(OWN);
     const off = states.flatMap(({ state, towns }) =>
       towns.flatMap(([name, lon, lat]) => {
-        const [x, y] = cellOf(lon, lat, L, L / 2);
-        return nearestOwnedCell(owner, tags.indexOf(state) + 1, x, y, L, L / 2, 1.5) < 0 ? [`${name} (${state})`] : [];
+        const [x, y] = cellOf(lon, lat, w, h);
+        return nearestOwnedCell(owner, tags.indexOf(state) + 1, x, y, w, h, 0.75 * scale) < 0 ? [`${name} (${state})`] : [];
       }),
     );
-    // Two border forts across the river from Serbia, and a cape of one cell the map has as water.
-    expect(off).toEqual(['Semlin (HAB)', 'Orsova (HAB)', 'Ceuta (ESP)']);
+    expect(off).toEqual([]);
   });
 
-  it.each([1024, 2048, L])('at %i cells wide every living state has its capital, a province of its own and all its provinces a cell', (w) => {
-    const { owner, provinceIds, provinces, terrain } = mapAt(w);
-    const h = w / 2;
+  it.each(['S', 'M', 'L', 'XL'])('at size %s every living state has its capital, a province of its own and all its provinces a cell', (size) => {
+    const { owner, provinceIds, provinces, terrain, w, h } = mapAt(size);
     const homeless = living.flatMap((n) => {
       const id = tags.indexOf(n.tag) + 1;
       const [x, y] = cellOf(n.capital.lonLat[0], n.capital.lonLat[1], w, h);
@@ -116,12 +122,12 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   });
 
   it('nobody holds land outside its window', () => {
-    const { owner } = mapAt(1024);
+    const { owner, w, h } = mapAt('S');
     const [west, south, east, north] = SCENARIO_1848.ownership.window!;
     let far = 0;
     for (let c = 0; c < owner.length; c++) {
       if (owner[c] === 0) continue;
-      const [lon, lat] = unproject(((c % 1024) + 0.5) / 1024, (Math.floor(c / 1024) + 0.5) / 512);
+      const [lon, lat] = unproject(((c % w) + 0.5) / w, (Math.floor(c / w) + 0.5) / h, frameOf(w, h));
       // A province is in or out whole, by its place: one at the edge reaches past it.
       if (lon < west - 12 || lon > east + 12 || lat < south - 6 || lat > north + 8) far++;
     }
@@ -135,7 +141,10 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     // 1938 has them all, and the map's one list, which what is kept by it is kept by.
     expect(passagesOf('1938-01-01')).toBe(passagesOf('1938-09-01'));
     expect(ids('1938-01-01')).toEqual(expect.arrayContaining(['suez', 'panama', 'kiel']));
-    expect(new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } }).world.seaPassages).toBe(passagesOf(SCENARIO_1848.startDate));
+    // On its own map those of Europe, one list too.
+    const { seaPassages, cells } = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } }).world;
+    expect(seaPassages.map((p) => p.id)).toEqual(['bosporus', 'dardanelles']);
+    expect(seaPassages).toBe(passagesHere(passagesOf(SCENARIO_1848.startDate), cells.w, cells.h));
   });
 
   it('has Sicily an island: no army walks to Messina before the train ferry of 1899, in 1938 it does (R523)', () => {
@@ -144,7 +153,7 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     expect(straitsOf('1938-01-01')).toBe(straitsOf('1938-09-01'));
     // At M: at S a cell is ten times as wide as the strait, and the shores touch.
     const lands = (scenario: '1848' | '1938'): number[] => {
-      const w = new Sim({ scenario, seed: 1, assets: assets1938(2048), options: { size: 'M' } }).world;
+      const w = new Sim({ scenario, seed: 1, assets: loadAssets(scenario, 'M'), options: { size: 'M' } }).world;
       return [[14.06, 37.49], [15.8, 40.64]].map(([lon, lat]) => {
         const [x, y] = cellOf(lon!, lat!, w.cells.w, w.cells.h);
         return navOf(w).grid.component[Math.floor(y) * w.cells.w + Math.floor(x)]!;
@@ -157,33 +166,36 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     expect(then).toBe(joined);
   });
 
-  it('the page shows that window, and south of it a strip as deep as the bar of a phone on its side (R522)', () => {
+  it('the page shows its map to the edges: that window, and south of it a strip as deep as the bar of a phone on its side (R522, R531)', () => {
+    const { part, at, w, h, wrapX } = geometryOf('1848', 'M');
+    expect(wrapX).toBe(false);
+    expect(part).toEqual([0, 0, w, h]);
+    const frame = frameOf(w, h);
     const [west, south, east, north] = SCENARIO_1848.ownership.window!;
-    const [x0, y0] = project(west, north);
-    const [x1, y1] = project(east, south);
-    const m = [x0 * 2048, y0 * 1024, x1 * 2048, y1 * 1024].map(Math.round) as [number, number, number, number];
-    const { part, at } = geometryOf('1848', 'M');
-    expect(part!.slice(0, 3)).toEqual(m.slice(0, 3));
+    const [x0, y0] = project(west, north, frame);
+    const [x1, y1] = project(east, south, frame);
+    for (const edge of [x0, y0]) expect(edge).toBeCloseTo(0, 2);
+    expect(x1).toBeLessThan(1);
     // 74 px of bar on a phone 852 px wide that shows the whole width: the window's south edge comes clear of it, and no more.
-    const bar = (74 * (m[2] - m[0])) / 852;
-    expect(part![3] - m[3]).toBeGreaterThanOrEqual(bar);
-    expect(part![3] - m[3]).toBeLessThan(bar + 3);
-    expect(SCENARIO_GEOMETRY['1848'].part).toEqual(part!.map((v) => v * 2));
+    const bar = (74 * w) / 852;
+    expect((1 - y1) * h).toBeGreaterThanOrEqual(bar);
+    expect((1 - y1) * h).toBeLessThan(bar + 3);
+    expect(SCENARIO_GEOMETRY['1848'].part).toEqual(part!.map((v) => v * SCENARIO_GEOMETRY['1848'].scale!));
     // It opens on the middle of the German Confederation, with Paris and Pest on an upright phone (32° of longitude).
-    const [lon, lat] = unproject(at![0] / 2048, at![1] / 1024);
+    const [lon, lat] = unproject(at![0] / w, at![1] / h, frame);
     expect([Math.round(lon), Math.round(lat)]).toEqual([12, 50]);
     // No other scenario's page is of a part.
     expect(Object.values(SCENARIO_GEOMETRY).filter((g) => g.part)).toHaveLength(1);
   });
 
   it('neighbours differ in colour as 1938\'s do: ΔE over 15', () => {
-    const { owner } = mapAt(L);
+    const { owner, w } = mapAt(OWN);
     const close = new Map<string, number>();
     const seen = new Set<number>();
-    for (let c = 0; c < owner.length - L; c++) {
+    for (let c = 0; c < owner.length - w; c++) {
       const a = owner[c]!;
       if (a === 0) continue;
-      for (const b of [owner[c + 1]!, owner[c + L]!]) {
+      for (const b of [(c + 1) % w === 0 ? 0 : owner[c + 1]!, owner[c + w]!]) {
         const key = Math.min(a, b) * 1000 + Math.max(a, b);
         if (b === 0 || b === a || seen.has(key)) continue;
         seen.add(key);
@@ -213,10 +225,11 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   });
 
   it('a people under another\'s rule has its own land for core, and its ruler holds it', () => {
-    const { world } = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const { world } = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
+    const { w, h } = world.cells;
     const at = (lon: number, lat: number): string => {
-      const [x, y] = cellOf(lon, lat, 1024, 512);
-      const c = nearestCellWhere((k) => world.cells.owner[k] !== 0, x, y, 1024, 512, 2, true);
+      const [x, y] = cellOf(lon, lat, w, h);
+      const c = nearestCellWhere((k) => world.cells.owner[k] !== 0, x, y, w, h, 2, false);
       return `${tags[world.cells.owner[c]! - 1]} holds ${tags[world.provinces.core[world.cells.province[c]!]! - 1]}`;
     };
     expect({ debrecen: at(21.6, 47.5), warsaw: at(21.0, 52.2), milan: at(9.2, 45.5), vicenza: at(11.5, 45.6), palermo: at(13.4, 37.9), schleswig: at(9.5, 54.5), algiers: at(3.1, 36.6), galway: at(-8.8, 53.3) }).toEqual({
@@ -235,7 +248,7 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
   });
 
   it('its economy is of its own units, each province held in one of them; the five powers lead, none by a quarter of the world', () => {
-    const { owner, provinceIds, provinces } = mapAt(L);
+    const { owner, provinceIds, provinces } = mapAt(OWN);
     const listed = Object.values(SCENARIO_1848.economy.units ?? {}).flat();
     expect(new Set(listed).size).toBe(listed.length);
     const held = new Set<number>();
@@ -243,7 +256,7 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     held.delete(0);
     const inUnit = new Set(listed);
     expect([...held].map((p) => provinces[p - 1]!.adm1).filter((c) => !inUnit.has(c))).toEqual([]);
-    const { world } = new Sim({ scenario: '1848', seed: 1, assets: assets1938(L) });
+    const { world } = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848') });
     const { income } = world.nations.cols;
     const order = living.map((n) => tags.indexOf(n.tag) + 1).sort((a, b) => income[b]! - income[a]!);
     expect(order.slice(0, 5).map((i) => tags[i - 1])).toEqual(['ENG', 'FRA', 'RUE', 'HAB', 'PRE']);
@@ -254,8 +267,8 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
 
   it('all the output and all the people of each unit are in its cells at every size (R530: at L Russia had 38 of its 68 million, Sweden 0.7 of 3.6)', () => {
     const { gdp, perCapita, defaultPerCapita, usPerCapita, level = 1, units = {} } = SCENARIO_1848.economy;
-    for (const size of ['S', 'M', 'L'] as const) {
-      const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(geometryOf('1848', size).w), options: { size } }).world;
+    for (const size of ['S', 'M', 'L', 'XL']) {
+      const w = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', size), options: { size } }).world;
       const unitOf = new Map(Object.entries(units).flatMap(([u, ps]) => ps.map((p) => [w.risings!.province(p), u] as const)));
       const got = new Map(Object.keys(units).map((u) => [u, { econ: 0, pop: 0 }]));
       for (let c = 0; c < w.cells.province.length; c++) {

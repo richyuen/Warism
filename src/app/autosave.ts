@@ -9,6 +9,7 @@ import type { GameOptions } from '../shared/gameOptions';
 import { packSaveInPieces, unpackSave } from '../shared/saveCodec';
 import { sameStateFormat, STATE_FORMAT } from '../shared/saveFormat';
 import type { ScenarioId } from '../shared/protocol';
+import { geometryOf } from '../shared/scenarios';
 import { getRecord, putRecord } from './saveDb';
 import type { SimClient } from './simClient';
 
@@ -29,7 +30,16 @@ export interface SaveRecord extends Partial<GameSetup> {
   format?: number;
   /** Wall-clock time of the save (app side; never enters the sim). */
   savedAt: number;
+  /** The map it is on (ROADMAP R532); absent in a game kept before a scenario had another than its first. */
+  map?: string;
   bytes: Uint8Array;
+}
+
+/** An autosave unpacked, and what its record says of it. */
+export interface StoredGame {
+  tick: number;
+  bytes: Uint8Array;
+  of: Omit<SaveRecord, 'bytes'>;
 }
 
 /** The stored autosave, if any. It needs no running game (the title screen reads it). */
@@ -62,7 +72,7 @@ export class Autosave {
     const bytes = await packSaveInPieces(raw, rest);
     if (n < this.written) return status.tick;
     this.written = n;
-    const rec: SaveRecord = { slot: SLOT, scenario: this.scenario, tick: status.tick, format: STATE_FORMAT, savedAt: Date.now(), bytes, ...this.setup() };
+    const rec: SaveRecord = { slot: SLOT, scenario: this.scenario, tick: status.tick, format: STATE_FORMAT, savedAt: Date.now(), map: geometryOf(this.scenario, this.setup().options.size).map, bytes, ...this.setup() };
     await putRecord(rec);
     this.last = { tick: status.tick, bytes: bytes.length };
     return status.tick;
@@ -77,11 +87,12 @@ export class Autosave {
    * The stored autosave unpacked, if it belongs to this scenario. One of another state format is refused before the sim
    * sees it (PLAN 7.152a): it throws.
    */
-  async stored(): Promise<{ tick: number; bytes: Uint8Array } | null> {
+  async stored(): Promise<StoredGame | null> {
     const rec = await this.read();
     if (!rec || rec.scenario !== this.scenario) return null;
     if (!sameStateFormat(rec.format)) throw new Error(`the autosave is of state format ${rec.format ?? 0}; this version reads ${STATE_FORMAT}`);
-    return { tick: rec.tick, bytes: await unpackSave(rec.bytes) };
+    const { bytes, ...of } = rec;
+    return { tick: rec.tick, bytes: await unpackSave(bytes), of };
   }
 
   /** Loads the stored autosave into the sim, or `from` where it has been read already; returns its tick, null where there is none. */

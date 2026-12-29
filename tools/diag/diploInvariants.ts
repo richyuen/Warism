@@ -1,19 +1,19 @@
 /**
  * ADR-803: the rules of war and peace (`tests/helpers/diploInvariants.ts`) on one run, of 1938 when no other world is asked.
  *
- * Usage: npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [days] [probe days, e.g. 30,90,150] [per kind] [--heroes] [--world 1848|random] [--size S|M|L]
+ * Usage: npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [days] [probe days, e.g. 30,90,150] [per kind] [--heroes] [--world 1848|random] [--size S|M|L|XL]
  */
 import { diploBreaks } from '../../tests/helpers/diploInvariants';
 
 const args: string[] = [];
 let heroes = false;
 let world: '1938' | '1848' | 'random' = '1938';
-let size: 'S' | 'M' | 'L' | undefined;
+let size: string | undefined;
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--heroes') heroes = true;
   else if (argv[i] === '--world') world = argv[++i] as typeof world;
-  else if (argv[i] === '--size') size = argv[++i] as typeof size;
+  else if (argv[i] === '--size') size = argv[++i];
   else args.push(argv[i]!);
 }
 const seed = Number(args[0] ?? 7019);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BORDER_BAND, BORDER_CAST, GROUND, GROUND_CAST, GROUND_CLASSES, GROUND_FULL_M, GROUND_NONE_M, groundShareAt, groundUniform, HATCH_AT_GROUND, OCCUPIED_CAST } from '../../src/render/map/ground';
+import { BORDER_BAND, BORDER_CAST, GROUND, GROUND_CAST, GROUND_CLASSES, GROUND_FULL_M, GROUND_NONE_M, groundShareAt, groundUniform, groundWarp, HATCH_AT_GROUND, OCCUPIED_CAST } from '../../src/render/map/ground';
 import { Terrain } from '../../src/shared/terrain';
 import { T1_MIN_M } from '../../src/render/units/markers';
 
@@ -80,5 +80,38 @@ describe('the fill as a cast on the terrain\'s colour (PLAN 2.14d)', () => {
     expect(BORDER_BAND).toBeLessThanOrEqual(1);
     // The shader keeps HATCH_AT_GROUND / OCCUPIED_CAST of the stripes in the fill, of which OCCUPIED_CAST shows.
     expect(HATCH_AT_GROUND / OCCUPIED_CAST).toBeLessThan(1);
+  });
+});
+
+// ROADMAP R533: the edge of a wood along a line of cells was a straight one with round corners.
+describe('the place whose ground is drawn (R533)', () => {
+  const at = (x: number, y: number, period = 0): [number, number] => {
+    const [wx, wy] = groundWarp(x, y, period);
+    return [wx - x, wy - y];
+  };
+
+  it('is moved by less than a cell, by a good part of one here and there, and by as much one way as the other', () => {
+    let [most, sx, sy, sum, n] = [0, 0, 0, 0, 0];
+    for (let y = 0; y < 60; y += 0.37) {
+      for (let x = 0; x < 60; x += 0.41) {
+        const [dx, dy] = at(x + 700, y + 300);
+        most = Math.max(most, Math.hypot(dx, dy));
+        sum += Math.hypot(dx, dy);
+        sx += dx;
+        sy += dy;
+        n++;
+      }
+    }
+    expect(most).toBeLessThan(1);
+    expect(most).toBeGreaterThan(0.4);
+    expect(sum / n).toBeGreaterThan(0.1);
+    expect(Math.abs(sx / n)).toBeLessThan(0.02);
+    expect(Math.abs(sy / n)).toBeLessThan(0.02);
+  });
+
+  it('moves without a jump, across a line of cells and across the seam of a map that goes round', () => {
+    for (const [a, b] of [[at(700.9999, 300.4), at(701.0001, 300.4)], [at(700.4, 300.9999), at(700.4, 301.0001)], [at(2047.9999, 300.4, 2048), at(0.0001, 300.4, 2048)]] as const) {
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(0.002);
+    }
   });
 });

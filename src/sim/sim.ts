@@ -5,10 +5,11 @@
 import { BorderLog } from './borderLog';
 import type { Command } from '../shared/commands';
 import type { ScenarioId, SimInit } from '../shared/protocol';
+import { geometryOf, type ScenarioGeometry } from '../shared/scenarios';
 import { loadBytes, saveBytes, stateHash } from './core/state';
 import { applyPendingCommands, setHeroPlacer, step, type System } from './tick';
 import { contentOf, type ScenarioContent } from './content';
-import { createEarthWorld, earthSize, mapEarthWorld } from './earthWorld';
+import { createEarthWorld, mapEarthWorld } from './earthWorld';
 import { addHeroes1938 } from './scenario1938';
 import { addDormantNations1938h, startTrack1938h } from './scenario1938h';
 import { setPurse, type Purse } from './track';
@@ -111,6 +112,8 @@ export class Sim {
   private readonly systemNames: readonly string[];
   /** The scenario the world was made as; a load keeps it (a save is of the same scenario). */
   readonly scenario: ScenarioId;
+  /** The map the world is on, at its size. */
+  readonly geometry: ScenarioGeometry;
   /**
    * Whether the world is no game yet: made without a start for a save to be loaded into, or half of a save that was refused
    * with nothing to put back (`load`). It is not to be read, stepped or saved until a load has made it whole.
@@ -128,6 +131,7 @@ export class Sim {
     this.blank = !start && earth !== undefined;
     switch (init.scenario) {
       case 'toy':
+        this.geometry = geometryOf(init.scenario);
         this.world = createToyWorld(init.seed);
         this.systems = TOY_SYSTEMS;
         this.systemNames = TOY_SYSTEMS.map((s) => s.name);
@@ -139,7 +143,7 @@ export class Sim {
         if (!init.assets) throw new Error(`scenario '${init.scenario}' needs its map assets`);
         // The random world has the map, the units and the rules of 1938, and nations of its own.
         // At the map's size the options ask (PLAN 7.1b6); the assets are of that size.
-        const size = earthSize(init.options?.size ?? earth?.size);
+        const size = (this.geometry = geometryOf(init.scenario, init.options?.size));
         this.world = earth ? (this.blank ? mapEarthWorld : createEarthWorld)(earth, init.seed, init.assets, size) : createRandomWorld(init.seed, init.options?.nations, init.assets, size);
         // The historical track (ROADMAP R62a): 1938's world with the nations history made after it, dormant.
         if (init.scenario === '1938h') {

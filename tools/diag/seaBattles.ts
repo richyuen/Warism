@@ -46,7 +46,7 @@ const sim = new Sim({
   options: { diplomacy, ...(world === 'random' ? { nations: 60 } : {}) },
 });
 const tag = (n: number): string => (world === '1938' ? (TAGS_1938[n - 1] ?? `#${n}`) : `#${n}`);
-const KM = kmPerCell(sim.world.cells.w);
+const KM = kmPerCell(sim.world.cells.w, sim.world.cells.h);
 
 interface Fleet {
   id: number;

@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { unproject } from '../../src/sim/data/projection';
+import { frameOf, unproject } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H, TIMELINE_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
@@ -44,7 +44,7 @@ for (const l of lines) {
   for (let c = 0; c < owner.length; c++) {
     if (owner[c] !== oi || controller[c] !== ki) continue;
     const p = province[c]!;
-    const [lon, lat] = unproject(((c % w.cells.w) + 0.5) / w.cells.w, (Math.floor(c / w.cells.w) + 0.5) / w.cells.h);
+    const [lon, lat] = unproject(((c % w.cells.w) + 0.5) / w.cells.w, (Math.floor(c / w.cells.w) + 0.5) / w.cells.h, frameOf(w.cells.w, w.cells.h));
     const code = p > 0 ? (t.codes[p - 1]?.adm1 ?? `#${p}`) : `- (${lon.toFixed(2)}, ${lat.toFixed(2)})`;
     by.set(code, (by.get(code) ?? 0) + 1);
   }

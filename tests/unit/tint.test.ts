@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import terrain from '../../data/terrain.json' with { type: 'json' };
+import { Terrain } from '../../src/shared/terrain';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
-import { GREY_DARK, GREY_LIGHT, hueOf, isLightGround, leastLight, lightGroundBlend, terrainLuma, SEA_COLOR, SEA_HUE, SEA_HUE_FAR, SEA_HUE_NEAR, SHIP_SEA_DARK, shipTint, SPRITE_LIGHT, spriteTint } from '../../src/render/units/tint';
+import { GREY_DARK, GREY_LIGHT, hueOf, isLightGround, leastLight, lightGroundBlend, terrainLuma, SEA_COLOR, SEA_HUE, SEA_HUE_FAR, SEA_HUE_NEAR, SHIP_SEA_DARK, shipTint, splineWeights, SPRITE_LIGHT, spriteTint } from '../../src/render/units/tint';
 
 // PLAN 3.11e (the critic's R3-B3: "Soviet tanks are tinted pink, near Poland's own pink",
 // `critic/shots/c3j_12_tank_live_006m_2.png`): a sprite's tint was its nation's colour mixed
@@ -70,22 +71,39 @@ describe('the tint of a nation\'s sprites', () => {
   // ADR-676 (tankSides1938 at 9ffb0274: on a plain at seed 7781 German tanks 6.8 off the ground's
   // lightness, the bar 20): GREY_LIGHT is told from a forest, not from a plain. On a light ground a
   // grey is made dark; a colour with a hue is the same on either ground.
-  // ROADMAP R53o (ADR-888): the ground is judged as it is drawn, the terrain's luma blended over the four nearest
-  // cells' middles, not by the class of the cell under the point. A plains cell beside a forest cell (seed 7781's
+  // ROADMAP R53o (ADR-888): the ground is judged as it is drawn, the terrain's luma blended by the kinds of
+  // ground of the cells about the point (nine of them since R533), not by the class of the cell under it. A plains cell beside a forest cell (seed 7781's
   // French border): by the class, the point just inside the forest light and the point just inside the plains dark,
   // a ground between them under both; blended, the same on either side of the edge, and a cell's own class at its middle.
   it('a grey is judged against the ground blended as drawn, not by the cell under it', () => {
     const colour = (id: string): number => parseInt(terrain.terrain.find((t) => t.id === id)!.color.slice(1), 16);
-    const luma = [terrainLuma(colour('forest')), terrainLuma(colour('plains'))];
+    const luma: number[] = [];
+    luma[Terrain.Water] = 0;
+    luma[Terrain.Forest] = terrainLuma(colour('forest'));
+    luma[Terrain.Plains] = terrainLuma(colour('plains'));
     // Forest west of x = 10, plains from it.
-    const classAt = (cx: number): number => (cx < 10 ? 0 : 1);
+    const classAt = (cx: number): number => (cx < 10 ? Terrain.Forest : Terrain.Plains);
     expect(lightGroundBlend(9.95, 5.5, classAt, luma)).toBe(lightGroundBlend(10.05, 5.5, classAt, luma));
     expect(lightGroundBlend(9.5, 5.5, classAt, luma), "a forest cell's middle").toBe(false);
     expect(lightGroundBlend(10.5, 5.5, classAt, luma), "a plains cell's middle").toBe(true);
-    // Where the blend crosses LIGHT_GROUND_LUMA, between the two middles.
-    const cross = 9.5 + (125 - luma[0]!) / (luma[1]! - luma[0]!);
-    expect(lightGroundBlend(cross - 0.02, 5.5, classAt, luma)).toBe(false);
-    expect(lightGroundBlend(cross + 0.02, 5.5, classAt, luma)).toBe(true);
+    // Where the blend crosses LIGHT_GROUND_LUMA, between the two middles: the plains' share there is the spline's, and counts by its cube.
+    const plains = (x: number): number => {
+      const p = x < 10 ? splineWeights(x - 9)[2] : 1 - splineWeights(x - 10)[0];
+      return p ** 3 / (p ** 3 + (1 - p) ** 3);
+    };
+    let [x0, x1] = [9.5, 10.5];
+    for (let k = 0; k < 30; k++) {
+      const x = (x0 + x1) / 2;
+      if (luma[Terrain.Forest]! + plains(x) * (luma[Terrain.Plains]! - luma[Terrain.Forest]!) < 125) x0 = x;
+      else x1 = x;
+    }
+    expect(splineWeights(0.3).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    expect([9.5, 10, 10.5].map((x) => Math.round(plains(x) * 1000)), 'a wood at its cell\'s middle, half at the edge').toEqual([3, 500, 997]);
+    expect(lightGroundBlend(x0 - 0.02, 5.5, classAt, luma)).toBe(false);
+    expect(lightGroundBlend(x0 + 0.02, 5.5, classAt, luma)).toBe(true);
+    // The sea's colour has no part in the ground's (R533): plains to the shore, and past it where the fine coast has land in a cell of water.
+    const shore = (cx: number): number => (cx < 10 ? Terrain.Water : Terrain.Plains);
+    for (const x of [10.5, 10.1, 9.9, 9.5, 5]) expect(lightGroundBlend(x, 5.5, shore, luma), `plains by the sea at ${x}`).toBe(true);
   });
 
   it("on a light ground a grey is at GREY_DARK; a hue's tint is the same on either", () => {

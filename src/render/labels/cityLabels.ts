@@ -10,7 +10,8 @@
  * A name stands by its dot, at the first place where nothing is on it (PLAN 2.7r): no name
  * placed before it, and none of the frame's obstacles: the unit layer that is shown (the T0
  * counters, or the T1 markers: PLAN 2.7u) and the capital flags. With no place free it is left
- * out.
+ * out. Nor does it stand on another capital's dot, or past one (ROADMAP R533): where the small states of 1848 lie,
+ * Kassel's name was at Arolsen's dot and Arolsen's at Kassel's.
  * - It keeps its place, to the pixel, as an offset from its dot, for as long as nothing stands
  *   on it: it does not follow a counter, and a place it would prefer coming free does not move
  *   it.
@@ -105,6 +106,8 @@ export const NAME_REACH_PX = { side: 40, below: 26 } as const;
  * Warsaw's at 1000, every place within the reach under a marker.
  */
 export const CAPITAL_REACH = 1.6;
+/** How far a name keeps from another capital's dot, CSS px. */
+export const SEAT_PX = 2;
 /** The clearance the view gives the counters and the markers (`NameObstacle.clear`): a counter's box moves by a pixel with its number and with the camera, a marker's with its army. */
 export const NAME_CLEAR_PX = 2;
 
@@ -244,6 +247,18 @@ export function layoutCityLabels(
   // seam reaches over it into the view. Each copy has its place (`nameKey`).
   const offsets = itemOffsets(cam, geo, viewW);
   const inView = (sx: number, sy: number): boolean => sx >= -200 && sx <= viewW + 200 && sy >= -40 && sy <= viewH + 40;
+  // The capitals' dots, which come first in the order.
+  const seats: { i: number; x: number; y: number }[] = [];
+  for (const i of order) {
+    if (!cities[i]!.capital) break;
+    for (const off of offsets) {
+      const [x, y] = worldToScreen(cam, cities[i]!.x + off, cities[i]!.y, viewW, viewH);
+      if (inView(x, y)) seats.push({ i, x, y });
+    }
+  }
+  /** Whether another capital's dot is in the box round the dot of `i` at (`sx`, `sy`) and its name: under the name, or between the two. */
+  const crosses = (i: number, sx: number, sy: number, b: Box): boolean =>
+    seats.some((s) => s.i !== i && s.x > Math.min(sx, b.x) - SEAT_PX && s.x < Math.max(sx, b.x + b.w) + SEAT_PX && s.y > Math.min(sy, b.y) - SEAT_PX && s.y < Math.max(sy, b.y + b.h) + SEAT_PX);
   for (const i of order) {
     const c = cities[i]!;
     // A city with no copy in view places nothing and is told nothing (ADR-1252): the rest of the loop is skipped for it.
@@ -275,7 +290,7 @@ export function layoutCityLabels(
         // takes the first place that is clear.
         const place = state.name.visible(i) ? state.place?.(key) : undefined;
         const at = (side: number): Box | null => nameBox(side, sx, sy, dotR, w, h, obstacles, c.capital ? CAPITAL_REACH : 1);
-        const free = (box: Box | null, taking: boolean): box is Box => box !== null && !boxes.some((b) => touching(b, box)) && !near(box, obstacles, taking);
+        const free = (box: Box | null, taking: boolean): box is Box => box !== null && !boxes.some((b) => touching(b, box)) && !near(box, obstacles, taking) && !crosses(i, sx, sy, box);
         const held: Box | null = place ? { x: sx + place.dx, y: sy + place.dy, w, h } : null;
         let side: number | undefined;
         let box: Box | null = null;

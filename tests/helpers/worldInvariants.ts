@@ -60,8 +60,8 @@ export interface WorldCase {
   /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or the random world of `nations` nations (ADR-108). */
   world?: '1938' | '1848' | 'random';
   nations?: number;
-  /** The map's size; the scenario's own when not given. */
-  size?: 'S' | 'M' | 'L';
+  /** The map's size, one of the scenario's (`mapSizes`); its own when not given. */
+  size?: string;
   diplomacy?: 'scenario' | 'random';
   heroes?: boolean;
   days: number;

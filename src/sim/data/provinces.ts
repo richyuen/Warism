@@ -12,13 +12,16 @@
  *    (island groups such as Bermuda's parishes grow into the sea); then any donor.
  *
  * Integer and exact-float arithmetic only, so Node and every browser build identical rasters.
+ *
+ * Of a map that is a window on the globe (ROADMAP R531) the outlines are the globe's still and the seeds the window's: those
+ * whose label point is on it are given their cell.
  */
 import type { Admin1Geometry } from '../../shared/admin1';
 import { rasterizePolygon } from '../../shared/rasterize';
-import { atWidthSnap } from './projection';
+import { atWidthSnap, frameOf } from './projection';
 
 export interface ProvinceSeed {
-  /** Label point, normalised Miller (u, v). */
+  /** Label point, normalised Miller (u, v) of the map. */
   u: number;
   v: number;
   areaKm2: number;
@@ -53,8 +56,11 @@ export function buildProvinceRaster(geo: Admin1Geometry, seeds: readonly Provinc
   if (seeds.length !== n) throw new Error(`province seeds: ${seeds.length}, geometry: ${n}`);
   if (n > 0xffff) throw new Error('too many provinces for u16 ids');
   const ids = new Uint16Array(w * h);
-  const sx = w / geo.q; // exact: w and q are small multiples of powers of two
-  const sy = h / geo.q;
+  const frame = frameOf(w, h);
+  const sx = w / frame.du / geo.q; // exact: w and q are small multiples of powers of two
+  const sy = h / frame.dv / geo.q;
+  const ox = (frame.u * w) / frame.du; // a window's west and north edge, whole cells of the globe
+  const oy = (frame.v * h) / frame.dv;
 
   geo.provinces.forEach((prov, k) => {
     const id = k + 1;
@@ -62,8 +68,8 @@ export function buildProvinceRaster(geo: Admin1Geometry, seeds: readonly Provinc
       const rings = poly.map((ring) => {
         const out = new Float64Array(ring.length);
         for (let i = 0; i < ring.length; i += 2) {
-          out[i] = ring[i]! * sx;
-          out[i + 1] = ring[i + 1]! * sy;
+          out[i] = ring[i]! * sx - ox;
+          out[i + 1] = ring[i + 1]! * sy - oy;
         }
         return out;
       });
@@ -87,7 +93,8 @@ export function buildProvinceRaster(geo: Admin1Geometry, seeds: readonly Provinc
   });
 
   const tiny: number[] = [];
-  for (let id = 1; id <= n; id++) if (cells[id] === 0) tiny.push(id);
+  const onMap = (s: ProvinceSeed): boolean => s.u >= 0 && s.u < 1 && s.v >= 0 && s.v < 1;
+  for (let id = 1; id <= n; id++) if (cells[id] === 0 && onMap(seeds[id - 1]!)) tiny.push(id);
   tiny.sort((a, b) => seeds[b - 1]!.areaKm2 - seeds[a - 1]!.areaKm2 || a - b);
 
   const locked = new Uint8Array(w * h); // cells taken by forced placement
@@ -111,7 +118,7 @@ export function buildProvinceRaster(geo: Admin1Geometry, seeds: readonly Provinc
     }
     let placed = false;
     for (let pass = 0; pass < 3 && !placed; pass++) {
-      for (let r = 0; r <= atWidthSnap(w, MAX_RADIUS) && !placed; r++) {
+      for (let r = 0; r <= atWidthSnap(w, h, MAX_RADIUS) && !placed; r++) {
         for (let dy = -r; dy <= r && !placed; dy++) {
           for (let dx = -r; dx <= r; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; // ring perimeter only

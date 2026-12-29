@@ -6,7 +6,7 @@
  */
 import type { ScenarioId } from '../shared/protocol';
 import { decodeScenarioFile, encodeScenarioFile, SCENARIO_EXT, SCENARIO_FORMAT, type ScenarioHeader } from '../shared/scenarioFile';
-import { SCENARIO_INFO, scenarioIdOf } from '../shared/scenarios';
+import { geometryOf, mapSizes, SCENARIO_INFO, scenarioIdOf } from '../shared/scenarios';
 import { getRecord, putRecord } from './saveDb';
 import { scenarioGaps } from '../shared/stateCheck';
 import type { SimClient } from './simClient';
@@ -69,9 +69,10 @@ export async function checkScenarioFile(file: Uint8Array): Promise<{ header: Sce
   const { header, bytes } = await decodeScenarioFile(file);
   const scenario = scenarioIdOf(header.base);
   if (scenario === null) throw new Error(`scenario for ${header.base}, which this version does not have`);
-  // At any size of its map (PLAN 7.1b8): the game starts at the file's.
-  const size = SCENARIO_INFO[scenario].sizes.find((s) => s.w === header.w && s.h === header.h);
-  if (!size) throw new Error(`scenario for ${header.base} ${header.w}×${header.h}; here ${header.base} is ${SCENARIO_INFO[scenario].sizes.map((s) => `${s.w}×${s.h}`).join(', ')}`);
+  // At any size of its map (PLAN 7.1b8), or of the one it was on before (ROADMAP R532): the game starts at the file's.
+  const sizes = mapSizes(scenario).map((id) => ({ id, ...geometryOf(scenario, id) }));
+  const size = sizes.find((s) => s.w === header.w && s.h === header.h);
+  if (!size) throw new Error(`scenario for ${header.base} ${header.w}×${header.h}; here ${header.base} is ${sizes.map((s) => `${s.w}×${s.h}`).join(', ')}`);
   // Its world has every part this version reads (PLAN 7.168): else it is refused here, with why, not once started;
   // but for parts this version can add (ROADMAP R53i), which the title screen names.
   const gaps = scenarioGaps(bytes);

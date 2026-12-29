@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { EventKind } from '../../src/shared/events';
-import { unproject } from '../../src/sim/data/projection';
+import { frameOf, unproject } from '../../src/sim/data/projection';
 import { greatCircleKm } from '../../src/sim/nav/lanes';
 import { SIZE_1938, TAGS_1938 } from '../../src/sim/scenario1938';
 import { SEED_1938H, TAGS_1938H } from '../../src/sim/scenario1938h';
@@ -47,7 +47,7 @@ for (const after of seeds) {
   }
   const w0 = sim.world;
   const { w, h } = w0.cells;
-  const lonLat = (x: number, y: number): [number, number] => unproject(x / w, y / h);
+  const lonLat = (x: number, y: number): [number, number] => unproject(x / w, y / h, frameOf(w, h));
   // Each realm's land at the start, by cell, sampled every few cells (enough for 500 km).
   const nc0 = w0.nations.cols;
   const realm = (n: number): number => (nc0.overlord[n]! !== 0 ? nc0.overlord[n]! : n);

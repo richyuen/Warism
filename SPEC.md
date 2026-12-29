@@ -360,18 +360,22 @@ As built (reviewed 2026-10-04; §2.5 has the details of saves and autosave):
   `LAT_BOTTOM_DEG`), so the map is exactly 2:1 and its cells are square (`src/sim/data/projection.ts`;
   the schema checks the 2:1). The map meta is `data/maps/<id>/map.json`: `widthKm` 40,075, `wrapX`,
   the sizes and `defaultSize`.
+- **A window** [ADR-1422]: a map can be a part of that projection with cells of its own size (`WINDOWS`: its west and its north edge, its width and its height, in cells of a globe `CUT_W`, 8192, across;
+  its edges are edges of the globe's cells at every size). Which part it is follows from its shape alone (`frameOf(w, h)`): `project`, `unproject`, `kmPerCell(w, h)` and the scaling of lengths go by it. It
+  has edges and does not go round (`goesRound`): no path, flight, sea lane or picture goes past one. The one there is, `europe`, is 26.0° W to 66.4° E and 72.5° to 20.3° N, `widthKm` 10,292.7.
 - **Units:** every place in the sim (a formation, a city, an element) is in cells, as fractional
-  x and y. A cell is `kmPerCell` = 40,075.017 / W km wide at the equator. `x` wraps when the game's
+  x and y. A cell is `kmPerCell` = 40,075.017 / W km wide at the equator (W the globe's width in such cells). `x` wraps when the game's
   `loopingMap` is on (the default; the schema refuses it on a map that does not wrap).
-- **Sizes:** S 1024×512, **M 2048×1024 (the default, `DEFAULT_W`)**, L 4096×2048 [ADR-419]. Reaches,
-  areas and holds are given at M and scaled to a game's size (`World.atSize`, `atSizeWhole`,
+- **Sizes:** S 1024×512, **M 2048×1024 (the default, `DEFAULT_W`)**, L 4096×2048 [ADR-419]. `europe`: S 263×196, M 526×392 and L 1052×784, whose cells are the globe's of that size, and XL 2104×1568, whose
+  cells are half as wide as L's (3.3 km at 48° N). Reaches,
+  areas and holds are given at the globe's M and scaled to a game's size (`World.atSize`, `atSizeWhole`,
   `atSizeSnap`, `atSizeArea`; `atWidth`, `atWidthSnap`) [ADR-417].
 - **True distances:** the nav grid keeps, per row, the true km of a step across, down and
   diagonally (`NavGrid.kx`, `ky`, `kd`, earth radius `EARTH_R` 6371.0088 km) and each row's cell area
   (`cellAreaByRow`). Movement (`stepKm`), path search, air and sea ranges, fallout and land areas
   (`src/sim/landArea.ts`) read them; the economy's cell weights have their own row areas.
 - **Fine land mask** (static): 1 bit a pixel, 16384×8192 (8 px a cell at M), from Natural Earth 10m
-  land minus its lakes of scalerank ≤ 7 (`LAKE_MAX_SCALERANK`), not reservoirs; islands in lakes
+  land minus its lakes of scalerank ≤ 7 (`LAKE_MAX_SCALERANK`), not reservoirs (`europe`'s is a cut of it, 4208×3136); islands in lakes
   stay land. The sim (placing, naval passability below a cell) and the renderer (coastlines) read
   the same bits; the page keeps them packed by cell (`CoastMask`). `World.landMask` comes from
   `ScenarioAssets.landMask` (the worker's and the Node loader's alike) and is neither saved nor
@@ -407,6 +411,9 @@ As built (reviewed 2026-10-04; §2.5 has the details of saves and autosave):
 - **Elevation:** ETOPO 2022 60″, box-averaged into Miller cells; levels 4096, 2048, 1024 and 512
   wide ship in `public/data/earth/` (`SHIP_MAX_W`) [ADR-13]. `manifest.json` lists every asset and
   source with its size and sha256 (`npm run data`).
+- **A window's files** (`public/data/europe/`, `tools/data/window.ts`, `npm run data -- --windows`) are cut from the globe's as shipped, with nothing to download: at S, M and L they are the globe's cells and no
+  others. At XL: land and water by the mask (two of its pixels to a cell's side), the provinces from their outlines, the heights of the smooth curve through L's (`doubleElevation`), and the ground of the cell of L that lies a little
+  aside, by a noise (`finerTerrain`, `WANDER` 0.8 of a cell), so that a wood has no square outline. Its seas are the globe's cut to it, a seed to each part (`data/maps/europe/seas.json`); its crossings and passages the globe's that lie on it.
 
 ### 3.2 Cell layer (SoA, length W·H)
 `CellLayers` (`src/sim/world.ts`), row-major, every array saved (`cells.*` sections):
@@ -465,7 +472,7 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
 (map, optional size, `startDate`, settings, optional `hidden`).
 
 ### 3.3 Provinces, cities, sea zones, air zones
-- **Provinces.** The raster comes ready made at the three map sizes (`provinces-<w>x<h>.u16.wsz`,
+- **Provinces.** The raster comes ready made at each of the map's sizes (`provinces-<w>x<h>.u16.wsz`,
   `loadProvinces`, read by `buildPoliticalMap`) [ADR-1406]; `npm run data` builds it from
   `admin1-geometry.wsz` and `admin1-meta.json.wsz` (`buildProvinceRaster`, `src/sim/data/provinces.ts`;
   `-- --provinces`: it alone). Province id = Natural Earth admin-1 feature index + 1. Every province gets
@@ -499,7 +506,7 @@ sizes, `defaultSize`, `wrapX`, optional assets). Scenario meta: `data/scenarios/
     capital, 3,500 size 5, 2,000 size 4, 1,400 size 3, 800 size 2 and 450 size 1. Each turns on and
     off with a hysteresis of ×1.15 (`ZOOM_HYSTERESIS`) and fades over 250 ms (`FADE_MS`). Font
     10 + size px, 2 more for a capital; a capital's dot and name are yellow.
-  - *Where a name stands* [ADR-76]: names are laid out after the frame's counters and flags,
+  - *Where a name stands* [ADR-76]: never on another capital's dot, nor beyond one from its own (ADR-1423). Names are laid out after the frame's counters and flags,
     capitals first, then by size, then in the file's order. A name takes the first place by its dot
     (`NAME_SIDES`: right, left, below right, below left, below; then past the counter or flag beside
     the dot, at most 40 px to the side and 26 px down, a capital's reach ×1.6 (`CAPITAL_REACH`); then
@@ -2049,10 +2056,12 @@ to 27 July 1953, then sets the world free.
   reached by the timeline's steering (objectives, dates, historical arrivals of forces and phase buffs),
   tuned per period against a match tool (R62h). The shared rules do not change for the track.
 
-### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417, ADR-1418, ADR-1419, ADR-1420, ADR-1421]
-The scenario `1848` (on the title with a card of its own, §9.1) is the earth map on 1 January 1848 with
-55 living states, and the peoples without one, inside a window on Europe; the rest of the world is nobody's. Its files are in
-`data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is L.
+### 7.8 Europe in 1848 [ADR-1409, ADR-1410, ADR-1411, ADR-1412, ADR-1413, ADR-1414, ADR-1415, ADR-1416, ADR-1417, ADR-1418, ADR-1419, ADR-1420, ADR-1421, ADR-1422]
+The scenario `1848` (on the title with a card of its own, §9.1) is the map `europe` (§3.1) on 1 January 1848 with
+55 living states, and the peoples without one; land beyond them is nobody's. Its files are in
+`data/scenarios/1848/`, its record `src/sim/scenario1848.ts`. Its default size is XL.
+- **On the globe before** [ADR-1422]: until R532 it was on the map `earth` at L. A game kept from then goes on there: `older` in `scenario.json` is that map, and `GS`, `GM` and `GL` are its sizes in a save's record and in an address (`mapSizes`,
+  `geometryOf`, `src/shared/scenarios.ts`); the form offers none of them. An address of before the map with a game kept on the globe opens that game (`sizeOf`, `src/app/gameUrl.ts`).
 - **Provinces** (`provinces.json`, `src/sim/data/redraw.ts`): drawn out of the map's modern ones, in the file's order, always
   from the modern map: whole provinces, or the cells of them inside a ring of longitudes and latitudes. An id of the
   map's own adds to that province; any other is a new one, with an id above the map's. A new province with no land at a
@@ -2061,9 +2070,10 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   `provincesOf(scenario, meta)`; the page draws borders from the owners alone.
 - **Peoples** (`nations.json`, `alive` false, `cores`): Hungary, Poland, Lombardy, Venetia, Sicily, Schleswig-Holstein,
   Algeria's emirate and Ireland hold no land and are the core of their provinces; others have claims (`extraCores`).
-- **Towns** (`cities.json`): one that names whose land it stands on (`of`) stands on the nearest cell of that nation's (`placeCities`): the grid puts a town by a border river on either bank.
+- **Towns** (`cities.json`): one that names whose land it stands on (`of`) stands on the nearest cell of that nation's (`placeCities`): the grid puts a town by a border river on either bank. Ceuta and Melilla are Spain's, a province
+  each. Where a port of the file's stands by a town that would have one of its own, there is one (`twinOf`, `src/sim/data/ports.ts`).
 - **Economy** (`economy.json`): units of its own (`units`: provinces) with the output of about 1850, times `level`, what it is
-  worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world. All of a unit's output and people are in its cells at every size:
+  worth beside 1938's in the game's money. The five powers lead, none by a quarter of the world. A cell of land finer than the globe's finest weighs as the share of one of those that it is (`GLOBE_FINEST`), so that a state's towns and country share its output as they did. All of a unit's output and people are in its cells at every size:
   what a cell's rounding takes or leaves is the next one's (`fillEconomy`, ADR-1421; 1938's cells are rounded each by itself).
 - **Diplomacy:** the Holy Alliance (Russia, Austria, Prussia) and Britain with Portugal; the German Confederation as the guarantee of
   Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
@@ -2129,7 +2139,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
   - *A people that rose* (`risen`): its ruler keeps `home` (half) of its army where it stands, for unrest elsewhere; and on the first of each month its own formations out of the fight have `levy` (a fifth) of their men again, for no gold.
   - *Told* in one row with the battle's end (`EventKind.BattleToll`): who beat whom, by which town, and the men each lost; in the ticker from `TOLD_LOSSES` (5,000) men on, with a capital's cue, and as an alert to either of the two.
   - *Test:* `tests/unit/battles1848.test.ts`; `tests/helpers/battleInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`.
-- **Its fortresses and sieges** (`fortresses.json`, `src/sim/fortresses.ts`, `src/sim/systems/sieges.ts`, ADR-1418): 114 fortress towns of the time, each with the days it `holds` out and its `garrison`, men who are no formation (`World.forts`, null in every other world):
+- **Its fortresses and sieges** (`fortresses.json`, `src/sim/fortresses.ts`, `src/sim/systems/sieges.ts`, ADR-1418): 116 fortress towns of the time, each with the days it `holds` out and its `garrison`, men who are no formation (`World.forts`, null in every other world):
   - *A fortress* is held by who controls its cell, and its works are the cells its holder controls within `WORKS_CELLS` (0.75: nine at L, one at M and S). No pressure turns them. Who is in them of the holder's side is in no fight and is fed (`shelterOf`). An enemy's march goes round them, cuts no corner of theirs, and
     stops before them where no other way leads or where it is bound for them (`Passage.works`); a landing on them comes ashore beside them. Its place can lie in a corner of them for some hours where a step between two cells outside leads over land round water by it (`World.stepWay`); and who
     stands on a cell that is won back into them stands in them until he is beaten or goes.
@@ -2155,8 +2165,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the earth ma
     two declares it (`friendsOf`, `JoinedBy.friend`), and when the lead gains land by the peace it has its `price` of the lead's own: Savoy and Nice.
   - *Told:* `FriendStands`, `KeeperBeaten`, `NationAnnexed`, `FriendPaid`, `UnionNamed`; and in the panel of the lead and of each of the states (`NationStat.union`): the lead's share of the land, who keeps them apart, who will join and who is too large to, and who stands by it.
   - *Test:* `tests/unit/unions1848.test.ts`; `tests/helpers/unionInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`, which has a line for each step of a union.
-- **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: the window of `ownership.json` and a
-  strip south of it as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
+- **The page** (ADR-1412): the camera keeps to a part of the map (`part` in `scenario.json`, in cells of the default size: all of `europe`, whose south edge is a strip beyond the states' land as deep as a phone's bar), which fills the view at the least zoom (`minScale`, `normalize`), and opens on `at`. `without` names the arms the time
   has not got (`air`, `armour`, `submarines`, `nuclear`; `src/shared/arms.ts`): the page has no map view, measure, tool, setting or trait of them (`ofItsTime`,
   `hasArm`), its texts take the words of `<key>.without` where there are any, and random traits are drawn without theirs.
 - **Its decades** (ADR-1413): the rules of war and peace, of the risings and of the other systems hold on each day of it (`decades1848.test.ts`; ten seeds of thirty
@@ -2193,7 +2202,7 @@ The renderer draws the snapshot the worker sends (§2.2); nothing it draws is si
 - **The map by zoom:** fills, borders (wider with zoom, to 3.5 px; `borderWidthPx`) and the occupation
   hatch at every zoom; the fine coast as a mask pixel grows past a device pixel (`fineCoastShare`); the
   ground (§8.4) from `GROUND_NONE_M` (750) to `GROUND_FULL_M` (300) m/px; capital flags from
-  `FLAG_MIN_SCALE` (3 px a cell), rising at most `FLAG_MAX_RISE` (40 px); city dots from T0, city names
+  `FLAG_MIN_SCALE` (3 px a cell; where the cells are finer than the globe's finest, px to as much ground as one of those covers, `zoomOf`, as for a border's width and where it fades [ADR-1423]), rising at most `FLAG_MAX_RISE` (40 px); city dots from T0, city names
   through T1. Map modes (`fillMode`): political, terrain, unrest, sea control, air control, fallout, at
   any zoom.
 
@@ -2297,8 +2306,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   treads, wheels, hull, helmet), eyes left or right to its order, a red ring while engaged.
 - **T2 element sprites:** one sprite an element at its slot (`slotPlace`, the sim's own pose), its
   facing and frame (`src/shared/unitLooks.ts`), tinted by its nation (`spriteTint`: hue and saturation
-  kept at least `SPRITE_LIGHT` lightness, greys to `GREY_LIGHT` or, on light ground, `GREY_DARK`, the ground judged blended over the four nearest cells as
-  drawn (`lightGroundBlend`, ADR-888); ships
+  kept at least `SPRITE_LIGHT` lightness, greys to `GREY_LIGHT` or, on light ground, `GREY_DARK`, the ground judged by the kinds of the nine cells about it as
+  drawn (`lightGroundBlend`, ADR-888, ADR-1423); ships
   `shipTint` against the sea). At least `ELEMENT_MIN_PX` (5) wide, a tank `TANK_ELEMENT_MIN_PX` (8), a
   ship's hull `SHIP_ELEMENT_MIN_HULL_PX` (13); small sprites swap to one mark between `SMALL_FULL_PX`
   (5.5) and `SMALL_NONE_PX` (8). A formation on the march is drawn at `SPRITE_ALPHA_MIN` (0.45) to 1. Tags
@@ -2377,11 +2386,13 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   weight), the edge warped by noise (at most 0.32 of a cell); a border is drawn where the analytic
   distance gives d × scale under its half width.
 - **The coast:** the coverage grid at T0, and the fine land mask (`src/shared/landMask.ts`, 16384 × 8192,
-  an R8UI texture array in row bands) closer in, its shore roughened by `SHORE_NOISE` (0.35).
+  an R8UI texture array in row bands; `europe`'s 4208 × 3136) closer in, its shore roughened by `SHORE_NOISE` (0.35) from the width of the mask's pixels down, whatever the map's cells; its ink only
+  where water lies within its reach [ADR-1423].
 - **Ground** (`src/render/map/ground.ts`): relief from the heights (× `reliefScale` 12), light from the
-  north-west, texture octaves, bump by terrain, colour casts (`GROUND_CAST`, `BORDER_CAST`,
+  north-west, texture octaves, bump by terrain; at T2 and T3 its colour, texture and fields by the kinds of the nine cells about the place, those of land alone, the kind with the greater share by far
+  the more (its share cubed: `groundAt` of `mapShader.ts`), the place moved a little by the noise (`GROUND_WARP`), so that a wood has the outline of a wood and no box's [ADR-1423]; colour casts (`GROUND_CAST`, `BORDER_CAST`,
   `OCCUPIED_CAST`; the hatch yields to `HATCH_AT_GROUND`), sea depth; trees, rocks and houses as instances
-  (`src/render/map/scatter.ts`, `SPACING_PX` 14; at most `GROUND_CAP` 24,000).
+  (`src/render/map/scatter.ts`, `SPACING_PX` 14; at most `GROUND_CAP` 24,000); roads between towns within `ROAD_REACH` (12 cells of M) of one another (`src/render/fx/roads.ts`).
 - **The programs** (`src/render/gl/lateProgram.ts`) [ADR-1406] compile while the page goes on: whether one has
   is asked at its first use, which waits for what is left. A browser new to them takes seconds; no frame
   is drawn until the map's own is done (`MapRenderer.ready`, by `KHR_parallel_shader_compile`; without it the first
@@ -2424,7 +2435,7 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
 
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
-  behind it. Once loaded it fetches ahead what a game of the Earth opens with (`src/app/fetchAhead.ts` [ADR-1406]:
+  behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:
   the worker's script, the provinces, the land mask, the terrain, the heights; one after another, at low
   priority, and nothing for who asked the browser to save data). It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
   a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
@@ -2452,7 +2463,7 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
 - **New-game form** (`src/ui/NewGameForm.tsx`, `src/shared/gameOptions.ts`, URL by `newGameUrl`), each
   option the scenario's own by default, applied once at the start from the seed:
   seed (0–0xffffffff, random once a visit; 1938 with none in the URL); nations for the random world
-  (`RANDOM_NATIONS` 2–200, 60); map size where the map has more than one (`?size=` S, M, L); looping
+  (`RANDOM_NATIONS` 2–200, 60); map size where the map has more than one (`?size=` S, M, L; XL of `europe`); looping
   (`?looping=0`); aggression (`?aggr=random`); traits (`?traits=random`, 1–3, exclusions kept); diplomacy
   where the scenario has any (`?diplo=random`); heroes where it has any (`?heroes=on`; on at first in the title's form, the settings panel's keeping
   the game's own: R86f, ADR-1070); gold (`?gold=`

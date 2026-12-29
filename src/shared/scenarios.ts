@@ -9,6 +9,7 @@ import type { ScenarioId } from './protocol';
 import toyMap from '../../data/maps/toy/map.json' with { type: 'json' };
 import toyScenario from '../../data/scenarios/toy/scenario.json' with { type: 'json' };
 import earthMap from '../../data/maps/earth/map.json' with { type: 'json' };
+import europeMap from '../../data/maps/europe/map.json' with { type: 'json' };
 import scenario1938 from '../../data/scenarios/1938/scenario.json' with { type: 'json' };
 import scenario1938h from '../../data/scenarios/1938h/scenario.json' with { type: 'json' };
 import nations1938h from '../../data/scenarios/1938h/nations.json' with { type: 'json' };
@@ -23,6 +24,8 @@ import heroes1938 from '../../data/scenarios/1938/heroes.json' with { type: 'jso
 export const RANDOM_NATIONS = { min: 2, max: 200, default: 60 } as const;
 
 export interface ScenarioGeometry {
+  /** The map's id: its files are in `data/<map>/` of the site, where it has any. */
+  map: string;
   w: number;
   h: number;
   kmPerCell: number;
@@ -87,62 +90,86 @@ export interface MapSize {
 }
 
 interface MapJson {
+  id: string;
   nameKey: string;
   widthKm: number;
   sizes: { id: string; w: number; h: number }[];
   defaultSize: string;
+  wrapX: boolean;
 }
-interface ScenarioJson {
+/** The part of a map the page shows and the place it opens on: west, north, east and south, and a cell, of the map's default size. */
+interface Shown {
+  part?: number[];
+  at?: number[];
+}
+interface ScenarioJson extends Shown {
   nameKey: string;
   descKey: string;
   hidden?: boolean;
+  map: string;
   size?: string;
+  older?: Shown & { map: string; size: string };
   startDate: string;
   endDate?: string;
   seed?: number;
-  /** West, north, east and south, and the place it opens on, in cells of the map's default size. */
-  part?: number[];
-  at?: number[];
   without?: string[];
   powderSmoke?: boolean;
   settings: { loopingMap: boolean };
 }
 
-function geometry(map: MapJson, scenario: ScenarioJson, sizeId = scenario.size ?? map.defaultSize): ScenarioGeometry {
+function geometry(map: MapJson, sizeId: string, wrapX: boolean, shown: Shown): ScenarioGeometry {
   const size = map.sizes.find((s) => s.id === sizeId);
-  if (!size) throw new Error(`map has no size '${sizeId}'`);
+  if (!size) throw new Error(`the ${map.id} map has no size '${sizeId}'`);
   const defaultSize = map.sizes.find((s) => s.id === map.defaultSize)!;
   const scale = size.w / defaultSize.w;
-  const part = scenario.part?.map((v) => v * scale) as [number, number, number, number] | undefined;
-  const at = scenario.at?.map((v) => v * scale) as [number, number] | undefined;
-  return { w: size.w, h: size.h, kmPerCell: map.widthKm / size.w, wrapX: scenario.settings.loopingMap, scale, ...(part ? { part } : {}), ...(at ? { at } : {}) };
+  const part = shown.part?.map((v) => v * scale) as [number, number, number, number] | undefined;
+  const at = shown.at?.map((v) => v * scale) as [number, number] | undefined;
+  return { map: map.id, w: size.w, h: size.h, kmPerCell: map.widthKm / size.w, wrapX, scale, ...(part ? { part } : {}), ...(at ? { at } : {}) };
 }
 
-/** The sizes a scenario's map comes in, by id (S, M, L for the earth's: XL was dropped, ADR-419; the toy world's one). */
-export function mapSizes(scenario: ScenarioId): readonly string[] {
-  return MAPS[scenario][0].sizes.map((s) => s.id);
-}
-
-/** A scenario's geometry at size `size` of its map (PLAN 7.1b6); its own size when not given. */
-export function geometryOf(scenario: ScenarioId, size?: string): ScenarioGeometry {
-  const [map, json] = MAPS[scenario];
-  return geometry(map, json, size ?? json.size ?? map.defaultSize);
-}
-
-const MAPS: Record<ScenarioId, readonly [MapJson, ScenarioJson]> = {
-  toy: [toyMap, toyScenario],
-  '1938': [earthMap, scenario1938],
-  '1938h': [earthMap, scenario1938h],
-  '1848': [earthMap, scenario1848],
-  random: [earthMap, scenarioRandom],
+const MAPS: Record<string, MapJson> = { toy: toyMap, earth: earthMap, europe: europeMap };
+const JSONS: Record<ScenarioId, ScenarioJson> = { toy: toyScenario, '1938': scenario1938, '1938h': scenario1938h, '1848': scenario1848, random: scenarioRandom };
+const mapOf = (id: string): MapJson => {
+  const map = MAPS[id];
+  if (!map) throw new Error(`no map '${id}'`);
+  return map;
 };
 
+/**
+ * Before the id of a size it is one of the map the scenario's games were on before (`older`, ROADMAP R532): a game kept from
+ * then is on that map still, and opens on it. No new game is offered on it.
+ */
+const OLDER = 'G';
+
+/** The sizes a scenario's game can be at, by id: its map's (S, M, L for the earth's: XL was dropped, ADR-419; the toy world's one), and those of the map it was on before. */
+export function mapSizes(scenario: ScenarioId): readonly string[] {
+  const { map, older } = JSONS[scenario];
+  return [...mapOf(map).sizes.map((s) => s.id), ...(older ? mapOf(older.map).sizes.map((s) => OLDER + s.id) : [])];
+}
+
+/** A scenario's geometry at size `size` (one of `mapSizes`; PLAN 7.1b6); its own size when not given. */
+export function geometryOf(scenario: ScenarioId, size?: string): ScenarioGeometry {
+  const json = JSONS[scenario];
+  if (json.older && size?.startsWith(OLDER)) {
+    const map = mapOf(json.older.map);
+    return geometry(map, size.slice(OLDER.length), map.wrapX, json.older);
+  }
+  const map = mapOf(json.map);
+  return geometry(map, size ?? json.size ?? map.defaultSize, json.settings.loopingMap, json);
+}
+
+/** The size, as `geometryOf` takes it, of a game kept before its scenario's map was another: at `size` of the map of then, or at the one it had. */
+export function olderSize(scenario: ScenarioId, size?: string): string | undefined {
+  const { older } = JSONS[scenario];
+  return older ? OLDER + (size ?? older.size) : size;
+}
+
 export const SCENARIO_GEOMETRY: Record<ScenarioId, ScenarioGeometry> = {
-  toy: geometry(toyMap, toyScenario),
-  '1938': geometry(earthMap, scenario1938),
-  '1938h': geometry(earthMap, scenario1938h),
-  '1848': geometry(earthMap, scenario1848),
-  random: geometry(earthMap, scenarioRandom),
+  toy: geometryOf('toy'),
+  '1938': geometryOf('1938'),
+  '1938h': geometryOf('1938h'),
+  '1848': geometryOf('1848'),
+  random: geometryOf('random'),
 };
 
 /** A row of a scenario's nation table, as far as the page needs it: `alive` false, it has no land at the start. */
@@ -151,7 +178,9 @@ const NATIONS_1938 = nations1938.nations as NationRow[];
 const living = (table: readonly NationRow[]): NationRow[] => table.filter((n) => n.alive !== false);
 
 /** `table`: the scenario's nations, none where they are made in code or by the seed; `nations`: how many are alive at the start. */
-function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, table: readonly NationRow[], nations = living(table).length, diplomacy = false, heroes = false): ScenarioInfo {
+function info(id: ScenarioId, table: readonly NationRow[], nations = living(table).length, diplomacy = false, heroes = false): ScenarioInfo {
+  const scenario = JSONS[id];
+  const map = mapOf(scenario.map);
   return {
     geometry: SCENARIO_GEOMETRY[id],
     startDay: dayOfIso(scenario.startDate),
@@ -175,14 +204,14 @@ function info(id: ScenarioId, map: MapJson, scenario: ScenarioJson, table: reado
 
 export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   // The toy world's two nations are code (src/sim/toy.ts), not a nations file.
-  toy: info('toy', toyMap, toyScenario, [], 2),
-  '1938': info('1938', earthMap, scenario1938, NATIONS_1938, undefined, diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
+  toy: info('toy', [], 2),
+  '1938': info('1938', NATIONS_1938, undefined, diplomacy1938.alliances.length + diplomacy1938.wars.length > 0, heroes1938.heroes.length > 0),
   // The historical track (ROADMAP R62a): 1938's world and nations, its own appended after them, dormant at the start.
-  '1938h': info('1938h', earthMap, scenario1938h, [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
+  '1938h': info('1938h', [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
   // Europe on the eve of its revolutions (ROADMAP Batch 90).
-  '1848': info('1848', earthMap, scenario1848, nations1848.nations),
+  '1848': info('1848', nations1848.nations),
   // Its nations are made by the seed (src/sim/randomWorld.ts); this is how many when none is asked for.
-  random: { ...info('random', earthMap, scenarioRandom, [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
+  random: { ...info('random', [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
 };
 
 /**

@@ -6,7 +6,7 @@
  * water. They are applied at load time, so editing the straits list needs no asset rebuild.
  */
 import { Terrain } from '../../shared/terrain';
-import { project, atWidthSnap } from './projection';
+import { atWidthSnap, frameOf, goesRound, project } from './projection';
 
 export interface StraitDef {
   id: string;
@@ -20,8 +20,15 @@ export interface StraitDef {
 
 /** Cell coordinates (fractional) of a lon/lat point on a w×h map. */
 export function cellOf(lon: number, lat: number, w: number, h: number): [number, number] {
-  const [u, v] = project(lon, lat);
+  const [u, v] = project(lon, lat, frameOf(w, h));
   return [u * w, v * h];
+}
+
+/** Whether the place at lon/lat is on a map of `w` × `h` cells: on every one of the globe; on a window, inside its edges. */
+export function onMap(lon: number, lat: number, w: number, h: number): boolean {
+  if (goesRound(w, h)) return true;
+  const [x, y] = cellOf(lon, lat, w, h);
+  return x >= 0 && y >= 0 && x < w && y < h;
 }
 
 /**
@@ -70,11 +77,13 @@ export function straitPath(s: StraitDef, w: number, h: number): number[] {
   const [ax, ay] = cellOf(s.a[0], s.a[1], w, h);
   const [bx0, by] = cellOf(s.b[0], s.b[1], w, h);
   let bx = bx0;
-  if (bx - ax > w / 2) bx -= w;
-  else if (ax - bx > w / 2) bx += w;
+  if (goesRound(w, h)) {
+    if (bx - ax > w / 2) bx -= w;
+    else if (ax - bx > w / 2) bx += w;
+  }
   const len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
-  const ex = len === 0 ? 0 : ((bx - ax) / len) * atWidthSnap(w, STRAIT_EXTEND_CELLS);
-  const ey = len === 0 ? 0 : ((by - ay) / len) * atWidthSnap(w, STRAIT_EXTEND_CELLS);
+  const ex = len === 0 ? 0 : ((bx - ax) / len) * atWidthSnap(w, h, STRAIT_EXTEND_CELLS);
+  const ey = len === 0 ? 0 : ((by - ay) / len) * atWidthSnap(w, h, STRAIT_EXTEND_CELLS);
   return segmentCells(ax - ex, ay - ey, bx + ex, by + ey, w, h);
 }
 
@@ -112,9 +121,9 @@ export function applyCrossings(terrain: Uint8Array, w: number, h: number, strait
   });
 }
 
-/** Decodes a shipped terrain raster and applies the map's crossings. */
+/** Decodes a shipped terrain raster and applies the crossings that are on the map. */
 export function loadTerrain(raw: Uint8Array, w: number, h: number, straits: readonly StraitDef[]): { terrain: Uint8Array; crossings: CrossingResult[] } {
   if (raw.length !== w * h) throw new Error(`terrain raster is ${raw.length} bytes, expected ${w}×${h}`);
   const terrain = new Uint8Array(raw);
-  return { terrain, crossings: applyCrossings(terrain, w, h, straits) };
+  return { terrain, crossings: applyCrossings(terrain, w, h, straits.filter((s) => onMap(...s.a, w, h) && onMap(...s.b, w, h))) };
 }

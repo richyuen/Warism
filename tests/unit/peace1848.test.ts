@@ -18,7 +18,7 @@ import { navOf, type World } from '../../src/sim/world';
 import { askedText, historyText } from '../../src/ui/historyText';
 import { peaceNowText } from '../../src/ui/standing';
 import { historyRows } from '../../src/worker/historyRows';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 import { PeaceBook } from '../helpers/peaceInvariants';
 import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
 
@@ -27,7 +27,7 @@ import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
 
 const RULES = SCENARIO_1848.warfare!;
 const YEAR = 24 * 365;
-const world = (seed = 1): World => new Sim({ scenario: '1848', seed, assets: assets1938(1024), options: { size: 'S' } }).world;
+const world = (seed = 1): World => new Sim({ scenario: '1848', seed, assets: loadAssets('1848', 'S'), options: { size: 'S' } }).world;
 const prov = (w: World, code: string): number => w.risings!.province(code);
 const PALATINATE = '48-palatinate';
 const DUCHIES = ['48-schleswig', 'DEU-1579'];
@@ -350,13 +350,13 @@ describe('the peace signed', () => {
   });
 
   it('what was given up, is owed and is wanted back survives a save', () => {
-    const s = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const s = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     at(s.world, RHINE);
     const x = war(s.world, 'FRA', 'BAV');
     hold(s.world, id('FRA'), landOf(s.world, id('BAV')));
     x.score = 50;
     settle(s.world, x);
-    const t = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const t = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     t.load(s.save());
     for (const k of ['losses', 'dues', 'lost'] as const) {
       expect(s.world.wars[k].length).toBeGreaterThan(0);

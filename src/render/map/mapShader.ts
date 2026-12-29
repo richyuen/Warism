@@ -34,7 +34,7 @@ import { AIR_CONTESTED_COLOR, AIR_HELD_TINT, FALLOUT_COLOR, FALLOUT_FADE, FALLOU
 
 const AIR_CONTESTED_RGB = [16, 8, 0].map((s) => (((AIR_CONTESTED_COLOR >> s) & 255) / 255).toFixed(3)).join(', ');
 const FALLOUT_RGB = [16, 8, 0].map((s) => (((FALLOUT_COLOR >> s) & 255) / 255).toFixed(3)).join(', ');
-import { EDGE_FADE_CELLS, OCCUPIED_BAND_CAST, OCCUPIED_BAND_DUTY, OCCUPIED_BAND_PX, OCCUPIED_GAP_CAST, OLD_BORDER, OLD_BORDER_DASH_PX, OLD_BORDER_PX, BORDER_BAND, BORDER_CAST, FAR_EDGE, FAR_EDGE_BAND, FAR_RELIEF, FAR_SEA_DEEP, FAR_SEA_SHALLOW, FRONT_BAND_PX, FRONT_BAND_RGB, FRONT_CASE, FRONT_CASE_PX, FRONT_CASE_RGB, FRONT_CORE_PX, FRONT_CORE_RGB, FRONT_GLOW, FRONT_GLOW_PX, FRONT_GLOW_RGB, FRONT_NATIONS, GROUND_CAST, HATCH_AT_GROUND, OCCUPIED_CAST, SEA_DEEP, SEA_DEPTH_FULL, SEA_DEPTH_KNEE, SEA_SHALLOW } from './ground';
+import { BORDER_BAND, BORDER_CAST, EDGE_FADE_CELLS, FAR_EDGE, FAR_EDGE_BAND, FAR_RELIEF, FAR_SEA_DEEP, FAR_SEA_SHALLOW, FRONT_BAND_PX, FRONT_BAND_RGB, FRONT_CASE, FRONT_CASE_PX, FRONT_CASE_RGB, FRONT_CORE_PX, FRONT_CORE_RGB, FRONT_GLOW, FRONT_GLOW_PX, FRONT_GLOW_RGB, FRONT_NATIONS, GROUND_CAST, GROUND_WARP, HATCH_AT_GROUND, OCCUPIED_BAND_CAST, OCCUPIED_BAND_DUTY, OCCUPIED_BAND_PX, OCCUPIED_CAST, OCCUPIED_GAP_CAST, OLD_BORDER, OLD_BORDER_DASH_PX, OLD_BORDER_PX, SEA_DEEP, SEA_DEPTH_FULL, SEA_DEPTH_KNEE, SEA_SHALLOW } from './ground';
 
 export const MAP_VS = `#version 300 es
 precision highp float;
@@ -62,6 +62,7 @@ uniform vec2 uViewport;    // drawing-buffer px
 uniform float uDpr;        // device px per CSS px (border width is in CSS px)
 uniform int uWrapX;
 uniform float uBorderPx;   // border width (CSS px)
+uniform float uBorderShare; // how much of a border is there at this zoom (borderShare)
 uniform float uWarp;       // domain-warp amplitude (cells), must stay < 0.5
 uniform sampler2D uLand;   // fine land coverage, 0..1, bilinear (PLAN 1.28b)
 uniform int uHasLand;
@@ -207,10 +208,6 @@ float seaShadeAt(vec2 p) {
   return mix(${SEA_SHALLOW.toFixed(3)}, ${SEA_DEEP.toFixed(3)}, t);
 }
 
-vec3 groundOf(ivec2 c) {
-  return uGround[min(int(terrainAt(c)), 11)];
-}
-
 // The ground's noise (PLAN 2.8b). Octave k has 2^k lattice points to a cell. A lattice point is
 // named by integers and hashed as integers: at 1 m/px a pixel is 5e-5 of a cell, and a float that
 // carried the cell and the place in it would be too coarse by then (streaks). Only the place
@@ -261,6 +258,47 @@ vec3 groundOctave(int k, vec2 local) {
   return vec3(slope, va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * kxy);
 }
 
+// The ground of T2 and T3 at a place on land (ROADMAP R533): its colour, its texture (\`uGround\`: bump, grain, shade) and how much of it
+// is farmed (the plains, and the grassland less).
+struct Ground {
+  vec3 colour;
+  vec3 look;
+  float farm;
+};
+
+// By the kinds of ground of the nine cells about the place (\`at\`: cells from the cell \`base\`): each kind's share by the quadratic
+// B-spline, and of them the stronger the more by far, its share cubed. So a wood has a round outline, soft at its edge and wholly a wood
+// inside. (The four nearest cells blended in straight lines creased along the lines through the cells' middles, and a wood was a stack of
+// squares; the shares alone paled a small wood, and one beyond a border greyed the nation's colour at it.) Of the land cells alone: the
+// fine coast draws land where a cell is more water than land, and with the sea's colour in the blend the islets were navy blue and the
+// capes dark. With no land about it: plains. The place is first moved a little by the ground's two broadest octaves (\`groundWarp\` of
+// \`ground.ts\` is the same sum): the edge of a wood along a line of cells was a straight one with round corners.
+Ground groundAt(ivec2 base, vec2 at) {
+  at += ${GROUND_WARP[0].toFixed(3)} * groundOctave(0, at).xy + ${GROUND_WARP[1].toFixed(3)} * groundOctave(1, at).xy;
+  ivec2 t0 = base + ivec2(floor(at)) - 1;
+  vec2 f = at - floor(at) - 0.5;
+  vec2 lo = 0.5 - f;
+  vec2 hi = 0.5 + f;
+  vec3 wx = vec3(0.5 * lo.x * lo.x, 0.75 - f.x * f.x, 0.5 * hi.x * hi.x);
+  vec3 wy = vec3(0.5 * lo.y * lo.y, 0.75 - f.y * f.y, 0.5 * hi.y * hi.y);
+  float share[12];
+  for (int t = 0; t < 12; t++) share[t] = 0.0;
+  for (int j = 0; j < 3; j++) {
+    for (int i = 0; i < 3; i++) share[min(int(terrainAt(t0 + ivec2(i, j))), 11)] += wx[i] * wy[j];
+  }
+  Ground g = Ground(vec3(0.0), vec3(0.0), 0.0);
+  float sum = 0.0;
+  for (int t = ${Terrain.Plains}; t < 12; t++) {
+    float k = share[t] * share[t] * share[t];
+    g.colour += uTerrainCol[t] * k;
+    g.look += uGround[t] * k;
+    g.farm += (t == ${Terrain.Plains} ? 1.0 : t == ${Terrain.Grassland} ? 0.6 : 0.0) * k;
+    sum += k;
+  }
+  if (sum <= 0.0) return Ground(uTerrainCol[${Terrain.Plains}], uGround[${Terrain.Plains}], 0.0);
+  return Ground(g.colour / sum, g.look / sum, g.farm / sum);
+}
+
 // The fields of the plains (ROADMAP R440b). The land is in blocks, ${FIELD_BLOCKS} to a cell's side, their lines bent by
 // the ground's broadest noise; a block is one to three strips, across or down, by its hash, and a strip is a field.
 // Named by integers and hashed as the lattice is (\`latticeGrad\`). x: the field's crop, 0..1; y: its own shade,
@@ -289,12 +327,6 @@ vec3 fieldAt(vec2 local, float pxPerCell) {
   return vec3(hs.x * 0.5 + 0.5, hs.y, d);
 }
 
-// How much of a cell is farmed: the plains, and the grassland less.
-float farmOf(ivec2 c) {
-  uint t = terrainAt(c);
-  return t == ${Terrain.Plains}u ? 1.0 : t == ${Terrain.Grassland}u ? 0.6 : 0.0;
-}
-
 // How much land there is at local (cells from the centre cell) by the fine mask, 0..1, the
 // coast at a half: the four mask pixels round the place, blended, and the shore moved inside
 // them by the ground's noise. Where the four agree it is 0 or 1 and nothing moves it: the drawn
@@ -303,11 +335,13 @@ float maskField(vec2 local, float pxPerCell) {
   float bil;
   float f = maskSpline(local, bil);
   if (f <= 0.0 || f >= 1.0) return f;
-  // A shore, not a ruler's edge: octaves from a mask pixel's width down to 4 px on screen.
+  // A shore, not a ruler's edge: octaves from a mask pixel's width down to 4 px on screen. (Eight of them to a cell's side at the
+  // default size, and half as many at each finer one: from an eighth of a cell at every size, the finest map's coast was frayed.)
   float n = 0.0;
   float amp = 1.0;
   float sum = 0.0;
-  for (int k = 3; k < 14; k++) {
+  int widest = uMaskPerCell >= 16 ? 4 : uMaskPerCell >= 8 ? 3 : uMaskPerCell >= 4 ? 2 : uMaskPerCell >= 2 ? 1 : 0;
+  for (int k = widest; k < 14; k++) {
     if (pxPerCell / float(1 << k) < 4.0) break;
     n += groundOctave(k, local).z * amp;
     sum += amp;
@@ -317,6 +351,16 @@ float maskField(vec2 local, float pxPerCell) {
   return sureClamp(f, bil);
 }
 #endif
+
+/** The mask's coast at a place as the pass draws it: with the ground's noise, or the mask's pixels alone. */
+float fineAt(vec2 local) {
+#ifdef GROUND
+  return maskField(local, uScale / uDpr);
+#else
+  float bil;
+  return maskSpline(local, bil);
+#endif
+}
 
 uint provinceAt(ivec2 c) {
   c = wrapCell(c);
@@ -453,15 +497,14 @@ void main() {
   if (share > 0.0 && uHasMask == 1 && uHasLand == 1) {
     // Where the coverage is 1 every mask pixel about is land, where 0 none: the mask is read only
     // between (the coast, and a lake the coverage averaged away), and is the coverage elsewhere.
-#ifdef GROUND
-    if (cov > 0.0 && cov < 1.0) fine = maskField(local, uScale / uDpr);
-#else
-    float bilFine;
-    if (cov > 0.0 && cov < 1.0) fine = maskSpline(local, bilFine);
-#endif
+    if (cov > 0.0 && cov < 1.0) fine = fineAt(local);
     fineShare = share;
   }
   float fineW = max(fwidth(fine), 1e-6);
+  // Down the field's slope, cells to a device pixel, and how steep it is that way.
+  vec2 fineSlope = vec2(dFdx(fine), dFdy(fine));
+  float fineSteep = max(length(fineSlope), 1e-6);
+  vec2 fineDown = -(dFdx(local) * fineSlope.x + dFdy(local) * fineSlope.y) / fineSteep;
   // Off-map rows (above the top, below the bottom) are sea: clamped coverage would otherwise
   // stretch the polar rows into grey stripes when fully zoomed out (review after PLAN 1.31).
   bool offMap = cellPos.y < 0.0 || cellPos.y >= float(uMapSize.y);
@@ -595,12 +638,9 @@ void main() {
   // and more on occupied land, which the tint tells apart (ADR-82). In the modes that colour
   // the land by something else (terrain, unrest) nothing changes.
 #ifdef GROUND
+  Ground here = Ground(vec3(0.0), vec3(0.0), 0.0);
+  if (uDetail > 0.0 && !water) here = groundAt(uCenterCell, local);
   if (uDetail > 0.0 && !water && uMode == 0) {
-    vec2 tq = cellPos - 0.5;
-    ivec2 t0 = ivec2(floor(tq));
-    vec2 tf = tq - floor(tq);
-    vec3 terr = mix(mix(terrainCol(terrainAt(t0)), terrainCol(terrainAt(t0 + ivec2(1, 0))), tf.x),
-                    mix(terrainCol(terrainAt(t0 + ivec2(0, 1))), terrainCol(terrainAt(t0 + ivec2(1, 1))), tf.x), tf.y);
     // How far inland: 0 on a border, 1 where no other id is within two cells.
     float inland = n > 1 ? acc[bi] - second : 1.0;
     float fillShare = mix(${BORDER_CAST.toFixed(3)}, ${GROUND_CAST.toFixed(3)}, smoothstep(0.0, ${BORDER_BAND.toFixed(3)}, inland));
@@ -612,13 +652,12 @@ void main() {
       float band = smoothstep(0.0, soft, along) * (1.0 - smoothstep(${OCCUPIED_BAND_DUTY.toFixed(3)}, ${OCCUPIED_BAND_DUTY.toFixed(3)} + soft, along));
       fillShare = max(fillShare, mix(${OCCUPIED_GAP_CAST.toFixed(3)}, ${OCCUPIED_BAND_CAST.toFixed(3)}, band));
     }
-    col = mix(col, mix(terr, col, fillShare), uDetail);
+    col = mix(col, mix(here.colour, col, fillShare), uDetail);
     // Fields (ROADMAP R440b): from where a strip is some px wide, on the plains; four crops (the ground's green,
     // corn, a darker green, ploughed earth), each field a little of its own shade, a hedge's dark line between two.
     float fieldShare = uFields * uDetail * smoothstep(${FIELDS_FROM_PX.toFixed(1)}, ${FIELDS_FULL_PX.toFixed(1)}, uScale / uDpr);
     if (fieldShare > 0.0) {
-      float farm = mix(mix(farmOf(t0), farmOf(t0 + ivec2(1, 0)), tf.x), mix(farmOf(t0 + ivec2(0, 1)), farmOf(t0 + ivec2(1, 1)), tf.x), tf.y);
-      farm = smoothstep(0.35, 0.75, farm) * fieldShare;
+      float farm = smoothstep(0.35, 0.75, here.farm) * fieldShare;
       if (farm > 0.0) {
         vec3 fd = fieldAt(local, uScale / uDpr);
         vec3 crop = fd.x < 0.34 ? col * (1.0 + 0.06 * fd.y)
@@ -669,9 +708,8 @@ void main() {
     vec2 slope = rise * (uRelief / uCellM);
 
     // Ground texture (PLAN 2.8b). The data has one height in 20 km: the small relief and the
-    // grain of the ground are noise, by the kind of ground of the four cells around.
-    ivec2 gc = uCenterCell + ivec2(fe);
-    vec3 ground = mix(mix(groundOf(gc), groundOf(gc + ivec2(1, 0)), s.x), mix(groundOf(gc + ivec2(0, 1)), groundOf(gc + ivec2(1, 1)), s.x), s.y);
+    // grain of the ground are noise, by the kind of ground of the cells around.
+    vec3 ground = here.look;
     // Octaves by their wavelength on screen (CSS px): from 256 px down to the finest that is
     // drawn, 16 px at the far end of T2 and 2.5 px from 20 m/px in. So the nearer the camera,
     // the finer the ground; and an octave comes and goes by its weight, a function of the zoom.
@@ -708,7 +746,6 @@ void main() {
   // The coast's half width: a pixel wide at the least, whatever the zoom and the screen (R456).
   float halfW = max(0.5 * uBorderPx * uDpr, 0.5);
   const vec3 INK = vec3(${MAP_INK_RGB.map((c) => c.toFixed(4)).join(', ')});
-  float fade = smoothstep(0.35, 1.5, uScale / uDpr); // borders fade below ~1.5 px per cell
   bool cellCoast = best == 0u || secondId == 0u;
   // Borders between the two strongest ids (land–land only when the fine coast is drawn), constant
   // width in screen px. |∇d| ≤ 2√2 per cell (each axis' derivative weights sum to ≤ 1), so
@@ -734,7 +771,7 @@ void main() {
     // The printed map (R456, ADR-1383): a nation's border a fine ink line, finer than the coast's; a coast of the
     // cells' rule (a world with no land mask) the coast's ink line.
     float lineW = cellCoast ? halfW : max(0.38 * uDpr, halfW * 0.6);
-    float a = (1.0 - smoothstep(lineW - 0.5, lineW + 0.5, pxDist)) * fade;
+    float a = (1.0 - smoothstep(lineW - 0.5, lineW + 0.5, pxDist)) * uBorderShare;
     col = mix(col, INK, a * (cellCoast ? 0.9 : 0.8));
     if (front) {
       // From the outside in (ROADMAP R99): the glow, the dark casing, the orange band, the core near white.
@@ -755,7 +792,13 @@ void main() {
     // the farthest zoom and printed faint.
     float cw = max(halfW, 1.0);
     float a = coarseLand ? (1.0 - smoothstep(cw - 0.5, cw + 0.5, coastPx)) * (1.0 - fineShare) : 0.0;
-    if (fineLand) a += (1.0 - smoothstep(cw - 0.5, cw + 0.5, (fine - 0.5) / fineW)) * fineShare;
+    if (fineLand) {
+      float ink = (1.0 - smoothstep(cw - 0.5, cw + 0.5, (fine - 0.5) / fineW)) * fineShare;
+      // The field is steep in one more place, a mask pixel inside the coast, where \`sureClamp\` lifts it to surely land: the ink's
+      // measure took that for a coast, and thin dashes and corners of it stood in the land. So there must be water down the slope (R533).
+      if (ink > 0.0 && fineAt(local + fineDown * ((fine - 0.5) / fineSteep + 0.4)) > 0.5 && fineAt(local + fineDown * (1.5 * cw + 0.5)) > 0.5) ink = 0.0;
+      a += ink;
+    }
     col = mix(col, INK, min(1.0, a) * 0.9);
     if (fineShare > 0.0) col = mix(uMode == 0 ? seaFill : pal(0u), col, landShare);
   }

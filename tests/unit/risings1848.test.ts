@@ -15,7 +15,7 @@ import { FlipCause, navOf, PlayerOrderKind, type World } from '../../src/sim/wor
 import { historyText } from '../../src/ui/historyText';
 import en from '../../src/ui/i18n/en.json';
 import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 import { id1848 as id, playRisings } from '../helpers/risingInvariants';
 
 // ROADMAP R521, ADR-1411: the revolutions of 1848. No script: the seed draws which come, when and with whose help, and the
@@ -24,7 +24,7 @@ import { id1848 as id, playRisings } from '../helpers/risingInvariants';
 const DEFS = SCENARIO_1848.risings!;
 const START = dayOfIso('1848-01-01');
 const tickOf = (iso: string): number => (dayOfIso(iso) - START) * 24;
-const world = (seed = 1): Sim => new Sim({ scenario: '1848', seed, assets: assets1938(1024), options: { size: 'S' } });
+const world = (seed = 1): Sim => new Sim({ scenario: '1848', seed, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
 const drawn = (seed: number, defs = DEFS): ReturnType<typeof drawRisings> => drawRisings(defs, seed, START);
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 

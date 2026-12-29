@@ -16,6 +16,8 @@ import {
   type Camera,
   type MapGeometry,
 } from '../../src/render/camera';
+import { setSizeScale, zoomOf } from '../../src/render/sizeScale';
+import { geometryOf } from '../../src/shared/scenarios';
 
 const GEO: MapGeometry = { w: 2048, h: 1024, kmPerCell: 40075 / 2048, wrapX: true };
 const VW = 1280;
@@ -215,5 +217,27 @@ describe('map border width', () => {
     expect(borderWidthPx(1.25, 0.5)).toBe(1.25);
     expect(borderWidthPx(1.25, 8)).toBeCloseTo(2.5, 9);
     expect(borderWidthPx(1.25, 100)).toBe(3.5);
+    // And there in full from 1.5 px a cell in, not at all where a cell is a third of a pixel (R456; at 0.7, the least zoom of a map of 2,000 cells, a fifth).
+    const { borderShare } = await import('../../src/render/map/MapRenderer');
+    expect([0.2, 0.35, 1.5, 40].map(borderShare)).toEqual([0, 0, 1, 1]);
+    expect(borderShare(0.925)).toBeCloseTo(0.5, 9);
+  });
+});
+
+describe('what comes in by px a cell (ROADMAP R533)', () => {
+  it("on cells finer than the globe's finest, from as far as there: a border, a capital's flag; on the globe's own sizes by their own cells", () => {
+    const at = (scale: number, px: number): number => {
+      setSizeScale(scale);
+      const zoom = zoomOf(px);
+      setSizeScale(1);
+      return zoom;
+    };
+    for (const scale of [0.5, 1, 2]) expect(at(scale, 3), String(scale)).toBe(3);
+    const [l, xl] = [geometryOf('1848', 'GL'), geometryOf('1848', 'XL')];
+    expect([l.scale, xl.scale]).toEqual([2, 4]);
+    for (const mPerPx of [500, 2000, 8000]) {
+      const seen = (g: { kmPerCell: number; scale: number }): number => at(g.scale, (g.kmPerCell * 1000) / mPerPx);
+      expect(seen(xl)).toBeCloseTo(seen(l), 5);
+    }
   });
 });

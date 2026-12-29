@@ -10,3 +10,13 @@ export let sizeScale = 1;
 export function setSizeScale(scale: number): void {
   sizeScale = scale;
 }
+
+/** The scale of the globe's finest map (L). */
+const GLOBE_FINEST = 2;
+/**
+ * The zoom `scale`, CSS px a cell, as what comes in by px a cell takes it (a border's width and where it fades, a capital's flag): on a map of finer
+ * cells than the globe's finest, px to as much ground as one of those covers, so that it comes in from as far as it does there (ROADMAP R533).
+ */
+export function zoomOf(scale: number): number {
+  return scale * Math.max(1, sizeScale / GLOBE_FINEST);
+}

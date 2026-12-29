@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setSizeScale } from '../../src/render/sizeScale';
 import { contactLines, LINE_MAX_CELLS, PAIR_MAX_CELLS, type ContactForm } from '../../src/render/units/contactLines';
 
 // PLAN 7.11a (critic run 7: "the front line between them cannot be read"): where two formations
@@ -59,6 +60,17 @@ describe('the line of contact (PLAN 7.11a)', () => {
     // A (nation 10) faces east toward B and C (nation 20), B in front of C; B and C face west.
     const forms = [form(1, 10, 100, 50, 0), form(2, 20, 100.06, 50, Math.PI), form(3, 20, 100.2, 50.01, Math.PI)];
     expect(contactLines(forms, []).map((l) => [l.a, l.b])).toEqual([[1, 2]]);
+  });
+
+  it('as many metres long, between two as many metres apart, at every size of the map (ROADMAP R533)', () => {
+    const line = (k: number): number => {
+      setSizeScale(k);
+      const lines = contactLines([form(1, 10, 100 * k, 50 * k, 0), form(2, 20, 100.3 * k, 50 * k, Math.PI)], [1, 2].flatMap((f) => [-0.4, 0.4].map((dy) => ({ formation: f, x: (100 + 0.3 * (f - 1)) * k, y: (50 + dy) * k }))));
+      setSizeScale(1);
+      expect(lines, String(k)).toHaveLength(1);
+      return lines[0]!.half / k;
+    };
+    for (const k of [0.5, 2, 4]) expect(line(k)).toBeCloseTo(line(1), 9);
   });
 
   it('the same lines whatever the order the formations come in', () => {

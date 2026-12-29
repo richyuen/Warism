@@ -7,6 +7,7 @@ import { declareWar, defenderOf, makePeace, whyNotWar } from '../../src/sim/syst
 import type { World } from '../../src/sim/world';
 import { proposeAlliance } from '../../src/sim/systems/alliances';
 import { allyWhy, standingOf, standingText, type Who } from '../../src/ui/standing';
+import { loadAssets } from '../../tools/headless/assets';
 import { assets1938 } from '../helpers/earth';
 import { id1848 } from '../helpers/risingInvariants';
 import { nationId } from '../helpers/sim1938';
@@ -72,7 +73,7 @@ describe('a nation\'s standing with the played one (PLAN 7.175b)', () => {
 
   // ROADMAP R529: in 1848 a war on a small state is one with the power that guards it, and what binds the player to that one binds it here too.
   it('agrees with whyNotWar in 1848, where a power guards the small states, and names that power', () => {
-    const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } }).world;
+    const w = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } }).world;
     const [SRD, FRA, PRE, BAD, HAB, MOD, BEL, NAP] = ['SRD', 'FRA', 'PRE', 'BAD', 'HAB', 'MOD', 'BEL', 'NAP'].map(id1848) as [number, number, number, number, number, number, number, number];
     makePeace(w, declareWar(w, SRD, HAB)!);
     const s = stats(w);

@@ -408,7 +408,7 @@ test('the title screen starts a random world with the chosen number of nations, 
   await items.nth(1).click();
   await expect(page.getByTestId('title-chosen')).toHaveText('Europe in 1848');
   await expect(page.getByTestId('title-nations')).toHaveText('55');
-  await expect(page.getByTestId('title-map')).toHaveText('Earth · 4096 × 2048');
+  await expect(page.getByTestId('title-map')).toHaveText('Europe · 2104 × 1568');
   await expect.poll(() => page.getByTestId('title-preview').evaluate((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).src.includes('/1848/')])).toEqual([1024, true]);
   await expect(page.getByTestId('settings-nations')).toHaveCount(0);
   await items.nth(2).click();

@@ -236,8 +236,8 @@ export function landFraction(bits: Uint8Array, mw: number, mh: number, w: number
   return out;
 }
 
-/** Gives every `unset` cell the most common class among its classified 8-neighbours, repeatedly. */
-function fillUnset(t: Uint8Array, w: number, h: number, unset: number): void {
+/** Gives every `unset` cell the most common class among its classified 8-neighbours, repeatedly; `round`: the map goes round. */
+export function fillUnset(t: Uint8Array, w: number, h: number, unset: number, round = true): void {
   for (let pass = 0; pass < 64; pass++) {
     const todo: [number, number][] = [];
     for (let y = 0; y < h; y++) {
@@ -248,7 +248,7 @@ function fillUnset(t: Uint8Array, w: number, h: number, unset: number): void {
         for (let dy = -1; dy <= 1; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
             const yy = y + dy;
-            if (yy < 0 || yy >= h || (dx === 0 && dy === 0)) continue;
+            if (yy < 0 || yy >= h || (dx === 0 && dy === 0) || (!round && (x + dx < 0 || x + dx >= w))) continue;
             const v = t[yy * w + ((x + dx + w) % w)]!;
             if (v !== unset && v >= Terrain.Plains) votes[v]!++;
           }

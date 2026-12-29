@@ -11,7 +11,7 @@ import { DIRECTOR_AIM_SHARE, DIRECTOR_INSET_PX } from './director';
 import { corridorsAt } from '../render/fx/corridors';
 import { PlayerControl } from './player';
 import type { GameOptions } from '../shared/gameOptions';
-import { continueUrl, loadFailedUrl, optionsFromUrl, playedOf, restartUrl, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
+import { continueUrl, loadFailedUrl, optionsFromUrl, playedOf, restartUrl, sizeOf, startFailedUrl, withLooping, yearStartOptions } from './gameUrl';
 import { startFromYear, yearStart } from './replayStart';
 import { importScenarioFile, readStagedScenario } from './scenarioFiles';
 import { saveScreenshot, Settings } from './settings';
@@ -456,7 +456,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
       };
       if (!started) return boot(null);
       void autosave.saveNow().then(
-        () => boot(continueUrl({ scenario: scenarioId, seed: seed.value, options: setup.value })),
+        () => boot(continueUrl({ scenario: scenarioId, seed: seed.value, options: setup.value, map: sized.map })),
         () => boot(null),
       );
     };
@@ -605,6 +605,13 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     // title screen says so; nothing starts, and the autosave is not overwritten (PLAN 7.149).
     let tick: number | null;
     try {
+      const kept = await saved;
+      // A tab left open, or an address kept, from before its scenario's map was another (R532): the kept game's own address.
+      const size = kept ? sizeOf(kept.of) : options.size;
+      if (kept && size !== options.size && (size === undefined || mapSizes(scenarioId).includes(size))) {
+        location.replace(continueUrl(kept.of));
+        return;
+      }
       tick = await autosave.restore(saved);
     } catch (err) {
       console.warn(`Warism: the autosave could not be loaded: ${err instanceof Error ? err.message : String(err)}`);
@@ -628,7 +635,7 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
     // The loaded world has its own looping setting, and the map view was built from the URL
     // before it was there: when they differ, the URL is corrected and the game boots again.
     const world = await showWorld(!staged);
-    const looping = world.settings.loopingMap && scenario.geometry.wrapX;
+    const looping = world.settings.loopingMap && sized.wrapX;
     if (looping !== geometry.wrapX) {
       location.replace(withLooping(params, looping));
       return;

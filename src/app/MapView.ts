@@ -43,7 +43,7 @@ import { fingerKeepsBox, SUBSCRIPTION_PAD, TOUCH_SUBSCRIPTION_PAD, viewSubscript
 import { PerfMeter, PerfSweep, perfSweepWanted, perfWanted, type PerfSkip } from './perfMeter';
 import { battleViewM, SEA_VIEW_MAX_M } from './battleView';
 
-/** Flags are drawn at capitals from this zoom (px per cell), at this size (PLAN 1.37b). */
+/** Flags are drawn at capitals from this zoom (`zoomOf`), at this size (PLAN 1.37b). */
 /** At Max (R53p): a gap between snapshots is taken as at most this (a stall is not the pace); and a new gap's weight. */
 const MAX_GAP_CAP_MS = 1000;
 const MAX_GAP_WEIGHT = 0.25;
@@ -63,7 +63,7 @@ import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turret
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type Snapshot } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
-import { groundShareAt } from '../render/map/ground';
+import { groundShareAt, groundWarp } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
 import { MapRenderer } from '../render/map/MapRenderer';
 import { coastBit, coastMask, nearestSure, type CoastMask } from '../shared/landMask';
@@ -82,7 +82,7 @@ import { CameraController } from './input/CameraController';
 import { handoverBallPx } from '../shared/battleHandover';
 import { BALL_R } from '../render/units/ballShader';
 import type { MapLayers, SimClient } from './simClient';
-import { setSizeScale, sizeScale } from '../render/sizeScale';
+import { setSizeScale, sizeScale, zoomOf } from '../render/sizeScale';
 import { loadMapFonts, NAME_FONT, NAME_WEIGHT } from '../render/labels/fonts';
 import type { FortHover, MapHover } from '../ui/mapHover';
 import { drawsAsPhone } from '../ui/usePhone';
@@ -292,8 +292,8 @@ export class MapView {
     return [...placed.map((c) => (at.has(c.id) ? { ...c, ...mark(at.get(c.id)!) } : c)), ...this.forts.filter((f) => f.city === 0).map((f) => ({ name: f.name, x: f.x, y: f.y, size: 1, capital: false, ...mark(f) }))];
   }
 
-  /** The city row nearest cell (x, y) within `reach` cells, or 0 (editor tools, PLAN 1.36). */
-  cityNear(x: number, y: number, reach = 2): number {
+  /** The city row nearest cell (x, y) within `reach` cells, or 0 (editor tools, PLAN 1.36); two of the map's default size where its own are finer. */
+  cityNear(x: number, y: number, reach = 2 * Math.max(1, sizeScale)): number {
     let best = 0;
     let bestD = reach;
     for (const c of this.cities) {
@@ -3760,7 +3760,7 @@ export class MapView {
   private flagMoveStart = -Infinity;
 
   /**
-   * Flags above living nations' capitals once zoomed in (FLAG_MIN_SCALE px per cell). They are
+   * Flags above living nations' capitals once zoomed in (FLAG_MIN_SCALE). They are
    * drawn above the unit layers so that capitals stay readable (PLAN 2.1), and a flag that would
    * cover a T0 counter stands above that counter instead: a counter's number is never hidden.
    */
@@ -3770,7 +3770,7 @@ export class MapView {
     // hysteresis, a fade in time. They used to appear in one frame.
     // A pinch's frames keep the layer as it is (ADR-1249), and each flag where it stands, shown or left out.
     const pinching = this.controller.pinching;
-    const zoomWants = this.capitals.size > 0 && cam.scale >= (this.flagsIn.on ? FLAG_MIN_SCALE / ZOOM_HYSTERESIS : FLAG_MIN_SCALE);
+    const zoomWants = this.capitals.size > 0 && zoomOf(cam.scale) >= (this.flagsIn.on ? FLAG_MIN_SCALE / ZOOM_HYSTERESIS : FLAG_MIN_SCALE);
     const want = pinching && this.flagsIn.on !== null ? this.capitals.size > 0 && this.flagsIn.on : zoomWants;
     const layer = this.flagsIn.value(want, now);
     if (layer <= 0.01) {
@@ -4069,7 +4069,7 @@ export class MapView {
     const t = this.terrainCells;
     if (!t) return false;
     const { w, h } = this.geo;
-    return lightGroundBlend(x, y, (cx, cy) => t[Math.min(h - 1, Math.max(0, cy)) * w + (((cx % w) + w) % w)]!, this.terrainLumas);
+    return lightGroundBlend(...groundWarp(x, y, this.geo.wrapX ? w : 0), (cx, cy) => t[Math.min(h - 1, Math.max(0, cy)) * w + (((cx % w) + w) % w)]!, this.terrainLumas);
   }
 
   /** x on the side of prevX: across the seam of a looping map an interpolation must not sweep the whole map. */

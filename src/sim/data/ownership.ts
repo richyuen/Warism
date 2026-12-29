@@ -14,7 +14,7 @@
  * Pure and deterministic (dmath projection, integer rasterization): the worker and Node agree.
  */
 import { Terrain } from '../../shared/terrain';
-import { project, unproject } from './projection';
+import { frameOf, goesRound, project, unproject } from './projection';
 import { rasterizePolygon } from '../../shared/rasterize';
 
 type LonLat = readonly [number, number];
@@ -92,8 +92,9 @@ export function reconcileIslands(
 /** Calls `fn(cell)` for every cell whose centre lies inside the lon/lat ring. */
 export function forEachCellInRing(ring: readonly LonLat[], w: number, h: number, fn: (cell: number) => void): void {
   const pts = new Float64Array(ring.length * 2);
+  const frame = frameOf(w, h);
   ring.forEach(([lon, lat], i) => {
-    const [u, v] = project(lon, lat);
+    const [u, v] = project(lon, lat, frame);
     pts[2 * i] = u * w;
     pts[2 * i + 1] = v * h;
   });
@@ -109,10 +110,11 @@ export function buildOwnership(inp: OwnershipInput): OwnershipResult {
   tags.forEach((t, i) => idOf.set(t, i + 1));
   const nation = (t: string | null): number => (t === null ? 0 : (idOf.get(t) ?? 0));
 
+  const round = goesRound(w, h);
   const win = rules.window;
   const outside = (p: { u?: number; v?: number }): boolean => {
     if (!win || p.u === undefined || p.v === undefined) return false;
-    const [lon, lat] = unproject(p.u, p.v);
+    const [lon, lat] = unproject(p.u, p.v, frameOf(w, h));
     return lon < win[0] || lat < win[1] || lon > win[2] || lat > win[3];
   };
   const unmapped = new Set<string>();
@@ -144,13 +146,13 @@ export function buildOwnership(inp: OwnershipInput): OwnershipResult {
     if (cellsOf[pid] !== 1 || p.u === undefined || p.v === undefined) return false;
     const dx = Math.abs((c % w) - Math.min(w - 1, Math.floor(p.u * w)));
     const dy = Math.abs(Math.floor(c / w) - Math.min(h - 1, Math.floor(p.v * h)));
-    if (Math.max(Math.min(dx, w - dx), dy) <= DISPLACED_CELLS) return false;
+    if (Math.max(round ? Math.min(dx, w - dx) : dx, dy) <= DISPLACED_CELLS) return false;
     let land = false;
     for (let oy = -1; oy <= 1; oy++) {
       const y = Math.floor(c / w) + oy;
       if (y < 0 || y >= h) continue;
       for (let ox = -1; ox <= 1; ox++) {
-        if (!ox && !oy) continue;
+        if ((!ox && !oy) || (!round && ((c % w) + ox < 0 || (c % w) + ox >= w))) continue;
         const nc = y * w + (((c % w) + ox + w) % w);
         if (terrain[nc]! < Terrain.Plains) continue;
         land = true;
@@ -206,7 +208,7 @@ export function buildOwnership(inp: OwnershipInput): OwnershipResult {
  * The cell nearest to (x, y) (cell units) satisfying `pred(cell)`, within `maxR` cells
  * (Chebyshev rings; nearest centre inside a ring, first in row-major order on ties), or -1.
  * With `wrap` a ring goes on over the left and right edges; without, it is cut at them (in play:
- * `settings.loopingMap`, PLAN 3.12Rse1; a world's build wraps, as its map does).
+ * `settings.loopingMap`, PLAN 3.12Rse1; a world's build wraps where its map goes round, `goesRound`).
  */
 export function nearestCellWhere(pred: (cell: number) => boolean, x: number, y: number, w: number, h: number, maxR: number, wrap: boolean): number {
   const cx = Math.floor(x);
@@ -240,13 +242,14 @@ export function nearestCellWhere(pred: (cell: number) => boolean, x: number, y: 
   return -1;
 }
 
-/** The cell owned by `nation` nearest to (x, y) within `maxR` cells, or -1 (coastal capitals). A world's build: it wraps. */
+/** The cell owned by `nation` nearest to (x, y) within `maxR` cells, or -1 (coastal capitals). A world's build: it wraps on a map that goes round. */
 export function nearestOwnedCell(owner: Uint16Array, nation: number, x: number, y: number, w: number, h: number, maxR: number): number {
-  return nearestCellWhere((c) => owner[c] === nation, x, y, w, h, maxR, true);
+  return nearestCellWhere((c) => owner[c] === nation, x, y, w, h, maxR, goesRound(w, h));
 }
 
 /** Land cells marked UNSET take the most common owner among their resolved land neighbours. */
 export function fillFromNeighbours(owner: Uint16Array, terrain: Uint8Array, w: number, h: number): void {
+  const round = goesRound(w, h);
   // The cells still to be given one, in the order of the map: a pass looks at those the one before it left.
   let unset: number[] = [];
   for (let c = 0; c < owner.length; c++) if (owner[c] === UNSET) unset.push(c);
@@ -263,7 +266,7 @@ export function fillFromNeighbours(owner: Uint16Array, terrain: Uint8Array, w: n
         const yy = y + dy;
         if (yy < 0 || yy >= h) continue;
         for (let dx = -1; dx <= 1; dx++) {
-          if (dx === 0 && dy === 0) continue;
+          if ((dx === 0 && dy === 0) || (!round && (x + dx < 0 || x + dx >= w))) continue;
           const nc = yy * w + ((x + dx + w) % w);
           if (terrain[nc]! < Terrain.Plains || owner[nc] === UNSET) continue;
           const v = owner[nc]!;
@@ -292,7 +295,7 @@ export function fillFromNeighbours(owner: Uint16Array, terrain: Uint8Array, w: n
   const islets: [number, number][] = [];
   for (let c = 0; c < owner.length; c++) {
     if (owner[c] !== UNSET) continue;
-    const near = nearestCellWhere(resolved, (c % w) + 0.5, Math.floor(c / w) + 0.5, w, h, ISLET_REACH, true);
+    const near = nearestCellWhere(resolved, (c % w) + 0.5, Math.floor(c / w) + 0.5, w, h, ISLET_REACH, round);
     islets.push([c, near < 0 ? 0 : owner[near]!]);
   }
   for (const [c, o] of islets) owner[c] = o;

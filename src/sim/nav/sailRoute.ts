@@ -22,7 +22,7 @@
  * Pure and by whole numbers: the same cells for the same grid, zones and lanes.
  */
 import { isLand } from '../../shared/terrain';
-import { unproject } from '../data/projection';
+import { frameOf, unproject } from '../data/projection';
 import { stepKm, type NavGrid } from './grid';
 import { greatCircleKm, laneRoute, type LaneGraph } from './lanes';
 import type { SeaZones } from './seaZones';
@@ -61,7 +61,8 @@ export function sailStepKm(g: NavGrid, a: number, b: number): number {
   const ay = Math.floor(a / g.w);
   const by = Math.floor(b / g.w);
   if (seaNeighbours(g, a, b)) return stepKm(g, by > ay ? ay : by, columns(g, a, b), by - ay);
-  return greatCircleKm(unproject(((a % g.w) + 0.5) / g.w, (ay + 0.5) / g.h), unproject(((b % g.w) + 0.5) / g.w, (by + 0.5) / g.h));
+  const frame = frameOf(g.w, g.h);
+  return greatCircleKm(unproject(((a % g.w) + 0.5) / g.w, (ay + 0.5) / g.h, frame), unproject(((b % g.w) + 0.5) / g.w, (by + 0.5) / g.h, frame));
 }
 
 /**

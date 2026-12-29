@@ -25,7 +25,7 @@ for (const bin of process.argv.slice(2)) {
   const nat = w.nations.cols;
   const rules = w.rules!;
   const atWar = w.wars.nations();
-  const km = kmPerCell(w.cells.w);
+  const km = kmPerCell(w.cells.w, w.cells.h);
   const land: number[] = [];
   w.formations.forEach((id) => {
     if (w.isFleet(id) || w.isWing(id) || w.offLand(id) || nat.living[c.nation[id]!] !== 1) return;

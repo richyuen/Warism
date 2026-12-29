@@ -237,3 +237,43 @@ export function farShade(w: number, h: number, elev: ArrayLike<number>, cellM: n
   }
   return out;
 }
+
+/** How far the ground's two broadest octaves of noise move the place whose ground is drawn (`mapShader`'s `groundAt`, ROADMAP R533), in cells for a slope of 1. */
+export const GROUND_WARP: readonly [number, number] = [0.35, 0.15];
+
+/** `mapShader`'s `latticeGrad`: two numbers from -1 to 1 of the lattice point (`px`, `py`) of octave `k`. */
+function latticeGrad(px: number, py: number, k: number): [number, number] {
+  let h = Math.imul(px, 0x9e3779b1) ^ Math.imul(py, 0x85ebca6b) ^ Math.imul(k, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39);
+  h ^= h >>> 15;
+  return [(h & 0xffff) / 32768 - 1, (h >>> 16) / 32768 - 1];
+}
+
+/** The slope of octave `k` of the ground's noise at (`x`, `y`) (cells): the first two of `mapShader`'s `groundOctave`. `period`: the map's width in cells where it goes round, else 0. */
+function groundSlope(k: number, x: number, y: number, period: number): [number, number] {
+  const f = 1 << k;
+  const [ix, iy] = [Math.floor(x * f), Math.floor(y * f)];
+  const [tx, ty] = [x * f - ix, y * f - iy];
+  const col = (i: number): number => (period > 0 ? (((ix + i) % (period * f)) + period * f) % (period * f) : ix + i + (1 << 20));
+  const row = iy + (1 << 20);
+  const [a, b, c, d] = [latticeGrad(col(0), row, k), latticeGrad(col(1), row, k), latticeGrad(col(0), row + 1, k), latticeGrad(col(1), row + 1, k)];
+  const va = a[0] * tx + a[1] * ty;
+  const vb = b[0] * (tx - 1) + b[1] * ty;
+  const vc = c[0] * tx + c[1] * (ty - 1);
+  const vd = d[0] * (tx - 1) + d[1] * (ty - 1);
+  const ease = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+  const steep = (t: number): number => 30 * t * t * (t * (t - 2) + 1);
+  const [ux, uy] = [ease(tx), ease(ty)];
+  const kxy = va - vb - vc + vd;
+  const slope = (i: 0 | 1): number => a[i] + ux * (b[i] - a[i]) + uy * (c[i] - a[i]) + ux * uy * (a[i] - b[i] - c[i] + d[i]);
+  return [slope(0) + steep(tx) * (uy * kxy + vb - va), slope(1) + steep(ty) * (ux * kxy + vc - va)];
+}
+
+/** The place (cells) whose kinds of ground are drawn at (`x`, `y`): moved a little by the ground's noise, as `mapShader`'s `groundAt` does. `period` as in `groundSlope`. */
+export function groundWarp(x: number, y: number, period: number): [number, number] {
+  const [a, b] = [groundSlope(0, x, y, period), groundSlope(1, x, y, period)];
+  return [x + GROUND_WARP[0] * a[0] + GROUND_WARP[1] * b[0], y + GROUND_WARP[0] * a[1] + GROUND_WARP[1] * b[1]];
+}

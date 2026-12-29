@@ -7,13 +7,13 @@ import { Frame, type UnitTypeLook } from '../../src/shared/unitLooks';
 import { cellOf } from '../../src/sim/data/terrain';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 import { openMore } from './more';
 
 // ROADMAP R522 (ADR-1412): 1848's page shows Europe alone, and nothing of aircraft, armour, submarines or the bomb.
 
-const W = 4096;
-const PART = SCENARIO_GEOMETRY['1848'].part!;
+const { w: W, h: H, part } = SCENARIO_GEOMETRY['1848'];
+const PART = part!;
 const PHONE = { hasTouch: true, isMobile: true };
 const SCREENS = [
   { name: 'a desk', viewport: { width: 1400, height: 800 }, touch: false },
@@ -77,7 +77,7 @@ for (const s of SCREENS) {
       const { edges, scale: least } = await seen(page);
       await within('as it opens');
       for (const [lon, lat] of [[2.35, 48.86], [13.36, 38.12], [19.04, 47.5]] as const) {
-        const [x, y] = cellOf(lon, lat, W, W / 2);
+        const [x, y] = cellOf(lon, lat, W, H);
         expect(Math.min(x - edges[0], y - edges[1], edges[2] - x, edges[3] - y), `${lon}, ${lat} in the view`).toBeGreaterThan(0);
       }
       const fits = [(edges[2] - edges[0]) / (PART[2] - PART[0]), (edges[3] - edges[1]) / (PART[3] - PART[1])];
@@ -281,7 +281,7 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
   // A formation with elements of each look, where the worker has it: the sim of the same start.
-  const sim = new Sim({ scenario: '1848', seed: 1, assets: assets1938(W), options: { size: 'L' } });
+  const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848') });
   const places = new Map<UnitTypeLook, [number, number]>();
   sim.world.formations.forEach((f) => {
     const { template, x, y } = sim.world.formations.cols;

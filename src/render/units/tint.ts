@@ -1,4 +1,5 @@
 import { PRINTED_SEA } from '../../shared/printedSea';
+import { isLand, Terrain } from '../../shared/terrain';
 
 /** The least lightness of a sprite's tint (HSL, 0–1) for a colour of full saturation. */
 export const SPRITE_LIGHT = 0.42;
@@ -32,23 +33,36 @@ export function isLightGround(color: number): boolean {
 
 /**
  * Whether the ground drawn at (`x`, `y`) (cells) is a light ground for a grey's tint (ROADMAP R53o, ADR-888): the
- * terrain's luma blended over the four nearest cells as the ground of T2 and T3 is drawn (`mapShader`, the
- * bilinear blend at the cell's middles), not the class of the cell under it. By the class alone a German armoured
+ * terrain's luma blended by the kinds of ground of the nine cells about it as the ground of T2 and T3 is drawn (`mapShader`'s
+ * `groundAt`, R533), not the class of the cell under it. By the class alone a German armoured
  * division on a plains cell beside a forest cell (seed 7781, the French border) had half its tanks light and half
  * dark, each on a ground between the two: their middles 13 of lightness from it. `classAt` gives a cell's terrain
  * class (x wrapped by the caller's map), `luma` each class's luma.
  */
 export function lightGroundBlend(x: number, y: number, classAt: (cx: number, cy: number) => number, luma: readonly number[]): boolean {
-  const qx = x - 0.5;
-  const qy = y - 0.5;
-  const x0 = Math.floor(qx);
-  const y0 = Math.floor(qy);
-  const fx = qx - x0;
-  const fy = qy - y0;
-  const l = (cx: number, cy: number): number => luma[classAt(cx, cy)] ?? 0;
-  const top = l(x0, y0) * (1 - fx) + l(x0 + 1, y0) * fx;
-  const bottom = l(x0, y0 + 1) * (1 - fx) + l(x0 + 1, y0 + 1) * fx;
-  return top * (1 - fy) + bottom * fy > LIGHT_GROUND_LUMA;
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const wx = splineWeights(x - x0);
+  const wy = splineWeights(y - y0);
+  SHARES.fill(0);
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) SHARES[classAt(x0 + i - 1, y0 + j - 1)]! += wx[i]! * wy[j]!;
+  let sum = 0;
+  let light = 0;
+  for (let t = 0; t < SHARES.length; t++) {
+    if (!isLand(t)) continue;
+    const k = SHARES[t]! ** 3;
+    sum += k;
+    light += (luma[t] ?? 0) * k;
+  }
+  return (sum > 0 ? light / sum : luma[Terrain.Plains] ?? 0) > LIGHT_GROUND_LUMA;
+}
+
+/** The share of each kind of ground at a place, written over at every call of `lightGroundBlend`. */
+const SHARES = new Float64Array(16);
+
+/** The shares of three cells in a row in the quadratic B-spline, at `f` (0 to 1) of the way across the middle one. */
+export function splineWeights(f: number): [number, number, number] {
+  return [((1 - f) * (1 - f)) / 2, 0.75 - (f - 0.5) * (f - 0.5), (f * f) / 2];
 }
 
 /**

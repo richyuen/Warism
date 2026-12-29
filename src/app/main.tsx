@@ -9,7 +9,7 @@ import { TitleScreen } from '../ui/TitleScreen';
 import { readAutosave, type SaveRecord } from './autosave';
 import { fetchAhead } from './fetchAhead';
 import { startGame } from './game';
-import { continueUrl, newGameUrl, stagedScenarioUrl } from './gameUrl';
+import { continueUrl, newGameUrl, sizeOf, stagedScenarioUrl } from './gameUrl';
 import { replayYears, yearPreviewUrl } from './replayStart';
 import { checkScenarioFile, stageScenarioFile } from './scenarioFiles';
 import { missingSections } from '../shared/stateCheck';
@@ -51,9 +51,9 @@ if (scenarioId !== null) {
   // The title's music (R321b), and every way to a game from here: the music is let go, then the game's page opens.
   const music = startTitleMusic();
   installTitleApi(music);
-  // Once the title stands, what the next page will ask for (R510).
-  if (document.readyState === 'complete') void fetchAhead();
-  else window.addEventListener('load', () => void fetchAhead(), { once: true });
+  // Once the title stands, what the next page will ask for (R510): 1938's; 1848's when somebody comes to its card, or has a game of it kept (R532).
+  if (document.readyState === 'complete') void fetchAhead('1938');
+  else window.addEventListener('load', () => void fetchAhead('1938'), { once: true });
   const open = (url: string): void => {
     music.leave();
     location.assign(url);
@@ -64,6 +64,7 @@ if (scenarioId !== null) {
     save = await readAutosave();
     const id = save ? scenarioIdOf(save.scenario) : null;
     if (!save || id === null) return null;
+    void fetchAhead(id, sizeOf(save));
     // Older: of another state format, or lacking a part this version reads (PLAN 7.168: a save
     // labelled with this format by a tool, from run 10's version, was offered and failed once started).
     const older = !sameStateFormat(save.format) || missingSections(await unpackSave(save.bytes).catch(() => new Uint8Array())).length > 0;
@@ -104,7 +105,9 @@ if (scenarioId !== null) {
             askCue('play');
             open(newGameUrl('1848', randomSeed(), {}, undefined, { play: tag }));
           },
+          onNear: () => void fetchAhead('1848'),
         }}
+        onChoose={(id) => void fetchAhead(id)}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
         startYears={replayYears}
         yearPreviewUrl={yearPreviewUrl}

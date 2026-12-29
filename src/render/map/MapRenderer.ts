@@ -9,6 +9,7 @@ import type { LandMask } from '../../shared/landMask';
 import { LateProgram } from '../gl/lateProgram';
 import { farShade, FRONT_NATIONS, groundUniform, warTable } from './ground';
 import { MAP_FS, MAP_FS_GROUND, MAP_VS } from './mapShader';
+import { zoomOf } from '../sizeScale';
 
 export interface MapRendererOptions {
   wrapX: boolean;
@@ -34,6 +35,12 @@ export interface MapRendererOptions {
  */
 export function borderWidthPx(base: number, scale: number): number {
   return Math.min(3.5, base * Math.max(1, Math.sqrt(scale / 2)));
+}
+
+/** How much of a border is there at a zoom: all of it from 1.5 px a cell in, none from 0.35 out, where a cell's border would be the whole cell. */
+export function borderShare(scale: number): number {
+  const t = Math.min(1, Math.max(0, (scale - 0.35) / 1.15));
+  return t * t * (3 - 2 * t);
 }
 
 export class MapRenderer {
@@ -387,7 +394,8 @@ export class MapRenderer {
       uViewport: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       uDpr: dpr,
       uWrapX: this.opts.wrapX ? 1 : 0,
-      uBorderPx: borderWidthPx(this.opts.borderPx, cam.scale),
+      uBorderPx: borderWidthPx(this.opts.borderPx, zoomOf(cam.scale)),
+      uBorderShare: borderShare(zoomOf(cam.scale)),
       uWarp: this.opts.warp,
       uLand: this.landTex,
       uHasLand: this.hasLand ? 1 : 0,

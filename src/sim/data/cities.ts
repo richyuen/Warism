@@ -8,7 +8,7 @@
  */
 import { nearestCellWhere, nearestOwnedCell } from './ownership';
 import { cellOf } from './terrain';
-import { atWidthSnap } from './projection';
+import { atWidthSnap, goesRound } from './projection';
 
 export interface CityDef {
   name: string;
@@ -46,8 +46,8 @@ export function placeCities(defs: readonly CityDef[], tags: readonly string[], o
     const capitalOf = d.capitalOf === undefined ? 0 : (idOf.get(d.capitalOf) ?? 0);
     // A capital belongs to its own nation; other cities to the one named, or whoever owns the nearest land.
     const lord = capitalOf || (d.of === undefined ? 0 : (idOf.get(d.of) ?? 0));
-    let cell = lord !== 0 ? nearestOwnedCell(owner, lord, x, y, w, h, atWidthSnap(w, CITY_SNAP_CELLS)) : -1;
-    if (cell < 0 && capitalOf === 0) cell = nearestCellWhere((c) => owner[c] !== 0, x, y, w, h, atWidthSnap(w, CITY_SNAP_CELLS), true);
+    let cell = lord !== 0 ? nearestOwnedCell(owner, lord, x, y, w, h, atWidthSnap(w, h, CITY_SNAP_CELLS)) : -1;
+    if (cell < 0 && capitalOf === 0) cell = nearestCellWhere((c) => owner[c] !== 0, x, y, w, h, atWidthSnap(w, h, CITY_SNAP_CELLS), goesRound(w, h));
     if (cell < 0) continue;
     out.push({ def: di, name: d.name, x, y, cell, size: d.size, owner: owner[cell]!, capitalOf });
   }

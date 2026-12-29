@@ -57,12 +57,15 @@ function agreement(page: Page): Promise<Agreement> {
     };
     const cam = v.controller.cam;
     const dpr = c.width / c.clientWidth;
-    const samples: { kind: number; colour: number }[] = [];
+    const samples: { kind: number; colour: number; level: boolean }[] = [];
     for (let sy = 3; sy < c.clientHeight; sy += 6) {
       for (let sx = 3; sx < c.clientWidth; sx += 6) {
         const kind = sure(cam.cx + (sx - c.clientWidth / 2) / cam.scale, cam.cy + (sy - c.clientHeight / 2) / cam.scale);
-        const i = ((c.height - 1 - Math.floor(sy * dpr)) * c.width + Math.floor(sx * dpr)) * 4;
-        samples.push({ kind, colour: (px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]! });
+        const at = (dx: number, dy: number): number => ((c.height - 1 - Math.floor((sy + dy) * dpr)) * c.width + Math.floor((sx + dx) * dpr)) * 4;
+        const i = at(0, 0);
+        // The sea has no relief: it is the same 2 px on, each way.
+        const level = [at(-2, 0), at(2, 0), at(0, -2), at(0, 2)].every((j) => [0, 1, 2].every((k) => Math.abs(px[i + k]! - (px[j + k] ?? 0)) <= 3));
+        samples.push({ kind, colour: (px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!, level });
       }
     }
     // The sea's colour: the one most of the surely-water places have, and at T2 and T3 that
@@ -82,7 +85,8 @@ function agreement(page: Page): Promise<Agreement> {
     for (const s of samples) {
       if (s.kind === 1) {
         out.land++;
-        if (isSea(s.colour)) out.drowned++;
+        // (By its colour alone a slope in Greece's blue was the sea at one place of 10,813, once the navy was out of the ground, R533.)
+        if (isSea(s.colour) && s.level) out.drowned++;
       } else if (s.kind === 0) {
         out.water++;
         if (!isSea(s.colour)) out.dry++;

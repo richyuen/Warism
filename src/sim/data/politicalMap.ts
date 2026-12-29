@@ -7,6 +7,7 @@ import type { Admin1Meta } from '../../shared/admin1';
 import { placeCities, type CityDef, type PlacedCity } from './cities';
 import { placeOob, type OobGroup, type PlacedFormation } from './oob';
 import { buildOwnership, reconcileIslands, type OwnershipRules } from './ownership';
+import { frameOf } from './projection';
 import { loadProvinces } from './provinces';
 import { redrawnMeta, redrawProvinces, type ProvinceRedraw } from './redraw';
 import { loadTerrain, type CrossingResult, type StraitDef } from './terrain';
@@ -59,7 +60,7 @@ export function buildPoliticalMap(inp: PoliticalMapInput): PoliticalMap {
   const { terrain, crossings } = loadTerrain(inp.terrainRaw, w, h, inp.straits);
   // The islands are the map's and get their cells by its own table: a redrawn one (Malta) would look for land in Sicily.
   const islands = reconcileIslands(terrain, provinceIds, meta, w, h);
-  const provinces = inp.redraw ? redrawnMeta(meta, inp.redraw) : meta;
+  const provinces = inp.redraw ? redrawnMeta(meta, inp.redraw, frameOf(w, h)) : meta;
   if (inp.redraw) redrawProvinces(provinceIds, terrain, provinces, meta.length, inp.redraw, w, h);
   const own = buildOwnership({ w, h, provinceIds, provinces, terrain, tags, rules: inp.rules });
   const cities = placeCities(inp.cities, tags, own.owner, w, h);

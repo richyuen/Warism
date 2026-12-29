@@ -75,8 +75,7 @@ export class NukeFx {
 
   /** The blast radius of `b` on screen, CSS px. */
   static radiusPx(b: Burst, cam: Camera, geo: MapGeometry): number {
-    const kmPerCell = 40075 / geo.w;
-    return Math.max(MIN_PX, ((BLAST_KM * Math.cbrt(yieldOf(b.yieldN))) / kmPerCell) * cam.scale);
+    return Math.max(MIN_PX, ((BLAST_KM * Math.cbrt(yieldOf(b.yieldN))) / geo.kmPerCell) * cam.scale);
   }
 
   /**

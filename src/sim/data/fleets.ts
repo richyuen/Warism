@@ -13,7 +13,7 @@
  */
 import { isLand } from '../../shared/terrain';
 import { nearestCellWhere } from './ownership';
-import { DEFAULT_W } from './projection';
+import { scaleOf } from './projection';
 
 /** How far, default cells, a fleet of the start looks past its port's water at each size finer than the default (PLAN 7.1b7). */
 const FLEET_REACH = 4;
@@ -71,7 +71,7 @@ export function placeFleets(inp: FleetInput): { fleets: PlacedFleet[]; unplaced:
         // size finer than the map's default a piece of a bay can be cut off from its sea by the
         // finer raster alone (L: New York's nearest water): on from the nearest water not seen,
         // within as many cells as the finer size adds (PLAN 7.1b7). None at the default size.
-        const reach = FLEET_REACH * Math.max(0, w / DEFAULT_W - 1);
+        const reach = FLEET_REACH * Math.max(0, scaleOf(w, h) - 1);
         const more = reach > 0 ? nearestCellWhere((k) => seen[k] === 0 && !isLand(terrain[k]!), (start % w) + 0.5, Math.floor(start / w) + 0.5, w, h, reach, wrapX) : -1;
         if (more < 0) break;
         seen[more] = 1;

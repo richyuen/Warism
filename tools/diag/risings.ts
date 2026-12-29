@@ -2,12 +2,12 @@
  * ROADMAP R521, ADR-1411: the revolutions of 1848 seed by seed, with their rules checked on each day
  * (`tests/helpers/risingInvariants.ts`): which came, how each people that rose ended, and what is left of Austria.
  *
- * Usage: npx tsx tools/diag/risings.ts <first seed> [last seed] [years] [S|M|L]
+ * Usage: npx tsx tools/diag/risings.ts <first seed> [last seed] [years] [S|M|L|XL]
  */
 import { id1848, playRisings } from '../../tests/helpers/risingInvariants';
 
 const [first, last, years] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? process.argv[2] ?? 1), Number(process.argv[4] ?? 2)];
-const size = (process.argv[5] ?? 'S') as 'S' | 'M' | 'L';
+const size = process.argv[5] ?? 'S';
 const date = (tick: number): string => new Date(Date.UTC(1848, 0, 1) + tick * 36e5).toISOString().slice(0, 10);
 let broken = 0;
 for (let seed = first; seed <= last; seed++) {

@@ -162,7 +162,7 @@ export function inReach(world: World, of: readonly number[]): (x: number) => boo
   const W = world.cells.w;
   const N = controller.length;
   const H = N / W;
-  const R = Math.max(1, Math.round(WAR_REACH_KM / kmPerCell(W)));
+  const R = Math.max(1, Math.round(WAR_REACH_KM / kmPerCell(W, H)));
   if (!reachScratch || reachScratch.length !== N) reachScratch = new Int16Array(N);
   if (!reachQueue || reachQueue.length !== N) reachQueue = new Int32Array(N);
   const dist = reachScratch;
@@ -998,8 +998,8 @@ function takeBack(world: World, ruler: number, people: number, friends: readonly
 }
 
 /**
- * A piece (4-connected cells of one holder) of at most this many cells that a decisive peace leaves
- * wholly inside the other side's land goes with that land (PLAN 7.80b, ADR-644).
+ * A piece (4-connected cells of one holder) of at most this many cells of the map's default size (`World.atSizeArea`,
+ * ROADMAP R531) that a decisive peace leaves wholly inside the other side's land goes with that land (PLAN 7.80b, ADR-644).
  */
 export const POCKET_CELLS = 400;
 
@@ -1033,6 +1033,7 @@ function settlePockets(world: World, W: number[], L: number[], annexed: number[]
   for (const n of [...W, ...L]) capital.set(n, capitalCell(world, n));
   const wrap = world.settings.loopingMap;
   const last = N - w;
+  const most = world.atSizeArea(POCKET_CELLS);
   // Each piece: its holder, its cells (`cells[start, start + size)`), and the one it would go to (0: none).
   const pHolder: number[] = [];
   const pStart: number[] = [];
@@ -1074,9 +1075,9 @@ function settlePockets(world: World, W: number[], L: number[], annexed: number[]
     }
     const size = top - start;
     let to = 0;
-    if (ok && size <= POCKET_CELLS) {
-      let most = 0;
-      for (const [m, count] of rim) if (count > most || (count === most && m < to)) [to, most] = [m, count];
+    if (ok && size <= most) {
+      let longest = 0;
+      for (const [m, count] of rim) if (count > longest || (count === longest && m < to)) [to, longest] = [m, count];
     }
     pHolder.push(k);
     pStart.push(start);

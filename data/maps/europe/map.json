@@ -1,0 +1,15 @@
+{
+  "id": "europe",
+  "nameKey": "mapdef.europe",
+  "projection": { "type": "miller", "latTopDeg": 72.52895697718574, "latBottomDeg": 20.334126140066044, "lonWestDeg": -26.015625, "lonEastDeg": 66.4453125 },
+  "widthKm": 10292.7,
+  "sizes": [
+    { "id": "S", "w": 263, "h": 196 },
+    { "id": "M", "w": 526, "h": 392 },
+    { "id": "L", "w": 1052, "h": 784 },
+    { "id": "XL", "w": 2104, "h": 1568 }
+  ],
+  "defaultSize": "M",
+  "wrapX": false,
+  "assets": "data/europe/manifest.json"
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FrontStance } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
 import { filterHistory, NO_FILTER, TOLD_LOSSES } from '../../src/shared/history';
+import { geometryOf } from '../../src/shared/scenarios';
 import { Terrain } from '../../src/shared/terrain';
 import { massesOf } from '../../src/sim/ai/fieldArmies';
 import { AiLayer } from '../../src/sim/ai/layers';
@@ -18,21 +19,21 @@ import type { World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
 import { alertRows, historyRows, tickerNews, tickerRows } from '../../src/worker/historyRows';
 import { BattleBook } from '../helpers/battleInvariants';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
 
 // ROADMAP R527, ADR-1417: the battles of 1848. Two armies meet, one is beaten and goes back together, and is weeks out of the field; it is not gone.
 // Campaigns by hand: `npx tsx tools/diag/warList.ts --seeds 1 --lines`.
 
 const RULES = SCENARIO_1848.warfare!.battles;
-const W = 2048;
+const { w: W, h: H } = geometryOf('1848', 'M');
 const [HAB, SRD, RUE] = [id('HAB'), id('SRD'), id('RUE')];
 /** Before Novara, on Sardinia's side of the Ticino. */
-const [X0, Y0] = cellOf(8.6, 45.4, W, W / 2).map(Math.floor) as [number, number];
+const [X0, Y0] = cellOf(8.6, 45.4, W, H).map(Math.floor) as [number, number];
 
 /** Austria at war with Sardinia, nobody in the field, no AI and no rising: the plain before Novara. */
 function plain(seed = 1): { sim: Sim; w: World; war: War } {
-  const sim = new Sim({ scenario: '1848', seed, assets: assets1938(W), options: { size: 'M' } });
+  const sim = new Sim({ scenario: '1848', seed, assets: loadAssets('1848', 'M'), options: { size: 'M' } });
   const w = sim.world;
   w.risings = null;
   w.settings.aiEnabled = false;
@@ -126,7 +127,7 @@ describe('a battle of 1848', () => {
     const behind = stand(w, SRD, 1, X0 - 3, Y0);
     const c = w.formations.cols;
     c.org[behind[0]!] = RULES.stands - 0.1;
-    const [fx, fy] = cellOf(7.2, 43.9, W, W / 2).map(Math.floor) as [number, number];
+    const [fx, fy] = cellOf(7.2, 43.9, W, H).map(Math.floor) as [number, number];
     const far = stand(w, SRD, 1, fx, fy);
     hours(sim, 72, () => w.battles.history.some((h) => h.kind === EventKind.MajorBattleEnded));
     const beaten = [...front, ...behind];
@@ -166,7 +167,7 @@ describe('a battle of 1848', () => {
     // France's is the larger part of the beaten army, and Sardinia's is in a war of its own; as many French again stand at home.
     const french = stand(w, FRA, 3, X0, Y0);
     const sard = stand(w, SRD, 1, X0, Y0);
-    const [px, py] = cellOf(2.3, 47, W, W / 2).map(Math.floor) as [number, number];
+    const [px, py] = cellOf(2.3, 47, W, H).map(Math.floor) as [number, number];
     stand(w, FRA, 3, px, py);
     hours(sim, 72, () => w.battles.history.some((h) => h.kind === EventKind.MajorBattleEnded));
     const c = w.formations.cols;
@@ -304,7 +305,7 @@ describe('a battle of 1848', () => {
       const { sim, w, war } = plain();
       stand(w, HAB, 6, X0 + 1, Y0);
       stand(w, SRD, 3, X0, Y0);
-      const [fx, fy] = cellOf(7.2, 43.9, W, W / 2).map(Math.floor) as [number, number];
+      const [fx, fy] = cellOf(7.2, 43.9, W, H).map(Math.floor) as [number, number];
       if (elsewhere > 0) stand(w, SRD, elsewhere, fx, fy);
       hours(sim, 72, () => w.battles.history.some((h) => h.kind === EventKind.MajorBattleEnded));
       hours(sim, 24);

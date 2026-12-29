@@ -244,6 +244,30 @@ describe('city names among obstacles (PLAN 2.7r)', () => {
     expect(hit(letters(under), counter)).toBe(false);
   });
 
+  // ROADMAP R533: Kassel's name stood at Arolsen's dot and Arolsen's at Kassel's, each past the brigade on Kassel's.
+  it('no name stands on another capital\'s dot, nor past one', () => {
+    // Two capitals 48 px apart, a marker on the eastern one's dot; the eastern one is the larger and comes first.
+    const two: CityPoint[] = [{ name: 'Kassel', x: 50, y: 50, size: 4, capital: true }, { name: 'Arolsen', x: 44, y: 50, size: 2, capital: true }];
+    const marker = counterAt(378, 293);
+    // Something on the right of it, so that its first place is past the marker to the left.
+    const wall = { x: 422, y: 280, w: 200, h: 40 };
+    const [kassel, arolsen] = layoutCityLabels(two, [0, 1], cam, geo, 800, 600, measure, { dot: OFF, name: OFF }, [marker, wall]);
+    expect(lay([marker, wall]), 'with no other capital there').toMatchObject({ nameAlpha: 1, side: 9 });
+    expect(kassel).toMatchObject({ nameAlpha: 1, side: 10 });
+    expect(arolsen).toMatchObject({ nameAlpha: 1 });
+    for (const [own, other] of [[kassel!, arolsen!], [arolsen!, kassel!]] as const) {
+      const [x0, x1] = [Math.min(own.sx, own.box!.x), Math.max(own.sx, own.box!.x + own.box!.w)];
+      const [y0, y1] = [Math.min(own.sy, own.box!.y), Math.max(own.sy, own.box!.y + own.box!.h)];
+      expect(other.sx > x0 && other.sx < x1 && other.sy > y0 && other.sy < y1).toBe(false);
+    }
+    // One held where the other's dot has come under it moves; a town that is no capital is no hindrance.
+    const held = { ...lay([marker, wall]) };
+    const place = { side: 9, dx: held.box!.x - 400, dy: held.box!.y - 300 };
+    const state: LabelState = { dot: ON, name: ON, place: (k) => (k === held.key ? place : undefined) };
+    expect(layoutCityLabels(two, [0, 1], cam, geo, 800, 600, measure, state, [marker, wall])[0]).toMatchObject({ side: 10 });
+    expect(layoutCityLabels([two[0]!, { ...two[1]!, capital: false }], [0, 1], cam, geo, 800, 600, measure, state, [marker, wall])[0]).toMatchObject({ side: 9 });
+  });
+
   it('counters all around, further than a name reaches: it is left out', () => {
     // A block of counters 200 px wide and 120 high on the dot (80 until PLAN 7.4f30: a capital,
     // as this one is, reaches 1.6 times as far, and found room 38 px below an 80 px block).

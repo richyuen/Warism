@@ -10,7 +10,7 @@ import { rulesHave } from '../../src/sim/gameOptions';
 import { Sim } from '../../src/sim/sim';
 import { t } from '../../src/ui/i18n';
 import en from '../../src/ui/i18n/en.json';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 
 // ROADMAP R522, ADR-1412: what a scenario's time has not got, by its file, its units, its page and its random traits.
 
@@ -62,7 +62,7 @@ describe('the arms a scenario lacks (ROADMAP R522)', () => {
     const drawn = (scenario: '1938' | '1848'): Set<string> => {
       const out = new Set<string>();
       for (const seed of [1, 2]) {
-        const { nations } = new Sim({ scenario, seed, assets: assets1938(1024), options: { size: 'S', traits: 'random' } }).world;
+        const { nations } = new Sim({ scenario, seed, assets: loadAssets(scenario, 'S'), options: { size: 'S', traits: 'random' } }).world;
         nations.forEach((n) => traitsOf(nations.cols.traits[n]!).forEach((x) => out.add(x.id)));
       }
       return out;

@@ -80,6 +80,7 @@ describe('gate plan (ADR-48, ADR-49)', () => {
       'tests/unit/seaTemplates.test.ts': '`data/`: every unit test runs',
       'tests/unit/noSlbm1938.test.ts': '`data/`: every unit test runs',
       'tests/unit/data-manifest.test.ts': '`public/data/`: every unit test runs',
+      'tests/unit/europeMap.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/scenarioPreview.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/serverOpening1938.test.ts': '`public/data/`: every unit test runs',
       'tests/unit/trackText.test.ts': "the replay's timeline: `tools/gate/timelineTests.json`",

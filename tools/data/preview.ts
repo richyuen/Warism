@@ -4,15 +4,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
-import { geometryOf, RANDOM_NATIONS, SCENARIO_INFO, scenarioPreviewPath } from '../../src/shared/scenarios';
+import { geometryOf, RANDOM_NATIONS, scenarioPreviewPath } from '../../src/shared/scenarios';
 import { isLand } from '../../src/shared/terrain';
 import { buildPoliticalMap } from '../../src/sim/data/politicalMap';
 import { createRandomWorld } from '../../src/sim/randomWorld';
-import { earthSize, mapEarthWorld } from '../../src/sim/earthWorld';
+import { frameOf, project } from '../../src/sim/data/projection';
+import { mapEarthWorld } from '../../src/sim/earthWorld';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938, politicalMapInput1938, SIZE_1938 } from '../../src/sim/scenario1938';
 import type { World } from '../../src/sim/world';
-import { loadAssets1938 } from '../headless/assets';
+import { loadAssets, loadAssets1938 } from '../headless/assets';
 import { decodePng, encodePng } from './png';
 import { PRINTED_SEA } from '../../src/shared/printedSea';
 
@@ -71,18 +72,18 @@ export function previewRandom(assets: ScenarioAssets, seed = PREVIEW_RANDOM_SEED
 }
 
 /**
- * Where the picture of 1848's start begins, in cells of the size it opens at: the picture is of Europe, a cell to a pixel, across the part
- * of the map the game keeps to (`part` in its `scenario.json`) and as much of its height as is half that, from Trondheim to Tripoli.
+ * Where the picture of 1848's start begins, in cells of the size it opens at, and how many of them a pixel is: it is of Europe, across
+ * nearly the whole of its map, and from 65° north as much of its height as is half that: from Trondheim to Tripoli.
  */
-export function europeWindow(): { x: number; y: number } {
-  const [west, north, east, south] = geometryOf('1848').part!;
-  return { x: Math.round((west + east - PREVIEW_W) / 2), y: Math.round(north + (south - north - PREVIEW_H) * 0.55) };
+export function europeWindow(): { x: number; y: number; step: number } {
+  const { w, h } = geometryOf('1848');
+  return { x: 0, y: Math.round(project(0, 65, frameOf(w, h))[1] * h), step: Math.floor(w / PREVIEW_W) };
 }
 
 /** 1848's start (ROADMAP R525), from the map alone. */
 export function preview1848(assets: ScenarioAssets): Uint8Array {
-  const { cells } = mapEarthWorld(SCENARIO_1848, 1, assets, earthSize(SCENARIO_INFO['1848'].defaultSize));
-  return previewOfCells(cells, coloursOf(NATIONS_1848), { ...europeWindow(), step: 1 });
+  const { cells } = mapEarthWorld(SCENARIO_1848, 1, assets, geometryOf('1848'));
+  return previewOfCells(cells, coloursOf(NATIONS_1848), europeWindow());
 }
 
 /** The colour of each nation of a table by its id: none for no nation. */
@@ -131,7 +132,7 @@ export function writePreviews(root: string, check: boolean): string[] {
     // The historical track starts as 1938 does (ROADMAP R62a).
     ['1938h', start1938],
     ['random', previewRandom(loadAssets1938(SIZE_1938.w))],
-    ['1848', preview1848(loadAssets1938(earthSize(SCENARIO_INFO['1848'].defaultSize).w))],
+    ['1848', preview1848(loadAssets('1848'))],
   ];
   for (const [scenario, rgb] of previews) {
     const rel = previewPath(scenario);

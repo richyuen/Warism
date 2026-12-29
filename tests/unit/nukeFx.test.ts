@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_STRIDE, EventKind } from '../../src/shared/events';
+import type { MapGeometry } from '../../src/render/camera';
 import { CLOUD_MS, FLASH_MS, MARK_MS, MIN_PX, NukeFx, SHOCK_MS } from '../../src/render/fx/nuke';
 import { THERMO_YIELD } from '../../src/shared/nuclear';
 
@@ -28,7 +29,7 @@ describe('a nuclear burst\'s effects (PLAN 6.6b)', () => {
   });
 
   it('a radius by the yield\'s cube root at the camera\'s scale, MIN_PX at least', () => {
-    const geo = { w: 2048, h: 1024, wrapX: true } as unknown as Parameters<typeof NukeFx.radiusPx>[2];
+    const geo: MapGeometry = { w: 2048, h: 1024, kmPerCell: 40075 / 2048, wrapX: true };
     const at = (scale: number, yieldN: number): number => NukeFx.radiusPx({ x: 0, y: 0, yieldN, born: 0 }, { cx: 0, cy: 0, scale }, geo);
     expect(at(1, 1)).toBe(MIN_PX);
     const near = at(100, 1);
@@ -53,7 +54,7 @@ describe('a nuclear burst\'s effects (PLAN 6.6b)', () => {
       },
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
-    const geo = { w: 2048, h: 1024, wrapX: true } as unknown as Parameters<typeof NukeFx.radiusPx>[2];
+    const geo: MapGeometry = { w: 2048, h: 1024, kmPerCell: 40075 / 2048, wrapX: true };
     const [vw, vh] = [1600, 900];
     const cam = { cx: 100, cy: 100, scale: 1 };
     const fx = new NukeFx();

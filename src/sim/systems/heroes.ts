@@ -99,7 +99,7 @@ export function heroHealth(world: World, id: number): number {
  * back there and stayed for the rest of the run.
  */
 /**
- * How near an enemy fleet to a port's water keeps a sea hero from coming back there, cells (ROADMAP R34i, ADR-848;
+ * How near an enemy fleet to a port's water keeps a sea hero from coming back there, cells of the map's default size (`World.atSize`; ROADMAP R34i, ADR-848;
  * critic run 32, R32-N5: Sovetsky Soyuz raised on Leningrad's water under the US fleet that held it, sunk within
  * 2 to 12 hours, eight times running on 5867).
  */
@@ -141,6 +141,7 @@ function seaReturn(world: World, r: HeroRow, bases: boolean, enemy: readonly num
   const sea = portSeaOf(world);
   const { zoneOf } = seaOf(world);
   const { basin } = basinOf(world);
+  const near = world.atSize(BLOCKADE_CELLS);
   for (let i = 0; i < world.ports.length; i++) {
     const p = world.ports[i]!;
     if ((bases && p.navalBase < 1) || controller[p.cell] !== r.nation) continue;
@@ -157,7 +158,7 @@ function seaReturn(world: World, r: HeroRow, bases: boolean, enemy: readonly num
     for (let k = 0; k < enemy.length && !held; k += 2) {
       const ex = wrapDx(world, at[0], enemy[k]!);
       const ey = enemy[k + 1]! - at[1];
-      held = ex * ex + ey * ey <= BLOCKADE_CELLS * BLOCKADE_CELLS;
+      held = ex * ex + ey * ey <= near * near;
     }
     if (held) continue;
     bestD = d;

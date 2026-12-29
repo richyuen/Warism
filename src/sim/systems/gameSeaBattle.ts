@@ -6,7 +6,7 @@
  */
 import type { GameFleet, GameSeaBattle, GameSeaSide } from '../../shared/gameSeaBattle';
 import { dateOfTick } from '../../shared/calendar';
-import { unproject } from '../data/projection';
+import { frameOf, unproject } from '../data/projection';
 import { traitMod } from '../traits';
 import type { World } from '../world';
 import { elementIndex } from './elements';
@@ -70,7 +70,7 @@ export function gameSeaBattleOf(world: World, id: number, names: BattleNames): G
     sides[s].nations = by.map(([tag]) => tag);
   }
   const { w, h } = world.cells;
-  const [lon, lat] = unproject(c.x[id]! / w, c.y[id]! / h);
+  const [lon, lat] = unproject(c.x[id]! / w, c.y[id]! / h, frameOf(w, h));
   const date = dateOfTick(world.startDay, world.tick);
   const two = (n: number): string => (n < 10 ? `0${n}` : `${n}`);
   return {

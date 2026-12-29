@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import earthMap from '../../data/maps/earth/map.json';
+import { MASS_NEAR_CELLS, MASS_SECTOR_CELLS } from '../../src/sim/ai/massing';
 import { DEPLOY_RANGE_CELLS, SECTOR_CELLS } from '../../src/sim/ai/operational';
 import { atWidth, DEFAULT_W, kmPerCell } from '../../src/sim/data/projection';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
@@ -14,6 +15,7 @@ import { GARRISON_CELLS, MILITIA_PER_CELLS, OVEREXT_CELLS } from '../../src/sim/
 import { KILL_CELLS_PER_STATE } from '../../src/sim/systems/revival';
 import { SUPPLY_REACH } from '../../src/sim/systems/supply';
 import { HOLD_TICKS, holdHours, PRESSURE_RADIUS } from '../../src/sim/systems/territory';
+import { POCKET_CELLS } from '../../src/sim/systems/war';
 import { World } from '../../src/sim/world';
 import { geometryOf, mapSizes, SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { optionsFromUrl, newGameUrl } from '../../src/app/gameUrl';
@@ -27,8 +29,8 @@ import { figureCells, figureOffsets, LINE_ROWS } from '../../src/render/units/in
 // `World.atSize` in a game's own. So a reach is the same km at S, M, L and XL, and at M (the
 // 1938 world's size) the same cells as before, which the pin holds.
 
-const REACHES: Record<string, number> = { OVEREXT_CELLS, SECTOR_CELLS, DEPLOY_RANGE_CELLS, REPATRIATE_CELLS, CONTACT_CELLS, DEPLOY_GAP, MATCH_CELLS, END_CELLS, TARGET_SNAP_CELLS, AT_PORT_CELLS, RETREAT_CELLS, RETREAT_REACH };
-const WHOLE: Record<string, number> = { AA_CELLS, BOMB_CELLS, PRESSURE_RADIUS, SUPPLY_REACH, GARRISON_CELLS };
+const REACHES: Record<string, number> = { OVEREXT_CELLS, SECTOR_CELLS, DEPLOY_RANGE_CELLS, REPATRIATE_CELLS, CONTACT_CELLS, DEPLOY_GAP, MATCH_CELLS, END_CELLS, TARGET_SNAP_CELLS, AT_PORT_CELLS, RETREAT_CELLS, RETREAT_REACH, MASS_NEAR_CELLS };
+const WHOLE: Record<string, number> = { AA_CELLS, BOMB_CELLS, PRESSURE_RADIUS, SUPPLY_REACH, GARRISON_CELLS, MASS_SECTOR_CELLS };
 
 describe('reaches by the map size (PLAN 7.1b2)', () => {
   it('the data are given at the earth map\'s default size, and the 1938 world is at it', () => {
@@ -43,7 +45,7 @@ describe('reaches by the map size (PLAN 7.1b2)', () => {
       const world = new World(1, size.w, size.h, size.w / DEFAULT_W);
       for (const [name, cells] of Object.entries(REACHES)) {
         expect(km(size.w, world.atSize(cells)), `${name} at ${size.id}`).toBeCloseTo(km(DEFAULT_W, cells), 9);
-        expect(world.atSize(cells), `${name} at ${size.id}, by the width`).toBe(atWidth(size.w, cells));
+        expect(world.atSize(cells), `${name} at ${size.id}, by the width`).toBe(atWidth(size.w, size.h, cells));
         if (size.w === DEFAULT_W) expect(world.atSize(cells), `${name} at M`).toBe(cells);
       }
     }
@@ -70,7 +72,7 @@ describe('areas by the map size (PLAN 7.1b3)', () => {
     const km2 = (w: number, cells: number): number => cells * kmPerCell(w) * kmPerCell(w);
     for (const size of earthMap.sizes) {
       const world = new World(1, size.w, size.h, size.w / DEFAULT_W);
-      for (const [name, cells] of Object.entries({ MILITIA_PER_CELLS, KILL_CELLS_PER_STATE })) {
+      for (const [name, cells] of Object.entries({ MILITIA_PER_CELLS, KILL_CELLS_PER_STATE, POCKET_CELLS })) {
         expect(km2(size.w, world.atSizeArea(cells)), `${name} at ${size.id}`).toBeCloseTo(km2(DEFAULT_W, cells), 6);
         if (size.w === DEFAULT_W) expect(world.atSizeArea(cells), `${name} at M`).toBe(cells);
       }

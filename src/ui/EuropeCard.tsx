@@ -12,13 +12,15 @@ export interface EuropeCardProps {
   ballUrl?: BallUrl | undefined;
   onWatch: () => void;
   onPlay: (tag: string) => void;
+  /** The pointer or the keyboard has come to the card: its game may be next (ROADMAP R532: its map's files are fetched). */
+  onNear?: (() => void) | undefined;
 }
 
 /** Europe in 1848 on the title (ROADMAP R525): a start of its own under the three, watched or played in one click. */
-export function EuropeCard({ tags, preview, ballUrl, onWatch, onPlay }: EuropeCardProps) {
+export function EuropeCard({ tags, preview, ballUrl, onWatch, onPlay, onNear }: EuropeCardProps) {
   const [tag, setTag] = useState(FIRST_1848);
   return (
-    <section class="title-card start-card start-europe" data-testid="start-europe">
+    <section class="title-card start-card start-europe" data-testid="start-europe" onPointerEnter={onNear} onFocusCapture={onNear}>
       <h2 class="title-sub">{t('scenario.1848')}</h2>
       <img class="start-europe-map" src={preview} alt="" />
       <div class="start-europe-body">

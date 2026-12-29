@@ -65,7 +65,9 @@ export interface TitleScreenProps {
   /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
   starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
   /** The start of 1848 (ROADMAP R525): what it starts, and the states of its day. */
-  europe: Pick<EuropeCardProps, 'tags' | 'onWatch' | 'onPlay'>;
+  europe: Pick<EuropeCardProps, 'tags' | 'onWatch' | 'onPlay' | 'onNear'>;
+  /** A scenario was chosen on the advanced form. */
+  onChoose?: ((id: ScenarioId) => void) | undefined;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
   readSave: () => Promise<SavedGame | null>;
   onContinue: () => void;
@@ -117,7 +119,7 @@ function advancedLeft(): boolean {
   }
 }
 
-export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, europe, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl, starts, europe, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -264,7 +266,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, e
             <ul>
               {scenarios.map((s) => (
                 <li key={s.id}>
-                  <button type="button" class={`title-scenario${s.id === chosen ? ' active' : ''}`} data-testid={`title-scenario-${s.id}`} aria-pressed={s.id === chosen} onClick={() => setChosen(s.id)}>
+                  <button type="button" class={`title-scenario${s.id === chosen ? ' active' : ''}`} data-testid={`title-scenario-${s.id}`} aria-pressed={s.id === chosen} onClick={() => (setChosen(s.id), onChoose?.(s.id))}>
                     <span class="title-scenario-name">{t(s.info.nameKey as MessageKey)}</span>
                     <span class="title-scenario-date" data-testid={`title-date-${s.id}`}>
                       {replays[s.id]?.info.endYear !== undefined ? t('title.period', { from: dateOfTick(s.info.startDay, 0).year, to: replays[s.id]!.info.endYear! }) : dateAt(s.info.startDay, 0)}
@@ -432,7 +434,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, ballUrl, starts, e
                   <NewGameForm key={`${chosen}-free`} seed={seed} options={HEROES_ON} sizes={own.sizes} defaultSize={replay.info.defaultSize} sizeFixed diplomacy={own.diplomacy} heroes={own.heroes} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} onStart={(s, o) => onStart(replay.id, replay.info.fixedSeed ?? 0, { ...o, after: s || 1 }, { year, free: true })} />
                 </>
               ) : (
-                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} looping={!info.geometry.part} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
+                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} looping={info.geometry.wrapX} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
               )}
             </div>
           </div>

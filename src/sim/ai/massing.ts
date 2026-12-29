@@ -54,9 +54,9 @@ import { askMove } from './operational';
 
 /** A massing is given up after this many days (45 tried: the Soviet Union on Finland or Turkey, France on Germany did not arrive; 90: a fifth more wars prepared, the defender ahead after a month in 8 % where 16 %). */
 export const MASS_DAYS = 90;
-/** A formation is at the border within this many cells of one of its points (300 km at the 1938 map's size). */
+/** A formation is at the border within this many cells of one of its points (300 km), of the map's default size (`World.atSize`; ROADMAP R531: 75 km on the map of finest cells). */
 export const MASS_NEAR_CELLS = 15;
-/** The side of a sector of the border, cells: one point a sector. */
+/** The side of a sector of the border, cells of the default size (`World.atSizeWhole`): one point a sector. */
 export const MASS_SECTOR_CELLS = 4;
 /** The share of its land formations a nation brings to the border. */
 export const MASS_SHARE = 0.7;
@@ -83,6 +83,7 @@ function inWar(world: World, n: number): boolean {
  */
 export function massPoints(world: World, n: number, t: number): number[] {
   const { w, h, controller } = world.cells;
+  const side = world.atSizeWhole(MASS_SECTOR_CELLS);
   const bits = world.borderBits();
   const sectors = new Map<number, number[]>();
   for (let word = 0; word < bits.length; word++) {
@@ -95,7 +96,7 @@ export function massPoints(world: World, n: number, t: number): number[] {
       const x = c % w;
       const beside = (c >= w && controller[c - w] === t) || (c < (h - 1) * w && controller[c + w] === t) || controller[x > 0 ? c - 1 : c + w - 1] === t || controller[x < w - 1 ? c + 1 : c - w + 1] === t;
       if (!beside) continue;
-      const key = Math.floor(Math.floor(c / w) / MASS_SECTOR_CELLS) * 65536 + Math.floor(x / MASS_SECTOR_CELLS);
+      const key = Math.floor(Math.floor(c / w) / side) * 65536 + Math.floor(x / side);
       const list = sectors.get(key);
       if (list) list.push(c);
       else sectors.set(key, [c]);
@@ -193,6 +194,7 @@ function standing(world: World, n: number, points: readonly number[]): Standing 
   const w = world.cells.w;
   const comp = navOf(world).grid.component;
   const lands = new Set(points.map((p) => comp[p]!));
+  const within = world.atSize(MASS_NEAR_CELLS);
   const mine: Standing['mine'] = [];
   const pointSet = new Set(points);
   let men = 0;
@@ -210,7 +212,7 @@ function standing(world: World, n: number, points: readonly number[]): Standing 
         point = p;
       }
     }
-    if (near <= MASS_NEAR_CELLS) menNear += f.strength[id]!;
+    if (near <= within) menNear += f.strength[id]!;
     mine.push({ id, near, point, marching: f.moving[id] === 1 && pointSet.has(f.targetCell[id]!) });
   });
   return { mine, men, menNear };
@@ -348,10 +350,11 @@ export function massStep(world: World, day: number, still: (n: number, t: number
 function gather(world: World, n: number, mine: Standing['mine'], allPoints: readonly number[]): void {
   const f = world.formations.cols;
   const want = Math.ceil(MASS_SHARE * mine.length);
-  let have = mine.filter((x) => x.near <= MASS_NEAR_CELLS || x.marching).length;
+  const within = world.atSize(MASS_NEAR_CELLS);
+  let have = mine.filter((x) => x.near <= within || x.marching).length;
   if (have >= want) return;
   const pass = passageOf(world, n);
-  const rest = mine.filter((x) => x.near > MASS_NEAR_CELLS && !x.marching && f.retreat[x.id] === 0 && f.home[x.id] === 0 && f.engaged[x.id] !== 1 && !playerHeld(world, x.id)).sort((a, b) => a.near - b.near || a.id - b.id);
+  const rest = mine.filter((x) => x.near > within && !x.marching && f.retreat[x.id] === 0 && f.home[x.id] === 0 && f.engaged[x.id] !== 1 && !playerHeld(world, x.id)).sort((a, b) => a.near - b.near || a.id - b.id);
   // A point its nearest refused: the next one asked is a point some formation was sent to today, or, of none yet, a point
   // not yet asked today, each once (ROADMAP R224, critic run 91's R91-N2: 91415's nation 3, its nearest points over the
   // water or in pockets of its land shut in by its target's, sent none of 169 formations in fifteen years, its massing

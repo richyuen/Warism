@@ -85,7 +85,8 @@ for (const [w, h] of [[1600, 900], [1280, 800], [768, 1024], [844, 390], [390, 8
     const { w: W, h: H } = geometryOf('1848');
     for (const [place, lon, lat] of [['Paris', 2.35, 48.85], ['Moscow', 37.6, 55.75], ['Stockholm', 18.05, 59.3], ['Naples', 14.25, 40.85], ['Vienna', 16.37, 48.2]] as const) {
       const [x, y] = cellOf(lon, lat, W, H);
-      expect(x - from.x > x0 && x - from.x < x1 && y - from.y > y0 && y - from.y < y1, `${place} at ${(x - from.x).toFixed(0)}, ${(y - from.y).toFixed(0)} of ${[x0, y0, x1, y1].map((v) => v.toFixed(0)).join(' ')}`).toBe(true);
+      const [px, py] = [(x - from.x) / from.step, (y - from.y) / from.step];
+      expect(px > x0 && px < x1 && py > y0 && py < y1, `${place} at ${px.toFixed(0)}, ${py.toFixed(0)} of ${[x0, y0, x1, y1].map((v) => v.toFixed(0)).join(' ')}`).toBe(true);
     }
   });
 }

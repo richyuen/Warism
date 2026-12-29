@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { NATIONS_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
+import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { FIRST_1848, SUGGESTED, SUGGESTED_1848 } from '../../src/shared/suggested';
 
 // ROADMAP R278 (ADR-1211): the title's three starts, each a game in one click; the whole form behind "Advanced".
@@ -244,4 +245,59 @@ test("Play on 1848's card opens paused, Austria taken and Vienna in view; saved,
   await page.waitForFunction(() => window.__warsim!.hud.tick.value === 24 * 20, null, { timeout: 60_000 });
   expect(await page.evaluate(() => window.__warsim!.sim.hash())).toEqual(left);
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player), { timeout: 20_000 }).toBe(n);
+});
+
+// ROADMAP R532: 1848 has a map of its own, and its games were on the globe before.
+test('a game of 1848 kept on the globe goes on there, from the title and from a tab left open; a new one is on the map of Europe', async ({ page }) => {
+  test.setTimeout(240_000);
+  const map = (): Promise<{ w: number; wrapX: boolean; hash: unknown }> =>
+    page.evaluate(async () => {
+      const { w, wrapX } = window.__warsim!.view!.geo;
+      return { w, wrapX, hash: await window.__warsim!.sim.hash() };
+    });
+  const resumed = (): Promise<unknown> => page.waitForFunction(() => window.__warsim!.hud.tick.value === 24 * 20, null, { timeout: 60_000 });
+  await page.goto('/?scenario=1848&seed=5&paused=1&size=GS');
+  await ready(page);
+  await page.evaluate(async () => {
+    await window.__warsim!.sim.step(24 * 20);
+    await window.__warsim!.autosave.saveNow();
+  });
+  const left = await map();
+  expect(left).toMatchObject({ w: 1024, wrapX: true });
+  // The record as the version before wrote it: the size by the globe's own name, and no word of the map.
+  await page.goto('/');
+  await expect(page.getByTestId('title-save')).toContainText('Europe in 1848');
+  await page.evaluate(
+    () =>
+      new Promise<void>((done, fail) => {
+        const open = indexedDB.open('warsim');
+        open.onerror = () => fail(open.error!);
+        open.onsuccess = () => {
+          const saves = open.result.transaction('saves', 'readwrite').objectStore('saves');
+          const get = saves.get('autosave');
+          get.onsuccess = () => {
+            const { map, options, ...rec } = get.result as { map: string; options: { size: string } };
+            if (map !== 'earth' || options.size !== 'GS') return fail(new Error(`kept as ${map} ${options.size}`));
+            const put = saves.put({ ...rec, options: { ...options, size: 'S' } });
+            put.onsuccess = () => (open.result.close(), done());
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByTestId('title-save-date')).toHaveText('21 January 1848');
+  await Promise.all([page.waitForURL(/size=GS.*continue=1/), page.getByTestId('title-continue').click()]);
+  await ready(page);
+  await resumed();
+  expect(await map()).toEqual(left);
+  // The address of then said nothing of the globe.
+  await page.goto('/?scenario=1848&seed=5&paused=1&size=S&continue=1');
+  await page.waitForURL(/size=GS.*continue=1/);
+  await ready(page);
+  await resumed();
+  expect(await map()).toEqual(left);
+
+  await page.goto('/?scenario=1848&seed=5&paused=1');
+  await ready(page);
+  expect(await map()).toMatchObject({ w: SCENARIO_GEOMETRY['1848'].w, wrapX: false });
 });

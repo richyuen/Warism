@@ -3,7 +3,8 @@
  * → the ports of a world. A city of the file's size or more with water within the file's reach
  * is a port, of a level by its size. The file's own list, written by hand, holds the naval
  * bases and the ports whose water is further from the city than the reach (London, on its
- * river); one that stands in a city port's cell takes its place. Which water a port is on, and
+ * river); one that stands in a city port's cell takes its place, and off the globe's maps one by
+ * its town's name does so from beside it. Which water a port is on, and
  * whether that water has a zone, is the lane graph's to find (`buildLaneGraph`): only the
  * terrain is read here.
  */
@@ -11,7 +12,7 @@ import { isLand } from '../../shared/terrain';
 import type { PlacedCity } from './cities';
 import { nearestCellWhere, nearestOwnedCell } from './ownership';
 import { cellOf } from './terrain';
-import { atWidthSnap } from './projection';
+import { atWidthSnap, goesRound } from './projection';
 
 export interface PortDef {
   name: string;
@@ -68,7 +69,7 @@ export const WATER_SNAP_CELLS = 2;
  */
 export function portWater(p: Port, terrain: Uint8Array, w: number, h: number, reach: number, wrapX: boolean): number {
   const water = (c: number): boolean => !isLand(terrain[c]!);
-  if (!Number.isNaN(p.waterX)) return nearestCellWhere(water, p.waterX, p.waterY, w, h, atWidthSnap(w, WATER_SNAP_CELLS), wrapX);
+  if (!Number.isNaN(p.waterX)) return nearestCellWhere(water, p.waterX, p.waterY, w, h, atWidthSnap(w, h, WATER_SNAP_CELLS), wrapX);
   const px = p.cell % w;
   const py = (p.cell - px) / w;
   const near = (c: number): boolean => {
@@ -83,7 +84,7 @@ export function portWater(p: Port, terrain: Uint8Array, w: number, h: number, re
 function waterInReach(terrain: Uint8Array, cell: number, w: number, h: number, reach: number): boolean {
   const x = cell % w;
   const y = (cell - x) / w;
-  return nearestCellWhere((c) => !isLand(terrain[c]!), x + 0.5, y + 0.5, w, h, reach, true) >= 0;
+  return nearestCellWhere((c) => !isLand(terrain[c]!), x + 0.5, y + 0.5, w, h, reach, goesRound(w, h)) >= 0;
 }
 
 /**
@@ -106,17 +107,26 @@ export function placePorts(
   const at = new Map<number, number>();
   for (let i = 0; i < cities.length; i++) {
     const c = cities[i]!;
-    if (c.size < rules.minCitySize || at.has(c.cell) || !waterInReach(terrain, c.cell, w, h, atWidthSnap(w, rules.reachCells))) continue;
+    if (c.size < rules.minCitySize || at.has(c.cell) || !waterInReach(terrain, c.cell, w, h, atWidthSnap(w, h, rules.reachCells))) continue;
     at.set(c.cell, ports.length);
     const level = rules.levelBySize[Math.min(c.size - rules.minCitySize, rules.levelBySize.length - 1)]!;
     ports.push({ name: c.name, cell: c.cell, x: c.x, y: c.y, waterX: NaN, waterY: NaN, port: level, navalBase: 0, def: -1, city: i });
   }
   const idOf = new Map(tags.map((t, i) => [t, i + 1]));
+  const near = atWidthSnap(w, h, PORT_SNAP_CELLS);
+  // The town's own port that a row by hand is, though the finer cells put the two apart (ROADMAP R532: ten towns of 1848 had two).
+  // Not on the globe's maps: kept games know their ports by number.
+  const twinOf = (name: string, x: number, y: number): number | undefined => {
+    if (goesRound(w, h)) return undefined;
+    const k = ports.findIndex((p) => p.def < 0 && p.name === name && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= near);
+    return k < 0 ? undefined : k;
+  };
   const unplaced: number[] = [];
   rules.ports.forEach((d, di) => {
     const [x, y] = cellOf(d.lonLat[0], d.lonLat[1], w, h);
     const nation = nations && d.nation !== undefined ? (idOf.get(d.nation) ?? -1) : 0;
-    const cell = nation !== 0 ? nearestOwnedCell(owner, nation, x, y, w, h, atWidthSnap(w, PORT_SNAP_CELLS)) : nearestCellWhere((c) => owner[c] !== 0, x, y, w, h, atWidthSnap(w, PORT_SNAP_CELLS), true);
+    const twin = twinOf(d.name, x, y);
+    const cell = twin !== undefined ? ports[twin]!.cell : nation !== 0 ? nearestOwnedCell(owner, nation, x, y, w, h, atWidthSnap(w, h, PORT_SNAP_CELLS)) : nearestCellWhere((c) => owner[c] !== 0, x, y, w, h, atWidthSnap(w, h, PORT_SNAP_CELLS), goesRound(w, h));
     if (cell < 0) {
       unplaced.push(di);
       return;

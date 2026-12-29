@@ -2,14 +2,15 @@
  * Roads between neighbouring towns (ROADMAP R440c, ADR-1368): drawn close in, of no effect on the game. The sim
  * has no roads; these are the picture's, made on the page from the towns' places and the coast.
  *
- * **Which towns a road joins:** two towns within `ROAD_REACH` cells with no third in the circle between them (the
+ * **Which towns a road joins:** two towns within `ROAD_REACH` with no third in the circle between them (the
  * Gabriel graph: a town's roads go to its neighbours and not past them, and no two roads cross), where the straight line between them is over land.
  *
  * **Its line** is bent a little to one side by a hash of its two towns, the same at every zoom and after a reload.
  */
 import { worldToScreen, type Camera } from '../camera';
+import { sizeScale } from '../sizeScale';
 
-/** How far apart two towns a road joins may be, cells. */
+/** How far apart two towns a road joins may be, in cells of the map's default size: as many kilometres at each of its sizes. */
 export const ROAD_REACH = 12;
 /** How far a road's middle is bent from the straight line, of its length, at the most. */
 export const ROAD_BEND = 0.12;
@@ -18,9 +19,9 @@ export const ROAD_FLOATS = 5;
 
 /**
  * The roads of `towns` on a map `w` cells wide, as `ROAD_FLOATS` numbers each. `land(x, y)`: whether a place (x
- * folded onto the map) is land; a road is looked at every eighth of a cell.
+ * folded onto the map) is land; a road is looked at every eighth of a cell. `reach`: cells of this map.
  */
-export function roadNet(towns: readonly { x: number; y: number }[], w: number, wrapX: boolean, land: (x: number, y: number) => boolean): Float32Array {
+export function roadNet(towns: readonly { x: number; y: number }[], w: number, wrapX: boolean, land: (x: number, y: number) => boolean, reach = Math.round(ROAD_REACH * sizeScale)): Float32Array {
   // The towns by cell, in the order of the map: those of cell c are `at[start[c]]` to before `at[start[c + 1]]`.
   const rows = towns.reduce((m, t) => Math.max(m, Math.floor(t.y) + 1), 0);
   const start = new Int32Array(rows * w + 1);
@@ -41,15 +42,15 @@ export function roadNet(towns: readonly { x: number; y: number }[], w: number, w
   for (let i = 0; i < towns.length; i++) {
     const a = towns[i]!;
     near.length = 0;
-    const [x0, x1] = [Math.floor(a.x) - ROAD_REACH, Math.floor(a.x) + ROAD_REACH];
+    const [x0, x1] = [Math.floor(a.x) - reach, Math.floor(a.x) + reach];
     // The towns of a run of cells of one row, near enough.
     const look = (row: number, from: number, to: number): void => {
       for (let k = start[row * w + from]!; k < start[row * w + to + 1]!; k++) {
         const j = at[k]!;
-        if (j !== i && Math.hypot(dxOf(i, j), towns[j]!.y - a.y) <= ROAD_REACH) near.push(j);
+        if (j !== i && Math.hypot(dxOf(i, j), towns[j]!.y - a.y) <= reach) near.push(j);
       }
     };
-    for (let cy = Math.max(0, Math.floor(a.y) - ROAD_REACH); cy <= Math.min(rows - 1, Math.floor(a.y) + ROAD_REACH); cy++) {
+    for (let cy = Math.max(0, Math.floor(a.y) - reach); cy <= Math.min(rows - 1, Math.floor(a.y) + reach); cy++) {
       if (wrapX && x0 < 0) look(cy, w + x0, w - 1);
       look(cy, Math.max(0, x0), Math.min(w - 1, x1));
       if (wrapX && x1 >= w) look(cy, 0, x1 - w);

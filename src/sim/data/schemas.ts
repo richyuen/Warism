@@ -15,6 +15,7 @@ import { ARMS, UNIT_ARMS } from '../../shared/arms';
 import type { FlagLayer as FlagLayerT, FlagSpec } from '../../shared/flags';
 import { TERRAIN_IDS } from '../../shared/terrain';
 import { UNIT_TYPE_LOOKS } from '../../shared/unitLooks';
+import { frameOf, GLOBE, unproject } from './projection';
 
 // ── shared vocab ─────────────────────────────────────────────────────────────
 
@@ -217,7 +218,14 @@ export const TemplatesFile = z.strictObject({ comment: z.string().optional(), te
 // ── maps (data/maps/<id>/map.json) ───────────────────────────────────────────
 
 const Projection = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('miller'), latTopDeg: z.number().min(0).max(90), latBottomDeg: z.number().min(-90).max(0) }),
+  /** The globe from pole to pole; with its west and its east edge, a window on it (ROADMAP R531, `WINDOWS` of projection.ts). */
+  z.strictObject({
+    type: z.literal('miller'),
+    latTopDeg: z.number().min(0).max(90),
+    latBottomDeg: z.number().min(-90).max(90),
+    lonWestDeg: z.number().min(-180).max(180).optional(),
+    lonEastDeg: z.number().min(-180).max(180).optional(),
+  }),
   /** Synthetic flat grid (toy world): square cells, no latitude scaling. */
   z.strictObject({ type: z.literal('flat') }),
 ]);
@@ -241,9 +249,21 @@ export const MapMeta = z
     if (!m.sizes.some((s) => s.id === m.defaultSize)) {
       ctx.addIssue({ code: 'custom', path: ['defaultSize'], message: `'${m.defaultSize}' is not one of sizes[].id` });
     }
+    const p = m.projection;
+    const part = p.type === 'miller' && p.lonWestDeg !== undefined;
     m.sizes.forEach((s, i) => {
-      if (s.w !== 2 * s.h) ctx.addIssue({ code: 'custom', path: ['sizes', i], message: `${s.w}×${s.h} is not 2:1 (square cells)` });
+      if (!part) {
+        if (s.w !== 2 * s.h) ctx.addIssue({ code: 'custom', path: ['sizes', i], message: `${s.w}×${s.h} is not 2:1 (square cells)` });
+        return;
+      }
+      // A window: of the shape of one of `WINDOWS`, and that one's edges are the file's.
+      const frame = frameOf(s.w, s.h);
+      const [west, top] = unproject(0, 0, frame);
+      const [east, bottom] = unproject(1, 1, frame);
+      const off = Math.max(Math.abs(west - p.lonWestDeg!), Math.abs(east - (p.lonEastDeg ?? NaN)), Math.abs(top - p.latTopDeg), Math.abs(bottom - p.latBottomDeg));
+      if (frame === GLOBE || !(off < 1e-6)) ctx.addIssue({ code: 'custom', path: ['sizes', i], message: `${s.w}×${s.h} is no window with these edges` });
     });
+    if (part && m.wrapX) ctx.addIssue({ code: 'custom', path: ['wrapX'], message: 'a window on the globe has edges' });
   });
 
 // ── straits (data/maps/<id>/straits.json) ────────────────────────────────────
@@ -356,6 +376,15 @@ export const ScenarioMeta = z.strictObject({
    */
   part: z.tuple([z.number().int(), z.number().int(), z.number().int(), z.number().int()]).optional(),
   at: z.tuple([z.number().int(), z.number().int()]).optional(),
+  /** The map its games were on before, and the size they had: a game kept from then is on it still (ROADMAP R532), shown as it was. */
+  older: z
+    .strictObject({
+      map: id,
+      size: z.string(),
+      part: z.tuple([z.number().int(), z.number().int(), z.number().int(), z.number().int()]).optional(),
+      at: z.tuple([z.number().int(), z.number().int()]).optional(),
+    })
+    .optional(),
   /** The arms its time has not got: the page shows no panel, key or map view of them. Its units say the same (a test). */
   without: z.array(z.enum(ARMS)).min(1).optional(),
   /** Its guns fire black powder (ROADMAP R524): the page draws a white cloud at the muzzle of each shot. */

@@ -9,7 +9,7 @@ import { Sim } from '../../src/sim/sim';
 import { Domain, type World } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json';
 import statesJson from '../fixtures/states1848.json';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 
 // ROADMAP R520, ADR-1410: the armies, the fleets and the money of 1 January 1848.
 
@@ -17,7 +17,7 @@ const tags = NATIONS_1848.map((n) => n.tag);
 const id = (t: string): number => tags.indexOf(t) + 1;
 const living = NATIONS_1848.filter((n) => n.alive !== false).map((n) => n.tag);
 const T = RULES_1848.tables;
-const world = (): Sim => new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+const world = (): Sim => new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
 
 /** How many formations of each template the world has. */
 function kinds(w: World): Map<string, number> {

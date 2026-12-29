@@ -304,22 +304,17 @@ export function territorySystem(world: World): void {
     const base = (men / 1000) * (0.5 + 0.5 * f.supply[id]!);
     const cx = Math.floor(f.x[id]!);
     const cy = Math.floor(f.y[id]!);
-    // No frontier cell in the blocks its reach falls in: nothing to press (PLAN 7.1h). The reach
-    // is narrower than a block, so it falls in two blocks a side at most; over an edge of the map
-    // the reach is walked.
+    // No frontier cell in the blocks its reach falls in: nothing to press (PLAN 7.1h): all of them, for on a map of finer
+    // cells its reach is wider than a block (ROADMAP R531). Over an edge of the map the reach is walked.
     const top = Math.max(0, cy - pressureRadius) >> BLOCK_SHIFT;
     const bottom = Math.min(h - 1, cy + pressureRadius) >> BLOCK_SHIFT;
     const left = (cx - pressureRadius) >> BLOCK_SHIFT;
     const right = (cx + pressureRadius) >> BLOCK_SHIFT;
-    if (
-      cx >= pressureRadius &&
-      cx + pressureRadius < w &&
-      blocks[top * bw + left] === 0 &&
-      blocks[top * bw + right] === 0 &&
-      blocks[bottom * bw + left] === 0 &&
-      blocks[bottom * bw + right] === 0
-    )
-      return;
+    if (cx >= pressureRadius && cx + pressureRadius < w) {
+      let front = false;
+      for (let by = top; !front && by <= bottom; by++) for (let bx = left; !front && bx <= right; bx++) front = blocks[by * bw + bx] !== 0;
+      if (!front) return;
+    }
     for (let dy = -pressureRadius; dy <= pressureRadius; dy++) {
       const y = cy + dy;
       if (y < 0 || y >= h) continue;

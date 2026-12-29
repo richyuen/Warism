@@ -163,7 +163,7 @@ import { BLAST_KM, yieldOf } from '../../shared/nuclear';
 import { EventKind } from '../../shared/events';
 import { hash32, hashToUnit } from '../core/hash';
 import { pow, sin, cos } from '../core/dmath';
-import { unproject } from '../data/projection';
+import { frameOf, unproject } from '../data/projection';
 import { knowsTechs, techMask } from '../tech';
 import type { War } from '../wars';
 import { airOf, ARM_ARMOUR, ARM_ARTILLERY, ARM_AT, navOf, type NukeLaunch, type World } from '../world';
@@ -552,7 +552,8 @@ export const WIND_SWING = Math.PI / 6;
  * westerlies between; turned WIND_SWING × sin(2π day / 365) poleward (the northern summer's).
  */
 export function windAt(world: World, y: number, day: number): number {
-  const lat = unproject(0.5, Math.min(world.cells.h - 1, Math.max(0, y)) / world.cells.h)[1];
+  const { w, h } = world.cells;
+  const lat = unproject(0.5, Math.min(h - 1, Math.max(0, y)) / h, frameOf(w, h))[1];
   const abs = Math.abs(lat);
   const base = abs < 30 || abs >= 60 ? Math.PI : 0;
   // Poleward is north (−y) in the north, south (+y) in the south; westerlies turn one way, easterlies the other.

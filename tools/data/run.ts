@@ -23,13 +23,13 @@
 // 5. The seeds of the sea zones (PLAN 4.1a, tools/data/seas.ts): data/maps/earth/seas.json, from
 //    the marine polygons and the M terrain with the map's crossings. `--seas` builds only these,
 //    from the cached polygons and the shipped terrain: no downloads, a few seconds.
+// 6. The maps that are windows on the globe (ROADMAP R531, tools/data/window.ts): `public/data/<name>/` and
+//    `data/maps/<name>/seas.json`, from the globe's files as shipped. `--windows` builds only these: no downloads, some seconds.
 // `--check` builds everything in memory and fails if any output would change.
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { gzipSync } from 'node:zlib';
 import { fromFile } from 'geotiff';
-import { LAT_BOTTOM_DEG, LAT_TOP_DEG, project, unproject } from '../../src/sim/data/projection';
+import { LAT_BOTTOM_DEG, LAT_TOP_DEG, project, unproject, WINDOWS } from '../../src/sim/data/projection';
 import { ADMIN1_Q, decodeAdmin1, encodeAdmin1, type Admin1Meta, type QPolygon, type QProvince } from '../../src/shared/admin1';
 import { encodeElevation, halveElevation, OCEAN_QUANTUM_M, quantizeOcean } from '../../src/shared/elevation';
 import { clearBits, rasterizePolygon, setBits } from '../../src/shared/rasterize';
@@ -42,6 +42,9 @@ import { applyCrossings, type StraitDef } from '../../src/sim/data/terrain';
 import { earthAsset } from '../headless/assets';
 import { buildTerrain, halveTerrain, landFraction, terrainPreview } from './terrain';
 import { extractZipEntry } from './zip';
+import { pack as gzip, sha256Of as sha256, type MapAsset as Asset } from './files';
+import { windowFiles, windowSeas } from './window';
+import type { SeaSeed } from '../../src/sim/nav/seaZones';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const cacheDir = path.join(root, '.cache/data');
@@ -51,6 +54,7 @@ const CHECK = process.argv.includes('--check');
 const ONLY_PREVIEWS = process.argv.includes('--previews');
 const ONLY_SEAS = process.argv.includes('--seas');
 const ONLY_PROVINCES = process.argv.includes('--provinces');
+const ONLY_WINDOWS = process.argv.includes('--windows');
 
 const MASK_W = 16384;
 const MASK_H = 8192;
@@ -71,15 +75,6 @@ interface Source {
   extract?: string;
   license: string;
   sha256: string;
-}
-
-const sha256 = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
-
-/** gzip with a fixed header (mtime 0, OS byte 255) so bytes are identical on every platform. */
-function gzip(b: Uint8Array): Uint8Array {
-  const z = gzipSync(b, { level: 9 });
-  z[9] = 0xff;
-  return z;
 }
 
 async function download(src: Source): Promise<Uint8Array> {
@@ -224,17 +219,6 @@ async function buildElevation(tifPath: string, w: number, h: number): Promise<In
   return out;
 }
 
-interface Asset {
-  path: string;
-  kind: 'landmask' | 'elevation' | 'admin1-geometry' | 'admin1-meta' | 'provinces' | 'terrain';
-  /** Raster width/height, or for admin-1 assets: province count × 1. */
-  width: number;
-  height: number;
-  encoding: string;
-  bytes: number;
-  sha256: string;
-}
-
 interface Admin1Feature {
   geometry: Geometry;
   properties: Record<string, string | number | null>;
@@ -319,6 +303,41 @@ function onlyProvinces(): number {
   return changed;
 }
 
+/** Writes `files` (path under the project, bytes) whose bytes are others; returns how many. */
+function write(files: readonly (readonly [string, Uint8Array])[]): number {
+  let changed = 0;
+  for (const [rel, bytes] of files) {
+    const p = path.join(root, rel);
+    if (existsSync(p) && sha256(readFileSync(p)) === sha256(bytes)) continue;
+    changed++;
+    if (!CHECK) {
+      mkdirSync(path.dirname(p), { recursive: true });
+      writeFileSync(p, bytes);
+    }
+    console.log(`  ${CHECK ? 'would change' : 'written'}: ${rel} (${(bytes.byteLength / 1e3).toFixed(0)} KB)`);
+  }
+  return changed;
+}
+
+/** Step 6; returns how many files changed. */
+function windows(): number {
+  const text = (v: unknown): Uint8Array => new TextEncoder().encode(`${JSON.stringify(v, null, 2)}\n`);
+  const read = <T>(rel: string): T => JSON.parse(readFileSync(path.join(root, rel), 'utf8')) as T;
+  let changed = 0;
+  for (const name of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
+    const { files, assets } = windowFiles(name, gzip);
+    const { projection } = read<{ projection: unknown }>(`data/maps/${name}/map.json`);
+    const { sources } = read<{ sources: unknown }>('public/data/earth/manifest.json');
+    const seeds = windowSeas(name, read<{ seas: SeaSeed[] }>('data/maps/earth/seas.json').seas, read<{ straits: StraitDef[] }>('data/maps/earth/straits.json').straits);
+    changed += write([
+      ...files.map((f) => [`public/data/${name}/${f.path}`, f.bytes] as const),
+      [`public/data/${name}/manifest.json`, text({ version: 1, projection, assets, sources })],
+      [`data/maps/${name}/seas.json`, new TextEncoder().encode(seasJson(seeds, "the globe's seas cut to the window (ROADMAP R531, tools/data/window.ts)"))],
+    ]);
+  }
+  return changed;
+}
+
 /** Step 4; returns how many previews changed. */
 function previews(): number {
   const changed = writePreviews(root, CHECK);
@@ -353,6 +372,12 @@ async function main(): Promise<void> {
   if (ONLY_PROVINCES) {
     const n = onlyProvinces();
     console.log(n === 0 ? 'data: provinces unchanged' : `data: ${n} file(s) ${CHECK ? 'would change' : 'written'}`);
+    if (CHECK && n > 0) process.exit(1);
+    return;
+  }
+  if (ONLY_WINDOWS) {
+    const n = windows();
+    console.log(n === 0 ? 'data: windows unchanged' : `data: ${n} file(s) ${CHECK ? 'would change' : 'written'}`);
     if (CHECK && n > 0) process.exit(1);
     return;
   }
@@ -484,7 +509,8 @@ async function main(): Promise<void> {
   }
   for (const a of assets) console.log(`  ${a.path}: ${(a.bytes / 1e6).toFixed(2)} MB`);
   if (seas(raw.get('ne_10m_geography_marine_polys')!, tb.terrain)) changed++;
-  // The previews are built from the assets on disk, so after those are written.
+  // The windows and the previews are built from the assets on disk, so after those are written.
+  changed += windows();
   changed += previews();
   console.log(changed === 0 ? 'data: no changes' : `data: ${changed} file(s) ${CHECK ? 'would change' : 'written'}`);
   if (CHECK && changed > 0) process.exit(1);

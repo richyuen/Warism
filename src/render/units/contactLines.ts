@@ -15,11 +15,13 @@
  * same lines.
  */
 
+import { sizeScale } from '../sizeScale';
+
 /** How far a block's facing may be off the way to the enemy's block and still face it, radians (35°). */
 export const FACE_TOLERANCE = (35 * Math.PI) / 180;
-/** The farthest two blocks in contact stand apart and have a line, cells (a deployed pair is about 0.05 apart). */
+/** The farthest two blocks in contact stand apart and have a line, cells of the map's default size (`sizeScale`; a deployed pair is about 0.05 apart). */
 export const PAIR_MAX_CELLS = 0.5;
-/** The least and the most half-length of a line, cells. */
+/** The least and the most half-length of a line, cells of the default size. */
 export const LINE_MIN_CELLS = 0.03;
 export const LINE_MAX_CELLS = 0.15;
 
@@ -59,7 +61,7 @@ export function contactLines(forms: readonly ContactForm[], elements: readonly {
   const nearest = new Map<number, ContactForm>();
   for (const p of engaged) {
     let best: ContactForm | null = null;
-    let bestD = PAIR_MAX_CELLS;
+    let bestD = PAIR_MAX_CELLS * sizeScale;
     for (const q of engaged) {
       if (q === p || q.nation === p.nation) continue;
       const d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -93,7 +95,7 @@ export function contactLines(forms: readonly ContactForm[], elements: readonly {
     }
     const t = Number.isFinite(frontA) && Number.isFinite(frontB) ? (frontA + frontB) / 2 : 0;
     const shared = acrossA > 0 && acrossB > 0 ? Math.min(acrossA, acrossB) : Math.max(acrossA, acrossB);
-    out.push({ x: mx + ax * t, y: my + ay * t, axis, half: Math.min(LINE_MAX_CELLS, Math.max(LINE_MIN_CELLS, shared)), a: a.id, b: b.id, nationA: a.nation, nationB: b.nation });
+    out.push({ x: mx + ax * t, y: my + ay * t, axis, half: Math.min(LINE_MAX_CELLS * sizeScale, Math.max(LINE_MIN_CELLS * sizeScale, shared)), a: a.id, b: b.id, nationA: a.nation, nationB: b.nation });
   }
   return out;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { continueUrl, newGameUrl, optionsFromUrl, playedOf, restartUrl, stagedScenarioUrl, withLooping, yearStartOptions } from '../../src/app/gameUrl';
 import { checkScenarioFile } from '../../src/app/scenarioFiles';
 import { encodeScenarioFile, SCENARIO_FORMAT } from '../../src/shared/scenarioFile';
-import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
+import { geometryOf, mapSizes, SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { Sim } from '../../src/sim/sim';
 
 // PLAN 1.43b: the URLs that load a game from the title screen, and what the title screen can
@@ -51,6 +51,19 @@ describe('game URLs (PLAN 1.39b1, 1.43b)', () => {
     expect(query(continueUrl({ scenario: 'toy' }))).toEqual({ scenario: 'toy', seed: '1938', paused: '1', continue: '1' });
   });
 
+  // ROADMAP R532: 1848's games were on the globe first, at L where they had no size of their own; what an autosave of then does not say is its map.
+  it('a game kept before its scenario had a map of its own goes on on the map of then', () => {
+    const size = (rec: Parameters<typeof continueUrl>[0]): string | undefined => query(continueUrl(rec))['size'];
+    expect(size({ scenario: '1848', seed: 7 })).toBe('GL');
+    expect(size({ scenario: '1848', seed: 7, options: { size: 'S' } })).toBe('GS');
+    expect(size({ scenario: '1848', seed: 7, map: 'earth', options: { size: 'GM' } })).toBe('GM');
+    expect(size({ scenario: '1848', seed: 7, map: 'europe' })).toBeUndefined();
+    expect(size({ scenario: '1848', seed: 7, map: 'europe', options: { size: 'S' } })).toBe('S');
+    // No other scenario's games moved.
+    expect([size({ scenario: '1938' }), size({ scenario: '1938', options: { size: 'S' } }), size({ scenario: '1938', map: 'earth' })]).toEqual([undefined, 'S', undefined]);
+    expect(optionsFromUrl(new URLSearchParams('size=GL')).size).toBe('GL');
+  });
+
   it('a staged scenario file starts its base scenario, paused', () => {
     expect(query(stagedScenarioUrl('1938'))).toEqual({ scenario: '1938', paused: '1', load: 'scenario' });
   });
@@ -77,6 +90,13 @@ describe('a scenario file on the title screen (PLAN 1.43b)', () => {
     expect(ok.scenario).toBe('1938');
     expect(ok.header).toMatchObject({ name: 'Test', base: '1938', w, h });
     expect(ok.size).toBe('M');
+  });
+
+  it('accepts one of 1848 at each size of its map, and of the map it was on before (R532)', async () => {
+    for (const id of mapSizes('1848')) {
+      const { w, h } = geometryOf('1848', id);
+      expect((await checkScenarioFile(await file({ base: '1848', w, h }))).size, `${w}×${h}`).toBe(id);
+    }
   });
 
   it('refuses a file whose state is not a world this version loads (PLAN 7.168)', async () => {

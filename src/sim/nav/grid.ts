@@ -6,7 +6,7 @@
 import type { GroundParts } from './provinceGraph';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import { cos, PI, sqrt } from '../core/dmath';
-import { millerLat, Y_TOP } from '../data/projection';
+import { frameOf, millerLat, Y_TOP } from '../data/projection';
 
 export const Mobility = { foot: 0, motor: 1, tracked: 2 } as const;
 export type MobilityId = (typeof Mobility)[keyof typeof Mobility];
@@ -55,15 +55,19 @@ export interface NavGrid {
   pockets: { id: Int32Array; walked: number[]; pass: Passage | null } | null;
 }
 
-/** Row scales for a Miller w×h grid (cell height in radians of latitude × R, width × cos φ). */
+/** Row scales for a Miller w×h grid (cell height in radians of latitude × R, width × cos φ): of a window, those of the globe's rows it shows. */
 export function rowScales(w: number, h: number): { kx: Float64Array; ky: Float64Array } {
   const kx = new Float64Array(h);
   const ky = new Float64Array(h);
-  const dLon = (2 * PI) / w;
+  const frame = frameOf(w, h);
+  // The globe of cells of this size, and the first of its rows that the map shows.
+  const H = h / frame.dv;
+  const top = frame.v * H;
+  const dLon = (2 * PI) / (w / frame.du);
   for (let r = 0; r < h; r++) {
-    const lat0 = millerLat(Y_TOP - (r / h) * PI);
-    const lat1 = millerLat(Y_TOP - ((r + 1) / h) * PI);
-    const mid = millerLat(Y_TOP - ((r + 0.5) / h) * PI);
+    const lat0 = millerLat(Y_TOP - ((top + r) / H) * PI);
+    const lat1 = millerLat(Y_TOP - ((top + r + 1) / H) * PI);
+    const mid = millerLat(Y_TOP - ((top + r + 0.5) / H) * PI);
     kx[r] = EARTH_R * dLon * cos(mid);
     ky[r] = EARTH_R * (lat0 - lat1);
   }

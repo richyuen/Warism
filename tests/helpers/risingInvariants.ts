@@ -250,7 +250,7 @@ export interface RisingRun {
 }
 
 /** The world of 1848 of `seed` played for `days` days with the rules checked on each. */
-export function playRisings(seed: number, days: number, size: 'S' | 'M' | 'L' = 'S', init: Record<string, unknown> = {}): RisingRun {
+export function playRisings(seed: number, days: number, size = 'S', init: Record<string, unknown> = {}): RisingRun {
   useTags(tag1848);
   const s = new Sim({ scenario: '1848', seed, assets: loadAssets('1848', size), options: { size }, ...init } as never);
   const breaks = new Breaks();

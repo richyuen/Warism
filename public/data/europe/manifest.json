@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "projection": {
+    "type": "miller",
+    "latTopDeg": 72.52895697718574,
+    "latBottomDeg": 20.334126140066044,
+    "lonWestDeg": -26.015625,
+    "lonEastDeg": 66.4453125
+  },
+  "assets": [
+    {
+      "path": "landmask-4208x3136.bits.wsz",
+      "kind": "landmask",
+      "width": 4208,
+      "height": 3136,
+      "encoding": "gzip(bitset, LSB-first, row-major)",
+      "bytes": 74717,
+      "sha256": "639c7e61f72d65ceee156cd61a2a44f5b9837a08431a8650e9f45d3b1f7fae26"
+    },
+    {
+      "path": "admin1-meta.json.wsz",
+      "kind": "admin1-meta",
+      "width": 2175,
+      "height": 1,
+      "encoding": "gzip(JSON Admin1Meta[])",
+      "bytes": 59006,
+      "sha256": "627c7ec0b7ab19c3c0c16f187fad99a122efae63fc3500b37bf869219b54f4c3"
+    },
+    {
+      "path": "provinces-2104x1568.u16.wsz",
+      "kind": "provinces",
+      "width": 2104,
+      "height": 1568,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 133950,
+      "sha256": "5a441b95bae31f0a18fa000005ca4f21ec58ad9d3e52c1ecdaba6cde2171cc44"
+    },
+    {
+      "path": "provinces-1052x784.u16.wsz",
+      "kind": "provinces",
+      "width": 1052,
+      "height": 784,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 59589,
+      "sha256": "743462f25494be889acf681392704c127eb361d869949329295fd4315d451f2b"
+    },
+    {
+      "path": "provinces-526x392.u16.wsz",
+      "kind": "provinces",
+      "width": 526,
+      "height": 392,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 27040,
+      "sha256": "be095e15ac684774b5c88445fb41e330473217fe2a194066595c19d51575db3c"
+    },
+    {
+      "path": "provinces-263x196.u16.wsz",
+      "kind": "provinces",
+      "width": 263,
+      "height": 196,
+      "encoding": "gzip(u16 province id per cell, little-endian, row-major; src/sim/data/provinces.ts)",
+      "bytes": 13123,
+      "sha256": "50674609feed2ac3731d78564bbf154c2d1eede68b4aed192083bd43ca2e5a37"
+    },
+    {
+      "path": "elev-2104x1568.i16d.wsz",
+      "kind": "elevation",
+      "width": 2104,
+      "height": 1568,
+      "encoding": "gzip(byte-planes(row-delta(int16 metres))), ocean quantised to 10 m",
+      "bytes": 2467897,
+      "sha256": "2f843b578886cfe306b89cb6cffe7fc7673fc150efee2d6d8540ad2dfd55b087"
+    },
+    {
+      "path": "elev-1052x784.i16d.wsz",
+      "kind": "elevation",
+      "width": 1052,
+      "height": 784,
+      "encoding": "gzip(byte-planes(row-delta(int16 metres))), ocean quantised to 10 m",
+      "bytes": 785855,
+      "sha256": "a3c0ecb90d87f79663be48695ad47baa21af65ffb1f0f9a1fefd38da534942ec"
+    },
+    {
+      "path": "elev-526x392.i16d.wsz",
+      "kind": "elevation",
+      "width": 526,
+      "height": 392,
+      "encoding": "gzip(byte-planes(row-delta(int16 metres))), ocean quantised to 10 m",
+      "bytes": 216689,
+      "sha256": "0c9a3f4d6ef8c8063c77c8d71036464a0fb599c860021b79c97a34f733eb00c6"
+    },
+    {
+      "path": "elev-263x196.i16d.wsz",
+      "kind": "elevation",
+      "width": 263,
+      "height": 196,
+      "encoding": "gzip(byte-planes(row-delta(int16 metres))), ocean quantised to 10 m",
+      "bytes": 59797,
+      "sha256": "a760fe686f08fbd167276758657dfa2db5816c51cf7d59f1e2af29b98e2e1ca9"
+    },
+    {
+      "path": "terrain-2104x1568.u8.wsz",
+      "kind": "terrain",
+      "width": 2104,
+      "height": 1568,
+      "encoding": "gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)",
+      "bytes": 215812,
+      "sha256": "882633dc99d33c6bf899cff55d2c4c1b4087dd2a6feb8dddcc0d91f51b34a01f"
+    },
+    {
+      "path": "terrain-1052x784.u8.wsz",
+      "kind": "terrain",
+      "width": 1052,
+      "height": 784,
+      "encoding": "gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)",
+      "bytes": 75447,
+      "sha256": "61c9d3c9c0501349895432bc81c6b9ff8260ff2fb9360e2365a93694adb6b577"
+    },
+    {
+      "path": "terrain-526x392.u8.wsz",
+      "kind": "terrain",
+      "width": 526,
+      "height": 392,
+      "encoding": "gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)",
+      "bytes": 21375,
+      "sha256": "e4be12da97543ba5ce93daaee9f544d177230a0547c370f8ecb879c29367048a"
+    },
+    {
+      "path": "terrain-263x196.u8.wsz",
+      "kind": "terrain",
+      "width": 263,
+      "height": 196,
+      "encoding": "gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)",
+      "bytes": 6243,
+      "sha256": "dc98f8410e828cb07e4519122706b5c1c786c980b9c15fea8824a6fe78f17bf5"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ne_10m_land",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416"
+    },
+    {
+      "id": "ne_10m_admin_0_countries",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255"
+    },
+    {
+      "id": "ne_10m_admin_1_states_provinces",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+    },
+    {
+      "id": "ne_10m_populated_places",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "9b8e3de09048ef00dfc70357dbb9fa324493f214b5e0ae4daf1aa79a8d10116b"
+    },
+    {
+      "id": "ne_10m_geography_marine_polys",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_geography_marine_polys.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "53f865e8ffa966cdd402145c82c5cd14ee7ce974cd0eb9a3f59f03a4cfd2d66c"
+    },
+    {
+      "id": "etopo_2022_60s_surface",
+      "url": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif",
+      "license": "Public domain (NOAA NCEI, US Government work)",
+      "sha256": "9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e"
+    },
+    {
+      "id": "ne_10m_lakes",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9"
+    },
+    {
+      "id": "ne_10m_geography_regions_polys",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_geography_regions_polys.geojson",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77"
+    },
+    {
+      "id": "ne1_hr_lc",
+      "url": "https://naciscdn.org/naturalearth/10m/raster/NE1_HR_LC.zip",
+      "license": "Public domain (Natural Earth)",
+      "sha256": "6a6d5b9b79b33d449aedd380916e977922ea69b6935b4585960e9310e60a1fb1"
+    }
+  ]
+}

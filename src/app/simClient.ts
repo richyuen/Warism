@@ -12,6 +12,7 @@ import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
 import type { Command } from '../shared/commands';
 import type { HistoryRow } from '../shared/history';
 import type { LandMask } from '../shared/landMask';
+import { geometryOf } from '../shared/scenarios';
 import type { EconomyBreakdown, FortInfo, RefusedBase, SeaHint } from '../shared/protocol';
 import type {
   FromWorker,
@@ -339,11 +340,11 @@ export class SimClient {
   }
 
   /**
-   * Starts a sim; real-map scenarios load their assets in the worker from `data/earth/`. `loads`: a saved world is loaded
+   * Starts a sim; real-map scenarios load their assets in the worker from their map's `data/<map>/`. `loads`: a saved world is loaded
    * over it next, and nothing is shown of it before that, or before `begin` where none came (ROADMAP R510).
    */
   async init(init: SimInit, loads = false): Promise<SimStatus> {
-    const assetBase = new URL('data/earth/', document.baseURI).href;
+    const assetBase = new URL(`data/${geometryOf(init.scenario, init.options?.size).map}/`, document.baseURI).href;
     return (await this.status({ type: 'init', init, assetBase, loads })).status;
   }
 

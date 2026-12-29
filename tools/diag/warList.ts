@@ -21,7 +21,7 @@
  *
  * Of the states that unite (ROADMAP R529) the JSON has each thing that came of it with its day: a friend that offered its help, a keeper beaten, a price paid, a state that joined, the name.
  *
- * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size L] [--lines] [--json <file>]
+ * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size S|M|L|XL] [--lines] [--json <file>]
  */
 import { writeFileSync } from 'node:fs';
 import { EventKind } from '../../src/shared/events';
@@ -38,7 +38,7 @@ const arg = (k: string, d: string): string => {
 const seeds = arg('seeds', '1').split(',').map(Number);
 const years = Number(arg('years', '10'));
 const world = arg('world', '1848') as ScenarioId;
-const size = arg('size', world === '1848' ? 'L' : 'M') as 'S' | 'M' | 'L';
+const size = arg('size', '');
 const lines = process.argv.includes('--lines');
 const out = arg('json', '');
 
@@ -123,7 +123,7 @@ const sieges: SiegeRow[] = [];
 const tag = tagsOf(world);
 for (const seed of seeds) {
   const t0 = performance.now();
-  const sim = new Sim({ scenario: world, seed, assets: loadAssets(world, size), options: { size } } as never);
+  const sim = new Sim({ scenario: world, seed, assets: loadAssets(world, size || undefined), ...(size ? { options: { size } } : {}) });
   const w = sim.world;
   const nc = w.nations.cols;
   const date = (day: number): string => new Date((w.startDay + day) * 864e5).toISOString().slice(0, 10);

@@ -5,6 +5,7 @@
  * game (PLAN 1.43b): ?continue=1 (the autosave), ?load=scenario (the staged scenario file).
  */
 import type { GameOptions } from '../shared/gameOptions';
+import { olderSize, scenarioIdOf } from '../shared/scenarios';
 
 const CE = ['dynamic', 'progressive', 'static', 'locked', 'random'] as const;
 
@@ -75,10 +76,26 @@ export function newGameUrl(base: string, seed: number, o: GameOptions, start?: {
 /**
  * The URL that resumes an autosave (PLAN 1.43b): the URL of the game that wrote it, with
  * `continue=1`. A record from before 1.43b has no seed or options: the game then corrects its URL
- * from the loaded world (`withLooping`).
+ * from the loaded world (`withLooping`). One that does not say what map it is on was kept before its scenario's map was
+ * another (ROADMAP R532): it opens on the one of then (`olderSize`).
  */
-export function continueUrl(rec: { scenario: string; seed?: number; options?: GameOptions }): string {
-  return `${newGameUrl(rec.scenario, rec.seed ?? 1938, rec.options ?? {})}&continue=1`;
+export function continueUrl(rec: KeptGame & { seed?: number }): string {
+  const { size: _was, ...options } = rec.options ?? {};
+  const size = sizeOf(rec);
+  return `${newGameUrl(rec.scenario, rec.seed ?? 1938, size === undefined ? options : { ...options, size })}&continue=1`;
+}
+
+/** What an autosave says of its map. */
+export interface KeptGame {
+  scenario: string;
+  options?: GameOptions;
+  map?: string;
+}
+
+/** The size a kept game opens at, as `geometryOf` takes it; none: its scenario's own. */
+export function sizeOf(rec: KeptGame): string | undefined {
+  const id = scenarioIdOf(rec.scenario);
+  return rec.map === undefined && id !== null ? olderSize(id, rec.options?.size) : rec.options?.size;
 }
 
 /** The URL of a game that starts from the scenario file staged for `base` (PLAN 1.43b). */

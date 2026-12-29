@@ -7,6 +7,7 @@
  * changes during play is state.
  */
 import earthMap from '../../data/maps/earth/map.json' with { type: 'json' };
+import europeSeas from '../../data/maps/europe/seas.json' with { type: 'json' };
 import earthIce from '../../data/maps/earth/ice.json' with { type: 'json' };
 import earthPassages from '../../data/maps/earth/passages.json' with { type: 'json' };
 import earthSeas from '../../data/maps/earth/seas.json' with { type: 'json' };
@@ -30,10 +31,10 @@ import type { OobGroup, PlacedFormation } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './data/politicalMap';
 import { placePorts, portWater, type PortRules } from './data/ports';
-import { millerLat, Y_TOP } from './data/projection';
+import { frameOf, millerLat, scaleOf, windowOf, Y_TOP, type WindowId } from './data/projection';
 import type { ProvinceRedraw } from './data/redraw';
 import type { DiplomacyFile, EconomyFile, FortressDef, NationDef, RisingDef, ScenarioMeta, UnionDef, WarfareFile } from './data/schemas';
-import type { StraitDef } from './data/terrain';
+import { onMap, type StraitDef } from './data/terrain';
 import { placeWings, type WingGroup } from './data/wings';
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
@@ -88,11 +89,13 @@ export interface EarthScenario {
   unions?: readonly UnionDef[];
 }
 
-/** A size of the earth map: its cells across and down, and its cells to a cell of the default size (`World.sizeScale`). */
+/** A size of the earth map, or of a window on it: its cells across and down, and its cells to a cell of the default size (`World.sizeScale`). */
 export interface EarthSize {
   w: number;
   h: number;
   scale: number;
+  /** Whether the map goes round; as the scenario's settings say when not given. */
+  wrapX?: boolean;
 }
 
 /** The earth map's size `id` (PLAN 7.1b6); its default when not given. */
@@ -120,6 +123,9 @@ const traitIncome = new Map((traitsJson.traits as { id: string; modifiers: { inc
 
 const parseColor = (hex: string): number => parseInt(hex.slice(1), 16);
 
+/** The cells of the globe's finest map (L) to one of its default size. */
+const GLOBE_FINEST = 2;
+
 /**
  * Cell industrial output (PLAN 1.9, ADR-22): each economic unit's industrial capacity (economy.json GDP × (GDP per head
  * / US)^INDUSTRY_EXP) spread over its land cells by `cellWeight`. A unit is an NE admin-0 country, one without a GDP
@@ -133,10 +139,16 @@ const parseColor = (hex: string): number => parseInt(hex.slice(1), 16);
  */
 export function fillEconomy(world: World, economy: EconomyFile, meta: readonly Admin1Meta[], cities: readonly { cell: number; size: number }[]): void {
   const { w, h, terrain, province, econ } = world.cells;
-  const zone = (r: number): number => sin(millerLat(Y_TOP - (r / h) * Math.PI)) - sin(millerLat(Y_TOP - ((r + 1) / h) * Math.PI));
-  const equatorZone = zone(Math.floor((h * Y_TOP) / Math.PI));
+  // By the rows of the globe of cells of this size, of which the map shows those from `top` on.
+  const frame = frameOf(w, h);
+  const H = h / frame.dv;
+  const top = frame.v * H;
+  const zone = (r: number): number => sin(millerLat(Y_TOP - (r / H) * Math.PI)) - sin(millerLat(Y_TOP - ((r + 1) / H) * Math.PI));
+  const equatorZone = zone(Math.floor((H * Y_TOP) / Math.PI));
   const rowArea = new Float64Array(h);
-  for (let r = 0; r < h; r++) rowArea[r] = zone(r) / equatorZone;
+  // The towns weigh beside the land what they do on the finest map of the globe: a finer cell counts as its share of a cell of that (ROADMAP R531; Paris had a quarter of its part of France's output).
+  const side = Math.min(1, GLOBE_FINEST / scaleOf(w, h));
+  for (let r = 0; r < h; r++) rowArea[r] = (side * side * zone(top + r)) / equatorZone;
   const citySize = new Uint8Array(w * h);
   for (const p of cities) citySize[p.cell] = Math.max(citySize[p.cell]!, p.size);
   // Unit index per province (the units' codes sorted for a stable order).
@@ -398,6 +410,8 @@ export function createEarthWorld(s: EarthScenario, seed: number, assets: Scenari
   }
   const { w, h, scale } = size;
   const world = new World(seed, w, h, scale);
+  // Before anything is placed: the first formation asks for the nav grid, which goes round or has edges for good.
+  world.settings.loopingMap = size.wrapX ?? s.settings.loopingMap;
   staticParts(world, s, assets);
   if (world.landMask) for (const cell of t.islandCells) addIslet(world.landMask, w, cell % w, Math.floor(cell / w));
   world.ports = t.ports;
@@ -446,14 +460,28 @@ function openedBy<T extends { opened?: string }>(all: readonly T[]): (startDate:
 }
 /** The passages of the sea a start has: none of a canal not yet dug (ROADMAP R523). */
 export const passagesOf = openedBy(earthPassages.passages as unknown as SeaPassage[]);
+/** Of `all`, those with both ends on a map of `w` × `h` cells: the one list on the globe, one list for each window's. */
+const passagesOn = new WeakMap<readonly SeaPassage[], Map<WindowId, readonly SeaPassage[]>>();
+export function passagesHere(all: readonly SeaPassage[], w: number, h: number): readonly SeaPassage[] {
+  const id = windowOf(w, h);
+  if (id === null) return all;
+  const by = passagesOn.get(all) ?? new Map<WindowId, readonly SeaPassage[]>();
+  passagesOn.set(all, by);
+  let list = by.get(id);
+  if (!list) by.set(id, (list = all.filter((p) => onMap(...p.a, w, h) && onMap(...p.b, w, h))));
+  return list;
+}
+/** The seeds of a map's seas: the globe's, or the window's own. */
+const SEAS: Record<WindowId | 'earth', readonly SeaSeed[]> = { earth: earthSeas.seas as unknown as SeaSeed[], europe: europeSeas.seas as unknown as SeaSeed[] };
 /** The crossings a start has, by which armies walk over a strait: none where they were a train ferry's not yet running (ROADMAP R523). */
 export const straitsOf = openedBy(earthStraits.straits as unknown as StraitDef[]);
 
 /** What a world has from its map and assets outside its state (but its ports, rules). */
 function staticParts(world: World, s: EarthScenario, assets: ScenarioAssets): void {
   world.landMask = assets.landMask ?? null;
-  world.seaSeeds = earthSeas.seas as unknown as SeaSeed[];
-  world.seaPassages = passagesOf(s.startDate);
+  const { w, h } = world.cells;
+  world.seaSeeds = SEAS[windowOf(w, h) ?? 'earth'];
+  world.seaPassages = passagesHere(passagesOf(s.startDate), w, h);
   world.seaIce = earthIce.closed;
 }
 
@@ -490,6 +518,8 @@ export function mapInputOf(s: EarthScenario, assets: ScenarioAssets, w: number, 
 function layMap(s: EarthScenario, seed: number, assets: ScenarioAssets, size: EarthSize, start: boolean): { world: World; map: PoliticalMap } {
   const { w, h, scale } = size;
   const world = new World(seed, w, h, scale);
+  // Before anything is placed: the first formation asks for the nav grid, which goes round or has edges for good.
+  world.settings.loopingMap = size.wrapX ?? s.settings.loopingMap;
   staticParts(world, s, assets);
   const input = mapInputOf(s, assets, w, h);
   const map = buildPoliticalMap(start ? input : { ...input, oob: [] });
@@ -574,7 +604,7 @@ function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size
   // Scenario settings seed the world's. Revolts by region keep the nation count in SPEC §10's
   // range (PLAN 1.40). The revival cooldown stays the code's REVIVAL_COOLDOWN; a unit test pins
   // the file to it.
-  applyScenarioSettings(world, s.settings);
+  applyScenarioSettings(world, size.wrapX === undefined ? s.settings : { ...s.settings, loopingMap: size.wrapX });
   // The fleets (PLAN 4.2b): after the settings, as their water is found on the map as it loops;
   // before the techs (a nation knows what its ships need) and the treasury (a navy is paid).
   addFleets(world, s.fleets, s.ports, tags);

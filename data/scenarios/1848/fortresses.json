@@ -1,5 +1,5 @@
 {
-  "comment": "The fortress towns of 1848 (ROADMAP R528, SPEC §7.8). `holds` (the days a place holds out against three times the men in it) and `garrison` (its own men, beside the formations) are the game's own figures, set after the sieges of 1832 to 1871; that it was a fortress is told by its `source`, of 16 for the years before 1848 and after alone (DATA_SOURCES.md).",
+  "comment": "The fortress towns of 1848 (ROADMAP R528, SPEC §7.8). `holds` (the days a place holds out against three times the men in it) and `garrison` (its own men, beside the formations) are the game's own figures, set after the sieges of 1832 to 1871; that it was a fortress is told by its `source`, of 17 for the years before 1848 and after alone (DATA_SOURCES.md).",
   "sources": {
     "austria1871": "The Statesman's Year-Book, 1871, Austria's fortresses of the first and second rank: https://en.wikisource.org/wiki/Page:Statesman%27s_Year-Book_1871.djvu/55",
     "quadrilateral": "https://en.wikipedia.org/wiki/Quadrilatero",
@@ -7,7 +7,7 @@
     "prussia1871": "The Statesman's Year-Book, 1871, Prussia's fortresses: https://en.wikisource.org/wiki/Page:Statesman%27s_Year-Book_1871.djvu/159",
     "russia": "https://en.wikipedia.org/wiki/Western_Russian_fortresses",
     "barrier": "https://en.wikipedia.org/wiki/Wellington_Barrier",
-    "britannica1911": "Encyclopædia Britannica, 11th edition, 1911, its article of the town: https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica (Danzig, Shumla, Vidin, Nish, Erzerum, Lille, Toulon, Brest, Cherbourg, Perpignan, Elvas)",
+    "britannica1911": "Encyclopædia Britannica, 11th edition, 1911, its article of the town: https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica (Danzig, Shumla, Vidin, Nish, Erzerum, Lille, Toulon, Brest, Cherbourg, Perpignan, Elvas, Ceuta, Melilla)",
     "siege_of_venice": "https://en.wikipedia.org/wiki/Siege_of_Venice",
     "hradec_kralove": "https://en.wikipedia.org/wiki/Hradec_Kr%C3%A1lov%C3%A9",
     "liste_der_festungen_in_deutschland": "https://de.wikipedia.org/wiki/Liste_der_Festungen_in_Deutschland",
@@ -190,6 +190,8 @@
     {"name": "Gibraltar", "lonLat": [-5.35, 36.14], "holds": 200, "garrison": 6000, "source": "fortifications_of_gibraltar"},
     {"name": "Valletta", "holds": 200, "garrison": 6000, "source": "fortifications_of_malta"},
     {"name": "Portsmouth", "holds": 60, "garrison": 8000, "source": "portsmouth"},
-    {"name": "Plymouth", "holds": 60, "garrison": 6000, "source": "plymouth"}
+    {"name": "Plymouth", "holds": 60, "garrison": 6000, "source": "plymouth"},
+    {"name": "Ceuta", "holds": 120, "garrison": 3500, "source": "britannica1911"},
+    {"name": "Melilla", "holds": 45, "garrison": 2000, "source": "britannica1911"}
   ]
 }

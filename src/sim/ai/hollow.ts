@@ -63,7 +63,7 @@ export function foldHollow(world: World, backToPool: number): number {
   if (!any) return 0;
   const comp = navOf(world).grid.component;
   // MERGE_KM in cells, squared (no root: the comparison is exact on every engine).
-  const reach = MERGE_KM / kmPerCell(world.cells.w);
+  const reach = MERGE_KM / kmPerCell(world.cells.w, world.cells.h);
   const reach2 = reach * reach;
   let folded = 0;
   for (const [n, list] of byNation) {

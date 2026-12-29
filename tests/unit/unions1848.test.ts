@@ -16,13 +16,14 @@ import type { War } from '../../src/sim/wars';
 import { wantedBy, wants } from '../../src/sim/warfare';
 import { navOf, type World } from '../../src/sim/world';
 import { SimServer } from '../../src/worker/server';
+import { loadAssets } from '../../tools/headless/assets';
 import { assets1938 } from '../helpers/earth';
 import { id1848 as id, nameBreaks, tag1848 } from '../helpers/risingInvariants';
 import { UnionBook } from '../helpers/unionInvariants';
 
 // ROADMAP R529, ADR-1419: the states of one people unite round the one that leads them, once who keeps them apart is beaten.
 
-const world = (seed = 1): World => new Sim({ scenario: '1848', seed, assets: assets1938(1024), options: { size: 'S' } }).world;
+const world = (seed = 1): World => new Sim({ scenario: '1848', seed, assets: loadAssets('1848', 'S'), options: { size: 'S' } }).world;
 const union = (w: World, key: string): Union => w.unions!.list.find((u) => u.key === key)!;
 const prov = (w: World, code: string): number => w.risings!.province(code);
 const holderOf = (w: World, p: number): number => w.cells.owner[navOf(w).graph.centre[p]!]!;
@@ -215,12 +216,12 @@ describe('a friend', () => {
   });
 
   it('its offer is saved with the game, and who was beaten', () => {
-    const sim = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     const w = sim.world;
     pact(w);
     w.united[1]!.beaten.push(id('HAB'), id('FRA'));
     const save = sim.save();
-    const back = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const back = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     expect(back.world.united).toEqual([]);
     back.load(save);
     expect(back.world.united).toEqual(w.united);
@@ -609,7 +610,7 @@ describe('the name', () => {
 
 describe('on the page', () => {
   it('a nation\'s figures say how far its people\'s union has come, who keeps it apart and who stands by it; and with whom a war of the player\'s would be', () => {
-    const sim = new Sim({ scenario: '1848', seed: 1, assets: assets1938(1024), options: { size: 'S' } });
+    const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
     const w = sim.world;
     const server = new SimServer(() => {}) as unknown as { sim: Sim; buildStats: (world: World, withDead: boolean) => { nations: NationStat[] } };
     server.sim = sim;

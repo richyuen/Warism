@@ -23,19 +23,18 @@ import { portSeaOf, seaOf, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
 import { alertRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { fortList, siegeSection } from '../../src/worker/sieges';
-import { assets1938 } from '../helpers/earth';
+import { loadAssets } from '../../tools/headless/assets';
 import { id1848 as id, tag1848 } from '../helpers/risingInvariants';
 import { SiegeBook } from '../helpers/siegeInvariants';
 
 // ROADMAP R528, ADR-1418: the fortress towns of 1848. Nobody takes one in passing: an army sits down before it, and it falls after weeks, or is relieved.
 
 const [HAB, SRD] = [id('HAB'), id('SRD')];
-const W = { M: 2048, L: 4096 } as const;
-type Size = keyof typeof W;
+type Size = 'M' | 'L' | 'XL';
 
 /** Sardinia at war with Austria, nobody in the field, no AI, no rising, and no peace but one the test makes. */
 function war(size: Size = 'M', by = SRD, of = HAB): { sim: Sim; w: World; war: War } {
-  const sim = new Sim({ scenario: '1848', seed: 1, assets: assets1938(W[size]), options: { size } });
+  const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', size), options: { size } });
   const w = sim.world;
   w.risings = null;
   w.settings.aiEnabled = false;
@@ -130,7 +129,7 @@ describe('the fortresses of 1848', () => {
     OTT: 'Silistria Rustchuk Varna Shumla Vidin Nish Scutari Kars Erzurum Acre', HEL: 'Nauplia', ENG: 'Corfu Gibraltar Valletta Portsmouth Plymouth',
     SRD: 'Alessandria Casale Genoa', NAP: 'Gaeta Messina', PAP: 'Ancona Civitavecchia Rome',
     FRA: 'Paris Metz Strasbourg Belfort Verdun Thionville Lille Besançon Lyon Grenoble Toulon Brest Cherbourg Bayonne Perpignan',
-    BEL: 'Antwerp Namur', NED: 'Maastricht Den_Helder', ESP: 'Cádiz Badajoz Pamplona San_Sebastián Barcelona Cartagena', PTG: 'Elvas',
+    BEL: 'Antwerp Namur', NED: 'Maastricht Den_Helder', ESP: 'Cádiz Badajoz Pamplona San_Sebastián Barcelona Cartagena Ceuta Melilla', PTG: 'Elvas',
   };
   const ruler = new Map(Object.entries(HELD).flatMap(([t, l]) => l.split(' ').map((n) => [n.replace('_', ' '), t] as const)));
 
@@ -145,15 +144,15 @@ describe('the fortresses of 1848', () => {
     for (const f of fortressesJson.fortresses) expect(f.holds / 2, f.name).toBeGreaterThan(7);
   });
 
-  it.each(['M', 'L'] as const)('stand where they stood, each in the hands of the state that had it, its works on dry land (%s)', (size) => {
-    const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(W[size]), options: { size } }).world;
+  it.each(['M', 'L', 'XL'] as const)('stand where they stood, each in the hands of the state that had it, its works on dry land (%s)', (size) => {
+    const w = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', size), options: { size } }).world;
     const list = w.forts!.of(w);
     expect(list.filter((f) => tag1848(holderOf(w, f)) !== ruler.get(f.name)).map((f) => `${f.name}: ${tag1848(holderOf(w, f))}`)).toEqual([]);
     expect([...ruler.keys()].filter((n) => !list.some((f) => f.name === n))).toEqual([]);
     for (const f of list) {
       const works = worksOf(w, f);
       expect(works, f.name).toContain(f.cell);
-      expect(works.length, f.name).toBeLessThanOrEqual(size === 'L' ? 9 : 1);
+      expect(works.length, f.name).toBeLessThanOrEqual({ M: 1, L: 9, XL: 29 }[size]);
       for (const c of works) expect(worksAt(w, c), f.name).toBe(f);
     }
     // A town that is gone is no fortress any more.
@@ -161,8 +160,8 @@ describe('the fortresses of 1848', () => {
     expect(mantua.city).toBeGreaterThan(0);
   });
 
-  it.each(['M', 'L'] as const)('a town by a border river is on its own bank: each that names whose land it stands on stands there (%s)', (size) => {
-    const w = new Sim({ scenario: '1848', seed: 1, assets: assets1938(W[size]), options: { size } }).world;
+  it.each(['M', 'L', 'XL'] as const)('a town by a border river is on its own bank: each that names whose land it stands on stands there (%s)', (size) => {
+    const w = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', size), options: { size } }).world;
     const named = SCENARIO_1848.cities.filter((d) => d.of !== undefined);
     expect(named.length).toBeGreaterThan(30);
     const at = new Map(w.cities.ids().map((c) => [SCENARIO_1848.cities[w.cities.cols.def[c]!]!.name, w.cities.cols.cell[c]!]));

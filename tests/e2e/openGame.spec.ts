@@ -45,6 +45,29 @@ test('the title fetches ahead what a 1938 game opens with, all of it and nothing
   await thrifty.close();
 });
 
+// ROADMAP R532: 1848 has a map of its own, whose files are fetched when somebody comes to its card.
+test('beside 1848\'s card the title fetches its map ahead, all of it and nothing else', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const europe = (urls: Iterable<string>): string[] => [...urls].filter((u) => u.startsWith('/data/europe/')).sort();
+  const ahead = heard(page);
+  await page.goto('/');
+  await expect.poll(() => forTheGame(ahead).filter((u) => u.includes('elev-')).length).toBe(1);
+  expect(europe(ahead)).toEqual([]);
+  await page.getByTestId('europe-play-go').hover();
+  await expect.poll(() => europe(ahead).filter((u) => u.includes('elev-')).length).toBe(1);
+
+  const game = await browser.newContext();
+  const asked = await game.newPage();
+  const urls = heard(asked);
+  await asked.goto('/?scenario=1848&paused=1&seed=1');
+  await opened(asked);
+  await expect.poll(() => europe(urls)).toContainEqual(expect.stringContaining('elev-'));
+  expect(europe(ahead)).toEqual(europe(urls));
+  // Nothing of the globe's with it.
+  expect([...urls].filter((u) => u.startsWith('/data/earth/'))).toEqual([]);
+  await game.close();
+});
+
 test('while the GPU compiles the map\'s programs the page is up and the world built; the map comes when they are done', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
