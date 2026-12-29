@@ -17,7 +17,7 @@
 //    from the land mask, so small islands survive or vanish the same way the coastline does.
 import { fromFile, type GeoTIFFImage } from 'geotiff';
 import { Terrain } from '../../src/shared/terrain';
-import { millerLat, project, Y_TOP } from '../../src/sim/data/projection';
+import { frameOf, millerLat, project, Y_TOP } from '../../src/sim/data/projection';
 import { rasterizePolygon } from '../../src/shared/rasterize';
 
 /** Labelled sites (lon, lat): their mean NE1 colour (31×31 px) is the class exemplar. */
@@ -69,7 +69,14 @@ export const MARSH_MAX_STD_M = 40;
 /** NE1 pixels this far from the forest exemplar (RGB distance) count as forest pixels. */
 const FOREST_PX_DIST = 22;
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
+
+/** A labelled site's colour in the land cover. */
+export interface Exemplar {
+  name: string;
+  terrain: number;
+  rgb: Rgb;
+}
 
 async function sampleSite(img: GeoTIFFImage, lon: number, lat: number): Promise<Rgb> {
   const x = Math.round((lon + 180) * 60);
@@ -82,24 +89,100 @@ async function sampleSite(img: GeoTIFFImage, lon: number, lat: number): Promise<
   return [s[0] / n, s[1] / n, s[2] / n];
 }
 
+export const exemplarsOf = async (ne1: GeoTIFFImage): Promise<Exemplar[]> => {
+  const out: Exemplar[] = [];
+  for (const [name, t, lon, lat] of REFERENCE_SITES) out.push({ name, terrain: t, rgb: await sampleSite(ne1, lon, lat) });
+  return out;
+};
+
+/** Whether a pixel of the land cover is forest: near enough to the mean colour of the forest sites. */
+export function forestPixel(exemplars: readonly Exemplar[]): (r: number, g: number, b: number) => boolean {
+  const [fr, fg, fb] = exemplars.filter((e) => e.terrain === Terrain.Forest).reduce<Rgb>((a, e, _, all) => [a[0] + e.rgb[0] / all.length, a[1] + e.rgb[1] / all.length, a[2] + e.rgb[2] / all.length], [0, 0, 0]);
+  return (r, g, b) => {
+    const dr = r - fr;
+    const dg = g - fg;
+    const db = b - fb;
+    return dr * dr + dg * dg + db * db < FOREST_PX_DIST * FOREST_PX_DIST;
+  };
+}
+
+/** What is known of the land of a cell: a mean over its pixels, but for the last two. */
+export interface CellLand {
+  /** Its colour in the land cover, and the share of its pixels that are forest. */
+  r: number;
+  g: number;
+  b: number;
+  forest: number;
+  /** Its height (m, the sea's level at the least) and how far its pixels are from it: their standard deviation. */
+  mean: number;
+  std: number;
+  /** In a wetland's outline. */
+  marsh: boolean;
+  /** Degrees from the equator. */
+  absLat: number;
+}
+
+/** The kind of ground of a cell of land (steps 2 above). `relief`: the deviation that tells hills and mountains, and from how much it does, where that is not the cell's own by the globe's. */
+export function groundOf(l: CellLand, exemplars: readonly Exemplar[], relief = l.std, hills = HILLS_STD_M, mountains = MOUNTAIN_STD_M): number {
+  let best = Terrain.Plains as number;
+  let bestD = Infinity;
+  for (const e of exemplars) {
+    if (e.terrain === Terrain.Desert && l.absLat > DESERT_MAX_ABS_LAT) continue;
+    if (e.terrain === Terrain.Ice && l.absLat < ICE_MIN_ABS_LAT) continue;
+    const d = (l.r - e.rgb[0]) ** 2 + (l.g - e.rgb[1]) ** 2 + (l.b - e.rgb[2]) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = e.terrain;
+    }
+  }
+  // Mixed cells average to a pale colour; a forest-pixel majority still reads as forest.
+  if ((best === Terrain.Plains || best === Terrain.Grassland) && l.forest >= 0.5) best = Terrain.Forest;
+  if (best === Terrain.Ice) return Terrain.Ice;
+  if (relief >= mountains) return Terrain.Mountains;
+  if (relief >= hills || l.mean >= HIGH_PLATEAU_M) return Terrain.Hills;
+  if (l.marsh && l.std < MARSH_MAX_STD_M && best !== Terrain.Desert) return Terrain.Marsh;
+  return best;
+}
+
+/** The cells (1) of a map of `w` × `h` cells whose middle is in one of the wetlands (rings in lon/lat). */
+export function wetCells(wetlands: Sources['wetlands'], w: number, h: number): Uint8Array {
+  const marsh = new Uint8Array(w * h);
+  for (const poly of wetlands) {
+    const rings = poly.map((ring) => {
+      const out = new Float64Array(ring.length * 2);
+      ring.forEach((p, i) => {
+        const [u, v] = project(p[0]!, p[1]!, frameOf(w, h));
+        out[2 * i] = u * w;
+        out[2 * i + 1] = v * h;
+      });
+      return out;
+    });
+    rasterizePolygon(rings, w, h, (y, x0, x1) => marsh.fill(1, y * w + x0, y * w + x1));
+  }
+  return marsh;
+}
+
 export interface TerrainBuild {
   /** M-size classes (w×h). */
   terrain: Uint8Array;
   w: number;
   h: number;
   /** Per-class exemplar colours actually used (for the log). */
-  exemplars: { name: string; terrain: number; rgb: Rgb }[];
+  exemplars: Exemplar[];
 }
 
-export interface TerrainInputs {
+/** What the ground is made of: the two rasters, of 21600×10800 pixels each, and the wetlands' polygons, rings in lon/lat. */
+export interface Sources {
   ne1Path: string;
   etopoPath: string;
+  wetlands: number[][][][];
+}
+
+export interface TerrainInputs extends Sources {
   /** Land mask bitset (maskW×maskH, LSB-first), lakes already cut out. */
   landBits: Uint8Array;
   maskW: number;
   maskH: number;
-  /** Wetland polygons, rings in lon/lat. */
-  wetlands: number[][][][];
 }
 
 export async function buildTerrain(w: number, h: number, inp: TerrainInputs): Promise<TerrainBuild> {
@@ -109,9 +192,8 @@ export async function buildTerrain(w: number, h: number, inp: TerrainInputs): Pr
   const sh = ne1.getHeight();
   if (sw !== 21600 || sh !== 10800 || etopo.getWidth() !== sw || etopo.getHeight() !== sh) throw new Error('NE1/ETOPO grids differ');
 
-  const exemplars: TerrainBuild['exemplars'] = [];
-  for (const [name, t, lon, lat] of REFERENCE_SITES) exemplars.push({ name, terrain: t, rgb: await sampleSite(ne1, lon, lat) });
-  const forestRgb = exemplars.filter((e) => e.terrain === Terrain.Forest).reduce<Rgb>((a, e, _, all) => [a[0] + e.rgb[0] / all.length, a[1] + e.rgb[1] / all.length, a[2] + e.rgb[2] / all.length], [0, 0, 0]);
+  const exemplars = await exemplarsOf(ne1);
+  const isForest = forestPixel(exemplars);
 
   const n = w * h;
   const cnt = new Float64Array(n);
@@ -149,10 +231,7 @@ export async function buildTerrain(w: number, h: number, inp: TerrainInputs): Pr
         sr[c]! += r;
         sg[c]! += g;
         sb[c]! += b;
-        const dr = r - forestRgb[0];
-        const dg = g - forestRgb[1];
-        const db = b - forestRgb[2];
-        if (dr * dr + dg * dg + db * db < FOREST_PX_DIST * FOREST_PX_DIST) forestPx[c]!++;
+        if (isForest(r, g, b)) forestPx[c]!++;
         const e = Math.max(0, el[base + x]!);
         se[c]! += e;
         se2[c]! += e * e;
@@ -162,20 +241,7 @@ export async function buildTerrain(w: number, h: number, inp: TerrainInputs): Pr
   }
   process.stdout.write('\n');
 
-  const marsh = new Uint8Array(n);
-  for (const poly of inp.wetlands) {
-    const rings = poly.map((ring) => {
-      const out = new Float64Array(ring.length * 2);
-      ring.forEach((p, i) => {
-        const [u, v] = project(p[0]!, p[1]!);
-        out[2 * i] = u * w;
-        out[2 * i + 1] = v * h;
-      });
-      return out;
-    });
-    rasterizePolygon(rings, w, h, (y, x0, x1) => marsh.fill(1, y * w + x0, y * w + x1));
-  }
-
+  const marsh = wetCells(inp.wetlands, w, h);
   const land = landFraction(inp.landBits, inp.maskW, inp.maskH, w, h);
   const rowLat = new Float64Array(h);
   for (let r = 0; r < h; r++) rowLat[r] = millerLat(Y_TOP - ((r + 0.5) / h) * Math.PI) * (180 / Math.PI);
@@ -191,30 +257,10 @@ export async function buildTerrain(w: number, h: number, inp: TerrainInputs): Pr
       terrain[c] = UNSET;
       continue;
     }
-    const mr = sr[c]! / k;
-    const mg = sg[c]! / k;
-    const mb = sb[c]! / k;
     const mean = se[c]! / k;
     const std = Math.sqrt(Math.max(0, se2[c]! / k - mean * mean));
     const absLat = Math.abs(rowLat[Math.floor(c / w)]!);
-    let best = Terrain.Plains as number;
-    let bestD = Infinity;
-    for (const e of exemplars) {
-      if (e.terrain === Terrain.Desert && absLat > DESERT_MAX_ABS_LAT) continue;
-      if (e.terrain === Terrain.Ice && absLat < ICE_MIN_ABS_LAT) continue;
-      const d = (mr - e.rgb[0]) ** 2 + (mg - e.rgb[1]) ** 2 + (mb - e.rgb[2]) ** 2;
-      if (d < bestD) {
-        bestD = d;
-        best = e.terrain;
-      }
-    }
-    // Mixed cells average to a pale colour; a forest-pixel majority still reads as forest.
-    if ((best === Terrain.Plains || best === Terrain.Grassland) && forestPx[c]! / k >= 0.5) best = Terrain.Forest;
-    if (best === Terrain.Ice) terrain[c] = Terrain.Ice;
-    else if (std >= MOUNTAIN_STD_M) terrain[c] = Terrain.Mountains;
-    else if (std >= HILLS_STD_M || mean >= HIGH_PLATEAU_M) terrain[c] = Terrain.Hills;
-    else if (marsh[c] && std < MARSH_MAX_STD_M && best !== Terrain.Desert) terrain[c] = Terrain.Marsh;
-    else terrain[c] = best;
+    terrain[c] = groundOf({ r: sr[c]! / k, g: sg[c]! / k, b: sb[c]! / k, forest: forestPx[c]! / k, mean, std, marsh: marsh[c] === 1, absLat }, exemplars);
   }
   fillUnset(terrain, w, h, UNSET);
   return { terrain, w, h, exemplars };

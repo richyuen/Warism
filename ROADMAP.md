@@ -246,6 +246,20 @@ On the map of Batch 92 with the rules of Batch 91. It opens in September 1805, w
 - [x] R540 **A test of R529 lays its figures over the last ones** (found at the gate of R537 and R539, red once and green alone; nothing a player sees). `europe1848`'s test of a union's panel writes what the worker would send over what it sent, and a later message took it away. AT: under a load that had it red in five of sixteen, none red for that in 48.
   Done 2026-12-29: it waits for the last of the three messages of an opening, and longer for the map to come to rest; 60 of 60 green with eight at once. See PROGRESS.
 
+## Batch 94: Europe's hills and ground from their sources (29 December 2026; the user, asked whether to download the nine files of the heights, the land cover and the outlines: "Yes do it")
+
+The finest map of Europe had its heights and kinds of ground smoothed from the globe's coarser cells (ADR-1422): the sources were not on this disk. Beside the item that was asked for, three flaws of 1848's wars that its measuring turned up.
+
+- [x] R541 **The finest map's heights and ground out of their sources.** AT: where land and water are the same cell for cell, and each kind's share of Europe's land within a point of what it was; the towns of the great valleys not on mountains, Mont Blanc and Elbrus over their height
+  of before; no more cells of a kind alone among their neighbours than on the globe's finest; no larger to download; the wars of 1848 on forty seeds and of 1805 on ten as before within what the seeds differ by; ticks and frames within goal 5's budgets; pictures beside today's looked at.
+  Done 2026-12-29 (ADR-1434): at XL each cell is as high as its own land, and its ground is told from the 6.5 km of land about it, valleys apart (`tools/data/finest.ts`). Every cell of land and water where it was, no kind's share moved by over 0.3 points; Bolzano, Trento, Chur and Aosta in valleys and no more on mountains, Mont Blanc 3,795 m (2,814); 0.7 % of the cells alone (the globe's finest 1.6);
+  2.78 MB to open a game (2.95). Forty seeds of 1848: 393 wars and 389, 53 days in the middle and 54; ten of 1805: 108 and 108. Ticks 1.30 and 0.54 ms (budget 1.5), frames as before. A browser with the version before opens the new one: a file's sum is in its name. `docs/evidence/R541/`. See PROGRESS.
+- [ ] R542 **Generals and an enemy that nobody can march to** (found at R541; since R527). An army over a strait or behind a land at peace is taken for a place to go to, and stands before others: in 1855 of seed 16 118,000 French and Sardinians stood for months 30 km from 16,000 Tuscans, for an Austrian army behind papal land. AT: a test of each case, red before; the checkers
+  clean on several seeds with a rule for it; the wars of forty seeds read again.
+- [ ] R543 **A fortress and the shore across a strait** (found at R541; since R528). Messina's works reached over to Reggio, and Naples besieged it for months from there, where nobody could come at the besiegers. AT: as R542's.
+- [ ] R544 **Two at war with the sea between them, and nobody fights** (found at R541; since R529). Sardinia has Sicily and Naples the mainland; neither has a way to the other, a landing goes for a port alone, and in the one there is stands Naples' whole army, or its fleet holds the sea. They are at war until they are tired of it: seven of the thirteen wars of over 180 days in forty seeds are theirs,
+  the longest 565 days, and on a third of the days nobody of either side moves. AT: in forty seeds no war between states goes on for months in which nobody fights, besieges or takes land, with a rule for it in the checker; how many wars there are, who wins and who unites as before within what the seeds differ by.
+
 ## Found, for the user to pick (ADR-1191 (2))
 
 Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which

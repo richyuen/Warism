@@ -411,9 +411,12 @@ As built (reviewed 2026-10-04; §2.5 has the details of saves and autosave):
 - **Elevation:** ETOPO 2022 60″, box-averaged into Miller cells; levels 4096, 2048, 1024 and 512
   wide ship in `public/data/earth/` (`SHIP_MAX_W`) [ADR-13]. `manifest.json` lists every asset and
   source with its size and sha256 (`npm run data`).
-- **A window's files** (`public/data/europe/`, `tools/data/window.ts`, `npm run data -- --windows`) are cut from the globe's as shipped, with nothing to download: at S, M and L they are the globe's cells and no
-  others. At XL: land and water by the mask (two of its pixels to a cell's side), the provinces from their outlines, the heights of the smooth curve through L's (`doubleElevation`), and the ground of the cell of L that lies a little
-  aside, by a noise (`finerTerrain`, `WANDER` 0.8 of a cell), so that a wood has no square outline. Its seas are the globe's cut to it, a seed to each part (`data/maps/europe/seas.json`); its crossings and passages the globe's that lie on it.
+- **A window's files** (`public/data/europe/`, `tools/data/window.ts`, `npm run data -- --windows`): at S, M and L they are the globe's cells as shipped and no others. At XL: land and water by the mask (two of its pixels to a cell's side;
+  at half and half as the cell of L about it is, `finerLand`), the provinces from their outlines, the heights and the ground out of their sources (`tools/data/finest.ts`, ROADMAP R541 [ADR-1434]; the ground: §3.2). A cell of land is as high as
+  its land, the sea in it as level, one of the sea as deep as its water, a lake's at its surface (`cellHeights`); land to 5 m (`LAND_QUANTUM_M`). Its seas are the globe's cut to it, a seed to each part (`data/maps/europe/seas.json`); its
+  crossings and passages the globe's that lie on it.
+- **A file made anew.** The names of a window's files have the first digits of their sums in them: a page that a browser kept from the version before, with that version's files, finds today's in today's manifest. The globe's keep their names:
+  a file that is not the manifest's is fetched once more, past the browser's store (`AssetStore.load`, `src/worker/assets.ts`).
 
 ### 3.2 Cell layer (SoA, length W·H)
 `CellLayers` (`src/sim/world.ts`), row-major, every array saved (`cells.*` sections):
@@ -449,8 +452,12 @@ sea that land units walk. The sim never paints Urban; only the renderer names it
   (`MOUNTAIN_STD_M`), hills ≥ 110 m (`HILLS_STD_M`) or a mean ≥ 3000 m (`HIGH_PLATEAU_M`);
 - marsh from Natural Earth's wetlands and deltas and `tools/data/wetlands.json`, on flat ground
   (deviation < 40 m, `MARSH_MAX_STD_M`), never desert;
-- priority ice > mountains > hills > marsh > biome. S is the 2×2 mode of M (land from the mask); L is
+- priority ice > mountains > hills > marsh > biome (`groundOf`). S is the 2×2 mode of M (land from the mask); L is
   built at its own size.
+
+A window's XL (`tools/data/finest.ts`) has some 2.6 × 1.8 of the sources' pixels to a cell at 48° N, too few to be counted whole: each counts by the part of it in the cell (`spans`, `overCells`). A cell's ground is told by the
+same rules from the land about it two cells wide (`ABOUT`), as wide as a cell of L: the land cover is dithered, and by its own pixels every other cell of a wood would be none. A cell lower than that land is a valley's: hills and
+mountains are told there by its own relief, from 75 m and 200 m (`VALLEY_HILLS_STD_M`, `VALLEY_MOUNTAIN_STD_M`: as much of Europe's land has those within a cell as has L's 110 and 280), so that a valley's floor is open between them.
 
 **Crossings** are not baked in: `data/maps/<map>/straits.json` lists land-to-land segments (Messina's with the day its train ferry
 `opened`: a world that begins before has none there, `straitsOf`, R523 [ADR-1413]), and

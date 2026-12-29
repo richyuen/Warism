@@ -9,7 +9,7 @@ import type { Admin1Meta } from '../../src/shared/admin1';
 import { decodeElevation } from '../../src/shared/elevation';
 import { maskBit } from '../../src/shared/landMask';
 import { geometryOf, mapSizes, olderSize } from '../../src/shared/scenarios';
-import { isLand, Terrain } from '../../src/shared/terrain';
+import { isLand, Terrain, TERRAIN_IDS } from '../../src/shared/terrain';
 import { atWidth, CUT_W, frameOf, GLOBE, goesRound, kmPerCell, latOf, project, unproject, windowOf, WINDOWS } from '../../src/sim/data/projection';
 import { loadProvinces } from '../../src/sim/data/provinces';
 import { onMap } from '../../src/sim/data/terrain';
@@ -19,7 +19,6 @@ import { Sim } from '../../src/sim/sim';
 import { orderMove } from '../../src/sim/systems/movement';
 import { HOLD_TICKS, holdHours, PRESSURE_RADIUS, territorySystem } from '../../src/sim/systems/territory';
 import { laneOf, navOf, seaOf, World } from '../../src/sim/world';
-import { doubleElevation } from '../../tools/data/window';
 import { loadAssets, mapAsset, mapLandMask } from '../../tools/headless/assets';
 import statesJson from '../fixtures/states1848.json';
 
@@ -131,12 +130,13 @@ describe('a window on the globe', () => {
     for (const [lon, lat] of [[-74, 40.7], [139.7, 35.7], [18.4, -33.9], [15, 78]] as const) expect(onMap(lon, lat, W, H), `${lon},${lat}`).toBe(false);
   });
 
-  it('its files are what its manifest says, every one of them', () => {
+  it('its files are what its manifest says, every one of them; each has its sum in its name, so that none is taken for that of the version before (R541)', () => {
     const manifest = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as { assets: { path: string; kind: string; width: number; height: number; bytes: number; sha256: string }[] };
     expect(readdirSync(dir).filter((f) => f !== 'manifest.json').sort()).toEqual(manifest.assets.map((a) => a.path).sort());
     for (const a of manifest.assets) {
       const b = readFileSync(path.join(dir, a.path));
       expect([b.byteLength, createHash('sha256').update(b).digest('hex')], a.path).toEqual([a.bytes, a.sha256]);
+      expect(a.path).toContain(`-${a.sha256.slice(0, 8)}.`);
     }
     for (const kind of ['provinces', 'terrain', 'elevation']) expect(manifest.assets.filter((a) => a.kind === kind).map((a) => `${a.width}×${a.height}`)).toEqual([...europeMap.sizes].reverse().map((s) => `${s.w}×${s.h}`));
     // What its game asks for is no more than the globe's was at the size it was played at (9.3 MB).
@@ -169,21 +169,29 @@ describe('a window on the globe', () => {
   });
 });
 
-describe('its ground at the finest, where the globe has none so fine', () => {
+// ROADMAP R541, ADR-1434: out of the sources, as the globe's own were (`tools/data/finest.ts`; its rules on sources made up: `finest.test.ts`).
+describe('its ground and its heights at the finest, where the globe has none so fine', () => {
   const [w, h] = [W / 2, H / 2];
   const ground = (n: number): Uint8Array => new Uint8Array(mapAsset('europe', 'terrain', n));
+  const heights = (n: number): Int16Array => decodeElevation(new Uint8Array(mapAsset('europe', 'elevation', n)), n, (n * H) / W);
+  const cellOf = (lon: number, lat: number): number => {
+    const [u, v] = project(lon, lat, frameOf(W, H));
+    return Math.floor(v * H) * W + Math.floor(u * W);
+  };
 
-  it('has as much of each kind as at the globe\'s finest, most squares of four broken up where two kinds meet, and no cell of a kind of land that is not beside it', () => {
+  it('has as much of each kind as at the globe\'s finest, a cell in a hundred of one that is not there or beside it, and most squares of four broken up where two kinds meet', () => {
     const coarse = ground(w);
     const fine = ground(2 * w);
     const [a, b] = [new Float64Array(16), new Float64Array(16)];
     for (const t of coarse) a[t]! += 4;
     for (const t of fine) b[t]!++;
-    for (let t = 1; t < 16; t++) if (a[t]! > 4000) expect(Math.abs(b[t]! / a[t]! - 1), `kind ${t}: ${b[t]} cells for ${a[t]}`).toBeLessThan(0.03);
+    // A valley's floor is open where a cell of twice its width was one with its slopes: fewer hills.
+    for (let t = 1; t < 16; t++) if (a[t]! > 4000) expect(Math.abs(b[t]! / a[t]! - 1), `${TERRAIN_IDS[t]}: ${b[t]} cells for ${a[t]}`).toBeLessThan(t === Terrain.Hills ? 0.05 : 0.02);
+    let land = 0;
+    let strange = 0;
     // Where two kinds of land meet, some of the four cells within a coarser one are of the other kind.
     let edges = 0;
     let whole = 0;
-    let strange = 0;
     for (let y = 2; y < h - 2; y++) {
       for (let x = 2; x < w - 2; x++) {
         const own = coarse[y * w + x]!;
@@ -196,6 +204,7 @@ describe('its ground at the finest, where the globe has none so fine', () => {
         }
         if (!dry) continue;
         const four = [0, 1].flatMap((j) => [0, 1].map((i) => fine[(2 * y + j) * 2 * w + 2 * x + i]!));
+        land += four.length;
         strange += four.filter((t) => isLand(t) && !near.has(t)).length;
         if (near.size === 1) continue;
         edges++;
@@ -204,19 +213,51 @@ describe('its ground at the finest, where the globe has none so fine', () => {
     }
     expect(edges).toBeGreaterThan(20000);
     expect(whole / edges).toBeLessThan(0.6);
-    expect(strange).toBe(0);
+    expect(strange / land).toBeLessThan(0.01);
   });
 
-  it('its heights go through a slope of the globe\'s without a step, and keep a peak and a valley', () => {
-    const [gw, gh] = [12, 10];
-    const slope = Int16Array.from({ length: gw * gh }, (_, c) => 100 + 40 * (c % gw) + 24 * Math.floor(c / gw));
-    const twice = doubleElevation(slope, gw, gh);
-    for (let y = 4; y < 2 * gh - 4; y++) for (let x = 4; x < 2 * gw - 4; x++) expect(twice[y * 2 * gw + x]).toBe(100 + 20 * x - 10 + 12 * y - 6);
-    const peak = new Int16Array(gw * gh).fill(500);
-    peak[5 * gw + 6] = 2000;
-    const four = [0, 1].flatMap((j) => [0, 1].map((i) => doubleElevation(peak, gw, gh)[(10 + j) * 2 * gw + 12 + i]!));
-    expect(new Set(four).size).toBe(1);
-    expect(four[0]).toBeGreaterThan(1500);
+  const KNOWN: [kinds: string[], places: [name: string, lon: number, lat: number][]][] = [
+    // The floors of the great valleys, which the globe's finest has as mountains but for Trento's.
+    [['plains', 'grassland', 'forest', 'hills'], [['Bolzano', 11.35, 46.5], ['Trento', 11.12, 46.07], ['Ala', 11.0, 45.76], ['Innsbruck', 11.39, 47.27], ['Brixen', 11.66, 46.71], ['Lienz', 12.77, 46.83], ['Chur', 9.53, 46.85], ['Aosta', 7.32, 45.74]]],
+    [['mountains'], [['Mont Blanc', 6.865, 45.833], ['Monte Rosa', 7.867, 45.937], ['Matterhorn', 7.66, 45.977], ['Aletsch', 8.03, 46.45], ['Bernina', 9.908, 46.382], ['Ortler', 10.545, 46.51], ['Grossglockner', 12.694, 47.074], ['Mulhacén', -3.311, 37.053], ['Etna', 15, 37.75], ['Elbrus', 42.44, 43.355], ['Kazbek', 44.52, 42.7], ['Ararat', 44.3, 39.7]]],
+    [['hills'], [['Black Forest', 8.35, 48.6], ['Vosges', 7, 48], ['Brocken', 10.615, 51.8], ['Grosser Arber', 13.136, 49.113], ['Schneekoppe', 15.74, 50.736], ['Vesuvius', 14.43, 40.82], ['Ben Nevis', -5, 56.8]]],
+    [['forest'], [['Teutoburg Forest', 8.85, 51.92], ['Spessart', 9.4, 49.9], ['Odenwald', 8.85, 49.6], ['Ardennes', 5.5, 50.1], ['Białowieża', 23.85, 52.75], ['Bakony', 17.8, 47.2]]],
+    [['plains', 'grassland'], [['Verona', 10.99, 45.44], ['Milan', 9.19, 45.46], ['Solferino', 10.57, 45.37], ['Magenta', 8.88, 45.47], ['Königgrätz', 15.83, 50.21], ['Austerlitz', 16.76, 49.13], ['Berlin', 13.4, 52.52], ['Tiflis', 44.8, 41.7], ['Cairo', 31.24, 30.05]]],
+    [['marsh'], [['Pripyat marshes', 27.5, 52]]],
+    [['ice'], [['Galdhøpiggen', 8.31, 61.636], ['Jostedalsbreen', 7.1, 61.7]]],
+    [['desert'], [['Sahara', 5, 31]]],
+  ];
+
+  it('known places have the ground they have: a town in a valley between mountains is not on one', () => {
+    const t = ground(W);
+    const wrong = KNOWN.flatMap(([kinds, places]) => places.flatMap(([name, lon, lat]) => (kinds.includes(TERRAIN_IDS[t[cellOf(lon, lat)]!]!) ? [] : [`${name}: ${TERRAIN_IDS[t[cellOf(lon, lat)]!]}, not ${kinds.join(' or ')}`])));
+    expect(wrong).toEqual([]);
+  });
+
+  it('its heights are the globe\'s finest\'s on the whole, with higher peaks and lower valleys, lakes at their own level and the sea below its', () => {
+    const [fine, coarse, t] = [heights(W), heights(w), ground(W)];
+    let [n, sum, off] = [0, 0, 0];
+    for (let c = 0; c < w * h; c++) {
+      const [x, y] = [c % w, Math.floor(c / w)];
+      const four = [0, 1, 2, 3].map((k) => (2 * y + (k >> 1)) * W + 2 * x + (k & 1));
+      if (four.some((i) => !isLand(t[i]!))) continue;
+      const d = four.reduce((s, i) => s + fine[i]! / 4, 0) - coarse[c]!;
+      n++;
+      sum += d;
+      off += Math.abs(d);
+    }
+    expect(n).toBeGreaterThan(450_000);
+    expect(Math.abs(sum / n)).toBeLessThan(0.5);
+    expect(off / n).toBeLessThan(4);
+    const at = (lon: number, lat: number): number => fine[cellOf(lon, lat)]!;
+    // A cell is some 3 km wide: Mont Blanc, of 4,806 m, and Elbrus, of 5,642, are the mean of so much (2,814 and 3,898 m as the curve through the globe's had them).
+    expect([at(6.865, 45.833), at(42.44, 43.355)]).toEqual([expect.closeTo(3800, -2), expect.closeTo(4700, -2)]);
+    for (const [name, lon, lat, m] of [['Innsbruck', 11.39, 47.27, 574], ['Bolzano', 11.35, 46.5, 262], ['Chur', 9.53, 46.85, 593], ['Aosta', 7.32, 45.74, 583]] as const) expect(at(lon, lat) - m, name).toBeLessThan(250);
+    for (const [name, lon, lat, m] of [['Lake Geneva', 6.5, 46.45, 372], ['Lake Constance', 9.35, 47.62, 395], ['Lake Ohrid', 20.72, 41.05, 693]] as const) expect(Math.abs(at(lon, lat) - m), name).toBeLessThanOrEqual(10);
+    // Off Genoa and in the middle of the Black Sea it is deep; the Caspian's surface is 28 m under the sea's.
+    expect(at(8.9, 44.1)).toBeLessThan(-1000);
+    expect(at(34, 43.5)).toBeLessThan(-2000);
+    expect(at(51.9, 47.1)).toBeLessThan(0);
   });
 });
 

@@ -24,9 +24,11 @@
 //    the marine polygons and the M terrain with the map's crossings. `--seas` builds only these,
 //    from the cached polygons and the shipped terrain: no downloads, a few seconds.
 // 6. The maps that are windows on the globe (ROADMAP R531, tools/data/window.ts): `public/data/<name>/` and
-//    `data/maps/<name>/seas.json`, from the globe's files as shipped. `--windows` builds only these: no downloads, some seconds.
+//    `data/maps/<name>/seas.json`, from the globe's files as shipped, and the finest's heights and ground from their sources
+//    (R541, tools/data/finest.ts). `--windows` builds only these: some seconds, and the 600 MB of those sources to download
+//    where .cache/data/ has them not.
 // `--check` builds everything in memory and fails if any output would change.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fromFile } from 'geotiff';
 import { LAT_BOTTOM_DEG, LAT_TOP_DEG, project, unproject, WINDOWS } from '../../src/sim/data/projection';
@@ -40,7 +42,7 @@ import { buildSeaSeeds, seasJson, type MarineFeature } from './seas';
 import { buildProvinceRaster } from '../../src/sim/data/provinces';
 import { applyCrossings, type StraitDef } from '../../src/sim/data/terrain';
 import { earthAsset } from '../headless/assets';
-import { buildTerrain, halveTerrain, landFraction, terrainPreview } from './terrain';
+import { buildTerrain, halveTerrain, landFraction, terrainPreview, type Sources } from './terrain';
 import { extractZipEntry } from './zip';
 import { pack as gzip, sha256Of as sha256, type MapAsset as Asset } from './files';
 import { windowFiles, windowSeas } from './window';
@@ -319,21 +321,39 @@ function write(files: readonly (readonly [string, Uint8Array])[]): number {
   return changed;
 }
 
+/** What the ground is made of, out of the sources in `raw`. */
+function groundSources(lock: { sources: Source[] }, raw: ReadonlyMap<string, Uint8Array>): Sources {
+  const src = (id: string): Source => lock.sources.find((s) => s.id === id)!;
+  return {
+    ne1Path: extracted(src('ne1_hr_lc'), raw.get('ne1_hr_lc')!),
+    etopoPath: path.join(cacheDir, src('etopo_2022_60s_surface').file),
+    wetlands: wetlandPolygons(raw.get('ne_10m_geography_regions_polys')!),
+  };
+}
+
 /** Step 6; returns how many files changed. */
-function windows(): number {
+async function windows(sources: Sources): Promise<number> {
   const text = (v: unknown): Uint8Array => new TextEncoder().encode(`${JSON.stringify(v, null, 2)}\n`);
   const read = <T>(rel: string): T => JSON.parse(readFileSync(path.join(root, rel), 'utf8')) as T;
   let changed = 0;
   for (const name of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
-    const { files, assets } = windowFiles(name, gzip);
+    const { files, assets } = await windowFiles(name, gzip, sources);
     const { projection } = read<{ projection: unknown }>(`data/maps/${name}/map.json`);
-    const { sources } = read<{ sources: unknown }>('public/data/earth/manifest.json');
+    const { sources: from } = read<{ sources: unknown }>('public/data/earth/manifest.json');
     const seeds = windowSeas(name, read<{ seas: SeaSeed[] }>('data/maps/earth/seas.json').seas, read<{ straits: StraitDef[] }>('data/maps/earth/straits.json').straits);
     changed += write([
       ...files.map((f) => [`public/data/${name}/${f.path}`, f.bytes] as const),
-      [`public/data/${name}/manifest.json`, text({ version: 1, projection, assets, sources })],
+      [`public/data/${name}/manifest.json`, text({ version: 1, projection, assets, sources: from })],
       [`data/maps/${name}/seas.json`, new TextEncoder().encode(seasJson(seeds, "the globe's seas cut to the window (ROADMAP R531, tools/data/window.ts)"))],
     ]);
+    // Those of a build before, under other names.
+    const dir = path.join(root, 'public/data', name);
+    const now = new Set(['manifest.json', ...files.map((f) => f.path)]);
+    for (const gone of readdirSync(dir).filter((f) => !now.has(f))) {
+      console.log(`  ${CHECK ? 'would go' : 'gone'}: public/data/${name}/${gone}`);
+      if (!CHECK) rmSync(path.join(dir, gone));
+      changed++;
+    }
   }
   return changed;
 }
@@ -376,7 +396,11 @@ async function main(): Promise<void> {
     return;
   }
   if (ONLY_WINDOWS) {
-    const n = windows();
+    mkdirSync(cacheDir, { recursive: true });
+    const lock = JSON.parse(readFileSync(sourcesPath, 'utf8')) as { sources: Source[] };
+    const raw = new Map<string, Uint8Array>();
+    for (const s of lock.sources) if (['ne1_hr_lc', 'etopo_2022_60s_surface', 'ne_10m_geography_regions_polys'].includes(s.id)) raw.set(s.id, await download(s));
+    const n = await windows(groundSources(lock, raw));
     console.log(n === 0 ? 'data: windows unchanged' : `data: ${n} file(s) ${CHECK ? 'would change' : 'written'}`);
     if (CHECK && n > 0) process.exit(1);
     return;
@@ -442,27 +466,13 @@ async function main(): Promise<void> {
     add(`elev-${w}x${h}.i16d.wsz`, 'elevation', w, h, enc, encodeElevation(elev, w, h), w <= SHIP_MAX_W);
   }
 
-  const src = (id: string): Source => lock.sources.find((s) => s.id === id)!;
-  const tb = await buildTerrain(2048, 1024, {
-    ne1Path: extracted(src('ne1_hr_lc'), raw.get('ne1_hr_lc')!),
-    etopoPath: path.join(cacheDir, src('etopo_2022_60s_surface').file),
-    landBits,
-    maskW: MASK_W,
-    maskH: MASK_H,
-    wetlands: wetlandPolygons(raw.get('ne_10m_geography_regions_polys')!),
-  });
+  const sources = groundSources(lock, raw);
+  const tb = await buildTerrain(2048, 1024, { ...sources, landBits, maskW: MASK_W, maskH: MASK_H });
   for (const e of tb.exemplars) console.log(`    site ${e.name}: rgb ${e.rgb.map((v) => v.toFixed(0)).join(',')}`);
   const terrainColors = (JSON.parse(readFileSync(path.join(root, 'data/terrain.json'), 'utf8')) as { terrain: { color: string }[] }).terrain.map((t) => t.color);
   const terrainS = halveTerrain(tb.terrain, 2048, 1024, landFraction(landBits, MASK_W, MASK_H, 1024, 512));
   // L (PLAN 7.1b7, ADR-418): built at its own size from the same inputs, M's and S's as they were.
-  const tbL = await buildTerrain(4096, 2048, {
-    ne1Path: extracted(src('ne1_hr_lc'), raw.get('ne1_hr_lc')!),
-    etopoPath: path.join(cacheDir, src('etopo_2022_60s_surface').file),
-    landBits,
-    maskW: MASK_W,
-    maskH: MASK_H,
-    wetlands: wetlandPolygons(raw.get('ne_10m_geography_regions_polys')!),
-  });
+  const tbL = await buildTerrain(4096, 2048, { ...sources, landBits, maskW: MASK_W, maskH: MASK_H });
   for (const [t, w2, h2] of [[tbL.terrain, 4096, 2048], [tb.terrain, 2048, 1024], [terrainS, 1024, 512]] as const) {
     add(`terrain-${w2}x${h2}.u8.wsz`, 'terrain', w2, h2, 'gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)', t);
     derivedPng.set(`terrain-${w2}x${h2}.png`, encodePng(terrainPreview(t, terrainColors), w2, h2));
@@ -510,7 +520,7 @@ async function main(): Promise<void> {
   for (const a of assets) console.log(`  ${a.path}: ${(a.bytes / 1e6).toFixed(2)} MB`);
   if (seas(raw.get('ne_10m_geography_marine_polys')!, tb.terrain)) changed++;
   // The windows and the previews are built from the assets on disk, so after those are written.
-  changed += windows();
+  changed += await windows(sources);
   changed += previews();
   console.log(changed === 0 ? 'data: no changes' : `data: ${changed} file(s) ${CHECK ? 'would change' : 'written'}`);
   if (CHECK && changed > 0) process.exit(1);

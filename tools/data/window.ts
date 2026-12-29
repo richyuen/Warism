@@ -1,21 +1,23 @@
 // The files of a map that is a window on the globe (ROADMAP R531, ADR-1422): `public/data/<name>/`, cut from the globe's own as
-// shipped, with no download. At the sizes whose cells are the globe's (S, M, L) they are the globe's cells and no others, so that a
+// shipped. At the sizes whose cells are the globe's (S, M, L) they are the globe's cells and no others, so that a
 // state has the land there that it has on the globe; the finest has cells half as wide as the globe's finest (`CUT_W` across):
 //    - landmask: the globe's fine mask, cut (two pixels to a cell of the finest);
 //    - provinces: the outlines (`admin1-geometry`) filled at the finest, the globe's rasters cut at the others; the table and the ids are
 //      those of the provinces that are on the window, in the globe's order;
-//    - terrain: land and water by the mask at the finest, its ground that of the globe's cell a little aside of it (`finerTerrain`),
-//      until the ground is built from its sources there;
-//    - elevation: at the finest the smooth curve through the globe's heights (`doubleElevation`).
+//    - terrain: land and water by the mask at the finest (`finerLand`), its ground out of the sources there (`finest.ts`, R541);
+//    - elevation: at the finest out of the source, by the same.
+// Each has the first digits of its sum in its name: a page that a browser kept from the version before, with that version's files, finds
+// today's in today's manifest and asks for them (under one name for both it would have the older and be refused it).
 // And `data/maps/<name>/seas.json`: the globe's sea zones cut to the window, a seed in the deepest cell of each part.
 import { sha256Of, type MapAsset } from './files';
 import { ADMIN1_Q, decodeAdmin1, type Admin1Meta } from '../../src/shared/admin1';
-import { decodeElevation, encodeElevation, OCEAN_QUANTUM_M, quantizeOcean } from '../../src/shared/elevation';
-import { isLand, Terrain } from '../../src/shared/terrain';
+import { decodeElevation, encodeElevation, OCEAN_QUANTUM_M } from '../../src/shared/elevation';
+import { isLand } from '../../src/shared/terrain';
 import { buildProvinceRaster, loadProvinces } from '../../src/sim/data/provinces';
 import { CUT_W, frameOf, unproject, WINDOWS } from '../../src/sim/data/projection';
 import { earthAsset, earthLandMask } from '../headless/assets';
-import { fillUnset, landFraction } from './terrain';
+import { buildFinest, LAND_QUANTUM_M } from './finest';
+import { landFraction, type Sources } from './terrain';
 import { applyCrossings, type StraitDef } from '../../src/sim/data/terrain';
 import { makeNavGrid, neighbours4 } from '../../src/sim/nav/grid';
 import { areaOf, buildSeaZones, seaScratch, spreadSeeds, type SeaSeed } from '../../src/sim/nav/seaZones';
@@ -36,41 +38,19 @@ export function cutBits(bits: Uint8Array, w: number, [x0, y0, cw, ch]: Rect): Ui
   return cut(bits, w >> 3, [x0 >> 3, y0, cw >> 3, ch]);
 }
 
-/**
- * Twice as many heights each way: a cell of the finer level lies a quarter of a cell from the middle of the one it is in, and has the
- * height there of the smooth curve through the middles (Catmull-Rom, four of them each way). With the plane through the four middles
- * round it the slope broke at each middle, and the hills' shade was a weave of cells.
- */
-export function doubleElevation(src: Int16Array, w: number, h: number): Int16Array {
-  const out = new Int16Array(4 * w * h);
-  /** Of the middle behind, the cell's own, the one before it and the next, a quarter of the way on; in 128ths. */
-  const WEIGHTS = [-9, 111, 29, -3];
-  const at = (x: number, y: number): number => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))]!;
-  for (let y = 0; y < 2 * h; y++) {
-    const by = y >> 1;
-    const sy = y & 1 ? 1 : -1;
-    for (let x = 0; x < 2 * w; x++) {
-      const bx = x >> 1;
-      const sx = x & 1 ? 1 : -1;
-      let v = 0;
-      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) v += WEIGHTS[i]! * WEIGHTS[j]! * at(bx + (i - 1) * sx, by + (j - 1) * sy);
-      out[y * 2 * w + x] = quantizeOcean(Math.round(v / 16384));
-    }
-  }
-  return out;
-}
-
-/** Every file of the window's map but its manifest, before they are packed. */
-export function windowFiles(name: keyof typeof WINDOWS, pack: (b: Uint8Array) => Uint8Array): { files: { path: string; bytes: Uint8Array }[]; assets: MapAsset[] } {
+/** Every file of the window's map but its manifest, packed by `pack`. */
+export async function windowFiles(name: keyof typeof WINDOWS, pack: (b: Uint8Array) => Uint8Array, sources: Sources): Promise<{ files: { path: string; bytes: Uint8Array }[]; assets: MapAsset[] }> {
   const [x0, y0, W, H] = WINDOWS[name];
   /** The window's rect on a globe of `gw` cells across. */
   const rect = (gw: number): Rect => [(x0 * gw) / CUT_W, (y0 * gw) / CUT_W, (W * gw) / CUT_W, (H * gw) / CUT_W];
   const files: { path: string; bytes: Uint8Array }[] = [];
   const assets: MapAsset[] = [];
-  const add = (path: string, kind: MapAsset['kind'], width: number, height: number, encoding: string, data: Uint8Array): void => {
+  const add = (called: string, kind: MapAsset['kind'], width: number, height: number, encoding: string, data: Uint8Array): void => {
     const bytes = pack(data);
+    const sha256 = sha256Of(bytes);
+    const path = called.replace('.', `-${sha256.slice(0, 8)}.`);
     files.push({ path, bytes });
-    assets.push({ path, kind, width, height, encoding, bytes: bytes.byteLength, sha256: sha256Of(bytes) });
+    assets.push({ path, kind, width, height, encoding, bytes: bytes.byteLength, sha256 });
   };
 
   const mask = earthLandMask();
@@ -101,18 +81,17 @@ export function windowFiles(name: keyof typeof WINDOWS, pack: (b: Uint8Array) =>
   }
 
   const [, , lw, lh] = rect(4096);
-  const heights = cut(decodeElevation(new Uint8Array(earthAsset('elevation', 4096)), 4096, 2048), 4096, rect(4096));
+  const coarse = cut(new Uint8Array(earthAsset('terrain', 4096)), 4096, rect(4096));
+  const { heights, ground: grounds } = await buildFinest(W, H, finerLand(coarse, lw, landFraction(bits, maskRect[2], maskRect[3], W, H)), sources);
   const metres = `gzip(byte-planes(row-delta(int16 metres))), ocean quantised to ${OCEAN_QUANTUM_M} m`;
-  add(`elev-${W}x${H}.i16d.wsz`, 'elevation', W, H, metres, encodeElevation(doubleElevation(heights, lw, lh), W, H));
-  add(`elev-${lw}x${lh}.i16d.wsz`, 'elevation', lw, lh, metres, encodeElevation(heights, lw, lh));
-  for (const gw of [2048, 1024]) {
+  add(`elev-${W}x${H}.i16d.wsz`, 'elevation', W, H, `${metres}, land to ${LAND_QUANTUM_M} m`, encodeElevation(heights, W, H));
+  for (const gw of [4096, 2048, 1024]) {
     const [, , w, h] = rect(gw);
     add(`elev-${w}x${h}.i16d.wsz`, 'elevation', w, h, metres, encodeElevation(cut(decodeElevation(new Uint8Array(earthAsset('elevation', gw)), gw, gw / 2), gw, rect(gw)), w, h));
   }
 
   const ground = 'gzip(u8 terrain class per cell, row-major; src/shared/terrain.ts)';
-  const coarse = cut(new Uint8Array(earthAsset('terrain', 4096)), 4096, rect(4096));
-  add(`terrain-${W}x${H}.u8.wsz`, 'terrain', W, H, ground, finerTerrain(coarse, lw, lh, landFraction(bits, maskRect[2], maskRect[3], W, H)));
+  add(`terrain-${W}x${H}.u8.wsz`, 'terrain', W, H, ground, grounds);
   add(`terrain-${lw}x${lh}.u8.wsz`, 'terrain', lw, lh, ground, coarse);
   for (const gw of [2048, 1024]) {
     const [, , w, h] = rect(gw);
@@ -122,51 +101,12 @@ export function windowFiles(name: keyof typeof WINDOWS, pack: (b: Uint8Array) =>
   return { files, assets };
 }
 
-/** How far the edge of a kind of ground may wander at the finer cells, in cells of the coarser. */
-export const WANDER = 0.8;
-
-/** Whole numbers' noise from -1 to 1, the same in every engine. */
-function noise(x: number, y: number, salt: number): number {
-  let v = Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(y + 1, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35);
-  v = Math.imul(v ^ (v >>> 15), 0x2c1b3c6d);
-  v = Math.imul(v ^ (v >>> 12), 0x297a2d39);
-  return ((v ^ (v >>> 15)) >>> 0) / 0x80000000 - 1;
-}
-
-/** The same between lattice points `step` cells apart. */
-function smoothNoise(x: number, y: number, step: number, salt: number): number {
-  const [gx, gy] = [Math.floor(x / step), Math.floor(y / step)];
-  const [fx, fy] = [x / step - gx, y / step - gy];
-  const row = (j: number): number => noise(gx, gy + j, salt) * (1 - fx) + noise(gx + 1, gy + j, salt) * fx;
-  return row(0) * (1 - fy) + row(1) * fy;
-}
-
 /**
- * Cells half as wide: land where the mask has more of it than of water. Half and half, which is every third cell of a coast at two pixels to a
- * cell each way, it is what the cell it lies in is: with every such one land the coasts would grow (Greece by a twentieth). Its ground is that of the
- * coarser cell a little aside of it (`WANDER`, a smooth noise): of the cell it lies in, woods and hills would be squares on the map; as much
- * of each kind is lost as is won. Where that is water, that of the land beside it.
+ * The land (1) of cells half as wide as `src`'s, `w` across: where the mask has more of it than of water (`land`, its share in each). Half and half, which is every third
+ * cell of a coast at two pixels to a cell each way, it is what the cell it lies in is: with every such one land the coasts would grow (Greece by a twentieth).
  */
-export function finerTerrain(src: Uint8Array, w: number, h: number, land: Float32Array): Uint8Array {
-  const UNSET = 255;
-  const out = new Uint8Array(4 * w * h);
-  const clamp = (v: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor(v)));
-  for (let y = 0; y < 2 * h; y++) {
-    for (let x = 0; x < 2 * w; x++) {
-      const c = y * 2 * w + x;
-      const own = src[(y >> 1) * w + (x >> 1)]!;
-      if (land[c]! < 0.5 || (land[c]! === 0.5 && !isLand(own))) {
-        out[c] = Terrain.Water;
-        continue;
-      }
-      const ax = clamp((x + 0.5) / 2 + WANDER * smoothNoise(x, y, 2.5, 1), w);
-      const ay = clamp((y + 0.5) / 2 + WANDER * smoothNoise(x, y, 2.5, 2), h);
-      const aside = src[ay * w + ax]!;
-      out[c] = isLand(aside) ? aside : isLand(own) ? own : UNSET;
-    }
-  }
-  fillUnset(out, 2 * w, 2 * h, UNSET, false);
-  return out;
+export function finerLand(src: Uint8Array, w: number, land: Float32Array): Uint8Array {
+  return Uint8Array.from(land, (l, c) => (l > 0.5 || (l === 0.5 && isLand(src[(Math.floor(c / (2 * w)) >> 1) * w + ((c % (2 * w)) >> 1)]!)) ? 1 : 0));
 }
 
 /**

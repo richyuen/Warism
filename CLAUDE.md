@@ -82,7 +82,7 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run data` / `npm run data -- --check`: data pipeline. `npm run data -- --previews`: only the
   title screen's scenario images; run it after a change of the 1938 ownership, nation colours or map
   assets. `-- --provinces`: only the provinces' raster, after a change of the outlines or of `buildProvinceRaster` (ADR-1406).
-  `-- --windows`: only the map of Europe, cut from the globe's files (ADR-1422; 12 s, no download); after a change of those.
+  `-- --windows`: only the map of Europe, cut from the globe's files, its finest's heights and ground out of their sources (ADR-1422, ADR-1434; 25 s, and 600 MB to download where `.cache/data/` has them not); after a change of those.
 
 ## Hard rules
 
