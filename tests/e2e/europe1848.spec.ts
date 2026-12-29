@@ -40,7 +40,8 @@ async function seen(page: Page): Promise<{ edges: [number, number, number, numbe
   });
 }
 
-const rest = (page: Page): Promise<unknown> => page.waitForFunction(() => !window.__warsim!.view!.controller.animating, null, { timeout: 10_000 });
+/** Until the map has come to rest: no test judges how long that takes, and with eight games drawn at once it took over ten seconds (R540). */
+const rest = (page: Page): Promise<unknown> => page.waitForFunction(() => !window.__warsim!.view!.controller.animating, null, { timeout: 40_000 });
 
 /** Drags the map from the middle of the view by (dx, dy) px: with the mouse, or with one finger. */
 async function drag(page: Page, dx: number, dy: number, touch: boolean): Promise<void> {
