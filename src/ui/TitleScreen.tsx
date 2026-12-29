@@ -64,8 +64,8 @@ export interface TitleScreenProps {
   ballUrl?: BallUrl;
   /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
   starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
-  /** The start of 1848 (ROADMAP R525): what it starts, and the states of its day. */
-  europe: Pick<EuropeCardProps, 'tags' | 'onWatch' | 'onPlay' | 'onNear'>;
+  /** The starts of Europe alone (ROADMAP R525, R537), in their order: what each starts, and the states of its day. */
+  europes: readonly Pick<EuropeCardProps, 'id' | 'tags' | 'onWatch' | 'onPlay' | 'onNear'>[];
   /** A scenario was chosen on the advanced form. */
   onChoose?: ((id: ScenarioId) => void) | undefined;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
@@ -119,7 +119,7 @@ function advancedLeft(): boolean {
   }
 }
 
-export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl, starts, europe, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl, starts, europes, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -253,7 +253,11 @@ export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl,
         <div class="title-starts">
           {saved}
           <StartCards {...starts} ballUrl={ballUrl} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
-          <EuropeCard {...europe} ballUrl={ballUrl} preview={previewUrl('1848')} />
+          <div class="start-europes">
+            {europes.map((e) => (
+              <EuropeCard key={e.id} {...e} ballUrl={ballUrl} preview={previewUrl(e.id)} />
+            ))}
+          </div>
           <BattleCard />
         </div>
       )}

@@ -98,13 +98,14 @@ export const BALL_QUAD_MAX = 1.9;
 export const BallClass = {
   infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8,
   // An earlier time's (ROADMAP R524): each a list of shapes, in the order of `DRESSES` (`dress.ts`).
-  shako: 9, feltHat: 10, furHat: 11, horse: 12, fieldGun: 13, sail: 14, steam: 15,
+  shako: 9, bicorne: 10, feltHat: 11, furHat: 12, horse: 13, fieldGun: 14, sail: 15, steam: 16,
 } as const;
 export type BallClass = (typeof BallClass)[keyof typeof BallClass];
 
 /** The dress of the frames of an earlier time (ROADMAP R524): every ship under sail has the one, whatever its rate. */
 const DRESS_OF: Readonly<Partial<Record<number, DressName>>> = {
   [Frame.shako]: 'shako',
+  [Frame.bicorne]: 'bicorne',
   [Frame.feltHat]: 'feltHat',
   [Frame.furHat]: 'furHat',
   [Frame.horse]: 'horse',

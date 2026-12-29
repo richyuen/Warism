@@ -148,7 +148,7 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     expect(new Set(SUGGESTED_1848.map((s) => s.tag)).size).toBe(6);
     for (const { tag } of SUGGESTED_1848) {
       expect(alive, tag).toContain(tag);
-      expect(texts[`start.why.${tag}`], tag).toBeTruthy();
+      expect(texts[`start.why.1848.${tag}`], tag).toBeTruthy();
     }
     expect(SUGGESTED_1848.map((s) => s.tag)).toContain(FIRST_1848);
   });

@@ -51,7 +51,7 @@ if (scenarioId !== null) {
   // The title's music (R321b), and every way to a game from here: the music is let go, then the game's page opens.
   const music = startTitleMusic();
   installTitleApi(music);
-  // Once the title stands, what the next page will ask for (R510): 1938's; 1848's when somebody comes to its card, or has a game of it kept (R532).
+  // Once the title stands, what the next page will ask for (R510): 1938's; that of a start of Europe alone when somebody comes to its card, or has a game of it kept (R532).
   if (document.readyState === 'complete') void fetchAhead('1938');
   else window.addEventListener('load', () => void fetchAhead('1938'), { once: true });
   const open = (url: string): void => {
@@ -95,18 +95,19 @@ if (scenarioId !== null) {
             open(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
           },
         }}
-        europe={{
-          tags: SCENARIO_INFO['1848'].livingTags,
+        europes={(['1805', '1848'] as const).map((id) => ({
+          id,
+          tags: SCENARIO_INFO[id].livingTags,
           onWatch: () => {
             askCue('watch');
-            open(newGameUrl('1848', randomSeed(), {}, undefined, { watch: true }));
+            open(newGameUrl(id, randomSeed(), {}, undefined, { watch: true }));
           },
-          onPlay: (tag) => {
+          onPlay: (tag: string) => {
             askCue('play');
-            open(newGameUrl('1848', randomSeed(), {}, undefined, { play: tag }));
+            open(newGameUrl(id, randomSeed(), {}, undefined, { play: tag }));
           },
-          onNear: () => void fetchAhead('1848'),
-        }}
+          onNear: () => void fetchAhead(id),
+        }))}
         onChoose={(id) => void fetchAhead(id)}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
         startYears={replayYears}

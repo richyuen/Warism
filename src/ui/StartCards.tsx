@@ -60,7 +60,7 @@ export function StartCards({ ballUrl, years, tags, watchPreview, playPreview, ra
         <h2 class="title-sub">{t('start.play')}</h2>
         <img class="start-map" src={playPreview} alt="" />
         <p class="title-desc">{t('start.playDesc')}</p>
-        <NationPick of="start" suggested={SUGGESTED} tags={tags} otherWhy="start.why.other" tag={tag} onPick={setTag} ballUrl={ballUrl} />
+        <NationPick of="start" suggested={SUGGESTED} tags={tags} why="start.why" tag={tag} onPick={setTag} ballUrl={ballUrl} />
         <button type="button" class="start-btn" data-testid="start-play-go" onClick={() => onPlay(tag)}>
           {t('start.playGo', { name: t(`nation.${tag}` as MessageKey) })}
         </button>

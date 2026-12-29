@@ -10,7 +10,8 @@
  * - a wing's rebase: over when the wing is at its new base (no ferry flight);
  * - a wing's mission: over after PLAYER_MISSION_HOURS, or when the mission is;
  * - the historical track's arrival kept for its stage (R66d): over at its stage (the AI has it from the opening of
- *   the stage's window of fighting, `playerHeld`; nobody disbands it before, R66e).
+ *   the stage's window of fighting, `playerHeld`; nobody disbands it before, R66e). So a garrison of a start's is kept to its day (R521),
+ *   whoever is played; a war of the user's making calls it up before, and an order to a front beside it (R539: `callUp`, `ai/frontOrders.ts`).
  * The AI has the formation back from the next hour, and may undo the order at once.
  * Nothing to do while there is no order: a world with no player is as it was.
  */

@@ -15,6 +15,7 @@ import traitsJson from '../../data/traits/traits.json' with { type: 'json' };
 import type { UnitArm } from '../shared/arms';
 import { hash32, hashToUnit } from './core/hash';
 import { traitMask } from '../shared/traits';
+import { callUp } from './ai/frontOrders';
 import { neighbourMap } from './ai/strategic';
 import { declareWar, whyNotWar } from './systems/war';
 import { Refusal } from '../shared/commands';
@@ -172,6 +173,8 @@ export function randomDiplomacy(world: World): void {
     const attacker = pick(free.filter((n) => !fighting.has(n)));
     const target = pick(near(attacker).filter((n) => !fighting.has(n)));
     if (attacker === 0 || target === 0 || whyNotWar(world, attacker, target) !== Refusal.None) continue;
-    if (declareWar(world, attacker, target)) made++;
+    const war = declareWar(world, attacker, target);
+    if (war) made++;
+    callUp(world, war);
   }
 }

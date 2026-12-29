@@ -88,6 +88,11 @@ export interface War {
   inner?: true;
   /** What each side lost in battles, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): the share of its army that was beaten in each, added up. */
   routs?: [number, number];
+  /**
+   * Made by the user's hand in a world whose start has garrisons (ROADMAP R539, ADR-1433): the nation played declared it, God Mode did, or a new game's option. It calls
+   * them up before their day (`callUp`, `ai/frontOrders.ts`).
+   */
+  byHand?: true;
 }
 
 export interface Truce {

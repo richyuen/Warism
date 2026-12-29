@@ -7,8 +7,13 @@ import type { TemplateInfo } from '../shared/protocol';
  */
 type Icon = 'infantry' | 'mountain' | 'cavalry' | 'garrison' | 'truck' | 'halftrack' | 'tank' | 'battleship' | 'destroyer' | 'carrier' | 'submarine' | 'freighter' | 'fighter' | 'bomber' | 'heavyBomber' | 'diver' | 'torpedoBomber' | 'parachute' | keyof typeof EARLIER;
 
-/** Those of 1848 (ROADMAP R524): foot in shakos or felt hats, ships of sail and steam. Its cavalry and mountaineers take the others' horse and peaks. */
+/**
+ * Those of 1848 (ROADMAP R524) and 1805 (R537), by what a formation's first battalions or ships are drawn as (`TemplateInfo.look`): foot in bicornes, shakos or felt hats, ships of
+ * sail and steam. Their cavalry and mountaineers take the others' horse and peaks.
+ */
 const EARLIER = {
+  bicorne:
+    'M3.8 3.9C5.4 4 6.6 3 7.7 1.8 8.6.8 9.6.4 11 .4s2.4.4 3.3 1.4c1.1 1.2 2.3 2.2 3.9 2.1-1.8 1.8-4.4 2.3-7.2 2.3S5.6 5.7 3.8 3.9zM13.2 2.5a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zM8.9 6.7h4.2a2.1 1.9 0 0 1-4.2 0zM8 9h6l1.6 5.8h-2.2l-.8 7.2h-2.1l-.5-5-.5 5H7.4l-.3-7.2H5.4zM18.8 6.6l.3-3 .9 2.6 1.5 8.6-1.3.4z',
   shako:
     'M8.8.8h4.4l.5 3.4H8.3zM7.9 4.5h6.3l.9 1H7.9zM8.9 5.6h4.2v.5a2.1 2.1 0 0 1-4.2 0zM8 8.8h6l1.6 6h-2.2l-.8 7.2h-2.1l-.5-5-.5 5H7.4l-.3-7.2H5.4zM15.5 3.4l.4-2.8.8 2.5 3 10.7-1.3.4z',
   feltHat:
@@ -51,7 +56,7 @@ const PATHS: Record<Icon, string> = {
     'M12 1.6c5.6 0 9.8 3.6 10.2 8.4-1.2-1-2.4-1-3.4 0-1-1-2.4-1-3.4 0-1-1-2.4-1-3.4 0-1-1-2.4-1-3.4 0-1-1-2.2-1-3.4 0C2.2 5.2 6.4 1.6 12 1.6zM2.4 10.4l1-.6 7.4 7.6-.8.6zM21.6 10.4l-1-.6-7.4 7.6.8.6zM11.4 10h1.2v7.4h-1.2zM9 16.8h6v5.4H9z',
 };
 
-/** Each template's icon by its id (`template.<id>`); a template not here takes its symbol's or its domain's. */
+/** Each template's icon by its id (`template.<id>`), where its look has none (`EARLIER`); a template not here takes its symbol's or its domain's. */
 const BY_ID: Readonly<Record<string, Icon>> = {
   mountain_div: 'mountain',
   cavalry_div: 'cavalry',
@@ -72,17 +77,7 @@ const BY_ID: Readonly<Record<string, Icon>> = {
   close_support_group: 'diver',
   naval_bomber_group: 'torpedoBomber',
   air_transport_group: 'parachute',
-  insurgents: 'feltHat',
-  militia_brigade: 'feltHat',
-  line_division: 'shako',
-  line_brigade: 'shako',
-  conscript_division: 'shako',
-  light_brigade: 'shako',
   mountain_band: 'mountain',
-  line_squadron: 'lineShip',
-  frigate_squadron: 'frigate',
-  steam_squadron: 'steamer',
-  troopship_group: 'troopship',
 };
 
 const BY_SYMBOL: Readonly<Record<TemplateInfo['symbol'], Icon>> = {
@@ -98,7 +93,8 @@ const BY_SYMBOL: Readonly<Record<TemplateInfo['symbol'], Icon>> = {
 const DOMAIN_CLASS = ['land', 'sea', 'air'] as const;
 
 /** The icon a template is drawn with. */
-export function iconOf(tp: Pick<TemplateInfo, 'nameKey' | 'symbol' | 'domain'>): Icon {
+export function iconOf(tp: Pick<TemplateInfo, 'nameKey' | 'symbol' | 'domain' | 'look'>): Icon {
+  if (tp.look !== undefined && tp.look in EARLIER) return tp.look as keyof typeof EARLIER;
   const id = tp.nameKey.startsWith('template.') ? tp.nameKey.slice('template.'.length) : tp.nameKey;
   return BY_ID[id] ?? (tp.domain === 2 ? 'fighter' : BY_SYMBOL[tp.symbol] ?? 'infantry');
 }
@@ -108,7 +104,7 @@ export function iconOf(tp: Pick<TemplateInfo, 'nameKey' | 'symbol' | 'domain'>):
  * it, God Mode's arms its placing), `label` its name for a screen reader and `pressed` its state;
  * without, a picture beside the row's name, which says what it is.
  */
-export function UnitIcon({ template, onClick, label, pressed, testId }: { template: Pick<TemplateInfo, 'nameKey' | 'symbol' | 'domain'> | undefined; onClick?: () => void; label?: string; pressed?: boolean; testId?: string }) {
+export function UnitIcon({ template, onClick, label, pressed, testId }: { template: Pick<TemplateInfo, 'nameKey' | 'symbol' | 'domain' | 'look'> | undefined; onClick?: () => void; label?: string; pressed?: boolean; testId?: string }) {
   if (!template) return null;
   const icon = iconOf(template);
   const cls = `unit-icon unit-icon-${DOMAIN_CLASS[template.domain] ?? 'land'}`;

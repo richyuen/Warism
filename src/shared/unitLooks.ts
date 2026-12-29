@@ -63,6 +63,8 @@ export const Frame = {
   corvette: 26,
   steamer: 27,
   troopship: 28,
+  /** The line foot of 1805 (ROADMAP R537). */
+  bicorne: 29,
 } as const;
 export type Frame = (typeof Frame)[keyof typeof Frame];
 
@@ -70,11 +72,11 @@ export type Frame = (typeof Frame)[keyof typeof Frame];
  * What a unit type may be drawn as, its `look` in its scenario's data, where that is not its class's frame (ROADMAP R524):
  * the class says how it fights, and a battalion of 1848 is `inf` as one of 1938 is.
  */
-export const UNIT_TYPE_LOOKS = ['shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship'] as const;
+export const UNIT_TYPE_LOOKS = ['bicorne', 'shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship'] as const;
 export type UnitTypeLook = (typeof UNIT_TYPE_LOOKS)[number];
 
 /** The frames of men on foot: seen from above a man each, and in contact in ranks at the front of their ground. */
-const FOOT_FRAMES: readonly number[] = [Frame.infantry, Frame.shako, Frame.feltHat, Frame.furHat];
+const FOOT_FRAMES: readonly number[] = [Frame.infantry, Frame.shako, Frame.bicorne, Frame.feltHat, Frame.furHat];
 /** Whether `frame` is that of men on foot. */
 export const isFootFrame = (frame: number): boolean => FOOT_FRAMES.includes(frame);
 

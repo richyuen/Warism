@@ -3,7 +3,7 @@
  * processes, judged by tools/sweep/criteria.ts (ADR-54). Writes docs/sweeps/<date>-sweep.json
  * and .md and exits non-zero when the sweep fails.
  *
- *   npm run sweep -- [--seeds 10] [--years 50] [--parallel 10] [--first 1] [--tag name] [--scratch] [--size S|M|L] [--heroes on] [--scenario 1848]
+ *   npm run sweep -- [--seeds 10] [--years 50] [--parallel 10] [--first 1] [--tag name] [--scratch] [--size S|M|L] [--heroes on] [--scenario 1848|1805]
  *   npm run sweep -- --from docs/sweeps/<report>.json [--tag name] [--scratch]
  *
  * `--tag` names the report docs/sweeps/<date>-sweep-<tag>, so a second run on one day keeps the

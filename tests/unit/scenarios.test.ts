@@ -6,8 +6,8 @@ import { LISTED_SCENARIOS, SCENARIO_INFO, scenarioIdOf } from '../../src/shared/
 // toy world is a test world that opens by its URL only.
 
 describe('scenario catalog (PLAN 1.43)', () => {
-  it('lists the 1938 world first, then Europe in 1848 (R525), and hides the toy world', () => {
-    expect(LISTED_SCENARIOS).toEqual(['1938', '1848', 'random']);
+  it('lists the 1938 world first, then Europe in 1805 (R537) and in 1848 (R525), and hides the toy world', () => {
+    expect(LISTED_SCENARIOS).toEqual(['1938', '1805', '1848', 'random']);
     expect(SCENARIO_INFO.toy.hidden).toBe(true);
     expect(SCENARIO_INFO['1938'].hidden).toBe(false);
   });

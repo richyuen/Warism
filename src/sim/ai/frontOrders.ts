@@ -7,7 +7,9 @@
 import type { World } from '../world';
 import { FrontStance } from '../../shared/commands';
 import type { PlayerFront } from '../../shared/protocol';
+import type { War } from '../wars';
 import { PlayerOrderKind } from '../world';
+import { wrapDx } from '../systems/elements';
 import { frontierOf, frontNeighbours } from '../systems/territory';
 import { playerHeld } from './layers';
 
@@ -151,6 +153,61 @@ export function pullBack(world: World, n: number, mine: number[], ownIds: readon
   const rest = mine.filter((id) => !gone.has(id));
   mine.length = 0;
   mine.push(...rest);
+}
+
+/**
+ * A war of the user's making (`War.byHand`: the nation played declared it, God Mode did, or a new game drew it) has the garrisons that a start keeps to their places
+ * until its day (`PlayerOrderKind.kept`, ADR-1411; ROADMAP R539, ADR-1433). A replay's arrivals, kept for their stage, are none.
+ */
+export function callUp(world: World, war: War | null | undefined): void {
+  if (!war || world.track || ![...world.playerOrders.values()].some((o) => o.kind === PlayerOrderKind.kept)) return;
+  war.byHand = true;
+  callGarrisons(world);
+}
+
+/**
+ * The garrisons called up before their day, asked with the war or the order and each day while it stands. In a war made by hand, on both sides: all of a
+ * nation with no war of another making, whose garrisons nothing else holds; of one with others those within BACK_CELLS of a line of its side's with the enemy, for the
+ * rest guard it against the others (France's coast in 1805). In any war those of the nation played so near a front it has an order to.
+ */
+export function callGarrisons(world: World): void {
+  const n = world.settings.player;
+  const hand = world.wars.list.filter((w) => w.byHand);
+  if (world.track || world.playerOrders.size === 0 || (hand.length === 0 && !hasFrontOrders(world, n))) return;
+  const f = world.formations.cols;
+  const garrisons = new Map<number, number[]>();
+  for (const [id, o] of world.playerOrders) {
+    if (o.kind !== PlayerOrderKind.kept) continue;
+    const of = garrisons.get(f.nation[id]!);
+    if (of) of.push(id);
+    else garrisons.set(f.nation[id]!, [id]);
+  }
+  const elsewhere = new Set(world.wars.list.filter((w) => !w.byHand).flatMap((w) => w.sides.flat()));
+  for (const m of hand.flatMap((w) => w.sides.flat())) {
+    if (elsewhere.has(m)) continue;
+    for (const id of garrisons.get(m) ?? []) world.playerOrders.delete(id);
+    garrisons.delete(m);
+  }
+  if (garrisons.size === 0) return;
+  const { w, controller } = world.cells;
+  const near = world.atSize(BACK_CELLS);
+  const nb: number[] = [];
+  for (const c of frontierOf(world)) {
+    const holder = controller[c]!;
+    for (const enemy of new Set(frontNeighbours(world, c, nb).map((k) => controller[k]!))) {
+      const at = world.wars.between(holder, enemy);
+      if (!at) continue;
+      for (const m of at.war.sides[at.side]!) {
+        const of = garrisons.get(m);
+        if (!of || !(at.war.byHand || (m === n && world.frontOrders.has(enemy)))) continue;
+        for (const id of of) {
+          const dx = wrapDx(world, f.x[id]!, (c % w) + 0.5);
+          const dy = Math.floor(c / w) + 0.5 - f.y[id]!;
+          if (dx * dx + dy * dy <= near * near) world.playerOrders.delete(id);
+        }
+      }
+    }
+  }
 }
 
 /** A front's men are counted in squares of this many cells a side, and those about them (`warPlace`'s). */

@@ -1,6 +1,7 @@
 import { isMonthStart } from '../../src/shared/calendar';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
+import { BACK_CELLS, callUp } from '../../src/sim/ai/frontOrders';
 import { blocsOf, homeByLand, neighbourMap, PILE_REALMS, strengths } from '../../src/sim/ai/strategic';
 import { armyLands, borderOnLands } from '../../src/sim/ai/massing';
 import { Sim } from '../../src/sim/sim';
@@ -8,7 +9,7 @@ import { FREE_ABOVE, PROTEST_FROM, puppetSystem, REVOLT_LOYALTY } from '../../sr
 import { declareWar, forceWar, whyNotWar } from '../../src/sim/systems/war';
 import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
-import { navOf, type World } from '../../src/sim/world';
+import { navOf, PlayerOrderKind, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { BattleBook } from './battleInvariants';
 import { SiegeBook } from './siegeInvariants';
@@ -51,6 +52,9 @@ import { realmWars } from './realmWars';
 //           cell of a border may be a third nation's by the hour's end (R268, critic run 94's 94003).
 //   bloc    where the blocs are (`blocsOf`), at most two; once an `allianceEnd` has been applied, at most one, and none
 //           led by a leader whose bloc ended; no `BlocAid` in an hour with fewer than two blocs (ROADMAP R80b, ADR-1045).
+//   kept    in a war made by hand (`War.byHand`: the seed's draw at the start, and those tried here) no garrison of a nation with no war of
+//           another making, nor any beside its front: once it is declared, and as a day's first hour ends, by the line the day opened with
+//           (ROADMAP R539, ADR-1433).
 
 /** The names in the lines: the tags of the scenario's nations, or the ids of a random world's (set per case). */
 let tag: (n: number) => string = tagsOf('1938');
@@ -150,6 +154,35 @@ export function worldBreaks(w: World): string[] {
   for (const war of w.wars.list)
     for (const side of war.sides)
       for (const a of side) for (const b of side) if (a < b && w.wars.atWar(a, b)) out.push(`realm: ${tag(a)} and ${tag(b)} beside each other in war ${war.id} and at war`);
+  return out;
+}
+
+/** The garrisons that a war made by hand calls up, as the world stands now, by id, each with the line to say of it if it does not (`kept`, R539). */
+export function garrisonsDue(w: World): Map<number, string> {
+  const out = new Map<number, string>();
+  const hand = w.wars.list.filter((war) => war.byHand);
+  if (hand.length === 0) return out;
+  const { nation, x, y } = w.formations.cols;
+  const { controller, w: wide, h } = w.cells;
+  const near = w.atSize(BACK_CELLS);
+  const elsewhere = new Set(w.wars.list.filter((war) => !war.byHand).flatMap((war) => war.sides.flat()));
+  const holder = (px: number, py: number): number => (px < 0 || py < 0 || px >= wide || py >= h ? 0 : controller[py * wide + px]!);
+  for (const [id, o] of w.playerOrders) {
+    if (o.kind !== PlayerOrderKind.kept) continue;
+    const n = nation[id]!;
+    for (const war of hand) {
+      const side = war.sides.findIndex((one) => one.includes(n));
+      if (side < 0) continue;
+      if (!elsewhere.has(n)) out.set(id, `kept: ${tag(n)} keeps a garrison in war ${war.id}, made by hand, and has no other`);
+      const [cx, cy] = [Math.floor(x[id]!), Math.floor(y[id]!)];
+      for (let py = cy - near; py <= cy + near && !out.has(id); py++) {
+        for (let px = cx - near; px <= cx + near && !out.has(id); px++) {
+          if (Math.hypot(px + 0.5 - x[id]!, py + 0.5 - y[id]!) > near || !war.sides[side]!.includes(holder(px, py))) continue;
+          if (([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([ex, ey]) => war.sides[1 - side]!.includes(holder(px + ex, py + ey)))) out.set(id, `kept: ${tag(n)} keeps a garrison beside the front of war ${war.id}, made by hand`);
+        }
+      }
+    }
+  }
   return out;
 }
 
@@ -348,6 +381,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
   const ships = new ShippingBook(tag, start);
   ships.open(s.world);
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
+  let due = s.world.tick % 24 === 0 ? garrisonsDue(s.world) : new Map<number, string>();
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
   // events, they are no war the sim declares in its own hours (ROADMAP R360: 97003's NED on BRA, "0 men to lift").
   const first = new Set<number>(s.world.tick === 0 ? s.world.wars.list.map((x) => x.id) : []);
@@ -361,11 +395,12 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
     opening = null;
-    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, began, bound));
+    if (w.tick % 24 === 1) breaks.add(where, [...liftBreaks(w, w.out.events, lifts, began, bound), ...[...due].filter(([id]) => w.playerOrders.get(id)?.kind === PlayerOrderKind.kept).map(([, line]) => line)]);
     if (w.tick % 24 === 0) {
       breaks.add(where, worldBreaks(w));
       [lifts, bound] = [liftsOf(w), boundOf(w)];
       opening = openingOf(w);
+      due = garrisonsDue(w);
       book.open(w);
     }
     battles.open(w);
@@ -387,7 +422,7 @@ function actChecked(s: Sim, act: (w: World) => void, breaks: Breaks, where: stri
   const overlords = Array.from(w.nations.cols.overlord);
   act(w);
   breaks.add(where, silentExits(w, before, overlords, w.out.events));
-  breaks.add(where, worldBreaks(w).filter((l) => l.startsWith('realm')));
+  breaks.add(where, [...worldBreaks(w).filter((l) => l.startsWith('realm')), ...garrisonsDue(w).values()]);
   w.out.events.length = 0;
 }
 
@@ -432,6 +467,8 @@ export interface DiploCase {
   probeDays: number[];
   /** At most this many pairs of each kind are tried on a probe day. */
   perKind: number;
+  /** A war made by hand in the run itself (`forceWar`), by two tags and the day it begins, before the first of `probeDays` (ROADMAP R539). */
+  hand?: { attacker: string; defender: string; day: number };
 }
 
 /** The world of a case in its lines, with a comma after it: nothing of 1938 at its own size. */
@@ -465,6 +502,15 @@ export function diploBreaks(c: DiploCase): string[] {
   const copy = new Sim(init);
   let day = 0;
   const book = new PeaceBook(tag, start);
+  if (c.hand) {
+    const { attacker, defender } = c.hand;
+    day = c.hand.day;
+    stepChecked(s, 24 * day, breaks, label, book);
+    const [a, b] = [attacker, defender].map((t) => s.world.nations.ids().find((n) => tag(n) === t));
+    if (!a || !b) throw new Error(`no ${attacker} or no ${defender} to go to war`);
+    actChecked(s, (w) => void (forceWar(w, a, b) === Refusal.None && callUp(w, w.wars.between(a, b)?.war)), breaks, `${label} day ${day}`);
+    if (!s.world.wars.atWar(a, b)) throw new Error(`${attacker} may not go to war with ${defender} on day ${day}`);
+  }
   for (const probe of [...c.probeDays, c.days]) {
     stepChecked(s, 24 * (probe - day), breaks, label, book);
     day = probe;
@@ -504,8 +550,9 @@ export function diploBreaks(c: DiploCase): string[] {
         actChecked(
           copy,
           (cw) => {
-            if (how === 'declareWar') declareWar(cw, a, b);
-            else why = forceWar(cw, a, b);
+            // As the commands do (`applyCommand`).
+            if (how === 'declareWar') callUp(cw, declareWar(cw, a, b));
+            else if ((why = forceWar(cw, a, b)) === Refusal.None) callUp(cw, cw.wars.between(a, b)?.war);
           },
           breaks,
           where,

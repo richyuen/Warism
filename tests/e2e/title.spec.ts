@@ -397,21 +397,23 @@ test('the title screen starts a random world with the chosen number of nations, 
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
 
-  // Last on the list, after the 1938 world (its historical track the 1938 card's, R68c) and 1848's Europe (R525); the two
-  // have no field for the number.
+  // Last on the list, after the 1938 world (its historical track the 1938 card's, R68c) and Europe in 1805 (R537) and 1848 (R525);
+  // the three have no field for the number.
   const items = page.locator('button[data-testid^="title-scenario-"]');
-  await expect(items).toHaveCount(3);
-  await expect(items.nth(1)).toHaveAttribute('data-testid', 'title-scenario-1848');
-  await expect(items.nth(2)).toHaveAttribute('data-testid', 'title-scenario-random');
-  await expect(items.nth(2)).toContainText('Random world');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(3)).toHaveAttribute('data-testid', 'title-scenario-random');
+  await expect(items.nth(3)).toContainText('Random world');
   await expect(page.getByTestId('settings-nations')).toHaveCount(0);
-  await items.nth(1).click();
-  await expect(page.getByTestId('title-chosen')).toHaveText('Europe in 1848');
-  await expect(page.getByTestId('title-nations')).toHaveText('55');
-  await expect(page.getByTestId('title-map')).toHaveText('Europe · 2104 × 1568');
-  await expect.poll(() => page.getByTestId('title-preview').evaluate((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).src.includes('/1848/')])).toEqual([1024, true]);
-  await expect(page.getByTestId('settings-nations')).toHaveCount(0);
-  await items.nth(2).click();
+  for (const [i, year, states] of [[1, '1805', '64'], [2, '1848', '55']] as const) {
+    await expect(items.nth(i)).toHaveAttribute('data-testid', `title-scenario-${year}`);
+    await items.nth(i).click();
+    await expect(page.getByTestId('title-chosen')).toHaveText(`Europe in ${year}`);
+    await expect(page.getByTestId('title-nations')).toHaveText(states);
+    await expect(page.getByTestId('title-map')).toHaveText('Europe · 2104 × 1568');
+    await expect.poll(() => page.getByTestId('title-preview').evaluate((e, y) => [(e as HTMLImageElement).naturalWidth, (e as HTMLImageElement).src.includes(`/${y}/`)], year)).toEqual([1024, true]);
+    await expect(page.getByTestId('settings-nations')).toHaveCount(0);
+  }
+  await items.nth(3).click();
   await expect(page.getByTestId('title-chosen')).toHaveText('Random world');
   await expect(page.getByTestId('title-nations')).toHaveText('2 to 200');
   await expect(page.getByTestId('title-map')).toHaveText('Earth · 2048 × 1024');

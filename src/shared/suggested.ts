@@ -23,6 +23,25 @@ export const SUGGESTED_1848: readonly { tag: string; challenge: Challenge }[] = 
 /** The one chosen when the title opens: the empire most of the risings are against. */
 export const FIRST_1848 = 'HAB';
 
+/** The nations suggested to a player of 1805 (ROADMAP R537), measured the same way (ADR-1432). */
+export const SUGGESTED_1805: readonly { tag: string; challenge: Challenge }[] = [
+  { tag: 'FRA', challenge: 'easy' },
+  { tag: 'RUE', challenge: 'easy' },
+  { tag: 'ENG', challenge: 'medium' },
+  { tag: 'HAB', challenge: 'medium' },
+  { tag: 'PRE', challenge: 'hard' },
+  { tag: 'ESP', challenge: 'hard' },
+];
+/** The one chosen when the title opens: whose wars they are. */
+export const FIRST_1805 = 'FRA';
+
+/** The starts of Europe alone, in their order in time, each with a card of its own (ROADMAP R525, R537): the nations it suggests, and the one chosen as the title opens. */
+export const EUROPES = {
+  '1805': { suggested: SUGGESTED_1805, first: FIRST_1805 },
+  '1848': { suggested: SUGGESTED_1848, first: FIRST_1848 },
+} as const;
+export type EuropeId = keyof typeof EUROPES;
+
 /** The replay's year offered first: the war in the west begins within months. 1938 is quiet until September 1939. */
 export const WATCH_YEAR = 1940;
 /** The nations of a random world rolled from its card. */

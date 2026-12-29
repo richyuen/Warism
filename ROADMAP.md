@@ -237,9 +237,12 @@ On the map of Batch 92 with the rules of Batch 91. It opens in September 1805, w
   checkers clean.
   Done 2026-12-29 (ADR-1427 to ADR-1430): nine wars and risings from 1806 to 1813, no two of the ten seeds with the same ones. In September 1815 France is first west of Russia on seven seeds, and on three it was beaten in 1813 and 1814 and Austria is. Spain, risen on eight, holds out in Cádiz as it did, beaten on none; the march on Russia costs France's side 52 to 92 % of its men on each of seven. For that armies fill their ranks again at home,
   Russia's land wears an invader away, Napoleon's vassals fall with Paris, and a fortress in the sea falls to hunger alone. The checkers of war and peace, battles, sieges, shipping and the draw clean on ten seeds of ten years, those of the other systems on two; 1848's on five and 1938's pin as before. The tick 1.44 ms over five years, 1.56 in the first (budgets 1.5 and 2.4). See PROGRESS.
-- [ ] R537 **On the title.** Its looks (bicornes and shakos, sail alone), its card and picture, SPEC, its tests; the live site looked at.
+- [x] R537 **On the title.** Its looks (bicornes and shakos, sail alone), its card and picture, SPEC, its tests; the live site looked at.
+  Done 2026-12-29 (ADR-1432): the two starts of Europe have a card each, side by side under the three of the world; six nations suggested for 1805, France first, how hard each is measured on ten seeds; its picture, its place in the form; the line in bicornes, as balls and in the classic look. SPEC §7.9, §8.2, §9.1. `docs/evidence/R537/`. See PROGRESS.
 - [x] R538 **A truce with somebody who lives** (found at R536 by the risings' checker on seed 4 of 1848; since R521). Who came to help has its truce with the leader of those it fought, and none at all where that one is gone by the peace: Sweden and Prussia, which had fought over Holstein. AT: the checker clean on that seed; the worlds that have no such peace the same to the hash.
   Done 2026-12-29 (ADR-1431): a truce with each of the others who lives. 1848's five seeds clean; 1805's ten and 1848's seed 99 the same worlds. See PROGRESS.
+- [x] R539 **Who takes a nation takes nothing else** (found at R537, by a game played from 1805's card; since R521). Taking a nation freed the garrisons of every nation of 1805 and 1848: as France, no order given, Paris was Britain's in October 1805. AT: a nation taken and given no order goes as with nobody playing, in both starts.
+  Done 2026-12-29 (ADR-1433): the garrisons stay, whoever is played, and one of the player's says so in its panel. A war made by hand calls them up, and an order to a front those beside it. `takenAlike.test.ts`. See PROGRESS.
 
 ## Found, for the user to pick (ADR-1191 (2))
 

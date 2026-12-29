@@ -9,13 +9,15 @@ export type Arm = (typeof ARMS)[number];
 export const UNIT_ARMS = ['air', 'armour', 'submarines'] as const;
 export type UnitArm = (typeof UNIT_ARMS)[number];
 
-/** What on the page is an arm's, by its id: map views, measures of the statistics, the AI assist's boxes, God Mode's and the editor's tools. */
+/** What on the page is an arm's, by its id: map views, measures of the statistics, the AI assist's boxes, God Mode's and the editor's tools, a row of a formation's panel. */
 const OF_ARM: ReadonlyMap<string, Arm> = new Map([
   ['airControl', 'air'],
   ['aircraft', 'air'],
   ['airLost', 'air'],
   ['air', 'air'],
   ['wing', 'air'],
+  // Who has no tanks has no motors to burn it.
+  ['fuel', 'armour'],
   ['fallout', 'nuclear'],
   ['warheads', 'nuclear'],
   ['nukeDead', 'nuclear'],

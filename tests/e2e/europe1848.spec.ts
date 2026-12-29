@@ -5,6 +5,7 @@ import { EventKind, FIRE_STRIDE } from '../../src/shared/events';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { Frame, type UnitTypeLook } from '../../src/shared/unitLooks';
 import { cellOf } from '../../src/sim/data/terrain';
+import { RULES_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { loadAssets } from '../../tools/headless/assets';
@@ -126,7 +127,7 @@ for (const s of SCREENS) {
 }
 
 /** What its time has not got, in any words of the page. */
-const NOT_OF_ITS_TIME = /\b(air|air[- ]?(craft|field|base|power|raid|war|zone)s?|air-minded|wings?|bomb\w*|atomic|nuclear|nukes?|warheads?|fallout|tanks?|armou?r\w*|motori[sz]ed|mechani[sz]ed|missiles?|submarines?|flak|radar|jets?|paratroop\w*|strategic|research\w*)\b/i;
+const NOT_OF_ITS_TIME = /\b(air|air[- ]?(craft|field|base|power|raid|war|zone)s?|air-minded|wings?|bomb\w*|atomic|nuclear|nukes?|warheads?|fallout|tanks?|armou?r\w*|motori[sz]ed|mechani[sz]ed|missiles?|submarines?|flak|radar|jets?|paratroop\w*|strategic|research\w*|fuel\w*)\b/i;
 
 /** Every text of the page, with its titles, labels and what an empty field says. */
 async function words(page: Page): Promise<string[]> {
@@ -257,14 +258,24 @@ test('no panel, key or map view speaks of what its time has not got', async ({ p
     await expect(id('formation-panel')).toBeVisible();
     await clean(sea ? 'a fleet\'s panel' : 'an army\'s panel');
   }
+  // A garrison of Austria's keeps to its place while Austria is played, and says until when (R539).
+  await page.evaluate(async () => {
+    const { hud, view, sim } = window.__warsim!;
+    const { settings, playerOrders } = await sim.inspect();
+    hud.selectFormation(playerOrders.find((f) => view!.formationNation(f) === settings.player)!);
+  });
+  await expect(id('formation-garrison')).toHaveText('A garrison: the AI leaves it here until 1 January 1850, unless a front beside it has your order. You can send it where you like.');
+  await expect(id('formation-status')).toHaveText('Holding');
   expect(errors).toEqual([]);
 });
 
 /**
  * A place on each look's ball (ball units, x toward its facing) and its colour there, 0–255, by the shapes of `dress.ts`: the felt of a
- * shako beside its plate, a felt hat's crown, fur, a horse's flank, a wheel between two spokes, a wooden hull under its ports, a funnel.
+ * shako beside its plate, a bicorne's front away from its cockade, a felt hat's crown, fur, a horse's flank, a wheel between two spokes, a wooden hull under its ports,
+ * a funnel.
  */
 const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: readonly [number, number, number]]>> = {
+  bicorne: [-0.35, -0.68, [51, 51, 61]],
   shako: [-0.45, -0.85, [61, 69, 92]],
   feltHat: [0, -0.88, [120, 92, 64]],
   furHat: [0, -0.77, [133, 117, 102]],
@@ -277,22 +288,23 @@ const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: r
   steamer: [0.02, -1.08, [33, 33, 38]],
 };
 
-test('its foot, horse, guns and ships are those of 1848 on the map, and their shots smoke (R524)', async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
-  // A formation with elements of each look, where the worker has it: the sim of the same start.
-  const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848') });
+/** By look, where a formation with such elements stands as the start of `scenario` has it: the sim of the same start. */
+function standing(scenario: OldWorld): Map<UnitTypeLook, [number, number]> {
+  const [templates, { units }] = scenario === '1848' ? [TEMPLATES_1848, RULES_1848] : [TEMPLATES_1805, RULES_1805];
+  const { formations } = new Sim({ scenario, seed: 1, assets: loadAssets(scenario) }).world;
   const places = new Map<UnitTypeLook, [number, number]>();
-  sim.world.formations.forEach((f) => {
-    const { template, x, y } = sim.world.formations.cols;
-    for (const e of TEMPLATES_1848[template[f]!]!.elements) {
-      const look = RULES_1848.units.find((u) => u.id === e.type)!.look!;
+  formations.forEach((f) => {
+    const { template, x, y } = formations.cols;
+    for (const e of templates[template[f]!]!.elements) {
+      const look = units.find((u) => u.id === e.type)!.look!;
       if (!places.has(look)) places.set(look, [x[f]!, y[f]!]);
     }
   });
-  await open(page);
-  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).sort());
+  return places;
+}
+
+/** Each look is drawn on the balls of its elements, at the place given for it. */
+async function wears(page: Page, places: ReadonlyMap<UnitTypeLook, readonly [number, number]>): Promise<void> {
   for (const [look, [cx, cy]] of places) {
     await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx, cy, scale: 1200 });
     await page.waitForFunction((f) => { const v = window.__warsim!.view!; for (let i = 0; i < v.elementCount; i++) if (v.elementFrame(i) === f) return true; return false; }, Frame[look], { timeout: 20_000 });
@@ -326,6 +338,16 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
     expect(got.length, look).toBeGreaterThan(0);
     expect(right.length / got.length, `${look}: ${JSON.stringify(got)}`).toBeGreaterThanOrEqual(0.5);
   }
+}
+
+test('its foot, horse, guns and ships are those of 1848 on the map, and their shots smoke (R524)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
+  const places = standing('1848');
+  await open(page);
+  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).filter((l) => l !== 'bicorne').sort());
+  await wears(page, places);
 
   // A shot fired in the view leaves its cloud after its flash is over.
   const cloud = await page.evaluate((stride) => {
@@ -340,6 +362,16 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
     return { clouds: v.fire.clouds, flashes: v.fire.flashes };
   }, FIRE_STRIDE);
   expect(cloud).toEqual({ clouds: 1, flashes: 0 });
+});
+
+test('the line of 1805 wears the bicorne on the map, its light foot the shako (R537)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
+  const places = standing('1805');
+  expect(places.has('steamer')).toBe(false);
+  await open(page, '', '1805');
+  await wears(page, new Map((['bicorne', 'shako'] as const).map((l) => [l, places.get(l)!])));
 });
 
 test('the Build list shows what a nation of 1848 can raise, each by its own picture (R524)', async ({ page }) => {

@@ -53,7 +53,7 @@ test('beside 1848\'s card the title fetches its map ahead, all of it and nothing
   await page.goto('/');
   await expect.poll(() => forTheGame(ahead).filter((u) => u.includes('elev-')).length).toBe(1);
   expect(europe(ahead)).toEqual([]);
-  await page.getByTestId('europe-play-go').hover();
+  await page.getByTestId('europe1848-play-go').hover();
   await expect.poll(() => europe(ahead).filter((u) => u.includes('elev-')).length).toBe(1);
 
   const game = await browser.newContext();

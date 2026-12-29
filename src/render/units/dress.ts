@@ -30,6 +30,7 @@ export interface Dress {
 
 const INK: Rgb = [0.13, 0.13, 0.15];
 const FELT: Rgb = [0.24, 0.27, 0.36];
+const BLACK: Rgb = [0.2, 0.2, 0.24];
 const BRASS: Rgb = [0.86, 0.68, 0.28];
 const BRONZE: Rgb = [0.74, 0.56, 0.26];
 const CLOTH: Rgb = [0.93, 0.9, 0.81];
@@ -81,6 +82,25 @@ export const DRESSES = {
     ],
     flag: 'below',
     quad: 1.38,
+    bob: [0.2, 2.2],
+  },
+  /** The line of 1805: a felt hat turned up before and behind, its points to either side, with a white edge, a cockade and a plume. */
+  bicorne: {
+    behind: [
+      { rod: [0.3, -1.0, 0.36, -1.34], half: 0.09, fill: RED, line: 0.6 },
+      { poly: [[-1.0, -0.56], [-0.62, -1.04], [0, -1.2], [0.62, -1.04], [1.0, -0.56]], fill: INK, line: 0.8 },
+    ],
+    front: [
+      { poly: [[-1.2, -0.52], [-0.66, -0.92], [0, -1.02], [0.66, -0.92], [1.2, -0.52], [0.62, -0.38], [-0.62, -0.38]], fill: BLACK, line: 0.8 },
+      { rod: [-1.13, -0.56, -0.65, -0.89], half: 0.035, fill: CLOTH, line: 0 },
+      { rod: [-0.65, -0.89, 0, -0.98], half: 0.035, fill: CLOTH, line: 0 },
+      { rod: [0, -0.98, 0.65, -0.89], half: 0.035, fill: CLOTH, line: 0 },
+      { rod: [0.65, -0.89, 1.13, -0.56], half: 0.035, fill: CLOTH, line: 0 },
+      { oval: [0.34, -0.74, 0.14, 0.14], fill: CLOTH, line: 0.4 },
+      { oval: [0.34, -0.74, 0.07, 0.07], fill: RED, line: 0 },
+    ],
+    flag: 'below',
+    quad: 1.47,
     bob: [0.2, 2.2],
   },
   /** Militia and insurgents: the broad felt hat of 1848 with its feather. */

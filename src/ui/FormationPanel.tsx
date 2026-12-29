@@ -1,3 +1,4 @@
+import { ofItsTime } from '../shared/arms';
 import type { FormationDetail } from '../shared/protocol';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
@@ -36,6 +37,7 @@ export function FormationPanel({
   noticeOld,
   escort = null,
   aiBack = false,
+  garrison = null,
   compact = false,
   onExpand,
 }: {
@@ -79,6 +81,8 @@ export function FormationPanel({
    * hands a player's empty transports back to the AI, and nothing showed it): said under its status.
    */
   aiBack?: boolean;
+  /** The day until which the AI of the player's nation leaves this garrison of theirs where it stands (ROADMAP R539), or null: said under its status. */
+  garrison?: string | null;
 }) {
   const row = (label: MessageKey, value: string, testid: string) => (
     <div class="panel-row">
@@ -182,7 +186,7 @@ export function FormationPanel({
           {row('formation.strength', info.full > 0 ? t('formation.strengthOf', { n: num(info.strength), full: num(info.full) }) : num(info.strength), 'formation-strength')}
           {row('formation.supply', `${Math.round(info.supply * 100)}%`, 'formation-supply')}
           {row('formation.org', `${Math.round(info.org * 100)}%`, 'formation-org')}
-          {row('formation.fuel', info.fuel > 0 ? t('formation.fuelPerHour', { n: fuel(info.fuel) }) : t('formation.fuelNone'), 'formation-fuel')}
+          {ofItsTime('fuel') ? row('formation.fuel', info.fuel > 0 ? t('formation.fuelPerHour', { n: fuel(info.fuel) }) : t('formation.fuelNone'), 'formation-fuel') : null}
           <div class="panel-row">
             <span>{t('formation.status')}</span>
             <span>
@@ -201,6 +205,11 @@ export function FormationPanel({
           {aiBack ? (
             <div class="panel-row formation-ai" data-testid="formation-ai-back">
               {t('formation.aiBack')}
+            </div>
+          ) : null}
+          {garrison !== null ? (
+            <div class="panel-row formation-ai" data-testid="formation-garrison">
+              {t('formation.garrison', { date: garrison })}
             </div>
           ) : null}
           {escort ? (

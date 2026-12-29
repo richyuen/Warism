@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_QUAD_MAX, dressOf } from '../../src/render/units/ballShader';
+import { BALL_QUAD, BALL_QUAD_MAX, BallClass, BOB_H, BOB_HZ, dressOf } from '../../src/render/units/ballShader';
 import { DRESS_NAMES, DRESSES, type Dress, dressGlsl, dressReach, type Shape } from '../../src/render/units/dress';
 import { markerProp } from '../../src/render/units/markers';
 import { Frame, frameOf, symbolOf, UNIT_TYPE_LOOKS } from '../../src/shared/unitLooks';
+import { RULES_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 
 // ROADMAP R524 (ADR-1414): what a ball of 1848 wears and rides in, one list of shapes for the map's shader and the markers'
@@ -18,6 +19,14 @@ describe('the dress of 1848 (ADR-1414)', () => {
       expect(d.quad, `${name}: not much more`).toBeLessThanOrEqual(dressReach(d) + 0.25);
       expect(d.quad, name).toBeLessThanOrEqual(BALL_QUAD_MAX);
     }
+  });
+
+  it('is drawn in its own quad and bobs its own way: the shader reads both by its class', () => {
+    for (const [name, d] of all) {
+      const c = BallClass[name as keyof typeof DRESSES];
+      expect([BALL_QUAD[c], BOB_H[c], BOB_HZ[c]], name).toEqual([d.quad, ...d.bob]);
+    }
+    expect(BALL_QUAD.length).toBe(Object.keys(BallClass).length);
   });
 
   it('has its polygons convex, their corners clockwise on the screen: the shader takes the inside of every edge', () => {
@@ -61,12 +70,13 @@ describe('the dress of 1848 (ADR-1414)', () => {
   });
 
   it('is on a formation\'s marker what it is on its battalions', () => {
-    for (const t of TEMPLATES_1848) {
-      const u = RULES_1848.units.find((x) => x.id === t.elements[0]!.type)!;
-      const dress = dressOf(frameOf('', u.look));
-      expect(dress, t.id).not.toBeNull();
-      expect(markerProp(symbolOf(t), u.look), t.id).toBe(dress);
-    }
+    for (const [templates, { units }] of [[TEMPLATES_1848, RULES_1848], [TEMPLATES_1805, RULES_1805]] as const)
+      for (const t of templates) {
+        const u = units.find((x) => x.id === t.elements[0]!.type)!;
+        const dress = dressOf(frameOf('', u.look));
+        expect(dress, t.id).not.toBeNull();
+        expect(markerProp(symbolOf(t), u.look), t.id).toBe(dress);
+      }
   });
 
   it('is worn by no frame of 1938', () => {

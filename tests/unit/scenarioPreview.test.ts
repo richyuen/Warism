@@ -5,11 +5,12 @@ import type { ScenarioId } from '../../src/shared/protocol';
 import { geometryOf, LISTED_SCENARIOS, SCENARIO_INFO } from '../../src/shared/scenarios';
 import { Terrain } from '../../src/shared/terrain';
 import { cellOf } from '../../src/sim/data/terrain';
+import { NATIONS_1805 } from '../../src/sim/scenario1805';
 import { NATIONS_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { decodePng, encodePng } from '../../tools/data/png';
-import { europeWindow, politicalPreviewRgb, preview1848, preview1938, previewPath, previewRandom, PREVIEW_H, PREVIEW_RANDOM_SEED, PREVIEW_W, SEA_RGB, UNOWNED_RGB } from '../../tools/data/preview';
+import { europeWindow, politicalPreviewRgb, preview1938, previewEurope, previewPath, previewRandom, PREVIEW_H, PREVIEW_RANDOM_SEED, PREVIEW_W, SEA_RGB, UNOWNED_RGB } from '../../tools/data/preview';
 import { loadAssets } from '../../tools/headless/assets';
 import { assets1938 } from '../helpers/earth';
 
@@ -52,12 +53,15 @@ describe('scenario previews (PLAN 1.43c)', () => {
     expect(at(-150, -20), 'South Pacific').toEqual([...SEA_RGB]);
   });
 
-  // ROADMAP R525, R532: 1848's picture is of Europe, the map its game is on.
-  it('the committed preview of 1848 is Europe on 1 January 1848', () => {
-    const png = decodePng(readFileSync(path.join(root, previewPath('1848'))));
+  // ROADMAP R525, R532, R537: the pictures of 1848 and 1805 are of Europe, the map their games are on.
+  it.each([
+    ['1848', NATIONS_1848, [['HAB', 19, 47], ['FRA', 2.5, 47], ['PRE', 17, 53], ['RUE', 35, 55], ['ENG', -1.5, 52.5], ['BAV', 11.8, 48.8], ['SRD', 8.9, 40], ['NAP', 16, 40.8], ['OTT', 33, 39], ['SVE', 15, 59], ['ESP', -4, 40]]],
+    ['1805', NATIONS_1805, [['HAB', 19, 47], ['FRA', 2.5, 47], ['FRA', 4.6, 50.8], ['PRE', 21, 52.5], ['RUE', 35, 55], ['ENG', -1.5, 52.5], ['BAV', 11.8, 48.8], ['ITK', 11, 44.6], ['NAP', 16, 40.8], ['OTT', 25, 42], ['SVE', 26, 62.5], ['DEN', 9, 60.8], ['ESP', -4, 40]]],
+  ] as const)('the committed preview of %s is Europe on its first day', (id, nations, places) => {
+    const png = decodePng(readFileSync(path.join(root, previewPath(id))));
     expect([png.w, png.h]).toEqual([PREVIEW_W, PREVIEW_H]);
-    const { w, h } = geometryOf('1848');
-    const rgb = preview1848(loadAssets('1848'));
+    const { w, h } = geometryOf(id);
+    const rgb = previewEurope(id, loadAssets(id));
     // If this fails after a change of the scenario's data or the map assets: npm run data -- --previews
     expect(Buffer.from(png.rgb).equals(Buffer.from(rgb)), 'preview.png is out of date').toBe(true);
     // All of its width is there but for a hair, and it goes no higher or lower than the game's map.
@@ -72,8 +76,7 @@ describe('scenario previews (PLAN 1.43c)', () => {
       const i = (Math.floor((y - y0) / step) * PREVIEW_W + Math.floor((x - x0) / step)) * 3;
       return Array.from(rgb.subarray(i, i + 3));
     };
-    const places: [string, number, number][] = [['HAB', 19, 47], ['FRA', 2.5, 47], ['PRE', 17, 53], ['RUE', 35, 55], ['ENG', -1.5, 52.5], ['BAV', 11.8, 48.8], ['SRD', 8.9, 40], ['NAP', 16, 40.8], ['OTT', 33, 39], ['SVE', 15, 59], ['ESP', -4, 40]];
-    for (const [tag, lon, lat] of places) expect(at(lon, lat), tag).toEqual(rgbOf(NATIONS_1848.find((n) => n.tag === tag)!.color));
+    for (const [tag, lon, lat] of places) expect(at(lon, lat), tag).toEqual(rgbOf(nations.find((n) => n.tag === tag)!.color));
     expect(at(-15, 47), 'the Atlantic').toEqual([...SEA_RGB]);
     expect(at(18, 35), 'the Mediterranean').toEqual([...SEA_RGB]);
   });

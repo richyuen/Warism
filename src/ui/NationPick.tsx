@@ -1,4 +1,4 @@
-import type { Challenge } from '../shared/suggested';
+import type { Challenge, EuropeId } from '../shared/suggested';
 import { t, type MessageKey } from './i18n';
 import type { BallLook, BallUrl } from './titleBall';
 
@@ -6,21 +6,21 @@ import type { BallLook, BallUrl } from './titleBall';
 const PLAIN: BallLook = { prop: 'none', look: 1 };
 
 export interface NationPickProps {
-  /** What its parts are called in the page: `start-nation-GER`, `europe-nation-HAB`. */
-  of: 'start' | 'europe';
+  /** What its parts are called in the page: `start-nation-GER`, `europe1848-nation-HAB`. */
+  of: 'start' | `europe${EuropeId}`;
   /** The nations offered by name, each with how hard it is to lead. */
   suggested: readonly { tag: string; challenge: Challenge }[];
   /** Every nation there is to lead, for "another nation". */
   tags: readonly string[];
-  /** What is said of a nation that is not suggested. */
-  otherWhy: MessageKey;
+  /** Where the word on each suggested nation is among the texts, by its tag; `other`: on one that is not suggested. */
+  why: 'start.why' | `start.why.${EuropeId}`;
   tag: string;
   onPick: (tag: string) => void;
   ballUrl?: BallUrl | undefined;
 }
 
 /** The nation to lead (ROADMAP R278): the suggested ones, a word on the one chosen, and every other in a list. */
-export function NationPick({ of, suggested, tags, otherWhy, tag, onPick, ballUrl }: NationPickProps) {
+export function NationPick({ of, suggested, tags, why, tag, onPick, ballUrl }: NationPickProps) {
   const name = (g: string): string => t(`nation.${g}` as MessageKey);
   const others = tags.filter((g) => !suggested.some((s) => s.tag === g)).sort((a, b) => name(a).localeCompare(name(b)));
   const chosen = suggested.find((s) => s.tag === tag);
@@ -39,7 +39,7 @@ export function NationPick({ of, suggested, tags, otherWhy, tag, onPick, ballUrl
         })}
       </div>
       <p class="title-desc start-why" data-testid={`${of}-nation-why`}>
-        {t(chosen ? (`start.why.${chosen.tag}` as MessageKey) : otherWhy)}
+        {t(`${why}.${chosen ? chosen.tag : 'other'}` as MessageKey)}
       </p>
       <label class="form-row">
         <span class="form-name">{t('start.another')}</span>

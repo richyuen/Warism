@@ -107,7 +107,7 @@ import { encodeSections, type Section } from '../sim/core/sections';
 import { collectSections } from '../sim/core/state';
 import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
-import { airOf, buildMapCaches, Domain, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
+import { airOf, buildMapCaches, Domain, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
 import { chiefOf, termsOf } from '../sim/systems/settlement';
 import { smallPeace } from '../sim/warfare';
@@ -1632,6 +1632,7 @@ export class SimServer {
       const dx = wrapDx(world, pose.x, theirs.x);
       fight = { x: (((pose.x + dx / 2) % w) + w) % w, y: (pose.y + theirs.y) / 2, enemy, span: [Math.abs(dx), Math.abs(theirs.y - pose.y)], sea: false };
     }
+    const order = world.playerOrders.get(id);
     return {
       id,
       generation: world.formations.generation[id]!,
@@ -1658,6 +1659,7 @@ export class SimServer {
       voyage: this.voyageOf(world, id),
       // The played nation's fleet on no order of the player's, its navy the AI's (ROADMAP R35d).
       ...(fleet && this.playerFleets.has(id) && fc.nation[id] === world.settings.player && aiRuns(world, fc.nation[id]!, AiLayer.navy) && !playerHeld(world, id) ? { aiRun: true as const } : {}),
+      ...(order?.kind === PlayerOrderKind.kept && fc.nation[id] === world.settings.player ? { garrison: order.until } : {}),
     };
   }
 

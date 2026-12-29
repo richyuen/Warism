@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { geometryOf } from '../../src/shared/scenarios';
+import { EUROPES } from '../../src/shared/suggested';
 import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { europeWindow } from '../../tools/data/preview';
@@ -66,29 +67,31 @@ for (const [w, h] of [[768, 1024], [844, 390], [390, 844]] as const) {
 }
 
 for (const [w, h] of [[1600, 900], [1280, 800], [768, 1024], [844, 390], [390, 844]] as const) {
-  test(`${w} × ${h}: 1848's picture shows Europe from Paris to Moscow and from Stockholm to Naples (R525)`, async ({ page }) => {
+  test(`${w} × ${h}: the pictures of 1805 and 1848 show Europe from Paris to Moscow and from Stockholm to Naples (R525, R537)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/');
-    const map = page.locator('.start-europe-map');
-    await expect(map).toBeVisible();
-    const [x0, y0, x1, y1] = await map.evaluate(async (el) => {
-      const m = el as HTMLImageElement;
-      await m.decode();
-      // The part of the picture its box keeps, in the picture's px.
-      const scale = Math.max(m.clientWidth / m.naturalWidth, m.clientHeight / m.naturalHeight);
-      const [px, py] = getComputedStyle(m).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
-      const [vw, vh] = [m.clientWidth / scale, m.clientHeight / scale];
-      const [x, y] = [(m.naturalWidth - vw) * px!, (m.naturalHeight - vh) * py!];
-      return [x, y, x + vw, y + vh] as const;
-    });
-    const from = europeWindow();
-    const { w: W, h: H } = geometryOf('1848');
-    for (const [place, lon, lat] of [['Paris', 2.35, 48.85], ['Moscow', 37.6, 55.75], ['Stockholm', 18.05, 59.3], ['Naples', 14.25, 40.85], ['Vienna', 16.37, 48.2]] as const) {
-      const [x, y] = cellOf(lon, lat, W, H);
-      const [px, py] = [(x - from.x) / from.step, (y - from.y) / from.step];
-      expect(px > x0 && px < x1 && py > y0 && py < y1, `${place} at ${px.toFixed(0)}, ${py.toFixed(0)} of ${[x0, y0, x1, y1].map((v) => v.toFixed(0)).join(' ')}`).toBe(true);
-    }
+    for (const id of Object.keys(EUROPES)) await showsEurope(page.getByTestId(`start-europe${id}`).locator('.start-europe-map'));
   });
+}
+async function showsEurope(map: Locator): Promise<void> {
+  await expect(map).toBeVisible();
+  const [x0, y0, x1, y1] = await map.evaluate(async (el) => {
+    const m = el as HTMLImageElement;
+    await m.decode();
+    // The part of the picture its box keeps, in the picture's px.
+    const scale = Math.max(m.clientWidth / m.naturalWidth, m.clientHeight / m.naturalHeight);
+    const [px, py] = getComputedStyle(m).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const [vw, vh] = [m.clientWidth / scale, m.clientHeight / scale];
+    const [x, y] = [(m.naturalWidth - vw) * px!, (m.naturalHeight - vh) * py!];
+    return [x, y, x + vw, y + vh] as const;
+  });
+  const from = europeWindow();
+  const { w: W, h: H } = geometryOf('1848');
+  for (const [place, lon, lat] of [['Paris', 2.35, 48.85], ['Moscow', 37.6, 55.75], ['Stockholm', 18.05, 59.3], ['Naples', 14.25, 40.85], ['Vienna', 16.37, 48.2]] as const) {
+    const [x, y] = cellOf(lon, lat, W, H);
+    const [px, py] = [(x - from.x) / from.step, (y - from.y) / from.step];
+    expect(px > x0 && px < x1 && py > y0 && py < y1, `${place} at ${px.toFixed(0)}, ${py.toFixed(0)} of ${[x0, y0, x1, y1].map((v) => v.toFixed(0)).join(' ')}`).toBe(true);
+  }
 }
 
 test('at 1280 the starts beside "Play a nation" show the world whole, and no card is taller for it', async ({ page }) => {

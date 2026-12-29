@@ -5,11 +5,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
 import { geometryOf, RANDOM_NATIONS, scenarioPreviewPath } from '../../src/shared/scenarios';
+import type { EuropeId } from '../../src/shared/suggested';
 import { isLand } from '../../src/shared/terrain';
 import { buildPoliticalMap } from '../../src/sim/data/politicalMap';
 import { createRandomWorld } from '../../src/sim/randomWorld';
 import { frameOf, project } from '../../src/sim/data/projection';
 import { mapEarthWorld } from '../../src/sim/earthWorld';
+import { NATIONS_1805, SCENARIO_1805 } from '../../src/sim/scenario1805';
 import { NATIONS_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938, politicalMapInput1938, SIZE_1938 } from '../../src/sim/scenario1938';
 import type { World } from '../../src/sim/world';
@@ -72,18 +74,21 @@ export function previewRandom(assets: ScenarioAssets, seed = PREVIEW_RANDOM_SEED
 }
 
 /**
- * Where the picture of 1848's start begins, in cells of the size it opens at, and how many of them a pixel is: it is of Europe, across
- * nearly the whole of its map, and from 65° north as much of its height as is half that: from Trondheim to Tripoli.
+ * Where the picture of a start of Europe alone begins, in cells of the size it opens at, and how many of them a pixel is: across nearly the whole
+ * of its map, and from 65° north as much of its height as is half that: from Trondheim to Tripoli.
  */
 export function europeWindow(): { x: number; y: number; step: number } {
   const { w, h } = geometryOf('1848');
   return { x: 0, y: Math.round(project(0, 65, frameOf(w, h))[1] * h), step: Math.floor(w / PREVIEW_W) };
 }
 
-/** 1848's start (ROADMAP R525), from the map alone. */
-export function preview1848(assets: ScenarioAssets): Uint8Array {
-  const { cells } = mapEarthWorld(SCENARIO_1848, 1, assets, geometryOf('1848'));
-  return previewOfCells(cells, coloursOf(NATIONS_1848), europeWindow());
+const OLD_EUROPE = { '1805': { scenario: SCENARIO_1805, nations: NATIONS_1805 }, '1848': { scenario: SCENARIO_1848, nations: NATIONS_1848 } };
+
+/** The start of Europe in 1848 (ROADMAP R525) or 1805 (R537), from the map alone. */
+export function previewEurope(id: EuropeId, assets: ScenarioAssets): Uint8Array {
+  const { scenario, nations } = OLD_EUROPE[id];
+  const { cells } = mapEarthWorld(scenario, 1, assets, geometryOf(id));
+  return previewOfCells(cells, coloursOf(nations), europeWindow());
 }
 
 /** The colour of each nation of a table by its id: none for no nation. */
@@ -132,7 +137,8 @@ export function writePreviews(root: string, check: boolean): string[] {
     // The historical track starts as 1938 does (ROADMAP R62a).
     ['1938h', start1938],
     ['random', previewRandom(loadAssets1938(SIZE_1938.w))],
-    ['1848', preview1848(loadAssets('1848'))],
+    ['1848', previewEurope('1848', loadAssets('1848'))],
+    ['1805', previewEurope('1805', loadAssets('1805'))],
   ];
   for (const [scenario, rgb] of previews) {
     const rel = previewPath(scenario);

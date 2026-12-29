@@ -21,8 +21,8 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   their order news, hour by hour, on the critic's landing cases (ADR-856, ADR-879).
 - `npx tsx tools/diag/borderLog.ts --seed 99 --years 50`: the borders' record (R143a, ADR-1123): each 1 January's map
   against the record's, the record's share of the packed save (bar 7 %), the time of a month's cut.
-- `npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [days] [probe days] [per kind] [--heroes] [--world 1848|1805|random] [--size S|M|L|XL]`: the
-  rules of war and peace on one run, as `tests/unit/diploInvariants*.test.ts` check them (ADR-803); `tools/diag/worldInvariants.ts` those of the
+- `npx tsx tools/diag/diploInvariants.ts <seed> [scenario|random] [days] [probe days] [per kind] [--heroes] [--world 1848|1805|random] [--size S|M|L|XL] [--war PRE:FRA:10]`: the
+  rules of war and peace on one run, as `tests/unit/diploInvariants*.test.ts` check them (ADR-803), `--war` with one made by hand in it (R539); `tools/diag/worldInvariants.ts` those of the
   other systems. Thirty years of 1848 take five minutes at S or M (R523), ten of 1805 four at XL with five at once. In these and the two tools below, 1848 and 1805 have the sizes of the map of Europe, S to XL
   (without `--size` their own, XL), and 1848 `GS`, `GM`, `GL` for the globe its first games were on (R532, ADR-1422).
 - `npx tsx tools/diag/risings.ts <first seed> [last] [years = 2] [S|M|L|XL] [--world 1848|1805]`: the revolutions of 1848, or what hung by a thread from 1806 to 1813 (R536), on each seed, with the rules they keep checked on

@@ -93,7 +93,7 @@ import { CORRIDOR_REFUSAL, keepRegions, openRoute, wideJoined, wideLinked, wideN
 import { navOf, type World } from '../world';
 import { FrontStance } from '../../shared/commands';
 import { planArmies } from './fieldArmies';
-import { ATTACK_WEIGHT, fallsBack, hasFrontOrders, pruneFrontOrders, pullBack, stanceOf } from './frontOrders';
+import { ATTACK_WEIGHT, callGarrisons, fallsBack, hasFrontOrders, pruneFrontOrders, pullBack, stanceOf } from './frontOrders';
 import { AiLayer, aiRuns, playerHeld } from './layers';
 
 export const STAGGER = 4;
@@ -323,6 +323,7 @@ function planAll(world: World, armour: readonly number[]): void {
   spare2 = SPARE_RANGES * SPARE_RANGES * range2;
   take = takeMen(world);
   if (world.frontOrders.size > 0) pruneFrontOrders(world);
+  if (world.tick % 24 === 0) callGarrisons(world);
   if (!world.settings.aiEnabled || world.tick % 6 !== 0 || world.wars.list.length === 0) return;
   // A time of battles has armies, and no front from end to end (ROADMAP R527).
   if (world.warfare) return planArmies(world);

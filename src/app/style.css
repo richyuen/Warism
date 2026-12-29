@@ -2735,23 +2735,20 @@ textarea,
   }
 }
 
-/* Europe in 1848 (R525): a start as wide as the three above it, its map beside its words. */
-.start-europe {
+/* The starts of Europe alone (1848, R525; 1805, R537): side by side under the three, each with its map over its words. */
+.start-europes {
   display: grid;
-  grid-template-columns: max(17.5rem, 34%) minmax(0, 1fr);
-  column-gap: 1.1rem;
-}
-.start-europe .title-sub {
-  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
 }
 .start-europe-map {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  /* As tall as the words beside it; what it loses of its width is ocean and steppe. */
-  height: 100%;
-  min-height: 12.5rem;
+  height: 14rem;
+  margin-bottom: 0.6rem;
   object-fit: cover;
+  /* What it loses of its width is ocean and steppe. */
   object-position: 52% 50%;
   background: #b2c7c5;
   border: 1px solid var(--frame-edge);
@@ -2759,13 +2756,8 @@ textarea,
 }
 .start-europe-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-}
-.start-europe .start-nations {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.start-europe .start-why {
-  min-height: 0;
 }
 .start-europe-go {
   display: grid;
@@ -2773,19 +2765,16 @@ textarea,
   gap: 0.6rem;
   margin-top: auto;
 }
-/* A phone upright: the map over its words, whole. */
-@media (max-width: 640px) {
-  .start-europe {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* On a narrow card the map is whole; a phone upright has the two one under the other. */
+@media (max-width: 860px) {
   .start-europe-map {
     height: auto;
-    min-height: 0;
     aspect-ratio: 2 / 1;
-    margin-bottom: 0.6rem;
   }
-  .start-europe .start-nations {
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+@media (max-width: 700px) {
+  .start-europes {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

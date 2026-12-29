@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SCENARIO_INFO } from '../../src/shared/scenarios';
+import { LISTED_SCENARIOS, SCENARIO_INFO } from '../../src/shared/scenarios';
+import { FIRST_1805, SUGGESTED_1805 } from '../../src/shared/suggested';
 import { SCENARIO_1805 } from '../../src/sim/scenario1805';
+import en from '../../src/ui/i18n/en.json';
 import statesJson from '../fixtures/states1805.json';
 import { OldEurope, type StateRow } from '../helpers/oldEurope';
 
@@ -97,5 +99,16 @@ describe('the map of 8 September 1805 (ROADMAP R534)', () => {
 
   it('all the output and all the people of each unit are in its cells at every size', () => {
     expect(old.short(['S', 'M', 'L', 'XL'])).toEqual([]);
+  });
+
+  it('is on the title, and the nations its card suggests are states of its day, each with a word of its own (R537)', () => {
+    expect(LISTED_SCENARIOS).toContain('1805');
+    const texts = en as Record<string, string>;
+    expect(new Set(SUGGESTED_1805.map((s) => s.tag)).size).toBe(6);
+    for (const { tag } of SUGGESTED_1805) {
+      expect(SCENARIO_INFO['1805'].livingTags, tag).toContain(tag);
+      expect(texts[`start.why.1805.${tag}`], tag).toBeTruthy();
+    }
+    expect(SUGGESTED_1805.map((s) => s.tag)).toContain(FIRST_1805);
   });
 });

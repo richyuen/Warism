@@ -494,6 +494,7 @@ export function App({
           // Read in the panel's own drawing, not here: the hour it reads would draw the whole interface again each hour (ADR-1243).
           noticeOld={lastOrder !== undefined ? () => noticeOld(hud.tick.value, lastOrder.tick) : undefined}
           aiBack={hud.formationInfo.value?.aiRun === true && lastOrder?.kind !== 'refused'}
+          garrison={hud.formationInfo.value?.garrison !== undefined ? dateText(dateOfTick(hud.startDay, hud.formationInfo.value.garrison)) : null}
           compact={phone && hud.panelCompact.value}
           onExpand={() => (hud.panelCompact.value = false)}
           escort={

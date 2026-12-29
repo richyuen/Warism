@@ -58,6 +58,7 @@ const MUZZLE: Readonly<Partial<Record<Frame, readonly [number, number]>>> = {
   [Frame.tankMedium]: [GUN_MEDIUM, 0],
   [Frame.tankHeavy]: [GUN_HEAVY, 0],
   [Frame.shako]: [30, 10],
+  [Frame.bicorne]: [30, 10],
   [Frame.feltHat]: [30, 10],
   [Frame.furHat]: [30, 10],
   [Frame.fieldGun]: [27, 0],
@@ -416,6 +417,20 @@ function earlierFrames(frame: (i: number, draw: (g: CanvasRenderingContext2D) =>
       g.fill();
       disc(g, 3, 7.5, '#ffffff');
       disc(g, 3, 2.5, DECK);
+    }),
+  );
+  frame(Frame.bicorne, (g) =>
+    man(g, (g) => {
+      // Its points to either side of him, a cockade on the front.
+      g.fillStyle = TRACK;
+      g.beginPath();
+      g.moveTo(3, -17);
+      g.quadraticCurveTo(13, 0, 3, 17);
+      g.quadraticCurveTo(-6, 0, 3, -17);
+      g.closePath();
+      g.stroke();
+      g.fill();
+      disc(g, 3, 2.5, '#ffffff');
     }),
   );
   frame(Frame.feltHat, (g) =>

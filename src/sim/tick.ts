@@ -39,6 +39,7 @@ import { decodeRuns, decodeRunsU32 } from '../shared/mapImport';
 import { FLAG_H, FLAG_W } from '../shared/flagPixels';
 import { Domain, navOf, PlayerOrderKind, type World } from './world';
 import { PLAYER_AI_DEFAULT } from './ai/layers';
+import { callGarrisons, callUp } from './ai/frontOrders';
 import { PLAYER_MISSION_HOURS } from './systems/playerOrders';
 import { godHalve } from './systems/halving';
 import { godPancake } from './systems/pancake';
@@ -315,11 +316,14 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       return Refusal.None;
     case 'declareWar': {
       const why = whyNotWar(world, cmd.attacker, cmd.defender);
-      declareWar(world, cmd.attacker, cmd.defender); // a refused one has its event (`WarRejected`)
+      callUp(world, declareWar(world, cmd.attacker, cmd.defender)); // a refused one has its event (`WarRejected`)
       return why;
     }
-    case 'forceWar':
-      return forceWar(world, cmd.attacker, cmd.defender);
+    case 'forceWar': {
+      const why = forceWar(world, cmd.attacker, cmd.defender);
+      if (why === Refusal.None) callUp(world, world.wars.between(cmd.attacker, cmd.defender)?.war);
+      return why;
+    }
     case 'forcePeace': {
       const war = world.wars.list.find((w) => w.id === cmd.war);
       if (!war) return Refusal.NoSuch;
@@ -426,7 +430,9 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       if (prev !== 0 && world.nations.has(prev)) nc.aiOff[prev] = 0;
       if (cmd.nation !== prev) {
         world.playerAi = PLAYER_AI_DEFAULT;
-        world.playerOrders.clear();
+        // The orders of the player's end with the control. What keeps a garrison at its place (`kept`, ADR-1411) is its scenario's, whoever
+        // is played, and stays (ROADMAP R539); a replay's arrivals, kept for their stage, are free with the track that ends by this.
+        for (const [id, o] of [...world.playerOrders]) if (world.track || o.kind !== PlayerOrderKind.kept) world.playerOrders.delete(id);
         world.frontOrders.clear();
       }
       world.settings.player = cmd.nation;
@@ -442,6 +448,7 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       if (cmd.stance === FrontStance.auto) world.frontOrders.delete(cmd.target);
       else if (!world.wars.atWar(cmd.nation, cmd.target)) return Refusal.NoSuch;
       else world.frontOrders.set(cmd.target, { stance: cmd.stance, since: Math.floor(world.tick / 24) });
+      callGarrisons(world);
       return Refusal.None;
     }
     case 'spawnCity':

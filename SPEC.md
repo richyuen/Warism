@@ -1678,7 +1678,8 @@ production and research. `src/sim/ai/`.
   diplomacy 8, economy 16, nukes 32. `aiRuns` asks whether a nation's layer runs: never when the world's
   AI is off (`aiEnabled`) or the nation's is (`aiOff`, `setAi`); for the nation a player takes, as its
   mask (`World.playerAi`, `setPlayerAi`: `PLAYER_AI_DEFAULT` 31, every layer but nukes; `PLAYER_AI_ALL`
-  63). Taking a nation resets the mask and clears its player orders; releasing it gives its AI back.
+  63). Taking a nation resets the mask and ends the orders the player gave before; releasing it gives its AI back. A start's garrisons keep
+  to their places whoever is played (`PlayerOrderKind.kept`, §7.8; R539, ADR-1433), so a nation taken and given no order goes as it would with nobody playing.
 - A player's order to a formation keeps every AI off it until the order is done (`playerHeld`;
   `PLAYER_MISSION_HOURS` for a wing). Without the economy layer a nation still gets its research budget
   and refills.
@@ -2084,7 +2085,9 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   type has its `look` (§8.2).
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
-  player may move it.
+  player may move it, and its panel says so.
+  A war made by hand (`War.byHand`: the nation played declares it, God Mode does, or a new game draws it) calls the garrisons up before their day (`callGarrisons`, `src/sim/ai/frontOrders.ts`, ADR-1433; then and at each day's first hour): all of a nation with no war of another making; of one with others those within `BACK_CELLS` (8) of
+  a line of its side's with the enemy, for the rest are set against its other enemies. An order to a front (§7.3) calls up those of the nation played beside it. The start's own wars call up none.
 - **Revolutions** (`risings.json`, `src/sim/risings.ts`, ADR-1411; 1805 has some of its own, §7.9): 23 of them, drawn from the seed (`drawRisings`): which come, on which day, who comes to
   help and until when, how many answer the call. Nothing of the draw is saved. At a day's first hour, right after the commands (`runRisings`), one that is
   due comes if the world still allows it: its `seat`, the town it breaks out in, must be held by those it rises against.
@@ -2175,9 +2178,9 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
   their towns (`tests/fixtures/states1848.json`).
 
-### 7.9 Europe in 1805 [ADR-1424, ADR-1425, ADR-1427, ADR-1428, ADR-1429, ADR-1430]
+### 7.9 Europe in 1805 [ADR-1424, ADR-1425, ADR-1427, ADR-1428, ADR-1429, ADR-1430, ADR-1432]
 The scenario `1805` is the map `europe` (§3.1) on 8 September 1805, the day Austria marched into Bavaria, with 64 living states and 23 peoples without one. Its files are in `data/scenarios/1805/`, its record is `src/sim/scenario1805.ts`, its
-default size XL. Until it has its card (ROADMAP R537) `hidden` in `scenario.json` keeps it off the title: it opens at `/?scenario=1805`. What §7.8 says of the provinces, towns, economy, battles, fortresses and page of 1848 holds here, with figures of its own in files of
+default size XL. It is on the title with a card of its own (§9.1). What §7.8 says of the provinces, towns, economy, battles, fortresses and page of 1848 holds here, with figures of its own in files of
 the same names; it has no unions. Beside it:
 - **States:** Germany as the Recess of 1803 left it, its states each for itself. Hanover is France's, who had held it since 1803, and a people without a state. France's vassals are the kingdom of Italy, Etruria, Lucca, the Valais and Batavia; Russia's the Seven Islands; the
   Porte's Wallachia, Moldavia, Egypt, Tunis, Algiers and Tripoli. Venetia, Dalmatia, the Tyrol and the lands in Swabia are Austria's, Norway Denmark's, Finland Sweden's.
@@ -2371,7 +2374,7 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   flinch when hit, cracks and plaster at `HURT_AT` 0.75, 0.5, 0.25 strength, a hero at `HERO_SCALE`
   (2); a dead ball shows ✕ eyes (`src/render/units/deadBalls.ts`). No figures and no wakes.
 - **What a unit type is drawn as** (`look` in its scenario's units, ROADMAP R524, ADR-1414): its class's frame (`frameOf`), or one of its own
-  (`UNIT_TYPE_LOOKS`): 1848's shakos, felt hats, fur hats, horses, field guns, ships of the line, frigates, corvettes, steamers and troopships. As balls
+  (`UNIT_TYPE_LOOKS`): the bicornes of 1805's line (R537, ADR-1432), 1848's shakos, felt hats, fur hats, horses, field guns, ships of the line, frigates, corvettes, steamers and troopships. As balls
   they wear a dress (`DRESSES` of `src/render/units/dress.ts`): a list of rods, boxes, ovals and convex polygons in ball units, behind the ball and in front of
   it, which the shader (`dressGlsl`) and the markers' canvas (`drawDress`) are both made from, with its quad, its bob and where the flag
   is seen. In the classic look they have sprites of their own (`earlierFrames` of `atlas.ts`). Men on foot of such a look (`isFootFrame`) fire standing: `shownFrame`
@@ -2472,14 +2475,14 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
 
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
-  behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:
+  behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1805 or 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:
   the worker's script, the provinces, the land mask, the terrain, the heights; one after another, at low
   priority, and nothing for who asked the browser to save data). It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
   a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
   its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
-  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). Under them a card as wide as the
-  three, *Europe in 1848* (`src/ui/EuropeCard.tsx`, R525 [ADR-1415]): its map, Watch, and Play with six nations
-  (`SUGGESTED_1848`, their difficulty by the same measure and by the war or the risings they open on; Austria chosen at first) or any
+  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). Under them the starts of Europe alone, a card
+  each, side by side, one under the other below 700 px: *Europe in 1805* and *Europe in 1848* (`EUROPES`, `src/ui/EuropeCard.tsx`, R525, R537 [ADR-1415, ADR-1432]): its map, Watch, and Play with six nations
+  (`SUGGESTED_1805`, `SUGGESTED_1848`, their difficulty by the same measure and by the wars or the risings that come to them; France and Austria chosen at first) or any
   other state of its day (`NationPick.tsx`, 1938's too). The rest is behind "Advanced" (kept, `warsim.titleAdvanced`;
   opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
   and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name a battle (R301 [ADR-1223]),
@@ -2491,9 +2494,9 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   (`.title-battle`). Under 1000 px smaller; under 760 px under "Advanced", the field 3.5 rem. The nation chosen to play hops on its
   button (R300). None moves and no shot shows with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
-  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, 1848, random; the toy world
+  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, 1805, 1848, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random
-  world's from seed `PREVIEW_RANDOM_SEED` 7, 1848's of Europe alone, a cell of its size to a pixel), description, start date, map and nations; the new-game form;
+  world's from seed `PREVIEW_RANDOM_SEED` 7, 1805's and 1848's of Europe alone, a cell of its size to a pixel), description, start date, map and nations; the new-game form;
   and a scenario file to load (chosen by a button of the game's; checked, shown with Start and Cancel, the form's Start
   not offered while it is pending and saying why, R60b; staged in IndexedDB and opened with
   `?load=scenario`; a failure goes back with `?failed=scenario`).
