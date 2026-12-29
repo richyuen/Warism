@@ -72,9 +72,9 @@ export const MASS_SEEN = 0.25;
 /** A probe's switch (`tools/diag/warOpening.ts --no-massing`; a test): off, wars are declared as before R97b; `noAnswer`, the target does nothing of a massing, as before R103. Never set by the game. */
 export const MASS_PROBE: { off: boolean; days?: number; second?: number; noAnswer?: boolean; alone?: boolean; againOff?: boolean; nearestOnly?: boolean } = { off: false };
 
-/** Whether `n` is in a war. */
+/** Whether `n` is in a war, but one that goes on for years (`Warfare.longWar`, ROADMAP R535). */
 function inWar(world: World, n: number): boolean {
-  return world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n));
+  return world.wars.list.some((w) => (w.sides[0].includes(n) || w.sides[1].includes(n)) && !world.warfare?.longWar(w));
 }
 
 /**

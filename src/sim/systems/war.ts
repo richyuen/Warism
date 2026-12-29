@@ -74,7 +74,7 @@ import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
 import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
-import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle } from './settlement';
+import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle, wantsOf } from './settlement';
 import { friendsOf, peaceOfUnions, pledgeVoid } from '../unions';
 import { leagueCalled, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
@@ -152,7 +152,7 @@ let reachQueue: Int32Array | null = null;
 
 /**
  * Whether nation `x` controls land within WAR_REACH_KM of land the nations `of` control: a breadth-first spread from
- * theirs over land and sea alike, the map looping east-west, WAR_REACH_KM / km a cell steps out. In typed arrays, one
+ * theirs over land and sea alike, east-west over the seam where the map loops, WAR_REACH_KM / km a cell steps out. In typed arrays, one
  * queue, the nations by id (ROADMAP R220, critic run 90's R90-N3: two `callSides` of a declaration took 90 ms of one
  * 167 ms day of the strategic AI on 7019's year 20, a `Set` asked and a four-cell array made at each of 2 M cells); the
  * cells reached, and so the answer, as before.
@@ -162,6 +162,7 @@ export function inReach(world: World, of: readonly number[]): (x: number) => boo
   const W = world.cells.w;
   const N = controller.length;
   const H = N / W;
+  const loops = world.settings.loopingMap;
   const R = Math.max(1, Math.round(WAR_REACH_KM / kmPerCell(W, H)));
   if (!reachScratch || reachScratch.length !== N) reachScratch = new Int16Array(N);
   if (!reachQueue || reachQueue.length !== N) reachQueue = new Int32Array(N);
@@ -185,8 +186,9 @@ export function inReach(world: World, of: readonly number[]): (x: number) => boo
       const c = queue[head]!;
       const x = c % W;
       const y = (c - x) / W;
-      const l = y * W + ((x + W - 1) % W);
-      const r = y * W + ((x + 1) % W);
+      // Off the edge of a map that does not loop: the cell itself, which is reached already.
+      const l = x > 0 ? c - 1 : loops ? c + W - 1 : c;
+      const r = x < W - 1 ? c + 1 : loops ? c - W + 1 : c;
       if (dist[l] === -1) {
         dist[l] = d;
         queue[tail++] = l;
@@ -521,8 +523,9 @@ export function callSides(world: World, attacker: number, target: number, alone 
       for (const m of allies(target)) add(DEFENDERS, attacker, m);
       for (const g of al.guarantorsOf(target)) add(DEFENDERS, attacker, g);
     }
-    // In a time of small peaces an ally comes to a war of its friend's making for land it wants itself (ROADMAP R526).
-    if (!bloc(attacker)) for (const m of allies(attacker)) if (!world.warfare || hasCause(world, m, defender) || hasCause(world, m, target)) add(ATTACKERS, defender, m);
+    // In a time of small peaces an ally comes to a war of its friend's making for land it wants itself (ROADMAP R526), its spoils with it (R535).
+    const comes = (m: number, t: number): boolean => hasCause(world, m, t) || wantsOf(world, m, t, true);
+    if (!bloc(attacker)) for (const m of allies(attacker)) if (!world.warfare || comes(m, defender) || comes(m, target)) add(ATTACKERS, defender, m);
     // And those of a power's league that border the other side's leader come with it (`leagueCalled`).
     if (world.warfare) {
       const borders = neighbourMap(world);
@@ -798,6 +801,8 @@ export function warSystem(world: World): void {
     // A peace earlier in the day may have ended this one: its terms annexed the last member of a
     // side (`Wars.endAllOf`). It has no leader to sue or to sign (PLAN 3.5f).
     if (!world.wars.list.includes(war)) continue;
+    // How long it goes on: for years where a state that holds out leads a side of it (ROADMAP R535, `warfare.json`'s `war`).
+    const { tires, days: longest, frontless } = world.warfare?.longWar(war) ?? { tires: 0.1, days: MAX_WAR_DAYS, frontless: FRONTLESS_DAYS };
     const [A, D] = war.sides;
     const oAD = occShare(land, A, D);
     const oDA = occShare(land, D, A);
@@ -817,7 +822,7 @@ export function warSystem(world: World): void {
       const lost = war.startMen[s]! > 0 ? Math.max(0, 1 - m / war.startMen[s]!) : 0;
       const occ = s === ATTACKERS ? oDA.share : oAD.share;
       // × the side leader's war weariness (ROADMAP R16b): a pacifist tires sooner, an expansionist later.
-      war.exhaustion[s] = Math.min(100, (0.1 * days + 80 * lost + 60 * occ + (world.warfare ? world.warfare.battles.weary * lostBattles[s]! : 0)) * Math.max(0, 1 + traitMod(world, war.sides[s]![0]!, 'warExhaustion')));
+      war.exhaustion[s] = Math.min(100, (tires * days + 80 * lost + 60 * occ + (world.warfare ? world.warfare.battles.weary * lostBattles[s]! : 0)) * Math.max(0, 1 + traitMod(world, war.sides[s]![0]!, 'warExhaustion')) * (world.warfare?.tiredOf(war.sides[s]![0]!) ?? 1));
       // A nuclear strike's shock on a nation of the side (PLAN 6.5a), the most of them.
       const shock = world.nukeShock.size > 0 ? Math.max(0, ...war.sides[s]!.map((m) => world.nukeShock.get(m) ?? 0)) : 0;
       if (shock > 0) {
@@ -838,13 +843,13 @@ export function warSystem(world: World): void {
       makePeace(world, war);
       continue;
     }
-    if (days >= MAX_WAR_DAYS) {
+    if (days >= longest) {
       makePeace(world, war);
       continue;
     }
     // No land front for FRONTLESS_DAYS running: nothing is fought over, the war ends on its score.
     war.frontless = fronts.has(war.id) ? 0 : (war.frontless ?? 0) + 1;
-    if (war.frontless >= FRONTLESS_DAYS) {
+    if (war.frontless >= frontless) {
       makePeace(world, war);
       continue;
     }

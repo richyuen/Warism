@@ -17,7 +17,9 @@
  * war whose fronts all lie on other landmasses than its spawn point raises the formation in the
  * theatre instead: at the city it owns and controls nearest (and on the same landmass as) its
  * front cell nearest the capital (`cityStand`), or at that front cell without such a city.
- * Japan's divisions otherwise piled up on the home islands while its army in China withered.
+ * Japan's divisions otherwise piled up on the home islands while its army in China withered. In a time with rules of its
+ * own for landings (`Warfare.landings`, ROADMAP R535) only at a city of its own: Britain's regiments of 1805, 80,000 men of
+ * them, stood up on Corsica once it had Ajaccio, and there were 8,000 left in England.
  * A nation at war with no front cell of its own (its land front its allies' alone; PLAN 7.67,
  * ADR-619) takes as its front its allies' cells beside the enemies it fights with them (as the
  * ferry does, ADR-617): its city on a landmass of those cells nearest one of them; with none there,
@@ -235,7 +237,8 @@ export function musterPoint(world: World, nation: number): [number, number] | nu
       best = id;
     }
   });
-  return best !== 0 ? cityStand(world, best) : world.cellPoint(front);
+  // In a time whose armies crossed the sea aboard ship (`Warfare.landings`, R535) none stands up on another's land.
+  return best !== 0 ? cityStand(world, best) : world.warfare?.landings ? home : world.cellPoint(front);
 }
 
 /**

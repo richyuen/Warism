@@ -1,0 +1,31 @@
+{
+  "comment": "Who stood with whom on 8 September 1805 (ROADMAP R535). One alliance a nation: France with those bound to her by treaty (her vassals follow her without one). The Coalition is the war's one side and no standing alliance: it fell apart with each peace. Britain has been at war with France since May 1803 and with Spain since December 1804; Austria's march into Bavaria on this day opens the war of the Coalition. Two wars, since they ended apart: Austria's peace is not Britain's. Prussia, Denmark, Saxony, Portugal, the Pope and the Ottomans were neutral; Naples came in with the Russians' landing in November. Russia's war with Persia (since 1804), of some thousands of men, is left out. Our own summary of public history.",
+  "alliances": [
+    {"id": "french_empire", "nameKey": "alliance.french_empire", "leader": "FRA", "members": ["FRA", "ESP", "BAV", "WUR", "BAD"], "unity": 50}
+  ],
+  "guarantees": [
+    {"guarantor": "PRE", "target": "SAX", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "HEK", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "BRK", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "OLD", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "MES", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "MEZ", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "THU", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "ANH", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "LIP", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "WAL", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "HAM", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "BRM", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "PRE", "target": "LUB", "note": "the neutrality of northern Germany (Basel, 1795)"},
+    {"guarantor": "FRA", "target": "SWI", "note": "the Act of Mediation and the alliance of 1803"},
+    {"guarantor": "ENG", "target": "PTG", "note": "the old alliance (1373, 1703)"},
+    {"guarantor": "RUE", "target": "NAP", "note": "the treaty of September 1805"},
+    {"guarantor": "RUE", "target": "SRD", "note": "the exiled king's protector"},
+    {"guarantor": "RUE", "target": "PRE", "note": "the agreements of May 1804 and of Potsdam (3 November 1805)"}
+  ],
+  "wars": [
+    {"id": "war_of_1803", "nameKey": "war.war_of_1803", "attackers": ["ENG"], "defenders": ["FRA", "ESP", "BAT", "ITK"], "startDate": "1803-05-18"},
+    {"id": "third_coalition", "nameKey": "war.third_coalition", "attackers": ["HAB", "RUE", "SVE"], "defenders": ["FRA", "BAV", "WUR", "BAD", "ITK"], "startDate": "1805-09-08"},
+    {"id": "serbian_rising", "nameKey": "war.serbian_rising", "attackers": ["SRB"], "defenders": ["OTT"], "startDate": "1804-02-14", "rising": "SRB"}
+  ]
+}

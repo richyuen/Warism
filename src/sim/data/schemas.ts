@@ -436,7 +436,8 @@ export const DiplomacyFile = z.strictObject({
     z.strictObject({ id, nameKey: key, leader: tag, members: z.array(tag).min(2), unity: z.number().int().min(0).max(100) }),
   ),
   guarantees: z.array(z.strictObject({ guarantor: tag, target: tag, note: z.string().optional() })),
-  wars: z.array(z.strictObject({ id, nameKey: key, attackers: z.array(tag).min(1), defenders: z.array(tag).min(1), startDate: date })),
+  /** The wars of its first day. `rising`: the people whose rising it is, alone on its side against its ruler (`War.rising`, ROADMAP R535). */
+  wars: z.array(z.strictObject({ id, nameKey: key, attackers: z.array(tag).min(1), defenders: z.array(tag).min(1), startDate: date, rising: tag.optional() })),
 });
 
 // ── flags (data/flags/presets.json, data/scenarios/<id>/flags.json) ──────────
@@ -493,8 +494,8 @@ export const OobFile = z.strictObject({
       count: z.number().int().min(1).max(100),
       at: lonLat,
       note: z.string().optional(),
-      /** It keeps to its place until `garrisonsUntil` (`PlayerOrderKind.kept`). */
-      garrison: z.literal(true).optional(),
+      /** It keeps to its place until `garrisonsUntil`, or until a day of its own (`PlayerOrderKind.kept`). */
+      garrison: z.union([z.literal(true), date]).optional(),
     }),
   ),
 });
@@ -821,6 +822,8 @@ export const WarfareFile = z.strictObject({
       km2: z.number().int().min(0),
       claimed: z.number().min(0).max(1),
       years: z.number().int().min(1),
+      /** The days of truce with a state that was not its side's leader and gave nothing up (none: as long as the leader's): Russia, who had signed nothing at Pressburg, fought Napoleon again within the year (ROADMAP R535). */
+      armistice: z.number().int().min(0).optional(),
       /** The years after a peace, the first and the last, of which the seed draws the one from which a state goes to war for the land it gave up there. */
       back: z.tuple([z.number().int().min(0), z.number().int()]).refine(([a, b]) => a <= b, 'the first year before the last'),
       /** The most km² of a state that a peace may bind, or end. */
@@ -836,6 +839,30 @@ export const WarfareFile = z.strictObject({
       indemnity: z.strictObject({ income: z.number().min(0).max(1), years: z.tuple([z.number().min(0), z.number().min(0)]) }),
     })
     .refine((p) => p.share <= p.claimed && p.indemnity.years[0] <= p.indemnity.years[1], 'share is at most claimed, and the years of an indemnity in order'),
+  /** How long its wars go on (ROADMAP R535, `src/sim/systems/war.ts`); none: as in every other world. */
+  war: z
+    .strictObject({
+      /** The weariness a day of a war brings each side (0.1 in every other): Britain and France fought eleven years. */
+      tires: z.number().min(0).max(1),
+      /** The days after which a war ends on its score (`MAX_WAR_DAYS`), and those running without a land front between its sides after which it does (`FRONTLESS_DAYS`). */
+      days: z.number().int().min(1),
+      frontless: z.number().int().min(1),
+      /** The states that a war tires less than another, by the share of the weariness that a side they lead has of it: Britain, whom no army reached. */
+      holds: z.record(tag, z.number().min(0).max(1)),
+    })
+    .optional(),
+  /** The AI's landings (ROADMAP R535, `src/sim/ai/invasion.ts`); none: as in every other world. With them no transports leave a port that the enemy blockades. */
+  landings: z
+    .strictObject({
+      /** The most of its army a nation ships across the sea, a share. */
+      abroad: z.number().min(0).max(1),
+      /** How far about a place the enemy's men are looked for (cells of the default size), and the men that its transports take for each of those at which it lands there. */
+      near: z.number().positive(),
+      odds: z.number().positive(),
+      /** The share of the enemy's power at sea that its side has at the least, or it ships nobody. */
+      fleet: z.number().min(0),
+    })
+    .optional(),
   /** Its battles and its beaten armies (ROADMAP R527, `src/sim/systems/fieldBattles.ts`). */
   battles: z.strictObject({
     /** The men in contact from which a fight is a battle, in all and on either side. */
@@ -863,6 +890,8 @@ export const WarfareFile = z.strictObject({
     /** What a battle its whole army lost weighs in a side's score and in its weariness. */
     score: z.number().min(0).max(100),
     weary: z.number().min(0).max(100),
+    /** What a man of a nation's army is worth in a battle beside another's, by the year, in order, and on the straight line between two (ROADMAP R535); none: as much. */
+    worth: z.record(tag, z.array(z.tuple([z.number().int(), z.number().positive().max(3)])).min(1).refine((l) => l.every((p, i) => i === 0 || p[0] > l[i - 1]![0]), 'its years in order')).optional(),
   }),
   /**
    * The war of a people that rose (ROADMAP R527): the share of its army the ruler keeps at home (`src/sim/ai/fieldArmies.ts`), and the share of its men that each
@@ -884,8 +913,11 @@ export const WarfareFile = z.strictObject({
   odds: z.number().min(0),
   /** The states whose neutrality the powers guarantee: of no league. */
   neutrals: z.array(tag),
-  /** What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start), or from one of a span of years, by the seed. */
-  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, from: z.union([z.number().int(), z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a < b, 'the first year before the last')]).optional() })).min(1)),
+  /**
+   * What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start), or from one of a span of years, by the seed.
+   * Its `spoils` it takes at a peace, and goes to no war for them (ROADMAP R535): Bavaria got the Tyrol of Napoleon, and Russia Białystok.
+   */
+  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, spoils: z.literal(true).optional(), from: z.union([z.number().int(), z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a < b, 'the first year before the last')]).optional() })).min(1)),
 });
 export type WarfareFile = z.infer<typeof WarfareFile>;
 
@@ -1264,6 +1296,7 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
           living(t, `wars[${i}].defenders[${j}]`);
           if (war.attackers.includes(t)) errors.push(`${dipF}: wars[${i}].defenders[${j}]: '${t}' is on both sides`);
         });
+        if (war.rising !== undefined && ![war.attackers, war.defenders].some((side) => side.length === 1 && side[0] === war.rising)) errors.push(`${dipF}: wars[${i}].rising: '${war.rising}' is alone on neither side`);
       });
     }
     const citF = f.replace(/nations\.json$/, 'cities.json');
@@ -1318,13 +1351,15 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
         else if ((templateDomain.get(g.template) ?? 'land') !== 'land') errors.push(`${oobF}: groups[${i}].template: '${g.template}' is no land template: the groups of this file are placed on land`);
       });
     }
-    // The fleets (PLAN 4.2b): of the sea, each at a naval base that its nation or a puppet of it holds.
+    // The fleets (PLAN 4.2b): of the sea, each at a naval base that its nation holds, or a puppet of it, or one on its side in a war of the start, whose
+    // harbours feed it as its own do (`supply.ts`; Villeneuve lay at Cádiz: ROADMAP R535).
     const fleetsF = f.replace(/nations\.json$/, 'fleets.json');
     const fleets = ok[fleetsF] as z.infer<typeof FleetsFile> | undefined;
     if (fleets) {
       const portsF = f.replace(/nations\.json$/, 'ports.json');
       const ports = (ok[portsF] as z.infer<typeof PortsFile> | undefined)?.ports;
       if (!ports) errors.push(`${fleetsF}: no valid ports.json next to this file`);
+      const sameSide = (a: string, b: string): boolean => dip?.wars.some((w) => [w.attackers, w.defenders].some((side) => side.includes(a) && side.includes(b))) ?? false;
       fleets.groups.forEach((g, i) => {
         const n = byTag.get(g.nation);
         if (!n || n.alive === false) errors.push(`${fleetsF}: groups[${i}].nation: '${g.nation}' is not a living nation`);
@@ -1334,7 +1369,7 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
         const rows = ports.filter((p) => p.name === g.port);
         if (rows.length !== 1) errors.push(`${fleetsF}: groups[${i}].port: ${rows.length === 0 ? `no port '${g.port}'` : `${rows.length} ports named '${g.port}'`} in ${portsF}`);
         else if (rows[0]!.navalBase < 1) errors.push(`${fleetsF}: groups[${i}].port: '${g.port}' is no naval base`);
-        else if (rows[0]!.nation !== g.nation && (rows[0]!.nation === undefined || byTag.get(rows[0]!.nation)?.overlord?.tag !== g.nation))
+        else if (rows[0]!.nation !== g.nation && (rows[0]!.nation === undefined || (byTag.get(rows[0]!.nation)?.overlord?.tag !== g.nation && !sameSide(rows[0]!.nation, g.nation))))
           errors.push(`${fleetsF}: groups[${i}].port: '${g.port}' is held by '${rows[0]!.nation ?? 'no nation'}', neither '${g.nation}' nor a puppet of it`);
       });
     }

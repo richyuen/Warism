@@ -33,8 +33,8 @@ export interface OobGroup {
   template: string;
   count: number;
   at: readonly [number, number];
-  /** It keeps to its place until the scenario's `garrisonsUntil` (ROADMAP R521). */
-  garrison?: boolean;
+  /** It keeps to its place until the scenario's `garrisonsUntil` (ROADMAP R521), or until this day (R535). */
+  garrison?: true | string;
 }
 
 export interface FormationStrength {

@@ -21,7 +21,9 @@
  *
  * Of the states that unite (ROADMAP R529) the JSON has each thing that came of it with its day: a friend that offered its help, a keeper beaten, a price paid, a state that joined, the name.
  *
- * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size S|M|L|XL] [--lines] [--json <file>]
+ * With `--lands` (ROADMAP R536) the land of the first eight realms, a state with its vassals, on each New Year's Day and on the last day, in thousand km².
+ *
+ * Usage: npx tsx tools/diag/warList.ts --seeds 1,2,3 [--years 10] [--world 1848] [--size S|M|L|XL] [--lines] [--lands] [--json <file>]
  */
 import { writeFileSync } from 'node:fs';
 import { EventKind } from '../../src/shared/events';
@@ -40,6 +42,7 @@ const years = Number(arg('years', '10'));
 const world = arg('world', '1848') as ScenarioId;
 const size = arg('size', '');
 const lines = process.argv.includes('--lines');
+const tellLands = process.argv.includes('--lands');
 const out = arg('json', '');
 
 export interface WarRow {
@@ -116,7 +119,15 @@ export interface UnionRow {
 const UNION_KINDS = new Map<number, UnionRow['what']>([[EventKind.FriendStands, 'friend'], [EventKind.KeeperBeaten, 'beaten'], [EventKind.FriendPaid, 'paid'], [EventKind.UnionNamed, 'named']]);
 const UNION_LINE: Record<UnionRow['what'], string> = { friend: 'stands by', beaten: 'beaten, for', paid: 'has its price of', joined: 'joins', named: 'has its name' };
 
+/** The land of each realm of over SMALL km² on a day: its own, and with its vassals'. */
+export interface LandRow {
+  seed: number;
+  day: string;
+  of: Record<string, [own: number, realm: number]>;
+}
+
 const rows: WarRow[] = [];
+const lands: LandRow[] = [];
 const falls: Fall[] = [];
 const unions: UnionRow[] = [];
 const sieges: SiegeRow[] = [];
@@ -210,7 +221,19 @@ for (const seed of seeds) {
   /** The map's owners as the day began. */
   let owner = new Uint16Array(0);
   let peacesSeen = -1;
+  const noteLands = (day: number): void => {
+    const { owned } = w.landCounts();
+    const realm = new Map<number, number>();
+    w.nations.forEach((n) => {
+      let top = n;
+      for (let k = 0; k < 4 && nc.overlord[top] !== 0; k++) top = nc.overlord[top]!;
+      realm.set(top, (realm.get(top) ?? 0) + owned[n]!);
+    });
+    const of = Object.fromEntries([...realm].filter(([, km2]) => km2 > SMALL).sort((x, y) => y[1] - x[1]).map(([n, km2]) => [tag(n), [Math.round(owned[n]!), Math.round(km2)]])) as LandRow['of'];
+    lands.push({ seed, day: date(day), of });
+  };
   for (let day = 0; day < days; day++) {
+    if (date(day).endsWith('-01-01')) noteLands(day);
     if (day % 30 === 0) {
       const owned = w.landCounts().owned.slice(0, w.nations.highWater);
       months.push({ owned, greats: firstEight() });
@@ -283,6 +306,8 @@ for (const seed of seeds) {
       o.row.nd = Math.max(o.row.nd, x.sides[1].length);
     }
   }
+  noteLands(days);
+  if (tellLands) for (const l of lands.filter((x) => x.seed === seed)) console.log(`${seed} ${l.day} ${Object.entries(l.of).slice(0, GREAT).map(([t, [own, realm]]) => `${t} ${Math.round(own / 1000)}${realm > own ? ` (${Math.round(realm / 1000)})` : ''}`).join(', ')}`);
   if (lines) for (const s of sieges.filter((x) => x.seed === seed && x.end !== 'quiet')) console.log(`${seed} ${date(s.from)} ${s.days.toFixed(0).padStart(4)} d ${s.fort}, ${s.of}'s with ${(s.inside / 1000).toFixed(1)}k in it, by ${s.by}'s ${Math.round(s.men / 1000)}k${s.rising ? ' (rising)' : ''}: ${s.end}`);
   if (lines) for (const u of unions.filter((x) => x.seed === seed)) console.log(`${seed} ${date(u.day)} ${u.union}: ${u.a} ${UNION_LINE[u.what]} ${u.b}`);
   for (const r of mine) r.battles = r.fights.length;
@@ -333,4 +358,4 @@ console.log(
   `# ${told.length} sieges told of and over (${told.filter((s) => s.rising).length} of a rising's war): ${fell.length} fell, after ${fell.length > 0 ? `${Math.round(middle(fell))} days (middle; the shortest ${Math.round(fell[0]!)}, the longest ${Math.round(fell.at(-1)!)})` : 'none'}; ` +
     `raised ${told.filter((s) => s.end === 'raised').length}, ended by a peace ${told.filter((s) => s.end === 'peace').length}; ${sieges.filter((s) => s.end === 'quiet').length} more were over within three days`,
 );
-if (out) writeFileSync(out, JSON.stringify({ rows, falls, sieges, unions }));
+if (out) writeFileSync(out, JSON.stringify({ rows, falls, sieges, unions, lands }));

@@ -254,7 +254,7 @@ const templatesById = (world: World): ReadonlyMap<string, number> => new Map(wor
  * unless their player moves them: in a year when every throne shook, half of its army stayed at home.
  */
 export function addFormations(world: World, formations: readonly PlacedFormation[], garrisons?: { groups: readonly OobGroup[]; until: string }): void {
-  const until = garrisons ? (dayOfIso(garrisons.until) - world.startDay) * 24 : 0;
+  const tickOf = (day: string): number => (dayOfIso(day) - world.startDay) * 24;
   const templateIndex = templatesById(world);
   world.formations.reserve(formations.length);
   const f = world.formations.cols;
@@ -268,7 +268,8 @@ export function addFormations(world: World, formations: readonly PlacedFormation
     f.supply[id] = 1;
     f.org[id] = 1;
     equipFormation(world, id, ti); // sets strength from the elements
-    if (garrisons?.groups[p.group]?.garrison) world.playerOrders.set(id, { kind: PlayerOrderKind.kept, until, through: false });
+    const kept = garrisons?.groups[p.group]?.garrison;
+    if (garrisons && kept) world.playerOrders.set(id, { kind: PlayerOrderKind.kept, until: tickOf(kept === true ? garrisons.until : kept), through: false });
   }
 }
 
@@ -598,7 +599,8 @@ function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size
     const a = war.attackers.map((t) => tags.indexOf(t) + 1);
     const d = war.defenders.map((t) => tags.indexOf(t) + 1);
     const ftd = (side: number[]): boolean => side.some((m) => world.nations.cols.fightToDeath[m] === 1);
-    world.wars.start(a, d, 0, [ftd(a), ftd(d)]);
+    const w = world.wars.start(a, d, 0, [ftd(a), ftd(d)]);
+    if (war.rising) w.rising = { of: tags.indexOf(war.rising) + 1, friends: [], end: 'land', lapsed: [] };
   }
 
   // Scenario settings seed the world's. Revolts by region keep the nation count in SPEC §10's

@@ -16,7 +16,7 @@ import { elementIndex } from '../../src/sim/systems/elements';
 import { TRIBUTE } from '../../src/sim/systems/puppets';
 import { ARM_ARMOUR, Domain, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
-import { Breaks, worldName } from './diploInvariants';
+import { Breaks, worldName, type CheckedWorld } from './diploInvariants';
 
 // ROADMAP R4 (ADR-804): the rules of the systems other than war and peace, checked together on
 // every hour of a run, as `diploInvariants.ts` checks war and peace (ADR-803). One rule set a
@@ -57,8 +57,8 @@ export const RULE_SETS: readonly RuleSet[] = ['economy', 'navy', 'air', 'nukes',
 
 export interface WorldCase {
   seed: number;
-  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or the random world of `nations` nations (ADR-108). */
-  world?: '1938' | '1848' | 'random';
+  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or in 1805 (R535), or the random world of `nations` nations (ADR-108). */
+  world?: CheckedWorld;
   nations?: number;
   /** The map's size, one of the scenario's (`mapSizes`); its own when not given. */
   size?: string;

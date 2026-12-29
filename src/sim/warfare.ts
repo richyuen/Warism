@@ -25,6 +25,8 @@ export type BattleRules = WarfareFile['battles'];
 export class Warfare {
   readonly peace: PeaceRules;
   readonly battles: BattleRules;
+  readonly war: WarfareFile['war'];
+  readonly landings: WarfareFile['landings'];
   readonly risen: WarfareFile['risen'];
   readonly vassals: WarfareFile['vassals'];
   /** The chance a week that a state of aggression 100 declares the war it has chosen. */
@@ -35,14 +37,22 @@ export class Warfare {
   /** Whose vassal each nation is as the scenario starts. */
   private readonly lords: ReadonlyMap<number, number>;
   /** By nation, the provinces its state wants of others, with the years within which it takes them up (the file's `aims`). */
-  private readonly aims = new Map<number, { from: readonly [number, number]; provinces: number[] }[]>();
-  /** `aimsOf` of `year`, as asked. */
-  private live = new Map<number, readonly number[]>();
+  private readonly aims = new Map<number, { from: readonly [number, number]; spoils: boolean; provinces: number[] }[]>();
+  /** By nation, the share of a war's weariness that a side it leads has (the file's `war.holds`); 1 for those not in it. */
+  private readonly firm = new Map<number, number>();
+  /** By nation, what its men are worth in a battle by the year (the file's `battles.worth`); none of those not in it. */
+  private readonly worth = new Map<number, readonly (readonly [number, number])[]>();
+  /** `aimsOf` of `year`, as asked: all of a nation's, and those it goes to war for. */
+  private live = new Map<number, readonly [readonly number[], readonly number[]]>();
   private year = -Infinity;
 
   constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[], defs: readonly Pick<NationDef, 'tag' | 'overlord'>[]) {
     this.peace = file.peace;
     this.battles = file.battles;
+    this.war = file.war;
+    this.landings = file.landings;
+    for (const [tag, share] of Object.entries(file.war?.holds ?? {})) this.firm.set(nations.get(tag) ?? 0, share);
+    for (const [tag, line] of Object.entries(file.battles.worth ?? {})) this.worth.set(nations.get(tag) ?? 0, line);
     this.risen = file.risen;
     this.vassals = file.vassals;
     this.lords = new Map(defs.flatMap((d) => (d.overlord ? [[nations.get(d.tag) ?? 0, nations.get(d.overlord.tag) ?? 0] as const] : [])));
@@ -56,7 +66,7 @@ export class Warfare {
         n,
         lists.map((l) => {
           const codes = new Set([...(l.provinces ?? []), ...(l.countries ?? [])]);
-          return { from: typeof l.from === 'number' ? [l.from, l.from] : (l.from ?? [-Infinity, -Infinity]), provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
+          return { from: typeof l.from === 'number' ? [l.from, l.from] : (l.from ?? [-Infinity, -Infinity]), spoils: l.spoils === true, provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
         }),
       );
     }
@@ -68,16 +78,42 @@ export class Warfare {
     return from + (to > from ? Math.floor(hashToUnit(hash32(world.seed, n, i, SALT_AIM)) * (to - from + 1)) : 0);
   }
 
-  /** What nation `n`'s state wants of others this year, ascending. */
-  aimsOf(world: World, n: number): readonly number[] {
+  /** What nation `n`'s state wants of others this year, ascending; with `war` what it goes to war for, its spoils left out (ROADMAP R535). */
+  aimsOf(world: World, n: number, war = false): readonly number[] {
     const { year } = dateOfTick(world.startDay, world.tick);
     if (year !== this.year) {
       this.year = year;
       this.live.clear();
     }
     let l = this.live.get(n);
-    if (!l) this.live.set(n, (l = [...new Set((this.aims.get(n) ?? []).flatMap((a, i) => (this.yearOf(world, n, i) <= year ? a.provinces : [])))].sort((a, b) => a - b)));
-    return l;
+    if (!l) {
+      const now = (this.aims.get(n) ?? []).filter((_, i) => this.yearOf(world, n, i) <= year);
+      const of = (list: typeof now): number[] => [...new Set(list.flatMap((a) => a.provinces))].sort((a, b) => a - b);
+      this.live.set(n, (l = [of(now), of(now.filter((a) => !a.spoils))]));
+    }
+    return l[war ? 1 : 0];
+  }
+
+  /** How much of the weariness of a war a side led by nation `n` has (ROADMAP R535): 1 but where the file says. */
+  tiredOf(n: number): number {
+    return this.firm.get(n) ?? 1;
+  }
+
+  /** The figures of a war that goes on for years (the file's `war`), where a state that holds out leads a side of `war`; null: as any other. */
+  longWar(war: War): WarfareFile['war'] | null {
+    return this.war && war.sides.some((side) => this.firm.has(side[0]!)) ? this.war : null;
+  }
+
+  /** What a man of nation `n`'s army is worth in a battle beside another's this year (ROADMAP R535): 1 but where the file says. */
+  worthOf(world: World, n: number): number {
+    const line = this.worth.get(n);
+    if (!line) return 1;
+    const { year } = dateOfTick(world.startDay, world.tick);
+    const next = line.findIndex(([y]) => y > year);
+    if (next === 0) return line[0]![1];
+    if (next < 0) return line[line.length - 1]![1];
+    const [[y0, v0], [y1, v1]] = [line[next - 1]!, line[next]!];
+    return v0 + ((v1 - v0) * (year - y0)) / (y1 - y0);
   }
 
   isNeutral(n: number): boolean {
@@ -103,22 +139,22 @@ export function wants(world: World, n: number, p: number): boolean {
   return world.provinces.coresOf(p).includes(n) || (world.warfare?.aimsOf(world, n).includes(p) ?? false) || world.wars.lost.some(([q, m]) => q === p && m === n) || landOf(world, n).includes(p);
 }
 
-/** The provinces `n` wants for its own (`wants`), ascending. */
-export function wantedBy(world: World, n: number): number[] {
+/** The provinces `n` wants for its own (`wants`), ascending; with `war` those it goes to war for, not the spoils of its aims. */
+export function wantedBy(world: World, n: number, war = false): number[] {
   const out = new Set(world.provinces.provincesOf(n));
-  for (const p of world.warfare?.aimsOf(world, n) ?? []) out.add(p);
+  for (const p of world.warfare?.aimsOf(world, n, war) ?? []) out.add(p);
   for (const [p, m] of world.wars.lost) if (m === n) out.add(p);
   for (const p of landOf(world, n)) out.add(p);
   return [...out].sort((a, b) => a - b);
 }
 
-/** The league of power `n`: the free states it guarantees, but the neutral ones, ascending. */
+/** The league of power `n`: the free states it guarantees, but the neutral ones and any with a league of its own (Prussia, whom Russia had promised help in 1804), ascending. */
 export function leagueOf(world: World, n: number): number[] {
   const rules = world.warfare;
   if (!rules) return [];
   const nc = world.nations.cols;
   return world.alliances.guarantees
-    .filter((g) => g.guarantor === n && nc.living[g.target] === 1 && nc.overlord[g.target] === 0 && !rules.isNeutral(g.target))
+    .filter((g, _, all) => g.guarantor === n && nc.living[g.target] === 1 && nc.overlord[g.target] === 0 && !rules.isNeutral(g.target) && !all.some((x) => x.guarantor === g.target))
     .map((g) => g.target)
     .sort((a, b) => a - b);
 }

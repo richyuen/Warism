@@ -22,7 +22,7 @@ export interface FleetGroup {
   nation: string;
   template: string;
   count: number;
-  /** The `name` of a row of ports.json: a naval base of the nation, or of a puppet of it. */
+  /** The `name` of a row of ports.json: a naval base of the nation, of a puppet of it, or of one on its side in a war of the start. */
   port: string;
 }
 

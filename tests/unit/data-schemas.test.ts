@@ -109,6 +109,30 @@ describe('invalid data fails with readable paths (PLAN 1.1)', () => {
     expect(e).toContain("tech/bad.json: techs[2].prereqs[0]: unknown tech 'missing_tech'");
   });
 
+  it("a fleet may lie in the port of one on its side in a war of the start, as Villeneuve's at Cádiz, and in no other's (ROADMAP R535)", () => {
+    const [f, d] = ['scenarios/1805/fleets.json', 'scenarios/1805/diplomacy.json'];
+    const { groups } = data[f] as { groups: { nation: string; port: string }[] };
+    const { wars, ...rest } = data[d] as { wars: { defenders: string[] }[] };
+    expect(groups.some((g) => g.nation === 'FRA' && g.port === 'Cádiz')).toBe(true);
+    const at = (port: string, their = wars): string[] => validateDataSet({ ...data, [f]: { comment: '', groups: [{ ...groups.find((g) => g.nation === 'FRA')!, port }] }, [d]: { ...rest, wars: their } });
+    const refused = (port: string, holder: string): string[] => [`${f}: groups[0].port: '${port}' is held by '${holder}', neither 'FRA' nor a puppet of it`];
+    expect(at('Cádiz')).toEqual([]);
+    // Spain out of the war: its port is another's.
+    expect(at('Cádiz', wars.map((w) => ({ ...w, defenders: w.defenders.filter((t) => t !== 'ESP') })))).toEqual(refused('Cádiz', 'ESP'));
+    expect(at('Lisbon')).toEqual(refused('Lisbon', 'PTG'));
+  });
+
+  it('a war of the start may be the rising of a people alone on its side, and of no other (ROADMAP R535)', () => {
+    const f = 'scenarios/1805/diplomacy.json';
+    const { wars, ...rest } = data[f] as { wars: { attackers: string[]; rising?: string }[] };
+    const at = (change: (w: { attackers: string[]; rising?: string }) => object): string[] => validateDataSet({ ...data, [f]: { ...rest, wars: wars.map((w) => (w.rising ? { ...w, ...change(w) } : w)) } });
+    expect(wars.filter((w) => w.rising).map((w) => w.rising)).toEqual(['SRB']);
+    expect(at(() => ({}))).toEqual([]);
+    const refused = (tag: string): string[] => [expect.stringMatching(new RegExp(`${f}: wars\\[\\d\\]\\.rising: '${tag}' is alone on neither side`)) as string];
+    expect(at((w) => ({ attackers: [...w.attackers, 'MTN'] }))).toEqual(refused('SRB'));
+    expect(at(() => ({ rising: 'MTN' }))).toEqual(refused('MTN'));
+  });
+
   it('scenario map/size references and malformed dates are checked', () => {
     const e = validateDataSet({ ...data, 'scenarios/bad/scenario.json': fixtures['scenario-bad.json'] });
     expect(e).toContain('scenarios/bad/scenario.json: startDate: dates are YYYY-MM-DD');

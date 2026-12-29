@@ -1,9 +1,9 @@
-import fortressesJson from '../../data/scenarios/1848/fortresses.json' with { type: 'json' };
 import { EventKind } from '../../src/shared/events';
 import { holderOf, shelterOf, worksAt, worksOf, type Siege } from '../../src/sim/fortresses';
 import { RAISED_HOURS, STEP } from '../../src/sim/systems/sieges';
 import { frontNeighbours } from '../../src/sim/systems/territory';
 import type { World } from '../../src/sim/world';
+import { EUROPE, type OldWorld } from './europeFiles';
 
 // ROADMAP R528, ADR-1418 (as ADR-804 asks of every feature that brings rules): the fortresses of a world that has them (`World.forts`), hour by hour, held against the
 // scenario's file and not against the world's copy of it.
@@ -20,9 +20,6 @@ import type { World } from '../../src/sim/world';
 //            front, and it never turned;
 //   told     each fall and each siege raised has its toll in the row after it, of the holder and of who led; a siege is told as it begins once at the most; one that was told is
 //            told as it ends, but where a peace or the land's going otherwise ended it.
-
-/** The file's days: what the checker judges by, whatever the world has. */
-const HOLDS = fortressesJson.fortresses.map((x) => x.holds);
 
 /** What changes land, or whom it is held by, without a fight: with these in an hour the works may go. */
 const POLITICS: ReadonlySet<number> = new Set<number>([
@@ -74,7 +71,14 @@ export class SiegeBook {
   private was: Was | null = null;
   /** By siege (its fortress and first hour), the last hour it was of the fortress's holder and in a war. */
   private readonly right = new Map<string, number>();
-  constructor(private readonly tag: (n: number) => string) {}
+  /** The file's days: what the checker judges by, whatever the world has. */
+  private readonly holds: readonly number[];
+  constructor(
+    private readonly tag: (n: number) => string,
+    start: OldWorld = '1848',
+  ) {
+    this.holds = EUROPE[start].holds;
+  }
 
   /** Before an hour. */
   open(w: World): void {
@@ -141,7 +145,7 @@ export class SiegeBook {
       if (kind !== EventKind.FortressFell) continue;
       fell.set(a, b);
       const days = s ? (w.tick - s.since) / 24 : 0;
-      if (!s || days < HOLDS[a - 1]! / 2) out.push(`quick: ${name(a)} fell after ${days.toFixed(1)} days, which holds ${HOLDS[a - 1]}`);
+      if (!s || days < this.holds[a - 1]! / 2) out.push(`quick: ${name(a)} fell after ${days.toFixed(1)} days, which holds ${this.holds[a - 1]}`);
       // Whoever was in it is no more (his number may be another's by now, but not one that stands there).
       for (const [id, n] of was.inside.get(a) ?? []) {
         const x = w.forts.byId(w, a);

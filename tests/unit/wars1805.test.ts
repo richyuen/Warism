@@ -1,0 +1,387 @@
+import { describe, expect, it } from 'vitest';
+import { geometryOf } from '../../src/shared/scenarios';
+import { Terrain } from '../../src/shared/terrain';
+import { mightOf } from '../../src/sim/ai/fieldArmies';
+import { invasionAi, LANDING_PROBE, type LandingPlan } from '../../src/sim/ai/invasion';
+import { STAGGER, warsOf } from '../../src/sim/ai/strategic';
+import { cellOf } from '../../src/sim/data/terrain';
+import { NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
+import { Sim } from '../../src/sim/sim';
+import { capitalCell } from '../../src/sim/systems/capitals';
+import { destroyFormation, equipFormation } from '../../src/sim/systems/elements';
+import { musterPoint, spawnPoint } from '../../src/sim/systems/production';
+import { seaControlOf } from '../../src/sim/systems/seaControl';
+import { termsOf, wantsOf } from '../../src/sim/systems/settlement';
+import { callSides, declareWar, FRONTLESS_DAYS, makePeace, MAX_WAR_DAYS, warSystem } from '../../src/sim/systems/war';
+import { leagueOf, Warfare, wants } from '../../src/sim/warfare';
+import type { War } from '../../src/sim/wars';
+import { navOf, portSeaOf, seaOf, type World } from '../../src/sim/world';
+import { loadAssets } from '../../tools/headless/assets';
+import { OldEurope } from '../helpers/oldEurope';
+import { PeaceBook } from '../helpers/peaceInvariants';
+import { ShippingBook } from '../helpers/shippingInvariants';
+
+// ROADMAP R535, ADR-1425: how the wars of Napoleon's time went, beside 1848's rules. Decades of ten seeds by hand:
+// `npx tsx tools/diag/warList.ts --world 1805 --seeds 1 --years 10 --lines --lands`.
+
+const RULES = SCENARIO_1805.warfare!;
+const { w: W, h: H } = geometryOf('1805', 'M');
+const id = (tag: string): number => NATIONS_1805.findIndex((n) => n.tag === tag) + 1;
+const tag = (n: number): string => NATIONS_1805[n - 1]!.tag;
+const [ENG, FRA, HAB, RUE, SVE, BAV, ESP, PRE, OTT, SRB] = ['ENG', 'FRA', 'HAB', 'RUE', 'SVE', 'BAV', 'ESP', 'PRE', 'OTT', 'SRB'].map(id) as [number, number, number, number, number, number, number, number, number, number];
+const start = (size: 'S' | 'M' = 'S'): Sim => {
+  const sim = new Sim({ scenario: '1805', seed: 1, assets: loadAssets('1805', size), options: { size } });
+  sim.world.settings.aiEnabled = false;
+  return sim;
+};
+const world = (): World => start().world;
+/** The world without an army in it, and without a warship but those of `fleets`. */
+function empty(w: World, fleets = false): World {
+  for (const f of w.formations.ids()) if (!fleets || !w.isFleet(f)) destroyFormation(w, f);
+  return w;
+}
+/** Hours from the start to the first hour of a day. */
+const hourOf = (day: string): number => (Date.parse(`${day}T00:00:00Z`) - Date.UTC(1805, 8, 8)) / 36e5;
+const at = (w: World, day: string): void => {
+  (w as { tick: number }).tick = hourOf(day);
+};
+const { provinces } = new OldEurope('1805', SCENARIO_1805, []).at('S');
+const prov = (code: string): number => provinces.findIndex((p) => p.adm1 === code) + 1;
+/** The world with other figures of war than the file's. */
+function having(w: World, change: Partial<Pick<Warfare, 'peace' | 'battles' | 'landings'>>): void {
+  w.warfare = Object.assign(Object.create(Warfare.prototype) as Warfare, w.warfare, change);
+}
+/** Nation `n` stands on every cell of the provinces. */
+function hold(w: World, n: number, provinces: readonly number[]): void {
+  const of = new Set(provinces);
+  for (let c = 0; c < w.cells.province.length; c++) if (of.has(w.cells.province[c]!) && w.cells.owner[c] !== 0) w.setController(c, n);
+}
+const warOf = (w: World, a: number, d: number): War => w.wars.list.find((x) => x.sides[0].includes(a) && x.sides[1].includes(d))!;
+/** `count` formations of `template` of nation `n` in cell (x, y). */
+function stand(w: World, n: number, count: number, x: number, y: number, template = 'line_division'): number[] {
+  const t = TEMPLATES_1805.findIndex((q) => q.id === template);
+  return Array.from({ length: count }, () => {
+    const f = w.formations.create();
+    const c = w.formations.cols;
+    [c.nation[f], c.template[f], c.x[f], c.y[f], c.supply[f], c.org[f]] = [n, t, x + 0.5, y + 0.5, 1, 1];
+    equipFormation(w, f, t);
+    return f;
+  });
+}
+const men = (w: World, ids: readonly number[]): number => ids.reduce((s, f) => s + (w.formations.has(f) ? w.formations.cols.strength[f]! : 0), 0);
+
+describe('the wars that Britain leads', () => {
+  it('tire France by a tenth of what another war does and Britain by less, and end neither by the calendar nor for want of a front', () => {
+    const w = empty(world());
+    const [long, other] = [warOf(w, ENG, FRA), warOf(w, HAB, FRA)];
+    expect(w.warfare!.longWar(long)).toEqual(RULES.war);
+    expect(w.warfare!.longWar(other)).toBeNull();
+    at(w, '1805-12-17');
+    warSystem(w);
+    expect([...other.exhaustion].map((x) => Math.round(x * 10) / 10)).toEqual([10, 10]);
+    expect(long.exhaustion[1]).toBeCloseTo(100 * RULES.war!.tires, 5);
+    expect(long.exhaustion[0]).toBeCloseTo(100 * RULES.war!.tires * RULES.war!.holds.ENG!, 5);
+    // A year without a front ends another war, and not Britain's.
+    const far = w.wars.start([id('DEN')], [id('SRD')], w.tick, [false, false]);
+    long.frontless = far.frontless = FRONTLESS_DAYS - 1;
+    at(w, '1805-12-18');
+    warSystem(w);
+    expect(w.wars.list.includes(far)).toBe(false);
+    expect(w.wars.list.includes(long)).toBe(true);
+    // Nor do ten years of it: the weariness of the days alone never has France sue for peace.
+    at(w, '1815-09-08');
+    warSystem(w);
+    expect(w.wars.list.includes(long)).toBe(true);
+    expect(RULES.war!.tires * RULES.war!.days).toBeLessThan(RULES.peace.worn);
+  });
+
+  it('leave the hands of those in them free: they count for no war where another is thought of', () => {
+    const w = world();
+    expect(w.wars.list.filter((x) => x.sides.some((side) => side.includes(FRA)))).toHaveLength(2);
+    expect(warsOf(w, FRA)).toBe(1);
+    makePeace(w, warOf(w, HAB, FRA));
+    expect(warsOf(w, FRA)).toBe(0);
+    expect(w.wars.atWar(ENG, FRA)).toBe(true);
+  });
+});
+
+describe('the peaces of Napoleon', () => {
+  it('spoils: a state takes them at a peace and comes to its friend\'s war for them, and goes to none of its own', () => {
+    const w = world();
+    const [tyrol, nuremberg] = [prov('AUT-2329'), prov('05-nuremberg')];
+    expect(wants(w, BAV, tyrol)).toBe(true);
+    expect(wantsOf(w, BAV, HAB)).toBe(false);
+    expect(wantsOf(w, BAV, HAB, true)).toBe(true);
+    at(w, '1806-03-01');
+    expect(w.warfare!.aimsOf(w, BAV)).toEqual(expect.arrayContaining([tyrol, nuremberg]));
+    expect(w.warfare!.aimsOf(w, BAV, true)).toEqual([nuremberg]);
+    // The Tyrol, held by France's side, is Bavaria's at the peace.
+    hold(w, FRA, [tyrol]);
+    expect(termsOf(w, [FRA, BAV], [HAB, RUE], 60).ceded.find((x) => x.p === tyrol)).toMatchObject({ from: HAB, to: BAV });
+    // In a new war of France's on Austria Bavaria is beside it, and Spain, that wants nothing of Austria, is not.
+    makePeace(w, warOf(w, HAB, FRA));
+    w.wars.truces = [];
+    const attackers = callSides(w, FRA, HAB)[0];
+    expect(attackers).toContain(BAV);
+    expect(attackers).not.toContain(ESP);
+  });
+
+  it('who followed the beaten and gave nothing up has half a year of truce; the leader, and who gave land, the years of it', () => {
+    const w = world();
+    const war = warOf(w, HAB, FRA);
+    at(w, '1805-12-26');
+    hold(w, BAV, [prov('AUT-2329')]);
+    war.score = -60;
+    makePeace(w, war);
+    const truce = (b: number): number => Math.round((w.wars.truces.find((t) => (t.a === FRA && t.b === b) || (t.a === b && t.b === FRA))!.untilTick - w.tick) / 24);
+    expect(w.cells.owner[navOf(w).graph.centre[prov('AUT-2329')]!]).toBe(BAV);
+    expect(truce(HAB)).toBeGreaterThanOrEqual(365 * RULES.peace.years);
+    for (const n of [RUE, SVE]) expect(truce(n)).toBe(RULES.peace.armistice);
+  });
+
+  it('a power that another guards is of no league: Prussia, whom Russia had promised help, has its own', () => {
+    const w = world();
+    expect(w.alliances.guarantorsOf(PRE)).toContain(RUE);
+    expect(leagueOf(w, RUE)).not.toContain(PRE);
+    expect(leagueOf(w, PRE).map(tag)).toEqual(expect.arrayContaining(['SAX', 'HEK', 'BRK']));
+  });
+});
+
+describe('the checker of the peaces, on the file of 1805', () => {
+  const kinds = (l: readonly string[]): string[] => [...new Set(l.map((x) => x.split(':')[0]!))];
+  /** What it says of the peace of 1805, the Tyrol Bavaria's by it, in a world with other rules of peace. */
+  const signed = (change: Partial<Warfare['peace']>): string[] => {
+    const w = world();
+    having(w, { peace: { ...RULES.peace, ...change } });
+    at(w, '1805-12-26');
+    hold(w, BAV, [prov('AUT-2329')]);
+    const war = warOf(w, HAB, FRA);
+    war.score = -60;
+    const book = new PeaceBook(tag, '1805');
+    book.open(w);
+    w.out.events.length = 0;
+    makePeace(w, war);
+    (w as { tick: number }).tick += 1;
+    return kinds(book.check(w, w.out.events));
+  };
+  it('lets a friend have its spoils, and wants the truces of the file', () => {
+    expect(signed({})).toEqual([]);
+    expect(signed({ armistice: 30 })).toEqual(['truce']);
+    expect(signed({ years: 5 })).toEqual(['truce']);
+    expect(signed({ armistice: undefined })).toEqual(['truce']);
+  });
+
+  it('knows no cause in spoils, nor a war inside a truce', () => {
+    const declared = (a: number, d: number, days: number): string[] => {
+      const w = world();
+      makePeace(w, warOf(w, HAB, FRA));
+      // A truce that the world knows nothing of as it goes to war.
+      w.wars.truces = days > 0 ? [{ a: d, b: a, untilTick: days * 24 }] : [];
+      const book = new PeaceBook(tag, '1805');
+      book.open(w);
+      w.wars.truces = [];
+      w.out.events.length = 0;
+      declareWar(w, a, d);
+      expect(w.wars.atWar(a, d)).toBe(true);
+      (w as { tick: number }).tick += 1;
+      return kinds(book.check(w, w.out.events));
+    };
+    expect(declared(HAB, BAV, 0)).not.toContain('cause');
+    expect(declared(BAV, HAB, 0)).toContain('cause');
+    expect(declared(HAB, BAV, 0)).not.toContain('truce');
+    expect(declared(HAB, BAV, 2)).toContain('truce');
+  });
+
+  it('lets a war go on for the years of any other, and one that Britain leads for those of the file', () => {
+    const after = (a: number, d: number, days: number): string[] => {
+      const w = world();
+      const book = new PeaceBook(tag, '1805');
+      warOf(w, a, d).startTick = w.tick - 24 * days;
+      book.open(w);
+      return book.check(w, []).filter((l) => l.startsWith('long'));
+    };
+    expect(after(HAB, FRA, MAX_WAR_DAYS)).toEqual([]);
+    expect(after(HAB, FRA, MAX_WAR_DAYS + 5)).toHaveLength(1);
+    expect(after(ENG, FRA, RULES.war!.days)).toEqual([]);
+    expect(after(ENG, FRA, RULES.war!.days + 5)).toHaveLength(1);
+  });
+});
+
+describe('a man of the Grande Armée', () => {
+  it('is worth more in a battle than another until 1814, by the year', () => {
+    const w = world();
+    const worth = (n: number, day: string): number => {
+      at(w, day);
+      return w.warfare!.worthOf(w, n);
+    };
+    const [[y0, v0], [y1, v1]] = RULES.battles.worth!.FRA as [[number, number], [number, number]];
+    expect(worth(FRA, '1805-09-08')).toBe(v0);
+    expect(worth(FRA, `${y0 + 1}-06-01`)).toBeCloseTo(v0 + (v1 - v0) / (y1 - y0), 9);
+    expect(worth(FRA, `${y1}-06-01`)).toBeCloseTo(v1, 9);
+    expect(worth(FRA, '1820-01-01')).toBe(1);
+    for (const day of ['1805-09-08', '1813-01-01']) expect([worth(HAB, day), worth(OTT, day)]).toEqual([1, RULES.battles.worth!.OTT![0]![1]]);
+    // And its general reckons so.
+    at(w, '1805-09-08');
+    const [french, austrian] = [stand(w, FRA, 1, 10, 10)[0]!, stand(w, HAB, 1, 10, 10)[0]!];
+    expect(mightOf(w, french) / mightOf(w, austrian)).toBeCloseTo((v0 * men(w, [french])) / men(w, [austrian]), 9);
+  });
+
+  it('beats as many of another\'s, with the same luck, wherever it stands; without it nobody is the better', () => {
+    const [x0, y0] = cellOf(10.6, 48.4, W, H).map(Math.floor) as [number, number];
+    /** The men that `left` and `right` lost in a day's battle, four divisions of each. */
+    const lost = (left: number, right: number, worth: boolean): [number, number] => {
+      const sim = start('M');
+      const w = empty(sim.world);
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.cells.terrain[(y0 + dy) * W + x0 + dx] = Terrain.Plains;
+      having(w, { battles: { ...w.warfare!.battles, luck: 0 } });
+      if (!worth) Object.assign(w.warfare!, { worth: new Map() });
+      const both = [stand(w, left, 4, x0, y0), stand(w, right, 4, x0 + 1, y0)] as const;
+      const had = both.map((ids) => men(w, ids)) as [number, number];
+      sim.step(12);
+      return [had[0] - men(w, both[0]), had[1] - men(w, both[1])];
+    };
+    // Before Ulm the Austrians are on another's land, and lose the more for it: what the worth of the French adds is beside that.
+    const [theirs, back] = [lost(FRA, HAB, true), lost(HAB, FRA, true)];
+    const [even, evenBack] = [lost(FRA, HAB, false), lost(HAB, FRA, false)];
+    const more = [theirs[1] / theirs[0] / (even[1] / even[0]), back[0] / back[1] / (evenBack[0] / evenBack[1])];
+    for (const x of more) expect(x).toBeGreaterThan(RULES.battles.worth!.FRA![0]![1] * 0.9);
+  });
+});
+
+describe('the landings of 1805', () => {
+  /** The world at M with its fleets, but those of `gone`, no army, and the rock of Gibraltar Spain's: Britain has no front. */
+  const seas = (gone: readonly number[] = []): World => {
+    const w = empty(start('M').world, true);
+    for (const f of w.formations.ids()) if (gone.includes(w.formations.cols.nation[f]!)) destroyFormation(w, f);
+    const comp = navOf(w).grid.component;
+    const mainland = comp[capitalCell(w, FRA)];
+    for (let c = 0; c < comp.length; c++) if (comp[c] === mainland && w.cells.owner[c] === ENG) w.setController(c, ESP);
+    return w;
+  };
+  const portOf = (w: World, name: string): number => w.ports.findIndex((p) => p.name === name);
+  const ashore = (w: World, n: number, count: number, port: string): number[] => {
+    const { cell } = w.ports[portOf(w, port)]!;
+    return stand(w, n, count, cell % w.cells.w, Math.floor(cell / w.cells.w));
+  };
+  /** What the invasion AI of nation `n` has in mind on its next day, and the men it sent aboard. */
+  const plans = (w: World, n: number): { plans: LandingPlan[]; aboard: number[] } => {
+    const out: LandingPlan[] = [];
+    let day = Math.floor(w.tick / 24) + 1;
+    while ((day + n) % STAGGER !== 0) day++;
+    (w as { tick: number }).tick = day * 24;
+    LANDING_PROBE.plan = (p) => {
+      if (p.nation === n) out.push(p);
+    };
+    LANDING_PROBE.watch = new Set(NATIONS_1805.map((_, i) => i + 1));
+    w.settings.aiEnabled = true;
+    try {
+      invasionAi(w);
+    } finally {
+      delete LANDING_PROBE.plan;
+      delete LANDING_PROBE.watch;
+    }
+    return { plans: out, aboard: [...w.embarked.keys()].filter((f) => w.formations.cols.nation[f] === n) };
+  };
+  const failed = (p: readonly LandingPlan[], n: number): string[] => p.flatMap((x) => Object.keys(x.watched?.[n]?.failed ?? {}));
+
+  it('no more of an army goes over the sea than its share, those there already counted', () => {
+    const shipped = (abroad: number, over = 0): number => {
+      const w = seas([ESP]);
+      having(w, { landings: { ...RULES.landings!, abroad } });
+      const army = ashore(w, ENG, 4 - over, 'Portsmouth');
+      if (over > 0) army.push(...ashore(w, ENG, over, 'Ajaccio'));
+      const { aboard } = plans(w, ENG);
+      expect(men(w, aboard)).toBeLessThanOrEqual(abroad * men(w, army));
+      return aboard.length;
+    };
+    // Four divisions: one may go of them, or two, as many as a group of transports has room for; none with one on Corsica already.
+    expect(shipped(0.3)).toBe(1);
+    expect(shipped(1)).toBe(2);
+    expect(shipped(0.3, 1)).toBe(0);
+    expect(shipped(0.1)).toBe(0);
+  });
+
+  it('the checker says so where the world ships more than the file has it, or against the stronger fleet', () => {
+    const said = (change: Partial<NonNullable<Warfare['landings']>>, gone: readonly number[]): string[] => {
+      const w = seas(gone);
+      having(w, { landings: { ...RULES.landings!, ...change } });
+      ashore(w, ENG, 4, 'Portsmouth');
+      const book = new ShippingBook(tag, '1805');
+      for (let day = 0; day < 21; day++, (w as { tick: number }).tick += 24) book.open(w);
+      expect(plans(w, ENG).aboard.length).toBeGreaterThan(0);
+      return book.check(w).map((l) => l.split(':')[0]!);
+    };
+    expect(said({}, [ESP])).toEqual([]);
+    expect(said({ abroad: 1 }, [ESP])).toEqual(['shipped']);
+    expect(said({ fleet: 0 }, [])).toEqual(['weaker']);
+  });
+
+  it('nobody is shipped while the enemy is the stronger at sea, nor from a port he has shut', () => {
+    const [why, sent] = [(w: World): string[] => plans(w, ENG).plans.map((p) => p.why), (w: World): number => plans(w, ENG).aboard.length];
+    const with4 = (gone: readonly number[]): World => {
+      const w = seas(gone);
+      ashore(w, ENG, 4, 'Portsmouth');
+      return w;
+    };
+    // France, Spain and Batavia have together somewhat more than Britain; without Spain less.
+    expect(new Set(why(with4([])))).toEqual(new Set(['noTransports']));
+    expect(sent(with4([ESP]))).toBe(1);
+    const shut = with4([ESP]);
+    seaControlOf(shut).holder[seaOf(shut).zoneOf[portSeaOf(shut)[portOf(shut, 'Portsmouth')]!]!] = FRA;
+    expect(sent(shut)).toBe(0);
+  });
+
+  it('nobody lands where more stand than the transports\' men are a match for, nor alone on a land of more than may ever be sent', () => {
+    /** Where four divisions at Portsmouth are sent, with others set down before. */
+    const sent = (prepare: (w: World) => void = () => {}): { to: number; watched: LandingPlan[] } => {
+      const w = seas([ESP]);
+      ashore(w, ENG, 4, 'Portsmouth');
+      prepare(w);
+      const p = plans(w, ENG).plans;
+      return { to: p.find((x) => x.why === 'order')!.target, watched: p };
+    };
+    const { to } = sent();
+    // France's nearest port; with a division of hers there, another.
+    const there = sent((w) => stand(w, FRA, 1, to % w.cells.w, Math.floor(to / w.cells.w)));
+    expect(there.to).not.toBe(to);
+    expect(failed(there.watched, FRA)).toContain('tooMany');
+    // Twelve French divisions at Marseille, far from it: with Austria and Russia at war with France somebody else holds them, and alone Britain keeps to the islands.
+    const south = (friends: boolean): number =>
+      sent((x) => {
+        ashore(x, FRA, 12, 'Marseille');
+        if (friends) return;
+        x.wars.list.splice(0, x.wars.list.length, ...x.wars.list.filter((war) => war.sides[0].includes(ENG)));
+        x.wars.changed();
+      }).to;
+    expect(south(true)).toBe(to);
+    const w = seas();
+    const land = navOf(w).grid.component;
+    expect(land[to]).toBe(land[capitalCell(w, FRA)]);
+    expect(land[south(false)]).not.toBe(land[to]);
+  });
+
+  it('a regiment raised stands up at home, not on the enemy\'s land where its war is', () => {
+    const w = empty(start('M').world, true);
+    // Britain on the half of Corsica about Ajaccio, France on the other.
+    const ajaccio = w.ports[portOf(w, 'Ajaccio')]!.cell;
+    hold(w, ENG, [w.cells.province[ajaccio]!]);
+    expect(w.cells.controller[ajaccio]).toBe(ENG);
+    expect(musterPoint(w, ENG)).toEqual(spawnPoint(w, ENG));
+    having(w, { landings: undefined });
+    expect(musterPoint(w, ENG)).not.toEqual(spawnPoint(w, ENG));
+  });
+});
+
+describe('the war of the Serbs', () => {
+  it('is a rising of the start: theirs against their ruler, whose garrisons have days of their own', () => {
+    const w = world();
+    const rising = w.wars.list.find((x) => x.rising)!;
+    expect(rising.rising).toMatchObject({ of: SRB, friends: [], end: 'land' });
+    expect(rising.sides).toEqual([[SRB], [OTT]]);
+    const file = SCENARIO_1805.oob.flatMap((g, i) => (g.garrison ? [{ i, g }] : []));
+    const days = new Set(file.map(({ g }) => (g.garrison === true ? SCENARIO_1805.garrisonsUntil! : (g.garrison as string))));
+    expect(days.size).toBeGreaterThan(2);
+    const kept = new Set([...w.playerOrders].flatMap(([, o]) => ('until' in o ? [o.until] : [])));
+    expect([...kept].sort((a, b) => a! - b!)).toEqual([...days].map(hourOf).sort((a, b) => a - b));
+  });
+});

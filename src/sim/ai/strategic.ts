@@ -253,13 +253,15 @@ export function strengths(world: World): Float64Array {
   return s;
 }
 
+/** How many wars nation `n` is in; not one that goes on for years (`Warfare.longWar`, ROADMAP R535): Britain's kept Napoleon from no other. */
 export function warsOf(world: World, n: number): number {
-  return world.wars.list.filter((w) => w.sides[0].includes(n) || w.sides[1].includes(n)).length;
+  return world.wars.list.filter((w) => (w.sides[0].includes(n) || w.sides[1].includes(n)) && !world.warfare?.longWar(w)).length;
 }
 
 function exhaustionOf(world: World, n: number): number {
   let e = 0;
   for (const w of world.wars.list) {
+    if (world.warfare?.longWar(w)) continue;
     if (w.sides[0].includes(n)) e = Math.max(e, w.exhaustion[0]);
     if (w.sides[1].includes(n)) e = Math.max(e, w.exhaustion[1]);
   }
@@ -311,7 +313,7 @@ export function sides(world: World, str: Float64Array): { withAllies: (n: number
  * from one another while their own shook, and one that came to help did so on its own day (`risings.ts`).
  */
 function hasItsHandsFull(world: World, t: number): boolean {
-  return world.wars.list.some((w) => !w.rising && (w.sides[0].includes(t) || w.sides[1].includes(t)));
+  return world.wars.list.some((w) => !w.rising && !world.warfare?.longWar(w) && (w.sides[0].includes(t) || w.sides[1].includes(t)));
 }
 
 /** A declaration's utility by its terms (the module's formula), and their sum `u`. */

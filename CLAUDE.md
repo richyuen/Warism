@@ -65,12 +65,12 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
   (`BLENDER` names the program), `npm run diorama:shots` takes its pictures and frame times, `npx tsx tools/diorama/stats.ts` fights its two AIs
   against each other and counts who wins, `npx tsx tools/diorama/fromSave.ts --seed 99 --hours 4320` lists a world's land battles
   and sea battles with the address that opens the diorama on each (ADR-1279, ADR-1293); `/diorama.html?sea=1` is a sea battle of the page's own.
-- `npm run dev`: title screen at `/`; the 1938 world at `/?scenario=1938`, Europe in 1848 at `/?scenario=1848`, the toy world at
+- `npm run dev`: title screen at `/`; the 1938 world at `/?scenario=1938`, Europe in 1848 at `/?scenario=1848`, in 1805 at `/?scenario=1805`, the toy world at
   `/?scenario=toy`; benches at `/bench.html?b=A|P|R`.
 - `npm run sim -- --scenario 1938 --seed 99 --years 5 --affinity 0xFFFF`: a tick-time measurement
   (`--affinity` pins the run to the performance cores; `--profile` adds the tick by system).
 - `npm run sim -- --scenario toy --seed 7 --years 10`: headless runner (`--save` / `--load`).
-- `npm run sim -- --scenario random --nations 60 --seed 7 --years 1`: the random world (ADR-108); `--scenario 1848`: Europe in 1848 (SPEC §7.8).
+- `npm run sim -- --scenario random --nations 60 --seed 7 --years 1`: the random world (ADR-108); `--scenario 1848`: Europe in 1848 (SPEC §7.8); `--scenario 1805`: in 1805 (§7.9).
 - `npm run diag -- --seed 99 --at 5,12,20`: wars and great-power state dumps (`--load` a checkpoint).
 - `npm run sweep` (10 seeds × 50 years, report in `docs/sweeps/`; `--first`, `--tag`, `--scenario 1848`) and
   `npm run sweep:quick` (10 × 20, report in `.cache/`).

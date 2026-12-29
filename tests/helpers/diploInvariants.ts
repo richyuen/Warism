@@ -14,6 +14,8 @@ import { BattleBook } from './battleInvariants';
 import { SiegeBook } from './siegeInvariants';
 import { UnionBook } from './unionInvariants';
 import { PeaceBook } from './peaceInvariants';
+import { ShippingBook } from './shippingInvariants';
+import { europeOf, type OldWorld } from './europeFiles';
 import { realmWars } from './realmWars';
 
 // ADR-803: the rules of war and peace that critic runs 24–26 each found broken by the fix before,
@@ -33,7 +35,8 @@ import { realmWars } from './realmWars';
 //   pile    no war the sim declares in its own hours (the AI's; God's and a player's are acts) sets over PILE_REALMS
 //           realms (nations that are no puppet) against each of the declarer's (ROADMAP R82f, ADR-1042).
 //           In a world with rules of war of its own (`World.warfare`, ROADMAP R526) the odds stand in its place, and the peaces are
-//           looked at with them (`peaceInvariants.ts`: `cap`, `end`, `given`, `dues`, `respite`, `sea`, `odds`).
+//           looked at with them (`peaceInvariants.ts`: `cap`, `end`, `given`, `dues`, `cause`, `sea`, `odds`, `truce`, `long`), its battles, its sieges and its unions,
+//           and what is shipped where it has rules for that (`shippingInvariants.ts`, R535).
 //   lift    no war the sim declares in its own hours on a nation that is no land neighbour of the declarer's home (by the
 //           provinces and its men, `neighbourMap`, `homeByLand`), between sides that touch nowhere by land where a man of
 //           the declaring side stands (`armyLands`, ROADMAP R217), unless the declarer had,
@@ -51,6 +54,8 @@ import { realmWars } from './realmWars';
 
 /** The names in the lines: the tags of the scenario's nations, or the ids of a random world's (set per case). */
 let tag: (n: number) => string = tagsOf('1938');
+/** The start whose files the rules of war of the world's own are judged by (set per case). */
+let start: OldWorld = '1848';
 /** The names in the lines of a world of other tags (the historical track's, ROADMAP R62k). */
 export function useTags(f: (n: number) => string): void {
   tag = f;
@@ -325,7 +330,7 @@ export function massBreaks(w: World, was: Map<number, number>, opening: Opening 
  * Steps `s` by `ticks` hours, checking `exit`, `rise`, `pile`, `lift` and `mass` every hour and `held` and `realm` each day.
  * `book`: what the peaces of the run gave before, of a world with rules of war of its own; a copy begins one of its own. There its battles are checked too, every hour.
  */
-function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag)): void {
+function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag, start)): void {
   let before = membersOf(s.world);
   let bonds = bondsOf(s.world);
   // The lifts before a day's first hour, when the strategic AI declares; none known before the run's first hour.
@@ -334,27 +339,29 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
   if (s.world.tick % 24 === 0) [lifts, bound] = [liftsOf(s.world), boundOf(s.world)];
   let opening: Opening | null = s.world.tick % 24 === 0 ? openingOf(s.world) : null;
   if (s.world.tick % 24 === 0) book.open(s.world);
-  const battles = new BattleBook(tag);
+  const battles = new BattleBook(tag, start);
   battles.open(s.world);
-  const sieges = new SiegeBook(tag);
+  const sieges = new SiegeBook(tag, start);
   sieges.open(s.world);
   const unions = new UnionBook(tag);
   unions.open(s.world);
+  const ships = new ShippingBook(tag, start);
+  ships.open(s.world);
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
   // events, they are no war the sim declares in its own hours (ROADMAP R360: 97003's NED on BRA, "0 men to lift").
-  const start = new Set<number>(s.world.tick === 0 ? s.world.wars.list.map((x) => x.id) : []);
+  const first = new Set<number>(s.world.tick === 0 ? s.world.wars.list.map((x) => x.id) : []);
   s.step(ticks, (w) => {
     const where = `${label} day ${Math.floor(w.tick / 24)}`;
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
-    const first = w.tick === 1 ? start : undefined;
-    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, first), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events)]);
-    else breaks.add(where, pileBreaks(w, w.out.events, first));
+    const began = w.tick === 1 ? first : undefined;
+    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, began), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events), ...ships.check(w)]);
+    else breaks.add(where, pileBreaks(w, w.out.events, began));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
     opening = null;
-    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, first, bound));
+    if (w.tick % 24 === 1) breaks.add(where, liftBreaks(w, w.out.events, lifts, began, bound));
     if (w.tick % 24 === 0) {
       breaks.add(where, worldBreaks(w));
       [lifts, bound] = [liftsOf(w), boundOf(w)];
@@ -364,6 +371,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     battles.open(w);
     sieges.open(w);
     unions.open(w);
+    ships.open(w);
     w.out.events.length = 0;
     w.out.fires.length = 0;
     before = membersOf(w);
@@ -406,11 +414,14 @@ function puppetPassNow(w: World): void {
   (w as { tick: number }).tick = tick;
 }
 
+/** The worlds the checkers know. */
+export type CheckedWorld = '1938' | '1848' | '1805' | 'random';
+
 export interface DiploCase {
   seed: number;
   diplomacy: 'scenario' | 'random';
-  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or the random world of `nations` nations (ADR-108). */
-  world?: '1938' | '1848' | 'random';
+  /** The 1938 world (the default), Europe in 1848 (ROADMAP R523) or in 1805 (R535), or the random world of `nations` nations (ADR-108). */
+  world?: CheckedWorld;
   nations?: number;
   /** The map's size, one of the scenario's (`mapSizes`); its own when not given. */
   size?: string;
@@ -424,7 +435,7 @@ export interface DiploCase {
 }
 
 /** The world of a case in its lines, with a comma after it: nothing of 1938 at its own size. */
-export function worldName(c: { world?: '1938' | '1848' | 'random'; nations?: number; size?: string }): string {
+export function worldName(c: { world?: CheckedWorld; nations?: number; size?: string }): string {
   const { world = '1938', nations = 60, size } = c;
   const name = `${world === '1938' ? '' : world === 'random' ? `random world ${nations}` : world}${size ? ` at ${size}` : ''}`.trim();
   return name ? `${name}, ` : '';
@@ -440,6 +451,7 @@ export function diploBreaks(c: DiploCase): string[] {
   const breaks = new Breaks();
   const scenario = c.world ?? '1938';
   tag = tagsOf(scenario);
+  start = europeOf(scenario);
   const label = `${c.seed} ${worldName(c)}${c.diplomacy}${c.heroes ? ', heroes' : ''}`;
   const init = {
     scenario,
@@ -452,7 +464,7 @@ export function diploBreaks(c: DiploCase): string[] {
   // The copies are loaded from the run's saves: built as the run was, for the same tables.
   const copy = new Sim(init);
   let day = 0;
-  const book = new PeaceBook(tag);
+  const book = new PeaceBook(tag, start);
   for (const probe of [...c.probeDays, c.days]) {
     stepChecked(s, 24 * (probe - day), breaks, label, book);
     day = probe;

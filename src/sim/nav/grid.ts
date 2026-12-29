@@ -562,18 +562,62 @@ export function boundWeight(cells: number): number {
 export function findPath(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor?: Corridor, pass?: Passage, weight?: number, closedOut?: number[]): PathResult | null {
   const works = pass?.works;
   if (works !== undefined) {
-    metWorks = false;
+    BEHIND.length = 0;
     const round = search(g, mobility, start, goal, corridor, pass, weight, closedOut, works);
     // No way round the works it met: the way by the holders alone, and what is refused is refused by them.
-    if (round !== null || !metWorks) return round;
+    if (round !== null || BEHIND.length === 0) return round;
     THROUGH_WORKS.n++;
+    if (!liesBehind(g, mobility, goal, corridor, pass!, closedOut)) return null;
     if (closedOut !== undefined) closedOut.length = 0;
   }
   return search(g, mobility, start, goal, corridor, pass, weight, closedOut, undefined);
 }
 
-/** Whether the last search left out a cell of closed works. */
-let metWorks = false;
+/** The cells the last search would have entered but for closed works, some more than once. Not state. */
+const BEHIND: number[] = [];
+
+/**
+ * Whether `goal` is come to through the works that the last search met and found no way round (`BEHIND`; ROADMAP R535).
+ * What that search closed, and what is come to from the cells behind those works by `search`'s steps with the works
+ * left out, is all that a search by the holders alone would close: a goal outside it is refused with no such search. Its
+ * cells are closed as the search's own are (the stamps, `closedOut`).
+ */
+function liesBehind(g: NavGrid, mobility: MobilityId, goal: number, corridor: Corridor | undefined, pass: Passage, closedOut: number[] | undefined): boolean {
+  const costRow = MOVE_COST[mobility]!;
+  const { w, h, wrapX, terrain } = g;
+  const nodeOf = corridor?.nodeOf;
+  const on = corridor?.on;
+  const { ok, holder, borders } = pass;
+  const { stamp, gen } = g.scratch!;
+  const CLOSED = 2 * gen + 1;
+  const shut = (c: number): boolean => costRow[terrain[c]!]! === Infinity || (on !== undefined && on[nodeOf![c]!] !== 1);
+  for (let i = 0; i < BEHIND.length; i++) {
+    const c = BEHIND[i]!;
+    if (stamp[c] === CLOSED) continue;
+    stamp[c] = CLOSED;
+    closedOut?.push(c);
+    if (c === goal) return true;
+    const cx = c % w;
+    const cy = (c - cx) / w;
+    const hc = holder[c]!;
+    for (let k = 0; k < 8; k++) {
+      const ny = cy + DIR_Y[k]!;
+      if (ny < 0 || ny >= h) continue;
+      let nx = cx + DIR_X[k]!;
+      if (nx < 0 || nx >= w) {
+        if (!wrapX) continue;
+        nx = (nx + w) % w;
+      }
+      const n = ny * w + nx;
+      if (stamp[n] === CLOSED || shut(n)) continue;
+      if (ok[holder[n]!] !== 1 && holder[n] !== hc) continue;
+      if (borders !== undefined && borders[hc * ok.length + holder[n]!] === 1) continue;
+      if (k >= 4 && (shut(cy * w + nx) || shut(ny * w + cx))) continue;
+      BEHIND.push(n);
+    }
+  }
+  return false;
+}
 /** The searches made again because no way led round closed works, for the tools. Not state. */
 export const THROUGH_WORKS = { n: 0 };
 
@@ -592,9 +636,9 @@ function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, c
   const borders = pass?.borders;
   const holders = ok === undefined ? 0 : ok.length;
   const [from, to] = works === undefined ? [0, 0] : [works.of(start), works.of(goal)];
-  /** Whether cell `c` is of closed works that the way neither begins nor ends in. */
+  const bits = works?.bits;
+  /** Whether cell `c`, one of those near a fortress (`bits`), is of closed works that the way neither begins nor ends in. */
   const walled = (c: number): boolean => {
-    if (((works!.bits[c >> 3]! >> (c & 7)) & 1) === 0) return false;
     const at = works!.of(c);
     return at !== 0 && at !== from && at !== to && works!.shut.has(at);
   };
@@ -669,10 +713,15 @@ function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, c
       if (borders !== undefined && borders[hc * holders + holder![n]!] === 1) continue;
       // No corner cutting: a diagonal step needs both orthogonal neighbours passable (c's row and
       // n's column, n's row and c's column).
-      if (dx !== 0 && dy !== 0 && (!passable(n - dy * w) || !passable(c + dy * w))) continue;
-      if (works !== undefined && (walled(n) || (dx !== 0 && dy !== 0 && (walled(n - dy * w) || walled(c + dy * w))))) {
-        metWorks = true;
-        continue;
+      const p = n - dy * w;
+      const q = c + dy * w;
+      if (k >= 4 && (costRow[terrain[p]!]! === Infinity || costRow[terrain[q]!]! === Infinity || (on !== undefined && (on[nodeOf![p]!] !== 1 || on[nodeOf![q]!] !== 1)))) continue;
+      if (bits !== undefined) {
+        const near = ((bits[n >> 3]! >> (n & 7)) & 1) === 1 && walled(n);
+        if (near || (k >= 4 && ((((bits[p >> 3]! >> (p & 7)) & 1) === 1 && walled(p)) || (((bits[q >> 3]! >> (q & 7)) & 1) === 1 && walled(q))))) {
+          BEHIND.push(n);
+          continue;
+        }
       }
       // stepKm, inlined: the row scales of the upper of the two rows.
       const row = dy > 0 ? cy : ny;

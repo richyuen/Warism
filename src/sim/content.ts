@@ -9,6 +9,7 @@ import type { TemplateDef } from './data/oob';
 import { redrawnMeta } from './data/redraw';
 import type { NationDef } from './data/schemas';
 import type { EarthScenario } from './earthWorld';
+import { BUILD_MIX_1805, SCENARIO_1805, TEMPLATES_1805 } from './scenario1805';
 import { BUILD_MIX_1848, SCENARIO_1848, TEMPLATES_1848 } from './scenario1848';
 import { BUILD_MIX_1938, SCENARIO_1938, TEMPLATES_1938 } from './scenario1938';
 import { NATIONS_1938H } from './scenario1938h';
@@ -40,6 +41,7 @@ const CONTENT: Record<ScenarioId, ScenarioContent> = {
   '1938': HISTORY,
   '1938h': of(SCENARIO_1938, TEMPLATES_1938, BUILD_MIX_1938, NATIONS_1938H),
   '1848': of(SCENARIO_1848, TEMPLATES_1848, BUILD_MIX_1848),
+  '1805': of(SCENARIO_1805, TEMPLATES_1805, BUILD_MIX_1805),
   random: UNNAMED,
 };
 

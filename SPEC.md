@@ -1220,7 +1220,7 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
 (0.5–1.5). Efficiency costs `COST_SHARE` (0.2) × max(0, CE − 0.7) ÷ 0.3 × its income a month.
 
 ### 5.4 Major Battles
-`src/sim/systems/majorBattles.ts`; its records (majors, corridors, history) are saved with the world. In 1848 the battles of §7.8 stand in the place of these.
+`src/sim/systems/majorBattles.ts`; its records (majors, corridors, history) are saved with the world. In 1848 and 1805 the battles of §7.8 stand in the place of these.
 - A battle whose two camps hold ≥ `MAJOR_MEN` (120,000) men is a Major Battle, named after the nearest
   city; a later group within `MATCH_CELLS` (3) of its starting place continues it (one group a battle
   an hour; a group of `MAJOR_MEN` within `MATCH_CELLS` of one already continued that hour joins it, and begins
@@ -1712,7 +1712,7 @@ production and research. `src/sim/ai/`.
   transport group as a landing's want does (`landlessPowers`, R85e). It declares on the best with probability
   `DECLARE_P` (0.25) × aggression ÷ 100, unless the side `declareWar` would call against it (`callSides`) has over
   `PILE_REALMS` (4) realms (nations that are no puppet) for each of its own: then on its next best so judged, or none
-  (R82f, ADR-1042; in 1848 the odds and the wants of §7.8 stand in its place). So too a target no land neighbour of its home (across the sea, or by a colony) when those sides
+  (R82f, ADR-1042; in 1848 and 1805 the odds and the wants of §7.8 stand in its place). So too a target no land neighbour of its home (across the sea, or by a colony) when those sides
   touch nowhere by land where a man of the declaring side stands (`sidesTouch`, `armyLands`, R217) and fewer of its free men (standing, beyond `DEPLOY_RANGE_CELLS` of its own
   fronts) may march to a port where its transports stand than its largest group there holds (`noLift`, `seaLift`;
   R139, ADR-1119).
@@ -1761,7 +1761,7 @@ production and research. `src/sim/ai/`.
 
 ### 7.3 Operational AI
 `src/sim/ai/operational.ts`; every 6 hours, each nation at war with its army layer once a day
-((tick ÷ 6 + id) mod `STAGGER` (4) = 0). In 1848 the armies of §7.8 are commanded instead (`planArmies`).
+((tick ÷ 6 + id) mod `STAGGER` (4) = 0). In 1848 and 1805 the armies of §7.8 are commanded instead (`planArmies`).
 - **Fronts:** the frontier cells held by the nation or a partner beside an enemy cell, bucketed into
   sectors of `SECTOR_CELLS` (4) × 4 cells; a sector's threat is the enemy's land strength in the 3 × 3
   sectors round it. A front's cells are kept from plan to plan and mended at the cells that changed
@@ -2099,7 +2099,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted
     with, and the director's one shot of the rising.
   - `coreYears` (50) stands for `CORE_YEARS` here.
-- **Its wars and peaces** (`warfare.json`, `src/sim/warfare.ts`, `src/sim/systems/settlement.ts`, ADR-1416): `World.warfare`, null in every other world. They are those of a war between
+- **Its wars and peaces** (`warfare.json`, `src/sim/warfare.ts`, `src/sim/systems/settlement.ts`, ADR-1416): `World.warfare`, null in every other world but 1805's (§7.9). They are those of a war between
   states (`smallPeace`): a rising's war, and one inside a realm (`War.inner`: a holder's on its rebels, a vassal's on its overlord), go by §3.5.
   - *What a state wants* (`wants`): its cores and claims, its `aims` of the time (some from a year on, for most of them one of a span of years, by the seed: `aimsOf`), and the land it gave up at a peace (`Wars.lost`).
   - *What a peace gives* (`termsOf`): whole provinces whose centre the winners hold, never the one with the capital. From a lead of `WHITE_PEACE` those a winner wants; from `TERMS_FROM` (25) then those
@@ -2139,7 +2139,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *A people that rose* (`risen`): its ruler keeps `home` (half) of its army where it stands, for unrest elsewhere; and on the first of each month its own formations out of the fight have `levy` (a fifth) of their men again, for no gold.
   - *Told* in one row with the battle's end (`EventKind.BattleToll`): who beat whom, by which town, and the men each lost; in the ticker from `TOLD_LOSSES` (5,000) men on, with a capital's cue, and as an alert to either of the two.
   - *Test:* `tests/unit/battles1848.test.ts`; `tests/helpers/battleInvariants.ts` on each hour of the runs of the other checkers; by hand `tools/diag/warList.ts`.
-- **Its fortresses and sieges** (`fortresses.json`, `src/sim/fortresses.ts`, `src/sim/systems/sieges.ts`, ADR-1418): 116 fortress towns of the time, each with the days it `holds` out and its `garrison`, men who are no formation (`World.forts`, null in every other world):
+- **Its fortresses and sieges** (`fortresses.json`, `src/sim/fortresses.ts`, `src/sim/systems/sieges.ts`, ADR-1418): 116 fortress towns of the time, each with the days it `holds` out and its `garrison`, men who are no formation (`World.forts`, null in every other world but 1805's):
   - *A fortress* is held by who controls its cell, and its works are the cells its holder controls within `WORKS_CELLS` (0.75: nine at L, one at M and S). No pressure turns them. Who is in them of the holder's side is in no fight and is fed (`shelterOf`). An enemy's march goes round them, cuts no corner of theirs, and
     stops before them where no other way leads or where it is bound for them (`Passage.works`); a landing on them comes ashore beside them. Its place can lie in a corner of them for some hours where a step between two cells outside leads over land round water by it (`World.stepWay`); and who
     stands on a cell that is won back into them stands in them until he is beaten or goes.
@@ -2173,6 +2173,28 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
 - **Test:** `tests/e2e/europe1848.spec.ts` and `tests/unit/arms.test.ts` for the page; `tests/unit/risings1848.test.ts`, with the rules of the risings checked on each day (`tests/helpers/risingInvariants.ts`; by hand
   `tools/diag/risings.ts`); `scenario1848.test.ts` and `forces1848.test.ts`, against a table of the states of the time, their armies and 595 of
   their towns (`tests/fixtures/states1848.json`).
+
+### 7.9 Europe in 1805 [ADR-1424, ADR-1425]
+The scenario `1805` is the map `europe` (§3.1) on 8 September 1805, the day Austria marched into Bavaria, with 64 living states and 23 peoples without one. Its files are in `data/scenarios/1805/`, its record is `src/sim/scenario1805.ts`, its
+default size XL. Until it has its card (ROADMAP R537) `hidden` in `scenario.json` keeps it off the title: it opens at `/?scenario=1805`. What §7.8 says of the provinces, towns, economy, battles, fortresses and page of 1848 holds here, with figures of its own in files of
+the same names; it has neither risings nor unions. Beside it:
+- **States:** Germany as the Recess of 1803 left it, its states each for itself. Hanover is France's, who had held it since 1803, and a people without a state. France's vassals are the kingdom of Italy, Etruria, Lucca, the Valais and Batavia; Russia's the Seven Islands; the
+  Porte's Wallachia, Moldavia, Egypt, Tunis, Algiers and Tripoli. Venetia, Dalmatia, the Tyrol and the lands in Swabia are Austria's, Norway Denmark's, Finland Sweden's.
+- **Units:** those of 1848 (`UNITS_1848`, `TEMPLATES_1848`) without the steamers.
+- **Armies and fleets:** 373 formations with 2.08 million men, and 115 squadrons. The `garrison` of a group is `true` (until `garrisonsUntil`, 1 January 1806) or a day of its own (the Porte's in its provinces). A fleet may lie in a naval base of a state on its side in a war of
+  the start (Villeneuve's at Cádiz).
+- **Its first day** (`diplomacy.json`): Britain at war with France, Spain, Batavia and Italy; Austria, Russia and Sweden with France, Bavaria, Württemberg, Baden and Italy; the Serbs with the Porte, a rising's war (§7.8) by `rising` of its row, which names the people that rose,
+  alone on its side. France is allied to Spain, Bavaria, Württemberg and Baden. Prussia guarantees thirteen states of the north of Germany, France Switzerland, Britain Portugal, Russia Naples, Sardinia and Prussia; a power's league (`leagueOf`) leaves out a state with a league of its own, so Prussia.
+- **How its wars go** (`warfare.json`; the fields named here are optional, and 1848 has none of them):
+  - *Peaces* take more: by all those of 3 years up to 45 % of a state's land (`claimed`), of what nobody wanted 15 % (`share`) and 60,000 km² (`km2`), and 30 % of its income for up to three years. One of the beaten that neither led them nor gave land up has a truce of `armistice` (180) days; the rest have the years'.
+  - *Spoils* (`spoils` of an aim) a state takes at a peace, and comes to a friend's war for, but begins none for them (`aimsOf`, `wantsOf`): the Tyrol for Bavaria, Białystok for Russia.
+  - *A war for years* (`war`, `longWar`), one where a state of `holds` (Britain) leads a side: it wears by `tires` (0.01) a day in place of 0.1, Britain's side by `holds` (0.3) of all that wears another; it ends after `days` (5,475) in place of 1,825, or `frontless` (5,475) in place of 365 without a front. The AI counts it as no war where it
+    asks whether a nation's hands are free (`warsOf`, `exhaustionOf`, `hasItsHandsFull`).
+  - *Worth* (`battles.worth`, `worthOf`): the fire of a nation's men in a battle, and the might the AI gives them (`mightOf`), times a figure of the year, on the straight line between two that are given: France's 1.4 in 1805 to 1 in 1814, the Porte's 0.7.
+  - *Landings* (`landings`, `src/sim/ai/invasion.ts`), whichever way the AI goes over the sea: from no port an enemy blockades, and none while the enemies' warships have over 1/`fleet` (1) times the power of its side's (`outsailed`); with no more than `abroad` (30 %) of its army over the sea in all (`mayShip`, `shipsOf`); ashore only where
+    it has `odds` (1.5) men for each enemy within `near` (10) cells, and on no land where it would stand alone against more than it could ever send (`tooMany`, `alone`). What a nation raises stands up at home, or in a city of its own over the sea (`musterPoint`).
+- **Test:** `scenario1805.test.ts` and `forces1805.test.ts` against a table of the states of the time, their armies and 662 of their towns, each on its own state's land at every size (`tests/fixtures/states1805.json`); `wars1805.test.ts`; the checkers of §7.8's rules with 1805's figures (`tests/helpers/europeFiles.ts`), and of what is shipped (`shippingInvariants.ts`); by hand
+  `tools/diag/warList.ts --world 1805`.
 
 ---
 

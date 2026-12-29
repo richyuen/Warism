@@ -245,7 +245,9 @@ export function settle(world: World, war: War): void {
   if (took) for (const n of L) if (n === ll || ceded.some((x) => x.from === n)) loosen(world, n, lead);
   if (end === 'annexed') annexNation(world, wl, ll);
   else if (end === 'bound') makePuppet(world, wl, ll, boundAt(world));
-  for (const a of W) for (const b of L) if (world.nations.cols.living[a] === 1 && world.nations.cols.living[b] === 1) world.wars.truces.push({ a, b, untilTick });
+  // With who followed the beaten and gave nothing up, only for as long as it takes to go home where the time has it so (ROADMAP R535).
+  const until = (b: number): number => (rules.armistice === undefined || b === ll || ceded.some((x) => x.from === b) ? untilTick : tick + rules.armistice * 24);
+  for (const a of W) for (const b of L) if (world.nations.cols.living[a] === 1 && world.nations.cols.living[b] === 1) world.wars.truces.push({ a, b, untilTick: until(b) });
 }
 
 /** How many provinces the nations `W` want of `L`'s, and how many of those they hold. */
@@ -337,11 +339,11 @@ export function backAfter(world: World, n: number): number {
   return from + hashToUnit(hash32(world.seed, n, world.tick, SALT_BACK)) * (to - from);
 }
 
-/** Whether nation `n` wants land that `t` holds enough to go to war for it: not yet what it gave up at a peace of the last years (`backAfter`). */
-export function wantsOf(world: World, n: number, t: number): boolean {
+/** Whether nation `n` wants land that `t` holds enough to go to war for it: not yet what it gave up at a peace of the last years (`backAfter`), nor its spoils (`Warfare.aimsOf`), but `asAlly`: it comes to another's war for them. */
+export function wantsOf(world: World, n: number, t: number, asAlly = false): boolean {
   const g = navOf(world).graph;
   const bides = (p: number): boolean => world.wars.lost.some(([q, m, from = 0]) => q === p && m === n && from > world.tick);
-  return wantedBy(world, n).some((p) => world.cells.owner[g.centre[p] ?? -1] === t && !bides(p));
+  return wantedBy(world, n, !asAlly).some((p) => world.cells.owner[g.centre[p] ?? -1] === t && !bides(p));
 }
 
 /** Whether nation `n` has a cause of war on `t`: land it holds that `n` wants, or the states of `n`'s people that it keeps from uniting (ROADMAP R529, `unions.ts`). */

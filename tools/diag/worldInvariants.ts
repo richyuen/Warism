@@ -1,13 +1,14 @@
 /**
  * ROADMAP R4: the rules of the other systems (`tests/helpers/worldInvariants.ts`) on one run.
  *
- * Usage: npx tsx tools/diag/worldInvariants.ts <seed> [days] [--world 1848|random] [--size S|M|L|XL] [--diplomacy random] [--heroes] [--rules economy,...] [--bankrupt POL:-800,ROM:-300]
+ * Usage: npx tsx tools/diag/worldInvariants.ts <seed> [days] [--world 1848|1805|random] [--size S|M|L|XL] [--diplomacy random] [--heroes] [--rules economy,...] [--bankrupt POL:-800,ROM:-300]
  */
+import type { CheckedWorld } from '../../tests/helpers/diploInvariants';
 import { RULE_SETS, worldBreaks, type RuleSet } from '../../tests/helpers/worldInvariants';
 
 const args: string[] = [];
 let heroes = false;
-let world: '1938' | '1848' | 'random' = '1938';
+let world: CheckedWorld = '1938';
 let size: string | undefined;
 let diplomacy: 'scenario' | 'random' | undefined;
 let rules: RuleSet[] = [...RULE_SETS];

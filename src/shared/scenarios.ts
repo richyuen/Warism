@@ -15,6 +15,8 @@ import scenario1938h from '../../data/scenarios/1938h/scenario.json' with { type
 import nations1938h from '../../data/scenarios/1938h/nations.json' with { type: 'json' };
 import scenario1848 from '../../data/scenarios/1848/scenario.json' with { type: 'json' };
 import nations1848 from '../../data/scenarios/1848/nations.json' with { type: 'json' };
+import scenario1805 from '../../data/scenarios/1805/scenario.json' with { type: 'json' };
+import nations1805 from '../../data/scenarios/1805/nations.json' with { type: 'json' };
 import scenarioRandom from '../../data/scenarios/random/scenario.json' with { type: 'json' };
 import nations1938 from '../../data/scenarios/1938/nations.json' with { type: 'json' };
 import diplomacy1938 from '../../data/scenarios/1938/diplomacy.json' with { type: 'json' };
@@ -128,7 +130,7 @@ function geometry(map: MapJson, sizeId: string, wrapX: boolean, shown: Shown): S
 }
 
 const MAPS: Record<string, MapJson> = { toy: toyMap, earth: earthMap, europe: europeMap };
-const JSONS: Record<ScenarioId, ScenarioJson> = { toy: toyScenario, '1938': scenario1938, '1938h': scenario1938h, '1848': scenario1848, random: scenarioRandom };
+const JSONS: Record<ScenarioId, ScenarioJson> = { toy: toyScenario, '1938': scenario1938, '1938h': scenario1938h, '1848': scenario1848, '1805': scenario1805, random: scenarioRandom };
 const mapOf = (id: string): MapJson => {
   const map = MAPS[id];
   if (!map) throw new Error(`no map '${id}'`);
@@ -169,6 +171,7 @@ export const SCENARIO_GEOMETRY: Record<ScenarioId, ScenarioGeometry> = {
   '1938': geometryOf('1938'),
   '1938h': geometryOf('1938h'),
   '1848': geometryOf('1848'),
+  '1805': geometryOf('1805'),
   random: geometryOf('random'),
 };
 
@@ -210,6 +213,8 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   '1938h': info('1938h', [...NATIONS_1938, ...nations1938h.nations], living(NATIONS_1938).length),
   // Europe on the eve of its revolutions (ROADMAP Batch 90).
   '1848': info('1848', nations1848.nations),
+  // Europe as Austria marches into Bavaria (ROADMAP Batch 93).
+  '1805': info('1805', nations1805.nations),
   // Its nations are made by the seed (src/sim/randomWorld.ts); this is how many when none is asked for.
   random: { ...info('random', [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
 };
@@ -218,7 +223,7 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
  * The scenarios the title screen offers, in its order (PLAN 1.43). The historical replay is 1938's card's (R68c, the
  * user's decision of 2026-11-12: one card, a slider of years), not a scenario of its own on the list.
  */
-export const LISTED_SCENARIOS: readonly ScenarioId[] = (['1938', '1848', 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
+export const LISTED_SCENARIOS: readonly ScenarioId[] = (['1938', '1848', '1805', 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
 
 /**
  * Where a listed scenario's preview image is served, relative to the page (PLAN 1.43c): the

@@ -1,0 +1,22 @@
+{
+  "id": "1805",
+  "nameKey": "scenario.1805",
+  "descKey": "scenario.1805.desc",
+  "hidden": true,
+  "map": "europe",
+  "size": "XL",
+  "startDate": "1805-09-08",
+  "part": [0, 0, 526, 392],
+  "at": [216, 202],
+  "without": ["air", "armour", "submarines", "nuclear"],
+  "powderSmoke": true,
+  "settings": {
+    "combatEfficiency": "dynamic",
+    "winnerTakesAll": false,
+    "loopingMap": false,
+    "revoltMode": "region",
+    "nukesEnabled": false,
+    "aiEnabled": true,
+    "revival": { "maxPerNation": 2, "cooldownDays": 730 }
+  }
+}

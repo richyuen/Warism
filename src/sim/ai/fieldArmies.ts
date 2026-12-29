@@ -81,10 +81,10 @@ const RESERVE = 0.15;
 /** How much more or less than they are a general takes the odds for. */
 const LUCK = 0.2;
 
-/** What formation `id` is worth in a fight: its men, as many of them as its order leaves to fight (as its fire, `ORG_FIRE`). */
+/** What formation `id` is worth in a fight: its men, as many of them as its order leaves to fight (as its fire, `ORG_FIRE`), and what one of its nation's is worth there (`Warfare.worthOf`). */
 export function mightOf(world: World, id: number): number {
   const f = world.formations.cols;
-  return f.strength[id]! * (ORG_FIRE + (1 - ORG_FIRE) * f.org[id]!);
+  return f.strength[id]! * (ORG_FIRE + (1 - ORG_FIRE) * f.org[id]!) * (world.warfare?.worthOf(world, f.nation[id]!) ?? 1);
 }
 
 /** Formations that stand together. */
@@ -108,8 +108,8 @@ const apart = (world: World, ax: number, ay: number, bx: number, by: number): nu
 export function massesOf(world: World, ids: readonly number[]): Mass[] {
   const f = world.formations.cols;
   const link = world.atSize(LINK);
-  const by = new Map<string, number[]>();
-  const key = (x: number, y: number): string => `${x},${y}`;
+  const by = new Map<number, number[]>();
+  const key = (x: number, y: number): number => (y + 1) * 65536 + x + 1;
   const bw = Math.ceil(world.cells.w / link);
   const at = (id: number): [number, number] => [Math.floor(f.x[id]! / link), Math.floor(f.y[id]! / link)];
   for (const id of ids) {
@@ -445,7 +445,19 @@ function placesOf(world: World, n: number, side: readonly number[], foes: readon
   const { owner } = world.cells;
   const f = world.formations.cols;
   const stance = (m: number): FrontStance => stanceTo(world, n, m);
-  const toFront = (x: number, y: number): number => front.reduce((d, c) => Math.min(d, apart(world, x, y, ...middleOf(world, c))), Infinity);
+  const w = world.cells.w;
+  /** How far the front is from (x, y): that of its nearest cell (`apart`, over some thousand cells for each army and town). */
+  const toFront = (x: number, y: number): number => {
+    let least = Infinity;
+    for (const c of front) {
+      const cx = c % w;
+      const dx = wrapDx(world, x, cx + 0.5);
+      const dy = (c - cx) / w + 0.5 - y;
+      const d = dx * dx + dy * dy;
+      if (d < least) least = d;
+    }
+    return sqrt(least);
+  };
   const places: Place[] = [];
   const span = world.atSize(SPAN);
   const add = (x: number, y: number, cell: number, foe: number, walls: number, need: number, clear: number): void => {

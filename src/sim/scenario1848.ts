@@ -37,8 +37,8 @@ import type { ScenarioRules } from './world';
 export const NATIONS_1848 = nations1848.nations as unknown as NationDef[];
 /** Every template of the rules, by its index: the land's, then the sea's. The first is what a rising puts in the field. */
 export const TEMPLATES_1848: readonly TemplateDef[] = [...(templatesLand.templates as TemplateDef[]), ...(templatesSea.templates as TemplateDef[])];
-const UNITS = [...unitsLand.types, ...unitsSea.types] as unknown as readonly UnitDef[];
-export const RULES_1848: ScenarioRules = buildRules({ units: UNITS, templates: TEMPLATES_1848, techs: [], namedNations: NATIONS_1848.length }).rules;
+export const UNITS_1848 = [...unitsLand.types, ...unitsSea.types] as unknown as readonly UnitDef[];
+export const RULES_1848: ScenarioRules = buildRules({ units: UNITS_1848, templates: TEMPLATES_1848, techs: [], namedNations: NATIONS_1848.length }).rules;
 
 const at = (id: string): number => TEMPLATES_1848.findIndex((t) => t.id === id);
 /** What the economic AI builds. */

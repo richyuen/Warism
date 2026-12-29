@@ -1161,7 +1161,7 @@ function routeRound(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start: 
  * its own holder's), and a step between open cells is allowed both ways: from any cell of such a region the
  * same corridor's search reaches the same cells, and a goal outside them is refused again. Not state.
  */
-let regions: { a: number; b: number; mobility: MobilityId; ok: Uint8Array; cells: Int32Array }[] | null = null;
+let regions: { a: number; b: number; mobility: MobilityId; ok: Uint8Array; cells: Uint8Array }[] | null = null;
 const MAX_REGIONS = 16;
 /** Refusals answered by a region (`keepRegions`), for the tools. Not state. */
 export const REGION_REFUSALS = { n: 0 };
@@ -1171,24 +1171,15 @@ export function keepRegions(on: boolean): void {
   regions = on ? [] : null;
 }
 
-function keepRegion(a: number, b: number, mobility: MobilityId, ok: Uint8Array, closed: number[]): void {
-  const cells = Int32Array.from(closed).sort();
+/** The region of the cells `closed`, a bit for each of the map's `n` cells. */
+function keepRegion(a: number, b: number, mobility: MobilityId, ok: Uint8Array, closed: readonly number[], n: number): void {
+  const cells = new Uint8Array((n + 7) >> 3);
+  for (const c of closed) cells[c >> 3]! |= 1 << (c & 7);
   regions!.push({ a, b, mobility, ok, cells });
   if (regions!.length > MAX_REGIONS) regions!.shift();
 }
 
-function hasCell(cells: Int32Array, c: number): boolean {
-  let lo = 0;
-  let hi = cells.length - 1;
-  while (lo <= hi) {
-    const m = (lo + hi) >> 1;
-    const v = cells[m]!;
-    if (v === c) return true;
-    if (v < c) lo = m + 1;
-    else hi = m - 1;
-  }
-  return false;
-}
+const hasCell = (cells: Uint8Array, c: number): boolean => ((cells[c >> 3]! >> (c & 7)) & 1) === 1;
 
 /** Whether a kept region of the same ends' nodes, mobility and passage holds `start` and not `goal`. */
 function refusedIn(a: number, b: number, mobility: MobilityId, ok: Uint8Array, start: number, goal: number): boolean {
@@ -1233,7 +1224,7 @@ function searchRoute(g: NavGrid, pg: ProvinceGraph, mobility: MobilityId, start:
     const before = g.scratch?.gen;
     const closed = open !== undefined && regions !== null ? [] : undefined;
     const inCorridor = findPath(g, mobility, start, goal, { nodeOf: pg.nodeOf, on: corridor }, pass, undefined, closed);
-    if (!inCorridor && closed !== undefined && closed.length > 0) keepRegion(a, b, mobility, pass!.ok, closed);
+    if (!inCorridor && closed !== undefined && closed.length > 0) keepRegion(a, b, mobility, pass!.ok, closed, g.w * g.h);
     // (A search that was refused at once has no stamps of its own.)
     if (!inCorridor && open !== undefined && g.scratch && g.scratch.gen !== before) g.barred = { closed: 2 * g.scratch.gen + 1, from: a, goal, mobility, ok: pass!.ok };
     if (!inCorridor && open !== undefined) {

@@ -9,13 +9,14 @@ import presetsJson from '../../data/flags/presets.json' with { type: 'json' };
 import flagsJson from '../../data/scenarios/1938/flags.json' with { type: 'json' };
 import flags1938h from '../../data/scenarios/1938h/flags.json' with { type: 'json' };
 import flags1848 from '../../data/scenarios/1848/flags.json' with { type: 'json' };
+import flags1805 from '../../data/scenarios/1805/flags.json' with { type: 'json' };
 import type { FlagPresets, FlagSpec } from '../shared/flags';
 import { FLAG_H, FLAG_W, foundedFlag, specToPixels } from '../shared/flagPixels';
 import { decodeRunsU32 } from '../shared/mapImport';
 import { drawBall2d } from '../render/units/ball2d';
 
-// 1938's flags, the historical track's (R62i4: its own nations' and the identities it gives) and 1848's, by tag: a tag has one flag in all of them.
-const SPECS = { ...flagsJson.flags, ...flags1938h.flags, ...flags1848.flags } as unknown as Record<string, FlagSpec>;
+// 1938's flags, the historical track's (R62i4: its own nations' and the identities it gives), 1848's and 1805's, by tag: a tag has one flag in all of them.
+const SPECS = { ...flagsJson.flags, ...flags1938h.flags, ...flags1848.flags, ...flags1805.flags } as unknown as Record<string, FlagSpec>;
 const PRESETS = presetsJson.presets as unknown as FlagPresets;
 /** What a cached flag was made from: a painted flag, the scenario's, or (0 and up) a colour. */
 const CUSTOM = -1;

@@ -1,4 +1,3 @@
-import warfareJson from '../../data/scenarios/1848/warfare.json' with { type: 'json' };
 import { EventKind } from '../../src/shared/events';
 import type { MajorBattle } from '../../src/sim/battles';
 import { shelterOf } from '../../src/sim/fortresses';
@@ -6,6 +5,7 @@ import { cellDist } from '../../src/sim/systems/elements';
 import { outOf } from '../../src/sim/systems/fieldBattles';
 import { END_CELLS, MAJOR_END_HOURS } from '../../src/sim/systems/majorBattles';
 import type { World } from '../../src/sim/world';
+import { EUROPE, type OldWorld } from './europeFiles';
 
 // ROADMAP R527, ADR-1417 (as ADR-804 asks of every feature that brings rules): the battles of a world with rules of war of its own
 // (`World.warfare`), hour by hour, held against the scenario's file and not against the world's copy of it.
@@ -18,9 +18,6 @@ import type { World } from '../../src/sim/world';
 //   fought   its list of who fought names no formation twice, nor one that is not of that camp now;
 //   left     a nation at war with nobody of the other camp is in no battle, but in the hour that it left the war;
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
-
-/** The file's figures: what the checker judges by, whatever the world has. */
-export const RULES = warfareJson.battles;
 
 interface Was {
   majors: MajorBattle[];
@@ -35,7 +32,14 @@ interface Was {
 export class BattleBook {
   private was: Was | null = null;
   private readonly begun = new Set<number>();
-  constructor(private readonly tag: (n: number) => string) {}
+  /** The file's figures: what the checker judges by, whatever the world has. */
+  private readonly rules: (typeof EUROPE)[OldWorld]['warfare']['battles'];
+  constructor(
+    private readonly tag: (n: number) => string,
+    start: OldWorld = '1848',
+  ) {
+    this.rules = EUROPE[start].warfare.battles;
+  }
 
   /** Before an hour. */
   open(w: World): void {
@@ -76,7 +80,7 @@ export class BattleBook {
         const m = known.get(a);
         if (!m) continue; // begun and over in the hour
         const came = [0, 1].map((k) => (m.fought ?? []).reduce((s, x) => s + (x[1] === k ? x[2] : 0), 0));
-        if (came[0]! + came[1]! < RULES.men || Math.min(...came) < RULES.each) out.push(`begun: battle ${a} with ${Math.round(came[0]!)} men against ${Math.round(came[1]!)}`);
+        if (came[0]! + came[1]! < this.rules.men || Math.min(...came) < this.rules.each) out.push(`begun: battle ${a} with ${Math.round(came[0]!)} men against ${Math.round(came[1]!)}`);
       }
       if (kind !== EventKind.MajorBattleEnded) continue;
       if (!this.begun.has(a) || ended.has(a)) out.push(`told: battle ${a} ended ${ended.has(a) ? 'twice' : 'and never began'}`);
@@ -95,7 +99,7 @@ export class BattleBook {
       w.formations.forEach((id) => {
         const n = f.nation[id]!;
         if (!m.camps[k].includes(n) || (fought && !fought.has(id)) || nc.living[n] !== 1 || !w.wars.atWar(n, b) || w.offLand(id) || cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) > reach || (w.forts && shelterOf(w, id))) return;
-        if (f.retreat[id] === 0 ? f.moving[id] === 1 : f.org[id]! > RULES.order + 1e-9 || f.retreat[id]! > RULES.hours) out.push(`beaten: a formation of ${tag(n)}'s with ${f.org[id]!.toFixed(2)} of its order, ${f.retreat[id]} hours out of the fight`);
+        if (f.retreat[id] === 0 ? f.moving[id] === 1 : f.org[id]! > this.rules.order + 1e-9 || f.retreat[id]! > this.rules.hours) out.push(`beaten: a formation of ${tag(n)}'s with ${f.org[id]!.toFixed(2)} of its order, ${f.retreat[id]} hours out of the fight`);
       });
     }
     if (tolls > 0) out.push(`toll: ${tolls} told with no battle's end before them`);

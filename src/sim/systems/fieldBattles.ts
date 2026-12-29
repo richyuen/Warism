@@ -5,7 +5,7 @@
  * It begins where a group of formations in contact (`findBattles`) has `men` men or more, `each` of them or more on either side, and has the name of the nearest
  * town. All that come into contact within MATCH_CELLS of it fight in it (`MajorBattle.fought`: who, for which camp, and with how many men it came). Its fire is
  * `fire` times a skirmish's; of the stronger camp only so many find room on the field to fire as √(its men × the other's); and each camp's fire is as much more or less as its
- * fortune that day (`luck`): the stronger wins the most of them, and not all.
+ * fortune that day (`luck`), and as its men are worth (`worth`, R535: the Grande Armée's of 1805): the stronger wins the most of them, and not all.
  *
  * It is decided when of the men that came for a camp the share `breaks` is of formations that broke or are no more (of two such camps the one with the greater
  * share, then the one with fewer men left in it). The beaten army goes back together (`goBack`): each formation of the camp within END_CELLS of the field, whether
@@ -114,8 +114,8 @@ export function fieldBattles(world: World, groups: readonly number[][]): Map<num
     mb.men = sum.men;
     mb.centroid = [0, 1].map((k) => (sum.men[k]! > 0 ? [sum.x[k]! / sum.men[k]!, sum.y[k]! / sum.men[k]!] : mb.centroid[k]!)) as MajorBattle['centroid'];
   }
-  // A field has room for so many: of the stronger camp as many fire as √(its men × the other's).
-  for (const [id, mb, k] of of) inBattle.set(id, fortune(world, mb, k) * (mb.men[k] > mb.men[1 - k]! ? sqrt(mb.men[1 - k]! / mb.men[k]) : 1));
+  // A field has room for so many: of the stronger camp as many fire as √(its men × the other's). And a man of one army is worth more than another's.
+  for (const [id, mb, k] of of) inBattle.set(id, fortune(world, mb, k) * (mb.men[k] > mb.men[1 - k]! ? sqrt(mb.men[1 - k]! / mb.men[k]) : 1) * world.warfare!.worthOf(world, f.nation[id]!));
   return inBattle;
 }
 

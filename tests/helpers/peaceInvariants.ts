@@ -1,11 +1,11 @@
-import nationsJson from '../../data/scenarios/1848/nations.json' with { type: 'json' };
-import warfareJson from '../../data/scenarios/1848/warfare.json' with { type: 'json' };
 import { EventKind, JoinedBy } from '../../src/shared/events';
 import { neighbourMap, strengths } from '../../src/sim/ai/strategic';
 import { holderOf, worksOf } from '../../src/sim/fortresses';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { fleetMen } from '../../src/sim/systems/seaControl';
+import { MAX_WAR_DAYS } from '../../src/sim/systems/war';
 import { navOf, type World } from '../../src/sim/world';
+import { EUROPE, type OldWorld } from './europeFiles';
 
 // ROADMAP R526, ADR-1416 (as ADR-804 asks of every feature that brings rules): the peaces and the declarations of a world with rules of
 // war of its own (`World.warfare`), held against the scenario's file and not against the world's copy of it. A rising's war, and one inside a
@@ -25,12 +25,11 @@ import { navOf, type World } from '../../src/sim/world';
 //            A vassal's war on its overlord and one of a state that rose in that hour are their own cause;
 //   sea      none is fought over the sea alone by the side with the weaker fleet;
 //   odds     none finds more against it than the file's `odds` allow (for its people's union, its `dares`), who already fights the target counted beside the declarer, and
-//            the friend who came for the union's sake whole.
+//            the friend who came for the union's sake whole;
+//   truce    a peace leaves each of its two sides at truce with each of the other: for the file's `years`, but where the file has an `armistice` for that long alone with one of
+//            the beaten that neither led them nor gave land up (R535); and no war is declared in a truce of the two that lead it;
+//   long     a war goes on for MAX_WAR_DAYS at the most, and for the file's `war.days` where one of its `war.holds` leads a side (R535).
 
-/** The file's figures: what the checker judges by, whatever the world has. */
-export const RULES = warfareJson;
-/** Whose vassal each nation is as the scenario starts, by tag. */
-const LORDS = new Map((nationsJson.nations as { tag: string; overlord?: { tag: string } }[]).flatMap((n) => (n.overlord ? [[n.tag, n.overlord.tag] as const] : [])));
 const YEAR_TICKS = 24 * 365;
 /** For the roundings of land to whole km². */
 const SLACK = 0.001;
@@ -63,6 +62,7 @@ interface Was {
   seatless: Set<number>;
   /** By union of the world's, who was beaten that kept it apart (`World.united`). */
   beaten: number[][];
+  truces: { a: number; b: number; untilTick: number }[];
 }
 
 export class PeaceBook {
@@ -71,7 +71,15 @@ export class PeaceBook {
   private readonly book: { n: number; of: number; km2: number; until: number }[] = [];
   /** The hour of the peace at which a nation last gave a province up, by `${province} ${nation}`. */
   private readonly gave = new Map<string, number>();
-  constructor(private readonly tag: (n: number) => string) {}
+  /** The file's figures: what the checker judges by, whatever the world has. */
+  private readonly rules: (typeof EUROPE)[OldWorld]['warfare'];
+  private readonly lords: ReadonlyMap<string, string>;
+  constructor(
+    private readonly tag: (n: number) => string,
+    start: OldWorld = '1848',
+  ) {
+    ({ warfare: this.rules, lords: this.lords } = EUROPE[start]);
+  }
 
   /** Before a day's first hour, when peaces are signed and wars declared. */
   open(w: World): void {
@@ -88,6 +96,7 @@ export class PeaceBook {
         return (x.capitalsLost ?? []).includes(n) || x.sides[1 - s]!.includes(w.cells.controller[capitalCell(w, n)]!) ? [n] : [];
       }))),
       beaten: w.united.map((u) => [...u.beaten]),
+      truces: w.wars.truces.filter((t) => t.untilTick > w.tick).map((t) => ({ ...t })),
       stands: new Set(w.wars.list.flatMap((x) => x.sides.map((s) => s[0]!).filter((n) => !(x.capitalsLost ?? []).includes(n))).filter((n) => (w.forts?.of(w) ?? []).some((f) => worksOf(w, f).includes(capitalCell(w, n)) && holderOf(w, f) === n))),
     };
     const { was } = this;
@@ -150,22 +159,31 @@ export class PeaceBook {
       const o = overlord[n]!;
       if (o === 0 || living[n] !== 1 || was.overlord[n] !== o) continue;
       const grew = autonomy[n]! - was.autonomy[n]!;
-      if (grew > RULES.vassals.drift + RULES.vassals.loosened * (beaten.get(o) ?? 0) + SLACK) out.push(`bond: ${this.tag(n)}'s autonomy under ${this.tag(o)} grew by ${grew.toFixed(2)} in a day`);
+      if (grew > this.rules.vassals.drift + this.rules.vassals.loosened * (beaten.get(o) ?? 0) + SLACK) out.push(`bond: ${this.tag(n)}'s autonomy under ${this.tag(o)} grew by ${grew.toFixed(2)} in a day`);
     }
     const paid = new Map<number, number>();
     for (const d of w.wars.dues) {
       paid.set(d.from, (paid.get(d.from) ?? 0) + d.share);
       if (d.from === d.to) out.push(`dues: ${this.tag(d.from)} pays itself`);
-      if (d.untilTick - w.tick > (RULES.peace.indemnity.years[1]! + 0.1) * YEAR_TICKS) out.push(`dues: ${this.tag(d.from)} pays ${this.tag(d.to)} for over ${RULES.peace.indemnity.years[1]} years`);
+      if (d.untilTick - w.tick > (this.rules.peace.indemnity.years[1]! + 0.1) * YEAR_TICKS) out.push(`dues: ${this.tag(d.from)} pays ${this.tag(d.to)} for over ${this.rules.peace.indemnity.years[1]} years`);
     }
     for (const [n, s] of paid) if (s > 0.3 + 1e-9) out.push(`dues: ${this.tag(n)} pays ${(100 * s).toFixed(0)} % of its income`);
+    for (const x of w.wars.list) {
+      if (x.rising || x.inner) continue;
+      const [days, holds] = [(w.tick - x.startTick) / 24, x.sides.some((side) => (this.rules.war?.holds ?? {})[this.tag(side[0]!)] !== undefined)];
+      const most = holds ? this.rules.war!.days : MAX_WAR_DAYS;
+      if (days > most + 1) out.push(`long: the war of ${this.tag(x.sides[0][0]!)} on ${this.tag(x.sides[1][0]!)} goes on after ${Math.round(days)} days, over ${most}`);
+    }
     return out;
   }
 
-  /** Whether `n` wanted province `p` as the hour opened: its core, an aim of its time (the file's, each read in `peace1848.test.ts`), land it had lost, or its people's, the way to their union open. */
-  private wanted(w: World, was: Was, n: number, p: number): boolean {
+  /**
+   * Whether `n` wanted province `p` as the hour opened: its core, an aim of its time (the file's, each read in `peace1848.test.ts`), land it had lost, or its people's, the way to their union
+   * open. `war`: enough to go to war for it, so not one of its spoils (R535).
+   */
+  private wanted(w: World, was: Was, n: number, p: number, war = false): boolean {
     const l = this.leads(w, was, n);
-    return w.provinces.coresOf(p).includes(n) || w.warfare!.aimsOf(w, n).includes(p) || was.lost.some(([q, m]) => q === p && m === n) || (l !== undefined && l.open && l.u.land.includes(p));
+    return w.provinces.coresOf(p).includes(n) || w.warfare!.aimsOf(w, n, war).includes(p) || was.lost.some(([q, m]) => q === p && m === n) || (l !== undefined && l.open && l.u.land.includes(p));
   }
 
   /** `asked`: the share of the beaten leader's land that the winners' leader wanted. */
@@ -182,10 +200,10 @@ export class PeaceBook {
     const bound = !ended && was.overlord[ll] === 0 && W.includes(nc.overlord[ll]!);
     const lead = this.leads(w, was, W[0]!);
     const its = lead !== undefined && lead.open && lead.u.states.includes(ll) && was.seatless.has(ll) && ended;
-    if ((ended || bound) && !its && before(ll) > RULES.peace.small * (1 + SLACK)) out.push(`end: ${tag(ll)} of ${Math.round(before(ll) / 1000)}k km² ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}`);
-    if (ended && !its && LORDS.get(tag(ll)) === tag(W[0]!)) out.push(`end: ${tag(ll)}, ${tag(W[0]!)}'s vassal once, was annexed by it`);
+    if ((ended || bound) && !its && before(ll) > this.rules.peace.small * (1 + SLACK)) out.push(`end: ${tag(ll)} of ${Math.round(before(ll) / 1000)}k km² ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}`);
+    if (ended && !its && this.lords.get(tag(ll)) === tag(W[0]!)) out.push(`end: ${tag(ll)}, ${tag(W[0]!)}'s vassal once, was annexed by it`);
     if (ended && !its && asked < 0.45) out.push(`end: ${tag(ll)} annexed by ${tag(W[0]!)}, which wants the lesser part of its land`);
-    if (bound && Math.abs(nc.autonomy[ll]! - RULES.vassals.bound) > SLACK) out.push(`bond: ${tag(ll)} bound to ${tag(nc.overlord[ll]!)} with an autonomy of ${nc.autonomy[ll]}`);
+    if (bound && Math.abs(nc.autonomy[ll]! - this.rules.vassals.bound) > SLACK) out.push(`bond: ${tag(ll)} bound to ${tag(nc.overlord[ll]!)} with an autonomy of ${nc.autonomy[ll]}`);
     if ((ended || bound) && was.stands.has(ll)) out.push(`end: ${tag(ll)} ${ended ? 'annexed' : 'bound'} by ${tag(W[0]!)}, and its capital, a fortress, stood`);
     // What went from the losers to the winners, by province, and what stayed of it with its owner.
     const gone = new Map<number, { from: number; to: number; km2: number; stays: number }>();
@@ -215,8 +233,16 @@ export class PeaceBook {
       const km2 = lost.get(n) ?? 0;
       const of = before(n);
       const all = km2 + this.book.reduce((s, x) => s + (x.n === n && x.until > w.tick ? x.km2 : 0), 0);
-      if (of > RULES.peace.small * (1 + SLACK) && !(its && n === ll) && km2 > 0 && all > (RULES.peace.claimed + SLACK) * of) out.push(`cap: ${tag(n)} gave up ${Math.round((100 * all) / of)} % of its land in ${RULES.peace.years} years`);
-      this.book.push({ n, of: was.land[n]!, km2, until: w.tick + RULES.peace.years * YEAR_TICKS });
+      if (of > this.rules.peace.small * (1 + SLACK) && !(its && n === ll) && km2 > 0 && all > (this.rules.peace.claimed + SLACK) * of) out.push(`cap: ${tag(n)} gave up ${Math.round((100 * all) / of)} % of its land in ${this.rules.peace.years} years`);
+      this.book.push({ n, of: was.land[n]!, km2, until: w.tick + this.rules.peace.years * YEAR_TICKS });
+      // The hour of the peace is the one before (`w.tick`).
+      const { armistice, years } = this.rules.peace;
+      const long = armistice === undefined || n === ll || km2 > 0 ? years * YEAR_TICKS : armistice * 24;
+      for (const m of W) {
+        if (nc.living[n] !== 1 || nc.living[m] !== 1) continue;
+        const left = Math.max(0, ...w.wars.truces.filter((t) => (t.a === n && t.b === m) || (t.a === m && t.b === n)).map((t) => t.untilTick - w.tick + 1));
+        if (Math.abs(left - long) > 1) out.push(`truce: of ${tag(n)}, beaten, with ${tag(m)} for ${Math.round(left / 24)} days and not ${Math.round(long / 24)}`);
+      }
     }
     return out;
   }
@@ -234,9 +260,11 @@ export class PeaceBook {
       const lead = this.leads(w, was, a);
       const union = lead !== undefined && !lead.open && lead.u.opens === 'lead' && lead.u.against.includes(d) ? lead.u : undefined;
       let cause = union !== undefined || was.overlord[a] === d || was.land[a] === 0;
-      const bides = (p: number): boolean => (this.gave.get(`${p} ${a}`) ?? -Infinity) > w.tick - RULES.peace.back[0]! * YEAR_TICKS;
-      for (let p = 1; p < w.provinces.count && !cause; p++) cause = war.sides[1].includes(w.cells.owner[g.centre[p] ?? -1]!) && this.wanted(w, was, a, p) && !bides(p);
+      const bides = (p: number): boolean => (this.gave.get(`${p} ${a}`) ?? -Infinity) > w.tick - this.rules.peace.back[0]! * YEAR_TICKS;
+      for (let p = 1; p < w.provinces.count && !cause; p++) cause = war.sides[1].includes(w.cells.owner[g.centre[p] ?? -1]!) && this.wanted(w, was, a, p, true) && !bides(p);
       if (!cause) out.push(`cause: ${tag(a)} declared on ${tag(d)}, and wants none of the other side's land, or gave it up a short time before`);
+      const truce = Math.max(0, ...was.truces.filter((t) => (t.a === a && t.b === d) || (t.a === d && t.b === a)).map((t) => t.untilTick - w.tick + 1));
+      if (truce > 0) out.push(`truce: ${tag(a)} declared on ${tag(d)}, ${Math.ceil(truce / 24)} days before their truce ends`);
       const near = neighbourMap(w);
       if (!war.sides[0].some((x) => war.sides[1].some((y) => near.get(x)?.has(y)))) {
         const [ours, others] = war.sides.map((side) => fleetOf(w, side)) as [number, number];
@@ -247,7 +275,7 @@ export class PeaceBook {
       const beside = new Set(w.wars.list.flatMap((x) => (x === war || x.rising ? [] : x.sides[0].some((m) => realm.includes(m)) ? x.sides[1] : x.sides[1].some((m) => realm.includes(m)) ? x.sides[0] : [])));
       const mine = weigh([...new Set([...war.sides[0], ...beside])], a, d);
       const theirs = weigh(war.sides[1].filter((x) => !beside.has(x)), d, a);
-      if (mine < ODDS_SLACK * (union?.dares ?? RULES.odds) * theirs) out.push(`odds: ${tag(a)} declared on ${tag(d)} with ${(mine / theirs).toFixed(2)} for each of the strength against it`);
+      if (mine < ODDS_SLACK * (union?.dares ?? this.rules.odds) * theirs) out.push(`odds: ${tag(a)} declared on ${tag(d)} with ${(mine / theirs).toFixed(2)} for each of the strength against it`);
     }
     return out;
   }

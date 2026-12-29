@@ -225,10 +225,14 @@ kinds of ground would need the public sources downloaded again (they are not on 
 
 On the map of Batch 92 with the rules of Batch 91. It opens in September 1805, when Austria marches into Bavaria.
 
-- [ ] R534 **The map of September 1805.** The Empire's small states, Napoleon's Italy, the neutrals; borders from before Vienna. AT: each state's land within 10 % of a table of its area of the time (25 % under 5,000 km²), as R519's; the colours of
+- [x] R534 **The map of September 1805.** The Empire's small states, Napoleon's Italy, the neutrals; borders from before Vienna. AT: each state's land within 10 % of a table of its area of the time (25 % under 5,000 km²), as R519's; the colours of
   neighbours as far apart; the pictures at three zooms looked at.
-- [ ] R535 **Its armies, fleets and money.** The Grande Armée's corps, Mack at Ulm, the Archduke Charles in Italy, Kutuzov on the march; Britain's blockades. AT: each army within 15 % of a table of its strength of the time; the harsher peaces
+  Done 2026-12-28 (ADR-1424): `data/scenarios/1805/`, 64 states and 23 peoples without one, at `/?scenario=1805` until it has its card. All 54 states with an area in the table are within their bar (Hesse-Kassel 8 % under, the furthest of the larger; Hohenzollern 22 % of the small), neighbours' colours over ΔE 15 apart, and 598 towns stand on their own state's land at
+  each of the four sizes; 95 did not at some size, Mainz with its fortress among them, and 1848 had 47 such at its smallest: both say whose they are now. Pictures: `docs/evidence/R534/`. See PROGRESS.
+- [x] R535 **Its armies, fleets and money.** The Grande Armée's corps, Mack at Ulm, the Archduke Charles in Italy, Kutuzov on the march; Britain's blockades. AT: each army within 15 % of a table of its strength of the time; the harsher peaces
   of Napoleon as the scenario's own figures.
+  Done 2026-12-28 (ADR-1424 to ADR-1426): 373 formations with 2.08 million men, each army within 15 % of its row (the furthest Egypt's, 11,200 for about 10,000; of those a page gives Naples', 24,000 for 22,000), 260 ships of the line, 107 fortresses. Wars of its own: Britain's goes on for years beside the others, a coalition falls apart by its peaces, landings go by the fleets, the Grande Armée is worth more in 1805 than in 1814. Ten seeds of
+  ten years: France wins the first campaign on seven, Austria on two, in 54 to 130 days (109 then). The checkers of war and peace, battles, sieges and shipping clean on each day of the ten, those of the other systems on two. The tick 1.12 ms over five years, 1.61 in the first (budgets 1.5 and 2.4). See PROGRESS.
 - [ ] R536 **What hung by a thread.** Prussia in 1806, Spain in 1808, Austria in 1809, Russia in 1812: drawn by the seed, as the risings of 1848 are. AT: ten seeds of ten years: France first in land west of Russia on some and beaten on some; the
   checkers clean.
 - [ ] R537 **On the title.** Its looks (bicornes and shakos, sail alone), its card and picture, SPEC, its tests; the live site looked at.
@@ -252,6 +256,8 @@ Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
   with it. Since `release-2026-11-03`. 1848's rule mends it (`fillEconomy`: a cell's remainder goes to the next, ADR-1421); it moves the pinned world of 1938. Cost as guessed: an hour, and the replay's saves made anew.
 - **Eight towns of 1938 have two ports each** (found at R532; New York, Boston, Lisbon, Norfolk, San Diego, Barcelona, Casablanca and Sydney). A port of the file's stands beside the one the town has by its size, where finer cells put the two apart. A player sees next to nothing of it: no port is drawn on the map, and the two lie on one water, so a blockade shuts both.
   Since before `release-2026-11-03`. 1848's new map mends its own (`twinOf`, ADR-1422); in 1938 it takes ports from a list by whose numbers kept games know them, and moves the pinned world. Cost as guessed: an hour, and the replay's saves made anew.
+- **On the smallest map a few islands and coasts are Slovenia's** (found at R535). On the map of size S Elba and Giglio are Yugoslavia's in 1938, and Austria's in 1805: Slovenia has some 190 provinces in the map's data, each has to have a cell of its own at every size, and at that size they find theirs as far off as Tuscany. A player who picks S sees a Yugoslav speck off Italy. Since before
+  `release-2026-11-03`; no other size has it. Cost as guessed: an hour (one province for Slovenia's at S), a new pin only for the runs at S.
 
 - **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
   player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and

@@ -139,6 +139,7 @@ export class Sim {
       case '1938':
       case '1938h':
       case '1848':
+      case '1805':
       case 'random': {
         if (!init.assets) throw new Error(`scenario '${init.scenario}' needs its map assets`);
         // The random world has the map, the units and the rules of 1938, and nations of its own.
