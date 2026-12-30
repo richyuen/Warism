@@ -763,7 +763,7 @@ gives the painted flag, else the scenario's (a tagged nation not `founded`), els
 **State.** Saved: `world.wars` (`src/sim/wars.ts`: each war's `id`, `sides` (two lists, the leader
 first), `startTick`, `score`, `capitalBonus`, `exhaustion`, `fightToDeath` and `startMen` by side,
 its strike, frontless and peak records, and the side of another war each of its sides is fought beside
-(`beside`, the timeline's alone, §7.7); the truces {a, b, untilTick}; `lastFought`; in 1848 alone the lost peaces of the last
+(`beside`, the timeline's and the drawn wars', §7.7, §7.9); the truces {a, b, untilTick}; `lastFought`; in 1848 alone the lost peaces of the last
 years, what is paid for them and the land given up at them, §7.8);
 `world.alliances` (`src/sim/alliances.ts`: each alliance's `id`, `nameKey`, `leader`, `founder`,
 `members`, `loyalty` by member, `unity`, `union`; the `past` alliances; the one-way `guarantees`
@@ -1959,7 +1959,7 @@ to 27 July 1953, then sets the world free.
   (`tools/diag/historyMatch.ts`); `buff` and `forces` events (phase buffs, arrivals); `without` on `war` and `join`.
   A `war` event's `beside` [a, b] (R247, ADR-1179): a's side of it is fought beside b's side of b's war with the other
   side's leader. The nations of the two sides are partners (`Wars.sameSide`: ground, ways, supply, bases, fronts and the
-  push on them), no pair more is at war, and neither is of the other's side in a stage (`Wars.inOneWar`: whose land it
+  push on them, and with them all that either was fought beside before: ROADMAP R562 [ADR-1447]), no pair more is at war, and neither is of the other's side in a stage (`Wars.inOneWar`: whose land it
   is, its ways, its odds): the United States' war with Germany from 1941 and the Kingdom of Italy's from 1943, beside
   the United Kingdom's, with France's in it.
   The China front (R62f2, ADR-929): `hold` events, two sides (and their puppets) at war that do not fight on land,
@@ -2223,7 +2223,7 @@ the same names; it has no unions. Beside it:
     it has `odds` (1.5) men for each enemy within `near` (10) cells, and on no land where it would stand alone against more than it could ever send (`tooMany`, `alone`). What a nation raises stands up at home, or in a city of its own over the sea (`musterPoint`).
 - **What hung by a thread** (`risings.json`, `src/sim/risings.ts`, ADR-1427): nine wars and risings, from Prussia's of 1806 to Holland's of 1813, drawn from the seed as 1848's are (§7.8): which come, on which day, how many answer the call, and who is there from the first hour (`beside`, each by its own `chance`).
   - *A power goes to war* `on` another (kind `war`, `goesToWar`): not while the two are at war or in a truce, nor with either overrun, nor without a way there by land or in its ships; and not a nation whose player keeps its wars in hand (its AI's diplomacy off, §7.1; it is on for a nation just taken). What bound the two is broken (`turnOn`: Spain was France's ally). A friend of the hour that fights the same enemy and is at war with it as well lays that war down (`layDown`: Britain, at war with the Prussia that had marched with Napoleon), again unless its player keeps them in hand. It comes into the war in which a friend of the hour fights the same enemy, where that is a war of states and nothing keeps it out, else it makes one of
-    its own. A friend that has a war with that enemy already fights it beside this one (`Wars.fightBeside`: Britain); one with `sends` comes with that share of its army and no more while no enemy stands on its own land (`War.corps`: Austria and Prussia against Russia). With `joins` it comes only where a friend fights its enemy so (Bavaria, Holland). For `stands` days (668: from
+    its own. A friend that has a war with that enemy already fights it beside this one (`Wars.fightBeside`: Britain), and with it all that it fights beside: the allies of 1813 are one side, though each came into a war of its own (ROADMAP R562 [ADR-1447]); one with `sends` comes with that share of its army and no more while no enemy stands on its own land (`War.corps`: Austria and Prussia against Russia). With `joins` it comes only where a friend fights its enemy so (Bavaria, Holland). For `stands` days (668: from
     June 1812 to the armistice of April 1814) nobody in a war of its own asks for peace but who is crushed (`War.stands`).
   - *A people in arms* (`people`: Spain; `War.rising.arms`): a free state's war by the rules of a rising: no land changes hands, and beaten it is the enemy's vassal. While it holds a fortress in the land that hangs together with its capital's (`inArms`) it neither capitulates nor sues, and no peace binds it; nor does its enemy let it go before `stands` days (2,046: to the treaty of Valençay). It lives on with all
     its land lost (`outlasts`). It and its friends fight on its land alone (`homeOf`), and those of them who fought it until that hour and stand on an island of its are taken home (`offItsIslands`).

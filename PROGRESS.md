@@ -476,3 +476,10 @@
 
 ## 2026-12-30 · The camera of the test that opens 1848
 - `scenario1848.spec.ts` sets its camera by the cells of the map of Europe and its zoom by the kilometre (`SCENARIO_GEOMETRY['1848']`), no more by those of the globe, 4096 across: its three pictures are of Europe, Italy and Germany again (looked at), as before the map of Europe came (R531). What it checks is unchanged.
+
+## 2026-12-30 · R562: the allies of 1813 are one side (Batch 95; ADR-1447)
+- R561 looked at live (its deploy of 11:15): game 9 played on the site to 9 April 1812, nine days into the war on Austria that France prepared while it fought Spain: some fifty French divisions stand in Friuli and have won at Udine. No error in the console.
+- `fightBeside` joins two groups of wars where it put one war beside another; `stoodBy` calls it for every friend not of the group yet. Two tests, eight breaks made on purpose in a copy, all noticed.
+- The checkers on seeds 1 to 10 and 99, ten years each: clean (before: one line in game 2, four in game 3). What it changes in play: with Russia, Prussia, Sweden and Austria counted together, Prussia has beaten France in June 1813 in both games, not in October and November. Seven of ten games have the same wars and the same land at the end.
+- The same worlds: the replay at each quarter from 1938 to September 1953; 1848 on seeds 99, 7, 31 and 12. The tick of 1805 over five years of seed 99: 1.14 ms (1.19, 0.76, 0.57, 1.62, 1.55 by the year), and 1.14 with the code before, measured straight after it: the 1.08 of R561 was the machine's better hour. The five worlds are the same to the hash.
+- `npm run check` green in 32 minutes: 508 files, 3,111 tests, 1938's pin where it stood (`537c93ac`), the build. By hand on the same code the browser specs of the old worlds and of the starts (`europe1848`, `scenario1848`, `starts`): 34 passed in 1.4 minutes.

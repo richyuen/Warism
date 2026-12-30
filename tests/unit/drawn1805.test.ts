@@ -5,7 +5,7 @@ import { economicAi, REFILL_MONTH } from '../../src/sim/ai/economic';
 import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
 import type { RisingDef } from '../../src/sim/data/schemas';
 import { worksOf } from '../../src/sim/fortresses';
-import { ANSWERED, drawRisings, Risings, runRisings } from '../../src/sim/risings';
+import { ANSWERED, type DrawnRising, drawRisings, Risings, runRisings } from '../../src/sim/risings';
 import { BUILD_MIX_1805, NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
@@ -256,6 +256,44 @@ describe('two enemies of one enemy (ROADMAP R536)', () => {
     expect(w.wars.together(id('SAX'), id('PRE'), id('FRA'))).toBe(false);
     expect(w.cells.controller[cell]).toBe(id('SAX'));
     expect(told).toBe(0);
+  }, 60_000);
+});
+
+describe('the allies of 1813 (ROADMAP R562)', () => {
+  it('each in a war of its own on France, are of one side in the hour Prussia rises, and Austria with them; and the others still when the war is over that the first was fought beside', () => {
+    const s = world();
+    const w = s.world;
+    const [FRA, SAX, PRE, RUE, HAB, ENG, ESP] = ['FRA', 'SAX', 'PRE', 'RUE', 'HAB', 'ENG', 'ESP'].map(id) as [number, number, number, number, number, number, number];
+    for (const x of [...w.wars.list]) w.wars.end(x);
+    w.alliances.list = [];
+    // As it was that spring: Britain in arms beside Spain, and Russia for itself against France and Saxony. Prussia is Saxony's ally, and so comes not into that war: it makes its own.
+    w.alliances.create(PRE, [PRE, SAX], '', 60);
+    const spain = w.wars.start([ESP], [FRA], w.tick);
+    w.wars.fightBeside(w.wars.start([ENG], [FRA], w.tick), 0, spain, 0);
+    w.wars.start([FRA, SAX], [RUE], w.tick);
+    only(w, [
+      { ...PRUSSIA, beside: [{ nation: 'RUE', chance: 1 }, { nation: 'ENG', chance: 1 }] },
+      { ...PRUSSIA, id: 'austria', nation: 'HAB', date: '1805-09-11', seat: 'AUT-2331', beside: [{ nation: 'PRE', chance: 1 }, { nation: 'RUE', chance: 1 }, { nation: 'ENG', chance: 1 }] },
+    ]);
+    /** Which two of `all` do not fight France together. */
+    const apart = (...all: number[]): string[] => all.flatMap((a, i) => all.slice(i + 1).filter((b) => !w.wars.together(a, b, FRA)).map((b) => `${tag1805(a)} and ${tag1805(b)}`));
+    checking('1805');
+    s.step(48);
+    expect(apart(RUE, ENG, ESP)).toEqual(['RUE and ENG', 'RUE and ESP']);
+    let was = keep(w);
+    s.step(1);
+    const [prussia, austria] = w.risings!.of(w) as [DrawnRising, DrawnRising];
+    expect(warBreaks(w, was, prussia, prussia.def as WarDef)).toEqual([]);
+    expect(apart(PRE, RUE, ENG, ESP)).toEqual([]);
+    expect(new Set([PRE, RUE, ENG, ESP].map((n) => w.wars.between(n, FRA)!.war.id)).size, 'four wars').toBe(4);
+    s.step(23);
+    was = keep(w);
+    s.step(1);
+    expect(warBreaks(w, was, austria, austria.def as WarDef)).toEqual([]);
+    expect(apart(HAB, PRE, RUE, ENG, ESP)).toEqual([]);
+    w.wars.end(spain);
+    expect(apart(HAB, PRE, RUE, ENG)).toEqual([]);
+    expect(w.wars.sameSide(ESP, ENG)).toBe(false);
   }, 60_000);
 });
 

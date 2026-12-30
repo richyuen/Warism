@@ -440,9 +440,7 @@ function stoodBy(world: World, r: Risings, x: DrawnRising, n: number, foe: numbe
   for (const m of friendsAt(world, r, x, n, foe)) {
     const own = world.wars.between(m, foe);
     if (!own) for (const g of comesTo(world, war, side, m, x.def.beside?.find((b) => r.nation(b.nation) === m)?.sends)) war.rising?.lapsed.push([g.guarantor, g.target]);
-    else if (own.war === war) continue;
-    else if ((own.war.beside?.[own.side] ?? -1) < 0) world.wars.fightBeside(own.war, own.side, war, side);
-    else if ((war.beside?.[side] ?? -1) < 0) world.wars.fightBeside(war, side, own.war, own.side);
+    else if (own.war !== war) world.wars.fightBeside(own.war, own.side, war, side);
   }
 }
 

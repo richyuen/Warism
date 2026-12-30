@@ -459,6 +459,50 @@ describe('partners on a front (PLAN 1.42b)', () => {
     expect(JSON.stringify(new Wars().start([1], [2], 0))).not.toContain('beside');
   });
 
+  it('in whatever order wars are put beside one another, all that hang together are of one side (ROADMAP R562)', () => {
+    let k = 0;
+    const r = (n: number): number => Math.floor(hashToUnit(hash32(562, 1, k++)) * n);
+    let [longest, ended, refused] = [0, 0, 0];
+    for (let game = 0; game < 200; game++) {
+      const wars = new Wars();
+      // Six wars, each of two nations of its own; and by nation, whom it stands with by a plain list.
+      const all = Array.from({ length: 6 }, (_, i) => wars.start([2 * i + 1], [2 * i + 2], 0));
+      const group = new Map(all.flatMap((_, i) => [2 * i + 1, 2 * i + 2].map((n): [number, number[]] => [n, [n]])));
+      for (let step = 0; step < 6; step++) {
+        const on = wars.list;
+        const [a, b] = [on[r(on.length)]!, on[r(on.length)]!];
+        const [s, q] = [r(2), r(2)];
+        if (a === b) {
+          // One of them ends now and then: its own are in no war, the others stand together as they did.
+          if (on.length > 3 && r(2) === 0) {
+            for (const n of a.sides.flat()) for (const g of new Set(group.values())) if (g.includes(n)) g.splice(g.indexOf(n), 1);
+            wars.end(a);
+            ended++;
+          }
+          continue;
+        }
+        wars.fightBeside(a, s, b, q);
+        const [one, other] = [group.get(a.sides[s]![0]!)!, group.get(b.sides[q]![0]!)!];
+        // Not where the two sides of a war would be of one.
+        if (on.some((w) => w.sides.flat().every((n) => one.includes(n) || other.includes(n)))) {
+          if (one !== other) refused++;
+          continue;
+        }
+        if (one !== other) {
+          for (const n of one.splice(0)) {
+            other.push(n);
+            group.set(n, other);
+          }
+        }
+        longest = Math.max(longest, other.length);
+      }
+      for (let a = 1; a <= 12; a++) {
+        for (let b = 1; b <= 12; b++) expect(wars.sameSide(a, b), `game ${game}: ${a} and ${b}`).toBe(a !== b && group.get(a)!.includes(b) && group.get(a)!.includes(a));
+      }
+    }
+    expect([longest > 3, ended > 20, refused > 20]).toEqual([true, true, true]);
+  });
+
   it('an ally’s army pushes the front of the member that holds it; the ground goes to that member', () => {
     const s = block(3);
     const w = s.world;

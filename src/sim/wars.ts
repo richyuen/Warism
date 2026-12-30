@@ -70,7 +70,7 @@ export interface War {
   peakTick?: [number, number];
   /**
    * By side, the side of another war it is fought beside (R247, ADR-1179): twice that war's id plus the side; -1 for none
-   * (absent: neither). The timeline's alone (a `war` event's `beside`).
+   * (absent: neither). The timeline's (a `war` event's `beside`) and the drawn wars' (`stoodBy`, ADR-1427). All that hang together have one key (`fightBeside`).
    */
   beside?: [number, number];
   /**
@@ -205,11 +205,22 @@ export class Wars implements Stateful {
     return at >= 0 ? at : 2 * war.id + side;
   }
 
-  /** Has `war`'s `side` fought beside `other`'s `at` (`War.beside`): they are of one side, and no pair more is at war. */
+  /**
+   * Has `war`'s `side` fought beside `other`'s `at` (`War.beside`): they are of one side, and no pair more is at war. With them all that either was fought beside before
+   * (ROADMAP R562: in 1813 Russia's war on France was put beside Prussia's and that beside Britain's, and Russia was on neither's side). Not where that would have the two sides
+   * of one war fight beside one another.
+   */
   fightBeside(war: War, side: number, other: War, at: number): void {
-    const beside: [number, number] = war.beside ?? [-1, -1];
-    beside[side] = Wars.sideOf(other, at);
-    war.beside = beside;
+    const [was, now] = [Wars.sideOf(war, side), Wars.sideOf(other, at)];
+    const both = (w: War): boolean => [was, now].every((g) => g === Wars.sideOf(w, ATTACKERS) || g === Wars.sideOf(w, DEFENDERS));
+    if (was === now || this.list.some(both)) return;
+    for (const w of this.list) {
+      for (const s of [ATTACKERS, DEFENDERS]) {
+        if (Wars.sideOf(w, s) !== was) continue;
+        w.beside ??= [-1, -1];
+        w.beside[s] = now;
+      }
+    }
     this.changed();
   }
 
