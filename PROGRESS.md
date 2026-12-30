@@ -473,3 +473,6 @@
 - The same worlds: 1848 on seeds 99, 7, 31 and 12 at the end of each of three years. The tick of 1805 over five years of seed 99: 1.0778 ms (1.12, 0.71, 0.55, 1.54, 1.47 by the year; 1.14 before, 1.5 allowed).
 - Twenty breaks made on purpose in a copy of the code, one at a time: each turns one or more of the six tests of `massing1805` red. My stand-in for the test runner held two different sets for alike at first, so that six of them had passed for the wrong reason; the runner itself was right.
 - `npm run check` green, 29 minutes: every unit test that a change of the generals reaches, 1938's pin where it stood (`537c93ac`), the build. By hand the browser specs of the old worlds and of the starts (`europe1848`, `scenario1848`, `starts`): 34 passed in 1.4 minutes. Their pictures of R519 showed the Urals: `scenario1848` still points its camera by the globe's cells, and 1848 is on the map of Europe since R531 (ADR-1422). Its checks hold; the camera is mended in the next commit.
+
+## 2026-12-30 · The camera of the test that opens 1848
+- `scenario1848.spec.ts` sets its camera by the cells of the map of Europe and its zoom by the kilometre (`SCENARIO_GEOMETRY['1848']`), no more by those of the globe, 4096 across: its three pictures are of Europe, Italy and Germany again (looked at), as before the map of Europe came (R531). What it checks is unchanged.

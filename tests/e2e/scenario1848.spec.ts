@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import type {} from '../../src/app/testApi';
+import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
 import { cellOf } from '../../src/sim/data/terrain';
 import { NATIONS_1848 } from '../../src/sim/scenario1848';
 
 // ROADMAP R519 (ADR-1409): Europe on 1 January 1848 opens by its URL, at its own size, with its states, towns and
 // provinces by the names of the time; the evidence at three zooms.
 
-const W = 4096;
+const { w: W, h: H, kmPerCell } = SCENARIO_GEOMETRY['1848'];
 const OUT = 'docs/evidence/R519';
 
 test('the Europe of 1848 opens by its URL', async ({ page }) => {
@@ -21,9 +22,10 @@ test('the Europe of 1848 opens by its URL', async ({ page }) => {
   const living = NATIONS_1848.filter((n) => n.alive !== false);
   expect(await page.evaluate(() => window.__warsim!.hud.stats.value!.nations.length)).toBe(living.length);
   await expect(page.getByTestId('date-label')).toHaveText(/1 January 1848/);
-  const go = async (lon: number, lat: number, scale: number, name: string): Promise<void> => {
-    const [cx, cy] = cellOf(lon, lat, W, W / 2);
-    await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx, cy, scale });
+  /** `px`: how many to 10 km. */
+  const go = async (lon: number, lat: number, px: number, name: string): Promise<void> => {
+    const [cx, cy] = cellOf(lon, lat, W, H);
+    await page.evaluate((v) => window.__warsim!.view!.controller.set(v), { cx, cy, scale: (px / 10) * kmPerCell });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/${name}.png` });
   };
