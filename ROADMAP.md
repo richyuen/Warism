@@ -95,12 +95,48 @@ the same dear work done over. Half of a browser test is the game's opening (10.7
   and the replay's of 1941, 1946 and 1962, each a day on. Each of a save's 138 parts left out in turn is taken or refused as before. The random world is
   still made whole (its ports stand where its seed put the nations), so it gains the copy and the hash alone. The pin of seed 99 and the tick are where they were.
 
+## Batch 95: the home page, and 1805 and 1848 better to play (30 December 2026; the user, asked what else to improve and how the home page's cards should stand: "Let's do in reverse chronological for home page on roadmap. Let's add all the improvements to roadmap. And then we will loop continue")
+
+It stands above Batch 89 so that "continue" comes to it first. The three improvements are in the order put to the user (commanders, the player's own terms, wars that vary), with the tick of 1805
+before them, which has no room for more; the small touches after them, the two big jobs last. 1938's pin does not move in any of it. The numbers of today are of forty games of 1848 of thirty years and ten of
+1805 of ten (R550's measure, 29 December) and of the live site that day.
+
+- [ ] R551 **The home page: one card a world, the newest first** (the user's order). Today the first row is called after what one does ("Watch history", "Play a nation", "Random chaos"), the second after a place and
+  a year, and two cards of the first row are the same world of 1938. To be: *World in 1938*, *Europe in 1848*, *Europe in 1805*, each with its map, its words, six nations, any other nation, Watch and Play, 1938's
+  Watch with the year it begins from; under them *Random world* and *Single battle*. The same names and the same order in the list under "Advanced"; the kept game and the settings call a world by the same name ("World in 1938" for
+  "World history"). Amends ADR-1211, the work's own (three starts by what one does). AT: the names and the order from one list, held by a test for the cards and for the form; each of the eight buttons opens the address it opened before;
+  the three worlds whole in view at 1440 × 900, nothing cut or lying over another at 1440, 1024, 860 and 390 px and on a phone on its side; the page shorter than today's (1440 px: under three quarters of it; a phone: not longer);
+  pictures at each looked at, on the live site too.
+- [ ] R552 **Room in 1805's tick.** 1.47 ms a tick over five years of seed 99, of the 1.5 allowed; its fourth and fifth year have wars all over the map. AT: 1.25 ms or less over the same five years on the performance cores, its share by system before and
+  after; the same worlds to the hash at the end of each of the five years in 1805 and 1848, 1938's pin where it is; 1848 and 1938 no slower.
+- [ ] R553 **Commanders** (goal 2, what one looks for on such a map). 1938 has fourteen heroes, both old worlds none: no Napoleon. For 1805 Napoleon, Wellington, Kutuzov and the others of each great power; for 1848 Radetzky, Garibaldi and others, each where he was
+  on the day and there from the year he was. A man leads an army: what he is worth, what becomes of him when it is beaten, and how one sees and follows him are the item's to decide. AT: each stands where a table of the time has him, by name, seen at every
+  zoom on a desk and a phone; with the start's option off the worlds are today's to the hash; what he is worth measured on his battles (with him and without, equal armies, several seeds); ten games of 1805 and forty of 1848: who wins as before within what the seeds differ by, or the scenario's figures set again until it
+  is; a checker's rule: never in two places, never at the head of another state's army, never with none after a day; the ticks within budget.
+- [ ] R554 **The player's own terms at a peace** (1805 and 1848). "Offer peace" signs what the scenario's file says the nation wants; the panel tells it, and nothing can be chosen. To be: the player who leads a side picks what it asks for: of the provinces it holds, money by the
+  month, the beaten state for its vassal, each with its price in the lead, up to what the lead is worth. AT: with nothing changed the peace is today's to the hash; every limit of the time holds for a player's terms (`claimed`, `share`, `km2`, what was given up in the last years), a test each; the enemy
+  signs all that its own rules would have it give and refuses what is more, and the panel says which part; a browser spec on a desk and a phone (two of four provinces, money for the third, a vassal, one refusal); the checker of peaces clean on several seeds with offers made at random. The AI's peaces stay as they are.
+- [ ] R555 **Wars of 1848 that vary from game to game** (goal 1). The same come back: of forty games Prussia went to war with Denmark in all forty, Sardinia with Austria in 34 and with Naples in 31, France with Prussia in 31; eight pairs of the states of Europe were at war in four games or more,
+  and Spain, Sweden, the Netherlands, Belgium and Portugal fought no other state in any. AT: forty games of thirty years on seeds no tuning has seen: no war of one state of Europe on another in more than 26 of them; sixteen pairs or more in four games or more; each of the five in a war with another state in two games or more; no two
+  games with the same list (29 lists of forty today); as many wars a game (8.4) and unions (Romania 26, Italy 26, Germany 11 of forty) as before within what the seeds differ by, or more; each cause in the file one of the time, with its source; the checkers of war and peace, sieges and unions clean.
+- [ ] R556 **Muskets and cannon to be heard** (1805 and 1848; left out at R524, ADR-1414). Their volleys crackle like 1938's rifles and their field guns crack like a tank's. AT: sounds of their own for a line's volley, a field gun, a ship's broadside and a sortie of horse, made in code; measured as the others are (`soundRender.spec.ts`: where
+  a volley's weight lies, how long a gun rolls, no clipping with all of them at once); a month of each world with its battles in view plays none of 1938's; 1938's measures the same to the last digit.
+- [ ] R557 **Hats by nation** (1848 and 1805; one hat for all since R524). Spiked helmets for Prussia and Russia and fezzes for the Ottomans and Egypt in 1848, what each great power's line wore in 1805, from sources of the time. AT: a table of who wears what, held by a test; the same on the map, on
+  the markers and in the classic look; each told from the others at the least size a ball is drawn at, on pictures looked at; 1938 drawn as before, frames within budget.
+- [ ] R558 **States called by their short names in the news** (1805 and 1848). "France beat Austrian Empire", "Naples" as "Two Sicilies". AT: one table gives a state its short name ("Austria", "Russia", "Naples", "the Papal States"); every text of the news, the ticker, the captions, the war row and the lists has it (a test over all of them), its panel's
+  head and the map the full one; a nation is found by either in every list; nothing of 1938 changes.
+- [ ] R559 **Inventions of the century** (1848; a big job, in parts). It has none: an army of 1878 still has the muskets of 1848. Rifles and breech-loaders, rifled guns, railways that carry armies, the telegraph, ironclads, by the dates of the time and by who can pay. AT: in ten games of thirty years the great powers have rifles by 1860 and
+  breech-loaders by 1872 in the middle of the games, Prussia the needle gun first; of two equal armies one generation apart the newer wins eight in ten; a corps by rail as fast as in 1866; the Research panel, the Build list and the looks show it (a browser spec); how many wars, how long and who unites as before within what the seeds differ by, or set again;
+  the world the same to the hash up to the first of them; ticks within budget. 1805 stays without: its ten years changed no arm.
+- [ ] R560 **Battles of 1805 and 1848 by hand** (a big job, in parts). "Fight this battle" is 1938's alone: the diorama has models and rules for its arms and none for foot in line, horse and field guns, nor for ships under sail. AT: a battle of either world opened from its army's panel, fought and brought back, on land and at sea, on a desk and a phone: the same men, guns and
+  ships on both sides of the way; its losses by hand and left to the game within what 1938's differ by (ADR-1288); the models our own (`npm run diorama:assets`); frames within the diorama's budget; the title's single battle offers both times.
+
 ## Batch 89: what the user picked on 27 December (27 December 2026; the user, asked what to work on next: "Let's add All of these except release to roadmap")
 
 All that was put to the user that day but the release. R514, R515 and R516 come off the list of flaws found, R513 from the critic's runs 102 and 103, R512 and R517
 were found on 27 December while the live site and the nightly runs were looked at.
 
-- [ ] R512 **The game opens at its http address too** (a setting of the user's on GitHub, no code). At http://richardyuen.com/Warism/ the page stands at "Building
+- [ ] R512 **The game opens at its http address too** (a setting of the user's on GitHub, no code: it waits for the user's own word, and "continue" passes it over until then). At http://richardyuen.com/Warism/ the page stands at "Building
   the world…" for good: `crypto.subtle`, by which the worker checks its files (`src/worker/assets.ts`), is there on a secure page alone. "Enforce HTTPS" is off
   in the Warism repository's Pages settings (its certificate is approved) and on at the user's main site. AT: with it on, the http address answers with
   a redirect to https (today it answers with the page); a new browser sent to it, and one sent to the github.io address, each have a running 1938 world, no error on the page.
