@@ -219,11 +219,15 @@ export const SCENARIO_INFO: Record<ScenarioId, ScenarioInfo> = {
   random: { ...info('random', [], RANDOM_NATIONS.default), nationsRange: RANDOM_NATIONS },
 };
 
+/** The worlds of a date, the newest first (ROADMAP R551, the user's order): the order of the title's cards and of its list. */
+export const WORLDS = ['1938', '1848', '1805'] as const satisfies readonly ScenarioId[];
+export type WorldId = (typeof WORLDS)[number];
+
 /**
  * The scenarios the title screen offers, in its order (PLAN 1.43). The historical replay is 1938's card's (R68c, the
  * user's decision of 2026-11-12: one card, a slider of years), not a scenario of its own on the list.
  */
-export const LISTED_SCENARIOS: readonly ScenarioId[] = (['1938', '1805', '1848', 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
+export const LISTED_SCENARIOS: readonly ScenarioId[] = ([...WORLDS, 'random', 'toy'] as const).filter((id) => !SCENARIO_INFO[id].hidden);
 
 /**
  * Where a listed scenario's preview image is served, relative to the page (PLAN 1.43c): the

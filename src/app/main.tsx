@@ -4,7 +4,7 @@ import { ROLL_NATIONS } from '../shared/suggested';
 import { render } from 'preact';
 import { unpackSave } from '../shared/saveCodec';
 import { sameStateFormat } from '../shared/saveFormat';
-import { LISTED_SCENARIOS, SCENARIO_INFO, scenarioIdOf, scenarioPreviewPath } from '../shared/scenarios';
+import { LISTED_SCENARIOS, SCENARIO_INFO, scenarioIdOf, scenarioPreviewPath, WORLDS } from '../shared/scenarios';
 import { TitleScreen } from '../ui/TitleScreen';
 import { readAutosave, type SaveRecord } from './autosave';
 import { fetchAhead } from './fetchAhead';
@@ -80,34 +80,24 @@ if (scenarioId !== null) {
           open(newGameUrl(id, seed, options, start));
         }}
         ballUrl={titleBallUrl}
-        starts={{
-          tags: SCENARIO_INFO['1938'].livingTags,
+        worlds={WORLDS.map((id) => ({
+          id,
+          tags: SCENARIO_INFO[id].livingTags,
+          // 1938 is watched as it happened, from the year chosen; the others as they go this time.
           onWatch: (year) => {
             askCue('watch');
-            open(newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, year === 1938 ? undefined : { year, free: false }, { watch: true }));
+            open(id === '1938' ? newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, !year || year === 1938 ? undefined : { year, free: false }, { watch: true }) : newGameUrl(id, randomSeed(), {}, undefined, { watch: true }));
           },
           onPlay: (tag) => {
             askCue('play');
-            open(newGameUrl('1938', randomSeed(), { heroes: 'on' }, undefined, { play: tag }));
-          },
-          onRandom: () => {
-            askCue('watch');
-            open(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
-          },
-        }}
-        europes={(['1805', '1848'] as const).map((id) => ({
-          id,
-          tags: SCENARIO_INFO[id].livingTags,
-          onWatch: () => {
-            askCue('watch');
-            open(newGameUrl(id, randomSeed(), {}, undefined, { watch: true }));
-          },
-          onPlay: (tag: string) => {
-            askCue('play');
-            open(newGameUrl(id, randomSeed(), {}, undefined, { play: tag }));
+            open(newGameUrl(id, randomSeed(), id === '1938' ? { heroes: 'on' } : {}, undefined, { play: tag }));
           },
           onNear: () => void fetchAhead(id),
         }))}
+        onRandom={() => {
+          askCue('watch');
+          open(newGameUrl('random', randomSeed(), { nations: ROLL_NATIONS }, undefined, { watch: true }));
+        }}
         onChoose={(id) => void fetchAhead(id)}
         replays={{ '1938': { id: '1938h', info: SCENARIO_INFO['1938h'] } }}
         startYears={replayYears}

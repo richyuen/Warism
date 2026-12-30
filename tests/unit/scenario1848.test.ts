@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { geometryOf, LISTED_SCENARIOS, SCENARIO_GEOMETRY, SCENARIO_INFO } from '../../src/shared/scenarios';
-import { FIRST_1848, SUGGESTED_1848 } from '../../src/shared/suggested';
+import { SUGGESTED } from '../../src/shared/suggested';
 import { frameOf, project, unproject } from '../../src/sim/data/projection';
 import { cellOf } from '../../src/sim/data/terrain';
 import { passagesHere, passagesOf, straitsOf } from '../../src/sim/earthWorld';
@@ -145,11 +145,12 @@ describe('the map of 1 January 1848 (ROADMAP R519)', () => {
     expect(LISTED_SCENARIOS).toContain('1848');
     const texts = en as Record<string, string>;
     const alive = SCENARIO_INFO['1848'].livingTags;
-    expect(new Set(SUGGESTED_1848.map((s) => s.tag)).size).toBe(6);
-    for (const { tag } of SUGGESTED_1848) {
+    const { nations, first } = SUGGESTED['1848'];
+    expect(new Set(nations.map((s) => s.tag)).size).toBe(6);
+    for (const { tag } of nations) {
       expect(alive, tag).toContain(tag);
       expect(texts[`start.why.1848.${tag}`], tag).toBeTruthy();
     }
-    expect(SUGGESTED_1848.map((s) => s.tag)).toContain(FIRST_1848);
+    expect(nations.map((s) => s.tag)).toContain(first);
   });
 });

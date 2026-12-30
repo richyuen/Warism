@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { ANGRY_CUT, BALL_R, EYE_GAP, EYE_RY, FLINCH_OPEN, EYES_ACROSS, EYES_UP } from '../../src/render/units/ballShader';
 import { packSave } from '../../src/shared/saveCodec';
 import { STATE_FORMAT } from '../../src/shared/saveFormat';
-import { SUGGESTED, SUGGESTED_1805, SUGGESTED_1848 } from '../../src/shared/suggested';
+import { WORLDS } from '../../src/shared/scenarios';
+import { SUGGESTED } from '../../src/shared/suggested';
 import { Sim } from '../../src/sim/sim';
 
 // ROADMAP R287: the title shows the game's own countryballs, beside its name and on each nation to play, and takes
@@ -14,6 +15,10 @@ const BATTLES = [
   { kind: 'hull', a: 'JAP', b: 'USA' },
 ] as const;
 const KEY_BATTLE = 'warsim.titleBattle';
+/** Every nation a card suggests, by what its card calls its parts (R551: one card a world). */
+const OFFERED = WORLDS.flatMap((world) => SUGGESTED[world].nations.map(({ tag }) => ({ tag, of: world === '1938' ? 'start' : `europe${world}` })));
+/** Watch and Play of each world. */
+const GOES = ['start', 'europe1848', 'europe1805'].flatMap((of) => [`${of}-watch-go`, `${of}-play-go`]);
 
 /** Opens the title on battle `i`: the last shown stored as the one before it. */
 async function openBattle(page: Page, i: number): Promise<void> {
@@ -153,10 +158,10 @@ for (const [w, h, battle] of [
     expect(advanced.y, 'Advanced beside the name').toBeLessThan(name.y + name.height);
     expect(await page.evaluate(() => document.querySelector('[data-testid=title-screen]')!.scrollWidth <= window.innerWidth)).toBe(true);
     // Each nation to play has its ball, inside its button, off its name.
-    for (const s of SUGGESTED) {
-      const button = (await page.getByTestId(`start-nation-${s.tag}`).boundingBox())!;
-      const ball = (await page.getByTestId(`start-ball-${s.tag}`).boundingBox())!;
-      const label = (await page.getByTestId(`start-nation-${s.tag}`).locator('.start-nation-name').boundingBox())!;
+    for (const s of OFFERED) {
+      const button = (await page.getByTestId(`${s.of}-nation-${s.tag}`).boundingBox())!;
+      const ball = (await page.getByTestId(`${s.of}-ball-${s.tag}`).boundingBox())!;
+      const label = (await page.getByTestId(`${s.of}-nation-${s.tag}`).locator('.start-nation-name').boundingBox())!;
       expect(ball.width, s.tag).toBeGreaterThanOrEqual(24);
       expect(ball.x, s.tag).toBeGreaterThanOrEqual(button.x);
       expect(ball.y, s.tag).toBeGreaterThanOrEqual(button.y);
@@ -164,16 +169,17 @@ for (const [w, h, battle] of [
       expect(ball.y + ball.height, s.tag).toBeLessThanOrEqual(button.y + button.height);
       expect(apart(ball, label), `${s.tag}: its ball off its name`).toBe(true);
       expect(label.x + label.width, `${s.tag}: its name whole`).toBeLessThanOrEqual(button.x + button.width);
-      expect((await drawn(page, `start-ball-${s.tag}`)).white, `${s.tag}: its eyes`).toBeGreaterThan(50);
+      expect((await drawn(page, `${s.of}-ball-${s.tag}`)).white, `${s.tag}: its eyes`).toBeGreaterThan(50);
     }
     // No two nations' balls are one picture, 1938's and those of Europe's two starts (R525, R537), but where they are one nation under one flag.
     const srcs = await page.locator('.start-nation-ball').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src));
-    const europe = [...SUGGESTED_1805, ...SUGGESTED_1848].map((s) => s.tag);
-    expect(srcs).toHaveLength(SUGGESTED.length + europe.length);
-    expect(new Set(srcs).size).toBe(SUGGESTED.length + new Set(europe).size);
-    // R278's bars: on a desk the three buttons on the first screen; on a phone each 28 px or more.
-    for (const go of ['start-watch-go', 'start-play-go', 'start-random-go']) {
-      if (w >= 861) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
+    const world = OFFERED.filter((s) => s.of === 'start').length;
+    const europe = OFFERED.filter((s) => s.of !== 'start').map((s) => s.tag);
+    expect(srcs).toHaveLength(OFFERED.length);
+    expect(new Set(srcs).size).toBe(world + new Set(europe).size);
+    // R278's bars: on a desk every world's two buttons on the first screen (R551); on a phone each 28 px or more.
+    for (const go of [...GOES, 'start-random-go']) {
+      if (w >= 1000 && go !== 'start-random-go') await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
       expect((await page.getByTestId(go).boundingBox())!.height, go).toBeGreaterThanOrEqual(28);
     }
     if (process.env['EVIDENCE']) await page.screenshot({ path: `docs/evidence/R301/title-${w}x${h}-${BATTLES[battle].kind}.png`, fullPage: w < 861 });
@@ -192,7 +198,7 @@ test('the images are the game\'s own drawing: none is fetched', async ({ page })
   for (const url of fetched.filter((u) => !u.startsWith('data:'))) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
 });
 
-test('1280 × 720 with a saved game: its card above the starts, the three buttons still on the first screen', async ({ page }) => {
+test("1280 × 720 with a saved game: its card above the worlds', each world whole and its two buttons still on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const node = new Sim({ scenario: 'toy', seed: 7 });
   node.step(24);
@@ -218,7 +224,7 @@ test('1280 × 720 with a saved game: its card above the starts, the three button
   await expect(page.getByTestId('title-continue')).toBeVisible();
   await expect(page.locator('.title-ball').first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('title-balls-saved.png') });
-  for (const go of ['start-watch-go', 'start-play-go', 'start-random-go', 'title-continue']) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
+  for (const go of [...GOES, 'title-continue', ...WORLDS.map((id) => `start-world${id}`)]) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
   if (process.env['EVIDENCE']) await page.screenshot({ path: 'docs/evidence/R287/title-1280x720-saved.png' });
 });
 
@@ -368,7 +374,7 @@ test('the fighters have angry eyes; the balls on the nation buttons are calm', a
       for (const eye of await eyes(page, `title-ball-${tag}`, look, FLINCH_OPEN)) expect(eye.brow, `${tag} open: white there`).toBe('white');
     }
   }
-  for (const s of SUGGESTED) for (const eye of await eyes(page, `start-ball-${s.tag}`, 1)) expect(eye, `${s.tag} calm`).toEqual({ middle: 'white', brow: 'white' });
+  for (const s of SUGGESTED['1938'].nations) for (const eye of await eyes(page, `start-ball-${s.tag}`, 1)) expect(eye, `${s.tag} calm`).toEqual({ middle: 'white', brow: 'white' });
 });
 
 test('one battle a page load, each in turn; a first visit picks one and keeps it', async ({ page }) => {
@@ -390,7 +396,7 @@ test('the nation chosen to play hops on its button; the others stand', async ({ 
   await expect(page.getByTestId('start-nation-POL')).toHaveAttribute('aria-checked', 'true');
   const running = (tag: string) => page.getByTestId(`start-ball-${tag}`).evaluate((e) => e.getAnimations().length);
   expect(await running('POL')).toBe(1);
-  for (const s of SUGGESTED.filter((s) => s.tag !== 'POL')) expect(await running(s.tag), s.tag).toBe(0);
+  for (const s of SUGGESTED['1938'].nations.filter((s) => s.tag !== 'POL')) expect(await running(s.tag), s.tag).toBe(0);
 });
 
 for (const [i, { kind }] of BATTLES.entries()) {

@@ -1917,10 +1917,10 @@ to 27 July 1953, then sets the world free.
   refused: the title opens on the 1938 card with a notice naming the year (`?failed=start&year=Y&mode=M`; R73), at that
   year when the site has built it and in the mode asked for, the notice scrolled into view (R76e, R66-N5), the saved
   game's card and its Continue left as they are.
-  The card (R68c; the user's decision of 2026-11-12): no entry of its own on the title's list; the "World, 1938" card
+  The card (R68c; the user's decision of 2026-11-12): no entry of its own on the title's list; the "World in 1938" card
   has a slider of years under its map (1938 and each year the site has built) and "Replay history" / "Play free".
   At a later year the card is that year's (R74b): its map (`<year>.png`, drawn at deploy beside the start), its
-  living nations (the starts' index, `tools/data/replaySaves.ts`), "World, <year>" for its heading, the year over the slider's thumb; a site built
+  living nations (the starts' index, `tools/data/replaySaves.ts`), "World in <year>" for its heading, the year over the slider's thumb; a site built
   before them shows 1938's map and count. Each year's card, 1938's too, names its great powers (R75b, "Great powers"):
   the index's `powers`, `cardPowers`'s seven by share of the world's strength, income and warheads, strongest first,
   by the names they bear then; no row from an index built before them. A later year under "Play free" has its own
@@ -2490,13 +2490,13 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
   behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1805 or 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:
   the worker's script, the provinces, the land mask, the terrain, the heights; one after another, at low
-  priority, and nothing for who asked the browser to save data). It opens on three starts (`src/ui/StartCards.tsx`, R278 [ADR-1211]), each a game in one click: *Watch history* (the replay from
-  a year, `WATCH_YEAR` 1940 at first, running with the Director on: `paused=0&watch=1`), *Play a nation* (1938, paused, the nation taken,
-  its panel open and the camera on it: `play=TAG`; `SUGGESTED`, six with a difficulty measured by what their AI alone keeps, or
-  any other living one) and *Random chaos* (a random world of `ROLL_NATIONS`, running with the Director on). Under them the starts of Europe alone, a card
-  each, side by side, one under the other below 700 px: *Europe in 1805* and *Europe in 1848* (`EUROPES`, `src/ui/EuropeCard.tsx`, R525, R537 [ADR-1415, ADR-1432]): its map, Watch, and Play with six nations
-  (`SUGGESTED_1805`, `SUGGESTED_1848`, their difficulty by the same measure and by the wars or the risings that come to them; France and Austria chosen at first) or any
-  other state of its day (`NationPick.tsx`, 1938's too). The rest is behind "Advanced" (kept, `warsim.titleAdvanced`;
+  priority, and nothing for who asked the browser to save data). It opens on cards (`src/ui/StartCards.tsx`, R278, R551 [ADR-1211, ADR-1444]), each a game in one click. One a world of a date,
+  the newest first (`WORLDS`, `src/shared/scenarios.ts`: the order of the form's list too): *World in 1938*, *Europe in 1848*, *Europe in 1805* (`src/ui/WorldCard.tsx`; R525, R537
+  [ADR-1415, ADR-1432]): its map, a word on it, six nations to lead (`SUGGESTED`, `src/ui/NationPick.tsx`), each with a difficulty measured by what their AI alone keeps and, in Europe, by the wars or the
+  risings that come to them (Germany, Austria and France chosen at first), or any other living state of its day; *Watch* (running with the Director on: `paused=0&watch=1`; 1938's is *Watch history*, the replay
+  from a year, `WATCH_YEAR` 1940 at first, whose map the card shows once it is chosen) and *Play* (paused, the nation taken, its panel open and the camera on it: `play=TAG`). Under them *Random world* (of
+  `ROLL_NATIONS`, running with the Director on) and *Single battle* (`BattleCard.tsx`, the diorama's page). The three worlds stand side by side, whole on the screen from 1280 × 720 up, a saved game's card over
+  them or not (their maps take what height is left); two to a row where there is less than 60.4 rem of room, one under 40.8 (container queries: by the interface's size too). The rest is behind "Advanced" (kept, `warsim.titleAdvanced`;
   opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
   and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name a battle (R301 [ADR-1223]),
   and on each suggested nation's button its ball; each drawn by `drawBall2d` from the nation's flag in the scenario's table, as the map
@@ -2507,7 +2507,7 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   (`.title-battle`). Under 1000 px smaller; under 760 px under "Advanced", the field 3.5 rem. The nation chosen to play hops on its
   button (R300). None moves and no shot shows with `prefers-reduced-motion: reduce`.
   Advanced: a saved game card (Continue: its scenario, date and save time, `continueUrl`; a warning for
-  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, 1805, 1848, random; the toy world
+  an older format or a failed load); the listed scenarios (`LISTED_SCENARIOS`: 1938, 1848, 1805, random; the toy world
   hidden), each with its preview (`preview.png`, 1024 × 512, `npm run data -- --previews`; the random
   world's from seed `PREVIEW_RANDOM_SEED` 7, 1805's and 1848's of Europe alone, a cell of its size to a pixel), description, start date, map and nations; the new-game form;
   and a scenario file to load (chosen by a button of the game's; checked, shown with Start and Cancel, the form's Start

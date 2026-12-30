@@ -4,8 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
-import { geometryOf, RANDOM_NATIONS, scenarioPreviewPath } from '../../src/shared/scenarios';
-import type { EuropeId } from '../../src/shared/suggested';
+import { geometryOf, RANDOM_NATIONS, scenarioPreviewPath, type WorldId } from '../../src/shared/scenarios';
 import { isLand } from '../../src/shared/terrain';
 import { buildPoliticalMap } from '../../src/sim/data/politicalMap';
 import { createRandomWorld } from '../../src/sim/randomWorld';
@@ -85,7 +84,7 @@ export function europeWindow(): { x: number; y: number; step: number } {
 const OLD_EUROPE = { '1805': { scenario: SCENARIO_1805, nations: NATIONS_1805 }, '1848': { scenario: SCENARIO_1848, nations: NATIONS_1848 } };
 
 /** The start of Europe in 1848 (ROADMAP R525) or 1805 (R537), from the map alone. */
-export function previewEurope(id: EuropeId, assets: ScenarioAssets): Uint8Array {
+export function previewEurope(id: Exclude<WorldId, '1938'>, assets: ScenarioAssets): Uint8Array {
   const { scenario, nations } = OLD_EUROPE[id];
   const { cells } = mapEarthWorld(scenario, 1, assets, geometryOf(id));
   return previewOfCells(cells, coloursOf(nations), europeWindow());

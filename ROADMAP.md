@@ -101,12 +101,15 @@ It stands above Batch 89 so that "continue" comes to it first. The three improve
 before them, which has no room for more; the small touches after them, the two big jobs last. 1938's pin does not move in any of it. The numbers of today are of forty games of 1848 of thirty years and ten of
 1805 of ten (R550's measure, 29 December) and of the live site that day.
 
-- [ ] R551 **The home page: one card a world, the newest first** (the user's order). Today the first row is called after what one does ("Watch history", "Play a nation", "Random chaos"), the second after a place and
+- [x] R551 **The home page: one card a world, the newest first** (the user's order). Today the first row is called after what one does ("Watch history", "Play a nation", "Random chaos"), the second after a place and
   a year, and two cards of the first row are the same world of 1938. To be: *World in 1938*, *Europe in 1848*, *Europe in 1805*, each with its map, its words, six nations, any other nation, Watch and Play, 1938's
   Watch with the year it begins from; under them *Random world* and *Single battle*. The same names and the same order in the list under "Advanced"; the kept game and the settings call a world by the same name ("World in 1938" for
   "World history"). Amends ADR-1211, the work's own (three starts by what one does). AT: the names and the order from one list, held by a test for the cards and for the form; each of the eight buttons opens the address it opened before;
   the three worlds whole in view at 1440 × 900, nothing cut or lying over another at 1440, 1024, 860 and 390 px and on a phone on its side; the page shorter than today's (1440 px: under three quarters of it; a phone: not longer);
   pictures at each looked at, on the live site too.
+  Done (ADR-1444). The names and the order come from one list (`WORLDS`), held for the cards and for the form. All 31 addresses of the page before (the eight buttons, three years of 1938, every suggested nation, two others) are the same but for their
+  seeds. The three worlds are whole in the window from 1280 × 720 on, and their six buttons from 1,000 px of width, a saved game over them or not. Nothing is cut or over another at 99 widths from 320 to 1,920 px. The page is 1,065 px high at 1440 (71 % of the
+  1,506 before) and 2,477 on a phone (3,009). *Roll a world* is no longer on a laptop's first screen. `docs/evidence/R551/`.
 - [ ] R552 **Room in 1805's tick.** 1.47 ms a tick over five years of seed 99, of the 1.5 allowed; its fourth and fifth year have wars all over the map. AT: 1.25 ms or less over the same five years on the performance cores, its share by system before and
   after; the same worlds to the hash at the end of each of the five years in 1805 and 1848, 1938's pin where it is; 1848 and 1938 no slower.
 - [ ] R553 **Commanders** (goal 2, what one looks for on such a map). 1938 has fourteen heroes, both old worlds none: no Napoleon. For 1805 Napoleon, Wellington, Kutuzov and the others of each great power; for 1848 Radetzky, Garibaldi and others, each where he was
@@ -374,6 +377,7 @@ Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
   files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
   measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
   Fixed (R509, ADR-1405): it was the crowd, 16 workers on 8 cores; at 8 the reds are few. Nothing left of this entry.
+- **`tableLook1938`, "a nation played" at 844 × 390: red in one of two runs beside others at 6 workers, green alone three times of three** (found at R551, 30 December 2026; nothing a player sees). It counts the tabs of the nation's panel once, as soon as that is open: where the page has not yet heard who plays, there are two. Cost as guessed: ten minutes (to wait for them).
 
 ## Released
 

@@ -18,7 +18,7 @@ const living = (s: Inspection) => s.nations.filter((n) => n.living);
 async function titleForm(page: Page, seed: number): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
-  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World in 1938');
   await page.getByTestId('settings-seed').fill(String(seed));
 }
 

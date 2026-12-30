@@ -2605,6 +2605,7 @@ textarea,
   flex-direction: column;
   gap: 1rem;
   width: min(74rem, 100%);
+  container: starts / inline-size;
 }
 .title-starts > [data-testid='title-save'] {
   display: flex;
@@ -2620,43 +2621,86 @@ textarea,
   margin: 0 0 0 auto;
   padding-inline: 2rem;
 }
+/* The cards (R551): the worlds of a date side by side, under them a random one and a battle by itself. How many stand in a row
+   goes by the room there is for them (`@container starts`), and what stands in one by its own (`card`), in rem: whatever
+   the window's width and the size of the interface. Nothing in a card asks `starts` (a map's height comes to it by `--map`):
+   as a window is resized Chromium may leave such a part a size behind, for one container in another. It did on the dev
+   server's page; the same rules as the build writes them did not, by luck. */
 .start-cards {
+  /* What a world's card has over and under its map, with the head: the map takes what the window has left, so that the buttons of all three are in it. */
+  --rest: 33.9rem;
+  --map: clamp(5.5rem, 100vh - var(--rest), 11rem);
   display: grid;
-  grid-template-columns: 1fr 1.35fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-  align-items: stretch;
 }
-.start-card {
+.title-starts:has(> [data-testid='title-save']) .start-cards {
+  --rest: 38.7rem;
+}
+.start-cards > .title-card {
+  container: card / inline-size;
   display: flex;
   flex-direction: column;
 }
-.start-card .start-btn {
-  margin-top: auto;
+.start-cards > .title-battle-card {
+  grid-column: span 2;
+}
+.start-cards .start-btn {
   min-height: 2.4rem;
 }
-.start-card .title-sub,
-.title-battle-card .title-sub {
+.start-random {
+  --map: 11rem;
+}
+.start-random-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.start-random .start-btn,
+.title-battle-start {
+  margin-top: auto;
+}
+.start-cards .title-sub {
   font-size: 1.05rem;
 }
 .title-battle-card .title-sub {
   margin-bottom: 0.3rem;
+}
+.start-map-frame {
+  position: relative;
 }
 .start-map {
   display: block;
   /* Its edge within its card's: it stood 2 px past it (R474). */
   box-sizing: border-box;
   width: 100%;
-  height: 7.5rem;
+  height: var(--map);
   object-fit: cover;
+  /* A low picture keeps a part of the world's height: from Berlin to Tokyo, not the tropics (R474). */
+  object-position: 50% 28%;
   margin-bottom: 0.6rem;
   background: #b2c7c5;
   border: 1px solid var(--frame-edge);
   border-radius: 9px;
 }
+/* What Europe's loses is ocean and steppe, and of a low one the north and the south: from Stockholm to Naples it has. */
+.start-map.of-europe {
+  object-position: 52% 40%;
+}
+/* The year whose map stands there, while one is chosen to watch from. */
+.start-map-year {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  padding: 0 0.4rem;
+  background: var(--ui-accent);
+  border: 1px solid var(--frame-edge);
+  border-radius: 4px;
+  font-weight: 700;
+}
 .start-nations {
   display: grid;
-  /* Wide enough for a ball beside "United States" on one line (R287), and two to a phone's row. */
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
   margin-bottom: 0.5rem;
 }
@@ -2699,6 +2743,7 @@ textarea,
   grid-column: 2;
 }
 .start-nation-name {
+  font-size: 0.95rem;
   font-weight: 700;
 }
 .start-challenge {
@@ -2717,64 +2762,149 @@ textarea,
 .start-why {
   min-height: 2.6em;
 }
-/* The cards beside "Play a nation" have its height and less to say: the world whole on them, as the mockup has it (R474). */
-@media (min-width: 861px) {
-  [data-testid='start-watch'] .start-map,
-  [data-testid='start-random'] .start-map {
-    height: 10.6rem;
-  }
-}
-@media (max-width: 860px) {
-  .start-cards {
-    grid-template-columns: 1fr;
-  }
-  .start-map {
-    height: 4.5rem;
-    /* So low a picture keeps a fifth of the world's height on a phone on its side: from Berlin to Tokyo, not the tropics (R474). */
-    object-position: 50% 28%;
-  }
-}
-
-/* The starts of Europe alone (1848, R525; 1805, R537): side by side under the three, each with its map over its words. */
-.start-europes {
+/* Watch and Play, each under what it takes: the year, another nation; a world with no year to choose has the nations over both.
+   Play has what Watch leaves: the longest name of a nation is whole in the list over it. */
+.start-go {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-.start-europe-map {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 14rem;
-  margin-bottom: 0.6rem;
-  object-fit: cover;
-  /* What it loses of its width is ocean and steppe. */
-  object-position: 52% 50%;
-  background: #b2c7c5;
-  border: 1px solid var(--frame-edge);
-  border-radius: 9px;
-}
-.start-europe-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.start-europe-go {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+  grid-template-columns: minmax(7.2rem, auto) minmax(0, 1fr);
+  gap: 0.5rem 0.6rem;
   margin-top: auto;
+  font-size: 0.9rem;
 }
-/* On a narrow card the map is whole; a phone upright has the two one under the other. */
-@media (max-width: 860px) {
-  .start-europe-map {
-    height: auto;
-    aspect-ratio: 2 / 1;
+.start-go > select {
+  min-width: 0;
+  padding: 0.25rem 0.3rem;
+  font: inherit;
+}
+.start-go > select:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+.start-go > .start-btn {
+  margin-top: 0;
+  font-size: 1rem;
+}
+/* The battle by itself (ADR-1282): two fields to a row, the forces, which say most, over both; three where there is room. */
+.title-battle-fields {
+  display: grid;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.title-battle-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.title-battle-field select {
+  font: inherit;
+  padding: 0.25rem 0.3rem;
+}
+.title-battle-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+@container card (min-width: 18rem) {
+  .title-battle-fields {
+    /* The aircraft beside the weather, before the forces' row. */
+    grid-auto-flow: row dense;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .title-battle-field:has(> [data-testid='title-battle-forces']) {
+    grid-column: span 2;
   }
 }
-@media (max-width: 700px) {
-  .start-europes {
+@container card (min-width: 34rem) {
+  .title-battle-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* A random world's map beside its words, where there is room for both. */
+@container card (min-width: 30rem) {
+  .start-random-body {
+    display: grid;
+    grid-template: auto 1fr auto / minmax(0, 21rem) minmax(14rem, 1fr);
+    column-gap: 1rem;
+  }
+  .start-random .start-map {
+    grid-area: 1 / 1 / 4 / 2;
+    margin: 0;
+  }
+}
+/* A narrower card (a phone's, one of three in a small window): its parts closer, its small words smaller. */
+@container card (max-width: 21.5rem) {
+  .start-nation {
+    column-gap: 0.35rem;
+    padding-inline: 0.4rem;
+  }
+  .start-nation-ball {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .start-nation-name {
+    font-size: 0.87rem;
+  }
+  .start-go {
+    grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
+    column-gap: 0.4rem;
+    font-size: 0.85rem;
+  }
+  .start-go > .start-btn {
+    padding-inline: 0.3rem;
+  }
+  .title-battle-fields {
+    column-gap: 0.5rem;
+  }
+  .title-battle-field {
+    font-size: 0.8rem;
+  }
+}
+/* A narrow one: each list over both buttons. */
+@container card (max-width: 18rem) {
+  .start-go {
+    grid-template-columns: minmax(5.4rem, auto) minmax(0, 1fr);
+  }
+  .start-go > select {
+    grid-column: 1 / -1;
+  }
+}
+/* Two to a row: the battle beside the third world, and the random one under them. */
+@container starts (min-width: 40.8rem) and (max-width: 60.4rem) {
+  .start-cards {
+    --map: 9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .start-cards > .title-battle-card {
+    grid-column: auto;
+  }
+  .start-random {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+}
+/* Where two or three just go in a row, less between and in them. */
+@container starts ((min-width: 40.8rem) and (max-width: 46rem)) or ((min-width: 60.4rem) and (max-width: 68rem)) {
+  .start-cards {
+    gap: 0.6rem;
+  }
+  .start-cards > .title-card {
+    padding-inline: calc(0.75rem - 4px);
+  }
+}
+/* One to a row. */
+@container starts (max-width: 40.8rem) {
+  .start-cards,
+  .start-random {
+    --map: clamp(9rem, 28vw, 11rem);
+  }
+  .start-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .start-cards > .title-battle-card {
+    grid-column: auto;
   }
 }
 
@@ -5165,36 +5295,6 @@ button.unit-icon.on {
   opacity: 0.85;
   text-align: left;
 }
-/* The main menu's battle by itself (ADR-1282). */
-.title-battle-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 0.5rem 0.9rem;
-  margin-bottom: 0.8rem;
-}
-.title-battle-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  font-size: 0.85rem;
-}
-/* The forces say most: two columns' room, where there are two (R474: "Two infantry divisions and an ar"). */
-@media (min-width: 601px) {
-  .title-battle-field:has(> [data-testid='title-battle-forces']) {
-    grid-column: span 2;
-  }
-}
-.title-battle-field select {
-  font: inherit;
-  padding: 0.25rem 0.3rem;
-}
-.title-battle-start {
-  display: block;
-  box-sizing: border-box;
-  text-align: center;
-  text-decoration: none;
-}
-
 /* The editor's Undo and Redo on a phone, and the sea-meet notice's three buttons: the game's floor of 28 px for a
    finger (ROADMAP R372, R350). */
 @media (max-width: 600px), (max-height: 500px) {

@@ -80,7 +80,7 @@ test('a start that cannot be loaded is told by its year, and the saved game keep
     await page.goto(`/?scenario=1938h&paused=1&after=9&year=1960&mode=${mode}`);
     await page.waitForURL(/failed=start&year=1960/, { timeout: 60_000 });
     await expect(page.getByTestId('title-start-error')).toContainText('1 January 1960');
-    await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');
+    await expect(page.getByTestId('title-chosen')).toHaveText('World in 1960');
     await expect(page.getByTestId('title-start-date')).toHaveText('1 January 1960');
     await expect(page.getByTestId('title-start-year')).toHaveValue('1960');
     await expect(page.getByTestId(`title-mode-${mode}`)).toHaveAttribute('aria-checked', 'true');
@@ -113,7 +113,7 @@ test('the 1938 card: a slider of years, replay or free, reach the game', async (
     await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
     await page.goto('/');
     await expect(page.getByTestId('title-scenario-1938h')).toHaveCount(0);
-    await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
+    await expect(page.getByTestId('title-chosen')).toHaveText('World in 1938');
   };
   const started = async (want: RegExp): Promise<URLSearchParams> => {
     await Promise.all([page.waitForURL(want), page.getByTestId('settings-new-game').click()]);
@@ -142,7 +142,7 @@ test('the 1938 card: a slider of years, replay or free, reach the game', async (
     await expect(page.getByTestId('title-year-thumb')).toHaveText('1938');
     await slider.fill('1941');
     await expect(page.getByTestId('title-start-date')).toHaveText('1 January 1941');
-    await expect(page.getByTestId('title-chosen')).toHaveText('World, 1941');
+    await expect(page.getByTestId('title-chosen')).toHaveText('World in 1941');
     await expect(page.getByTestId('title-nations')).toHaveText('77');
     await expect(page.getByTestId('title-year-thumb')).toHaveText('1941');
     await expect(page.getByTestId('title-preview')).toHaveAttribute('src', /start\/1941\.png$/);
@@ -191,7 +191,7 @@ test('the 1938 card at a later year of an older index: the map and count of 1938
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-start-year').fill('1960');
-  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World in 1960');
   await expect(page.getByTestId('title-nations')).toHaveText('102');
   await expect(page.getByTestId('title-preview')).toHaveAttribute('src', /scenarios\/1938\/preview\.png$/);
   // No great powers in an index built before them (R75b): no row.
@@ -220,7 +220,7 @@ test("the 1938 card names the year's great powers", async ({ page }) => {
   await expect(powers).toHaveText('United States, Soviet Union, Germany, United Kingdom, France, Italy, Japan');
   await page.screenshot({ path: test.info().outputPath('card-powers-1938.png') });
   await page.getByTestId('title-start-year').fill('1960');
-  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World in 1960');
   await expect(powers).toHaveText("United States, Soviet Union, United Kingdom, France, West Germany, People's China, Italy");
   await page.getByTestId('title-start-year').fill('1975');
   await expect(powers).toHaveText("United States, Soviet Union, United Kingdom, France, West Germany, People's China, Italy");
@@ -248,7 +248,7 @@ test('a year played free names the wars history holds past 1991, and only where 
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
   await page.getByTestId('title-start-year').fill('1960');
-  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1960');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World in 1960');
   await page.getByTestId('title-mode-free').click();
   await expect(page.getByTestId('title-desc')).toContainText('go on from where their fronts stand.');
   await expect(page.getByTestId('title-desc')).not.toContainText('1991');

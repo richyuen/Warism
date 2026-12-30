@@ -426,3 +426,20 @@
 
 ## 2026-12-29 · The live site, on `d0b4914eb` (R550; Batch 94)
 - Deployed at 20:08, 17 minutes after the push. As a new visitor: 1848 is up after 5.3 s and 1805 after 1.5, on the code and the map's files that were built here; thirty days on no error in either. The browser tests of the two old worlds on the committed tree (`europe1848`, `starts`, `scenario1848`): 30 of 30.
+
+## 2026-12-30 · Batch 95 filed (the user); R551: the home page has a card for each world, the newest first (ADR-1444)
+- The user, asked what else to improve in 1805 and 1848 and how the home page's cards should stand: "Let's do in reverse chronological for home page on roadmap. Let's add all the improvements to roadmap. And then we will loop continue". R551 to R560.
+- Built: *World in 1938*, *Europe in 1848*, *Europe in 1805* side by side, each with its map, two lines on it, six nations, any other one, Watch and Play; under them *Random world* and *Single battle*. 1938's two cards are one: over *Watch history* the year it begins from, whose map the card shows
+  once it is chosen. The names and the order from one list (`WORLDS`), for the form under "Advanced" too; a kept game, the pause menu and the replay say "World in 1938" for "World history". The words on worlds and nations are cut to two lines, the battle's forces are named once for both sides
+  ("Forces on each side: two infantry, one armoured division"), and the random world says "Different every time" in the form's list where it gave a date.
+- The page's height before | after: 1,506 | 1,065 px at 1440 × 900, 1,579 | 1,073 at 1024 × 768, 1,950 | 1,466 on a phone on its side, 3,009 | 2,477 on a phone. The six buttons of the three worlds are on the first screen from 1,000 px of width on, with a saved game's card over them too;
+  *Roll a world*, which was, is not on a laptop's.
+- By hand: every address of the live site's page and of this one side by side (31: the eight buttons, 1938, 1940 and 1960, each suggested nation, two from the lists): the same but for the seeds. 99 widths from 320 to 1,920 px with the interface at 85, 100 and 130 %: nothing cut, past its card or over
+  another, but for names on phones under 410 px at 130 %. Six windows resized and opened at that size compared to the pixel: on the dev server's page they were not the same (a map's height and the random world's columns a size behind: Chromium, one container query inside another), so that
+  no part of a card asks for the page's room any more. The build's own form of the same rules did not show it, so the test that holds it is of what is asked, not one that was seen red.
+- Tests: the names and the order for the cards and the form, each button's address, the three worlds whole at 1440 × 900 and 1280 × 720, a map that follows the year and goes back for a nation, 18 windows in which nothing is cut, on two lines or over another, a resized one, every suggested nation alive on
+  its first day and with its word. Changed: the first screen's test asks for the six buttons of the worlds from 1,000 px (it asked for those of the three starts from 861), and the names in six specs.
+- By hand on the final build every spec that opens the title, the gate's seven and eleven that did not change: `tableLook1938` was red (the lists on the cards set their own size of letter where their row should, R488's rule) and is mended. Its "a nation played" at 844 × 390 went red once beside the others and is green alone three times of three: on the list
+  "Found, for the user to pick".
+- The reviewer, asked twice before the commit, did not answer either time (timed out): this item went in without its word.
+- `npm run check` green in 27 minutes: 600 files, 3,833 tests (1 skipped), the build, the pinned world of seed 99 unmoved, 85 browser tests.

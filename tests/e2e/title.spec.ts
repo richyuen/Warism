@@ -62,13 +62,13 @@ test('/ opens the title screen and no world', async ({ page }, info) => {
   const items = page.locator('[data-testid^="title-scenario-"]');
   await expect(items.first()).toHaveAttribute('data-testid', 'title-scenario-1938');
   await expect(items.first()).toHaveAttribute('aria-pressed', 'true');
-  // Named without a year (R83a): the card starts from any year of the replay, its period under the name.
-  await expect(items.first()).toContainText('World history');
+  // A place and a year (R551), the replay's period under the name.
+  await expect(items.first()).toContainText('World in 1938');
   await expect(page.getByTestId('title-date-1938')).toHaveText('1938–1991');
   await expect(page.getByTestId('title-date-1848')).toHaveText('1 January 1848');
-  await expect(page.getByTestId('title-date-random')).toHaveText('1 January 1938');
+  await expect(page.getByTestId('title-date-random')).toHaveText('Different every time');
   await expect(page.getByTestId('title-scenario-toy')).toHaveCount(0);
-  await expect(page.getByTestId('title-chosen')).toHaveText('World, 1938');
+  await expect(page.getByTestId('title-chosen')).toHaveText('World in 1938');
   await expect(page.getByTestId('title-start-date')).toHaveText('1 January 1938');
   // The chosen scenario's map (PLAN 1.43c): an image of its start, with nations in their colours
   // at known places and the sea between them; and how many nations there are.
@@ -233,7 +233,7 @@ test('Continue resumes the autosave with the seed and options of its game', asyn
 
   // The title screen offers it, with its scenario and its date.
   await expect(page.getByTestId('title-screen')).toHaveAttribute('data-save', 'found');
-  await expect(page.getByTestId('title-save')).toContainText('World history');
+  await expect(page.getByTestId('title-save')).toContainText('World in 1938');
   await expect(page.getByTestId('title-save-date')).toHaveText('4 January 1938');
   await page.screenshot({ path: path.join(evidence(info), 'title-continue.png') });
   await Promise.all([page.waitForURL(/continue=1/), page.getByTestId('title-continue').click()]);
@@ -397,14 +397,14 @@ test('the title screen starts a random world with the chosen number of nations, 
   await page.addInitScript(() => localStorage.setItem('warsim.titleAdvanced', '1'));
   await page.goto('/');
 
-  // Last on the list, after the 1938 world (its historical track the 1938 card's, R68c) and Europe in 1805 (R537) and 1848 (R525);
+  // Last on the list, after the 1938 world (its historical track the 1938 card's, R68c) and Europe in 1848 (R525) and 1805 (R537), the newest first (R551);
   // the three have no field for the number.
   const items = page.locator('button[data-testid^="title-scenario-"]');
   await expect(items).toHaveCount(4);
   await expect(items.nth(3)).toHaveAttribute('data-testid', 'title-scenario-random');
   await expect(items.nth(3)).toContainText('Random world');
   await expect(page.getByTestId('settings-nations')).toHaveCount(0);
-  for (const [i, year, states] of [[1, '1805', '64'], [2, '1848', '55']] as const) {
+  for (const [i, year, states] of [[1, '1848', '55'], [2, '1805', '64']] as const) {
     await expect(items.nth(i)).toHaveAttribute('data-testid', `title-scenario-${year}`);
     await items.nth(i).click();
     await expect(page.getByTestId('title-chosen')).toHaveText(`Europe in ${year}`);

@@ -2,10 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 import { NATIONS_1805 } from '../../src/sim/scenario1805';
 import { NATIONS_1848 } from '../../src/sim/scenario1848';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
-import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
-import { EUROPES, FIRST_1805, FIRST_1848, SUGGESTED } from '../../src/shared/suggested';
+import { STATE_FORMAT } from '../../src/shared/saveFormat';
+import { SCENARIO_GEOMETRY, WORLDS, type WorldId } from '../../src/shared/scenarios';
+import { SUGGESTED } from '../../src/shared/suggested';
 
-// ROADMAP R278 (ADR-1211): the title's three starts, each a game in one click; the whole form behind "Advanced".
+// ROADMAP R278, R551 (ADR-1211, ADR-1444): the title's cards, one a world, the newest first, each watched or played in one click, a random world and
+// a battle under them; the whole form behind "Advanced".
+
+/** What a world's card calls its parts. */
+const part = (world: WorldId, x: string): string => (world === '1938' ? `start-${x}` : `europe${world}-${x}`);
+/** Watch and Play of each world. */
+const GOES = WORLDS.flatMap((w) => [part(w, 'watch-go'), part(w, 'play-go')]);
 
 const id = (tag: string): number => NATIONS_1938.findIndex((n) => n.tag === tag) + 1;
 
@@ -13,41 +20,106 @@ async function ready(page: Page): Promise<void> {
   await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
 }
 
-test('a first visit has three starts and no option; Advanced has the form, and is kept', async ({ page }) => {
+test('a first visit has a card a world, the newest first, and no option; Advanced has the form, its list by the same names in the same order, and is kept', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/');
-  for (const go of ['start-watch-go', 'start-play-go', 'start-random-go']) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
+  for (const go of GOES) await expect(page.getByTestId(go)).toBeInViewport({ ratio: 1 });
+  const cards = await page.getByTestId('start-cards').locator('> section h2').allTextContents();
+  expect(cards).toEqual(['World in 1938', 'Europe in 1848', 'Europe in 1805', 'Random world', 'Single battle']);
   for (const form of ['settings-seed', 'opt-gold', 'title-scenario-1938', 'title-scenario-file']) await expect(page.getByTestId(form)).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('starts.png') });
   await page.getByTestId('title-advanced').click();
   for (const form of ['settings-seed', 'opt-gold', 'title-scenario-1938', 'title-mode-replay']) await expect(page.getByTestId(form)).toBeVisible();
   await expect(page.getByTestId('start-cards')).toHaveCount(0);
+  expect(await page.locator('.title-scenario .title-scenario-name').allTextContents()).toEqual(cards.slice(0, 4));
   await page.reload();
   await expect(page.getByTestId('settings-seed')).toBeVisible();
   await page.getByTestId('title-advanced').click();
   await page.reload();
   await expect(page.getByTestId('start-cards')).toBeVisible();
-  // Every suggested nation is one of 1938's living, with its own words.
-  for (const s of SUGGESTED) {
-    await page.getByTestId(`start-nation-${s.tag}`).click();
-    await expect(page.getByTestId(`start-nation-${s.tag}`)).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('start-nation-why')).not.toContainText('start.why');
-    await expect(page.getByTestId('start-nation-why')).not.toBeEmpty();
+});
+
+test('1440 × 900: the three worlds side by side and whole in view, the newest on the left', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const at = await Promise.all(WORLDS.map(async (w) => (await page.getByTestId(`start-world${w}`).boundingBox())!));
+  for (const [i, b] of at.entries()) {
+    expect(b.y + b.height, WORLDS[i]).toBeLessThanOrEqual(900);
+    expect(b.y, WORLDS[i]).toBe(at[0]!.y);
+    if (i > 0) expect(b.x, WORLDS[i]).toBeGreaterThanOrEqual(at[i - 1]!.x + at[i - 1]!.width);
   }
 });
 
+// Each of the eight buttons, by the address it opens (the page itself is not opened).
+test('each button opens its game', async ({ page }) => {
+  let opened = '';
+  await page.route((u) => u.search !== '' || u.pathname.endsWith('diorama.html'), (r) => {
+    if (!r.request().isNavigationRequest()) return r.continue();
+    opened = r.request().url();
+    return r.fulfill({ contentType: 'text/html', body: '<title>opened</title>' });
+  });
+  // The years of this site's replay: a build of a checkout may have none.
+  await page.route('**/data/scenarios/1938h/start/years.json', (r) => r.fulfill({ json: { format: STATE_FORMAT, seed: 1938, years: [1938, 1940, 1960].map((year) => ({ year, tick: 0, hash: 0 })) } }));
+  const random = { seed: 'random' };
+  const land = 'infantry_div*2+panzer_div';
+  for (const [go, want, first] of [
+    ['start-watch-go', { scenario: '1938h', seed: '1938', paused: '0', watch: '1', after: 'random', year: '1940', mode: 'replay' }],
+    ['start-watch-go', { scenario: '1938h', seed: '1938', paused: '0', watch: '1', after: 'random' }, ['start-watch-year', '1938']],
+    ['start-watch-go', { scenario: '1938h', seed: '1938', paused: '0', watch: '1', after: 'random', year: '1960', mode: 'replay' }, ['start-watch-year', '1960']],
+    ['start-play-go', { scenario: '1938', ...random, paused: '1', play: 'GER', heroes: 'on' }],
+    ['europe1848-watch-go', { scenario: '1848', ...random, paused: '0', watch: '1' }],
+    ['europe1848-play-go', { scenario: '1848', ...random, paused: '1', play: 'HAB' }],
+    ['europe1805-watch-go', { scenario: '1805', ...random, paused: '0', watch: '1' }],
+    ['europe1805-play-go', { scenario: '1805', ...random, paused: '1', play: 'FRA' }],
+    ['start-random-go', { scenario: 'random', ...random, paused: '0', watch: '1', nations: '60' }],
+    ['title-battle-start', { west: 'FRA', east: 'GER', map: 'meadow', battle: 'meeting', forces: `${land}:${land}` }],
+  ] as [string, Record<string, string>, [string, string]?][]) {
+    await page.goto('/');
+    if (first) await page.getByTestId(first[0]).selectOption(first[1]);
+    // The year first chosen is the site's to give (R68c): read once the page is up.
+    else if (go === 'start-watch-go') await expect(page.getByTestId('start-watch-year')).toHaveValue('1940');
+    await page.getByTestId(go).click();
+    await expect(page, go).toHaveTitle('opened');
+    const u = new URL(opened);
+    expect(u.pathname, go).toBe(go === 'title-battle-start' ? '/diorama.html' : '/');
+    const got = Object.fromEntries(u.searchParams);
+    for (const k of ['seed', 'after']) if (want[k] === 'random') expect(Number(got[k]), `${go}: ${k}`).toBeGreaterThan(0);
+    expect(got, go).toEqual(Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v === 'random' ? got[k] : v])));
+  }
+});
+
+// ROADMAP R551: the map of the year chosen to watch from, until a nation is chosen, whose game begins on the first day.
+test("1938's map is that of the year chosen to watch, and the first day's again as a nation is", async ({ page }) => {
+  await page.route('**/data/scenarios/1938h/start/years.json', (r) => r.fulfill({ json: { format: STATE_FORMAT, seed: 1938, years: [1938, 1940, 1960].map((year) => ({ year, tick: 0, hash: 0 })) } }));
+  await page.route('**/data/scenarios/1938h/start/1960.png', (r) => r.fulfill({ path: 'public/data/scenarios/random/preview.png', contentType: 'image/png' }));
+  await page.route('**/data/scenarios/1938h/start/1940.png', (r) => r.fulfill({ status: 404, body: 'no' }));
+  await page.goto('/');
+  const map = page.getByTestId('start-world1938').locator('.start-map');
+  const tag = page.getByTestId('start-map-year');
+  const drawn = (): Promise<string> => map.evaluate(async (m) => (await (m as HTMLImageElement).decode(), (m as HTMLImageElement).currentSrc.replace(/^.*scenarios\//, '').replace(/\?.*$/, '')));
+  await expect(page.getByTestId('start-watch-year')).toHaveValue('1940');
+  expect(await drawn()).toBe('1938/preview.png');
+  await expect(tag).toHaveCount(0);
+  await page.getByTestId('start-watch-year').selectOption('1960');
+  await expect(tag).toHaveText('1960');
+  await expect.poll(drawn).toBe('1938h/start/1960.png');
+  await page.getByTestId('start-nation-POL').click();
+  await expect(tag).toHaveCount(0);
+  await expect.poll(drawn).toBe('1938/preview.png');
+  await expect(page.getByTestId('start-watch-year')).toHaveValue('1960');
+  // A year whose map this site has not: the world's own, and no picture broken.
+  await page.getByTestId('start-watch-year').selectOption('1940');
+  await expect.poll(() => drawn().catch(() => 'broken')).toBe('1938/preview.png');
+  await page.getByTestId('start-watch-year').selectOption('1938');
+  await expect(tag).toHaveCount(0);
+});
+
 for (const [w, h] of [[393, 852], [852, 393]] as const) {
-  test(`${w} × ${h}: the starts in one column, none cut off, each button 28 px or more`, async ({ page }) => {
+  test(`${w} × ${h}: no card cut off, each button 28 px or more`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/');
     expect(await page.evaluate(() => document.querySelector('[data-testid=title-screen]')!.scrollWidth <= window.innerWidth)).toBe(true);
-    for (const go of ['start-watch-go', 'start-play-go', 'start-random-go', 'title-advanced', 'start-nation-USA']) {
-      const b = (await page.getByTestId(go).boundingBox())!;
-      expect(b.height, go).toBeGreaterThanOrEqual(28);
-      expect(b.x, go).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width, go).toBeLessThanOrEqual(w);
-    }
-    for (const go of Object.keys(EUROPES).flatMap((id) => ['watch-go', 'play-go', 'nation-FRA'].map((x) => `europe${id}-${x}`))) {
+    for (const go of [...GOES, ...WORLDS.flatMap((x) => SUGGESTED[x].nations.map((s) => part(x, `nation-${s.tag}`))), 'start-random-go', 'title-battle-start', 'title-advanced']) {
       const b = (await page.getByTestId(go).boundingBox())!;
       expect(b.height, go).toBeGreaterThanOrEqual(28);
       expect(b.x, go).toBeGreaterThanOrEqual(0);
@@ -81,7 +153,7 @@ test('Watch runs the replay with the director on, whatever the last game was lef
   await expect(page.getByTestId('first-cue')).toHaveCount(0);
 });
 
-test('Random chaos runs a random world with the director on', async ({ page }) => {
+test('Roll a world runs a random world with the director on', async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto('/');
   await Promise.all([page.waitForURL(/scenario=random/), page.getByTestId('start-random-go').click()]);
@@ -178,14 +250,14 @@ for (const [how, tag] of [['suggested', 'POL'], ['another', 'BRA']] as const) {
   });
 }
 
-// ROADMAP R525 (ADR-1415), R537: Europe in 1848 and in 1805 have each a card of its own under the three.
-for (const [id, nations, first] of [['1805', NATIONS_1805, 'France'], ['1848', NATIONS_1848, 'Austrian Empire']] as const) {
+// ROADMAP R525 (ADR-1415), R537, R551: each world has a card of its own.
+for (const [id, name, all, first] of [['1938', 'World in 1938', NATIONS_1938, 'Germany'], ['1848', 'Europe in 1848', NATIONS_1848, 'Austrian Empire'], ['1805', 'Europe in 1805', NATIONS_1805, 'France']] as const) {
   test(`${id} has its card: six nations to lead, each with its ball and its word, and every other state of its day`, async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 1300 });
     await page.goto('/');
-    const of = (x: string) => page.getByTestId(`europe${id}-${x}`);
-    const { suggested, first: tag } = EUROPES[id];
-    await expect(page.getByTestId(`start-europe${id}`)).toContainText(`Europe in ${id}`);
+    const of = (x: string) => page.getByTestId(part(id, x));
+    const { nations: suggested, first: tag } = SUGGESTED[id];
+    await expect(page.getByTestId(`start-world${id}`)).toContainText(name);
     await expect(of(`nation-${tag}`)).toHaveAttribute('aria-checked', 'true');
     await expect(of('play-go')).toHaveText(`Play ${first}`);
     const said = new Set<string>();
@@ -198,11 +270,9 @@ for (const [id, nations, first] of [['1805', NATIONS_1805, 'France'], ['1848', N
     expect(said.size).toBe(suggested.length);
     expect([...said].filter((x) => x === '' || x.includes('start.why'))).toEqual([]);
     // The other cards keep their own choice.
-    await expect(page.getByTestId('start-nation-GER')).toHaveAttribute('aria-checked', 'true');
-    const other = id === '1805' ? '1848' : '1805';
-    await expect(page.getByTestId(`europe${other}-nation-${EUROPES[other].first}`)).toHaveAttribute('aria-checked', 'true');
+    for (const other of WORLDS.filter((x) => x !== id)) await expect(page.getByTestId(part(other, `nation-${SUGGESTED[other].first}`))).toHaveAttribute('aria-checked', 'true');
     const others = await of('nation-other').locator('option').evaluateAll((l) => l.map((o) => (o as HTMLOptionElement).value).filter((v) => v !== ''));
-    expect(others.sort()).toEqual(nations.filter((n) => n.alive !== false && !suggested.some((s) => s.tag === n.tag)).map((n) => n.tag).sort());
+    expect(others.sort()).toEqual(all.filter((n) => n.alive !== false && !suggested.some((s) => s.tag === n.tag)).map((n) => n.tag).sort());
     await of('nation-other').selectOption('SWI');
     await expect(of('play-go')).toHaveText('Play Switzerland');
     await expect(of('nation-why')).toContainText(id);
@@ -214,7 +284,7 @@ test("Play on 1805's card opens paused, France taken and Paris in view; its line
   await page.goto('/');
   await Promise.all([page.waitForURL(/scenario=1805&/), page.getByTestId('europe1805-play-go').click()]);
   await ready(page);
-  const n = NATIONS_1805.findIndex((x) => x.tag === FIRST_1805) + 1;
+  const n = NATIONS_1805.findIndex((x) => x.tag === SUGGESTED['1805'].first) + 1;
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player), { timeout: 20_000 }).toBe(n);
   await expect.poll(() => page.evaluate((k) => {
     const v = window.__warsim!.view!;
@@ -250,7 +320,7 @@ test("Play on 1848's card opens paused, Austria taken and Vienna in view; saved,
   await page.goto('/');
   await Promise.all([page.waitForURL(/scenario=1848&/), page.getByTestId('europe1848-play-go').click()]);
   await ready(page);
-  const n = NATIONS_1848.findIndex((x) => x.tag === FIRST_1848) + 1;
+  const n = NATIONS_1848.findIndex((x) => x.tag === SUGGESTED['1848'].first) + 1;
   await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player), { timeout: 20_000 }).toBe(n);
   await expect(page.getByTestId('nation-panel')).toHaveAttribute('data-nation', String(n));
   await expect.poll(() => page.evaluate((k) => {

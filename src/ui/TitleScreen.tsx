@@ -1,4 +1,3 @@
-import { BattleCard } from './BattleCard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dateOfTick } from '../shared/calendar';
 import type { GameOptions } from '../shared/gameOptions';
@@ -7,9 +6,9 @@ import type { ScenarioInfo } from '../shared/scenarios';
 import { FLINCH_OPEN } from '../render/units/ballShader';
 import { t, type MessageKey } from './i18n';
 import { NewGameForm, randomSeed } from './NewGameForm';
-import { EuropeCard, type EuropeCardProps } from './EuropeCard';
 import { StartCards, type StartCardsProps } from './StartCards';
 import type { BallUrl } from './titleBall';
+import type { WorldCardProps } from './WorldCard';
 
 /**
  * The battle beside the title's name (ROADMAP R301, after R287's six balls): two powers of 1938 of one arm, side a on the
@@ -62,10 +61,9 @@ export interface TitleScreenProps {
   yearPreviewUrl?: (year: number) => string;
   /** The countryballs of the head and of the nations to play (R287). */
   ballUrl?: BallUrl;
-  /** The three starts (ROADMAP R278): what they start, and 1938's nations. */
-  starts: Pick<StartCardsProps, 'tags' | 'onWatch' | 'onPlay' | 'onRandom'>;
-  /** The starts of Europe alone (ROADMAP R525, R537), in their order: what each starts, and the states of its day. */
-  europes: readonly Pick<EuropeCardProps, 'id' | 'tags' | 'onWatch' | 'onPlay' | 'onNear'>[];
+  /** The worlds of a date, each with a card (ROADMAP R551), in their order: what each starts, and the states of its day. */
+  worlds: readonly Pick<WorldCardProps, 'id' | 'tags' | 'onWatch' | 'onPlay' | 'onNear'>[];
+  onRandom: StartCardsProps['onRandom'];
   /** A scenario was chosen on the advanced form. */
   onChoose?: ((id: ScenarioId) => void) | undefined;
   /** The saved game to offer as Continue, if there is one (PLAN 1.43b). */
@@ -119,7 +117,7 @@ function advancedLeft(): boolean {
   }
 }
 
-export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl, starts, europes, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
+export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl, worlds, onRandom, replays = {}, startYears, readSave, onContinue, checkScenarioFile, onScenarioFile, loadFailed, saveFailed = false, startFailed, startFailedFree = false, yearPreviewUrl }: TitleScreenProps) {
   // A refused start opens on the card that offers the replay, its notice there (R73).
   const [chosen, setChosen] = useState<ScenarioId>(() => (startFailed !== undefined ? (scenarios.find((s) => replays[s.id])?.id ?? scenarios[0]!.id) : scenarios[0]!.id));
   const [startError, setStartError] = useState(startFailed);
@@ -140,7 +138,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl,
   // it was asked in, and at its year once the site's years are read and it is one of them (R76e, critic run 66 R66-N5).
   const [history, setHistory] = useState(startFailed !== undefined && !startFailedFree);
   const [year, setYear] = useState(1938);
-  // The three starts, or the whole form (R278): the form where something in it failed, and has its notice there.
+  // The cards, or the whole form (R278): the form where something in it failed, and has its notice there.
   const [advanced, setAdvanced] = useState(() => loadFailed || startFailed !== undefined || advancedLeft());
   const toggleAdvanced = (): void => {
     setAdvanced(!advanced);
@@ -252,13 +250,16 @@ export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl,
       {advanced ? null : (
         <div class="title-starts">
           {saved}
-          <StartCards {...starts} ballUrl={ballUrl} years={startYearsOf} watchPreview={(y) => (y > 1938 && yearPreviewUrl ? yearPreviewUrl(y) : previewUrl('1938'))} playPreview={previewUrl('1938')} randomPreview={previewUrl('random')} />
-          <div class="start-europes">
-            {europes.map((e) => (
-              <EuropeCard key={e.id} {...e} ballUrl={ballUrl} preview={previewUrl(e.id)} />
-            ))}
-          </div>
-          <BattleCard />
+          <StartCards
+            worlds={worlds.map((w) => ({
+              ...w,
+              ballUrl,
+              preview: previewUrl(w.id),
+              history: replays[w.id] ? { years: startYearsOf, preview: (y) => yearPreviewUrl?.(y) ?? previewUrl(w.id) } : undefined,
+            }))}
+            randomPreview={previewUrl('random')}
+            onRandom={onRandom}
+          />
         </div>
       )}
       {advanced ? (
@@ -273,7 +274,7 @@ export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl,
                   <button type="button" class={`title-scenario${s.id === chosen ? ' active' : ''}`} data-testid={`title-scenario-${s.id}`} aria-pressed={s.id === chosen} onClick={() => (setChosen(s.id), onChoose?.(s.id))}>
                     <span class="title-scenario-name">{t(s.info.nameKey as MessageKey)}</span>
                     <span class="title-scenario-date" data-testid={`title-date-${s.id}`}>
-                      {replays[s.id]?.info.endYear !== undefined ? t('title.period', { from: dateOfTick(s.info.startDay, 0).year, to: replays[s.id]!.info.endYear! }) : dateAt(s.info.startDay, 0)}
+                      {replays[s.id]?.info.endYear !== undefined ? t('title.period', { from: dateOfTick(s.info.startDay, 0).year, to: replays[s.id]!.info.endYear! }) : s.info.nationsRange ? t('title.everyTime') : dateAt(s.info.startDay, 0)}
                     </span>
                   </button>
                 </li>
