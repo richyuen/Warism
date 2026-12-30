@@ -1,14 +1,16 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Terrain } from '../../src/shared/terrain';
+import { hash32, hashToUnit } from '../../src/sim/core/hash';
 import { cellOf } from '../../src/sim/data/terrain';
 import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { scanBorder } from '../../src/sim/border';
 import { Sim } from '../../src/sim/sim';
 import { destroyFormation } from '../../src/sim/systems/elements';
-import { frontierOf, HOLD_TICKS, territorySystem } from '../../src/sim/systems/territory';
-import { ATTACKERS, DEFENDERS, Wars } from '../../src/sim/wars';
-import { FlipCause, laneOf, navOf, type World } from '../../src/sim/world';
+import { blocOf } from '../../src/sim/systems/supply';
+import { defenceOf, frontierOf, GARRISON, HOLD_TICKS, holdHours, PRESSURE_RADIUS, takerOf, territorySystem } from '../../src/sim/systems/territory';
+import { ATTACKERS, DEFENDERS, type War, Wars } from '../../src/sim/wars';
+import { FlipCause, laneOf, navOf, World } from '../../src/sim/world';
 import { acrossOf } from '../../src/sim/nav/crossings';
 import { assets1938 } from '../helpers/earth';
 import { addDivision, nationId } from '../helpers/sim1938';
@@ -165,14 +167,8 @@ describe('territory pressure and fronts (PLAN 1.14)', () => {
     expect(maskCells()).toEqual(rebuilt);
     s.step(24 * 2);
     expect(maskCells()).toEqual([...frontierOf(w)].sort((a, b) => a - b));
-    // The blocks count the mask's cells (PLAN 7.1h): each 8 × 8 block, after the upkeep as well.
-    const BW = Math.ceil(W / 8);
-    const counts = new Uint8Array(BW * Math.ceil(H / 8));
-    for (const c of maskCells()) {
-      const block = Math.floor(Math.floor(c / W) / 8) * BW + Math.floor((c % W) / 8);
-      counts[block] = counts[block]! + 1;
-    }
-    expect(w.frontierBlocks).toEqual(counts);
+    // The blocks' bits are the mask's cells (PLAN 7.1h, ROADMAP R552), after the upkeep as well.
+    expect(w.frontierBits).toEqual(blockBits(w));
     expect(perTick).toBeLessThan(25);
   });
 
@@ -223,11 +219,181 @@ describe('territory pressure and fronts (PLAN 1.14)', () => {
   });
 });
 
+/** `World.frontierBits` as its rule has it, from the mask: two words for each block of 8 × 8 cells, four rows to a word, a bit a cell. */
+function blockBits(w: World): Uint32Array {
+  const { w: W, h: H } = w.cells;
+  const across = Math.ceil(W / 8);
+  const bits = new Uint32Array(2 * across * Math.ceil(H / 8));
+  for (const [c, on] of w.frontierMask!.entries()) {
+    const [x, y] = [c % W, Math.floor(c / W)];
+    const word = 2 * (Math.floor(y / 8) * across + Math.floor(x / 8)) + Math.floor((y % 8) / 4);
+    if (on === 1) bits[word] = bits[word]! + 2 ** (8 * (y % 4) + (x % 8));
+  }
+  return bits;
+}
+
+// ROADMAP R552: what a formation presses is read off the front's bits, block by block, and of the cells that are pressed only those by an enemy of their
+// holder's are judged. The rule of the module's comment, written out cell by cell, says the same: at the corners and the edges of blocks, on maps whose sides
+// are no whole blocks, at the map's own edges and over the seam of one that loops.
+describe('the front pressed by its bits as cell by cell (ROADMAP R552)', () => {
+  const dice = (seed: number): ((n: number) => number) => {
+    let k = 0;
+    return (n) => Math.floor(hashToUnit(hash32(seed, 552, k++)) * n);
+  };
+  it('the holds, the falls and the front after them are those of the rule', () => {
+    const tally = { held: 0, fell: 0, eased: 0, seam: 0 };
+    for (let round = 0; round < 240; round++) {
+      const r = dice(round);
+      const [W, H] = [[61, 37], [64, 40], [40, 64], [23, 17]][round % 4]! as [number, number];
+      const w = new World(round, W, H);
+      w.settings.loopingMap = r(2) === 0;
+      w.cells.terrain.forEach((_, c) => (w.cells.terrain[c] = [Terrain.Plains, Terrain.Plains, Terrain.Forest, Terrain.Mountains][r(4)]!));
+      for (let n = 1; n <= 5; n++) w.nations.cols.living[w.nations.create()] = 1;
+      // Two against one, a fourth at war with that one beside them, a fifth at peace; and a vassal at times.
+      w.wars.start([1, 2], [3], 0);
+      if (r(2) === 0) w.wars.start([4], [3], 0);
+      if (r(3) === 0) w.nations.cols.overlord[5] = 3;
+      for (let c = 0; c < W * H; c++) w.cells.controller[c] = w.cells.owner[c] = c % W < W / 2 ? 1 : 3;
+      for (let k = 0; k < 30; k++) {
+        const [n, x0, y0, d] = [1 + r(5), r(W), r(H), r(6)];
+        for (let y = Math.max(0, y0 - d); y <= Math.min(H - 1, y0 + d); y++) for (let x = Math.max(0, x0 - d); x <= Math.min(W - 1, x0 + d); x++) w.setController(y * W + x, n);
+      }
+      const f = w.formations;
+      for (let k = 0; k < 40; k++) {
+        const id = f.create();
+        f.cols.nation[id] = 1 + r(5);
+        // Many by the edges.
+        f.cols.x[id] = (r(3) === 0 ? [0, 1, W - 2, W - 1][r(4)]! : r(W)) + r(8) / 8;
+        f.cols.y[id] = (r(4) === 0 ? [0, 1, H - 2, H - 1][r(4)]! : r(H)) + r(8) / 8;
+        f.cols.strength[id] = 500 + r(9000);
+        f.cols.supply[id] = r(5) / 4;
+        f.cols.retreat[id] = r(9) === 0 ? 5 : 0;
+      }
+      const front = [...frontierOf(w)];
+      expect(w.frontierBits).toEqual(blockBits(w));
+      const hold = holdHours(w);
+      for (const c of front) if (r(3) === 0) w.cells.flip[c] = r(2) === 0 ? hold - 1 : 1 + r(hold - 1);
+      w.flipping = null;
+      const { controller, flip } = w.cells;
+      const [was, before] = [controller.slice(), flip.slice()];
+      const reach = w.atSizeWhole(PRESSURE_RADIUS);
+      /** What nation `n` presses cell `c` with. */
+      const pressure = (n: number, c: number): number => {
+        let sum = 0;
+        f.forEach((id) => {
+          if (f.cols.nation[id] !== n || f.cols.retreat[id] !== 0 || !w.wars.nations().has(n)) return;
+          let dx = Math.abs(Math.floor(f.cols.x[id]!) - (c % W));
+          if (w.settings.loopingMap) dx = Math.min(dx, W - dx);
+          const d = Math.max(dx, Math.abs(Math.floor(f.cols.y[id]!) - Math.floor(c / W)));
+          if (d <= reach) sum += (f.cols.strength[id]! / 1000) * (0.5 + 0.5 * f.cols.supply[id]!) * (1 - d / (reach + 1));
+        });
+        return sum;
+      };
+      const want = new Map<number, { flip: number; to: number }>();
+      for (const c of front) {
+        const d = was[c]!;
+        const [x, y] = [c % W, Math.floor(c / W)];
+        const beside = [y > 0 ? c - W : -1, y < H - 1 ? c + W : -1, x > 0 ? c - 1 : w.settings.loopingMap ? c + W - 1 : -1, x < W - 1 ? c + 1 : w.settings.loopingMap ? c - W + 1 : -1].filter((k) => k >= 0);
+        let [best, mostMine, taker] = [0, 0, 0];
+        for (const a of new Set(beside.map((k) => was[k]!))) {
+          if (a === 0 || !w.wars.atWar(a, d)) continue;
+          const mine = pressure(a, c);
+          let own = 0;
+          for (let n = 1; n <= 5; n++) if (n === a || w.wars.together(n, a, d)) own += pressure(n, c);
+          const p = own / defenceOf(w, c);
+          if (p > best * (1 + 1e-12) || (Math.abs(p - best) <= best * 1e-12 && p > 0 && (mine > mostMine || (mine === mostMine && a < taker)))) [best, mostMine, taker] = [p, mine, a];
+        }
+        let defence = GARRISON;
+        for (let n = 1; n <= 5; n++) if (n === d || w.wars.sameSide(n, d) || blocOf(w, n) === blocOf(w, d)) defence += pressure(n, c);
+        const pressed = taker !== 0 && best > defence;
+        const now = pressed ? before[c]! + 1 : 0;
+        want.set(c, now >= hold ? { flip: 0, to: taker } : { flip: now, to: d });
+        if (now >= hold) tally.fell++;
+        else if (pressed) tally.held++;
+        else if (before[c] !== 0) tally.eased++;
+        if (pressed && w.settings.loopingMap && (x < reach || x >= W - reach)) tally.seam++;
+      }
+      territorySystem(w);
+      for (const [c, { flip: held, to }] of want) {
+        const said = `round ${round}, cell ${c % W}, ${Math.floor(c / W)}`;
+        // (Freed to its owner where that one is at peace with who took it.)
+        expect(controller[c], said).toBe(to === was[c] ? to : takerOf(w, to, c));
+        // (A cell that is on no front any more keeps no hold.)
+        expect(flip[c], said).toBe(w.frontier!.has(c) ? held : 0);
+      }
+      for (let c = 0; c < W * H; c++) if (!want.has(c)) expect(controller[c]).toBe(was[c]);
+      // The front as it is kept after the falls is the front made anew, in the set, the mask and the bits.
+      const kept = [...w.frontier!].sort((a, b) => a - b);
+      expect(w.frontierBits).toEqual(blockBits(w));
+      w.frontier = null;
+      expect(kept).toEqual([...frontierOf(w)]);
+    }
+    process.stderr.write(`the front by its bits: ${JSON.stringify(tally)}\n`);
+    for (const [k, n] of Object.entries(tally)) expect(n, k).toBeGreaterThan(50);
+  });
+});
+
 // PLAN 1.42b (critic B1): the armies of a coalition count on the front of whichever member
 // holds it. Before, only the holder's own formations pushed or defended a front.
 describe('partners on a front (PLAN 1.42b)', () => {
   const ITA = nationId('ITA');
   const itaCells = (w: World): number => w.cells.controller.reduce((n, c) => n + (c === ITA ? 1 : 0), 0);
+
+  it('what any two nations are to each other: by the table as by the list of the wars (ROADMAP R552)', () => {
+    let k = 0;
+    const r = (n: number): number => Math.floor(hashToUnit(hash32(553, 1, k++)) * n);
+    const wars = new Wars();
+    const all = [1, 2, 3, 7, 8, 40, 255, 256, 9_999, 65_535];
+    // With them some that are in no war, and what is no nation at all.
+    const asked = [...all, 0, 4, 30_000, 70_000, -1, NaN];
+    const sideOf = (war: War, s: number): number => ((war.beside?.[s] ?? -1) >= 0 ? war.beside![s]! : 2 * war.id + s);
+    const plain = {
+      atWar: (a: number, b: number): boolean => wars.list.some((war) => (war.sides[0].includes(a) && war.sides[1].includes(b)) || (war.sides[1].includes(a) && war.sides[0].includes(b))),
+      oneSide: (a: number, b: number): boolean => a !== b && wars.list.some((war) => war.sides.some((s) => s.includes(a) && s.includes(b))),
+      beside: (a: number, b: number): boolean => a !== b && wars.list.some((v) => wars.list.some((u) => [0, 1].some((s) => [0, 1].some((q) => sideOf(v, s) === sideOf(u, q) && v.sides[s]!.includes(a) && u.sides[q]!.includes(b))))),
+    };
+    const seen = new Map<string, number>();
+    for (let step = 0; step < 500; step++) {
+      const war = wars.list[r(wars.list.length)];
+      const free = all.filter((n) => !war || !war.sides.flat().includes(n));
+      const n = free[r(free.length)];
+      const what = r(10);
+      if (what < 3 || !war) {
+        const some = all.filter(() => r(3) === 0);
+        const cut = 1 + r(Math.max(1, some.length - 1));
+        const [a, d] = [some.slice(0, cut), some.slice(cut)];
+        if (d.length > 0 && !a.some((x) => d.some((y) => wars.atWar(x, y) || wars.sameSide(x, y)))) wars.start(a, d, 0);
+      } else if (what < 5) {
+        if (n !== undefined) {
+          war.sides[r(2) as 0 | 1].push(n);
+          wars.changed();
+        }
+      } else if (what === 5) wars.leave(war, [war.sides[r(2)]![0]!]);
+      else if (what === 6) wars.end(war);
+      else if (what === 7) wars.endAllOf(all[r(all.length)]!);
+      else if (what === 8) wars.set(all[r(all.length)]!, all[r(all.length)]!, r(2) === 0);
+      else {
+        const other = wars.list[r(wars.list.length)]!;
+        if (other !== war) wars.fightBeside(war, r(2), other, r(2));
+      }
+      let pairs = 0;
+      for (const a of asked) {
+        expect(wars.fights(a), `step ${step}: ${a}`).toBe(wars.nations().has(a));
+        for (const b of asked) {
+          const [atWar, oneSide, beside] = [plain.atWar(a, b), plain.oneSide(a, b), plain.beside(a, b)];
+          const said = `step ${step}: ${a} and ${b}`;
+          expect(wars.atWar(a, b), said).toBe(a !== b && atWar);
+          expect(wars.sameSide(a, b), said).toBe(!atWar && (oneSide || beside));
+          expect(wars.inOneWar(a, b), said).toBe(!atWar && oneSide);
+          if (a < b && atWar) pairs++;
+          const what = atWar ? 'at war' : oneSide ? 'one side' : beside ? 'beside' : 'nothing';
+          seen.set(what, (seen.get(what) ?? 0) + 1);
+        }
+      }
+      expect(wars.size, `step ${step}`).toBe(pairs);
+    }
+    for (const what of ['at war', 'one side', 'beside', 'nothing']) expect(seen.get(what) ?? 0, what).toBeGreaterThan(100);
+  });
 
   it('sameSide and together follow the war records', () => {
     const wars = new Wars();

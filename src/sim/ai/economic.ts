@@ -127,7 +127,7 @@
 import { isMonthStart } from '../../shared/calendar';
 import { EventKind } from '../../shared/events';
 import { elementIndex, destroyFormation } from '../systems/elements';
-import { monthlyAccounts, UPKEEP_SCALE, type EconomyTables } from '../systems/economy';
+import { keepSums, landSums, monthlyAccounts, UPKEEP_SCALE, type EconomyTables } from '../systems/economy';
 import { COST_SHARE, PEACE_CE, WAR_CE } from '../systems/efficiency';
 import { TRIBUTE } from '../systems/puppets';
 import { canDeliver, STOCKPILE_SHARE, WARHEAD_UPKEEP, warheadsOf } from '../systems/nuclear';
@@ -397,7 +397,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       tanks.set(n, (tanks.get(n) ?? 0) + (tables.templateArmour[t] ?? 0) * upkeepOfTemplate(t));
     });
     const restless = restlessNations(world);
-    const acc = monthlyAccounts(world, tables);
+    const acc = monthlyAccounts(world, tables, keepSums(world, landSums(world)));
     /**
      * 3a. Refills (PLAN 7.3e1, ADR-435), after the army's new orders: n's land formations that may be
      * refilled (`refillable`), in the order of their ids, each by up to REFILL_MONTH of its

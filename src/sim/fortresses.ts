@@ -73,7 +73,10 @@ export class Fortresses {
 
   /** They stand where the towns do: found again when those change (a town that is gone is no fortress any more). */
   private bind(world: World): this {
-    if (this.version === world.citiesVersion) return this;
+    return this.version === world.citiesVersion ? this : this.find(world);
+  }
+
+  private find(world: World): this {
     this.version = world.citiesVersion;
     const { w, h, terrain } = world.cells;
     const wrap = world.settings.loopingMap;
@@ -154,7 +157,7 @@ export class Fortresses {
 
   /** The fortress cell `c` is within the works' reach of. (Of every contested cell each hour, and most are near none: the bits tell.) */
   at(world: World, c: number): Fortress | undefined {
-    this.bind(world);
+    if (this.version !== world.citiesVersion) this.find(world);
     return ((this.bits[c >> 3]! >> (c & 7)) & 1) === 1 ? this.near.get(c) : undefined;
   }
 

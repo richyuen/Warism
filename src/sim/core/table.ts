@@ -153,7 +153,12 @@ export class Table<S extends Schema> {
    *  after a create in `fn` has moved the table (`alive` is read anew for each id: PLAN 2.12). */
   forEach(fn: (id: number) => void): void {
     const hw = this.highWater;
-    for (let id = 1; id < hw; id++) if (this.alive[id] === 1) fn(id);
+    let alive = this.alive;
+    for (let id = 1; id < hw; id++) {
+      if (alive[id] !== 1) continue;
+      fn(id);
+      alive = this.alive;
+    }
   }
 
   /** Live ids in ascending order (allocates; prefer forEach in hot paths). */

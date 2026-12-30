@@ -100,17 +100,24 @@ export function economySystem(tables: EconomyTables) {
   };
 }
 
-/** Gross income and expenses per nation id for the current state (no side effects). */
-export function monthlyAccounts(
-  world: World,
-  tables: EconomyTables,
-): { gross: Float64Array; expenses: Float64Array; upkeep: Float64Array; held: Float64Array; population: Float64Array } {
-  const nc = world.nations.cols;
+/** The sums over the cells that a month's accounts begin with, per nation id. */
+export interface LandSums {
+  /** What the land it controls makes (the header's `land`). */
+  land: Float64Array;
+  /** km² controlled (whole km² per cell, as every land rule counts it). */
+  held: Float64Array;
+  /** People on land the nation both owns and controls (recruitable). */
+  population: Float64Array;
+  /** What the sums stand on besides the cells: the blockade, and whether raiders, bombs or fallout took anything. */
+  blockade: ReturnType<typeof blockadedCells>;
+  struck: boolean;
+}
+
+/** The sums of the world as it is. */
+export function landSums(world: World): LandSums {
   const size = world.nations.highWater;
   const land = new Float64Array(size);
-  /** km² controlled (whole km² per cell, as every land rule counts it). */
   const held = new Float64Array(size);
-  /** People on land the nation both owns and controls (recruitable). */
   const population = new Float64Array(size);
   const { owner, controller, econ, pop, w, h, province } = world.cells;
   const rowKm2 = cellKm2ByRow(w, h);
@@ -123,7 +130,7 @@ export function monthlyAccounts(
   const shut = new Uint8Array(world.provinces.count);
   for (const p of blockade?.provinces ?? []) shut[p] = 1;
   const ports = blockade !== null && blockade.cells.size > 0 ? blockade.cells : null;
-  const struck = convoys !== null || damage.size > 0 || world.fallout.size > 0;
+  const struck = isStruck(world, convoys);
   for (let y = 0, c = 0; y < h; y++) {
     const km2 = rowKm2[y]!;
     for (const end = c + w; c < end; ) {
@@ -160,6 +167,41 @@ export function monthlyAccounts(
       population[n] = people;
     }
   }
+  return { land, held, population, blockade, struck };
+}
+
+/**
+ * The sums the economic AI read, for the month that closes in the same hour right after it (ROADMAP R552: on the map of Europe each takes some 9 ms, and the two asked
+ * the same), with how often a cell had changed hands or owners by then. None does between the two, but a fleet the AI pays off may lift a blockade.
+ */
+const readByAi = new WeakMap<World, { tick: number; control: number; owner: number; sums: LandSums }>();
+export function keepSums(world: World, sums: LandSums): LandSums {
+  if (!sums.struck) readByAi.set(world, { tick: world.tick, control: world.controlChanges, owner: world.ownerChanges, sums });
+  return sums;
+}
+
+/** Those kept in this hour, once, where all they stand on is as it was; else the sums as they are. */
+function sumsOfMonth(world: World): LandSums {
+  const kept = readByAi.get(world);
+  readByAi.delete(world);
+  if (!kept || kept.tick !== world.tick || kept.control !== world.controlChanges || kept.owner !== world.ownerChanges || kept.sums.land.length !== world.nations.highWater) return landSums(world);
+  const [was, now] = [kept.sums.blockade, blockadedCells(world)];
+  const same = (a: ReadonlySet<number>, b: ReadonlySet<number>): boolean => a.size === b.size && [...a].every((c) => b.has(c));
+  const holds = was === null || now === null ? was === now : same(was.provinces, now.provinces) && same(was.cells, now.cells);
+  return holds && !isStruck(world, convoyLosses(world)) ? kept.sums : landSums(world);
+}
+
+/** Whether raiders, bombs or fallout take anything of what the land makes. */
+const isStruck = (world: World, convoys: ReturnType<typeof convoyLosses>): boolean => convoys !== null || world.bombDamage.size > 0 || world.fallout.size > 0;
+
+/** Gross income and expenses per nation id for the current state (no side effects). `sums`: its sums over the cells, where they are known. */
+export function monthlyAccounts(
+  world: World,
+  tables: EconomyTables,
+  { land, held, population }: LandSums = landSums(world),
+): { gross: Float64Array; expenses: Float64Array; upkeep: Float64Array; held: Float64Array; population: Float64Array } {
+  const nc = world.nations.cols;
+  const size = world.nations.highWater;
   const upkeep = new Float64Array(size);
   const fc = world.formations.cols;
   world.formations.forEach((id) => {
@@ -337,7 +379,7 @@ export function tellConvoyQuarter(world: World): void {
 export function runEconomyMonth(world: World, tables: EconomyTables): void {
   const nc = world.nations.cols;
   const fc = world.formations.cols;
-  const { gross, expenses, population } = monthlyAccounts(world, tables);
+  const { gross, expenses, population } = monthlyAccounts(world, tables, sumsOfMonth(world));
   // The raids on convoys (PLAN 4.4d), in the log a quarter at a time (PLAN 7.33a): at a quarter's
   // start the last quarter's are told, then the month's are added to the new one's.
   if ((dateOfTick(world.startDay, world.tick).month - 1) % 3 === 0 && world.convoyQuarter.length > 0) tellConvoyQuarter(world);

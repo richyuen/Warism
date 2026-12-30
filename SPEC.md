@@ -280,7 +280,8 @@ the review of Phase 3, PLAN 3.7b.) History events are recorded as they are emitt
 (~35%), A* for AI orders (~28%), the supply flood over warring blocs (~15%) and territory (~10%).
 Since the rules of Phase 3 the tick is over both budgets: 1.67 ms over the five years and 2.44 ms
 in the first (PLAN 3.5e, 2026-10-07; the budget of the first year is 2.4 ms); PLAN 7.1 has what
-it is spent on.
+it is spent on. Europe at XL has the same budgets: 1805 (§7.9) takes 1.14 ms over its first five years, 1.8 at the most in one of them, 1848 (§7.8) 0.60 (R552, ADR-1445; seed 99, the
+laptop's performance cores).
 
 **Save files and autosave (PLAN 1.27).**
 - *Format:* a save is the sim's section bytes (all of `World.parts()`, the command log included),
@@ -767,7 +768,7 @@ years, what is paid for them and the land given up at them, §7.8);
 `world.alliances` (`src/sim/alliances.ts`: each alliance's `id`, `nameKey`, `leader`, `founder`,
 `members`, `loyalty` by member, `unity`, `union`; the `past` alliances; the one-way `guarantees`
 {guarantor, target}); the nation columns `overlord`, `autonomy`, `loyalty`, `integration` and
-`fightToDeath`; `world.nukeShock`. Derived: `atWar` and `sameSide` (pair sets: on one side of one war,
+`fightToDeath`; `world.nukeShock`. Derived: `atWar` and `sameSide` (a table of those that fight, a byte a pair: on one side of one war,
 `inOneWar`, or of wars fought beside one another [ADR-1179]), `allianceOf`, a nation's realm (itself or its overlord: `blocOf`) and the land tallies (`src/sim/landCounts.ts`,
 km², integers). A realm has one head: a puppet's overlord is never a puppet [ADR-810].
 
@@ -1086,7 +1087,8 @@ month's start only).
 ### 4.3 Territory [ADR-588]
 `src/sim/systems/territory.ts`, hourly.
 - **Frontier:** the cells with a 4-neighbour held by a nation at war with their holder, and the shores
-  of a strait across a war; kept from the border index, updated round each flip, not saved.
+  of a strait across a war; kept from the border index, updated round each flip, not saved: as a set, a byte a cell and, for what
+  a formation presses, bits by blocks of 8 × 8 cells (`frontierBits`, ADR-1445).
 - **Pressure:** every land formation of a nation at war (not on retreat) puts strength ÷ 1000 × (0.5 +
   0.5 × supply) × (1 − d ÷ (R + 1)) on the frontier cells within `PRESSURE_RADIUS` R (2, scaled;
   Chebyshev d), kept per nation. A land hero as `HERO_PRESSURE_MEN` (10,000) men by its health (R104a, ADR-1095).

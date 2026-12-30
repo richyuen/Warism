@@ -120,10 +120,9 @@ function returnHome(world: World): void {
 export function capitalCell(world: World, n: number): number {
   const cc = world.cities.cols;
   const nc = world.nations.cols;
+  const { alive, highWater } = world.cities;
   let city = 0;
-  world.cities.forEach((ci) => {
-    if (city === 0 && cc.capitalOf[ci] === n) city = ci;
-  });
+  for (let ci = 1; ci < highWater && city === 0; ci++) if (cc.capitalOf[ci] === n && alive[ci] === 1) city = ci;
   return city !== 0 ? cc.cell[city]! : Math.floor(nc.capitalY[n]!) * world.cells.w + Math.floor(nc.capitalX[n]!);
 }
 

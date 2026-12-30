@@ -43,9 +43,10 @@ export interface NavGrid {
   endpointMin: boolean;
   /**
    * A* scratch, reused across searches (derived; generation-stamped so it is never cleared).
-   * `stamp` is 2·gen when a cell is seen by search `gen`, 2·gen + 1 once it is closed.
+   * `stamp` is 2·gen when a cell is seen by search `gen`, 2·gen + 1 once it is closed; `came` the step it was come to by (of `DIR_X`), `at`
+   * where it stands in the queue (`OpenCells`).
    */
-  scratch: { g: Float64Array; came: Int32Array; stamp: Uint32Array; gen: number } | null;
+  scratch: { g: Float64Array; came: Uint8Array; at: Int32Array; stamp: Uint32Array; gen: number } | null;
   /** The last search in a corridor that found no way on closed ground (`findRoute`). */
   barred: BarredSearch | null;
   /**
@@ -287,7 +288,114 @@ export class Heap {
     this.seqs = seqs;
   }
 }
-const OPEN = new Heap();
+
+/**
+ * The open cells of a search (ROADMAP R552): as `Heap`, but a cell has one entry, and `at` where it stands. A cell come to by a shorter way has
+ * its entry moved up (`lower`) where `Heap` took a second and gave the first out later, for nothing: two in five of a search's. The cells come out
+ * in the order they first came out of a `Heap` in: the entry that is moved is the one that would have come later. What `pop` takes from the
+ * top is filled by the push that follows it (nearly always one does), and only else by the last entry.
+ */
+class OpenCells {
+  private keys = new Float64Array(1024);
+  private vals = new Int32Array(1024);
+  private seqs = new Float64Array(1024);
+  private seq = 0;
+  /** Where each open cell's entry stands: the search's own (`NavGrid.scratch`), read of a cell that is open alone. */
+  private at: Int32Array = new Int32Array(0);
+  /** Whether the top is taken and not filled: its key is then under every other. */
+  private gap = false;
+  size = 0;
+  clear(at: Int32Array): void {
+    this.at = at;
+    this.size = 0;
+    this.seq = 0;
+    this.gap = false;
+  }
+  /** A cell that is not open. */
+  push(key: number, cell: number): void {
+    const seq = this.seq++;
+    if (this.gap) {
+      this.gap = false;
+      this.sink(key, cell, seq, ++this.size);
+      return;
+    }
+    if (this.size === this.vals.length) this.grow();
+    this.rise(key, cell, seq, this.size++);
+  }
+  /** An open cell, by a way that is shorter: with a key that is no less for it (two that round to one), its entry stays before those of that key that came after it. */
+  lower(key: number, cell: number): void {
+    const i = this.at[cell]!;
+    if (key < this.keys[i]!) this.rise(key, cell, this.seq++, i);
+  }
+  pop(): number {
+    const { keys, vals } = this;
+    if (this.gap) {
+      const n = this.size;
+      this.sink(keys[n]!, vals[n]!, this.seqs[n]!, n);
+    }
+    this.gap = true;
+    this.size--;
+    keys[0] = -Infinity;
+    return vals[0]!;
+  }
+  /** Puts an entry in at `i` or above: a new one has the largest sequence, so it stops at an equal key. */
+  private rise(key: number, cell: number, seq: number, i: number): void {
+    const { keys, vals, seqs, at } = this;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      const kp = keys[p]!;
+      if (kp <= key) break;
+      const v = vals[p]!;
+      keys[i] = kp;
+      vals[i] = v;
+      seqs[i] = seqs[p]!;
+      at[v] = i;
+      i = p;
+    }
+    keys[i] = key;
+    vals[i] = cell;
+    seqs[i] = seq;
+    at[cell] = i;
+  }
+  /** Puts an entry in at the top of the `n` there are with it, or below. */
+  private sink(key: number, cell: number, seq: number, n: number): void {
+    const { keys, vals, seqs, at } = this;
+    let i = 0;
+    for (;;) {
+      let m = 2 * i + 1;
+      if (m >= n) break;
+      let km = keys[m]!;
+      const r = m + 1;
+      if (r < n) {
+        const kr = keys[r]!;
+        if (kr < km || (kr === km && seqs[r]! < seqs[m]!)) {
+          m = r;
+          km = kr;
+        }
+      }
+      if (!(km < key || (km === key && seqs[m]! < seq))) break;
+      const v = vals[m]!;
+      keys[i] = km;
+      vals[i] = v;
+      seqs[i] = seqs[m]!;
+      at[v] = i;
+      i = m;
+    }
+    keys[i] = key;
+    vals[i] = cell;
+    seqs[i] = seq;
+    at[cell] = i;
+  }
+  private grow(): void {
+    const n = this.vals.length * 2;
+    const [keys, vals, seqs] = [new Float64Array(n), new Int32Array(n), new Float64Array(n)];
+    keys.set(this.keys);
+    vals.set(this.vals);
+    seqs.set(this.seqs);
+    [this.keys, this.vals, this.seqs] = [keys, vals, seqs];
+  }
+}
+const OPEN = new OpenCells();
 
 /** The 8 steps in search order (it decides ties between equal routes: do not reorder). */
 const DIR_X = [1, -1, 0, 0, 1, 1, -1, -1];
@@ -672,7 +780,7 @@ export function shutOff(g: NavGrid, mobility: MobilityId, start: number, goal: n
 /** The grid's scratch at a new generation: no cell seen or closed. */
 function newSearch(g: NavGrid): NonNullable<NavGrid['scratch']> {
   const n = g.w * g.h;
-  if (!g.scratch || g.scratch.g.length !== n) g.scratch = { g: new Float64Array(n), came: new Int32Array(n), stamp: new Uint32Array(n), gen: 0 };
+  if (!g.scratch || g.scratch.g.length !== n) g.scratch = { g: new Float64Array(n), came: new Uint8Array(n), at: new Int32Array(n), stamp: new Uint32Array(n), gen: 0 };
   const sc = g.scratch;
   if (++sc.gen === 0x7fffffff) {
     sc.stamp.fill(0);
@@ -680,6 +788,33 @@ function newSearch(g: NavGrid): NonNullable<NavGrid['scratch']> {
   }
   return sc;
 }
+
+/**
+ * What `octileKm` to a goal in row `gy` takes from the other end's row, by row (ROADMAP R552): the least of the two rows' steps across and
+ * down, and of the diagonal of those. Made again for a goal in another row; the armies of a plan go to a few.
+ */
+const TO_ROW = { g: null as NavGrid | null, gy: -1, across: new Float64Array(0), down: new Float64Array(0), aslant: new Float64Array(0) };
+function toRow(g: NavGrid, gy: number): typeof TO_ROW {
+  const t = TO_ROW;
+  if (t.g === g && t.gy === gy) return t;
+  if (t.across.length !== g.h) [t.across, t.down, t.aslant] = [new Float64Array(g.h), new Float64Array(g.h), new Float64Array(g.h)];
+  const [kx, ky] = [g.kx[gy]!, g.ky[gy]!];
+  for (let r = 0; r < g.h; r++) {
+    const ax = g.kx[r]! < kx ? g.kx[r]! : kx;
+    const ay = g.ky[r]! < ky ? g.ky[r]! : ky;
+    t.across[r] = ax;
+    t.down[r] = ay;
+    t.aslant[r] = sqrt(ax * ax + ay * ay);
+  }
+  t.g = g;
+  t.gy = gy;
+  return t;
+}
+
+/** By diagonal step of `DIR_X` and `DIR_Y`, the two straight steps it cuts between: a bit each, that of its number there. */
+const CORNER = [0, 0, 0, 0, 0b0101, 0b1001, 0b0110, 0b1010];
+/** The offsets of the 8 steps on a map of the width last asked for. */
+const STEPS = new Int32Array(8);
 
 /** `findPath`'s search, off the cells of `works`. */
 function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, corridor: Corridor | undefined, pass: Passage | undefined, weight: number | undefined, closedOut: number[] | undefined, works: ClosedWorks | undefined): PathResult | null {
@@ -719,82 +854,86 @@ function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, c
   const sc = newSearch(g);
   const SEEN = 2 * sc.gen;
   const CLOSED = SEEN + 1;
-  const { g: gs, came, stamp } = sc;
+  const { g: gs, came, at, stamp } = sc;
   const open = OPEN;
-  open.clear();
+  open.clear(at);
   // octileKm to the goal, inlined for the common grid (row scales shrinking away from the equator).
   const gx = goal % w;
   const gy = (goal - gx) / w;
-  const kxGoal = kx[gy]!;
-  const kyGoal = ky[gy]!;
   const fast = g.endpointMin;
+  const { across, down, aslant } = toRow(g, gy);
   const half = w / 2;
+  for (let k = 0; k < 8; k++) STEPS[k] = DIR_Y[k]! * w + DIR_X[k]!;
   gs[start] = 0;
   stamp[start] = SEEN;
   open.push(octileKm(g, start, goal) * hScale, start);
   while (open.size > 0) {
     const c = open.pop();
     if (c === goal) break;
-    if (stamp[c] === CLOSED) continue;
     stamp[c] = CLOSED;
     closedOut?.push(c);
-    const cx = c % w;
-    const cy = (c - cx) / w;
+    const cy = Math.floor(c / w);
+    const cx = c - cy * w;
     const gc = gs[c]!;
     const hc = holder === undefined ? 0 : holder[c]!;
     // Away from the map's edges (most cells): the neighbours by their offsets (PLAN 7.158, as `pocketOf`).
     const inner = cx > 0 && cx < w - 1 && cy > 0 && cy < h - 1;
+    // stepKm by the way of the step: the row scales of the upper of the two rows.
+    const upper = cy > 0 ? cy - 1 : 0;
+    const side = kx[cy]!;
+    const south = ky[cy]!;
+    const north = ky[upper]!;
+    const southward = kd[cy]!;
+    const northward = kd[upper]!;
+    // Of the four cells beside it, by the number of the step to each: those no diagonal step may cut past, and those of closed works (ROADMAP R552:
+    // read once, where each diagonal step read its two again).
+    let shut = 0;
+    let wall = 0;
     for (let k = 0; k < 8; k++) {
-      const dx = DIR_X[k]!;
-      const dy = DIR_Y[k]!;
-      const ny = cy + dy;
-      let nx = cx + dx;
-      let n: number;
-      if (inner) n = c + dy * w + dx;
-      else {
-        if (ny < 0 || ny >= h) continue;
-        if (nx < 0 || nx >= w) {
+      // No corner cutting: a diagonal step needs both cells beside it passable.
+      if ((shut & CORNER[k]!) !== 0) continue;
+      let n = c + STEPS[k]!;
+      if (!inner) {
+        const y = cy + DIR_Y[k]!;
+        const x = cx + DIR_X[k]!;
+        if (y < 0 || y >= h) continue;
+        if (x < 0 || x >= w) {
           if (!wrapX) continue;
-          nx = (nx + w) % w;
+          n += x < 0 ? w : -w;
         }
-        n = ny * w + nx;
       }
       const sn = stamp[n]!;
+      // (A closed cell is one that was entered: passable, and of no closed works.)
       if (sn === CLOSED) continue;
       const cost = costRow[terrain[n]!]!;
-      if (cost === Infinity || (on !== undefined && on[nodeOf![n]!] !== 1)) continue;
+      if (cost === Infinity || (on !== undefined && on[nodeOf![n]!] !== 1)) {
+        shut |= 1 << k;
+        continue;
+      }
+      if (bits !== undefined && ((bits[n >> 3]! >> (n & 7)) & 1) === 1 && walled(n)) wall |= 1 << k;
       if (ok !== undefined && ok[holder![n]!] !== 1 && holder![n] !== hc) continue;
       if (borders !== undefined && borders[hc * holders + holder![n]!] === 1) continue;
-      // No corner cutting: a diagonal step needs both orthogonal neighbours passable (c's row and
-      // n's column, n's row and c's column).
-      const p = n - dy * w;
-      const q = c + dy * w;
-      if (k >= 4 && (costRow[terrain[p]!]! === Infinity || costRow[terrain[q]!]! === Infinity || (on !== undefined && (on[nodeOf![p]!] !== 1 || on[nodeOf![q]!] !== 1)))) continue;
-      if (bits !== undefined) {
-        const near = ((bits[n >> 3]! >> (n & 7)) & 1) === 1 && walled(n);
-        if (near || (k >= 4 && ((((bits[p >> 3]! >> (p & 7)) & 1) === 1 && walled(p)) || (((bits[q >> 3]! >> (q & 7)) & 1) === 1 && walled(q))))) {
-          BEHIND.push(n);
-          continue;
-        }
+      if (wall !== 0 && (wall & (CORNER[k]! | (1 << k))) !== 0) {
+        BEHIND.push(n);
+        continue;
       }
-      // stepKm, inlined: the row scales of the upper of the two rows.
-      const row = dy > 0 ? cy : ny;
-      const t = gc + (dy === 0 ? kx[row]! : dx === 0 ? ky[row]! : kd[row]!) * cost;
+      const t = gc + (k < 2 ? side : k === 2 ? south : k === 3 ? north : (k & 1) === 0 ? southward : northward) * cost;
       if (sn !== SEEN || t < gs[n]!) {
         gs[n] = t;
         stamp[n] = SEEN;
-        came[n] = c;
+        came[n] = k;
         let bound: number;
         if (fast) {
+          const ny = cy + DIR_Y[k]!;
+          const nx = n - ny * w;
           let ex = nx > gx ? nx - gx : gx - nx;
           if (wrapX && ex > half) ex = w - ex;
-          const ax = kx[ny]! < kxGoal ? kx[ny]! : kxGoal;
-          const ay = ky[ny]! < kyGoal ? ky[ny]! : kyGoal;
           const ey = ny > gy ? ny - gy : gy - ny;
           const d = ex < ey ? ex : ey;
-          bound = d * sqrt(ax * ax + ay * ay) + (ex - d) * ax + (ey - d) * ay;
+          bound = d * aslant[ny]! + (ex - d) * across[ny]! + (ey - d) * down[ny]!;
         } else bound = octileKm(g, n, goal);
-        open.push(t + bound * hScale, n);
+        if (sn === SEEN) open.lower(t + bound * hScale, n);
+        else open.push(t + bound * hScale, n);
       }
     }
   }
@@ -802,7 +941,10 @@ function search(g: NavGrid, mobility: MobilityId, start: number, goal: number, c
   const total = gs[goal]!;
   const cells = [goal];
   for (let c = goal; c !== start; ) {
-    c = came[c]!;
+    const k = came[c]!;
+    // (Back over the seam of a map that loops: the column the way round.)
+    const x = (c % w) - DIR_X[k]!;
+    c += (x < 0 ? w : x >= w ? -w : 0) - STEPS[k]!;
     cells.push(c);
   }
   cells.reverse();

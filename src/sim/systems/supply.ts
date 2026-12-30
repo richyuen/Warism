@@ -832,6 +832,8 @@ export function supplySystem(world: World): void {
     for (let t = 0; t < templates.length; t++) offLandTemplate[t] = templates[t]?.domain === Domain.sea || templates[t]?.domain === Domain.air ? 1 : 0;
   }
   const embarked = world.embarked;
+  // (`blocOf`, of every formation.)
+  const lords = world.nations.cols.overlord;
   // The beach's layer (PLAN 7.75): a formation no network feeds may be fed by it, at its rate.
   const beachLayer = world.supplyBeach;
   f.forEach((id) => {
@@ -840,7 +842,7 @@ export function supplySystem(world: World): void {
     if ((templates !== undefined && c.template[id]! < templates.length && offLandTemplate[c.template[id]!] === 1) || embarked.has(id)) return;
     const cell = Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
     nation = c.nation[id]!;
-    bloc = blocOf(world, nation);
+    bloc = lords[nation]! !== 0 ? lords[nation]! : nation;
     const ctl = controller[cell]!;
     let inSupply = feeds(supply[cell]!) || foreignTo(world, nation, ctl) || (c.home[id] === HOME_MARCH && !world.wars.atWar(nation, ctl));
     // In a fortress of its side from its stores, for as long as it stands (ROADMAP R528).

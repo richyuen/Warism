@@ -1,8 +1,8 @@
 /**
  * War records (SPEC §3.5, PLAN 1.16): sides, start tick, war score, exhaustion and fight-to-the-
  * death per side, plus truces. Saved as one JSON section. The pairwise `atWar` lookup (used in
- * every hot loop) is a derived key set rebuilt whenever the records change, and so is the set of
- * pairs fighting on the same side of a war, or of wars fought beside one another (`sameSide`, PLAN
+ * every hot loop) is a derived table rebuilt whenever the records change, and holds as well which
+ * pairs fight on the same side of a war, or of wars fought beside one another (`sameSide`, PLAN
  * 1.42b, R247).
  */
 import { takeSection, type Section } from './core/sections';
@@ -10,6 +10,11 @@ import type { Stateful } from './core/state';
 
 export const ATTACKERS = 0;
 export const DEFENDERS = 1;
+
+/** What two nations are to each other (`Wars.pairs`): at war; on one side of a war; on one side by wars fought beside one another. */
+const AT_WAR = 1;
+const ONE_SIDE = 2;
+const BESIDE = 4;
 
 export interface War {
   id: number;
@@ -142,24 +147,44 @@ export class Wars implements Stateful {
   lost: [number, number, number?][] = [];
   /** Bumped on every change (derived caches compare against it; not state). */
   version = 0;
-  private keys = new Set<number>();
-  private sideKeys = new Set<number>();
-  /** Those of `sideKeys` that are of one side by a war fought beside another alone (`War.beside`). */
-  private besideKeys = new Set<number>();
+  /**
+   * What every two nations are to each other (`AT_WAR`, `ONE_SIDE`, `BESIDE`), derived from `list`: a byte by the places of the two among those that
+   * fight, `row` to a row. Who is in no war has place 0, whose row and column are empty. (ROADMAP R552: a front, a network and a general's plan ask it
+   * of cell after cell, and each ask was a key made and looked for in one set or two.)
+   */
+  private readonly place = new Uint16Array(65536);
+  private row = 1;
+  private pairs = new Uint8Array(1);
+  private warring = 0;
 
-  private static key(a: number, b: number): number {
-    return a < b ? a * 65536 + b : b * 65536 + a;
-  }
-
-  /** Rebuilds the derived pair sets; call after any change to `list`. */
+  /** Rebuilds the derived table of pairs; call after any change to `list`. */
   changed(): void {
-    this.keys.clear();
-    for (const w of this.list) for (const a of w.sides[0]) for (const d of w.sides[1]) if (a !== d) this.keys.add(Wars.key(a, d));
-    this.sideKeys.clear();
-    for (const w of this.list) for (const side of w.sides) for (const a of side) for (const b of side) if (a < b) this.sideKeys.add(Wars.key(a, b));
-    this.besideKeys.clear();
+    this.place.fill(0);
+    this.row = 1;
+    for (const w of this.list) for (const side of w.sides) for (const m of side) if (this.place[m] === 0) this.place[m] = this.row++;
+    this.pairs = new Uint8Array(this.row * this.row);
+    this.warring = 0;
+    for (const w of this.list) for (const a of w.sides[0]) for (const d of w.sides[1]) if (a !== d && !this.atWar(a, d)) this.warring += this.mark(a, d, AT_WAR);
+    for (const w of this.list) for (const side of w.sides) for (const a of side) for (const b of side) if (a < b) this.mark(a, b, ONE_SIDE);
     if (this.list.some((w) => w.beside)) this.addBeside();
     this.version++;
+  }
+
+  private mark(a: number, b: number, what: number): number {
+    const [i, j] = [this.place[a]!, this.place[b]!];
+    this.pairs[i * this.row + j] = this.pairs[i * this.row + j]! | what;
+    this.pairs[j * this.row + i] = this.pairs[j * this.row + i]! | what;
+    return 1;
+  }
+
+  /** What `a` and `b` are to each other (0: nothing, and so a nation to itself). */
+  private relation(a: number, b: number): number {
+    return this.pairs[this.place[a]! * this.row + this.place[b]!]!;
+  }
+
+  /** Whether `n` is in a war (as `nations` lists them; what is no nation's id is in none). */
+  fights(n: number): boolean {
+    return this.place[n]! > 0;
   }
 
   /** The pairs on one side by wars fought beside one another (`War.beside`). */
@@ -171,10 +196,7 @@ export class Wars implements Stateful {
         groups.set(g, [...(groups.get(g) ?? []), ...side]);
       });
     }
-    for (const group of groups.values()) {
-      for (const a of group) for (const b of group) if (a < b && !this.sideKeys.has(Wars.key(a, b))) this.besideKeys.add(Wars.key(a, b));
-    }
-    for (const k of this.besideKeys) this.sideKeys.add(k);
+    for (const group of groups.values()) for (const a of group) for (const b of group) if (a < b) this.mark(a, b, BESIDE);
   }
 
   /** The side a war's side fights on: the one it is fought beside (`War.beside`), else itself (twice the war's id plus the side). */
@@ -193,14 +215,13 @@ export class Wars implements Stateful {
 
   /** Whether a and b fight on the same side of a war, or of wars fought beside one another (and are not at war with each other). */
   sameSide(a: number, b: number): boolean {
-    if (a === b) return false;
-    const k = Wars.key(a, b);
-    return this.sideKeys.has(k) && !this.keys.has(k);
+    const p = this.relation(a, b);
+    return (p & (ONE_SIDE | BESIDE)) !== 0 && (p & AT_WAR) === 0;
   }
 
   /** Whether a and b fight on the same side of one war (`sameSide` but for the wars fought beside one another). */
   inOneWar(a: number, b: number): boolean {
-    return this.sameSide(a, b) && !this.besideKeys.has(Wars.key(a, b));
+    return (this.relation(a, b) & (AT_WAR | ONE_SIDE)) === ONE_SIDE;
   }
 
   /**
@@ -212,12 +233,12 @@ export class Wars implements Stateful {
   }
 
   atWar(a: number, b: number): boolean {
-    return a !== b && this.keys.has(Wars.key(a, b));
+    return (this.relation(a, b) & AT_WAR) !== 0;
   }
 
   /** Number of warring pairs. */
   get size(): number {
-    return this.keys.size;
+    return this.warring;
   }
 
   /** The war in which a and b are on opposite sides, and a's side, or null. */

@@ -35,7 +35,6 @@
 import { worksAt } from '../fortresses';
 import { traitMod } from '../traits';
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
-import { acrossOf } from '../nav/crossings';
 import { neighbours4 } from '../nav/grid';
 import { CORRIDOR_PRESSURE, CORRIDOR_RATE, inCorridor } from './majorBattles';
 import { BorderAct, FlipCause, type FlipCauseId, navOf, NOWHERE, type World } from '../world';
@@ -63,19 +62,38 @@ export const HERO_PRESSURE_PROBE: { off?: boolean } = {};
 export function holdHours(world: World): number {
   return Math.max(1, Math.round(HOLD_TICKS / world.sizeScale));
 }
-/** The side of a block of `World.frontierBlocks`, in cells: a log2 (8 cells, over the pressure's 5). */
+/**
+ * The frontier's cells by blocks of 8 × 8 (`World.frontierBits`): two words a block, its upper four rows in the first, eight cells of a row to a byte. What a formation presses
+ * is read off them, a block with none passed over at a glance and only the front's cells looked at (ROADMAP R552; before it each cell within a formation's reach was, 289 on the
+ * map of Europe).
+ */
 const BLOCK_SHIFT = 3;
+const blocksAcross = (w: number): number => (w + (1 << BLOCK_SHIFT) - 1) >> BLOCK_SHIFT;
+/** By four rows of a block (a bit each), the bits of their cells. */
+const ROWS = Uint32Array.from({ length: 16 }, (_, rows) => [0, 1, 2, 3].reduce((bits, y) => (((rows >> y) & 1) === 1 ? bits | (0xff << (8 * y)) : bits), 0));
+
+/** Puts cell `c` on the frontier or off it, in its mask and in its block's bits. */
+function setFrontier(world: World, c: number, on: boolean): void {
+  const { w } = world.cells;
+  const x = c % w;
+  const y = (c - x) / w;
+  const word = 2 * ((y >> BLOCK_SHIFT) * blocksAcross(w) + (x >> BLOCK_SHIFT)) + ((y >> 2) & 1);
+  const bit = 1 << (((y & 3) << 3) | (x & 7));
+  const bits = world.frontierBits!;
+  bits[word] = on ? bits[word]! | bit : bits[word]! & ~bit;
+  world.frontierMask![c] = on ? 1 : 0;
+}
 const TERRAIN_DEF = terrainJson.terrain.map((t) => t.defense);
 /** What the ground of cell `c` multiplies its defence by. */
 export const defenceOf = (world: World, c: number): number => TERRAIN_DEF[world.cells.terrain[c]!] ?? 1;
 
 /**
  * The cells that touch `c` for the fronts (PLAN 7.49b1, ADR-588): its 4-neighbours, and on the
- * shore of a crossing the other shores of it (`acrossOf`), after them in ascending order.
+ * shore of a crossing the other shores of it (`Nav.across`), after them in ascending order.
  */
 export function frontNeighbours(world: World, c: number, out: number[]): number[] {
   neighbours4(c, world.cells.w, world.cells.h, world.settings.loopingMap, out);
-  const over = acrossOf(navOf(world).ground).get(c);
+  const over = navOf(world).across.get(c);
   if (over) {
     const four = out.length;
     for (const k of over) {
@@ -152,11 +170,9 @@ export function frontierOf(world: World): Set<number> {
   let mask = world.frontierMask;
   if (!mask || mask.length !== n) mask = world.frontierMask = new Uint8Array(n);
   else mask.fill(0);
-  const bw = (w + (1 << BLOCK_SHIFT) - 1) >> BLOCK_SHIFT;
-  const nBlocks = bw * ((h + (1 << BLOCK_SHIFT) - 1) >> BLOCK_SHIFT);
-  let blocks = world.frontierBlocks;
-  if (!blocks || blocks.length !== nBlocks) blocks = world.frontierBlocks = new Uint8Array(nBlocks);
-  else blocks.fill(0);
+  const words = 2 * blocksAcross(w) * blocksAcross(h);
+  if (world.frontierBits?.length !== words) world.frontierBits = new Uint32Array(words);
+  else world.frontierBits.fill(0);
   // The cells with hold progress before the rebuild (all of them, `flippingOf`'s invariant).
   const before = flippingOf(world);
   if (world.wars.size > 0) {
@@ -164,8 +180,6 @@ export function frontierOf(world: World): Set<number> {
     // and a neighbour held by the same nation cannot be hostile.
     const wars = world.wars;
     const wrap = world.settings.loopingMap;
-    const fighting = new Uint8Array(65536);
-    for (const m of wars.nations()) fighting[m] = 1;
     const hostile = (a: number, k: number): boolean => {
       const b = ctl[k]!;
       return b !== a && b !== 0 && wars.atWar(a, b);
@@ -173,7 +187,7 @@ export function frontierOf(world: World): Set<number> {
     // A shore's other shores (PLAN 7.49b1, ADR-588). A shore whose hostile neighbour is over the
     // crossing alone is not on the border index: the shores are walked beside its cells, so that
     // the set is in ascending order still.
-    const across = acrossOf(navOf(world).ground);
+    const { across } = navOf(world);
     const shores = [...across.keys()];
     let si = 0;
     const overHostile = (a: number, c: number): boolean => {
@@ -182,18 +196,15 @@ export function frontierOf(world: World): Set<number> {
       return false;
     };
     const add = (c: number): void => {
-      const x = c % w;
       f.add(c);
-      mask[c] = 1;
-      const block = ((c - x) / w >> BLOCK_SHIFT) * bw + (x >> BLOCK_SHIFT);
-      blocks[block] = blocks[block]! + 1;
+      setFrontier(world, c, true);
     };
     /** The shores before `c` that are off the border index (a cell off it has no hostile 4-neighbour). */
     const shoresBefore = (c: number): void => {
       for (; si < shores.length && shores[si]! < c; si++) {
         const k = shores[si]!;
         const a = ctl[k]!;
-        if (a !== 0 && fighting[a] === 1 && overHostile(a, k)) add(k);
+        if (wars.fights(a) && overHostile(a, k)) add(k);
       }
       if (si < shores.length && shores[si] === c) si++;
     };
@@ -206,7 +217,7 @@ export function frontierOf(world: World): Set<number> {
         const c = (i << 5) + 31 - Math.clz32(low);
         if (si < shores.length && shores[si]! <= c) shoresBefore(c);
         const a = ctl[c]!;
-        if (fighting[a] !== 1) continue;
+        if (!wars.fights(a)) continue;
         const x = c % w;
         if (
           (c >= w && hostile(a, c - w)) ||
@@ -286,11 +297,11 @@ export function territorySystem(world: World): void {
   if (frontier.size === 0) return;
   const mask = world.frontierMask!;
   if (head.length !== w * h) head = new Int32Array(w * h).fill(-1);
-  const blocks = world.frontierBlocks!;
-  const bw = (w + (1 << BLOCK_SHIFT) - 1) >> BLOCK_SHIFT;
+  const bits = world.frontierBits!;
+  const bw = blocksAcross(w);
 
   // Pressure per cell per nation, from formations of nations at war (ascending ids).
-  const fighting = world.wars.nations();
+  const { wars } = world;
   let entries = 0;
   let cells = 0;
   const f = world.formations.cols;
@@ -298,24 +309,31 @@ export function territorySystem(world: World): void {
   /** What a formation's pressure falls to by the distance in cells. */
   const fall = Float64Array.from({ length: pressureRadius + 1 }, (_, d) => 1 - d / (pressureRadius + 1));
   /**
-   * The pressure `base` of a formation of `nation` in (cx, cy) on the frontier cells of columns x0 to x1 within its reach: only those can flip,
-   * and a block with none is passed over (PLAN 7.1h; by each block, for on a map of finer cells a reach is over nine: ROADMAP R531, R536).
+   * The pressure `base` of a formation of `nation` in (cx, cy) on the frontier cells of columns x0 to x1 within its reach: only those can flip
+   * (PLAN 7.1h), and they are read off their blocks' bits (`World.frontierBits`). In what order cells are pressed changes nothing: what each is pressed with is
+   * summed in the order of the formations.
    */
   const press = (nation: number, base: number, cx: number, cy: number, x0: number, x1: number): void => {
     const y0 = Math.max(0, cy - pressureRadius);
     const y1 = Math.min(h - 1, cy + pressureRadius);
     for (let by = y0 >> BLOCK_SHIFT; by <= y1 >> BLOCK_SHIFT; by++) {
-      const top = Math.max(y0, by << BLOCK_SHIFT);
-      const bottom = Math.min(y1, ((by + 1) << BLOCK_SHIFT) - 1);
+      const top = by << BLOCK_SHIFT;
+      const rows = (0xff << Math.max(0, y0 - top)) & (0xff >> Math.max(0, top + 7 - y1));
+      const upper = ROWS[rows & 15]!;
+      const lower = ROWS[rows >> 4]!;
       for (let bx = x0 >> BLOCK_SHIFT; bx <= x1 >> BLOCK_SHIFT; bx++) {
-        if (blocks[by * bw + bx] === 0) continue;
-        const left = Math.max(x0, bx << BLOCK_SHIFT);
-        const right = Math.min(x1, ((bx + 1) << BLOCK_SHIFT) - 1);
-        for (let y = top; y <= bottom; y++) {
-          for (let c = y * w + left; c <= y * w + right; c++) {
-            if (mask[c] !== 1) continue;
+        const at = 2 * (by * bw + bx);
+        if ((bits[at]! | bits[at + 1]!) === 0) continue;
+        const left = bx << BLOCK_SHIFT;
+        const columns = Math.imul((0xff << Math.max(0, x0 - left)) & (0xff >> Math.max(0, left + 7 - x1)), 0x01010101);
+        for (let half = 0; half < 2; half++) {
+          for (let word = bits[at + half]! & (half === 0 ? upper : lower) & columns; word !== 0; word &= word - 1) {
+            const bit = 31 - Math.clz32(word & -word);
+            const x = left + (bit & 7);
+            const y = top + 4 * half + (bit >> 3);
+            const c = y * w + x;
             // (Over the seam of a map that loops: the way round.)
-            const dx = Math.abs(c - y * w - cx);
+            const dx = Math.abs(x - cx);
             const p = base * fall[Math.max(dx > pressureRadius ? w - dx : dx, Math.abs(y - cy))]!;
             let e = head[c]!;
             if (e === -1) {
@@ -349,7 +367,7 @@ export function territorySystem(world: World): void {
   world.formations.forEach((id) => {
     const nation = f.nation[id]!;
     // On the retreat it holds no ground (PLAN 3.5a), and a fleet none (PLAN 4.2b).
-    if (!fighting.has(nation) || f.retreat[id]! > 0 || world.offLand(id)) return;
+    if (!wars.fights(nation) || f.retreat[id]! > 0 || world.offLand(id)) return;
     // A hero as a division's men, by its health (ROADMAP R104a).
     const men = world.heroes.has(id) && HERO_PRESSURE_PROBE.off !== true ? Math.max(f.strength[id]!, HERO_PRESSURE_MEN * heroHealth(world, id)) : f.strength[id]!;
     const base = (men / 1000) * (0.5 + 0.5 * f.supply[id]!);
@@ -373,29 +391,22 @@ export function territorySystem(world: World): void {
     if (count === touched.length) growTouched();
     touched[count++] = c;
   }
-  const candidates = touched.subarray(0, count).sort();
+  let fortified = 0;
+  let fortStrength = 0;
+  // Each is judged by itself: their order is that of the cells only where some have fallen.
   for (let i = 0; i < count; i++) {
-    const c = candidates[i]!;
-    if (!frontier.has(c)) {
-      flip[c] = 0;
-      flipping.delete(c);
-      continue;
-    }
-    // The works of a fortress fall by a siege, not by who presses them (ROADMAP R528).
-    if (world.forts && worksAt(world, c)) {
-      flip[c] = 0;
-      flipping.delete(c);
-      continue;
-    }
+    const c = touched[i]!;
     const d = controller[c]!;
     const first = head[c]!;
     let defence = GARRISON;
     let best = 0;
     let bestNation = 0;
     let bestMine = 0;
-    if (first !== -1) {
+    // Pressed by nobody at war with its holder (most of a front, by its own army alone), it holds. And the works of a fortress fall by a siege, not by who presses them (ROADMAP R528).
+    let pressed = false;
+    for (let e = first; e !== -1 && !pressed; e = entryNext[e]!) pressed = wars.atWar(entryNation[e]!, d);
+    if (pressed && mask[c] === 1 && !(world.forts && worksAt(world, c))) {
       const dBloc = blocOf(world, d);
-      const wars = world.wars;
       for (let e = first; e !== -1; e = entryNext[e]!) {
         const n = entryNation[e]!;
         if (blocOf(world, n) === dBloc || wars.sameSide(n, d)) defence += entryP[e]!;
@@ -420,18 +431,20 @@ export function territorySystem(world: World): void {
           bestNation = an;
         }
       }
+      if (d !== fortified) [fortified, fortStrength] = [d, traitMod(world, d, 'fortStrength')];
     }
     // A fortifier's land (ROADMAP R16b): its holder's defence × (1 + fortStrength), the garrison's too.
-    if (bestNation !== 0 && best > defence * (1 + traitMod(world, d, 'fortStrength'))) {
+    if (bestNation !== 0 && best > defence * (1 + fortStrength)) {
       flip[c] = Math.min(255, flip[c]! + (inCorridor(world, bestNation, c) ? CORRIDOR_RATE : 1));
       flipping.add(c);
       if (flip[c]! >= hold) flips.push([c, bestNation, defence > GARRISON ? FlipCause.battle : FlipCause.walkIn]);
-    } else {
+    } else if (flip[c] !== 0) {
       flip[c] = 0;
       flipping.delete(c);
     }
   }
-  for (let i = 0; i < count; i++) head[candidates[i]!] = -1;
+  for (let i = 0; i < count; i++) head[touched[i]!] = -1;
+  flips.sort((a, b) => a[0] - b[0]);
   for (const [c, n, why] of flips) {
     flip[c] = 0;
     flipping.delete(c);
@@ -440,15 +453,11 @@ export function territorySystem(world: World): void {
   // Local frontier upkeep around flipped cells.
   for (const [c] of flips) {
     for (const k of [c, ...neighbours(world, c, nb)]) {
-      const x = k % w;
-      const block = ((k - x) / w >> BLOCK_SHIFT) * bw + (x >> BLOCK_SHIFT);
       if (onFrontier(world, k)) {
         frontier.add(k);
-        if (mask[k] === 0) blocks[block] = blocks[block]! + 1;
-        mask[k] = 1;
+        setFrontier(world, k, true);
       } else if (frontier.delete(k)) {
-        blocks[block] = blocks[block]! - 1;
-        mask[k] = 0;
+        setFrontier(world, k, false);
         flip[k] = 0;
         flipping.delete(k);
       }

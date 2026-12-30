@@ -6,7 +6,7 @@ import type { FrontStance } from '../shared/commands';
 import { BorderLog } from './borderLog';
 import { makeNavGrid, type NavGrid } from './nav/grid';
 import { buildLaneGraph, portWaters, seaBasins, type LaneGraph, type SeaBasins, type SeaPassage } from './nav/lanes';
-import type { Ground } from './nav/crossings';
+import { acrossOf, type Across, type Ground } from './nav/crossings';
 import { adjacent8, buildProvinceGraph, type CorridorRefusal, type ProvinceGraph } from './nav/provinceGraph';
 import { buildSeaZones, type SeaSeed, type SeaZones } from './nav/seaZones';
 import { buildAirZones, type AirZones } from './nav/airZones';
@@ -832,6 +832,12 @@ export class Nav {
     return (this.madeGraph ??= buildProvinceGraph(this.grid, this.province));
   }
 
+  /** The crossings' shores (`acrossOf`), kept at hand: the fronts ask for them of cell after cell (ROADMAP R552). */
+  get across(): Across {
+    return (this.madeAcross ??= acrossOf(this.ground));
+  }
+  private madeAcross: Across | null = null;
+
   /** Whether they are built, and of the map that `world` has now. */
   isOf(world: World): boolean {
     return this.madeGrid !== null && this.key === navKeyOf(groundOf(world), world.cells.province);
@@ -1233,8 +1239,8 @@ export class World {
   private border: Uint32Array | null = null;
   /** Derived (not state): the frontier set as a byte per cell (valid whenever `frontier` is). */
   frontierMask: Uint8Array | null = null;
-  /** Derived (not state): the frontier cells of each 8 × 8 block of cells (with `frontierMask`, PLAN 7.1h). */
-  frontierBlocks: Uint8Array | null = null;
+  /** Derived (not state): the same by blocks of 8 × 8 cells, two words to a block (`setFrontier`, `systems/territory.ts`; with `frontierMask`, PLAN 7.1h, ROADMAP R552). */
+  frontierBits: Uint32Array | null = null;
   /** Derived (not state): cells with non-zero `cells.flip`; null = rebuild by scan. */
   flipping: Set<number> | null = null;
   frontierWars = -1;
