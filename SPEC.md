@@ -1748,7 +1748,8 @@ production and research. `src/sim/ai/`.
   (R122, ADR-1107; `World.massTold`, saved). Test: `tests/unit/massAnswer1938.test.ts`.
   **In a war of years** (§7.9: Britain's; R535, R561 [ADR-1446]) a nation may prepare such a war too, or be the one it is
   prepared on. Its army is its generals' then (§7.8), and it is they who send to that border whoever is in none of their armies
-  (`borderToHold`, `sendToBorder`); the day's step orders none of its men. What it was told of it answers until that is over.
+  (`borderToHold`, `sendToBorder`), but for him who has a beaten enemy within `ABOUT` (5) cells, one that goes back: he would be
+  called back to it as soon as it stands (R564 [ADR-1452]). The day's step orders none of its men. What it was told of it answers until that is over.
   The war at hand has two fifths of its formations meanwhile (`AT_HAND`), and more of those that are not for the border only
   against an enemy on its own country's land. Who stands at the border leaves it for a place of the war at hand within 16 cells
   of him, who is on the way there for one within 5, and either for one within 10 of his capital, to which all others go before

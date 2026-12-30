@@ -7,6 +7,7 @@ import { TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
 import { leaveAlliance } from '../../src/sim/systems/alliances';
 import { cellDist, destroyFormation, equipFormation } from '../../src/sim/systems/elements';
+import { orderMove } from '../../src/sim/systems/movement';
 import { navOf, type World } from '../../src/sim/world';
 import { loadAssets } from '../../tools/headless/assets';
 import { BattleBook } from '../helpers/battleInvariants';
@@ -187,6 +188,51 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
     // On the road: a week's march ahead of them, and two days'.
     expect(met(3, ahead(9)).left).toBe(0);
     expect(met(3, ahead(4)).left).toBeGreaterThan(2);
+  }, 60_000);
+
+  it('sends nobody there who has a beaten enemy by him: he would be called back as soon as that one stands (ROADMAP R564)', () => {
+    interface Case {
+      foe: Place;
+      /** Whose the three and the twelve are, where they stand, and on whom the war is prepared. */
+      n?: number;
+      on?: number;
+      at?: Place;
+      rest?: Place;
+      change?: (w: World, foe: number, three: number[], points: readonly number[]) => void;
+    }
+    /** Where three divisions go on a day with a British one ashore at a place, and whether of twelve others some go to the border: Spain's at Saragossa and at Valencia, before Portugal. */
+    const sent = ({ foe, n = ESP, on = PTG, at = SARAGOSSA, rest = [-0.5, 39.5], change = () => {} }: Case): [string, boolean] => {
+      const { sim, w } = world(n);
+      hold(w, ENG, cellAt(foe), w.atSize(1));
+      const three = stand(w, n, 3, at);
+      const twelve = stand(w, n, 12, rest);
+      const [british] = stand(w, ENG, 1, foe) as [number];
+      expect(beginMassing(w, n, on, 0)).toBe(true);
+      const points = massPoints(w, n, on);
+      change(w, british, three, points);
+      days(sim, n, on, 1, () => false);
+      const to = new Set(three.map((k) => (bound(w, k) < 0 ? 'nowhere' : points.includes(bound(w, k)) ? 'border' : 'enemy')));
+      return [[...to].sort().join(), twelve.some((k) => points.includes(bound(w, k)))];
+    };
+    const beaten = (w: World, foe: number): void => void (w.formations.cols.retreat[foe] = 96);
+    // Calatayud is 4 cells from them, Tudela 6. They go for the British there, whoever is over to the border; while those go back, nobody to either.
+    const [CALATAYUD, TUDELA, DEAL, CALAIS, BAYONNE]: Place[] = [[-1.64, 41.35], [-1.6, 42.06], [1.3, 51.2], [1.9, 50.85], [-1.4, 43.5]];
+    expect(sent({ foe: CALATAYUD! })).toEqual(['border,enemy', true]);
+    expect(sent({ foe: CALATAYUD!, change: beaten })).toEqual(['nowhere', true]);
+    expect(sent({ foe: TUDELA!, change: beaten })).toEqual(['border', true]);
+    // Over the water he is out of reach, and holds nobody: one at Deal, 4 cells from the French at Calais, who fight at Bayonne.
+    const atBayonne = (w: World, foe: number): void => {
+      beaten(w, foe);
+      hold(w, ENG, cellAt(BAYONNE!), w.atSize(1));
+      stand(w, ENG, 1, BAYONNE!);
+    };
+    expect(sent({ foe: DEAL!, n: FRA, on: HAB, at: CALAIS!, rest: PAU, change: atBayonne })[0]).toBe('border');
+    // Who is on the way there already goes on past such a one.
+    const onTheWay = (w: World, foe: number, three: number[], points: readonly number[]): void => {
+      beaten(w, foe);
+      for (const k of three) expect(orderMove(w, k, (points[0]! % W) + 0.5, Math.floor(points[0]! / W) + 0.5)).toBe(true);
+    };
+    expect(sent({ foe: CALATAYUD!, change: onTheWay })).toEqual(['border', true]);
   }, 60_000);
 
   it('has two fifths of the army left at the war at hand, and more only on its own country\'s land', () => {

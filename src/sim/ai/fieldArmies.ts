@@ -680,7 +680,14 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   // Who is in no army today goes to that border, or halts, whatever it was sent on before: a march of yesterday's plan came to the enemy alone.
   const sent = new Set([...corps.keys(), ...places.flatMap((p) => p.army)]);
   const idle = new Set(free.filter((id) => !sent.has(id)));
-  if (border) sendToBorder(world, n, border, idle, march);
+  if (border) {
+    // But for who has a beaten one of the enemy's by him, who goes back and so is no place to send anybody to: as soon as that one stood again he was called back to it, three times in a week
+    // (ROADMAP R564: the last French in Andalusia, after some thousands of Spaniards).
+    const by = world.atSize(ABOUT);
+    const beaten = theirs.filter((e) => f.retreat[e]! > 0);
+    const chases = (id: number): boolean => beaten.some((e) => Math.abs(f.y[e]! - f.y[id]!) <= by && apart(world, f.x[id]!, f.y[id]!, f.x[e]!, f.y[e]!) <= by && reaches(e, cell[id]!));
+    sendToBorder(world, n, border, beaten.length === 0 ? idle : new Set([...idle].filter((id) => !chases(id))), march);
+  }
   for (const id of idle) {
     if (f.moving[id] !== 1 || border?.points.includes(f.targetCell[id]!)) continue;
     f.moving[id] = 0;
