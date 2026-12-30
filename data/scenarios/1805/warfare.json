@@ -16,7 +16,7 @@
     "armistice": 180
   },
   "war": { "tires": 0.01, "days": 5475, "frontless": 5475, "holds": { "ENG": 0.3 } },
-  "landings": { "abroad": 0.3, "near": 10, "odds": 1.5, "fleet": 1 },
+  "landings": { "abroad": 0.3, "near": 10, "odds": 1.5, "fleet": 1, "enough": 3 },
   "battles": {
     "men": 25000,
     "each": 8000,

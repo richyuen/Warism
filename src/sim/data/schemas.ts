@@ -875,6 +875,8 @@ export const WarfareFile = z.strictObject({
       odds: z.number().positive(),
       /** The share of the enemy's power at sea that its side has at the least, or it ships nobody. */
       fleet: z.number().min(0),
+      /** The men for each of the enemy's on a land, those in his fortresses too, with which it has enough there: its ferry brings no more. */
+      enough: z.number().positive(),
     })
     .optional(),
   /** Its battles and its beaten armies (ROADMAP R527, `src/sim/systems/fieldBattles.ts`). */

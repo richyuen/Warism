@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { geometryOf } from '../../src/shared/scenarios';
 import { Terrain } from '../../src/shared/terrain';
 import { mightOf } from '../../src/sim/ai/fieldArmies';
-import { invasionAi, LANDING_PROBE, type LandingPlan } from '../../src/sim/ai/invasion';
+import { FERRY_PROBE, invasionAi, LANDING_PROBE, type FerryTurn, type LandingPlan } from '../../src/sim/ai/invasion';
 import { oddsOf, STAGGER, warsOf } from '../../src/sim/ai/strategic';
 import { cellOf } from '../../src/sim/data/terrain';
 import { holderOf, RING_CELLS, worksAt } from '../../src/sim/fortresses';
 import { NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
+import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { destroyFormation, equipFormation } from '../../src/sim/systems/elements';
 import { musterPoint, spawnPoint } from '../../src/sim/systems/production';
@@ -341,6 +342,155 @@ describe('the landings of 1805', () => {
     expect(shipped(1)).toBe(2);
     expect(shipped(0.3, 1)).toBe(0);
     expect(shipped(0.1)).toBe(0);
+  });
+
+  /** Britain beside Austria in its war (`Wars.fightBeside`), so that the front in Venetia is a friend's; Corsica Britain's. */
+  const beside = (): World => {
+    const w = seas([ESP]);
+    w.wars.fightBeside(warOf(w, HAB, FRA), 0, warOf(w, ENG, FRA), 0);
+    const comp = navOf(w).grid.component;
+    const corsica = comp[w.ports[portOf(w, 'Ajaccio')]!.cell];
+    for (let c = 0; c < comp.length; c++) if (comp[c] === corsica && w.cells.controller[c] === FRA) w.setController(c, ENG);
+    return w;
+  };
+  /** Britain's transports of the harbour `from` lie at the harbour `to`. */
+  const berth = (w: World, from: string, to: string): void => {
+    const c = w.formations.cols;
+    const water = portSeaOf(w)[portOf(w, to)]!;
+    const { fleet } = transportGroupsAtPort(w, ENG).find((g) => g.port === portOf(w, from))!;
+    [c.x[fleet], c.y[fleet]] = [(water % w.cells.w) + 0.5, Math.floor(water / w.cells.w) + 0.5];
+  };
+  /** Rules under which all of an army may go over the sea, and with one French division anywhere it lands nowhere: the ferry alone takes its men. */
+  const byFerry = (enough: number): NonNullable<Warfare['landings']> => ({ ...RULES.landings!, abroad: 1, near: 1000, odds: 5, enough });
+  /** The ferry's turn of nation `n`'s next day, by harbour, and where to its men went aboard. */
+  const ferry = (w: World, n = ENG): { ways: string[]; to: string[]; aboard: number[] } => {
+    const turns: FerryTurn[] = [];
+    FERRY_PROBE.turn = (t) => void turns.push(t);
+    try {
+      const { aboard } = plans(w, n);
+      return { ways: turns.flatMap((t) => t.tries.map((x) => `${w.ports[x.port]!.name} ${x.way}${x.acted ? '' : ' no'}`)), to: aboard.map((f) => w.ports.find((p) => p.cell === w.embarked.get(f)!.target)?.name ?? 'a beach'), aboard };
+    } finally {
+      delete FERRY_PROBE.turn;
+    }
+  };
+
+  it('who is over the sea already is carried on to where a friend fights, though nobody more may go (ROADMAP R563)', () => {
+    const w = beside();
+    const there = ashore(w, ENG, 3, 'Ajaccio');
+    ashore(w, ENG, 4, 'Portsmouth');
+    // Three of seven divisions, and 30 % may go: the ships at Portsmouth and on Malta sail for Corsica, to fetch those.
+    expect(ferry(w)).toMatchObject({ ways: ['Portsmouth sail', 'Portsmouth sail'], aboard: [] });
+    // Two of them, as many as a group of transports has room for, to Venice, near the front; and nobody of those at home.
+    const at = beside();
+    berth(at, 'Valletta', 'Ajaccio');
+    const men = ashore(at, ENG, 3, 'Ajaccio');
+    ashore(at, ENG, 4, 'Portsmouth');
+    const { to, aboard } = ferry(at);
+    expect(to).toEqual(['Venice', 'Venice']);
+    expect(men).toEqual(expect.arrayContaining(aboard));
+    expect(there).toHaveLength(3);
+    // On land of Britain's own they are at home: nobody goes from Malta when the share is over the sea.
+    const malta = beside();
+    ashore(malta, ENG, 3, 'Ajaccio');
+    ashore(malta, ENG, 2, 'Valletta');
+    ashore(malta, ENG, 2, 'Portsmouth');
+    expect(ferry(malta).aboard).toEqual([]);
+  });
+
+  it('the ferry brings no more to a land than are a match for who stands there (ROADMAP R563)', () => {
+    /** Six British divisions at Portsmouth and `mine` on the half of Corsica that is theirs; `foes` French ones on the other. */
+    const corsica = (foes: number, mine = 0, rules = byFerry(RULES.landings!.enough)): World => {
+      const w = seas([ESP]);
+      having(w, { landings: rules });
+      const { cell } = w.ports[portOf(w, 'Ajaccio')]!;
+      const comp = navOf(w).grid.component;
+      for (let c = 0; c < comp.length; c++) if (comp[c] === comp[cell] && w.cells.controller[c] === FRA && Math.floor(c / w.cells.w) >= Math.floor(cell / w.cells.w)) w.setController(c, ENG);
+      ashore(w, FRA, foes, 'Bastia');
+      ashore(w, FRA, 1, 'Brest');
+      ashore(w, ENG, mine, 'Ajaccio');
+      ashore(w, ENG, 6, 'Portsmouth');
+      return w;
+    };
+    const sent = (...x: Parameters<typeof corsica>): number => ferry(corsica(...x)).to.filter((p) => p === 'Ajaccio').length;
+    // Three for each enemy. With one French division there, two go in one group of transports and the next group takes nobody; with two of its own there, one; with three, or with no
+    // enemy there, none; and without the rule as many as two groups take.
+    expect(sent(1)).toBe(2);
+    expect(sent(1, 2)).toBe(1);
+    expect(sent(1, 3)).toBe(0);
+    expect(sent(0)).toBe(0);
+    expect(sent(1, 0, byFerry(100))).toBe(4);
+    // Nor more than may go over the sea, to the mainland, where many are wanted: of six one, where 30 % may; and where half may, two, for the first group has had the share.
+    const venice = (abroad: number): string[] => {
+      const at = beside();
+      having(at, { landings: { ...byFerry(RULES.landings!.enough), abroad } });
+      ashore(at, FRA, 1, 'Brest');
+      ashore(at, ENG, 6, 'Portsmouth');
+      return ferry(at).to;
+    };
+    expect(venice(0.3)).toEqual(['Venice']);
+    expect(venice(0.5)).toEqual(['Venice', 'Venice']);
+    expect(venice(1)).toEqual(['Venice', 'Venice', 'Venice', 'Venice']);
+    // A week later, with those two at sea, the third.
+    const w = corsica(1);
+    expect(ferry(w).to).toHaveLength(2);
+    expect(ferry(w).to).toEqual(['Ajaccio', 'Ajaccio', 'Ajaccio']);
+    // With enough on Corsica they go to a front farther off: to Cádiz, were that theirs too.
+    const cadiz = (mine: number): Set<string> => {
+      const at = corsica(1, mine);
+      at.setController(at.ports[portOf(at, 'Cádiz')]!.cell, ENG);
+      return new Set(ferry(at).to);
+    };
+    expect(cadiz(0)).toEqual(new Set(['Ajaccio', 'Cádiz']));
+    expect(cadiz(3)).toEqual(new Set(['Cádiz']));
+  });
+
+  it('who holds a fortress counts for his garrison (ROADMAP R563)', () => {
+    // The French at Chatham, more of them at Boulogne beside the transports that Napoleon had there, and of the British nobody in the land but the 11,000 in Portsmouth and Plymouth.
+    const w = seas([ENG]);
+    having(w, { landings: byFerry(RULES.landings!.enough) });
+    w.wars.list.splice(0, w.wars.list.length, ...w.wars.list.filter((x) => x.sides[0].includes(ENG)));
+    w.wars.changed();
+    w.setController(w.ports[portOf(w, 'Chatham')]!.cell, FRA);
+    ashore(w, ENG, 1, 'Valletta');
+    ashore(w, FRA, 6, 'Boulogne');
+    expect(ferry(w, FRA).to).toEqual(['Chatham', 'Chatham']);
+  });
+
+  it('the checker says so of an army left where nobody is to be fought, and of one that is not wanted where it goes (ROADMAP R563)', () => {
+    const said = (days: number, change: (w: World) => void = () => {}): string[] => {
+      const w = beside();
+      ashore(w, ENG, 3, 'Ajaccio');
+      change(w);
+      const book = new ShippingBook(tag, '1805');
+      const out: string[] = [];
+      for (let day = 0; day <= days; day++, (w as { tick: number }).tick += 24) {
+        book.open(w);
+        out.push(...book.check(w));
+      }
+      return out.map((l) => l.split(':')[0]!);
+    };
+    expect(said(170)).toEqual([]);
+    expect(said(400)).toEqual(['stranded']);
+    // With a French division there, with a front of Britain's own, there or elsewhere, or with nobody of its side fighting, they are where they should be.
+    expect(said(400, (w) => ashore(w, FRA, 1, 'Bastia'))).toEqual([]);
+    for (const [port, n] of [['Bastia', FRA], ['Cádiz', ENG]] as const) expect(said(400, (w) => w.setController(w.ports[portOf(w, port)]!.cell, n))).toEqual([]);
+    expect(said(400, (w) => w.wars.list.splice(0, w.wars.list.length, ...w.wars.list.filter((x) => x.sides[0].includes(ENG))) && w.wars.changed())).toEqual([]);
+    // More to a land than the file has it.
+    const crowd = (enough: number): string[] => {
+      const w = beside();
+      having(w, { landings: byFerry(enough) });
+      w.setController(w.ports[portOf(w, 'Bastia')]!.cell, FRA);
+      ashore(w, FRA, 1, 'Bastia');
+      ashore(w, ENG, 2, 'Ajaccio');
+      ashore(w, ENG, 20, 'Portsmouth');
+      (w as { tick: number }).tick = 24 * (STAGGER * 2 - (ENG % STAGGER));
+      const book = new ShippingBook(tag, '1805');
+      book.open(w);
+      expect(ferry(w).aboard.length).toBeGreaterThan(0);
+      return book.check(w).map((l) => l.split(':')[0]!);
+    };
+    expect(crowd(RULES.landings!.enough)).toEqual([]);
+    expect(crowd(100)).toEqual(['crowd']);
   });
 
   it('the checker says so where the world ships more than the file has it, or against the stronger fleet', () => {
