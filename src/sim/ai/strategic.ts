@@ -48,7 +48,7 @@ import { fleetMen, forceMen, seaHolder } from '../systems/seaControl';
 import { navOf, portSeaOf, seaOf, type World } from '../world';
 import { cellKm2ByRow } from '../landCounts';
 import { capitalCell } from '../systems/capitals';
-import { fairGame, hasCause, wantsOf } from '../systems/settlement';
+import { fairGame, hasCause, nearsPeace, wantsOf } from '../systems/settlement';
 import { daresOf, friendsOf } from '../unions';
 import { leagueCalled, leagueOf } from '../warfare';
 import { ATTACKERS } from '../wars';
@@ -576,13 +576,13 @@ export function oddsOf(world: World, n: number, t: number): number {
   return weigh(mine, n, d[0]!) / Math.max(1, weigh(d.filter((x) => !mine.has(x)), d[0]!, n));
 }
 
-/** The nations at war with `t` or who would lead its war with `n` (`defenderOf`), a rising's war aside, ascending. */
+/** The nations at war with `t` or who would lead its war with `n` (`defenderOf`), ascending; a rising's war aside, and one that is as good as over (`nearsPeace`, ROADMAP R550). */
 function foesOf(world: World, n: number, t: number): number[] {
   const o = defenderOf(world, n, t);
   const out = new Set<number>();
   for (const war of world.wars.list) {
     if (war.rising) continue;
-    for (const s of [0, 1] as const) if (war.sides[s].includes(t) || war.sides[s].includes(o)) for (const x of war.sides[1 - s]!) out.add(x);
+    for (const s of [0, 1] as const) if ((war.sides[s].includes(t) || war.sides[s].includes(o)) && !nearsPeace(world, war)) for (const x of war.sides[1 - s]!) out.add(x);
   }
   return [...out].sort((x, y) => x - y);
 }

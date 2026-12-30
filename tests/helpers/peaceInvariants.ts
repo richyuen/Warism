@@ -29,7 +29,7 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            by its headline in that hour: of that one neither the cause nor the odds are asked, all else is;
 //   sea      none is fought over the sea alone by the side with the weaker fleet;
 //   odds     none finds more against it than the file's `odds` allow (for its people's union, its `dares`), who already fights the target counted beside the declarer, and
-//            the friend who came for the union's sake whole;
+//            the friend who came for the union's sake whole; not who is out of his war within COUNTED days by its lead and what wears its sides alone, grown on as they have (R550);
 //   truce    a peace leaves each of its two sides at truce with each of the other: for the file's `years`, but where the file has an `armistice` for that long alone with one of
 //            the beaten that neither led them nor gave land up (R535); and no war is declared in a truce of the two that lead it;
 //   long     a war goes on for MAX_WAR_DAYS at the most, and for the file's `war.days` where one of its `war.holds` leads a side (R535): and that one ends before with a side
@@ -43,6 +43,8 @@ const SLACK = 0.001;
 const ODDS_SLACK = 0.9;
 /** The weight of who comes from afar (`ALLY_WEIGHT` of the strategic AI). */
 const FAR = 0.4;
+/** For how many days to come who goes to war counts on another's war with the same enemy. */
+const COUNTED = 60;
 
 /** The men of the fleets of nations `side`. */
 function fleetOf(w: World, side: readonly number[]): number {
@@ -70,6 +72,8 @@ interface Was {
   seatless: Set<string>;
   /** By war, the leader of a beaten side of it with nobody under arms on land. */
   unarmed: Map<number, number>;
+  /** The wars that are as good as over (`closes`). */
+  closing: Set<number>;
   /** By union of the world's, who was beaten that kept it apart (`World.united`). */
   beaten: number[][];
   truces: { a: number; b: number; untilTick: number }[];
@@ -108,12 +112,31 @@ export class PeaceBook {
         return (x.capitalsLost ?? []).includes(n) || x.sides[1 - s]!.includes(w.cells.controller[capitalCell(w, n)]!) ? [`${x.id} ${n}`] : [];
       }))),
       unarmed: new Map(w.wars.list.flatMap((x) => [0, 1].flatMap((s) => (this.beaten(x, s) && !armed.some((n) => x.sides[s]!.includes(n)) ? [[x.id, x.sides[s]![0]!] as const] : [])))),
+      closing: new Set<number>(),
       beaten: w.united.map((u) => [...u.beaten]),
       truces: w.wars.truces.filter((t) => t.untilTick > w.tick).map((t) => ({ ...t })),
       stands: new Set(w.wars.list.flatMap((x) => x.sides.map((s) => s[0]!).filter((n) => !(x.capitalsLost ?? []).includes(n))).filter((n) => (w.forts?.of(w) ?? []).some((f) => worksOf(w, f).includes(capitalCell(w, n)) && holderOf(w, f) === n))),
     };
     const { was } = this;
     for (const x of was.wars) if (x.own) x.asked = [this.wantedShare(w, was, x.sides[1][0]!, x.sides[0][0]!), this.wantedShare(w, was, x.sides[0][0]!, x.sides[1][0]!)];
+    for (const x of w.wars.list) if (this.closes(w, was, x)) was.closing.add(x.id);
+  }
+
+  /**
+   * Whether `war` is over within COUNTED days by its lead and what wears its sides alone, grown on as they have since it began. Not one that fights for years or for its life, nor one
+   * that is to last longer; a small state's or one's that the other wants most of, for which it fights to its capital, is not judged.
+   */
+  private closes(w: World, was: Was, war: War): boolean {
+    const { sues, worn, yields, least, small } = this.rules.peace;
+    const x = was.wars.find((y) => y.id === war.id)!;
+    if (!x.own || war.fightToDeath.includes(true) || w.tick + 24 * COUNTED < (war.stands ?? 0) || war.sides.some((s) => (this.rules.war?.holds ?? {})[this.tag(s[0]!)] !== undefined)) return false;
+    const on = 1 + COUNTED / Math.max(least, (w.tick - war.startTick) / 24);
+    return [0, 1].some((s) => {
+      if (was.land[war.sides[s]![0]!]! <= small * (1 + SLACK) || x.asked[s]! > 0.5) return false;
+      const behind = on * (s === 0 ? -war.score : war.score);
+      const [mine, theirs] = [on * war.exhaustion[s]!, on * war.exhaustion[1 - s]!];
+      return (mine >= worn || (mine >= yields && behind >= sues)) && (behind >= sues || behind < 0 || theirs >= yields);
+    });
   }
 
   /** Whether side `s` of `war` is beaten, by the file. */
@@ -339,7 +362,7 @@ export class PeaceBook {
       if (its) continue;
       const str = strengths(w);
       const weigh = (side: readonly number[], lead: number, foe: number): number => side.reduce((s, x) => s + (nc.overlord[x] !== 0 ? 0 : (x === lead || friends.has(x) || near.get(x)?.has(foe) ? 1 : FAR) * str[x]!), 0);
-      const beside = new Set(w.wars.list.flatMap((x) => (x === war || x.rising ? [] : x.sides[0].some((m) => realm.includes(m)) ? x.sides[1] : x.sides[1].some((m) => realm.includes(m)) ? x.sides[0] : [])));
+      const beside = new Set(w.wars.list.flatMap((x) => (x === war || x.rising || was.closing.has(x.id) ? [] : x.sides[0].some((m) => realm.includes(m)) ? x.sides[1] : x.sides[1].some((m) => realm.includes(m)) ? x.sides[0] : [])));
       const mine = weigh([...new Set([...war.sides[0], ...beside])], a, d);
       const theirs = weigh(war.sides[1].filter((x) => !beside.has(x)), d, a);
       if (mine < ODDS_SLACK * (union?.dares ?? this.rules.odds) * theirs) out.push(`odds: ${tag(a)} declared on ${tag(d)} with ${(mine / theirs).toFixed(2)} for each of the strength against it`);

@@ -38,7 +38,7 @@ import { navOf, FlipCause, type World } from '../world';
 import { holderOf, worksAt } from '../fortresses';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
 import { comesItself, keepsApart, peaceOfUnions, takenWhole } from '../unions';
-import { wantedBy, wants } from '../warfare';
+import { quietDays, smallPeace, wantedBy, wants } from '../warfare';
 import { capitalCell } from './capitals';
 import { annexNation, boundAt, loosen, makePuppet, releasePuppet } from './puppets';
 import { leaveWarsBeside, WHITE_PEACE } from './war';
@@ -294,21 +294,44 @@ function unarmed(world: World, side: readonly number[]): boolean {
   return !world.formations.ids().some((id) => side.includes(nation[id]!) && !world.isFleet(id) && !world.isWing(id));
 }
 
-/** Whether `war` ends today by a peace one side asks for and the other grants (the module's comment); `broke`: whether each side's leader is. */
-export function endsInPeace(world: World, war: War, broke: readonly [boolean, boolean]): boolean {
+/**
+ * Whether `war` ends today by a peace one side asks for and the other grants (the module's comment); `broke`: whether each side's leader is. With `ahead`, whether it would so many
+ * days from now, its lead and what wears its sides grown on as they have since its first day (`nearsPeace`); the first fortnight's fights say little of how it goes on.
+ */
+export function endsInPeace(world: World, war: War, broke: readonly [boolean, boolean], ahead = 0): boolean {
   const rules = world.warfare!.peace;
-  if (world.tick - war.startTick < rules.least * 24) return false;
+  const days = (world.tick - war.startTick) / 24;
+  if (days + ahead < rules.least) return false;
+  const on = 1 + ahead / Math.max(rules.least, days);
   // A war of years ends with a side beaten or broke, not with one that is tired of it (ROADMAP R536: Britain, never beaten, paid France for a peace in 1813).
   const long = world.warfare!.longWar(war) !== null;
   return [ATTACKERS, DEFENDERS].some((s) => {
     const o = 1 - s;
-    const behind = s === ATTACKERS ? -war.score : war.score;
+    const behind = on * (s === ATTACKERS ? -war.score : war.score);
     const [mine, theirs] = [war.sides[s]!, war.sides[o]!];
-    const worn = war.exhaustion[s]!;
+    const worn = on * war.exhaustion[s]!;
     const beaten = (behind >= rules.sues || (behind >= WHITE_PEACE && content(world, theirs, mine))) && (worn >= rules.yields || unarmed(world, mine));
     if (!broke[s] && ((!beaten && (long || worn < rules.worn)) || forItsLife(world, war, s))) return false;
-    return behind >= rules.sues || behind < 0 || war.exhaustion[o]! >= rules.yields || !hopes(world, theirs, mine);
+    return behind >= rules.sues || behind < 0 || on * war.exhaustion[o]! >= rules.yields || !hopes(world, theirs, mine);
   });
+}
+
+/** For how many days to come a state that goes to war counts on another's war with the same enemy (ROADMAP R550): about as many as a war of the time takes. */
+export const COUNTED_DAYS = 60;
+
+/**
+ * Whether a small peace is near in `war`: it has stood still so long that it ends of that within COUNTED_DAYS days (`quietDays`: a war of years never does), or as it has gone so far
+ * it is signed by then (`endsInPeace`): in the order in which the day asks (`warSystem`).
+ * Who is about to make peace is not counted on: Montenegro went to war with the Ottomans beside Russia in the hour in which Russia made its peace with them. Of 38 wars begun
+ * beside another's in forty games that other was over within a month in 16, and this says so of 14 of them, and of one that went on.
+ */
+export function nearsPeace(world: World, war: War): boolean {
+  if (!smallPeace(world, war)) return false;
+  if (quietDays(world, war) + COUNTED_DAYS >= world.warfare!.peace.still) return true;
+  if (war.fightToDeath[0] || war.fightToDeath[1] || world.tick + 24 * COUNTED_DAYS < (war.stands ?? 0)) return false;
+  const { gold, bankrupt } = world.nations.cols;
+  const broke = (s: number): boolean => gold[war.sides[s]![0]!]! < 0 || bankrupt[war.sides[s]![0]!] === 1;
+  return endsInPeace(world, war, [broke(ATTACKERS), broke(DEFENDERS)], COUNTED_DAYS);
 }
 
 /** The province a peace is named after, of those given up: the one of the most town people; 0 for none. */

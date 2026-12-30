@@ -3,7 +3,7 @@ import { geometryOf } from '../../src/shared/scenarios';
 import { Terrain } from '../../src/shared/terrain';
 import { mightOf } from '../../src/sim/ai/fieldArmies';
 import { invasionAi, LANDING_PROBE, type LandingPlan } from '../../src/sim/ai/invasion';
-import { STAGGER, warsOf } from '../../src/sim/ai/strategic';
+import { oddsOf, STAGGER, warsOf } from '../../src/sim/ai/strategic';
 import { cellOf } from '../../src/sim/data/terrain';
 import { holderOf, RING_CELLS, worksAt } from '../../src/sim/fortresses';
 import { NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
@@ -12,7 +12,7 @@ import { capitalCell } from '../../src/sim/systems/capitals';
 import { destroyFormation, equipFormation } from '../../src/sim/systems/elements';
 import { musterPoint, spawnPoint } from '../../src/sim/systems/production';
 import { seaControlOf } from '../../src/sim/systems/seaControl';
-import { endsInPeace, termsOf, wantsOf } from '../../src/sim/systems/settlement';
+import { endsInPeace, nearsPeace, termsOf, wantsOf } from '../../src/sim/systems/settlement';
 import { beforeAll, siegesNow, spentADay, STORES } from '../../src/sim/systems/sieges';
 import { callSides, declareWar, FRONTLESS_DAYS, makePeace, MAX_WAR_DAYS, warSystem } from '../../src/sim/systems/war';
 import { leagueOf, Warfare, wants } from '../../src/sim/warfare';
@@ -117,6 +117,24 @@ describe('the wars that Britain leads', () => {
     // Beaten, or broke, France asks Britain for peace as anybody.
     expect([ends(HAB, RULES.peace.sues, RULES.peace.yields), ends(ENG, RULES.peace.sues, RULES.peace.yields)]).toEqual([true, true]);
     expect([ends(ENG, -40, 0), ends(ENG, -40, 0, [false, true])]).toEqual([false, true]);
+  });
+
+  it('are counted on by who thinks of a war with the same enemy, however long nothing has happened in them (ROADMAP R550)', () => {
+    const w = world();
+    at(w, '1806-03-18');
+    const [long, other] = [warOf(w, ENG, FRA), warOf(w, HAB, FRA)];
+    long.stirred = other.stirred = w.tick;
+    const odds = oddsOf(w, PRE, FRA);
+    long.stirred = 0;
+    expect([nearsPeace(w, long), oddsOf(w, PRE, FRA)]).toEqual([false, odds]);
+    other.stirred = 0;
+    expect(nearsPeace(w, other)).toBe(true);
+    expect(oddsOf(w, PRE, FRA)).toBeLessThan(odds);
+    // Nor does one end that is tired of it, as another war; who is as good as beaten ends it.
+    for (const x of [long, other]) [x.score, x.exhaustion, x.stirred] = [-10, [0, 100], w.tick];
+    expect([nearsPeace(w, long), nearsPeace(w, other)]).toEqual([false, true]);
+    long.score = RULES.peace.sues;
+    expect(nearsPeace(w, long)).toBe(true);
   });
 
   it('leave the hands of those in them free: they count for no war where another is thought of', () => {

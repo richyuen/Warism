@@ -20,7 +20,8 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   arms     whoever was in it at its fall is no more;
 //   inside   no enemy of its holder's marches into its works: into a cell that was of them an hour ago (one won back into them may have an enemy on it). But he who is on the way over
 //            land of a step between two cells that are none of them, where that way leads round water by a corner of them (`World.stepWay`: the coast road under Königsberg); and he who
-//            comes ashore where there is no other land to stand on (Valletta fills its island, Elba is one cell of the smallest map);
+//            comes ashore where there is no other land to stand on (Valletta fills its island, Elba is one cell of the smallest map); and he who was on the retreat as he took the step,
+//            which leads back over ground that the enemy has taken behind him (`retreat.ts`; Spain's army before Ciudad Rodrigo, in the last hour of it on the day the place fell);
 //   fight    nobody in the works of a fortress of its side is in a fight;
 //   front    where land changed hands, the list of the front's cells (`World.frontier`) is what the land says: a fall that left it alone left the land behind the fortress on no
 //            front, and it never turned;
@@ -106,6 +107,8 @@ interface Was {
   foes: Map<number, Set<number>>;
   /** Who was aboard ship. */
   aboard: Set<number>;
+  /** Who was on the retreat. */
+  back: Set<number>;
   wars: (readonly number[])[][];
   /** How many cells had changed hands. */
   flips: number;
@@ -137,7 +140,7 @@ export class SiegeBook {
     const inside = new Map<number, Map<number, number>>();
     const foes = new Map<number, Set<number>>();
     if (w.wars.list.length > 0) this.stand(w, inside, foes);
-    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), ashore: new Set(w.tick % STEP === 0 ? w.sieges.filter((s) => this.ashore(w, s)).map((s) => s.fort) : []), inside, foes, aboard: new Set(w.embarked.keys()), wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
+    this.was = { held, sieges: new Map(w.sieges.map((s) => [s.fort, { ...s }])), ashore: new Set(w.tick % STEP === 0 ? w.sieges.filter((s) => this.ashore(w, s)).map((s) => s.fort) : []), inside, foes, aboard: new Set(w.embarked.keys()), back: new Set(w.wars.list.length > 0 ? w.formations.ids().filter((id) => w.formations.cols.retreat[id]! > 0) : []), wars: w.wars.list.map((x) => x.sides.map((s) => [...s])), flips: w.flipLogBase + w.flipCells.length };
   }
 
   /** Whether who leads siege `s` has men on the land about its fortress (`landAbout`), or that has none. */
@@ -247,7 +250,7 @@ export class SiegeBook {
       const x = was.held.get(id)!;
       if (political || x.by !== holderOf(w, w.forts.byId(w, id)!)) continue;
       for (const g of l) {
-        if (was.foes.get(id)?.has(g) || f.retreat[g] !== 0 || !wasAtWar(f.nation[g]!, x.by) || !x.works.includes(Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!))) continue;
+        if (was.foes.get(id)?.has(g) || was.back.has(g) || !wasAtWar(f.nation[g]!, x.by) || !x.works.includes(Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!))) continue;
         if (roundWater(w, g, x.works)) continue;
         if (was.aboard.has(g) && nowhereElse(w, f.nation[g]!, Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!), x.works)) continue;
         out.push(`inside: a formation of ${tag(f.nation[g]!)}'s marched into ${name(id)}, ${tag(x.by)}'s`);

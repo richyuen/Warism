@@ -12,7 +12,7 @@ import { worksAt, worksOf } from '../../src/sim/fortresses';
 import { annexNation, AUTONOMY_DRIFT, breakFree, FREE_ABOVE, INTEGRATE_BELOW, makePuppet, puppetSystem, releasePuppet } from '../../src/sim/systems/puppets';
 import { reviveNation } from '../../src/sim/systems/revival';
 import { passageOf } from '../../src/sim/systems/movement';
-import { backAfter, content, endsInPeace, fairGame, payDues, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
+import { backAfter, content, COUNTED_DAYS, endsInPeace, fairGame, nearsPeace, payDues, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
 import { callSides, declareWar, FRONTLESS_DAYS, makePeace, warSystem } from '../../src/sim/systems/war';
 import { crossable, leagueOf, quietDays, Warfare, wantedBy, wants } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
@@ -692,6 +692,50 @@ describe('whom a state goes to war with', () => {
     expect(oddsOf(w, SRD, HAB)).toBeGreaterThan(3 * alone);
   });
 
+  it('nor counting on one whose war with the same enemy is as good as over (ROADMAP R550)', () => {
+    const { still, sues, yields } = RULES.peace;
+    /**
+     * Whether `n` counts on `friend`, `days` days at war with `foe`, which it leads by `score` and has worn to `worn`, and which goes on today; `change`: the war before; `all`: its side
+     * stands on all it wants of the foe's land.
+     */
+    const counts = (days: number, score: number, worn: number, { n = 'SRD', friend = 'FRA', foe = 'HAB', all = false, change = () => {} }: { n?: string; friend?: string; foe?: string; all?: boolean; change?: (x: War, w: World) => void } = {}): boolean => {
+      const w = worldRhine();
+      leaveBonds(w);
+      const x = war(w, friend, foe);
+      const beside = oddsOf(w, id(n), id(foe));
+      at(w, RHINE + days);
+      if (all) for (const m of x.sides[0]) hold(w, m, x.sides[1].flatMap((o) => landOf(w, o)).filter((p) => wants(w, m, p)));
+      [x.score, x.exhaustion, x.stirred] = [score, [0, worn], w.tick];
+      change(x, w);
+      expect(endsInPeace(w, x, [false, false])).toBe(false);
+      const now = oddsOf(w, id(n), id(foe));
+      expect(nearsPeace(w, x)).toBe(now < beside);
+      expect(now === beside || now < beside / 3).toBe(true);
+      return now === beside;
+    };
+    // Sixty days, and half of the way to a peace: there in sixty more.
+    const [lead, wear] = [sues, yields].map((x) => Math.ceil((x * 60) / (60 + COUNTED_DAYS))) as [number, number];
+    expect(counts(60, lead, wear)).toBe(false);
+    expect(counts(60, lead - 1, wear)).toBe(true);
+    expect(counts(60, lead, wear - 1)).toBe(true);
+    // Montenegro on the Ottomans beside Russia, which has all it wants of them and nothing left to win.
+    const montenegro = { n: 'MTN', friend: 'RUE', foe: 'OTT' };
+    expect(counts(60, 12, wear, montenegro)).toBe(true);
+    expect(counts(60, 12, wear, { ...montenegro, all: true })).toBe(false);
+    // Of one of a few days not more is told than of one of a fortnight.
+    expect(counts(1, 8, 4)).toBe(true);
+    expect(counts(5, 10, 6)).toBe(false);
+    // One that is to last to its day, and one to the death, go on.
+    expect(counts(60, lead, wear, { change: (x) => void (x.stands = 24 * (RHINE + 61 + COUNTED_DAYS)) })).toBe(true);
+    expect(counts(60, lead, wear, { change: (x) => void (x.stands = 24 * (RHINE + 61)) })).toBe(false);
+    expect(counts(60, lead, wear, { change: (x) => void (x.fightToDeath = [true, false]) })).toBe(true);
+    // One in which nothing has happened for so long that it ends of that within those days.
+    const quiet = (x: War, w: World): void => void (x.stirred = w.tick - 24 * (still - COUNTED_DAYS));
+    expect(counts(100, 0, 0, { change: quiet })).toBe(false);
+    expect(counts(100, 0, 0, { change: (x, w) => (quiet(x, w), void (x.fightToDeath = [true, false])) })).toBe(false);
+    expect(counts(100, 0, 0, { change: (x, w) => void (x.stirred = w.tick - 24 * (still - COUNTED_DAYS - 1)) })).toBe(true);
+  });
+
   it('nor over the sea with the weaker fleet: Prussia not on Denmark while Hanover and Mecklenburg stay out', () => {
     const w = world();
     const [PRE, DEN] = [id('PRE'), id('DEN')];
@@ -867,6 +911,17 @@ describe('the checker of it all, red with each rule out', () => {
     };
     expect(declared('PRE', 'DEN')).toEqual([]);
     expect(declared('SRD', 'HAB')).toEqual(['odds']);
+    // Montenegro beside Russia: in its war, not in one that is as good as over (ROADMAP R550).
+    expect(declared('MTN', 'OTT')).toEqual(['odds']);
+    const beside = (lead: number, wear: number, days: number): string[] => declared('MTN', 'OTT', (w) => {
+      const x = war(w, 'RUE', 'OTT');
+      at(w, RHINE + days);
+      [x.score, x.exhaustion] = [lead, [0, wear]];
+    });
+    const near = [RULES.peace.sues, RULES.peace.yields].map((x) => Math.ceil((x * 60) / (60 + COUNTED_DAYS))) as [number, number];
+    expect(beside(...near, 60)).toEqual(['odds']);
+    expect(beside(near[0] - 1, near[1], 60)).toEqual([]);
+    expect(beside(near[0], near[1] - 1, 60)).toEqual([]);
     expect(declared('FRA', 'DEN')).toContain('cause');
     expect(declared('FRA', 'BAV')).not.toContain('cause');
     // For what it gave up at a peace not before the first of the file's years after it.

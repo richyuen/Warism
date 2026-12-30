@@ -762,6 +762,26 @@ describe('the checker of the sieges, red with each rule out', () => {
     expect(back((works) => works, false)).toEqual([`taken: Mantua fell to SRD, ${n} of the ${n} cells of its works did not`]);
     expect(back((works) => works.slice(0, 3), true)).toEqual([`taken: Mantua fell to SRD, 3 of the ${n} cells of its works did not`]);
   }, 60_000);
+  it('who walks back into it in the last hour of his retreat has not marched into it; who is on none has, though he breaks as soon as he is in', () => {
+    /** The hour in which a division of Sardinia's, `left` hours of its retreat to go, is almost half way on a step into Mantua's works. */
+    const step = (left: number, each: (w: World, g: number, to: number) => void = () => {}): { said: string[]; inside: boolean; left: number } => {
+      const { sim, w, f } = siege(1, 0, 'L');
+      const c = w.formations.cols;
+      const d = Array.from({ length: 9 }, (_, k) => k).find((k) => worksAt(w, west(f, k)) !== f)!;
+      const [from, to] = [west(f, d), west(f, d - 1)];
+      const [g] = stand(w, SRD, 1, from);
+      w.paths.set(g!, Int32Array.of(from, to));
+      [c.moving[g!], c.targetCell[g!], c.stepFrac[g!], c.retreat[g!]] = [1, to, 0.45, left];
+      const said = lines(sim, 1, (x) => each(x, g!, to));
+      return { said, inside: worksAt(w, Math.floor(c.y[g!]!) * w.cells.w + Math.floor(c.x[g!]!)) === f, left: c.retreat[g!]! };
+    };
+    expect(step(1)).toEqual({ said: [], inside: true, left: 0 });
+    expect(step(0)).toEqual({ said: [], inside: false, left: 0 });
+    expect(step(0, (w, g, to) => {
+      const c = w.formations.cols;
+      [c.x[g], c.y[g], c.retreat[g]] = [(to % w.cells.w) + 0.5, Math.floor(to / w.cells.w) + 0.5, 5];
+    })).toEqual({ said: ["inside: a formation of SRD's marched into Mantua, HAB's"], inside: true, left: 5 });
+  });
   it('nobody marches into it: not who is on a road along the water by a corner of its works, nor under whose feet a cell of them is won back; but who leaves the road, or is on another', () => {
     // Down the coast by the west of Königsberg's works: the way over land leads round water by their corner.
     const PRE = id('PRE');
