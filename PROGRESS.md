@@ -423,3 +423,6 @@
 - Ticks: seed 99 over five years on the performance cores: 1805 1.47 ms a tick (first year 1.35), 1848 0.72 (1.26); before 1.46 and 0.73. Both end on the same hash as before (`1b4c5564`, `948d0d11`): no declaration of those five years is another one.
 - The reviewer, asked before the commit, asked whether Britain's war of years could count as over for being quiet: it cannot (`quietDays`), and a test says so now. Looking for it showed that a war to the death ends of quiet as any other, which the rule now knows (the longest quiet in the 80 such wars of the forty games is three days: none of them changes). And the headers of ADR-1435 to ADR-1442 said that the user had accepted them with "Yes do it", which was their word to R541's files: these are the work's own decisions, and say so now.
 - `npm run check` green in 29 minutes: 600 files, 3,832 tests (1 skipped), the build, the pinned world of seed 99 unmoved.
+
+## 2026-12-29 · The live site, on `d0b4914eb` (R550; Batch 94)
+- Deployed at 20:08, 17 minutes after the push. As a new visitor: 1848 is up after 5.3 s and 1805 after 1.5, on the code and the map's files that were built here; thirty days on no error in either. The browser tests of the two old worlds on the committed tree (`europe1848`, `starts`, `scenario1848`): 30 of 30.
