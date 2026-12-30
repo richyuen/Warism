@@ -2,6 +2,7 @@ import { EventKind } from '../../src/shared/events';
 import { massesOf, mightOf } from '../../src/sim/ai/fieldArmies';
 import { hasFrontOrders } from '../../src/sim/ai/frontOrders';
 import { AiLayer, aiRuns, playerHeld } from '../../src/sim/ai/layers';
+import { massPoints } from '../../src/sim/ai/massing';
 import type { MajorBattle } from '../../src/sim/battles';
 import { shelterOf, worksAt } from '../../src/sim/fortresses';
 import { Mobility } from '../../src/sim/nav/grid';
@@ -33,6 +34,9 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            within IDLE.about cells, no fortress of the enemy's within IDLE.near and no army of his that has a way there, and IDLE.least of its formations have one (ROADMAP R546);
 //   quiet    no war between states goes on in which for the file's `peace.still` days nobody of the one side is in a fight with the other, besieges it or takes land of it, but one that one
 //            of the file's `war.holds` leads, and one that is to last to its day (`War.stands`) until then (ROADMAP R544); for games nobody plays (a player's troopships in the yards hold one open);
+//   border   nobody of a nation at war is halted on the march to a border where it prepares another war, or one is prepared on it, though it is not there, fights nobody and that war
+//            is not given up; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital; nor TURNS times to any
+//            (ROADMAP R561);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
 /** Of `stands`: the days, the distances to the enemy's army and from that to its friends (cells of the map's default size), the odds, and whether of those too who besiege a fortress. */
@@ -40,7 +44,21 @@ const STANDS = [{ days: 30, near: 10, about: 16, odds: 4, sieges: false }, { day
 /** Of `idle`: the days, the formations with a way there, and how far a friend and an enemy's fortress are from it (cells of the map's default size). */
 const IDLE = { days: 30, least: 3, about: 26, near: 10 };
 
+/** Of `border`: how often one is turned from the way to a border to another place before it is said; and, in cells of the default size, how far off a place is that it is not called to at all, and an enemy from its capital for whom it is. */
+const TURNS = 3;
+const CALLED = 16;
+const GATES = 10;
+
+/** A formation on the march to `to`, a point of its nation's border with `t`, where one of the two prepares a war on the other. */
+interface Bound {
+  id: number;
+  to: number;
+  n: number;
+  t: number;
+}
+
 interface Was {
+  bound: Bound[];
   majors: MajorBattle[];
   /** The formations two hours or more from the end of their way back. */
   away: Set<number>;
@@ -57,6 +75,8 @@ export class BattleBook {
   private stood = new Map<string, number>();
   /** By nation, the days on end that its army has stood still with land to win back (`idle`). */
   private idled = new Map<number, number>();
+  /** By massing and formation, how often it was turned from the way there (`border`). */
+  private readonly turned = new Map<string, number>();
   /** By war, the last hour in which something was done in it, and the land each side held of the other's then (`quiet`). */
   private readonly done = new Map<number, { tick: number; held: string }>();
   /** The file's figures: what the checker judges by, whatever the world has. */
@@ -81,7 +101,52 @@ export class BattleBook {
       });
     }
     for (const m of w.battles.majors) this.begun.add(m.id);
-    this.was = { majors: [...w.battles.majors], left: new Map(w.battles.majors.map((m) => [m.id, [...outOf(w, m, 0), ...outOf(w, m, 1)]])), away, routs: new Map(w.wars.list.map((x) => [x.id, [...(x.routs ?? [0, 0])]])), sides: w.wars.list.map((x) => x.sides.map((s) => [...s])) };
+    this.was = { bound: this.bound(w), majors: [...w.battles.majors], left: new Map(w.battles.majors.map((m) => [m.id, [...outOf(w, m, 0), ...outOf(w, m, 1)]])), away, routs: new Map(w.wars.list.map((x) => [x.id, [...(x.routs ?? [0, 0])]])), sides: w.wars.list.map((x) => x.sides.map((s) => [...s])) };
+  }
+
+  /** Who of a nation at war is on the march to a point of its border with another, where one of the two prepares a war on the other. */
+  private bound(w: World): Bound[] {
+    const f = w.formations.cols;
+    const out: Bound[] = [];
+    for (const [m, { target }] of w.massing) for (const [n, t] of [[m, target], [target, m]] as const) {
+      if (!w.wars.nations().has(n)) continue;
+      const points = new Set(massPoints(w, n, t));
+      w.formations.forEach((id) => {
+        if (f.nation[id] === n && f.moving[id] === 1 && points.has(f.targetCell[id]!)) out.push({ id, to: f.targetCell[id]!, n, t });
+      });
+    }
+    return out;
+  }
+
+  /** Whether an enemy of nation `n` stands before its capital. */
+  private threatened(w: World, n: number): boolean {
+    const f = w.formations.cols;
+    const { capitalX, capitalY } = w.nations.cols;
+    return w.formations.ids().some((id) => w.wars.atWar(n, f.nation[id]!) && !w.offLand(id) && cellDist(w, f.x[id]!, f.y[id]!, capitalX[n]!, capitalY[n]!) <= w.atSize(GATES + 1));
+  }
+
+  /** Each hour: whom of `was`, bound for a border an hour ago, its generals halted on the way, or called to a place far off, or turned to one nearer too often. */
+  private kept(w: World, was: readonly Bound[]): string[] {
+    const f = w.formations.cols;
+    const out: string[] = [];
+    for (const { id, to, n, t } of was) {
+      if (!w.formations.has(id) || f.nation[id] !== n || w.offLand(id) || f.engaged[id] === 1 || f.retreat[id]! > 0) continue;
+      const massing = [w.massing.get(n)?.target === t ? n : 0, w.massing.get(t)?.target === n ? t : 0].find((m) => m !== 0);
+      const points = massing === undefined ? [] : massPoints(w, n, t);
+      if (!points.includes(to)) continue;
+      const said = `its border with ${this.tag(t)}`;
+      if (f.moving[id] !== 1) {
+        if (Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!) !== to) out.push(`border: a formation of ${this.tag(n)}'s was halted on its way to ${said}`);
+      } else if (!points.includes(f.targetCell[id]!)) {
+        const now = f.targetCell[id]!;
+        const key = `${massing} ${w.massing.get(massing!)!.since} ${id}`;
+        this.turned.set(key, (this.turned.get(key) ?? 0) + 1);
+        const far = cellDist(w, f.x[id]!, f.y[id]!, (now % w.cells.w) + 0.5, Math.floor(now / w.cells.w) + 0.5) > w.atSize(CALLED);
+        if (far && !this.threatened(w, n)) out.push(`border: a formation of ${this.tag(n)}'s was called to a place far off on its way to ${said}`);
+        else if (this.turned.get(key) === TURNS) out.push(`border: a formation of ${this.tag(n)}'s was turned round ${TURNS} times on its way to ${said}`);
+      }
+    }
+    return out;
   }
 
   /** Each hour: the wars between states in which nothing was done for longer than they may go on so, told once a day. */
@@ -211,7 +276,7 @@ export class BattleBook {
     this.was = null;
     if (!was || !w.warfare) return [];
     const out: string[] = w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
-    out.push(...this.quiet(w));
+    out.push(...this.quiet(w), ...this.kept(w, was.bound));
     const { tag } = this;
     const f = w.formations.cols;
     const nc = w.nations.cols;

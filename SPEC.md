@@ -1746,6 +1746,15 @@ production and research. `src/sim/ai/`.
   ends with no war on its target (R129, ADR-1109), told at the hour's end and only if its nation is not at war with the
   target by then, both living (R134, ADR-1116: `tellMassingsOff`; diploInvariants' `massOffBreaks`)
   (R122, ADR-1107; `World.massTold`, saved). Test: `tests/unit/massAnswer1938.test.ts`.
+  **In a war of years** (§7.9: Britain's; R535, R561 [ADR-1446]) a nation may prepare such a war too, or be the one it is
+  prepared on. Its army is its generals' then (§7.8), and it is they who send to that border whoever is in none of their armies
+  (`borderToHold`, `sendToBorder`); the day's step orders none of its men. What it was told of it answers until that is over.
+  The war at hand has two fifths of its formations meanwhile (`AT_HAND`), and more of those that are not for the border only
+  against an enemy on its own country's land. Who stands at the border leaves it for a place of the war at hand within 16 cells
+  of him, who is on the way there for one within 5, and either for one within 10 of his capital, to which all others go before
+  him; for no other, a landing at home neither. So nobody is halted on the way, nor called back to a front far off, nor turned
+  from it three times (`border` in `battleInvariants`).
+  Test: `tests/unit/massing1805.test.ts`.
 - **Threat pacts:** an unaligned nation whose neighbour of aggression ≥ `THREAT_AGGRESSION` (50) is over
   `THREAT_RATIO` (1.5) times stronger and not yet at war with it, with probability `ALLY_P` (0.3), joins
   the strongest neighbouring alliance without that neighbour that `canJoin` allows (a great power avoids
@@ -2150,7 +2159,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *In the war* (`War.routs`) a battle weighs as the share of its army that a side was beaten with: `score` (40) for the whole of it in the score, at most `BATTLE_BONUS_MAX` (50) in all, and `weary` (30) in its exhaustion; in each of the wars that the two camps fight there.
   - *The AI's armies* (`src/sim/ai/fieldArmies.ts`; its head has the rules in full): once a day, four times while its side is in a battle and on the day after it lost one, a nation at war sends its formations against the enemy's armies in the field, then to the land the war is for and the enemy's
     capital, and last to what an enemy holds by the front of its side's own land besides, where the middle of the province is not lost (ROADMAP R546 [ADR-1439]); none from over 40 cells off to a place where its friends stand with as much as the enemy. They gather out of reach, on the strongest army of their side, and attack together when what is at hand has `attack` (1.25) times the enemy's might, at even odds the side that began the war; a fifth more or less, by the week. One that has those odds where it stands waits for no friend's (ROADMAP R545 [ADR-1438]). Outnumbered they go back toward their capital. 15 % of
-    an army stays at home; who is sent is not called back to those (ADR-1418); who is in no army that day halts. The front orders of §7.3 hold. An enemy's army, a land or a seat that none it may send has a way to, over a strait or behind a land at peace, is no place to go to and stands before no other; where the provinces say there is one and the march
+    an army stays at home; who is sent is not called back to those (ADR-1418); who is in no army that day halts, or goes to the border of a war that is prepared beside this one (§7.2, ROADMAP R561 [ADR-1446]). The front orders of §7.3 hold. An enemy's army, a land or a seat that none it may send has a way to, over a strait or behind a land at peace, is no place to go to and stands before no other; where the provinces say there is one and the march
     itself is refused to all who were to go, the day is planned again without that place; and who has no way to a place, of either side, counts there no more (ROADMAP R542 [ADR-1435]).
     An enemy's army at hand, within 5 cells of formations of its own that are free to go and have twice its might, is met before any other place, by as many as that takes, though a stronger one lies 8 to 16 cells from it; not one in a fortress. The men a siege needs count at the fortress alone, for no fight in the field by it
     (ROADMAP R547 [ADR-1440]). Who stands outside a fortress is another army than who is in it, and those a siege of the side's holds in one count in no fight outside: the siege sees to them (ROADMAP R549 [ADR-1442]).
@@ -2226,7 +2235,7 @@ the same names; it has no unions. Beside it:
   - `vassals.fall`: where the winners took its leader's capital and it gives something up at the peace, a leader's vassals are all free in that hour, and out of the wars beside it (`fall`, `settlement.ts`).
   - From 1813 on what the Congress of Vienna took from France is a spoil: the Rhineland Prussia's, the Palatinate Bavaria's, Belgium Holland's, Parma Austria's.
 - **A fortress that stands in the sea** (`sea` in `fortresses.json`: Cádiz, Gibraltar; ADR-1429): no guns bring it down while ships come to it (`spentADay`), however many are before it; hunger does, once the enemy blockades its port. Its tooltip says so, and its siege's that ships feed it.
-- **Test:** `scenario1805.test.ts` and `forces1805.test.ts` against a table of the states of the time, their armies and 662 of their towns, each on its own state's land at every size (`tests/fixtures/states1805.json`); `wars1805.test.ts`; `drawn1805.test.ts` for the drawn wars; the checkers of §7.8's rules with 1805's figures (`tests/helpers/europeFiles.ts`), and of what is shipped (`shippingInvariants.ts`); by hand
+- **Test:** `scenario1805.test.ts` and `forces1805.test.ts` against a table of the states of the time, their armies and 662 of their towns, each on its own state's land at every size (`tests/fixtures/states1805.json`); `wars1805.test.ts`; `massing1805.test.ts` for a war prepared beside one of years; `drawn1805.test.ts` for the drawn wars; the checkers of §7.8's rules with 1805's figures (`tests/helpers/europeFiles.ts`), and of what is shipped (`shippingInvariants.ts`); by hand
   `tools/diag/warList.ts --world 1805` and `tools/diag/risings.ts --world 1805`.
 
 ---

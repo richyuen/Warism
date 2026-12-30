@@ -41,6 +41,9 @@
  * Nobody goes into a fortress of its own but in its capital. Who is in one that is besieged stays there, but to fight those before it: at the odds of any attack, or once
  * friends have begun it.
  *
+ * A nation in a war of years may prepare another beside it, or be the one it is prepared on (`massing.ts`): whoever is in none of its armies goes to that border then, and
+ * does not halt on the way (ROADMAP R561).
+ *
  * Formations without the order to fight rest where they are, and go back so from an enemy army that comes near. One in a fight fights on. The player's front orders hold
  * (R282): no army of its goes for a nation it holds against, and one goes whatever the odds for a nation it attacks.
  *
@@ -67,6 +70,7 @@ import { wantedBy } from '../warfare';
 import { ATTACKERS, DEFENDERS } from '../wars';
 import { navOf, type World } from '../world';
 import { fallsBack, hasFrontOrders, pullBack, stanceOf } from './frontOrders';
+import { borderToHold, sendToBorder } from './massing';
 import { AiLayer, aiRuns, playerHeld } from './layers';
 import { askMove, STAGGER } from './operational';
 
@@ -99,6 +103,10 @@ const FLEE = 0.7;
 const STAKE = 0.5;
 /** The share of its army that stays at home (a ruler's whose own people rose: `risen.home`). */
 const RESERVE = 0.15;
+/** Farther than any place: whom a border holds is taken for one after all others (`turn`). */
+const AFTER = 1e6;
+/** The share of its formations that a nation has for the war at hand, but on its own land, while a border beside it is manned: the others are for that (`MASS_READY` of its men are to stand there). */
+const AT_HAND = 0.4;
 /** How much more or less than they are a general takes the odds for. */
 const LUCK = 0.2;
 
@@ -399,7 +407,9 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const side = fighting.filter((m) => m === n || world.wars.sameSide(n, m));
   const home = homeOf(world, n);
   const front = lineOf(world, field, home ?? side, foes);
-  if (front.empty) return;
+  // The border of a war that it prepares beside this one, or that is prepared on it.
+  const border = borderToHold(world, n);
+  if (front.empty && !border) return;
   const own = field.land.get(n)!;
   const pass = passageOf(world, n, field.passages);
   const ports = transportPorts(world, field.all.get(n)!);
@@ -418,6 +428,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     }
     return goes;
   };
+  if (front.empty) return sendToBorder(world, n, border!, new Set(mine), march);
   const commanded = hasFrontOrders(world, n);
   if (commanded && fallsBack(world, n)) pullBack(world, n, mine, own, march);
   if (mine.length === 0) return;
@@ -474,7 +485,15 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   // Who is in a fortress that is besieged: it goes nowhere but at those before it.
   const besieged = new Set(world.sieges.map((s) => s.fort));
   const shut = new Set(besieged.size === 0 ? [] : mine.filter((id) => works[id] && besieged.has(shelterOf(world, id)?.id ?? -1)));
-  const may = (id: number, p: Spot): boolean => reaches(id, p.cell) && (!shut.has(id) || (p.foe !== 0 && away(id, p) <= world.atSize(ABOUT)));
+  // Who stands at the border beside this war leaves it for what is within FIELD cells of him, who is on the way to it for what is within ABOUT, and either for what is within BACK of his
+  // capital; for no other. Called to every army that a far front had anew, to every landing at home, or to all that he passed, he walked to and fro between two wars and came to neither.
+  const bound = (id: number, p: Spot): boolean => border !== null && border.held.has(id) && away(id, p) > world.atSize(f.moving[id] === 1 ? ABOUT : FIELD);
+  const seat = border ? capitalCell(world, n) : -1;
+  const [seatX, seatY] = middleOf(world, Math.max(0, seat));
+  const atTheGates = (p: Spot): boolean => seat >= 0 && apart(world, seatX, seatY, p.x, p.y) <= world.atSize(BACK);
+  const may = (id: number, p: Spot): boolean => reaches(id, p.cell) && (!shut.has(id) || (p.foe !== 0 && away(id, p) <= world.atSize(ABOUT))) && (!bound(id, p) || atTheGates(p));
+  /** How early it is taken for a place, the least first: by how far off it is, whom the border holds after all others. */
+  const turn = (id: number, p: Spot): number => away(id, p) + (bound(id, p) ? AFTER : 0);
 
   const free = mine.filter((id) => f.org[id]! >= fit);
   const goals = goalsOf(world, field, n, side, foes, home, front);
@@ -516,7 +535,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   for (const id of able) {
     let least = Infinity;
     for (const p of places) {
-      const d = away(id, p);
+      const d = turn(id, p);
       if (d < least && may(id, p)) least = d;
     }
     if (least < Infinity) nearest.set(id, least);
@@ -524,8 +543,11 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const ranked = [...nearest.keys()].sort((a, b) => nearest.get(a)! - nearest.get(b)! || a - b);
   // A ruler whose own people rose keeps half its army where unrest is; any other a part of it. Who is in the field already is of what may go.
   const ruler = world.wars.list.some((war) => rulerSide(war) >= 0 && !war.rising!.arms && war.sides[rulerSide(war) as 0 | 1][0] === n);
-  const out = Math.floor(own.length * Math.min(1 - (ruler ? world.warfare!.risen.home : RESERVE), sentBy(world, n, theirs, cell))) - own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length - corps.size;
+  const inField = own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length + corps.size;
+  const out = Math.floor(own.length * Math.min(1 - (ruler ? world.warfare!.risen.home : RESERVE), sentBy(world, n, theirs, cell))) - inField;
   const spare = new Set(ranked.slice(0, Math.max(0, out)));
+  // And while a border is manned no more than AT_HAND of it abroad.
+  let abroad = border ? Math.floor(own.length * AT_HAND) - inField : Infinity;
   const take = (p: Place, id: number): void => {
     spare.delete(id);
     p.army.push(id);
@@ -537,19 +559,23 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     for (const id of own) if ((f.engaged[id] === 1 || (corps.has(id) && (p.foe === 0 || p.walls > 0))) && away(id, p) <= world.atSize(ABOUT) && reaches(id, p.cell)) p.have += might[id]!;
     if (p.have < p.need) {
       const seen = mightAt(others, p.x, p.y, FIELD + BACK, p.cell) >= p.need / NEED;
-      const from = [...spare].filter((id) => may(id, p)).map((id) => ({ id, d: away(id, p) }));
-      for (const { id } of from.filter(({ d }) => !(seen && d > world.atSize(JOIN))).sort((a, b) => a.d - b.d || a.id - b.id)) {
-        if (p.have >= p.need) break;
+      const from = [...spare].filter((id) => may(id, p) && !(seen && away(id, p) > world.atSize(JOIN))).map((id) => ({ id, turn: turn(id, p) }));
+      const home = world.cells.owner[p.cell] === n;
+      for (const { id } of from.sort((a, b) => a.turn - b.turn || a.id - b.id)) {
+        if (p.have >= p.need || (!home && abroad <= 0)) break;
         take(p, id);
+        if (!home) abroad--;
       }
     }
     // Too few to besiege it, with those of its friends that are there: they are for what comes after it.
     if (p.foe === 0 && p.walls > 0 && p.have + mightAt(others, p.x, p.y, ABOUT, p.cell) < p.walls + there(p.x, p.y, p.cell)) {
       for (const id of p.army) spare.add(id);
+      if (world.cells.owner[p.cell] !== n) abroad += p.army.length;
       [p.army, p.have, p.need] = [[], 0, 0];
     }
   }
-  for (const id of [...spare]) {
+  // Who is left over goes along with an army at hand; or to the border, while there is one.
+  for (const id of border ? [] : [...spare]) {
     let to: Place | undefined;
     let least = Infinity;
     for (const p of places) {
@@ -651,10 +677,12 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     }
   }
   if (refused.length > 0 && shutOff.length < SHUT_MOST) return command(world, n, fighting, field, [...shutOff, ...refused]);
-  // Who is in no army today halts, whatever it was sent on before: a march of yesterday's plan came to the enemy alone.
+  // Who is in no army today goes to that border, or halts, whatever it was sent on before: a march of yesterday's plan came to the enemy alone.
   const sent = new Set([...corps.keys(), ...places.flatMap((p) => p.army)]);
-  for (const id of free) {
-    if (sent.has(id) || f.moving[id] !== 1) continue;
+  const idle = new Set(free.filter((id) => !sent.has(id)));
+  if (border) sendToBorder(world, n, border, idle, march);
+  for (const id of idle) {
+    if (f.moving[id] !== 1 || border?.points.includes(f.targetCell[id]!)) continue;
     f.moving[id] = 0;
     world.paths.delete(id);
     world.seaBound.delete(id);

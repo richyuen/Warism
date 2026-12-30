@@ -32,13 +32,20 @@
  * already stand at that border (`unprepared`): its army is on its fronts, and a war begun where none of it stands
  * was the same empty front.
  *
+ * A war that goes on for years (`Warfare.longWar`) is no such war (ROADMAP R535): Napoleon, at war with Britain, prepares
+ * one on Austria. But the armies of a nation at war are its generals' (`fieldArmies.ts`), who plan them each day, and it is
+ * they who send to the border whoever is in none of those (`borderToHold`, `sendToBorder`; ROADMAP R561, ADR-1446); the
+ * day's step orders none of its men. While both gave orders the step sent them on each morning, and the generals, who knew
+ * of no such war, halted them or took them back: the army did not come, and the war was given up.
+ *
  * The target's answer (ROADMAP R103, ADR-1093): a nation that sees an army gathered at its border brings its own
  * there. Seen: MASS_SEEN of the massing nation's men on the border's land stand at the border. The target then, each
  * day while it is so, orders its formations to its own points of that border as the massing nation does its own
  * (MASS_SHARE of them, the nearest first), if it is in no war (its army is on its fronts), prepares no war of its
  * own, and its army is its AI's. Massed on by two, it answers the one with the more men at its border (the lower
  * number on a tie). It does nothing else: no alliance asked, no war of its own. A massing given up leaves its army
- * where it stands. No state: read from `World.massing` each day.
+ * where it stands. No state: read from `World.massing` each day. A target in a war of years answers by its generals as
+ * well, for as long as the massing it was told of goes on (`World.massTold`).
  *
  * State: `World.massing` and `World.massBarred`, saved while not empty.
  */
@@ -71,6 +78,9 @@ export const MASS_SEEN = 0.25;
 
 /** A probe's switch (`tools/diag/warOpening.ts --no-massing`; a test): off, wars are declared as before R97b; `noAnswer`, the target does nothing of a massing, as before R103. Never set by the game. */
 export const MASS_PROBE: { off: boolean; days?: number; second?: number; noAnswer?: boolean; alone?: boolean; againOff?: boolean; nearestOnly?: boolean } = { off: false };
+
+/** Whether the army of `n` is its generals' to order (`planArmies`): it is in a war, if in one of years alone. */
+const byGenerals = (world: World, n: number): boolean => world.warfare !== null && world.wars.fights(n);
 
 /** Whether `n` is in a war, but one that goes on for years (`Warfare.longWar`, ROADMAP R535). */
 function inWar(world: World, n: number): boolean {
@@ -343,7 +353,7 @@ export function massStep(world: World, day: number, still: (n: number, t: number
       over(n, t);
       continue;
     }
-    gather(world, n, mine, points);
+    if (!byGenerals(world, n)) gather(world, n, mine, points);
     // Seen: told of, once (ROADMAP R122).
     if (men > 0 && menNear >= MASS_SEEN * men && !world.massTold.has(n)) {
       world.massTold.add(n);
@@ -358,25 +368,64 @@ export function massStep(world: World, day: number, still: (n: number, t: number
   }
   for (const [t, { by }] of [...seen].sort((a, b) => a[0] - b[0])) {
     // By now `by` may have declared on another, or `t` been declared on: a nation at war has its fronts.
-    if (!world.massing.has(by) || world.massing.has(t) || nc.living[t] !== 1 || inWar(world, t) || !aiRuns(world, t, AiLayer.army)) continue;
+    if (!world.massing.has(by) || world.massing.has(t) || nc.living[t] !== 1 || inWar(world, t) || byGenerals(world, t) || !aiRuns(world, t, AiLayer.army)) continue;
     const points = massPoints(world, t, by);
     if (points.length > 0) gather(world, t, standing(world, t, points).mine, points);
   }
 }
 
+/** A border to which a nation's army is brought: its points, and who of its formations stands there or is on the march there. */
+export interface Border {
+  points: readonly number[];
+  held: ReadonlySet<number>;
+}
+
+/**
+ * The border to which the generals of `n`, in a war of years, are to bring its army today (the module's head; ROADMAP R561): of the war it
+ * prepares; else of one prepared on it that it was told of, of several the one with the most men there. Null: there is no such border.
+ */
+export function borderToHold(world: World, n: number): Border | null {
+  if (world.massing.size === 0 || inWar(world, n)) return null;
+  const t = world.massing.get(n)?.target ?? massedOnBy(world, n);
+  const points = t === 0 ? [] : massPoints(world, n, t);
+  if (points.length === 0) return null;
+  const within = world.atSize(MASS_NEAR_CELLS);
+  const { moving } = world.formations.cols;
+  return { points, held: new Set(standing(world, n, points).mine.filter((x) => x.marching || (x.near <= within && moving[x.id] !== 1)).map((x) => x.id)) };
+}
+
+/** Who prepares a war on `n` that it was told of (`World.massTold`), of several the one with the most men at the border; 0 for nobody. */
+function massedOnBy(world: World, n: number): number {
+  if (MASS_PROBE.noAnswer === true) return 0;
+  let [by, most] = [0, -1];
+  for (const [m, { target }] of [...world.massing].sort((a, b) => a[0] - b[0])) {
+    const points = target === n && world.massTold.has(m) ? massPoints(world, m, n) : [];
+    if (points.length === 0) continue;
+    const { menNear } = standing(world, m, points);
+    if (menNear > most) [by, most] = [m, menNear];
+  }
+  return by;
+}
+
+/** Has those of `idle`, who are in none of the armies of `n`'s generals, go to its border's `points` by `march`, as many as are wanted there (`gather`). */
+export function sendToBorder(world: World, n: number, { points }: Border, idle: ReadonlySet<number>, march: (id: number, to: number) => boolean): void {
+  gather(world, n, standing(world, n, points).mine, points, idle, march);
+}
+
 /**
  * MASS_SHARE of `n`'s formations of a border (`mine`, of `standing`) at the border or on the march to it: the nearest
- * of the rest are ordered to their nearest points (`askMove`); one refused, in a fight, on the player's order or going
- * home is left where it is.
+ * of the rest (of `idle`, if given) are ordered to their nearest points (`march`: `askMove`); one refused, in a fight, on
+ * the player's order or going home is left where it is.
  */
-function gather(world: World, n: number, mine: Standing['mine'], allPoints: readonly number[]): void {
+function gather(world: World, n: number, mine: Standing['mine'], allPoints: readonly number[], idle?: ReadonlySet<number>, march?: (id: number, to: number) => boolean): void {
   const f = world.formations.cols;
   const want = Math.ceil(MASS_SHARE * mine.length);
   const within = world.atSize(MASS_NEAR_CELLS);
   let have = mine.filter((x) => x.near <= within || x.marching).length;
   if (have >= want) return;
-  const pass = passageOf(world, n);
-  const rest = mine.filter((x) => x.near > within && !x.marching && f.retreat[x.id] === 0 && f.home[x.id] === 0 && f.engaged[x.id] !== 1 && !playerHeld(world, x.id)).sort((a, b) => a.near - b.near || a.id - b.id);
+  const pass = march ? undefined : passageOf(world, n);
+  const go = march ?? ((id: number, to: number): boolean => askMove(world, id, to, pass!) === 'ok');
+  const rest = mine.filter((x) => x.near > within && !x.marching && (!idle || idle.has(x.id)) && f.retreat[x.id] === 0 && f.home[x.id] === 0 && f.engaged[x.id] !== 1 && !playerHeld(world, x.id)).sort((a, b) => a.near - b.near || a.id - b.id);
   // A point its nearest refused: the next one asked is a point some formation was sent to today, or, of none yet, a point
   // not yet asked today, each once (ROADMAP R224, critic run 91's R91-N2: 91415's nation 3, its nearest points over the
   // water or in pockets of its land shut in by its target's, sent none of 169 formations in fifteen years, its massing
@@ -392,7 +441,7 @@ function gather(world: World, n: number, mine: Standing['mine'], allPoints: read
     for (const x of rest) {
       if (have >= want) break;
       asked.add(x.point);
-      if (askMove(world, x.id, x.point, pass) === 'ok') {
+      if (go(x.id, x.point)) {
         have++;
         if (!reached.includes(x.point)) reached.push(x.point);
       } else refused.push(x);
@@ -405,7 +454,7 @@ function gather(world: World, n: number, mine: Standing['mine'], allPoints: read
       if (tryAt.length === 0) break;
       const to = tryAt.reduce((b, p) => (away(world, f.x[x.id]!, f.y[x.id]!, p) < away(world, f.x[x.id]!, f.y[x.id]!, b) ? p : b));
       asked.add(to);
-      if (askMove(world, x.id, to, pass) === 'ok') {
+      if (go(x.id, to)) {
         have++;
         if (!reached.includes(to)) reached.push(to);
       }
