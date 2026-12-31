@@ -202,7 +202,7 @@ export class PeaceBook {
       // Its capital taken in this war, not in another: Holland, risen, stood in Paris as France made its peace with Bavaria (1805, seed 8).
       const taken = was.seatless.has(`${war.id} ${b}`);
       out.push(...this.peaceBreaks(w, was, war.sides[1 - l]!, lost, war.asked[l]!, taken));
-      out.push(...this.fallBreaks(w, was, a, b, taken, rows(EventKind.PuppetReleased)), ...this.tiredBreaks(w, was, war, l));
+      out.push(...this.fallBreaks(w, was, a, lost, taken, rows(EventKind.PuppetReleased)), ...this.tiredBreaks(w, was, war, l));
       for (const n of lost) beaten.set(n, (beaten.get(n) ?? 0) + 1);
     }
     const { overlord, autonomy, living } = w.nations.cols;
@@ -231,10 +231,15 @@ export class PeaceBook {
     return out;
   }
 
-  /** Whether the vassals of `b`, beaten by `a`, went free with its capital (`taken` in their war), and not without (`released`: who was let go in this hour, and by whom). */
-  private fallBreaks(w: World, was: Was, a: number, b: number, taken: boolean, released: readonly [number, number][]): string[] {
+  /**
+   * Whether the vassals of the first of `lost`, beaten by `a`, went free with its capital (`taken` in their war), and not without (`released`: who was let go in this hour, and by whom).
+   * What only those with it give up is given up too: in 1810 Austria, in Paris, took land of Italy's and Bavaria's, and France could give no more (seed 10, ROADMAP R568).
+   */
+  private fallBreaks(w: World, was: Was, a: number, lost: readonly number[], taken: boolean, released: readonly [number, number][]): string[] {
     const { overlord, living } = w.nations.cols;
-    const gave = w.landCounts().owned[b]! < was.land[b]! * (1 - SLACK) || w.wars.dues.some((d) => d.from === b && d.to === a) || living[b] !== 1 || overlord[b] !== 0;
+    const { owned } = w.landCounts();
+    const b = lost[0]!;
+    const gave = lost.some((n) => owned[n]! < was.land[n]! * (1 - SLACK)) || w.wars.dues.some((d) => d.from === b && d.to === a) || living[b] !== 1 || overlord[b] !== 0;
     const falls = this.rules.vassals.fall === true && taken && gave;
     const out: string[] = [];
     for (const n of w.nations.ids()) {

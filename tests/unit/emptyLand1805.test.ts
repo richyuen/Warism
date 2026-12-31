@@ -24,9 +24,12 @@ const CLERMONT: Place = [3.1, 45.8];
 const TROYES: Place = [4.1, 48.3];
 const RENNES: Place = [-1.7, 48.1];
 const ROCHEFORT: Place = [-1.0, 45.9];
+const ROUEN: Place = [1.1, 49.4];
 const MILAN: Place = [9.2, 45.5];
 const STRASBOURG: Place = [7.5, 48.4];
 const PARIS: Place = [2.3, 48.9];
+const LAVAL: Place = [-0.8, 48.1];
+const POITIERS: Place = [0.3, 46.6];
 const SEVILLE: Place = [-5.8, 37.4];
 const cellAt = ([lon, lat]: Place): number => {
   const [x, y] = cellOf(lon, lat, W, H).map(Math.floor) as [number, number];
@@ -251,6 +254,72 @@ describe('land that nobody stands on (ROADMAP R566)', () => {
     expect([going(w, sent, land), going(w, home, land)[0]]).toEqual([[2, 0], 2]);
   }, 60_000);
 
+  it('is a place beside a fortress of theirs that is more than who may go can besiege (ROADMAP R568)', () => {
+    const { sim, w } = world([FRA]);
+    const army = stand(w, FRA, 30, BORDEAUX);
+    const start = sim.save();
+    const strasbourg = w.forts!.of(w).find((x) => x.name === 'Strasbourg')!;
+    /** How many go to the land about Strasbourg, lost with the fortress or without, and how many to the fortress. */
+    const sent = (walls: number | null): [land: number, fort: number] => {
+      sim.load(start);
+      const land = new Set(lose(w, FRA, STRASBOURG, 4));
+      const fort = w.forts!.of(w).find((x) => x.name === 'Strasbourg')!;
+      if (walls === null) for (const c of [fort.cell, ...fort.reach]) w.setController(c, FRA);
+      else fort.garrison = walls;
+      stand(w, ENG, 30, BAYONNE);
+      plan(w);
+      return [going(w, army, land)[0], going(w, army, new Set([strasbourg.cell]))[0]];
+    };
+    // (Spain's land by Pamplona lay in France's hands for months in 1809 with 33 of its 56 formations standing still, seed 3: the fortress of San Sebastián, some 65 km from it, was the place there, and nobody went to it.)
+    expect([sent(null), sent(8000)]).toEqual([[2, 0], [2, 0]]);
+  }, 60_000);
+
+  it('has who is on the way to it, before anybody goes to other land that is the first to be won back the next day (ROADMAP R568)', () => {
+    const { w } = world([FRA]);
+    const f = w.formations.cols;
+    const land = brittany(w);
+    const army = stand(w, FRA, 30, BORDEAUX);
+    stand(w, ENG, 30, BAYONNE);
+    plan(w);
+    const sent = army.filter((k) => f.moving[k] === 1 && land.has(f.targetCell[k]!));
+    expect(sent).toHaveLength(2);
+    // (Six Russian divisions landed in Brittany in May 1813, seed 3, and went on to Bordeaux. For two months somebody was sent to Nantes on every other day, and called off again within five to land by Magdeburg, Strasbourg or Amiens, whichever came first; nobody arrived.)
+    const other = new Set(lose(w, FRA, TROYES, 2));
+    w.tick += 24;
+    plan(w);
+    expect([going(w, sent, land), going(w, army, land)[0], going(w, army, other)[0]]).toEqual([[2, 0], 2, 1]);
+    // As many as are on the way there, no more: one of the two halted, two of the three go to the other land. And two where none is on his way.
+    for (const [halted, to] of [[sent.slice(1), 2], [sent, 2]] as const) {
+      for (const k of army) if (!sent.includes(k) || halted.includes(k)) f.moving[k] = 0;
+      w.tick += 24;
+      plan(w);
+      expect(going(w, army, other)[0]).toBe(to);
+      if (halted.length === 1) expect(going(w, sent.slice(0, 1), land)[0]).toBe(1);
+    }
+  }, 60_000);
+
+  it('has who stands less than half as far from it as who is on the way, in his stead (ROADMAP R568)', () => {
+    const { sim, w } = world([FRA]);
+    const f = w.formations.cols;
+    const land = brittany(w);
+    const army = stand(w, FRA, 30, BORDEAUX);
+    stand(w, ENG, 30, BAYONNE);
+    plan(w);
+    const sent = army.filter((k) => f.moving[k] === 1 && land.has(f.targetCell[k]!));
+    expect(sent).toHaveLength(2);
+    const start = sim.save();
+    /** With one more of France's at a place: whether he goes to Brittany the next day, and how many of the two. */
+    const with1 = (at: Place): [he: number, they: number] => {
+      sim.load(start);
+      const he = stand(w, FRA, 1, at);
+      w.tick += 24;
+      plan(w);
+      return [going(w, he, land)[0], going(w, sent, land)[0]];
+    };
+    // (Austrians two days short of Tarnopol were called off for a day in July 1813, seed 6, and two went there from Vienna, a month's march, while they stood by it.)
+    expect([with1(LAVAL), with1(POITIERS)]).toEqual([[1, 1], [0, 2]]);
+  }, 60_000);
+
   it('has that land back while the others stand before the enemy', () => {
     const { sim, w } = world([FRA]);
     const land = lose(w, FRA, RENNES, 9);
@@ -305,6 +374,35 @@ describe('land that nobody stands on (ROADMAP R566)', () => {
     expect(said(80, (d) => (come(3)(d), void (d === 0 && stand(w, ENG, 1, ROCHEFORT))))).toHaveLength(1);
     expect(said(80, come(3, 0))).toHaveLength(1);
     expect(said(80, come(3, 30, cellAt(LILLE)))).toHaveLength(1);
+    // Three on the way there are out as well, however far off (Russia's from St Petersburg to the Caucasus, 1812, seed 99, ROADMAP R568); not two, nor who goes to Lille, makes little way or none, or is turned round before every look.
+    /** `count` of them, at Clermont, go `on` cells by the next look to where `to` says on the day. */
+    const march = (count: number, to: (d: number) => Place | null, on = 6) => (d: number): void => {
+      const c = f();
+      for (const k of army.slice(0, count)) {
+        if (d === 0) [c.x[k], c.y[k]] = [(cellAt(CLERMONT) % W) + 0.5, Math.floor(cellAt(CLERMONT) / W) + 0.5];
+        else if (c.moving[k] === 1) {
+          const [dx, dy] = [(c.targetCell[k]! % W) + 0.5 - c.x[k]!, Math.floor(c.targetCell[k]! / W) + 0.5 - c.y[k]!];
+          [c.x[k], c.y[k]] = [c.x[k]! + (dx * on) / Math.hypot(dx, dy), c.y[k]! + (dy * on) / Math.hypot(dx, dy)];
+        }
+        const at = to(d);
+        c.moving[k] = at ? 1 : 0;
+        if (at) c.targetCell[k] = cellAt(at);
+      }
+    };
+    /** For ten days, and in the ten after they halt, twenty cells from Rennes. */
+    const once = (to: Place) => (d: number): Place | null => (d <= 10 ? to : null);
+    expect(said(60)).toHaveLength(1);
+    expect(said(60, march(3, once(RENNES)))).toEqual([]);
+    expect(said(70, march(3, once(RENNES)))).toHaveLength(1);
+    expect(said(60, march(2, once(RENNES)))).toHaveLength(1);
+    expect(said(60, march(3, once(LILLE)))).toHaveLength(1);
+    expect(said(60, march(3, once(RENNES), 0))).toHaveLength(1);
+    expect(said(60, march(3, once(RENNES), 4))).toHaveLength(1);
+    expect(said(60, march(3, (d) => (d % 20 === 0 ? RENNES : STRASBOURG)))).toHaveLength(1);
+    // And who is sent on to other such land that he comes nearer to by it as well.
+    const both = (then: (d: number) => void) => (d: number): void => (d === 0 && void lose(w, FRA, ROUEN, 4), then(d));
+    expect(said(60, both(() => undefined))).toHaveLength(1);
+    expect(said(60, both(march(3, (d) => (d === 0 ? ROUEN : d === 10 ? RENNES : null), 8)))).toEqual([]);
     // A cell of the coast that is of no province is no such land.
     const { graph } = navOf(w);
     const bare = graph.centre.find((c, a) => a > 0 && c >= 0 && w.cells.owner[c] === FRA && w.cells.province[c] !== a);

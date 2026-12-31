@@ -46,7 +46,7 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            nation's land half as large a share, or the way home over any land but an enemy's leads over a strait: a state lets a corps through, it ferries none (ROADMAP R565);
 //   empty    no state at war, its army an AI's of EMPTY.army formations or more, leaves a province of its own in an enemy's hands for EMPTY.days days on end with nobody of his within EMPTY.near
 //            cells of its middle, while at every look a tenth of its army or more (EMPTY.share) stands within EMPTY.still cells of where it stood at the last with a way there, free to go, and less
-//            than a tenth is on its way about such land, as near to it and no enemy as near (ROADMAP R566);
+//            than a tenth is on its way about such land, as near to it and no enemy as near, or goes there and has come EMPTY.gone cells nearer since the last look, however far off (ROADMAP R566, R568);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
 /** Of `stands`: the days, the distances to the enemy's army and from that to its friends (cells of the map's default size), the odds, and whether of those too who besiege a fortress. */
@@ -63,7 +63,7 @@ const GATES = 10;
 const SHUT = { army: 10, share: 0.25, corps: 4, days: 60, every: 10 };
 
 /** Of `empty`: the formations of the army, the share of it that stands still, how near nobody is (cells of the map's default size), the days, and how many from one look to the next. */
-const EMPTY = { army: 10, share: 0.1, near: 10, still: 2, days: 60, every: 10 };
+const EMPTY = { army: 10, share: 0.1, near: 10, still: 2, gone: 5, days: 60, every: 10 };
 
 /** A formation on the march to `to`, a point of its nation's border with `t`, where one of the two prepares a war on the other. */
 interface Bound {
@@ -342,6 +342,7 @@ export class BattleBook {
       let most: [days: number, province: number] | undefined;
       const left: { a: number; c: number; x: number; y: number }[] = [];
       const by = (id: number, x: number, y: number): boolean => cellDist(w, f.x[id]!, f.y[id]!, x, y) <= w.atSize(EMPTY.near);
+      const off = (c: number, x: number, y: number): number => cellDist(w, (c % w.cells.w) + 0.5, Math.floor(c / w.cells.w) + 0.5, x, y);
       // (Of a province: a coast's cell that is of none, one of them by Marseilles, is no land that an army goes for.)
       for (let a = 1; a < graph.nodeCount; a++) {
         const c = graph.centre[a]!;
@@ -350,8 +351,16 @@ export class BattleBook {
         if (foes.some((id) => by(id, x, y)) || at.filter((p) => p === pieceAt(c)).length < EMPTY.share * own.length) continue;
         left.push({ a, c, x, y });
       }
-      // (Who has a tenth out already takes it back as fast as they march: Hungary in the autumn of 1850, the rest of its army shut up in its capital.)
-      const about = own.filter((id) => !still(id) && left.some((p) => by(id, p.x, p.y)) && !foes.some((e) => by(id, f.x[e]!, f.y[e]!)));
+      // (Who has a tenth out already takes it back as fast as they march: Hungary in the autumn of 1850, the rest of its army shut up in its capital. So does who has it on the way there:
+      // from St Petersburg to the Caucasus is two months, 1812, seed 99. On the way is who has come nearer since the last look by a quarter of what ten days' march makes: not France's few of 1813, seed 3,
+      // for Nantes one day and for Magdeburg the next, of whom three at the most of fifty made any way. Which land it is does not matter: that nearest the front is another on most days, ROADMAP R568.)
+      const goes = (id: number): boolean => {
+        const [from, to] = [was.get(id), f.targetCell[id]!];
+        if (from === undefined || f.moving[id] !== 1 || !left.some((p) => off(to, p.x, p.y) <= w.atSize(EMPTY.near))) return false;
+        const [x, y] = [(to % w.cells.w) + 0.5, Math.floor(to / w.cells.w) + 0.5];
+        return off(from, x, y) - cellDist(w, f.x[id]!, f.y[id]!, x, y) >= w.atSize(EMPTY.gone);
+      };
+      const about = own.filter((id) => !still(id) && (goes(id) || (left.some((p) => by(id, p.x, p.y)) && !foes.some((e) => by(id, f.x[e]!, f.y[e]!)))));
       if (about.length >= EMPTY.share * own.length) continue;
       for (const { a, c } of left) {
         const key = `${n} ${a}`;

@@ -4,6 +4,7 @@ import { EventKind, JoinedBy } from '../../src/shared/events';
 import { economicAi, REFILL_MONTH } from '../../src/sim/ai/economic';
 import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
 import type { RisingDef } from '../../src/sim/data/schemas';
+import { cellOf } from '../../src/sim/data/terrain';
 import { worksOf } from '../../src/sim/fortresses';
 import { ANSWERED, type DrawnRising, drawRisings, Risings, runRisings } from '../../src/sim/risings';
 import { BUILD_MIX_1805, NATIONS_1805, SCENARIO_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
@@ -751,6 +752,23 @@ describe('the checkers know the wars the seed draws, and no others (ROADMAP R536
     expect(lines('HAB', 60, paris, (w) => (w.nations.cols.overlord[id('BAT')] = id('FRA')))).toEqual(['bond: BAT is FRA\'s still, whose capital was taken']);
     // Taken in another war it is no matter of this one's: Holland, risen, stood in Paris as France made its peace with Bavaria (seed 8).
     expect(lines('HAB', 60, (w) => w.setController(capitalCell(w, id('FRA')), id('ENG'), false, FlipCause.other), (w) => expect(w.nations.cols.overlord[id('BAT')]).toBe(id('FRA')))).toEqual([]);
+    // It pays the most that a state does already and loses no land. What its Italy gives up is given up by its side (Austria in Paris in 1810, seed 10; ROADMAP R568); with nothing given up at all nobody goes.
+    const paid = (w: World): void => {
+      paris(w);
+      w.wars.dues.push({ from: id('FRA'), to: id('ENG'), share: 0.3, untilTick: w.tick + 1e5 });
+    };
+    const brescia = (w: World): void => {
+      paid(w);
+      const [x, y] = cellOf(10.2, 45.55, w.cells.w, w.cells.h).map(Math.floor) as [number, number];
+      const p = w.cells.province[y * w.cells.w + x]!;
+      expect(w.cells.owner[y * w.cells.w + x]).toBe(id('ITK'));
+      w.cells.province.forEach((q, c) => void (q === p && w.setController(c, id('HAB'), false, FlipCause.other)));
+    };
+    const land = (w: World, t: string): number => w.landCounts().owned[id(t)]!;
+    const had = { FRA: land(world().world, 'FRA'), ITK: land(world().world, 'ITK') };
+    expect(lines('HAB', 60, brescia, (w) => expect([w.nations.cols.overlord[id('BAT')], land(w, 'FRA') === had.FRA, land(w, 'ITK') < had.ITK]).toEqual([0, true, true]))).toEqual([]);
+    expect(lines('HAB', 60, paid, (w) => expect(w.nations.cols.overlord[id('BAT')]).toBe(id('FRA')))).toEqual([]);
+    expect(lines('HAB', 60, paid, (w) => releasePuppet(w, id('BAT'), false, true))).toEqual(['bond: BAT was let go by FRA, which gave nothing up']);
     expect(lines('HAB', 60, none)).toEqual([]);
     expect(lines('HAB', 60, none, (w) => releasePuppet(w, id('BAT'), false, true))).toEqual(['bond: BAT was let go by FRA, whose capital stood']);
     expect(lines('ENG', 60, none)).toEqual([]);

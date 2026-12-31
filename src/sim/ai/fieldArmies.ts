@@ -597,23 +597,33 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
       if (last) [p.have, p.need] = [0, 0];
     }
   }
-  // To what is left of such land that nobody stands on goes who stays at home; and as that may be nobody, who is before an enemy's army that all of them are too few for.
+  // To what is left of such land that nobody stands on goes who stays at home; and as that may be nobody, who is before an enemy's army that all of them are too few for. Before any other who is
+  // on the way there: given out anew each day, to whatever land was the first of that day, the few turned round before they came to any (ROADMAP R568). But who is less than half as far from it goes in
+  // his stead: the two sent from Vienna when he who stood before Tarnopol was called off were a month on the way, and he stood by it again the next day.
   const stay = new Set(ranked.slice(Math.max(0, out)));
   let few = Math.ceil(own.length * BESIDE);
-  for (const p of places) {
-    if (!p.idle || p.have >= p.need) continue;
-    const had = p.army.length;
-    fill(p, whoOf(stay, p).slice(0, few), stay);
-    const short = places.filter((q) => q.foe !== 0 && q.have < q.need);
-    const before = new Set(short.flatMap((q) => q.army));
-    fill(p, whoOf(before, p).slice(0, few - (p.army.length - had)), before);
-    for (const id of p.army.slice(had)) {
-      few--;
-      stay.delete(id);
-      const q = short.find((x) => x.army.includes(id));
-      if (!q) continue;
-      q.army = q.army.filter((x) => x !== id);
-      q.have -= might[id]!;
+  const underWay = (id: number, p: Spot): boolean => f.moving[id] === 1 && apart(world, ...middleOf(world, f.targetCell[id]!), p.x, p.y) < 2 * world.atSize(ABOUT);
+  for (const first of [true, false]) {
+    for (const p of places) {
+      if (!p.idle || p.have >= p.need) continue;
+      const had = p.army.length;
+      const short = places.filter((q) => q.foe !== 0 && q.have < q.need);
+      const before = new Set(short.flatMap((q) => q.army));
+      const going = [...stay, ...before].filter((id) => underWay(id, p) && may(id, p));
+      const send = (ids: ReadonlySet<number>, most: number): void => {
+        const who = whoOf(ids, p).map((x) => ({ id: x.id, turn: underWay(x.id, p) ? x.turn / 2 : x.turn }));
+        fill(p, who.sort((a, b) => a.turn - b.turn || a.id - b.id).slice(0, most), ids);
+      };
+      if (first) send(new Set([...stay, ...going]), Math.min(few, going.length));
+      else for (const ids of [stay, before]) send(ids, few - (p.army.length - had));
+      for (const id of p.army.slice(had)) {
+        few--;
+        stay.delete(id);
+        const q = short.find((x) => x.army.includes(id));
+        if (!q) continue;
+        q.army = q.army.filter((x) => x !== id);
+        q.have -= might[id]!;
+      }
     }
   }
   // Who is left over goes along with an army at hand; or to the border, while there is one that he has a way to.
@@ -979,12 +989,12 @@ function placesOf(world: World, n: number, side: readonly number[], foes: readon
     });
     for (const { c, x, y } of rest.sort((a, b) => a.d - b.d || a.c - b.c)) add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear);
   }
-  // And, beside all these, what is lost of its own country's (ROADMAP R566).
+  // And, beside all these, what is lost of its own country's (ROADMAP R566); by a fortress of theirs too, which may be more than it can besiege (R568).
   for (const c of goals.by) {
     if (places.length >= PLACES + LANDS) break;
     if (owner[c] !== n || wallsAt(c) > 0) continue;
     const [x, y] = middleOf(world, c);
-    add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear, PLACES + LANDS);
+    add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear, PLACES + LANDS, true);
   }
   return places;
 }
