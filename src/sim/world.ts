@@ -33,6 +33,7 @@ import { History } from './history';
 import { StatSeries } from './stats';
 import { EditStack } from './editor';
 import { CE_MODES, type CeMode } from './systems/efficiency';
+import type { Captain, Commander } from './commanders';
 import type { Risings } from './risings';
 import type { Fortresses, Siege } from './fortresses';
 import type { Unions, UnionState } from './unions';
@@ -500,6 +501,8 @@ class WorldCore implements Stateful {
       // The heroes (PLAN 7.184): [nation, template, x, y] a row; [formation, row] a hero alive. Only with the option.
       ...(w.heroRoster.length === 0 ? [] : [{ name: 'world.heroRoster', dtype: 'f64' as const, data: Float64Array.from(w.heroRoster.flatMap((r) => [r.nation, r.template, r.x, r.y])) }]),
       ...(w.heroes.size === 0 ? [] : [{ name: 'world.heroes', dtype: 'i32' as const, data: Int32Array.from([...w.heroes].sort((a, b) => a[0] - b[0]).flat()) }]),
+      // The commanders in service (ROADMAP R553): how many, then [row, x, y, formation, rides to, captor, free on, sent by the player] each. Only with the option.
+      ...(w.commanders === null ? [] : [{ name: 'world.commanders', dtype: 'f64' as const, data: Float64Array.from([w.commanders.length, ...w.commanders.flatMap((c) => [c.row, c.x, c.y, c.at, c.to, c.captor, c.free, c.kept])]) }]),
       ...(w.heroReturn.size === 0 ? [] : [{ name: 'world.heroReturn', dtype: 'f64' as const, data: Float64Array.from([...w.heroReturn].sort((a, b) => a[0] - b[0]).flat()) }]),
       ...(w.station.size === 0 ? [] : [{ name: 'world.station', dtype: 'f64' as const, data: Float64Array.from([...w.station].sort((a, b) => a[0] - b[0]).flatMap(([id, [x, y]]) => [id, x, y])) }]),
       ...(w.embarked.size === 0 ? [] : [{ name: 'world.embarked', dtype: 'f64' as const, data: Float64Array.from([...w.embarked].sort((a, b) => a[0] - b[0]).flatMap(([id, e]) => [id, e.fleet, e.land, e.water, e.target])) }]),
@@ -686,6 +689,11 @@ class WorldCore implements Stateful {
     w.heroReturn = new Map();
     const back = sections.find((s) => s.name === 'world.heroReturn')?.data as Float64Array | undefined;
     for (let at = 0; back && at < back.length; at += 2) w.heroReturn.set(back[at]!, back[at + 1]!);
+    const men = sections.find((s) => s.name === 'world.commanders')?.data as Float64Array | undefined;
+    w.commanders = men ? Array.from({ length: men[0]! }, (_, i) => {
+      const at = 1 + 8 * i;
+      return { row: men[at]!, x: men[at + 1]!, y: men[at + 2]!, at: men[at + 3]!, to: men[at + 4]!, captor: men[at + 5]!, free: men[at + 6]!, kept: men[at + 7]! };
+    }) : null;
     const stations = sections.find((s) => s.name === 'world.station')?.data as Float64Array | undefined;
     for (let at = 0; stations && at < stations.length; at += 3) w.station.set(stations[at]!, [stations[at + 1]!, stations[at + 2]!]);
     w.playerAi = (sections.find((s) => s.name === 'world.playerAi')?.data as Int32Array | undefined)?.[0] ?? PLAYER_AI_DEFAULT;
@@ -1730,6 +1738,10 @@ export class World {
   heroes = new Map<number, number>();
   /** A roster row whose hero is gone, to the tick it comes back from (PLAN 7.184a2). */
   heroReturn = new Map<number, number>();
+  /** The commanders in service (ROADMAP R553, `commanders.ts`), by their rows in the scenario's file; null: a world without (the option off, a scenario that has none). State. */
+  commanders: Commander[] | null = null;
+  /** What the scenario's file has of them. Not state. */
+  captains: readonly Captain[] = [];
   /**
    * The player's AI assist (ADR-759): the layers of the AI (`AiLayer`) that act for the nation the
    * player controls. State, saved while not the default.

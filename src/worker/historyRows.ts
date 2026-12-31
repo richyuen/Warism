@@ -34,7 +34,7 @@
  * has it now. The row is then 'puppet' and names the overlord ("The war between Germany and
  * Albania ended: Albania is now a puppet of Italy").
  */
-import { EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
+import { CommanderNews, EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
 import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, UNION_KINDS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
@@ -176,13 +176,22 @@ function townName(world: World, i: number, kind: number, a: number, defName: (de
 }
 
 /** The kinds whose row names the city nearest its place: a strike (PLAN 6.11c), a decision to strike (PLAN 7.25c), a toll without its strike (PLAN 7.32b), a holder's last means lost (PLAN 7.37b3), a bomber stopped short (ROADMAP R133). */
-const NEAR_KINDS: ReadonlySet<number> = new Set([EventKind.PancakeLanded, EventKind.PancakeGone, EventKind.NukeCasualties, EventKind.NukeIntercepted, EventKind.NukeDecided, EventKind.NukeToll, EventKind.NukeMeansLost, EventKind.HeroLost, EventKind.HeroReturned]);
+const NEAR_KINDS: ReadonlySet<number> = new Set([EventKind.PancakeLanded, EventKind.PancakeGone, EventKind.NukeCasualties, EventKind.NukeIntercepted, EventKind.NukeDecided, EventKind.NukeToll, EventKind.NukeMeansLost, EventKind.CommanderNews, EventKind.HeroLost, EventKind.HeroReturned]);
 
 /** A hero's name, by its roster row (ROADMAP R12): its template's i18n key, '' for a row the roster has not. */
 function heroName(world: World, row: number): string {
   const r = world.heroRoster[row];
   const id = r ? world.rules?.templates[r.template]?.id : undefined;
   return id ? `template.${id}` : '';
+}
+
+/** What a commander's news is, by its b (ROADMAP R553): which sentence, his name's i18n key, and whose prisoner he is or was. */
+function commanderNews(world: World, b: number, nation: (v: number) => string): Pick<HistoryRow, 'as' | 'bn' | 'c' | 'cn'> {
+  const [row, rest] = [b % CommanderNews.each, Math.floor(b / CommanderNews.each)];
+  const [what, by] = [rest % CommanderNews.kinds, Math.floor(rest / CommanderNews.kinds)];
+  const as = (['comes', 'taken', 'free', 'leaves', 'dies'] as const)[what];
+  const id = world.captains[row]?.id;
+  return { ...(as ? { as } : {}), bn: id ? `commander.${id}` : '', ...(by !== 0 ? { c: by, cn: nation(by) } : {}) };
 }
 
 /**
@@ -284,6 +293,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
       if (e?.kind === 'allianceJoin' && e.nameKey) row.trackAlliance = e.nameKey;
     }
     if (kind === EventKind.Rising) row.note = risingKey(world, a);
+    if (kind === EventKind.CommanderNews) Object.assign(row, commanderNews(world, b, nation));
     // An annexation the timeline tells by its note (R64d).
     const told = kind === EventKind.NationAnnexed ? annexNote(world, rows[i]!, a, b) : '';
     if (told) [row.as, row.note] = ['track', told];
@@ -504,6 +514,7 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
     if (e?.kind === 'allianceJoin' && e.nameKey) row.trackAlliance = e.nameKey;
   }
   if (kind === EventKind.Rising) row.note = risingKey(world, a);
+  if (kind === EventKind.CommanderNews) Object.assign(row, commanderNews(world, b, nation));
   // Why it joined, as History says it (R281: the player's alert).
   const why = kind === EventKind.WarJoined ? joinedAs(y) : undefined;
   if (why) row.as = why;

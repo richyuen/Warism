@@ -33,6 +33,7 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   stands   no army of an AI's in a war between states stands `days` days on end within `near` cells of an enemy's in the field that it has `odds` times the might of, with all
 //            of its enemies about it who are within its reach, and a way to: its generals have forgotten it (STANDS: ROADMAP R542, one that besieges nothing; and nearer, sooner
 //            and at less odds, R547, whoever does, but for as many as the siege takes, who see to those inside, R549); not a ruler's whose own people rose, who keeps the most of it at home;
+//            nor one that has marched after him so far as he went back before it (R553);
 //   idle     no army of an AI's in a war between states stands still, every formation of it, IDLE.days days on end while an enemy holds land of its side's own by the front with no friend
 //            within IDLE.about cells, no fortress of the enemy's within IDLE.near and no army of his that has a way there, and IDLE.least of its formations have one (ROADMAP R546);
 //   quiet    no war between states goes on in which for the file's `peace.still` days nobody of the one side is in a fight with the other, besieges it or takes land of it, but one that one
@@ -72,6 +73,13 @@ interface Bound {
   t: number;
 }
 
+/** Of `stands`: the days so far, and where the enemy's army and the middle of those by it were on the first of them. */
+interface Stood {
+  days: number;
+  foe: readonly [x: number, y: number];
+  own: readonly [x: number, y: number];
+}
+
 interface Was {
   bound: Bound[];
   majors: MajorBattle[];
@@ -86,8 +94,8 @@ interface Was {
 export class BattleBook {
   private was: Was | null = null;
   private readonly begun = new Set<number>();
-  /** By the row of STANDS, a nation and the strongest formation of an enemy's army, the days on end that its own has stood by it (`stands`). */
-  private stood = new Map<string, number>();
+  /** By the row of STANDS, a nation and the strongest formation of an enemy's army: the days on end that its own has stood by it, and where the two were as they began (`stands`). */
+  private stood = new Map<string, Stood>();
   /** By nation, the days on end that its army has stood still with land to win back (`idle`). */
   private idled = new Map<number, number>();
   /** By nation, the days that a large part of its army has been where no way leads out (`shut`). */
@@ -207,7 +215,7 @@ export class BattleBook {
       if (!w.offLand(id)) land.get(f.nation[id]!)?.push(id);
     });
     const { grid, graph } = navOf(w);
-    const now = new Map<string, number>();
+    const now = new Map<string, Stood>();
     const out: string[] = [];
     const rulers = w.wars.list.filter((x) => rulerSide(x) >= 0 && !x.rising!.arms).map((x) => x.sides[rulerSide(x) as 0 | 1][0]!);
     for (const war of w.wars.list) {
@@ -237,8 +245,14 @@ export class BattleBook {
             const friends = foes.filter((id) => !m.ids.includes(id) && !inside.includes(id) && cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) <= w.atSize(at.about) && way(cellOf(id))).reduce((k, id) => k + mightOf(w, id), 0);
             if (might < at.odds * (m.might + friends)) continue;
             const key = `${i} ${n} ${m.ids.reduce((a, b) => (f.strength[b]! > f.strength[a]! || (f.strength[b] === f.strength[a] && b < a) ? b : a))}`;
-            const days = (this.stood.get(key) ?? 0) + 1;
-            now.set(key, days);
+            const men = near.reduce((k, id) => k + f.strength[id]!, 0);
+            const own = [near.reduce((k, id) => k + f.x[id]! * f.strength[id]!, 0) / men, near.reduce((k, id) => k + f.y[id]! * f.strength[id]!, 0) / men] as const;
+            // Who marches after one that goes back before him stands by nobody: 79,000 Russians followed 18,000 Swedes down the length of Sweden, 100 km behind them.
+            const was = this.stood.get(key);
+            const chase = was !== undefined && cellDist(w, ...was.foe, m.x, m.y) > w.atSize(at.near) && cellDist(w, ...was.own, ...own) > w.atSize(at.near);
+            const since = was && !chase ? was : { days: 0, foe: [m.x, m.y] as const, own };
+            const days = since.days + 1;
+            now.set(key, { ...since, days });
             if (days === at.days) out.push(`stands: ${Math.round(might / 1000)}k of ${this.tag(n)}'s have stood ${days} days by ${Math.round((m.might + friends) / 1000)}k of ${this.tag(f.nation[m.ids[0]!]!)}'s, with a way to them`);
           }
         }

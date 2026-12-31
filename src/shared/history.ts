@@ -155,6 +155,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   // A hero lost and back (ROADMAP R12): its nation, its roster row (named by its template).
   [EventKind.HeroLost]: ['nation', 'hero'],
   [EventKind.HeroReturned]: ['nation', 'hero'],
+  // News of a commander (ROADMAP R553): his nation, his row and what it is (`HistoryRow.as`; his name is the row's `bn`).
+  [EventKind.CommanderNews]: ['nation', 'hero'],
   // A default with nothing to fragment (ROADMAP R7): the nation, the debt voided.
   [EventKind.NationDefaulted]: ['nation', 'number'],
   // The player's formations sent home (ROADMAP R21d): the nation, how many.
@@ -210,6 +212,7 @@ export const HISTORY_PLACED: ReadonlySet<number> = new Set<number>([
   EventKind.NuclearPower,
   EventKind.HeroLost,
   EventKind.HeroReturned,
+  EventKind.CommanderNews,
   EventKind.FormationsSentHome,
   EventKind.NationBorn,
   EventKind.MassingSeen,
@@ -331,7 +334,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -381,6 +384,8 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   // A hero lost and back (ROADMAP R12).
   EventKind.HeroLost,
   EventKind.HeroReturned,
+  // A commander who comes, is taken, is free again, leaves or dies (ROADMAP R553).
+  EventKind.CommanderNews,
   // A battle won, in a time of battles, where the two lost TOLD_LOSSES men or more (ROADMAP R527).
   EventKind.MajorBattleEnded,
   // The sieges of a time of fortresses (ROADMAP R528).
@@ -414,7 +419,7 @@ export const TICKER_HOURS = 24 * 30;
  * a friend's promise against it too (R529).
  */
 export const END_KINDS: ReadonlySet<number> = new Set<number>([EventKind.NationEliminated, EventKind.NationCollapsed, EventKind.NationAnnexed]);
-export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, EventKind.MajorBattleEnded, EventKind.SiegeBegan, EventKind.FortressFell, EventKind.SiegeRaised, ...UNION_KINDS, ...END_KINDS]);
+export const ALERT_KINDS: ReadonlySet<number> = new Set<number>([EventKind.WarDeclared, EventKind.WarJoined, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.CapitalCaptured, EventKind.MassingSeen, EventKind.PuppetRevolt, EventKind.Rising, EventKind.MajorBattleEnded, EventKind.SiegeBegan, EventKind.FortressFell, EventKind.SiegeRaised, EventKind.CommanderNews, ...UNION_KINDS, ...END_KINDS]);
 
 /** A row of the ticker: a history row with its number in the log and a place, always. */
 export interface TickerRow extends HistoryRow {
@@ -472,6 +477,7 @@ export const WAR_KINDS: ReadonlySet<number> = new Set([
   EventKind.BondsBroken,
   EventKind.GuaranteeLapsed,
   EventKind.HeroLost,
+  EventKind.CommanderNews,
   EventKind.WarJoined,
   EventKind.TrackEnded,
   EventKind.NationBorn,

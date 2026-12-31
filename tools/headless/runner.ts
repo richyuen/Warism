@@ -18,6 +18,8 @@ export interface HeadlessOptions {
   nations?: number;
   /** The map's size, an id of the earth map's sizes (PLAN 7.1b6; absent: the scenario's own). */
   size?: string;
+  /** With the heroes of 1938, or the commanders of 1805 and 1848 (ROADMAP R553); absent: without. */
+  heroes?: boolean;
   /** Called after each simulated year (progress output). */
   onYear?: (m: YearMetrics) => void;
   /** Wall-clock source (injectable for tests). */
@@ -121,7 +123,7 @@ function livingNations(world: World): number {
 
 export function runHeadless(opts: HeadlessOptions): HeadlessResult {
   const now = opts.now ?? (() => performance.now());
-  const options = { ...(opts.nations !== undefined ? { nations: opts.nations } : {}), ...(opts.size !== undefined ? { size: opts.size } : {}) };
+  const options = { ...(opts.nations !== undefined ? { nations: opts.nations } : {}), ...(opts.size !== undefined ? { size: opts.size } : {}), ...(opts.heroes ? { heroes: 'on' as const } : {}) };
   const sim = new Sim(opts.scenario !== 'toy' ? { scenario: opts.scenario, seed: opts.seed, assets: loadAssets(opts.scenario, opts.size), ...(Object.keys(options).length > 0 ? { options } : {}) } : { scenario: opts.scenario, seed: opts.seed });
   if (opts.load) sim.load(opts.load);
   // Nobody draws a headless run's fire: no record of it is made (`FireLog.wanted`, ROADMAP R227).

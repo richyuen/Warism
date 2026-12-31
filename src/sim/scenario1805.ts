@@ -4,6 +4,7 @@
  * too, not alive, with the provinces that are theirs. Its arms are 1848's, whose muskets and smooth-bored guns they were, but for steam.
  */
 import cities1805 from '../../data/scenarios/1805/cities.json' with { type: 'json' };
+import commanders1805 from '../../data/scenarios/1805/commanders.json' with { type: 'json' };
 import diplomacy1805 from '../../data/scenarios/1805/diplomacy.json' with { type: 'json' };
 import economy1805 from '../../data/scenarios/1805/economy.json' with { type: 'json' };
 import fleets1805 from '../../data/scenarios/1805/fleets.json' with { type: 'json' };
@@ -23,7 +24,7 @@ import type { OobGroup, TemplateDef } from './data/oob';
 import type { OwnershipRules } from './data/ownership';
 import type { PortRules } from './data/ports';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, FortressFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
+import type { CommandersFile, DiplomacyFile, FortressFile, NationDef, RisingsFile, ScenarioMeta, WarfareFile } from './data/schemas';
 import type { EarthScenario } from './earthWorld';
 import { buildRules, type UnitDef } from './rules';
 import { TEMPLATES_1848, UNITS_1848 } from './scenario1848';
@@ -71,5 +72,6 @@ export const SCENARIO_1805: EarthScenario = {
   coreYears: 50,
   warfare: warfare1805 as unknown as WarfareFile,
   risings: (risings1805 as unknown as RisingsFile).risings,
+  commanders: (commanders1805 as unknown as CommandersFile).commanders,
   fortresses: (fortresses1805 as unknown as FortressFile).fortresses,
 };

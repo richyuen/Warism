@@ -395,6 +395,8 @@ export const ScenarioMeta = z.strictObject({
 // ── scenario nations + ownership (data/scenarios/<id>/{nations,ownership}.json) ─
 
 const tag = z.string().regex(/^[A-Z]{3}$/, 'nation tags are three upper-case letters');
+/** By nation a figure by the year, in order; between two of them on the straight line. */
+const byYears = z.record(tag, z.array(z.tuple([z.number().int(), z.number().positive().max(3)])).min(1).refine((l) => l.every((p, i) => i === 0 || p[0] > l[i - 1]![0]), 'its years in order'));
 
 /** Provinces by whole countries (admin-0 codes) and one by one (admin-1 codes, a scenario's own among them). */
 const listedProvinces = z.strictObject({ countries: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).optional(), provinces: z.array(z.string()).optional() });
@@ -794,6 +796,23 @@ const rising = {
   /** It comes only while one of `beside` fights its foe, in a war that is none of years (`warfare.json`'s `war`). */
   joins: z.literal(true).optional(),
 };
+/**
+ * A commander of a scenario's time (ROADMAP R553, `src/sim/commanders.ts`): the state whose army he led, where he was (at the start, or as he comes), and what the fire of a camp he leads is worth.
+ * `from`: the day he had an army or a corps of one; none, before the start. `until`: the day he died of no enemy's hand (`dies`) or was in no service any more. `source`: where it is from.
+ */
+export const CommanderDef = z.strictObject({
+  id,
+  nation: tag,
+  worth: z.number().gt(1).max(1.5),
+  at: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+  from: date.optional(),
+  until: date.optional(),
+  dies: z.literal(true).optional(),
+  source: z.string().min(1),
+});
+export type CommanderDef = z.infer<typeof CommanderDef>;
+export const CommandersFile = z.strictObject({ comment: z.string().optional(), commanders: z.array(CommanderDef).min(1) });
+export type CommandersFile = z.infer<typeof CommandersFile>;
 /** A rising of a scenario's start (ROADMAP R521, ADR-1411): what it does is `src/sim/risings.ts`'s. */
 export const RisingDef = z.discriminatedUnion('kind', [
   /** A people without a state, on its land against the state `from` that holds it; `over`: the garrison's share that goes over. */
@@ -907,7 +926,7 @@ export const WarfareFile = z.strictObject({
     score: z.number().min(0).max(100),
     weary: z.number().min(0).max(100),
     /** What a man of a nation's army is worth in a battle beside another's, by the year, in order, and on the straight line between two (ROADMAP R535); none: as much. */
-    worth: z.record(tag, z.array(z.tuple([z.number().int(), z.number().positive().max(3)])).min(1).refine((l) => l.every((p, i) => i === 0 || p[0] > l[i - 1]![0]), 'its years in order')).optional(),
+    worth: byYears.optional(),
   }),
   /**
    * The war of a people that rose (ROADMAP R527): the share of its army the ruler keeps at home (`src/sim/ai/fieldArmies.ts`), and the share of its men that each
@@ -1087,6 +1106,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/nations\.json$/, schema: NationsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/timeline\.json$/, schema: TimelineFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/risings\.json$/, schema: RisingsFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/commanders\.json$/, schema: CommandersFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/warfare\.json$/, schema: WarfareFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/unions\.json$/, schema: UnionsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/fortresses\.json$/, schema: FortressFile },
@@ -1459,6 +1479,22 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
     else if (s.size !== undefined && !m.sizes.some((z) => z.id === s.size)) errors.push(`${f}: size: map '${s.map}' has no size '${s.size}'`);
     if (m && s.settings.loopingMap && !m.wrapX) errors.push(`${f}: settings.loopingMap: map '${s.map}' does not wrap`);
     if (s.base !== undefined && !(`scenarios/${s.base}/scenario.json` in ok)) errors.push(`${f}: base: no scenario '${s.base}'`);
+  }
+  // Commanders (ROADMAP R553): of its scenario's nations, each once, in service after the start and for some time.
+  for (const [f, r] of of<CommandersFile>(/^scenarios\/[a-z0-9_]+\/commanders\.json$/)) {
+    const dir = f.split('/')[1]!;
+    const tags = new Set((ok[`scenarios/${dir}/nations.json`] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
+    const start = (ok[`scenarios/${dir}/scenario.json`] as ScenarioMeta | undefined)?.startDate ?? '';
+    const seen = new Set<string>();
+    r.commanders.forEach((c, i) => {
+      const at = `${f}: commanders[${i}] (${c.id})`;
+      if (seen.has(c.id)) errors.push(`${at}: the id is used twice`);
+      seen.add(c.id);
+      if (!tags.has(c.nation)) errors.push(`${at}: unknown nation '${c.nation}'`);
+      if (c.from !== undefined && c.from <= start) errors.push(`${at}: ${c.from} is not after the scenario's start`);
+      if (c.until !== undefined && c.until <= (c.from ?? start)) errors.push(`${at}: he leaves before he comes`);
+      if (c.dies && c.until === undefined) errors.push(`${at}: he dies on no day`);
+    });
   }
   // Risings (ROADMAP R521): of its scenario's nations, each after those it answers, on land it names once, with troops there are.
   for (const [f, r] of of<RisingsFile>(/^scenarios\/[a-z0-9_]+\/risings\.json$/)) {

@@ -83,6 +83,8 @@ export const HISTORY_KINDS: ReadonlySet<number> = new Set<number>([
   // A hero lost and back (ROADMAP R12).
   EventKind.HeroLost,
   EventKind.HeroReturned,
+  // A commander come, taken, free again, gone or dead (ROADMAP R553).
+  EventKind.CommanderNews,
   // A default with nothing to fragment (ROADMAP R7).
   EventKind.NationDefaulted,
   // The player's formations sent home across the sea in one day start (ROADMAP R21d).

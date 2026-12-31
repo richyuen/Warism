@@ -68,7 +68,7 @@ Frozen records, searched and never edited: `PLAN.md`, `docs/PLAN_DONE.md`, `docs
 - `npm run dev`: title screen at `/`; the 1938 world at `/?scenario=1938`, Europe in 1848 at `/?scenario=1848`, in 1805 at `/?scenario=1805`, the toy world at
   `/?scenario=toy`; benches at `/bench.html?b=A|P|R`.
 - `npm run sim -- --scenario 1938 --seed 99 --years 5 --affinity 0xFFFF`: a tick-time measurement
-  (`--affinity` pins the run to the performance cores; `--profile` adds the tick by system).
+  (`--affinity` pins the run to the performance cores; `--profile` adds the tick by system, `--heroes` the heroes or commanders).
 - `npm run sim -- --scenario toy --seed 7 --years 10`: headless runner (`--save` / `--load`).
 - `npm run sim -- --scenario random --nations 60 --seed 7 --years 1`: the random world (ADR-108); `--scenario 1848`: Europe in 1848 (SPEC §7.8); `--scenario 1805`: in 1805 (§7.9).
 - `npm run diag -- --seed 99 --at 5,12,20`: wars and great-power state dumps (`--load` a checkpoint).

@@ -33,11 +33,12 @@ import { buildPoliticalMap, type PoliticalMap, type PoliticalMapInput } from './
 import { placePorts, portWater, type PortRules } from './data/ports';
 import { frameOf, millerLat, scaleOf, windowOf, Y_TOP, type WindowId } from './data/projection';
 import type { ProvinceRedraw } from './data/redraw';
-import type { DiplomacyFile, EconomyFile, FortressDef, NationDef, RisingDef, ScenarioMeta, UnionDef, WarfareFile } from './data/schemas';
+import type { CommanderDef, DiplomacyFile, EconomyFile, FortressDef, NationDef, RisingDef, ScenarioMeta, UnionDef, WarfareFile } from './data/schemas';
 import { onMap, type StraitDef } from './data/terrain';
 import { placeWings, type WingGroup } from './data/wings';
 import type { SeaPassage } from './nav/lanes';
 import type { SeaSeed } from './nav/seaZones';
+import { captainsOf } from './commanders';
 import { Risings } from './risings';
 import { Fortresses } from './fortresses';
 import { Unions } from './unions';
@@ -79,6 +80,8 @@ export interface EarthScenario {
   garrisonsUntil?: string;
   /** What hung by a thread at its start (ROADMAP R521, `risings.ts`); none: nothing did. */
   risings?: readonly RisingDef[];
+  /** The commanders of its time (ROADMAP R553, `commanders.ts`), for a world that is to have them; none: it has none. */
+  commanders?: readonly CommanderDef[];
   /** Years a holder has land before it is its core (`World.coreYears`); none, the rules' own. */
   coreYears?: number;
   /** How wars of its time went (ROADMAP Batch 91, `warfare.ts`); none: as 1938's. */
@@ -442,6 +445,7 @@ function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['p
   world.coreYears = s.coreYears ?? null;
   const byTag = new Map(s.nations.map((n, i) => [n.tag, i + 1]));
   world.risings = s.risings ? new Risings(s.risings, byTag, new Map(provinces.map((p, i) => [p.adm1, i + 1]))) : null;
+  world.captains = s.commanders ? captainsOf(s.commanders, byTag, s.startDate, world.cells.w, world.cells.h) : [];
   world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces, s.nations) : null;
   world.unions = s.unions ? new Unions(s.unions, s.nations, provinces) : null;
   world.forts = s.fortresses ? new Fortresses(s.fortresses, new Map(s.cities.map((c, i) => [c.name, i]))) : null;

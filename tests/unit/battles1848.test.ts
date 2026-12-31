@@ -678,8 +678,8 @@ describe('the armies of 1848 in the field', () => {
   }, 60_000);
 
   it('the checker says of an army that it has stood thirty days by one it could beat; not where it has no way to it, nor where it is too weak for all of it, nor of a remnant (ROADMAP R542); and twenty by one at hand, though it besieges a fortress, but for as many as that takes (R547)', () => {
-    /** The checker's lines of forty days in which Austria's nine divisions are kept where they are, nine cells from Sardinia's one; `change`: the world before them. */
-    const lines = (change: (w: World, srd: number) => void = () => {}, at: Parameters<typeof field> = [[[9, 8, 0]], [[1, -1, 0]]]): string[] => {
+    /** The checker's lines of forty days in which Austria's nine divisions are kept where they are, nine cells from Sardinia's one; `change`: the world before them; `east`: the cells Austria's and Sardinia's go to the east after sixteen of them. */
+    const lines = (change: (w: World, srd: number) => void = () => {}, at: Parameters<typeof field> = [[[9, 8, 0]], [[1, -1, 0]]], east: readonly [hab: number, srd: number] = [0, 0]): string[] => {
       const { sim, w, hab, srd } = field(...at);
       change(w, srd[0]!);
       const c = w.formations.cols;
@@ -687,9 +687,11 @@ describe('the armies of 1848 in the field', () => {
       expect(kept.length).toBeGreaterThanOrEqual(hab.length + srd.length);
       const book = new BattleBook(tag1848);
       const out: string[] = [];
+      const start = w.tick;
       book.open(w);
       sim.step(24 * 40, (x) => {
-        for (const [f, px, py, men] of kept) [c.moving[f], c.x[f], c.y[f], c.strength[f], c.org[f], c.supply[f]] = [0, px, py, men, 1, 1];
+        const go = (f: number): number => (x.tick < start + 24 * 16 ? 0 : east[hab.includes(f) ? 0 : 1]);
+        for (const [f, px, py, men] of kept) [c.moving[f], c.x[f], c.y[f], c.strength[f], c.org[f], c.supply[f]] = [0, px + go(f), py, men, 1, 1];
         out.push(...book.check(x, x.out.events));
         x.out.events.length = 0;
         x.out.fires.length = 0;
@@ -698,6 +700,10 @@ describe('the armies of 1848 in the field', () => {
       return out;
     };
     expect(lines()).toEqual(["stands: 77k of HAB's have stood 30 days by 9k of SRD's, with a way to them"]);
+    // Sixteen days here and twenty-four 400 km on: they march after it. But where it alone went by them, from one side of theirs to the other, they stood.
+    const chased: Parameters<typeof field> = [[[9, 8, 0]], [[1, -1, 0]]];
+    expect(lines(() => {}, chased, [21, 21])).toEqual([]);
+    expect(lines(() => {}, [[[9, 5, 0]], [[1, -1, 0]]], [0, 12])).toEqual(["stands: 77k of HAB's have stood 30 days by 9k of SRD's, with a way to them"]);
     // Two more of Sardinia's behind it, an army of their own: with them it has a third of Austria's.
     expect(lines((w, f) => {
       const [far] = stand(w, SRD, 2, X0 - 9, Y0);

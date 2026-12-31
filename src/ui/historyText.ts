@@ -155,7 +155,7 @@ export function historyText(r: HistoryRow): string {
   // A forced war's bonds broken (PLAN 7.175a): "alliance and truce".
   const broke = r.kind === EventKind.BondsBroken ? { bonds: bondsText(r.bonds ?? 0) } : {};
   // A hero lost or back (ROADMAP R12): the city nearest it.
-  const hero = r.kind === EventKind.HeroLost || r.kind === EventKind.HeroReturned ? { near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '' } : {};
+  const hero = r.kind === EventKind.HeroLost || r.kind === EventKind.HeroReturned || r.kind === EventKind.CommanderNews ? { near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '' } : {};
   // God Mode's pancake (ROADMAP R422): the city nearest it, and its toll when it is gone.
   const cake = r.kind === EventKind.PancakeLanded || r.kind === EventKind.PancakeGone ? { near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', toll: pancakeTollText(r.b) } : {};
   // God Mode's Halve (ROADMAP R429): what went.

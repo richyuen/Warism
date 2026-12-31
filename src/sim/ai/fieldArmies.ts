@@ -62,6 +62,7 @@ import { sqrt } from '../core/dmath';
 import { nearestCellWhere } from '../data/ownership';
 import { piecesOf } from '../nav/pieces';
 import { holderOf, shelterOf, worksAt, type Fortress } from '../fortresses';
+import { ledBy } from '../commanders';
 import type { Passage } from '../nav/grid';
 import { marchingToPort, transportPorts } from '../systems/amphibious';
 import { capitalCell } from '../systems/capitals';
@@ -118,10 +119,10 @@ const AT_HAND = 0.4;
 /** How much more or less than they are a general takes the odds for. */
 const LUCK = 0.2;
 
-/** What formation `id` is worth in a fight: its men, as many of them as its order leaves to fight (as its fire, `ORG_FIRE`), and what one of its nation's is worth there (`Warfare.worthOf`). */
+/** What formation `id` is worth in a fight: its men, as many of them as its order leaves to fight (as its fire, `ORG_FIRE`), and what one of its nation's is worth there (`Warfare.worthOf`), and under who leads it (`ledBy`). */
 export function mightOf(world: World, id: number): number {
   const f = world.formations.cols;
-  return f.strength[id]! * (ORG_FIRE + (1 - ORG_FIRE) * f.org[id]!) * (world.warfare?.worthOf(world, f.nation[id]!) ?? 1);
+  return f.strength[id]! * (ORG_FIRE + (1 - ORG_FIRE) * f.org[id]!) * (world.warfare?.worthOf(world, f.nation[id]!) ?? 1) * ledBy(world, id);
 }
 
 /** Formations that stand together. */

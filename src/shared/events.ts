@@ -369,7 +369,12 @@ export const EventKind = {
   FriendPaid: 100,
   /** The lead of a union has its people's name and flag from now on: a = the lead, x = the union's number. */
   UnionNamed: 101,
+  /** News of a commander (ROADMAP R553, `commanders.ts`): a = his nation, b = his row in the scenario's file, `CommanderNews.each` times what it is, and `kinds` times that the nation he is a prisoner of; where he is. */
+  CommanderNews: 102,
 } as const;
+
+/** What a `CommanderNews` tells: he comes into service, is taken prisoner, is free again, leaves the service, dies; and how its b counts. */
+export const CommanderNews = { comes: 0, taken: 1, free: 2, leaves: 3, dies: 4, kinds: 10, each: 1000 } as const;
 
 /** `Rising`: what a counts the help by. */
 export const RISING_HELP = 1000;

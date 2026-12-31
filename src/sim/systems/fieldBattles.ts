@@ -25,6 +25,7 @@
  *
  * Told: the battle's end by its winner (`MajorBattleEnded`), and in the row after it who was beaten and the men each camp lost (`BattleToll`).
  */
+import { ledAt } from '../commanders';
 import { shelterOf } from '../fortresses';
 import { EventKind } from '../../shared/events';
 import type { MajorBattle } from '../battles';
@@ -116,8 +117,10 @@ export function fieldBattles(world: World, groups: readonly number[][]): Map<num
     mb.men = sum.men;
     mb.centroid = [0, 1].map((k) => (sum.men[k]! > 0 ? [sum.x[k]! / sum.men[k]!, sum.y[k]! / sum.men[k]!] : mb.centroid[k]!)) as MajorBattle['centroid'];
   }
-  // A field has room for so many: of the stronger camp as many fire as √(its men × the other's). And a man of one army is worth more than another's.
-  for (const [id, mb, k] of of) inBattle.set(id, fortune(world, mb, k) * (mb.men[k] > mb.men[1 - k]! ? sqrt(mb.men[1 - k]! / mb.men[k]) : 1) * world.warfare!.worthOf(world, f.nation[id]!));
+  // A field has room for so many: of the stronger camp as many fire as √(its men × the other's). And a man of one army is worth more than another's, and under one commander more than under another (ROADMAP R553).
+  const led = new Map<MajorBattle, readonly [number, number]>();
+  if (world.commanders) for (const mb of sums.keys()) led.set(mb, [ledAt(world, mb.camps[0], mb.x, mb.y), ledAt(world, mb.camps[1], mb.x, mb.y)]);
+  for (const [id, mb, k] of of) inBattle.set(id, fortune(world, mb, k) * (mb.men[k] > mb.men[1 - k]! ? sqrt(mb.men[1 - k]! / mb.men[k]) : 1) * world.warfare!.worthOf(world, f.nation[id]!) * (led.get(mb)?.[k] ?? 1));
   return inBattle;
 }
 

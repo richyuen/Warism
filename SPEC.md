@@ -89,7 +89,7 @@ src/sim/           the pure engine: world.ts (cell layers, entity tables, RNG, c
                    hash.ts (xxHash32), dmath.ts (exact maths)
   systems/         the tick's systems: economy, production, research, supply, movement, elements, combat,
                    retreat, territory, war, warFront, warBattle, majorBattles, fieldBattles, settlement, efficiency, capitals, revolts,
-                   revival, puppets, alliances, buffs, heroes, playerOrders; at sea: sail, navalCombat,
+                   revival, puppets, alliances, buffs, heroes, commanders, playerOrders; at sea: sail, navalCombat,
                    seaControl, seaSupply, convoys, amphibious, bombardment; in the air: air, airCombat,
                    airSuperiority, airLift, sorties, bombing; nuclear
   ai/              strategic, operational, fieldArmies, economic, naval, invasion, air, hollow, layers
@@ -272,7 +272,7 @@ production (daily) → research (daily) → economic AI (monthly, before the eco
 month) → economy (monthly) → combat efficiency (monthly) → supply (12-hourly network, hourly
 use) → repatriation (daily) → movement → the retreat → engagement and combat (incl. Major
 Battles) → org lost to the hour's losses → the end of 1848's battles, and its sieges (§7.8) → territory → capitals → wars (daily) → alliances,
-puppets, revolts, collapse (monthly) → statistics sampling (monthly, last, PLAN 1.34b). (Research,
+puppets, revolts, collapse (monthly) → the heroes' return and the commanders' hour (§3.6) → statistics sampling (monthly, last, PLAN 1.34b). (Research,
 the economic AI, repatriation, the retreat and the org loss were missing from this line until
 the review of Phase 3, PLAN 3.7b.) History events are recorded as they are emitted (PLAN 1.34a). The average tick is
 1.0 ms over the first 5 years of seed 99 and 1.9 ms in its war-heavy first year (Node, M; budget
@@ -950,6 +950,12 @@ take no diplomatic turn). The checkers hold these rules together (§10.1).
   `HERO_HEAL_PER_DAY` (0.05) a day and returns `HERO_RETURN_HOURS` (1,440) after it is lost, a sea
   hero at a port on its start's basin whose water no enemy fleet holds (within `BLOCKADE_CELLS`, 2; ADR-848);
   with each held so, it waits ("enemy ships hold its ports"). Its rules are a checker's (§10.1).
+- **Commanders** (1805 and 1848, the same option `heroes`; ROADMAP R553 [ADR-1448]; `src/sim/commanders.ts`, `src/sim/systems/commanders.ts`): the captains of the time from `data/scenarios/<year>/commanders.json` (30 and 32: `id`, `nation`, `worth` 1.05 to 1.3, `at`, `from`, `until`, `dies`, `source`), `World.captains`; those in service in
+  `World.commanders` (state; null in a world without, which is the same to the hash as before there were any). A commander is a man with one of his nation's formations, never one of his own: with it (`at`), on his way to one (`to`: `RIDE` 10 cells a day, straight, by ship over water), or a prisoner (`captor`). He serves from `from` to `until`, while his nation lives and has an army, and comes to its formation nearest his place.
+  - *Worth:* the fire of the whole camp of a battle in the open that he is at (within `END_CELLS`) is × his worth, of two the better one's (`ledAt`); the generals' plans take what stands within `AROUND` (5) of him for so much the stronger (`ledBy`).
+  - *Where he goes* (`choose`, daily, at war or with a border to hold): to the army of his nation where might × nearness (1 with an enemy or that border within `FRONT` 16, 0.5 within `NEARER` 40, else 0.1) ÷ (1 + who leads it already) is most, his own × `HIS` (1.5), its might without what its leaders add to it (`worthTo`); there to the strongest formation that no other has or rides to, while there is one. The best man chooses first; out of no fight; aboard ship he stays with his men; in peace nowhere.
+  - *Without his formation* (destroyed, another state's now) the nearest of his own within `TAKEN_IN` (2) has him; else an enemy within `CAUGHT` (5) takes him prisoner, until the peace of the two or for `PRISON` (120) days, and he is back with the formation nearest his capital; else he rides to the nearest of his own. Nobody takes him within `SHORE` (5) of a sea that no enemy's ships hold (`seaHolder`): a boat has him off (`boatBy`); nor does a formation of his that goes over to another state. Of these one that another has or rides to is taken for `OTHERS` (5) farther off.
+  - *News* (`CommanderNews`): he comes on his day, is taken, is free again, leaves, dies. *Test:* `tests/unit/commanders1805.test.ts`; `tests/helpers/commanderInvariants.ts` on each hour of the runs of the other checkers.
 
 ### 3.7 Tech & production
 **Techs** (`data/tech/*.json`: 8 files, 64 techs (every bit), 1936–1983, `postwar.json` last so no older bit moves, R71c and R80e; `src/sim/tech.ts`): a rule
@@ -2213,7 +2219,7 @@ default size XL. It is on the title with a card of its own (§9.1). What §7.8 s
 the same names; it has no unions. Beside it:
 - **States:** Germany as the Recess of 1803 left it, its states each for itself. Hanover is France's, who had held it since 1803, and a people without a state. France's vassals are the kingdom of Italy, Etruria, Lucca, the Valais and Batavia; Russia's the Seven Islands; the
   Porte's Wallachia, Moldavia, Egypt, Tunis, Algiers and Tripoli. Venetia, Dalmatia, the Tyrol and the lands in Swabia are Austria's, Norway Denmark's, Finland Sweden's.
-- **Units:** those of 1848 (`UNITS_1848`, `TEMPLATES_1848`) without the steamers.
+- **Units:** those of 1848 (`UNITS_1848`, `TEMPLATES_1848`) without the steamers. Its commanders, and 1848's: §3.6.
 - **Armies and fleets:** 373 formations with 2.08 million men, and 115 squadrons. The `garrison` of a group is `true` (until `garrisonsUntil`, 1 January 1806) or a day of its own (the Porte's in its provinces). A fleet may lie in a naval base of a state on its side in a war of
   the start (Villeneuve's at Cádiz).
 - **Its first day** (`diplomacy.json`): Britain at war with France, Spain, Batavia and Italy; Austria, Russia and Sweden with France, Bavaria, Württemberg, Baden and Italy; the Serbs with the Porte, a rising's war (§7.8) by `rising` of its row, which names the people that rose,
@@ -3044,7 +3050,7 @@ every test red twice is on the known reds [ADR-297].
   `--size`, `--seed`, `--years`, `--out` (per-year metrics, `YearMetrics`: hash, cells controlled and
   owned by nation, formations, cells flipped, events by kind, tick ms mean, p95 and max). `--save` writes the final state and `--load` continues from it,
   bit-identically. `--affinity <mask>` pins the run to those CPUs: a tick time for a budget is
-  measured so. `--profile` prints the tick by system.
+  measured so. `--profile` prints the tick by system. `--heroes`: with 1938's heroes, or the commanders of 1805 and 1848 (ADR-1448).
 - **Diagnostics** (`npm run diag`, `tools/diag/`): wars and great-power state at chosen years, from
   1938 or a checkpoint; the other diagnostics are run as `npx tsx tools/diag/<name>.ts`.
 - **Soak** (`npm run soak`, `tools/soak/`): two twins of one game for `--minutes` (30) of the wall

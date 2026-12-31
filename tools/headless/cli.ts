@@ -1,4 +1,4 @@
-// `npm run sim -- [--scenario toy|1938|1938h|1848|1805|random] [--nations 60] [--size S|M|L|XL] [--seed 7] [--years 10] [--out run.json] [--save state.bin] [--load state.bin] [--affinity 0xFFFF] [--profile]`
+// `npm run sim -- [--scenario toy|1938|1938h|1848|1805|random] [--nations 60] [--size S|M|L|XL] [--seed 7] [--years 10] [--out run.json] [--save state.bin] [--load state.bin] [--affinity 0xFFFF] [--profile] [--heroes]`
 // Runs a scenario headless in Node and writes per-year metrics JSON (SPEC §10, PLAN 0.20).
 // Checkpoints: `--save` writes the final state; `--load` continues from one (saves are
 // bit-identical, so years 11–20 from a year-10 checkpoint equal years 11–20 of a 20-year run:
@@ -6,6 +6,7 @@
 // Timings: `--affinity <mask>` pins the run to those CPUs (see `affinity.ts`); a tick time
 // measured for a budget is measured that way. `--profile` prints each year's tick by system
 // (mean ms a tick, its share, the longest call, the calls of 1 ms or more and their ms a tick).
+// `--heroes`: with the heroes of 1938, the commanders of 1805 and 1848 (ROADMAP R553).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ScenarioId } from '../../src/shared/protocol';
@@ -27,6 +28,7 @@ const save = arg('save', '');
 const load = arg('load', '');
 const affinity = arg('affinity', '');
 const profile = process.argv.includes('--profile');
+const heroes = process.argv.includes('--heroes');
 if (load && !existsSync(load)) throw new Error(`--load: no file '${load}'`);
 if (!['toy', '1938', '1938h', '1848', '1805', 'random'].includes(scenario)) throw new Error(`unknown scenario '${scenario}' (available: toy, 1938, 1938h, 1848, 1805, random)`);
 if (!Number.isInteger(seed) || !Number.isInteger(years) || years < 1) throw new Error('--seed and --years must be integers, years ≥ 1');
@@ -43,6 +45,7 @@ const result = runHeadless({
   profile,
   ...(nations ? { nations: Number(nations) } : {}),
   ...(size ? { size } : {}),
+  ...(heroes ? { heroes } : {}),
   ...(load ? { load: new Uint8Array(readFileSync(load)) } : {}),
   ...(save
     ? {
