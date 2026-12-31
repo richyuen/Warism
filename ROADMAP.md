@@ -198,6 +198,31 @@ were found on 27 December while the live site and the nightly runs were looked a
   for it and not proven on GitHub's machine: there the copy of git's index takes the time of the copying (Windows keeps the index's own), so git does not read again a file changed in the same second at the
   same size. AT: the copy keeps the index's time in both places; a test that makes the copy late, red before and green after on Windows too; the first nightlies after it read, a line in PROGRESS.
 
+## Batch 96: the flaws found on the way (31 December 2026; the user, with Batch 95 in hand: "Are we working on Roadmap items still? Can we add the found items to the roadmap as well?")
+
+Every entry of the list of flaws found with something left to do, and three found in Batch 95 that had not been put on it yet (R572 at R553, R573 at R559, R574 at R556). Worked after Batch 95 and Batch 89, in this order: what every game shows, then 1805 and 1848, then how 1938 begins, then the tests.
+R575 and R576 move the pinned world of 1938, each by itself; the replay's yearly saves are made anew once, after the second.
+
+- [ ] R569 **A revolt at home is told to its own leader as a revolt** (found at R521; every world; since R281, first in `release-2026-12-09`). A player who leads Germany, when its rebels rise, is alerted "Germany declared war on Rebels", and the director's caption says the same; the ticker beside it says "Rebels broke away from Germany". The alert and the caption do not
+  ask who rose (`alertRows`, `directorRows`), the ticker does (`roseThen`). AT: a revolt against the player's nation, in 1938 and in 1848: the alert, the caption, the ticker and History say one thing, that they rose; a war one state declares on another is told as now; red with the question taken out. No rule of the sim, no pin.
+- [ ] R570 **An order from Algiers to Marseilles finds a ship** (found at R565; 1938 and 1848; since before `release-2026-11-03`). The two shores are one landmass by the Strait of Gibraltar, so the order looks for a road and never for a ship (`overSea`, `src/sim/systems/movement.ts`): a player of France is told that there is no way, while the same division sails to Corsica at a word.
+  AT: in both worlds a division of France's in Algiers ordered to Marseilles is fetched by ship, as it is to Corsica; one with a road open to it marches as now; where neither leads there the refusal stands, with its reason. The AI's ferries go by landmass too: divisions of its own that stand 30 days across such a strait from where they are wanted are counted on five seeds of each world, before and after, none more after; the pin where it is, or its move logged.
+- [ ] R571 **Troopships for a war over the sea in weeks, not four months** (found at R544; 1805 and 1848). A state that has lost them, as Sardinia and Naples do in some of their wars, has new ones after 120 days, as in 1938, and a war in which nothing happens is over after 90 (ADR-1437): the second landing seldom comes, and a player sees the war stop and end as it stands. Merchantmen hired for the
+  voyage were there within weeks. AT: how long, from a source of the time; in forty games of 1848 and twenty of 1805 no war ends for its stillness while the attacker's army waits in port for its ships (counted before and after); wars, unions and who wins as before within what the seeds differ by.
+- [ ] R572 **Britain's army goes back to its ships** (found at R553; 1805). Where it lands, in Spain or in France, the Grande Armée comes together against it, and it stands and is beaten: in twenty games of ten years it wins 29 battles of 302, one of the 49 in which it has a third of the enemy's men, and loses 45,000 men a game in them. The generals' rule is that who is outnumbered goes back
+  toward the capital, and from over the sea no way leads there. History's went back to its ships (Corunna, Walcheren) or behind lines by the sea (Torres Vedras). AT: twenty games: battles with a third of the enemy's men or less at most half as many as now, the men it loses in battles at most 25,000 a game; it still lands and fights in Spain in as many games; who wins else, and how the wars end, as before within what the seeds differ by; the checker of sieges, wars and battles clean.
+- [ ] R573 **The states of 1848 spend what they take in** (seen at R559; 1848, and 1805 for who is at peace). Every treasury only grows: on the smallest map (seed 7) Britain has four months of its income in hand as the game begins, 70 after ten years and 229 after thirty, 683,000 gold; France 211, Prussia 132, the Porte 242. A player who leads one never has to choose what to pay for. In 1805 Britain has 51 months after ten years and
+  Naples 93, France, at war, one. (1938 has it for the United States alone, 84 to 105 months after fifteen years; not touched here.) AT: what an army and a fleet cost a state of the time, of its whole budget, with the source; in forty games of thirty years no state has more than two years of its income in hand at a year's end; wars, unions and who wins as before within what the seeds differ by, or the scenario's figures set again until they are.
+- [ ] R574 **No telephone rings in 1805** (found at R556; 1805 and 1848). Before an alert of the player's own nation the page rings a field telephone's gong (`CALL_NOTES`, R318), in every world, seventy years before there was one. AT: in both worlds a drum's beat or a rider's bugle in its place, as loud and no longer (`soundRender.spec.ts`), told apart from the call of a declaration of war; 1938's as it is, to the sample.
+- [ ] R575 **1938 on its largest map begins with all its people** (found at R530; since `release-2026-11-03`; the default map, M, is hardly touched). A cell holds whole thousands, and on the map of size L most cells of a thin land have under half a thousand, which is rounded to none: Brazil begins with 8 of its 42 million people and 4.7 of 21.3 of its output, Argentina with 2.3 of 9.3 million, Canada 2.3 of 5.4,
+  Peru 2.7 of 6.8, Angola 0.8 of 5.0, while Tibet or Uruguay gain half as much again; their recruits and money go with it. AT: 1848's rule for it too (`fillEconomy`, a cell's remainder to the next, ADR-1421): at S, M and L every nation of 1938 begins with its people and its output within 1 % of the file's; the pin's move logged; `npm run sweep` at its criteria.
+- [ ] R576 **One port a town in 1938** (found at R532; since before `release-2026-11-03`). New York, Boston, Lisbon, Norfolk, San Diego, Barcelona, Casablanca and Sydney have two each: a port of the file's stands beside the one the town has by its size, where finer cells put the two apart. A player sees next to nothing of it. AT: one each at every size, as 1848's own map has them (`twinOf`, ADR-1422); a game kept before it opens with its ports as they were, for it knows
+  them by number, and goes on; the pin's move logged; then the replay's saves for R575 and this one together (`npm run saves`), its years as they were.
+- [ ] R577 **No speck of Slovenia off Italy on the smallest map** (found at R535; since before `release-2026-11-03`; size S alone). Elba and Giglio are Yugoslavia's there in 1938 and Austria's in 1805: Slovenia has some 190 provinces in the map's data, each has to have a cell of its own at every size, and at that size they find theirs as far off as Tuscany. AT: at S no cell of Slovenia's
+  provinces lies outside Slovenia's outline by more than two cells, Elba and Giglio are of Italy's; the maps of the other sizes the same to the byte.
+- [ ] R578 **`tableLook1938` waits until the page knows who plays** (found at R551; nothing a player sees). "A nation played" at 844 × 390 was red in one of two runs beside others at 6 workers and green alone: it counts the tabs of the nation's panel once, as soon as that is open, and where the page has not yet heard who plays there are two. AT: 20 of 20 at 6 workers beside other specs; red still where a player has two tabs.
+- [ ] R579 **Three browser tests red once in a release check, green alone** (nothing a player sees): `directorFights1938` stepped 10,231 and 10,734 hours of the 11,000 asked for in the first check of 23 December (R462 found one cause of it before that, ADR-1389), `godUndoPicture1938` was red once in the second, `nationEnded1938` on 19 December beside a crowd the gate never makes. AT: each 20 times in its own project, as many at a time as the check runs: 20 of 20, or the cause found and fixed; no bar lowered.
+
 ## Batch 90: Europe in 1848 (27 December 2026; the user, asked whether to start in 1848 or in 1805: "Let's start in 1848 with the revolutions")
 
 A trial on the map and the war rules there are, before Batch 89 as the user's direct word. Not in it, to be put to the user after it: rules of war for the period (a beaten army that breaks,
@@ -351,67 +376,10 @@ answer. An entry goes into a batch, with its box, only when the user says. Those
 Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
 Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
 (ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320); the two of the polish pass into
-Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89.
+Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89; all with something left to do on 31 December 2026 into Batch 96.
 
-- **A revolt at home is told to its own leader as a declaration of war** (found at R521; in 1938 as in every world). A player who leads Germany, when its rebels rise, is alerted "Germany declared
-  war on Rebels", and the director's caption says the same; the ticker beside it says "Rebels broke away from Germany". The alert and the caption do not ask who rose (`alertRows`, `directorRows`;
-  the ticker does, `roseThen`). Since R281, first in `release-2026-12-09`. Cost as guessed: half an hour with its test.
-- **On its largest map 1938 begins with most of the people of thin lands missing** (found at R530; the default map, M, is hardly touched). A cell holds whole thousands of people, and on the map of size L most cells of a thin
-  land have under half a thousand, which is rounded to none: Brazil begins with 8 of its 42 million people and 4.7 of 21.3 of its output, Argentina with 2.3 of 9.3 million, Canada 2.3 of 5.4, Peru 2.7 of 6.8, Angola 0.8 of 5.0, while Tibet or Uruguay gain half as much again; their recruits and money go
-  with it. Since `release-2026-11-03`. 1848's rule mends it (`fillEconomy`: a cell's remainder goes to the next, ADR-1421); it moves the pinned world of 1938. Cost as guessed: an hour, and the replay's saves made anew.
-- **Eight towns of 1938 have two ports each** (found at R532; New York, Boston, Lisbon, Norfolk, San Diego, Barcelona, Casablanca and Sydney). A port of the file's stands beside the one the town has by its size, where finer cells put the two apart. A player sees next to nothing of it: no port is drawn on the map, and the two lie on one water, so a blockade shuts both.
-  Since before `release-2026-11-03`. 1848's new map mends its own (`twinOf`, ADR-1422); in 1938 it takes ports from a list by whose numbers kept games know them, and moves the pinned world. Cost as guessed: an hour, and the replay's saves made anew.
-- **On the smallest map a few islands and coasts are Slovenia's** (found at R535). On the map of size S Elba and Giglio are Yugoslavia's in 1938, and Austria's in 1805: Slovenia has some 190 provinces in the map's data, each has to have a cell of its own at every size, and at that size they find theirs as far off as Tuscany. A player who picks S sees a Yugoslav speck off Italy. Since before
-  `release-2026-11-03`; no other size has it. Cost as guessed: an hour (one province for Slovenia's at S), a new pin only for the runs at S.
-- **A war of 1848 or 1805 over the sea waits four months for its troopships** (found at R544; not a break but a limit that both starts took over with 1938's units, and so the user's to pick, though they are of this cycle). A state that has lost them, as Sardinia and Naples do in some of their wars, has new ones after 120 days, as in 1938, and a war in which nothing happens is over after 90 (ADR-1437): the second landing seldom comes. A player sees such a war stop, and end as it stands. Merchantmen hired for the voyage were there within weeks. Cost as
-  guessed: an hour and a half, most of it forty games of 1848 and ten of 1805 read again, for it moves every war over the sea of both.
-- **A division in Algiers is refused Marseilles, and no ship is offered** (found at R565; in 1938 and 1848 alike). The two shores are one landmass by the Strait of Gibraltar, so an order from the one to the other looks for a road and never for a ship: a player of France is told that there is no way, while the same division sails to
-  Corsica at a word. Since before `release-2026-11-03` (`overSea`, `src/sim/systems/movement.ts`). Cost as guessed: an hour for the order (ask the sea where no road leads); the AI's ferries go by landmass too, and those would have to be measured in every world.
-
-- **Three browser tests red once beside the others at 8 workers, green alone** (found at R391, ADR-1327; nothing a
-  player sees): `editorDrag1938` (the territory brush on a left-drag), `godMove1938` (Set down on a desk) and
-  `touchMenu1938` (Diplomacy then a tap on Poland), in the one run of the suite without the clock's specs. One
-  sighting each: not yet the clock's by the list's rule. Cost as guessed: an hour each to find what they wait on.
-  `editorDrag1938` is found and fixed (R415, ADR-1342: the worker's labels). `godMove1938` (desk) and
-  `touchMenu1938` fail at 8 workers and 6 repeats with that fix and without it (13 of 60): their own causes.
-  Both found and fixed (R417, ADR-1344). `battleClouds1938` (a count of elements at 393 × 852, two sightings) is
-  found and fixed (R420, ADR-1347). Left: `morphRatio1938`, red once at a ratio of 1.5 in the gate's run of the whole
-  suite at R391 and never since: 64 of 64 at 8 workers alone and beside four heavy specs, 0 pixels differing each
-  time. Its measure is two pictures drawn in one act of the page, which load cannot part; what was red is not known
-  (the run's report is gone). Cost as guessed: nothing to do until it is seen again with its message.
-
-- **The release check's once-reds of 18 December** (`check:review` on 25b6e34b, green; nothing a player sees). Unit:
-  fifteen tests of ten files timed out together at 90 s beside the others and were green alone (`dioramaBattle`,
-  `efficiency`, `peaceWhy`, `scenario1938`, `snapshot-perf`, `strategicAi`, `territory`, and the three
-  `worldInvariants` files); `aiSweep1` and `aiSweep2` timed out at 900 s in the sweep step, green alone. Browser:
-  `editorDrag1938` again (its second sighting), and in the clock's project `nationEnded1938` (the screen 5,981 ms
-  after the pause against 1,000). Cost as guessed: an hour to see whether the unit step had the cores to itself.
-  Measured (R421, ADR-1348): it had; it is the crowd of 16 workers on 8 cores (at 8 workers one test at the limit
-  for 15, the suite two minutes longer), and the run again alone settles them. `nationEnded1938` is found and fixed
-  (R427, ADR-1354), the sweep's two measured and given room (R428, ADR-1355). Nothing left of this entry.
-- **Two sightings of 19 December, after R428** (nothing a player sees; neither looked into). (1) `directorFights1938`,
-  the replay from 1941 on a desk and a phone, stepped 10,256 and 10,715 hours for the 11,000 asked in the one run of
-  the clock's project two at a time after R427 (70 of 72); 11,507 and 11,510 run again alone straight after, 11,474
-  and 11,475 in the same project's run that morning. No tick of a watched replay stops the run, so R427's order
-  is not on its path; what held the machine then is not known. (2) `nationEnded1938` at 8 workers beside
-  `battleClouds1938`, `morphRatio1938` and `godPancake1938` (a crowd the gate never makes of the clock's specs):
-  3 of 20 red, none R427's measure (no tick in the 3 s after Watch on; the loaded game's test out of its 150 s).
-  R427's 48 of 48 at 8 workers is the spec alone. Cost as guessed: nothing until seen again at the gate's two at a
-  time.
-  (1) seen again on 21 December, found and fixed (R462, ADR-1389): the worker's own work, on no path of a tick.
-  Seen again on 23 December in both release checks (10,231 and 10,734 hours of the 11,000 in the first), green alone each time: not
-  looked into, R506 comes near it (done: it found the crowd and the machine, nothing of these two tests). `godUndoPicture1938` red once in the second, green alone.
-- **Fourteen unit files red in the gate's crowded run of R429, green alone** (19 December; nothing a player sees;
-  not looked into). The gate's third run on R429 (green): `worldInvariants*` (six files), `peaceWhy`, `efficiency`,
-  `strategicAi`, `dioramaBattle` (10 of 96), `territory`, `workerLabels`, `scenario1938`; fifteen timeouts and three
-  measures of time over their bar; three files in the run before it. None imports what R429 changed. The machine was
-  also running a browser pane. Cost as guessed: the gate's time (each red run again alone); a look at what the
-  crowded run's workers were given if it is seen on a quiet machine.
-  Seen again on 22 December with nothing beside the gate (its first run on R493, stopped before the reds ran alone): fifteen
-  files, these but `workerLabels`, all seven of `worldInvariants*`, `farWait1938` and `frontParts1938`; 35 timeouts and two
-  measures of time over their bar in 2,757 tests, the processor at 2.5 GHz (its base is 2.2) with every thread busy.
-  Fixed (R509, ADR-1405): it was the crowd, 16 workers on 8 cores; at 8 the reds are few. Nothing left of this entry.
-- **`tableLook1938`, "a nation played" at 844 × 390: red in one of two runs beside others at 6 workers, green alone three times of three** (found at R551, 30 December 2026; nothing a player sees). It counts the tabs of the nation's panel once, as soon as that is open: where the page has not yet heard who plays, there are two. Cost as guessed: ten minutes (to wait for them).
+- **`morphRatio1938` red once at a ratio of 1.5** (at R391, in the gate's run of the whole suite; nothing a player sees), and never since: 64 of 64 at 8 workers alone and beside four heavy specs, 0 pixels differing each time. Its measure is two pictures drawn in one act of the page, which load cannot part; what was red is not known (the run's report is gone).
+  Nothing to do until it is seen again with its message.
 
 ## Released
 
