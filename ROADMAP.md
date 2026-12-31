@@ -12,7 +12,7 @@ Rules:
 - Tick it (`- [x]`) in the commit that finishes it, with one line under it: the evidence. That
   commit's subject starts with the item's id (`R225: …`), so `git log --grep '^R225:'` finds it; no
   follow-up commit names its hash (ADR-1155). Ticked items stay until the batch's release, then move to CHANGELOG.md.
-- A flaw found in passing that this cycle did not cause is no item: it goes to "Found, for the user to pick" (ADR-1191).
+- A flaw found in passing is an item as it is found (ADR-1472, the user's decision): at the end of the batch of found flaws, now Batch 96, with what a player sees, since when, and its AT.
 - A batch ends with a critic run and a release tag (`release-<YYYY-MM-DD>`, PROMPT.md "Releases"; a
   second on one day takes a letter, `release-2026-11-03b`, ADR-820).
 
@@ -207,9 +207,10 @@ were found on 27 December while the live site and the nightly runs were looked a
   for it and not proven on GitHub's machine: there the copy of git's index takes the time of the copying (Windows keeps the index's own), so git does not read again a file changed in the same second at the
   same size. AT: the copy keeps the index's time in both places; a test that makes the copy late, red before and green after on Windows too; the first nightlies after it read, a line in PROGRESS.
 
-## Batch 96: the flaws found on the way (31 December 2026; the user, with Batch 95 in hand: "Are we working on Roadmap items still? Can we add the found items to the roadmap as well?")
+## Batch 96: the flaws found on the way (31 December 2026; the user, with Batch 95 in hand: "Are we working on Roadmap items still? Can we add the found items to the roadmap as well?" and, the same day, "Let's add the found items to roadmap and keep adding found items to roadmap as we go along.")
 
 Every entry of the list of flaws found with something left to do, and three found in Batch 95 that had not been put on it yet (R572 at R553, R573 at R559, R574 at R556). Worked after Batch 95 and Batch 89, in this order: what every game shows, then 1805 and 1848, then how 1938 begins, then the tests.
+From R580 on, what is found is added at the end as it is found (ADR-1472).
 R575 and R576 move the pinned world of 1938, each by itself; the replay's yearly saves are made anew once, after the second.
 
 - [ ] R569 **A revolt at home is told to its own leader as a revolt** (found at R521; every world; since R281, first in `release-2026-12-09`). A player who leads Germany, when its rebels rise, is alerted "Germany declared war on Rebels", and the director's caption says the same; the ticker beside it says "Rebels broke away from Germany". The alert and the caption do not
@@ -231,6 +232,11 @@ R575 and R576 move the pinned world of 1938, each by itself; the replay's yearly
   provinces lies outside Slovenia's outline by more than two cells, Elba and Giglio are of Italy's; the maps of the other sizes the same to the byte.
 - [ ] R578 **`tableLook1938` waits until the page knows who plays** (found at R551; nothing a player sees). "A nation played" at 844 × 390 was red in one of two runs beside others at 6 workers and green alone: it counts the tabs of the nation's panel once, as soon as that is open, and where the page has not yet heard who plays there are two. AT: 20 of 20 at 6 workers beside other specs; red still where a player has two tabs.
 - [ ] R579 **Three browser tests red once in a release check, green alone** (nothing a player sees): `directorFights1938` stepped 10,231 and 10,734 hours of the 11,000 asked for in the first check of 23 December (R462 found one cause of it before that, ADR-1389), `godUndoPicture1938` was red once in the second, `nationEnded1938` on 19 December beside a crowd the gate never makes. AT: each 20 times in its own project, as many at a time as the check runs: 20 of 20, or the cause found and fixed; no bar lowered.
+- [ ] R580 **`morphRatio1938` says what it saw when it is red** (found at R391; nothing a player sees). It was red once at a ratio of 1.5, in the gate's run of the whole suite, and never since: 64 of 64 at 8 workers alone and beside four heavy specs, no pixel differing each time. Its two pictures are drawn in one act of the page, which load cannot part, and that run's report is gone. AT: red, it keeps both pictures and
+  says how many pixels differ and where (shown with the box's scale put wrong on purpose); then 40 of 40 as many at a time as the gate runs, or the cause found and fixed; no bar lowered.
+- [ ] R581 **A whole army does not march out for a day because a patrol stepped over the border** (found at R568; 1805, in the war of 1812). A state that sends a part of its army to another's war (`War.corps`) sends all of it while any enemy stands on its own land (`sentBy`, `src/sim/ai/fieldArmies.ts`), and calls it back when he is gone: in seed 6 of 1805 three Russian formations stood on its land by Brest-Litovsk on 9 July
+  1813, 45 of Austria's 60 formations, most of them at Vienna and Raab, set out that day for the Tsar's army at Tilsit, and halted on the road the day after. AT: counted in twenty games of 1805 before and after: the days on which more than half of a state's army sets out and has halted again two days later, none after; who comes onto its land is met as soon as now, by as many as he takes; the checker of sieges, wars and battles clean; who wins as before within
+  what the seeds differ by.
 
 ## Batch 90: Europe in 1848 (27 December 2026; the user, asked whether to start in 1848 or in 1805: "Let's start in 1848 with the revolutions")
 
@@ -375,20 +381,6 @@ The finest map of Europe had its heights and kinds of ground smoothed from the g
 - [x] R550 **A small state goes to war in the hour its great friend makes peace** (found at R549's measuring; since R526, which has the wars of the time end in small peaces and states count on who already fights their enemy). Twice in forty games of thirty years Montenegro declared war on the Ottomans, counting on Russia, whose peace with them was signed later in the same hour, and stood alone with 9,000 men.
   AT: who is about to make peace is not counted on; a test of it, red before; on both days (seed 10 day 8031, seed 20 day 8997) Montenegro stays at peace; the checker of peaces (`odds`) clean on several seeds.
   Done 2026-12-29 (ADR-1443): a friend's war counts only where, as it has gone so far, it goes on for two months more. Forty games of 1848 before | with it: 38 | 17 wars begun beside another's, 16 | 2 of them in that one's last month; Montenegro is at peace on both days, and no checker has a line over them or over ten games of 1805. Tests of the rule, of Britain's war of years (which is counted on however quiet it is) and of the checker, red with each piece out; the ticks of seed 99 as before (1805 1.47 ms, 1848 0.72).
-
-## Found, for the user to pick (ADR-1191 (2))
-
-Flaws found in passing that this cycle did not cause: one entry each, no box, with what a player sees, since which
-release, and its cost as guessed. Not a batch: "continue" takes none and the critic does not wait on them. The list is
-put to the user with the message after a critic run, and again at the stop after the tag; the loop does not wait for the
-answer. An entry goes into a batch, with its box, only when the user says. Those parked since ADR-1170 went into
-Batch 63 (ADR-1192); seven of 8 December 2026 into Batch 68 (ADR-1228); all ten of 9 December 2026 into
-Batch 70 (ADR-1232); the two after it into Batch 71 (ADR-1240); the three after critic run 98 into Batch 74
-(ADR-1299); the six after critic run 100 and the release into Batch 77 (ADR-1320); the two of the polish pass into
-Batch 83 (ADR-1399); the three of 23 December 2026 into Batch 89; all with something left to do on 31 December 2026 into Batch 96.
-
-- **`morphRatio1938` red once at a ratio of 1.5** (at R391, in the gate's run of the whole suite; nothing a player sees), and never since: 64 of 64 at 8 workers alone and beside four heavy specs, 0 pixels differing each time. Its measure is two pictures drawn in one act of the page, which load cannot part; what was red is not known (the run's report is gone).
-  Nothing to do until it is seen again with its message.
 
 ## Released
 

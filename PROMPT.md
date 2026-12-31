@@ -70,12 +70,12 @@ game's assets or code.
    finds it (ADR-1155).
 10. An item that fails three attempts, or whose run misses its AT's bar, gets a BLOCKERS.md entry
     (the bar, what moved, what is left) and the loop takes the next item. The cause found becomes a
-    ROADMAP item of its own (this item's alone, not what is found in passing: 11).
-11. **A flaw found in passing is not an item** (ADR-1191, the user's decision; until the next release tag it is, filed
-    in the batch at hand and fixed with it: ADR-1301, the user's decision). One that an item of this cycle
-    caused is fixed in the batch, with that item where it can be. Any other, however bad, goes to ROADMAP's "Found,
-    for the user to pick": a line or two, what a player sees, since which release, the cost guessed. No
-    question and no tracing beyond that. A broken `main` is step 2's.
+    ROADMAP item of its own.
+11. **A flaw found in passing is an item, filed as it is found** (ADR-1472, the user's decision). One that an item of
+    this cycle caused is fixed in the batch, with that item where it can be. Any other gets its box at the end of the
+    batch of found flaws (Batch 96; where none is open, a new one), in the commit of the item it was found at: what a
+    player sees, since which release where that is known, its AT. No question and no tracing beyond that; it is worked
+    in its turn, after what the user asked for. A broken `main` is step 2's.
 
 # RELEASES (ADR-804, ADR-805, ADR-1138, ADR-1139)
 
@@ -83,8 +83,8 @@ Items come in batches (a ROADMAP section). The critic runs only when no batch in
 (ADR-1039, the user's decision): a batch done while another is open goes on to that one's items, and a fix filed
 from a critic run is done with every other open item before the critic runs again; a run's non-blocking items are the
 exception (step 3: no critic run after them). A batch holds what the user asked for, the critic's findings, what a
-check of a release found and what this cycle broke; flaws found in passing are on the list (EACH ITEM 11), which no
-critic run waits on (ADR-1191). The message after a critic run puts the list to the user and does not wait. Then:
+check of a release found and what this cycle broke; flaws found in passing have a batch too (EACH ITEM 11), which the
+critic waits for as for any other (ADR-1472). Then:
 1. Spawn the `critic` subagent with no hints (every run is focused, ADR-1138). It runs on the session's model; if
    that model's usage runs out before the report is written, spawn it again on Opus (the Agent tool's `model:
    "opus"`), which starts the run over, and name the model in the PROGRESS line (ADR-1297, the user's decision).
