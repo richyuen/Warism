@@ -13,6 +13,7 @@ export class RandomPeaces {
   readonly told = { wars: 0, signed: 0, refused: 0, stood: 0 };
   private war: War | null = null;
   private offered = false;
+  private lands: readonly number[] = [];
 
   /** `next`: its luck, 0 to 1, no draw of the world's. */
   constructor(
@@ -23,6 +24,11 @@ export class RandomPeaces {
   /** The war in which it has offered peace for the day's first hour; -1: none. */
   get offers(): number {
     return this.offered && this.war ? this.war.id : -1;
+  }
+
+  /** The provinces it asks for in that war (R587). */
+  get asked(): readonly number[] {
+    return this.lands;
   }
 
   /** Before a day's first hour, in which wars are reckoned: what it says is done as that hour begins. */
@@ -48,7 +54,9 @@ export class RandomPeaces {
     const [W, L] = war.score >= 0 ? war.sides : [war.sides[1], war.sides[0]];
     const from = W[0]!;
     w.settings.player = from;
-    this.sim.command({ kind: 'askTerms', war: war.id, from, terms: this.terms(W, L, Math.abs(war.score)) });
+    const terms = this.terms(W, L, Math.abs(war.score));
+    this.lands = terms.lands;
+    this.sim.command({ kind: 'askTerms', war: war.id, from, terms });
     if (this.next() < 0.5) return;
     this.offered = true;
     this.sim.command({ kind: 'offerPeace', war: war.id, from });

@@ -220,7 +220,8 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
                 <PeaceTermsPicker
                   war={w.id}
                   table={table}
-                  nation={nameOf(table.of)}
+                  me={n}
+                  nameOf={nameOf}
                   chosen={chosen}
                   onAsk={(terms) => {
                     setAsking({ war: w.id, terms, at: Date.now() });

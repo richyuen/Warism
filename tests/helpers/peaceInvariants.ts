@@ -22,6 +22,7 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            up with its capital taken, itself or a friend beside it, and none is let go by a peace that did not take it (R536);
 //   given    a peace gives the winners no land but whole provinces, each wanted by who gets it or, their leader's, beside its land, never that of the old
 //            owner's capital, and the losers none at all;
+//   asked    of a peace that a player signs by hand its nation, and the states bound to it, get the provinces it asked for and no others;
 //   dues     nobody pays more than 30 % of its income by its peaces, none of them for longer than the file's years, nobody to itself;
 //   cause    every war the sim declares in its own hours is for land that somebody on the other side holds and the declarer wants, or for its people's union that the
 //            other's leader keeps it from (R529: `unions.json`'s `against`, not beaten yet); not for land it gave up at a peace less than `back`'s first year before (R530).
@@ -87,6 +88,8 @@ export class PeaceBook {
   private readonly gave = new Map<string, number>();
   /** Whether a player has offered peace in a war for this hour (ROADMAP R554): it may end one of years at any lead, as "Offer peace" always could. */
   byHand: (war: number) => boolean = () => false;
+  /** The provinces that player asks for in it, null where it has offered none: its nation and those bound to it get these and no others, its free friends none of them (ROADMAP R587). */
+  asked: (war: number) => readonly number[] | null = () => null;
   /** The file's figures: what the checker judges by, whatever the world has. */
   private readonly rules: (typeof EUROPE)[OldWorld]['warfare'];
   private readonly lords: ReadonlyMap<string, string>;
@@ -204,7 +207,7 @@ export class PeaceBook {
       // Its capital taken in this war, not in another: Holland, risen, stood in Paris as France made its peace with Bavaria (1805, seed 8).
       const taken = was.seatless.has(`${war.id} ${b}`);
       out.push(...this.peaceBreaks(w, was, war.sides[1 - l]!, lost, war.asked[l]!, taken));
-      out.push(...this.fallBreaks(w, was, a, lost, taken, rows(EventKind.PuppetReleased)), ...this.tiredBreaks(w, was, war, l));
+      out.push(...this.fallBreaks(w, was, a, lost, taken, rows(EventKind.PuppetReleased)), ...this.tiredBreaks(w, was, war, l), ...this.askedBreaks(w, was, war, l));
       for (const n of lost) beaten.set(n, (beaten.get(n) ?? 0) + 1);
     }
     const { overlord, autonomy, living } = w.nations.cols;
@@ -249,6 +252,23 @@ export class PeaceBook {
       if (was.overlord[n] !== b || living[n] !== 1) continue;
       if (falls && overlord[n] === b) out.push(`bond: ${this.tag(n)} is ${this.tag(b)}'s still, whose capital was taken`);
       if (!falls && was.autonomy[n]! < FREE_ABOVE && released.some(([x, o]) => x === n && o === b)) out.push(`bond: ${this.tag(n)} was let go by ${this.tag(b)}, ${taken ? 'which gave nothing up' : 'whose capital stood'}`);
+    }
+    return out;
+  }
+
+  /** Whether the peace that a player signed by hand gave its nation, and those bound to it, what it asked for and nothing else; not where the beaten's leader ended by it or was bound. */
+  private askedBreaks(w: World, was: Was, war: Was['wars'][number], l: number): string[] {
+    const asked = this.asked(war.id);
+    const [W, L] = [war.sides[1 - l]!, war.sides[l]!];
+    if (!asked || w.nations.cols.living[L[0]!] !== 1 || W.includes(w.nations.cols.overlord[L[0]!]!)) return [];
+    const { centre } = navOf(w).graph;
+    const out: string[] = [];
+    for (let p = 1; p < w.provinces.count; p++) {
+      const from = was.owner[centre[p] ?? -1] ?? 0;
+      if (!L.includes(from)) continue;
+      const to = w.cells.owner[centre[p]!]!;
+      const its = to === W[0] || (W.includes(to) && was.overlord[to] === W[0]);
+      if (its !== asked.includes(p)) out.push(`asked: province ${p} of ${this.tag(from)} ${its ? `went to ${this.tag(to)}, for which nobody asked` : 'was asked for, and not given'}`);
     }
     return out;
   }

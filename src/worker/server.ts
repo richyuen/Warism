@@ -111,7 +111,7 @@ import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
 import { airOf, buildMapCaches, Domain, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
-import { chiefOf, tableOf, termsOf, townsOf } from '../sim/systems/settlement';
+import { chiefOf, speaksFor, tableOf, termsOf, townsOf } from '../sim/systems/settlement';
 import { quietDays, smallPeace } from '../sim/warfare';
 import { neighbourMap, strengths } from '../sim/ai/strategic';
 import { defenderOf } from '../sim/systems/war';
@@ -1523,11 +1523,11 @@ export class SimServer {
     const lead = Math.abs(war.score);
     const today = termsOf(world, W, L, lead);
     const { ceded, end, pays } = today;
-    const table = W[0] === player && (ceded.some((x) => x.to === player) || end || pays) ? tableOf(world, W, L, lead, today) : null;
+    const table = W[0] === player && (ceded.some((x) => speaksFor(world, player, x.to)) || end || pays) ? tableOf(world, W, L, lead, today) : null;
     const own = war.asks?.by === player ? { lands: war.asks.lands, months: war.asks.months, end: war.asks.end } : null;
     const lands = table?.lands.filter((l) => canBeHad(table, l) || own?.lands.includes(l.p)) ?? [];
     const towns = townsOf(world);
-    const friends = ceded.filter((x) => x.to !== player);
+    const friends = ceded.filter((x) => !speaksFor(world, player, x.to));
     const chief = chiefOf(friends, towns);
     const asks = table
       ? {

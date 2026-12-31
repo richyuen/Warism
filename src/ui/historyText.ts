@@ -78,13 +78,18 @@ export function payTime(months: number): string {
   return t(months === 12 ? 'history.years.one' : 'history.years', { n: count(months / 12) });
 }
 
+/** Land named by one province of it: "Lombardy and 2 more provinces"; `more`: how many beside. */
+export function landText(land: string, more: number): string {
+  const named = land ? displayName(land) : t('history.aProvince');
+  return more === 0 ? named : t(more === 1 ? 'history.landMore.one' : 'history.landMore', { land: named, n: count(more) });
+}
+
 /** What a peace asks of the beaten (ROADMAP R526): its sentence, and the words in it: "Lombardy and 2 more provinces", "3 years". */
 export function askedText(terms: PeaceAsks): { key: 'land' | 'money' | 'both'; land: string; time: string } {
   const { land, more, months } = terms;
-  const named = land ? displayName(land) : t('history.aProvince');
   return {
     key: months === 0 ? 'land' : land || more > 0 ? 'both' : 'money',
-    land: more === 0 ? named : t(more === 1 ? 'history.landMore.one' : 'history.landMore', { land: named, n: count(more) }),
+    land: landText(land, more),
     time: payTime(months || 12), // (of none, 'land' says nothing of a time)
   };
 }

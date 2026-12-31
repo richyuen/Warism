@@ -57,17 +57,19 @@ export interface PeaceTerms {
   end: 'annexed' | 'bound' | null;
 }
 
-/** A province that can be asked for: held by the winners, the beaten's still, and by the rules the player's at a peace. */
+/** A province that can be asked for: held by the winners, the beaten's still, and by the rules the player's at a peace, or a state's that is bound to it. */
 export interface LandAsk {
   p: number;
   from: number;
+  /** Who gets it: the player, or the state bound to it that wants it (ROADMAP R587). */
+  to: number;
   km2: number;
   /** Somebody of the winners wants it: it may be asked for from the first lead that gives anything, and lie apart. */
   wanted: boolean;
   worth: number;
   /** The rules have it given up today. */
   given: boolean;
-  /** Whether it touches the winner's land; else those of the table that it touches. */
+  /** Whether it touches the land of who gets it; else those of the table for the same that it touches. */
   touches: true | number[];
 }
 
@@ -75,7 +77,7 @@ export interface LandAsk {
 export interface PeaceTable {
   lead: number;
   lands: LandAsk[];
-  /** By nation of the beaten: how many km² of land in all it may give up still at this peace, where each of it is wanted, and where any is not. Less what the winner's friends get. */
+  /** By nation of the beaten: how many km² of land in all it may give up still at this peace, where each of it is wanted, and where any is not. Less what the winner's free friends get. */
   room: { n: number; wanted: number; other: number }[];
   /** Whether land that nobody wants, and money, may be asked for at this lead. */
   more: boolean;

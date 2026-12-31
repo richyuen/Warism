@@ -1084,7 +1084,7 @@ export interface PeaceNow extends PeaceAsks {
   end: 'annexed' | 'bound' | null;
   /**
    * What else could be asked for, where the player leads the side ahead and there is something to give (ROADMAP R554): the provinces that could be had, with their names and the people
-   * of their towns, and how many more are held that they would not give up at all; what the player's friends get beside (`theirs`: the province of the most town people, and how many);
+   * of their towns, and how many more are held that they would not give up at all; what the player's free friends get beside (`theirs`: the province of the most town people, and how many);
    * what their leader has a month to pay from; and what the player asks for (null: nothing but what the rules have).
    */
   table?: PeaceTable & { names: string[]; towns: number[]; held: number; theirs: { land: string; towns: number; n: number } | null; income: number; asks: PeaceTerms | null };

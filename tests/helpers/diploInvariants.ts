@@ -509,7 +509,10 @@ export function diploBreaks(c: DiploCase): string[] {
   const book = new PeaceBook(tag, start);
   const player = c.peaces ? new RandomPeaces(s, rng(c.seed * 7919 + 554)) : null;
   if (c.peaces && player) c.peaces.told = player.told;
-  if (player) book.byHand = (war) => player.offers === war;
+  if (player) {
+    book.byHand = (war) => player.offers === war;
+    book.asked = (war) => (player.offers === war ? player.asked : null);
+  }
   if (c.hand) {
     const { attacker, defender } = c.hand;
     day = c.hand.day;

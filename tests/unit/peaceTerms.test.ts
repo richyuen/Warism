@@ -6,7 +6,7 @@ import type { FromWorker } from '../../src/shared/protocol';
 import { SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
-import { tableOf, townsOf } from '../../src/sim/systems/settlement';
+import { tableOf, termsOf, townsOf } from '../../src/sim/systems/settlement';
 import { declareWar, makePeace, warSystem } from '../../src/sim/systems/war';
 import { applyCommand } from '../../src/sim/tick';
 import { Warfare, wantedBy } from '../../src/sim/warfare';
@@ -67,6 +67,19 @@ function fourOf(w: World, A: number, D: number): number[] {
   return wantedBy(w, A).filter((p) => ownerOf(w, p) === D).sort((a, b) => far(a) - far(b)).slice(0, 4);
 }
 const lombardy = (lead: number): Won => winning('SRD', 'HAB', lead, fourOf);
+/** The Porte at war with Austria, with Serbia and Moldavia, which are bound to it, and Sardinia, which is not, each on what it wants of Austria's; and `held` in the Porte's own hands. */
+const [SRB, MLV, SRD] = ['SRB', 'MLV', 'SRD'].map(id) as [number, number, number];
+const sided = (w: World, war: War, A: number, D: number, held: readonly number[] = []): { serbian: number[]; moldavian: number[]; sardinian: number[] } => {
+  w.wars.leave(war, war.sides[0].filter((n) => ![A, SRB, MLV].includes(n)));
+  war.sides[0].push(SRD);
+  const of = (n: number): number[] => wantedBy(w, n).filter((p) => ownerOf(w, p) === D);
+  const its = { serbian: of(SRB), moldavian: of(MLV), sardinian: fourOf(w, SRD, D) };
+  hold(w, A, held);
+  hold(w, SRB, its.serbian);
+  hold(w, MLV, its.moldavian);
+  hold(w, SRD, its.sardinian);
+  return its;
+};
 /** All of the beaten's but its capital. */
 const allBut = (w: World, _A: number, D: number): number[] => landOf(w, D).filter((p) => p !== seatOf(w, D));
 
@@ -152,6 +165,67 @@ describe('what the player may have at a peace', () => {
     expect([offer(annexed), lives(annexed)[0]]).toEqual([true, 0]);
     expect(ask(spared, terms([]))).toBe(Refusal.None);
     expect([offer(spared), lives(spared)]).toEqual([true, [1, 0]]);
+  });
+
+  it('for the states bound to it too: what one of those would get is its to ask for or to leave, and goes to that one; what a free friend gets is not (R587)', () => {
+    const porte = (lead = 60): Won & ReturnType<typeof sided> => {
+      const x = winning('OTT', 'HAB', lead, () => []);
+      return { ...x, ...sided(x.w, x.war, x.A, x.D) };
+    };
+    const x = porte();
+    const table = tableFor(x);
+    expect([x.serbian.length, x.moldavian.length, x.sardinian.length]).toEqual([4, 2, 4]);
+    const byPlace = (l: readonly (readonly number[])[]): (readonly number[])[] => [...l].sort((p, q) => p[0]! - q[0]!);
+    expect(byPlace(table.lands.map((l) => [l.p, l.to]))).toEqual(byPlace([...x.serbian.map((p) => [p, SRB]), ...x.moldavian.map((p) => [p, MLV])]));
+    // What may be asked for in all is less by the friend's part, and by no vassal's.
+    const theirs = termsOf(x.w, x.war.sides[0], x.war.sides[1], x.war.score).ceded.filter((c) => c.to === SRD).reduce((sum, c) => sum + c.km2, 0);
+    expect(theirs).toBeGreaterThan(0);
+    expect(table.room[0]!.wanted).toBeCloseTo(RULES.claimed * x.w.landCounts().owned[x.D]! - theirs, 3);
+    // Its own terms chosen by name are the rules', those for its vassals with them.
+    const [plain, named] = [porte(), porte()];
+    const rules = rulesTerms(table);
+    expect(rules.lands.length).toBeGreaterThan(3);
+    expect(ask(named, { ...rules, lands: [...rules.lands].reverse() })).toBe(Refusal.None);
+    expect([plain, named].map(offer)).toEqual([true, true]);
+    expect(named.s.hash()).toBe(plain.s.hash());
+    const got = (y: Won, l: readonly number[]): number[] => l.map((p) => ownerOf(y.w, p));
+    const friends = got(plain, x.sardinian);
+    expect(friends.filter((n) => n === SRD).length).toBeGreaterThan(0);
+    // One of Serbia's, and nothing for Moldavia; more months of money in place of the rest. Sardinia has what the rules give it.
+    const [one, ...rest] = x.serbian;
+    const left = table.lands.filter((l) => l.given && l.p !== one).reduce((sum, l) => sum + l.worth, 0);
+    const months = Math.min(table.money!.most, table.money!.given + Math.floor(left / table.money!.worth));
+    expect(months).toBeGreaterThan(table.money!.given);
+    expect(ask(x, terms([one!], months))).toBe(Refusal.None);
+    expect(offer(x)).toBe(true);
+    expect([got(x, [one!]), got(x, rest), got(x, x.moldavian), got(x, x.sardinian)]).toEqual([[SRB], rest.map(() => x.D), x.moldavian.map(() => x.D), friends]);
+    expect(x.w.wars.dues).toEqual([{ from: x.D, to: x.A, share: RULES.indemnity.income, untilTick: x.w.tick + months * 730 }]);
+    // Free of the Porte, Serbia is a friend as any other.
+    const free = porte();
+    free.w.nations.cols.overlord[SRB] = 0;
+    expect(tableFor(free).lands.map((l) => l.to)).toEqual([MLV, MLV]);
+  });
+
+  it('land that nobody wants hangs together with the land of who gets it, not of a vassal beside it (R587)', () => {
+    const x = winning('OTT', 'HAB', 60, () => []);
+    const g = navOf(x.w).graph;
+    const { serbian } = sided(x.w, x.war, x.A, x.D, allBut(x.w, x.A, x.D));
+    // Serbia lost the one of them once that is the farthest from here, and wants it back.
+    x.w.wars.lost.push([tableFor(x).lands.filter((l) => l.to === x.A).at(-1)!.p, SRB, 0]);
+    const { lands } = tableFor(x);
+    const to = new Map(lands.map((l) => [l.p, l.to]));
+    // The Porte's own first, and what is for each of the others together: the page has a heading for each.
+    expect(lands.map((l) => l.to).filter((n, i, all) => n !== all[i - 1])).toEqual([x.A, ...[SRB, MLV].sort((a, b) => a - b)]);
+    expect(lands.filter((l) => l.to === x.A).every((l) => !l.wanted)).toBe(true);
+    for (const l of lands) {
+      const beside = (g.adj[l.p] ?? []).filter((q) => (g.centre[q] ?? -1) >= 0);
+      expect(l.touches, String(l.p)).toEqual(beside.some((q) => ownerOf(x.w, q) === l.to) || beside.filter((q) => to.get(q) === l.to));
+    }
+    // One of the Porte's behind Serbia's new land alone: not to be had with that.
+    const behind = lands.find((l) => l.to === x.A && l.touches !== true && (g.adj[l.p] ?? []).some((q) => serbian.includes(q)))!;
+    expect(behind).toBeDefined();
+    withPeace(x.w, { share: 1, km2: 1e9, claimed: 1 });
+    expect(weighPeace(tableFor(x), terms([...serbian, behind.p]))).toMatchObject({ why: 'apart', p: behind.p });
   });
 
   it('nothing at all: as before the war', () => {
@@ -470,8 +544,28 @@ describe('the page', () => {
     const p0 = least(tableOf(x.w, x.war.sides[0], x.war.sides[1], 60), (p) => townsOf(x.w)[p]!);
     x.w.cities.forEach((c) => void (x.w.cells.province[cols.cell[c]!] === p0 && (cols.size[c] = 9e6)));
     both(x, its);
+    // And with its vassals: two of Serbia's provinces, and Sardinia's part; the page is told of both (R587).
+    const bound = served('OTT', 'HAB', 60, (w, A, D, war) => void sided(w, war, A, D));
+    both(bound, (t) => {
+      expect([new Set(t.lands.map((l) => l.to)), t.theirs!.n]).toEqual([new Set([SRB, MLV]), fourOf(bound.w, SRD, bound.D).length]);
+      return terms(t.lands.filter((l) => l.to === SRB).slice(0, 2).map((l) => l.p));
+    });
     for (const [said, news] of rows) expect(said).toBe(news);
-    expect([rows.length, new Set(rows.map(([a]) => a)).size]).toEqual([7, 7]);
+    expect([rows.length, new Set(rows.map(([a]) => a)).size]).toEqual([8, 8]);
+  });
+
+  it('has a table to choose from where the peace of the day gives land to a vassal alone, and none where only a free friend gets any (R587)', () => {
+    const at = (bound: boolean): Table | undefined => {
+      const { server, got, war } = served('OTT', 'HAB', 15, (w, A, D, x) => {
+        const its = sided(w, x, A, D);
+        w.wars.leave(x, bound ? [SRD, MLV] : [SRB, MLV]);
+        for (const p of bound ? [...its.moldavian, ...its.sardinian] : [...its.moldavian, ...its.serbian]) hold(w, D, [p]);
+      });
+      return told(server, got, war.id, 5000);
+    };
+    expect(at(true)!.lands.map((l) => l.to)).toEqual([SRB, SRB, SRB, SRB]);
+    expect([at(true)!.money?.given ?? 0, at(true)!.theirs]).toEqual([0, null]);
+    expect(at(false)).toBeUndefined();
   });
 
   it('tells what is asked for in a sentence, and why it is refused by the part that is too much', () => {

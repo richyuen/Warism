@@ -1186,6 +1186,8 @@
   "act.terms.sum": "{asked} of {lead}",
   "act.terms.wanted": "One of your side has a claim on it.",
   "act.terms.other": "None of your side has a claim on it: they hold it twice as dear.",
+  "act.terms.for": "For {nation}, which is bound to you:",
+  "act.terms.theirs": "Your allies get {land} as well. That part is not yours to choose.",
   "act.terms.otherNote": "* None of your side has a claim on it: it counts double.",
   "act.terms.held.one": "One more province that you hold they would not give up at all.",
   "act.terms.held": "{n} more provinces that you hold they would not give up at all.",

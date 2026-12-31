@@ -61,6 +61,22 @@ function prepared1805(): { save: string; war: number } {
   return { save: Buffer.from(sim.save()).toString('base64'), war: war.id };
 }
 
+/** France's war with Austria in September 1805, ahead by 60: Italy, which is bound to it, on what it wants of Venetia, and France's free allies, Bavaria first of them, on what those want. `venetia`: the middles of Italy's provinces. */
+function preparedFrance(): { save: string; war: number; venetia: number[] } {
+  const sim = new Sim({ scenario: '1805', seed: 1, assets: loadAssets('1805') });
+  const { world: w } = sim;
+  sim.step(2);
+  const [HAB, FRA, ITK] = [id1805('HAB'), id1805('FRA'), id1805('ITK')];
+  const war = w.wars.list.find((x) => x.sides.some((y) => y[0] === FRA) && x.sides.some((y) => y[0] === HAB))!;
+  const its = war.sides[0][0] === FRA ? 0 : 1;
+  const { centre } = navOf(w).graph;
+  const wanted = new Map(war.sides[its].map((n) => [n, wantedBy(w, n).filter((p) => w.cells.owner[centre[p]!] === HAB)] as const));
+  for (const [n, l] of wanted) for (let c = 0; c < w.cells.province.length; c++) if (l.includes(w.cells.province[c]!) && w.cells.owner[c] === HAB && w.cells.controller[c] === HAB) w.setController(c, n);
+  war.score = its === 0 ? 60 : -60;
+  w.settings.player = FRA;
+  return { save: Buffer.from(sim.save()).toString('base64'), war: war.id, venetia: wanted.get(ITK)!.map((p) => centre[p]!) };
+}
+
 /** The width that is left beside the chosen option's words in a select, in pixels: none is under nought where they are whole. */
 const spare = (page: Page, testId: string): Promise<number> =>
   page.getByTestId(testId).evaluate((el) => {
@@ -171,6 +187,50 @@ for (const s of SCREENS) {
       expect(await money.locator('option:checked').innerText()).toMatch(/^\d,\d{3} a month for \d+ months$/);
       expect(await spare(page, `${own}-money`)).toBeGreaterThanOrEqual(0);
       await page.screenshot({ path: `${OUT}/${s.key}-1805.png` });
+    });
+
+    test('as France in 1805: the land for a state bound to it is its to choose, and what its allies get is told (R587)', async ({ page }) => {
+      test.setTimeout(180_000);
+      mkdirSync('docs/evidence/R587', { recursive: true });
+      const { save, war, venetia } = preparedFrance();
+      await open(page, save, '1805', id1805('FRA'));
+      const id = (t: string) => page.getByTestId(t);
+      const own = `act-terms-${war}`;
+      const more = async (): Promise<number> => Number(/ and (\d+) more provinces/.exec(await id(own).innerText())![1]);
+      const all = await more();
+      await id(`${own}-open`).click();
+      const panel = id(`${own}-own`);
+      const boxes = panel.locator('input[type="checkbox"]');
+      await expect(boxes).toHaveCount(venetia.length);
+      const given = panel.locator('input[type="checkbox"]:checked');
+      await expect(panel.locator('[data-testid*="-for-"]')).toHaveText('For Kingdom of Italy, which is bound to you:');
+      const theirs = /^Your allies get \S.+ and (\d+) more provinces as well\. That part is not yours to choose\.$/;
+      await expect(id(`${own}-theirs`)).toHaveText(theirs);
+      const free = Number(theirs.exec(await id(`${own}-theirs`).innerText())![1]) + 1;
+      expect((await given.count()) + free).toBe(all + 1);
+      await panel.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `docs/evidence/R587/${s.key}-as-the-time-has-it.png` });
+      // The two largest of Italy's are left to Austria, for a year more of money; the allies' part is as it was.
+      for (const name of ['Friuli', 'Zara']) await panel.getByLabel(name).uncheck();
+      await expect.poll(more).toBe(all - 2);
+      await id(`${own}-money`).selectOption('36');
+      await expect(id(`act-why-peace-${war}`)).toHaveCount(0);
+      await expect(id(own)).toHaveText(/ and pays for 3 years\.$/);
+      await expect(id(`${own}-theirs`)).toHaveText(theirs);
+      const kept = await given.count();
+      await id(`${own}-theirs`).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `docs/evidence/R587/${s.key}-chosen.png` });
+      if (s.touch) for (const row of await panel.locator('.act-terms-row').all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(28);
+      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await id(`act-peace-${war}`).click();
+      await expect(id(`act-peace-${war}`)).toHaveCount(0);
+      expect(await page.evaluate(async () => (await window.__warsim!.sim.history()).filter((r) => r.terms).at(-1)?.terms)).toMatchObject({ more: all - 2, months: 36 });
+      // As much of Venetia is Italy's as was asked for.
+      const italian = (): Promise<number> => page.evaluate(([l, n]) => {
+        const owner = window.__warsim!.view!.ownerCopy();
+        return l.filter((c) => owner[c] === n).length;
+      }, [venetia, id1805('ITK')] as const);
+      await expect.poll(italian).toBe(kept);
     });
 
     test('a small state for a vassal, where the peace of the time would make it a part of the winner', async ({ page }) => {

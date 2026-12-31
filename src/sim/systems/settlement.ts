@@ -21,7 +21,8 @@
  *
  * A player who leads the side ahead may have other things of the same worth (`War.asks`, `tableOf`, ROADMAP R554; what they are worth and what is refused: `shared/peace.ts`): other
  * provinces of those it would get, more months of money or fewer, a small state for its vassal and not for its own. What it asks for stands until the peace, whoever brings that about; if
- * they would not sign it on that day, the rules' terms. What its friends get stays as the rules have it.
+ * they would not sign it on that day, the rules' terms. What a state bound to it would get is its to ask for or to leave as well (`speaksFor`, ROADMAP R587: of a peace of Napoleon's all
+ * the land was Italy's and Bavaria's, and France had but the money to choose); what its free friends get stays as the rules have it.
  *
  * When it is made (`endsInPeace`, daily, from the war's `least`th day): a side asks when it is broke, worn to `worn` (but in a war of years, `Warfare.longWar`), or worn to `yields`, or
  * without an army (`unarmed`, ROADMAP R548: Salzburg, which had none to lose, was never worn, and Austria's war on it went on for a season after it held all it could come at), and
@@ -221,24 +222,29 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
 /** The share of its income that nation `n`, beaten, can pay by one peace more. */
 const dueOf = (world: World, n: number): number => Math.min(world.warfare!.peace.indemnity.income, DUES_MOST - duesOf(world, n));
 
-/** All that the leader of the side ahead, `W[0]`, can ask for at a lead of `lead` (`shared/peace.ts`), beside the rules' own `terms` of it. */
+/** Whether nation `wl`, the leader of its side, sets the terms for nation `n`: for itself, and for a state bound to it (ROADMAP R587). */
+export const speaksFor = (world: World, wl: number, n: number): boolean => n === wl || world.nations.cols.overlord[n] === wl;
+
+/** All that the leader of the side ahead, `W[0]`, can ask for at a lead of `lead` (`shared/peace.ts`), beside the rules' own `terms` of it: its own first, then what goes to each of those bound to it. */
 export function tableOf(world: World, W: readonly number[], L: readonly number[], lead: number, terms = termsOf(world, W, L, lead)): PeaceTable {
   const g = navOf(world).graph;
   const { owner } = world.cells;
   const nc = world.nations.cols;
   const [wl, ll] = [W[0]!, L[0]!];
   const all = hadOf(world, ll);
-  const held = heldOf(world, W, L, false).filter((x) => x.to === wl);
-  const mine = new Set(held.map((x) => x.p));
-  const given = new Set(terms.ceded.filter((x) => x.to === wl).map((x) => x.p));
+  const its = (x: Cession): boolean => speaksFor(world, wl, x.to);
+  const place = (x: Cession): number => (x.to === wl ? 0 : x.to);
+  const held = heldOf(world, W, L, false).filter(its).sort((a, b) => place(a) - place(b));
+  const taker = new Map(held.map((x) => [x.p, x.to]));
+  const given = new Set(terms.ceded.filter(its).map((x) => x.p));
   const lands = held.map((x): LandAsk => {
     const by = g.adj[x.p] ?? [];
     return {
-      p: x.p, from: x.from, km2: x.km2, wanted: x.wanted, worth: ((x.wanted ? 100 : 200) * x.km2) / all, given: given.has(x.p),
-      touches: by.some((q) => owner[g.centre[q] ?? -1] === wl) || by.filter((q) => mine.has(q)),
+      p: x.p, from: x.from, to: x.to, km2: x.km2, wanted: x.wanted, worth: ((x.wanted ? 100 : 200) * x.km2) / all, given: given.has(x.p),
+      touches: by.some((q) => owner[g.centre[q] ?? -1] === x.to) || by.filter((q) => taker.get(q) === x.to),
     };
   });
-  const friends = (n: number): number => terms.ceded.reduce((s, x) => s + (x.from === n && x.to !== wl ? x.km2 : 0), 0);
+  const friends = (n: number): number => terms.ceded.reduce((s, x) => s + (x.from === n && !its(x) ? x.km2 : 0), 0);
   const room = L.map((n) => {
     const [{ wanted, other }, gone] = [boundsOf(world, n), goneOf(world, n) + friends(n)];
     return { n, wanted: wanted - gone, other: other - gone };
@@ -274,9 +280,9 @@ function askedOf(world: World, war: War, { W, L, lead }: Standing, rules: Terms)
   const { terms, own } = askedFor(table, asks);
   if (!own) return undefined;
   if (weighPeace(table, terms).why !== '') return null;
-  // Its own in the table's order, then what the rules give its friends: the page names the peace by the same (`asPeaceNow`).
-  const ceded = table.lands.filter((l) => terms.lands.includes(l.p)).map((l): Cession => ({ p: l.p, from: l.from, to: W[0]!, km2: l.km2 }));
-  ceded.push(...rules.ceded.filter((c) => c.to !== W[0]));
+  // Its own and its vassals' in the table's order, then what the rules give its free friends: the page names the peace by the same (`asPeaceNow`).
+  const ceded = table.lands.filter((l) => terms.lands.includes(l.p)).map((l): Cession => ({ p: l.p, from: l.from, to: l.to, km2: l.km2 }));
+  ceded.push(...rules.ceded.filter((c) => !speaksFor(world, W[0]!, c.to)));
   return { ceded, end: terms.end, pays: terms.months > 0 ? { share: table.money!.share, months: terms.months } : null };
 }
 

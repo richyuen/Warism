@@ -16,7 +16,7 @@ import { seaControlOf } from '../../src/sim/systems/seaControl';
 import { endsInPeace, nearsPeace, termsOf, wantsOf } from '../../src/sim/systems/settlement';
 import { beforeAll, siegesNow, spentADay, STORES } from '../../src/sim/systems/sieges';
 import { callSides, declareWar, FRONTLESS_DAYS, makePeace, MAX_WAR_DAYS, warSystem } from '../../src/sim/systems/war';
-import { leagueOf, Warfare, wants } from '../../src/sim/warfare';
+import { leagueOf, wantedBy, Warfare, wants } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
 import { navOf, portSeaOf, seaOf, type World } from '../../src/sim/world';
 import { loadAssets } from '../../tools/headless/assets';
@@ -212,6 +212,31 @@ describe('the checker of the peaces, on the file of 1805', () => {
     expect(signed({ armistice: 30 })).toEqual(['truce']);
     expect(signed({ years: 5 })).toEqual(['truce']);
     expect(signed({ armistice: undefined })).toEqual(['truce']);
+  });
+
+  it('has what a player asked for go to its nation and those bound to it, and nothing besides; its free friend\'s share is not in it (ROADMAP R587)', () => {
+    const tyrol = prov('AUT-2329');
+    /** Of France's peace of 1805: two provinces of Venetia for Italy, which is bound to it, and the Tyrol for Bavaria, which is not. */
+    const lines = (asked: (venetia: readonly number[]) => readonly number[] | null): string[] => {
+      const w = world();
+      at(w, '1805-12-26');
+      const venetia = wantedBy(w, id('ITK')).filter((p) => w.cells.owner[navOf(w).graph.centre[p]!] === HAB).slice(0, 2);
+      hold(w, id('ITK'), venetia);
+      hold(w, BAV, [tyrol]);
+      const war = warOf(w, HAB, FRA);
+      war.score = -60;
+      const book = new PeaceBook(tag, '1805');
+      book.asked = (k) => (k === war.id ? asked(venetia) : null);
+      book.open(w);
+      w.out.events.length = 0;
+      makePeace(w, war);
+      expect([...venetia, tyrol].map((p) => w.cells.owner[navOf(w).graph.centre[p]!])).toEqual([id('ITK'), id('ITK'), BAV]);
+      (w as { tick: number }).tick += 1;
+      return book.check(w, w.out.events);
+    };
+    expect(lines(() => null)).toEqual([]);
+    expect(lines((v) => v)).toEqual([]);
+    for (const wrong of [lines((v) => v.slice(1)), lines((v) => [...v, tyrol])]) expect([kinds(wrong), wrong.length]).toEqual([['asked'], 1]);
   });
 
   it('knows no cause in spoils, nor a war inside a truce', () => {
