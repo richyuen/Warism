@@ -1119,7 +1119,7 @@ month's start only).
   moves the same way [ADR-145].
 - **Death:** a nation that holds no core province's centre (`holdsCore`) when its capital falls (in 1848's wars between states not before the peace, §7.8) dies (`eliminateNation`,
   `NationEliminated`): its formations, production, research, wars, alliance place and puppetry end; its
-  puppets go free; its land goes to its holders (`leaveLand`; what those who came for a rising stand on, to its ruler, §7.8); its revival waits (§3.4). Annexation
+  puppets go free; its land goes to its holders (`leaveLand`; of the risen to their ruler, whoever of their war stands on it, §7.8); its revival waits (§3.4). Annexation
   (`annexInto`) passes cells a third nation holds to that nation and the cores to the annexer.
 
 ### 4.5 Cores, revival and collapse
@@ -2117,7 +2117,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *Its war* (`War.rising`) is between the risen and their ruler. Those who come to help are its `friends`: they gain and lose no land (`makePeace`), and leave on
     their day or when their capital falls (`helperGoesHome`), with a truce; at the peace each has one with the leader of those it fought, or, that one gone by it, with each of the others who lives (ADR-1431). The first to come against a government stays at home without a way there, by land or in the ships it has (`noLift`). The last one gone, the risen fall back to their own provinces. The risen win those alone. Beaten,
     a people goes back whole, crushed (`CRUSHED`) whatever it still holds, and keeps its cores (`takeBack`); a vassal is under its overlord again, whole (no border changes in such a war). A government whose capital those who came against
-    it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again. With the risen gone the war ends in that hour (`risenGone`), and what its friends stood on of their land is the ruler's; so it is where the risen are beaten at the table, and their army lays down its arms (`takeBack`).
+    it hold, or that loses to them, is put back, with `garrison` as their vassal; no land changes hands. Pledges the war broke stand again. With the risen gone the war ends in that hour (`risenGone`; with nobody left beside them without a peace, and its pledges stand again too), and their land is the ruler's, whoever of it stood there, for them or against them (`heirs`, ADR-1459); so it is where the risen are beaten at the table, and their army lays down its arms (`takeBack`).
   - *The ruler* does not sue in the first `RULER_HOLDS_DAYS` (730) unless broke or overrun, nor takes the risen's suit in them before they are crushed
     (`CRUSHED`); later it refuses one while it is ahead and not worn (`refusesSuit`).
   - *Told* by a headline (`EventKind.Rising`, `rising.<id>`), which stands alone in the ticker for its hour. It is what the nation the player leads is alerted

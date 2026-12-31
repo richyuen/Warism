@@ -21,7 +21,7 @@ import type { OldWorld } from './europeFiles';
 // in Napoleon's Europe (R536), checked together on every day of a run. They come, are helped and are ended at a day's first hour, so the world is kept as it was
 // before that hour and read again after it.
 //   drawn   nothing comes that the seed did not draw, nor on another day, nor twice; an end is told of a government that took
-//           another name alone, a power's coming of one that is then in the war;
+//           another name alone, a power's coming of one that is then in the war, or was until a peace of that very hour;
 //   rise    it comes in a town held by those it rises against; a people that rises holds land its ruler held the hour before and nobody else's; of the ruler's formations on that
 //           land the share of the file goes over and no other, those that do not stand off it or in a fortress there that is still their side's (R528), none is
 //           lost and none made but those the draw raises; who was in such a fortress is in it still, and its ruler's;
@@ -32,7 +32,7 @@ import type { OldWorld } from './europeFiles';
 //           is gone holds none; nor does anybody's land change hands where a government is put back or a vassal broke away;
 //   truce   who went home alive is at war with none of those it fought in it, and has a truce with one that lives (R538);
 //   pledge  what it broke of the pledges stands again at its peace, between two that live, are free and at peace;
-//   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own;
+//   armist  when the last of those beside the risen has gone home, the risen hold no land of their ruler's but their own and what a formation of theirs, that fights on, stands by;
 //   war     a power the draw has go to war (R536) is at war with whom the file says from that hour and was not before; both lived and were nobody's vassal, and no truce stood
 //           between them; it is of no alliance with that one, and in no war at its side; one that only joins (`joins`) had a friend of the file's in a war with it. With it at its
 //           side in that war are its puppets, its league, its allies, whoever was in it before, and the friends the draw names; where its people took up arms, none but these last.
@@ -158,7 +158,7 @@ export function nameBreaks(w: World): string[] {
 }
 
 /** The lines the day's first hour broke: `was` the world before it (null: nothing was due), `told` what of the draw was told before. */
-function hourBreaks(w: World, was: Was | null, events: readonly number[], told: Set<number>): string[] {
+export function hourBreaks(w: World, was: Was | null, events: readonly number[], told: Set<number>): string[] {
   const out: string[] = [];
   const r = w.risings!;
   const drawn = r.of(w);
@@ -179,7 +179,10 @@ function hourBreaks(w: World, was: Was | null, events: readonly number[], told: 
     if (help > 0) {
       const h = x?.help.find((y) => y.def === def?.help?.[help - 1]);
       if (!h || !h.def.tell || h.tick !== w.tick - 1 || r.nation(h.def.nation) !== b || told.has(a)) out.push(`drawn: ${def?.id ?? row}: ${tag(b)} told as coming, not as drawn`);
-      if (was && !w.wars.list.some((y) => y.rising?.of === r.nation(def?.nation ?? '') && y.rising.friends.includes(b))) out.push(`drawn: ${def?.id ?? row}: ${tag(b)} told as coming and not in its war`);
+      const of = r.nation(def?.nation ?? '');
+      // (It may come in the hour of the war's peace: it joined, and that peace is its own too.)
+      const settled = rows.some((e) => e.kind === EventKind.WarJoined && e.a === b) && peaces.some((e) => e.a === of || e.b === of);
+      if (was && !settled && !w.wars.list.some((y) => y.rising?.of === of && y.rising.friends.includes(b))) out.push(`drawn: ${def?.id ?? row}: ${tag(b)} told as coming and not in its war`);
       told.add(a);
       continue;
     }
@@ -243,7 +246,14 @@ function hourBreaks(w: World, was: Was | null, events: readonly number[], told: 
       if (theirs.length > 1 && is.sides.some((side) => side.length === 1 && side[0] === war.of) && war.end !== 'restored') {
         const mine = own(war.of);
         let n = 0;
-        for (let c = 0; c < owner.length; c++) if (owner[c] === foe && controller[c] === war.of && !mine.has(province[c]!)) n++;
+        const by: number[] = [];
+        w.formations.forEach((i) => {
+          if (w.formations.cols.nation[i] === war.of && onLand(w, i)) by.push(cellAt(w, i));
+        });
+        // (The same hour goes on after its help has left: a formation at the border has taken a cell anew by the hour's end.)
+        const [width, reach] = [w.cells.w, w.atSize(1)];
+        const near = (c: number): boolean => by.some((k) => Math.hypot((k % width) - (c % width), Math.floor(k / width) - Math.floor(c / width)) <= reach);
+        for (let c = 0; c < owner.length; c++) if (owner[c] === foe && controller[c] === war.of && !mine.has(province[c]!) && !near(c)) n++;
         if (n > 0 && drawn.some((x) => r.nation(x.def.nation) === war.of && x.help.some((h) => !h.def.against && h.until === was.tick))) out.push(`armist: ${tag(war.of)} holds ${n} cells of ${tag(foe)} beyond its own, its help gone home`);
       }
       continue;

@@ -33,12 +33,13 @@
  */
 import { EventKind } from '../../shared/events';
 import { nearestCellWhere } from '../data/ownership';
+import type { War } from '../wars';
 import { FlipCause, navOf, type World } from '../world';
 import { leaveAlliance } from './alliances';
 import { destroyFormation } from './elements';
 import { releasePuppet } from './puppets';
 import { holdsCore, REVIVAL_COOLDOWN } from './revival';
-import { helperGoesHome, noteCapitalCaptured } from './war';
+import { helperGoesHome, noteCapitalCaptured, pledgesBack, rulerSide } from './war';
 import { outlasts } from '../warfare';
 
 export function capitalsSystem(world: World): void {
@@ -348,12 +349,14 @@ export function captureCapital(world: World, loser: number, capturer: number, ci
   const war = world.warfare ? world.wars.between(capturer, loser)?.war : undefined;
   if (world.settings.winnerTakesAll || (!holdsCore(world, loser) && !(war && outlasts(world, war)))) {
     // A rare event: one grid pass is acceptable here (not the hourly hot loop).
+    const heir = heirs(risingOf(world, loser))(capturer);
     for (let c = 0; c < controller.length; c++) {
       if (controller[c] === loser) {
-        world.setOwner(c, capturer);
-        world.setController(c, capturer, false, FlipCause.capital);
+        world.setOwner(c, heir);
+        world.setController(c, heir, false, FlipCause.capital);
       } else if (owner[c] === loser && controller[c] === capturer) {
-        world.setOwner(c, capturer); // the capturer's own occupation of the loser becomes its land
+        world.setOwner(c, heir); // the capturer's own occupation of the loser becomes its land
+        if (heir !== capturer) world.setController(c, heir, false, FlipCause.capital);
       }
     }
     eliminateNation(world, loser);
@@ -428,28 +431,40 @@ export function relocateCapital(world: World, n: number): void {
   relocateToField(world, n);
 }
 
+/** The war in which `n` rose for its land or from its overlord, if that is not over. */
+const risingOf = (world: World, n: number): War | undefined => world.wars.list.find((war) => rulerSide(war) >= 0 && war.rising!.of === n);
+
+/**
+ * Whose the land of `n` is that another holds at its death: his who holds it. Of the land of those who rose (`risen`, their war while it
+ * stands) it is their ruler's, whoever of that war holds it, for the risen or against them (ROADMAP R527: Hanover came for Holstein and was
+ * left with half of it; R567: Russia came against Hungary and was left with a county of it).
+ */
+function heirs(risen: War | undefined): (by: number) => number {
+  if (!risen) return (by) => by;
+  const ruler = risen.sides[rulerSide(risen) as 0 | 1][0]!;
+  const fought = risen.sides.flat();
+  return (by) => (fought.includes(by) ? ruler : by);
+}
+
 /**
  * The dead hold no land (PLAN 2.16Rf): what `n` occupied goes back to its owner, and what a
  * living nation occupied of `n`'s becomes that nation's (`LandCeded`, one for each of them, the
- * lowest id first). Cells `n` both owns and controls stay: whoever ends a nation that still
- * holds land hands it over first (annexation, the God Mode Kill). Of the land of those who rose, what those who came for
- * them stand on is not theirs but the ruler's (ROADMAP R527: Hanover came for Holstein and was left with half of it).
+ * lowest id first). Cells `n` both owns and controls stay, but those of a people that rose, which are its ruler's: whoever ends
+ * a nation that still holds land hands it over first (annexation, the God Mode Kill). `heir`: whose is what each holds of it (`heirs`).
  */
-function leaveLand(world: World, n: number): void {
+function leaveLand(world: World, n: number, heir: (by: number) => number): void {
   const nc = world.nations.cols;
   const { owner, controller, w } = world.cells;
   const got = new Map<number, { cells: number; sx: number; sy: number }>();
-  const risen = world.wars.list.find((war) => war.rising?.of === n && war.rising.end !== 'restored');
-  const friends = risen?.sides.find((s) => s.some((m) => risen.rising!.friends.includes(m))) ?? [];
-  const ruler = risen?.sides.find((s) => s !== friends)?.[0] ?? 0;
   // A rare event: one grid pass is acceptable here (not the hourly hot loop).
   for (let c = 0; c < owner.length; c++) {
     const o = owner[c]!;
     const by = controller[c]!;
-    const k = ruler !== 0 && friends.includes(by) ? ruler : by;
+    const k = heir(by);
     if (by === n && o !== n) world.setController(c, o, false, FlipCause.capital);
     else if (o === n && k !== n && k !== 0 && nc.living[k] === 1) {
       world.setOwner(c, k);
+      if (k !== by) world.setController(c, k, false, FlipCause.peace);
       const g = got.get(k) ?? { cells: 0, sx: 0, sy: 0 };
       g.cells++;
       g.sx += (c % w) + 0.5;
@@ -477,7 +492,11 @@ export function eliminateNation(world: World, n: number): void {
   world.cities.forEach((id) => {
     if (world.cities.cols.capitalOf[id] === n) world.cities.cols.capitalOf[id] = 0;
   });
+  const risen = risingOf(world, n); // before its wars end with it
+  const heir = heirs(risen);
   world.wars.endAllOf(n);
+  // A rising's war that nobody fights on for the risen has no peace: what it broke of the pledges stands again from here (ROADMAP R567).
+  if (risen && !world.wars.list.includes(risen)) pledgesBack(world, risen.rising!.lapsed);
   // It leaves its alliance as a member that walks out does, with the rows of it (PLAN 3.12Rf): an
   // alliance that a death left with one member was gone from the log without a word.
   leaveAlliance(world, n);
@@ -495,6 +514,6 @@ export function eliminateNation(world: World, n: number): void {
   world.nations.forEach((p) => {
     if (nc.overlord[p] === n && nc.living[p] === 1) releasePuppet(world, p);
   });
-  leaveLand(world, n);
+  leaveLand(world, n, heir);
   world.out.emit(world.tick, EventKind.NationEliminated, n, 0, NaN, NaN);
 }

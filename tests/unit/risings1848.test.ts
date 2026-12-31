@@ -17,7 +17,7 @@ import { historyText } from '../../src/ui/historyText';
 import en from '../../src/ui/i18n/en.json';
 import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { loadAssets } from '../../tools/headless/assets';
-import { fought, id1848 as id, playRisings, type Was } from '../helpers/risingInvariants';
+import { checking, fought, hourBreaks, id1848 as id, keep, playRisings, type Was } from '../helpers/risingInvariants';
 
 // ROADMAP R521, ADR-1411: the revolutions of 1848. No script: the seed draws which come, when and with whose help, and the
 // armies decide. Ten seeds to 1860 by hand: `npx tsx tools/diag/risings.ts 1 10 12` (PROGRESS, R521).
@@ -201,6 +201,100 @@ describe('what a rising does (ROADMAP R521)', () => {
     expect(w.wars.list.filter((x) => x.rising)).toEqual([]);
     expect(truce(w, 'SRD', 'HAB')).toBe(true);
     expect(cells.every((c) => owner[c] === id('HAB') && controller[c] === id('HAB'))).toBe(true);
+  }, 60_000);
+
+  it('put down, what those who came against it stood on is its ruler\'s too, whoever came for it and whoever took its last town (ROADMAP R567)', () => {
+    const against = { nation: 'BAV', against: true as const, days: [1, 1] as [number, number], chance: 1 };
+    for (const [help, last] of [[[against], 'HAB'], [[against, { nation: 'SRD', days: [1, 1] as [number, number], chance: 1 }], 'HAB'], [[against], 'BAV']] as const) {
+      const s = world();
+      const w = s.world;
+      only(w, [{ ...MILAN, help: [...help] }]);
+      s.step(73);
+      expect([...warBetween(w, 'LOM', 'HAB')!.rising!.friends].sort((a, b) => a - b)).toEqual(help.map((h) => id(h.nation)).sort((a, b) => a - b));
+      const { owner, controller, w: width } = w.cells;
+      const cells = [...owner.keys()].filter((c) => owner[c] === id('LOM'));
+      const across = cells.map((c) => c % width).sort((a, b) => a - b);
+      const [west, east, capital] = [across[Math.floor(cells.length / 3)]!, across[Math.floor((2 * cells.length) / 3)]!, capitalCell(w, id('LOM'))];
+      // Bavaria stands on the east of it, who came for it on the west, Austria on the rest; its last town is the ruler's or Bavaria's.
+      for (const c of cells) w.setController(c, id(c === capital ? last : c % width >= east ? 'BAV' : c % width < west ? help.at(-1)!.nation : 'HAB'), false, FlipCause.other);
+      expect(cells.filter((c) => controller[c] === id('BAV')).length).toBeGreaterThan(cells.length / 5);
+      // (Of a cell that is no province's middle it is the master still, where Bavaria comes to its last town: by that it ends, and not for want of any land.)
+      const kept = last === 'BAV' ? cells.find((c) => c !== capital && !navOf(w).graph.centre.includes(c))! : -1;
+      if (kept >= 0) w.setController(kept, id('LOM'), false, FlipCause.other);
+      s.step(1);
+      expect(w.nations.cols.living[id('LOM')]).toBe(0);
+      expect(w.wars.list.filter((x) => x.rising)).toEqual([]);
+      expect(cells.filter((c) => owner[c] !== id('HAB') || controller[c] !== id('HAB')).length).toBe(0);
+    }
+  }, 60_000);
+
+  it('put down with nobody beside it any more, the pledge that its rising broke stands again, though no peace is signed (ROADMAP R567)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'TUS', days: [2, 2], chance: 1, until: [5, 5] }] }]);
+    const pledge = (): boolean => w.alliances.guarantees.some((g) => g.guarantor === id('HAB') && g.target === id('TUS'));
+    s.step(169);
+    const { sides, rising } = warBetween(w, 'LOM', 'HAB')!;
+    expect([sides.flat().sort((a, b) => a - b), rising!.lapsed, pledge()]).toEqual([[id('LOM'), id('HAB')].sort((a, b) => a - b), [[id('HAB'), id('TUS')]], false]);
+    const { owner } = w.cells;
+    for (let c = 0; c < owner.length; c++) if (owner[c] === id('LOM')) w.setController(c, id('HAB'), false, FlipCause.other);
+    w.out.events.length = 0;
+    s.step(1, (x) => {
+      for (let i = 0; i < x.out.events.length; i += 6) expect(x.out.events[i + 1]).not.toBe(EventKind.PeaceSigned);
+    });
+    expect([w.nations.cols.living[id('LOM')], w.wars.list.filter((x) => x.rising).length, pledge()]).toEqual([0, 0, true]);
+  }, 60_000);
+
+  /** Milan risen on the third day with Sardinia beside it from the fifth to the eighth, played to hour `h` and one more: what the checker of the risings says of that hour (its rules `drawn` and `armist`), by what it told. */
+  const checked = (h: number): { w: World; events: readonly number[]; said: (e?: readonly number[]) => string[] } => {
+    checking('1848');
+    const s = world();
+    const w = s.world;
+    only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [2, 2], chance: 1, until: [5, 5], tell: true }] }]);
+    s.step(h);
+    const was = keep(w);
+    let events: number[] = [];
+    s.step(1, (x) => {
+      events = x.out.events.slice();
+    });
+    return { w, events, said: (e = events) => hourBreaks(w, was, e, new Set()).filter((l) => /^(drawn|armist):/.test(l)) };
+  };
+
+  it('its checker speaks where a power told as coming is not in that war, unless it joined and had its peace in that very hour (ROADMAP R567)', () => {
+    const { w, events, said } = checked(96);
+    const war = warBetween(w, 'LOM', 'HAB')!;
+    expect(war.sides.flat()).toContain(id('SRD'));
+    expect(said()).toEqual([]);
+    // That war is over by the hour's end: with no peace told, that is no coming.
+    w.wars.end(war);
+    const gone = ['drawn: milan: SRD told as coming and not in its war'];
+    expect(said()).toEqual(gone);
+    const peace = (a: string, b: string): number[] => [w.tick - 1, EventKind.PeaceSigned, id(a), id(b), 0, 0];
+    expect(said([...events, ...peace('HAB', 'LOM')])).toEqual([]);
+    // The peace of another war is none of its own; nor is that of its war, where it never joined.
+    expect(said([...events, ...peace('DEN', 'PRE')])).toEqual(gone);
+    const joined = events.findIndex((k, i) => i % 6 === 1 && k === EventKind.WarJoined && events[i + 1] === id('SRD'));
+    expect(joined).toBeGreaterThan(0);
+    expect(said([...events.slice(0, joined - 1), ...events.slice(joined + 5), ...peace('HAB', 'LOM')])).toEqual(gone);
+  }, 60_000);
+
+  it('its checker speaks of what the risen hold beyond their own when their help has gone home, but not of where a formation of theirs stands (ROADMAP R567)', () => {
+    const { w, said } = checked(168);
+    expect(warBetween(w, 'LOM', 'HAB')!.sides.map((side) => side.length)).toEqual([1, 1]);
+    expect(said()).toEqual([]);
+    const { owner, controller, province, w: width } = w.cells;
+    const { nation, x, y } = w.formations.cols;
+    const own = new Set(w.provinces.provincesOf(id('LOM')));
+    const mine = w.formations.ids().filter((f) => nation[f] === id('LOM'));
+    expect(mine.length).toBeGreaterThan(0);
+    const far = [...owner.keys()].find((c) => owner[c] === id('HAB') && controller[c] === id('HAB') && !own.has(province[c]!) && mine.every((f) => Math.hypot(x[f]! - (c % width), y[f]! - Math.floor(c / width)) > 8))!;
+    w.setController(far, id('LOM'), false, FlipCause.other);
+    const there = (f: number): void => void ([x[f], y[f]] = [(far % width) + 0.5, Math.floor(far / width) + 0.5]);
+    // One of Austria's by it is no reason for them to have it.
+    there(w.formations.ids().find((f) => nation[f] === id('HAB') && !w.offLand(f))!);
+    expect(said()).toEqual(['armist: LOM holds 1 cells of HAB beyond its own, its help gone home']);
+    there(mine[0]!);
+    expect(said()).toEqual([]);
   }, 60_000);
 
   it('put down, those who came to help its ruler have a truce with those who came for it, though not with one they fight still (ROADMAP R538)', () => {

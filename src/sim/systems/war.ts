@@ -460,7 +460,7 @@ export function lapsePledges(world: World, a: readonly number[], d: readonly num
 }
 
 /** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521); not one that is void since (ROADMAP R529). */
-function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[]): void {
+export function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[]): void {
   const al = world.alliances;
   const nc = world.nations.cols;
   for (const [guarantor, target] of lapsed) {
