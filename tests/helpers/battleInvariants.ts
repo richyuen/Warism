@@ -38,11 +38,14 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   quiet    no war between states goes on in which for the file's `peace.still` days nobody of the one side is in a fight with the other, besieges it or takes land of it, but one that one
 //            of the file's `war.holds` leads, and one that is to last to its day (`War.stands`) until then (ROADMAP R544); for games nobody plays (a player's troopships in the yards hold one open);
 //   border   nobody of a nation at war is halted on the march to a border where it prepares another war, or one is prepared on it, though it is not there, fights nobody and that war
-//            is not given up; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital; nor TURNS times to any
+//            is not given up, nor it in another war than one of years, a revolt of its own among them, which ends that with the day; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital; nor TURNS times to any
 //            (ROADMAP R561);
 //   shut     no army of an AI's, SHUT.army formations or more, has the share SHUT.share of itself and more than SHUT.corps formations stand for SHUT.days days, none of them on the way home, where
 //            no way leads to its nation's capital, on the same landmass, nor to an enemy, nor to the border of a war that is prepared (on it: told of), while one does from the capital: but where that is of its
 //            nation's land half as large a share, or the way home over any land but an enemy's leads over a strait: a state lets a corps through, it ferries none (ROADMAP R565);
+//   empty    no state at war, its army an AI's of EMPTY.army formations or more, leaves a province of its own in an enemy's hands for EMPTY.days days on end with nobody of his within EMPTY.near
+//            cells of its middle, while at every look a tenth of its army or more (EMPTY.share) stands within EMPTY.still cells of where it stood at the last with a way there, free to go, and less
+//            than a tenth is on its way about such land, as near to it and no enemy as near (ROADMAP R566);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
 /** Of `stands`: the days, the distances to the enemy's army and from that to its friends (cells of the map's default size), the odds, and whether of those too who besiege a fortress. */
@@ -57,6 +60,9 @@ const GATES = 10;
 
 /** Of `shut`: the formations of the army, the share of it and the formations that it takes, the days, and how many from one look to the next. */
 const SHUT = { army: 10, share: 0.25, corps: 4, days: 60, every: 10 };
+
+/** Of `empty`: the formations of the army, the share of it that stands still, how near nobody is (cells of the map's default size), the days, and how many from one look to the next. */
+const EMPTY = { army: 10, share: 0.1, near: 10, still: 2, days: 60, every: 10 };
 
 /** A formation on the march to `to`, a point of its nation's border with `t`, where one of the two prepares a war on the other. */
 interface Bound {
@@ -86,6 +92,9 @@ export class BattleBook {
   private idled = new Map<number, number>();
   /** By nation, the days that a large part of its army has been where no way leads out (`shut`). */
   private shutFor = new Map<number, number>();
+  /** By formation, the cell it stood on at the last look; and by nation and province, the days that this has been left to an enemy (`empty`). */
+  private stoodAt = new Map<number, number>();
+  private leftFor = new Map<string, number>();
   /** By massing and formation, how often it was turned from the way there (`border`). */
   private readonly turned = new Map<string, number>();
   /** By war, the last hour in which something was done in it, and the land each side held of the other's then (`quiet`). */
@@ -140,8 +149,10 @@ export class BattleBook {
   private kept(w: World, was: readonly Bound[]): string[] {
     const f = w.formations.cols;
     const out: string[] = [];
+    // (Seed 9, March 1812: Belgium rose at midnight, France's plan of noon had its men on the way to Austria's border back, and the war prepared there was off the list at the next midnight.)
+    const other = (n: number): boolean => w.wars.list.some((x) => x.sides.some((side) => side.includes(n)) && !w.warfare?.longWar(x));
     for (const { id, to, n, t } of was) {
-      if (!w.formations.has(id) || f.nation[id] !== n || w.offLand(id) || f.engaged[id] === 1 || f.retreat[id]! > 0) continue;
+      if (other(n) || !w.formations.has(id) || f.nation[id] !== n || w.offLand(id) || f.engaged[id] === 1 || f.retreat[id]! > 0) continue;
       const massing = [w.massing.get(n)?.target === t ? n : 0, w.massing.get(t)?.target === n ? t : 0].find((m) => m !== 0);
       const points = massing === undefined ? [] : massPoints(w, n, t);
       if (!points.includes(to)) continue;
@@ -285,6 +296,61 @@ export class BattleBook {
     return out;
   }
 
+  /** Every EMPTY.every days: who has left land of its own that nobody is on to an enemy for EMPTY.days, with a tenth of its army standing still. */
+  private empty(w: World): string[] {
+    const f = w.formations.cols;
+    const { owner, controller } = w.cells;
+    const { grid, graph } = navOf(w);
+    const cellOf = (id: number): number => Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!);
+    const was = this.stoodAt;
+    this.stoodAt = new Map();
+    const armies = new Map<number, number[]>();
+    w.formations.forEach((id) => {
+      if (w.offLand(id)) return;
+      this.stoodAt.set(id, cellOf(id));
+      armies.set(f.nation[id]!, [...(armies.get(f.nation[id]!) ?? []), id]);
+    });
+    /** Whether a formation is where it was at the last look, or by it: an army before another shifts a cell or two (France's before Narbonne, 1812). */
+    const still = (id: number): boolean => {
+      const c = was.get(id);
+      return c !== undefined && cellDist(w, f.x[id]!, f.y[id]!, (c % w.cells.w) + 0.5, Math.floor(c / w.cells.w) + 0.5) <= w.atSize(EMPTY.still);
+    };
+    const now = new Map<string, number>();
+    const out: string[] = [];
+    for (const n of [...w.wars.nations()].sort((a, b) => a - b)) {
+      const own = armies.get(n) ?? [];
+      if (own.length < EMPTY.army || !aiRuns(w, n, AiLayer.army) || hasFrontOrders(w, n)) continue;
+      const foes = [...armies].filter(([m]) => w.wars.atWar(n, m)).flatMap(([, l]) => l);
+      const free = own.filter((id) => still(id) && f.moving[id] !== 1 && f.engaged[id] !== 1 && f.retreat[id] === 0 && f.home[id] === 0 && f.org[id]! >= this.rules.fit && !playerHeld(w, id) && (w.forts?.before(w, cellOf(id)).length ?? 0) === 0 && !(w.forts && shelterOf(w, id)));
+      if (free.length < EMPTY.share * own.length) continue;
+      const pieceAt = piecesOf(grid, graph, passageOf(w, n));
+      const at = free.map((id) => pieceAt(cellOf(id)));
+      let most: [days: number, province: number] | undefined;
+      const left: { a: number; c: number; x: number; y: number }[] = [];
+      const by = (id: number, x: number, y: number): boolean => cellDist(w, f.x[id]!, f.y[id]!, x, y) <= w.atSize(EMPTY.near);
+      // (Of a province: a coast's cell that is of none, one of them by Marseilles, is no land that an army goes for.)
+      for (let a = 1; a < graph.nodeCount; a++) {
+        const c = graph.centre[a]!;
+        if (c < 0 || w.cells.province[c] !== a || owner[c] !== n || !w.wars.atWar(n, controller[c]!) || worksAt(w, c)) continue;
+        const [x, y] = [(c % w.cells.w) + 0.5, Math.floor(c / w.cells.w) + 0.5];
+        if (foes.some((id) => by(id, x, y)) || at.filter((p) => p === pieceAt(c)).length < EMPTY.share * own.length) continue;
+        left.push({ a, c, x, y });
+      }
+      // (Who has a tenth out already takes it back as fast as they march: Hungary in the autumn of 1850, the rest of its army shut up in its capital.)
+      const about = own.filter((id) => !still(id) && left.some((p) => by(id, p.x, p.y)) && !foes.some((e) => by(id, f.x[e]!, f.y[e]!)));
+      if (about.length >= EMPTY.share * own.length) continue;
+      for (const { a, c } of left) {
+        const key = `${n} ${a}`;
+        const days = (this.leftFor.get(key) ?? 0) + EMPTY.every;
+        now.set(key, days);
+        if (days === EMPTY.days && (!most || days > most[0])) most = [days, c];
+      }
+      if (most) out.push(`empty: ${this.tag(n)} has left land of its own at ${most[1] % w.cells.w},${Math.floor(most[1] / w.cells.w)} to ${this.tag(controller[most[1]]!)} for ${most[0]} days with nobody on it; ${free.length} of its ${own.length} formations stand still`);
+    }
+    this.leftFor = now;
+    return out;
+  }
+
   /** Whether a way over land leads from where formation `id` of nation `n` stands to cell `seat`, over anybody's land but an enemy's, and over no strait. */
   private dry(w: World, n: number, id: number, seat: number): boolean {
     const { w: W, controller } = w.cells;
@@ -366,6 +432,7 @@ export class BattleBook {
     if (!was || !w.warfare) return [];
     const out: string[] = w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
     if (w.tick % (24 * SHUT.every) === 0) out.push(...this.shut(w));
+    if (w.tick % (24 * EMPTY.every) === 0) out.push(...this.empty(w));
     out.push(...this.quiet(w), ...this.kept(w, was.bound));
     const { tag } = this;
     const f = w.formations.cols;

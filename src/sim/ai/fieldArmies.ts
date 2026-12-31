@@ -16,13 +16,17 @@
  *    as is a capital that is one, and for a ruler each in the land that rose from it: with men enough to besiege it (GUNS_AT times its garrison). Nobody goes there with
  *    fewer than are in it. After all of these, what an enemy holds of the side's own land by the front, though the middle of its province is the side's: the nearest who may go there
  *    first, one in each square of 2 ABOUT cells, with TAKES men (ROADMAP R546: with half of a province lost and its middle not, no army had anywhere to go). Whoever besieges one of these goes on with it, as many as that takes (GUNS_AT times the men in it), whatever else there is to do, until an
- *    enemy's army as strong as the side's there comes within BACK cells of it from outside.
+ *    enemy's army as strong as the side's there comes within BACK cells of it from outside;
+ *  - and beside all of these, LANDS places more for what is lost of its own country's land, with TAKES men or NEED times what stands there (ROADMAP R566: all 110 formations of France stood before one army that they
+ *    were too few for, or six armies were all the places of a plan, and nobody took back a third of the country).
  * One that nobody it may send has a way to, over a strait or behind a land at peace, is none, and stands before no other; who has no way to a place, of either side, does not count there; and those with
  * no way to one another are no army together (ROADMAP R542). A way is told to the cell (`piecesOf`, ROADMAP R565: by the provinces with open ground fifty divisions in the north of Germany were booked for
  * the front by Narbonne); where the march itself is refused to all who were to go to a place, as too long a way round, the day is planned again without it, until SHUT_MOST such places are known.
- * Its free formations that have the order to fight (`battles.fit`) go to these, the nearest to each first, until it has what it needs (none from over JOIN cells off
- * where its friends stand with as much as the enemy); of what is left over whoever is within JOIN cells of a place goes there too, to twice its need. The share RESERVE of its army stays at home, the farthest off; of a ruler's whose
- * own people rose the share `risen.home`, where the unrest is.
+ * Its free formations that have the order to fight (`battles.fit`) go to these: first those within JOIN cells of a place, then those within twice as far, and so on, each time in the places' order and the nearest
+ * to each first, until it has what it needs (ROADMAP R566: all of Russia's were for the strongest French army, before Cádiz, wherever they stood, and nobody was left for the Poles next door); none from over JOIN
+ * cells off where its friends stand with as much as the enemy. Of what is left over whoever is within JOIN cells of a place goes there too, to twice its need. The share RESERVE of its army stays at home, the farthest off; of a ruler's whose
+ * own people rose the share `risen.home`, where the unrest is. But to land of its own country's that nobody stands on, where others do not suffice, the share BESIDE of its formations goes at the most: the nearest
+ * of those at home, and with too few of them, of those before an army that all who may go do not suffice for (of 157 French a border that was prepared held 85, and the rest stood by Toulouse).
  *
  * The armies of a side that are sent against the same enemy (`command`'s end) are one: they gather on the strongest of them, whoever's it is, and what of the
  * side stands within NEAR cells of its middle is at hand. But an army with the odds at hand where it stands goes from there, and waits for no friend's: of two that each took the
@@ -102,6 +106,9 @@ const SHUT_MOST = 2;
 const FLEE = 0.7;
 /** The share of the enemy's might from which an army whose fight has begun goes into it whole. */
 const STAKE = 0.5;
+/** So many places more has what is lost of its own country's land; and the share of its formations that goes there at the most of those at home and before an army they are too few for. */
+const LANDS = 6;
+const BESIDE = 0.1;
 /** The share of its army that stays at home (a ruler's whose own people rose: `risen.home`). */
 const RESERVE = 0.15;
 /** Farther than any place: whom a border holds is taken for one after all others (`turn`). */
@@ -215,6 +222,8 @@ interface Spot {
   y: number;
   cell: number;
   foe: number;
+  /** Land of its own country's that nobody to speak of stands on. */
+  idle: boolean;
 }
 
 /** One it is sent to: the garrison of the fortress it is (`walls`, 0 for none), what it needs, and who is sent. */
@@ -480,14 +489,17 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const besieged = new Set(world.sieges.map((s) => s.fort));
   const shut = new Set(besieged.size === 0 ? [] : mine.filter((id) => works[id] && besieged.has(shelterOf(world, id)?.id ?? -1)));
   // Who stands at the border beside this war leaves it for what is within FIELD cells of him, who is on the way to it for what is within ABOUT, and either for what is within BACK of his
-  // capital; for no other. Called to every army that a far front had anew, to every landing at home, or to all that he passed, he walked to and fro between two wars and came to neither.
-  const bound = (id: number, p: Spot): boolean => border !== null && border.held.has(id) && away(id, p) > world.atSize(f.moving[id] === 1 ? ABOUT : FIELD);
+  // capital; for no other, nor for land that nobody stands on (ROADMAP R566). Called to every army that a far front had anew, to every landing at home, or to all that he passed, he walked to and fro between two wars and came to neither.
+  const bound = (id: number, p: Spot): boolean => border !== null && border.held.has(id) && (p.idle || away(id, p) > world.atSize(f.moving[id] === 1 ? ABOUT : FIELD));
   const seat = border ? capitalCell(world, n) : -1;
   const [seatX, seatY] = middleOf(world, Math.max(0, seat));
   const atTheGates = (p: Spot): boolean => seat >= 0 && apart(world, seatX, seatY, p.x, p.y) <= world.atSize(BACK);
   const may = (id: number, p: Spot): boolean => reaches(id, p.cell) && (!shut.has(id) || (p.foe !== 0 && away(id, p) <= world.atSize(ABOUT))) && (!bound(id, p) || atTheGates(p));
-  /** How early it is taken for a place, the least first: by how far off it is, whom the border holds after all others. */
-  const turn = (id: number, p: Spot): number => away(id, p) + (bound(id, p) ? AFTER : 0);
+  /**
+   * How early it is taken for a place, the least first: by how far off it is; who is on the way to the border after those within JOIN cells who are not. (Who is called from it goes to where the army gathers, and is
+   * farther from the enemy then than who is on the way still: of two in Andalusia now the one and now the other was called, and each sent back to that way three times in a week. ROADMAP R566.)
+   */
+  const turn = (id: number, p: Spot): number => away(id, p) + (bound(id, p) ? AFTER : f.moving[id] === 1 && border?.held.has(id) ? world.atSize(JOIN) : 0);
 
   const free = mine.filter((id) => f.org[id]! >= fit);
   const goals = goalsOf(world, field, n, side, foes, home, front);
@@ -525,18 +537,20 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     return least;
   };
   const places = placesOf(world, n, side, foes, inReach, front, there, afield, hand, goals, (p) => !shutOff.includes(p.cell) && free.some((id) => may(id, p)), nearestTo);
+  // Land that nobody stands on last: who marches there from home stays one of those at home, whom no army's place has a use for, and is not called off to one the next day.
   const nearest = new Map<number, number>();
   for (const id of able) {
     let least = Infinity;
     for (const p of places) {
-      const d = turn(id, p);
+      const d = turn(id, p) + (p.idle ? 2 * AFTER : 0);
       if (d < least && may(id, p)) least = d;
     }
     if (least < Infinity) nearest.set(id, least);
   }
   const ranked = [...nearest.keys()].sort((a, b) => nearest.get(a)! - nearest.get(b)! || a - b);
-  // A ruler whose own people rose keeps half its army where unrest is; any other a part of it. Who is in the field already is of what may go.
-  const ruler = world.wars.list.some((war) => rulerSide(war) >= 0 && !war.rising!.arms && war.sides[rulerSide(war) as 0 | 1][0] === n);
+  // A ruler whose own people rose keeps a share of its army where unrest is, any other RESERVE. A vassal that broke away has an army, as a free people in arms has, and is no unrest at home
+  // (ROADMAP R566: the Dutch held a third of France in 1814, and 85 in 100 of its army stood still). Who is in the field already is of what may go.
+  const ruler = world.wars.list.some((war) => rulerSide(war) >= 0 && war.rising!.end !== 'vassal' && war.sides[rulerSide(war) as 0 | 1][0] === n);
   const inField = own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length + corps.size;
   const out = Math.floor(own.length * Math.min(1 - (ruler ? world.warfare!.risen.home : RESERVE), sentBy(world, n, theirs, cell))) - inField;
   const spare = new Set(ranked.slice(0, Math.max(0, out)));
@@ -550,21 +564,55 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     p.have += might[id]!;
   };
   const others = ours.filter((id) => f.nation[id] !== n);
-  for (const p of places) {
-    // Who fights there already, and at a fortress who besieges it; for a fight in the field those stay where they are.
-    for (const id of own) if ((f.engaged[id] === 1 || (corps.has(id) && (p.foe === 0 || p.walls > 0))) && away(id, p) <= world.atSize(ABOUT) && reaches(id, p.cell)) p.have += might[id]!;
-    if (p.have < p.need) {
-      const seen = mightAt(others, p.x, p.y, FIELD + BACK, p.cell) >= p.need / NEED;
-      const from = [...spare].filter((id) => may(id, p) && !(seen && away(id, p) > world.atSize(JOIN))).map((id) => ({ id, turn: turn(id, p) }));
-      for (const { id } of from.sort((a, b) => a.turn - b.turn || a.id - b.id)) {
-        if (p.have >= p.need) break;
-        if (!kept(id, p) || !enough()) take(p, id);
-      }
+  /** Who of them may be sent to a place, in their turn. */
+  const whoOf = (ids: Iterable<number>, p: Place): { id: number; turn: number }[] => {
+    const seen = mightAt(others, p.x, p.y, FIELD + BACK, p.cell) >= p.need / NEED;
+    const from = [...ids].filter((id) => may(id, p) && !(seen && away(id, p) > world.atSize(JOIN))).map((id) => ({ id, turn: turn(id, p) }));
+    return from.sort((a, b) => a.turn - b.turn || a.id - b.id);
+  };
+  /** Sends them there until it has what it needs, those of `from` alone. */
+  const fill = (p: Place, who: readonly { id: number }[], from: ReadonlySet<number>): void => {
+    for (const { id } of who) {
+      if (p.have >= p.need) break;
+      if (from.has(id) && (!kept(id, p) || !enough())) take(p, id);
     }
-    // Too few to besiege it, with those of its friends that are there: they are for what comes after it.
-    if (p.foe === 0 && p.walls > 0 && p.have + mightAt(others, p.x, p.y, ABOUT, p.cell) < p.walls + there(p.x, p.y, p.cell)) {
-      for (const id of p.army) spare.add(id);
-      [p.army, p.have, p.need] = [[], 0, 0];
+  };
+  // Who fights there already, and at a fortress who besieges it; for a fight in the field those stay where they are.
+  for (const p of places) for (const id of own) if ((f.engaged[id] === 1 || (corps.has(id) && (p.foe === 0 || p.walls > 0))) && away(id, p) <= world.atSize(ABOUT) && reaches(id, p.cell)) p.have += might[id]!;
+  // The nearer first, whatever the place: with the last of them, however far, whom a border holds too.
+  const asked = places.map((p) => whoOf(spare, p));
+  const farthest = asked.reduce((m, who) => who.reduce((k, x) => (x.turn < AFTER ? Math.max(k, x.turn) : k), m), 0);
+  for (let far = world.atSize(JOIN), last = false; !last; far *= 2) {
+    last = far >= farthest;
+    for (const [k, p] of places.entries()) {
+      if (p.have < p.need) fill(p, last ? asked[k]! : asked[k]!.filter((x) => x.turn <= far), spare);
+      // Too few to besiege it, with those of its friends that are there: they are for what comes after it.
+      if (p.foe !== 0 || p.walls === 0 || p.have + mightAt(others, p.x, p.y, ABOUT, p.cell) >= p.walls + there(p.x, p.y, p.cell)) continue;
+      for (const id of p.army) {
+        spare.add(id);
+        p.have -= might[id]!;
+      }
+      p.army = [];
+      if (last) [p.have, p.need] = [0, 0];
+    }
+  }
+  // To what is left of such land that nobody stands on goes who stays at home; and as that may be nobody, who is before an enemy's army that all of them are too few for.
+  const stay = new Set(ranked.slice(Math.max(0, out)));
+  let few = Math.ceil(own.length * BESIDE);
+  for (const p of places) {
+    if (!p.idle || p.have >= p.need) continue;
+    const had = p.army.length;
+    fill(p, whoOf(stay, p).slice(0, few), stay);
+    const short = places.filter((q) => q.foe !== 0 && q.have < q.need);
+    const before = new Set(short.flatMap((q) => q.army));
+    fill(p, whoOf(before, p).slice(0, few - (p.army.length - had)), before);
+    for (const id of p.army.slice(had)) {
+      few--;
+      stay.delete(id);
+      const q = short.find((x) => x.army.includes(id));
+      if (!q) continue;
+      q.army = q.army.filter((x) => x !== id);
+      q.have -= might[id]!;
     }
   }
   // Who is left over goes along with an army at hand; or to the border, while there is one that he has a way to.
@@ -881,8 +929,12 @@ function placesOf(world: World, n: number, side: readonly number[], foes: readon
   const span = world.atSize(SPAN);
   /** `besides`: though one inside a fortress is as near. */
   const add = (x: number, y: number, cell: number, foe: number, walls: number, need: () => number, clear: number, most = PLACES, besides = false): Place | null => {
-    if (places.length >= most || places.some((p) => !(besides && p.walls > 0) && apart(world, x, y, p.x, p.y) < clear) || !goes({ x, y, cell, foe })) return null;
-    const place: Place = { x, y, cell, foe, walls, need: need(), have: 0, army: [] };
+    if (places.length >= most || places.some((p) => !(besides && p.walls > 0) && apart(world, x, y, p.x, p.y) < clear)) return null;
+    const men = need();
+    const idle = foe === 0 && walls === 0 && men <= TAKES && owner[cell] === n;
+    // (An army of theirs that is all on its way back from a battle needs nobody: it is no place.)
+    if (men === 0 || !goes({ x, y, cell, foe, idle })) return null;
+    const place: Place = { x, y, cell, foe, idle, walls, need: men, have: 0, army: [] };
     places.push(place);
     return place;
   };
@@ -919,11 +971,19 @@ function placesOf(world: World, n: number, side: readonly number[], foes: readon
   for (const c of goals.by) addLand(c, TAKES);
   for (const seat of goals.seats) addLand(seat, 3 * TAKES);
   // What is lost besides, the nearest who may go there first.
-  if (places.length >= PLACES) return places;
-  const rest = front.lost().filter((c) => stance(controller[c]!) < FrontStance.hold).map((c) => {
+  if (places.length < PLACES) {
+    const rest = front.lost().filter((c) => stance(controller[c]!) < FrontStance.hold).map((c) => {
+      const [x, y] = middleOf(world, c);
+      return { c, x, y, d: off({ x, y, cell: c, foe: 0, idle: false }) };
+    });
+    for (const { c, x, y } of rest.sort((a, b) => a.d - b.d || a.c - b.c)) add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear);
+  }
+  // And, beside all these, what is lost of its own country's (ROADMAP R566).
+  for (const c of goals.by) {
+    if (places.length >= PLACES + LANDS) break;
+    if (owner[c] !== n || wallsAt(c) > 0) continue;
     const [x, y] = middleOf(world, c);
-    return { c, x, y, d: off({ x, y, cell: c, foe: 0 }) };
-  });
-  for (const { c, x, y } of rest.sort((a, b) => a.d - b.d || a.c - b.c)) add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear);
+    add(x, y, c, 0, 0, () => Math.max(TAKES, NEED * there(x, y, c)), clear, PLACES + LANDS);
+  }
   return places;
 }

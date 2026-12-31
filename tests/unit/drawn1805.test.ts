@@ -348,7 +348,11 @@ describe('a people in arms against a power that never ruled it (ROADMAP R536)', 
     const inSpain = (arms: boolean): number => {
       const { s, w } = come(SPAIN);
       const war = between(w, 'ESP', 'FRA')!;
-      if (!arms) delete war.rising!.arms;
+      // (Without its arms, and of a people of the ruler's own: a vassal that broke away keeps nobody at home either, ROADMAP R566.)
+      if (!arms) {
+        delete war.rising!.arms;
+        war.rising!.end = 'land';
+      }
       const f = w.formations.cols;
       // Every other war of France's over, and twenty-eight divisions of its at the foot of the Pyrenees: fewer than Spain's army and fortresses ask for, so that as many go as may.
       for (const x of [...w.wars.list]) if (x !== war) w.wars.end(x);

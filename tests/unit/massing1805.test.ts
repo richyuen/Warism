@@ -168,14 +168,16 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
     const road = [...w.paths.get(one)!];
     const ahead = (far: number): number => road.find((c) => cellDist(w, x, y, (c % W) + 0.5, Math.floor(c / W) + 0.5) >= w.atSize(far))!;
     const start = sim.save();
-    /** What a day's plans make of a British army of `count` divisions at a place: how many leave the road to the border, and how many of those at home go. */
-    const met = (count: number, at: Place | number): { left: number; went: number } => {
+    /** What a day's plans make of a British army of `count` divisions at a place: how many leave the road to the border, and how many of those at home go; `alone`: with nobody at home; `theirs`: what they hold is Britain's. */
+    const met = (count: number, at: Place | number, alone = false, theirs = false): { left: number; went: number } => {
       sim.load(start);
       hold(w, ENG, cellAt(at), w.atSize(2));
+      if (alone) home.forEach((k) => destroyFormation(w, k));
+      if (theirs) for (let c = 0; c < W * H; c++) if (w.cells.controller[c] === ENG && w.cells.owner[c] === FRA) w.setOwner(c, ENG);
       stand(w, ENG, count, at);
       const told = days(sim, FRA, HAB, 1, never);
       expect(told.halted).toBe(0);
-      return { left: told.turned.size, went: home.filter((k) => bound(w, k) >= 0 && !isBound(k)).length };
+      return { left: told.turned.size, went: home.filter((k) => !alone && bound(w, k) >= 0 && !isBound(k)).length };
     };
     // Twice the might of eight divisions is twelve of the French.
     expect(met(5, VALLADOLID)).toEqual({ left: 0, went: 3 });
@@ -185,9 +187,13 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
     expect(many.went).toBe(3);
     expect(many.left).toBeGreaterThan(5);
     expect(many.left).toBeLessThan(12);
-    // On the road: a week's march ahead of them, and two days'.
+    // On the road: a week's march ahead of them, and two days': as many of them as those at home, who are a day behind them, leave to be done (ROADMAP R566; five and six had gone, and nobody from home).
     expect(met(3, ahead(9)).left).toBe(0);
-    expect(met(3, ahead(4)).left).toBeGreaterThan(2);
+    expect([3, 4].map((k) => met(k, ahead(4)))).toEqual([{ left: 2, went: 3 }, { left: 3, went: 3 }]);
+    // Land there that nobody stands on is for those at home, and with nobody at home for none of those who pass (ROADMAP R566); what is Britain's now, though it was France's, is for them.
+    expect(met(0, ahead(4))).toEqual({ left: 0, went: 2 });
+    const middle = navOf(w).graph.centre.find((c, a) => a > 0 && c >= 0 && w.cells.province[c] === a && w.cells.owner[c] === FRA && Math.abs(cellDist(w, x, y, (c % W) + 0.5, Math.floor(c / W) + 0.5) - w.atSize(4)) < w.atSize(0.7));
+    expect([met(0, middle!, true), met(0, middle!, true, true)]).toEqual([{ left: 0, went: 0 }, { left: 2, went: 0 }]);
   }, 60_000);
 
   it('sends nobody there who has a beaten enemy by him: he would be called back as soon as that one stands (ROADMAP R564)', () => {
@@ -215,11 +221,12 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
       return [[...to].sort().join(), twelve.some((k) => points.includes(bound(w, k)))];
     };
     const beaten = (w: World, foe: number): void => void (w.formations.cols.retreat[foe] = 96);
-    // Calatayud is 4 cells from them, Tudela 6. They go for the British there, whoever is over to the border; while those go back, nobody to either.
+    // Calatayud is 4 cells from them, Tudela 6. They go for the British there, whoever is over to the border. While those go back, two take the land back that they are on, as any that nobody stands on
+    // (ROADMAP R566), and the third goes to the border from Tudela alone.
     const [CALATAYUD, TUDELA, DEAL, CALAIS, BAYONNE]: Place[] = [[-1.64, 41.35], [-1.6, 42.06], [1.3, 51.2], [1.9, 50.85], [-1.4, 43.5]];
     expect(sent({ foe: CALATAYUD! })).toEqual(['border,enemy', true]);
-    expect(sent({ foe: CALATAYUD!, change: beaten })).toEqual(['nowhere', true]);
-    expect(sent({ foe: TUDELA!, change: beaten })).toEqual(['border', true]);
+    expect(sent({ foe: CALATAYUD!, change: beaten })).toEqual(['enemy,nowhere', true]);
+    expect(sent({ foe: TUDELA!, change: beaten })).toEqual(['border,enemy', true]);
     // Over the water he is out of reach, and holds nobody: one at Deal, 4 cells from the French at Calais, who fight at Bayonne.
     const atBayonne = (w: World, foe: number): void => {
       beaten(w, foe);
@@ -233,6 +240,28 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
       for (const k of three) expect(orderMove(w, k, (points[0]! % W) + 0.5, Math.floor(points[0]! / W) + 0.5)).toBe(true);
     };
     expect(sent({ foe: CALATAYUD!, change: onTheWay })).toEqual(['border', true]);
+  }, 60_000);
+
+  it('calls for an enemy by the road who is not on it before who is, though that one is nearer: of two each was called in his turn and sent back to it (ROADMAP R566)', () => {
+    const { sim, w } = world(ESP);
+    const [CALATAYUD, HUESCA]: Place[] = [[-1.64, 41.35], [-0.4, 42.1]];
+    hold(w, ENG, cellAt(CALATAYUD!), w.atSize(1));
+    // One division is enough for them.
+    w.formations.cols.strength[stand(w, ENG, 1, CALATAYUD!)[0]!]! *= 0.4;
+    const [by] = stand(w, ESP, 1, HUESCA!) as [number];
+    const [on] = stand(w, ESP, 1, SARAGOSSA) as [number];
+    stand(w, ESP, 12, [-0.5, 39.5]);
+    expect(beginMassing(w, ESP, PTG, 0)).toBe(true);
+    const [to] = massPoints(w, ESP, PTG) as [number];
+    const start = sim.save();
+    /** Where the two go on a day's plans, with the nearer one on the way to the border or not. */
+    const go = (way: boolean): string[] => {
+      sim.load(start);
+      if (way) expect(orderMove(w, on, (to % W) + 0.5, Math.floor(to / W) + 0.5)).toBe(true);
+      days(sim, ESP, PTG, 1, () => false);
+      return [by, on].map((k) => (massPoints(w, ESP, PTG).includes(bound(w, k)) ? 'border' : bound(w, k) >= 0 ? 'enemy' : 'nowhere'));
+    };
+    expect([go(false), go(true)]).toEqual([['border', 'enemy'], ['enemy', 'border']]);
   }, 60_000);
 
   it('has two fifths of the army left at the war at hand, and more only on its own country\'s land', () => {
@@ -322,6 +351,7 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
       ['it fights', () => (halt(), void (f().engaged[k] = 1))],
       ['it goes back', () => (halt(), void (f().retreat[k] = 9))],
       ['the war is given up', () => (halt(), void w.massing.delete(ESP))],
+      ['another war comes, which ends that with the day', () => (halt(), void w.wars.start([FRA], [ESP], w.tick))],
       ['it is no more', () => destroyFormation(w, k)],
     ];
     for (const [what, change] of cases) {
