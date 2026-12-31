@@ -125,6 +125,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.FriendStands]: ['nation', 'nation'],
   [EventKind.KeeperBeaten]: ['nation', 'nation'],
   [EventKind.FriendPaid]: ['nation', 'nation'],
+  // A pledge of the scenario's time given or run out (ROADMAP R555): the guarantor, whom it guards; which of the two is `HistoryRow.as`.
+  [EventKind.PledgeNews]: ['nation', 'nation'],
   // Its lead with its people's name (told by the union's own sentence).
   [EventKind.UnionNamed]: ['nation', 'number'],
   // A warhead's bomber stopped short of its target (ROADMAP R133): the nation that sent it, the launch's number.
@@ -233,6 +235,7 @@ export const HISTORY_UNPLACED: ReadonlySet<number> = new Set<number>([
   EventKind.BattleToll,
   EventKind.SiegeToll,
   EventKind.FriendStands,
+  EventKind.PledgeNews,
   EventKind.KeeperBeaten,
   EventKind.FriendPaid,
   EventKind.UnionNamed,
@@ -334,7 +337,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies' | 'pledged' | 'pledgeEnds';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -394,6 +397,8 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   EventKind.SiegeRaised,
   // The states that unite (ROADMAP R529).
   ...[EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid, EventKind.UnionNamed],
+  // A power's pledge given or run out (ROADMAP R555).
+  EventKind.PledgeNews,
 ]);
 /** The rows of the states that unite (ROADMAP R529): their x is no place but a number, the power a friend stands against or the union's in its file. */
 export const UNION_KINDS: ReadonlySet<number> = new Set<number>([EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid, EventKind.UnionNamed]);

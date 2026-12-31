@@ -8,9 +8,10 @@ import { Sim } from '../../src/sim/sim';
 import { capitalCell } from '../../src/sim/systems/capitals';
 import { annexNation, makePuppet } from '../../src/sim/systems/puppets';
 import { reviveNation } from '../../src/sim/systems/revival';
+import { spawnRebels } from '../../src/sim/systems/revolts';
 import { fairGame, forItsLife, hasCause, settle, termsOf, wantsOf } from '../../src/sim/systems/settlement';
 import { callSides, declareWar, defenderOf, forceWar, lapsePledges, makePeace, noteCapitalCaptured, whyNotWar } from '../../src/sim/systems/war';
-import { friendsOf, isOpen, keepersOf, keepsApart, pull, shareOf, stateOf, unionSystem, type Union } from '../../src/sim/unions';
+import { daringOf, friendsOf, isOpen, keepersOf, keepsApart, pull, shareOf, stateOf, type Union, unionSystem } from '../../src/sim/unions';
 import type { NationStat } from '../../src/shared/protocol';
 import type { War } from '../../src/sim/wars';
 import { wantedBy, wants } from '../../src/sim/warfare';
@@ -25,7 +26,19 @@ import { UnionBook } from '../helpers/unionInvariants';
 
 const world = (seed = 1): World => new Sim({ scenario: '1848', seed, assets: loadAssets('1848', 'S'), options: { size: 'S' } }).world;
 const union = (w: World, key: string): Union => w.unions!.list.find((u) => u.key === key)!;
+/** The world in which those of the file's `stands` never join of themselves (1), or all of them do (0): the seed draws it (ROADMAP R555, `causes1848.test.ts`). */
+const standing = (w: World, share: 0 | 1): World => {
+  for (const u of w.unions!.list) (u as { stands: ReadonlyMap<number, number> }).stands = new Map([...u.stands.keys()].map((s) => [s, share]));
+  return w;
+};
 const prov = (w: World, code: string): number => w.risings!.province(code);
+/** A province of state `t`'s that is not its capital's. */
+const besideSeat = (w: World, t: string): number => {
+  const { centre, nodeOf } = navOf(w).graph;
+  const p = [...centre].slice(0, w.provinces.count).findIndex((c, q) => q > 0 && c >= 0 && w.cells.owner[c] === id(t) && q !== nodeOf[capitalCell(w, id(t))]);
+  expect(p, t).toBeGreaterThan(0);
+  return p;
+};
 const holderOf = (w: World, p: number): number => w.cells.owner[navOf(w).graph.centre[p]!]!;
 const PRICE = ['FRA-5302', 'FRA-5341', '48-nice'];
 const LOMBARDY = ['ITA-5450', 'ITA-5452', 'ITA-5444', 'ITA-5443', 'ITA-5445', 'ITA-5447', 'ITA-5448'];
@@ -120,6 +133,7 @@ describe('a friend', () => {
   it('offers its help on some day the seed draws, for two years, and it is told', () => {
     const at = [1, 2, 3, 4, 5, 6].map((seed) => {
       const w = world(seed);
+      for (const f of union(w, 'italy').friends) (f as { ever: number }).ever = 1; // in the games in which it ever does (`causes1848.test.ts`)
       for (const a of [...w.alliances.list]) for (const m of [...a.members]) w.alliances.leave(m);
       w.out.events.length = 0;
       for (let m = 0; m < 360; m++) {
@@ -194,7 +208,7 @@ describe('a friend', () => {
     expect(target()).toBe(0);
   });
 
-  it('and for its union a lead dares even odds, which it does not for land', () => {
+  it('and for its union a lead dares what is the seed\'s, from nine to ten on, which it does not for land', () => {
     const w = world();
     const [PRE, HAB, DEN] = ['PRE', 'HAB', 'DEN'].map(id) as [number, number, number];
     for (const a of [...w.alliances.list]) for (const m of [...a.members]) w.alliances.leave(m);
@@ -207,12 +221,21 @@ describe('a friend', () => {
       w.formations.forEach((i) => void (f.nation[i] === n && (w.isFleet(i) ? (f.nation[i] = 0) : its.push(i))));
       for (const i of its) f.strength[i] = men / its.length;
     };
-    cut(HAB, PRE, 1 / 1.1);
-    cut(DEN, PRE, 1 / 1.1);
-    expect([oddsOf(w, PRE, HAB), oddsOf(w, PRE, DEN)].map((x) => Math.round(x * 10) / 10)).toEqual([1.1, 1.1]);
-    expect([tooMany(w, PRE, HAB), tooMany(w, PRE, DEN)]).toEqual([false, true]);
-    cut(HAB, PRE, 1 / 0.9);
-    expect(tooMany(w, PRE, HAB)).toBe(true);
+    // A game in which it dares even odds or worse, and one in which it wants a tenth more: less than for land.
+    const germany = w.unions!.list.find((u) => u.key === 'germany')!;
+    const dares = (seed: number): number => ((w as { seed: number }).seed = seed) && daringOf(w, germany)!;
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    const [bold, wary] = [seeds.find((s) => dares(s) < 1.03)!, seeds.find((s) => dares(s) > 1.07 && dares(s) < 1.2)!];
+    expect(w.warfare!.odds).toBe(1.25);
+    for (const seed of [bold, wary]) {
+      const its = dares(seed);
+      for (const [odds, no] of [[its + 0.02, false], [its - 0.02, true]] as const) {
+        cut(HAB, PRE, 1 / odds);
+        cut(DEN, PRE, 1 / odds);
+        expect([oddsOf(w, PRE, HAB), oddsOf(w, PRE, DEN)].map((x) => Math.round(x * 100) / 100)).toEqual([odds, odds].map((x) => Math.round(x * 100) / 100));
+        expect([tooMany(w, PRE, HAB), tooMany(w, PRE, DEN)], `${seed}: ${odds}`).toEqual([no, true]);
+      }
+    }
   });
 
   it('its offer is saved with the game, and who was beaten', () => {
@@ -295,7 +318,7 @@ describe('a peace', () => {
     expect(keepsApart(w, id('PRE'), HAB)).toBe(true);
   });
 
-  it('gives nothing up where nothing was given, nor of who only came along, nor where another won', () => {
+  it('gives nothing up where nothing was given, nor of who only came along, nor where another won and the lead\'s side alone counts', () => {
     const w = world();
     pact(w);
     const [HAB, SRD] = ['HAB', 'SRD'].map(id) as [number, number];
@@ -304,7 +327,7 @@ describe('a peace', () => {
     settle(w, white);
     expect(stateOf(w, union(w, 'italy')).beaten).toEqual([]);
 
-    // France's own war on Austria: the Italians' lead was not in it.
+    // France's own war on Austria: the Germans' lead was not in it. To the Italians it is all one who beats it (R555: in 1866 it was Prussia).
     const v = world();
     pact(v);
     v.united = [];
@@ -312,7 +335,7 @@ describe('a peace', () => {
     own.score = 60;
     settle(v, own);
     expect(v.wars.losses.map((l) => l.n)).toContain(HAB);
-    expect(stateOf(v, union(v, 'italy')).beaten).toEqual([]);
+    expect([stateOf(v, union(v, 'germany')).beaten, stateOf(v, union(v, 'italy')).beaten]).toEqual([[], [HAB]]);
 
     // Bavaria's war, to which Austria came and lost no land: not its defeat.
     const u = world();
@@ -399,6 +422,42 @@ describe('a peace', () => {
     for (const c of PRICE) expect(holderOf(v, prov(v, c)), c).toBe(SRD);
     expect(stateOf(v, union(v, 'italy')).friend).toBe(0);
   });
+
+  it('and with its price paid takes its hand off the states of that people: the Pope that it put back is free, and Sardinia has him alone against it (R555)', () => {
+    const [FRA, SRD, PAP, TUS, SAX, BEL] = ['FRA', 'SRD', 'PAP', 'TUS', 'SAX', 'BEL'].map(id) as [number, number, number, number, number, number];
+    /** The world after a war that the two won, by which Sardinia has Lombardy (`land`) or money alone; the Pope, a state of the Germans and one of neither people are France's vassals, Tuscany is Sardinia's. `had`: France has Savoy and Nice already. */
+    const after = (land: boolean, had = false): World => {
+      const w = world();
+      pact(w);
+      for (const s of [PAP, SAX, BEL]) expect(makePuppet(w, FRA, s, 60)).toBe(true);
+      expect(makePuppet(w, SRD, TUS, 60)).toBe(true);
+      const x = war(w, 'SRD', 'HAB');
+      if (land) hold(w, SRD, LOMBARDY);
+      const price = new Set(PRICE.map((c) => prov(w, c)));
+      if (had) for (let c = 0; c < w.cells.owner.length; c++) if (w.cells.owner[c] === SRD && price.has(w.cells.province[c]!)) w.setOwner(c, FRA);
+      x.score = 60;
+      w.out.events.length = 0;
+      settle(w, x);
+      expect(holderOf(w, prov(w, 'ITA-5450')) === SRD).toBe(land);
+      expect(rows(w, EventKind.FriendPaid).length).toBe(land && !had ? 1 : 0);
+      return w;
+    };
+    const lords = (w: World): number[] => [PAP, TUS, SAX, BEL].map((s) => w.nations.cols.overlord[s]!);
+    const w = after(true);
+    // Not the lead's own, nor whom it has elsewhere.
+    expect(lords(w)).toEqual([0, SRD, FRA, FRA]);
+    expect(rows(w, EventKind.PuppetReleased).map((r) => r.slice(2, 4))).toEqual([[PAP, FRA]]);
+    expect(keepersOf(w, union(w, 'italy'), PAP)).toEqual([]);
+    expect(defenderOf(w, SRD, PAP)).toBe(PAP);
+    expect(callSides(w, SRD, PAP)[1]).toEqual([PAP]);
+    // Nothing paid, as Sardinia has no land by it or none of what France asks for: he is France's still, and a war on him one with France.
+    for (const v of [after(false), after(true, true)]) {
+      expect(lords(v)).toEqual([FRA, SRD, FRA, FRA]);
+      expect(rows(v, EventKind.PuppetReleased)).toEqual([]);
+      expect(keepersOf(v, union(v, 'italy'), PAP)).toEqual([FRA]);
+      expect(callSides(v, SRD, PAP)[1]).toContain(FRA);
+    }
+  });
 });
 
 describe('the states', () => {
@@ -453,23 +512,24 @@ describe('the states', () => {
   });
 
   it('the larger the later, and none of half the lead\'s land in Italy and Germany: the small German states are in within a year on the whole, and Moldavia, more than half of Wallachia, in some years', () => {
-    const w = world();
+    const w = standing(world(), 1);
     const chance = (key: string, t: string): number => pull(w, union(w, key), id(t));
     expect([chance('italy', 'MOD'), chance('germany', 'NAS')]).toEqual([0, 0]);
     open(w, 'italy');
     const { owned } = w.landCounts();
-    expect(chance('italy', 'MOD')).toBeGreaterThan(0.08);
-    expect(chance('italy', 'TUS')).toBeCloseTo(0.1 * (1 - (2 * owned[id('TUS')]!) / owned[id('SRD')]!), 9);
-    expect(chance('italy', 'TUS')).toBeLessThan(0.05);
+    // Twice as soon as the Germans: Tuscany and the duchies were Sardinia's eight months after Villafranca (1859).
+    expect(chance('italy', 'MOD')).toBeGreaterThan(0.16);
+    expect(chance('italy', 'TUS')).toBeCloseTo(0.2 * (1 - (2 * owned[id('TUS')]!) / owned[id('SRD')]!), 9);
+    expect(chance('italy', 'TUS')).toBeLessThan(0.1);
     expect([chance('italy', 'PAP'), chance('italy', 'NAP')]).toEqual([0, 0]);
-    open(w, 'germany');
+    open(standing(w, 0), 'germany');
     expect(chance('germany', 'NAS')).toBeGreaterThan(chance('germany', 'BAV'));
     expect(chance('germany', 'BAV')).toBeGreaterThan(0.03);
     // The two principalities are equals: one prince was chosen by both (1859).
     open(w, 'romania');
     const [moldavia, wallachia] = [owned[id('MLV')]!, owned[id('WLC')]!];
     expect(moldavia).toBeGreaterThan(wallachia / 2);
-    expect(chance('romania', 'MLV')).toBeCloseTo(0.1 * (1 - moldavia / wallachia), 9);
+    expect(chance('romania', 'MLV')).toBeCloseTo(0.15 * (1 - moldavia / wallachia), 9);
     expect(chance('romania', 'MLV')).toBeGreaterThan(0.03);
     const principality = [1, 2, 3, 4].map((seed) => {
       const v = world(seed);
@@ -515,7 +575,7 @@ describe('the states', () => {
 
   it('the lead goes to no war with one that will come of itself, but with one of half its land or more, a guarded one, or the player\'s', () => {
     const [SRD, PRE, TUS, NAP, BAV, FRA] = ['SRD', 'PRE', 'TUS', 'NAP', 'BAV', 'FRA'].map(id) as [number, number, number, number, number, number];
-    const w = world();
+    const w = standing(world(), 0);
     pact(w);
     // Before, it has nothing to go to war with Saxony for (ROADMAP R530).
     expect(fairGame(w, PRE, id('SAX'))).toBe(false);
@@ -523,6 +583,9 @@ describe('the states', () => {
     expect(union(w, 'germany').states.filter((s) => w.nations.cols.living[s] === 1 && fairGame(w, PRE, s))).toEqual([]);
     expect(hasCause(w, PRE, BAV)).toBe(true);
     expect(warTarget(w, PRE, [BAV, id('SAX')], 1e6, () => 1, 0, 0.3)).toBe(0);
+    // Those that stand apart in a game have to be beaten (R555).
+    expect(union(standing(w, 1), 'germany').states.filter((s) => w.nations.cols.living[s] === 1 && fairGame(w, PRE, s)).map(tag1848).sort()).toEqual(['BAV', 'HAN', 'SAX']);
+    standing(w, 0);
     // Whom another power guards, and whom the player leads, will not come of themselves.
     w.alliances.guarantees.push({ guarantor: FRA, target: BAV });
     expect([fairGame(w, PRE, BAV), warTarget(w, PRE, [BAV], 1e6, () => 1, 0, 0.3)]).toEqual([true, BAV]);
@@ -531,7 +594,7 @@ describe('the states', () => {
     expect(fairGame(w, PRE, id('SAX'))).toBe(true);
     // It is nothing to France.
     expect(fairGame(w, FRA, id('NAS'))).toBe(false);
-    const v = world();
+    const v = standing(world(), 1);
     open(v, 'italy');
     expect([fairGame(v, SRD, TUS), fairGame(v, SRD, NAP)]).toEqual([false, true]);
   });
@@ -611,7 +674,7 @@ describe('the name', () => {
 describe('on the page', () => {
   it('a nation\'s figures say how far its people\'s union has come, who keeps it apart and who stands by it; and with whom a war of the player\'s would be', () => {
     const sim = new Sim({ scenario: '1848', seed: 1, assets: loadAssets('1848', 'S'), options: { size: 'S' } });
-    const w = sim.world;
+    const w = standing(sim.world, 1);
     const server = new SimServer(() => {}) as unknown as { sim: Sim; buildStats: (world: World, withDead: boolean) => { nations: NationStat[] } };
     server.sim = sim;
     const of = (t: string): NationStat => server.buildStats(w, false).nations.find((n) => n.id === id(t))!;
@@ -659,6 +722,12 @@ describe('the checker of the unions', () => {
   it('lets pass what the rules do', () => {
     expect(says(nothing, month1)).toBe('');
     expect(says((w) => open(w, 'italy'), joins('TUS', 'SRD'))).toBe('');
+    // Joined whole, and a part of it up in arms against the lead in the same hour (ROADMAP R555).
+    expect(says((w) => open(w, 'italy'), (w) => {
+      const p = besideSeat(w, 'TUS');
+      joins('TUS', 'SRD')(w);
+      spawnRebels(w, [p], id('SRD'));
+    })).toBe('');
     // A friend comes, the war is won, the friend is paid.
     expect(says(offer, (w) => void war(w, 'SRD', 'HAB'))).toBe('');
     expect(
@@ -684,6 +753,17 @@ describe('the checker of the unions', () => {
     expect(says((w) => (open(w, 'italy'), war(w, 'ESP', 'TUS')), joins('TUS', 'SRD'))).toBe('joins');
     expect(says((w) => (open(w, 'italy'), ((w as { tick: number }).tick += 24)), joins('TUS', 'SRD'))).toContain('joins');
     expect(says((w) => (open(w, 'italy'), (w.settings.player = id('TUS')), (w.playerAi &= ~AiLayer.diplomacy)), joins('TUS', 'SRD'))).toBe('joins');
+
+    // With a part of its land gone elsewhere in that hour, to who did not rise from the lead (Milan's rising is another's).
+    const elsewhere = (to: string, from = '') => (w: World): void => {
+      const p = besideSeat(w, 'TUS');
+      joins('TUS', 'SRD')(w);
+      for (let c = 0; c < w.cells.province.length; c++) if (w.cells.province[c] === p && w.cells.owner[c] === id('SRD')) w.setOwner(c, id(to));
+      if (from) w.out.emit(w.tick, EventKind.RevoltSpawned, id(to), id(from), NaN, NaN);
+    };
+    expect(says((w) => open(w, 'italy'), elsewhere('FRA'))).toBe('joins');
+    expect(says((w) => open(w, 'italy'), elsewhere('LOM', 'HAB'))).toBe('joins');
+    expect(says((w) => open(w, 'italy'), elsewhere('LOM', 'SRD'))).toBe('');
 
     // A friend that nobody told of; one that offers in a war; one that comes with no offer.
     expect(says(nothing, (w) => offer(w))).toBe('offer');
@@ -711,6 +791,14 @@ describe('the checker of the unions', () => {
     };
     expect(says((w) => void war(w, 'ESP', 'PTG'), pays(PRICE))).toMatch(/^price,price/);
     expect(says((w) => void war(w, 'ESP', 'PTG'), pays([...PRICE, 'ITA-5442']))).toMatch(/^price,price,price/);
+    // A friend that has had its price, with one of that people's states its vassal still.
+    const won = (w: World): void => {
+      offer(w);
+      war(w, 'SRD', 'HAB').score = 60;
+      hold(w, id('SRD'), LOMBARDY);
+    };
+    expect(says((w) => (won(w), makePuppet(w, id('FRA'), id('PAP'), 60)), (w) => settle(w, w.wars.list[0]!))).toBe('');
+    expect(says(won, (w) => (settle(w, w.wars.list[0]!), makePuppet(w, id('FRA'), id('PAP'), 60)))).toBe('price');
 
     // The name with a fifth of the land; not told; lost again; beside the people's own nation.
     const name = (w: World): void => {

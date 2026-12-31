@@ -2,12 +2,14 @@
  * The peace of a time of small peaces (ROADMAP R526, ADR-1416, SPEC §7.8): `makePeace` in a world with rules of war of its own
  * (`World.warfare`), a rising's war and one inside a realm apart (`smallPeace`).
  *
- * What a beaten state gives up (`termsOf`) is what the winners may ask, not what they stand on: whole provinces that they hold (their centre):
+ * What a beaten state gives up (`termsOf`) is what the winners may ask, not what they stand on: whole provinces that they hold (their centre), and where the file has it so (`peace.unheld`,
+ * ROADMAP R555) those that a winner wants of a state whose capital was taken in the war, held or not: Prussia, in Bern, made peace without Neuchâtel, where nobody of its had marched, and was
+ * at war for it again every six years; Austria, beaten by Prussia at Königgrätz, gave up a Venetia that Italy had not taken:
  *  - from a lead of WHITE_PEACE those a winner wants (`wants`: a core, a claim, an aim of its time, land it lost before), to the one that holds
  *    it if it wants it, else to the first of its side that does; those joined to its land first, then the nearest its capital;
  *  - from one of TERMS_FROM then those that the winners' leader holds and that touch its land, the nearest its capital first (ROADMAP R530: the Papal States,
  *    come to France's war, kept Venetia and South Tyrol);
- *  - never the province of the beaten's capital;
+ *  - never the province of the beaten's capital, but for a vassal's that its lord gives up whole (`sold`, R555: Luxembourg is one province);
  * for as long as what a state gives up by all its peaces of `years` years together (`Wars.losses`) stays within `claimed` of the land it had
  * before the first of them (for land a winner wants), or `share` of it and `km2` (for any other). Every other place goes back to its owner.
  * From TERMS_FROM the side's leader pays the winner's by the month, a share of its income for the years its lead asks (`Wars.dues`, `payDues`).
@@ -126,12 +128,23 @@ export function forItsLife(world: World, war: War, s: number): boolean {
   return (hadOf(world, n) <= world.warfare!.peace.small || takenWhole(world, foe, n)) && !seatTaken(world, war.sides[1 - s]!, n) && wantsState(world, foe, n);
 }
 
+/**
+ * Whether nation `n`, a vassal of one of the losers `L` and small, is its lord's to give up whole, seat and all, in a time of `peace.unheld` (ROADMAP R555): its capital was taken and the winners' leader wants it.
+ * France had beaten the Netherlands for Luxembourg, went home without it, and came again six years later.
+ */
+function sold(world: World, W: readonly number[], L: readonly number[], n: number): boolean {
+  return L.includes(world.nations.cols.overlord[n]!) && hadOf(world, n) <= world.warfare!.peace.small && seatTaken(world, W, n) && wantsState(world, W[0]!, n);
+}
+
 interface Held extends Cession {
   wanted: boolean;
   near: number;
 }
 
-/** The provinces the winners `W` hold of each of the losers `L`, with who asks for it, the nearest first; `whole`: none of the losers' leader's, whose state ends. */
+/**
+ * The provinces that the winners `W` may ask of each of the losers `L`, with who asks for it, the nearest first: those they hold, and what they want of who lost its capital (`peace.unheld`); `whole`: none of the
+ * losers' leader's, whose state ends.
+ */
 function heldOf(world: World, W: readonly number[], L: readonly number[], whole: boolean): Held[] {
   const { centre } = navOf(world).graph;
   const { owner, controller, province, w } = world.cells;
@@ -144,13 +157,17 @@ function heldOf(world: World, W: readonly number[], L: readonly number[], whole:
     return c;
   };
   const held: Held[] = [];
-  const seats = new Set(L.map((n) => province[cap(n)] ?? 0));
+  const { unheld } = world.warfare!.peace;
+  const open = new Set(unheld ? L.filter((n) => seatTaken(world, W, n)) : []);
+  const seats = new Set(L.filter((n) => !unheld || !sold(world, W, L, n)).map((n) => province[cap(n)] ?? 0));
   for (let p = 1; p < world.provinces.count; p++) {
     const c = centre[p] ?? -1;
     if (c < 0 || seats.has(p)) continue;
     const [from, by] = [owner[c]!, controller[c]!];
-    if (!L.includes(from) || !W.includes(by) || (whole && from === ll)) continue;
-    const wanting = wants(world, by, p) ? by : (W.find((n) => wants(world, n, p)) ?? 0);
+    if (!L.includes(from) || (whole && from === ll)) continue;
+    const holds = W.includes(by);
+    if (!holds && !(open.has(from) && L.includes(by))) continue;
+    const wanting = holds && wants(world, by, p) ? by : (W.find((n) => wants(world, n, p)) ?? 0);
     if (wanting === 0 && by !== wl) continue;
     const to = wanting || by;
     const near = hypot((c % w) - (cap(to) % w), Math.floor(c / w) - Math.floor(cap(to) / w));

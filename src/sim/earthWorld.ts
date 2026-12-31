@@ -41,6 +41,7 @@ import type { SeaSeed } from './nav/seaZones';
 import { captainsOf } from './commanders';
 import { Risings } from './risings';
 import { Fortresses } from './fortresses';
+import { Pledges } from './pledges';
 import { Unions } from './unions';
 import { Warfare } from './warfare';
 import { cellWeight, ECON_PER_BN, industrialCapacity, MANPOWER_START_SHARE, monthlyAccounts } from './systems/economy';
@@ -448,6 +449,7 @@ function bindScenario(world: World, s: EarthScenario, provinces: PoliticalMap['p
   world.captains = s.commanders ? captainsOf(s.commanders, byTag, s.startDate, world.cells.w, world.cells.h) : [];
   world.warfare = s.warfare ? new Warfare(s.warfare, byTag, provinces, s.nations) : null;
   world.unions = s.unions ? new Unions(s.unions, s.nations, provinces) : null;
+  world.pledges = s.diplomacy.guarantees.some((g) => g.from || g.until) ? new Pledges(s.diplomacy.guarantees, byTag) : null;
   world.forts = s.fortresses ? new Fortresses(s.fortresses, new Map(s.cities.map((c, i) => [c.name, i]))) : null;
 }
 
@@ -596,7 +598,7 @@ function buildWorld(s: EarthScenario, seed: number, assets: ScenarioAssets, size
   for (const a of s.diplomacy.alliances) {
     world.alliances.create(tags.indexOf(a.leader) + 1, a.members.map((t) => tags.indexOf(t) + 1), a.nameKey, a.unity);
   }
-  for (const g of s.diplomacy.guarantees) world.alliances.guarantees.push({ guarantor: tags.indexOf(g.guarantor) + 1, target: tags.indexOf(g.target) + 1 });
+  for (const g of s.diplomacy.guarantees) if (!g.from) world.alliances.guarantees.push({ guarantor: tags.indexOf(g.guarantor) + 1, target: tags.indexOf(g.target) + 1 });
 
   // Wars in progress (diplomacy.json), started before tick 0 (scores and exhaustion build from it).
   for (const war of s.diplomacy.wars) {

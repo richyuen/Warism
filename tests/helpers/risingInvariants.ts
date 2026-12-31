@@ -280,6 +280,8 @@ export function hourBreaks(w: World, was: Was | null, events: readonly number[],
       if (!alive(g) || !alive(t) || nc.overlord[g] !== 0 || nc.overlord[t] !== 0 || w.wars.atWar(g, t) || w.alliances.allied(g, t)) continue;
       // Beaten for the union of its people, it guarantees that one no more (ROADMAP R529; `keeper` of `unionInvariants.ts` has the other side of it).
       if (w.unions?.list.some((u) => u.states.includes(t) && w.united[u.id - 1]?.beaten.includes(g))) continue;
+      // It had a date, and that is past (ROADMAP R555).
+      if (w.pledges?.over(w, g, t)) continue;
       if (!w.alliances.guarantees.some((x) => x.guarantor === g && x.target === t)) out.push(`pledge: ${tag(g)}'s to ${tag(t)} did not come back with the peace of ${tag(war.of)}`);
     }
   }

@@ -15,9 +15,11 @@ import { hash32, hashToUnit } from './core/hash';
 import type { NationDef, WarfareFile } from './data/schemas';
 import { landOf } from './unions';
 import type { War } from './wars';
-import { Domain, type World } from './world';
+import { Domain, navOf, type World } from './world';
 
 const SALT_AIM = 0x1853;
+/** Salt of whether a state takes an aim up at all (`ever`). */
+const SALT_EVER = 0x1855;
 
 export type PeaceRules = WarfareFile['peace'];
 export type BattleRules = WarfareFile['battles'];
@@ -43,13 +45,13 @@ export class Warfare {
   /** Whose vassal each nation is as the scenario starts. */
   private readonly lords: ReadonlyMap<number, number>;
   /** By nation, the provinces its state wants of others, with the years within which it takes them up (the file's `aims`). */
-  private readonly aims = new Map<number, { from: readonly [number, number]; spoils: boolean; provinces: number[] }[]>();
+  private readonly aims = new Map<number, { from: readonly [number, number]; ever: number; dares: number | undefined; alone: boolean; spoils: boolean; provinces: number[] }[]>();
   /** By nation, the share of a war's weariness that a side it leads has (the file's `war.holds`); 1 for those not in it. */
   private readonly firm = new Map<number, number>();
   /** By nation, what its men are worth in a battle by the year (the file's `battles.worth`); none of those not in it. */
   private readonly worth = new Map<number, readonly (readonly [number, number])[]>();
-  /** `aimsOf` of `year`, as asked: all of a nation's, and those it goes to war for. */
-  private live = new Map<number, readonly [readonly number[], readonly number[]]>();
+  /** `aimsOf` of `year`, as asked: all of a nation's, and those it goes to war for; and `restsOf`. */
+  private live = new Map<number, readonly [readonly number[], readonly number[], readonly number[]]>();
   private year = -Infinity;
 
   constructor(file: WarfareFile, nations: ReadonlyMap<string, number>, provinces: readonly { adm0: string; adm1: string }[], defs: readonly Pick<NationDef, 'tag' | 'overlord'>[]) {
@@ -75,20 +77,36 @@ export class Warfare {
         n,
         lists.map((l) => {
           const codes = new Set([...(l.provinces ?? []), ...(l.countries ?? [])]);
-          return { from: typeof l.from === 'number' ? [l.from, l.from] : (l.from ?? [-Infinity, -Infinity]), spoils: l.spoils === true, provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
+          return { from: typeof l.from === 'number' ? [l.from, l.from] : (l.from ?? [-Infinity, -Infinity]), ever: l.ever ?? 1, dares: l.dares, alone: l.alone === true, spoils: l.spoils === true, provinces: provinces.flatMap((p, i) => (codes.has(p.adm1) || codes.has(p.adm0) ? [i + 1] : [])) };
         }),
       );
     }
   }
 
-  /** The year in which nation `n` takes up its `i`th aim: one of the file's span, by the seed (ROADMAP R530: from one year on, the same wars came in the same years on every seed). */
+  /**
+   * The year in which nation `n` takes up its `i`th aim: one of the file's span, by the seed (ROADMAP R530: from one year on, the same wars came in the same years on every seed);
+   * in some games never (the file's `ever`, ROADMAP R555: of forty games Prussia had gone to war for Schleswig in all).
+   */
   private yearOf(world: World, n: number, i: number): number {
-    const [from, to] = this.aims.get(n)![i]!.from;
+    const { from: [from, to], ever } = this.aims.get(n)![i]!;
+    if (ever < 1 && hashToUnit(hash32(world.seed, n, i, SALT_EVER)) >= ever) return Infinity;
     return from + (to > from ? Math.floor(hashToUnit(hash32(world.seed, n, i, SALT_AIM)) * (to - from + 1)) : 0);
   }
 
   /** What nation `n`'s state wants of others this year, ascending; with `war` what it goes to war for, its spoils left out (ROADMAP R535). */
   aimsOf(world: World, n: number, war = false): readonly number[] {
+    return this.listsOf(world, n)[war ? 1 : 0];
+  }
+
+  /**
+   * The land of nation `n`'s aims that it does not take up in this game, or not yet (ROADMAP R555): it goes to war for none of it, though it be its people's (`landOf`). Holstein is the Germans', and
+   * the King of Prussia went to war with Denmark for it in nearly every game in which Austria was beaten, whatever his own aim said.
+   */
+  restsOf(world: World, n: number): readonly number[] {
+    return this.listsOf(world, n)[2];
+  }
+
+  private listsOf(world: World, n: number): readonly [readonly number[], readonly number[], readonly number[]] {
     const { year } = dateOfTick(world.startDay, world.tick);
     if (year !== this.year) {
       this.year = year;
@@ -96,11 +114,39 @@ export class Warfare {
     }
     let l = this.live.get(n);
     if (!l) {
-      const now = (this.aims.get(n) ?? []).filter((_, i) => this.yearOf(world, n, i) <= year);
+      const all = this.aims.get(n) ?? [];
+      const now = all.filter((_, i) => this.yearOf(world, n, i) <= year);
       const of = (list: typeof now): number[] => [...new Set(list.flatMap((a) => a.provinces))].sort((a, b) => a - b);
-      this.live.set(n, (l = [of(now), of(now.filter((a) => !a.spoils))]));
+      const its = of(now);
+      this.live.set(n, (l = [its, of(now.filter((a) => !a.spoils)), of(all).filter((p) => !its.includes(p))]));
     }
-    return l[war ? 1 : 0];
+    return l;
+  }
+
+  /** The odds at which nation `n` goes to war with `t` for the land of it that it wants, the lowest its aims say (`dares`); undefined: no other than for any war (ROADMAP R555). */
+  daresFor(world: World, n: number, t: number): number | undefined {
+    const { year } = dateOfTick(world.startDay, world.tick);
+    const { centre } = navOf(world).graph;
+    let least: number | undefined;
+    (this.aims.get(n) ?? []).forEach((a, i) => {
+      if (a.dares === undefined || a.spoils || (least !== undefined && a.dares >= least) || this.yearOf(world, n, i) > year) return;
+      if (a.provinces.some((p) => world.cells.owner[centre[p] ?? -1] === t)) least = a.dares;
+    });
+    return least;
+  }
+
+  /**
+   * Whether all that nation `n` wants of `t` to go to war for is land of an aim that is a quarrel of the two (the file's `alone`, ROADMAP R555): none who guarantees `t` goes to war for it.
+   * The King of Prussia was Prince of Neuchâtel by the same treaties by which the powers answered for Switzerland.
+   */
+  alone(world: World, n: number, t: number): boolean {
+    const aims = this.aims.get(n);
+    if (!aims?.some((a) => a.alone)) return false;
+    const { year } = dateOfTick(world.startDay, world.tick);
+    const { centre } = navOf(world).graph;
+    const its = new Set(aims.flatMap((a, i) => (a.alone && this.yearOf(world, n, i) <= year ? a.provinces : [])));
+    const of = wantedBy(world, n, true).filter((p) => world.cells.owner[centre[p] ?? -1] === t);
+    return of.length > 0 && of.every((p) => its.has(p));
   }
 
   /** How much of the weariness of a war a side led by nation `n` has (ROADMAP R535): 1 but where the file says. */
@@ -175,12 +221,13 @@ export function wants(world: World, n: number, p: number): boolean {
   return world.provinces.coresOf(p).includes(n) || (world.warfare?.aimsOf(world, n).includes(p) ?? false) || world.wars.lost.some(([q, m]) => q === p && m === n) || landOf(world, n).includes(p);
 }
 
-/** The provinces `n` wants for its own (`wants`), ascending; with `war` those it goes to war for, not the spoils of its aims. */
+/** The provinces `n` wants for its own (`wants`), ascending; with `war` those it goes to war for, not the spoils of its aims, nor what an aim of its own names that it does not take up. */
 export function wantedBy(world: World, n: number, war = false): number[] {
   const out = new Set(world.provinces.provincesOf(n));
   for (const p of world.warfare?.aimsOf(world, n, war) ?? []) out.add(p);
   for (const [p, m] of world.wars.lost) if (m === n) out.add(p);
-  for (const p of landOf(world, n)) out.add(p);
+  const rests = war ? (world.warfare?.restsOf(world, n) ?? []) : [];
+  for (const p of landOf(world, n)) if (!rests.includes(p)) out.add(p);
   return [...out].sort((a, b) => a - b);
 }
 

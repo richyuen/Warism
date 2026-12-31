@@ -46,6 +46,8 @@ const CUE_OF_KIND: Readonly<Record<number, Cue>> = {
   [EventKind.FriendStands]: 'town',
   [EventKind.KeeperBeaten]: 'peace',
   [EventKind.FriendPaid]: 'peace',
+  // A power's pledge given or run out (ROADMAP R555): soft, as a town's.
+  [EventKind.PledgeNews]: 'town',
   // Its lead with the people's name: a nation that comes, as a return.
   [EventKind.UnionNamed]: 'return',
   // A holder's last means of delivery lost (PLAN 7.37b3): a fall, as a capital's.

@@ -508,11 +508,25 @@ describe('the page', () => {
     expect([again.held, weighPeace(again, own).why]).toEqual([big.length - 1, 'room']);
   }, 60_000);
 
+  it('counts as held and not to be had what its side holds alone, though more could be asked for of a state whose capital fell (R555)', () => {
+    const its = (w: World, D: number): number[] => allBut(w, 0, D).slice(0, 3);
+    const { server, got, w, war, D } = served('SRD', 'HAB', 60, (w1, a, d, x) => {
+      hold(w1, a, its(w1, d));
+      x.capitalsLost = [d];
+      // It has given up all that it may in these years.
+      w1.wars.losses.push({ n: d, of: w1.landCounts().owned[d]!, km2: 1e6, untilTick: 1e6 });
+    });
+    const table = told(server, got, war.id, 5000)!;
+    expect(tableOf(w, war.sides[0], war.sides[1], 60).lands.length).toBeGreaterThan(its(w, D).length);
+    expect([table.lands.length, table.held]).toEqual([0, its(w, D).length]);
+  }, 60_000);
+
   it('names a peace that is asked for as the news of it will: by the same province, as many of them, for as long, the friends\' with them', () => {
     const [srd, rows] = [id('SRD'), [] as [string, string][]];
-    /** What the page says of `pick` today, and the news of it once signed. */
-    const both = ({ server, got, w, war, A }: ReturnType<typeof served>, pick: (table: Table) => PeaceTerms): void => {
-      const table = told(server, got, war.id, 5000)!;
+    /** What the page says of `pick` today, and the news of it once signed; the world is as it was after. */
+    const both = ({ server, got, w, war, A }: ReturnType<typeof served>, pick: (table: Table) => PeaceTerms, now: number): void => {
+      const saved = server.sim!.save();
+      const table = told(server, got, war.id, now)!;
       const asked = askedFor(table, pick(table));
       expect([asked.own, weighPeace(table, asked.terms).why]).toEqual([true, '']);
       const said = asPeaceNow(table, asked.terms);
@@ -523,10 +537,12 @@ describe('the page', () => {
       const [p, n, months] = [w.out.events[at + 2]!, w.out.events[at + 3]!, w.out.events[at + 5]!];
       const its = table.lands.findIndex((l) => l.p === p);
       rows.push([`${said.land} and ${said.more}, ${said.months}`, `${its >= 0 ? table.names[its] : table.theirs!.land} and ${n - 1}, ${months}`]);
+      server.sim!.load(saved);
+      w.wars.list[0]!.id = war.id;
     };
     const alone = (): ReturnType<typeof served> => served('SRD', 'HAB', 60, (w, A, D) => hold(w, A, allBut(w, A, D)));
     for (const [i, k] of [[0, 1], [1, 4], [2, 5], [0, 3], [3, 4]].entries())
-      both(alone(), (t) => terms(t.lands.filter((l) => l.wanted).slice(k![0], k![1]).map((l) => l.p), 12 * i));
+      both(alone(), (t) => terms(t.lands.filter((l) => l.wanted).slice(k![0], k![1]).map((l) => l.p), 12 * i), 5000);
     // The Porte's war, in which Sardinia, its friend, gets Milan by the rules; and once with a province of its own that has a greater town.
     const friend = (): ReturnType<typeof served> => served('OTT', 'HAB', 60, (w, A, D, war) => {
       w.wars.leave(war, war.sides[0].slice(1));
@@ -538,18 +554,18 @@ describe('the page', () => {
     // (The least of those beside its own land that has a town.)
     const least = (t: Pick<PeaceTable, 'lands'>, towns: (p: number) => number): number => [...t.lands].filter((l) => l.touches === true && towns(l.p) > 0).sort((a, b) => a.km2 - b.km2)[0]!.p;
     const its = (t: Table): PeaceTerms => terms([least(t, (p) => t.towns[t.lands.findIndex((l) => l.p === p)]!)]);
-    both(friend(), its);
+    both(friend(), its, 5000);
     const x = friend();
     const { cols } = x.w.cities;
     const p0 = least(tableOf(x.w, x.war.sides[0], x.war.sides[1], 60), (p) => townsOf(x.w)[p]!);
     x.w.cities.forEach((c) => void (x.w.cells.province[cols.cell[c]!] === p0 && (cols.size[c] = 9e6)));
-    both(x, its);
+    both(x, its, 5000);
     // And with its vassals: two of Serbia's provinces, and Sardinia's part; the page is told of both (R587).
     const bound = served('OTT', 'HAB', 60, (w, A, D, war) => void sided(w, war, A, D));
     both(bound, (t) => {
       expect([new Set(t.lands.map((l) => l.to)), t.theirs!.n]).toEqual([new Set([SRB, MLV]), fourOf(bound.w, SRD, bound.D).length]);
       return terms(t.lands.filter((l) => l.to === SRB).slice(0, 2).map((l) => l.p));
-    });
+    }, 5000);
     for (const [said, news] of rows) expect(said).toBe(news);
     expect([rows.length, new Set(rows.map(([a]) => a)).size]).toEqual([8, 8]);
   });

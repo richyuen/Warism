@@ -20,27 +20,34 @@
  * A friend (`friends`): a power that will stand by the lead in a war with one of those, whichever of the two declares it. Whether and when one offers
  * it is the seed's draw, month by month, and it holds for `years` (`unionSystem`); only by the AI's diplomacy, from a state in no war, not beaten itself
  * in the last years, with no bond with the other. It comes to that war as an ally does (`callSides`), and its strength is counted whole by who weighs
- * the war. If they win, and the lead has land by the peace, the friend has the land it asked for its help (`price`).
+ * the war. If they win, and the lead has land by the peace, the friend has the land it asked for its help (`price`), and takes its hand off the states of
+ * that people that are its vassals (ROADMAP R555): France, with Savoy and Nice its own, let the King's army through the Pope's Marches to Naples in 1860.
  */
 import { isMonthStart } from '../shared/calendar';
 import { EventKind } from '../shared/events';
 import { AiLayer, aiRuns } from './ai/layers';
 import { hash32, hashToUnit } from './core/hash';
 import type { NationDef, UnionDef } from './data/schemas';
-import { annexNation } from './systems/puppets';
+import { annexNation, releasePuppet } from './systems/puppets';
 import { provinceKm2 } from './systems/settlement';
 import { FlipCause, navOf, type World } from './world';
 
 const SALT_FRIEND = 0xf12e;
 const SALT_JOIN = 0x1861;
+const SALT_STANDS = 0x1860;
+/** The share of `pace` at the least with which one of `stands` joins that does not have to be beaten. */
+const LATE = 0.3;
+const SALT_DARES = 0x1859;
+const SALT_EVER = 0x1858;
 const MONTHS = 12;
 const YEAR_TICKS = 24 * 365;
 
 export interface Friend {
   readonly nation: number;
   readonly against: number;
-  /** The chance a year that it offers its help, and for how many years it holds. */
+  /** The chance a year that it offers its help, in what share of the games it ever does (ROADMAP R555), and for how many years it holds. */
   readonly chance: number;
+  readonly ever: number;
   readonly years: number;
   readonly price: readonly number[];
 }
@@ -55,14 +62,18 @@ export interface Union {
   readonly states: readonly number[];
   readonly against: readonly number[];
   readonly opens: 'lead' | 'any';
+  /** Whether the lead goes to war with those who keep its people apart (`keepsApart`): where its own side's victory alone counts, or the file says so. */
+  readonly fights: boolean;
   /** The strength of its side for each of the other's at which the lead goes to war with one of `against`; none: that of any war. */
-  readonly dares: number | undefined;
+  readonly dares: readonly [number, number] | undefined;
   readonly friends: readonly Friend[];
   /** The nation of the scenario that is this people's own, dead as it starts; its provinces, ascending. */
   readonly people: number;
   readonly land: readonly number[];
   /** The share of the lead's land with which a state does not join of itself. */
   readonly equal: number;
+  /** By state, in what share of the games it does not whatever its land (`pull`, ROADMAP R555); none of those not in it. */
+  readonly stands: ReadonlyMap<number, number>;
   /** The chance a month that the smallest of its states joins. */
   readonly pace: number;
   /** The share of `land` from which the lead bears the name and the flag `as` (an identity: `nation.<as>`, `flags.json`). */
@@ -78,6 +89,9 @@ export interface UnionState {
   friend: number;
   until: number;
 }
+
+/** A figure of the file as a span: one figure is both its ends. */
+const spanOf = (x: number | readonly [number, number]): readonly [number, number] => (typeof x === 'number' ? [x, x] : x);
 
 /** The unions of a scenario. Not state: its file. */
 export class Unions {
@@ -101,11 +115,13 @@ export class Unions {
       states: d.states.map(id),
       against: d.against.map(id),
       opens: d.opens,
-      dares: d.dares,
-      friends: (d.friends ?? []).map((f) => ({ nation: id(f.nation), against: id(f.against), chance: f.chance, years: f.years, price: (f.price ?? []).map((c) => byCode.get(c) ?? 0).filter((p) => p > 0) })),
+      fights: d.opens === 'lead' || d.fights === true,
+      dares: d.dares === undefined ? undefined : spanOf(d.dares),
+      friends: (d.friends ?? []).map((f) => ({ nation: id(f.nation), against: id(f.against), chance: f.chance, ever: f.ever ?? 1, years: f.years, price: (f.price ?? []).map((c) => byCode.get(c) ?? 0).filter((p) => p > 0) })),
       people: id(d.people),
       land: landOf(d.people, d.without),
       equal: d.equal,
+      stands: new Map(Object.entries(d.stands ?? {}).map(([t, share]) => [id(t), share])),
       pace: d.pace,
       share: d.share,
       as: d.as,
@@ -157,13 +173,22 @@ export function pledgeVoid(world: World, guarantor: number, target: number): boo
 /** Whether `t` keeps the states of the people that `n` leads apart: a cause of war. */
 export function keepsApart(world: World, n: number, t: number): boolean {
   const u = world.unions?.ledBy(n);
-  return u !== undefined && u.opens === 'lead' && u.against.includes(t) && free(world, n) && lives(world, t) && !isOpen(world, u) && u.states.some((s) => lives(world, s));
+  return u !== undefined && u.fights && u.against.includes(t) && free(world, n) && lives(world, t) && !isOpen(world, u) && u.states.some((s) => lives(world, s));
 }
 
-/** The odds at which nation `n` goes to war with `t` for its people's union (`dares`); undefined: no other than for any war. */
+/** The figure that the seed draws for union `u` between the two of `span` (ROADMAP R555). */
+const between = (world: World, u: Union, [least, most]: readonly [number, number], salt: number): number => (most > least ? least + (most - least) * hashToUnit(hash32(world.seed, u.id, 0, salt)) : least);
+
+/**
+ * The odds at which nation `n` goes to war with `t` for its people's union (`dares`); undefined: no other than for any war. Of two, one between them by the seed (ROADMAP R555: Sardinia went to war
+ * with Austria in 34 of forty games; in some it waits now until that one has its hands full, or a friend comes).
+ */
 export function daresOf(world: World, n: number, t: number): number | undefined {
-  return keepsApart(world, n, t) ? world.unions!.ledBy(n)!.dares : undefined;
+  return keepsApart(world, n, t) ? daringOf(world, world.unions!.ledBy(n)!) : undefined;
 }
+
+/** The odds that the lead of union `u` dares in this game; undefined: the file has none. */
+export const daringOf = (world: World, u: Union): number | undefined => u.dares && between(world, u, u.dares, SALT_DARES);
 
 /** The land of its people, which the lead of a union wants once the way to it is open; none of any other nation's. */
 export function landOf(world: World, n: number): readonly number[] {
@@ -177,11 +202,18 @@ export function takenWhole(world: World, lead: number, n: number): boolean {
   return u !== undefined && u.states.includes(n) && isOpen(world, u) && keepersOf(world, u, n).length === 0;
 }
 
-/** The chance a month that state `s` of union `u` joins its lead, both at peace: the less the nearer its land comes to `equal` of the lead's, and none if another keeps it or the player leads it. */
+/**
+ * The chance a month that state `s` of union `u` joins its lead, both at peace: the less the nearer its land comes to `equal` of the lead's, and none if another keeps it or the player leads it.
+ * One of the file's `stands` does not in that share of the games, by the seed, and has to be beaten; in the others it comes though it has as much, some years later, but none with more land than the lead
+ * (ROADMAP R555: Naples fell to a thousand men in 1860, but in forty games Sardinia went to war with it in 31).
+ */
 export function pull(world: World, u: Union, s: number): number {
   if (!lives(world, s) || !aiRuns(world, s, AiLayer.diplomacy) || !isOpen(world, u) || keepersOf(world, u, s).length > 0) return 0;
+  const stands = u.stands.get(s);
+  if (stands !== undefined && hashToUnit(hash32(world.seed, u.id, s, SALT_STANDS)) < stands) return 0;
   const { owned } = world.landCounts();
-  return u.pace * Math.max(0, 1 - owned[s]! / Math.max(1, u.equal * owned[u.lead]!));
+  if (owned[s]! >= owned[u.lead]!) return 0;
+  return u.pace * Math.max(stands === undefined ? 0 : LATE, 1 - owned[s]! / Math.max(1, u.equal * owned[u.lead]!));
 }
 
 /** Whether state `s` of the people that `n` leads will come to it of itself, one month or another (`joinings`). */
@@ -247,6 +279,8 @@ function offers(world: World, u: Union): void {
   }
   u.friends.forEach((f, i) => {
     if (stateOf(world, u).friend > 0 || !drawn(world, u, i, SALT_FRIEND, f.chance / MONTHS) || !willing(world, u, f)) return;
+    // In some games it never does (ROADMAP R555: France came to Sardinia's help in all of forty but six).
+    if (f.ever < 1 && hashToUnit(hash32(world.seed, u.id, i, SALT_EVER)) >= f.ever) return;
     Object.assign(change(world, u), { friend: i + 1, until: world.tick + f.years * YEAR_TICKS });
     world.out.emit(world.tick, EventKind.FriendStands, f.nation, u.lead, f.against, NaN);
   });
@@ -307,7 +341,11 @@ export function peaceOfUnions(world: World, W: readonly number[], L: readonly nu
   }
 }
 
-/** The lead of `u` gives friend `f` the land it asked for its help, as far as it has it: its own from then on, and no core of the lead's (Savoy and Nice voted for it, 1860). */
+/**
+ * The lead of `u` gives friend `f` the land it asked for its help, as far as it has it: its own from then on, and no core of the lead's (Savoy and Nice voted for it, 1860).
+ * And what states of that people were its vassals are so no more (ROADMAP R555: the Pope that France had put back was bound to it for good, Naples lay beyond him, and Sardinia went
+ * for it over the sea alone, one landing after another, and lost: so in six of the eight games of eighty in which its people stayed apart though Austria was beaten).
+ */
 function pay(world: World, u: Union, f: Friend): void {
   const g = navOf(world).graph;
   const { owner, controller, province } = world.cells;
@@ -321,4 +359,5 @@ function pay(world: World, u: Union, f: Friend): void {
   }
   for (const p of goes) if (world.provinces.core[p] === u.lead) world.provinces.core[p] = f.nation;
   world.out.emit(world.tick, EventKind.FriendPaid, f.nation, u.lead, u.id, NaN);
+  for (const s of u.states) if (lives(world, s) && world.nations.cols.overlord[s] === f.nation) releasePuppet(world, s);
 }

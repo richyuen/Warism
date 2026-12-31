@@ -34,7 +34,7 @@
  * has it now. The row is then 'puppet' and names the overlord ("The war between Germany and
  * Albania ended: Albania is now a puppet of Italy").
  */
-import { CommanderNews, EventKind, JoinedBy, PEACE_BY_TRACK_END, RISING_HELP, TrackEnd } from '../shared/events';
+import { CommanderNews, EventKind, JoinedBy, PEACE_BY_TRACK_END, PledgeNews, RISING_HELP, TrackEnd } from '../shared/events';
 import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, UNION_KINDS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
@@ -315,6 +315,8 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
       if (why) row.as = why;
     }
     if (UNION_KINDS.has(kind)) Object.assign(row, { x: null }, unionOf(world, kind, x, nation));
+    // A power's pledge given or run out (ROADMAP R555): which, its y, is no place.
+    if (kind === EventKind.PledgeNews) [row.as, row.y] = [pledgeAs(y), null];
     out.push(row);
   }
   // A release before the wars it left, as the ticker tells it (ROADMAP R49b; critic run 51, R51-N5).
@@ -322,7 +324,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
 }
 
 /** The kinds whose b is the nation the event happened to (the one a war was declared on, the loser of a peace, the one a bond took out of its war, the lead of a people that unites). */
-const PLACE_OF_B: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.BondsBroken, EventKind.GuaranteeLapsed, EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid]);
+const PLACE_OF_B: ReadonlySet<number> = new Set([EventKind.WarDeclared, EventKind.PeaceSigned, EventKind.WarEnded, EventKind.BondsBroken, EventKind.GuaranteeLapsed, EventKind.PledgeNews, EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid]);
 
 /** The row of the hour of row `i` that is the annexation of `dead` by `by`, on either side of it in the log; -1: none. */
 function annexedThen(rows: ArrayLike<number>, i: number, dead: number, by: number): number {
@@ -457,6 +459,9 @@ function risingKey(world: World, a: number): string {
   return `rising.${def.id}${help > 0 ? `.${def.help?.[help - 1]?.nation ?? ''}` : (what & 1) === 1 ? '.over' : ''}`;
 }
 
+/** Whether a power's pledge was given or ran out, by its y (ROADMAP R555): which sentence. */
+const pledgeAs = (y: number): HistoryAs => (y === PledgeNews.given ? 'pledged' : 'pledgeEnds');
+
 /** The sentence of a war joined, by why (`JoinedBy`; ROADMAP R55i, R521); none of its own for one the historical track adds to its side. */
 function joinedAs(y: number): HistoryAs | undefined {
   return y === JoinedBy.guarantee ? 'guarantee' : y === JoinedBy.alliance ? 'alliance' : y === JoinedBy.rising ? 'rising' : y === JoinedBy.league ? 'league' : y === JoinedBy.friend ? 'friend' : undefined;
@@ -519,6 +524,7 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   const why = kind === EventKind.WarJoined ? joinedAs(y) : undefined;
   if (why) row.as = why;
   if (UNION_KINDS.has(kind)) Object.assign(row, unionOf(world, kind, x, nation));
+  if (kind === EventKind.PledgeNews) row.as = pledgeAs(y);
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
   if (unionJoined(rows, i)) row.as = 'union';

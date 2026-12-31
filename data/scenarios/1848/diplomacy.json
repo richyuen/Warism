@@ -1,5 +1,5 @@
 {
-  "comment": "Diplomatic state on 1 January 1848 (ROADMAP R519, ADR-1409). One alliance a nation: the three northern courts, and Britain with Portugal. The German Confederation is no alliance here but the guarantee of its two powers to each of its states: an attack from outside or by one of them brings in the other, and a prince may still go his own way. Our own summary of public history.",
+  "comment": "Diplomatic state on 1 January 1848 (ROADMAP R519, ADR-1409). One alliance a nation: the three northern courts, and Britain with Portugal. The German Confederation is no alliance here but the guarantee of its two powers to each of its states: an attack from outside or by one of them brings in the other, and a prince may still go his own way. `from`, `until`: the years of which the seed draws the one in which a guarantee is given or runs out; `ever`: in that share of the games alone (ROADMAP R555). Our own summary of public history.",
   "alliances": [
     {"id": "holy_alliance", "nameKey": "alliance.holy_alliance", "leader": "RUE", "members": ["RUE", "HAB", "PRE"], "unity": 45},
     {"id": "anglo_portuguese", "nameKey": "alliance.anglo_portuguese", "leader": "ENG", "members": ["ENG", "PTG"], "unity": 55}
@@ -27,7 +27,7 @@
     {"guarantor": "HAB", "target": "WAL", "note": "German Confederation (1815)"},
     {"guarantor": "HAB", "target": "HOH", "note": "German Confederation (1815)"},
     {"guarantor": "HAB", "target": "LIE", "note": "German Confederation (1815)"},
-    {"guarantor": "HAB", "target": "LUX", "note": "German Confederation (1815)"},
+    {"guarantor": "HAB", "target": "LUX", "until": [1866, 1867], "note": "German Confederation (1815); at an end in 1866, and London, 1867"},
     {"guarantor": "PRE", "target": "BAV", "note": "German Confederation (1815)"},
     {"guarantor": "PRE", "target": "WUR", "note": "German Confederation (1815)"},
     {"guarantor": "PRE", "target": "BAD", "note": "German Confederation (1815)"},
@@ -50,7 +50,7 @@
     {"guarantor": "PRE", "target": "WAL", "note": "German Confederation (1815)"},
     {"guarantor": "PRE", "target": "HOH", "note": "German Confederation (1815)"},
     {"guarantor": "PRE", "target": "LIE", "note": "German Confederation (1815)"},
-    {"guarantor": "PRE", "target": "LUX", "note": "German Confederation (1815)"},
+    {"guarantor": "PRE", "target": "LUX", "until": [1866, 1867], "note": "German Confederation (1815); at an end in 1866, and London, 1867"},
     {"guarantor": "HAB", "target": "MOD", "note": "treaties of 1815 and of December 1847"},
     {"guarantor": "HAB", "target": "PMA", "note": "treaties of 1815 and of December 1847"},
     {"guarantor": "HAB", "target": "TUS", "note": "treaties of 1815 and of December 1847"},
@@ -59,15 +59,21 @@
     {"guarantor": "HAB", "target": "SWI", "note": "neutrality of Switzerland (Vienna, 1815)"},
     {"guarantor": "PRE", "target": "SWI", "note": "neutrality of Switzerland (Vienna, 1815)"},
     {"guarantor": "RUE", "target": "SWI", "note": "neutrality of Switzerland (Vienna, 1815)"},
-    {"guarantor": "ENG", "target": "BEL", "note": "neutrality of Belgium (London, 1839)"},
+    {"guarantor": "ENG", "target": "BEL", "until": [1866, 1880], "note": "neutrality of Belgium (London, 1839; signed anew with France and with Prussia in August 1870); until when its word holds is the game's own"},
     {"guarantor": "FRA", "target": "BEL", "note": "neutrality of Belgium (London, 1839)"},
-    {"guarantor": "HAB", "target": "BEL", "note": "neutrality of Belgium (London, 1839)"},
-    {"guarantor": "PRE", "target": "BEL", "note": "neutrality of Belgium (London, 1839)"},
-    {"guarantor": "RUE", "target": "BEL", "note": "neutrality of Belgium (London, 1839)"},
+    {"guarantor": "HAB", "target": "BEL", "until": [1860, 1870], "note": "neutrality of Belgium (London, 1839); until when its word holds is the game's own"},
+    {"guarantor": "PRE", "target": "BEL", "until": [1866, 1870], "note": "neutrality of Belgium (London, 1839); Benedetti asked for Prussia's consent in 1866"},
+    {"guarantor": "RUE", "target": "BEL", "until": [1860, 1870], "note": "neutrality of Belgium (London, 1839); until when its word holds is the game's own"},
     {"guarantor": "ENG", "target": "HEL", "note": "the three protecting powers of Greece (London, 1832)"},
     {"guarantor": "FRA", "target": "HEL", "note": "the three protecting powers of Greece (London, 1832)"},
     {"guarantor": "RUE", "target": "HEL", "note": "the three protecting powers of Greece (London, 1832)"},
-    {"guarantor": "ENG", "target": "OTT", "note": "integrity of the Ottoman Empire (London, 1840)"}
+    {"guarantor": "ENG", "target": "OTT", "until": [1860, 1882], "note": "integrity of the Ottoman Empire (London, 1840; Paris, 1856); neutral in 1877"},
+    {"guarantor": "FRA", "target": "OTT", "from": [1853, 1856], "ever": 0.5, "until": [1860, 1877], "note": "alliance with the Sultan (1854), integrity of the Ottoman Empire (Paris, 1856)"},
+    {"guarantor": "SVE", "target": "DEN", "from": [1848, 1856], "ever": 0.6, "until": [1864, 1870], "note": "Swedish troops on Funen (1848), Charles XV's promises (1863)"},
+    {"guarantor": "ENG", "target": "DEN", "from": [1852, 1863], "ever": 0.3, "until": [1864, 1870], "note": "integrity of Denmark (London, 1852), Palmerston's warning (July 1863)"},
+    {"guarantor": "ENG", "target": "SVE", "from": [1855, 1856], "ever": 0.7, "note": "treaty of Stockholm against the Tsar's demands in the north (November 1855)"},
+    {"guarantor": "FRA", "target": "SVE", "from": [1855, 1856], "ever": 0.7, "note": "treaty of Stockholm against the Tsar's demands in the north (November 1855)"},
+    {"guarantor": "RUE", "target": "SRB", "from": [1856, 1856], "ever": 0.5, "note": "the powers' common guarantee of Serbia, where none was to send an army without the others' leave (Paris, 1856, articles 28 and 29); whether one of them would have stood to it is the game's own"}
   ],
   "wars": []
 }

@@ -486,6 +486,47 @@ test('a fortress that stands in the sea says that no siege takes it while ships 
 });
 
 for (const s of SCREENS.slice(0, 2)) {
+  test.describe(`${s.name}: pledges`, () => {
+    test.use({ viewport: s.viewport, ...(s.touch ? PHONE : {}) });
+    // On seed 292 Sweden gives Denmark its guarantee on 1 February 1848 (`src/sim/pledges.ts`): in six games of ten it does, in some month up to 1856.
+    test('a guarantee that a power gives in the course of a game is told in the news, which leads to whom it guards, and found in the History (R555)', async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.goto('/?scenario=1848&seed=292&paused=1');
+      await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 90_000 });
+      const row = page.locator('[data-testid=ticker-row][data-kind-name=PledgeNews]');
+      const step = async (hours: number): Promise<void> => {
+        const tick = await page.evaluate(async (n) => (await window.__warsim!.sim.step(n)).tick, hours);
+        await page.waitForFunction((t) => (window.__warsim!.hud.stats.value?.tick ?? 0) >= t, tick, { timeout: 60_000 });
+      };
+      await step(31 * 24 - 1);
+      await expect(row).toHaveCount(0);
+      await step(2);
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('1 February 1848');
+      await expect(row).toContainText('Sweden gave Denmark its guarantee');
+      await page.screenshot({ path: test.info().outputPath('pledge-news.png') });
+      const off = (): Promise<number> =>
+        page.evaluate(() => {
+          const g = window.__warsim!;
+          const den = g.hud.stats.value!.nations.find((n) => n.name === 'nation.DEN')!.id;
+          const [x, y] = g.view!.capitalOf(den)!;
+          return Math.hypot(g.view!.camera.cx - x, g.view!.camera.cy - y);
+        });
+      expect(await off(), 'the camera before').toBeGreaterThan(100);
+      await row.click();
+      await expect.poll(off, { timeout: 20_000 }).toBeLessThan(60);
+      await openMore(page);
+      await page.getByTestId('history-btn').click();
+      await page.getByTestId('history-kind').selectOption({ label: 'Guarantee given or run out' });
+      const told = page.getByTestId('history-row');
+      await expect(told).toHaveCount(1);
+      await expect(told).toContainText('Sweden gave Denmark its guarantee');
+      await page.screenshot({ path: test.info().outputPath('pledge-history.png') });
+    });
+  });
+}
+
+for (const s of SCREENS.slice(0, 2)) {
   test.describe(`${s.name}: unions`, () => {
     test.use({ viewport: s.viewport, ...(s.touch ? PHONE : {}) });
     test("a nation's panel says how far its people's union has come, who keeps it apart and who stands by it, and the menu which power guards a small state (R529)", ({ page }) => unionSeen(page, s.touch));

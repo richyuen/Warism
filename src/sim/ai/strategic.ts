@@ -287,9 +287,10 @@ function claimsOn(world: World, n: number, t: number): boolean {
 /**
  * The strength of `n` with its allies, and the defence of a target `t` (PLAN 3.8e: a puppet is
  * defended by its overlord, whose strength holds the puppet's own, `strengths`): its realm, with the
- * allies and guarantors of both. `str` is `strengths(world)`.
+ * allies and guarantors of both, but, in a time of small peaces (`World.warfare`, ROADMAP R555), in a quarrel with `by` alone (`Warfare.alone`), and never `by` itself: a
+ * pledge of its own lapses with its war (France counted two fifths of its army on Belgium's side). `str` is `strengths(world)`.
  */
-export function sides(world: World, str: Float64Array): { withAllies: (n: number) => number; defence: (t: number) => number } {
+export function sides(world: World, str: Float64Array): { withAllies: (n: number) => number; defence: (t: number, by?: number) => number } {
   const nc = world.nations.cols;
   const al = world.alliances;
   const withAllies = (n: number): number => {
@@ -297,12 +298,13 @@ export function sides(world: World, str: Float64Array): { withAllies: (n: number
     for (const m of al.allianceOf(n)?.members ?? []) if (m !== n) s += ALLY_WEIGHT * str[m]!;
     return s;
   };
-  const defence = (t: number): number => {
+  const defence = (t: number, by = 0): number => {
     const o = nc.overlord[t]!;
+    const rules = by === 0 ? null : world.warfare;
     let s = 0;
     for (const x of o !== 0 ? [o, t] : [t]) {
       s += withAllies(x);
-      for (const g of al.guarantorsOf(x)) s += ALLY_WEIGHT * str[g]!;
+      if (!rules?.alone(world, by, x)) for (const g of al.guarantorsOf(x)) if (!rules || g !== by) s += ALLY_WEIGHT * str[g]!;
     }
     return Math.max(1, s);
   };
@@ -587,9 +589,13 @@ function foesOf(world: World, n: number, t: number): number[] {
   return [...out].sort((x, y) => x - y);
 }
 
-/** Whether `n`'s war on `t` would find too much against it: the pile of realms (`outnumbered`), or, in a time of small peaces, the odds (`oddsOf`). */
+/**
+ * Whether `n`'s war on `t` would find too much against it: the pile of realms (`outnumbered`), or, in a time of small peaces, the odds (`oddsOf`): fewer than it dares for its people's union against who would
+ * lead the defence (ROADMAP R555: it was asked of the state it goes for alone, so that Sardinia, going for Modena, for which Austria answers, never asked what it dares Austria), than for an aim of its, or
+ * than for any war.
+ */
 export function tooMany(world: World, n: number, t: number): boolean {
-  return world.warfare ? oddsOf(world, n, t) < (daresOf(world, n, t) ?? world.warfare.odds) : outnumbered(world, n, t);
+  return world.warfare ? oddsOf(world, n, t) < (daresOf(world, n, defenderOf(world, n, t)) ?? world.warfare.daresFor(world, n, t) ?? world.warfare.odds) : outnumbered(world, n, t);
 }
 
 /**
@@ -819,7 +825,7 @@ export function strategicAi(world: World): void {
       // Who fights the target already fights beside it, in a time of small peaces (R526), and the friend who stands by it against the target or who guards that (R529).
       const others = (t: number): number[] => [...new Set([...foesOf(world, n, t), ...friendsOf(world, n, [t, ...al.guarantorsOf(t)])])];
       const attack = world.warfare ? (t: number): number => withAllies(n) + others(t).reduce((s, x) => s + str[x]!, 0) : withAllies(n);
-      const target = (refused: ReadonlySet<number>): number => warTarget(world, n, beside, attack, defence, wars, wars === 0 ? restlessOf(world, n) : 0, blocs, powers, never.size === 0 ? refused : new Set([...never, ...refused]));
+      const target = (refused: ReadonlySet<number>): number => warTarget(world, n, beside, attack, (t) => defence(t, n), wars, wars === 0 ? restlessOf(world, n) : 0, blocs, powers, never.size === 0 ? refused : new Set([...never, ...refused]));
       const best = target(new Set());
       if (best !== 0) {
         // Not one it would fight outnumbered over PILE_REALMS realms to 1 (R82f, ADR-1042): its next best, if any.

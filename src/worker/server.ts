@@ -109,7 +109,7 @@ import { encodeSections, type Section } from '../sim/core/sections';
 import { collectSections } from '../sim/core/state';
 import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
-import { airOf, buildMapCaches, Domain, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
+import { airOf, buildMapCaches, Domain, navOf, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
 import { chiefOf, speaksFor, tableOf, termsOf, townsOf } from '../sim/systems/settlement';
 import { quietDays, smallPeace } from '../sim/warfare';
@@ -1526,13 +1526,16 @@ export class SimServer {
     const table = W[0] === player && (ceded.some((x) => speaksFor(world, player, x.to)) || end || pays) ? tableOf(world, W, L, lead, today) : null;
     const own = war.asks?.by === player ? { lands: war.asks.lands, months: war.asks.months, end: war.asks.end } : null;
     const lands = table?.lands.filter((l) => canBeHad(table, l) || own?.lands.includes(l.p)) ?? [];
+    // The others are counted, as far as its side holds them: the land of a state whose capital fell may be asked for unheld (`peace.unheld`, ROADMAP R555).
+    const { centre } = navOf(world).graph;
+    const held = table?.lands.filter((l) => !lands.includes(l) && W.includes(world.cells.controller[centre[l.p] ?? -1] ?? 0)).length ?? 0;
     const towns = townsOf(world);
     const friends = ceded.filter((x) => !speaksFor(world, player, x.to));
     const chief = chiefOf(friends, towns);
     const asks = table
       ? {
           table: {
-            ...table, lands, names: lands.map((l) => this.landName(l.p)), towns: lands.map((l) => towns[l.p]!), held: table.lands.length - lands.length,
+            ...table, lands, names: lands.map((l) => this.landName(l.p)), towns: lands.map((l) => towns[l.p]!), held,
             theirs: friends.length > 0 ? { land: this.landName(chief), towns: towns[chief]!, n: friends.length } : null,
             income: Math.max(0, world.nations.cols.income[L[0]!]!), asks: own,
           },

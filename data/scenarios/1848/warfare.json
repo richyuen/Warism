@@ -1,5 +1,5 @@
 {
-  "comment": "How wars of the time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8; the rules are src/sim/warfare.ts's). `peace`: what a beaten state gives up. From 1815 to 1878 the powers took little of one another: Lombardy was 3 % of Austria's land and Venetia 4, Alsace and Lorraine 3 % of France's, the duchies a third of Denmark in Europe; what was ended was small (Hanover, 38,000 km², the largest). `aims`: what each state wanted of its neighbours, beside its cores and what it loses in play: our own summary of public history. Sardinia: Lombardy, Venetia and the duchies of the Po; Prussia: Schleswig and Holstein (1848, 1864), and Alsace and northern Lorraine (1871); France: the Palatinate and the Saar (it asked for them in 1866; before the war of Italy neither was a government's aim); Austria: Bosnia and Herzegovina (1878), and what it held in Italy if it loses it; Russia: the mouths of the Danube (lost in 1856, had again in 1878), Kars and Batum (1878), and, once it brought its whole weight there, the Imamate (1859) and Circassia (1864); Sweden: Finland; Denmark: the duchies if it loses them; Spain: Tetuan (1860); Persia: what it ceded in 1813 and 1828. `from`: the year a state takes an aim up, or the first and the last of the years of which the seed draws one; none: from the start. `vassals`: whoever was another's in 1848 was let go when that one was beaten (Serbia and Rumania by the Sultan's defeat of 1878, Montenegro with them) or long after our years (Luxembourg 1890, Norway 1905, Egypt 1914; Tunis went to France in 1881); and Wallachia, put down in 1848, had its prince and its own laws again.",
+  "comment": "How wars of the time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8; the rules are src/sim/warfare.ts's). `peace`: what a beaten state gives up. From 1815 to 1878 the powers took little of one another: Lombardy was 3 % of Austria's land and Venetia 4, Alsace and Lorraine 3 % of France's, the duchies a third of Denmark in Europe; what was ended was small (Hanover, 38,000 km², the largest). `aims`: what each state wanted of its neighbours, beside its cores and what it loses in play, each with what of the time it stands for: our own summary of public history (the pages read are in DATA_SOURCES.md). `from`: the year a state takes an aim up, or the first and the last of the years of which the seed draws one; none: from the start. `ever`: in that share of the games alone, by the seed; `dares`: for the odds of that much, where not `odds`; `alone`: nobody who guarantees the other comes for it (ROADMAP R555). `vassals`: whoever was another's in 1848 was let go when that one was beaten (Serbia and Rumania by the Sultan's defeat of 1878, Montenegro with them) or long after our years (Luxembourg 1890, Norway 1905, Egypt 1914; Tunis went to France in 1881); and Wallachia, put down in 1848, had its prince and its own laws again.",
   "peace": {
     "share": 0.05,
     "claimed": 0.2,
@@ -9,6 +9,7 @@
     "small": 40000,
     "least": 14,
     "still": 90,
+    "unheld": true,
     "sues": 50,
     "worn": 50,
     "yields": 30,
@@ -37,15 +38,56 @@
   "declares": 0.08,
   "odds": 1.25,
   "neutrals": ["SWI", "BEL"],
+  "sources": {
+    "italy1848": "https://en.wikipedia.org/wiki/First_Italian_War_of_Independence",
+    "italy1859": "https://en.wikipedia.org/wiki/Second_Italian_War_of_Independence",
+    "duchies": "https://en.wikipedia.org/wiki/Second_Schleswig_War",
+    "frankfurt1871": "https://en.wikipedia.org/wiki/Treaty_of_Frankfurt_(1871)",
+    "neuchatel": "https://en.wikipedia.org/wiki/Neuch%C3%A2tel_Crisis",
+    "luxembourg": "https://en.wikipedia.org/wiki/Luxembourg_Crisis",
+    "benedetti": "https://en.wikipedia.org/wiki/Vincent,_Count_Benedetti",
+    "oujda": "https://en.wikipedia.org/wiki/Franco-Moroccan_War ; https://fr.wikipedia.org/wiki/Exp%C3%A9dition_contre_les_Yat_Iznassen",
+    "berlin1878": "https://en.wikipedia.org/wiki/Treaty_of_Berlin_(1878)",
+    "caucasus": "https://en.wikipedia.org/wiki/Caucasian_War",
+    "circassia": "https://en.wikipedia.org/wiki/Russo-Circassian_War",
+    "montenegro": "https://en.wikipedia.org/wiki/Montenegrin%E2%80%93Ottoman_War_(1852%E2%80%931853) ; https://en.wikipedia.org/wiki/Montenegrin%E2%80%93Ottoman_War_(1861%E2%80%931862)",
+    "november1855": "https://sv.wikipedia.org/wiki/Novembertraktaten ; https://en.wikipedia.org/wiki/Oscar_I_of_Sweden",
+    "finland1809": "https://en.wikipedia.org/wiki/Treaty_of_Fredrikshamn",
+    "tetuan": "https://en.wikipedia.org/wiki/Hispano-Moroccan_War_(1859%E2%80%931860)",
+    "iberism": "https://en.wikipedia.org/wiki/Iberism",
+    "turkmenchay": "https://en.wikipedia.org/wiki/Treaty_of_Turkmenchay ; https://en.wikipedia.org/wiki/Treaty_of_Gulistan"
+  },
   "aims": {
-    "SRD": [{"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455", "ITA-5361", "ITA-5360", "ITA-5358", "ITA-5359", "ITA-5382"]}],
-    "PRE": [{"provinces": ["48-schleswig", "DEU-1579"], "from": [1848, 1864]}, {"provinces": ["FRA-5273", "FRA-5296", "FRA-5328"], "from": [1860, 1875]}],
-    "FRA": [{"provinces": ["48-palatinate", "DEU-1581"], "from": [1860, 1877]}],
-    "HAB": [{"provinces": ["48-sarajevo", "48-zvornik", "48-mostar", "BIH-4802", "BIH-2225"], "from": [1856, 1876]}, {"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455"]}],
-    "RUE": [{"provinces": ["ROU-4847"], "from": [1848, 1862]}, {"provinces": ["TUR-3040", "TUR-4839", "TUR-2298", "GEO-3027"], "from": [1853, 1877]}, {"provinces": ["48-imamate"], "from": [1855, 1864]}, {"provinces": ["48-circassia"], "from": [1858, 1868]}],
-    "SVE": [{"countries": ["FIN"]}],
-    "DEN": [{"provinces": ["48-schleswig", "DEU-1579"]}],
-    "ESP": [{"provinces": ["MAR-1445"], "from": [1856, 1866]}],
-    "PSA": [{"provinces": ["48-erivan", "48-nakhichevan", "48-karabagh", "48-lenkoran", "48-shemakha", "48-ganja", "48-zangezur"]}]
+    "SRD": [{"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455", "ITA-5361", "ITA-5360", "ITA-5358", "ITA-5359", "ITA-5382"], "note": "Lombardy, Venetia and the duchies of the Po (1848, 1859, 1866)", "source": "italy1859"}],
+    "PRE": [
+      {"provinces": ["48-schleswig", "DEU-1579"], "from": [1848, 1864], "ever": 0.45, "note": "Schleswig and Holstein (1848, 1864)", "source": "duchies"},
+      {"provinces": ["FRA-5273", "FRA-5296", "FRA-5328"], "from": [1860, 1875], "note": "Alsace and northern Lorraine (1871)", "source": "frankfurt1871"},
+      {"provinces": ["CHE-161"], "from": [1849, 1857], "ever": 0.3, "alone": true, "note": "Neuchâtel, the king's own principality until the republic of March 1848 (1856-57)", "source": "neuchatel"}
+    ],
+    "FRA": [
+      {"provinces": ["48-palatinate", "DEU-1581"], "from": [1860, 1877], "ever": 0.45, "note": "the Palatinate and the Saar: land by the Rhine, asked for at Biarritz in 1865", "source": "luxembourg"},
+      {"countries": ["LUX"], "from": [1865, 1870], "ever": 0.4, "note": "Luxembourg, to be bought of the King of the Netherlands (1867)", "source": "luxembourg"},
+      {"countries": ["BEL"], "from": [1866, 1870], "ever": 0.4, "note": "Belgium, by Benedetti's draft of a treaty (August 1866)", "source": "benedetti"},
+      {"provinces": ["MAR-1454"], "from": [1849, 1859], "ever": 0.4, "note": "Oujda, on the border of Algeria that the treaty of 1845 left open (1844, 1859)", "source": "oujda"}
+    ],
+    "HAB": [
+      {"provinces": ["48-sarajevo", "48-zvornik", "48-mostar", "BIH-4802", "BIH-2225"], "from": [1862, 1874], "ever": 0.55, "dares": 0.8, "alone": true, "note": "Bosnia and Herzegovina (1878), with the leave of the powers that answered for the Porte", "source": "berlin1878"},
+      {"provinces": ["ITA-5450", "ITA-5452", "ITA-5444", "ITA-5443", "ITA-5445", "ITA-5447", "ITA-5448", "ITA-5446", "ITA-5461", "ITA-5463", "ITA-5462", "ITA-5465", "ITA-5464", "ITA-5466", "ITA-5467", "ITA-5455"], "note": "what it held in Italy, if it loses it", "source": "italy1848"}
+    ],
+    "RUE": [
+      {"provinces": ["ROU-4847"], "from": [1848, 1862], "ever": 0.38, "note": "the mouths of the Danube, with the Dobruja (1878: Romania had it for southern Bessarabia)", "source": "berlin1878"},
+      {"provinces": ["TUR-3040", "TUR-4839", "TUR-2298", "GEO-3027"], "from": [1853, 1877], "ever": 0.38, "note": "Kars, Ardahan and Batum (1878)", "source": "berlin1878"},
+      {"provinces": ["48-imamate"], "from": [1855, 1864], "ever": 0.38, "note": "Chechnya and Daghestan (1859)", "source": "caucasus"},
+      {"provinces": ["48-circassia"], "from": [1858, 1868], "ever": 0.45, "note": "Circassia (1864)", "source": "circassia"},
+      {"provinces": ["NOR-1062"], "from": [1851, 1855], "ever": 0.3, "note": "Finnmark by the Varanger fjord: its waters and a place on its shore for the Tsar's subjects, asked of Norway in 1851; the border shut in 1852", "source": "november1855"}
+    ],
+    "OTT": [{"provinces": ["48-montenegro"], "from": [1852, 1862], "ever": 0.4, "note": "Montenegro, for its help to the rebels of Herzegovina (1852, 1862)", "source": "montenegro"}],
+    "SVE": [{"countries": ["FIN"], "note": "Finland, lost in 1809", "source": "finland1809"}],
+    "DEN": [{"provinces": ["48-schleswig", "DEU-1579"], "note": "the duchies, if it loses them", "source": "duchies"}],
+    "ESP": [
+      {"provinces": ["MAR-1445"], "from": [1856, 1866], "ever": 0.45, "note": "Tetuan (1859-60)", "source": "tetuan"},
+      {"countries": ["PRT"], "from": [1868, 1874], "ever": 0.3, "dares": 0.7, "note": "one Iberia, the wish of Spain's progressives (1868-74)", "source": "iberism"}
+    ],
+    "PSA": [{"provinces": ["48-erivan", "48-nakhichevan", "48-karabagh", "48-lenkoran", "48-shemakha", "48-ganja", "48-zangezur"], "note": "what it ceded in 1813 and 1828", "source": "turkmenchay"}]
   }
 }

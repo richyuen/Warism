@@ -64,7 +64,7 @@ export const SCENARIO_1848: EarthScenario = {
   cities: cities1848.cities as unknown as CityDef[],
   ports: ports1848 as unknown as PortRules,
   economy: economy1848,
-  diplomacy: diplomacy1848 as DiplomacyFile,
+  diplomacy: diplomacy1848 as unknown as DiplomacyFile,
   oob: oob1848.groups as unknown as OobGroup[],
   garrisonsUntil: oob1848.garrisonsUntil,
   fleets: fleets1848.groups as unknown as FleetGroup[],

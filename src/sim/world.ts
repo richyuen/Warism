@@ -36,6 +36,7 @@ import { CE_MODES, type CeMode } from './systems/efficiency';
 import type { Captain, Commander } from './commanders';
 import type { Risings } from './risings';
 import type { Fortresses, Siege } from './fortresses';
+import type { Pledges } from './pledges';
 import type { Unions, UnionState } from './unions';
 import type { Warfare } from './warfare';
 import type { Track } from './track';
@@ -1612,6 +1613,8 @@ export class World {
   sieges: Siege[] = [];
   /** The states of the scenario's time that may unite (ROADMAP R529, `unions.ts`); null: none. Not state: the scenario's file. */
   unions: Unions | null = null;
+  /** Its scenario's pledges that have a date (ROADMAP R555, `pledges.ts`); null: none has. Not state. */
+  pledges: Pledges | null = null;
   /** What has come of each of them, in the file's order: state, saved once anything has. */
   united: UnionState[] = [];
   /** Years a holder has land before it is its core, where the scenario says otherwise than CORE_YEARS (`systems/revolts.ts`, R521). Not state. */

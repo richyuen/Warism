@@ -433,13 +433,19 @@ export const NationsFile = z.strictObject({ nations: z.array(NationDef).min(1).m
 
 const ring = z.array(lonLat).min(3);
 
+/** Years of which the seed draws a month: from the first to the last, or of one year alone. */
+const yearSpan = z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a <= b, 'the first year not after the last');
+
 /** Starting diplomacy (PLAN 1.4, SPEC §3.5): one alliance per nation, guarantees, wars in progress. */
 export const DiplomacyFile = z.strictObject({
   comment: z.string().optional(),
   alliances: z.array(
     z.strictObject({ id, nameKey: key, leader: tag, members: z.array(tag).min(2), unity: z.number().int().min(0).max(100) }),
   ),
-  guarantees: z.array(z.strictObject({ guarantor: tag, target: tag, note: z.string().optional() })),
+  /** `from`, `until` (ROADMAP R555): the years of which the seed draws the one in which it is given, or runs out; `ever`: one that is to come is given in that share of the games alone. */
+  guarantees: z.array(
+    z.strictObject({ guarantor: tag, target: tag, note: z.string().optional(), from: yearSpan.optional(), until: yearSpan.optional(), ever: z.number().gt(0).lt(1).optional() }).refine((g) => g.ever === undefined || g.from !== undefined, 'ever: of a guarantee that is to come alone').refine((g) => !g.from || !g.until || g.from[1] < g.until[0], 'it is given before it runs out'),
+  ),
   /** The wars of its first day. `rising`: the people whose rising it is, alone on its side against its ruler (`War.rising`, ROADMAP R535). */
   wars: z.array(z.strictObject({ id, nameKey: key, attackers: z.array(tag).min(1), defenders: z.array(tag).min(1), startDate: date, rising: tag.optional() })),
 });
@@ -865,6 +871,8 @@ export const WarfareFile = z.strictObject({
       least: z.number().int().min(0),
       /** Those running on which nobody in a war fights, besieges or takes land after which it ends on that day's terms (ROADMAP R544; `quietDays`). */
       still: z.number().int().min(1),
+      /** Whether a state whose capital was taken in the war gives up what a winner wants of it where nobody of the winners stands as well, and a small vassal of the beaten that is wanted goes whole (ROADMAP R555); none: only what they hold. */
+      unheld: z.boolean().optional(),
       /** The score behind, and the exhaustion, at which a side asks for peace. */
       sues: z.number().int().min(10).max(100),
       worn: z.number().int().min(10).max(100),
@@ -967,11 +975,15 @@ export const WarfareFile = z.strictObject({
   odds: z.number().min(0),
   /** The states whose neutrality the powers guarantee: of no league. */
   neutrals: z.array(tag),
+  /** The pages the aims are from, by the key that an aim's `source` names. */
+  sources: z.record(z.string().min(1), z.string().min(1)).optional(),
   /**
-   * What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start), or from one of a span of years, by the seed.
+   * What each state wants of its neighbours' land, beside its cores and what it has lost in play, and from which year (none: from the start), or from one of a span of years, by the seed;
+   * `ever`: in that share of the games alone, by the seed too; `dares`: the odds at which it goes to war for it, where not `odds`; `alone`: a quarrel of the two, for which nobody that guarantees the other
+   * goes to war (ROADMAP R555). `note`: what of the time it stands for, for the reader; `source`: the page it is from, one of `sources`.
    * Its `spoils` it takes at a peace, and goes to no war for them (ROADMAP R535): Bavaria got the Tyrol of Napoleon, and Russia Białystok.
    */
-  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, spoils: z.literal(true).optional(), from: z.union([z.number().int(), z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a < b, 'the first year before the last')]).optional() })).min(1)),
+  aims: z.record(tag, z.array(z.strictObject({ ...listedProvinces.shape, spoils: z.literal(true).optional(), ever: z.number().gt(0).lt(1).optional(), dares: z.number().gt(0).optional(), alone: z.literal(true).optional(), note: z.string().optional(), source: z.string().optional(), from: z.union([z.number().int(), z.tuple([z.number().int(), z.number().int()]).refine(([a, b]) => a < b, 'the first year before the last')]).optional() })).min(1)),
 });
 export type WarfareFile = z.infer<typeof WarfareFile>;
 
@@ -1021,12 +1033,18 @@ export const UnionsFile = z.strictObject({
         /** The powers that keep them apart, and whose victory over one counts: the side's the lead is on, or anybody's. */
         against: z.array(tag).min(1),
         opens: z.enum(['lead', 'any']),
-        /** The strength of its side for each of the other's at which the lead goes to war with one of `against`; none: `warfare.json`'s `odds`, as for any war. */
-        dares: z.number().gt(0).optional(),
-        /** Who may stand by the lead against one of them: the chance a year that it offers to, the years the offer holds, and the lead's land it asks for it. */
-        friends: z.array(z.strictObject({ nation: tag, against: tag, chance: z.number().min(0).max(1), years: z.number().int().min(1), price: z.array(z.string()).min(1).optional() })).optional(),
+        /** Where anybody's counts, whether the lead goes to war for it all the same (ROADMAP R555); where the lead's side's alone does, it always does. */
+        fights: z.literal(true).optional(),
+        /** The strength of its side for each of the other's at which the lead goes to war with one of `against`; none: `warfare.json`'s `odds`, as for any war. Of two, one between them by the seed (ROADMAP R555). */
+        dares: z.union([z.number().gt(0), z.tuple([z.number().gt(0), z.number().gt(0)]).refine(([a, b]) => a < b, 'the less before the more')]).optional(),
+        /** Who may stand by the lead against one of them: the chance a year that it offers to, in what share of the games it ever does (`ever`, by the seed), the years the offer holds, and the lead's land it asks for it. */
+        friends: z
+          .array(z.strictObject({ nation: tag, against: tag, chance: z.number().min(0).max(1), ever: z.number().gt(0).lt(1).optional(), years: z.number().int().min(1), price: z.array(z.string()).min(1).optional() }))
+          .optional(),
         /** The share of the lead's land with which a state is its equal: it does not join of itself, it has to be beaten. */
         equal: z.number().gt(0),
+        /** Who does not join of itself in that share of the games, by the seed, whatever its land, and in the others does, if it has less than the lead (ROADMAP R555). */
+        stands: z.record(tag, z.number().gt(0).lt(1)).optional(),
         /** The chance a month that the smallest of its states joins the lead, the way open; of a larger one the less the nearer its land comes to `equal` of the lead's. */
         pace: z.number().min(0).max(1),
         /** The share of its people's land from which the lead has the name and the flag of `as` (`nation.<as>`, `flags.json`). */
@@ -1544,6 +1562,7 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
   for (const [f, r] of of<WarfareFile>(/^scenarios\/[a-z0-9_]+\/warfare\.json$/)) {
     const known = new Set((ok[f.replace(/warfare\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
     for (const t of [...Object.keys(r.aims), ...r.neutrals]) if (!known.has(t)) errors.push(`${f}: unknown nation '${t}'`);
+    for (const [t, l] of Object.entries(r.aims)) for (const a of l) if (a.source !== undefined && !(a.source in (r.sources ?? {}))) errors.push(`${f}: an aim of '${t}': no source '${a.source}'`);
   }
   // The states that may unite (ROADMAP R529): nations of its table, a state in one union and once, none its own keeper or friend.
   for (const [f, r] of of<UnionsFile>(/^scenarios\/[a-z0-9_]+\/unions\.json$/)) {

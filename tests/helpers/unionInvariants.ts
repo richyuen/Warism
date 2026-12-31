@@ -12,7 +12,8 @@ import { navOf, type World } from '../../src/sim/world';
 //   comes    nobody joins a war as a friend but the one whose offer stood as the hour opened, beside that lead, with the power it is against on the other side;
 //   keeper   who kept a people apart is beaten in the hour of a peace alone, that he led or gave land up at, to the side the lead was on (or to anybody, where the file says so); once;
 //            and from then on he guarantees none of its states;
-//   price    land of a lead goes to its friend only in the hour of a peace that both won and that gave the lead land, and it is the file's provinces, whole, and no other;
+//   price    land of a lead goes to its friend only in the hour of a peace that both won and that gave the lead land, and it is the file's provinces, whole, and no other; and after
+//            it none of that people's states is the friend's vassal (R555);
 //   joins    a state joins (an annexation with its union's number) only a lead of the file's that is free, or under the same overlord, in a month's first hour, the way open, with
 //            nobody left who guarantees it or is another's overlord over it, neither of them at war, smaller than the lead, and not the player's own; its land is the lead's after it;
 //   name     a lead has its people's name from that hour on and for good, told once, with the file's share of its people's land at least, by the cells; and that people's nation of the
@@ -124,7 +125,8 @@ export class UnionBook {
       for (const g of now.beaten) for (const s of u.states) if (w.nations.cols.living[g] === 1 && w.alliances.guarantorsOf(s).includes(g)) out.push(`keeper: ${tag(g)}, beaten, guarantees ${tag(s)}`);
       out.push(...this.priceBreaks(w, was, u, before, peaces, of(EventKind.FriendPaid).filter((r) => r[4] === i + 1).length));
       const open = u.against.some((g) => now.beaten.includes(g)) || !u.against.some((g) => w.nations.cols.living[g] === 1);
-      out.push(...this.joinBreaks(w, was, u, open, now.beaten, peaces, of(EventKind.NationAnnexed).filter((r) => r[4] === i + 1 && Number.isNaN(r[5]!)).map((r) => [r[2]!, r[3]!])));
+      const rose = of(EventKind.RevoltSpawned).filter((r) => r[3] === u.lead).map((r) => r[2]!);
+      out.push(...this.joinBreaks(w, was, u, open, now.beaten, peaces, of(EventKind.NationAnnexed).filter((r) => r[4] === i + 1 && Number.isNaN(r[5]!)).map((r) => [r[2]!, r[3]!]), rose));
       out.push(...this.nameBreaks(w, was, u, open, of(EventKind.UnionNamed).filter((r) => r[4] === i + 1).map((r) => r[2]!)));
     });
     for (const r of of(EventKind.WarJoined)) {
@@ -147,7 +149,8 @@ export class UnionBook {
     return k;
   }
 
-  private joinBreaks(w: World, was: Was, u: (typeof FILE)[number], open: boolean, beaten: readonly number[], peaces: readonly Peace[], joined: readonly (readonly [number, number])[]): string[] {
+  /** `rose`: who rose against the lead in this hour: what of a joined state's land is theirs went with it first (seed 2 at S, 1 May 1850, ROADMAP R555). */
+  private joinBreaks(w: World, was: Was, u: (typeof FILE)[number], open: boolean, beaten: readonly number[], peaces: readonly Peace[], joined: readonly (readonly [number, number])[], rose: readonly number[]): string[] {
     const out: string[] = [];
     const { tag } = this;
     const fights = (n: number): boolean => was.fights.has(n) && !peaces.some((p) => p.war?.sides.some((s) => s.includes(n)));
@@ -163,7 +166,7 @@ export class UnionBook {
       if (was.land[s]! >= was.land[u.lead]!) line(`as large as that (${Math.round(was.land[s]!)} km²)`);
       if (!aiRuns(w, s, AiLayer.diplomacy)) line("and it is the player's");
       let stays = 0;
-      for (let c = 0; c < was.owner.length; c++) if (was.owner[c] === s && w.cells.owner[c] !== u.lead) stays++;
+      for (let c = 0; c < was.owner.length; c++) if (was.owner[c] === s && w.cells.owner[c] !== u.lead && !rose.includes(w.cells.owner[c]!)) stays++;
       if (stays > 0 && !fights(s)) line(`and ${stays} of its cells did not go with it`);
       if (w.nations.cols.living[s] === 1) line('and it lives');
     }
@@ -217,6 +220,7 @@ export class UnionBook {
       for (let c = 0; c < was.owner.length; c++) if (was.owner[c] !== u.lead && owner[c] === u.lead) got++;
       if (got === 0) out.push(`price: ${tag(u.lead)} paid ${tag(f.nation)}, and had no land by the peace`);
       if (told !== 1) out.push(`price: ${tag(u.lead)}'s to ${tag(f.nation)} told ${told} times`);
+      for (const s of u.states) if (w.nations.cols.living[s] === 1 && w.nations.cols.overlord[s] === f.nation) out.push(`price: ${tag(s)} is ${tag(f.nation)}'s vassal still, which has had its price`);
     }
     return out;
   }

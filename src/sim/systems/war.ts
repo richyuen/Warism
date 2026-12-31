@@ -459,12 +459,12 @@ export function lapsePledges(world: World, a: readonly number[], d: readonly num
   return lapsed;
 }
 
-/** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521); not one that is void since (ROADMAP R529). */
+/** The pledges a rising's war broke stand again with its peace, between nations that live and are free (ROADMAP R521); not one that is void since (ROADMAP R529), nor one that ran out (ROADMAP R555). */
 export function pledgesBack(world: World, lapsed: readonly (readonly [number, number])[]): void {
   const al = world.alliances;
   const nc = world.nations.cols;
   for (const [guarantor, target] of lapsed) {
-    if ([guarantor, target].some((n) => nc.living[n] !== 1 || nc.overlord[n] !== 0) || pledgeVoid(world, guarantor, target) || al.guarantees.some((g) => g.guarantor === guarantor && g.target === target)) continue;
+    if ([guarantor, target].some((n) => nc.living[n] !== 1 || nc.overlord[n] !== 0) || pledgeVoid(world, guarantor, target) || world.pledges?.over(world, guarantor, target) || al.guarantees.some((g) => g.guarantor === guarantor && g.target === target)) continue;
     al.guarantees.push({ guarantor, target });
     al.changed();
   }
@@ -475,14 +475,14 @@ export function pledgesBack(world: World, lapsed: readonly (readonly [number, nu
  * state (`peace.small`), the strongest of the powers that guarantee it, before any other one that borders on either, if its army is
  * the larger (ROADMAP R529): a war on Modena is one on Austria, and its peace Austria's to make. Before, the small state led the powers that came to its
  * help, and as its one town fell they gave land up with it (seed 2, 1869: Austria, unbeaten, Lombardy on the sixth day); and one in a truce with the
- * attacker let it be taken (seed 1: Modena and Parma, 1848 and 1850). None that is at war with the attacker already, that guarantees it or is
+ * attacker let it be taken (seed 1: Modena and Parma, 1848 and 1850). Nor in a quarrel of those two alone (`Warfare.alone`, ROADMAP R555). None that is at war with the attacker already, that guarantees it or is
  * guaranteed by it, or is overrun. Else `target` itself. `known`: the strengths and the borders, where many are asked for at once.
  */
 export function defenderOf(world: World, attacker: number, target: number, known?: { str: Float64Array; borders: ReadonlyMap<number, ReadonlySet<number>> }): number {
   const nc = world.nations.cols;
   if (nc.overlord[target] !== 0) return nc.overlord[target]!;
   const al = world.alliances;
-  if (!world.warfare || al.guarantorsOf(target).length === 0 || hadOf(world, target) > world.warfare.peace.small) return target;
+  if (!world.warfare || al.guarantorsOf(target).length === 0 || hadOf(world, target) > world.warfare.peace.small || world.warfare.alone(world, attacker, target)) return target;
   const { str, borders } = known ?? { str: strengths(world), borders: neighbourMap(world) };
   const land = world.landCounts();
   const near = (g: number): boolean => borders.get(g)?.has(target) === true || borders.get(g)?.has(attacker) === true;
@@ -531,11 +531,13 @@ export function callSides(world: World, attacker: number, target: number, alone 
   add(DEFENDERS, attacker, defender);
   if (target !== defender) add(DEFENDERS, attacker, target);
   if (!alone) {
+    // Not in a quarrel of the two alone, in a time that knows such (`Warfare.alone`, ROADMAP R555).
+    const guards = (t: number): number[] => (world.warfare?.alone(world, attacker, t) ? [] : al.guarantorsOf(t));
     for (const m of allies(defender)) add(DEFENDERS, attacker, m);
-    for (const g of al.guarantorsOf(defender)) add(DEFENDERS, attacker, g);
+    for (const g of guards(defender)) add(DEFENDERS, attacker, g);
     if (target !== defender) {
       for (const m of allies(target)) add(DEFENDERS, attacker, m);
-      for (const g of al.guarantorsOf(target)) add(DEFENDERS, attacker, g);
+      for (const g of guards(target)) add(DEFENDERS, attacker, g);
     }
     // In a time of small peaces an ally comes to a war of its friend's making for land it wants itself (ROADMAP R526), its spoils with it (R535).
     const comes = (m: number, t: number): boolean => hasCause(world, m, t) || wantsOf(world, m, t, true);
