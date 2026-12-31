@@ -5,6 +5,7 @@ import { planArmies } from '../../src/sim/ai/fieldArmies';
 import { AiLayer } from '../../src/sim/ai/layers';
 import { beginMassing, borderToHold, MASS_DAYS, massStep } from '../../src/sim/ai/massing';
 import { cellOf } from '../../src/sim/data/terrain';
+import { worksOf } from '../../src/sim/fortresses';
 import { piecesOf } from '../../src/sim/nav/pieces';
 import { TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
@@ -13,6 +14,7 @@ import { cellDist, destroyFormation, equipFormation } from '../../src/sim/system
 import { landingOfDivision } from '../../src/sim/systems/landings';
 import { passageOf } from '../../src/sim/systems/movement';
 import { applyCommand } from '../../src/sim/tick';
+import type { War } from '../../src/sim/wars';
 import { navOf, portSeaOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { BattleBook } from '../helpers/battleInvariants';
@@ -37,6 +39,7 @@ const BURGOS: Place = [-3.7, 42.3];
 const LUBECK: Place = [10.7, 53.8];
 const COPENHAGEN: Place = [12.4, 55.6];
 const KENT: Place = [1.2, 51.2];
+const MAGDEBURG: Place = [11.64, 52.13];
 const cellAt = ([lon, lat]: Place): number => {
   const [x, y] = cellOf(lon, lat, W, H).map(Math.floor) as [number, number];
   return y * W + x;
@@ -175,6 +178,26 @@ describe('an army behind the land of states at peace (ROADMAP R565)', () => {
     expect(gone(() => void ([w.settings.player, w.playerAi] = [FRA, AiLayer.army]))).toBe(18);
     // One alone is the garrison.
     expect(gone(() => there.slice(1).forEach((k) => destroyFormation(w, k)))).toBe(0);
+  }, 60_000);
+
+  // R554's checker, seed 1, May 1810: a player had made peace with Britain; since April it was on the Elbe too, where 62 of France's 119 divisions stood, and the war in Spain, its last, called nobody.
+  it('goes home for the war against a people in arms alone, as Spain\'s from 1808; not for a rising of its own people, nor for any other war inside what was one realm (ROADMAP R554)', () => {
+    const { sim, w } = world();
+    for (const x of [...w.wars.list]) w.wars.end(x);
+    const there = stand(w, FRA, 20, BERLIN);
+    stand(w, FRA, 60, STRASBOURG);
+    stand(w, ESP, 1, BURGOS);
+    const start = sim.save();
+    const gone = (rising?: War['rising']): number => {
+      sim.load(start);
+      const war = w.wars.start([ESP], [FRA], w.tick);
+      war.inner = true; // (Nobody else is called to it: `declareWar`, `alone`.)
+      if (rising) war.rising = rising;
+      look(w);
+      return going(w, there).length;
+    };
+    const risen = { of: ESP, friends: [], end: 'vassal' as const, lapsed: [] };
+    expect([gone({ ...risen, arms: true }), gone(risen), gone()]).toEqual([18, 0, 0]);
   }, 60_000);
 
   it('Bernadotte\'s corps comes from Göttingen in September 1805, with Barbou\'s brigade left at Hameln; nobody else is called, nor Sweden\'s corps in Pomerania over the Sound', () => {
@@ -386,6 +409,74 @@ describe('an army behind the land of states at peace (ROADMAP R565)', () => {
       over ||= straits();
     }
     expect([over, f.moving[k], f.home[k], w.cells.controller[cellOfUnit(w, k)]]).toEqual([false, 0, 0, FRA]);
+  }, 60_000);
+
+  // R554's checker, seed 2, April 1813: a peace with Russia had sent 112 formations of France's home when Prussia rose, and one of them marched on through Stettin.
+  it('overtaken by a war on the new enemy\'s land, it goes on round their fortress; where no way leads round, it halts before it (ROADMAP R554)', () => {
+    const { sim, w } = world();
+    const [mx, my] = xy(cellAt(MAGDEBURG));
+    // (France's nearest land is a strip due west of the town: the road there leads through it.)
+    own(w, PRE, (x, y) => Math.abs(x - mx) < 24 && Math.abs(y - my) <= 12);
+    own(w, FRA, (x, y) => x > mx - 24 && x <= mx - 9 && Math.abs(y - my) <= 1);
+    const fort = w.forts!.of(w).find((x) => x.name === 'Magdeburg')!;
+    const works = new Set(worksOf(w, fort));
+    const [k] = stand(w, FRA, 1, my * W + mx + 8) as [number];
+    const now = (): [moving: number, home: number] => [w.formations.cols.moving[k]!, w.formations.cols.home[k]!];
+    const step = (): number => w.formations.cols.pathStep[k]!;
+    const next = (): number => w.paths.get(k)?.[step() + 1] ?? -1;
+    const ahead = (): number[] => [...(w.paths.get(k) ?? [])].slice(step() + 1).filter((c) => works.has(c));
+    // By its own will at the next day's first hour, by the road through the town: there is peace.
+    sim.step(24);
+    expect([...now(), ahead().length > 0]).toEqual([1, 1, true]);
+    while (!works.has(next())) sim.step(1);
+    const before = sim.save();
+    for (const [hours, wall] of [[0, false], [1, false], [5, false], [0, true]] as const) {
+      sim.load(before);
+      // In the middle of its step to the works, too, it had peace when it began that.
+      sim.step(hours);
+      expect([works.has(next()), w.formations.cols.stepFrac[k]! > 0]).toEqual([true, true]);
+      w.wars.start([PRE], [FRA], w.tick);
+      // Walled in: to either side of the town, and of the road beyond it, all is Britain's, who is at war with it.
+      if (wall) own(w, ENG, (x, y) => x <= mx && x > mx - 4 && y !== my && Math.abs(y - my) <= 40);
+      let inside = false;
+      for (let h = 0; h < 24 * 25 && now()[0] === 1; h++) {
+        sim.step(1);
+        inside ||= works.has(cellOfUnit(w, k)) || (now()[0] === 1 && works.has(next()));
+      }
+      expect([hours, wall, inside, ...now(), w.cells.owner[cellOfUnit(w, k)] === (wall ? PRE : FRA)]).toEqual([hours, wall, false, 0, 0, true]);
+    }
+  }, 60_000);
+
+  it('overtaken by that war within the fortress, it walks out of it and home (on the larger map: here its works are one cell)', () => {
+    const sim = new Sim({ scenario: '1805', seed: 1, assets: loadAssets('1805', 'L'), options: { size: 'L' } });
+    const w = sim.world;
+    const { controller, w: wide, h: high } = w.cells;
+    w.risings = null;
+    w.settings.aiEnabled = false;
+    for (const f of w.formations.ids()) destroyFormation(w, f);
+    for (const x of [...w.wars.list]) w.wars.end(x);
+    const fort = w.forts!.of(w).find((x) => x.name === 'Magdeburg')!;
+    const [mx, my] = [fort.cell % wide, Math.floor(fort.cell / wide)];
+    // Prussia's all about the town; France's nearest land a strip due east of it.
+    for (let c = 0; c < wide * high; c++) {
+      const [x, y] = [(c % wide) - mx, Math.floor(c / wide) - my];
+      if (controller[c] === 0 || Math.abs(x) > 40 || Math.abs(y) > 24) continue;
+      const n = x > 8 && Math.abs(y) <= 1 ? FRA : PRE;
+      w.setOwner(c, n);
+      w.setController(c, n);
+    }
+    const works = new Set(worksOf(w, fort));
+    const west = Math.min(...[...works].map((c) => c % wide));
+    const at = (k: number): number => Math.floor(w.formations.cols.y[k]!) * wide + Math.floor(w.formations.cols.x[k]!);
+    const [k] = stand(w, FRA, 1, BERLIN) as [number];
+    const f = w.formations.cols;
+    [f.x[k], f.y[k]] = [west + 0.5, my + 0.5];
+    expect([works.size > 1, works.has(at(k))]).toEqual([true, true]);
+    for (let h = 0; h < 25 && f.moving[k] !== 1; h++) sim.step(1);
+    expect([f.moving[k], f.home[k], works.has(at(k)), works.has(w.paths.get(k)![f.pathStep[k]! + 1]!)]).toEqual([1, 1, true, true]);
+    w.wars.start([PRE], [FRA], w.tick);
+    for (let h = 0; h < 24 * 20 && f.moving[k] === 1; h++) sim.step(1);
+    expect([f.moving[k], f.home[k], w.cells.owner[at(k)]]).toEqual([0, 0, FRA]);
   }, 60_000);
 
   it('the checker says of one that it has stood there for sixty days with a war to fight at home; of none on its way, with an enemy by it, or no more than a quarter', () => {

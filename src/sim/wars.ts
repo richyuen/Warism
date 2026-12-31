@@ -5,6 +5,7 @@
  * pairs fight on the same side of a war, or of wars fought beside one another (`sameSide`, PLAN
  * 1.42b, R247).
  */
+import type { PeaceTerms } from '../shared/peace';
 import { takeSection, type Section } from './core/sections';
 import type { Stateful } from './core/state';
 
@@ -89,6 +90,8 @@ export interface War {
   corps?: [number, number][];
   /** Until this tick nobody in it asks for peace but who is crushed (ROADMAP R536, `risings.json`'s `stands`). */
   stands?: number;
+  /** What the player, leading a side of it, would have at the peace (ROADMAP R554, `askedOf` of `settlement.ts`); absent: what the rules of the time have. */
+  asks?: PeaceTerms & { by: number };
   /** A war inside what was one realm, in a time of small peaces (ROADMAP R526): a holder's on those that rose from it, a vassal's on its overlord. It ends as 1938's wars do. */
   inner?: true;
   /** What each side lost in battles, in a time of battles (ROADMAP R527, `systems/fieldBattles.ts`): the share of its army that was beaten in each, added up. */

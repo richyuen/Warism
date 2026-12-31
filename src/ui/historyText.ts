@@ -72,15 +72,20 @@ function lostOrNone(toll: NukeToll): string {
   return forces ? t('history.nukeForces', { forces }) : t('history.nukeForces.none');
 }
 
+/** For how long the beaten pay: "a year", "3 years"; "30 months", as only a player asks it (ROADMAP R554). */
+export function payTime(months: number): string {
+  if (months % 12 !== 0) return t('history.months', { n: count(months) });
+  return t(months === 12 ? 'history.years.one' : 'history.years', { n: count(months / 12) });
+}
+
 /** What a peace asks of the beaten (ROADMAP R526): its sentence, and the words in it: "Lombardy and 2 more provinces", "3 years". */
 export function askedText(terms: PeaceAsks): { key: 'land' | 'money' | 'both'; land: string; time: string } {
   const { land, more, months } = terms;
   const named = land ? displayName(land) : t('history.aProvince');
-  const years = Math.max(1, Math.round(months / 12));
   return {
     key: months === 0 ? 'land' : land || more > 0 ? 'both' : 'money',
     land: more === 0 ? named : t(more === 1 ? 'history.landMore.one' : 'history.landMore', { land: named, n: count(more) }),
-    time: t(years === 1 ? 'history.years.one' : 'history.years', { n: count(years) }),
+    time: payTime(months || 12), // (of none, 'land' says nothing of a time)
   };
 }
 

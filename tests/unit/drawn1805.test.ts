@@ -732,11 +732,12 @@ describe('the checkers know the wars the seed draws, and no others (ROADMAP R536
   }, 120_000);
 
   it('the checker of war and peace: vassals that go with the capital and not without it, and a war of years that ends by a side beaten or broke', () => {
-    const lines = (a: string, score: number, before: (w: World) => void, after: (w: World) => void = () => {}): string[] => {
+    const lines = (a: string, score: number, before: (w: World) => void, after: (w: World) => void = () => {}, byHand = false): string[] => {
       const w = world().world;
       before(w);
       const war = between(w, a, 'FRA')!;
       const book = new PeaceBook(tag1805, '1805');
+      book.byHand = (k) => byHand && k === war.id;
       book.open(w);
       war.score = score;
       w.out.events.length = 0;
@@ -774,6 +775,8 @@ describe('the checkers know the wars the seed draws, and no others (ROADMAP R536
     expect(lines('ENG', 60, none)).toEqual([]);
     expect(lines('ENG', 30, none)).toEqual(['long: the war of ENG and FRA ended after 0 days at a lead of 30, neither beaten nor broke']);
     expect(lines('ENG', 30, (w) => (w.nations.cols.gold[id('FRA')] = -1))).toEqual([]);
+    // So may one that a player ends by an offer (ROADMAP R554).
+    expect(lines('ENG', 30, none, none, true)).toEqual([]);
     // One that no such state leads may end so.
     expect(lines('HAB', 30, none)).toEqual([]);
   }, 120_000);

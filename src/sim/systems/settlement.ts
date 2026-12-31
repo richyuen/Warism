@@ -19,6 +19,10 @@
  * fights for its life as a small one does.
  * Between any two of the two sides there is a truce of `years` years.
  *
+ * A player who leads the side ahead may have other things of the same worth (`War.asks`, `tableOf`, ROADMAP R554; what they are worth and what is refused: `shared/peace.ts`): other
+ * provinces of those it would get, more months of money or fewer, a small state for its vassal and not for its own. What it asks for stands until the peace, whoever brings that about; if
+ * they would not sign it on that day, the rules' terms. What its friends get stays as the rules have it.
+ *
  * When it is made (`endsInPeace`, daily, from the war's `least`th day): a side asks when it is broke, worn to `worn` (but in a war of years, `Warfare.longWar`), or worn to `yields`, or
  * without an army (`unarmed`, ROADMAP R548: Salzburg, which had none to lose, was never worn, and Austria's war on it went on for a season after it held all it could come at), and
  * either behind by `sues` or facing winners that hold all the land they want of it (`content`: Bavaria without the Palatinate, Denmark without
@@ -32,6 +36,7 @@
  * times for money). Not one that will join it of itself (`comesItself`), nor for what it gave up at a peace before the years are over that the seed draws (`backAfter`).
  */
 import { EventKind } from '../../shared/events';
+import { askedFor, type LandAsk, type PeaceTable, weighPeace, YEARS_PURCHASE } from '../../shared/peace';
 import { hypot } from '../core/dmath';
 import { hash32, hashToUnit } from '../core/hash';
 import { navOf, FlipCause, type World } from '../world';
@@ -120,13 +125,15 @@ export function forItsLife(world: World, war: War, s: number): boolean {
   return (hadOf(world, n) <= world.warfare!.peace.small || takenWhole(world, foe, n)) && !seatTaken(world, war.sides[1 - s]!, n) && wantsState(world, foe, n);
 }
 
-/** What the losers `L` give up to the winners `W` at a lead of `lead` (the module's comment). */
-export function termsOf(world: World, W: readonly number[], L: readonly number[], lead: number): Terms {
-  const rules = world.warfare!.peace;
-  if (lead < WHITE_PEACE) return { ceded: [], end: null, pays: null };
-  const g = navOf(world).graph;
-  const { owner, controller, w } = world.cells;
-  const nc = world.nations.cols;
+interface Held extends Cession {
+  wanted: boolean;
+  near: number;
+}
+
+/** The provinces the winners `W` hold of each of the losers `L`, with who asks for it, the nearest first; `whole`: none of the losers' leader's, whose state ends. */
+function heldOf(world: World, W: readonly number[], L: readonly number[], whole: boolean): Held[] {
+  const { centre } = navOf(world).graph;
+  const { owner, controller, province, w } = world.cells;
   const area = provinceKm2(world);
   const [wl, ll] = [W[0]!, L[0]!];
   const caps = new Map<number, number>();
@@ -135,13 +142,42 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
     if (c === undefined) caps.set(n, (c = capitalCell(world, n)));
     return c;
   };
-  const seat = (n: number): number => world.cells.province[cap(n)] ?? 0;
-  const losses = (n: number): { of: number; km2: number }[] => world.wars.losses.filter((x) => x.n === n);
-  const had = (n: number): number => hadOf(world, n);
+  const held: Held[] = [];
+  const seats = new Set(L.map((n) => province[cap(n)] ?? 0));
+  for (let p = 1; p < world.provinces.count; p++) {
+    const c = centre[p] ?? -1;
+    if (c < 0 || seats.has(p)) continue;
+    const [from, by] = [owner[c]!, controller[c]!];
+    if (!L.includes(from) || !W.includes(by) || (whole && from === ll)) continue;
+    const wanting = wants(world, by, p) ? by : (W.find((n) => wants(world, n, p)) ?? 0);
+    if (wanting === 0 && by !== wl) continue;
+    const to = wanting || by;
+    const near = hypot((c % w) - (cap(to) % w), Math.floor(c / w) - Math.floor(cap(to) / w));
+    held.push({ p, from, to, km2: area[p]!, wanted: wanting !== 0, near });
+  }
+  return held.sort((a, b) => a.near - b.near || a.p - b.p);
+}
+
+/** The land nation `n` gave up by its peaces that still count, in km². */
+const goneOf = (world: World, n: number): number => world.wars.losses.reduce((s, x) => s + (x.n === n ? x.km2 : 0), 0);
+/** How much land nation `n` gives up in all by the peaces of these years, km²: where all of it is wanted, and where any is not. */
+function boundsOf(world: World, n: number): { wanted: number; other: number } {
+  const rules = world.warfare!.peace;
+  const had = hadOf(world, n);
+  return { wanted: (had <= rules.small ? 1 : rules.claimed) * had, other: Math.min(rules.share * had, rules.km2) };
+}
+
+/** What the losers `L` give up to the winners `W` at a lead of `lead` (the module's comment). */
+export function termsOf(world: World, W: readonly number[], L: readonly number[], lead: number): Terms {
+  const rules = world.warfare!.peace;
+  if (lead < WHITE_PEACE) return { ceded: [], end: null, pays: null };
+  const g = navOf(world).graph;
+  const { owner } = world.cells;
+  const nc = world.nations.cols;
+  const [wl, ll] = [W[0]!, L[0]!];
   const alive = nc.living[ll] === 1 && nc.living[wl] === 1;
-  const small = (n: number): boolean => had(n) <= rules.small;
   const taken = seatTaken(world, W, ll);
-  const down = alive && small(ll) && (taken ? lead >= rules.sues : lead >= ENDED_AT && !seatStands(world, ll));
+  const down = alive && hadOf(world, ll) <= rules.small && (taken ? lead >= rules.sues : lead >= ENDED_AT && !seatStands(world, ll));
   const whole = alive && taken && lead >= rules.sues && takenWhole(world, wl, ll);
   // Its vassal once, it has it back for a vassal, and does not make it a part of itself (R530: Serbia, free, and beaten by the Sultan).
   const again = world.warfare!.lordOf(ll) === wl;
@@ -149,25 +185,7 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
   const end = whole || (asked && !again) ? 'annexed' : asked || (down && lead >= ENDED_AT) ? 'bound' : null;
 
   // The provinces the winners hold of each loser, with who asks for it.
-  interface Held extends Cession {
-    wanted: boolean;
-    near: number;
-  }
-  const held: Held[] = [];
-  const seats = new Set(L.map(seat));
-  for (let p = 1; p < world.provinces.count; p++) {
-    const c = g.centre[p] ?? -1;
-    if (c < 0 || seats.has(p)) continue;
-    const [from, by] = [owner[c]!, controller[c]!];
-    if (!L.includes(from) || !W.includes(by) || (end !== null && from === ll)) continue;
-    const wanting = wants(world, by, p) ? by : (W.find((n) => wants(world, n, p)) ?? 0);
-    if (wanting === 0 && by !== wl) continue;
-    const to = wanting || by;
-    const near = hypot((c % w) - (cap(to) % w), Math.floor(c / w) - Math.floor(cap(to) / w));
-    held.push({ p, from, to, km2: area[p]!, wanted: wanting !== 0, near });
-  }
-  held.sort((a, b) => a.near - b.near || a.p - b.p);
-
+  const held = heldOf(world, W, L, end !== null);
   const ceded: Cession[] = [];
   const now = new Map<number, number>();
   const joined = (x: Held): boolean =>
@@ -175,8 +193,9 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
       const c = g.centre[q] ?? -1;
       return c >= 0 && (now.get(q) ?? owner[c]!) === x.to;
     });
-  const gone = new Map(L.map((n) => [n, losses(n).reduce((s, x) => s + x.km2, 0)]));
-  const fits = (x: Held): boolean => gone.get(x.from)! + x.km2 <= (x.wanted ? (small(x.from) ? 1 : rules.claimed) * had(x.from) : Math.min(rules.share * had(x.from), rules.km2));
+  const gone = new Map(L.map((n) => [n, goneOf(world, n)]));
+  const bounds = new Map(L.map((n) => [n, boundsOf(world, n)]));
+  const fits = (x: Held): boolean => gone.get(x.from)! + x.km2 <= bounds.get(x.from)![x.wanted ? 'wanted' : 'other'];
   const take = (x: Held): void => {
     gone.set(x.from, gone.get(x.from)! + x.km2);
     now.set(x.p, x.to);
@@ -192,23 +211,91 @@ export function termsOf(world: World, W: readonly number[], L: readonly number[]
     }
   }
 
-  const due = Math.min(rules.indemnity.income, DUES_MOST - world.wars.dues.reduce((s, d) => s + (d.from === ll ? d.share : 0), 0));
+  const due = dueOf(world, ll);
   const [least, most] = rules.indemnity.years;
   const months = 12 * Math.round(least + ((most - least) * (Math.min(100, lead) - TERMS_FROM)) / (100 - TERMS_FROM));
   const pays = lead >= TERMS_FROM && alive && end === null && nc.overlord[ll] === 0 && due > 0 && months > 0 ? { share: due, months } : null;
   return { ceded, end, pays };
 }
 
-/** Ends `war` by the terms of its time (`termsOf`): the map, what is to be paid, the truces, and the news. */
-export function settle(world: World, war: War): void {
-  const winner = war.score >= 0 ? ATTACKERS : DEFENDERS;
-  const W = [...war.sides[winner]!];
-  const L = [...war.sides[1 - winner]!];
+/** The share of its income that nation `n`, beaten, can pay by one peace more. */
+const dueOf = (world: World, n: number): number => Math.min(world.warfare!.peace.indemnity.income, DUES_MOST - duesOf(world, n));
+
+/** All that the leader of the side ahead, `W[0]`, can ask for at a lead of `lead` (`shared/peace.ts`), beside the rules' own `terms` of it. */
+export function tableOf(world: World, W: readonly number[], L: readonly number[], lead: number, terms = termsOf(world, W, L, lead)): PeaceTable {
+  const g = navOf(world).graph;
+  const { owner } = world.cells;
+  const nc = world.nations.cols;
   const [wl, ll] = [W[0]!, L[0]!];
-  const lead = Math.abs(war.score);
+  const all = hadOf(world, ll);
+  const held = heldOf(world, W, L, false).filter((x) => x.to === wl);
+  const mine = new Set(held.map((x) => x.p));
+  const given = new Set(terms.ceded.filter((x) => x.to === wl).map((x) => x.p));
+  const lands = held.map((x): LandAsk => {
+    const by = g.adj[x.p] ?? [];
+    return {
+      p: x.p, from: x.from, km2: x.km2, wanted: x.wanted, worth: ((x.wanted ? 100 : 200) * x.km2) / all, given: given.has(x.p),
+      touches: by.some((q) => owner[g.centre[q] ?? -1] === wl) || by.filter((q) => mine.has(q)),
+    };
+  });
+  const friends = (n: number): number => terms.ceded.reduce((s, x) => s + (x.from === n && x.to !== wl ? x.km2 : 0), 0);
+  const room = L.map((n) => {
+    const [{ wanted, other }, gone] = [boundsOf(world, n), goneOf(world, n) + friends(n)];
+    return { n, wanted: wanted - gone, other: other - gone };
+  });
+  const share = dueOf(world, ll);
+  const most = 12 * world.warfare!.peace.indemnity.years[1];
+  const pays = nc.living[ll] === 1 && nc.living[wl] === 1 && nc.overlord[ll] === 0 && share > 0 && most > 0;
+  return {
+    lead, of: ll, lands, room, more: lead >= TERMS_FROM,
+    money: pays ? { share, most, given: terms.pays?.months ?? 0, worth: (100 * share) / (12 * YEARS_PURCHASE) } : null,
+    // A greater state, taken whole for its people's sake, is nobody's vassal.
+    ends: [...(terms.end !== null && all <= world.warfare!.peace.small ? (['bound'] as const) : []), ...(terms.end === 'annexed' ? (['annexed'] as const) : [])],
+    end: terms.end,
+  };
+}
+
+interface Standing {
+  W: number[];
+  L: number[];
+  lead: number;
+}
+/** Who won `war` so far, and who lost it, each by its leader first. */
+function standing(war: War): Standing {
+  const winner = war.score >= 0 ? ATTACKERS : DEFENDERS;
+  return { W: [...war.sides[winner]!], L: [...war.sides[1 - winner]!], lead: Math.abs(war.score) };
+}
+
+/** The peace the player asks for in `war`, whose side ahead it leads: its terms, or null where the beaten would not sign them; undefined: it asks for nothing but what the rules have. */
+function askedOf(world: World, war: War, { W, L, lead }: Standing, rules: Terms): Terms | null | undefined {
+  const { asks } = war;
+  if (!asks || asks.by !== W[0] || world.settings.player !== asks.by) return undefined;
+  const table = tableOf(world, W, L, lead, rules);
+  const { terms, own } = askedFor(table, asks);
+  if (!own) return undefined;
+  if (weighPeace(table, terms).why !== '') return null;
+  // Its own in the table's order, then what the rules give its friends: the page names the peace by the same (`asPeaceNow`).
+  const ceded = table.lands.filter((l) => terms.lands.includes(l.p)).map((l): Cession => ({ p: l.p, from: l.from, to: W[0]!, km2: l.km2 }));
+  ceded.push(...rules.ceded.filter((c) => c.to !== W[0]));
+  return { ceded, end: terms.end, pays: terms.months > 0 ? { share: table.money!.share, months: terms.months } : null };
+}
+
+/** Whether the beaten would sign what the player asks for in `war` today; also where it asks for nothing of its own. */
+export function wouldSign(world: World, war: War): boolean {
+  if (!war.asks) return true;
+  const at = standing(war);
+  return askedOf(world, war, at, termsOf(world, at.W, at.L, at.lead)) !== null;
+}
+
+/** Ends `war` by the terms of its time (`termsOf`), or by those the player asked for (`askedOf`): the map, what is to be paid, the truces, and the news. */
+export function settle(world: World, war: War): void {
+  const at = standing(war);
+  const { W, L, lead } = at;
+  const [wl, ll] = [W[0]!, L[0]!];
   const rules = world.warfare!.peace;
   const { tick } = world;
-  const { ceded, end, pays } = termsOf(world, W, L, lead);
+  const today = termsOf(world, W, L, lead);
+  const { ceded, end, pays } = askedOf(world, war, at, today) ?? today;
   const fallen = world.warfare!.vassals.fall ? L.filter((n) => seatTaken(world, W, n)) : [];
   const owned = world.landCounts().owned;
   const before = new Map(L.map((n) => [n, owned[n]!]));
@@ -240,7 +327,7 @@ export function settle(world: World, war: War): void {
   world.signed({ tick, a: wl, b: ll, lead, won: W, lost: L, took });
   world.out.emit(tick, EventKind.PeaceSigned, wl, ll, NaN, NaN);
   if (ceded.length > 0 || pays) {
-    world.out.emit(tick, EventKind.PeaceTerms, chiefOf(world, ceded), ceded.length, pays ? pays.share * Math.max(0, world.nations.cols.income[ll]!) : 0, pays?.months ?? 0);
+    world.out.emit(tick, EventKind.PeaceTerms, chiefOf(ceded, townsOf(world)), ceded.length, pays ? pays.share * Math.max(0, world.nations.cols.income[ll]!) : 0, pays?.months ?? 0);
   }
   peaceOfUnions(world, W, L, ceded, took);
   // Whoever gave something up is the weaker master for it (R530: Serbia and Rumania went free by the Sultan's defeat of 1878).
@@ -334,24 +421,22 @@ export function nearsPeace(world: World, war: War): boolean {
   return endsInPeace(world, war, [broke(ATTACKERS), broke(DEFENDERS)], COUNTED_DAYS);
 }
 
-/** The province a peace is named after, of those given up: the one of the most town people; 0 for none. */
-export function chiefOf(world: World, ceded: readonly Cession[]): number {
+/** The province a peace is named after, of those given up: the one of the most town people, of equal ones the first; 0 for none. */
+export function chiefOf(ceded: readonly Pick<Cession, 'p'>[], towns: Float64Array): number {
   let [best, most] = [0, -1];
-  for (const { p } of ceded) {
-    const s = townsIn(world, p);
-    if (s > most) [best, most] = [p, s];
-  }
+  for (const { p } of ceded) if (towns[p]! > most) [best, most] = [p, towns[p]!];
   return best;
 }
 
-/** The people of the towns of province `p`. */
-function townsIn(world: World, p: number): number {
+/** The people of the towns, by province. */
+export function townsOf(world: World): Float64Array {
   const cc = world.cities.cols;
-  let s = 0;
+  const out = new Float64Array(world.provinces.count);
   world.cities.forEach((ci) => {
-    if (world.cells.province[cc.cell[ci]!] === p) s += cc.size[ci]!;
+    const p = world.cells.province[cc.cell[ci]!]!;
+    out[p] = out[p]! + cc.size[ci]!;
   });
-  return s;
+  return out;
 }
 
 /** The share of its income nation `n` pays by its peaces. */

@@ -2141,6 +2141,8 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *When it is signed* (`endsInPeace`, daily, from the `least`th (14) day): a side asks when its leader is broke, when it is worn to `worn` (50), or when it is worn to `yields` (30), or has nobody under arms, ashore or aboard (`unarmed`; ROADMAP R548 [ADR-1441]), and either behind by `sues` or behind the winners
     who hold all they want of it. The other grants it when it leads by `sues`, is worn to `yields` itself, is behind, or has no land to win that it wants. A small state whose capital the other's leader wants and has not taken fights for its life (`forItsLife`, ADR-1418): it asks for nothing unless broke, and does not capitulate while that capital is a fortress that stands. Of the capitals only that of a side's leader counts in the score. Between any two
     of the two sides there is a truce of `years` years. The endings of §3.5 (a capitulation, 1,825 days, 365 without a front, a player's offer) sign the same terms.
+  - *What the player asks for* (ROADMAP R554 [ADR-1450]; `War.asks`, `askTerms`, `tableOf`; one rule for page and sim, `weighPeace` of `src/shared/peace.ts`): who leads the side ahead, of the provinces the peace could give it, 0 to 12 × `years` months of money, and the end of the beaten's leader (one the rules have on that day; bound only one of at most `small`). They sign what comes to
+    no more than `termsOf` of that day: a province its share of the land their leader had, twice where none of the winners wants it; money at `YEARS_PURCHASE` (20) years; bound `BOUND_WORTH` (0.6) of annexed; within the bounds above. It stands until the peace, however that comes; if they would not sign it then, the rules' terms; an offer of it is refused.
   - *A war in which nothing happens* is over after `still` (90) days in which nobody of the two sides was in a fight with the other, on land or at sea (`Wars.stir`), had enough men before a fortress of the other's, or took land of it: it ends by its score, whoever asks for it or not (`War.stirred`,
     `War.held`, `quietDays`; ROADMAP R544 [ADR-1437]). Not a rising's, nor one inside a realm, nor one that a state of `holds` leads (§7.9), nor one that is to last to its day (`War.stands`) before that; and
     in a war of the player's the days count from when the troopships its nation has in the yards are built (`fitsOut`): they take 120.
@@ -2833,7 +2835,8 @@ Actions tab's assist boxes set the mask (`setPlayerAi`).
   instead (`overSea` answers 2; ROADMAP R21c). A refusal of a selected formation's order opens its
   panel again, with the reason, where the order's click had closed it and no other is open.
 - **Actions tab** (`src/ui/ActionsTab.tsx`): force war (breaking a bond in the way), offer peace (taken at
-  score ≥ `PEACE_ACCEPT_SCORE` 25 or exhaustion ≥ `PEACE_ACCEPT_EXHAUSTION` 40, `src/shared/peace.ts`),
+  score ≥ `PEACE_ACCEPT_SCORE` 25 or exhaustion ≥ `PEACE_ACCEPT_EXHAUSTION` 40, `src/shared/peace.ts`), its terms chosen in the worlds of the 1800s (`PeaceTerms.tsx`: each part
+  with what it takes of the lead, the sum, and which part they refuse and why; §7.8),
   propose an alliance; the air force: missions (`wingMission`, held `PLAYER_MISSION_HOURS`), rebase, paradrop.
 - **Build tab** (`BuildTab`, ROADMAP R53h): production (`queueFormation`) by kind, Infantry, Armour (the land's
   of an armour or motorised symbol), Navy and Air (`buildKind`), each template a tile that builds it with its price

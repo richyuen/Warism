@@ -5,6 +5,7 @@
  */
 import { TRAIT_MASK_END } from './traits';
 import type { GameOptions } from './gameOptions';
+import type { PeaceTerms } from './peace';
 
 /** The order to a front of the nation played (ROADMAP R282): its AI decides, attack, hold the line, pull back. */
 export const FrontStance = { auto: 0, attack: 1, hold: 2, back: 3 } as const;
@@ -167,6 +168,8 @@ export type Command =
   | { kind: 'setTraits'; nation: number; mask: number }
   /** PLAN 1.33b player diplomacy: offers that the other side may refuse. */
   | { kind: 'offerPeace'; war: number; from: number }
+  /** What the player, who leads its side, would have at the peace of a war in a world of small peaces (ROADMAP R554); null: what the rules of the time have. */
+  | { kind: 'askTerms'; war: number; from: number; terms: PeaceTerms | null }
   | { kind: 'proposeAlliance'; from: number; to: number }
   /** PLAN 1.33: the player takes control of `nation` (0 = release): its AI goes off, the previous one's back on. */
   | { kind: 'setPlayer'; nation: number }
@@ -269,6 +272,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   setIncomeBonus: true,
   setTraits: true,
   offerPeace: true,
+  askTerms: true,
   proposeAlliance: true,
   setPlayer: true,
   setPlayerAi: true,
@@ -459,6 +463,10 @@ export function inRange(cmd: Command, w: number, h: number): boolean {
         cmd.fleets.every((f) => typeof f === 'object' && f !== null && whole(f.id) && typeof f.breaks === 'boolean' && Array.isArray(f.ships) && f.ships.length <= 256 && f.ships.every((s) => typeof s === 'object' && s !== null && whole(s.e) && whole(s.ships) && typeof s.wound === 'number' && s.wound >= 0 && s.wound < 1) && once(f.ships.map((s) => s.e))) &&
         once(cmd.fleets.map((f) => f.id))
       );
+    }
+    case 'askTerms': {
+      const x = cmd.terms;
+      return x === null || (typeof x === 'object' && Array.isArray(x.lands) && x.lands.every((p) => Number.isInteger(p) && p > 0) && new Set(x.lands).size === x.lands.length && Number.isInteger(x.months) && x.months >= 0 && [null, 'annexed', 'bound'].includes(x.end));
     }
     case 'createAlliance':
       return Array.isArray(cmd.members) && cmd.members.every(id) && new Set([cmd.leader, ...cmd.members]).size === cmd.members.length + 1;

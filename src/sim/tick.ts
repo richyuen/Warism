@@ -27,6 +27,7 @@ import { destroyFormation, equipFormation } from './systems/elements';
 import { declareWar, forceWar, makePeace, offerPeace, whyNotWar } from './systems/war';
 import { canJoin, leaveAlliance, noWarAmong, proposeAlliance } from './systems/alliances';
 import { sendCommander } from './systems/commanders';
+import { smallPeace } from './warfare';
 import { annexNation, makePuppet, releasePuppet } from './systems/puppets';
 import { removeCity, setCapital, setCore, spawnCity } from './scenarioEdit';
 import { collapseNation, reviveOnCores, whyNotKill, whyNotRevive } from './systems/revival';
@@ -523,6 +524,14 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
     case 'offerPeace':
       offerPeace(world, cmd.war, cmd.from);
       return Refusal.None;
+    case 'askTerms': {
+      const war = world.wars.list.find((w) => w.id === cmd.war);
+      if (!war) return Refusal.NoSuch;
+      if (!smallPeace(world, war) || !war.sides.some((s) => s[0] === cmd.from)) return Refusal.NoEffect;
+      if (cmd.terms) war.asks = { by: cmd.from, ...cmd.terms };
+      else delete war.asks;
+      return Refusal.None;
+    }
     case 'proposeAlliance':
       proposeAlliance(world, cmd.from, cmd.to);
       return Refusal.None;

@@ -19,7 +19,7 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            by one that wants less than half its land, nor by one whose vassal it was as the scenario started: that one has it back for a vassal (R530);
 //   bond     a state bound at a peace has the file's autonomy (`vassals.bound`), and a vassal's grows by no more than the file's `drift` in a month, and by its
 //            `loosened` in the hour its overlord gives something up at a peace (R530); where the file has them `fall`, all of a leader's are free in the hour it gives something
-//            up with its capital taken, and none is let go by a peace that did not take it (R536);
+//            up with its capital taken, itself or a friend beside it, and none is let go by a peace that did not take it (R536);
 //   given    a peace gives the winners no land but whole provinces, each wanted by who gets it or, their leader's, beside its land, never that of the old
 //            owner's capital, and the losers none at all;
 //   dues     nobody pays more than 30 % of its income by its peaces, none of them for longer than the file's years, nobody to itself;
@@ -85,6 +85,8 @@ export class PeaceBook {
   private readonly book: { n: number; of: number; km2: number; until: number }[] = [];
   /** The hour of the peace at which a nation last gave a province up, by `${province} ${nation}`. */
   private readonly gave = new Map<string, number>();
+  /** Whether a player has offered peace in a war for this hour (ROADMAP R554): it may end one of years at any lead, as "Offer peace" always could. */
+  byHand: (war: number) => boolean = () => false;
   /** The file's figures: what the checker judges by, whatever the world has. */
   private readonly rules: (typeof EUROPE)[OldWorld]['warfare'];
   private readonly lords: ReadonlyMap<string, string>;
@@ -233,13 +235,14 @@ export class PeaceBook {
 
   /**
    * Whether the vassals of the first of `lost`, beaten by `a`, went free with its capital (`taken` in their war), and not without (`released`: who was let go in this hour, and by whom).
-   * What only those with it give up is given up too: in 1810 Austria, in Paris, took land of Italy's and Bavaria's, and France could give no more (seed 10, ROADMAP R568).
+   * What only those with it give up is given up too: in 1810 Austria, in Paris, took land of Italy's and Bavaria's, and France could give no more (seed 10, ROADMAP R568); and
+   * the least province, for which a player may ask alone (R554), is as much as the greatest.
    */
   private fallBreaks(w: World, was: Was, a: number, lost: readonly number[], taken: boolean, released: readonly [number, number][]): string[] {
     const { overlord, living } = w.nations.cols;
     const { owned } = w.landCounts();
     const b = lost[0]!;
-    const gave = lost.some((n) => owned[n]! < was.land[n]! * (1 - SLACK)) || w.wars.dues.some((d) => d.from === b && d.to === a) || living[b] !== 1 || overlord[b] !== 0;
+    const gave = lost.some((n) => owned[n]! < was.land[n]! - 1) || w.wars.dues.some((d) => d.from === b && d.to === a) || living[b] !== 1 || overlord[b] !== 0;
     const falls = this.rules.vassals.fall === true && taken && gave;
     const out: string[] = [];
     for (const n of w.nations.ids()) {
@@ -252,6 +255,7 @@ export class PeaceBook {
 
   /** Whether the war of years `war` was ended by a side that was only tired of it; `l`: the beaten side. */
   private tiredBreaks(w: World, was: Was, war: Was['wars'][number], l: number): string[] {
+    if (this.byHand(war.id)) return [];
     const { holds, days } = this.rules.war ?? { holds: {}, days: 0 };
     const [a, b] = [war.sides[1 - l]![0]!, war.sides[l]![0]!];
     if (![a, b].some((n) => (holds as Record<string, number>)[this.tag(n)] !== undefined)) return [];

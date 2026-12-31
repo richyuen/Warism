@@ -4761,6 +4761,43 @@ button.unit-icon.on {
   flex: 1 1 auto;
   min-height: 28px;
 }
+/* The terms the player asks for at a peace, under the war's row (ROADMAP R554). */
+.act-terms-open {
+  width: 100%;
+  min-height: 28px;
+}
+.act-terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: 0 0.2rem 0.2rem;
+}
+.act-terms-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: max(1.75rem, 28px);
+  cursor: pointer;
+}
+.act-terms-row.shut {
+  opacity: 0.55;
+  cursor: default;
+}
+.act-terms-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.act-terms-row select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
+}
+/* "1,223 a month for 30 months", whole. */
+.act-terms-money select {
+  max-width: 82%;
+}
 .act-assist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

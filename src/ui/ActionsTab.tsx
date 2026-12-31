@@ -5,7 +5,9 @@ import { FrontStance, type Command } from '../shared/commands';
 import type { NationStat, PlayerFront, PlayerWing, TemplateInfo, WarStat } from '../shared/protocol';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
-import { peaceVerdict } from '../shared/peace';
+import { askedFor, peaceVerdict, type PeaceTerms, weighPeace } from '../shared/peace';
+import { PeaceTermsPicker } from './PeaceTerms';
+import { asPeaceNow, termsWhy } from './termsText';
 import { allyWhy, peaceNowText, peaceWhy, quietText, standingOf, standingText } from './standing';
 import { UnitIcon } from './UnitIcon';
 
@@ -83,6 +85,8 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
   // The boxes just ticked (R282): the world's word comes with the next statistics, and a second box ticked before it
   // was read over the mask without the first.
   const sent = useRef<{ layers: number; at: number } | null>(null);
+  // As they do, the terms just asked for at a peace (ROADMAP R554), until the world tells them.
+  const [asking, setAsking] = useState<{ war: number; terms: PeaceTerms | null; at: number } | null>(null);
   if (sent.current && assist && (sent.current.layers === assist.layers || Date.now() - sent.current.at > SENT_MS)) sent.current = null;
   // No nation until one is chosen (PLAN 7.164): the list opened on the first by name, one click from war.
   const tgt = target !== 0 && others.some((o) => o.id === target) ? target : 0;
@@ -188,6 +192,13 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
           // As the right-click menu's (ROADMAP R56d; critic run 57, R57-N2: pressed at +0, nothing happened and nothing
           // was said): greyed while the enemy would refuse, the reason in its title (`peaceVerdict`, one rule with the sim).
           const verdict = peaceVerdict(w.score, w.exhaustion, w.toDeath, w.attackers.includes(n) ? 0 : 1);
+          // The terms the player asks for, where it leads the side ahead and there is something to be had (ROADMAP R554).
+          const table = w.terms?.table;
+          const chosen = table ? (asking?.war === w.id && Date.now() - asking.at < SENT_MS ? asking.terms : table.asks) : null;
+          const asked = table ? askedFor(table, chosen) : null;
+          const no = table && asked ? termsWhy(table, weighPeace(table, asked.terms)) : '';
+          const why = peaceWhy(verdict) || no;
+          const lead = mine >= 0 && w.terms ? (w.attackers.includes(n) ? w.attackers : w.defenders)[0]! : n;
           return (
             <div key={w.id}>
               <div class="god-row">
@@ -195,14 +206,27 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
                   {nameOf(w.attackers[0] ?? 0)} {'⚔'} {nameOf(w.defenders[0] ?? 0)} ({mine >= 0 ? '+' : ''}
                   {Math.round(mine)})
                 </span>
-                <button type="button" class="god-btn" data-testid={`act-peace-${w.id}`} disabled={!verdict.accepted} title={peaceWhy(verdict) || undefined} onClick={() => onCommand({ kind: 'offerPeace', war: w.id, from: n })}>
+                <button type="button" class="god-btn" data-testid={`act-peace-${w.id}`} disabled={why !== ''} title={why || undefined} onClick={() => onCommand({ kind: 'offerPeace', war: w.id, from: n })}>
                   {t('act.offerPeace')}
                 </button>
               </div>
               {w.terms ? (
                 <div class="panel-note" data-testid={`act-terms-${w.id}`}>
-                  {peaceNowText(w.terms, nameOf(w.terms.of))}
+                  {peaceNowText(table && asked?.own ? asPeaceNow(table, asked.terms) : w.terms, nameOf(w.terms.of))}
+                  {lead === n ? '' : ` ${t('act.terms.led', { nation: nameOf(lead) })}`}
                 </div>
+              ) : null}
+              {table ? (
+                <PeaceTermsPicker
+                  war={w.id}
+                  table={table}
+                  nation={nameOf(table.of)}
+                  chosen={chosen}
+                  onAsk={(terms) => {
+                    setAsking({ war: w.id, terms, at: Date.now() });
+                    onCommand({ kind: 'askTerms', war: w.id, from: n, terms });
+                  }}
+                />
               ) : null}
               {w.quiet ? (
                 <div class="panel-note" data-testid={`act-quiet-${w.id}`}>
@@ -210,9 +234,9 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
                 </div>
               ) : null}
               {/* The reason in a line under the row, read on a phone too: a touch shows no title (ROADMAP R57d; critic run 58, R58-N3). */}
-              {verdict.accepted ? null : (
+              {why === '' ? null : (
                 <div class="panel-note act-why" data-testid={`act-why-peace-${w.id}`}>
-                  {peaceWhy(verdict)}
+                  {why}
                 </div>
               )}
             </div>

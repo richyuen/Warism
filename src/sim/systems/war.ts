@@ -75,7 +75,7 @@ import { forceMen } from './seaControl';
 import { capitalCell } from './capitals';
 import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
-import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle, wantsOf } from './settlement';
+import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle, wantsOf, wouldSign } from './settlement';
 import { friendsOf, peaceOfUnions, pledgeVoid } from '../unions';
 import { fitsOut, leagueCalled, quietDays, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
@@ -928,14 +928,14 @@ export function warSystem(world: World): void {
  * A peace offer by `from` in war `warId` (player diplomacy, PLAN 1.33b). The other side accepts
  * when the offering side leads the score by PEACE_ACCEPT_SCORE or its own exhaustion exceeds
  * PEACE_ACCEPT_EXHAUSTION, and never while it fights to the death; peace follows `makePeace` on
- * the current score. Otherwise `PeaceRejected`.
+ * the current score. Otherwise `PeaceRejected`. Nor does it sign more than it would give, where the player asks for terms of its own (`War.asks`, ROADMAP R554).
  */
 export function offerPeace(world: World, warId: number, from: number): boolean {
   const war = world.wars.list.find((w) => w.id === warId);
   if (!war) return false;
   const side = war.sides[ATTACKERS]!.includes(from) ? ATTACKERS : war.sides[DEFENDERS]!.includes(from) ? DEFENDERS : -1;
   if (side < 0) return false;
-  if (!peaceVerdict(war.score, war.exhaustion, war.fightToDeath, side === ATTACKERS ? 0 : 1).accepted) {
+  if (!peaceVerdict(war.score, war.exhaustion, war.fightToDeath, side === ATTACKERS ? 0 : 1).accepted || (smallPeace(world, war) && !wouldSign(world, war))) {
     world.out.emit(world.tick, EventKind.PeaceRejected, war.id, from, NaN, NaN);
     return false;
   }

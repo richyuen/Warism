@@ -44,11 +44,14 @@ export function callHome(world: World): void {
   for (const [n, army] of [...armies].sort((a, b) => a[0] - b[0])) if (nc.living[n] === 1 && aiRuns(world, n, AiLayer.army)) callHomeOf(world, n, army);
 }
 
-/** Against whom nation `n` fights another state's war, or is to fight one: that it prepares, or that is prepared on it and told of. */
+/**
+ * Against whom nation `n` fights another state's war, or is to fight one: that it prepares, or that is prepared on it and told of. A free state's people in arms is one (`rising.arms`: Spain's, from 1808; ROADMAP R554:
+ * a player had made peace with Britain for France, there was peace on the Elbe too, where 62 of its 119 divisions stood, and the war in Spain, its last, called nobody); a rising of its own people is none.
+ */
 function against(world: World, n: number): Set<number> {
   const out = new Set<number>();
   for (const { sides, rising, inner } of world.wars.list) {
-    if (rising || inner) continue;
+    if (rising ? !rising.arms : inner) continue;
     for (const s of [0, 1] as const) if (sides[s].includes(n)) for (const m of sides[1 - s]!) if (world.wars.atWar(n, m)) out.add(m);
   }
   for (const [by, { target }] of world.massing) {

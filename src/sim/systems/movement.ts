@@ -80,7 +80,7 @@
  * way: the French, Belgian and Dutch armies of Korea walked home through China from July 1953 and lost a million men on
  * it that year, and South Africa's divisions at Hong Kong set out for Pretoria on foot in May 1961.
  */
-import { worksAt } from '../fortresses';
+import { worksAt, shutTo } from '../fortresses';
 import { EventKind, RejectReason } from '../../shared/events';
 import { atan2 } from '../core/dmath';
 import { Mobility, MOVE_COST, stepKm, type JoinRuns, type MobilityId, type NavGrid, type Passage, type WideLinks } from '../nav/grid';
@@ -389,7 +389,11 @@ export function homeward(world: World, nation: number, dry = false): Passage {
     wars = true;
   });
   if (!wars) return { ok, holder: world.cells.controller };
-  return passageWith(world, ok, nodeParts(world, ok, ok.join('')));
+  const pass = passageWith(world, ok, nodeParts(world, ok, ok.join('')));
+  // From an enemy's land, out of which it walks: through no fortress of theirs (ROADMAP R554).
+  const works = world.forts?.closedTo(world, nation);
+  if (works !== undefined) pass.works = works;
+  return pass;
 }
 
 /** Where a formation stands in a cell of its path: the middle, or the cell's land point (PLAN 2.9a). */
@@ -1010,6 +1014,7 @@ export function movementSystem(world: World): void {
     let barred = false;
     let shut = false;
     let foe = false;
+    let walled = false;
     while (budget > 0 && i < path.length - 1) {
       const a = path[i]!;
       const b = path[i + 1]!;
@@ -1023,8 +1028,11 @@ export function movementSystem(world: World): void {
       const holder = world.cells.controller[b]!;
       if (holder !== 0 && holder !== nation) {
         // Not a formation on the retreat (PLAN 3.5a): it goes back over ground the enemy has taken behind it.
-        // Nor a march home that stands on that enemy's ground (ADR-222): it walks on and out.
-        if (world.wars.atWar(nation, holder) && c.retreat[id] === 0 && !(c.home[id] === HOME_MARCH && world.cells.controller[a] === holder)) {
+        // Nor a march home that stands on that enemy's ground (ADR-222): it walks on and out. But not into a fortress of theirs (ROADMAP R554: Prussia rose in April 1813 with 112 of France's formations on
+        // their way home from Russia, and one of them marched on through Stettin): round it, as below.
+        const out = c.home[id] === HOME_MARCH && world.cells.controller[a] === holder;
+        walled = out && shutTo(world, nation, b) && !shutTo(world, nation, a);
+        if (world.wars.atWar(nation, holder) && c.retreat[id] === 0 && (!out || walled)) {
           // Nor does a march wait for ground that will not be taken (ROADMAP R236, ADR-1163): a foe's whose front the
           // historical track holds where the march stands (R265b: an ally's, on that ally's land). Its way is made again below by the ground of now, round that foe's (`passageOf`),
           // or it halts here. Not one that stands on that foe's own ground: a way from closed ground walks on it, and
@@ -1048,7 +1056,7 @@ export function movementSystem(world: World): void {
           }
           // A mark does not wait here (ADR-222): the march home is ordered again below, round
           // this ground, and the walk back is a march as any other from now.
-          if (c.home[id] === HOME_MARCH && frac === 0) foe = true;
+          if (c.home[id] === HOME_MARCH && (frac === 0 || walled)) foe = true;
           else c.home[id] = 0;
           break;
         }
@@ -1105,8 +1113,16 @@ export function movementSystem(world: World): void {
       c.home[id] = 0;
       world.paths.delete(id);
       // (In a world with rules of war of its own over no strait and no long way round, as one from a land shut in went: else it halts, and is asked again on another day.)
-      if (world.warfare) marchHome(world, id, to, homeward(world, nation, true));
-      else order(world, id, (to % w) + 0.5, Math.floor(to / w) + 0.5, undefined, HOME_MARCH);
+      if (world.warfare) {
+        marchHome(world, id, to, homeward(world, nation, true));
+        // Where no way leads round the fortress it halts before it.
+        const next = world.paths.get(id)?.[1];
+        if (walled && next !== undefined && shutTo(world, nation, next)) {
+          c.moving[id] = 0;
+          c.home[id] = 0;
+          world.paths.delete(id);
+        }
+      } else order(world, id, (to % w) + 0.5, Math.floor(to / w) + 0.5, undefined, HOME_MARCH);
       return;
     }
     if (barred && frac > 0) {

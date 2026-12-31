@@ -52,6 +52,7 @@ import { isTransport, liveCarriers, wingAircraft } from '../sim/systems/air';
 import { airbaseRoom } from '../sim/data/airbases';
 import { nearestWingBase } from '../sim/placeForces';
 import { Refusal, type Command } from '../shared/commands';
+import { canBeHad } from '../shared/peace';
 import { sortieAt, sortieEnd } from '../shared/sorties';
 import { carrierRaids } from './carrierRaids';
 import { commanderPlaces, commanderSection, commandersOf } from './commanders';
@@ -110,7 +111,7 @@ import { AssetStore } from './assets';
 import { capitalCells } from '../sim/systems/capitals';
 import { airOf, buildMapCaches, Domain, PlayerOrderKind, portSeaOf, seaBuilt, seaOf, TILE, type World } from '../sim/world';
 import { airHolders } from '../sim/systems/airSuperiority';
-import { chiefOf, termsOf } from '../sim/systems/settlement';
+import { chiefOf, tableOf, termsOf, townsOf } from '../sim/systems/settlement';
 import { quietDays, smallPeace } from '../sim/warfare';
 import { neighbourMap, strengths } from '../sim/ai/strategic';
 import { defenderOf } from '../sim/systems/war';
@@ -1519,9 +1520,26 @@ export class SimServer {
     const { player } = world.settings;
     if (!smallPeace(world, war) || player === 0 || !war.sides.some((s) => s.includes(player))) return {};
     const [W, L] = war.score >= 0 ? war.sides : [war.sides[1], war.sides[0]];
-    const { ceded, end, pays } = termsOf(world, W, L, Math.abs(war.score));
+    const lead = Math.abs(war.score);
+    const today = termsOf(world, W, L, lead);
+    const { ceded, end, pays } = today;
+    const table = W[0] === player && (ceded.some((x) => x.to === player) || end || pays) ? tableOf(world, W, L, lead, today) : null;
+    const own = war.asks?.by === player ? { lands: war.asks.lands, months: war.asks.months, end: war.asks.end } : null;
+    const lands = table?.lands.filter((l) => canBeHad(table, l) || own?.lands.includes(l.p)) ?? [];
+    const towns = townsOf(world);
+    const friends = ceded.filter((x) => x.to !== player);
+    const chief = chiefOf(friends, towns);
+    const asks = table
+      ? {
+          table: {
+            ...table, lands, names: lands.map((l) => this.landName(l.p)), towns: lands.map((l) => towns[l.p]!), held: table.lands.length - lands.length,
+            theirs: friends.length > 0 ? { land: this.landName(chief), towns: towns[chief]!, n: friends.length } : null,
+            income: Math.max(0, world.nations.cols.income[L[0]!]!), asks: own,
+          },
+        }
+      : {};
     const [days, { still }] = [quietDays(world, war), world.warfare!.peace];
-    return { terms: { of: L[0]!, land: ceded.length > 0 ? this.landName(chiefOf(world, ceded)) : '', more: Math.max(0, ceded.length - 1), months: pays?.months ?? 0, end }, ...(days >= still / 3 ? { quiet: [days, still] as [number, number] } : {}) };
+    return { terms: { of: L[0]!, land: ceded.length > 0 ? this.landName(chiefOf(ceded, towns)) : '', more: Math.max(0, ceded.length - 1), months: pays?.months ?? 0, end, ...asks }, ...(days >= still / 3 ? { quiet: [days, still] as [number, number] } : {}) };
   }
 
   /** What a nation pays and gets a month by the peaces of its wars (`NationStat.dues`, ROADMAP R526). */
