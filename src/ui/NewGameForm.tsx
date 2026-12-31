@@ -22,6 +22,8 @@ export interface NewGameFormProps {
   /** The scenario has heroes (PLAN 7.184d): a choice to give the great powers theirs (`options`' default; the
    * title's form starts it on, R86f). */
   heroes?: boolean | undefined;
+  /** Its heroes are the commanders of its time (ROADMAP R553), and the form says so. */
+  commanders?: boolean | undefined;
   /** Whether the map can be made to loop or not: not one shown in part (R522), whose edges nobody comes to. */
   looping?: boolean | undefined;
   /** Label of the start button. */
@@ -53,7 +55,7 @@ function withCe(opts: GameOptions, v: string): GameOptions {
  * The seed (or a random one) and the new-game options of PLAN 1.39b1, with the button that starts
  * the game. Shared by the title screen (PLAN 1.43) and the settings panel.
  */
-export function NewGameForm({ seed, options, nationsRange, rangeHint = true, sizes = [], defaultSize = 'M', sizeFixed = false, diplomacy = false, heroes = false, looping = true, startLabel, blocked, fixedSeed, fixedNote, onStart }: NewGameFormProps) {
+export function NewGameForm({ seed, options, nationsRange, rangeHint = true, sizes = [], defaultSize = 'M', sizeFixed = false, diplomacy = false, heroes = false, commanders = false, looping = true, startLabel, blocked, fixedSeed, fixedNote, onStart }: NewGameFormProps) {
   const [next, setNext] = useState(String(seed));
   const [count, setCount] = useState(String(options.nations ?? nationsRange?.default ?? ''));
   const [opts, setOpts] = useState<GameOptions>(options);
@@ -175,15 +177,15 @@ export function NewGameForm({ seed, options, nationsRange, rangeHint = true, siz
         </label>
       ) : null}
       {heroes ? (
-        <label class="form-row" title={t('settings.heroesHint')}>
-          <span class="form-name">{t('settings.heroes')}</span>
+        <label class="form-row" title={t(commanders ? 'settings.commandersHint' : 'settings.heroesHint')}>
+          <span class="form-name">{t(commanders ? 'settings.commanders' : 'settings.heroes')}</span>
           {sel('opt-heroes', opts.heroes === 'on' ? 'on' : 'off', ['off', 'on'], (v) => `settings.onOff.${v}` as MessageKey, (v) => setOpts({ ...opts, heroes: v as 'off' | 'on' }))}
         </label>
       ) : null}
       {/* What the option is, as text (ROADMAP R11, R29-N6): a hover title alone says nothing on a phone. */}
       {heroes ? (
         <p class="form-hint form-note" data-testid="opt-heroes-hint">
-          {t('settings.heroesShort')}
+          {t(commanders ? 'settings.commandersShort' : 'settings.heroesShort')}
         </p>
       ) : null}
       <label class="form-row">

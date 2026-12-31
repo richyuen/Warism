@@ -103,7 +103,7 @@ export interface ReplayStart {
 
 /**
  * A new game from the title has the heroes on where the scenario offers them (ROADMAP R86f, the user's word of
- * 2026-11-15: so the critic judges them; PLAN 7.184d had them off). The settings panel's form keeps the game's own.
+ * 2026-11-15: so the critic judges them; PLAN 7.184d had them off), 1805's and 1848's commanders like 1938's (R553). The settings panel's form keeps the game's own.
  */
 const HEROES_ON: GameOptions = { heroes: 'on' };
 
@@ -436,10 +436,10 @@ export function TitleScreen({ scenarios, previewUrl, onStart, onChoose, ballUrl,
                   <p class="panel-note" data-testid="title-free-note">
                     {t('title.freeYearNote', { year })}
                   </p>
-                  <NewGameForm key={`${chosen}-free`} seed={seed} options={HEROES_ON} sizes={own.sizes} defaultSize={replay.info.defaultSize} sizeFixed diplomacy={own.diplomacy} heroes={own.heroes} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} onStart={(s, o) => onStart(replay.id, replay.info.fixedSeed ?? 0, { ...o, after: s || 1 }, { year, free: true })} />
+                  <NewGameForm key={`${chosen}-free`} seed={seed} options={HEROES_ON} sizes={own.sizes} defaultSize={replay.info.defaultSize} sizeFixed diplomacy={own.diplomacy} heroes={own.heroes} commanders={own.commanders} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} onStart={(s, o) => onStart(replay.id, replay.info.fixedSeed ?? 0, { ...o, after: s || 1 }, { year, free: true })} />
                 </>
               ) : (
-                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} looping={info.geometry.wrapX} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
+                <NewGameForm key={chosen} seed={seed} options={HEROES_ON} nationsRange={info.nationsRange} sizes={info.sizes} defaultSize={info.defaultSize} diplomacy={info.diplomacy} heroes={info.heroes} commanders={info.commanders} looping={info.geometry.wrapX} rangeHint={false} startLabel={t('title.start')} blocked={pending ? t('title.fileFirst') : undefined} fixedSeed={info.fixedSeed} onStart={(s, o) => onStart(chosen, s, o)} />
               )}
             </div>
           </div>

@@ -220,7 +220,7 @@ Implementation (PLAN 0.13):
 | dirtyTiles | list of 64×64 tiles: `owner u16[]`, `controller u16[]`, `flags u8[]` | changed tiles only |
 | nations | per nation: color, stats row (gold, income, mil size, land, …), flags. As built: a row for every nation, the destroyed ones too, with `living` (a destroyed nation has no capital flag) and `founded` (a nation founded in the game: its flag is made, PLAN 2.15c). The view keeps of the nations what the last snapshot says and nothing else: a world loaded into a running game can have fewer nations (PLAN 2.7q) | 100s × 64 B, when changed |
 | formations | all land formations, fleets, air wings: id, nation, kind, x, y (f64), prevX, prevY, facing, strength, maxStrength, org, state bits | ~4k × 48 B |
-| elements | **only** for formations intersecting the subscribed bbox when tier ≥ T1 (≥ T1.5 until PLAN 7.21c1, ADR-498: a T1 marker shows its elements; their fire, `hit` and ends only from T1.5, where the sprites are drawn): type, strength, x, y, prevX, prevY, facing, state. As built (`SnapshotElements`): id, formation, nation, the atlas frame of the unit's class, strength, size (the units of the element when whole, since PLAN 2.10b), x, y, prevX, prevY, facing, the formation's flags (moving, engaged), and `hit`: fired at since the snapshot before, by anything, from anywhere (PLAN 3.6e5, ADR-167; §8) | ≤ 40k × 32 B |
+| elements | **only** for formations whose block, where it is drawn (`blockPose`: of several on one place side by side), intersects the subscribed bbox when tier ≥ T1 (≥ T1.5 until PLAN 7.21c1, ADR-498: a T1 marker shows its elements; their fire, `hit` and ends only from T1.5, where the sprites are drawn): type, strength, x, y, prevX, prevY, facing, state. As built (`SnapshotElements`): id, formation, nation, the atlas frame of the unit's class, strength, size (the units of the element when whole, since PLAN 2.10b), x, y, prevX, prevY, facing, the formation's flags (moving, engaged), and `hit`: fired at since the snapshot before, by anything, from anywhere (PLAN 3.6e5, ADR-167; §8) | ≤ 40k × 32 B |
 | events | ring slice since the last ack, filtered by bbox/tier for spatial events (fire, death, explosion), global events always included | bounded ring |
 | derived | label curves, map-mode textures (throttled, optional) | when changed |
 
@@ -953,7 +953,7 @@ take no diplomatic turn). The checkers hold these rules together (§10.1).
 - **Commanders** (1805 and 1848, the same option `heroes`; ROADMAP R553 [ADR-1448]; `src/sim/commanders.ts`, `src/sim/systems/commanders.ts`): the captains of the time from `data/scenarios/<year>/commanders.json` (30 and 32: `id`, `nation`, `worth` 1.05 to 1.3, `at`, `from`, `until`, `dies`, `source`), `World.captains`; those in service in
   `World.commanders` (state; null in a world without, which is the same to the hash as before there were any). A commander is a man with one of his nation's formations, never one of his own: with it (`at`), on his way to one (`to`: `RIDE` 10 cells a day, straight, by ship over water), or a prisoner (`captor`). He serves from `from` to `until`, while his nation lives and has an army, and comes to its formation nearest his place.
   - *Worth:* the fire of the whole camp of a battle in the open that he is at (within `END_CELLS`) is × his worth, of two the better one's (`ledAt`); the generals' plans take what stands within `AROUND` (5) of him for so much the stronger (`ledBy`).
-  - *Where he goes* (`choose`, daily, at war or with a border to hold): to the army of his nation where might × nearness (1 with an enemy or that border within `FRONT` 16, 0.5 within `NEARER` 40, else 0.1) ÷ (1 + who leads it already) is most, his own × `HIS` (1.5), its might without what its leaders add to it (`worthTo`); there to the strongest formation that no other has or rides to, while there is one. The best man chooses first; out of no fight; aboard ship he stays with his men; in peace nowhere.
+  - *Where he goes* (`choose`, daily, at war or with a border to hold): to the army of his nation where might × nearness (1 with an enemy or that border within `FRONT` 16, 0.5 within `NEARER` 40, else 0.1) ÷ (1 + who leads it already) is most, his own × `HIS` (1.5), its might without what its leaders add to it (`worthTo`); there to the strongest formation that no other has or rides to, while there is one. The best man chooses first, one the player called (`kept`, `sendCommander`) not at all; out of no fight but at the player's word; aboard ship he stays with his men; in peace nowhere.
   - *Without his formation* (destroyed, another state's now) the nearest of his own within `TAKEN_IN` (2) has him; else an enemy within `CAUGHT` (5) takes him prisoner, until the peace of the two or for `PRISON` (120) days, and he is back with the formation nearest his capital; else he rides to the nearest of his own. Nobody takes him within `SHORE` (5) of a sea that no enemy's ships hold (`seaHolder`): a boat has him off (`boatBy`); nor does a formation of his that goes over to another state. Of these one that another has or rides to is taken for `OTHERS` (5) farther off.
   - *News* (`CommanderNews`): he comes on his day, is taken, is free again, leaves, dies. *Test:* `tests/unit/commanders1805.test.ts`; `tests/helpers/commanderInvariants.ts` on each hour of the runs of the other checkers.
 
@@ -2415,6 +2415,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   it, which the shader (`dressGlsl`) and the markers' canvas (`drawDress`) are both made from, with its quad, its bob and where the flag
   is seen. In the classic look they have sprites of their own (`earlierFrames` of `atlas.ts`). Men on foot of such a look (`isFootFrame`) fire standing: `shownFrame`
   lays down 1938's alone.
+- **A commander** (§3.6, ROADMAP R553 [ADR-1449]; `src/render/units/commanderPlates.ts`, `MapView.drawCommanders`): a plate with his nation's flag and his name at every zoom, over the counters, markers and tags. It sits on the head of his formation's own card
+  (marker, stack, tag), else on a pin whose foot is his place; dashed while he rides to another formation. Plates of one nation that would lie over one another are one (`layoutPlates`: "Napoleon +3", the first in the file named), and it is whole in the view as long as he is in it. One that would lie over another's, over another formation's card or over a counter sits at the foot of its own card, else stands at the nearest free place about its man, on a pin (`placeAbout`: within `REACH` 72 px, over him rather than beside or under him; the last frame's place while it is free and none is nearer by `KEEPS` 10). The pins are behind the counters, the capitals' flags keep clear of the plates as of the counters, and so do the towns' names. As balls he is among the men of his formation too where these are drawn (T2, T3):
+  a ball of his nation on a horse in a general's hat (`drawRiders`), at least `RIDER_MIN_PX` (8). A click on a plate opens his formation, of several the next at each click (`formationPick`). `SnapshotCommander` (`src/worker/commanders.ts`) has his place, a tick before and now. *Test:* `tests/unit/commanderPlates.test.ts`, `tests/e2e/commanders.spec.ts`.
 - **A hero's vehicle** (ROADMAP R288, ADR-1215; `src/render/units/heroArt.ts`, `heroLayer.ts`): each of the 14 heroes has a
   picture of the vehicle it is named for, our own drawing. Balls at T2 and T3: the picture from the side, upright, turned to
   the side the hero faces, a ball's radius `SIDE_BALL_R` (20) of its `SIDE_W` × `SIDE_H` (240 × 84) units; the hero's ball,
@@ -2542,7 +2545,7 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   (`RANDOM_NATIONS` 2–200, 60); map size where the map has more than one (`?size=` S, M, L; XL of `europe`); looping
   (`?looping=0`); aggression (`?aggr=random`); traits (`?traits=random`, 1–3, exclusions kept); diplomacy
   where the scenario has any (`?diplo=random`); heroes where it has any (`?heroes=on`; on at first in the title's form, the settings panel's keeping
-  the game's own: R86f, ADR-1070); gold (`?gold=`
+  the game's own: R86f, ADR-1070), in 1805 and 1848 by the name of Commanders (`ScenarioInfo.commanders` [ADR-1449]); gold (`?gold=`
   random 0.25–2× or equal to the median); efficiency mode (`?ce=`, §5.3). A game starts paused
   (`paused=1`). A loaded world keeps its own seed and options. The page asks the worker for its world before it makes
   the view [ADR-1406]. Until the world's first stats have come and the map can be drawn (1 to 2 s), "Building the
@@ -2625,7 +2628,7 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   bare paper (`PAPER_LAND`, ROADMAP R473, ADR-1396).
 - **Nation panel** (`src/ui/NationPanel.tsx`): opens on a map click, figures from `nationStats` at most
   every `STATS_INTERVAL_MS` (1 s). The nation's name heads it in capitals, on one line whatever its length (the longer the smaller,
-  R475 [ADR-1398]). Take or Release control. *Overview:* traits (each its description on hover), heroes, land and its share, army,
+  R475 [ADR-1398]). Take or Release control. *Overview:* traits (each its description on hover), heroes or commanders (`Commanders.tsx`: what each is worth, on his way, a prisoner; a click opens his formation and the map follows him), land and its share, army,
   warheads and nuclear restraint, air war, efficiency, alliance, overlord, puppets, guarantees, enemies.
   *Economy:* income, expenses, balance, gold, manpower, bankruptcy, the month in parts, research. *Actions*
   for the played nation; *God* with God Mode on. A nation chip opens the nation menu.
@@ -2635,7 +2638,8 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   panel's place, Country details first (ADR-1264); not with God Mode on. A refusal shows
   `MENU_ANSWER_MS` (3 s) in the menu, `MENU_NOTICE_MS` (5 s) after.
 - **Formation panel** (`src/ui/FormationPanel.tsx`): name, kind, nation, men against full strength, org,
-  supply, fuel, health (heroes), status (retreat with its hours), elements, the latest order news, a
+  supply, fuel, health (heroes), the commander who leads it or is on his way to it, and for the nation played whom to call to it and whom to let go
+  (`sendCommander`; one called stays), status (retreat with its hours), elements, the latest order news, a
   carrier's wings; "To its fight" flies to its battle (`battleView.ts`, as close as `T3_MAX_M` that holds
   both sides; a fleet to its sea battle). It follows its formation and closes when it is gone or on a
   load.

@@ -62,6 +62,12 @@ const tell = (world: World, what: number, c: Commander, of = 0): void => {
   world.out.emit(world.tick, EventKind.CommanderNews, world.captains[c.row]!.nation, c.row + CommanderNews.each * (what + CommanderNews.kinds * of), x, y);
 };
 
+/** The days that a commander on his way still rides, as the one he rides to stands now; 0: he is with one. */
+export function ridesFor(world: World, c: Commander): number {
+  const f = world.formations.cols;
+  return c.to === 0 || !world.formations.has(c.to) ? 0 : cellDist(world, c.x, c.y, f.x[c.to]!, f.y[c.to]!) / world.atSize(RIDE);
+}
+
 /** Puts the commanders of the scenario in a world that is to have them (the option `heroes`), each where its start has him. */
 export function startCommanders(world: World): void {
   world.commanders = [];
@@ -211,6 +217,25 @@ function strongestOf(world: World, ids: Iterable<number>, led: ReadonlySet<numbe
     if (alone === free ? m > most || (m === most && id < best) : alone) [best, most, free] = [id, m, alone];
   }
   return best;
+}
+
+/**
+ * The player's order (ROADMAP R553b): commander `row` of nation `n` to its formation `id`, where he stays (`Commander.kept`), out of a fight too; with `id` 0 he goes where he is of the
+ * most use again. False: no such man in its service, or a prisoner, or no such formation of its army.
+ */
+export function sendCommander(world: World, n: number, row: number, id: number): boolean {
+  const c = world.commanders?.find((m) => m.row === row);
+  if (!c || c.captor !== 0 || world.captains[row]!.nation !== n) return false;
+  if (id === 0) {
+    c.kept = 0;
+    return true;
+  }
+  if (!world.formations.has(id) || !ofArmy(world, id, n)) return false;
+  c.kept = 1;
+  if (c.at === id || c.to === id) return true;
+  [c.x, c.y] = placeOf(world, c);
+  [c.at, c.to] = [0, id];
+  return true;
 }
 
 /** The commanders' hour (the head of this file). */

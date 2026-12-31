@@ -26,6 +26,7 @@ import { EventKind, TrackEnd } from '../shared/events';
 import { destroyFormation, equipFormation } from './systems/elements';
 import { declareWar, forceWar, makePeace, offerPeace, whyNotWar } from './systems/war';
 import { canJoin, leaveAlliance, noWarAmong, proposeAlliance } from './systems/alliances';
+import { sendCommander } from './systems/commanders';
 import { annexNation, makePuppet, releasePuppet } from './systems/puppets';
 import { removeCity, setCapital, setCore, spawnCity } from './scenarioEdit';
 import { collapseNation, reviveOnCores, whyNotKill, whyNotRevive } from './systems/revival';
@@ -192,6 +193,8 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
         if (cmd.nation !== undefined) world.playerOrders.set(cmd.id, { kind: PlayerOrderKind.march, until: 0, through: world.formations.cols.engaged[cmd.id] === 1 });
       }
       return Refusal.None;
+    case 'sendCommander':
+      return sendCommander(world, cmd.nation, cmd.row, cmd.formation) ? Refusal.None : Refusal.NoSuch;
     case 'setSetting':
       if (cmd.key === 'winnerTakesAll') world.settings.winnerTakesAll = cmd.value;
       else if (cmd.key === 'revoltMode') world.settings.revoltMode = cmd.value;
@@ -434,6 +437,8 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
         // is played, and stays (ROADMAP R539); a replay's arrivals, kept for their stage, are free with the track that ends by this.
         for (const [id, o] of [...world.playerOrders]) if (world.track || o.kind !== PlayerOrderKind.kept) world.playerOrders.delete(id);
         world.frontOrders.clear();
+        // The commanders the player sent somewhere go where they are of the most use again (ROADMAP R553b).
+        for (const c of world.commanders ?? []) c.kept = 0;
       }
       world.settings.player = cmd.nation;
       return Refusal.None;

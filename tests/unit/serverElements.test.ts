@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '../../src/shared/commands';
 import { EVENT_STRIDE, EventKind } from '../../src/shared/events';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
-import { tierOf, type FromWorker, type Snapshot, type Subscription } from '../../src/shared/protocol';
+import { BLOCK_STRIDE, tierOf, type FromWorker, type Snapshot, type Subscription } from '../../src/shared/protocol';
 import { keepWorldTemplates, NATIONS_1938, SIZE_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
 import { Sim } from '../../src/sim/sim';
 import { elementIndex, slotCount } from '../../src/sim/systems/elements';
@@ -123,6 +123,34 @@ describe('elements in snapshots (PLAN 2.7n1)', () => {
     expect(own(snapshot(boxOf(fx + 0.1, fy, scale, 1280, 720)))).toBe(28); // on its flank
     expect(own(snapshot(boxOf(fx + 0.3, fy, scale, 1280, 720)))).toBe(0); // well clear of it
     expect(own(snapshot(boxOf(fx, fy + 0.3, scale, 1280, 720)))).toBe(0);
+  });
+
+  // Found at ROADMAP R553b: a commander of 1805 stood by himself where his division, one of twelve on one cell, is drawn.
+  it('of several on one place, drawn side by side, a view on the outermost gets its men, and not those of the ones it does not reach', () => {
+    const { sim, snapshot } = setup();
+    const w = sim.world;
+    const idx = elementIndex(w);
+    const c = w.formations.cols;
+    const all: number[] = [];
+    w.formations.forEach((g) => {
+      if (all.length < 9 && (idx.get(g)?.length ?? 0) === 28 && (all.length === 0 || c.nation[g] === c.nation[all[0]!])) all.push(g);
+    });
+    expect(all.length).toBe(9);
+    for (const g of all) [c.x[g], c.y[g], c.engaged[g]] = [c.x[all[0]!]!, c.y[all[0]!]!, 0];
+    // Where each is drawn, by the snapshot's own word (read at once: its buffers are used again).
+    const { formations } = snapshot(boxOf(c.x[all[0]!]!, c.y[all[0]!]!, 200, 1280, 720));
+    const places = new Map(Array.from(formations.id.subarray(0, formations.count), (g, i): [number, [number, number]] => [g, [formations.block[i * BLOCK_STRIDE]!, formations.block[i * BLOCK_STRIDE + 1]!]]));
+    const at = (g: number): [number, number] => places.get(g)!;
+    const far = (g: number): number => Math.hypot(at(g)[0] - c.x[g]!, at(g)[1] - c.y[g]!);
+    const outer = [...all].sort((a, b) => far(b) - far(a))[0]!;
+    const inner = [...all].sort((a, b) => far(a) - far(b))[0]!;
+    // The box of 1 m/px is ±0.041 by ±0.023 cells, a block's far corner 0.114 from its middle: the outermost is out of reach of its place.
+    expect([far(outer) > 0.3, far(inner)]).toEqual([true, 0]);
+    const men = (g: number, on: number): number => {
+      const s = snapshot(boxOf(...at(on), GEO.kmPerCell * 1000, 1280, 720));
+      return Array.from(s.elements.formation.subarray(0, s.elements.count)).filter((f) => f === g).length;
+    };
+    expect([men(outer, outer), men(inner, inner), men(inner, outer), men(outer, inner)]).toEqual([28, 28, 0, 0]);
   });
 });
 

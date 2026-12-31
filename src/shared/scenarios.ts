@@ -71,6 +71,8 @@ export interface ScenarioInfo {
   diplomacy: boolean;
   /** It has a roster of heroes (PLAN 7.184d, `data/scenarios/1938/heroes.json`): the new-game form offers them. */
   heroes: boolean;
+  /** They are the commanders of its time (ROADMAP R553, `commanders.json`), not units of their own. */
+  commanders: boolean;
   /**
    * Its seed, the same every game (the historical track, ROADMAP R62a): the new-game form offers neither the seed nor
    * an option, and a game's URL cannot change them.
@@ -116,6 +118,7 @@ interface ScenarioJson extends Shown {
   seed?: number;
   without?: string[];
   powderSmoke?: boolean;
+  commanders?: boolean;
   settings: { loopingMap: boolean };
 }
 
@@ -198,7 +201,8 @@ function info(id: ScenarioId, table: readonly NationRow[], nations = living(tabl
     sizes: map.sizes.map((s) => ({ id: s.id, w: s.w, h: s.h })),
     defaultSize: scenario.size ?? map.defaultSize,
     diplomacy,
-    heroes,
+    heroes: heroes || scenario.commanders === true,
+    commanders: scenario.commanders === true,
     without: (scenario.without ?? []) as Arm[],
     powderSmoke: scenario.powderSmoke === true,
     ...(scenario.seed !== undefined ? { fixedSeed: scenario.seed } : {}),

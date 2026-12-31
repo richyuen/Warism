@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import file1805 from '../../data/scenarios/1805/commanders.json' with { type: 'json' };
 import file1848 from '../../data/scenarios/1848/commanders.json' with { type: 'json' };
 import { CommanderNews, EventKind } from '../../src/shared/events';
+import { Refusal } from '../../src/shared/commands';
 import { geometryOf } from '../../src/shared/scenarios';
 import { Terrain } from '../../src/shared/terrain';
 import { mightOf } from '../../src/sim/ai/fieldArmies';
@@ -11,9 +12,11 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
 import { commanderSystem } from '../../src/sim/systems/commanders';
+import { commanderPlaces, commanderSection, commandersOf } from '../../src/worker/commanders';
 import { cellDist, destroyFormation, equipFormation } from '../../src/sim/systems/elements';
 import { seaControlOf } from '../../src/sim/systems/seaControl';
-import type { World } from '../../src/sim/world';
+import { applyCommand } from '../../src/sim/tick';
+import { Domain, type World } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json';
 import { loadAssets } from '../../tools/headless/assets';
 import { CommanderBook } from '../helpers/commanderInvariants';
@@ -616,4 +619,89 @@ it('each of an army\'s has a formation of his own, while it has as many; and abo
   seas.embarked.delete(corps);
   hour(seas, 1);
   expect(c.at).not.toBe(corps);
+});
+
+describe("the player's order (ROADMAP R553b)", () => {
+  /** Napoleon in Vienna's fields with the army before the enemy, and one division alone at Lyons. */
+  const world = (): { w: World; main: number; lone: number; foe: number } => {
+    const { w } = field(['napoleon', 'archduke_charles'], [[FRA], [HAB]]);
+    const main = stand(w, FRA, 3, ULM)[0]!;
+    const lone = stand(w, FRA, 1, LYONS)[0]!;
+    const foe = stand(w, HAB, 2, ULM, 3)[0]!;
+    lead(w, 'napoleon', main);
+    lead(w, 'archduke_charles', foe);
+    w.settings.player = FRA;
+    return { w, main, lone, foe };
+  };
+  const send = (w: World, nation: number, row: number, formation: number): boolean => applyCommand(w, { kind: 'sendCommander', nation, row, formation }) === Refusal.None;
+
+  it('he rides to the formation he is called to and stays there, whatever the front; let go, he rides back to it', () => {
+    const { w, main, lone } = world();
+    const row = rowOf(w, 'napoleon');
+    const c = man(w, 'napoleon')!;
+    expect(send(w, FRA, row, lone)).toBe(true);
+    expect(c).toMatchObject({ at: 0, to: lone, kept: 1 });
+    expect(far(w, placeOf(w, c), ULM)).toBeLessThan(1);
+    hour(w, 12);
+    expect(c).toMatchObject({ at: lone, to: 0, kept: 1 });
+    expect(send(w, FRA, row, 0)).toBe(true);
+    hour(w, 1);
+    expect(c.kept).toBe(0);
+    expect(c.at === 0 && w.formations.cols.x[c.to]).toBe(w.formations.cols.x[main]);
+  });
+
+  it('is refused for another state\'s man, to another state\'s formation or a fleet, for a prisoner, for nobody, and in a world without commanders', () => {
+    const { w, main, lone, foe } = world();
+    const [his, charles] = [rowOf(w, 'napoleon'), rowOf(w, 'archduke_charles')];
+    const fleet = w.formations.create();
+    [w.formations.cols.nation[fleet], w.formations.cols.template[fleet]] = [FRA, w.rules!.templates.findIndex((q) => q.domain === Domain.sea)];
+    const before = structuredClone(w.commanders);
+    expect([send(w, FRA, charles, lone), send(w, FRA, his, foe), send(w, FRA, his, fleet), send(w, FRA, 999, lone), send(w, FRA, his, 60_000)]).toEqual([false, false, false, false, false]);
+    expect(w.commanders).toEqual(before);
+    Object.assign(man(w, 'napoleon')!, { at: 0, captor: HAB, free: w.tick + 999 });
+    expect([send(w, FRA, his, main), send(w, FRA, his, 0)]).toEqual([false, false]);
+    w.commanders = null;
+    expect(send(w, FRA, his, main)).toBe(false);
+  });
+
+  it('ends with the control of the nation', () => {
+    const { w, lone } = world();
+    send(w, FRA, rowOf(w, 'napoleon'), lone);
+    applyCommand(w, { kind: 'setPlayer', nation: FRA });
+    expect(man(w, 'napoleon')!.kept).toBe(1);
+    applyCommand(w, { kind: 'setPlayer', nation: 0 });
+    expect(man(w, 'napoleon')!.kept).toBe(0);
+  });
+});
+
+describe('what the page is told of them (ROADMAP R553b)', () => {
+  it('where each is and was a tick before, with whom, and nothing of a prisoner; and by nation what he is worth and does', () => {
+    const { w } = field(['napoleon', 'davout', 'ney', 'archduke_charles'], [[FRA], [HAB]]);
+    const [main, lone] = [stand(w, FRA, 1, ULM)[0]!, stand(w, FRA, 1, LYONS)[0]!];
+    const foe = stand(w, HAB, 1, ULM, 3)[0]!;
+    lead(w, 'napoleon', main);
+    const davout = Object.assign(lead(w, 'davout', 0), { at: 0, to: lone, x: w.formations.cols.x[lone]! + 15, y: w.formations.cols.y[lone]! });
+    Object.assign(lead(w, 'ney', 0), { at: 0, captor: HAB, free: w.tick + 50 });
+    lead(w, 'archduke_charles', foe);
+    const before = commanderPlaces(w);
+    w.formations.cols.x[main]! += 0.25;
+    davout.x -= 0.5;
+    const rows = commanderSection(w, before);
+    const f = w.formations.cols;
+    expect(rows.map((r) => [r.nameKey, r.nation, r.formation, r.riding])).toEqual([
+      ['commander.napoleon', FRA, main, false], ['commander.davout', FRA, lone, true], ['commander.archduke_charles', HAB, foe, false],
+    ]);
+    expect(rows.map((r) => [r.x - r.prevX, r.y - r.prevY])).toEqual([[0.25, 0], [-0.5, 0], [0, 0]]);
+    expect([rows[0]!.x, rows[0]!.y]).toEqual([f.x[main], f.y[main]]);
+    // One who was not there a tick before is where he is.
+    expect(commanderSection(w, new Map()).map((r) => r.x - r.prevX)).toEqual([0, 0, 0]);
+    const of = commandersOf(w);
+    expect([...of.keys()].sort((a, b) => a - b)).toEqual([FRA, HAB].sort((a, b) => a - b));
+    expect(of.get(FRA)!.map((c) => [c.nameKey, c.state, c.formation, c.captor, c.days])).toEqual([
+      ['commander.napoleon', 'with', main, 0, 0], ['commander.davout', 'riding', lone, 0, 2], ['commander.ney', 'prisoner', 0, HAB, 3],
+    ]);
+    expect(of.get(FRA)![0]!.worth).toBe(w.captains[rowOf(w, 'napoleon')]!.worth);
+    w.commanders = null;
+    expect([commanderSection(w, before), [...commandersOf(w)]]).toEqual([[], []]);
+  });
 });

@@ -339,6 +339,8 @@ export interface Snapshot {
   /** Pairs of nations at war, flattened [a0, b0, a1, b1, …] (map modes, PLAN 1.30). */
   wars: Uint16Array;
   formations: SnapshotFormations;
+  /** The commanders on the map (ROADMAP R553b), a world's that has them: all in service but the prisoners. */
+  commanders?: SnapshotCommander[];
   elements: SnapshotElements;
   /** Active Major Battles as flat [x, y, …] (battle markers, PLAN 2.1). */
   majors: Float32Array;
@@ -831,6 +833,42 @@ export interface NationStat {
   lines: { tech: number; paid: number }[];
   /** Its heroes (PLAN 7.184c), in the roster's order; none (or absent) without the option. */
   heroes?: HeroStat[];
+  /** Its commanders (ROADMAP R553b), the scenario file's order; absent in a world without, or for a nation with none in service. */
+  commanders?: CommanderStat[];
+}
+
+/** A commander on the map (ROADMAP R553b). */
+export interface SnapshotCommander {
+  /** His row in the scenario's file: his order beside others, and his name in an order (`sendCommander`). */
+  row: number;
+  nation: number;
+  /** `commander.<id>`. */
+  nameKey: string;
+  /** Where he is, cells, and where a tick before (`Snapshot.tick`). */
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  /** The formation he is with, or rides to. */
+  formation: number;
+  riding: boolean;
+}
+
+/** A commander of a nation (ROADMAP R553b), for its Overview and its formations' panels. */
+export interface CommanderStat {
+  row: number;
+  nameKey: string;
+  /** What the fire of a camp he leads is worth: 1.3 for 30 % more. */
+  worth: number;
+  /** The formation he is with, or rides to; 0: a prisoner. */
+  formation: number;
+  state: 'with' | 'riding' | 'prisoner';
+  /** The nation he is a prisoner of; 0: none. */
+  captor: number;
+  /** Days until he is with it, or is let go at the latest. */
+  days: number;
+  /** The player sent him there: he stays. */
+  kept: boolean;
 }
 
 /** A hero of a nation (PLAN 7.184c), for its Overview. */

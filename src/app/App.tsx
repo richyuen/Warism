@@ -494,6 +494,8 @@ export function App({
           // Read in the panel's own drawing, not here: the hour it reads would draw the whole interface again each hour (ADR-1243).
           noticeOld={lastOrder !== undefined ? () => noticeOld(hud.tick.value, lastOrder.tick) : undefined}
           aiBack={hud.formationInfo.value?.aiRun === true && lastOrder?.kind !== 'refused'}
+          commanders={byId.get(formationTitle.nation)?.commanders ?? []}
+          onCommander={player && formationTitle.nation === player.nation.value ? (row, formation) => hud.command({ kind: 'sendCommander', nation: formationTitle.nation, row, formation }) : null}
           garrison={hud.formationInfo.value?.garrison !== undefined ? dateText(dateOfTick(hud.startDay, hud.formationInfo.value.garrison)) : null}
           compact={phone && hud.panelCompact.value}
           onExpand={() => (hud.panelCompact.value = false)}
@@ -521,6 +523,7 @@ export function App({
           // A hero's row (PLAN 7.184c): its panel opened and the camera on it, following it (PLAN 7.183).
           // The played nation's hero is selected to be ordered, as a click on it on the map does (ROADMAP R84k).
           onHero={player ? (f) => player.openHero(f, nation.id) : null}
+          onCommander={player ? (row, f) => player.openCommander(row, f, nation.id) : null}
           actions={
             player && stats && player.nation.value === nation.id
               ? {

@@ -4899,6 +4899,19 @@ button.unit-icon.on {
   color: var(--ui-muted);
   font-style: italic;
 }
+/* A nation's commanders (ROADMAP R553b): what each is worth stands upright, as a number; what became of him is said as a hero's return is. */
+.panel-heroes .hero-row[data-state='with'] .hero-return,
+.formation-panel .commander-worth {
+  color: var(--ui-muted);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.formation-panel .commander-free {
+  margin-left: 0.4rem;
+}
+.formation-panel .commander-call select {
+  max-width: 11rem;
+}
 
 /* The played nation's Build tab (ROADMAP R53h): its kinds as a small segmented control, then a kind's templates as
    tiles two to a row, each the button that builds it; a kind's tiles fit the panel on a phone. */

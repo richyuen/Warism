@@ -54,6 +54,7 @@ import { nearestWingBase } from '../sim/placeForces';
 import { Refusal, type Command } from '../shared/commands';
 import { sortieAt, sortieEnd } from '../shared/sorties';
 import { carrierRaids } from './carrierRaids';
+import { commanderPlaces, commanderSection, commandersOf } from './commanders';
 import { fortList, siegeSection } from './sieges';
 import {
   BLOCK_STRIDE, NO_HEALTH,
@@ -248,6 +249,8 @@ export class SimServer {
   private firedAt = new Set<number>();
   /** Positions one tick before the current tick, indexed by formation id. */
   private prevX = new Float64Array(0);
+  /** The commanders' places then (ROADMAP R553b), by their rows. */
+  private prevMen: ReadonlyMap<number, readonly [number, number]> = new Map();
   private prevY = new Float64Array(0);
   private prevAlive = new Uint8Array(0);
   private prevGeneration = new Uint32Array(0);
@@ -1397,6 +1400,7 @@ export class SimServer {
         heroes.set(r.nation, list);
       });
     }
+    const commanders = commandersOf(world);
     // Where the seas are still to be measured, with the map's other caches, the figures come again after them (`portsOwed`).
     const seas = !this.cold || seaBuilt(world);
     const nations: (NationStat & { living: boolean })[] = [];
@@ -1462,6 +1466,7 @@ export class SimServer {
         research: nc.research[id]! * DAYS_PER_MONTH,
         lines: lines.get(id) ?? [],
         ...(heroes.has(id) ? { heroes: heroes.get(id)! } : {}),
+        ...(commanders.has(id) ? { commanders: commanders.get(id)! } : {}),
         ...this.duesNow(world, id),
         ...this.unionNow(world, id),
         ...guardOf(id),
@@ -2097,6 +2102,7 @@ export class SimServer {
       this.prevGeneration = new Uint32Array(f.capacity);
     }
     this.prevX.set(f.cols.x.subarray(0, f.highWater));
+    this.prevMen = commanderPlaces(world);
     this.prevY.set(f.cols.y.subarray(0, f.highWater));
     this.prevAlive.set(f.alive.subarray(0, f.highWater));
     this.prevGeneration.set(f.generation.subarray(0, f.highWater));
@@ -2427,10 +2433,12 @@ export class SimServer {
         if (truncated || world.isWing(f)) return; // an air wing is not drawn yet (PLAN 5.1d)
         const list = idx.get(f);
         if (!list) return;
-        // By where its block stands: at the formation's place, or deployed against the enemy (PLAN 2.14c1).
+        // By where its block stands (`blockPose`): at the formation's place, or to the side of others that stand there, or deployed against the enemy (PLAN 2.14c1). By the place alone the outer ones of
+        // twelve divisions on one cell had no men in a view close by them (found at R553b: their commander stood there by himself).
         const slots = slotCount(world, f, list.length);
         const at = deployOf(world, f, slots);
-        if (!this.inBbox(at ? at.x : ft.cols.x[f]!, at ? at.y : ft.cols.y[f]!, world, blockReach(slots, world.atSize(SLOT_SPACING)))) return;
+        const off = at ? undefined : this.filesOf(world).now.get(f);
+        if (!this.inBbox(at ? at.x : ft.cols.x[f]! + (off?.[0] ?? 0), at ? at.y : ft.cols.y[f]! + (off?.[1] ?? 0), world, blockReach(slots, world.atSize(SLOT_SPACING)))) return;
         if (total + list.length > MAX_SNAPSHOT_ELEMENTS) {
           truncated = true;
           return;
@@ -2775,6 +2783,7 @@ export class SimServer {
       tiles: { size: TILE, tilesX: out.tilesX, tilesY: out.tilesY, count: tileCount, ids, owner, controller },
       nations: { count: n, data: nations },
       wars,
+      ...(world.commanders ? { commanders: commanderSection(world, this.prevMen) } : {}),
       formations: { count: fc, id: fid, generation: fgen, nation: fnat, x: fx, y: fy, prevX: fpx, prevY: fpy, block: fblock, facing: ffacing, strength: fstr, template: ftpl, flags: fflags, target: ftarget, enemy: fenemy, health: fhealth, wayStart: fwayStart, way: fway, front: ffront },
       majors,
       taking: Uint32Array.from(takingCells(world)),

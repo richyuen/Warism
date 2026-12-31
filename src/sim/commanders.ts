@@ -9,8 +9,8 @@
  * battle the better one counts (`ledAt`, `fieldBattles.ts`). The generals' plans take what stands within AROUND of him for so much the stronger (`ledBy`, `mightOf`).
  *
  * Where he goes (`choose`), once a day while his nation is at war or prepares one (`massing.ts`): to that army of it where he is of the most use, by its strength, by how near the
- * enemy is, and by who leads it already; the best man first. He leaves no fight. In peace he stays where he is. Whom the player sends to a formation (R553b),
- * there he stays until he is sent elsewhere, let go, or without it (`kept`).
+ * enemy is, and by who leads it already; the best man first. He leaves no fight. In peace he stays where he is. The player sends him to a formation (`sendCommander`), and
+ * there he stays until he is sent elsewhere, let go, or without it.
  *
  * Without his formation (destroyed, or another state's now) he goes to one of his own within TAKEN_IN of him; else, with an enemy within CAUGHT, he is a prisoner until the two are at
  * peace or PRISON days are over (Blücher, taken at Ratekau in November 1806, was exchanged in March 1807); else he rides to the nearest of his own. Within SHORE of water that no

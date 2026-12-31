@@ -14,6 +14,7 @@ import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
 import { arrowFill, drawMoveArrows, groupMarches, ownSideLength, wayStart, type DrawnArrow, type March } from '../render/units/moveArrows';
 import { AT_REST, drawLandingMark, drawMarkers, drawOrderArrows, drawVoyages, idsAt, MARKER_H, MARKER_W, markerMorph, MORPH_MS, orderLine, orderShown, strengthText, T1_MAX_M, T1_MIN_M, type MarkerInput, type MarkerMorph, type OrderArrow, type OrderViewer, type PlacedMarker } from '../render/units/markers';
+import { type Box, type CommanderMark, type CommanderPlate, drawPins, drawPlates, drawRiders, layoutPlates, PLATE_FONT, plateAt } from '../render/units/commanderPlates';
 import { BATTLE_TAG_M, drawTags, followTags, layoutTags, type PlacedTag, type TagInput, type TagObstacle } from '../render/units/tags';
 import { MarkerStacks, STACK_RULE_TIGHT, type StackItem } from '../render/units/markerStacks';
 import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSource, type HeroCounter, quietAlphaAt } from '../render/units/counters';
@@ -61,7 +62,7 @@ import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNation
 import { t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
-import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot } from '../shared/protocol';
+import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot, type SnapshotCommander } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
 import { groundShareAt, groundWarp } from '../render/map/ground';
 import { GROUND_CAP, GroundInstances } from '../render/map/GroundInstances';
@@ -131,6 +132,12 @@ const MARKER_CELLS = 0.9;
  * some kilometres from the view covered it in its nation's tint.
  */
 const STAND_IN_MAX_PX = 48;
+/** How far over his place the plate of a commander on a pin is, CSS px (ROADMAP R553b): clear of a nation's counter there; at the close tiers of his formation's men, whose tag is not in the view. */
+const COMMANDER_LIFT = 15;
+const COMMANDER_LIFT_CLOSE = 26;
+/** The commander among his men: his ball's radius at the least, CSS px, and as a share of an element's ball. */
+const RIDER_MIN_PX = 8;
+const RIDER_SIZE = 1.15;
 /** How much of half a hero's picture from above its hull reaches, bow and stern (ROADMAP R288b: the rest of the box is clear, or a gun's barrel). */
 const TOP_REACH = 0.72;
 /** Element sprite size in cells: a little under the slot spacing (PLAN 2.3). */
@@ -1011,6 +1018,7 @@ export class MapView {
     this.majors = s.majors.slice();
     this.taking = s.taking.slice();
     this.voyages = s.voyages.slice();
+    this.commanders = s.commanders ?? [];
     this.seas = s.seas.slice();
     this.sieges = s.sieges.slice();
     this.cityLabels.setBesieged(new Set(this.siegeRows().map((r) => r[0]!)));
@@ -1472,6 +1480,13 @@ export class MapView {
   takingShown = true;
   /** The voyages over the sea (ROADMAP R17c; `Snapshot.voyages`). */
   private voyages = new Float32Array(0);
+  /** The commanders of the last snapshot (ROADMAP R553b), and their plates as the last frame drew them, CSS px (clicks, names, tests). */
+  private commanders: readonly SnapshotCommander[] = [];
+  commanderPlates: CommanderPlate[] = [];
+  /** The way each looks, by his row: that of his last move. */
+  private readonly commanderLook = new Map<number, 1 | -1>();
+  /** The plate last clicked, by its men's formations, and the place in it of the one it opened (as `foldRound`). */
+  private plateRound: { key: string; at: number } | null = null;
   private seas = new Float32Array(0);
   /** The sieges that go on (ROADMAP R528; `Snapshot.sieges`), and their marks as last drawn. */
   private sieges = new Float32Array(0);
@@ -2355,9 +2370,11 @@ export class MapView {
     this.drawUnitMarkers(cam, now);
     this.drawCloseOrders(cam, now);
     this.drawFormationTags(cam);
+    this.drawCommanders(cam, now);
     this.drawFx(cam, now);
     this.drawPancakeFx(cam, now);
     this.drawHalvingFx(now);
+    this.drawCommanderPlates();
   }
 
   /**
@@ -2600,6 +2617,7 @@ export class MapView {
       for (const m of this.markerRects) if (m.own >= 0.5) out.push(m);
     }
     for (const f of this.flagRects) out.push(f);
+    for (const p of this.commanderPlates) out.push(p);
     const cake = this.pancakeShown;
     if (cake) out.push({ x: cake.x - cake.r, y: cake.y - cake.r - cake.lift, w: 2 * cake.r, h: 2 * cake.r + cake.lift });
     return out;
@@ -2644,6 +2662,8 @@ export class MapView {
     // laid out after the names of this one.
     if (this.tactical.near === true) for (const g of this.tagRects) out.push({ x: g.x, y: g.y, w: g.w, h: g.h, clear: NAME_CLEAR_PX });
     for (const f of this.flagRects) out.push({ x: f.x - 1, y: f.y - 1, w: f.w + 2, h: f.h + 2 });
+    // The commanders' plates (ROADMAP R553b), at every zoom.
+    for (const p of this.commanderPlates) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, clear: NAME_CLEAR_PX });
     // The page's boxes that stay where they are for a war or a game (ROADMAP R110): a city's name under a banner was not
     // read. Not the ticker's rows and the notices, which come and go: a name that gave way to each would blink.
     if (typeof document !== 'undefined') {
@@ -3398,6 +3418,91 @@ export class MapView {
     drawTags(ctx, placed, alpha, (n) => this.flags.canvasOf(n), hex, this.unitScale);
   }
 
+  /** Where commander `row` is at this frame, cells, by the map's copy nearest the camera; null: he is not on the map (a prisoner, out of service). */
+  commanderPoint(row: number, now = performance.now()): [number, number] | null {
+    const c = this.commanders.find((m) => m.row === row);
+    if (!c) return null;
+    const i = c.riding ? -1 : this.formIds.indexOf(c.formation);
+    const t = this.tickProgress(now);
+    const [x, y] = i >= 0 ? this.shownAt(i, t) : [c.prevX + (this.unwrapped(c.x, c.prevX) - c.prevX) * t, c.prevY + (c.y - c.prevY) * t];
+    return [this.unwrapped(x, this.controller.cam.cx), y];
+  }
+
+  /** Has the camera follow commander `row` (ROADMAP R553b), with whatever formation he is and between two: until a pan, or he is off the map. */
+  followCommander(row: number): void {
+    this.controller.follow(() => this.commanderPoint(row));
+  }
+
+  /** Lays out the commanders' plates (ROADMAP R553b, `commanderPlates.ts`) over the counters, the markers and the tags, at every zoom, and draws the men and the pins; the plates themselves: `drawCommanderPlates`. */
+  private drawCommanders(cam: Camera, now: number): void {
+    this.commanderPlates = [];
+    if (this.commanders.length === 0) return;
+    const ctx = this.overlay.getContext('2d')!;
+    const [vw, vh] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    // His formation's own card where one is drawn: its tag at T2 and T3, its marker or its stack's at T1 (over the tag at its corner that says how many they are).
+    const cards = new Map<number, Box>();
+    // No plate lies over another formation's card, or over a counter's number.
+    const taken: Box[] = [];
+    if (this.markerOpacity > 0.5) {
+      for (const m of this.markerRects) {
+        if (m.own < 0.5) continue;
+        const y = Math.min(m.y, m.tag?.y ?? m.y);
+        const card = { x: m.x, y, w: m.w, h: m.y + m.h - y };
+        for (const id of m.members) cards.set(id, card);
+        taken.push(card);
+      }
+    }
+    if (this.tagOpacity > 0.5) {
+      for (const g of this.tagRects) {
+        cards.set(g.id, g);
+        taken.push(g);
+      }
+    }
+    // At T0 his nation's counter, where it stands on his place.
+    const counters = this.handover.near === true ? [] : [...this.counters.drawn, ...this.quietCounters.drawn].filter((b) => b.alpha >= 0.5);
+    taken.push(...counters);
+    const counterAt = (nation: number, x: number, y: number): Box | undefined => {
+      const [sx, sy] = worldToScreen(cam, x, y, vw, vh);
+      return counters.find((b) => b.nation === nation && !b.naval && sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
+    };
+    const near = this.shares.elements;
+    const rider = Math.max(RIDER_MIN_PX * this.unitScale, (RIDER_SIZE * BALL_R * this.elementPx) / 2);
+    const lift = near > 0.5 ? Math.max(COMMANDER_LIFT_CLOSE * this.unitScale, 1.7 * rider) : COMMANDER_LIFT * this.unitScale;
+    const marks: CommanderMark[] = [];
+    for (const c of this.commanders) {
+      const at = this.commanderPoint(c.row, now);
+      if (!at) continue;
+      const on = c.riding ? undefined : (cards.get(c.formation) ?? counterAt(c.nation, ...at));
+      const dx = this.unwrapped(c.x, c.prevX) - c.prevX;
+      if (dx !== 0) this.commanderLook.set(c.row, dx < 0 ? -1 : 1);
+      const look = this.commanderLook.get(c.row) ?? 1;
+      marks.push({ row: c.row, nation: c.nation, name: t(c.nameKey as MessageKey), x: at[0], y: at[1], formation: c.formation, riding: c.riding, look, lift, ...(on ? { on } : {}) });
+    }
+    const widths = new Map<string, number>();
+    const widthOf = (text: string): number => {
+      let w = widths.get(text);
+      if (w === undefined) {
+        ctx.font = PLATE_FONT(this.unitScale);
+        widths.set(text, (w = Math.ceil(ctx.measureText(text).width)));
+      }
+      return w;
+    };
+    this.commanderPlates = layoutPlates(marks, cam, this.geo, vw, vh, this.unitScale, widthOf, taken, this.platesHeld);
+    const hex = this.nationHex;
+    // Among his men he is a ball as they are; in the classic look, whose men are seen from above, his plate alone says where he is.
+    if (this.flagTexture) drawRiders(ctx, marks, cam, this.geo, vw, vh, near, rider, (n) => this.flags.canvasOf(n), hex);
+    drawPins(ctx, this.commanderPlates, hex, this.unitScale);
+  }
+
+  /** Where the plates that left their own places stood in the last frame (`layoutPlates`). */
+  private readonly platesHeld = new Map<number, readonly [number, number]>();
+
+  /** The commanders' plates, before the frame of a chosen formation. */
+  private drawCommanderPlates(): void {
+    drawPlates(this.overlay.getContext('2d')!, this.commanderPlates, 1, (n) => this.flags.canvasOf(n), this.nationHex, this.unitScale, this.picked);
+  }
+  private readonly nationHex = (id: number): string => `#${(this.ownColor.get(id) ?? 0x888888).toString(16).padStart(6, '0')}`;
+
   /**
    * The formation under a CSS-px point, of any nation, or 0 (PLAN 2.14b): by what is drawn of it
    * at this zoom. Its tag (T2, T3), its marker (T1), else the nearest of its elements, or its
@@ -3405,6 +3510,16 @@ export class MapView {
    */
   formationPick(sx: number, sy: number): number {
     const inside = (r: { x: number; y: number; w: number; h: number }): boolean => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h;
+    // A commander's plate (ROADMAP R553b), over all of them: his formation; of several, the next one's at each click, as a hero's fold.
+    const men = plateAt(this.commanderPlates, sx, sy);
+    if (men.length > 0) {
+      const key = men.join(',');
+      let k = men.indexOf(this.picked);
+      if (k < 0 && this.plateRound?.key === key) k = this.plateRound.at;
+      const id = k >= 0 && men.length > 1 ? men[(k + 1) % men.length]! : men[0]!;
+      this.plateRound = { key, at: men.indexOf(id) };
+      return id;
+    }
     // A hero's counter (ROADMAP R8, R29-B1): drawn above the others, so the last drawn under the
     // click wins; one with heroes folded into it, or over another hero's (each on its place, ADR-1261), opens the
     // one after the open one, round to the first, as a marker's stack does (`idsAt`). Before, a click on one at the
@@ -3782,8 +3897,8 @@ export class MapView {
     const h = this.canvas.clientHeight;
     // Counters at least half visible are in the way: one fading in is, one fading out is not. And
     // the T1 markers so (PLAN 7.4f39, the critic's N5: at the start 46 of 74 flags over Europe at
-    // T1 stood on a garrison's marker, over its number).
-    const boxes = [...this.counters.boxes.filter((b) => b.alpha >= 0.5), ...this.markerRects.filter((b) => b.alpha >= 0.5)];
+    // T1 stood on a garrison's marker, over its number). And a commander's plate (R553b).
+    const boxes: Box[] = [...this.counters.boxes.filter((b) => b.alpha >= 0.5), ...this.markerRects.filter((b) => b.alpha >= 0.5), ...this.commanderPlates];
     /** The counter boxes that a flag at (x, y), with its 1 px frame, would touch. */
     const under = (x: number, y: number): typeof boxes => boxes.filter((b) => x - 1 < b.x + b.w && b.x < x + FLAG_PX_W + 1 && y - 1 < b.y + b.h && b.y < y + FLAG_PX_H + 1);
     const seen = new Set<string>();
@@ -3951,7 +4066,9 @@ export class MapView {
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = 'rgba(0,0,0,0.8)';
         ctx.shadowBlur = 0;
-        pointer((x0 + x1) / 2, y0);
+        // Over his plate, where a commander's stands on it.
+        const plate = this.commanderPlates.find((p) => !p.pin && p.men.some((c) => m.members.includes(c.formation)));
+        pointer((x0 + x1) / 2, plate ? Math.min(y0, plate.y) : y0);
         this.selectionMarks.push({ kind: 'marker', x0, y0, x1, y1 });
       }
       ctx.globalAlpha = 1 - close;
@@ -4206,6 +4323,7 @@ export class MapView {
         this.drawUnitMarkers(cam, now);
         this.drawCloseOrders(cam, now);
         this.drawFormationTags(cam);
+        this.drawCommanders(cam, now);
         this.drawFx(cam, now);
         this.drawFlags(cam, now);
         this.drawPancakeFx(cam, now);
@@ -4220,6 +4338,7 @@ export class MapView {
     else this.drawCityLayer(cam, dpr, now, !this.lapse);
     if (!this.lapse) {
       this.drawSelection(cam);
+      if (!this.perfSkips('units')) this.drawCommanderPlates();
       this.drawWingMark(cam, now);
       this.drawBox();
     }

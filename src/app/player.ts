@@ -33,6 +33,7 @@ import { effect, signal } from '@preact/signals';
 import type { Command } from '../shared/commands';
 import type { Hud } from './hud';
 import type { MapView } from './MapView';
+import type { NationStat } from '../shared/protocol';
 
 /**
  * Whether a tap that gives no order and picks no formation opens the menu of `nation`, the nation of its ground, in its
@@ -107,6 +108,7 @@ export class PlayerControl {
         this.closeMenu();
         this.clearSelection();
       }
+      this.keepUp(m.nations);
     });
     // A selected formation that is gone leaves the selection in the view; the count follows.
     view.onSelectionDropped = () => {
@@ -321,6 +323,33 @@ export class PlayerControl {
     }
     this.hud.selectFormation(formation);
     this.followPicked();
+  }
+
+  /** The commander the camera follows, with the formation of his that was opened (ROADMAP R553b). */
+  private man: { row: number; formation: number; nation: number } | null = null;
+
+  /**
+   * A commander's row in a nation's Overview: his formation's panel opens and the camera goes to him and follows him. As he rides to another formation, that one's panel opens in its place; but of
+   * the nation played it is chosen, for the player's next order, and stays so (`keepUp`).
+   */
+  openCommander(row: number, formation: number, nation: number): void {
+    this.openHero(formation, nation);
+    this.man = { row, formation, nation };
+    this.view.followCommander(row);
+    this.view.requestDraw();
+  }
+
+  /** The followed commander has another formation: its panel, or, of the nation played, the camera back to the one that is chosen. With another formation open, or he a prisoner, he is let be. */
+  private keepUp(nations: readonly NationStat[]): void {
+    const man = this.man;
+    if (!man) return;
+    const c = nations.find((n) => n.id === man.nation)?.commanders?.find((m) => m.row === man.row);
+    if (this.hud.formation.value !== man.formation || !c || c.formation === 0) this.man = null;
+    else if (c.formation === man.formation) return;
+    else if (man.nation === this.nation.value) {
+      this.man = null;
+      this.view.followSelection(true);
+    } else this.openCommander(man.row, c.formation, man.nation);
   }
 
   /**

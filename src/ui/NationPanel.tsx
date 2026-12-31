@@ -4,6 +4,7 @@ import { traitsOf } from '../shared/traits';
 import type { EconomyBreakdown } from '../shared/protocol';
 import type { NationStat, TechInfo, UnionStat } from '../shared/protocol';
 import { ActionsTab, BuildTab, type ActionsTabProps } from './ActionsTab';
+import { CommanderList } from './Commanders';
 import { GodTab, type GodTabProps } from './GodTab';
 import { displayName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
@@ -93,7 +94,7 @@ export function NationPanel({
   photoUrl,
   economy,
   onEconomy,
-  onGoTo, onHero,
+  onGoTo, onHero, onCommander,
   compact = false,
   onExpand,
 }: {
@@ -121,6 +122,8 @@ export function NationPanel({
   onGoTo?: (() => void) | null;
   /** A click on a living hero's row (PLAN 7.184c): its formation opened on the map and followed. */
   onHero?: ((formation: number) => void) | null;
+  /** A click on a commander's row (ROADMAP R553b): his formation opened on the map, and he followed. */
+  onCommander?: ((row: number, formation: number) => void) | null;
   /**
    * Folded to its head (ROADMAP R393, ADR-1314: on a phone, opened by a tap on the map): its flag, its name and the close,
    * the map left in view. A press on its name (`onExpand`) unfolds it; unfolded, the name goes to the capital (R283).
@@ -272,6 +275,9 @@ export function NationPanel({
                 );
               })}
             </div>
+          ) : null}
+          {nation.commanders && nation.commanders.length > 0 ? (
+            <CommanderList men={nation.commanders} nationName={(id) => displayName(byId.get(id)?.name ?? '')} onOpen={onCommander ?? null} />
           ) : null}
           {photoUrl ? (
             // Its photograph (ROADMAP R461), clipped to the sheet beside its traits and its land.

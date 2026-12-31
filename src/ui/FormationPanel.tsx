@@ -1,5 +1,6 @@
 import { ofItsTime } from '../shared/arms';
-import type { FormationDetail } from '../shared/protocol';
+import type { CommanderStat, FormationDetail } from '../shared/protocol';
+import { CommanderRows } from './Commanders';
 import { t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { voyageText, waitText as waitOf } from './voyageText';
@@ -37,6 +38,8 @@ export function FormationPanel({
   noticeOld,
   escort = null,
   aiBack = false,
+  commanders = [],
+  onCommander = null,
   garrison = null,
   compact = false,
   onExpand,
@@ -81,6 +84,9 @@ export function FormationPanel({
    * hands a player's empty transports back to the AI, and nothing showed it): said under its status.
    */
   aiBack?: boolean;
+  /** Its nation's commanders (ROADMAP R553b): who is with it, and, with `onCommander` (a formation of the nation played), who can be called to it (`formation` 0: let go). */
+  commanders?: readonly CommanderStat[];
+  onCommander?: ((row: number, formation: number) => void) | null;
   /** The day until which the AI of the player's nation leaves this garrison of theirs where it stands (ROADMAP R539), or null: said under its status. */
   garrison?: string | null;
 }) {
@@ -183,6 +189,7 @@ export function FormationPanel({
               </span>
             </div>
           ) : null}
+          <CommanderRows formation={info.id} men={commanders} onSend={onCommander} />
           {row('formation.strength', info.full > 0 ? t('formation.strengthOf', { n: num(info.strength), full: num(info.full) }) : num(info.strength), 'formation-strength')}
           {row('formation.supply', `${Math.round(info.supply * 100)}%`, 'formation-supply')}
           {row('formation.org', `${Math.round(info.org * 100)}%`, 'formation-org')}

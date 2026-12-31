@@ -60,6 +60,8 @@ export type Command =
    * when the formation is that nation's (a player's order; an id is given out again, PLAN 2.16Rk).
    */
   | { kind: 'moveFormation'; id: number; x: number; y: number; nation?: number; /** A player's order over the sea: a warfleet escorts its convoy (ROADMAP R17d). */ escort?: boolean }
+  /** A commander (ROADMAP R553b; `row`: his in the scenario's file) to a formation of his nation's, where he stays; `formation` 0: he goes where he is of the most use again. */
+  | { kind: 'sendCommander'; nation: number; row: number; formation: number }
   /** An air wing's mission (PLAN 5.1e): patrol about (x, y) or strike it; refused beyond its range from its base. */
   | { kind: 'wingMission'; id: number; mission: 'patrol' | 'strike' | 'supply'; x: number; y: number; nation?: number }
   /** A paradrop (PLAN 5.8u2): formation `id`, of infantry at an airbase, flown by its transport wings there to (x, y). */
@@ -221,6 +223,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   removeFormation: true,
   queueFormation: true,
   moveFormation: true,
+  sendCommander: true,
   wingMission: true,
   wingRebase: true,
   paradrop: true,

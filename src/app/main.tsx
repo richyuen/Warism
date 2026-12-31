@@ -4,6 +4,8 @@ import { ROLL_NATIONS } from '../shared/suggested';
 import { render } from 'preact';
 import { unpackSave } from '../shared/saveCodec';
 import { sameStateFormat } from '../shared/saveFormat';
+import type { GameOptions } from '../shared/gameOptions';
+import type { ScenarioId } from '../shared/protocol';
 import { LISTED_SCENARIOS, SCENARIO_INFO, scenarioIdOf, scenarioPreviewPath, WORLDS } from '../shared/scenarios';
 import { TitleScreen } from '../ui/TitleScreen';
 import { readAutosave, type SaveRecord } from './autosave';
@@ -37,6 +39,9 @@ document.addEventListener('selectstart', (e) => {
   const at = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
   if (!at?.closest('input, textarea, [contenteditable]')) e.preventDefault();
 });
+
+/** What a game from a world's card starts with: its heroes, or the commanders of its time, where it has them (R86f, R553). */
+const cardOptions = (id: ScenarioId): GameOptions => (SCENARIO_INFO[id].heroes ? { heroes: 'on' } : {});
 
 // A game is its URL: ?scenario=1938 (or toy, the test world) with the options `startGame` reads.
 // Without a scenario, or with an unknown one, the page is the title screen (PLAN 1.43): no sim
@@ -86,11 +91,11 @@ if (scenarioId !== null) {
           // 1938 is watched as it happened, from the year chosen; the others as they go this time.
           onWatch: (year) => {
             askCue('watch');
-            open(id === '1938' ? newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, !year || year === 1938 ? undefined : { year, free: false }, { watch: true }) : newGameUrl(id, randomSeed(), {}, undefined, { watch: true }));
+            open(id === '1938' ? newGameUrl('1938h', SCENARIO_INFO['1938h'].fixedSeed ?? 0, { after: randomSeed() || 1 }, !year || year === 1938 ? undefined : { year, free: false }, { watch: true }) : newGameUrl(id, randomSeed(), cardOptions(id), undefined, { watch: true }));
           },
           onPlay: (tag) => {
             askCue('play');
-            open(newGameUrl(id, randomSeed(), id === '1938' ? { heroes: 'on' } : {}, undefined, { play: tag }));
+            open(newGameUrl(id, randomSeed(), cardOptions(id), undefined, { play: tag }));
           },
           onNear: () => void fetchAhead(id),
         }))}

@@ -389,6 +389,8 @@ export const ScenarioMeta = z.strictObject({
   without: z.array(z.enum(ARMS)).min(1).optional(),
   /** Its guns fire black powder (ROADMAP R524): the page draws a white cloud at the muzzle of each shot. */
   powderSmoke: z.literal(true).optional(),
+  /** The commanders of its time (`commanders.json`, ROADMAP R553) are offered with a new game, in the place of 1938's heroes. */
+  commanders: z.literal(true).optional(),
   settings: ScenarioSettings,
 });
 
