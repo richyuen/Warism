@@ -22,6 +22,9 @@ export interface ProvinceGraph {
   adj: readonly number[][];
 }
 
+/** What a walk by nodes reads of a graph (`wideLinked`): the province graph's own, or that of its nodes' parts (`finerOf`, ROADMAP R565). */
+export type NodeGraph = Pick<ProvinceGraph, 'nodeOf' | 'nodeCount' | 'adj'>;
+
 export function buildProvinceGraph(g: NavGrid, province: Uint16Array): ProvinceGraph {
   const n = g.w * g.h;
   const nodeOf = new Uint32Array(n);
@@ -362,7 +365,7 @@ const COARSE_SCRATCH = new WeakMap<ProvinceGraph, { dist: Float64Array; f: Float
  * The groups of nodes joined by neighbours, among the nodes marked in `open` (numbered from 1;
  * 0 for a node that is not open).
  */
-export function nodeGroups(pg: ProvinceGraph, open: Uint8Array): Int32Array {
+export function nodeGroups(pg: NodeGraph, open: Uint8Array): Int32Array {
   const group = new Int32Array(pg.nodeCount);
   const stack: number[] = [];
   let next = 0;
@@ -419,7 +422,7 @@ export function wideNode(pg: ProvinceGraph, pass: Passage, node: number): number
 }
 
 /** The cells of each node, ascending: those of node `a` are `list[start[a]]` to `list[start[a + 1] - 1]`. */
-function cellsByNode(pg: ProvinceGraph): { start: Int32Array; list: Int32Array } {
+function cellsByNode(pg: NodeGraph): { start: Int32Array; list: Int32Array } {
   let made = CELLS_BY_NODE.get(pg);
   if (!made) {
     const { nodeOf, nodeCount } = pg;
@@ -433,7 +436,7 @@ function cellsByNode(pg: ProvinceGraph): { start: Int32Array; list: Int32Array }
   }
   return made;
 }
-const CELLS_BY_NODE = new WeakMap<ProvinceGraph, { start: Int32Array; list: Int32Array }>();
+const CELLS_BY_NODE = new WeakMap<NodeGraph, { start: Int32Array; list: Int32Array }>();
 /**
  * By grid, the cells `joinWide` has walked: `stamp[c]` is `gen` for those of the walk in hand,
  * and `runOf[c]` their run where the runs are kept (made when first needed).
@@ -475,7 +478,7 @@ export function wideJoined(g: NavGrid, pg: ProvinceGraph, pass: Passage, a: numb
  * A run is of `joinWide`'s only if one of its cells is in a node of open and closed ground (where
  * `joinWide`'s runs start), and only such a run joins groups here. `joined` is not made.
  */
-export function wideLinked(g: NavGrid, pg: ProvinceGraph, pass: Passage, a: number, b: number): boolean {
+export function wideLinked(g: NavGrid, pg: NodeGraph, pass: Passage, a: number, b: number): boolean {
   if (a === b) return true;
   if (pass.joined) return pass.joined[a] === pass.joined[b];
   const sc = linkScratch(g);
@@ -515,7 +518,7 @@ function linkScratch(g: NavGrid): LinkScratch {
   return sc;
 }
 
-function makeLinks(pg: ProvinceGraph, pass: Passage, sc: LinkScratch): WideLinks {
+function makeLinks(pg: NodeGraph, pass: Passage, sc: LinkScratch): WideLinks {
   if (++sc.gen === 0xffffffff) {
     sc.stamp.fill(0);
     sc.gen = 1;
@@ -562,7 +565,7 @@ function linkUnion(st: WideLinks, x: number, y: number): void {
 }
 
 /** Walks the runs of open cells in the nodes of no group next to group `k`'s nodes. */
-function walkGroup(g: NavGrid, pg: ProvinceGraph, pass: Passage, st: WideLinks, sc: LinkScratch, k: number): void {
+function walkGroup(g: NavGrid, pg: NodeGraph, pass: Passage, st: WideLinks, sc: LinkScratch, k: number): void {
   const { w, h, wrapX, component } = g;
   const { ok, holder } = pass;
   const open = pass.open!;
@@ -631,10 +634,10 @@ function walkGroup(g: NavGrid, pg: ProvinceGraph, pass: Passage, st: WideLinks, 
 }
 
 /** By node, the nodes that one of its cells is next to, diagonals too (`adjacent8`). */
-const ADJ8 = new WeakMap<ProvinceGraph, { start: Int32Array; list: Int32Array }>();
+const ADJ8 = new WeakMap<NodeGraph, { start: Int32Array; list: Int32Array }>();
 
 /** The province graph's nodes by cells next to each other, diagonals too (`wideLinked`): built once a graph. */
-export function adjacent8(g: NavGrid, pg: ProvinceGraph): { start: Int32Array; list: Int32Array } {
+export function adjacent8(g: NavGrid, pg: NodeGraph): { start: Int32Array; list: Int32Array } {
   let made = ADJ8.get(pg);
   if (made) return made;
   const { w, h, wrapX } = g;

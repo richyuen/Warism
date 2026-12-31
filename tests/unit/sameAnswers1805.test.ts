@@ -5,6 +5,7 @@ import { distanceTo, massesOf, mightOf, PLAN_PROBE, planArmies } from '../../src
 import { massPoints } from '../../src/sim/ai/massing';
 import { hash32, hashToUnit } from '../../src/sim/core/hash';
 import { findPath, makeNavGrid, MIN_COST, Mobility, MOVE_COST, octileKm, stepKm, type MobilityId, type NavGrid, type Passage } from '../../src/sim/nav/grid';
+import { piecesOf } from '../../src/sim/nav/pieces';
 import { findRoute, GOAL_REFUSALS } from '../../src/sim/nav/provinceGraph';
 import { worksAt } from '../../src/sim/fortresses';
 import { Sim } from '../../src/sim/sim';
@@ -390,10 +391,17 @@ describe('the same answers as the plain way (ROADMAP R536, R552)', () => {
   const readsTheWorld = (w: World, said: string): NonNullable<typeof PLAN_PROBE.after> => (field) => {
     const f = w.formations.cols;
     const { grid, graph } = navOf(w);
+    // Each reader of the pieces numbers them in the order it is asked for them: two tell the same if to each number of the one's there is one of the other's, and back.
+    const grounds = [...field.grounds].map(([pass, { piece }]) => ({ piece, anew: piecesOf(grid, graph, pass), there: new Map([[-1, -1]]), back: new Map([[-1, -1]]) }));
+    const alike = (id: number, c: number): boolean =>
+      grounds.every(({ piece, anew, there, back }) => {
+        const [a, b] = [piece[id]!, anew(c)];
+        if (!there.has(a) && !back.has(b)) [there, back].forEach((m, k) => m.set(k === 0 ? a : b, k === 0 ? b : a));
+        return there.get(a) === b && back.get(b) === a;
+      });
     const wrong = [...field.land.values()].flat().filter((id) => {
       const c = Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!);
-      const grounds = [...field.grounds].every(([pass, { group }]) => group[id] === (graph.nodeOf[c] !== 0 && pass.ok[w.cells.controller[c]!] === 1 ? pass.group![graph.nodeOf[c]!]! : -1));
-      return field.cell[id] !== c || field.isle[id] !== grid.component[c] || field.might[id] !== mightOf(w, id) || field.works[id] !== worksAt(w, c) || !grounds;
+      return field.cell[id] !== c || field.isle[id] !== grid.component[c] || field.might[id] !== mightOf(w, id) || field.works[id] !== worksAt(w, c) || !alike(id, c);
     });
     expect(wrong, said).toEqual([]);
   };

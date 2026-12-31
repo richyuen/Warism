@@ -18,8 +18,8 @@
  *    first, one in each square of 2 ABOUT cells, with TAKES men (ROADMAP R546: with half of a province lost and its middle not, no army had anywhere to go). Whoever besieges one of these goes on with it, as many as that takes (GUNS_AT times the men in it), whatever else there is to do, until an
  *    enemy's army as strong as the side's there comes within BACK cells of it from outside.
  * One that nobody it may send has a way to, over a strait or behind a land at peace, is none, and stands before no other; who has no way to a place, of either side, does not count there; and those with
- * no way to one another are no army together (ROADMAP R542). A way is told by the provinces with open ground; where the march itself is refused to all who were to go to a place (its cell shut in by a
- * land at peace), the day is planned again without it, until SHUT_MOST such places are known.
+ * no way to one another are no army together (ROADMAP R542). A way is told to the cell (`piecesOf`, ROADMAP R565: by the provinces with open ground fifty divisions in the north of Germany were booked for
+ * the front by Narbonne); where the march itself is refused to all who were to go to a place, as too long a way round, the day is planned again without it, until SHUT_MOST such places are known.
  * Its free formations that have the order to fight (`battles.fit`) go to these, the nearest to each first, until it has what it needs (none from over JOIN cells off
  * where its friends stand with as much as the enemy); of what is left over whoever is within JOIN cells of a place goes there too, to twice its need. The share RESERVE of its army stays at home, the farthest off; of a ruler's whose
  * own people rose the share `risen.home`, where the unrest is.
@@ -56,6 +56,7 @@ import { FrontStance } from '../../shared/commands';
 import { hash32, hashToUnit } from '../core/hash';
 import { sqrt } from '../core/dmath';
 import { nearestCellWhere } from '../data/ownership';
+import { piecesOf } from '../nav/pieces';
 import { holderOf, shelterOf, worksAt, type Fortress } from '../fortresses';
 import type { Passage } from '../nav/grid';
 import { marchingToPort, transportPorts } from '../systems/amphibious';
@@ -244,8 +245,8 @@ interface Field {
   isle: Uint32Array;
   might: Float64Array;
   works: (Fortress | undefined)[];
-  /** By passage, the group of open ground each of them stands on for who marches by it (-1: on none), and the armies of a set of foes with how often orders had moved one of theirs by then (`moves`). */
-  grounds: Map<Passage, { group: Int32Array; masses: Map<string, { of: readonly Mass[]; moves: number }> }>;
+  /** By passage, the pieces of land of who marches by it (`piecesOf`; -1: closed ground), the one that each of them stands on, and the armies of a set of foes with how often orders had moved one of theirs by then (`moves`). */
+  grounds: Map<Passage, { at: (c: number) => number; piece: Int32Array; masses: Map<string, { of: readonly Mass[]; moves: number }> }>;
   /** By nation, how many of its formations its orders have set on their cells' middles, or aboard. */
   moves: Map<number, number>;
 }
@@ -336,13 +337,6 @@ export function planArmies(world: World): void {
   }
 }
 
-/** By cell, the group of open ground that it is of for who marches by `pass`; -1: of none. */
-function groupsOf(world: World, pass: Passage): (c: number) => number {
-  const { nodeOf } = navOf(world).graph;
-  const { controller } = world.cells;
-  return (c) => (nodeOf[c] !== 0 && pass.ok[controller[c]!] === 1 ? pass.group![nodeOf[c]!]! : -1);
-}
-
 /** What a plan may have of another's: a front, the land of a war, the enemy's armies. */
 type Kept = Line | Goals | readonly Mass[];
 /** The tests' switches: each nation plans on what it reads itself, with nothing worked out for another's plan before it (`alone`); what is had of another's plan is told, with the same made anew (`again`); and what the plans read, as each is made (`after`). */
@@ -424,7 +418,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     const c = cellOf(world, id);
     if (c !== field.cell[id]) {
       [field.cell[id], field.isle[id], field.works[id]] = [c, navOf(world).grid.component[c]!, world.forts ? worksAt(world, c) : undefined];
-      for (const [by, ground] of field.grounds) ground.group[id] = groupsOf(world, by)(c);
+      for (const ground of field.grounds.values()) ground.piece[id] = ground.at(c);
     }
     return goes;
   };
@@ -437,22 +431,22 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const { cell, isle, might, works } = field;
   const theirs = foes.flatMap((m) => field.land.get(m)!);
   const ours = side.flatMap((m) => field.land.get(m)!);
-  // Who can go where: on the same land, and with ground open all the way as far as its provinces tell. Who has no way to a place is not met there, a friend no more
+  // Who can go where: on the same land, and with ground open all the way, to the cell (ROADMAP R565). Who has no way to a place is not met there, a friend no more
   // than an enemy.
-  const land = navOf(world).grid.component;
-  const groupAt = groupsOf(world, pass);
+  const { grid, graph } = navOf(world);
+  const land = grid.component;
   let ground = field.grounds.get(pass);
   if (!ground) {
-    ground = { group: new Int32Array(cell.length), masses: new Map() };
-    for (const ids of field.land.values()) for (const id of ids) ground.group[id] = groupAt(cell[id]!);
+    ground = { at: piecesOf(grid, graph, pass), piece: new Int32Array(cell.length), masses: new Map() };
+    for (const ids of field.land.values()) for (const id of ids) ground.piece[id] = ground.at(cell[id]!);
     field.grounds.set(pass, ground);
   }
-  const { group } = ground;
-  const linked = (a: number, b: number): boolean => isle[a] === isle[b] && (group[a]! < 0 || group[b]! < 0 || group[a] === group[b]);
+  const { at: pieceAt, piece } = ground;
+  const linked = (a: number, b: number): boolean => isle[a] === isle[b] && (piece[a]! < 0 || piece[b]! < 0 || piece[a] === piece[b]);
   const reaches = (id: number, to: number): boolean => {
     if (isle[id] !== land[to]) return false;
-    const g = groupAt(to);
-    return g < 0 || group[id]! < 0 || group[id] === g;
+    const g = pieceAt(to);
+    return g < 0 || piece[id]! < 0 || piece[id] === g;
   };
   /** The might of those of `ids` within `r` cells (of the default size) of a point that have a way to cell `on` by it and are not on the way back from a battle. */
   const mightAt = (ids: readonly number[], x: number, y: number, r: number, on: number): number => {
@@ -546,8 +540,10 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const inField = own.filter((id) => f.engaged[id] === 1 || f.retreat[id]! > 0).length + corps.size;
   const out = Math.floor(own.length * Math.min(1 - (ruler ? world.warfare!.risen.home : RESERVE), sentBy(world, n, theirs, cell))) - inField;
   const spare = new Set(ranked.slice(0, Math.max(0, out)));
-  // And while a border is manned no more than AT_HAND of it abroad.
-  let abroad = border ? Math.floor(own.length * AT_HAND) - inField : Infinity;
+  // And while a border is manned no more than AT_HAND abroad of those who have a way to that border: the others are not kept for it, nor counted (ROADMAP R565).
+  const kept = (id: number, p: Spot): boolean => border !== null && border.army.has(id) && world.cells.owner[p.cell] !== n;
+  const abroad = border ? Math.floor(border.army.size * AT_HAND) - own.filter((id) => border.army.has(id) && (f.engaged[id] === 1 || f.retreat[id]! > 0 || corps.has(id))).length : Infinity;
+  const enough = (): boolean => places.reduce((k, p) => k + p.army.filter((id) => kept(id, p)).length, 0) >= abroad;
   const take = (p: Place, id: number): void => {
     spare.delete(id);
     p.army.push(id);
@@ -560,22 +556,20 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     if (p.have < p.need) {
       const seen = mightAt(others, p.x, p.y, FIELD + BACK, p.cell) >= p.need / NEED;
       const from = [...spare].filter((id) => may(id, p) && !(seen && away(id, p) > world.atSize(JOIN))).map((id) => ({ id, turn: turn(id, p) }));
-      const home = world.cells.owner[p.cell] === n;
       for (const { id } of from.sort((a, b) => a.turn - b.turn || a.id - b.id)) {
-        if (p.have >= p.need || (!home && abroad <= 0)) break;
-        take(p, id);
-        if (!home) abroad--;
+        if (p.have >= p.need) break;
+        if (!kept(id, p) || !enough()) take(p, id);
       }
     }
     // Too few to besiege it, with those of its friends that are there: they are for what comes after it.
     if (p.foe === 0 && p.walls > 0 && p.have + mightAt(others, p.x, p.y, ABOUT, p.cell) < p.walls + there(p.x, p.y, p.cell)) {
       for (const id of p.army) spare.add(id);
-      if (world.cells.owner[p.cell] !== n) abroad += p.army.length;
       [p.army, p.have, p.need] = [[], 0, 0];
     }
   }
-  // Who is left over goes along with an army at hand; or to the border, while there is one.
-  for (const id of border ? [] : [...spare]) {
+  // Who is left over goes along with an army at hand; or to the border, while there is one that he has a way to.
+  for (const id of [...spare]) {
+    if (border?.army.has(id)) continue;
     let to: Place | undefined;
     let least = Infinity;
     for (const p of places) {

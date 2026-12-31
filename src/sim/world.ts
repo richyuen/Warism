@@ -7,6 +7,7 @@ import { BorderLog } from './borderLog';
 import { makeNavGrid, type NavGrid } from './nav/grid';
 import { buildLaneGraph, portWaters, seaBasins, type LaneGraph, type SeaBasins, type SeaPassage } from './nav/lanes';
 import { acrossOf, type Across, type Ground } from './nav/crossings';
+import { finerOf } from './nav/pieces';
 import { adjacent8, buildProvinceGraph, type CorridorRefusal, type ProvinceGraph } from './nav/provinceGraph';
 import { buildSeaZones, type SeaSeed, type SeaZones } from './nav/seaZones';
 import { buildAirZones, type AirZones } from './nav/airZones';
@@ -910,6 +911,8 @@ export function buildMapCaches(world: World): void {
   basinOf(world);
   portSeaOf(world);
   adjacent8(navOf(world).grid, navOf(world).graph);
+  // The parts of the provinces, which the generals of a time of battles ask for (ROADMAP R565).
+  if (world.warfare) finerOf(navOf(world).grid, navOf(world).graph);
 }
 
 const basins = new WeakMap<SeaZones, SeaBasins>();

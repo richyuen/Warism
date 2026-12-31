@@ -85,6 +85,7 @@ import { EventKind, RejectReason } from '../../shared/events';
 import { atan2 } from '../core/dmath';
 import { Mobility, MOVE_COST, stepKm, type JoinRuns, type MobilityId, type NavGrid, type Passage, type WideLinks } from '../nav/grid';
 import { exitsOf } from '../nav/crossings';
+import { piecesOf } from '../nav/pieces';
 import { nearestCellWhere } from '../data/ownership';
 import { dropRuns, findDirectRoute, findRoute, JOIN_PROBE, joinedKept, nodeGroups, type ProvinceGraph } from '../nav/provinceGraph';
 import { isDayStart } from '../../shared/calendar';
@@ -234,18 +235,15 @@ function passageWith(world: World, ok: Uint8Array, parts: NodeParts): Passage {
     }
   }
   // `wideLinked`'s walk is of which cells are open: any flip between an open and a closed holder
-  // undoes it (PLAN 7.157).
-  if (parts.link !== undefined) {
-    if (parts.flips < world.flipLogBase) parts.link = undefined;
-    else {
-      const log = world.flipLog;
-      for (let k = parts.flips - world.flipLogBase; k < log.length; k++) {
-        const from = Math.floor(log[k]! / 65536);
-        if (ok[from] === ok[log[k]! - from * 65536]) continue;
-        parts.link = undefined;
-        break;
-      }
+  // undoes it (PLAN 7.157), and that over the parts of the provinces (`piecesOf`, ROADMAP R565).
+  if (parts.link !== undefined || parts.finer !== undefined) {
+    let undone = parts.flips < world.flipLogBase;
+    const log = world.flipLog;
+    for (let k = parts.flips - world.flipLogBase; !undone && k < log.length; k++) {
+      const from = Math.floor(log[k]! / 65536);
+      undone = ok[from] !== ok[log[k]! - from * 65536];
     }
+    if (undone) parts.link = parts.finer = undefined;
   }
   parts.flips = now;
   const { open, shut, group, wide, joined, link } = parts;
@@ -281,6 +279,8 @@ interface NodeParts {
    * after it while no cell has gone from an open holder to a closed one or back (`passageWith`).
    */
   link?: WideLinks | undefined;
+  /** The same over the parts of the provinces, as a passage of theirs (`piecesOf`, ROADMAP R565), kept as long. */
+  finer?: Passage | undefined;
   /**
    * The coarse routes over open nodes asked on these parts (`coarseRoute`, by mobility and ends;
    * PLAN 1.42h): a route is of `open` and `shut` alone, so it is kept while they are.
@@ -358,6 +358,7 @@ function nodeParts(world: World, ok: Uint8Array, key: string): NodeParts {
     flips: same && patched ? was.flips : -1,
     runs: same && patched ? was.runs : undefined,
     link: same && patched ? was.link : undefined,
+    finer: same && patched ? was.finer : undefined,
     coarse: same && was.coarse.size < COARSE_KEPT ? was.coarse : new Map(),
   };
   // Runs not carried over judge nothing more: their place among the kept is freed.
@@ -375,11 +376,12 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 /**
  * The ground of a march home (ADR-169): every holder's but that of a nation its own is at war
- * with (PLAN 3.12Rk, ADR-222). No order of an AI or a player has it. With no war it is the
- * ground without its provinces, as it was: the route is searched beyond their corridor.
+ * with (PLAN 3.12Rk, ADR-222). No order of an AI or a player has it, but for one from a piece of land shut in (`marchHome`,
+ * ROADMAP R565), and that without the straits (`dry`). With no war it is the ground without its provinces, as it was: the route is searched beyond their corridor.
  */
-function homeward(world: World, nation: number): Passage {
+export function homeward(world: World, nation: number, dry = false): Passage {
   const ok = new Uint8Array(world.nations.highWater + 1).fill(1);
+  if (dry) ok[0] = 0; // the straits are nobody's
   let wars = false;
   world.nations.forEach((m) => {
     if (!world.wars.atWar(nation, m)) return;
@@ -594,6 +596,8 @@ function orderAshore(world: World, id: number, x: number, y: number, pass: Passa
   refusedLong = false;
   // A fleet sails (PLAN 4.2c): its order is its own.
   if (world.formations.has(id) && world.isFleet(id)) return orderSail(world, id, x, y);
+  // From one land of its nation to another with a state at peace between, in a time of battles, a player's order is a march home, over that state's (ROADMAP R565).
+  if (call && apartFrom(world, id, x, y)) return marchHome(world, id, Math.floor(y) * world.cells.w + Math.floor(x), homeward(world, world.formations.cols.nation[id]!, true));
   const over = world.formations.has(id) && overSea(world, id, x, y);
   if (call && over) return seaConvoy(world, id, x, y, pass, escort);
   // To another land: by sea, from a port its nation holds with transports there (PLAN 4.5a). With
@@ -736,6 +740,35 @@ function order(world: World, id: number, x: number, y: number, pass: Passage | u
   world.paths.set(id, Int32Array.from(route.cells));
   [c.x[id], c.y[id]] = centre(world, origin);
   return true;
+}
+
+/**
+ * A march home of formation `id` to cell `to` over the land of states at peace, for one on a piece of its nation's land that no way by open ground leads out of (ROADMAP R565). `way` is
+ * `homeward`'s, dry: a state lets a corps through, but does not ferry it over its straits (Sweden's in Pomerania came by ship, and France's in Algiers has no way by Gibraltar and Spain). And no
+ * longer than a plan's marches (LONG_WAY): not round by Suez and the Caucasus. Whether it goes.
+ */
+export function marchHome(world: World, id: number, to: number, way: Passage): boolean {
+  const w = world.cells.w;
+  return order(world, id, (to % w) + 0.5, Math.floor(to / w) + 0.5, way, HOME_MARCH, RejectReason.NoRoute, true);
+}
+
+/**
+ * Whether the player's order of formation `id` to (`x`, `y`), land of its nation's, is a march home, in a world with rules of war of its own (`marchHome`; ROADMAP R565): from more of that land, on the
+ * same landmass, that no way by open ground leads out of to there; or from the land of another state, that it is on its way over by such an order.
+ */
+function apartFrom(world: World, id: number, x: number, y: number): boolean {
+  const { w, h, controller } = world.cells;
+  const c = world.formations.cols;
+  const [tx, ty] = [Math.floor(x), Math.floor(y)];
+  if (!world.warfare || !world.formations.has(id) || world.offLand(id) || tx < 0 || tx >= w || ty < 0 || ty >= h) return false;
+  const n = c.nation[id]!;
+  const to = ty * w + tx;
+  const from = Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
+  const { grid, graph } = navOf(world);
+  if (controller[to] !== n || grid.component[from] !== grid.component[to]) return false;
+  if (controller[from] !== n) return c.home[id] === HOME_MARCH && world.playerOrders.has(id);
+  const pieceAt = piecesOf(grid, graph, passageOf(world, n));
+  return pieceAt(from) !== pieceAt(to);
 }
 
 /**
@@ -1071,7 +1104,9 @@ export function movementSystem(world: World): void {
       c.moving[id] = 0;
       c.home[id] = 0;
       world.paths.delete(id);
-      order(world, id, (to % w) + 0.5, Math.floor(to / w) + 0.5, undefined, HOME_MARCH);
+      // (In a world with rules of war of its own over no strait and no long way round, as one from a land shut in went: else it halts, and is asked again on another day.)
+      if (world.warfare) marchHome(world, id, to, homeward(world, nation, true));
+      else order(world, id, (to % w) + 0.5, Math.floor(to / w) + 0.5, undefined, HOME_MARCH);
       return;
     }
     if (barred && frac > 0) {

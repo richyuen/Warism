@@ -483,7 +483,7 @@ export interface Passage {
    * (`passageOf`, PLAN 7.1i): until the nodes' parts change, or a cell's flip between an open and
    * a closed holder that the runs of its walk (`runs`) cannot rule out changing it (PLAN 7.30c2).
    */
-  keep?: { joined?: Int32Array | undefined; runs?: JoinRuns | undefined; coarse?: Map<number, number[] | null>; link?: WideLinks | undefined };
+  keep?: { joined?: Int32Array | undefined; runs?: JoinRuns | undefined; coarse?: Map<number, number[] | null>; link?: WideLinks | undefined; finer?: Passage | undefined };
   /**
    * The routes `findRoute` has answered on this passage, by mobility and ends (PLAN 7.1l3): the
    * formations of a stack sent to one cell asked for the same search each, 18 of 3 ms in one plan

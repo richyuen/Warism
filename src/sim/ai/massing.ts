@@ -20,7 +20,7 @@
  * - The border: its cells beside the target's, in sectors of MASS_SECTOR_CELLS; a sector's point is its cell nearest
  *   its middle. A formation is at the border within MASS_NEAR_CELLS of a point.
  * - It declares (`declareWar`) when MASS_READY of its men on the border's land (its land formations' there; those
- *   over a sea are not counted) are at the border, if the strategic AI would still declare it (`still`); else it
+ *   over a sea are not counted, nor in a time of battles those with no way there: R565) are at the border, if the strategic AI would still declare it (`still`); else it
  *   is given up.
  * - Else MASS_SHARE of its formations are to be at the border or on the march to a point: the nearest of the others
  *   are ordered to their nearest point (`askMove`), one refused left where it is.
@@ -52,6 +52,7 @@
 import { Refusal } from '../../shared/commands';
 import { EventKind } from '../../shared/events';
 import { hypot } from '../core/dmath';
+import { piecesOf } from '../nav/pieces';
 import { keepRegions } from '../nav/provinceGraph';
 import { passageOf } from '../systems/movement';
 import { declareWar, whyNotWar } from '../systems/war';
@@ -219,7 +220,9 @@ interface Standing {
 /**
  * Where `n`'s land formations stand against the border's `points` (not empty): those on the land of a point
  * (`NavGrid.component`). Its men over a sea, in a colony or at home, are not this border's army: they could not
- * walk to it, and counted they kept a nation with an army elsewhere from ever being ready.
+ * walk to it, and counted they kept a nation with an army elsewhere from ever being ready. Nor, in a world with rules of
+ * war of its own, are those who have no way to it by land for the states at peace between (`piecesOf`; ROADMAP R565): each
+ * is measured by the nearest point that it can walk to.
  */
 function standing(world: World, n: number, points: readonly number[]): Standing {
   const f = world.formations.cols;
@@ -229,21 +232,28 @@ function standing(world: World, n: number, points: readonly number[]): Standing 
   const within = world.atSize(MASS_NEAR_CELLS);
   const mine: Standing['mine'] = [];
   const pointSet = new Set(points);
+  const pieceAt = world.warfare ? piecesOf(navOf(world).grid, navOf(world).graph, passageOf(world, n)) : undefined;
+  const pieces = pieceAt ? points.map(pieceAt) : [];
   let men = 0;
   let menNear = 0;
   world.formations.forEach((id) => {
     if (f.nation[id] !== n || world.isFleet(id) || world.isWing(id) || world.embarked.has(id)) return;
-    if (!lands.has(comp[Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!)]!)) return;
-    men += f.strength[id]!;
+    const cell = Math.floor(f.y[id]!) * w + Math.floor(f.x[id]!);
+    if (!lands.has(comp[cell]!)) return;
+    // (On closed ground, on its way home over it: it has a way from there.)
+    const piece = pieceAt ? pieceAt(cell) : -1;
     let near = Infinity;
     let point = points[0]!;
-    for (const p of points) {
-      const d = away(world, f.x[id]!, f.y[id]!, p);
+    for (let k = 0; k < points.length; k++) {
+      if (piece >= 0 && pieces[k] !== piece) continue;
+      const d = away(world, f.x[id]!, f.y[id]!, points[k]!);
       if (d < near) {
         near = d;
-        point = p;
+        point = points[k]!;
       }
     }
+    if (near === Infinity) return;
+    men += f.strength[id]!;
     if (near <= within) menNear += f.strength[id]!;
     mine.push({ id, near, point, marching: f.moving[id] === 1 && pointSet.has(f.targetCell[id]!) });
   });
@@ -374,10 +384,11 @@ export function massStep(world: World, day: number, still: (n: number, t: number
   }
 }
 
-/** A border to which a nation's army is brought: its points, and who of its formations stands there or is on the march there. */
+/** A border to which a nation's army is brought: its points, who of its formations stands there or is on the march there, and who could be: those with a way to it. */
 export interface Border {
   points: readonly number[];
   held: ReadonlySet<number>;
+  army: ReadonlySet<number>;
 }
 
 /**
@@ -391,7 +402,8 @@ export function borderToHold(world: World, n: number): Border | null {
   if (points.length === 0) return null;
   const within = world.atSize(MASS_NEAR_CELLS);
   const { moving } = world.formations.cols;
-  return { points, held: new Set(standing(world, n, points).mine.filter((x) => x.marching || (x.near <= within && moving[x.id] !== 1)).map((x) => x.id)) };
+  const { mine } = standing(world, n, points);
+  return { points, held: new Set(mine.filter((x) => x.marching || (x.near <= within && moving[x.id] !== 1)).map((x) => x.id)), army: new Set(mine.map((x) => x.id)) };
 }
 
 /** Who prepares a war on `n` that it was told of (`World.massTold`), of several the one with the most men at the border; 0 for nobody. */

@@ -719,6 +719,8 @@ describe('the armies of 1848 in the field', () => {
     // Before Casale and Alessandria, which take 27,000 of them, with one of Sardinia's four cells off: with five there are 16,000 left, not three times as many as that.
     expect(lines(() => {}, [[[9, 1, 2]], [[1, 4, 0]]])).toEqual(["stands: 50k of HAB's have stood 20 days by 9k of SRD's, with a way to them"]);
     expect(lines(() => {}, [[[5, 1, 2]], [[1, 4, 0]]])).toEqual([]);
+    // Nor where each man is worth a third more: it is men that the fortresses take, and might that is left of the others (ROADMAP R565: 26 French divisions before Cádiz).
+    expect(lines((w) => void (w.warfare!.worthOf = (_, n) => (n === HAB ? 1.35 : 1)), [[[5, 1, 2]], [[1, 4, 0]]])).toEqual([]);
   }, 60_000);
 
   it('a march stops before no cell that only touches its side\'s land at a corner: it takes it itself, but where its enemy presses more (ROADMAP R528)', () => {

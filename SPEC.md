@@ -829,9 +829,9 @@ of a war between states are §7.8's):
   land of a nation not of their realm, not at war with them and not beside them in a war, or shut
   in on a crossing, march to their nation's nearest cell within `REPATRIATE_CELLS` (80, scaled), else
   to their spawn point. That march alone crosses a neutral's ground (`formations.home`) [ADR-169],
-  fed there as on the ground it leaves (§4.1, R256, ADR-1202), the operational AI leaving it be; a march of the AI's there whose next step
+  fed there as on the ground it leaves (§4.1, R256, ADR-1202), the operational AI leaving it be (from land of its own behind states at peace an army is called home so for a war there, in a world with rules of war of its own: §7.8, R565 [ADR-1453]); a march of the AI's there whose next step
   is a foe's cell beside no cell of its own side's ends and goes home so (`noFrontBeside`, R269, ADR-1207); it keeps off enemies' ground and is ordered round it
-  [ADR-222]; a formation is set on its spawn point only where no land leads there
+  [ADR-222] (in a world with rules of war of its own over no strait and by no way four times as long as the straight one: with none such it halts, and is asked again on another day, R565 [ADR-1453]); a formation is set on its spawn point only where no land leads there
   (`FormationSentHome`: the player is told of one of theirs below the ticker, ROADMAP R20). The
   player's sent home in one day start are also one `FormationsSentHome` (the nation, how many), kept
   in History and told by one row naming the first and counting the rest (ROADMAP R21d). While the
@@ -1749,8 +1749,9 @@ production and research. `src/sim/ai/`.
   **In a war of years** (§7.9: Britain's; R535, R561 [ADR-1446]) a nation may prepare such a war too, or be the one it is
   prepared on. Its army is its generals' then (§7.8), and it is they who send to that border whoever is in none of their armies
   (`borderToHold`, `sendToBorder`), but for him who has a beaten enemy within `ABOUT` (5) cells, one that goes back: he would be
-  called back to it as soon as it stands (R564 [ADR-1452]). The day's step orders none of its men. What it was told of it answers until that is over.
-  The war at hand has two fifths of its formations meanwhile (`AT_HAND`), and more of those that are not for the border only
+  called back to it as soon as it stands (R564 [ADR-1452]). With rules of war of its own a world counts for a border only who has a way there by land, to the cell
+  (`piecesOf`; R565 [ADR-1453]). The day's step orders none of its men. What it was told of it answers until that is over.
+  The war at hand has two fifths of its formations meanwhile (`AT_HAND`; of those with a way to that border, all others are its own: R565 [ADR-1453]), and more of those that are not for the border only
   against an enemy on its own country's land. Who stands at the border leaves it for a place of the war at hand within 16 cells
   of him, who is on the way there for one within 5, and either for one within 10 of his capital, to which all others go before
   him; for no other, a landing at home neither. So nobody is halted on the way, nor called back to a front far off, nor turned
@@ -2161,9 +2162,12 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   - *The AI's armies* (`src/sim/ai/fieldArmies.ts`; its head has the rules in full): once a day, four times while its side is in a battle and on the day after it lost one, a nation at war sends its formations against the enemy's armies in the field, then to the land the war is for and the enemy's
     capital, and last to what an enemy holds by the front of its side's own land besides, where the middle of the province is not lost (ROADMAP R546 [ADR-1439]); none from over 40 cells off to a place where its friends stand with as much as the enemy. They gather out of reach, on the strongest army of their side, and attack together when what is at hand has `attack` (1.25) times the enemy's might, at even odds the side that began the war; a fifth more or less, by the week. One that has those odds where it stands waits for no friend's (ROADMAP R545 [ADR-1438]). Outnumbered they go back toward their capital. 15 % of
     an army stays at home; who is sent is not called back to those (ADR-1418); who is in no army that day halts, or goes to the border of a war that is prepared beside this one (§7.2, ROADMAP R561 [ADR-1446]). The front orders of §7.3 hold. An enemy's army, a land or a seat that none it may send has a way to, over a strait or behind a land at peace, is no place to go to and stands before no other; where the provinces say there is one and the march
-    itself is refused to all who were to go, the day is planned again without that place; and who has no way to a place, of either side, counts there no more (ROADMAP R542 [ADR-1435]).
+    itself is refused to all who were to go, the day is planned again without that place; and who has no way to a place, of either side, counts there no more (ROADMAP R542 [ADR-1435]), told to the cell (`src/sim/nav/pieces.ts`, ROADMAP R565 [ADR-1453]).
     An enemy's army at hand, within 5 cells of formations of its own that are free to go and have twice its might, is met before any other place, by as many as that takes, though a stronger one lies 8 to 16 cells from it; not one in a fortress. The men a siege needs count at the fortress alone, for no fight in the field by it
     (ROADMAP R547 [ADR-1440]). Who stands outside a fortress is another army than who is in it, and those a siege of the side's holds in one count in no fight outside: the siege sees to them (ROADMAP R549 [ADR-1442]).
+  - *An army shut in* (`src/sim/ai/callHome.ts`, ROADMAP R565 [ADR-1453]), on land of its own from which no way leads to its capital on the same landmass for the states at peace between, comes home for a war there. Every `EVERY` (10) days each AI nation that fights another state's war, prepares one or is told of one prepared on it, and that has a way from its
+    capital to an enemy or to such a border, calls home whom it has where neither that nor a way to the capital is, but for a garrison: the share of its army that the land there is of its own, land that is not its own country's counted half (`TAKEN`), one at the least that holds a province's middle. They march as who stands on another's land goes home (§3.5), over no strait. So Bernadotte's corps comes from Hanover in September 1805.
+    A player's order from one such land of theirs to another is that march too, and so is one to more of their land while it is on its way over another's. Test: `tests/unit/shutIn1805.test.ts`; the checker's rule `shut`.
   - *A march* takes by itself, once a day, a cell of its enemy's that the land of its side touches at a corner alone, which no front turns (§4.3), where its side presses more by the front's measure (`openCorner`, `movement.ts`, ADR-1418).
   - *A people that rose* (`risen`): its ruler keeps `home` (half) of its army where it stands, for unrest elsewhere; and on the first of each month its own formations out of the fight have `levy` (a fifth) of their men again, for no gold.
   - *Told* in one row with the battle's end (`EventKind.BattleToll`): who beat whom, by which town, and the men each lost; in the ticker from `TOLD_LOSSES` (5,000) men on, with a capital's cue, and as an alert to either of the two.

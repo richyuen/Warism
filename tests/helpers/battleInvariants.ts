@@ -1,4 +1,5 @@
 import { EventKind } from '../../src/shared/events';
+import { Terrain } from '../../src/shared/terrain';
 import { massesOf, mightOf } from '../../src/sim/ai/fieldArmies';
 import { hasFrontOrders } from '../../src/sim/ai/frontOrders';
 import { AiLayer, aiRuns, playerHeld } from '../../src/sim/ai/layers';
@@ -6,7 +7,9 @@ import { massPoints } from '../../src/sim/ai/massing';
 import type { MajorBattle } from '../../src/sim/battles';
 import { shelterOf, worksAt } from '../../src/sim/fortresses';
 import { Mobility } from '../../src/sim/nav/grid';
+import { piecesOf } from '../../src/sim/nav/pieces';
 import { findRoute } from '../../src/sim/nav/provinceGraph';
+import { capitalCell } from '../../src/sim/systems/capitals';
 import { cellDist, CONTACT_CELLS } from '../../src/sim/systems/elements';
 import { outOf } from '../../src/sim/systems/fieldBattles';
 import { END_CELLS, MAJOR_END_HOURS } from '../../src/sim/systems/majorBattles';
@@ -37,6 +40,9 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   border   nobody of a nation at war is halted on the march to a border where it prepares another war, or one is prepared on it, though it is not there, fights nobody and that war
 //            is not given up; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital; nor TURNS times to any
 //            (ROADMAP R561);
+//   shut     no army of an AI's, SHUT.army formations or more, has the share SHUT.share of itself and more than SHUT.corps formations stand for SHUT.days days, none of them on the way home, where
+//            no way leads to its nation's capital, on the same landmass, nor to an enemy, nor to the border of a war that is prepared (on it: told of), while one does from the capital: but where that is of its
+//            nation's land half as large a share, or the way home over any land but an enemy's leads over a strait: a state lets a corps through, it ferries none (ROADMAP R565);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
 /** Of `stands`: the days, the distances to the enemy's army and from that to its friends (cells of the map's default size), the odds, and whether of those too who besiege a fortress. */
@@ -48,6 +54,9 @@ const IDLE = { days: 30, least: 3, about: 26, near: 10 };
 const TURNS = 3;
 const CALLED = 16;
 const GATES = 10;
+
+/** Of `shut`: the formations of the army, the share of it and the formations that it takes, the days, and how many from one look to the next. */
+const SHUT = { army: 10, share: 0.25, corps: 4, days: 60, every: 10 };
 
 /** A formation on the march to `to`, a point of its nation's border with `t`, where one of the two prepares a war on the other. */
 interface Bound {
@@ -75,6 +84,8 @@ export class BattleBook {
   private stood = new Map<string, number>();
   /** By nation, the days on end that its army has stood still with land to win back (`idle`). */
   private idled = new Map<number, number>();
+  /** By nation, the days that a large part of its army has been where no way leads out (`shut`). */
+  private shutFor = new Map<number, number>();
   /** By massing and formation, how often it was turned from the way there (`border`). */
   private readonly turned = new Map<string, number>();
   /** By war, the last hour in which something was done in it, and the land each side held of the other's then (`quiet`). */
@@ -202,7 +213,11 @@ export class BattleBook {
             const near = free.filter((id) => cellDist(w, f.x[id]!, f.y[id]!, m.x, m.y) <= w.atSize(at.near) && (at.sieges || !besieges(id))).sort((a, b) => f.strength[b]! - f.strength[a]! || a - b);
             const walls = new Set(at.sieges ? near.flatMap((id) => w.forts?.before(w, cellOf(id)) ?? []) : []);
             const inside = foes.filter((id) => walls.has(shelterOf(w, id)!));
-            const might = near.reduce((k, id) => k + mightOf(w, id), 0) - GUNS_AT * inside.reduce((k, id) => k + f.strength[id]!, [...walls].reduce((k, x) => k + x.garrison, 0));
+            // The men that the sieges take, of those who sit before the works first, and what might that leaves: a man of one state is worth more than one of another's (R565: 26 French divisions before Cádiz).
+            const bound = GUNS_AT * inside.reduce((k, id) => k + f.strength[id]!, [...walls].reduce((k, x) => k + x.garrison, 0));
+            const [sit, stand] = [near.filter((id) => at.sieges && besieges(id)), near.filter((id) => !(at.sieges && besieges(id)))].map((ids) => ({ men: ids.reduce((k, id) => k + f.strength[id]!, 0), might: ids.reduce((k, id) => k + mightOf(w, id), 0) })) as [{ men: number; might: number }, { men: number; might: number }];
+            const left = (l: { men: number; might: number }, men: number): number => (l.men > 0 ? l.might * Math.max(0, 1 - men / l.men) : 0);
+            const might = left(sit, bound) + left(stand, Math.max(0, bound - sit.men));
             if (near.length === 0 || might < at.odds * m.might) continue;
             const pass = passageOf(w, n);
             const ways = new Map<number, boolean>();
@@ -270,12 +285,87 @@ export class BattleBook {
     return out;
   }
 
+  /** Whether a way over land leads from where formation `id` of nation `n` stands to cell `seat`, over anybody's land but an enemy's, and over no strait. */
+  private dry(w: World, n: number, id: number, seat: number): boolean {
+    const { w: W, controller } = w.cells;
+    const { grid } = navOf(w);
+    const f = w.formations.cols;
+    const from = Math.floor(f.y[id]!) * W + Math.floor(f.x[id]!);
+    const seen = new Uint8Array(controller.length);
+    const open = (c: number): boolean => grid.component[c] !== 0 && w.cells.terrain[c] !== Terrain.Crossing && !w.wars.atWar(n, controller[c]!);
+    const stack = [from];
+    seen[from] = 1;
+    while (stack.length > 0) {
+      const c = stack.pop()!;
+      if (c === seat) return true;
+      for (const k of [c - W, c + W, c % W > 0 ? c - 1 : -1, c % W < W - 1 ? c + 1 : -1]) {
+        if (k < 0 || k >= seen.length || seen[k] !== 0 || !open(k)) continue;
+        seen[k] = 1;
+        stack.push(k);
+      }
+    }
+    return false;
+  }
+
+  /** Every SHUT.every days: whose army has a large part of itself where no way leads out, and has for SHUT.days. */
+  private shut(w: World): string[] {
+    const f = w.formations.cols;
+    const { controller } = w.cells;
+    const { grid, graph } = navOf(w);
+    const cellOf = (id: number): number => Math.floor(f.y[id]!) * w.cells.w + Math.floor(f.x[id]!);
+    const armies = new Map<number, number[]>();
+    w.formations.forEach((id) => {
+      if (!w.offLand(id)) armies.set(f.nation[id]!, [...(armies.get(f.nation[id]!) ?? []), id]);
+    });
+    const now = new Map<number, number>();
+    const out: string[] = [];
+    for (const [n, all] of armies) {
+      const seat = capitalCell(w, n);
+      const own = seat < 0 ? [] : all.filter((id) => grid.component[cellOf(id)] === grid.component[seat]);
+      if (own.length < SHUT.army || !aiRuns(w, n, AiLayer.army)) continue;
+      const pieceAt = piecesOf(grid, graph, passageOf(w, n));
+      const there = new Map<number, number>();
+      const used = new Set([-1]);
+      for (const id of own) {
+        const p = pieceAt(cellOf(id));
+        if (p === pieceAt(seat)) continue;
+        if (f.home[id] !== 0) used.add(p);
+        else if (!playerHeld(w, id)) there.set(p, (there.get(p) ?? 0) + 1);
+      }
+      const large = [...there].filter(([p, k]) => !used.has(p) && k > SHUT.corps && k >= SHUT.share * own.length);
+      if (large.length === 0) continue;
+      // How much of its land is where, by the provinces' middles; and where it has an enemy, or is to have one.
+      const land = new Map<number, number>();
+      let whole = 0;
+      for (let a = 1; a < graph.nodeCount; a++) {
+        const c = graph.centre[a]!;
+        if (c < 0 || controller[c] !== n || grid.component[c] !== grid.component[seat]) continue;
+        land.set(pieceAt(c), (land.get(pieceAt(c)) ?? 0) + graph.cells[a]!);
+        whole += graph.cells[a]!;
+      }
+      w.formations.forEach((id) => {
+        if (w.wars.atWar(n, f.nation[id]!) && !w.offLand(id)) used.add(pieceAt(cellOf(id)));
+      });
+      const against = [...w.nations.ids().filter((m) => w.wars.atWar(n, m)), ...[...w.massing].flatMap(([m, { target }]) => (m === n ? [target] : target === n && w.massTold.has(m) ? [m] : []))];
+      for (const m of against) for (const p of massPoints(w, n, m)) used.add(pieceAt(p));
+      if (!used.has(pieceAt(seat))) continue;
+      const [p, k] = large.find(([q, i]) => !used.has(q) && i > (2 * own.length * (land.get(q) ?? 0)) / whole && this.dry(w, n, own.find((id) => pieceAt(cellOf(id)) === q)!, seat)) ?? [-1, 0];
+      if (p < 0) continue;
+      const days = (this.shutFor.get(n) ?? 0) + SHUT.every;
+      now.set(n, days);
+      if (days === SHUT.days) out.push(`shut: ${k} of the ${own.length} formations of ${this.tag(n)}'s have stood for ${days} days where no way leads to its capital, nor to an enemy`);
+    }
+    this.shutFor = now;
+    return out;
+  }
+
   /** After it: the lines the hour broke, `events` its events. */
   check(w: World, events: readonly number[]): string[] {
     const was = this.was;
     this.was = null;
     if (!was || !w.warfare) return [];
     const out: string[] = w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
+    if (w.tick % (24 * SHUT.every) === 0) out.push(...this.shut(w));
     out.push(...this.quiet(w), ...this.kept(w, was.bound));
     const { tag } = this;
     const f = w.formations.cols;
