@@ -44,18 +44,22 @@ import { diploBreaks, type DiploCase } from '../helpers/diploInvariants';
 import { beforeTaken, handedBreaks, takenBreaks } from '../helpers/randomHands';
 import { id1805, id1848, tag1805, tag1848 } from '../helpers/risingInvariants';
 
-const LINE = 'line_division*2';
+/** Two brigades of the line: eighteen balls a side. */
+const LINE = 'line_brigade*2';
 const field = (seed: number, plan: Plan, tags: [string, string] = ['FRA', 'HAB']): Battle => {
   const b = newBattle(landOf('ridge', seed), tags, BATTLE_GROUP, seed, { weather: 'clear', ...plan });
   b.sides[0].ai = true;
   return b;
 };
 const armies = (west = LINE, east = LINE): Plan => ({ forces: [parseForces(west, 1), parseForces(east, 101)] });
+/** The hour of a battle's first volley. */
+const opened = new WeakMap<Battle, number>();
 function fight(b: Battle, hours = 1200): Battle {
   for (let h = 0; h < hours && !resultOf(b)?.final; h++) {
     thinkSide(b, 0);
     thinkSide(b, 1);
     stepBattle(b, 1);
+    if (b.lastFire >= 0 && !opened.has(b)) opened.set(b, b.lastFire);
   }
   return b;
 }
@@ -143,8 +147,9 @@ describe('a battle of them', () => {
     }
   });
 
-  /** Who won the battles fought below, two to a case (a battle takes some five seconds), judged in the case after them. */
+  /** Who won the battles fought below, two to a case, and how many hours of the field each went on from its first volley: judged in the cases after them. */
   const won = new Map<string, 0 | 1>();
+  const lasted: number[] = [];
   const wonOf = (names: readonly string[]): (0 | 1)[] => names.map((n) => {
     const s = won.get(n);
     if (s === undefined) throw new Error(`the battle "${n}" has not been fought: run the cases before this one too`);
@@ -157,6 +162,7 @@ describe('a battle of them', () => {
       const r = resultOf(b);
       expect(r?.final, `seed ${seed}`).toBe(true);
       won.set(`alike ${seed}`, r!.winner);
+      lasted.push(b.over!.hour - opened.get(b)!);
       for (const s of [0, 1] as const) {
         const fs = r!.formations.filter((f) => f.side === s);
         const share = fs.reduce((n, f) => n + f.lost, 0) / fs.reduce((n, f) => n + f.men, 0);
@@ -164,6 +170,14 @@ describe('a battle of them', () => {
         expect(share, `seed ${seed}, side ${s}`).toBeLessThan(0.3);
       }
     }
+  });
+
+  it('goes on long enough to be led: two minutes of the page and more from the first volley, as one of 1938 does', () => {
+    // (An hour of the field is two thirds of a second. With a volley's whole harm the middle one of these took some fifty.)
+    expect(lasted.length, 'the battles of the cases before this one').toBe(8);
+    const middle = [...lasted].sort((a, b) => a - b)[4]!;
+    expect(middle).toBeGreaterThan(180);
+    expect(middle).toBeLessThan(400);
   });
 
   it('of two armies alike neither always wins', () => {
@@ -214,6 +228,23 @@ describe('a battle of them', () => {
     expect(to('line_infantry', 'line_infantry', 0.5)).toBe(8);
     // Of two alike it has no favourite.
     expect(to('line_infantry', 'line_infantry')).toBeLessThan(8);
+  });
+
+  it('the beaten are run down with a volley\'s whole harm, or they would all get away', () => {
+    const b = field(5, { forces: [parseForces('line_cavalry', 1), parseForces('line_infantry', 101)] });
+    const [e, t] = b.elements as [Battle['elements'][number], Battle['elements'][number]];
+    [t.x, t.y] = [e.x + 1, e.y];
+    const led = volley(b, e, t);
+    b.pursuit = true;
+    expect(volley(b, e, t) / led).toBeCloseTo(5, 6);
+  });
+
+  it('a volley of 1938 does the harm it did', () => {
+    const b = field(5, { forces: [parseForces('infantry', 1), parseForces('infantry', 101)] }, ['FRA', 'GER']);
+    const [e, t] = b.elements as [Battle['elements'][number], Battle['elements'][number]];
+    [t.x, t.y] = [e.x + 1, e.y];
+    // Of a battalion's men, by one volley of another's (the same before the arms of powder came: ADR-1461).
+    expect(volley(b, e, t) / t.rule.size).toBeCloseTo(0.0038079778748858, 12);
   });
 
   it('rain spoils a third of the muskets\' fire, and a sabre\'s not at all', () => {

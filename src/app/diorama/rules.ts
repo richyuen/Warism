@@ -43,6 +43,12 @@ export const RETREAT_ORG = combatJson.retreat.below;
 /** The time of powder's (`battles` of `data/scenarios/1848/warfare.json` and 1805's, tested equal): its fire is this many times a skirmish's, and a formation loses org 1 ÷ this × the share of its men lost. */
 export const POWDER_FIRE = 1.5;
 export const POWDER_LOSS_TO_BREAK = 0.1;
+/**
+ * A ball of powder has no order left with a tenth of its men down, one of 1938 with three: by the game's own fire a battle was over half a minute of the page after its first
+ * volley, before a wing could be moved (ADR-1482). On this field a volley of powder does this share of its harm: the battle lasts about as long as one of 1938 and costs what it
+ * cost. Not in a pursuit: the beaten are off the field as soon as before.
+ */
+export const POWDER_PACE = 0.2;
 
 /** A battle group stands twice as long as a formation of the map: a ball out counts lost with all its men (`battle.ts`). */
 export const GROUP_LOSS_TO_BREAK = LOSS_TO_BREAK * 2;

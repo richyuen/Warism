@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1482 · 2027-01-01 · accepted · A battle of powder lasts long enough to be led (R560d)
+
+**What was so.** In a land battle of 1805 or 1848 fought by hand (ADR-1461) the first volley fell after some 25 seconds of the page's plain pace and the battle was decided about half a minute later; one of 1938 takes two to five minutes. A ball of powder has no order left with a tenth of its men down, one of 1938 with three, and a volley did each the same harm. There was no time to send a wing round. Found when the title's battles in the old times were tried one after another (R560b).
+
+**What is decided.**
+- **A volley of powder does a fifth of its harm on this field** (`POWDER_PACE`). What the men stand (`lossToBreak`) and how much harder a battle's fire is than a skirmish's (`fire`) stay the game's own figures, so a battle costs what it cost and only takes longer. The march, how often a ball fires and the AI's weighing (by kind of arm and ground, not by what a volley does) are as they were.
+- **The pursuit keeps its pace.** The beaten are off the field as soon as before; by a fifth of the fire nearly all would get away.
+
+**Measured.** Battles of real games, by the diorama's two AIs (`fromSave.ts --compare`), each fought with a volley's whole harm and with a fifth of it: 14 of 1805 are over after 318 hours of the field in the middle (140 before), 48 of 1848 after 211 (106); 30 of 1938 after 251; an hour is two thirds of a second. None was ended by the field's clock. A side's loss differs by 0.4 points of its men in the middle, nine in ten within 1.3, and 57 of the 62 were won by the same side; by hand against the same battle left to the game it is 1.5 points in the middle, as before, and the same side is the worse off in 50, as before. Numbers tell a little more, having the time to come into line: the larger army wins 54 of the 62, 49 before. With a quarter of the harm 1848's are over after 179 hours, with 0.15 of it 1805's after 483. Pursuits of six battles: 25 of 86 beaten balls run down with the whole harm, 3 with a fifth of it. Frames through the fight of two armies of 1848 (64 balls, 1920 by 1080): 53 to 56 a second, 1938's of that size 49 to 53.
+
+**Turned down.** A slower clock for such a battle (the balls would crawl: the two lines need 25 seconds to meet as it is). More men lost before a ball breaks (the losses told would no longer be the game's).
+
+**Checked.** `dioramaPowder.test.ts`: eight battles of armies alike, the middle one decided 220 hours after its first volley (49 before; asked for: 180 to 400); the pursuit's volley five times the battle's; a volley of 1938 to the twelfth place what it was before the arms of powder came. The three planted faults (the whole harm in the battle, a fifth of it in the pursuit, 1938's volley weakened too) are noticed. The six browser tests of the old battles.
+
 ## ADR-1481 · 2027-01-01 · accepted · The title's single battle in three times (R560b)
 
 **What was so.** The title's card *Single battle* (ADR-1282) sent two armies of 1938 to the diorama, whatever worlds stood beside it. Since R560a the page has foot, horse and field guns too, and only a battle of a game of 1805 or 1848 showed them.

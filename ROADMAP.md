@@ -197,6 +197,8 @@ In three parts:
 - [x] R560b **The title's single battle in three times.** AT: 1938, 1848 and 1805 offered with their nations and forces, each fought from there, on a desk and a phone.
   Done (ADR-1481). The card has a *World*, the cards' own three; the nations by their short names. Russia and the Porte with a few brigades each, fought to the end from the title: `docs/evidence/R560/title-1848.jpg` (a desk) and `title-1805.jpg` (a phone).
 - [ ] R560c **At sea.** AT: a sea battle of either world opened from its fleet's panel or the notice that two fleets met, fought under sail and brought back; the same ships on both sides of the way; its losses by hand and left to the game; the title's battle at sea in each time; 1938's sea as it was; on a desk and a phone, frames within budget.
+- [x] R560d **Battles of powder long enough to lead.** Found at R560b: by hand a battle of 1805 or 1848 was decided half a minute after its first volley, where one of 1938 goes on for two to five minutes. AT: it lasts as long as 1938's, within a third; what it costs is still within a point or two of what the game's own costs.
+  Done (ADR-1482). On the field a volley of powder does a fifth of its harm. 62 battles of real games by the two AIs: over after 318 hours of the field in the middle in 1805 (140 before) and 211 in 1848 (106), 251 in 1938; a side's loss 0.4 points of its men from what it was, and 1.5 from the game's own reckoning, as before. Evidence: `dioramaPowder.test.ts`, `docs/evidence/R560/`.
 
 ## Batch 89: what the user picked on 27 December (27 December 2026; the user, asked what to work on next: "Let's add All of these except release to roadmap")
 

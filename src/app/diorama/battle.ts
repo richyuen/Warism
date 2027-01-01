@@ -25,7 +25,7 @@ import { HERO_DUEL_SHARE } from '../../shared/gameBattle';
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  AA_FIRE, AA_REACH, AIR_FIGHT_HOURS, AIR_FIRE, AIR_STRIKE, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, ORG_FIRE, POWDER_FIRE, READY_HOURS, READY_HOURS_GUN,
+  AA_FIRE, AA_REACH, AIR_FIGHT_HOURS, AIR_FIRE, AIR_STRIKE, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, ORG_FIRE, POWDER_FIRE, POWDER_PACE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   HERO_UNITS, WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
@@ -940,7 +940,7 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
   // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; from above or below; in the weather.
-  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side) * e.lead) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * ((us.model === 'foot' ? WEATHER[b.weather].musket : undefined) ?? WEATHER[b.weather].fire[us.arm] ?? 1) * mine.worth * (us.powder ? POWDER_FIRE : 1);
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side) * e.lead) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * ((us.model === 'foot' ? WEATHER[b.weather].musket : undefined) ?? WEATHER[b.weather].fire[us.arm] ?? 1) * mine.worth * (us.powder ? POWDER_FIRE * (b.pursuit ? 1 : POWDER_PACE) : 1);
   const def = (isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1)) / (b.pursuit && theirs.broke ? ROUTED : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;
