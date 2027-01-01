@@ -17,6 +17,7 @@
  *                  empty), by the game's air templates: they strike of themselves (ADR-1277)
  *   ?climate=cold  the country dressed in a climate not its own: snow lying (cold), sand and scrub (dry)
  *   ?west=FRA      the player's nation, and ?east=GER the enemy's (tags of the 1938 world)
+ *   ?world=1848    a battle of 1848's time, or 1805's, in place of 1938's: its nations by their tags there, its arms and its years (ROADMAP R560)
  *   ?auto=0        the player gives every order (with none named the AI orders each ball until the player orders
  *                  it, and again once it is handed back: auto-battle by the ball, ADR-1270, ADR-1273)
  *   ?battle=defend a town held by the player (attack: against it; meeting: two like groups)
@@ -35,9 +36,10 @@
  * the rules are `battle.ts`'s.
  */
 import { handoverOf } from '../../shared/battleHandover';
+import { SETUP_FORCES_OLD, SETUP_NATIONS_OF, type SetupTime } from '../../shared/battleSetup';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, PCFShadowMap, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D, type Ray } from 'three';
 import { thinkSide } from './ai';
-import { bringFlag, bringIdentity, bringPixels, capitalOf, hasFlag, loadModels, lookOf, type Models } from './assets';
+import { bringFlag, bringIdentity, bringNations, bringPixels, capitalOf, hasFlag, loadModels, lookOf, POWDER_MODELS, type Models } from './assets';
 import { BallView } from './ballView';
 import {
   addElement, aiAlone, callReserve, canPursue, concede, endPursuit, groundOf, handBack, isMoving, lineSlots, living, newBattle, orderAttack, orderHold, orderLine, orderMove, pursue, takeOver, resultOf, stepBattle, takeEvents,
@@ -64,7 +66,7 @@ import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from '
 import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt, WeatherView } from './weather';
 import { Standstill } from './standstill';
-import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
+import { gameText, nameNation, nameShort, nationName, TEXT, unitName } from './strings';
 
 /**
  * The rules' hours (SPEC §5.2's, as `battle.ts` counts) to a second of the page, at the clock's first speed. The
@@ -72,8 +74,8 @@ import { gameText, nameNation, nationName, TEXT, unitName } from './strings';
  * one of the rules' hours is `1 / HOURS_PER_SECOND` seconds on it.
  */
 const HOURS_PER_SECOND = 1.5;
-/** A battle with no day named begins in one of these years, between these hours of the day. */
-const YEARS: readonly [number, number] = [1938, 1945];
+/** A battle with no day named begins in one of these years, by its time, between these hours of the day. */
+const YEARS: Readonly<Record<SetupTime, readonly [number, number]>> = { '1938': [1938, 1945], '1848': [1848, 1878], '1805': [1805, 1814] };
 const DAYLIGHT: readonly [number, number] = [6, 16];
 /** The weather a season brings, where none is named: each kind's share, December to February first. */
 const SEASONS: readonly Readonly<Partial<Record<Weather, number>>>[] = [
@@ -234,12 +236,16 @@ const handed = ((): HandedOver | null => {
  * around this one, of this page's own origin.
  */
 const ofGame = handed !== null && window.parent !== window;
+/** The time of the battle where it is not 1938's: the game's own, or for a battle of the page's own the one the address names (`?world=`, ROADMAP R560). */
+const world: '1805' | '1848' | undefined = handed ? handed.world : (['1805', '1848'] as const).find((w) => w === params.get('world'));
+/** What each side of a battle of that time has where the address names nothing. */
+const OLD_FORCES = `${SETUP_FORCES_OLD.divisions}:${SETUP_FORCES_OLD.divisions}`;
 /** The battle is of the time of powder (ROADMAP R560): its forces are of 1805's and 1848's arms. */
 let powder = false;
 /** The units God Mode sets down in it. */
 const setUnits = (): readonly string[] => (powder ? POWDER_UNITS : UNITS);
 /** The model a ball of `unit` is drawn as in the army of `tag` in `year`: in a battle of the time of powder its foot wears its nation's hat of that year, as it does on the game's map. */
-const lookFor = (unit: string, tag: string, year: number): string => (POWDER_UNITS.includes(unit) ? powderLook(unit, handed?.world, wornIn(handed?.world, tag, year)) : unitRule(unit).look);
+const lookFor = (unit: string, tag: string, year: number): string => (POWDER_UNITS.includes(unit) ? powderLook(unit, world, wornIn(world, tag, year)) : unitRule(unit).look);
 const yearOf = (ms: number): number => new Date(ms).getUTCFullYear();
 /** God Mode's hand is offered: in a battle of the page's own, and in the game's when its God Mode is on (`?godmode=1`, ROADMAP R431). */
 const godOffered = !ofGame || params.get('godmode') === '1';
@@ -392,7 +398,7 @@ if (placed) mapParam = placed.map;
 let leftOutSaid = false;
 const forcesParam = ((): readonly [Forces, Forces] | null => {
   if (handed) return handed.forces[0].length > 0 && handed.forces[1].length > 0 ? handed.forces : null;
-  const [west, east] = (params.get('forces') ?? '').split(':');
+  const [west, east] = (params.get('forces') ?? (world ? OLD_FORCES : '')).split(':');
   if (!west || !east) return null;
   try {
     return [parseForces(west, 1), parseForces(east, 101)];
@@ -404,6 +410,7 @@ const forcesParam = ((): readonly [Forces, Forces] | null => {
 /** The wings the address gives each side (`forces.ts`): `?air=close_support_group*2:tactical_bomber_group`, either side's may be empty. */
 const airParam = ((): readonly [Wings, Wings] | null => {
   if (handed) return handed.air;
+  if (world) return null;
   const text = params.get('air');
   if (text === null || !text.includes(':')) return null;
   const [west, east] = text.split(':');
@@ -446,7 +453,8 @@ function startOf(seed: number): number {
     const at = Date.UTC(Number(named[1]), Number(named[2]) - 1, Number(named[3]), hour);
     if (Number.isFinite(at)) return at;
   }
-  const year = YEARS[0] + Math.floor(hash01(seed, 0x64, 0) * (YEARS[1] - YEARS[0] + 1));
+  const [first, last] = YEARS[world ?? '1938'];
+  const year = first + Math.floor(hash01(seed, 0x64, 0) * (last - first + 1));
   return Date.UTC(year, 0, 1 + Math.floor(hash01(seed, 0x64, 1) * 365), hour);
 }
 
@@ -1566,11 +1574,13 @@ function resize(): void {
 
 async function start(): Promise<void> {
   // A hero's own model is fetched only where the battle has it (ADR-1336), and the old arms' where the battle is of their time (ROADMAP R560).
+  // The nations of its time first, for a battle of the page's own: the address may name one that 1938 has not.
+  if (world && !handed) (await bringNations(world)).forEach(nameShort);
   const tag = (key: string, fallback: string): string => {
     const t = (params.get(key) ?? fallback).toUpperCase();
     return hasFlag(t) ? t : fallback;
   };
-  const tags: [string, string] = [tag('west', 'FRA'), tag('east', 'GER')];
+  const tags: [string, string] = [tag('west', 'FRA'), tag('east', world ? 'HAB' : 'GER')];
   const named = Number.parseInt(params.get('seed') ?? '', 10);
   const seed = Number.isFinite(named) ? named : freshSeed();
   const fielded = (forcesParam ?? []).flatMap((side, s) => side.flatMap((f) => f.elements.map((e): [string, string] => [e.unit, tags[s]!])));
@@ -1578,6 +1588,8 @@ async function start(): Promise<void> {
   // God Mode may set down any of them.
   const set = powder && godOffered ? POWDER_UNITS.flatMap((unit) => tags.map((t): [string, string] => [unit, t])) : [];
   const looks = new Set([...fielded, ...set].filter(([unit]) => POWDER_UNITS.includes(unit) || unit in HERO_LOOK).map(([unit, t]) => lookFor(unit, t, yearOf(startOf(seed)))));
+  // In one of the page's own another nation may be picked in the bar and another year drawn by a new battle: all there are.
+  if (powder && !handed) for (const look of POWDER_MODELS) looks.add(look);
   models = await loadModels([...looks]);
   if (ofGame) sound.prepare();
   newGame(seed, tags);
@@ -1657,7 +1669,7 @@ async function start(): Promise<void> {
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
       ended: () => stampLands(() => say('stamp')),
-    }, ofGame, sound.isOn, godOffered, powder);
+    }, ofGame, sound.isOn, godOffered, powder, world && !handed ? SETUP_NATIONS_OF[world] : undefined);
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);

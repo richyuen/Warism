@@ -5,6 +5,20 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1481 · 2027-01-01 · accepted · The title's single battle in three times (R560b)
+
+**What was so.** The title's card *Single battle* (ADR-1282) sent two armies of 1938 to the diorama, whatever worlds stood beside it. Since R560a the page has foot, horse and field guns too, and only a battle of a game of 1805 or 1848 showed them.
+
+**What is decided.**
+- **The card has a *World*, first of its rows:** the same three as the cards about it, the latest first, and 1938 as it opens.
+- **Each time with its own.** Its nations by their short names (Austria, not the Austrian Empire: R558), and forces of the formations that both older worlds have: brigades, two divisions and a brigade of horse (what it opens with), a light column, an army. The aircraft are 1938's, and so is the sea until it has sails (R560c).
+- **Another time brings its two best known enemies:** France and Austria, or France and Germany. The ground, the kind and the weather stay as they were picked.
+- **The address says it** (`world=1848`), and the page reads the rest by it: the flags, capitals and names of that time's nations are fetched only there, the day is drawn from its years (1805 to 1814, 1848 to 1878), and each army's hat goes by that day, so Russia's foot has the spiked helmet in a battle of 1850 and the shako in one of 1860. *New battle* stays in its time. All ten models of the old arms are fetched for such a battle: another nation may be picked in the bar after the load, and what was not fetched would be drawn as 1938's foot.
+
+**Turned down.** One list of every nation of three times (Sardinia against Japan). A card for each time (the title has its three worlds and one battle).
+
+**Checked.** `tests/unit/dioramaSetup.test.ts`: every nation offered is in that time's table with a flag and a capital, every force is of its templates; `tests/e2e/dioramaPowder.spec.ts`: a battle of 1848 and one of 1805 from the title, on a desk and a phone; and on the page every nation of both times in the first year and the last, with every arm set down for it, in that nation's hat of that year. Seventeen faults, eight in the card's rules and nine in the page, each turned a case of them red.
+
 ## ADR-1473 · 2026-12-31 · accepted · Who leads a side sets the terms for the states bound to it too, and is told what its free allies get (R587)
 - **Decision.** (1) What a state bound to the player's nation would get at a peace that the player leads is the player's to ask for as its own is (`speaksFor`). "Choose the terms" lists those provinces after its own, under the name of who gets them; one that is left out stays with the beaten, and what it was worth is free for more months of money. It goes to the state that has the claim on it, never to its overlord (`LandAsk.to`).
   (2) What its free allies get stays as the rules have it (ADR-1450), and the panel says so in a line of its own, by the province of the most town people and how many: "Your allies get Breisgau and 8 more provinces as well. That part is not yours to choose." (3) Land that nobody claims goes to the side's leader alone, as before (ADR-1416), and has to touch the leader's own land, not a vassal's new province.

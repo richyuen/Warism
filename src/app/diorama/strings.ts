@@ -18,6 +18,8 @@ export function nameNation(tag: string, name: string, short = false): void {
   else if (short && GAME[`${name}.short`] !== undefined) NAMED.set(tag, GAME[`${name}.short`]!.replace(/^the /, ''));
   else if (GAME[name] !== undefined) NAMED.set(tag, GAME[name]);
 }
+/** A nation of another time by its short name, as its world's news calls it (ROADMAP R558): Austria, not the Austrian Empire. */
+export const nameShort = (tag: string): void => nameNation(tag, `nation.${tag}`, true);
 export const nationName = (tag: string): string => NAMED.get(tag) ?? GAME[`nation.${tag}`] ?? tag;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

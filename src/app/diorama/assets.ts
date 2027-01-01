@@ -268,7 +268,24 @@ export function bringIdentity(tag: string, as: string): void {
 }
 const DRAWN = new Set<string>();
 export const hasFlag = (tag: string): boolean => DRAWN.has(tag) || (BROUGHT[tag] ?? FLAGS[tag]) !== undefined;
-export const capitalOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.capital?.name ?? tag;
+/** The capitals of another time's nations, once a battle brought them. */
+const CAPITALS = new Map<string, string>();
+/**
+ * The nations of another time than 1938, for a battle of the page's own in it (ROADMAP R560): their flags (a tag has one in all the
+ * game's tables) and their capitals, fetched only here. Their tags.
+ */
+export async function bringNations(world: '1805' | '1848'): Promise<string[]> {
+  const [older, latest, nations] = await Promise.all([
+    import('../../../data/scenarios/1848/flags.json'),
+    import('../../../data/scenarios/1805/flags.json'),
+    world === '1805' ? import('../../../data/scenarios/1805/nations.json') : import('../../../data/scenarios/1848/nations.json'),
+  ]);
+  for (const file of [older, latest]) for (const [tag, flag] of Object.entries(file.default.flags)) bringFlag(tag, flag as unknown as FlagSpec, true);
+  const rows = nations.default.nations as unknown as readonly NationRow[];
+  for (const n of rows) if (n.capital) CAPITALS.set(n.tag, n.capital.name);
+  return rows.map((n) => n.tag);
+}
+export const capitalOf = (tag: string): string => CAPITALS.get(tag) ?? NATIONS.find((n) => n.tag === tag)?.capital?.name ?? tag;
 export const colourOf = (tag: string): string => NATIONS.find((n) => n.tag === tag)?.color ?? '#888888';
 
 const canvases = new Map<string, HTMLCanvasElement>();

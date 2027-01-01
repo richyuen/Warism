@@ -2,16 +2,18 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { fieldForces } from '../../src/app/diorama/forces';
 import { wornIn } from '../../src/app/diorama/hats';
+import { hash01 } from '../../src/app/diorama/land';
 import { POWDER_LOOK, POWDER_UNITS, powderLook } from '../../src/app/diorama/rules';
 import type {} from '../../src/app/testApi';
+import { SETUP_NATIONS_OF } from '../../src/shared/battleSetup';
 import type { GameBattle } from '../../src/shared/gameBattle';
 import { Sim } from '../../src/sim/sim';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import type { OldWorld } from '../helpers/europeFiles';
 import texts from '../../src/ui/i18n/en.json' with { type: 'json' };
 
-// ROADMAP R560 (ADR-1461): a land battle of 1848 or 1805 is opened from its army's panel, fought in the diorama by the arms of its time and brought back, on a desk and on a phone.
-// Which battle is asked of the same world stepped here, so that a change of the rules moves the test to another battle and not to red.
+// ROADMAP R560 (ADR-1461): a land battle of 1848 or 1805 is opened from its army's panel, fought in the diorama by the arms of its time and brought back, on a desk and on a phone; and
+// the title's single battle is offered in those times too. Which battle is asked of the same world stepped here, so that a change of the rules moves the test to another battle and not to red.
 
 const SHOTS = 'docs/evidence/R560';
 const en: Record<string, string> = texts;
@@ -22,6 +24,8 @@ interface Result { final: boolean; winner: number; formations: { id: number; los
 interface Diorama {
   ready: boolean;
   step(seconds: number): void;
+  restart(seed: number, west: string, east: string): void;
+  add(side: 0 | 1, unit: string, x: number, z: number): number;
   result(): Result | null;
   state(): { title: string; tags: [string, string]; balls: Ball[]; sound: { made: Record<string, number> }; start: number; over: unknown };
 }
@@ -39,6 +43,12 @@ const fight = (f: Frame | Page): Promise<Result | null> =>
     }
     return d.result();
   });
+
+/** The card of the end says that `nation` (its name's key) holds the field, and its stamp has come down on it. */
+async function ended(f: Frame | Page, nation: string): Promise<void> {
+  await expect(f.locator('.card h1')).toHaveText(`${(en[`${nation}.short`] ?? en[nation])!.replace(/^the /, '')} holds the field`);
+  await f.waitForFunction(() => document.querySelector('.card h1')!.getAnimations().every((a) => a.playState === 'finished'));
+}
 
 /** The first noon of a world's games at which an army of `tag`'s is in a battle; one of its divisions there, in good order. */
 function firstBattle(scenario: OldWorld, tag: string): { hours: number; id: number; nation: number } {
@@ -117,10 +127,7 @@ async function byHand(page: Page, scenario: OldWorld, tag: string, hat: string, 
   const { made } = (await diorama(inner)).sound;
   expect(made['volley'] ?? 0).toBeGreaterThan(0);
   expect((made['rifle'] ?? 0) + (made['gun'] ?? 0)).toBe(0);
-  // (The stamp of the end comes down on its card: once it lies there.)
-  const won = battle.sides[result.winner]!.name!;
-  await expect(inner.locator('.card h1')).toHaveText(`${(en[`${won}.short`] ?? en[won])!.replace(/^the /, '')} holds the field`);
-  await inner.waitForFunction(() => document.querySelector('.card h1')!.getAnimations().every((a) => a.playState === 'finished'));
+  await ended(inner, battle.sides[result.winner]!.name!);
   await page.screenshot({ path: `${SHOTS}/${shot}-end.jpg`, quality: 85 });
   const before = new Map(battle.sides.flatMap((s) => s.formations.map((f) => [f.id, f] as const)));
   expect(result.formations.map((f) => f.id).sort()).toEqual([...before.keys()].sort());
@@ -149,6 +156,102 @@ test.describe('a battle of its world by hand', () => {
     test('1805: Napoleon\'s, in the bicorne', async ({ page }) => {
       test.setTimeout(900_000);
       await byHand(page, '1805', 'FRA', POWDER_LOOK.bicorne!, '1805-phone');
+    });
+  });
+});
+
+/** The years a battle of the page's own is drawn from. */
+const YEARS = { 1848: [1848, 1878], 1805: [1805, 1814] } as const;
+
+// The page fetches its models once, at the load: a nation picked in the bar, a year drawn by a new battle and a unit set down by God Mode's hand come after it, and what was not fetched is drawn as 1938's foot.
+test.describe('a battle of the page\'s own in another time', () => {
+  for (const time of ['1848', '1805'] as const)
+    test(`of ${time}: whoever is picked and whatever year is drawn, every arm is that nation's of that year`, async ({ page }) => {
+      test.setTimeout(300_000);
+      const [from, to] = YEARS[time];
+      const seedIn = (year: number): number => {
+        for (let seed = 1; ; seed++) if (from + Math.floor(hash01(seed, 0x64, 0) * (to - from + 1)) === year) return seed;
+      };
+      const dressed = (at: ReturnType<Diorama['state']>): number => {
+        const year = new Date(at.start).getUTCFullYear();
+        for (const b of at.balls) expect(b.look, `${at.tags[b.side]}'s ${b.unit} in ${year}`).toBe(powderLook(b.unit, time, wornIn(time, at.tags[b.side]!, year)));
+        return year;
+      };
+      await page.goto(`/diorama.html?world=${time}&seed=${seedIn(to)}&forces=line_brigade:line_brigade`);
+      await ready(page);
+      expect(dressed(await diorama(page))).toBe(to);
+
+      // As a player does it: another enemy in the bar, another battle.
+      const enemy = page.locator('#hud .controls select').nth(1);
+      expect(await enemy.locator('option').evaluateAll((l) => l.map((o) => (o as HTMLOptionElement).value))).toEqual(SETUP_NATIONS_OF[time]);
+      await enemy.selectOption('SVE');
+      await expect.poll(async () => (await diorama(page)).tags).toEqual(['FRA', 'SVE']);
+      const was = (await diorama(page)).start;
+      await page.getByRole('button', { name: 'New battle', exact: true }).click();
+      await expect.poll(async () => (await diorama(page)).start).not.toBe(was);
+      const drawn = dressed(await diorama(page));
+      expect(drawn).toBeGreaterThanOrEqual(from);
+      expect(drawn).toBeLessThanOrEqual(to);
+
+      // Every nation in the first year and in the last, with every arm set down for it.
+      const all = await page.evaluate(({ nations, seeds, units }) => {
+        const d = (window as unknown as { __diorama: Diorama }).__diorama;
+        return seeds.flatMap((seed) => nations.filter((_, i) => i % 2 === 0).map((west, i) => {
+          d.restart(seed, west, nations[2 * i + 1] ?? nations[0]!);
+          for (const side of [0, 1] as const) units.forEach((unit, k) => d.add(side, unit, side === 0 ? -16 : 16, 2 * k - units.length));
+          return d.state();
+        }));
+      }, { nations: [...SETUP_NATIONS_OF[time]], seeds: [seedIn(from), seedIn(to)], units: [...POWDER_UNITS] });
+      const seen = new Set<string>();
+      for (const at of all) {
+        const year = dressed(at);
+        for (const b of at.balls) seen.add(`${at.tags[b.side]} ${year} ${b.unit}`);
+      }
+      for (const tag of SETUP_NATIONS_OF[time]) for (const year of [from, to]) for (const unit of POWDER_UNITS) expect(seen, 'seen').toContain(`${tag} ${year} ${unit}`);
+    });
+});
+
+test.describe('the title\'s single battle', () => {
+  for (const [time, years, place, screen] of [
+    ['1848', YEARS[1848], 'on a desk', { viewport: { width: 1440, height: 900 } }],
+    ['1805', YEARS[1805], 'on a phone', { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }],
+  ] as const) test.describe(place, () => {
+    test.use(screen);
+    test(`in ${time}: its nations, its forces, no aircraft and no sea; and it is fought`, async ({ page }) => {
+      test.setTimeout(300_000);
+      await page.goto('/');
+      const pick = (key: string) => page.getByTestId(`title-battle-${key}`);
+      await expect(pick('time')).toHaveValue('1938');
+      await expect(pick('air')).toBeVisible();
+      await pick('time').selectOption(time);
+      await expect(pick('air')).toHaveCount(0);
+      expect(await pick('west').locator('option').allTextContents()).toContain('Austria');
+      expect(await pick('field').locator('option').evaluateAll((l) => l.map((o) => (o as HTMLOptionElement).value))).not.toContain('sea');
+      await pick('west').selectOption('RUE');
+      await pick('east').selectOption('OTT');
+      await pick('forces').selectOption('brigades');
+      await page.getByTestId('title-battle-start').click();
+      await page.waitForURL(/diorama\.html/);
+      await ready(page);
+      const at = await diorama(page);
+      expect(at.tags).toEqual(['RUE', 'OTT']);
+      // By the capital of the one that holds the ground, as its world's map has it.
+      expect(['Battle of St Petersburg', 'Battle of Constantinople']).toContain(at.title);
+      const year = new Date(at.start).getUTCFullYear();
+      for (const b of at.balls) expect(b.look, `${at.tags[b.side]}'s ${b.unit} in ${year}`).toBe(powderLook(b.unit, time, wornIn(time, at.tags[b.side]!, year)));
+      expect(at.balls.some((b) => b.look === POWDER_LOOK.horse)).toBe(true);
+      expect(year).toBeGreaterThanOrEqual(years[0]);
+      expect(year).toBeLessThanOrEqual(years[1]);
+      // The bar names them as their world does, and offers its nations alone.
+      const offered = await page.locator('#hud .controls select').first().locator('option').allTextContents();
+      expect(offered).toContain('Russia');
+      expect(offered).toContain('Turkey');
+      expect(offered).not.toContain('Germany');
+      await expect(page.locator('#hud a[href*="sea=1"]')).toHaveCount(0);
+      const result = (await fight(page))!;
+      expect(result.final).toBe(true);
+      await ended(page, `nation.${at.tags[result.winner as 0 | 1]}`);
+      await page.screenshot({ path: `${SHOTS}/title-${time}.jpg`, quality: 85 });
     });
   });
 });

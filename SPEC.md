@@ -2547,7 +2547,7 @@ article keeps it inside a sentence and loses it as a label (`t()`). The worker s
   [ADR-1415, ADR-1432]): its map, a word on it, six nations to lead (`SUGGESTED`, `src/ui/NationPick.tsx`), each with a difficulty measured by what their AI alone keeps and, in Europe, by the wars or the
   risings that come to them (Germany, Austria and France chosen at first), or any other living state of its day; *Watch* (running with the Director on: `paused=0&watch=1`; 1938's is *Watch history*, the replay
   from a year, `WATCH_YEAR` 1940 at first, whose map the card shows once it is chosen) and *Play* (paused, the nation taken, its panel open and the camera on it: `play=TAG`). Under them *Random world* (of
-  `ROLL_NATIONS`, running with the Director on) and *Single battle* (`BattleCard.tsx`, the diorama's page). The three worlds stand side by side, whole on the screen from 1280 × 720 up, a saved game's card over
+  `ROLL_NATIONS`, running with the Director on) and *Single battle* (`BattleCard.tsx`, the diorama's page; of 1938, 1848 or 1805, each with its own nations and forces: `src/shared/battleSetup.ts` [ADR-1481]). The three worlds stand side by side, whole on the screen from 1280 × 720 up, a saved game's card over
   them or not (their maps take what height is left); two to a row where there is less than 60.4 rem of room, one under 40.8 (container queries: by the interface's size too). The rest is behind "Advanced" (kept, `warsim.titleAdvanced`;
   opened by a failed load or start); the saved game's card stands in both. A Continue takes no nation
   and turns no Director on. Countryballs (R287 [ADR-1214], `src/app/titleBalls.ts`): beside the name a battle (R301 [ADR-1223]),

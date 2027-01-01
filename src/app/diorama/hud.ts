@@ -175,7 +175,7 @@ export class Hud {
    * `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered, but God
    * Mode's hand where `god` says the game's God Mode is on (ROADMAP R431).
    */
-  constructor(root: HTMLElement, private readonly handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame, powder = false) {
+  constructor(root: HTMLElement, private readonly handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame, powder = false, offered: readonly string[] = OFFERED) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -323,7 +323,7 @@ export class Hud {
     make('span', '', auto, TEXT.auto);
     const pick = (): HTMLSelectElement => {
       const s = make('select', '', controls);
-      for (const tag of OFFERED) {
+      for (const tag of offered) {
         const o = make('option', '', s, nationName(tag));
         o.value = tag;
       }
@@ -358,8 +358,8 @@ export class Hud {
     });
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
-    // The page's other battle, the sea's (ADR-1293): not from a battle of the game's.
-    if (!ofGame) make('a', 'home', controls, TEXT.toSea).href = '?sea=1';
+    // The page's other battle, the sea's (ADR-1293): not from a battle of the game's, nor from one of a time that has none here.
+    if (!ofGame && !powder) make('a', 'home', controls, TEXT.toSea).href = '?sea=1';
     const home = make('a', 'home', controls, TEXT.toTitle);
     home.href = './';
     // A battle of the game's fought again (ADR-1283): by a press and a second to say so, never by a key.
