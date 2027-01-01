@@ -4,7 +4,8 @@ import type {} from '../../src/app/testApi';
 // ROADMAP R406 (critic run 101, R101-N2): "Fight this battle" pressed again while the map was still rising from the
 // battle just left took "where the camera was" from a camera in flight: left a second time, the map stood elsewhere
 // (at 852 × 393 at a scale of 6.27 where it had been at 11.12). The second press here is made while the rise flies,
-// whatever the machine's pace: the test waits for the flight, not for a time.
+// whatever the machine's pace: the page itself waits for the flight, frame by frame, and presses in the first of it
+// (ROADMAP R516: asked for from outside, the press came after the map had risen on a machine with 80 specs to run).
 
 const ID = 392;
 
@@ -41,11 +42,12 @@ for (const size of [{ width: 852, height: 393 }, { width: 1600, height: 900 }] a
     await expect(page.getByTestId('battle-clouds')).toHaveAttribute('data-clouds', 'closed', { timeout: 120_000 });
     const down = await camera();
     expect(Math.abs(Math.log(down.scale / before.scale)), 'the dive went somewhere').toBeGreaterThan(0.2);
-    await page.evaluate(() => window.__warsim!.hud.closeDiorama());
-    // The battle is gone from the page and the map is on its way up: pressed again now.
-    await expect.poll(() => page.evaluate(() => window.__warsim!.hud.diorama.value === null && window.__warsim!.view!.controller.flies), { timeout: 30_000, intervals: [5] }).toBe(true);
+    // Left; and the battle gone from the page and the map on its way up, pressed again in that frame.
     const again = await page.evaluate(async (id) => {
       const w = window.__warsim!;
+      w.hud.closeDiorama();
+      const until = performance.now() + 60_000;
+      while (!(w.hud.diorama.value === null && w.view!.controller.flies) && performance.now() < until) await new Promise((next) => requestAnimationFrame(next));
       const rising = w.view!.controller.flies;
       const c = w.view!.camera;
       return { rising, scale: c.scale, pressed: await w.hud.fightInDiorama(id) };
