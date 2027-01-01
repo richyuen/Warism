@@ -785,6 +785,8 @@ export interface NationStat {
   autonomy: number;
   loyalty: number;
   integration: number;
+  /** It has more men under arms and more income than its overlord (ROADMAP R513): why its autonomy grows as it does and its loyalty falls; absent where not. */
+  outgrown?: true;
   puppets: number[];
   enemies: number[];
   /** What it pays a month by its peaces, and what is paid to it, in gold at the payers' last incomes (ROADMAP R526); absent for neither. */

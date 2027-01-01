@@ -23,6 +23,7 @@
   "tests/unit/historyTransferTold1938h.test.ts",
   "tests/unit/leaveTrack1938h.test.ts",
   "tests/unit/pathsKept.test.ts",
+  "tests/unit/puppets.test.ts",
   "tests/unit/relationGraph.test.ts",
   "tests/unit/renamesLate1938h.test.ts",
   "tests/unit/replaySaves1938h.test.ts",

@@ -872,6 +872,11 @@ of a war between states are §7.8's):
    `LOYALTY_BASE` (40) + `LOYALTY_PER_AUTONOMY` (0.6) × autonomy, and while the overlord's side is
    losing (score ≤ −`LOSING_SCORE`, 30) to `LOSING_PENALTY` (25) + `SIZE_PENALTY` (25) × min(1, its
    gross ÷ its overlord's) lower [ADR-807].
+- One with more men under arms and more gross income than its overlord at the month's start has outgrown it (`outgrown`,
+  R513): its autonomy grows by `OUTGROWN_DRIFT` (1.25) that month, step 4 is left out and its loyalty's target is
+  `OUTGROWN_PENALTY` (15) lower. The panel says so (`NationStat.outgrown`). Never in the replay, whose puppets are its
+  timeline's. From the least autonomy that a scenario binds with (20) it is free in the 58th month on end; the checker's `rise` allows
+  `OUTGROWN_MOST` (60) [ADR-1474].
 - A puppet made of a puppet's subject is its realm head's; the subject's own puppets go up with it
   [ADR-810]. A nation that dies is nobody's puppet, and its puppets go free in that tick
   (`PuppetReleased`) [ADR-148, ADR-174].

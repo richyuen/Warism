@@ -6,7 +6,7 @@ import { blocsOf, homeByLand, neighbourMap, PILE_REALMS, strengths } from '../..
 import { armyLands, borderOnLands } from '../../src/sim/ai/massing';
 import { Sim } from '../../src/sim/sim';
 import { FREE_ABOVE, PROTEST_FROM, puppetSystem, REVOLT_LOYALTY } from '../../src/sim/systems/puppets';
-import { declareWar, forceWar, whyNotWar } from '../../src/sim/systems/war';
+import { declareWar, forceWar, menOf, whyNotWar } from '../../src/sim/systems/war';
 import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, PlayerOrderKind, type World } from '../../src/sim/world';
@@ -36,7 +36,8 @@ import { realmWars } from './realmWars';
 //   rise    a puppet rises (`PuppetRevolt`) only at a month's start, with a voice (autonomy ≥
 //           PROTEST_FROM) and loyalty under REVOLT_LOYALTY the hour before, and is then at war with
 //           its old overlord; and every puppet so placed at a month's start rises, is freed or
-//           ends in that hour (ROADMAP R2, ADR-807). A vassal the scenario's draw has rise (ROADMAP R521) does on its
+//           ends in that hour (ROADMAP R2, ADR-807). None has more men and more income than its overlord for more than
+//           OUTGROWN_MOST months on end (R513). A vassal the scenario's draw has rise (ROADMAP R521) does on its
 //           own day, at any loyalty, and is then at war with its old overlord as any is (R523).
 //   pile    no war the sim declares in its own hours (the AI's; God's and a player's are acts) sets over PILE_REALMS
 //           realms (nations that are no puppet) against each of the declarer's (ROADMAP R82f, ADR-1042).
@@ -139,6 +140,32 @@ export function riseBreaks(w: World, was: Bonds, events: number[]): string[] {
     if (!alive(p) || !alive(o) || nc.overlord[p] !== o) continue;
     out.push(`rise: ${tag(p)} under ${tag(o)} at loyalty ${was.loyalty[p]!.toFixed(1)} with a voice and did not rise`);
   }
+  return out;
+}
+
+/** How long a puppet may have more men under arms and more income than its overlord, month after month, in months (ROADMAP R513). */
+export const OUTGROWN_MOST = 60;
+
+/** The months on end that each bond of a world has had the puppet ahead, over the parts its run is stepped in. */
+const AHEAD = new WeakMap<World, Map<string, number>>();
+
+/** The line of `rise` of each puppet ahead of its overlord in both at one month's start more than it may be: `runs`, the months on end of each bond, kept by the caller (asked for in the first hour of a month, before its pass). */
+export function outgrownBreaks(w: World, runs: Map<string, number>): string[] {
+  const out: string[] = [];
+  const nc = w.nations.cols;
+  const men = menOf(w);
+  const now = new Map<string, number>();
+  w.nations.forEach((p) => {
+    const o = nc.overlord[p]!;
+    if (nc.living[p] !== 1 || o === 0) return;
+    const key = `${p}<${o}`;
+    const ahead = nc.income[p]! > nc.income[o]! && (men.get(p) ?? 0) > (men.get(o) ?? 0);
+    const run = ahead ? (runs.get(key) ?? 0) + 1 : 0;
+    now.set(key, run);
+    if (run === OUTGROWN_MOST + 1) out.push(`rise: ${tag(p)} has had more men and income than ${tag(o)}, its overlord, for ${run} months on end`);
+  });
+  runs.clear();
+  for (const [k, v] of now) runs.set(k, v);
   return out;
 }
 
@@ -412,6 +439,11 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
       opening = openingOf(w);
       due = garrisonsDue(w);
       book.open(w);
+      if (isMonthStart(w.startDay, w.tick)) {
+        const runs = AHEAD.get(w) ?? new Map<string, number>();
+        AHEAD.set(w, runs);
+        breaks.add(where, outgrownBreaks(w, runs));
+      }
       player?.morning();
     }
     battles.open(w);

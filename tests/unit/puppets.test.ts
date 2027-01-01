@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { EventKind } from '../../src/shared/events';
 import { cueOfKind } from '../../src/shared/sound';
 import { tickerRows } from '../../src/worker/historyRows';
+import { contentOf } from '../../src/sim/content';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
+import { SEED_1938H } from '../../src/sim/scenario1938h';
 import { Sim } from '../../src/sim/sim';
 import { eliminateNation } from '../../src/sim/systems/capitals';
-import { annexNation, FREE_ABOVE, INTEGRATION_RATE, makePuppet, LOSING_PENALTY, LOYALTY_BASE, LOYALTY_PER_AUTONOMY, loyaltyTarget, puppetSystem, puppetTier, SIZE_PENALTY, TRIBUTE } from '../../src/sim/systems/puppets';
-import { declareWar } from '../../src/sim/systems/war';
+import { annexNation, FREE_ABOVE, INTEGRATION_RATE, makePuppet, LOSING_PENALTY, LOYALTY_BASE, LOYALTY_PER_AUTONOMY, loyaltyTarget, puppetSystem, puppetTier, SIZE_PENALTY, TRIBUTE, AUTONOMY_DRIFT, outgrown, OUTGROWN_DRIFT, OUTGROWN_PENALTY, PEACE_PUPPET_AUTONOMY, PROTEST_FROM, REVOLT_LOYALTY } from '../../src/sim/systems/puppets';
+import { destroyFormation } from '../../src/sim/systems/elements';
+import { declareWar, menOf } from '../../src/sim/systems/war';
 import { blocOf } from '../../src/sim/systems/supply';
 import { navOf, type World } from '../../src/sim/world';
+import { OUTGROWN_MOST, outgrownBreaks } from '../helpers/diploInvariants';
 import { assets1938 } from '../helpers/earth';
 import { eventKinds as kinds, nationId, runEvents as run } from '../helpers/sim1938';
 
@@ -349,5 +353,102 @@ describe('a puppet that dies (PLAN 3.4Rk)', () => {
     run(s, 1);
     expect(puppets.filter((n) => w.nations.cols.living[n] === 1), 'puppets that lived through their Kill').toEqual([]);
     expect(boundDead(w)).toEqual([]);
+  });
+});
+
+// ROADMAP R513, ADR-1474: a puppet with more men under arms and more income than its overlord goes free in years, not in twenty. The Dutch East Indies under the Netherlands, at peace.
+describe('a puppet that has outgrown its overlord (ROADMAP R513)', () => {
+  const [NED, DEI] = ['NED', 'DEI'].map(nationId) as [number, number];
+  const target = (w: World): number => LOYALTY_BASE + LOYALTY_PER_AUTONOMY * w.nations.cols.autonomy[DEI]!;
+
+  /** `months` monthly passes on end, the Indies with `income` times their overlord's income and alone with an army (`men`), or with none: in which month they were let go or rose (0: not), and how they stood before it. */
+  const months = (income: number, men: boolean, n: number, from = 30): { free: number; rose: number; loyalty: number; autonomy: number; integration: number } => {
+    const w = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) }).world;
+    const nc = w.nations.cols;
+    for (const war of [...w.wars.list]) w.wars.end(war);
+    nc.autonomy[DEI] = from;
+    nc.loyalty[DEI] = target(w);
+    nc.integration[DEI] = 0;
+    for (const id of w.formations.ids()) if (w.formations.cols.nation[id] === (men ? NED : DEI)) destroyFormation(w, id);
+    expect((menOf(w).get(DEI) ?? 0) > (menOf(w).get(NED) ?? 0)).toBe(men);
+    let last = { loyalty: 0, autonomy: 0, integration: 0 };
+    for (let m = 1; m <= n; m++) {
+      nc.income[NED] = 100;
+      nc.income[DEI] = 100 * income;
+      w.out.events.length = 0;
+      puppetSystem(w);
+      if (w.out.events.some((k, i) => i % 6 === 1 && k === EventKind.PuppetRevolt)) return { free: 0, rose: m, ...last };
+      if (nc.overlord[DEI] === 0) return { free: m, rose: 0, ...last };
+      last = { loyalty: nc.loyalty[DEI]!, autonomy: nc.autonomy[DEI]!, integration: nc.integration[DEI]! };
+    }
+    return { free: 0, rose: 0, ...last };
+  };
+
+  it('ahead in men and in income it is let go within five years, none of it absorbed; ahead in one of them it is not', () => {
+    const ahead = months(1.2, true, 60);
+    expect(ahead.free).toBeGreaterThan(36);
+    expect(ahead.rose).toBe(0);
+    expect(ahead.integration).toBe(0);
+    for (const [income, men] of [[2, false], [0.9, true], [1, true]] as const) {
+      const r = months(income, men, 60);
+      expect([income, men, r.free, r.rose]).toEqual([income, men, 0, 0]);
+      expect(r.autonomy).toBeCloseTo(30 + 60 * AUTONOMY_DRIFT, 4);
+      expect(r.integration).toBeGreaterThan(50);
+    }
+  });
+
+  it('from the least autonomy that a scenario or a peace binds with it is free before the checker\'s five years are over', () => {
+    const bound = (['1938', '1805', '1848'] as const).flatMap((s) => [...contentOf(s).nations.flatMap((n) => (n.overlord ? [n.overlord.autonomy] : [])), contentOf(s).earth?.warfare?.vassals.bound ?? PEACE_PUPPET_AUTONOMY]);
+    expect(Math.min(...bound)).toBe(20);
+    const r = months(1.2, true, OUTGROWN_MOST, Math.min(...bound));
+    expect([r.free, r.rose]).toEqual([58, 0]);
+  });
+
+  it('of a puppet of the historical replay it is not said: its autonomy is its timeline\'s', () => {
+    for (const [scenario, seed, said] of [['1938', 1, true], ['1938h', SEED_1938H, false]] as const) {
+      const w = new Sim({ scenario, seed, assets: assets1938(W) }).world;
+      const nc = w.nations.cols;
+      expect(nc.overlord[DEI]).toBe(NED);
+      [nc.income[NED], nc.income[DEI]] = [100, 200];
+      for (const id of w.formations.ids()) if (w.formations.cols.nation[id] === NED) destroyFormation(w, id);
+      expect(outgrown(w, DEI, menOf(w)), scenario).toBe(said);
+      nc.autonomy[DEI] = 30;
+      puppetSystem(w);
+      expect(nc.autonomy[DEI], scenario).toBe(said ? 30 + OUTGROWN_DRIFT : 30);
+    }
+  });
+
+  it('its loyalty is the lower for it, though not so low that it rises at peace, with the least voice either', () => {
+    const w = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) }).world;
+    for (const war of [...w.wars.list]) w.wars.end(war);
+    expect(loyaltyTarget(w, DEI, true)).toBeCloseTo(target(w) - OUTGROWN_PENALTY, 9);
+    // In one month it goes a fifth of the way there; of one that is not ahead it goes up with the autonomy.
+    const before = LOYALTY_BASE + LOYALTY_PER_AUTONOMY * 50;
+    expect(months(2, true, 1, 50).loyalty).toBeLessThan(before - 2);
+    expect(months(0.9, true, 1, 50).loyalty).toBeGreaterThan(before);
+    w.nations.cols.autonomy[DEI] = PROTEST_FROM;
+    expect(loyaltyTarget(w, DEI, true)).toBeGreaterThan(REVOLT_LOYALTY);
+    const least = months(2, true, 60, PROTEST_FROM);
+    expect(least.rose).toBe(0);
+    expect(least.loyalty).toBeLessThan(LOYALTY_BASE + LOYALTY_PER_AUTONOMY * least.autonomy);
+  });
+
+  it('the checker counts how long one has been ahead of its overlord, month after month, and says so once past five years; a month level begins the count anew', () => {
+    const w = new Sim({ scenario: '1938', seed: 1, assets: assets1938(W) }).world;
+    const nc = w.nations.cols;
+    for (const id of w.formations.ids()) if (w.formations.cols.nation[id] === NED) destroyFormation(w, id);
+    const runs = new Map<string, number>();
+    const said = (n: number, income: number): string[] => {
+      const lines: string[] = [];
+      for (let m = 0; m < n; m++) {
+        [nc.income[NED], nc.income[DEI]] = [100, income];
+        lines.push(...outgrownBreaks(w, runs).filter((l) => l.includes('DEI')));
+      }
+      return lines;
+    };
+    expect(said(OUTGROWN_MOST, 120)).toEqual([]);
+    expect(said(1, 100)).toEqual([]);
+    expect(said(OUTGROWN_MOST, 120)).toEqual([]);
+    expect(said(12, 120)).toEqual([`rise: DEI has had more men and income than NED, its overlord, for ${OUTGROWN_MOST + 1} months on end`]);
   });
 });

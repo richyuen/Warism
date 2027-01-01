@@ -21,7 +21,12 @@
  *     side's score ≤ −LOSING_SCORE), LOSING_PENALTY + SIZE_PENALTY × min(1, the puppet's gross
  *     income ÷ its overlord's): a beaten master is despised most by the subjects as rich as
  *     itself (ROADMAP R2, ADR-807). Revolts therefore need a push: a losing overlord with a
- *     great subject, or God Mode. At peace the target is ADR-31's alone.
+ *     great subject, or God Mode. At peace the target is ADR-31's alone, but of one that has outgrown it (next).
+ *
+ * A puppet that has more men under arms and more income than its overlord has outgrown it (ROADMAP R513, ADR-1474): in such a month its
+ * autonomy grows by OUTGROWN_DRIFT in place of the drift, so one made at a peace (30) is free in four years, none of it is absorbed, and
+ * its loyalty's target is OUTGROWN_PENALTY lower. The panel says so (`NationStat.outgrown`). By the critic's runs 102 and 103 Germany, with twice the
+ * men and the income of the Soviet Union, obeyed it from the eighth year to the last.
  *
  * A time with rules of war of its own has its vassals too (ROADMAP R530, ADR-1420, SPEC §7.8: `vassals` of `warfare.json`): their autonomy grows by `drift` a
  * month in place of AUTONOMY_DRIFT, and by a step each time their overlord is beaten (`loosen`). By 1938's Egypt, Moldavia, Serbia, Luxembourg, Tunis and Norway
@@ -34,7 +39,7 @@ import { eliminateNation } from './capitals';
 import { Refusal } from '../../shared/commands';
 import { leaveAlliance } from './alliances';
 import { payDues } from './settlement';
-import { declareWar, leaveBondedWars, leaveWarsBeside, whyNotWar } from './war';
+import { declareWar, leaveBondedWars, leaveWarsBeside, menOf, whyNotWar } from './war';
 
 export const SATELLITE_BELOW = 30;
 export const VASSAL_FROM = 70;
@@ -53,9 +58,22 @@ export const LOSING_SCORE = 30;
 /** Autonomy of a puppet created by peace terms (a satellite-to-puppet border case). */
 export const PEACE_PUPPET_AUTONOMY = 30;
 export const SIZE_PENALTY = 25;
+/** Of a puppet that has outgrown its overlord: what its autonomy grows by a month, and how much lower its loyalty's target is. */
+export const OUTGROWN_DRIFT = 1.25;
+export const OUTGROWN_PENALTY = 15;
 
-/** Loyalty a puppet relaxes toward (see the module comment). */
-export function loyaltyTarget(world: World, puppet: number): number {
+/**
+ * Whether puppet `n` has outgrown its overlord: it has more men under arms and more income (last month's gross, as tribute reads it). `men`: the hour's
+ * `menOf`. Never in the historical replay, whose puppets are its timeline's and none of this rule's (the Indies under the Netherlands of 1942).
+ */
+export function outgrown(world: World, n: number, men: Map<number, number>): boolean {
+  const nc = world.nations.cols;
+  const o = nc.overlord[n]!;
+  return o !== 0 && !world.steered && nc.income[n]! > nc.income[o]! && (men.get(n) ?? 0) > (men.get(o) ?? 0);
+}
+
+/** Loyalty a puppet relaxes toward (see the module comment). `ahead`: it has outgrown its overlord. */
+export function loyaltyTarget(world: World, puppet: number, ahead = false): number {
   const nc = world.nations.cols;
   const o = nc.overlord[puppet]!;
   let losing = false;
@@ -63,7 +81,7 @@ export function loyaltyTarget(world: World, puppet: number): number {
     const side = war.sides[0].includes(o) ? 1 : war.sides[1].includes(o) ? -1 : 0;
     if (side !== 0 && side * war.score <= -LOSING_SCORE) losing = true;
   }
-  const base = LOYALTY_BASE + LOYALTY_PER_AUTONOMY * nc.autonomy[puppet]!;
+  const base = LOYALTY_BASE + LOYALTY_PER_AUTONOMY * nc.autonomy[puppet]! - (ahead ? OUTGROWN_PENALTY : 0);
   if (!losing) return base;
   // The subject's weight beside its master's, by last month's gross income (as tribute reads it).
   const size = Math.min(1, Math.max(0, nc.income[puppet]!) / Math.max(1, nc.income[o]!));
@@ -227,6 +245,7 @@ export function puppetSystem(world: World): void {
   // What the beaten pay by their peaces goes with the tribute (ROADMAP R526).
   if (world.wars.dues.length > 0) payDues(world);
   const nc = world.nations.cols;
+  const men = menOf(world);
   world.nations.forEach((n) => {
     const o = nc.overlord[n]!;
     if (o === 0 || nc.living[n] !== 1 || nc.puppetAt[n] === world.tick + 1) return;
@@ -242,17 +261,19 @@ export function puppetSystem(world: World): void {
       breakFree(world, n);
       return;
     }
+    const ahead = outgrown(world, n, men);
     const tribute = Math.max(0, TRIBUTE * (1 - nc.autonomy[n]! / 100) * nc.income[n]!);
     nc.gold[n] = nc.gold[n]! - tribute;
     nc.gold[o] = nc.gold[o]! + tribute;
-    if (nc.autonomy[n]! < INTEGRATE_BELOW) {
+    if (nc.autonomy[n]! < INTEGRATE_BELOW && !ahead) {
       nc.integration[n] = Math.min(100, nc.integration[n]! + (INTEGRATION_RATE * (INTEGRATE_BELOW - nc.autonomy[n]!)) / INTEGRATE_BELOW);
       if (nc.integration[n]! >= 100) {
         integratePuppet(world, n);
         return;
       }
     }
-    nc.autonomy[n] = Math.min(100, nc.autonomy[n]! + (world.warfare?.vassals.drift ?? AUTONOMY_DRIFT));
-    nc.loyalty[n] = nc.loyalty[n]! + LOYALTY_PULL * (loyaltyTarget(world, n) - nc.loyalty[n]!);
+    const drift = world.warfare?.vassals.drift ?? AUTONOMY_DRIFT;
+    nc.autonomy[n] = Math.min(100, nc.autonomy[n]! + (ahead ? Math.max(drift, OUTGROWN_DRIFT) : drift));
+    nc.loyalty[n] = nc.loyalty[n]! + LOYALTY_PULL * (loyaltyTarget(world, n, ahead) - nc.loyalty[n]!);
   });
 }

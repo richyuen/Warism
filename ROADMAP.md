@@ -210,13 +210,14 @@ were found on 27 December while the live site and the nightly runs were looked a
   the world…" for good: `crypto.subtle`, by which the worker checks its files (`src/worker/assets.ts`), is there on a secure page alone. "Enforce HTTPS" is off
   in the Warism repository's Pages settings (its certificate is approved) and on at the user's main site. AT: with it on, the http address answers with
   a redirect to https (today it answers with the page); a new browser sent to it, and one sent to the github.io address, each have a running 1938 world, no error on the page.
-- [ ] R513 **A puppet stronger than its master breaks free** (goal 1; the critic's "8, not 9" in runs 102 and 103). In peace a puppet's loyalty reads nothing of its strength:
+- [x] R513 **A puppet stronger than its master breaks free** (goal 1; the critic's "8, not 9" in runs 102 and 103). In peace a puppet's loyalty reads nothing of its strength:
   one made by a peace starts at autonomy 30, gains 3 a year and is let go past 90, some 20 years on, unless its master dies or is losing a war (ADR-807). In four of the
   critic's seven 25-year games of 15 to 23 December a puppet with more men and more income than its master obeyed it still (six bonds): Germany was the Soviet Union's from
   year 8 to 25, at the end with twice its men and its income. Amends ADR-807, which left strength out in peace so that the panel's loyalty never moves for no reason seen: the
   panel is to say the reason. AT: first the rule as it is, counted (`tools/diag/puppetLoyalty.ts`, with the years each bond had the puppet ahead in both);
   then on six seeds no tuning has seen, 30 years each: no puppet ahead in both for over 5 years on end, risings at most 1 in 10 of the puppets made (ADR-807's bar), none
   in 1938's first months (`puppets.test.ts`); the checker's `rise` with the new cause, red with the rule taken out; the panel's reason in a browser spec; the replay's years as they were, the pin's move logged.
+  Done 2027-01-01 (ADR-1474): a puppet with more men under arms and more income than its overlord gains 15 of autonomy a year instead of 3, is not absorbed and is less loyal; its panel says why. Six games of thirty years before and after (seeds 7101 to 7106): bonds with the puppet ahead in both for over five years on end 13 (the longest 20.2 years), now none (4.3); risings 3 of 492 puppets made, now 6 of 494, each against an overlord that was losing a war. The checker's `rise` has the new cause and is red with the rule taken out; the replay's years, the two old worlds' and the pin are as they were.
 - [ ] R514 **On a desk the map at 1,200 m/px at 60 frames a second when the game is opened there** (found at R498; at `release-2026-12-18` too). Some 45 at 2560 x 1305 on the RTX, a new
   1938 at speed 3 (44 and 45 on 23 December); 60 when come to from farther out (critic run 103), and at 3,000 and 600. AT: the critic's case with that zoom first
   (`FRESH=1100.2311,267.4273 ZOOMS=1200,3000,600 LV=3 SECS=5 c102_hitch.mjs`): 58 or more at each, and at 1,200 come to from 3,000 and from 600; the cause named.

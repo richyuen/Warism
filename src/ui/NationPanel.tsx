@@ -364,6 +364,7 @@ export function NationPanel({
               {row('panel.autonomy', num(nation.autonomy))}
               {row('panel.loyalty', num(nation.loyalty))}
               {row('panel.integration', `${num(nation.integration)}%`)}
+              {nation.outgrown ? <p class="panel-note" data-testid="panel-outgrown">{t('panel.outgrown')}</p> : null}
             </div>
           ) : null}
           {nation.puppets.length > 0 ? (

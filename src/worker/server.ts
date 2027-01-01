@@ -116,6 +116,7 @@ import { airHolders } from '../sim/systems/airSuperiority';
 import { chiefOf, speaksFor, tableOf, termsOf, townsOf } from '../sim/systems/settlement';
 import { quietDays, smallPeace } from '../sim/warfare';
 import { neighbourMap, strengths } from '../sim/ai/strategic';
+import { outgrown } from '../sim/systems/puppets';
 import { defenderOf } from '../sim/systems/war';
 import { comesItself, keepersOf, shareOf, stateOf, takenWhole } from '../sim/unions';
 import { isoDate } from '../shared/history';
@@ -1458,6 +1459,7 @@ export class SimServer {
         autonomy: nc.autonomy[id]!,
         loyalty: nc.loyalty[id]!,
         integration: nc.integration[id]!,
+        ...(outgrown(world, id, men) ? { outgrown: true as const } : {}),
         puppets: puppets.get(id) ?? [],
         enemies: [...(enemies.get(id) ?? [])],
         truces: world.wars.truces.filter((t) => t.untilTick > world.tick && (t.a === id || t.b === id)).map((t) => ({ with: t.a === id ? t.b : t.a, days: Math.ceil((t.untilTick - world.tick) / 24) })),
