@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import land1848 from '../../data/units/land1848.json' with { type: 'json' };
 import sea1848 from '../../data/units/sea1848.json' with { type: 'json' };
 import { LOOKS } from '../../src/render/fx/fire';
-import { Frame, frameOf, isFootFrame, isShipFrame, NOT_DRAWN_SMALL, shownFrame, smallFrameOf, symbolOf, turretOf, UNIT_TYPE_LOOKS, type UnitTypeLook, Weapon, weaponOf, Wreck, wreckOf } from '../../src/shared/unitLooks';
+import { Frame, frameOf, HATS, isFootFrame, isShipFrame, NOT_DRAWN_SMALL, shownFrame, smallFrameOf, symbolOf, turretOf, UNIT_TYPE_LOOKS, type UnitTypeLook, Weapon, weaponOf, Wreck, wreckOf } from '../../src/shared/unitLooks';
+import { contentOf } from '../../src/sim/content';
 import { RULES_1805, UNITS_1805 } from '../../src/sim/scenario1805';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { RULES_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
@@ -35,8 +36,8 @@ describe('frameOf', () => {
     // Since PLAN 3.6a twelve: three hulls, a half-track and three turrets. Since PLAN 3.6e3b the
     // thirteenth, after them all (the snapshot's numbers stand): the tank's small mark.
     // Since PLAN 4.7b nineteen: five ships of their classes and the wake, after them all.
-    // Since ROADMAP R524 twenty-nine: what the units of 1848 are drawn as, no class's of itself; since R537 thirty, with 1805's bicorne.
-    expect(Object.values(Frame)).toEqual(Array.from({ length: 30 }, (_, i) => i));
+    // Since ROADMAP R524 twenty-nine: what the units of 1848 are drawn as, no class's of itself; since R537 thirty, with 1805's bicorne; since R557 thirty-four, with four hats of nations.
+    expect(Object.values(Frame)).toEqual(Array.from({ length: 34 }, (_, i) => i));
     for (const cls of UNIT_CLASSES) for (const look of UNIT_TYPE_LOOKS) expect(frameOf(cls), `${cls}, ${look}`).not.toBe(Frame[look]);
     for (const cls of UNIT_CLASSES) expect(Object.values(Frame)).toContain(frameOf(cls));
     for (const cls of UNIT_CLASSES) expect(frameOf(cls), cls).not.toBe(Frame.prone);
@@ -57,8 +58,9 @@ describe('the looks of 1848', () => {
   it('every unit type of 1848 has a look of its own, and none of 1938', () => {
     for (const u of RULES_1848.units) expect(u.look && UNIT_TYPE_LOOKS.includes(u.look), u.id).toBe(true);
     for (const u of RULES_1938.units) expect(u.look, u.id).toBeUndefined();
-    // Every look is some unit's of one of the two: none is drawn for nothing.
-    expect(new Set([...RULES_1848.units, ...RULES_1805.units].map((u) => u.look))).toEqual(new Set(UNIT_TYPE_LOOKS));
+    // Every look is some unit's of one of the two, or some nation's hat (ROADMAP R557): none is drawn for nothing.
+    const hats = [...contentOf('1848').hats, ...contentOf('1805').hats].map((h) => h.hat);
+    expect(new Set([...RULES_1848.units.map((u) => u.look), ...RULES_1805.units.map((u) => u.look), ...hats])).toEqual(new Set(UNIT_TYPE_LOOKS));
   });
 
   it('of 1805 they are 1848\'s but for the line, which wears the bicorne; it has no steamer (ROADMAP R537)', () => {
@@ -81,7 +83,7 @@ describe('the looks of 1848', () => {
 
   it('its foot fires standing in its ranks; a battalion of 1938 lies down', () => {
     expect(shownFrame(Frame.infantry, true)).toBe(Frame.prone);
-    for (const f of [Frame.shako, Frame.bicorne, Frame.feltHat, Frame.furHat, Frame.horse]) expect(shownFrame(f, true), String(f)).toBe(f);
+    for (const f of [Frame.shako, Frame.bicorne, Frame.feltHat, Frame.furHat, Frame.horse, ...HATS.map((h) => Frame[h])]) expect(shownFrame(f, true), String(f)).toBe(f);
   });
 
   it('a template of 1848 has the marker symbol of what most of it is', () => {

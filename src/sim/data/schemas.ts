@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { ARMS, UNIT_ARMS } from '../../shared/arms';
 import type { FlagLayer as FlagLayerT, FlagSpec } from '../../shared/flags';
 import { TERRAIN_IDS } from '../../shared/terrain';
-import { UNIT_TYPE_LOOKS } from '../../shared/unitLooks';
+import { HATS, UNIT_TYPE_LOOKS } from '../../shared/unitLooks';
 import { frameOf, GLOBE, unproject } from './projection';
 
 // ── shared vocab ─────────────────────────────────────────────────────────────
@@ -848,6 +848,18 @@ export const RisingDef = z.discriminatedUnion('kind', [
 export type RisingDef = z.infer<typeof RisingDef>;
 export const RisingsFile = z.strictObject({ comment: z.string().optional(), risings: z.array(RisingDef) });
 export type RisingsFile = z.infer<typeof RisingsFile>;
+/** What the regular foot of a nation wears where that is not what the types of its units have (ROADMAP R557): from the first day of a year, until a later row of its own. A row without a nation is for all who have none; with `militia` its militia wear it too. */
+export const HatsFile = z.strictObject({
+  comment: z.string().optional(),
+  hats: z.array(z.strictObject({ nation: tag.optional(), hat: z.enum(HATS), militia: z.literal(true).optional(), from: z.number().int().min(1700).max(1900), note: z.string().min(1) })).superRefine((rows, ctx) => {
+    const last = new Map<string | undefined, number>();
+    rows.forEach((r, i) => {
+      if (r.from <= (last.get(r.nation) ?? -Infinity)) ctx.addIssue({ code: 'custom', path: [i], message: 'the rows of a nation are in the order of their years' });
+      last.set(r.nation, r.from);
+    });
+  }),
+});
+export type HatsFile = z.infer<typeof HatsFile>;
 /**
  * How wars of a scenario's time went, where not as 1938's (ROADMAP Batch 91, SPEC §7.8): what its rules do is `src/sim/warfare.ts`'s and
  * `src/sim/systems/settlement.ts`'s.
@@ -1130,6 +1142,7 @@ export const DATA_FILES: readonly { pattern: RegExp; schema: z.ZodType }[] = [
   { pattern: /^scenarios\/[a-z0-9_]+\/warfare\.json$/, schema: WarfareFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/unions\.json$/, schema: UnionsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/fortresses\.json$/, schema: FortressFile },
+  { pattern: /^scenarios\/[a-z0-9_]+\/hats\.json$/, schema: HatsFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/ownership\.json$/, schema: OwnershipFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/provinces\.json$/, schema: ProvincesFile },
   { pattern: /^scenarios\/[a-z0-9_]+\/diplomacy\.json$/, schema: DiplomacyFile },
@@ -1563,6 +1576,11 @@ export function validateDataSet(files: Readonly<Record<string, unknown>>): strin
     const known = new Set((ok[f.replace(/warfare\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
     for (const t of [...Object.keys(r.aims), ...r.neutrals]) if (!known.has(t)) errors.push(`${f}: unknown nation '${t}'`);
     for (const [t, l] of Object.entries(r.aims)) for (const a of l) if (a.source !== undefined && !(a.source in (r.sources ?? {}))) errors.push(`${f}: an aim of '${t}': no source '${a.source}'`);
+  }
+  // Whose foot wears what (ROADMAP R557): nations of its table.
+  for (const [f, r] of of<HatsFile>(/^scenarios\/[a-z0-9_]+\/hats\.json$/)) {
+    const known = new Set((ok[f.replace(/hats\.json$/, 'nations.json')] as z.infer<typeof NationsFile> | undefined)?.nations.map((n) => n.tag) ?? []);
+    for (const h of r.hats) if (h.nation !== undefined && !known.has(h.nation)) errors.push(`${f}: unknown nation '${h.nation}'`);
   }
   // The states that may unite (ROADMAP R529): nations of its table, a state in one union and once, none its own keeper or friend.
   for (const [f, r] of of<UnionsFile>(/^scenarios\/[a-z0-9_]+\/unions\.json$/)) {

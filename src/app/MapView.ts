@@ -60,7 +60,7 @@ const FLAG_MOVE_MS = 150;
 const FLAG_MAX_RISE = 40;
 import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNationLabels, movedNationLabels, type NameInk, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { t, type MessageKey } from '../ui/i18n';
-import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook } from '../shared/unitLooks';
+import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook, type Worn, wornBy, wornOf } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot, type SnapshotCommander } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
@@ -222,6 +222,8 @@ export class MapView {
   /** True once the worker's fine coast and terrain layers arrived (PLAN 1.28b). */
   hasFineCoast = false;
   private readonly ownColor = new Map<number, number>();
+  /** What the foot of a nation wears where that is not what the units' types have (ROADMAP R557). */
+  private readonly hats = new Map<number, Worn>();
   /** A name's ink in a map mode that prints the land in other colours than its nations' own (R473). */
   private readonly nameInks = new Map<number, NameInk>();
   /** The nations founded in the game (PLAN 2.15c): their flags are made, not the scenario's. */
@@ -956,6 +958,7 @@ export class MapView {
     // have fewer (PLAN 2.7q): the flag of a nation made by a revolt stayed over its capital after
     // a scenario without that nation was imported.
     this.ownColor.clear();
+    this.hats.clear();
     this.founded.clear();
     this.allianceLeader.clear();
     this.overlordOf.clear();
@@ -966,6 +969,8 @@ export class MapView {
       const id = s.nations.data[o + NationField.id]!;
       this.ownColor.set(id, s.nations.data[o + NationField.color]!);
       if (s.nations.data[o + NationField.founded] === 1) this.founded.add(id);
+      const hat = wornOf(s.nations.data[o + NationField.hat]!);
+      if (hat) this.hats.set(id, hat);
       this.allianceLeader.set(id, s.nations.data[o + NationField.alliance]!);
       this.overlordOf.set(id, s.nations.data[o + NationField.overlord]!);
       this.income.set(id, s.nations.data[o + NationField.income]!);
@@ -3069,6 +3074,7 @@ export class MapView {
       const moving = (this.formFlags[i]! & FormationFlag.moving) !== 0 && orderShown(this.formIds[i]!, this.formNation[i]!, viewer);
       if (moving) this.orderLineIds.push(this.formIds[i]!);
       const target = this.formTarget[i]!;
+      const look = wornBy(t?.look, this.hats.get(this.formNation[i]!));
       markers.push({
         id: this.formIds[i]!,
         nation: this.formNation[i]!,
@@ -3077,7 +3083,7 @@ export class MapView {
         strength: this.formStrength[i]!,
         full: t?.men ?? 0,
         symbol: t?.symbol ?? 'infantry',
-        ...(t?.look ? { look: t.look } : {}),
+        ...(look ? { look } : {}),
         naval: t?.domain === 1,
         wayShown: t?.domain === 1 || this.formIds[i] === this.picked || this.selectedFormations.has(this.formIds[i]!),
         engaged: (this.formFlags[i]! & FormationFlag.engaged) !== 0,

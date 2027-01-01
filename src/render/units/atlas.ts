@@ -3,7 +3,7 @@
  * with a dark outline, tinted per nation in the shader. Frames are 64×64 in a strip, in the
  * order of `Frame` (`shared/unitLooks`): infantry, light tank hull, ship, aircraft, gun, infantry
  * prone, medium and heavy tank hull, half-track, the three turrets, the tank's small mark, the ships by
- * class and their wake; then the arms of 1848 (ROADMAP R524).
+ * class and their wake; then the arms of 1848 (ROADMAP R524), 1805's bicorne and the hats of some nations (R557).
  *
  * A tank is two frames (PLAN 3.6a): its hull, and its turret with the gun, whose ring is at the
  * middle of both frames, so that a turret drawn at its hull's place turns about its ring. Greys
@@ -61,6 +61,10 @@ const MUZZLE: Readonly<Partial<Record<Frame, readonly [number, number]>>> = {
   [Frame.bicorne]: [30, 10],
   [Frame.feltHat]: [30, 10],
   [Frame.furHat]: [30, 10],
+  [Frame.spikedHelmet]: [30, 10],
+  [Frame.crestedHelmet]: [30, 10],
+  [Frame.fez]: [30, 10],
+  [Frame.feltCap]: [30, 10],
   [Frame.fieldGun]: [27, 0],
 };
 const NO_MUZZLE: readonly [number, number] = [0, 0];
@@ -443,6 +447,57 @@ function earlierFrames(frame: (i: number, draw: (g: CanvasRenderingContext2D) =>
     man(g, (g) => {
       disc(g, 2, 9.5, TRACK);
       disc(g, 2, 5, '#ffffff');
+    }),
+  );
+  frame(Frame.spikedHelmet, (g) =>
+    man(g, (g) => {
+      // The visor, the crown, and the spike seen from its point.
+      g.beginPath();
+      g.ellipse(6, 0, 9, 7, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = TRACK;
+      g.fill();
+      disc(g, 2, 8, TRACK);
+      disc(g, 2, 3, '#ffffff');
+    }),
+  );
+  frame(Frame.crestedHelmet, (g) =>
+    man(g, (g) => {
+      disc(g, 2, 8.5, TRACK);
+      // The crest from the brow to the neck.
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.roundRect(-10, -2.5, 20, 5, 2.5);
+      g.stroke();
+      g.fill();
+    }),
+  );
+  frame(Frame.fez, (g) =>
+    man(g, (g) => {
+      disc(g, 2, 6.5, DECK);
+      // The cord from the middle of the crown, its tassel behind.
+      g.beginPath();
+      g.moveTo(2, 0);
+      g.lineTo(-7, 0);
+      g.stroke();
+      g.fillStyle = TRACK;
+      g.fillRect(-11, -2.5, 5, 5);
+    }),
+  );
+  frame(Frame.feltCap, (g) =>
+    man(g, (g) => {
+      // It falls back over the neck.
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.moveTo(8, -6);
+      g.lineTo(8, 6);
+      g.lineTo(-14, 4);
+      g.lineTo(-14, -4);
+      g.closePath();
+      g.stroke();
+      g.fill();
+      g.fillStyle = TRACK;
+      g.fillRect(6, -6, 3, 12);
     }),
   );
   frame(Frame.horse, (g) => {

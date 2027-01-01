@@ -65,6 +65,11 @@ export const Frame = {
   troopship: 28,
   /** The line foot of 1805 (ROADMAP R537). */
   bicorne: 29,
+  // What some nations' foot wears in the place of either (ROADMAP R557, `Hat`): a helmet with a spike, one with a crest of wool, a fez, and the white felt cap of the Janissaries.
+  spikedHelmet: 30,
+  crestedHelmet: 31,
+  fez: 32,
+  feltCap: 33,
 } as const;
 export type Frame = (typeof Frame)[keyof typeof Frame];
 
@@ -72,11 +77,29 @@ export type Frame = (typeof Frame)[keyof typeof Frame];
  * What a unit type may be drawn as, its `look` in its scenario's data, where that is not its class's frame (ROADMAP R524):
  * the class says how it fights, and a battalion of 1848 is `inf` as one of 1938 is.
  */
-export const UNIT_TYPE_LOOKS = ['bicorne', 'shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship'] as const;
+export const UNIT_TYPE_LOOKS = ['bicorne', 'shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship', 'spikedHelmet', 'crestedHelmet', 'fez', 'feltCap'] as const;
 export type UnitTypeLook = (typeof UNIT_TYPE_LOOKS)[number];
 
+/** What a nation's regular foot may wear by its scenario's table (`hats.json`, ROADMAP R557). */
+export const HATS = ['bicorne', 'shako', 'furHat', 'spikedHelmet', 'crestedHelmet', 'fez', 'feltCap'] as const satisfies readonly UnitTypeLook[];
+export type Hat = (typeof HATS)[number];
+/** A nation's hat: its regular foot wears it, and where `militia` its militia too, whose country never wore a felt hat with a feather. */
+export interface Worn {
+  hat: Hat;
+  militia?: true;
+}
+/** The looks of the regular foot, line and light, as their types have them: whoever wears one of these wears his nation's hat where it has one. Insurgents are militia; mountaineers keep their own. */
+const REGULAR: readonly (UnitTypeLook | undefined)[] = ['bicorne', 'shako'];
+/** What a unit of a type's `look` is drawn as in the army of a nation whose foot wears `worn`. */
+export const wornBy = (look: UnitTypeLook | undefined, worn: Worn | undefined): UnitTypeLook | undefined =>
+  worn !== undefined && (REGULAR.includes(look) || (worn.militia === true && look === 'feltHat')) ? worn.hat : look;
+/** The same as one number of a nation's row in a snapshot (`NationField.hat`): 0 for none, else the hat's place in `HATS` from 1, past them all where the militia wear it too. */
+export const hatNumber = (worn: Worn | undefined): number => (worn ? HATS.indexOf(worn.hat) + 1 + (worn.militia ? HATS.length : 0) : 0);
+/** And back (`hatNumber`). */
+export const wornOf = (n: number): Worn | undefined => (n > 0 ? { hat: HATS[(n - 1) % HATS.length]!, ...(n > HATS.length ? { militia: true as const } : {}) } : undefined);
+
 /** The frames of men on foot: seen from above a man each, and in contact in ranks at the front of their ground. */
-const FOOT_FRAMES: readonly number[] = [Frame.infantry, Frame.shako, Frame.bicorne, Frame.feltHat, Frame.furHat];
+const FOOT_FRAMES: readonly number[] = [Frame.infantry, Frame.shako, Frame.bicorne, Frame.feltHat, Frame.furHat, Frame.spikedHelmet, Frame.crestedHelmet, Frame.fez, Frame.feltCap];
 /** Whether `frame` is that of men on foot. */
 export const isFootFrame = (frame: number): boolean => FOOT_FRAMES.includes(frame);
 

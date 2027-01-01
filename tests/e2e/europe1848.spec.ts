@@ -1,13 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/testApi';
+import { dateOfTick } from '../../src/shared/calendar';
 import { MAP_MODES } from '../../src/shared/mapModes';
 import { EventKind, FIRE_STRIDE } from '../../src/shared/events';
 import { SCENARIO_GEOMETRY } from '../../src/shared/scenarios';
-import { Frame, type UnitTypeLook } from '../../src/shared/unitLooks';
+import { Frame, type UnitTypeLook, wornBy } from '../../src/shared/unitLooks';
+import { contentOf } from '../../src/sim/content';
 import { cellOf } from '../../src/sim/data/terrain';
 import { RULES_1805, TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { RULES_1848, TEMPLATES_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
+import { hatsIn } from '../../src/worker/hats';
 import { loadAssets } from '../../tools/headless/assets';
 import type { OldWorld } from '../helpers/europeFiles';
 import { openMore } from './more';
@@ -273,7 +276,7 @@ test('no panel, key or map view speaks of what its time has not got', async ({ p
 /**
  * A place on each look's ball (ball units, x toward its facing) and its colour there, 0–255, by the shapes of `dress.ts`: the felt of a
  * shako beside its plate, a bicorne's front away from its cockade, a felt hat's crown, fur, a horse's flank, a wheel between two spokes, a wooden hull under its ports,
- * a funnel.
+ * a funnel; a spiked helmet's leather beside its plate, the wool of a crest, the red of a fez, the white of a Janissary's cap.
  */
 const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: readonly [number, number, number]]>> = {
   bicorne: [-0.35, -0.68, [51, 51, 61]],
@@ -287,17 +290,22 @@ const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: r
   corvette: [-0.55, 0.82, [64, 48, 38]],
   troopship: [-0.55, 0.82, [64, 48, 38]],
   steamer: [0.02, -1.08, [33, 33, 38]],
+  spikedHelmet: [-0.38, -0.72, [51, 51, 61]],
+  crestedHelmet: [-0.06, -1.2, [92, 69, 51]],
+  fez: [0.12, -0.7, [189, 38, 38]],
+  feltCap: [0, -0.9, [242, 240, 230]],
 };
 
-/** By look, where a formation with such elements stands as the start of `scenario` has it: the sim of the same start. */
+/** By look, where a formation with such elements stands as the start of `scenario` has it, its foot in its nation's hat (R557): the sim of the same start. */
 function standing(scenario: OldWorld): Map<UnitTypeLook, [number, number]> {
   const [templates, { units }] = scenario === '1848' ? [TEMPLATES_1848, RULES_1848] : [TEMPLATES_1805, RULES_1805];
-  const { formations } = new Sim({ scenario, seed: 1, assets: loadAssets(scenario) }).world;
+  const { formations, startDay, tick } = new Sim({ scenario, seed: 1, assets: loadAssets(scenario) }).world;
+  const hatOf = hatsIn(contentOf(scenario), dateOfTick(startDay, tick).year);
   const places = new Map<UnitTypeLook, [number, number]>();
   formations.forEach((f) => {
-    const { template, x, y } = formations.cols;
+    const { nation, template, x, y } = formations.cols;
     for (const e of templates[template[f]!]!.elements) {
-      const look = units.find((u) => u.id === e.type)!.look!;
+      const look = wornBy(units.find((u) => u.id === e.type)!.look, hatOf(nation[f]!))!;
       if (!places.has(look)) places.set(look, [x[f]!, y[f]!]);
     }
   });
@@ -347,7 +355,7 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
   await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
   const places = standing('1848');
   await open(page);
-  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).filter((l) => l !== 'bicorne').sort());
+  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).filter((l) => l !== 'bicorne' && l !== 'feltCap').sort());
   await wears(page, places);
 
   // A shot fired in the view leaves its cloud after its flash is over.
@@ -365,18 +373,18 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
   expect(cloud).toEqual({ clouds: 1, flashes: 0 });
 });
 
-test('the line of 1805 wears the bicorne on the map, its light foot the shako (R537)', async ({ page }) => {
+test("the foot of 1805 wears its nation's hat on the map: the bicorne, the shako, a helmet with a crest, the Janissaries' cap (R537, R557)", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
   const places = standing('1805');
   expect(places.has('steamer')).toBe(false);
   await open(page, '', '1805');
-  await wears(page, new Map((['bicorne', 'shako'] as const).map((l) => [l, places.get(l)!])));
+  await wears(page, new Map((['bicorne', 'shako', 'crestedHelmet', 'feltCap'] as const).map((l) => [l, places.get(l)!])));
 });
 
-test('the Build list shows what a nation of 1848 can raise, each by its own picture (R524)', async ({ page }) => {
-  test.setTimeout(120_000);
+test('the Build list shows what a nation of 1848 can raise, each by its own picture (R524), its foot in its hat (R557)', async ({ page }) => {
+  test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 800 });
   await open(page, '&play=HAB');
   const id = (t: string) => page.getByTestId(t);
@@ -393,6 +401,10 @@ test('the Build list shows what a nation of 1848 can raise, each by its own pict
   ]);
   await id('build-kind-sea').click();
   expect((await pictures()).map((x) => x[1])).toEqual(['lineShip', 'frigate', 'steamer', 'troopship']);
+  // Prussia's line, conscripts and light foot wear the helmet with a spike, its militia, horse and mountaineers what they are.
+  await open(page, '&play=PRE');
+  await id('tab-build').click();
+  expect((await pictures()).map((x) => x[1])).toEqual(['spikedHelmet', 'spikedHelmet', 'spikedHelmet', 'spikedHelmet', 'feltHat', 'cavalry', 'mountain']);
 });
 
 for (const s of SCREENS.slice(0, 2)) {

@@ -1,5 +1,6 @@
 import type { Refusal } from '../shared/commands';
 import type { TemplateInfo } from '../shared/protocol';
+import type { Worn } from '../shared/unitLooks';
 import { REFUSAL_KEY } from './GodTab';
 import { t, type MessageKey } from './i18n';
 import { UnitIcon } from './UnitIcon';
@@ -19,7 +20,7 @@ export interface PlaceProps {
  * map click then puts one there at once (a division on any land, a fleet on the water by the
  * click, a wing at an airbase of its), with no gold, training or research.
  */
-export function PlaceSection({ templates, place }: { templates: readonly TemplateInfo[]; place: PlaceProps }) {
+export function PlaceSection({ templates, place, hat }: { templates: readonly TemplateInfo[]; place: PlaceProps; hat?: Worn | undefined }) {
   return (
     <div class="panel-block" data-testid="god-place">
       <div class="panel-sub" title={t('act.placeHint')}>
@@ -40,7 +41,7 @@ export function PlaceSection({ templates, place }: { templates: readonly Templat
         // A hero is never placed (PLAN 7.184).
         tp.hero ? null : (
           <div class="god-row act-template" key={i}>
-            <UnitIcon template={tp} onClick={() => place.onArm(i)} pressed={place.armed === i} label={`${t('act.placeButton')}: ${t(tp.nameKey as MessageKey)}`} testId={`god-place-${i}-icon`} />
+            <UnitIcon template={tp} hat={hat} onClick={() => place.onArm(i)} pressed={place.armed === i} label={`${t('act.placeButton')}: ${t(tp.nameKey as MessageKey)}`} testId={`god-place-${i}-icon`} />
             <span class="god-war-name">{t(tp.nameKey as MessageKey)}</span>
             <button type="button" class={place.armed === i ? 'god-btn active' : 'god-btn'} data-testid={`god-place-${i}`} onClick={() => place.onArm(i)}>
               {t('act.placeButton')}

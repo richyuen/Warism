@@ -133,6 +133,20 @@ describe('invalid data fails with readable paths (PLAN 1.1)', () => {
     expect(at(() => ({ rising: 'MTN' }))).toEqual(refused('MTN'));
   });
 
+  it("a table of hats names nations of its scenario alone and hats there are, a nation's rows in the order of their years (ROADMAP R557)", () => {
+    const f = 'scenarios/1848/hats.json';
+    const { hats } = data[f] as { hats: { nation?: string; hat: string }[] };
+    const at = (change: object): string[] => validateDataSet({ ...data, [f]: { hats: hats.map((h) => (h.nation === 'PRE' ? { ...h, ...change } : h)) } });
+    expect(at({})).toEqual([]);
+    expect(at({ nation: 'XYZ' })).toEqual([`${f}: unknown nation 'XYZ'`]);
+    expect(at({ hat: 'horse' })).toEqual([expect.stringMatching(new RegExp(`^${f}: hats\\[\\d+\\]\\.hat: `)) as string]);
+    // Russia has two: the later one first is none of its order, nor are two of one year.
+    const rue = hats.filter((h) => h.nation === 'RUE');
+    expect(rue).toHaveLength(2);
+    for (const rows of [[rue[1], rue[0]], [rue[0], { ...rue[1], from: (rue[0] as unknown as { from: number }).from }]])
+      expect(validateDataSet({ ...data, [f]: { hats: rows } })).toEqual([`${f}: hats[1]: the rows of a nation are in the order of their years`]);
+  });
+
   it('scenario map/size references and malformed dates are checked', () => {
     const e = validateDataSet({ ...data, 'scenarios/bad/scenario.json': fixtures['scenario-bad.json'] });
     expect(e).toContain('scenarios/bad/scenario.json: startDate: dates are YYYY-MM-DD');

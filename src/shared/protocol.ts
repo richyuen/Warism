@@ -11,7 +11,7 @@ import type { LandMask } from './landMask';
 import type { Command, FrontStance } from './commands';
 import type { PeaceAsks, TickerRow } from './history';
 import type { PeaceTable, PeaceTerms } from './peace';
-import type { UnitTypeLook } from './unitLooks';
+import type { UnitTypeLook, Worn } from './unitLooks';
 
 /** `restraintOf`'s reasons but `none` (PLAN 7.37f; `src/sim/systems/nuclear.ts`, `RestraintReason`). */
 export type RestraintWhy = 'puppet' | 'aiOff' | 'nukesOff' | 'avenging' | 'paused' | 'noThreat' | 'noPlace' | 'mad' | 'deterred' | 'alliance' | 'outrage' | 'taboo' | 'dead' | 'noValue' | 'notDesperate' | 'doctrine' | 'noMeans' | 'outOfRange' | 'strikes';
@@ -172,10 +172,11 @@ export interface SimStatus {
  * `income` = last month's gross income (PLAN 1.30 income map mode);
  * `living` = 1, or 0 for a destroyed nation: its row stays (its colour is still on the charts),
  * its capital is where it last was and is no capital any more (PLAN 2.7g);
- * `founded` = 1 for a nation founded in the game, which no scenario gives a flag (PLAN 2.15c).
+ * `founded` = 1 for a nation founded in the game, which no scenario gives a flag (PLAN 2.15c);
+ * `hat` = what its foot wears where that is not what the units' types have (`hatNumber`, ROADMAP R557).
  */
-export const NationField = { id: 0, color: 1, cells: 2, capitalX: 3, capitalY: 4, alliance: 5, overlord: 6, income: 7, living: 8, founded: 9 } as const;
-export const NATION_STRIDE = 10;
+export const NationField = { id: 0, color: 1, cells: 2, capitalX: 3, capitalY: 4, alliance: 5, overlord: 6, income: 7, living: 8, founded: 9, hat: 10 } as const;
+export const NATION_STRIDE = 11;
 
 export interface SnapshotTiles {
   /** Tile side in cells. */
@@ -826,6 +827,8 @@ export interface NationStat {
    * in the first figures of a world whose seas are measured after them (a loaded game's: ROADMAP R511); the next know it.
    */
   shipyard: boolean | null;
+  /** What its foot wears this year, where that is not what the units' types have (ROADMAP R557). */
+  hat?: Worn;
   /** The most room for aircraft at one of the airbases it holds, beside the wings there (PLAN 5.8v4): a wing of more is not built (`airfield`). */
   airRoom: number;
   /** Its research budget in gold per month, like `income` (the sim holds it per day; PLAN 3.1b). */

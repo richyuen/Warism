@@ -2108,7 +2108,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
 - **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
   militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. The AI builds the first two
   and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. No tech, aircraft or bomb. Each
-  type has its `look` (§8.2).
+  type has its `look` (§8.2), a nation's foot the hat of its nation (`hats.json`, §8.2).
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
   player may move it, and its panel says so.
@@ -2223,7 +2223,7 @@ default size XL. It is on the title with a card of its own (§9.1). What §7.8 s
 the same names; it has no unions. Beside it:
 - **States:** Germany as the Recess of 1803 left it, its states each for itself. Hanover is France's, who had held it since 1803, and a people without a state. France's vassals are the kingdom of Italy, Etruria, Lucca, the Valais and Batavia; Russia's the Seven Islands; the
   Porte's Wallachia, Moldavia, Egypt, Tunis, Algiers and Tripoli. Venetia, Dalmatia, the Tyrol and the lands in Swabia are Austria's, Norway Denmark's, Finland Sweden's.
-- **Units:** those of 1848 (`UNITS_1848`, `TEMPLATES_1848`) without the steamers. Its commanders, and 1848's: §3.6.
+- **Units:** those of 1848 (`UNITS_1848`, `TEMPLATES_1848`) without the steamers; the hats of its foot are `hats.json`'s, year by year (§8.2). Its commanders, and 1848's: §3.6.
 - **Armies and fleets:** 373 formations with 2.08 million men, and 115 squadrons. The `garrison` of a group is `true` (until `garrisonsUntil`, 1 January 1806) or a day of its own (the Porte's in its provinces). A fleet may lie in a naval base of a state on its side in a war of
   the start (Villeneuve's at Cádiz).
 - **Its first day** (`diplomacy.json`): Britain at war with France, Spain, Batavia and Italy; Austria, Russia and Sweden with France, Bavaria, Württemberg, Baden and Italy; the Serbs with the Porte, a rising's war (§7.8) by `rising` of its row, which names the people that rose,
@@ -2419,6 +2419,10 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   it, which the shader (`dressGlsl`) and the markers' canvas (`drawDress`) are both made from, with its quad, its bob and where the flag
   is seen. In the classic look they have sprites of their own (`earlierFrames` of `atlas.ts`). Men on foot of such a look (`isFootFrame`) fire standing: `shownFrame`
   lays down 1938's alone.
+- **Whose foot wears what** (ROADMAP R557, ADR-1457; `src/worker/hats.ts`): a type of the look `bicorne` or `shako` is regular foot (`REGULAR`) and wears its nation's hat where the scenario's
+  `hats.json` names one: each row a nation, a hat of `HATS` (`bicorne`, `shako`, `spikedHelmet`, `crestedHelmet`, `fez`, `feltCap`, and the mountaineers' `furHat`), the first year of it and a note of where it
+  is from; with `militia` its militia and insurgents (the look `feltHat`) wear it too; a row without a nation is for every nation that has none. A nation's later row takes the place of its earlier one on 1 January. The worker reads the table at the world's year, gives each battalion
+  its frame (`wornBy`) and each nation's row its hat (`NationField.hat`), from which the markers and the panels' pictures (`UnitIcon`) are drawn. The sim knows of no hat, and none is state. 1938 has no table.
 - **A commander** (§3.6, ROADMAP R553 [ADR-1449]; `src/render/units/commanderPlates.ts`, `MapView.drawCommanders`): a plate with his nation's flag and his name at every zoom, over the counters, markers and tags. It sits on the head of his formation's own card
   (marker, stack, tag), else on a pin whose foot is his place; dashed while he rides to another formation. Plates of one nation that would lie over one another are one (`layoutPlates`: "Napoleon +3", the first in the file named), and it is whole in the view as long as he is in it. One that would lie over another's, over another formation's card or over a counter sits at the foot of its own card, else stands at the nearest free place about its man, on a pin (`placeAbout`: within `REACH` 72 px, over him rather than beside or under him; the last frame's place while it is free and none is nearer by `KEEPS` 10). The pins are behind the counters, the capitals' flags keep clear of the plates as of the counters, and so do the towns' names. As balls he is among the men of his formation too where these are drawn (T2, T3):
   a ball of his nation on a horse in a general's hat (`drawRiders`), at least `RIDER_MIN_PX` (8). A click on a plate opens his formation, of several the next at each click (`formationPick`). `SnapshotCommander` (`src/worker/commanders.ts`) has his place, a tick before and now. *Test:* `tests/unit/commanderPlates.test.ts`, `tests/e2e/commanders.spec.ts`.

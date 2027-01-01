@@ -1,0 +1,17 @@
+{
+  "comment": "What the regular foot of a nation wears in the place of the shako that is its units' own (ROADMAP R557, SPEC §7.8). From the first day of the year `from`, the first in which the whole of its line had it. With `militia` its militia wear it too: a felt hat with a feather was Europe's. The pages are in DATA_SOURCES.md; what a note calls inferred no page says.",
+  "hats": [
+    { "nation": "PRE", "hat": "spikedHelmet", "from": 1843, "note": "by the order of October 1842" },
+    { "nation": "RUE", "hat": "spikedHelmet", "from": 1845, "note": "from 1844" },
+    { "nation": "RUE", "hat": "shako", "from": 1856, "note": "again from 1855" },
+    { "nation": "SVE", "hat": "spikedHelmet", "from": 1846, "note": "after Prussia's, in 1845" },
+    { "nation": "BAV", "hat": "crestedHelmet", "from": 1801, "note": "the helmet with a crest, to 1886" },
+    { "nation": "OTT", "hat": "fez", "militia": true, "from": 1840, "note": "the red fez, the army's headdress from the 1840s to 1910" },
+    { "nation": "MIS", "hat": "fez", "militia": true, "from": 1840, "note": "the same as the Sultan's army" },
+    { "nation": "TNS", "hat": "fez", "militia": true, "from": 1840, "note": "inferred: it made the fezzes of the Sultan's army" },
+    { "nation": "MRC", "hat": "fez", "militia": true, "from": 1845, "note": "inferred from what the country wears" },
+    { "nation": "PSA", "hat": "furHat", "militia": true, "from": 1800, "note": "a tall hat of fur was the country's; that the army wore it is inferred" },
+    { "nation": "CIR", "hat": "furHat", "militia": true, "from": 1800, "note": "the papakha of sheepskin" },
+    { "nation": "IMA", "hat": "furHat", "militia": true, "from": 1800, "note": "the papakha of sheepskin" }
+  ]
+}

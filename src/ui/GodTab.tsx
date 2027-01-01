@@ -127,7 +127,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
         </p>
       ) : null}
       {/* Place at once first (PLAN 7.177a, the user's request). */}
-      {place ? <PlaceSection templates={place.templates} place={{ armed: place.armed, onArm: place.onArm, refusal }} /> : null}
+      {place ? <PlaceSection templates={place.templates} place={{ armed: place.armed, onArm: place.onArm, refusal }} hat={nation.hat} /> : null}
       {refusal !== 0 ? (
         <div class="panel-warn" data-testid="god-refusal" role="status">
           {t('refusal.lead')} {t(REFUSAL_KEY[refusal as Exclude<Refusal, 0>] ?? 'refusal.noEffect')}

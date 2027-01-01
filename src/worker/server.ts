@@ -17,7 +17,7 @@ import { buildLandCoverage } from '../shared/landCoverage';
 import { decodeElevation } from '../shared/elevation';
 import type { LandMask } from '../shared/landMask';
 import { EVENT_STRIDE, EventKind, FIRE_STRIDE, FireField } from '../shared/events';
-import { frameOf, symbolOf, type UnitTypeLook, Weapon, weaponOf, wreckOf } from '../shared/unitLooks';
+import { frameOf, hatNumber, symbolOf, type UnitTypeLook, Weapon, weaponOf, wornBy, wreckOf } from '../shared/unitLooks';
 import { Terrain, TERRAIN_IDS } from '../shared/terrain';
 import { wayLine } from '../shared/wayLine';
 import { encodeRuns } from '../shared/mapImport';
@@ -57,6 +57,7 @@ import { sortieAt, sortieEnd } from '../shared/sorties';
 import { carrierRaids } from './carrierRaids';
 import { commanderPlaces, commanderSection, commandersOf } from './commanders';
 import { fortList, siegeSection } from './sieges';
+import { Hats } from './hats';
 import {
   BLOCK_STRIDE, NO_HEALTH,
   FormationFlag,
@@ -342,6 +343,8 @@ export class SimServer {
   private worldNo = 0;
   /** Each nation's life from the history (PLAN 7.4f28): the ranking's lists of a life. */
   private readonly lives = new Lives();
+  /** What the nations' foot wears (ROADMAP R557). */
+  private readonly hats = new Hats();
   /** The wars fought in the last days, for the banners' order (ROADMAP R132). */
   private readonly warsFought = new WarsFought();
   private lastStatsMs = -1;
@@ -1405,6 +1408,7 @@ export class SimServer {
     // Where the seas are still to be measured, with the map's other caches, the figures come again after them (`portsOwed`).
     const seas = !this.cold || seaBuilt(world);
     const nations: (NationStat & { living: boolean })[] = [];
+    const hatOf = this.hats.of(world, this.content);
     // Who a war of the player's on a small state would be with (R529).
     const me = world.warfare ? world.settings.player : 0;
     const known = me !== 0 ? { str: strengths(world), borders: neighbourMap(world) } : undefined;
@@ -1467,6 +1471,7 @@ export class SimServer {
         research: nc.research[id]! * DAYS_PER_MONTH,
         lines: lines.get(id) ?? [],
         ...(heroes.has(id) ? { heroes: heroes.get(id)! } : {}),
+        ...(hatOf(id) ? { hat: hatOf(id)! } : {}),
         ...(commanders.has(id) ? { commanders: commanders.get(id)! } : {}),
         ...this.duesNow(world, id),
         ...this.unionNow(world, id),
@@ -2485,9 +2490,11 @@ export class SimServer {
     const hit = this.view(Uint8Array, total, buffers);
     const ec = world.elements.cols;
     const units = world.rules?.units ?? [];
+    const hatOf = this.hats.of(world, this.content);
     let j = 0;
     for (const f of picked) {
       const list = idx!.get(f)!;
+      const hat = hatOf(ft.cols.nation[f]!);
       const fl = (ft.cols.moving[f] === 1 ? FormationFlag.moving : 0) | (ft.cols.engaged[f] === 1 ? FormationFlag.engaged : 0);
       // The block as the template made it: an element keeps its slot when others die (PLAN 2.7a).
       const slots = slotCount(world, f, list.length);
@@ -2501,7 +2508,7 @@ export class SimServer {
         id[j] = e;
         formation[j] = f;
         nation[j] = ft.cols.nation[f]!;
-        frame[j] = frameOf(units[ec.unit[e]!]?.cls ?? 'inf', units[ec.unit[e]!]?.look);
+        frame[j] = frameOf(units[ec.unit[e]!]?.cls ?? 'inf', wornBy(units[ec.unit[e]!]?.look, hat));
         strength[j] = ec.strength[e]!;
         size[j] = units[ec.unit[e]!]?.size ?? ec.strength[e]!;
         x[j] = cx;
@@ -2592,6 +2599,7 @@ export class SimServer {
     // Nations.
     const nt = world.nations;
     const nations = this.view(Float64Array, nt.count * NATION_STRIDE, buffers);
+    const hatOf = this.hats.of(world, this.content);
     let n = 0;
     nt.forEach((id) => {
       const o = n * NATION_STRIDE;
@@ -2606,6 +2614,7 @@ export class SimServer {
       nations[o + NationField.living] = nt.cols.living[id] === 1 ? 1 : 0;
       // Founded in the game (it has an origin): no scenario gives it a flag (PLAN 2.15c).
       nations[o + NationField.founded] = nt.cols.origin[id] !== 0 ? 1 : 0;
+      nations[o + NationField.hat] = hatNumber(hatOf(id));
       n++;
     });
     const warPairs: number[] = [];

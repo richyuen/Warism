@@ -99,6 +99,7 @@ export const BallClass = {
   infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8,
   // An earlier time's (ROADMAP R524): each a list of shapes, in the order of `DRESSES` (`dress.ts`).
   shako: 9, bicorne: 10, feltHat: 11, furHat: 12, horse: 13, fieldGun: 14, sail: 15, steam: 16,
+  spikedHelmet: 17, crestedHelmet: 18, fez: 19, feltCap: 20,
 } as const;
 export type BallClass = (typeof BallClass)[keyof typeof BallClass];
 
@@ -115,6 +116,10 @@ const DRESS_OF: Readonly<Partial<Record<number, DressName>>> = {
   [Frame.corvette]: 'sail',
   [Frame.troopship]: 'sail',
   [Frame.steamer]: 'steam',
+  [Frame.spikedHelmet]: 'spikedHelmet',
+  [Frame.crestedHelmet]: 'crestedHelmet',
+  [Frame.fez]: 'fez',
+  [Frame.feltCap]: 'feltCap',
 };
 /** The dress a frame's ball has, or null for one drawn by the shader's own shapes. */
 export const dressOf = (frame: number): DressName | null => DRESS_OF[frame] ?? null;

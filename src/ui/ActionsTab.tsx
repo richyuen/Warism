@@ -391,7 +391,7 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
               title={`${t('act.build')}: ${name} · ${t('act.templateInfo', { men: num(tp.men), gold: num(gold), manpower: num(tp.manpower), days })}`}
               onClick={() => onCommand({ kind: 'queueFormation', nation: n, template: i })}
             >
-              <UnitIcon template={tp} />
+              <UnitIcon template={tp} hat={nation.hat} />
               <span class="build-tile-text">
                 <span class="build-tile-name">{name}</span>
                 <span class="act-cost">{!known ? t('act.needsResearch') : !port ? t(tp.domain === 1 ? 'act.needsPort' : 'act.needsAirfield') : t('act.cost', { gold: num(gold), days })}</span>
@@ -407,7 +407,7 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
         <ul class="act-queue" data-testid="act-queue">
           {nation.queue.map((q, i) => (
             <li key={i} data-testid="act-queue-row">
-              <UnitIcon template={templates[q.template]} />
+              <UnitIcon template={templates[q.template]} hat={nation.hat} />
               {t((templates[q.template]?.nameKey ?? 'template.infantry_div') as MessageKey)} · {t('act.readyIn', { n: Math.max(0, q.readyDay - day) })}
             </li>
           ))}

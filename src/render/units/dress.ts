@@ -44,6 +44,9 @@ const WOOD: Rgb = [0.5, 0.36, 0.22];
 const OAK: Rgb = [0.25, 0.19, 0.15];
 const OCHRE: Rgb = [0.87, 0.74, 0.46];
 const SMOKE: Rgb = [0.78, 0.78, 0.76];
+const WOOL: Rgb = [0.36, 0.27, 0.2];
+const MADDER: Rgb = [0.74, 0.15, 0.15];
+const FELTED: Rgb = [0.95, 0.94, 0.9];
 
 const THIN = 0.45;
 /** An upright shape from `top` to `foot`, `a` wide to either side at its top and `b` at its foot, about `cx`. */
@@ -57,6 +60,8 @@ const upright = (cx: number, top: number, a: number, foot: number, b: number): r
 const tufts = (xs: readonly number[], y: number, r: number): readonly Shape[] => xs.map((x): Shape => ({ oval: [x, y, r, r], fill: FUR, line: 0.8 }));
 /** A square sail about a mast at `x`. */
 const sail = (x: number, top: number, a: number, foot: number, b: number): Shape => ({ poly: upright(x, top, a, foot, b), fill: CLOTH, line: 0.7 });
+/** The visor and the neck's guard of a leather helmet. */
+const VISOR: Shape = { box: [0.1, -0.41, 0.82, 0.07], round: 0.06, fill: INK, line: 0.5 };
 const mast = (x: number, top: number): Shape => ({ rod: [x, 0.35, x, top], half: 0.05, fill: WOOD, line: THIN });
 /** A wooden hull from the stern to the bow, its ports on a pale band. */
 const HULL: readonly Shape[] = [
@@ -204,6 +209,60 @@ export const DRESSES = {
     flag: 'above',
     quad: 1.9,
     bob: [0.06, 0.8],
+  },
+  /** Prussia's line from 1842, Russia's and Sweden's after it (ROADMAP R557): a tall leather helmet, its spike and its plate of brass. */
+  spikedHelmet: {
+    behind: [],
+    front: [
+      { poly: [[-0.04, -1.62], [0.04, -1.62], [0.13, -1.06], [-0.13, -1.06]], fill: BRASS, line: 0.5 },
+      { box: [0, -0.73, 0.62, 0.36], round: 0.35, fill: BLACK },
+      { oval: [0, -1.07, 0.24, 0.08], fill: BRASS, line: 0.4 },
+      { oval: [0.2, -0.7, 0.26, 0.23], fill: BRASS, line: 0.5 },
+      VISOR,
+    ],
+    flag: 'below',
+    quad: 1.68,
+    bob: [0.2, 2.2],
+  },
+  /** Bavaria's line for the whole century, Austria's in 1805 (R557): a leather helmet under a crest of wool from the brow to the neck. */
+  crestedHelmet: {
+    behind: [],
+    front: [
+      { box: [0, -0.72, 0.6, 0.32], round: 0.28, fill: BLACK },
+      { rod: [0.44, -1.04, -0.06, -1.2], half: 0.17, fill: WOOL, line: 0.8 },
+      { rod: [-0.06, -1.2, -0.62, -0.98], half: 0.17, fill: WOOL, line: 0.8 },
+      { rod: [0.44, -1.04, -0.06, -1.2], half: 0.15, fill: WOOL, line: 0 },
+      { rod: [-0.62, -0.98, -0.8, -0.66], half: 0.14, fill: WOOL, line: 0.8 },
+      { box: [0.26, -0.62, 0.22, 0.1], round: 0.03, fill: BRASS, line: 0.4 },
+      VISOR,
+    ],
+    flag: 'below',
+    quad: 1.42,
+    bob: [0.2, 2.2],
+  },
+  /** The army of the Ottomans from 1827, Egypt's too (R557): a red cap without a brim, its tassel behind. */
+  fez: {
+    behind: [],
+    front: [
+      { poly: upright(0, -1.1, 0.42, -0.4, 0.56), fill: MADDER },
+      { rod: [0, -1.12, -0.5, -1.06], half: 0.045, fill: INK, line: 0 },
+      { rod: [-0.5, -1.06, -0.62, -0.66], half: 0.075, fill: INK, line: 0.4 },
+    ],
+    flag: 'below',
+    quad: 1.2,
+    bob: [0.2, 2.2],
+  },
+  /** The Janissaries (R557): a tall cap of white felt that falls back over the neck, a band of gilt at the brow and in it the case of their spoon. */
+  feltCap: {
+    behind: [{ poly: [[-0.5, -1.24], [-0.2, -1.1], [-0.72, -0.02], [-1.12, -0.12]], fill: FELTED, line: 0.8 }],
+    front: [
+      { poly: [[-0.5, -1.24], [0.3, -1.3], [0.54, -0.5], [-0.54, -0.5]], fill: FELTED },
+      { box: [0, -0.46, 0.6, 0.09], round: 0.03, fill: BRASS, line: 0.6 },
+      { rod: [0.34, -0.5, 0.26, -1.02], half: 0.06, fill: BRASS, line: 0.5 },
+    ],
+    flag: 'below',
+    quad: 1.36,
+    bob: [0.2, 2.2],
   },
 } as const satisfies Record<string, Dress>;
 export type DressName = keyof typeof DRESSES;
